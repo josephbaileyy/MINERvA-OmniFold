@@ -205,7 +205,8 @@ class Inputs(unittest.TestCase):
 
 
 def tasks(longest, peak=29.0, **kw):
-    t = {"task": "fs4_T1R_stability_j46", "class": "stability", "exit": 0, "elapsed_s": longest, "peak_gib": 43.0}
+    t = {"task": "fs4_T1R_stability_j46", "class": "stability", "exit": 0, "elapsed_s": longest, "peak_gib": 43.0,
+         "start": "1.0", "end": "2.0"}
     return [{**t, **kw}, {**t, "task": "fs4_T1R_B_P2r", "class": "other", "elapsed_s": 5.0, "peak_gib": peak}]
 
 
@@ -227,19 +228,39 @@ class Report(unittest.TestCase):
 
     def test_t_and_its_line_of_the_table(self):
         slow = "STOP to the director: too slow for 0:45"
-        for longest, t, line in ((100.0, 1094.1, "run jobs of 0:45"),  # the first pilot's 999.84 s is the longest
-                                 (1000.0, 1094.2, "run jobs of 0:45"), (2048.0, 2159.0, "run jobs of 0:45"),
-                                 (2048.9, 2159.9, "run jobs of 0:45"), (2049.2, 2160.2, slow), (2846.0, 2969.8, slow)):
+        for longest, t, line in ((100.0, 1094.06944, "run jobs of 0:45"),  # the first pilot's 999.84 s is the longest
+                                 (1000.0, 1094.232, "run jobs of 0:45"), (2048.0, 2159.0, "run jobs of 0:45"),
+                                 (2048.98, 2159.99568, "run jobs of 0:45"), (2048.99, 2160.00584, slow), (2846.0, 2969.768, slow)):
             ok, doc = PI.verdict(tasks(longest))
             self.assertEqual((ok, doc["t_s"], doc["line"]), (True, t, line), longest)
 
     def test_an_unfinished_task_is_a_stop(self):
-        for kw in ({"exit": 124}, {"exit": 1}, {"exit": None}, {"elapsed_s": None}, {"peak_gib": None}):
+        for kw in ({"exit": 124}, {"exit": 1}, {"exit": None}, {"elapsed_s": None}, {"peak_gib": None}, {"start": None}, {"end": None}):
             t = tasks(100.0, **kw)
             ok, doc = PI.verdict(t)
             self.assertEqual((ok, doc["t_s"], doc["not_finished"]), (False, None, [t[0]["task"]]), kw)
             self.assertIn("STOP", doc["line"])
         self.assertFalse(PI.verdict([])[0])
+
+    def test_a_row_that_never_ran_is_named(self):
+        """The report is about erratum 8's five rows, also if rows.tsv has lost one."""
+        with tempfile.TemporaryDirectory() as t:
+            rec, *ids = Path(t) / "records", *PI.PILOT_IDS
+            rec.mkdir()
+            for i in ids:
+                for suffix, text in (("start", "1.0"), ("end", "2.0"), ("rc", "0"), ("time", "\tElapsed (wall clock) time (h:mm:ss or m:ss): 1:00.00\n"
+                                                                                       "\tMaximum resident set size (kbytes): 1048576\n")):
+                    (rec / f"{i}.{suffix}").write_text(text + "\n")
+            (rec / "rows.tsv").write_text("".join(f"{i}\tx\n" for i in ids))
+            for lost, want in ((None, (0, [], "run jobs of 0:45")), (ids[-1], (1, [ids[-1]], "STOP to the director: a task failed or did not finish"))):
+                if lost:
+                    (rec / "rows.tsv").write_text("".join(f"{i}\tx\n" for i in ids[:-1]))
+                    for p in rec.glob(f"{lost}.*"):
+                        p.unlink()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = PI.report(Path(t))
+                doc = json.loads((rec / "REPORT").read_text())
+                self.assertEqual((rc, doc["not_finished"], doc["line"], doc["tasks"]), (*want, 5))
 
     def test_a_task_over_its_declared_peak_is_a_stop(self):
         doc = PI.verdict(tasks(100.0, peak=29.3))[1]
@@ -320,7 +341,7 @@ class Job(unittest.TestCase):
         (nd / Q.SUMS).write_text((ND / Q.SUMS).read_text())
         (nd / "fs4_t1_entry.py").write_text(STUB_ENTRY)
         (self.D / "setup_salloc_env.sh").write_text(
-            f'echo "$UNSET_VARIABLE"; export PYTHONPATH={str(r / "mods")!r} PATH={str(r / "envbin")!r}:"$PATH"\n')
+            f'echo "$UNSET_VARIABLE"; [ -z "$PILOT_RACE" ] || mkdir "$PILOT_RACE"; export PYTHONPATH={str(r / "mods")!r} PATH={str(r / "envbin")!r}:"$PATH"\n')
         (r / "envbin").mkdir()  # the environment's python3; the one before it fails, as the nodes' own 3.6 would
         (r / "envbin/python3").write_text(f'#!/bin/bash\nexec {sys.executable} "$@"\n')
         (r / "envbin/python3").chmod(0o755)
@@ -465,6 +486,12 @@ class Job(unittest.TestCase):
         (self.OUT / "keep").write_text("x")
         p = self.job()
         self.assertEqual((p.returncode, [x.name for x in self.OUT.iterdir()]), (2, ["keep"]), p.stderr)
+
+    def test_a_directory_made_by_another_job_meanwhile_is_left_alone(self):
+        """Made after the check that it is new, before this job makes it."""
+        p = self.job(PILOT_RACE=str(self.OUT))
+        self.assertEqual((p.returncode, list(self.OUT.iterdir()), list(self.side.iterdir())), (2, [], []), p.stderr)
+        self.assertIn("cannot make", p.stderr)
 
     def test_only_the_environments_python_is_used(self):
         """The nodes' /usr/bin/python3 is 3.6.15 (final-members-20261210/period-stage-20261210's receipt)."""

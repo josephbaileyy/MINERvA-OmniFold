@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fs4_t1_runner_mutation as R  # noqa: E402
 
 PY, SH, QU = "fs4_t1_pilot.py", "sbatch_fs4_t1_pilot.sh", "fs4_t1_queue.py"
-R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 29, {}
+R.T, R.EXPECTED_TESTS, R.EXEMPT = "test_fs4_t1_pilot", 31, {}
 WHOLE, SHAPE = "test_a_whole_pilot", "test_another_shape_of_job_is_refused"
 R.MUTATIONS = [
     # the rows
@@ -64,10 +64,14 @@ R.MUTATIONS = [
      "test_t_and_its_line_of_the_table"),
     ("erratum 7's line for 1:00", PY, '"STOP to the director: too slow for 0:45"', '"run jobs of 1:00"',
      "test_t_and_its_line_of_the_table"),
-    ("the exit status is not read", PY, 'if t["exit"] != 0 or t["elapsed_s"] is None', 'if t["elapsed_s"] is None',
+    ("the exit status is not read", PY, 'if t["exit"] != 0 or None in', 'if None in',
      "test_an_unfinished_task_is_a_stop"),
-    ("a task without a measurement passes", PY, ' or t["elapsed_s"] is None or t["peak_gib"] is None]', "]",
+    ("a task without a measurement passes", PY, ' or None in (t["elapsed_s"], t["peak_gib"], t["start"], t["end"])]', "]",
      "test_an_unfinished_task_is_a_stop"),
+    ("a task without an end time passes", PY, ', t["start"], t["end"])]', ', t["start"])]', "test_an_unfinished_task_is_a_stop"),
+    ("t is rounded across the limit", PY, "round(t, 5)", "round(t, 1)", "test_t_and_its_line_of_the_table"),
+    ("the report is about the rows in rows.tsv", PY, "for i in PILOT_IDS]  #", 'for i in [ln.split("\t")[0] for ln in (rec / "rows.tsv").read_text().splitlines()]]  #',
+     "test_a_row_that_never_ran_is_named"),
     ("a task over its peak is not named", PY, 'if x["peak_gib"] > PEAKS_GIB[x["class"]])', 'if x["peak_gib"] > 240)',
      "test_a_task_over_its_declared_peak_is_a_stop"),
     ("a task over its peak is named and no STOP", PY, '"STOP to the director: a task is over its declared peak" if over else "run', '"run',
@@ -122,6 +126,8 @@ R.MUTATIONS = [
      "test_a_missing_input_stops_the_job_before_any_task"),
     ("an existing directory is reused", SH, '[ ! -e "$OUT" ] && [ ! -L "$OUT" ] || fail "$OUT exists"', "true",
      "test_the_pilots_directory_is_new_and_its_own"),
+    ("a directory made meanwhile is shared", SH, 'mkdir "$OUT" && mkdir "$OUT/records"', 'mkdir -p "$OUT" && mkdir "$OUT/records"',
+     "test_a_directory_made_by_another_job_meanwhile_is_left_alone"),
     ("any directory", SH, "[[ $OUT =~ ^/[A-Za-z0-9._/-]+/fs4-t1-pilot-[0-9]{8}$ ]] || fail", "true || fail",
      "test_the_pilots_directory_is_new_and_its_own"),
     ("the queue is not checked against the committed sums", SH, '    && ( cd "$R/queue" && sha256sum -c "$D/nd-unfolding/fs4_t1_queue.sha256" ) >> "$R/env.log" 2>&1 \\\n', "",

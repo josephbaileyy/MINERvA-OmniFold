@@ -57,7 +57,7 @@ SUMS = "fs4_t1_queue.sha256"
 LANES, MAX_JOB, JOB_NODES = 8, 64, 10
 # T1 erratum 8 (fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-8.md), section 2. The classes, their declared
 # peaks and what was measured in T1's layer (GNU time's peak, GiB; fs4-t1-fleet-20261220/receipts/memory-20261222 and
-# fetch-pilot-20261223T052137Z). T0's peaks (15.8 and 11.5) say nothing about T1: erratum 7 used them, and the pilot ran
+# fetch-pilot-20261223T052137Z). T0's peaks (15.8 and 11.5) say nothing about T1: erratum 7 declared 15.9 and 11.6 from them, and the pilot ran
 # out of memory
 CLASSES = ("stability", "other")
 PEAKS_GIB = {"stability": 44.0,  # 43.62: R, step (iii)'s 20 jitters of job 62950872; 43.32 (R) and 43.42 (B0) in T1's pilot

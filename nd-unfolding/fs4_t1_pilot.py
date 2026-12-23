@@ -151,7 +151,7 @@ def task(rec: Path, tid: str) -> dict:
 
 def verdict(tasks: list[dict]) -> tuple[bool, dict]:
     """(every task ended with exit status 0 and has its measurements, the report). Erratum 8's line, not a decision."""
-    bad = [t["task"] for t in tasks if t["exit"] != 0 or t["elapsed_s"] is None or t["peak_gib"] is None]
+    bad = [t["task"] for t in tasks if t["exit"] != 0 or None in (t["elapsed_s"], t["peak_gib"], t["start"], t["end"])]
     doc = {"schema": "fs4-t1-pilot/2", "tasks": len(tasks), "not_finished": bad}
     if bad or not tasks:
         return False, {**doc, "t_s": None, "line": "STOP to the director: a task failed or did not finish"}
@@ -160,14 +160,13 @@ def verdict(tasks: list[dict]) -> tuple[bool, dict]:
     over = sorted(x["task"] for x in tasks if x["peak_gib"] > PEAKS_GIB[x["class"]])
     line = ("STOP to the director: a task is over its declared peak" if over else "run jobs of 0:45" if t <= T_45
             else "STOP to the director: too slow for 0:45")
-    return True, {**doc, "longest_s": longest, "first_pilot_longest_s": FIRST_PILOT_S, "t_s": round(t, 1), "line": line,
+    return True, {**doc, "longest_s": longest, "first_pilot_longest_s": FIRST_PILOT_S, "t_s": round(t, 5), "line": line,
                   "tasks_over_declared_peak": over}
 
 
 def report(out: Path) -> int:
     rec = out / "records"
-    ids = [ln.split("\t")[0] for ln in (rec / "rows.tsv").read_text().splitlines()]
-    tasks = [task(rec, i) for i in ids]
+    tasks = [task(rec, i) for i in PILOT_IDS]  # erratum 8's five, whatever rows.tsv holds: one that never ran has no record
     keys = ["task", "class", "exit", "elapsed_s", "peak_gib", "start", "end"]
     text = "\t".join(keys) + "\n" + "".join(
         "\t".join(f"{t[k]:.3f}" if isinstance(t[k], float) else str(t[k]) for k in keys) + "\n" for t in tasks)

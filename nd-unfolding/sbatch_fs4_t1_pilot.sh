@@ -56,7 +56,8 @@ python3 -c "import lightgbm, scipy, numpy" >> "$ENVLOG" 2>&1 || fail "the enviro
 H="$D/nd-unfolding/fs4_t1_pilot.py"
 python3 -I -B "$H" check || fail "the inputs are not all there"
 
-mkdir -p "$OUT/records" "$OUT/logs" "$OUT/products" || fail "cannot make $OUT"
+# without -p: it fails if another job made $OUT since the check above, so all that is deleted below is this job's own
+mkdir "$OUT" && mkdir "$OUT/records" "$OUT/logs" "$OUT/products" || fail "cannot make $OUT"
 R="$OUT/records"
 STEP_PID=; MEM_PID=
 finish() {   # however the job ends: stop the lanes and the sampler, report, then delete the products and logs
