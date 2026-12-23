@@ -3,8 +3,10 @@
 **By** tier3-design, for the director's binding (JOINT139-R-FALLBACK-1223). It adds to `DECLARATION.md`, sha256 `65c72679e16b6f22c067110ab1d35090888e2bb9b4aa557f70a2b3ecbf027acc`, and `AMENDMENT-1.md`, sha256 `2f041925f00179dac0af7f9b4783bbf904642cce253278e3944a74ea17c22e47`. Where they differ, this text holds.
 **Why:** r compares two steps, fine to merged by 2 and merged by 2 to merged by 4. In some test cells a ratio file gives the whole cell one value. A step to or from such a cell is a step to the test cell's own size, so r doesn't measure how the steps shrink there. fs4-readout found this.
 **Known when this was written:**
-- No r, at either pion mass, has been seen by the author. No 139.57 MeV ratio file has been opened.
-- The author knew the counts in the 135 MeV files. For GiBUU, in the cells it is tested on: 7 in the merged-by-2 file, 1 in the fine file, 0 in the merged-by-4 file. For the others: at most 2 in any file. These counts were known when the limit in part 3 was chosen.
+- No r, at either pion mass, has been seen by the author, and the author has opened no 139.57 MeV ratio file.
+- **Counts from the 139.57 MeV grids were known when the limit in part 3 was chosen.** fs4-readout had built the 16 ratio files once as a trial, on the 139.57 MeV generator grids with the 109 old cells, and deleted them by 2026-12-23T05:03:29Z. It reports that it saw only counts, the integral check and the shapes of the merged grids, no ratio value, and that it computed no r. Its counts, first way of part 1 only: for GiBUU 7 cells in the merged-by-2 file, 1 in the fine file and 0 in the merged-by-4 file. Of these, 6 and 1 are cells that GiBUU is tested on. For the others: at most 2 in any file.
+- **The counts in the committed 135 MeV files,** over all 109 cells: for GiBUU 10 in the merged-by-2 file and 1 in the fine file. For the others: at most 1 in any file. No merged-by-4 file is committed there.
+- **Correction:** the version bound first (sha256 `396681393f2d61da83b0f4c68e510c9a238450f4e435c7d55012950d653276ef`) said that fs4-readout's counts came from the 135 MeV files and were all in cells that GiBUU is tested on. Both were wrong. No rule and no limit was changed in this correction.
 - What else the author has seen is in section 1 of the declaration.
 
 **CANNOT AUTHORIZE:** a job, a copy or any NERSC contact.
@@ -36,8 +38,8 @@
 ## 3. Too many affected cells
 
 - **The limit:** if more than one fifth of the cells that a generator is tested on are affected, r says too little about that generator. It is then treated like r of 1 or more: no calibration, no power runs, and its two tests stay in the family with p = 1 and the state "no claim".
-- **Why one fifth:** r then comes from at least four fifths of the cells. It is a round number and a judgement, not derived. At 135 MeV every generator was below it by the recorded counts (GiBUU: at most 8 of 72 cells). Those counts don't include the second way of part 1.
-- **The count decides,** before any of the generator's noise-free fits for r is read. Nobody may change the limit after the 139.57 MeV ratio files exist.
+- **Why one fifth:** r then comes from at least four fifths of the cells. It is a round number and a judgement, not derived. By the counts known when it was chosen, every generator is below it: in the trial build GiBUU had at most 7 of its 72 tested cells, and in the 135 MeV files at most 11 of 72. Those counts don't include the second way of part 1, so the final numbers can be higher.
+- **The count decides,** before any of the generator's noise-free fits for r is read. Nobody may change the limit after the final 139.57 MeV ratio files exist.
 
 ## 4. What the text says
 
