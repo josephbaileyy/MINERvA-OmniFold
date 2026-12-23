@@ -1,0 +1,136 @@
+ok    hist old N equals the slow loop
+ok    hist old N5 equals the slow loop
+ok    hist old B equals the slow loop
+ok    hist old VB equals the slow loop
+ok    hist old B5 equals the slow loop
+ok    hist old T equals the slow loop
+ok    hist old S equals the slow loop
+ok    hist old TW equals the slow loop
+ok    hist old FW equals the slow loop
+ok    hist old VFW equals the slow loop
+ok    hist old FA equals the slow loop
+ok    hist old VFA equals the slow loop
+ok    hist old X equals the slow loop
+ok    hist old XN equals the slow loop
+ok    hist old M equals the slow loop
+ok    hist old VM equals the slow loop
+ok    hist minerva N equals the slow loop
+ok    hist minerva N5 equals the slow loop
+ok    hist minerva B equals the slow loop
+ok    hist minerva VB equals the slow loop
+ok    hist minerva B5 equals the slow loop
+ok    hist minerva T equals the slow loop
+ok    hist minerva S equals the slow loop
+ok    hist minerva TW equals the slow loop
+ok    hist minerva FW equals the slow loop
+ok    hist minerva VFW equals the slow loop
+ok    hist minerva FA equals the slow loop
+ok    hist minerva VFA equals the slow loop
+ok    hist minerva X equals the slow loop
+ok    hist minerva XN equals the slow loop
+ok    hist minerva M equals the slow loop
+ok    hist minerva VM equals the slow loop
+ok    hist: the window removes some events
+ok    hist: no output has one entry per event
+{"schema": "science-t1-hist/1", "status": "PRELIMINARY", "inputs_sha256": {"events": "2c08c444b05e4e680fe9d4b4037d7f19e5f256a6d1715601e626c300a4b49529", "background": "0ae136bdf2c58dd07828269a0c06828a1729ddf015a3d278211a9aed34a48fbf", "weights": "d8029dfdf9c8af1cef9c90c2488ec525d2919c58d3bae2a2c58b48d16ffda71c"}, "program_sha256": "b637b250da3a8f7dc97e4ca8fb058d155ca9e67f8d69f6cdc09abb741162a487", "rows": {"signal": 4000, "with pass_truth": 3785, "selected": 2372, "measured": 3000, "background": 500}, "weights": true}
+totals {"flux": 28.0, "exposure": 15.0, "old_N": 2876.0, "old_N5": 2504.0, "old_B": 96.989, "old_VB": 21.287, "old_B5": 84.801, "old_T": 731.02, "old_M": 394.971, "old_VM": 84.385, "old_S": 394.971, "old_X": 28.559, "old_XN": 147.0, "old_TW": 729.844, "old_FW": 393.192, "old_VFW": 90.633, "old_FA": 393.984, "old_VFA": 87.364, "minerva_N": 2876.0, "minerva_N5": 2504.0, "minerva_B": 96.989, "minerva_VB": 21.287, "minerva_B5": 84.801, "minerva_T": 731.02, "minerva_M": 394.971, "minerva_VM": 84.385, "minerva_S": 394.971, "minerva_X": 28.559, "minerva_XN": 147.0, "minerva_TW": 729.844, "minerva_FW": 393.192, "minerva_VFW": 90.633, "minerva_FA": 393.872, "minerva_VFA": 87.317}
+ok    hist: the file holds the sums
+ok    hist: refuses an output that exists
+ok    hist: refuses --out k.npz as a path or another type
+ok    hist: refuses --out k.npz as a path or another type
+ok    hist: refuses --out k.txt as a path or another type
+ok    hist: refuses another events file
+ok    hist: refuses another background file
+ok    hist: refuses another weights file
+ok    hist: without --weights the weights aren't opened
+ok    hist: refuses weights with another length
+ok    hist: refuses a weight that isn't finite
+ok    hist: refuses a measured value that isn't finite
+ok    hist: refuses a weight where w_truth is zero
+ok    hist: refuses a w_truth below zero
+ok    hist: refuses a w_reco below zero
+ok    hist: refuses a background weight below zero
+ok    fold: control 2 old edges passes in a sound case
+ok    fold: control 3 event file against committed sums passes in a sound case
+ok    fold: control 4 fold of the simulation passes in a sound case
+ok    fold: control 5 simulation column, scale included passes in a sound case
+ok    fold: control 6 IBU fits passes in a sound case
+ok    fold: control 7 a tilt of 2% is seen passes in a sound case
+ok    fold: control 8 event weights give the summed result, scale included passes in a sound case
+ok    fold: control 9 selected events without a true bin passes in a sound case
+ok    fold: control 10 both edge sets, merged passes in a sound case
+ok    fold: control 11 scale of MINERvA's and the separate 2D result passes in a sound case
+ok    fold: control 12 scale of IBU: my own IBU against the committed one, total passes in a sound case
+ok    fold: a bent result doesn't fit, a true one does
+ok    fold: own weights misfit -> method
+ok    fold: alpha is near 1 when the counts lie at the 2D result
+ok    fold: the scale of IBU steps has 20 entries
+ok    fold: own weights fit, T1a and average don't -> hadronic mix
+ok    fold: the average weights don't confirm -> not decided
+ok    fold: without weights no reading for the summed result
+ok    fold: equal results -> these data can't tell
+ok    fold: 2D misfits -> learner or missed events
+ok    fold: a misfit in another direction is said so
+ok    fold: a misfit in scale alone is said openly
+ok    fold: alpha is undefined between two equal folds
+ok    fold: 2D misfits without T1b -> not decided until T1c
+ok    fold: 2D misfits, but the shape inside a bin matters -> not decided until T1c
+ok    fold: a misfit in one column under a total that fits is said openly
+ok    reading: limits
+ok    fold: control 2 stops a planted fault
+ok    fold: control 3 stops a planted fault
+ok    fold: control 3 stops a planted fault
+ok    fold: control 3 stops a planted fault
+ok    fold: control 3 stops a planted fault
+ok    fold: control 3 stops a planted fault
+ok    fold: control 4 stops a planted fault
+ok    fold: control 5 stops a planted fault
+ok    fold: control 5 stops a planted fault
+ok    fold: control 6 stops a planted fault
+ok    fold: a failed control 7 doesn't stop, but no result except IBU may read fits
+ok    fold: control 8 stops a planted fault
+ok    fold: control 8 stops a planted fault
+ok    fold: control 9 stops a planted fault
+ok    fold: control 10 stops a planted fault
+ok    fold: control 10 stops a planted fault
+ok    fold: control 11 stops a planted fault
+ok    fold: control 11 stops a planted fault
+ok    fold: control 12 stops a planted fault
+ok    fold: a single lost event doesn't stop the run
+ok    fold: the pinned hist.py is the one beside it
+ok    fold: the pinned inputs are hist.py's
+ok    fold: refuses sums with another program
+ok    fold: refuses sums with another input
+ok    fold: refuses sums with weights not named
+ok    fold: refuses sums with no record
+ok    fold: refuses a path or another type
+ok    fold: refuses a path or another type
+ok    fold: refuses a path or another type
+ok    fold: refuses results in another order
+ok    T1e: Q is the fall of chi2 when the patterns are added
+ok    T1e: Q is the fall of chi2 when the patterns are added
+ok    T1e: Q is the fall of chi2 when the patterns are added
+ok    T1e: a change of the total alone gives Q = 0
+ok    T1e: noise gives 5 on average, above 18.2 rarely
+ok    T1e: limits
+ok    T1e: own weights misfit in the direction of 2D
+ok    T1e: own weights misfit away from 2D
+ok    T1e: a part
+ok    T1e: alpha_s isn't used between two close folds
+ok    T1e: hadronic mix
+ok    T1e: average weights don't confirm -> not decided
+ok    T1e: equal folds -> can't tell
+ok    T1e: 2D misfits -> learner or missed events
+ok    T1e: 2D misfits, inside a bin matters -> not decided until T1c
+ok    T1e: without T1b
+ok    T1e: IBU misfits -> stop
+ok    T1e: too few counts to see 2% -> stop
+ok    T1e: 'allow both' needs a separate 2D result that fits
+ok    T1e: a loss outside the window can't read method
+ok    T1e: a misfit that the shape inside a bin could make -> not decided until T1c
+ok    T1e: a small effect inside a bin -> own steps
+ok    T1e: a small step isn't the hadronic mix
+ok    T1e: the class of alpha_s must hold within two errors
+ok    T1e: the error of alpha_s is 1 over the distance
+ok    fold: G is also printed for the counts inside the window
+133 of 133 ok
