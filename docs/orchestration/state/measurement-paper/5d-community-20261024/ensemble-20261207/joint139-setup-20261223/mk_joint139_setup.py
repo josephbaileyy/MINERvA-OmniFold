@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 SMALL = ENS / "small139-20261222"
-C = ""      # the frozen commit: the merge of #2845, the last change to the programs. The stopped run of 2026-12-23 had c7e36f6f3a76a18345505f3be35b66620c3d7233
+C = "a4ba72c59a2325fd1d84ead58841fd7a81b491d9"      # the frozen commit: the merge of #2845, the last change to the programs. The stopped run of 2026-12-23 had c7e36f6f3a76a18345505f3be35b66620c3d7233
 
 
 def load(p):
