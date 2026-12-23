@@ -48631,6 +48631,12 @@ docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/second/run.txt	track
 docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/second/scan.tsv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/old-inputs/when.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/placement.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/placement/commit.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/placement/err.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/placement/placement.tsv	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/placement/rc.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/placement/run.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/placement/when.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/rho0.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/rho_scan_139.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/run_placement.sh	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
