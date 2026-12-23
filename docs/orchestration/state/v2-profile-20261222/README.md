@@ -42,7 +42,8 @@ One folder, which is also the chains' `--scratch`. If a file is there, its diges
 
 ## The order
 
-Everything a step writes is committed in version 2's folder before the next step, then `fill` runs. "Given" means that another program makes it.
+Everything a step writes goes to its place with `v2_place.py` and is committed in version 2's folder before the next step, then `fill` runs. All of it
+happens in a closed folder (`v2_closed.py`, `../v2-rehearsal-20261222/README.md`). "Given" means that another program makes it.
 
 1. **Given:** the assembly and C_resp with their readouts. `CRESP-TABLE.md` of `v2_cresp.py` goes to `cresp/CRESP-REPORT.md`, and the 100 files
    `S1_Flux_0..99.npz` to `s1/readout/s1_assembly/`. The converter doesn't copy those.
@@ -55,7 +56,8 @@ Everything a step writes is committed in version 2's folder before the next step
    `fd_gencmp139.py` makes `defs` and `native`, and `fd_g_predictions139.py` the two prediction sets. **Then step 3 again**, because the digests of
    files outside the repository come from `v2_profile.py`, not from `fill`. All this comes before `first-without`, which runs Stage G on the predictions.
 5. `first-without`, then `cpl-chain`.
-6. **`ch`** (`fd_gencmp139.py`): it needs Stage G's readouts with and without the block, so it can't come before `cpl-chain`. `p2` reads it.
+6. **`ch`** (`fd_gencmp139.py`): it needs Stage G's readouts with and without the block, so it can't come before `cpl-chain`. It
+   also needs `--defs`, with `defs.json` of step 4. `p2` reads it.
 7. `v2_vf_inputs.py`, `vf-block`, `first-ch`, `vf-chain`, `p2`, and at the end `v2_cr.py`.
 
 **Commit every file a step wrote, not only those the profile names.** The chains read some folders as a whole. `check --files` doesn't look
@@ -69,7 +71,7 @@ them either, because they have no digest. Without them `cpl-chain` or `vf-chain`
 | `first-ch`'s `with/figures.sha256` | `fd/gencmp-e/a2/run/receipts/figures-a2.sha256` |
 | `vf-chain`'s `E/vf-with/readout` | `fd/with-vf/readout/vf-with-E` |
 
-Next, in a PR of its own: a program that puts each step's output in its place, and a rehearsal in this order that uses it.
+`v2_place.py` knows these places and puts every output there. The rehearsal in this order, on made-up inputs, is `../v2-rehearsal-20261222/`.
 
 ## Two texts of the tools, and the dated notes beside them
 
