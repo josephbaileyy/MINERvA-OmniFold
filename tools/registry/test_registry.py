@@ -414,6 +414,33 @@ class SelfTests(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout)
         self.assertNotIn("WRONG", out.stdout)
 
+    def test_absence_claims_self_test_during_a_merge_into_a_branch_without_the_pinned_file(self) -> None:
+        # The commit hook runs the self-test in the middle of such a merge: the file is in the index, not in HEAD.
+        import absence_claims
+        src = reglib.Index(REPO)
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            def g(*a: str) -> str:
+                out = run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t", *a], cwd=d)
+                self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+                return out.stdout
+
+            g("init", "-q", "-b", "older")
+            (Path(d) / "README").write_text("before the pin\n")
+            g("add", "-A")
+            g("commit", "-q", "-m", "older")
+            g("checkout", "-q", "-b", "newer")
+            for rel in (*absence_claims.PINNED, "tools/registry/absence_claims.py", "tools/registry/reglib.py"):
+                (Path(d) / rel).parent.mkdir(parents=True, exist_ok=True)
+                (Path(d) / rel).write_bytes(src.read(rel))
+            g("add", "-A")
+            g("commit", "-q", "-m", "newer")
+            g("checkout", "-q", "older")
+            g("merge", "-q", "--no-commit", "--no-ff", "newer")
+            self.assertEqual(g("ls-tree", "-r", "--name-only", "HEAD").split(), ["README"])
+            out = run([sys.executable, "tools/registry/absence_claims.py", "--self-test"], cwd=d)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertIn("in the index has the pinned sha256", out.stdout)
+
 
 class Resolution(unittest.TestCase):
     def setUp(self) -> None:
