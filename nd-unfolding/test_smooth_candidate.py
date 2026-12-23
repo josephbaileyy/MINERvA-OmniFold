@@ -989,7 +989,7 @@ class C4Test(unittest.TestCase):
                 with self.assertRaisesRegex(smooth.SmoothRefusal, "template"):
                     smooth.build_c4_manifest(template, 2, 32)
                 self.assert_install_refuses("C4", self.config, self.pin, template, EXPECTED_ROWS, "template")
-        for field, allowed, wrong in (("n_hidden", 2, 4), ("width", 32, 96)):
+        for field, allowed, wrong in (("n_hidden", 2, 1), ("n_hidden", 2, 4), ("width", 32, 96), ("width", 32, 256)):
             for value in (wrong, True, str(allowed), float(allowed)):
                 with self.subTest(field=field, value=value):
                     architecture = dict(n_hidden=2, width=32)
@@ -1200,6 +1200,19 @@ for cls, method in ((SmoothCandidateTest, "install_c2"), (C3PTest, "install_c3p"
             "torch_num_threads": 32, "torch_num_interop_threads": 7,
         })
 
+    def test_float64_rows_are_not_rounded(self):
+        """Jittered rows are float64: neither the template nor the fit's features may pass through float32."""
+        self.template = self.template * 1.1 + 0.1
+        doc = smooth.build_c4_manifest(self.template, 2, 32)
+        self.assertEqual(doc["mean"], self.template.mean(axis=0).tolist())
+        self.assertEqual(doc["sd"], self.template.std(axis=0).tolist())
+        self.pin = self.write_config(doc)
+        self.install_c4()
+        feat = np.array([[1.3] * 5, [2.1] * 5, [3.3] * 5, [2.7] * 5])
+        self.assertNotEqual(feat.astype(np.float32).astype(np.float64).tobytes(), feat.tobytes())
+        self.pseudo.refine(feat, np.array([3, -1, 2, -1], dtype=np.int32), 42, 32)
+        self.assertEqual(self.fit.call_args.args[0].tobytes(), feat.tobytes())
+
     def test_refine_refusals_precede_thread_checks(self):
         self.install_c4()
         with mock.patch.dict(os.environ):
@@ -1216,7 +1229,7 @@ for cls, method in ((SmoothCandidateTest, "install_c2"), (C3PTest, "install_c3p"
     def test_refine_refuses_wrong_environment_or_torch_threads(self):
         self.install_c4()
         for name in THREAD_VARS:
-            for value in (None, "31"):
+            for value in (None, "31", "032"):
                 with self.subTest(name=name, value=value), mock.patch.dict(os.environ):
                     if value is None:
                         del os.environ[name]
