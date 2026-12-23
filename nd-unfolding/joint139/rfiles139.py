@@ -4,8 +4,9 @@
     python3 -B joint139/rfiles139.py count --cells cells139.json --ratios DIR
     python3 -B joint139/rfiles139.py build GENERATOR --cells cells139.json --grids DIR --ratios DIR --out-dir DIR
 
-In some test cells a ratio file has one value (``one_value_cells``, written by ratios139.py). A cell that is on such a list in the generator's fine,
-merged-by-2 or merged-by-4 file, and that the generator is tested on, is AFFECTED. ``build`` writes the three files again, with the cell's overall ratio
+In some test cells a ratio file has one value (``one_value_cells``, written by ratios139.py). A cell that is on the list ``set_back`` or
+``none_resolved`` of the generator's fine, merged-by-2 or merged-by-4 file, and that the generator is tested on, is AFFECTED. A cell that is only on
+``set_back_one_bin`` is not (clarification 1). ``build`` writes the three files again, with the cell's overall ratio
 in every affected cell and every other value unchanged. Only the noise-free fits for r use them (fit139.py --for-r); every other program refuses them,
 because ratios139.read_ratio does.
 
@@ -29,6 +30,7 @@ if str(HERE) not in sys.path:
 import ratios139 as R  # noqa: E402
 
 KINDS = ("F", "M2", "M4")
+CLARIFICATION = {"name": "JOINT-139 amendment 2, clarification 1", "sha256": "f15f448230c7a83124835f70cb0b0996a0818c7a3b9a3dc981091fbf68b59a60"}
 RULE = {"name": "JOINT-139 amendment 2 (JOINT139-R-FALLBACK-1223)", "sha256": "109e76d24df78f2a38b8f6deba90852135d2d203378be3d3d095cebbc7941c13"}
 
 
@@ -51,7 +53,7 @@ def affected(G: str, ratios: Path, cells_file: Path) -> dict:
         digests[k] = R.sha(path.read_bytes())
     in_file = {k: set(v["set_back"]) | set(v["none_resolved"]) for k, v in by.items()}
     out = sorted(set().union(*in_file.values()))
-    return {"rule": RULE, "generator": G, "cells": rec, "tested_cells": len(mine), "affected": out, "count": len(out), "one_value_cells": by, "ratio_sha256": digests,
+    return {"rule": RULE, "clarification": CLARIFICATION, "generator": G, "cells": rec, "tested_cells": len(mine), "affected": out, "count": len(out), "one_value_cells": by, "ratio_sha256": digests,
             "fine_has_one_value": sorted(in_file["F"]), "fine_and_merged_by_2": sorted(in_file["F"] & in_file["M2"]),
             "no_claim": 5 * len(out) > len(mine)}
 
@@ -132,7 +134,7 @@ def main(argv=None) -> int:
         if a.cmd == "count":
             for G in R.FULL:
                 n = affected(G, a.ratios, a.cells)
-                each = ", ".join(f"{k} {len(v['set_back'])} set back + {len(v['none_resolved'])} none resolved" for k, v in n["one_value_cells"].items())
+                each = ", ".join(f"{k} {len(v['set_back'])} set back + {len(v['none_resolved'])} none resolved, {len(v['set_back_one_bin'])} set back with one bin" for k, v in n["one_value_cells"].items())
                 print(f"{G}: {n['count']} of {n['tested_cells']} cells affected ({each}): {'no claim' if n['no_claim'] else 'r is formed'}")
         else:
             for p in build(a.generator, a.cells, a.grids, a.ratios, a.out_dir):

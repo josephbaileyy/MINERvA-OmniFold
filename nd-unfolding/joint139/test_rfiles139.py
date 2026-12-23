@@ -47,7 +47,8 @@ class Changed(J.OneValue):
     def test_the_count(self):
         a = B.affected(self.G, self.out, self.cells)
         F, M2, M4 = map(self.lists, B.KINDS)
-        self.assertEqual((F, M4), ({3, 6, 9, 15}, {3, 6, 15}))
+        self.assertEqual((F, M4), ({3, 6, 9, 15, 18}, {3, 6, 15}))
+        self.assertEqual(a["one_value_cells"]["M4"]["set_back_one_bin"], [18])
         self.assertEqual((a["affected"], a["count"], a["tested_cells"], a["no_claim"]), (sorted(F | M2 | M4), len(F | M2 | M4), 81, False))
         self.assertEqual((a["fine_has_one_value"], a["fine_and_merged_by_2"]), (sorted(F), sorted(F & M2)))
         self.assertEqual(a["ratio_sha256"], {k: J.sha(self.out / f"{k}-{self.G}-139.json") for k in B.KINDS})
@@ -55,19 +56,24 @@ class Changed(J.OneValue):
     def test_the_limit_is_one_fifth(self):
         real = R.read_ratio
         for n, over in ((16, False), (17, True)):                              # of 81
-            with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": self.cell_doc["supported_cells"][:n], "none_resolved": []}}):
+            with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": self.cell_doc["supported_cells"][:n], "none_resolved": [], "set_back_one_bin": []}}):
                 a = B.affected(self.G, self.out, self.cells)
                 self.assertEqual((a["count"], a["no_claim"]), (n, over))
                 if over:
                     self.assertRaisesRegex(R.Stop, "more than one fifth", self.make)
         self.assertEqual(list(self.new.iterdir()), [])
 
+    def test_a_cell_set_back_with_one_bin_does_not_count(self):
+        real = R.read_ratio
+        with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": [], "none_resolved": [6], "set_back_one_bin": [18]}}):
+            self.assertEqual(B.affected(self.G, self.out, self.cells)["affected"], [6])
+
     def test_only_tested_cells_count(self):
         for k in B.KINDS:
             self.build(f"{k}-gibuu_cv")
         real = R.read_ratio
         cells = self.cell_doc["supported_cells"]
-        with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": [], "none_resolved": cells}}):
+        with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": [], "none_resolved": cells, "set_back_one_bin": []}}):
             a = B.affected("gibuu_cv", self.out, self.cells)
         self.assertEqual(a["affected"], [c for c in cells if (c // 27) % 3 < 2])
         self.assertEqual(a["tested_cells"], 54)
@@ -98,7 +104,7 @@ class Changed(J.OneValue):
         for k in B.KINDS:
             self.build(f"{k}-genie_cv")
         real = R.read_ratio
-        with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": [], "none_resolved": []}}):
+        with mock.patch.object(B.R, "read_ratio", lambda p: real(p) | {"one_value_cells": {"set_back": [], "none_resolved": [], "set_back_one_bin": []}}):
             self.assertRaisesRegex(R.Stop, "no cell is affected", self.make, "genie_cv")
 
     def test_check_refuses_another_file(self):
@@ -148,7 +154,7 @@ class Changed(J.OneValue):
         rc, text = go("count")
         n = B.affected(self.G, self.out, self.cells)["count"]
         self.assertEqual((rc, len(text.splitlines())), (0, 4), text)
-        self.assertIn(f"nuwro_cv: {n} of 81 cells affected (F 1 set back + 3 none resolved", text)
+        self.assertIn(f"nuwro_cv: {n} of 81 cells affected (F 2 set back + 3 none resolved, 0 set back with one bin", text)
         rc, text = go("build", self.G, "--grids", str(self.grids), "--out-dir", str(self.new))
         self.assertEqual((rc, text.count("OK ")), (0, 3), text)
         self.assertEqual(go("build", self.G, "--grids", str(self.grids), "--out-dir", str(self.new))[0], 3)
