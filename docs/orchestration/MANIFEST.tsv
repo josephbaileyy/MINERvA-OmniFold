@@ -48358,6 +48358,7 @@ docs/orchestration/state/v2-5d-20261222/projection/run.txt	tracked	MACHINE	state
 docs/orchestration/state/v2-5d-20261222/rho-scan/compare_old.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/fifty_digits.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/rho_scan_139.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/rho-scan/run_steps.sh	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/test_rho_scan_139.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/test_write_blocks.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/rho-scan/write_blocks.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
