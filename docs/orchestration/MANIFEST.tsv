@@ -48352,6 +48352,15 @@ docs/orchestration/state/v2-20261130/joint139-20261223/DISPOSITIONS-read-1.md	tr
 docs/orchestration/state/v2-20261130/joint139-20261223/DISPOSITIONS-read-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/FIRST-RULES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/error_rate.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139-control.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139-make.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/J-mnvtune_v1-139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/P1-139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/P2-139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios/P3-139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/outside-read-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/outside-read-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ki105-setup-trees-20261212/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
