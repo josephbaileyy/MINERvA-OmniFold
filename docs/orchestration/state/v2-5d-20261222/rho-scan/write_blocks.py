@@ -81,14 +81,16 @@ def main(inputs, expect, out):
         sys.exit(f"STOP: the groups are {sorted(groups)}")
     made = {k: part[k] for k in ALONE} | {"syst": sum(part[b] for g in SYST for b in groups[g])}
     V, V_stat = done["M205/V"], done["M205/V_stat"]
-    own = np.sqrt(np.outer(np.diag(V), np.diag(V)))
-    total, stat = (float(np.max(np.abs(p - q) / own)) for p, q in ((sum(made.values()), V), (made["C_stat"], V_stat)))
+    off = lambda p, q: float(np.max(np.abs(p - q) / np.sqrt(np.outer(np.diag(q), np.diag(q)))))        # each against its own standard deviations
+    total, stat = off(sum(made.values()), V), off(made["C_stat"], V_stat)
     if not max(total, stat) <= 1e-10:
         sys.exit(f"STOP (check 3): the sum misses the committed total by {total:.1e}, the statistical block by {stat:.1e}")
-    print(f"check 3: over sqrt(C_ii C_jj), the {len(made)} blocks miss the committed total by {total:.1e}, the statistical block misses its own by {stat:.1e} (limit 1e-10)")
+    print(f"check 3: over sqrt(C_ii C_jj) of the matrix compared, the {len(made)} blocks miss the committed total by {total:.1e}, the statistical block misses its own by {stat:.1e} (limit 1e-10)")
     np.savez_compressed(out, **made)
-    print(json.dumps({"file": hashlib.sha256(out.read_bytes()).hexdigest(), "bands_in_syst": sum(len(groups[g]) for g in SYST),
-                      "arrays": {k: hashlib.sha256(np.ascontiguousarray(v, "<f8").tobytes()).hexdigest() for k, v in made.items()}}, indent=1))
+    digests = json.dumps({"file": hashlib.sha256(out.read_bytes()).hexdigest(), "bands_in_syst": sum(len(groups[g]) for g in SYST),
+                      "arrays": {k: hashlib.sha256(np.ascontiguousarray(v, "<f8").tobytes()).hexdigest() for k, v in made.items()}}, indent=1)
+    out.with_name("digests.json").write_text(digests + "\n")
+    print(digests)
 
 
 if __name__ == "__main__":

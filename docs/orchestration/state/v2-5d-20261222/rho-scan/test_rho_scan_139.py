@@ -60,7 +60,7 @@ def alone(M, at):
     return float(d[1:] @ np.linalg.solve((J @ M @ J.T)[1:, 1:], d[1:]))
 
 
-def run(change=None, rho0=1.0):
+def run(change=None, rho0=1.0, without=False, digest=lambda d: d):
     b, Q = {k: v.copy() for k, v in blocks.items()}, sum(blocks.values())
     if change:
         change(b)
@@ -70,15 +70,15 @@ def run(change=None, rho0=1.0):
     S.read_verified = lambda path, digest: {"projection.npz": buf.getvalue(), "comparison.json": comparison}.get(Path(path).name, b"")
     d = f - x
     k3 = {"rank": 205, "full_distance": rho0 * float(d @ np.linalg.solve(sum(dens.values()) + tot[np.ix_(idx, idx)], d))}
-    S.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(stdout=json.dumps(k3).encode()))
-    S.BLOCKS = {k: hashlib.sha256(np.ascontiguousarray(v, "<f8").tobytes()).hexdigest() for k, v in b.items()}
+    digests = digest({k: hashlib.sha256(np.ascontiguousarray(v, "<f8").tobytes()).hexdigest() for k, v in b.items()})
+    S.from_head = lambda path: json.dumps({"digests.json": {"arrays": digests}, "rho0.json": k3}[Path(path).name]).encode()
     S.shared_fail.clear(), S.gates_C.clear()
     S.RHOS = np.arange(11) / 10.0
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         np.savez(t / "b.npz", **b)
         (t / "rho0.json").write_text(json.dumps(k3))
-        sys.argv = ["x", "--blocks", str(t / "b.npz"), "--rho0", str(t / "rho0.json"), "--out-tsv", str(t / "o.tsv")]
+        sys.argv = ["x", *(["--without-blocks"] if without else ["--blocks", str(t / "b.npz")]), "--rho0", str(t / "rho0.json"), "--out-tsv", str(t / "o.tsv")]
         out = io.StringIO()
         with redirect_stdout(out):
             try:
@@ -120,6 +120,36 @@ def swap(b):
 
 rc, text, rows = run(change=swap)
 assert rc == 0 and {r[0] for r in rows} == {"B", "Bp"} and "under family B only" in text      # blocks that miss the total: C is out, B goes on
+rc, text, rows = run(digest=lambda d: {**d, "C_resp": "0" * 64})
+assert rc == 0 and {r[0] for r in rows} == {"B", "Bp"} and "P1 digest of C_resp" in text              # a changed block: C is out
+rc, text, rows = run(digest=lambda d: {})
+assert isinstance(rc, str) and "digests.json is not committed" in rc and not rows
+whole = run()
+rc, text, rows = run(without=True)                                                                     # write_blocks.py refused: B and B' alone, unchanged
+assert rc == 0 and {r[0] for r in rows} == {"B", "Bp"} and "under family B only" in text and "K7b worst" in text
+assert rows == [r for r in whole[2] if r[0] in ("B", "Bp")]
+# --- C fails after the scan (K5 at rho = 0.5): C+ is left out with it, and only B is a headline family
+keep_k0, keep_rate, seen = L.k0_C, L.rate_var, []
+
+
+def first_k0(*q, **k):
+    r = keep_k0(*q, **k)
+    seen.append(r)
+    return r
+
+
+L.k0_C = first_k0
+L.rate_var = lambda aE, aP, q, v, k0, rho: -1.0 if seen and k0 is seen[0] and rho == 0.5 else keep_rate(aE, aP, q, v, k0, rho)
+rc, text, rows = run()
+L.k0_C, L.rate_var = keep_k0, keep_rate
+assert rc == 1 and "C+ is left out, because C is" in text and {r[0] for r in rows} == {"B", "C", "C10", "Bp"} and "under family B only" in text, (rc, text[-2500:])
+# --- C+ fails alone: C stays
+seen.clear()
+L.k0_C = first_k0
+L.rate_var = lambda aE, aP, q, v, k0, rho: -1.0 if len(seen) > 4 and k0 is seen[4] and rho == 0.5 else keep_rate(aE, aP, q, v, k0, rho)
+rc, text, rows = run()
+L.k0_C, L.rate_var = keep_k0, keep_rate
+assert rc == 0 and "C+ is left out" in text and {r[0] for r in rows} == {"B", "C", "C10", "Bp"} and "[B and C]" in text, (rc, text[-2500:])
 # --- a failed 1e-6 falls back to 50 digits; a value that is really off stops
 keep_quad = L.quad
 for off, want in ((1e-5, 0), (1e-2, 2)):
@@ -221,4 +251,4 @@ with tempfile.TemporaryDirectory() as t:
         with redirect_stdout(io.StringIO()):
             got = C.main("I", d, t / "new"), C.main("II", d, t / "old", t / "new")
         assert got == (want_one, want_two), (what, got)
-print("PASS: end to end on made-up numbers; C and C+ at rho = 0.5 agree with explicit algebra; a wrong rho = 0 value stops; wrong blocks remove C; the 50-digit fallback works; version 1's own script and this one print the same on made-up old inputs; compare_old.py finds the changes it must find")
+print("PASS: end to end on made-up numbers; C and C+ at rho = 0.5 agree with explicit algebra; a wrong rho = 0 value stops; wrong, changed or refused blocks remove C and leave B as it was; C+ falls with C; the 50-digit fallback works; version 1's own script and this one print the same on made-up old inputs; compare_old.py finds the changes it must find")

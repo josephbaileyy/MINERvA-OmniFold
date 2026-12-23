@@ -6,7 +6,8 @@ inputs and its original controls, and prints version 1's lines: section 4, step 
 Order: inputs and digests, every shared control, C's gates, and only then a value with rho > 0. A failed shared control prints STOP and exits 2.
 
   rho_scan_139.py --old-2d Q_R.npz --out-tsv OLD.tsv
-  rho_scan_139.py --blocks blocks.npz --rho0 rho0.json --out-tsv scan.tsv
+  rho_scan_139.py --blocks blocks.npz --rho0 rho0.json --out-tsv scan.tsv          (digests.json, beside the blocks, is read from HEAD)
+  rho_scan_139.py --without-blocks --rho0 rho0.json --out-tsv scan.tsv             if write_blocks.py refused: families B and B' alone
 """
 import argparse
 import hashlib
@@ -40,8 +41,6 @@ P1 = {"stat": "30888e43d3ac6753a40e21763e8c233e5bcb1201e39fb60ae5857e78f25e76de"
 REFS = "2d-unfolding/evw2d/references.npz"
 RELEASE = "docs/orchestration/state/precharge-20261125/inputs/replay/release.root"
 PROJ = "docs/orchestration/state/v2-5d-20261222/projection/"
-# sha256 of each block's little-endian float64 bytes, as write_blocks.py prints them; committed before the scan
-BLOCKS = {}
 UNPAIRED = ("C_seed", "C_PL5D", "C_model", "C_resp", "inflation")
 OURS_ONLY = UNPAIRED[2:]                                    # paired with MINERvA's systematics in the sensitivity C+ only
 PRIOR = "docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/qr_alone_vs_ref7.py"  # the earlier receipt's code
@@ -121,6 +120,12 @@ def weak(ratio, n):
     return ratio < 100 * L.tau(n)
 
 
+def from_head(path):
+    """The file's bytes in HEAD of its own checkout; empty if it isn't committed."""
+    path = os.path.abspath(path)
+    return subprocess.run(["git", "-C", os.path.dirname(path), "show", "HEAD:./" + os.path.basename(path)], capture_output=True).stdout
+
+
 def new_inputs(a, uproot):
     """DECLARATION.md sections 3 and 4: the projection as densities on MINERvA's own bins, K1, K1b, K2 (step 2) and K3."""
     print("=== K1 and K1b: input digests, bins and grid ===")
@@ -142,14 +147,19 @@ def new_inputs(a, uproot):
     E, Q = Z["M205/f"] / ar, Z["M205/V"] / aa
     print("  the chi2 is plain, without the projection's calibration factor; the statistical block has 2,000 replicas")
     print("  digests as declared; 205 filled bins in the release's order; sum of areas %.6f (GeV/c)^2" % ar.sum())
-    B = np.load(a.blocks, allow_pickle=False)
-    names = ("C_stat", "syst") + UNPAIRED
-    if not need(sorted(B.files) == sorted(BLOCKS) == sorted(names), "P1: the blocks' names or committed digests", gate="C"):
-        sys.exit("STOP: the blocks' digests are not committed")
-    for k in names:
-        got = hashlib.sha256(np.ascontiguousarray(B[k], "<f8").tobytes()).hexdigest()
-        print("  P1 %-10s %s %s" % (k, got, "PASS" if got == BLOCKS[k] else "FAIL"))
-        need(got == BLOCKS[k], "P1 digest of %s" % k, gate="C")
+    B, names = {}, ("C_stat", "syst") + UNPAIRED
+    if a.without_blocks:
+        need(False, "P1: the blocks were refused, so there are none", gate="C")
+    else:
+        said = from_head(os.path.join(os.path.dirname(os.path.abspath(a.blocks)), "digests.json"))
+        digests = json.loads(said)["arrays"] if said else {}
+        B = np.load(a.blocks, allow_pickle=False)
+        if sorted(digests) != sorted(names) or sorted(B.files) != sorted(names):
+            sys.exit("STOP: digests.json is not committed, or it or the blocks' file doesn't hold the seven blocks")
+        for k in names:
+            got = hashlib.sha256(np.ascontiguousarray(B[k], "<f8").tobytes()).hexdigest()
+            print("  P1 %-10s %s %s" % (k, got, "PASS" if got == digests[k] else "FAIL"))
+            need(got == digests[k], "P1 digest of %s" % k, gate="C")
 
     print("\n=== K2, step 2: the committed shape chi2 with one covariance alone (plain, not calibrated) ===")
     basis, y = L.complement_basis(ar), L.shape(E, ar) - L.shape(X, ar)
@@ -169,7 +179,7 @@ def new_inputs(a, uproot):
     if a.rho0 is None:
         sys.exit("STOP: K3 needs --rho0, the committed value that the director bound")
     raw = open(a.rho0, "rb").read()
-    if subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(a.rho0)), "show", "HEAD:./" + os.path.basename(a.rho0)], capture_output=True).stdout != raw:
+    if from_head(a.rho0) != raw:
         sys.exit("STOP: the value at rho = 0 is not committed")
     r0 = json.loads(raw)
     T, r, _ = L.quad(Q + V, E - X, CUTS, 205)[2][0]
@@ -177,8 +187,8 @@ def new_inputs(a, uproot):
     # on a disagreement the scan's own value is not printed: the ruling comes first
     need(ok, "K3: the scan and the bound value disagree")
     print("  bound value %.6f, /205 = %.6f, rank %d: %s" % (r0["full_distance"], r0["full_distance"] / 205, r0["rank"], "the scan agrees to 3 decimals per bin" if ok else "FAIL"))
-    sources = {k: B[k] / aa for k in names}
-    return dict(Q=Q, V=V, Vs=Vs, X=X, plus=sources["syst"] + sum(sources[k] for k in OURS_ONLY), head="pub", sources=sources,
+    sources = {k: B[k] / aa for k in names} if B else {}
+    return dict(Q=Q, V=V, Vs=Vs, X=X, plus=sources["syst"] + sum(sources[k] for k in OURS_ONLY) if sources else None, head="pub", sources=sources,
                 grids={"pub": dict(E=E, a=ar, aE=ar, aP=ar)}, k3_line=None, one_a_line=None)
 
 
@@ -266,11 +276,18 @@ def old_inputs(a, uproot):
                 one_a_line="  a_E^T X_pub / a_P^T X_pub (our grid's one-a convention) = %.6f" % (float(aE @ X) / float(aP @ X)))
 
 
+def write_rows(path, rows):
+    with open(path, "w") as fh:
+        fh.write("family\tgrid\tcutoff\trho\tfull_valid\tr\tT_over_205\tshape_valid\tr_s\tT_s\tT_s_over_r_s\tresid\tp_s\tv\tz\trate_valid\tkept_M\tnearest_M\tkept_A\tnearest_A\n")
+        fh.write("\n".join(rows) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--old-2d", dest="qr")
     ap.add_argument("--release", default=os.path.join(REPO, RELEASE))
     ap.add_argument("--blocks")
+    ap.add_argument("--without-blocks", action="store_true")
     ap.add_argument("--rho0")
     ap.add_argument("--out-tsv", required=True)
     ap.add_argument("--controls-only", action="store_true", help="stop after the controls; compute no rho > 0 value")
@@ -280,19 +297,21 @@ def main():
     from scipy import stats as sst
 
     old = a.qr is not None
-    if old == (a.blocks is not None):
-        sys.exit("STOP: give --blocks, or --old-2d")
+    if [old, a.blocks is not None, a.without_blocks].count(True) != 1:
+        sys.exit("STOP: give one of --blocks, --without-blocks and --old-2d")
     I = old_inputs(a, uproot) if old else new_inputs(a, uproot)
     Q, V, Vs, X, sources, plus, grids, HEADGRID = (I[k] for k in ("Q", "V", "Vs", "X", "sources", "plus", "grids", "head"))
     Vsy = V - Vs
     E_our, aE = grids[HEADGRID]["E"], grids[HEADGRID]["a"]           # K7 (a) is made at the headline grid's central values
-    q_stat, q_syst, *unpaired = sources.values()
+    q_stat, q_syst, *unpaired = sources.values() if sources else (None, None)
 
     print("\n=== K4: factors, K0 by two implementations; C's source identity ===")
     F = {}
     T205 = L.tau(205)
     for name, M in (("Q", Q), ("V", V), ("Q_stat", q_stat), ("Q_syst", q_syst), ("V_stat", Vs),
                     ("V_syst", Vsy)):
+        if M is None:                                       # the blocks were refused
+            continue
         csrc = name in ("Q_stat", "Q_syst", "V_stat", "V_syst")
         try:
             if csrc:  # director ruling 2026-12-08: |lambda| <= tau_205 lambda_max set to 0 in R before the root
@@ -332,6 +351,8 @@ def main():
     K0 = {"B": L.k0_B(Q, V), "Bp": L.k0_Bp(Q, V)}
     K0i = {"B": indep_factor(Q) @ indep_factor(V).T, "Bp": indep_root(Q) @ indep_root(V)}
     try:
+        if not sources:
+            raise L.NotPSD("there are no source blocks")
         K0["C"] = L.k0_C(q_stat, q_syst, Vs, Vsy, T205)
         K0i["C"] = L.k0_C(q_stat, q_syst, Vs, Vsy, T205, L.trunc_root_svd)
         K0["C10"] = L.k0_C(q_stat, q_syst, Vs, Vsy, 10 * T205)
@@ -417,7 +438,7 @@ def main():
 
     Qs = rand_psd(np.logspace(0, -8, n))
     Vsyn = rand_psd(np.logspace(-1, -9, n))
-    n_src = len(sources)
+    n_src = len(sources) or 2 + len(UNPAIRED)
     cQ = [rand_psd(np.logspace(0, -8, n) / n_src) for _ in range(n_src)]    # C: stat, syst, then the unpaired ones
     cV = [rand_psd(np.logspace(-1, -9, n) / 2) for _ in range(2)]   # C: stat, syst
 
@@ -634,9 +655,7 @@ def main():
             print("  %-4s %-2s done: a_E^T K0 a_P = %+.4e (%s); %s" % (g, f, kap, "z increases with rho" if kap > 0 else
                                                                        "z decreases with rho" if kap < 0 else "z flat",
                                                                        "STOP: " + stop[0] if stop else "K5/K8 at every rho: PASS"))
-    with open(a.out_tsv, "w") as fh:
-        fh.write("family\tgrid\tcutoff\trho\tfull_valid\tr\tT_over_205\tshape_valid\tr_s\tT_s\tT_s_over_r_s\tresid\tp_s\tv\tz\trate_valid\tkept_M\tnearest_M\tkept_A\tnearest_A\n")
-        fh.write("\n".join(rows) + "\n")
+    write_rows(a.out_tsv, rows)
     print("  wrote %d rows to %s" % (len(rows), os.path.basename(a.out_tsv)))
 
     print("\n=== family C: the output-level check and the threshold sensitivity (director ruling 2026-12-08) ===")
@@ -646,7 +665,7 @@ def main():
         print("  output check C+: %.2e; K5: %s" % (r["worst_out"], r["stop"][0] if r["stop"] else "PASS"))
         if r["stop"] or r["worst_out"] > 1e-6:
             fams.remove("C+")
-            del res[(HEADGRID, "C+")]
+            res[(HEADGRID, "C+")]["stop"] = []             # its STOP concerns C+ alone
             print("  C+ is left out")
     if C_ok:
         for f in ("C", "C10"):
@@ -697,6 +716,13 @@ def main():
         if changed:
             C_final = False
             print("  the headline sets change between thresholds (%s): family C does NOT enter section 5" % ", ".join(changed))
+    if "C+" in fams and not C_final:                       # C+ is run only beside an eligible C
+        fams.remove("C+")
+        print("  C+ is left out, because C is")
+    if plus is not None and "C+" not in fams:
+        rows = [r for r in rows if not r.startswith("C+\t")]
+        write_rows(a.out_tsv, rows)
+        print("  scan.tsv holds no row of C+")
     print("  family C in section 5: %s" % ("YES" if C_final else "NO -- every statement is under family B only"))
 
     print("\n=== sets (section 5) ===")
