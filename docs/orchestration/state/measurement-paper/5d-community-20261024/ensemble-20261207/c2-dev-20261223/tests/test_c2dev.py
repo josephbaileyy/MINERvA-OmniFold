@@ -7,6 +7,7 @@ test its own /pscratch and /global. Made up: the inputs, so their pins too, in a
 LightGBM and the number of CPUs. In the main stage a small program writes the products. Lanes: 2 here."""
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -136,7 +137,8 @@ class Launch(unittest.TestCase):
         for r in sorted((self.here / stage / "rows").glob("*")):
             out.append(f"-- {r.name}: " + "; ".join(f"{q.name}=[{q.read_text(errors='replace').strip()[-1500:]}]" for q in sorted(r.iterdir())))
         out += [f"-- {q.relative_to(self.here)}: {q.stat().st_size} bytes, written {q.stat().st_mtime:.3f}" for q in sorted((self.here / "dev").rglob("*")) if q.is_file()]
-        return "\n".join(out[:12])
+        v = os.statvfs("/dev/shm")
+        return "\n".join([f"-- /dev/shm now: {v.f_bavail * v.f_frsize >> 20} of {v.f_blocks * v.f_frsize >> 20} MiB and {v.f_favail} of {v.f_files} inodes free", *out[:12]])
 
     def fetch(self, stage):
         with open(self.pkg / f"fetch_{stage}.sh") as fh:
@@ -181,13 +183,14 @@ class Launch(unittest.TestCase):
         tg.subst(job, ('if [ "$STAGE" = smoke ]; then   # the nine', 'if false; then   # the nine'))   # the small program can't make configurations
         tg.subst(self.here / "sent.sha256", (old, sha(job)))
         got = self.job("smoke", lanes=2)
-        import os, time                                       # NEVER MERGE: the same step again and again, to find a rare failure
-        n, t0 = 1, time.time()
+        import time                                       # NEVER MERGE: the same step again and again, to find a rare failure
+        n, t0, low = 1, time.time(), [1 << 60, 1 << 60]
         while got.returncode == 0 and time.time() - t0 < 90 and os.environ.get("GITHUB_ACTIONS"):
             shutil.rmtree(self.here / "smoke")
             shutil.rmtree(self.here / "dev")
-            got, n = self.job("smoke", lanes=2), n + 1
-        print("repeats of the smoke:", n, flush=True)
+            got, n, v = self.job("smoke", lanes=2), n + 1, os.statvfs("/dev/shm")
+            low = [min(a, b) for a, b in zip(low, (v.f_bavail * v.f_frsize >> 20, v.f_favail))]
+        print("repeats of the smoke:", n, "lowest free MiB and inodes of /dev/shm:", low, flush=True)
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr + self.rows_said("smoke"))
         rec = self.here / "smoke/records.json"
         doc = json.loads(rec.read_text())
