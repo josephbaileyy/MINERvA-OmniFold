@@ -536,12 +536,12 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-part-sha256")
     a = ap.parse_args(argv)
     try:
+        if a.cls in NO_VERIFIER:                          # by name, before anything of the PW is looked at
+            raise Refused(f"{a.cls} has no class verifier and no class manifest: {NO_VERIFIER[a.cls]}")
         pw = a.pw.resolve()
         name = pw.name
         if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():
             raise Refused(f"{pw} is a debug PW: the class is verified from production only")
-        if a.cls in NO_VERIFIER:
-            raise Refused(f"{a.cls} has no class verifier and no class manifest: {NO_VERIFIER[a.cls]}")
         if (a.part is None) != (a.expect_part_sha256 is None) or (a.part is not None) != (a.cls in PART_CLASSES):
             raise Refused(f"--part and --expect-part-sha256 go together, and exactly {PART_CLASSES} take them")
         rows, reps = build(pw, a.cls)

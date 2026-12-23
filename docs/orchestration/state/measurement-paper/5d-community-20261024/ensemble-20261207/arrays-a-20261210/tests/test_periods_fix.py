@@ -3,8 +3,10 @@ committed table is what make_periods_fix_table.py builds from committed records,
 ens_period_fix.py only, and no other class may name that route."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
+import io
 import json
 import sys
 import tempfile
@@ -160,14 +162,16 @@ class Driver(unittest.TestCase):
 
 PW = "ensemble-arraysa-periodsfix-20261222T000000Z"
 PWABS = f"/pscratch/sd/j/josephrb/{PW}"
-FETCH = f"{mt.ENS}/arrays-a-run-20261222/periodsfix-fetch-20261222T000000Z/s.out"           # SYNTHETIC, at a production fetch's path
+FETCH = ra.P139R_FETCH           # the accepted fetch's path; overlay_show puts SYNTHETIC bytes there and accepts their digest
 KIN = {"path": f"{PWABS}/first/{TABLE['table']['path']}", "sha256": "d" * 64}
 P139 = json.loads((PKG / "tables" / "arrays-a-periods139.json").read_text())
 OVERLAY = {f"{mt.HERE}/tables/arrays-a-periodsfix.json", ra.PERIODFIX, *TABLE["members"][0]["inputs_sha256"]}
 
 
-def overlay_show(raw=None, **over):
-    """mpt.show at the periodsfix table's commit, with this package's not yet committed files and the synthetic fetch"""
+@contextlib.contextmanager
+def overlay_show(raw=None, accepted=None, **over):
+    """mpt.show at the periodsfix table's commit, with this package's not yet committed files and the synthetic fetch,
+    whose digest is the accepted one (``accepted``: another)"""
     real = mt.mpt.show
 
     def show(repo, commit, path, binary=False):
@@ -180,7 +184,11 @@ def overlay_show(raw=None, **over):
         else:
             return real(repo, commit, path, binary=binary)
         return data if binary else data.decode()
-    return unittest.mock.patch.object(mt.mpt, "show", show)
+    if raw is not None:
+        accepted = accepted or sha(raw)
+    with unittest.mock.patch.object(mt.mpt, "show", show), \
+            unittest.mock.patch.object(ra, "P139R_FETCH_SHA", accepted or ra.P139R_FETCH_SHA):
+        yield
 
 
 COLUMN, UNION, PRODUCT = (f"product/ensemble-columns/{NAME}.w.npz", f"product/ensemble-union/{NAME}.union.npz",
@@ -290,7 +298,8 @@ class Rerun(unittest.TestCase):
             if sha(raw) != digest:
                 raise ra.Refused(f"{what}: {rel} is not {digest}")
             return raw
-        with unittest.mock.patch.object(ra, "plain_committed", plain):
+        with unittest.mock.patch.object(ra, "plain_committed", plain), \
+                unittest.mock.patch.object(ra, "P139R_FETCH_SHA", sha(good()[0])):
             return ra.check_table(t, "periods139r", REPO)
 
     def test_the_driver_accepts_it_and_refuses_any_other(self):
@@ -333,7 +342,7 @@ class Rerun(unittest.TestCase):
                     swap(t, "--validation", t["validations"]["periodsfix"]["done"])), "not a periodsfix production PW's"),
                 ("another marker digest", lambda t: (t["validations"]["periodsfix"].update(sha256="0" * 64),
                                                      swap(t, "--expect-validation-sha256", "0" * 64)), "is not the done marker"),
-                ("another fetch digest", lambda t: t["validations"]["periodsfix"].update(fetch_sha256="0" * 64), "is not 0000"),
+                ("another fetch digest", lambda t: t["validations"]["periodsfix"].update(fetch_sha256="0" * 64), "from the accepted fetch"),
                 ("an option on every member", lambda t: [m["cmd"].append("--x") for m in t["members"]], "table's, rerun"),
                 ("the repeat flag", lambda t: m0(t).update(repeat={}), "table's, rerun"),
                 ("two members in another order", lambda t: t["members"].reverse(), "table's, rerun"),
@@ -361,9 +370,10 @@ class Rerun(unittest.TestCase):
         def fetch_at(path):
             return lambda t: t["validations"]["periodsfix"].update(fetch=path)
         cases = [("another fix record", another_fix, "producer or fix record is not"),
-                 ("a fetch at another path", fetch_at(FETCH.replace("/s.out", "/s.out.txt")), "from a committed fetch"),
-                 ("another class's fetch folder", fetch_at(FETCH.replace("periodsfix-fetch-", "fetch-")), "from a committed fetch"),
-                 ("a fetch outside the run folders", fetch_at(f"{mt.HERE}/s.out"), "from a committed fetch")]
+                 ("a fetch at another path", fetch_at(FETCH.replace("/s.out", "/s.out.txt")), "from the accepted fetch"),
+                 ("another periodsfix fetch", fetch_at(FETCH.replace("T135445Z", "T135446Z")), "from the accepted fetch"),
+                 ("another class's fetch folder", fetch_at(FETCH.replace("periodsfix-fetch-", "fetch-")), "from the accepted fetch"),
+                 ("a fetch outside the run folders", fetch_at(f"{mt.HERE}/s.out"), "from the accepted fetch")]
         cases += [(f"another {k}", lambda t, k=k: t[k].update(x=1), "are not the committed periods139 table's")
                   for k in ("fence", "stage1", "manifest")]
         cases += [("another shared dtype", lambda t: t.update(dtype="float64"), "table's dtype, roster, inputs or fence")]
@@ -373,6 +383,45 @@ class Rerun(unittest.TestCase):
             rel = t["validations"]["periodsfix"]["fetch"]
             with self.subTest(why), self.assertRaisesRegex(ra.Refused, needle):
                 self.check(t, fetches={rel, FETCH})
+
+    def test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps(self):
+        """review of #2638, D1: a digest-consistent table on a fetch at the accepted path, whose marker is the validation's
+        and which holds no repeat, no manifest and no end, or one byte more"""
+        raw, t0 = good()
+        rel = f"main/task-0/{NAME}/ensemble_data.done"
+        block, at = ra.cp.fetch_sections(raw)[1][rel], raw.index(f"== FILE {rel} ".encode())
+        bare = raw[:raw.index(b"\n") + 1] + raw[at:raw.index(b"\n", at) + 1] + block + b"\n"
+        self.assertEqual(ra.cp.fetch_sections(bare)[1], {rel: block})
+        for why, new in (("the marker alone", bare), ("one byte more", raw + b"\n")):
+            t = copy.deepcopy(t0)
+            t["validations"]["periodsfix"]["fetch_sha256"] = sha(new)
+            with self.subTest(why), self.assertRaisesRegex(ra.Refused, "from the accepted fetch"):
+                self.check(t, raw=new)
+            with self.subTest(why, builder=True), overlay_show(new, accepted=sha(raw)), \
+                    self.assertRaisesRegex(mt.Refused, "is not the accepted fetch"):
+                mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
+
+    def test_only_the_30_replicas_make_the_table(self):
+        """review of #2638, D6: a source table, at the digest its SHA256SUMS gives, that lacks a replica"""
+        rel, sums = f"{mt.HERE}/tables/arrays-a-periods139.json", f"{mt.HERE}/tables/SHA256SUMS"
+        gone = "5b_PB_b2004_j-"
+
+        def member(t):
+            t["members"] = [m for m in t["members"] if m["name"] != gone]
+
+        def step(t):
+            for s in t["tables"]:
+                s["members"] = [n for n in s["members"] if n != gone]
+        for why, edits in (("in neither", (member, step)), ("no member", (member,)), ("in no table step", (step,))):
+            t = json.loads((REPO / rel).read_bytes())
+            was = sha((REPO / rel).read_bytes())
+            for fn in edits:
+                fn(t)
+            new = json.dumps(t).encode()
+            over = {rel: new, sums: (REPO / sums).read_bytes().replace(was.encode(), sha(new).encode())}
+            with self.subTest(why), overlay_show(good()[0], **over), \
+                    self.assertRaisesRegex(mt.Refused, "bootstrap replicas are not the 30"):
+                mp.build_rerun(HIST, TABLE["commit"], TABLE["producer_commit"], FETCH)
 
     def test_both_source_tables_pass_their_own_checks_again(self):
         """a committed table whose own class check fails is no source, even at the digest SHA256SUMS gives"""
@@ -549,9 +598,17 @@ class Landed(unittest.TestCase):
         self.assertEqual((json.dumps(table, indent=1, sort_keys=True) + "\n").encode(), self.raw)
 
     def test_a_fetch_at_another_classs_path_is_not_read(self):
-        with self.assertRaisesRegex(mt.Refused, "is not the path of a periodsfix production fetch"):
+        with self.assertRaisesRegex(mt.Refused, "is not the accepted periodsfix production fetch"):
             mp.build_rerun(HIST, self.table["commit"], self.table["producer_commit"],
                            self.fetch.replace("periodsfix-fetch-20261222T135445Z", "fetch-20261222T052153Z"))
+
+    def test_a_commit_without_the_fetch_is_refused_not_a_traceback(self):
+        """review of #2638, D12: the periodsfix table's commit is older than its production fetch"""
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as stop:
+            mp.main(["--repo", HIST, "--commit", TABLE["commit"], "--producer", ra.P139R_PRODUCER, "--out", t,
+                     "--validation-fetch", self.fetch])
+        self.assertEqual(str(stop.exception), f"REFUSED: {self.fetch} is not a file of {TABLE['commit']}")
 
 
 if __name__ == "__main__":

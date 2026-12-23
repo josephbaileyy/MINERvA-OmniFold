@@ -72,20 +72,18 @@ The available energy, $E_{\mathrm{avail}}$, describes the energy carried by part
 \phantomsection
 \label{sec:3d-method}
 \label{sec:eavail-definition}
-At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus \SI{135}{MeV}, and the full energy of neutral pions and photons:
+At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus \SI{139.57}{MeV}, and the full energy of neutral pions and photons:
 \begin{equation}
   \begin{aligned}[b]
     E_{\mathrm{avail}}^{\mathrm{true}}
     &= \sum_p (E_p-938.27\,\mathrm{MeV})\\
-    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-135\,\mathrm{MeV})
+    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-139.57\,\mathrm{MeV})
            + \sum_{\pi^0} E_{\pi^0} + \sum_\gamma E_\gamma .
   \end{aligned}
   \label{eq:available-energy-true}
   \csname ltx@label\endcsname{eq:eavail-implemented}
 \end{equation}
-Neutrons and other particles are left out. Following MINERvA's analysis software, we subtract \SI{135}{MeV}, the neutral-pion mass, from each charged pion's energy.
-
-We estimate that using the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi} instead would shift the \resSixteen{} (Sec.~\ref{sec:fived16}) by at most \fvval{eav-cellmax} standard deviations in any cell. This estimate accounts for events moving between bins without retraining OmniFold. \textbf{\color{red}{in what? --bpn}} \jrb{Clarified.}
+Neutrons and other particles are left out. We subtract the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi} from each charged pion's energy. The corresponding function in MINERvA's public analysis software subtracts \SI{135}{MeV}, close to the neutral-pion mass.
 
 \begin{samepage}
 At reconstruction level, we apply the same scale factor of 1.17~\cite{MINERvA:NewEavail} \textbf{\color{red}{why? --bpn}} \jrb{Found in MINERvA's code. Still investigating its origin.} to data and simulation after subtracting the energy attributed to the muon,
@@ -100,7 +98,7 @@ where $d$ runs over the tracker and electromagnetic calorimeter (ECAL).
 % Source: docs/orchestration/RESULT-20260923-issue26-issue5.md, issue 26, 5D hXSecND_flat.
 In a sensitivity study, we removed this factor or varied it by $\pm10\%$ in both data and simulation. In each case, the median absolute change in the unfolded cross section across the fine five-dimensional bins was less than 0.7\%.
 
-At reconstruction level, $W$ is fully determined by $p_T$, $p_\parallel$, and $q_3$. Since different interaction mechanisms populate different ranges of $W$, providing it explicitly may help the classifier distinguish them without having to learn this nonlinear relationship from the other inputs. \textbf{\color{red}{then why use it? --bpn}} \jrb{Added motivation. Planning a comparison with and without $W$.} At truth level, $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following the MINERvA analysis software, the true hadronic mass comes from the same lepton kinematics, as if the neutrino had scattered on a free nucleon at rest,
+At reconstruction level, $W$ is fully determined by $p_T$, $p_\parallel$, and $q_3$. Since different interaction mechanisms populate different ranges of $W$, providing it explicitly may help the classifier distinguish them without having to learn this nonlinear relationship from the other inputs. \textbf{\color{red}{then why use it? --bpn}} \jrb{Added motivation. Planning a comparison with and without $W$.} At truth level, $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following MINERvA's public analysis software, the true hadronic mass comes from the same lepton kinematics, as if the neutrino had scattered on a free nucleon at rest,
 \begin{equation}
   W^{\mathrm{true}} = \bigl[
     M^2+2M(E_\nu-E_\mu)-4E_\nu E_\mu\sin^2(\theta_\mu/2)
