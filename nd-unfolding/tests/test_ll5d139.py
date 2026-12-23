@@ -26,6 +26,7 @@ REPO = ND.parent
 for _p in (ND / "ensemble" / "ll5d139", ND, Path(__file__).resolve().parent):
     sys.path.insert(1, str(_p))
 import bind139 as bd  # noqa: E402
+import class139  # noqa: E402
 import fd_1b_mc as mc  # noqa: E402
 import fd_1b_score as fs  # noqa: E402
 import fd_1b_toys as toys  # noqa: E402
@@ -396,6 +397,14 @@ class Steps139(Chain139):
             step = "unfold-control" if role == "control" else "unfold"
             with self.bound(step), tl.pristine_s5n(), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(ll5d_b.run_unfold(a, unfold_fn=tb.fake_unfold), 0, (truth, role))
+        made = [(t, r, i) for t, r, its in jobs for i in its.split(",")]
+        self.assertEqual(sorted(p.name for p in out.glob("*.npz")), sorted(ll5d_b.product_name(*x) for x in made))
+        for t, r, i in made:                                # the class check's idea of a header, against LL5D's own writer
+            got = json.loads(str(np.load(out / ll5d_b.product_name(t, r, i))["meta"]))
+            want = {**class139.expected_meta({"truth": t, "role": r, "item": i}), "input_npz_sha256": digest(self.w.inputs),
+                    "pins_sha256": self.args(out=out).expect_pins_sha256}
+            self.assertEqual({k: got.get(k) for k in want}, want, (t, r, i))
+            self.assertEqual("xtrue_flat" in np.load(out / ll5d_b.product_name(t, r, i)).files, r in class139.WITH_TRUTH)
         m = json.loads(str(np.load(out / ll5d_b.product_name("ar23", "stat", "50"))["meta"]))
         self.assertEqual((m["stat_seed"], m["bootstrap_seed"], m["jitter_seed"]), (bd.STAT_SEED["ar23"], 50, 150))
         self.assertEqual(m["input_npz_sha256"], digest(self.w.inputs))
