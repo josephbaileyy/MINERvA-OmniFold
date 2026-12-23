@@ -686,6 +686,7 @@ install_current_fig eavail_marginal_vs_paper_pull_full.pdf   785ae27d57d102d4bd4
 install_current_fig gbdt_bias_spread.pdf                     51505aad4ffb3f940ff0bde29b5b6cbfcd1c35cf477ac5f84b3722480800a75d
 install_current_fig gbdt_prior_response.pdf                  1c90e037035053e0dcaf12ff605d49898276f8a6a3231c485bda5a83af86432b
 install_current_fig generators_vs_unfolded_band_central.pdf  9f1f32cf6340875e189d55ac0927628ded5713b673a42783127436b6ab36679e
+# layered (2026-12-23): overridden later in this run by install_current_fig MEFHC_5iter_pull_full.pdf (cda0d443c6000209...), version 2
 install_current_fig MEFHC_5iter_pull_full.pdf                d8ad96d2621d8a3334f8f4f01568914200ba4cf739e2b3b088908ce9bc0fb623
 # layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf (2695647ace4f2d18...), the legend without "published" (note-figpub-20261130)
 install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     f2cba70af0f884db82c63561f066ff446449722c6b66de869eac814663329341
@@ -696,6 +697,7 @@ install_current_fig migration_resolution.pdf                 63d7073a377e6e583f9
 install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e
 # layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (612376f80a1a2de2...), the log-p_parallel redesign (note-fig12-logpz-20261129)
 install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
+# layered (2026-12-23): overridden later in this run by install_current_fig paper_fig2_joint.pdf (9e6b11d8d8db0a75...), version 2
 install_current_fig paper_fig2_joint.pdf                     2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e
 # layered (2026-12-12): overridden later in this run by install_current_fig paper_fig_bkg_residual.pdf (588a9eb2ee2a5642...), Fig. 2 on the final estimator (note-q12-fig2-20261212)
 install_current_fig paper_fig_bkg_residual.pdf               11ce6129dc20e8b4666e97a2ba1949c38f5461674aeb1451eab6cfc6d9f29f50
@@ -749,8 +751,11 @@ install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     5ca16fdee4237a6b038
 # the strip keeps its \textwidth page, 2 columns and font. Record: note-fig2labels-20261130/README.md
 # (tools/run_fig2labels.sh, tools/compose_fig2_r5.py, tools/checks_fig2labels.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig2labels-20261130/figs"
+# layered (2026-12-23): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pt.pdf (fdc56a37a409cc36...), version 2
 install_current_fig MEFHC_5iter_xsec_proj_pt.pdf            8d5a934f1a4c08da8675801d36a40170d75e5d26b082120c09923eb21da17b49
+# layered (2026-12-23): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_pz.pdf (1bd1d0ae109fefd4...), version 2
 install_current_fig MEFHC_5iter_xsec_proj_pz.pdf            89e0e56de465bb2d160c2772677da9c28f9c870bd9f37c0782900223766a571c
+# layered (2026-12-23): overridden later in this run by install_current_fig MEFHC_5iter_xsec_proj_legend.pdf (bcfddaf20e57bd8d...), version 2
 install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c3d04d58dec30062de9067500f9d7cfc3ed9f070cd1b1
 
 # 2026-12-11 (Q10; Joseph's go via director-note): Figs. fived16-headline and sixteen-cell-generator-residuals merged into
@@ -760,6 +765,7 @@ install_current_fig MEFHC_5iter_xsec_proj_legend.pdf        3147a8e996ff9946a82c
 # any build, because records still cite them by path (note-fig910-20261211/README.md lists the referrers). Record:
 # note-fig910-20261211/README.md (tools/run.sh, tools/make_fig_fived16_combined.py, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/figs"
+# layered (2026-12-23): overridden later in this run by install_current_fig fived16_combined.pdf (21f9f93999a58a26...), version 2
 install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b
 
 # 2026-12-12 (Q11a, director-note's work order): panel letters, and every capital at least 2.0 mm at the PRD width
@@ -774,6 +780,7 @@ install_current_fig fived16_combined.pdf                     d5054dba92ebb851a9f
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/figs"
 # layered (2026-12-21): overridden later in this run by install_current_fig runperiod_steps.pdf (60f1f8edd6490b44...), the KI-113 item 2 redraw (note-ki113-fig3b-20261221)
 install_current_fig runperiod_steps.pdf                      000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc
+# layered (2026-12-23): overridden later in this run by install_current_fig q3_excess_projection.pdf (bc5f6def3f740425...), version 2
 install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad60078da3c2fa63ba4e530a689cb1eeac8b9fe1b8e0379320
 
 # 2026-12-12 (Q12; Joseph's design via director-note's work order): Fig. bkg-residual-note shows the multidimensional
@@ -800,6 +807,7 @@ install_current_fig control_plots.pdf                        7977a8face36935bf30
 # 7.0 in. Record: note-q13-fig8-20261216/README.md (tools/run.sh, tools/make_fig8_ratio.py, tools/checks_q13.py,
 # runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/figs"
+# layered (2026-12-23): overridden later in this run by install_current_fig mode_decomp_mec_eavail_central.pdf (a1c872059930ff78...), version 2
 install_current_fig mode_decomp_mec_eavail_central.pdf       cfbbfd7543f45cad7d7e7e86fd1eefe17d806ac34f697e252d531e2890a0e669
 # 2026-12-18 (Q14b; director-note's Q14 work order, Fig. 1 part): Fig. control's spectrum panels read "Events / bin"
 # (the caption already states the normalization to the data exposure) and the ratio panels' unity line is dashed. The
@@ -823,6 +831,21 @@ install_current_fig runperiod_steps.pdf                      60f1f8edd6490b441de
 # (tools/run.sh, runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig3b-recoonly-20261222/figs"
 install_current_fig runperiod_steps.pdf                      9e9c0a1fcdf9cf9ac7034641ef9c1870a82632b12d7a74d519cfb19ef3b770bb
+
+# 2026-12-23 (version 2, 139.57 MeV; PRELIMINARY): the five-observable result summed over the other observables, and the
+# sixteen integrals. Records: v2-5d-20261222/projection/note-figures/README.md and v2-note-words-20261222/fig10-20261223/README.md.
+NFR="$REPO/docs/orchestration/state/v2-5d-20261222/projection/note-figures"
+install_current_fig MEFHC_5iter_pull_full.pdf                   cda0d443c600020924a52aba0619eafb32fa96b3af3ac0c447f0cd81377f508a
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf                fdc56a37a409cc362b0d0dade4f3c7976a7ab245c935ee17790c20f2599934c7
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf                1bd1d0ae109fefd44cab9890799985b8532845db746241769bc5365ae1d6881d
+install_current_fig MEFHC_5iter_xsec_proj_legend.pdf            bcfddaf20e57bd8d0fd34d79cf236fab840737acd04bf5d53f34b94e6472ed95
+install_current_fig mode_decomp_mec_eavail_central.pdf          a1c872059930ff78689995e456dcde8b01c512b4a35f44d4c08884e14405cfb5
+install_current_fig paper_fig2_joint.pdf                        9e6b11d8d8db0a75a135f5728cb491fb72746a8ee238889d109537aff830874e
+install_current_fig q3_excess_projection.pdf                    bc5f6def3f7404252095e1f527c23cbe52d6b277e2c6f441feb1da03628d2ed5
+NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/fig10-20261223"
+install_current_fig fived16_combined.pdf                        21f9f93999a58a26e094228de1aa304f12424b5e54e1f06fd6332a467c328494
+NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/four-way-marks-20261223"
+install_current_fig muon_four_way_ratio.pdf                     dbc93f944ef98c624415210469a75f35027c27280c460b4764b449b3397df5ab
 
 echo
 echo "== paper-only vector crops =="
