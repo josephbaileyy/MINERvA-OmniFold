@@ -1,0 +1,1 @@
+gates passed: launcher db4641ba27dbbddc82a5a8916fa9ced2a1f15bcb4933a971261a4b0c79a81b1b, mode aside, script c9b5b5141697521c1d50bbe411f2fdd49a149bca6e28fa3dbd5eabafc16cac15, token ACK-COV2D-FS4T1ASIDE-20261224T103802Z, window to 2026-12-24T11:38:02Z, fleet omni-fleet, cert 73370s
