@@ -81,7 +81,7 @@ if c4:
 
 
 @unittest.skipUnless(shutil.which("bwrap") and Path("/usr/bin/time").exists(), "needs bwrap and /usr/bin/time: run it on the fleet VM")
-class Launch(unittest.TestCase):
+class Base(unittest.TestCase):                             # no tests of its own; tests/test_ends.py uses it too
     @classmethod
     def setUpClass(cls):
         cls.top = Path(tempfile.mkdtemp(prefix="c4dev-", dir="/dev/shm")).resolve()
@@ -193,32 +193,6 @@ class Launch(unittest.TestCase):
     def records(self, stage):
         return json.loads((self.here / stage / "records.json").read_text())
 
-    def test_1_smoke(self):
-        self.submit("smoke")
-        for a in ("--hold", "--exclusive", "m3246_g", "gpu", "--gpus-per-node=4", "regular", "01:00:00", "4", "c4dev_smoke"):
-            self.assertIn(a, self.args)
-        self.assertEqual({p.stat().st_mode & 0o077 for p in self.here.rglob("*")}, {0})
-        got = self.job("smoke", lanes=2)
-        said = {p.parent.name: p.read_text()[-600:] for p in self.here.glob("smoke/rows/*/stderr")}
-        self.assertEqual(got.returncode, 0, got.stdout + got.stderr + json.dumps(said, indent=1))
-        self.assertIn("CONFIGURATIONS the same, bit for bit", got.stdout)
-        rec = self.records("smoke")
-        self.assertEqual([r.split("_k1")[0] for r in sorted(rec["rows"])], ["B0", "h2_w128", "h3_w128", "h3_w32"])
-        for r, d in rec["rows"].items():
-            self.assertEqual((d["exit_code"], d["result"], d["cpus"].split()[1]), (0, "product", "128"))
-            self.assertTrue(d["peak_gib"] > 0 and not d["half"], d)
-        self.assertRegex(rec["software"], r"torch \S+ sympy 1\.\S+ mpmath \S+ threads 32 MKL_DYNAMIC (not set|FALSE); sha256 of the torch folder's list of files [0-9a-f]{64}$")
-        self.assertEqual({p.parents[1].name: p.stat().st_mode & 0o777 for p in self.here.glob("dev/*/k1/*.loss.json")}, dict.fromkeys(("h3_w128", "h2_w128", "h3_w32"), 0o600))
-        print("the smoke's fits were", "real" if REAL else "a stand-in's")
-        out = self.fetch("smoke")
-        self.assertEqual(out.returncode, 0, out.stdout[-1500:] + out.stderr)
-        self.assertIn("refined_over_signed", (self.here / "smoke/rows/h3_w128_k1_s700000/stdout").read_text())
-        for text in (got.stdout, got.stderr, out.stdout, out.stderr):
-            self.assertNotRegex(text, "refined_over_signed|epoch_loss")
-        self.assertIn("4 products, 3 loss files, 0 refusals", out.stdout)
-        self.assertFalse(list(self.here.rglob("__pycache__")))
-        self.submit("smoke", ok=False)                         # the root is there: a second smoke is refused
-
     def smoke_done(self):
         """The smoke's end state, with the small program in place of the two real ones from here on."""
         self.submit("smoke")
@@ -244,7 +218,9 @@ class Launch(unittest.TestCase):
         main = ["main", "--records", self.top / "rec.json", "--nodes", "3", "--time"]
         for bad, why in (([*main, "01:00:00"], None), ([*main, "02:00:00", "--used", "0.2"], "less than the smoke alone"), ([*main, "02:00:00", "--used", "2.1"], "over 8"),
                          ([*main[:4], "1", "--time", "01:00:00"], "not all 136 rows can start"), (["smoke", "--used", "1"], "--used also to main"),
-                         ([*main, "02:00:00", "--earlier", self.top / "rec.json", "--used", "0.5"], "belong to a redo")):
+                         ([*main, "02:00:00", "--earlier", self.top / "rec.json", "--used", "0.5"], "belong to a redo"),
+                         ([*main, "02:00:00", "--lanes", "2"], "to main with --ruled"), ([*main, "03:00:00", "--lanes", "2", "--ruled", "a test"], "over 8"),
+                         ([*main, "02:00:00", "--lanes", "9", "--ruled", "a test"], "invalid choice")):
             if why:
                 with self.assertRaisesRegex(AssertionError, why):
                     self.make(*bad)
@@ -252,8 +228,40 @@ class Launch(unittest.TestCase):
                 self.make(*bad)
         self.make(*main[:4], "1", "--time", "01:00:00", "--ruled", "a test")
         self.assertIn("\n# limit 8 node-hours; ruled by: a test\n", (self.private / "submit_main.sh").read_text())
+        self.make(*main, "02:00:00", "--lanes", "2", "--ruled", "a test")          # its price is over 8, its charge isn't
+        text = (self.private / "submit_main.sh").read_text()
+        self.assertIn("; LANES=2; ", text)
+        self.assertIn("\n# limit 8 node-hours for what is charged, with 2 rows at once on a node; ruled by: a test\n", text)
         self.make(*main, "02:00:00", "--used", "0.8")          # a second smoke: the first one's hours count
         self.make(*main, "02:00:00")
+
+
+class Launch(Base):
+    def test_1_smoke(self):
+        self.submit("smoke")
+        for a in ("--hold", "--exclusive", "m3246_g", "gpu", "--gpus-per-node=4", "regular", "01:00:00", "4", "c4dev_smoke"):
+            self.assertIn(a, self.args)
+        self.assertEqual({p.stat().st_mode & 0o077 for p in self.here.rglob("*")}, {0})
+        got = self.job("smoke", lanes=2)
+        said = {p.parent.name: p.read_text()[-600:] for p in self.here.glob("smoke/rows/*/stderr")}
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr + json.dumps(said, indent=1))
+        self.assertIn("CONFIGURATIONS the same, bit for bit", got.stdout)
+        rec = self.records("smoke")
+        self.assertEqual([r.split("_k1")[0] for r in sorted(rec["rows"])], ["B0", "h2_w128", "h3_w128", "h3_w32"])
+        for r, d in rec["rows"].items():
+            self.assertEqual((d["exit_code"], d["result"], d["cpus"].split()[1]), (0, "product", "128"))
+            self.assertTrue(d["peak_gib"] > 0 and not d["half"], d)
+        self.assertRegex(rec["software"], r"torch \S+ sympy 1\.\S+ mpmath \S+ threads 32 MKL_DYNAMIC (not set|FALSE); sha256 of the torch folder's list of files [0-9a-f]{64}$")
+        self.assertEqual({p.parents[1].name: p.stat().st_mode & 0o777 for p in self.here.glob("dev/*/k1/*.loss.json")}, dict.fromkeys(("h3_w128", "h2_w128", "h3_w32"), 0o600))
+        print("the smoke's fits were", "real" if REAL else "a stand-in's")
+        out = self.fetch("smoke")
+        self.assertEqual(out.returncode, 0, out.stdout[-1500:] + out.stderr)
+        self.assertIn("refined_over_signed", (self.here / "smoke/rows/h3_w128_k1_s700000/stdout").read_text())
+        for text in (got.stdout, got.stderr, out.stdout, out.stderr):
+            self.assertNotRegex(text, "refined_over_signed|epoch_loss")
+        self.assertIn("4 products, 3 loss files, 0 refusals", out.stdout)
+        self.assertFalse(list(self.here.rglob("__pycache__")))
+        self.submit("smoke", ok=False)                         # the root is there: a second smoke is refused
 
     def test_2_main_redo_products(self):
         self.smoke_done()
@@ -342,114 +350,6 @@ class Launch(unittest.TestCase):
             files, refused = sd.k1_products_check(home, sha(home / "SHA256SUMS"), (self.pkg / "queue/queue.tsv").read_bytes(), self.where)
         self.assertEqual((len(files), list(refused)), (139, ["h3_w128_k1_s700003"]))
         print("files and folders", sum(1 for _ in self.here.rglob("*")))
-
-    def test_3_a_failed_row_stops_the_rest(self):
-        self.smoke_done()
-        self.submit("main")
-        self.say(fake="BREAK")
-        got = self.job("main", lanes=2)
-        self.assertEqual(got.returncode, 3, got.stdout)
-        rec = self.records("main")
-        self.assertEqual(rec["stop"], ["row h2_w64_k1_s700009 ended with 1 and no result"])
-        self.assertTrue(sum(not d["started"] for d in rec["rows"].values()) > 20)
-        self.assertIn("MemoryError", self.fetch("main").stdout)
-
-    def test_8_the_time_ends(self):
-        """Rows still running two minutes before the limit are ended, and the records are written; that is no STOP."""
-        self.smoke_done()
-        self.submit("main")
-        self.args[self.args.index(f"{self.where}/job.sh") + 6] = "1,1,1,1,1,1,1"             # no reserve: rows start until the end
-        self.say(fake="SLEEP", left=160)                     # the job ends its rows after 40 s; they would sleep for 60
-        got = self.job("main", lanes=2)
-        rec = self.records("main")
-        self.assertEqual((got.returncode, rec["stop"]), (1, []), got.stdout + got.stderr)
-        self.assertEqual(sum(d["started"] for d in rec["rows"].values()), 5)               # two lanes on each of two nodes, and one more after the refusal, which ends at once
-        self.assertIn("4 were cut off or failed", got.stdout)
-        cut = [d["seconds"] for d in rec["rows"].values() if d.get("cut_off")]
-        self.assertTrue(len(cut) == 4 and min(cut) > 0, cut)                               # the time so far, for a redo's reserve
-
-    def test_8b_cut_off_between_product_and_loss(self):
-        """Such a row has no result. Nothing runs until its files are set aside, which needs a named permission; they are moved, not deleted."""
-        self.smoke_done()
-        self.submit("main")
-        self.args[self.args.index(f"{self.where}/job.sh") + 6] = "1,1,1,1,1,1,1"
-        self.say(fake="HALF", left=160)
-        got = self.job("main", lanes=1)
-        rec = self.records("main")
-        half = sorted(r for r, d in rec["rows"].items() if d.get("half"))
-        self.assertEqual((got.returncode, rec["stop"], half), (1, [], ["h3_w128_k1_s700001", "h3_w128_k1_s700002"]), got.stdout + got.stderr)
-        self.assertFalse(any(rec["rows"][r]["result"] for r in half))
-        self.assertIn(f"TO THE DIRECTOR AND tier3-design: a product without its loss file: {' '.join(half)}\n", got.stdout)
-        self.assertNotIn("0.6931", got.stdout + self.fetch("main").stdout)
-        with self.assertRaisesRegex(SystemExit, "STOP to the director .*: h3_w128_k1_s700001 h3_w128_k1_s700002"), \
-                unittest.mock.patch.object(records, "rows", lambda p, real=records.rows: [(r, str(self.root) + q) for r, q in real(p)]):
-            records.todo(self.here, "main", "1,1,1,1,1,1,1")
-        shutil.copy(self.here / "main/records.json", self.top / "main.json")
-        redo = ["redo1", "--records", self.top / "rec.json", "--earlier", self.top / "main.json", "--nodes", "2", "--time", "01:30:00", "--used", "2.5"]
-        with self.assertRaisesRegex(AssertionError, "then --aside: a product without its loss file: h3_w128_k1_s700001 "):
-            self.make(*redo)
-        self.make(*redo, "--aside", "a test")
-        old = {q.name: q.read_bytes() for q in (self.here / "dev/h3_w128/k1").iterdir()}
-        loss = self.here / "dev/h3_w128/k1/nominal_a0_s700001.npz.loss.json"
-        loss.touch()                                           # a complete result is never moved
-        self.assertIn("is not a product without its loss file", self.submit("redo1", ok=False))
-        loss.unlink()
-        said = self.submit("redo1")
-        self.assertIn("set aside: aside/main/h3_w128_k1_s700002\n", said)
-        for r in half:
-            n = f"nominal_a0_s{r[-6:]}.npz"
-            self.assertEqual({q.name: q.read_bytes() for q in (self.here / "aside/main" / r).iterdir()}, {n: old[n], f"{n}.loss.json.partial-x": old[f"{n}.loss.json.partial-x"]})
-        self.assertEqual({q.name for q in (self.here / "dev/h3_w128/k1").iterdir()}, {"nominal_a0_s700000.npz", "nominal_a0_s700000.npz.loss.json"})
-        (self.here / "redo1.jobid").unlink()                   # as if sbatch had failed after the move: the submit can be repeated
-        self.submit("redo1")
-        self.args[self.args.index(f"{self.where}/job.sh") + 6] = "1400" + ",9000" * 6        # only the slowest class starts
-        self.say(fake="", left=1500)
-        got = self.job("redo1", lanes=1)
-        self.assertTrue({self.records("redo1")["rows"][r]["result"] for r in half} == {"product"}, got.stdout + got.stderr)
-
-    def test_3b_a_row_without_a_loss_file_stops_the_rest(self):
-        self.smoke_done()
-        self.submit("main")
-        self.say(fake="NOLOSS")
-        got = self.job("main", lanes=1)
-        rec = self.records("main")
-        self.assertEqual((got.returncode, len(rec["stop"]) in (1, 2)), (3, True), got.stdout)
-        self.assertRegex(rec["stop"][0], r"^row h3_w128_k1_s70000[12] ended with 2 and no result$")
-
-    def test_7b_another_torch(self):
-        self.submit("smoke")
-        for name, make in (("not the installed one", lambda q: q.write_text("x\n")), ("neither a file nor a folder", lambda q: q.symlink_to("a b"))):
-            p = self.torch / "one-more"
-            make(p)
-            got = self.job("smoke", lanes=2)
-            p.unlink()
-            self.assertEqual((got.returncode, name in got.stdout, list((self.here / "smoke/rows").iterdir())), (2, True, []), got.stdout)
-            shutil.rmtree(self.here / "smoke")
-        if not REAL:
-            self.say(threads="5 5")
-            got = self.job("smoke", lanes=2)
-            self.assertEqual((got.returncode, "STOP torch uses 5 threads, not 32: to the director" in got.stdout), (2, True), got.stdout)
-            shutil.rmtree(self.here / "smoke")
-            self.say(threads="5 32", dynamic="FALSE")              # ruling C4-THREADS-1222: then with MKL_DYNAMIC=FALSE, for the networks only
-            got = self.job("smoke", lanes=2)
-            self.assertEqual(got.returncode, 0, got.stdout + got.stderr + self.rows_said("smoke"))
-            self.assertIn("threads 32 MKL_DYNAMIC FALSE;", self.records("smoke")["software"])
-
-    def test_4_too_few_cpus_and_a_changed_file(self):
-        self.smoke_done()
-        self.submit("main")
-        self.say(nproc=31)
-        got = self.job("main", lanes=2)
-        self.assertEqual((got.returncode, "may use 31 CPUs, not 32" in got.stdout, list((self.here / "main/rows").iterdir())), (3, True, []), got.stdout)
-        shutil.rmtree(self.here / "main")
-        with open(self.here / "repo/2d-unfolding/spl_refine.py", "a") as fh:
-            fh.write("#\n")
-        got = self.job("main", lanes=2)
-        self.assertEqual((got.returncode, "a sent file changed" in got.stdout), (2, True))
-        for p in ("main.jobid", "main"):
-            q = self.here / p
-            shutil.rmtree(q) if q.is_dir() else q.unlink()
-        self.assertIn("a sent file changed", self.submit("main", ok=False))
 
     def test_5_main_needs_the_smoke_it_was_planned_from(self):
         self.smoke_done()

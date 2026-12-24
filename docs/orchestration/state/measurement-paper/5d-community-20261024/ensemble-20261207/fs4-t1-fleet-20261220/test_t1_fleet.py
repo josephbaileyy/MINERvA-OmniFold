@@ -51,7 +51,7 @@ _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t1.sh", HERE / "login_t1.sh", HERE / "fetch_t1.sh"
 PUTBACK, PACK = HERE / "putback_t1.sh", HERE / "putback_pack.py"
 #: a fetch GO's ids: the set's SUBMITTED JobId= values in chain order (main 6, fallback 2; infra-247 2026-12-20)
-FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251", "pilot": "4260"}
+FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251", "pilot": "4260", "rowlogs": "4243"}
 #: and its <since>: the submit receipt's utc.txt start; every given id's sacct Submit must lie in [since, since + 1800 s]
 FETCH_SINCE = "2026-12-20T10:00:00Z"
 SUBMIT_AT = "2026-12-20T10:00:05"
@@ -63,7 +63,7 @@ CEIL_LINE = "ceiling=40 (T1 erratum 8, section 5)"
 GATE_LINE = "gate=T1-ERRATUM-8"
 FAMS = {"deploy": "DEPLOY", "queue": "QUEUE", "submit": "SUBMIT", "submit-fallback": "SUBMITFB",
         "fetch main": "FETCHMAIN", "fetch fallback": "FETCHFB", "pilot": "PILOT", "pilot-clean": "PILOTCLEAN", "putback": "PUTBACK",
-        "fetch pilot": "FETCHPILOT"}
+        "fetch pilot": "FETCHPILOT", "fetch rowlogs": "FETCHROWLOGS"}
 MAIN_JOBS = ["fs4t1_prep", "fs4t1_run_0", "fs4t1_run_1", "fs4t1_run_2", "fs4t1_run_3", "fs4t1_readout_main"]
 FB_JOBS = ["fs4t1_run_fallback", "fs4t1_readout_fallback"]
 JOBN = {"submit": MAIN_JOBS, "submit-fallback": FB_JOBS, "pilot": ["fs4t1_pilot"]}
@@ -991,6 +991,25 @@ class Launcher(unittest.TestCase):
                 rc, out = self.run_fetch("pilot")
                 self.assertEqual(rc, 9 if extra else 0, out)
                 self.assertIn(f"tar member [{extra}] is not on the fixed list" if extra else f"FETCH-PASS: {len(good)} files", out)
+                shutil.rmtree(self.d / "out")
+                (self.d / "ssh-argv").unlink()
+
+    def test_a_rowlogs_fetch_takes_only_task_logs(self):
+        good = ["log-run-1/node-3/tasks/fs4_T1R_B_W1.log", "log-run-1/node-10/tasks/a-1.log"]
+        for name, extra in (("the rows' logs", None), ("a time record", "log-run-1/node-3/tasks/a.time"),
+                            ("a node's file", "log-run-1/node-3/a.start"), ("prep's log", "log-prep/node-3/tasks/a.log"),
+                            ("a console", "fs4t1_run_1_4243.out"), ("a level deeper", "log-run-1/node-3/tasks/x/a.log")):
+            with self.subTest(name=name):
+                self.fetch_reply(good + ([extra] if extra else []))
+                rc, out = self.run_fetch("rowlogs")
+                self.assertEqual(rc, 9 if extra else 0, out)
+                self.assertIn(f"tar member [{extra}] is not on the fixed list" if extra else f"FETCH-PASS: {len(good)} files", out)
+                if not extra:
+                    o = next((self.d / "out").iterdir())
+                    self.assertEqual(sorted(str(p.relative_to(o / "root")) for p in (o / "root").rglob("*") if p.is_file()),
+                                     sorted(g + ".txt" for g in good))
+                    self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
+                                     f"exec timeout -k 10 900 nice -n 19 bash -s rowlogs {FETCH_IDS['rowlogs']} {FETCH_SINCE}")
                 shutil.rmtree(self.d / "out")
                 (self.d / "ssh-argv").unlink()
 
@@ -2431,6 +2450,48 @@ class Fetch(unittest.TestCase):
         self.assertEqual((rc, tar, "no console" in err), (3, b"", True), err)
         shutil.rmtree(r)
         self.assertEqual(self.run_f("pilot")[0], 3)
+
+    def rowlogs(self, logs, state="FAILED|1:0"):
+        self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out), T0OUT=str(self.t0),
+                                                                PILOT=str(self.d / "none"), ROWLOGS=f'"{logs}"')))
+        self.sacct("4243", f"4243|fs4t1_run_1|{state}|s|e|919|10")
+        return self.run_f("rowlogs")
+
+    def test_rowlogs_takes_the_named_logs_only(self):
+        a, b = "log-run-1/node-3/tasks/x_1.log", "log-run-1/node-9/tasks/y.log"
+        for rel in (a, b, "log-run-1/node-3/tasks/z.log", "log-run-1/node-3/tasks/x_1.time", "prod/q.npz.partial-7"):
+            (self.out / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.out / rel).write_text(rel + "\n")
+        before = sorted((str(p), p.stat().st_mtime_ns) for p in self.out.rglob("*"))
+        rc, tar, err = self.rowlogs(f"{a} {b}")
+        self.assertEqual(rc, 0, err)
+        tf = tarfile.open(fileobj=io.BytesIO(tar))
+        self.assertEqual(tf.getnames(), [a, b])
+        self.assertEqual(tf.extractfile(a).read(), (a + "\n").encode())
+        self.assertIn("== fetch 2 files\n", err)
+        self.assertIn("chain-verdict: stopped behind 4243 fs4t1_run_1 FAILED 1:0: 0 successor(s) cancelled\n", err)
+        self.assertNotIn("charge ledger", err)
+        self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
+        self.assertEqual(before, sorted((str(p), p.stat().st_mtime_ns) for p in self.out.rglob("*")))
+        (self.out / "log-run-1/node-3/tasks/link.log").symlink_to(self.out / a)
+        with open(self.out / "log-run-1/node-3/tasks/big.log", "wb") as fh:
+            fh.truncate(20000001)
+        for name, logs, want, why in (
+                ("a missing log", f"{a} log-run-1/node-3/tasks/gone.log", 3, "no plain file log-run-1/node-3/tasks/gone.log"),
+                ("a link", "log-run-1/node-3/tasks/link.log", 3, "no plain file"),
+                ("too large", "log-run-1/node-3/tasks/big.log", 3, "over 20000000"),
+                ("a time record", "log-run-1/node-3/tasks/x_1.time", 2, "is not a run job's task log"),
+                ("a product", "prod/q.npz.partial-7", 2, "is not a run job's task log"),
+                ("a path with ..", "log-run-1/node-3/tasks/../a.log", 2, "is not a run job's task log"),
+                ("not filled in", "NOT-SET", 2, "is not a run job's task log")):
+            with self.subTest(name=name):
+                rc, tar, err = self.rowlogs(logs)
+                self.assertEqual((rc, tar), (want, b""), err)
+                self.assertIn(why, err)
+        rc, tar, err = self.rowlogs(a, state="RUNNING|0:0")
+        self.assertEqual((rc, tar), (3, b""), err)
+        self.sacct("4243", "4243|fs4t1_run_2|FAILED|1:0|s|e|919|10")
+        self.assertEqual(self.run_f("rowlogs")[0], 3)
 
     def test_no_t0_log_full_fetches_no_t0_times(self):
         """T1-SHAPE-1221 (i): a missing or linked T0OUT/log-full gives no t0/ members and says so; the set's list stands"""

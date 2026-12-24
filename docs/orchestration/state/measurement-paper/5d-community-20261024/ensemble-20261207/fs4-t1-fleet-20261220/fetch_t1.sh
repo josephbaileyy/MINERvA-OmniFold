@@ -24,6 +24,9 @@
 # pilot (T1 errata 7 and 8): the second pilot's one job, no ledger and no partial check; the tar is the plain files of records/ and
 # the job's console. This fetch deletes nothing. If records/DELETED is missing (a job killed outright never reaches its
 # clean-up), products/ and logs/ are still there: it says so, and deleting them unread has its own GO.
+# rowlogs (2026-12-24, after 63796800 failed): the task logs of that one job's failed rows, which main leaves out, and nothing
+# else: exactly the files ROWLOGS names (taken from the main fetch's receipt), each a plain file, ROWMAX bytes together at
+# most, or it STOPs and tars nothing. Its one id must be ROWJOB's. No ledger and no partial check: it reads no product.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
 {
@@ -34,6 +37,8 @@ exec < /dev/null
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
 PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
+ROWJOB=fs4t1_run_1
+ROWLOGS="log-run-1/node-0/tasks/fs4_T1R_stability_j50.log log-run-1/node-0/tasks/fs4_T1R_stability_j51.log"
 # --- end of the block
 MAIN_FAMS="fs4t1_prep fs4t1_run_0 fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"
 FB_FAMS="fs4t1_run_fallback fs4t1_readout_fallback"
@@ -43,9 +48,10 @@ case "$KIND" in
   main) FAMS=$MAIN_FAMS; CHAIN=$MAIN_FAMS; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
   fallback) FAMS="$MAIN_FAMS $FB_FAMS"; CHAIN=$FB_FAMS; LOGS="log-run-fallback log-readout-fallback" ;;
   pilot) FAMS=fs4t1_pilot; CHAIN=fs4t1_pilot; LOGS=; OUT=$PILOT ;;
-  *) stop 2 "the kind must be main, fallback or pilot" ;;
+  rowlogs) FAMS=$ROWJOB; CHAIN=$ROWJOB; LOGS= ;;
+  *) stop 2 "the kind must be main, fallback, pilot or rowlogs" ;;
 esac
-[ "$#" = 3 ] || stop 2 "usage: main|fallback|pilot <id>,<id>,... <since>"
+[ "$#" = 3 ] || stop 2 "usage: main|fallback|pilot|rowlogs <id>,<id>,... <since>"
 [[ $SINCE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || stop 2 "since is not YYYY-MM-DDTHH:MM:SSZ"
 s0=$(date -u -d "${SINCE%Z}" +%s) && [[ $s0 =~ ^[0-9]+$ ]] || stop 2 "since $SINCE is not a time"
 WALL_SUBMIT=1800
@@ -78,7 +84,7 @@ for (( k=0; k<${#chain_ids[@]}; k++ )); do
   rows+="$id|$jn|$state|$jexit"$'\n'
 done
 ids=()
-if [ "$KIND" != pilot ]; then
+if [ "$KIND" != pilot ] && [ "$KIND" != rowlogs ]; then
 echo "== charge ledger" >&2
 for c in charge/*; do
   [ -f "$c" ] && [ ! -L "$c" ] || stop 3 "the charge ledger has no plain entry ($c)"
@@ -125,6 +131,23 @@ if [ "$KIND" = pilot ]; then
   echo "== fetch $(( ${#f[@]} + 1 )) files" >&2
   printf '%s\n' "${f[@]}" "$con" >&2
   tar -cf - "${f[@]}" -C "$PILOT/.." "$con"
+  echo "tar_rc=$?" >&2
+  exit
+fi
+if [ "$KIND" = rowlogs ]; then
+  ROWMAX=20000000
+  read -r -a f <<< "$ROWLOGS"
+  nb=0
+  for p in "${f[@]}"; do
+    [[ $p =~ ^log-run-[0-9]/node-[0-9]{1,2}/tasks/[A-Za-z0-9_-]+[.]log$ ]] || stop 2 "[$p] is not a run job's task log"
+    [ -f "$p" ] && [ ! -L "$p" ] || stop 3 "no plain file $p"
+    b=$(stat -c %s -- "$p") && [[ $b =~ ^[0-9]+$ ]] || stop 3 "stat $p"
+    echo "$b $p" >&2
+    nb=$(( nb + b ))
+  done
+  [ "$nb" -le "$ROWMAX" ] || stop 3 "the logs hold $nb bytes, over $ROWMAX"
+  echo "== fetch ${#f[@]} files" >&2
+  tar -cf - "${f[@]}"
   echo "tar_rc=$?" >&2
   exit
 fi

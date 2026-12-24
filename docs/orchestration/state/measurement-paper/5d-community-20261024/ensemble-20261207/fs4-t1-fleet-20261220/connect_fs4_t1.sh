@@ -4,14 +4,14 @@
 # GENERATED pins: make_t1_fleet.py fills SL_SHA/SF_SHA here and login_t1.sh's SUMS block and T0 pins, then renders the
 # fleet power predicate and the portability block (fleet-power/render_power.py); hub/gen_check.sh runs its --check.
 #   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> deploy|queue|pilot|pilot-clean|submit|submit-fallback|putback <M> [--check-only]
-#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> fetch main|fallback|pilot <id>,<id>,... <since> [--check-only]
+#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> fetch main|fallback|pilot|rowlogs <id>,<id>,... <since> [--check-only]
 # Ten modes, each its own GO naming this file's sha and the mode, in its own cov2d window. deploy|queue|pilot|submit|
 # submit-fallback send login_t1.sh as `bash -s <mode> <M> [<STEP_LEFT> <RUN_TL>]` (deploy: clone at M and check the bound files;
 # queue: the queue at the root, its 60 sums and the input pins; pilot: erratum 8's one-node pilot, the second; pilot-clean: its products/ deleted unread, if a hard kill left them; submit: the pre-checks, the main chain's six sbatch
 # lines, each afterok on the one before and read back, every one cancelled on a mismatch; submit-fallback: the
 # fallback's two). fetch sends fetch_t1.sh as `bash -s <set> <id>,<id>,... <since>` (read-only: sacct, a listing, a tar
 # of a fixed list on stdout). The ids are the set's SUBMITTED JobId= values from its submit receipt, in chain order
-# (main 6, fallback 2, pilot 1), and <since> is that receipt's utc.txt start: a job Slurm cancels before it starts writes no
+# (main 6, fallback 2, pilot 1, rowlogs 1), and <since> is that receipt's utc.txt start: a job Slurm cancels before it starts writes no
 # ledger entry, so a stopped chain can only be fetched by the receipt's ids (infra-247, 2026-12-20); fetch_t1.sh holds
 # each id to its family and place, and its Submit to [since, since + 1800 s], by sacct (LR, 2026-12-20).
 # Gates, all before any connect, in order: usage (exit 2); the cov2d token of THIS mode's family (exit 2); this file's
@@ -125,7 +125,7 @@ SL=$HERE/login_t1.sh
 SF=$HERE/fetch_t1.sh
 SB=$HERE/putback_t1.sh
 SL_SHA=36257741a5a6960e5118dcca3d94bce47f62b74d740e6505512acf3f60a18f8f
-SF_SHA=7ed12fe3b2f9668afc5d594eb5b55255567d102b8134c9d0de75625ee11073af
+SF_SHA=289a2c9ac0346ce8415b5d7b09da4f980de776e724a408950c01ad9bd70d6686
 SB_SHA=742d863f1b9ca1a39cdc18ebaffec771d95e9f3fa4ac68937bb144c9a40642ef
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}; KIND=
 case "$MODE" in
@@ -145,7 +145,7 @@ case "$MODE" in
   fetch)
     [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <set> <id>,<id>,... <since> [--check-only]"; exit 2; }
     KIND=$4; IDS=$5; SINCE=$6; FLAG=${7:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; X=fetch; JOBN=-
-    case "$KIND" in main) FAM=FETCHMAIN; NIDS=6 ;; fallback) FAM=FETCHFB; NIDS=2 ;; pilot) FAM=FETCHPILOT; NIDS=1 ;; *) echo "REFUSED: the fetch set must be main, fallback or pilot"; exit 2 ;; esac
+    case "$KIND" in main) FAM=FETCHMAIN; NIDS=6 ;; fallback) FAM=FETCHFB; NIDS=2 ;; pilot) FAM=FETCHPILOT; NIDS=1 ;; rowlogs) FAM=FETCHROWLOGS; NIDS=1 ;; *) echo "REFUSED: the fetch set must be main, fallback, pilot or rowlogs"; exit 2 ;; esac
     [[ "$IDS" =~ ^[1-9][0-9]{0,11}(,[1-9][0-9]{0,11})*$ ]] || { echo "REFUSED: the ids are not a comma list of job ids"; exit 2; }
     IFS=, read -r -a ida <<< "$IDS"
     [ "${#ida[@]}" = "$NIDS" ] || { echo "REFUSED: the $KIND set has $NIDS jobs, not ${#ida[@]} ids"; exit 2; }
@@ -154,7 +154,7 @@ case "$MODE" in
     done
     [[ "$SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "REFUSED: since is not the submit receipt's utc.txt start (YYYY-MM-DDTHH:MM:SSZ)"; exit 2; }
     RCMD="exec timeout -k 10 900 nice -n 19 bash -s $KIND $IDS $SINCE" ;;
-  *) echo "REFUSED: usage: <sha> <token> deploy|queue|pilot|pilot-clean|submit|submit-fallback|putback <M> | fetch main|fallback|pilot <id>,<id>,... <since> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> deploy|queue|pilot|pilot-clean|submit|submit-fallback|putback <M> | fetch main|fallback|pilot|rowlogs <id>,<id>,... <since> [--check-only]"; exit 2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 # cov2d (2026-12-20): one token family per mode; a token of another mode's family is refused here
@@ -418,7 +418,8 @@ cvn=$(/usr/bin/grep -c '^chain-verdict: ' "$OUT/fetch.err.txt")
 /usr/bin/grep '^chain-verdict: ' "$OUT/fetch.err.txt" > "$OUT/chain-verdict.txt" || { echo "FETCH-FAIL: chain-verdict.txt"; exit 9; }
 # T1-SHAPE-1221 (i): the per-task GNU time records, the set's (<log>/node-<k>/tasks/<id>.time) and T0 FULL's (under t0/).
 TRE="(log-(run-[0-9]|prep|run-fallback|readout-(main|fallback))|t0/log-full)/node-[0-9]{1,2}/tasks/[A-Za-z0-9_.-]+[.]time"
-if [ "$KIND" = pilot ]; then MRE="^(records/[A-Za-z0-9_.-]+|fs4-t1-pilot-[0-9]{8}_[1-9][0-9]{0,11}[.]out)$"; else
+if [ "$KIND" = pilot ]; then MRE="^(records/[A-Za-z0-9_.-]+|fs4-t1-pilot-[0-9]{8}_[1-9][0-9]{0,11}[.]out)$"
+elif [ "$KIND" = rowlogs ]; then MRE="^log-run-[0-9]/node-[0-9]{1,2}/tasks/[A-Za-z0-9_-]+[.]log$"; else
 MRE="^($TRE|log-(prep|run-[0-9]|run-fallback|readout-(main|fallback))/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?|charge/[1-9][0-9]{0,11}|members[.]json|rows[.]json|read/(products-$KIND[.]tsv|fs4t1-(manifest|readout)-$KIND[.]json)|fs4t1_[a-z0-9_]+_[1-9][0-9]{0,11}[.]out)$"; fi
 while IFS= read -r mb; do
   [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
