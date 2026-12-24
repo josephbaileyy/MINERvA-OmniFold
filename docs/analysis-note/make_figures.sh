@@ -846,10 +846,14 @@ install_current_fig q3_excess_projection.pdf                    bc5f6def3f740425
 NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/fig10-nuwroch-20261223"  # NuWro on hydrocarbon (Joseph, 2026-12-23)
 install_current_fig fived16_combined.pdf                        f50103b151c8c9856b3a610bd8c089ca488f46f5cb378b9602159c3567b25b20
 NFR="$REPO/docs/orchestration/state/v2-20261130/v2-note-words-20261222/four-way-marks-20261223"
-install_current_fig muon_four_way_ratio.pdf                     dbc93f944ef98c624415210469a75f35027c27280c460b4764b449b3397df5ab
+install_current_fig muon_four_way_ratio.pdf                     ca56fea5e3758d22c84127e6c2f057eafa435511388c6636ed538e275f814f1b
 # 2026-12-23 (version 2): Fig. bkg-residual-note at 139.57 MeV, both panels. Record: note-fig2-139-20261223/README.md.
 NFR="$REPO/docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs"
 install_current_fig paper_fig_bkg_residual.pdf               d8fd723c21a2d23b6e1d9ab738b79789c22a2391bf3527522dd9575eb38c25b3
+# 2026-12-24 (version 2): Figs. eavailWexcess and q3excess with outlined bins, layered on the pins above. Record: note-fig67-outlines-20261224/README.md.
+NFR="$REPO/docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224"
+install_current_fig paper_fig2_joint.pdf                        fb5ccf0d3b9bf151747aff77ce5896f41a167048863694f6bddbcd5f9143cd8d
+install_current_fig q3_excess_projection.pdf                    65ca5664dba43def305bd75ed4afade485b6c3bfcc77c83e674e68cb0b321c70
 
 echo
 echo "== paper-only vector crops =="

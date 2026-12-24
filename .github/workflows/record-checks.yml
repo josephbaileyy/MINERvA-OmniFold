@@ -36,14 +36,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # FIVE JOBS (ops 2026-12-21; one job of about 65 steps in series until then, 31-51 min on nearly every PR). The four check
-  # jobs run in parallel, each on its own runner, and the last job, `record-checks`, passes only if all four succeeded.
+  # SEVEN JOBS (ops 2026-12-21; one job of about 65 steps in series until then, 31-51 min on nearly every PR). The six check
+  # jobs run in parallel, each on its own runner, and the last job, `record-checks`, passes only if all six succeeded.
   # - A new check goes in the job it fits. A NEW JOB MUST ALSO GO IN `needs:` of `record-checks`, or its failure would
-  #   not fail that check, which is the one the merge tools read.
+  #   not fail that check, which is the one the merge tools read (test_record_checks_workflow.py checks this).
   # - No other job's name may begin with `record-checks`: the merge tools find the check by that name.
   # - The setup steps are the same step in every job (YAML anchors, defined in `records`), and every check job ends
   #   with the clean-checkout step, which sees only its own job's checkout.
-  # - `launch-packages` sets the wall time: launch_suites.py alone took 10.6-16.9 min of the runs measured.
+  # - `launch-packages-1` and `-2` (the director, 2026-12-24) each run half of the launch packages' suites. Each tells the
+  #   last job which files it ran, and that job fails unless every planned file ran in exactly one half.
+  # - The jobs take about equally long since then (eav139, hub/launch-kit-20261223/PAGE-CHECKS.md: 448 runs measured).
 
   # --- Job 1: the records checks, the pre-commit checks, the OI-136 and KI-124 ratchets, the registry tests -----------
   records:
@@ -245,6 +247,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/check_main_guard_last.py --self-test
 
+      # This workflow's own rules: every job is in `needs`, both halves run, and the last job's program fails on each fault.
+      - name: "record-checks: the last job depends on every other and checks the halves (test_record_checks_workflow.py)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/test_record_checks_workflow.py
+
       # Over the pre-commit hook's time budget (declined there), not over CI's.
       - name: Registry fixture tests (test_registry.py)
         if: ${{ !cancelled() }}
@@ -258,7 +265,7 @@ jobs:
           if [ -s "$RUNNER_TEMP/status.txt" ]; then echo "a check modified the checkout:"; cat "$RUNNER_TEMP/status.txt"; exit 1; fi
           echo "checkout clean"
 
-  # --- Job 2: the note checkers' tests and the C-PUBLISH manifest ---------------------------------------------------------
+  # --- Job 2: the note checkers' tests, the C-PUBLISH manifest and the receipt-artifact exemptions ------------------------
   note:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -377,9 +384,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/state/v2-20261130/eavail139/option-r/c-publish/test_build_manifest.py
 
+      # The receipt-artifact exemption inventory: EXEMPT_BARE must equal exactly the director's rulings (15 pins at
+      # 2026-12-02). The script above runs the scan; this runs its tests, so an added or removed pin reddens here. About 4.5
+      # min locally; with it the job ran about 25 of its 30 minutes at the slowest recent run (20 min before).
+      - name: "receipts: receipt-artifact exemptions pinned to the rulings (test_verify_receipt_artifacts.py)"
+        if: ${{ !cancelled() }}
+        run: python3 -m pytest -q -p no:cacheprovider docs/orchestration/test_verify_receipt_artifacts.py
+
       - *clean-checkout
 
-  # --- Job 3: the nd-unfolding ratchets and the receipt-artifact exemptions -----------------------------------------------
+  # --- Job 3: the nd-unfolding ratchets -----------------------------------------------------------------------------------
   ratchets:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -438,21 +452,67 @@ jobs:
         working-directory: nd-unfolding
         run: python3 -m pytest -q -p no:cacheprovider tests/test_uq_remediation.py
 
-      # The receipt-artifact exemption inventory: EXEMPT_BARE must equal exactly the director's rulings (15 pins at
-      # 2026-12-02). The script above runs the scan; this runs its tests, so an added or removed pin reddens here. About 4.5
-      # min locally; with it the job ran about 25 of its 30 minutes at the slowest recent run (20 min before).
-      - name: "ratchets: receipt-artifact exemptions pinned to the rulings (test_verify_receipt_artifacts.py)"
+      # The director, 2026-12-24: the census of the programs that read a class verifier's report ran nowhere, and was red on
+      # main from 2026-12-22 on (fixed by #2865). It reads the committed tree, so any new reader anywhere turns it red.
+      - name: "ratchets: class verifier, including the census of its readers (test_class_verify_f0.py)"
         if: ${{ !cancelled() }}
-        run: python3 -m pytest -q -p no:cacheprovider docs/orchestration/test_verify_receipt_artifacts.py
+        working-directory: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python3 -B test_class_verify_f0.py
 
       - *clean-checkout
 
-  # --- Job 4: the launch packages' own test suites (the same packages installed as when they ran after the ratchets) ------
-  launch-packages:
+  # --- Job 4: the tests of the code folders joint139 and closure139 (in `ratchets` until 2026-12-24, which was then the
+  # longest job) and larger_trees; the same packages installed as there -----------------------------------------------------
+  code-folders:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: *check-env
     steps:
+      - *checkout
+      - *python
+      - *zsh
+      - *git-identity
+      - *resolve-base
+      - *install-pytest
+      - *install-numpy
+
+      # test_nullexp139.py runs one whole experiment with LightGBM; test_noatime139.py watches single openings with strace.
+      - name: Install LightGBM (pinned) and strace for the code folders' tests
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m pip install --disable-pip-version-check --no-input "lightgbm==4.6.0"
+          command -v strace || (sudo apt-get update -qq && sudo apt-get install -y -qq strace)
+
+      # The director, 2026-12-24: no step ran JOINT-139's own tests, and test_freeze139.py sat red on main from #2843 on (fixed by #2850).
+      # Every tracked test_*.py in these folders runs, so a new test file needs no edit here.
+      - name: "code folders: every test of nd-unfolding/joint139, closure139 and larger_trees (launch_suites.py --folder)"
+        if: ${{ !cancelled() }}
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees
+
+      - *clean-checkout
+
+  # --- Jobs 5 and 6: the launch packages' own test suites, half in each (the same packages installed as when they ran after
+  # the ratchets). launch_suites.py makes the halves; both jobs run the same steps and differ only in PART.
+  launch-packages-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PART: "1/2"
+    outputs: &launch-outputs
+      plan: ${{ steps.suites.outputs.plan }}
+      ran: ${{ steps.suites.outputs.ran }}
+      tests: ${{ steps.suites.outputs.tests }}
+    steps: &launch-steps
       - *checkout
       - *python
       - *zsh
@@ -472,31 +532,55 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/launch_suites.py --self-test
 
-      - name: "launch packages: every ACTIVE package's test suites (launch_suites.py)"
+      - name: "launch packages: this half of every ACTIVE package's test suites (launch_suites.py --part)"
+        id: suites
         if: ${{ !cancelled() }}
-        run: python3 docs/orchestration/launch_suites.py --jobs 4
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --part "${PART:?}" --outputs "${GITHUB_OUTPUT:?}"
 
       - *clean-checkout
+
+  launch-packages-2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PART: "2/2"
+    outputs: *launch-outputs
+    steps: *launch-steps
 
   # --- The one check the merge tools read. `always()` makes it run when a job failed, was cancelled or was skipped; without it
   # GitHub would SKIP this job, and a skipped check does not read as a failure. Anything but `success` fails it.
   record-checks:
-    needs: [records, note, ratchets, launch-packages]
+    needs: [records, note, ratchets, code-folders, launch-packages-1, launch-packages-2]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Every check job succeeded (a failed, cancelled or skipped job fails this one)
+      - name: Every check job succeeded, and every launch suite ran in exactly one half
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           python3 - <<'PY'
           import json, os, sys
-          results = {job: v.get("result") for job, v in json.loads(os.environ["NEEDS"]).items()}
+          needs = json.loads(os.environ["NEEDS"])
+          results = {job: v.get("result") for job, v in needs.items()}
           for job, result in results.items():
               print(f"{job}: {result}")
           bad = [job for job, result in results.items() if result != "success"]
-          if bad or not results:
-              sys.exit("::error::not success: " + (", ".join(bad) or "no job results at all"))
+          faults = ["not success: " + (", ".join(bad) or "no job results at all")] if bad or not results else []
+          # plan and ran are lists of short names, one per test file (launch_suites.py, digests)
+          out = [v.get("outputs") or {} for job, v in needs.items() if job.startswith("launch-packages-")]
+          plans = {o.get("plan") or "" for o in out}
+          plan = sorted((plans.pop() if len(plans) == 1 else "").split())
+          ran = sorted(name for o in out for name in (o.get("ran") or "").split())
+          print(f"launch suites: {len(plan)} planned, {len(ran)} ran, tests per half: {[o.get('tests') for o in out]}")
+          if not plan or len(set(plan)) != len(plan):
+              faults.append("the halves report no plan, two different plans, or a file twice in the plan")
+          elif ran != plan:
+              once = [n for n in set(plan + ran) if plan.count(n) != ran.count(n)]
+              faults.append("not run in exactly one half: " + " ".join(sorted(once)))
+          if faults:
+              sys.exit("::error::" + "; ".join(faults))
           print(f"all {len(results)} check jobs succeeded")
           PY

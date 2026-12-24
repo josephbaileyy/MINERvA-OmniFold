@@ -14,8 +14,8 @@ exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 BASE=/pscratch/sd/j/josephrb
 # --- end of the block
-W=protonmult-g0-20261224
-STG=protonmult-g0-20261224-stage
+W=protonmult-g0-r2
+STG=protonmult-g0-r2-stage
 stop() { local rc=$1; shift; echo "STOP: $*" >&2; exit "$rc"; }
 echo "g0 fetch: job=$JOB host=$(hostname) start=$(date -u +%FT%TZ)" >&2
 [[ $JOB =~ ^[1-9][0-9]{0,11}$ ]] || stop 2 "the job id is not a number"

@@ -1,0 +1,30 @@
+ok    R = N - B: all controls pass, the known misfits come back
+ok    R = N - B: isn't the cause in all six sets, share 0
+ok    R = fold: explains it everywhere, share 100
+ok    R = fold: the five cells have R/f - 1 = 0 and R/y - 1 as known
+ok    part 0.09: isn't the cause, linear share 9%, squares beside it
+ok    part 0.11: explains a part, linear share 11%, squares beside it
+ok    part 0.49: explains a part, linear share 49%, squares beside it
+ok    part 0.51: explains at least half, linear share 51%, squares beside it
+ok    part -0.2: isn't the cause, linear share -20%, squares beside it
+ok    limits: share 0, X_R 10, fits up to 10: explains it
+ok    limits: share 0.9, X_R 10.01, fits up to 10: explains at least half
+ok    limits: share 0.5, X_R 50, fits up to 10: explains at least half
+ok    limits: share 0.499, X_R 50, fits up to 10: explains a part
+ok    limits: share 0.1, X_R 90, fits up to 10: explains a part
+ok    limits: share 0.099, X_R 90, fits up to 10: isn't the cause
+ok    limits: share -0.3, X_R 130, fits up to 10: isn't the cause
+ok    fits up to: 1.30 per muon bin, T1h's exact limits for the others
+ok    sets that read differently get no common sentence
+ok    a planted 2% in R07 is named with its size
+ok    X_R and the distance from N - B, by a loop
+ok    control 3: 0.49% off passes, 0.51% stops, both ways
+ok    control 3: no cleaning at all stops: nothing or the whole background left
+ok    control 3: one row more or less stops
+ok    control 2: another fold stops
+ok    control 4: a total 0.11% off stops, 0.09% passes
+ok    main: runs and writes the reading with the rules' sha256
+ok    main: refuses sums of another program or another number of trees
+ok    main: refuses paths
+ok    main: refuses an input with another sha256
+29 of 29 ok

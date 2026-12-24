@@ -1,0 +1,11 @@
+host=login34 start=2026-12-24T02:04:07Z PW=/pscratch/sd/j/josephrb/winj139-20261224T020407Z
+squeue: [63792586 j139s_start PENDING;63792627 j139s_pilot_5 PENDING;63792626 j139s_pilot_4 PENDING;63792625 j139s_pilot_3 PENDING;63792624 j139s_pilot_2 PENDING;63792622 j139s_rfits_2 PENDING;63792618 j139s_rfits_1 PENDING;63792615 j139s_fits_2 PENDING;63792614 j139s_fits_1 PENDING;63792611 j139s_pairs_5 PENDING;63792608 j139s_pairs_4 PENDING;63792605 j139s_pairs_3 PENDING;63792602 j139s_pairs_2 PENDING;63792600 j139s_pairs_1 PENDING;63792596 j139s_pilot_1 PENDING;63792594 j139s_flux PENDING;]
+m5425                 16.4            10100.0       451.2      10100.0
+scratch room: [1889182808 869417] KiB and files
+clone head=4f0d7015ffa89893cdf90886b57b912d56b2d8d5 porcelain=[] cone=[2d-unfolding/uq nd-unfolding/joint139 nd-unfolding/winj139 ]
+clone files=829 cap=1200
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz: OK
+/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz: OK
+63796451|winj139|PENDING
+SUBMITTED job=63796451 PW=/pscratch/sd/j/josephrb/winj139-20261224T020407Z
+end=2026-12-24T02:05:09Z rc=0

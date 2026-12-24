@@ -1,0 +1,95 @@
+numpy 2.2.6 uproot 5.6.9
+FILE /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_MEFHC.root bytes 6962304139 mtime 1795507501
+== A November's file, all playlists
+data: used_range,used_curvature = 0,0 0 | 0,1 2693378 | 1,0 1426419 | 1,1 0
+  range     momentum used / stored range momentum: rows 1426419, equal 0, 1.036 +- 0.002 20975, smallest 1.001915, largest 4.049914; no stored value 0
+  curvature momentum used / stored curvature momentum: rows 2693378, equal 0, 1.036 +- 0.002 0, smallest 1036.000000, largest 1961.889176; no stored value 0
+simulation: used_range,used_curvature = 0,0 0 | 0,1 2268590 | 1,0 1181952 | 1,1 0
+  range     momentum used / stored range momentum: rows 1181952, equal 0, 1.036 +- 0.002 19858, smallest 1.001502, largest 2.731779; no stored value 0
+  curvature momentum used / stored curvature momentum: rows 2268590, equal 0, 1.036 +- 0.002 0, smallest 1000.000000, largest 2591.326388; no stored value 0
+RESULT A November's file, all playlists range: too few muons
+RESULT A November's file, all playlists curvature: too few muons
+times and size during the read: unchanged
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist1A/MasterAnaDev_data_AnaTuple_run00006038_Playlist.root bytes 436527195 mtime 1766086614
+rows 15259
+times and size during the read: unchanged
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1A/MasterAnaDev_mc_AnaTuple_run00110000_Playlist.root bytes 17318473069 mtime 1766087368
+rows 186439
+times and size during the read: unchanged
+== A playlist 1A, one file each
+data: used_range,used_curvature = 0,0 0 | 0,1 5352 | 1,0 2708 | 1,1 0
+  range     momentum used / stored range momentum: rows 2708, equal 0, 1.036 +- 0.002 37, smallest 1.002930, largest 1.343760; no stored value 0
+  curvature momentum used / stored curvature momentum: rows 5352, equal 0, 1.036 +- 0.002 0, smallest 1036.000901, largest 2026.532159; no stored value 0
+simulation: used_range,used_curvature = 0,0 0 | 0,1 55538 | 1,0 29500 | 1,1 0
+  range     momentum used / stored range momentum: rows 29500, equal 0, 1.036 +- 0.002 388, smallest 1.002876, largest 1.482716; no stored value 0
+  curvature momentum used / stored curvature momentum: rows 55538, equal 0, 1.036 +- 0.002 0, smallest 1000.000016, largest 1332.567924; no stored value 0
+RESULT A playlist 1A, one file each range: too few muons
+RESULT A playlist 1A, one file each curvature: too few muons
+== B playlist 1A: q0 against the summed energy
+  control, simulation against itself: compared 65606, left out 226 (0.34%); |difference| median 4.44e-16, 99% 1.56e-01, largest 4.02e-01; above 0.1%: 11122
+     sum     10-   500 MeV: n 16549, median +0.00e+00, largest 4.02e-01, above 0.1% 2620
+     sum    500-  2000 MeV: n 26653, median +0.00e+00, largest 3.72e-01, above 0.1% 5108
+     sum   2000- 10000 MeV: n 20766, median +0.00e+00, largest 1.55e-01, above 0.1% 3152
+     sum  10000-   inf MeV: n 1638, median -1.11e-16, largest 9.91e-02, above 0.1% 242
+  RESULT B data against simulation: compared 10591, left out 38 (0.36%); |difference| median 4.44e-16, 99% 1.76e-01, largest 2.41e-01; above 0.1%: 1770
+     sum     10-   500 MeV: n 3511, median +0.00e+00, largest 2.41e-01, above 0.1% 538
+     sum    500-  2000 MeV: n 3941, median +0.00e+00, largest 2.34e-01, above 0.1% 772
+     sum   2000- 10000 MeV: n 2869, median +0.00e+00, largest 1.20e-01, above 0.1% 422
+     sum  10000-   inf MeV: n 270, median +2.22e-16, largest 1.08e-01, above 0.1% 38
+  the file's own pair, data against simulation: compared 11900, left out 31 (0.26%); |difference| median 3.33e-16, 99% 2.11e-01, largest 2.11e-01; above 0.1%: 1978
+     sum     10-   500 MeV: n 4909, median +0.00e+00, largest 2.11e-01, above 0.1% 676
+     sum    500-  2000 MeV: n 4591, median +0.00e+00, largest 9.93e-02, above 0.1% 757
+     sum   2000- 10000 MeV: n 2164, median +0.00e+00, largest 2.66e-02, above 0.1% 496
+     sum  10000-   inf MeV: n 236, median +0.00e+00, largest 5.78e-02, above 0.1% 49
+== C playlist 1A: the sums behind E_avail (coefficients from simulation)
+  blob_recoil_E = 1.000000 blob_recoil_E_tracker + 1.000000 blob_recoil_E_ecal + 1.000000 blob_recoil_E_hcal + 1.000000 blob_recoil_E_od + 1.000000 blob_recoil_E_nucl
+     simulation n 186181, |difference| median 4.44e-16, 99% 8.88e-16, above 0.1% 0
+     data       n 14944, |difference| median 4.44e-16, 99% 8.88e-16, above 0.1% 0
+  muon_fuzz_energy = 0.518306 fuzz_sum
+     simulation n 93345, |difference| median 4.77e-01, 99% 2.40e+01, above 0.1% 93266
+     data       n 5955, |difference| median 4.68e-01, 99% 2.38e+01, above 0.1% 5950
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist1B/MasterAnaDev_data_AnaTuple_run00010068_Playlist.root bytes 557773879 mtime 1776565942
+rows 17930
+times and size during the read: unchanged
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1B/MasterAnaDev_mc_AnaTuple_run00111000_Playlist.root bytes 21456672032 mtime 1776564234
+rows 184276
+times and size during the read: unchanged
+== A playlist 1B, one file each
+data: used_range,used_curvature = 0,0 0 | 0,1 8641 | 1,0 4787 | 1,1 0
+  range     momentum used / stored range momentum: rows 4787, equal 0, 1.036 +- 0.002 71, smallest 1.003014, largest 1.379286; no stored value 0
+  curvature momentum used / stored curvature momentum: rows 8641, equal 0, 1.036 +- 0.002 0, smallest 1036.032441, largest 1332.313113; no stored value 0
+simulation: used_range,used_curvature = 0,0 0 | 0,1 78050 | 1,0 44086 | 1,1 0
+  range     momentum used / stored range momentum: rows 44086, equal 0, 1.036 +- 0.002 558, smallest 1.002699, largest 1.599685; no stored value 0
+  curvature momentum used / stored curvature momentum: rows 78050, equal 0, 1.036 +- 0.002 0, smallest 1000.000000, largest 1283.399587; no stored value 0
+RESULT A playlist 1B, one file each range: too few muons
+RESULT A playlist 1B, one file each curvature: too few muons
+== B playlist 1B: q0 against the summed energy
+  control, simulation against itself: compared 91792, left out 163 (0.18%); |difference| median 4.44e-16, 99% 1.57e-01, largest 5.28e-01; above 0.1%: 15079
+     sum     10-   500 MeV: n 24430, median +0.00e+00, largest 2.41e-01, above 0.1% 3704
+     sum    500-  2000 MeV: n 37885, median +0.00e+00, largest 3.85e-01, above 0.1% 6795
+     sum   2000- 10000 MeV: n 27387, median +0.00e+00, largest 5.28e-01, above 0.1% 4264
+     sum  10000-   inf MeV: n 2090, median -1.11e-16, largest 1.42e-01, above 0.1% 316
+  RESULT B data against simulation: compared 17591, left out 17 (0.10%); |difference| median 3.33e-16, 99% 2.11e-01, largest 3.51e-01; above 0.1%: 2803
+     sum     10-   500 MeV: n 6132, median +0.00e+00, largest 2.41e-01, above 0.1% 889
+     sum    500-  2000 MeV: n 6663, median +0.00e+00, largest 2.00e-01, above 0.1% 1187
+     sum   2000- 10000 MeV: n 4323, median +0.00e+00, largest 3.51e-01, above 0.1% 664
+     sum  10000-   inf MeV: n 473, median +0.00e+00, largest 1.04e-01, above 0.1% 63
+  the file's own pair, data against simulation: compared 13970, left out 44 (0.31%); |difference| median 3.33e-16, 99% 2.11e-01, largest 2.11e-01; above 0.1%: 2271
+     sum     10-   500 MeV: n 5712, median +0.00e+00, largest 2.11e-01, above 0.1% 772
+     sum    500-  2000 MeV: n 5456, median +0.00e+00, largest 9.98e-02, above 0.1% 891
+     sum   2000- 10000 MeV: n 2477, median +0.00e+00, largest 2.62e-02, above 0.1% 544
+     sum  10000-   inf MeV: n 325, median -1.11e-16, largest 5.86e-02, above 0.1% 64
+== C playlist 1B: the sums behind E_avail (coefficients from simulation)
+  blob_recoil_E = 1.000000 blob_recoil_E_tracker + 1.000000 blob_recoil_E_ecal + 1.000000 blob_recoil_E_hcal + 1.000000 blob_recoil_E_od + 1.000000 blob_recoil_E_nucl
+     simulation n 184020, |difference| median 1.55e-15, 99% 1.78e-15, above 0.1% 0
+     data       n 17608, |difference| median 1.11e-15, 99% 1.78e-15, above 0.1% 0
+  muon_fuzz_energy = 0.516523 fuzz_sum
+     simulation n 92889, |difference| median 4.75e-01, 99% 2.38e+01, above 0.1% 92806
+     data       n 6881, |difference| median 4.66e-01, 99% 2.13e+01, above 0.1% 6872
+== B the two processings
+  simulation 1B against simulation 1A: compared 183770, left out 183 (0.10%); |difference| median 4.44e-16, 99% 1.61e-01, largest 3.85e-01; above 0.1%: 31079
+     sum     10-   500 MeV: n 48758, median +0.00e+00, largest 3.68e-01, above 0.1% 7496
+     sum    500-  2000 MeV: n 75787, median +0.00e+00, largest 3.85e-01, above 0.1% 14300
+     sum   2000- 10000 MeV: n 54994, median +0.00e+00, largest 3.56e-01, above 0.1% 8709
+     sum  10000-   inf MeV: n 4231, median +0.00e+00, largest 1.38e-01, above 0.1% 574
+MISSING PARTS 0

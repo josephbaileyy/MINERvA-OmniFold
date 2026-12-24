@@ -16,3 +16,17 @@ REMOVED []
 
 Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on nd-unfolding/ensemble/ll5d139.
   rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+561 -> 561, digest b8768274 -> 751dd979 (2026-12-23, coverage-139: LL5D-139's two clip files in the input list).
+
+Measured with the check's own collect() and receipt_inventory(), on this branch and with the old value put back in one row.
+
+now 561 751dd979c58d78a332fb5d7f509abe5a97b9e3cdf27805698c198e049cf96b4c
+with the old value 561 b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66, which is main's
+REPOINTED inputs/inputs139.json db28d2eacb2bd771773efc32975b4afc3074dc5ea99d9f30ae7259df467df050 -> 951fe3f2bd38c03d63c45fba24cb2d981046f9934893e15925115038d6112e10 OK
+    bound by nd-unfolding/ensemble/ll5d139/world139.json
+ADDED []
+REMOVED []
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on nd-unfolding/ensemble/ll5d139.
+  rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0

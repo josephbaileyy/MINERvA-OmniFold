@@ -5,10 +5,13 @@
 """
 import contextlib
 import hashlib
+import importlib.util
 import io
 import json
 import os
+import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,11 +21,15 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import nullexp139 as N  # noqa: E402
+import s5p_form  # noqa: E402
 import test_joint139 as J  # noqa: E402
 
 ne, R = N.ne, N.ratios139
 WEIGHTS = HERE.parents[1] / "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt"
-GROUPS = {"MaRES": ["MaRES_0", "MaRES_1"], "2p2h": ["2p2h_0", "2p2h_1", "2p2h_2"]}
+GROUPS = {b: [f"{b}_{i}" for i in range(n)] for b, n in N.BANDS.items()}
+RVP = ["Rvp1pi_0", "Rvp1pi_1"]
+UNFOLD_ONE = ne.s5p_numerics.unfold_one                                         # before Run replaces it
+OLD_PROGRAM = "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab"         # s5p_nullexp.py, named in amendment 3
 IDS = list(range(100))
 
 
@@ -48,17 +55,38 @@ class Draw(unittest.TestCase):
         old = np.bincount([ne.draw(r, IDS, GROUPS)["flux"] for _ in range(n)], minlength=100)
         self.assertEqual((bool(near(old, np.full(100, 0.01))), bool(near(old, w))), (True, False))      # so the test tells the two apart
 
-    def test_a_table_of_equal_weights_keeps_the_old_draw(self):
-        for w in (np.full(100, 0.01), np.full(100, 3.0) / 300):
-            draw = N.weighted(ne.draw, w)
-            for s in range(50):
-                self.assertEqual(draw(rng(s), IDS, GROUPS), ne.draw(rng(s), IDS, GROUPS))
+    def draws(self, w, names, groups_of) -> list:
+        """1,000 draws from a bank folder with these universes. The bands are read and drawn as the program does it, or, without ``w``, by the old program alone."""
+        with tempfile.TemporaryDirectory() as td:
+            for u in names:
+                (Path(td) / f"{u}_bkgw.npy").touch()
+            with N.replaced(None, w, {}, None) if w is not None else contextlib.nullcontext():
+                groups = ne.model_groups(groups_of()(Path(td)))
+                return [ne.draw(rng(s), IDS, groups) for s in range(1000)]
 
-    def test_only_the_flux_version_differs_from_the_old_draw(self):
-        draw = N.weighted(ne.draw, np.eye(100)[7])
-        for s in range(50):
-            old, new = ne.draw(rng(s), IDS, GROUPS), draw(rng(s), IDS, GROUPS)
-            self.assertEqual(new, old | {"flux": 7})
+    def test_control_4_the_draws(self):
+        """Amendment 3, section 3, parts 1 and 2."""
+        self.assertEqual(J.sha(Path(ne.__file__)), OLD_PROGRAM)
+        self.assertEqual((len(GROUPS), sum(map(len, GROUPS.values())), "Rvp1pi" in GROUPS), (33, 67, False))
+        old_bands, equal, new_bands = ne.model_bands, np.full(100, 3.0) / 300, lambda: ne.model_bands
+        bank = sum(GROUPS.values(), []) + ["Flux_0", "GEANT_Pion_0"]
+        old34, old33 = self.draws(None, bank + RVP, new_bands), self.draws(None, bank, new_bands)
+        self.assertEqual([len(d["model"]) for d in (old34[0], old33[0])], [34, 33])
+        self.assertEqual(self.draws(equal, bank + RVP, lambda: old_bands), old34)                    # 1: the old list
+        self.assertEqual(self.draws(np.full(100, 0.01), bank + RVP, lambda: old_bands), old34)
+        for names in (bank, bank + RVP):                                                             # 2: the new one, whether Rvp1pi lies in the folder or not
+            self.assertEqual(self.draws(equal, names, new_bands), old33)
+            got = self.draws(N.flux_weights(WEIGHTS), names, new_bands)
+            self.assertEqual([d | {"flux": 0} for d in got], [d | {"flux": 0} for d in old33])
+            self.assertNotEqual([d["flux"] for d in got], [d["flux"] for d in old33])
+        self.assertNotEqual([d["detector"] for d in old34], [d["detector"] for d in old33])
+
+    def test_control_4_the_list_can_fail(self):
+        """Part 4: the program."""
+        whole = sum(GROUPS.values(), [])
+        for names, said in ((whole[:3] + whole[5:], f"missing interaction universes {whole[3:5]}"), ([u for u in whole if u != "MaRES_1"], "MaRES_1"), (whole + ["MaRES_2"], "unknown ones ..MaRES_2"),
+                            (whole + ["New_0", "New_1"], "unknown ones ..New_0"), (whole + [*RVP, "Rvp1pi_2"], "unknown ones ..Rvp1pi_2"), ([u for u in whole if u != "2p2h_2"], "2p2h_2")):
+            self.assertRaisesRegex(R.Stop, re.escape(said).replace(r"\.\.", ".."), self.draws, np.full(100, 0.01), names, lambda: ne.model_bands)
 
     def test_a_bank_with_other_flux_versions_is_refused(self):
         self.assertRaises(R.Stop, N.weighted(ne.draw, np.full(100, 0.01)), rng(1), IDS[:-1], GROUPS)
@@ -66,7 +94,6 @@ class Draw(unittest.TestCase):
 
 class Weights(unittest.TestCase):
     def write(self, rows):
-        import tempfile
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         p = Path(td.name) / "w.txt"
@@ -110,7 +137,7 @@ class Run(J.Grids):
         self.bank = d / "bank"
         self.bank.mkdir()
         np.savez(self.bank / "cv.npz", x=1)
-        for u in [f"Flux_{k}" for k in range(100)] + sum(GROUPS.values(), []) + [f"{b}_{i}" for b in ne.DETECTOR_BANDS for i in (0, 1)]:
+        for u in [f"Flux_{k}" for k in range(100)] + sum(GROUPS.values(), []) + RVP + [f"{b}_{i}" for b in ne.DETECTOR_BANDS for i in (0, 1)]:
             s = 1 + 0.2 * r.random() if u.startswith("Flux") else 1 + 0.05 * r.normal()
             for key, x in (("wt", self.inputs["w_truth"]), ("wr", self.inputs["w_reco"]), ("bkgw", self.bkg["bkg_w"]), ("tdw", np.ones(4))):
                 np.save(self.bank / f"{u}_{key}.npy", x * s)
@@ -127,7 +154,8 @@ class Run(J.Grids):
         self.weights = w
 
         def unfold(exp, dtype, seed, threads, iters):
-            h, _ = np.histogramdd(exp["MCgen"], bins=[np.asarray(e) for e in J.EDGES], weights=exp["w_reco"] * exp["obs_counts"].sum())
+            seen = np.asarray(exp["obs_counts"], float).ravel()                # each count has a weight of its own, so that a change in any of them shows
+            h, _ = np.histogramdd(exp["MCgen"], bins=[np.asarray(e) for e in J.EDGES], weights=exp["w_reco"] * (seen @ np.linspace(1, 2, seen.size)))
             return h, {"estimator_params": [{"random_state": seed}] * 3}
         for target, name, new in ((R, "EVENTS_SHA", J.sha(d / "events.npz")), (ne.s5c_unfold, "load_inputs", lambda p: dict(self.inputs)),
                                   (ne.s5p_universe, "check_alignment", lambda *a: {}), (ne.s5p_numerics, "unfold_one", unfold),
@@ -153,22 +181,75 @@ class Run(J.Grids):
         with np.load(self.d / out / f"t_s{seed}.npz") as z:
             return z["xsec_flat"], json.loads(str(z["meta"]))
 
-    def test_equal_weights_give_the_old_programs_products(self):
-        self.assertEqual(self.go("new", weights="equal"), 0, self.err)
-        old_ratio = R.read_ratio(self.hyp)                          # the same ratio in the 135 MeV format, for the unwrapped program
+    def old(self, out):
+        """The unwrapped program, with the same ratio in the 135 MeV format."""
+        old_ratio = R.read_ratio(self.hyp)
         old_ratio.pop(R.MARK)
         (self.d / "old.json").write_text(json.dumps(old_ratio))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(ne.main(["--npz", str(self.d / "events.npz"), "--bkg", str(self.d / "bkg.npz"), "--bank", str(self.bank), "--detector-dir", str(self.det),
                                       "--expect-npz-sha256", R.EVENTS_SHA, "--expect-bkg-sha256", J.sha(self.d / "bkg.npz"), "--hypothesis", str(self.d / "old.json"),
-                                      "--pseudo-seeds", "10:12", "--tag", "t", "--threads", "1", "--out", str(self.d / "old")]), 0)
-        for s in (10, 11, 12):
-            (x, m), (y, k) = self.product("new", s), self.product("old", s)
-            np.testing.assert_array_equal(x, y)
-            self.assertEqual(m.pop("joint139")["flux_draw"], {"rule": "equal"})
-            for r in (m, k):
-                r.pop("hypothesis"), r.pop("seconds_unfold")
-            self.assertEqual(m, k)
+                                      "--pseudo-seeds", "10:12", "--tag", "t", "--threads", "1", "--out", str(self.d / out)]), 0)
+
+    def seen(self, run, out) -> tuple[list, list]:
+        """(for each experiment the event weights and the simulated data, with the unfolding's input; its product) of one run of three seeds."""
+        kept, build = [], ne.build
+        flat = lambda v: np.concatenate([np.ravel(x) for x in v]) if isinstance(v, (list, tuple)) else np.array(v)  # noqa: E731  (the edges are a list)
+
+        def keep(ui, ub, *a):
+            made = build(ui, ub, *a)
+            kept.append(({k: flat(v) for k, v in (ui | ub).items() if k in ("w_reco", "w_truth", "bkg_w")}, {k: flat(v) for k, v in made[0].items()}, flat(made[1])))
+            return made
+        with mock.patch.object(ne, "build", keep):
+            run(out)
+        self.assertEqual(len(kept), 3)
+        return kept, [self.product(out, s) for s in (10, 11, 12)]
+
+    def test_control_4_one_whole_experiment(self):
+        """Amendment 3, section 3, part 3, and the products in part 4. Bit for bit, for three seeds."""
+        def new(out):
+            self.assertEqual(self.go(out, weights="equal"), 0, self.err)
+
+        def untimed(x):
+            """Without how long things took; nothing else is left out."""
+            return {k: untimed(v) for k, v in x.items() if not k.startswith("seconds")} if isinstance(x, dict) else [untimed(v) for v in x] if isinstance(x, list) else x
+
+        def same(a, b):
+            for (w, e, t), (v, f, u) in zip(a[0], b[0]):
+                self.assertEqual((set(w), set(e)), ({"w_reco", "w_truth", "bkg_w"}, set(f)))
+                for x, y in [(w[k], v[k]) for k in w] + [(e[k], f[k]) for k in e] + [(t, u)]:
+                    self.assertEqual((x.dtype, x.shape, x.tobytes()), (y.dtype, y.shape, y.tobytes()))
+            for (x, m), (y, k) in zip(a[1], b[1]):
+                self.assertEqual(x.tobytes(), y.tobytes())
+                m, k = untimed(m), untimed(k)
+                self.assertEqual(m.pop("joint139")["flux_draw"], {"rule": "equal"})
+                m.pop("hypothesis"), k.pop("hypothesis")
+                self.assertEqual(m, k)
+        with_it, old34 = self.seen(new, "new-with"), self.seen(self.old, "old-34")                       # Rvp1pi lies in the folder, with weights of its own
+        for u in RVP:
+            for p in self.bank.glob(f"{u}_*.npy"):
+                p.unlink()
+        without, old33 = self.seen(new, "new-without"), self.seen(self.old, "old-33")
+        same(without, old33)
+        same(with_it, old33)
+        for k in range(3):                                                                                 # so reading it would have changed weights and result
+            self.assertFalse(np.array_equal(old34[0][k][0]["w_reco"], old33[0][k][0]["w_reco"]))
+            self.assertFalse(np.array_equal(old34[1][k][0], old33[1][k][0]))
+        want = {"model": sorted(N.BANDS), "detector": list(ne.DETECTOR_BANDS), "lateral": list(ne.LATERAL_BANDS), "flux_versions": 100}
+        draw = old33[1][0][1]["nuisance_draw"]
+        wrong = {**draw, "model": {("Rvp1pi" if b == "Rvn1pi" else b): u for b, u in draw["model"].items()}}
+        self.assertEqual([s5p_form.draw_problem(d, want) for d in (with_it[1][0][1]["nuisance_draw"], draw, old34[1][0][1]["nuisance_draw"], wrong)],
+                         [None, None] + ["other nuisance bands than declared"] * 2)
+
+    @unittest.skipUnless(importlib.util.find_spec("lightgbm"), "LightGBM is not installed in this Python")
+    def test_control_4_one_whole_experiment_with_the_real_unfolding(self):
+        """The same with LightGBM, as in the jobs. ROOT is imported on this way but not used."""
+        root = {} if importlib.util.find_spec("ROOT") else {"ROOT": mock.MagicMock()}
+        fits = []
+        with mock.patch.object(ne.s5p_numerics, "unfold_one", lambda *a: (fits.append(a[2:]), UNFOLD_ONE(*a))[1]), mock.patch.dict(sys.modules, root):
+            self.test_control_4_one_whole_experiment()
+        self.assertEqual(fits, [(42, 1, 5)] * 12)                                                          # four runs of three seeds
+        self.assertGreater(len(np.unique(self.product("new-with")[0])), 100)
 
     def test_the_weights_reach_signal_and_background(self):
         self.assertEqual(self.go("w"), 0, self.err)
@@ -248,7 +329,7 @@ class Run(J.Grids):
         self.assertEqual(list(self.d.glob("x*/*.npz")), [])
 
     def test_everything_is_put_back(self):
-        now = lambda: (ne.draw, ne.s5p_truths.hypothesis_weight, ne.s5p_truths.install, ne.s5n_pseudo.write_product, ne.s5c_pseudo.split_key_for)  # noqa: E731
+        now = lambda: (ne.draw, ne.s5p_truths.hypothesis_weight, ne.s5p_truths.install, ne.s5n_pseudo.write_product, ne.s5c_pseudo.split_key_for, ne.model_bands)  # noqa: E731
         before = now()
         self.go("p", seeds="10:10")
         self.assertEqual(now(), before)

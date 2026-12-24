@@ -63,7 +63,7 @@ GROUPS = {"flux": ("flux", "the flux"), "interaction": ("model", "the interactio
 OURS_OVER_REF7_FLUX = 6.2433433768512 / 6.32
 # passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
 # (tier3-design's final words of 2026-12-23, after the pseudo-experiments of PR 2757)
-CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested which of the two is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of the summed result's uncertainty and by more than three standard errors. The summed five-observable result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
+CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of our result's uncertainty and by more than three standard errors. Our result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
            "vp-PASSAGE-summed-closure": r"We have not tested closure or coverage of the hadronic spectra summed from the five-observable result. For the muon cross section summed from it, we ran 300 pseudo-experiments with the \SI{135}{MeV} version at each of two GENIE tunes that the analysis does not use, all with one simulated sample. In 2 of the 198 bins tested ($p_T$ $0.25$--$0.33$ with $p_\parallel$ $6$--$7~\mathrm{GeV}/c$, and $p_T$ $2.5$--$4.5$ with $p_\parallel$ $40$--$60~\mathrm{GeV}/c$), the error bars are too small: at one of the tunes they cover the truth less often than our error model predicts, in the worst case in $55\%$ of the pseudo-experiments. The joint region of all 205 bins covers the truth in none of the pseudo-experiments at either tune, so the covariance gives no calibrated joint significance."}
 
 
@@ -172,20 +172,36 @@ def check(proj: dict, agr: dict, comp: dict) -> None:
     assert agr["holds"] == want and agr["agree"] == all(want.values()), "the verdict does not follow from its three numbers"
 
 
+# T1h (2026-12-23, muon-fold and fold-hadronic records): our result misses the measured counts in these cells by more than half of the reported uncertainty, in %.
+# The guard compares the five numbers with the record (FOLD-30).
+CELL_MISFIT = {"R02": 8.39, "R03": 12.18, "R07": 8.35, "R10": 11.42, "R11": 14.74}
+MEC_MISFIT = (r"In R07, one of these cells, both differences are smaller than our result's misfit to the measured counts (Sec.~\ref{sec:sixteen-cell-refold}), so this cell should not be read as evidence for or against the MEC contribution.")
+
+
+def mec_misfit(moved: list[int], f: list, gcv: list, gmec: list, misfit: dict) -> str:
+    """tier3-design's sentence on R07 (FILLED-T1h.md 53e52204, row 9), printed only if R07 is the one counted cell of the five in which both differences
+    are smaller than the misfit to the counts."""
+    small = [c for c, m in misfit.items() if (k := int(c[1:])) in moved and max(abs(gcv[k] / f[k] - 1), abs(gmec[k] / f[k] - 1)) * 100 < m]
+    assert small in ([], ["R07"]), f"the sentence on Valencia MEC names R07 only, but these cells qualify: {small}"
+    return " " + MEC_MISFIT if small else ""
+
+
 def agreement_passage(agr: dict) -> str:
-    """The two passages: tier3-design's, with the closing words of the reader's ANSWER.md. The declared limits decide which one, on the unrounded numbers."""
+    """The two passages: tier3-design's, with the closing words of the reader's ANSWER.md. The declared limits decide which one, on the unrounded numbers.
+    The first sentence said "agrees with" and "within limits" until 2026-12-23. It was fixed before the result was known and was
+    changed because of a later check (state/muon-fold-20261223; tier3-design's words, the director's approval)."""
     # two decimals, or as many more as it takes to read on the right side of the limit
     i = next((t for t in (f"{100 * abs(agr['integral_difference']):.{n}f}" for n in range(2, 12)) if (float(t) <= 0.5) == agr["holds"]["a"]), None)
     assert i, "the integral difference and its verdict disagree"
     n1, n2 = agr["n_over_1_sigma"], agr["n_over_2_sigma"]
-    head = "Summed over the hadronic observables, the five-observable result "
-    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than the summed result's uncertainty (limit 10), "
+    head = "Our result "
+    nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than our result's uncertainty (limit 10), "
     if agr["agree"]:
-        return (head + "agrees with the separate 2D unfolding within limits we set in advance. " + nums + "and none by more than twice it. "
-                "This uncertainty includes the flux and normalization, which the two results share, so these limits are easier to meet than limits on the "
+        return (head + "differs from the separate 2D unfolding by less than the limits we set in advance. " + nums + "and none by more than twice it. "
+                "This uncertainty includes the flux and normalization, which the two unfoldings share, so these limits are easier to meet than limits on the "
                 "independent parts alone. We set them before computing this result, but after seeing how the two compared in the "
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
-                r"which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. "
+                r"which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. "
                 r"They made up as much as $28\%$ of a bin below $p_T=0.075~\mathrm{GeV}/c$, up to $5.7\%$ from $0.075$ to $0.15~\mathrm{GeV}/c$, and at most $0.3\%$ "
                 rf"above that; these three ranges hold $7$, $1$ and $14$ of the ${V1_BINS}$ bins.")
     d = agr["difference_over_sigma"]
@@ -196,11 +212,11 @@ def agreement_passage(agr: dict) -> str:
         where.append(rf"${PT[a]:g}\leq p_T<{PT[a + 1]:g}$, ${PZ[b]:g}\leq p_\parallel<{PZ[b + 1]:g}~\mathrm{{GeV}}/c$"
                      + (f", a bin with only {THIN['M205'][agr['cells'][k]]} simulated events" if agr["cells"][k] in THIN["M205"] else ""))
     places = where[0] if len(where) == 1 else "; ".join(where[:-1]) + "; and " + where[-1] if where else ""
-    verb = "difference, in units of the summed result's uncertainty, is" if len(where) == 1 else "differences, in units of the summed result's uncertainty, are"
+    verb = "difference, in units of our result's uncertainty, is" if len(where) == 1 else "differences, in units of our result's uncertainty, are"
     largest = rf"The largest {verb} at {places} (Fig.~\ref{{fig:muon-four-way}}). " if where else ""
     return (head + "differs from the separate 2D unfolding by more than the limits we set in advance. " + nums
             + rf"and ${n2}$ by more than twice it (limit none). " + largest + r"The two unfoldings use the same data, flux and detector model, so the difference comes from "
-            "how the unfolding is done. We have not added it to the quoted uncertainty. We set these limits before computing this result, "
+            "how the unfolding is done, including which observables it uses. We have not added it to the quoted uncertainty. We set these limits before computing this result, "
             r"but after seeing how the two compared in the \SI{135}{MeV} version.")
 
 
@@ -373,7 +389,7 @@ def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
     return {"vp-PASSAGE-2p2h": text, "vp-PASSAGE-2p2h-caption": cap, "vp-mec-overflow": f"{rest:.1f}"}
 
 
-def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list, printed: list) -> dict:
+def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list, printed: list, misfit: dict | None = None) -> dict:
     """The sentences on the sixteen cells (R00 to R15) for any outcome, from their integrals, our uncertainties and the four hydrocarbon predictions:
     GENIE, GENIE with MEC, the prior, NuWro. ``printed`` holds the integrals as the table prints them. R00-R03 are the cells at low pT and low
     p-parallel, R04-R07 low and high, R08-R15 high pT; the first of each four is the low-recoil cell and the second the high-q3, high-W one."""
@@ -401,7 +417,7 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     moved = [k for k in range(16) if abs(gmec[k] - gcv[k]) >= 0.1 * sigma[k]]                  # ANSWER.md, C6: less can't matter here
     closer = sum(abs(gmec[k] - f[k]) < abs(gcv[k] - f[k]) for k in moved)
     v["vp-PASSAGE-r16-mec"] = (f"In central value, adding Valencia MEC moves the prediction closer to the data in ${closer}$ of the sixteen cells and farther from it "
-                               f"in ${len(moved) - closer}$." + (f" In the other ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
+                               f"in ${len(moved) - closer}$." + mec_misfit(moved, f, gcv, gmec, misfit or {}) + (f" In the other ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
                                                                if len(moved) < 16 else ""))
     return v
 
@@ -550,7 +566,7 @@ def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict
             "comparisons below the data, of 32": below, "also needed": "no calibrated test at 139.57 MeV exists"})}
 
 
-def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict) -> dict:
+def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict, misfit: dict | None = None) -> dict:
     """``sixteen`` for the pinned data product and Stage G readout. Both must have the reported covariance, the predictions must be in the
     analysis definitions and on hydrocarbon, and the four quadrants' uncertainties must be the ones the projection found."""
     name = [f"R{k:02d}" for k in range(16)]
@@ -570,7 +586,7 @@ def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict) -> dict:
         assert p["reported_covariance"] == REPORTED[1] and p["cells"] == name, f"{n}: another covariance, or not the sixteen cells"
         assert all(abs(a / b - 1) < 1e-12 for a, b in zip(p["f"], f, strict=True)), f"{n}: compared with other integrals than the data product's"
     return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1", "nuwro")),
-                   [printed[f"f-{n}"] for n in name])
+                   [printed[f"f-{n}"] for n in name], misfit)
 
 
 def read_pinned(root: Path, pins: dict) -> dict:
@@ -597,7 +613,7 @@ def from_committed(root: Path, dp: dict, g: dict, s1: dict, printed: dict, pins:
         return {}
     d = read_pinned(root, pins)
     v = values(d["projection"], d["agreement"], d["comparison"], figs=d["figures"])
-    s = {**sixteen_of(dp, g, d["comparison"], printed), **cell_sources(dp, s1)}
+    s = {**sixteen_of(dp, g, d["comparison"], printed, CELL_MISFIT if pins is PINS else None), **cell_sources(dp, s1)}
     assert not set(v) & set(s) and not (set(v) | set(s)) & set(printed), "a key made twice"
     return {**v, **s}
 
@@ -814,9 +830,9 @@ def self_test() -> int:
             "so we do not say where in hadronic mass it lies.", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
     for k, x in want.items():
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
-    say("agrees with the separate" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
+    say("by less than the limits we set in advance" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
-            "which is not the scale we use here. The summed result of that version also left out events with no defined $q_3$ or $W$, which this result includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
+            "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
     far = made_up()
     far[2]["with_minerva_M205"].update(integral_ratio=0.976)
     say(values(*far, choices=text, flux_ratio=0.988)["vp-int-dpct-whole"] == "2", "an integral 2.4% below Ref. [7]'s: about 2%")
@@ -831,10 +847,10 @@ def self_test() -> int:
         t = agreement_passage(differ(made_up(), a, d1, d2)[1])
         say("differs from the separate" in t and f"${d1}$ of the 205" in t and f"and ${d2}$ by more than twice" in t, f"one missed limit gives the differ passage {a, d1, d2}")
     t = agreement_passage(differ(made_up(), 0.006, 0, 0)[1])
-    say("is done. We have not added it to the quoted uncertainty. We set these limits before" in t, "the differ passage's end")
+    say("is done, including which observables it uses. We have not added it to the quoted uncertainty. We set these limits before" in t, "the differ passage's end")
     say("The largest" not in t, "no bin over one unit of uncertainty: no sentence on the largest differences")
     t = agreement_passage(differ(made_up(), 0.0, 1, 1)[1])
-    say("The largest difference, in units of the summed result's uncertainty, is at $0" in t and ";" not in t, "one such bin: one is named")
+    say("The largest difference, in units of our result's uncertainty, is at $0" in t and ";" not in t, "one such bin: one is named")
     w = made_up()[0]["views"]
     say(neighbors(w)["vp-PASSAGE-neighbor-correlation"] == "Neighboring bins are strongly correlated in $E_{\\mathrm{avail}}$, $q_3$ and $W$.", "strong neighbors in three of five binnings")
     for name in HADRONIC:
@@ -883,7 +899,7 @@ def self_test() -> int:
     x = values(*made_up())
     say("vp-int-ratio-fluxcorr" not in values(*made_up(), flux_ratio=None), "no flux ratio: no key")
     say(f"{100 * (1 - OURS_OVER_REF7_FLUX):.1f}" == "1.2" and x["vp-int-ratio-fluxcorr"] == "0.998", "our flux is 1.2% below Ref. [7]'s, as the note says")
-    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested which of the two is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure or coverage of the hadronic spectra"), "the two set passages")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure or coverage of the hadronic spectra"), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
     t = z["vp-PASSAGE-2p2h"]
@@ -986,7 +1002,7 @@ def self_test() -> int:
         ("no low-recoil excess at all: the caption", lambda p: prior(p, "J-Eav-W", [x / 0.9 for x in views(p, "J-Eav-W")["f_B"]]), "vp-PASSAGE-w-caption",
          "The five-observable result, summed over the other observables, compared with"),
         ("a difference of 0.503%", lambda p: differ(p, 0.00503, 0, 0), "vp-PASSAGE-agreement",
-         r"Summed over the hadronic observables, the five-observable result differs from the separate 2D unfolding by more than the limits we set in advance. The integrals differ by $0.503\%$"))
+         r"Our result differs from the separate 2D unfolding by more than the limits we set in advance. The integrals differ by $0.503\%$"))
     for what, change, key, start in outcomes:
         p = made_up()
         change(p)
@@ -1005,8 +1021,8 @@ def self_test() -> int:
     f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
     text16 = [f"{q:.2f}" for q in f]
 
-    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93):
-        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], text16)
+    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93, misfit=None):
+        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], text16, misfit)
     t = cells()
     say(t["vp-PASSAGE-r16-span"] == "The integrals span a factor of about $40$, from $0.20$ in R07 to $8.00$ in R14", "sixteen cells: the span")
     say(t["vp-PASSAGE-r16-split"].startswith("How the cross") and "about equal" in t["vp-PASSAGE-r16-split"] and "about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
@@ -1025,6 +1041,13 @@ def self_test() -> int:
     say(one.startswith("All four miss R08 by more"), "one such cell")
     say("in $16$ of the sixteen cells and farther from it in $0$." in t["vp-PASSAGE-r16-mec"] and "in $0$ of the sixteen cells and farther from it in $16$." in cells(b=1.2)["vp-PASSAGE-r16-mec"]
         and "In the other" not in t["vp-PASSAGE-r16-mec"], "MEC closer or farther")
+    say(MEC_MISFIT in cells(misfit={"R07": 10.1})["vp-PASSAGE-r16-mec"], "both differences in R07 smaller than the misfit: the sentence")
+    say(MEC_MISFIT not in cells(misfit={"R07": 9.9})["vp-PASSAGE-r16-mec"] and MEC_MISFIT not in cells(b=0.904, misfit={"R07": 10.1})["vp-PASSAGE-r16-mec"],
+        "one difference in R07 larger, or R07 not counted: no sentence")
+    try:
+        cells(misfit={"R07": 10.1, "R10": 10.1}); say(False, "a second such cell is refused")
+    except AssertionError as e:
+        say("names R07 only" in str(e), "a second such cell is refused")
     say(cells(b=0.904)["vp-PASSAGE-r16-mec"].endswith("in $0$. In the other $16$, it changes the prediction by less than a tenth of our uncertainty."), "MEC changes almost nothing")
     source_and_claim_test(say)
     say(percent(0.0004) == "0.04" and percent(0.1) == "10.0", "a percentage never prints as 0.0 when it isn't zero")

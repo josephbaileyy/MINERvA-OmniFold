@@ -1,0 +1,95 @@
+{
+ "schema": "science-t1-fold/1",
+ "status": "PRELIMINARY",
+ "rules_sha256": "37da2e810a685f1b1979b6ab7435ccbc8c61662b021c85abb09edf2272714f3e",
+ "program_sha256": "71d9efe6af8542caebfe9324c2217159a826bf2f839612d5c4fb1f09e6a47c7a",
+ "hist": [
+  "c61fd6b81c3edaddecddeb0c954d6cd9ce4e4dc31b64f6b063f5e87410ff1901",
+  {
+   "schema": "science-t1-hist/1",
+   "status": "PRELIMINARY",
+   "inputs_sha256": {
+    "events": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "background": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "weights": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5"
+   },
+   "program_sha256": "b637b250da3a8f7dc97e4ca8fb058d155ca9e67f8d69f6cdc09abb741162a487",
+   "rows": {
+    "signal": 32849103,
+    "with pass_truth": 32849103,
+    "selected": 20404292,
+    "measured": 4091707,
+    "background": 621547
+   },
+   "weights": true
+  }
+ ],
+ "controls": {
+  "2 old edges": [
+   true,
+   {
+    "MINERvA": 3.3303,
+    "IBU": 0.5098
+   }
+  ],
+  "3 event file against committed sums": [
+   true,
+   {
+    "N": 1.0,
+    "B": 1.5916157281026244e-11,
+    "T": 0.22948679202454514,
+    "M": 0.22679070615754426,
+    "M by true bin": 0.2267907061977894
+   }
+  ],
+  "4 fold of the simulation": [
+   true,
+   null
+  ],
+  "5 simulation column, scale included": [
+   true,
+   7.183142969324763e-14
+  ],
+  "6 IBU fits": [
+   true,
+   0.5106236319223378
+  ],
+  "7 a tilt of 2% is seen": [
+   false,
+   1.2541238692988308
+  ],
+  "8 event weights give the summed result, scale included": [
+   true,
+   7.793765632868599e-14
+  ],
+  "9 selected events without a true bin": [
+   true,
+   {
+    "events": 0,
+    "largest over what is allowed in a bin": 0.0
+   }
+  ],
+  "10 both edge sets, merged": [
+   true,
+   [
+    8.440110832452774e-10,
+    2.6648194761946797e-10
+   ]
+  ],
+  "11 scale of MINERvA's and the separate 2D result": [
+   true,
+   {
+    "MINERvA's published values": 2.220446049250313e-16,
+    "total, separate 2D": 0.0,
+    "total, MINERvA": 0.0
+   }
+  ],
+  "12 scale of IBU: my own IBU against the committed one, total": [
+   true,
+   -2.2150314124003145e-05
+  ]
+ },
+ "n": 205,
+ "limit": 1.2963188789948767,
+ "reading": "STOP: a control failed, no reading"
+}

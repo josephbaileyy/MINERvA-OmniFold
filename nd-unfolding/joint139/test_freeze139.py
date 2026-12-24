@@ -71,6 +71,7 @@ class Chain(unittest.TestCase):
             cls.addClassCleanup(p.stop)
         flux = {"schema": "joint139-flux/1", "pass": True, "cells": {"sha256": sha(F.CELLS)}, "limit": 0.01, "largest_offset": 0.004, "effective_versions": 19.0}
         (setup / "run/flux.json").write_text(json.dumps(flux))
+        (setup / "setup.json").write_text("the setup file")
         bands, hyp = F.model_bands(), sha(F.hypothesis("mnvtune_v1"))
         for seed in range(2150000, 2150200):
             meta = {"schema": "s5p-null-experiment/1", "config": "R", "iters": 5, "capacity": None, "input_npz_sha256": R.EVENTS_SHA, "bkg_dump_sha256": F.bkg_sha(), "pseudo_seed": seed, "slurm_job": "5",
@@ -120,7 +121,7 @@ class Chain(unittest.TestCase):
             p = folder / f"{n}_{g}.npz"
             p.write_text(f"{n} {g}")
             used[p.name] = sha(p)
-        allowed = {"path": "file.md", "sha256": "0" * 64, "line": "x"}
+        allowed = {"path": "file.md", "sha256": "0" * 64, "line": "x", "setup_file_sha256": sha(cls.setup / "setup.json")}
         rs = {"genie_cv": 0.8, "genie_mec": 1.5, "nuwro_cv": 0.3, "gibuu_cv": 0.5}
         rec = {"schema": "joint139-shifts/1", "generator": g, "eavail_definition": R.MASS, "cells": {"sha256": sha(F.CELLS)}, "v_sha256": sha(cls.v), "hypothesis_sha256": sha(F.hypothesis(g)),
                "prediction": {"sha256": cls.grids[F.GRIDS[g]]}, "test_cells": int(dom.sum()), "condition_number_W": float(cond), "S": {"a": 0.1, "se": 0.01}, "inputs_sha256": used, "code_sha256": {"pairs": CODE, "this": {"x": "y"}},
@@ -205,7 +206,7 @@ class Chain(unittest.TestCase):
     # -- FREEZE.json
     def test_freeze(self):
         z = self.freeze()
-        self.assertEqual({p["path"].rsplit("/", 1)[1] for p in z["texts"]}, {"DECLARATION.md", "AMENDMENT-1.md", "AMENDMENT-1-CLARIFICATION-1.md", "AMENDMENT-2.md", "AMENDMENT-2-CLARIFICATION-1.md", "AMENDMENT-2-CLARIFICATION-2.md"})
+        self.assertEqual({p["path"].rsplit("/", 1)[1] for p in z["texts"]}, {"DECLARATION.md", "AMENDMENT-1.md", "AMENDMENT-1-CLARIFICATION-1.md", "AMENDMENT-2.md", "AMENDMENT-2-CLARIFICATION-1.md", "AMENDMENT-2-CLARIFICATION-2.md", "AMENDMENT-3.md"})
         w = z["inputs"]["flux_constraint"]["weights_by_universe_number"]
         self.assertEqual((list(w), len(z["inputs"]["events_background_and_universes"]), list(z["inputs"]["generator_grids"])), ([str(u) for u in range(100)], 703, list(F.G5)))
         self.assertAlmostEqual(sum(w.values()), 1)
@@ -214,7 +215,7 @@ class Chain(unittest.TestCase):
         self.assertEqual({g: a["count"] for g, a in sim["affected_cells"].items()}, {"genie_cv": 1, "genie_mec": 2, "nuwro_cv": 0, "gibuu_cv": 6})      # clarification 2, section 4
         self.assertEqual((sim["cells"]["number"], sim["cells"]["gibuu_cv"], sim["V"]["experiments"]), (109, 72, 200))
         self.assertEqual(sim["V"]["pilot_design"], {"path": "freeze/pilot-design.json", "sha256": sha(self.pilot)})
-        self.assertEqual(sim["setup_products"], {"path": str(self.fetched), "sha256": sha(self.fetched), "number": 240 * 2 + 1 + 3 * 5})
+        self.assertEqual(sim["setup_products"], {"path": str(self.fetched), "sha256": sha(self.fetched), "number": 240 * 2 + 1 + 1 + 3 * 5})
         always = {"S", "test_cells", "condition_number_W", "factor", "outcome", "half_allowed", "record", "arrays"}
         steps, changed = {"r", "r_allowed", "d1_size_W", "d2_size_W"}, {"not_used", "ratios_for_r_sha256", "d1_size_W_for_r", "d2_size_W_for_r"}
         self.assertEqual({g: set(x) - always for g, x in sim["generators"].items()}, {"mnvtune_v1": set(), "nuwro_cv": steps} | dict.fromkeys(("genie_cv", "genie_mec", "gibuu_cv"), steps | changed))
@@ -252,6 +253,8 @@ class Chain(unittest.TestCase):
             "a changed fit": ("doesn't hold exactly the files", lambda: (self.setup / "run/fits/fit_nuwro_cv.npz").write_text("x")),
             "shifts from another fit": ("fit_nuwro_cv.npz is not the file", lambda: self.edit("freeze/shifts-nuwro_cv.json", lambda d: d["inputs_sha256"].update({"fit_nuwro_cv.npz": "0" * 64}))),
             "shifts from another half file": ("half_genie_cv.npz is not the file", lambda: self.edit("freeze/shifts-genie_cv.json", lambda d: d["inputs_sha256"].update({"half_genie_cv.npz": "0" * 64}))),
+            "half pairs opened for another setup file": ("genie_cv: the half pairs were opened for another setup file", lambda: self.edit("freeze/shifts-genie_cv.json", lambda d: d["half_allowed"].update(setup_file_sha256="0" * 64))),
+            "half pairs opened without a setup file": ("mnvtune_v1: the half pairs were opened for another setup file", lambda: self.edit("freeze/shifts-mnvtune_v1.json", lambda d: d["half_allowed"].pop("setup_file_sha256"))),
             "shifts from a file that wasn't fetched": ("extra.npz is not in the list", lambda: self.edit("freeze/shifts-genie_cv.json", lambda d: d["inputs_sha256"].update({"extra.npz": "0" * 64}))),
             "a fit that is not in the list": ("doesn't hold exactly the files", lambda: self.fetched.write_text("".join(ln for ln in self.fetched.read_text().splitlines(True) if "fit_nuwro" not in ln))),
             "no r_allowed": ("missing.*: r_allowed", lambda: self.edit("freeze/shifts-nuwro_cv.json", lambda d: d.pop("r_allowed"))),
@@ -351,13 +354,15 @@ class Chain(unittest.TestCase):
 
 class Committed(unittest.TestCase):
     def test_the_real_records(self):
-        """The committed manifests hold the central result and the ten lateral versions, and the committed list of the bank's files the 33 drawn bands."""
+        """The committed manifests hold the central result and the ten lateral versions, and the committed list of the bank's files exactly the 33 drawn bands."""
         central, lateral = F.manifest(*F.CENTRAL), F.manifest(*F.LATERALS)
         self.assertEqual(central, {"data_b-_j-.npz": ("ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz", "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365")})
         self.assertEqual(len(lateral), 10)
         self.assertTrue(all(p.startswith("ensemble-arraysa-laterals139-20261218T142603Z/main/") for p, _ in lateral.values()))
         self.assertEqual(len(F.model_bands()), 33)
-        self.assertFalse({"Flux", *T.nullexp139.ne.DETECTOR_BANDS} & set(F.model_bands()))
+        self.assertFalse({"Flux", "Rvp1pi", *T.nullexp139.ne.DETECTOR_BANDS} & set(F.model_bands()))
+        names = [Path(p).name.rsplit("_", 1)[0] for p in F.runfile139.pinned(F.inputs_doc()) if "/bank_v2/" in p and p.endswith("_bkgw.npy")]
+        self.assertEqual(sorted(n for n in names if not n.startswith("Flux_")), sorted(f"{b}_{i}" for b, n in T.nullexp139.BANDS.items() for i in range(n)))
 
     def test_the_repeats_list_is_the_one_of_the_rounding_record(self):
         d = json.loads((F.REPO / "docs/orchestration/state/v2-20261130/rounding139-20261223/rounding-139.json").read_text())

@@ -1,0 +1,1715 @@
+fs4-t1 fetch: kind=main ids=63796798,63796799,63796800,63796801,63796802,63796803 since=2026-12-24T02:16:53Z host=login22 start=2026-12-24T05:17:54Z
+== sacct: the set's jobs
+63796798|fs4t1_prep|COMPLETED|0:0|2026-12-24T02:43:14|2026-12-24T02:49:33|379|8|2026-12-24T02:17:02
+63796799|fs4t1_run_0|COMPLETED|0:0|2026-12-24T04:14:21|2026-12-24T04:30:56|995|10|2026-12-24T02:17:02
+63796800|fs4t1_run_1|FAILED|1:0|2026-12-24T04:32:32|2026-12-24T04:47:51|919|10|2026-12-24T02:17:03
+63796801|fs4t1_run_2|CANCELLED|0:0|None|2026-12-24T04:48:11|0|10|2026-12-24T02:17:03
+63796802|fs4t1_run_3|CANCELLED|0:0|None|2026-12-24T04:48:11|0|8|2026-12-24T02:17:03
+63796803|fs4t1_readout_main|CANCELLED|0:0|None|2026-12-24T04:48:11|0|1|2026-12-24T02:17:03
+== charge ledger
+63796798|fs4t1_prep|COMPLETED|0:0|2026-12-23T18:43:14|2026-12-23T18:49:33|379|8
+63796799|fs4t1_run_0|COMPLETED|0:0|2026-12-23T20:14:21|2026-12-23T20:30:56|995|10
+63796800|fs4t1_run_1|FAILED|1:0|2026-12-23T20:32:32|2026-12-23T20:47:51|919|10
+chain-verdict: stopped behind 63796800 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled
+== listing
+log-prep:
+total 88
+drwxrwx--- 11 josephrb josephrb  4096 Dec 23 18:49 .
+drwxrwx--- 10 josephrb josephrb  4096 Dec 23 20:32 ..
+-rw-rw----  1 josephrb josephrb   251 Dec 23 18:49 DONE
+-rw-rw----  1 josephrb josephrb   951 Dec 23 18:43 env.log
+-rw-rw----  1 josephrb josephrb    29 Dec 23 18:49 members.log
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:49 node-0
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:49 node-1
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:49 node-2
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:48 node-3
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:48 node-4
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:48 node-5
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:48 node-6
+drwxrwx---  3 josephrb josephrb  4096 Dec 23 18:48 node-7
+-rw-rw----  1 josephrb josephrb 32665 Dec 23 18:49 SHA256SUMS
+drwxrwx---  2 josephrb josephrb  4096 Dec 23 18:43 tasks
+
+log-prep/node-0:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:49 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_closure_nuwro.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_closure_nuwro.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_nominal.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_nominal.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:49 B_q3.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_q3.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_stage0c_gibuu.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_stage0c_gibuu.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_W1.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_W1.start
+-rw-rw----  1 josephrb josephrb   17 Dec 23 18:48 B_W2.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_W2.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_W3.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_W3.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:44 S.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 S.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-0/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw---- 1 josephrb josephrb  159 Dec 23 18:49 B_closure_nuwro.log
+-rw-rw---- 1 josephrb josephrb 1825 Dec 23 18:49 B_closure_nuwro.time
+-rw-rw---- 1 josephrb josephrb  147 Dec 23 18:49 B_nominal.log
+-rw-rw---- 1 josephrb josephrb 1664 Dec 23 18:49 B_nominal.time
+-rw-rw---- 1 josephrb josephrb  137 Dec 23 18:49 B_q3.log
+-rw-rw---- 1 josephrb josephrb 1816 Dec 23 18:49 B_q3.time
+-rw-rw---- 1 josephrb josephrb  159 Dec 23 18:49 B_stage0c_gibuu.log
+-rw-rw---- 1 josephrb josephrb 1881 Dec 23 18:49 B_stage0c_gibuu.time
+-rw-rw---- 1 josephrb josephrb  137 Dec 23 18:49 B_W1.log
+-rw-rw---- 1 josephrb josephrb 1789 Dec 23 18:49 B_W1.time
+-rw-rw---- 1 josephrb josephrb  137 Dec 23 18:48 B_W2.log
+-rw-rw---- 1 josephrb josephrb 1785 Dec 23 18:48 B_W2.time
+-rw-rw---- 1 josephrb josephrb  137 Dec 23 18:49 B_W3.log
+-rw-rw---- 1 josephrb josephrb 1787 Dec 23 18:49 B_W3.time
+-rw-rw---- 1 josephrb josephrb  209 Dec 23 18:44 S.log
+-rw-rw---- 1 josephrb josephrb 1531 Dec 23 18:44 S.time
+
+log-prep/node-1:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:49 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_A7_genie_cv.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_A7_genie_cv.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_A7_genie_mec.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_A7_genie_mec.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:49 B_A7_gibuu.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 B_A7_gibuu.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_A7_mnvtune.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 B_A7_mnvtune.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_A7_nuwro.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 B_A7_nuwro.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_P1r.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_P1r.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_P2r.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 B_P2r.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_P3r.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_P3r.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-1/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw---- 1 josephrb josephrb  155 Dec 23 18:49 B_A7_genie_cv.log
+-rw-rw---- 1 josephrb josephrb 1676 Dec 23 18:49 B_A7_genie_cv.time
+-rw-rw---- 1 josephrb josephrb  157 Dec 23 18:49 B_A7_genie_mec.log
+-rw-rw---- 1 josephrb josephrb 1680 Dec 23 18:49 B_A7_genie_mec.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:49 B_A7_gibuu.log
+-rw-rw---- 1 josephrb josephrb 1666 Dec 23 18:49 B_A7_gibuu.time
+-rw-rw---- 1 josephrb josephrb  153 Dec 23 18:49 B_A7_mnvtune.log
+-rw-rw---- 1 josephrb josephrb 1675 Dec 23 18:49 B_A7_mnvtune.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 B_A7_nuwro.log
+-rw-rw---- 1 josephrb josephrb 1666 Dec 23 18:48 B_A7_nuwro.time
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:49 B_P1r.log
+-rw-rw---- 1 josephrb josephrb 1808 Dec 23 18:49 B_P1r.time
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:49 B_P2r.log
+-rw-rw---- 1 josephrb josephrb 1815 Dec 23 18:49 B_P2r.time
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:49 B_P3r.log
+-rw-rw---- 1 josephrb josephrb 1804 Dec 23 18:49 B_P3r.time
+
+log-prep/node-2:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:49 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_P1g.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_P1g.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:49 B_P2g.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_P2g.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:49 B_P3g.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 B_P3g.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800000.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800000.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800001.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800001.start
+-rw-rw----  1 josephrb josephrb   17 Dec 23 18:48 C3_s800002.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800002.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800003.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800003.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 E_sig.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 E_sig.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-2/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:49 B_P1g.log
+-rw-rw---- 1 josephrb josephrb 1808 Dec 23 18:49 B_P1g.time
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:49 B_P2g.log
+-rw-rw---- 1 josephrb josephrb 1813 Dec 23 18:49 B_P2g.time
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:49 B_P3g.log
+-rw-rw---- 1 josephrb josephrb 1801 Dec 23 18:49 B_P3g.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800000.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800000.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800001.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800001.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800002.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800002.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800003.log
+-rw-rw---- 1 josephrb josephrb 1378 Dec 23 18:48 C3_s800003.time
+-rw-rw---- 1 josephrb josephrb  139 Dec 23 18:48 E_sig.log
+-rw-rw---- 1 josephrb josephrb 1670 Dec 23 18:48 E_sig.time
+
+log-prep/node-3:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:48 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800004.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800004.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800005.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800005.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800006.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800006.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800007.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800007.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800008.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800008.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800009.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800009.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800010.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800010.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800011.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800011.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-3/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:48 ..
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800004.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800004.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800005.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800005.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800006.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800006.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800007.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800007.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800008.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800008.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800009.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800009.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800010.log
+-rw-rw---- 1 josephrb josephrb 1378 Dec 23 18:48 C3_s800010.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800011.log
+-rw-rw---- 1 josephrb josephrb 1381 Dec 23 18:48 C3_s800011.time
+
+log-prep/node-4:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:48 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800012.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800012.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800013.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800013.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800014.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800014.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800015.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800015.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800016.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800016.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800017.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800017.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800018.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800018.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800019.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800019.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-4/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:48 ..
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800012.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800012.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800013.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800013.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800014.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800014.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800015.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800015.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800016.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800016.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:47 C3_s800017.log
+-rw-rw---- 1 josephrb josephrb 1381 Dec 23 18:48 C3_s800017.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800018.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800018.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800019.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800019.time
+
+log-prep/node-5:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:48 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800020.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800020.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800021.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800021.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800022.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800022.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800023.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800023.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800024.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800024.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800025.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800025.start
+-rw-rw----  1 josephrb josephrb   17 Dec 23 18:48 C3_s800026.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800026.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800027.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800027.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-5/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:48 ..
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800020.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800020.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800021.log
+-rw-rw---- 1 josephrb josephrb 1378 Dec 23 18:48 C3_s800021.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800022.log
+-rw-rw---- 1 josephrb josephrb 1377 Dec 23 18:48 C3_s800022.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800023.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800023.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800024.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800024.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800025.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800025.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800026.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800026.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800027.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800027.time
+
+log-prep/node-6:
+total 80
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:48 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800028.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800028.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800029.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800029.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800030.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800030.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800031.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800031.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800032.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800032.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:48 C3_s800033.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800033.start
+-rw-rw----  1 josephrb josephrb   17 Dec 23 18:48 C3_s800034.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800034.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800035.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800035.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-6/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:48 ..
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800028.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800028.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800029.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800029.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800030.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800030.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800031.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800031.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800032.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800032.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800033.log
+-rw-rw---- 1 josephrb josephrb 1379 Dec 23 18:48 C3_s800033.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800034.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800034.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800035.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800035.time
+
+log-prep/node-7:
+total 48
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 18:48 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:47 C3_s800036.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 18:43 C3_s800036.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800037.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800037.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:48 C3_s800038.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800038.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:47 C3_s800039.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 18:43 C3_s800039.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 18:43 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 tasks
+
+log-prep/node-7/tasks:
+total 40
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 18:48 ..
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:47 C3_s800036.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:47 C3_s800036.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800037.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800037.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:48 C3_s800038.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:48 C3_s800038.time
+-rw-rw---- 1 josephrb josephrb  149 Dec 23 18:47 C3_s800039.log
+-rw-rw---- 1 josephrb josephrb 1380 Dec 23 18:47 C3_s800039.time
+
+log-prep/tasks:
+total 8
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 18:43 .
+drwxrwx--- 11 josephrb josephrb 4096 Dec 23 18:49 ..
+log-run-0:
+total 68
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 10 josephrb josephrb 4096 Dec 23 20:32 ..
+-rw-rw----  1 josephrb josephrb  251 Dec 23 20:30 DONE
+-rw-rw----  1 josephrb josephrb 1063 Dec 23 20:15 env.log
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-0
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-1
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-2
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-3
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-4
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-5
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-6
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-7
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-8
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 node-9
+-rw-rw----  1 josephrb josephrb 5431 Dec 23 20:30 SHA256SUMS
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:14 tasks
+
+log-run-0/node-0:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:29 fs4_T1R_B_nominal.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_B_nominal.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_W1.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_W1.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:28 fs4_T1R_stability_base.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_base.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j21.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j21.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j22.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j22.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-0/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3679 Dec 23 20:29 fs4_T1R_B_nominal.log
+-rw-rw---- 1 josephrb josephrb 1685 Dec 23 20:29 fs4_T1R_B_nominal.time
+-rw-rw---- 1 josephrb josephrb 3674 Dec 23 20:29 fs4_T1R_B_W1.log
+-rw-rw---- 1 josephrb josephrb 1810 Dec 23 20:29 fs4_T1R_B_W1.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 23 20:28 fs4_T1R_stability_base.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:28 fs4_T1R_stability_base.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j21.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j21.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j22.log
+-rw-rw---- 1 josephrb josephrb 1556 Dec 23 20:29 fs4_T1R_stability_j22.time
+
+log-run-0/node-1:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   17 Dec 23 20:30 fs4_T1R_B_W2.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_B_W2.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:29 fs4_T1R_B_W3.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_W3.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j23.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j23.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j24.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j24.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j25.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j25.start
+-rw-rw----  1 josephrb josephrb   28 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-1/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3674 Dec 23 20:30 fs4_T1R_B_W2.log
+-rw-rw---- 1 josephrb josephrb 1806 Dec 23 20:30 fs4_T1R_B_W2.time
+-rw-rw---- 1 josephrb josephrb 3674 Dec 23 20:29 fs4_T1R_B_W3.log
+-rw-rw---- 1 josephrb josephrb 1809 Dec 23 20:29 fs4_T1R_B_W3.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j23.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:29 fs4_T1R_stability_j23.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j24.log
+-rw-rw---- 1 josephrb josephrb 1556 Dec 23 20:29 fs4_T1R_stability_j24.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j25.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:30 fs4_T1R_stability_j25.time
+
+log-run-0/node-2:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_q3.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_B_q3.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:30 fs4_T1R_B_stage0c_gibuu.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_stage0c_gibuu.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j26.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j26.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j27.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j27.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:30 fs4_T1R_stability_j28.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j28.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-2/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3674 Dec 23 20:29 fs4_T1R_B_q3.log
+-rw-rw---- 1 josephrb josephrb 1838 Dec 23 20:29 fs4_T1R_B_q3.time
+-rw-rw---- 1 josephrb josephrb 3685 Dec 23 20:30 fs4_T1R_B_stage0c_gibuu.log
+-rw-rw---- 1 josephrb josephrb 1904 Dec 23 20:30 fs4_T1R_B_stage0c_gibuu.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 23 20:29 fs4_T1R_stability_j26.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:29 fs4_T1R_stability_j26.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j27.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:30 fs4_T1R_stability_j27.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j28.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j28.time
+
+log-run-0/node-3:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:30 fs4_T1R_B_A7_mnvtune.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_A7_mnvtune.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_closure_nuwro.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_closure_nuwro.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j29.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j29.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j30.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j30.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j31.end
+-rw-rw----  1 josephrb josephrb   17 Dec 23 20:15 fs4_T1R_stability_j31.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-3/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3682 Dec 23 20:30 fs4_T1R_B_A7_mnvtune.log
+-rw-rw---- 1 josephrb josephrb 1697 Dec 23 20:30 fs4_T1R_B_A7_mnvtune.time
+-rw-rw---- 1 josephrb josephrb 3685 Dec 23 20:29 fs4_T1R_B_closure_nuwro.log
+-rw-rw---- 1 josephrb josephrb 1847 Dec 23 20:29 fs4_T1R_B_closure_nuwro.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j29.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j29.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j30.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:30 fs4_T1R_stability_j30.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j31.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j31.time
+
+log-run-0/node-4:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_B_A7_genie_cv.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_A7_genie_cv.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_B_A7_genie_mec.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_A7_genie_mec.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j32.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j32.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j33.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j33.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j34.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j34.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-4/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3683 Dec 23 20:30 fs4_T1R_B_A7_genie_cv.log
+-rw-rw---- 1 josephrb josephrb 1699 Dec 23 20:30 fs4_T1R_B_A7_genie_cv.time
+-rw-rw---- 1 josephrb josephrb 3684 Dec 23 20:30 fs4_T1R_B_A7_genie_mec.log
+-rw-rw---- 1 josephrb josephrb 1701 Dec 23 20:30 fs4_T1R_B_A7_genie_mec.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 23 20:30 fs4_T1R_stability_j32.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j32.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j33.log
+-rw-rw---- 1 josephrb josephrb 1555 Dec 23 20:29 fs4_T1R_stability_j33.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j34.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:30 fs4_T1R_stability_j34.time
+
+log-run-0/node-5:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_A7_gibuu.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_A7_gibuu.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_A7_nuwro.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_A7_nuwro.start
+-rw-rw----  1 josephrb josephrb   16 Dec 23 20:30 fs4_T1R_stability_j35.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j35.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j36.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j36.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j37.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j37.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-5/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3680 Dec 23 20:29 fs4_T1R_B_A7_gibuu.log
+-rw-rw---- 1 josephrb josephrb 1687 Dec 23 20:29 fs4_T1R_B_A7_gibuu.time
+-rw-rw---- 1 josephrb josephrb 3680 Dec 23 20:29 fs4_T1R_B_A7_nuwro.log
+-rw-rw---- 1 josephrb josephrb 1688 Dec 23 20:29 fs4_T1R_B_A7_nuwro.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 23 20:30 fs4_T1R_stability_j35.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:30 fs4_T1R_stability_j35.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j36.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:30 fs4_T1R_stability_j36.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 23 20:29 fs4_T1R_stability_j37.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:29 fs4_T1R_stability_j37.time
+
+log-run-0/node-6:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_P1r.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_B_P1r.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_B_P2r.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_B_P2r.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j38.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j38.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j39.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j39.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j40.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j40.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-6/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3675 Dec 23 20:29 fs4_T1R_B_P1r.log
+-rw-rw---- 1 josephrb josephrb 1829 Dec 23 20:29 fs4_T1R_B_P1r.time
+-rw-rw---- 1 josephrb josephrb 3675 Dec 23 20:30 fs4_T1R_B_P2r.log
+-rw-rw---- 1 josephrb josephrb 1835 Dec 23 20:30 fs4_T1R_B_P2r.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j38.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:29 fs4_T1R_stability_j38.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j39.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j39.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j40.log
+-rw-rw---- 1 josephrb josephrb 1556 Dec 23 20:29 fs4_T1R_stability_j40.time
+
+log-run-0/node-7:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_P1g.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_P1g.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:28 fs4_T1R_B_P3r.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_P3r.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j41.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j41.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j42.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j42.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_stability_j43.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j43.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-7/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3675 Dec 23 20:29 fs4_T1R_B_P1g.log
+-rw-rw---- 1 josephrb josephrb 1826 Dec 23 20:29 fs4_T1R_B_P1g.time
+-rw-rw---- 1 josephrb josephrb 3675 Dec 23 20:28 fs4_T1R_B_P3r.log
+-rw-rw---- 1 josephrb josephrb 1824 Dec 23 20:28 fs4_T1R_B_P3r.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j41.log
+-rw-rw---- 1 josephrb josephrb 1555 Dec 23 20:30 fs4_T1R_stability_j41.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j42.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:29 fs4_T1R_stability_j42.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j43.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:30 fs4_T1R_stability_j43.time
+
+log-run-0/node-8:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_B_P2g.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_P2g.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:30 fs4_T1R_B_P3g.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_B_P3g.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j44.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j44.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j45.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j45.start
+-rw-rw----  1 josephrb josephrb   17 Dec 23 20:30 fs4_T1R_stability_j46.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j46.start
+-rw-rw----  1 josephrb josephrb   28 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-8/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3675 Dec 23 20:29 fs4_T1R_B_P2g.log
+-rw-rw---- 1 josephrb josephrb 1833 Dec 23 20:29 fs4_T1R_B_P2g.time
+-rw-rw---- 1 josephrb josephrb 3675 Dec 23 20:30 fs4_T1R_B_P3g.log
+-rw-rw---- 1 josephrb josephrb 1823 Dec 23 20:30 fs4_T1R_B_P3g.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j44.log
+-rw-rw---- 1 josephrb josephrb 1555 Dec 23 20:29 fs4_T1R_stability_j44.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j45.log
+-rw-rw---- 1 josephrb josephrb 1556 Dec 23 20:29 fs4_T1R_stability_j45.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j46.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j46.time
+
+log-run-0/node-9:
+total 56
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:30 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:28 fs4_T1R_C3_s800000.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_C3_s800000.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:26 fs4_T1R_E_sig.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_E_sig.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:29 fs4_T1R_stability_j47.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j47.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:29 fs4_T1R_stability_j48.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:15 fs4_T1R_stability_j48.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:30 fs4_T1R_stability_j49.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:15 fs4_T1R_stability_j49.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:15 STEP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:15 tasks
+
+log-run-0/node-9/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:15 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:30 ..
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:28 fs4_T1R_C3_s800000.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:28 fs4_T1R_C3_s800000.time
+-rw-rw---- 1 josephrb josephrb 3450 Dec 23 20:26 fs4_T1R_E_sig.log
+-rw-rw---- 1 josephrb josephrb 1681 Dec 23 20:26 fs4_T1R_E_sig.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j47.log
+-rw-rw---- 1 josephrb josephrb 1556 Dec 23 20:29 fs4_T1R_stability_j47.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:29 fs4_T1R_stability_j48.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:29 fs4_T1R_stability_j48.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:30 fs4_T1R_stability_j49.log
+-rw-rw---- 1 josephrb josephrb 1557 Dec 23 20:30 fs4_T1R_stability_j49.time
+
+log-run-0/tasks:
+total 8
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:14 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:30 ..
+log-run-1:
+total 64
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 10 josephrb josephrb 4096 Dec 23 20:32 ..
+-rw-rw----  1 josephrb josephrb 1063 Dec 23 20:33 env.log
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-0
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-1
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-2
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-3
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-4
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-5
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-6
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-7
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-8
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 node-9
+-rw-rw----  1 josephrb josephrb 5082 Dec 23 20:47 SHA256SUMS
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:32 tasks
+
+log-run-1/node-0:
+total 52
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:45 fs4_T1B0_stability_base.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_base.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:43 fs4_T1R_C3_s800001.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800001.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:44 fs4_T1R_C3_s800002.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800002.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_stability_j50.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_stability_j51.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-0/tasks:
+total 324
+drwxrwx--- 2 josephrb josephrb   4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb   4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb   3677 Dec 23 20:45 fs4_T1B0_stability_base.log
+-rw-rw---- 1 josephrb josephrb   1560 Dec 23 20:45 fs4_T1B0_stability_base.time
+-rw-rw---- 1 josephrb josephrb   3767 Dec 23 20:43 fs4_T1R_C3_s800001.log
+-rw-rw---- 1 josephrb josephrb   1390 Dec 23 20:43 fs4_T1R_C3_s800001.time
+-rw-rw---- 1 josephrb josephrb   3766 Dec 23 20:44 fs4_T1R_C3_s800002.log
+-rw-rw---- 1 josephrb josephrb   1388 Dec 23 20:44 fs4_T1R_C3_s800002.time
+-rw-rw---- 1 josephrb josephrb 288809 Dec 23 20:47 fs4_T1R_stability_j50.log
+-rw-rw---- 1 josephrb josephrb   1598 Dec 23 20:47 fs4_T1R_stability_j50.time
+-rw-rw---- 1 josephrb josephrb   3611 Dec 23 20:45 fs4_T1R_stability_j51.log
+-rw-rw---- 1 josephrb josephrb      0 Dec 23 20:33 fs4_T1R_stability_j51.time
+
+log-run-1/node-1:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:46 fs4_T1B0_stability_j01.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j01.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j02.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j02.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j03.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j03.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:45 fs4_T1R_C3_s800003.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800003.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:44 fs4_T1R_C3_s800004.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800004.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-1/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j01.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j01.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j02.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:46 fs4_T1B0_stability_j02.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:47 fs4_T1B0_stability_j03.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:47 fs4_T1B0_stability_j03.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:45 fs4_T1R_C3_s800003.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:45 fs4_T1R_C3_s800003.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:44 fs4_T1R_C3_s800004.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:44 fs4_T1R_C3_s800004.time
+
+log-run-1/node-2:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j04.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j04.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j05.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j05.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j06.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j06.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:45 fs4_T1R_C3_s800005.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800005.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:45 fs4_T1R_C3_s800006.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800006.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-2/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j04.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:46 fs4_T1B0_stability_j04.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j05.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j05.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j06.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j06.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:45 fs4_T1R_C3_s800005.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:45 fs4_T1R_C3_s800005.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:45 fs4_T1R_C3_s800006.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:45 fs4_T1R_C3_s800006.time
+
+log-run-1/node-3:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j07.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j07.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j08.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j08.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j09.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j09.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:44 fs4_T1R_C3_s800007.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800007.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:44 fs4_T1R_C3_s800008.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800008.start
+-rw-rw----  1 josephrb josephrb   27 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-3/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:47 fs4_T1B0_stability_j07.log
+-rw-rw---- 1 josephrb josephrb 1555 Dec 23 20:47 fs4_T1B0_stability_j07.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j08.log
+-rw-rw---- 1 josephrb josephrb 1558 Dec 23 20:46 fs4_T1B0_stability_j08.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 23 20:46 fs4_T1B0_stability_j09.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j09.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:44 fs4_T1R_C3_s800007.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:44 fs4_T1R_C3_s800007.time
+-rw-rw---- 1 josephrb josephrb 3764 Dec 23 20:44 fs4_T1R_C3_s800008.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:44 fs4_T1R_C3_s800008.time
+
+log-run-1/node-4:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j10.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j10.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j11.end
+-rw-rw----  1 josephrb josephrb   16 Dec 23 20:33 fs4_T1B0_stability_j11.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j12.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j12.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:44 fs4_T1R_C3_s800009.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800009.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:43 fs4_T1R_C3_s800010.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800010.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-4/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j10.log
+-rw-rw---- 1 josephrb josephrb 1560 Dec 23 20:46 fs4_T1B0_stability_j10.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j11.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:46 fs4_T1B0_stability_j11.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j12.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j12.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:44 fs4_T1R_C3_s800009.log
+-rw-rw---- 1 josephrb josephrb 1388 Dec 23 20:44 fs4_T1R_C3_s800009.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:43 fs4_T1R_C3_s800010.log
+-rw-rw---- 1 josephrb josephrb 1388 Dec 23 20:43 fs4_T1R_C3_s800010.time
+
+log-run-1/node-5:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j13.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j13.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j14.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j14.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j15.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j15.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:44 fs4_T1R_C3_s800011.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800011.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:45 fs4_T1R_C3_s800012.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800012.start
+-rw-rw----  1 josephrb josephrb   28 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-5/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j13.log
+-rw-rw---- 1 josephrb josephrb 1560 Dec 23 20:46 fs4_T1B0_stability_j13.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j14.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:47 fs4_T1B0_stability_j14.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j15.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:47 fs4_T1B0_stability_j15.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:44 fs4_T1R_C3_s800011.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:44 fs4_T1R_C3_s800011.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:45 fs4_T1R_C3_s800012.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:45 fs4_T1R_C3_s800012.time
+
+log-run-1/node-6:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j16.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j16.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j17.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j17.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j18.end
+-rw-rw----  1 josephrb josephrb   17 Dec 23 20:33 fs4_T1B0_stability_j18.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:45 fs4_T1R_C3_s800013.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800013.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:45 fs4_T1R_C3_s800014.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800014.start
+-rw-rw----  1 josephrb josephrb   28 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-6/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j16.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:46 fs4_T1B0_stability_j16.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j17.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:47 fs4_T1B0_stability_j17.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j18.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j18.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:45 fs4_T1R_C3_s800013.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:45 fs4_T1R_C3_s800013.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:45 fs4_T1R_C3_s800014.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:45 fs4_T1R_C3_s800014.time
+
+log-run-1/node-7:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j19.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j19.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j20.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j20.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j21.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j21.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:44 fs4_T1R_C3_s800015.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1R_C3_s800015.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:44 fs4_T1R_C3_s800016.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800016.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-7/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j19.log
+-rw-rw---- 1 josephrb josephrb 1560 Dec 23 20:46 fs4_T1B0_stability_j19.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j20.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j20.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j21.log
+-rw-rw---- 1 josephrb josephrb 1560 Dec 23 20:47 fs4_T1B0_stability_j21.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:44 fs4_T1R_C3_s800015.log
+-rw-rw---- 1 josephrb josephrb 1390 Dec 23 20:44 fs4_T1R_C3_s800015.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:44 fs4_T1R_C3_s800016.log
+-rw-rw---- 1 josephrb josephrb 1388 Dec 23 20:44 fs4_T1R_C3_s800016.time
+
+log-run-1/node-8:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:47 fs4_T1B0_stability_j22.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j22.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:47 fs4_T1B0_stability_j23.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j23.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:47 fs4_T1B0_stability_j24.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j24.start
+-rw-rw----  1 josephrb josephrb   17 Dec 23 20:43 fs4_T1R_C3_s800017.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800017.start
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:45 fs4_T1R_C3_s800018.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800018.start
+-rw-rw----  1 josephrb josephrb   29 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-8/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j22.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:47 fs4_T1B0_stability_j22.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j23.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:47 fs4_T1B0_stability_j23.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:47 fs4_T1B0_stability_j24.log
+-rw-rw---- 1 josephrb josephrb 1560 Dec 23 20:47 fs4_T1B0_stability_j24.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:43 fs4_T1R_C3_s800017.log
+-rw-rw---- 1 josephrb josephrb 1387 Dec 23 20:43 fs4_T1R_C3_s800017.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:44 fs4_T1R_C3_s800018.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:45 fs4_T1R_C3_s800018.time
+
+log-run-1/node-9:
+total 60
+drwxrwx---  3 josephrb josephrb 4096 Dec 23 20:47 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j25.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j25.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j26.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1B0_stability_j26.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:46 fs4_T1B0_stability_j27.end
+-rw-rw----  1 josephrb josephrb   18 Dec 23 20:33 fs4_T1B0_stability_j27.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:45 fs4_T1R_C3_s800019.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800019.start
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:44 fs4_T1R_C3_s800020.end
+-rw-rw----  1 josephrb josephrb   19 Dec 23 20:33 fs4_T1R_C3_s800020.start
+-rw-rw----  1 josephrb josephrb   28 Dec 23 20:33 STEP
+-rw-rw----  1 josephrb josephrb   82 Dec 23 20:47 STOP
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:33 tasks
+
+log-run-1/node-9/tasks:
+total 48
+drwxrwx--- 2 josephrb josephrb 4096 Dec 23 20:33 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 23 20:47 ..
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j25.log
+-rw-rw---- 1 josephrb josephrb 1561 Dec 23 20:46 fs4_T1B0_stability_j25.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j26.log
+-rw-rw---- 1 josephrb josephrb 1559 Dec 23 20:46 fs4_T1B0_stability_j26.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 23 20:46 fs4_T1B0_stability_j27.log
+-rw-rw---- 1 josephrb josephrb 1560 Dec 23 20:46 fs4_T1B0_stability_j27.time
+-rw-rw---- 1 josephrb josephrb 3766 Dec 23 20:45 fs4_T1R_C3_s800019.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:45 fs4_T1R_C3_s800019.time
+-rw-rw---- 1 josephrb josephrb 3767 Dec 23 20:44 fs4_T1R_C3_s800020.log
+-rw-rw---- 1 josephrb josephrb 1389 Dec 23 20:44 fs4_T1R_C3_s800020.time
+
+log-run-1/tasks:
+total 8
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:32 .
+drwxrwx--- 13 josephrb josephrb 4096 Dec 23 20:47 ..
+ls: cannot access 'read': No such file or directory
+charge:
+total 8
+drwxrwx---  2 josephrb josephrb 4096 Dec 23 20:32 .
+drwxrwx--- 10 josephrb josephrb 4096 Dec 23 20:32 ..
+-rw-rw----  1 josephrb josephrb    0 Dec 23 18:43 63796798
+-rw-rw----  1 josephrb josephrb    0 Dec 23 20:14 63796799
+-rw-rw----  1 josephrb josephrb    0 Dec 23 20:32 63796800
+-rw-rw---- 1 josephrb josephrb 466 Dec 23 18:49 /pscratch/sd/j/josephrb/fs4-t1-20261222/fs4t1_prep_63796798.out
+-rw-rw---- 1 josephrb josephrb 466 Dec 23 20:30 /pscratch/sd/j/josephrb/fs4-t1-20261222/fs4t1_run_0_63796799.out
+-rw-rw---- 1 josephrb josephrb 516 Dec 23 20:47 /pscratch/sd/j/josephrb/fs4-t1-20261222/fs4t1_run_1_63796800.out
+== partial files
+partial files under /pscratch/sd/j/josephrb/fs4-t1-20261222: 0
+t0 times: 101 under /pscratch/sd/j/josephrb/fs4-20261210b/log-full (members t0/log-full/...)
+== fetch 634 files
+log-prep/DONE
+log-prep/SHA256SUMS
+log-prep/env.log
+log-prep/members.log
+log-prep/node-0/STEP
+log-prep/node-1/STEP
+log-prep/node-2/STEP
+log-prep/node-3/STEP
+log-prep/node-4/STEP
+log-prep/node-5/STEP
+log-prep/node-6/STEP
+log-prep/node-7/STEP
+log-prep/node-0/B_closure_nuwro.start
+log-prep/node-0/B_nominal.start
+log-prep/node-0/B_q3.start
+log-prep/node-0/B_stage0c_gibuu.start
+log-prep/node-0/B_W1.start
+log-prep/node-0/B_W2.start
+log-prep/node-0/B_W3.start
+log-prep/node-0/S.start
+log-prep/node-1/B_A7_genie_cv.start
+log-prep/node-1/B_A7_genie_mec.start
+log-prep/node-1/B_A7_gibuu.start
+log-prep/node-1/B_A7_mnvtune.start
+log-prep/node-1/B_A7_nuwro.start
+log-prep/node-1/B_P1r.start
+log-prep/node-1/B_P2r.start
+log-prep/node-1/B_P3r.start
+log-prep/node-2/B_P1g.start
+log-prep/node-2/B_P2g.start
+log-prep/node-2/B_P3g.start
+log-prep/node-2/C3_s800000.start
+log-prep/node-2/C3_s800001.start
+log-prep/node-2/C3_s800002.start
+log-prep/node-2/C3_s800003.start
+log-prep/node-2/E_sig.start
+log-prep/node-3/C3_s800004.start
+log-prep/node-3/C3_s800005.start
+log-prep/node-3/C3_s800006.start
+log-prep/node-3/C3_s800007.start
+log-prep/node-3/C3_s800008.start
+log-prep/node-3/C3_s800009.start
+log-prep/node-3/C3_s800010.start
+log-prep/node-3/C3_s800011.start
+log-prep/node-4/C3_s800012.start
+log-prep/node-4/C3_s800013.start
+log-prep/node-4/C3_s800014.start
+log-prep/node-4/C3_s800015.start
+log-prep/node-4/C3_s800016.start
+log-prep/node-4/C3_s800017.start
+log-prep/node-4/C3_s800018.start
+log-prep/node-4/C3_s800019.start
+log-prep/node-5/C3_s800020.start
+log-prep/node-5/C3_s800021.start
+log-prep/node-5/C3_s800022.start
+log-prep/node-5/C3_s800023.start
+log-prep/node-5/C3_s800024.start
+log-prep/node-5/C3_s800025.start
+log-prep/node-5/C3_s800026.start
+log-prep/node-5/C3_s800027.start
+log-prep/node-6/C3_s800028.start
+log-prep/node-6/C3_s800029.start
+log-prep/node-6/C3_s800030.start
+log-prep/node-6/C3_s800031.start
+log-prep/node-6/C3_s800032.start
+log-prep/node-6/C3_s800033.start
+log-prep/node-6/C3_s800034.start
+log-prep/node-6/C3_s800035.start
+log-prep/node-7/C3_s800036.start
+log-prep/node-7/C3_s800037.start
+log-prep/node-7/C3_s800038.start
+log-prep/node-7/C3_s800039.start
+log-prep/node-0/B_closure_nuwro.end
+log-prep/node-0/B_nominal.end
+log-prep/node-0/B_q3.end
+log-prep/node-0/B_stage0c_gibuu.end
+log-prep/node-0/B_W1.end
+log-prep/node-0/B_W2.end
+log-prep/node-0/B_W3.end
+log-prep/node-0/S.end
+log-prep/node-1/B_A7_genie_cv.end
+log-prep/node-1/B_A7_genie_mec.end
+log-prep/node-1/B_A7_gibuu.end
+log-prep/node-1/B_A7_mnvtune.end
+log-prep/node-1/B_A7_nuwro.end
+log-prep/node-1/B_P1r.end
+log-prep/node-1/B_P2r.end
+log-prep/node-1/B_P3r.end
+log-prep/node-2/B_P1g.end
+log-prep/node-2/B_P2g.end
+log-prep/node-2/B_P3g.end
+log-prep/node-2/C3_s800000.end
+log-prep/node-2/C3_s800001.end
+log-prep/node-2/C3_s800002.end
+log-prep/node-2/C3_s800003.end
+log-prep/node-2/E_sig.end
+log-prep/node-3/C3_s800004.end
+log-prep/node-3/C3_s800005.end
+log-prep/node-3/C3_s800006.end
+log-prep/node-3/C3_s800007.end
+log-prep/node-3/C3_s800008.end
+log-prep/node-3/C3_s800009.end
+log-prep/node-3/C3_s800010.end
+log-prep/node-3/C3_s800011.end
+log-prep/node-4/C3_s800012.end
+log-prep/node-4/C3_s800013.end
+log-prep/node-4/C3_s800014.end
+log-prep/node-4/C3_s800015.end
+log-prep/node-4/C3_s800016.end
+log-prep/node-4/C3_s800017.end
+log-prep/node-4/C3_s800018.end
+log-prep/node-4/C3_s800019.end
+log-prep/node-5/C3_s800020.end
+log-prep/node-5/C3_s800021.end
+log-prep/node-5/C3_s800022.end
+log-prep/node-5/C3_s800023.end
+log-prep/node-5/C3_s800024.end
+log-prep/node-5/C3_s800025.end
+log-prep/node-5/C3_s800026.end
+log-prep/node-5/C3_s800027.end
+log-prep/node-6/C3_s800028.end
+log-prep/node-6/C3_s800029.end
+log-prep/node-6/C3_s800030.end
+log-prep/node-6/C3_s800031.end
+log-prep/node-6/C3_s800032.end
+log-prep/node-6/C3_s800033.end
+log-prep/node-6/C3_s800034.end
+log-prep/node-6/C3_s800035.end
+log-prep/node-7/C3_s800036.end
+log-prep/node-7/C3_s800037.end
+log-prep/node-7/C3_s800038.end
+log-prep/node-7/C3_s800039.end
+log-prep/node-0/tasks/B_closure_nuwro.time
+log-prep/node-0/tasks/B_nominal.time
+log-prep/node-0/tasks/B_q3.time
+log-prep/node-0/tasks/B_stage0c_gibuu.time
+log-prep/node-0/tasks/B_W1.time
+log-prep/node-0/tasks/B_W2.time
+log-prep/node-0/tasks/B_W3.time
+log-prep/node-0/tasks/S.time
+log-prep/node-1/tasks/B_A7_genie_cv.time
+log-prep/node-1/tasks/B_A7_genie_mec.time
+log-prep/node-1/tasks/B_A7_gibuu.time
+log-prep/node-1/tasks/B_A7_mnvtune.time
+log-prep/node-1/tasks/B_A7_nuwro.time
+log-prep/node-1/tasks/B_P1r.time
+log-prep/node-1/tasks/B_P2r.time
+log-prep/node-1/tasks/B_P3r.time
+log-prep/node-2/tasks/B_P1g.time
+log-prep/node-2/tasks/B_P2g.time
+log-prep/node-2/tasks/B_P3g.time
+log-prep/node-2/tasks/C3_s800000.time
+log-prep/node-2/tasks/C3_s800001.time
+log-prep/node-2/tasks/C3_s800002.time
+log-prep/node-2/tasks/C3_s800003.time
+log-prep/node-2/tasks/E_sig.time
+log-prep/node-3/tasks/C3_s800004.time
+log-prep/node-3/tasks/C3_s800005.time
+log-prep/node-3/tasks/C3_s800006.time
+log-prep/node-3/tasks/C3_s800007.time
+log-prep/node-3/tasks/C3_s800008.time
+log-prep/node-3/tasks/C3_s800009.time
+log-prep/node-3/tasks/C3_s800010.time
+log-prep/node-3/tasks/C3_s800011.time
+log-prep/node-4/tasks/C3_s800012.time
+log-prep/node-4/tasks/C3_s800013.time
+log-prep/node-4/tasks/C3_s800014.time
+log-prep/node-4/tasks/C3_s800015.time
+log-prep/node-4/tasks/C3_s800016.time
+log-prep/node-4/tasks/C3_s800017.time
+log-prep/node-4/tasks/C3_s800018.time
+log-prep/node-4/tasks/C3_s800019.time
+log-prep/node-5/tasks/C3_s800020.time
+log-prep/node-5/tasks/C3_s800021.time
+log-prep/node-5/tasks/C3_s800022.time
+log-prep/node-5/tasks/C3_s800023.time
+log-prep/node-5/tasks/C3_s800024.time
+log-prep/node-5/tasks/C3_s800025.time
+log-prep/node-5/tasks/C3_s800026.time
+log-prep/node-5/tasks/C3_s800027.time
+log-prep/node-6/tasks/C3_s800028.time
+log-prep/node-6/tasks/C3_s800029.time
+log-prep/node-6/tasks/C3_s800030.time
+log-prep/node-6/tasks/C3_s800031.time
+log-prep/node-6/tasks/C3_s800032.time
+log-prep/node-6/tasks/C3_s800033.time
+log-prep/node-6/tasks/C3_s800034.time
+log-prep/node-6/tasks/C3_s800035.time
+log-prep/node-7/tasks/C3_s800036.time
+log-prep/node-7/tasks/C3_s800037.time
+log-prep/node-7/tasks/C3_s800038.time
+log-prep/node-7/tasks/C3_s800039.time
+log-run-0/DONE
+log-run-0/SHA256SUMS
+log-run-0/env.log
+log-run-0/node-0/STEP
+log-run-0/node-1/STEP
+log-run-0/node-2/STEP
+log-run-0/node-3/STEP
+log-run-0/node-4/STEP
+log-run-0/node-5/STEP
+log-run-0/node-6/STEP
+log-run-0/node-7/STEP
+log-run-0/node-8/STEP
+log-run-0/node-9/STEP
+log-run-0/node-0/fs4_T1R_B_nominal.start
+log-run-0/node-0/fs4_T1R_B_W1.start
+log-run-0/node-0/fs4_T1R_stability_base.start
+log-run-0/node-0/fs4_T1R_stability_j21.start
+log-run-0/node-0/fs4_T1R_stability_j22.start
+log-run-0/node-1/fs4_T1R_B_W2.start
+log-run-0/node-1/fs4_T1R_B_W3.start
+log-run-0/node-1/fs4_T1R_stability_j23.start
+log-run-0/node-1/fs4_T1R_stability_j24.start
+log-run-0/node-1/fs4_T1R_stability_j25.start
+log-run-0/node-2/fs4_T1R_B_q3.start
+log-run-0/node-2/fs4_T1R_B_stage0c_gibuu.start
+log-run-0/node-2/fs4_T1R_stability_j26.start
+log-run-0/node-2/fs4_T1R_stability_j27.start
+log-run-0/node-2/fs4_T1R_stability_j28.start
+log-run-0/node-3/fs4_T1R_B_A7_mnvtune.start
+log-run-0/node-3/fs4_T1R_B_closure_nuwro.start
+log-run-0/node-3/fs4_T1R_stability_j29.start
+log-run-0/node-3/fs4_T1R_stability_j30.start
+log-run-0/node-3/fs4_T1R_stability_j31.start
+log-run-0/node-4/fs4_T1R_B_A7_genie_cv.start
+log-run-0/node-4/fs4_T1R_B_A7_genie_mec.start
+log-run-0/node-4/fs4_T1R_stability_j32.start
+log-run-0/node-4/fs4_T1R_stability_j33.start
+log-run-0/node-4/fs4_T1R_stability_j34.start
+log-run-0/node-5/fs4_T1R_B_A7_gibuu.start
+log-run-0/node-5/fs4_T1R_B_A7_nuwro.start
+log-run-0/node-5/fs4_T1R_stability_j35.start
+log-run-0/node-5/fs4_T1R_stability_j36.start
+log-run-0/node-5/fs4_T1R_stability_j37.start
+log-run-0/node-6/fs4_T1R_B_P1r.start
+log-run-0/node-6/fs4_T1R_B_P2r.start
+log-run-0/node-6/fs4_T1R_stability_j38.start
+log-run-0/node-6/fs4_T1R_stability_j39.start
+log-run-0/node-6/fs4_T1R_stability_j40.start
+log-run-0/node-7/fs4_T1R_B_P1g.start
+log-run-0/node-7/fs4_T1R_B_P3r.start
+log-run-0/node-7/fs4_T1R_stability_j41.start
+log-run-0/node-7/fs4_T1R_stability_j42.start
+log-run-0/node-7/fs4_T1R_stability_j43.start
+log-run-0/node-8/fs4_T1R_B_P2g.start
+log-run-0/node-8/fs4_T1R_B_P3g.start
+log-run-0/node-8/fs4_T1R_stability_j44.start
+log-run-0/node-8/fs4_T1R_stability_j45.start
+log-run-0/node-8/fs4_T1R_stability_j46.start
+log-run-0/node-9/fs4_T1R_C3_s800000.start
+log-run-0/node-9/fs4_T1R_E_sig.start
+log-run-0/node-9/fs4_T1R_stability_j47.start
+log-run-0/node-9/fs4_T1R_stability_j48.start
+log-run-0/node-9/fs4_T1R_stability_j49.start
+log-run-0/node-0/fs4_T1R_B_nominal.end
+log-run-0/node-0/fs4_T1R_B_W1.end
+log-run-0/node-0/fs4_T1R_stability_base.end
+log-run-0/node-0/fs4_T1R_stability_j21.end
+log-run-0/node-0/fs4_T1R_stability_j22.end
+log-run-0/node-1/fs4_T1R_B_W2.end
+log-run-0/node-1/fs4_T1R_B_W3.end
+log-run-0/node-1/fs4_T1R_stability_j23.end
+log-run-0/node-1/fs4_T1R_stability_j24.end
+log-run-0/node-1/fs4_T1R_stability_j25.end
+log-run-0/node-2/fs4_T1R_B_q3.end
+log-run-0/node-2/fs4_T1R_B_stage0c_gibuu.end
+log-run-0/node-2/fs4_T1R_stability_j26.end
+log-run-0/node-2/fs4_T1R_stability_j27.end
+log-run-0/node-2/fs4_T1R_stability_j28.end
+log-run-0/node-3/fs4_T1R_B_A7_mnvtune.end
+log-run-0/node-3/fs4_T1R_B_closure_nuwro.end
+log-run-0/node-3/fs4_T1R_stability_j29.end
+log-run-0/node-3/fs4_T1R_stability_j30.end
+log-run-0/node-3/fs4_T1R_stability_j31.end
+log-run-0/node-4/fs4_T1R_B_A7_genie_cv.end
+log-run-0/node-4/fs4_T1R_B_A7_genie_mec.end
+log-run-0/node-4/fs4_T1R_stability_j32.end
+log-run-0/node-4/fs4_T1R_stability_j33.end
+log-run-0/node-4/fs4_T1R_stability_j34.end
+log-run-0/node-5/fs4_T1R_B_A7_gibuu.end
+log-run-0/node-5/fs4_T1R_B_A7_nuwro.end
+log-run-0/node-5/fs4_T1R_stability_j35.end
+log-run-0/node-5/fs4_T1R_stability_j36.end
+log-run-0/node-5/fs4_T1R_stability_j37.end
+log-run-0/node-6/fs4_T1R_B_P1r.end
+log-run-0/node-6/fs4_T1R_B_P2r.end
+log-run-0/node-6/fs4_T1R_stability_j38.end
+log-run-0/node-6/fs4_T1R_stability_j39.end
+log-run-0/node-6/fs4_T1R_stability_j40.end
+log-run-0/node-7/fs4_T1R_B_P1g.end
+log-run-0/node-7/fs4_T1R_B_P3r.end
+log-run-0/node-7/fs4_T1R_stability_j41.end
+log-run-0/node-7/fs4_T1R_stability_j42.end
+log-run-0/node-7/fs4_T1R_stability_j43.end
+log-run-0/node-8/fs4_T1R_B_P2g.end
+log-run-0/node-8/fs4_T1R_B_P3g.end
+log-run-0/node-8/fs4_T1R_stability_j44.end
+log-run-0/node-8/fs4_T1R_stability_j45.end
+log-run-0/node-8/fs4_T1R_stability_j46.end
+log-run-0/node-9/fs4_T1R_C3_s800000.end
+log-run-0/node-9/fs4_T1R_E_sig.end
+log-run-0/node-9/fs4_T1R_stability_j47.end
+log-run-0/node-9/fs4_T1R_stability_j48.end
+log-run-0/node-9/fs4_T1R_stability_j49.end
+log-run-0/node-0/tasks/fs4_T1R_B_nominal.time
+log-run-0/node-0/tasks/fs4_T1R_B_W1.time
+log-run-0/node-0/tasks/fs4_T1R_stability_base.time
+log-run-0/node-0/tasks/fs4_T1R_stability_j21.time
+log-run-0/node-0/tasks/fs4_T1R_stability_j22.time
+log-run-0/node-1/tasks/fs4_T1R_B_W2.time
+log-run-0/node-1/tasks/fs4_T1R_B_W3.time
+log-run-0/node-1/tasks/fs4_T1R_stability_j23.time
+log-run-0/node-1/tasks/fs4_T1R_stability_j24.time
+log-run-0/node-1/tasks/fs4_T1R_stability_j25.time
+log-run-0/node-2/tasks/fs4_T1R_B_q3.time
+log-run-0/node-2/tasks/fs4_T1R_B_stage0c_gibuu.time
+log-run-0/node-2/tasks/fs4_T1R_stability_j26.time
+log-run-0/node-2/tasks/fs4_T1R_stability_j27.time
+log-run-0/node-2/tasks/fs4_T1R_stability_j28.time
+log-run-0/node-3/tasks/fs4_T1R_B_A7_mnvtune.time
+log-run-0/node-3/tasks/fs4_T1R_B_closure_nuwro.time
+log-run-0/node-3/tasks/fs4_T1R_stability_j29.time
+log-run-0/node-3/tasks/fs4_T1R_stability_j30.time
+log-run-0/node-3/tasks/fs4_T1R_stability_j31.time
+log-run-0/node-4/tasks/fs4_T1R_B_A7_genie_cv.time
+log-run-0/node-4/tasks/fs4_T1R_B_A7_genie_mec.time
+log-run-0/node-4/tasks/fs4_T1R_stability_j32.time
+log-run-0/node-4/tasks/fs4_T1R_stability_j33.time
+log-run-0/node-4/tasks/fs4_T1R_stability_j34.time
+log-run-0/node-5/tasks/fs4_T1R_B_A7_gibuu.time
+log-run-0/node-5/tasks/fs4_T1R_B_A7_nuwro.time
+log-run-0/node-5/tasks/fs4_T1R_stability_j35.time
+log-run-0/node-5/tasks/fs4_T1R_stability_j36.time
+log-run-0/node-5/tasks/fs4_T1R_stability_j37.time
+log-run-0/node-6/tasks/fs4_T1R_B_P1r.time
+log-run-0/node-6/tasks/fs4_T1R_B_P2r.time
+log-run-0/node-6/tasks/fs4_T1R_stability_j38.time
+log-run-0/node-6/tasks/fs4_T1R_stability_j39.time
+log-run-0/node-6/tasks/fs4_T1R_stability_j40.time
+log-run-0/node-7/tasks/fs4_T1R_B_P1g.time
+log-run-0/node-7/tasks/fs4_T1R_B_P3r.time
+log-run-0/node-7/tasks/fs4_T1R_stability_j41.time
+log-run-0/node-7/tasks/fs4_T1R_stability_j42.time
+log-run-0/node-7/tasks/fs4_T1R_stability_j43.time
+log-run-0/node-8/tasks/fs4_T1R_B_P2g.time
+log-run-0/node-8/tasks/fs4_T1R_B_P3g.time
+log-run-0/node-8/tasks/fs4_T1R_stability_j44.time
+log-run-0/node-8/tasks/fs4_T1R_stability_j45.time
+log-run-0/node-8/tasks/fs4_T1R_stability_j46.time
+log-run-0/node-9/tasks/fs4_T1R_C3_s800000.time
+log-run-0/node-9/tasks/fs4_T1R_E_sig.time
+log-run-0/node-9/tasks/fs4_T1R_stability_j47.time
+log-run-0/node-9/tasks/fs4_T1R_stability_j48.time
+log-run-0/node-9/tasks/fs4_T1R_stability_j49.time
+log-run-1/SHA256SUMS
+log-run-1/env.log
+log-run-1/node-0/STOP
+log-run-1/node-1/STOP
+log-run-1/node-2/STOP
+log-run-1/node-3/STOP
+log-run-1/node-4/STOP
+log-run-1/node-5/STOP
+log-run-1/node-6/STOP
+log-run-1/node-7/STOP
+log-run-1/node-8/STOP
+log-run-1/node-9/STOP
+log-run-1/node-0/STEP
+log-run-1/node-1/STEP
+log-run-1/node-2/STEP
+log-run-1/node-3/STEP
+log-run-1/node-4/STEP
+log-run-1/node-5/STEP
+log-run-1/node-6/STEP
+log-run-1/node-7/STEP
+log-run-1/node-8/STEP
+log-run-1/node-9/STEP
+log-run-1/node-0/fs4_T1B0_stability_base.start
+log-run-1/node-0/fs4_T1R_C3_s800001.start
+log-run-1/node-0/fs4_T1R_C3_s800002.start
+log-run-1/node-0/fs4_T1R_stability_j50.start
+log-run-1/node-0/fs4_T1R_stability_j51.start
+log-run-1/node-1/fs4_T1B0_stability_j01.start
+log-run-1/node-1/fs4_T1B0_stability_j02.start
+log-run-1/node-1/fs4_T1B0_stability_j03.start
+log-run-1/node-1/fs4_T1R_C3_s800003.start
+log-run-1/node-1/fs4_T1R_C3_s800004.start
+log-run-1/node-2/fs4_T1B0_stability_j04.start
+log-run-1/node-2/fs4_T1B0_stability_j05.start
+log-run-1/node-2/fs4_T1B0_stability_j06.start
+log-run-1/node-2/fs4_T1R_C3_s800005.start
+log-run-1/node-2/fs4_T1R_C3_s800006.start
+log-run-1/node-3/fs4_T1B0_stability_j07.start
+log-run-1/node-3/fs4_T1B0_stability_j08.start
+log-run-1/node-3/fs4_T1B0_stability_j09.start
+log-run-1/node-3/fs4_T1R_C3_s800007.start
+log-run-1/node-3/fs4_T1R_C3_s800008.start
+log-run-1/node-4/fs4_T1B0_stability_j10.start
+log-run-1/node-4/fs4_T1B0_stability_j11.start
+log-run-1/node-4/fs4_T1B0_stability_j12.start
+log-run-1/node-4/fs4_T1R_C3_s800009.start
+log-run-1/node-4/fs4_T1R_C3_s800010.start
+log-run-1/node-5/fs4_T1B0_stability_j13.start
+log-run-1/node-5/fs4_T1B0_stability_j14.start
+log-run-1/node-5/fs4_T1B0_stability_j15.start
+log-run-1/node-5/fs4_T1R_C3_s800011.start
+log-run-1/node-5/fs4_T1R_C3_s800012.start
+log-run-1/node-6/fs4_T1B0_stability_j16.start
+log-run-1/node-6/fs4_T1B0_stability_j17.start
+log-run-1/node-6/fs4_T1B0_stability_j18.start
+log-run-1/node-6/fs4_T1R_C3_s800013.start
+log-run-1/node-6/fs4_T1R_C3_s800014.start
+log-run-1/node-7/fs4_T1B0_stability_j19.start
+log-run-1/node-7/fs4_T1B0_stability_j20.start
+log-run-1/node-7/fs4_T1B0_stability_j21.start
+log-run-1/node-7/fs4_T1R_C3_s800015.start
+log-run-1/node-7/fs4_T1R_C3_s800016.start
+log-run-1/node-8/fs4_T1B0_stability_j22.start
+log-run-1/node-8/fs4_T1B0_stability_j23.start
+log-run-1/node-8/fs4_T1B0_stability_j24.start
+log-run-1/node-8/fs4_T1R_C3_s800017.start
+log-run-1/node-8/fs4_T1R_C3_s800018.start
+log-run-1/node-9/fs4_T1B0_stability_j25.start
+log-run-1/node-9/fs4_T1B0_stability_j26.start
+log-run-1/node-9/fs4_T1B0_stability_j27.start
+log-run-1/node-9/fs4_T1R_C3_s800019.start
+log-run-1/node-9/fs4_T1R_C3_s800020.start
+log-run-1/node-0/fs4_T1B0_stability_base.end
+log-run-1/node-0/fs4_T1R_C3_s800001.end
+log-run-1/node-0/fs4_T1R_C3_s800002.end
+log-run-1/node-1/fs4_T1B0_stability_j01.end
+log-run-1/node-1/fs4_T1B0_stability_j02.end
+log-run-1/node-1/fs4_T1B0_stability_j03.end
+log-run-1/node-1/fs4_T1R_C3_s800003.end
+log-run-1/node-1/fs4_T1R_C3_s800004.end
+log-run-1/node-2/fs4_T1B0_stability_j04.end
+log-run-1/node-2/fs4_T1B0_stability_j05.end
+log-run-1/node-2/fs4_T1B0_stability_j06.end
+log-run-1/node-2/fs4_T1R_C3_s800005.end
+log-run-1/node-2/fs4_T1R_C3_s800006.end
+log-run-1/node-3/fs4_T1B0_stability_j07.end
+log-run-1/node-3/fs4_T1B0_stability_j08.end
+log-run-1/node-3/fs4_T1B0_stability_j09.end
+log-run-1/node-3/fs4_T1R_C3_s800007.end
+log-run-1/node-3/fs4_T1R_C3_s800008.end
+log-run-1/node-4/fs4_T1B0_stability_j10.end
+log-run-1/node-4/fs4_T1B0_stability_j11.end
+log-run-1/node-4/fs4_T1B0_stability_j12.end
+log-run-1/node-4/fs4_T1R_C3_s800009.end
+log-run-1/node-4/fs4_T1R_C3_s800010.end
+log-run-1/node-5/fs4_T1B0_stability_j13.end
+log-run-1/node-5/fs4_T1B0_stability_j14.end
+log-run-1/node-5/fs4_T1B0_stability_j15.end
+log-run-1/node-5/fs4_T1R_C3_s800011.end
+log-run-1/node-5/fs4_T1R_C3_s800012.end
+log-run-1/node-6/fs4_T1B0_stability_j16.end
+log-run-1/node-6/fs4_T1B0_stability_j17.end
+log-run-1/node-6/fs4_T1B0_stability_j18.end
+log-run-1/node-6/fs4_T1R_C3_s800013.end
+log-run-1/node-6/fs4_T1R_C3_s800014.end
+log-run-1/node-7/fs4_T1B0_stability_j19.end
+log-run-1/node-7/fs4_T1B0_stability_j20.end
+log-run-1/node-7/fs4_T1B0_stability_j21.end
+log-run-1/node-7/fs4_T1R_C3_s800015.end
+log-run-1/node-7/fs4_T1R_C3_s800016.end
+log-run-1/node-8/fs4_T1B0_stability_j22.end
+log-run-1/node-8/fs4_T1B0_stability_j23.end
+log-run-1/node-8/fs4_T1B0_stability_j24.end
+log-run-1/node-8/fs4_T1R_C3_s800017.end
+log-run-1/node-8/fs4_T1R_C3_s800018.end
+log-run-1/node-9/fs4_T1B0_stability_j25.end
+log-run-1/node-9/fs4_T1B0_stability_j26.end
+log-run-1/node-9/fs4_T1B0_stability_j27.end
+log-run-1/node-9/fs4_T1R_C3_s800019.end
+log-run-1/node-9/fs4_T1R_C3_s800020.end
+log-run-1/node-0/tasks/fs4_T1B0_stability_base.time
+log-run-1/node-0/tasks/fs4_T1R_C3_s800001.time
+log-run-1/node-0/tasks/fs4_T1R_C3_s800002.time
+log-run-1/node-0/tasks/fs4_T1R_stability_j50.time
+log-run-1/node-0/tasks/fs4_T1R_stability_j51.time
+log-run-1/node-1/tasks/fs4_T1B0_stability_j01.time
+log-run-1/node-1/tasks/fs4_T1B0_stability_j02.time
+log-run-1/node-1/tasks/fs4_T1B0_stability_j03.time
+log-run-1/node-1/tasks/fs4_T1R_C3_s800003.time
+log-run-1/node-1/tasks/fs4_T1R_C3_s800004.time
+log-run-1/node-2/tasks/fs4_T1B0_stability_j04.time
+log-run-1/node-2/tasks/fs4_T1B0_stability_j05.time
+log-run-1/node-2/tasks/fs4_T1B0_stability_j06.time
+log-run-1/node-2/tasks/fs4_T1R_C3_s800005.time
+log-run-1/node-2/tasks/fs4_T1R_C3_s800006.time
+log-run-1/node-3/tasks/fs4_T1B0_stability_j07.time
+log-run-1/node-3/tasks/fs4_T1B0_stability_j08.time
+log-run-1/node-3/tasks/fs4_T1B0_stability_j09.time
+log-run-1/node-3/tasks/fs4_T1R_C3_s800007.time
+log-run-1/node-3/tasks/fs4_T1R_C3_s800008.time
+log-run-1/node-4/tasks/fs4_T1B0_stability_j10.time
+log-run-1/node-4/tasks/fs4_T1B0_stability_j11.time
+log-run-1/node-4/tasks/fs4_T1B0_stability_j12.time
+log-run-1/node-4/tasks/fs4_T1R_C3_s800009.time
+log-run-1/node-4/tasks/fs4_T1R_C3_s800010.time
+log-run-1/node-5/tasks/fs4_T1B0_stability_j13.time
+log-run-1/node-5/tasks/fs4_T1B0_stability_j14.time
+log-run-1/node-5/tasks/fs4_T1B0_stability_j15.time
+log-run-1/node-5/tasks/fs4_T1R_C3_s800011.time
+log-run-1/node-5/tasks/fs4_T1R_C3_s800012.time
+log-run-1/node-6/tasks/fs4_T1B0_stability_j16.time
+log-run-1/node-6/tasks/fs4_T1B0_stability_j17.time
+log-run-1/node-6/tasks/fs4_T1B0_stability_j18.time
+log-run-1/node-6/tasks/fs4_T1R_C3_s800013.time
+log-run-1/node-6/tasks/fs4_T1R_C3_s800014.time
+log-run-1/node-7/tasks/fs4_T1B0_stability_j19.time
+log-run-1/node-7/tasks/fs4_T1B0_stability_j20.time
+log-run-1/node-7/tasks/fs4_T1B0_stability_j21.time
+log-run-1/node-7/tasks/fs4_T1R_C3_s800015.time
+log-run-1/node-7/tasks/fs4_T1R_C3_s800016.time
+log-run-1/node-8/tasks/fs4_T1B0_stability_j22.time
+log-run-1/node-8/tasks/fs4_T1B0_stability_j23.time
+log-run-1/node-8/tasks/fs4_T1B0_stability_j24.time
+log-run-1/node-8/tasks/fs4_T1R_C3_s800017.time
+log-run-1/node-8/tasks/fs4_T1R_C3_s800018.time
+log-run-1/node-9/tasks/fs4_T1B0_stability_j25.time
+log-run-1/node-9/tasks/fs4_T1B0_stability_j26.time
+log-run-1/node-9/tasks/fs4_T1B0_stability_j27.time
+log-run-1/node-9/tasks/fs4_T1R_C3_s800019.time
+log-run-1/node-9/tasks/fs4_T1R_C3_s800020.time
+members.json
+rows.json
+charge/63796798
+charge/63796799
+charge/63796800
+fs4t1_prep_63796798.out
+fs4t1_run_0_63796799.out
+fs4t1_run_1_63796800.out
+t0/log-full/node-0/tasks/fs4_T0B0_B_nominal.time
+t0/log-full/node-0/tasks/fs4_T0B0_B_P3r.time
+t0/log-full/node-0/tasks/fs4_T0B0_C3_s800001.time
+t0/log-full/node-0/tasks/fs4_T0B0_C3_s800004.time
+t0/log-full/node-0/tasks/fs4_T0B0_C3_s800012.time
+t0/log-full/node-0/tasks/fs4_T0B0_C3_s800020.time
+t0/log-full/node-0/tasks/fs4_T0B0_C3_s800028.time
+t0/log-full/node-0/tasks/fs4_T0B0_C3_s800036.time
+t0/log-full/node-0/tasks/fs4_T0B0_stability_j13.time
+t0/log-full/node-0/tasks/fs4_T0B0_stability_j21.time
+t0/log-full/node-0/tasks/fs4_T0B0_stability_j29.time
+t0/log-full/node-0/tasks/fs4_T0B0_stability_j37.time
+t0/log-full/node-0/tasks/fs4_T0B0_stability_j45.time
+t0/log-full/node-1/tasks/fs4_T0B0_B_P3g.time
+t0/log-full/node-1/tasks/fs4_T0B0_B_W3.time
+t0/log-full/node-1/tasks/fs4_T0B0_C3_s800002.time
+t0/log-full/node-1/tasks/fs4_T0B0_C3_s800005.time
+t0/log-full/node-1/tasks/fs4_T0B0_C3_s800013.time
+t0/log-full/node-1/tasks/fs4_T0B0_C3_s800021.time
+t0/log-full/node-1/tasks/fs4_T0B0_C3_s800029.time
+t0/log-full/node-1/tasks/fs4_T0B0_C3_s800037.time
+t0/log-full/node-1/tasks/fs4_T0B0_stability_j14.time
+t0/log-full/node-1/tasks/fs4_T0B0_stability_j22.time
+t0/log-full/node-1/tasks/fs4_T0B0_stability_j30.time
+t0/log-full/node-1/tasks/fs4_T0B0_stability_j38.time
+t0/log-full/node-1/tasks/fs4_T0B0_stability_j46.time
+t0/log-full/node-2/tasks/fs4_T0B0_B_stage0c_gibuu.time
+t0/log-full/node-2/tasks/fs4_T0B0_C3_s800006.time
+t0/log-full/node-2/tasks/fs4_T0B0_C3_s800014.time
+t0/log-full/node-2/tasks/fs4_T0B0_C3_s800022.time
+t0/log-full/node-2/tasks/fs4_T0B0_C3_s800030.time
+t0/log-full/node-2/tasks/fs4_T0B0_C3_s800038.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_base.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_j07.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_j15.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_j23.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_j31.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_j39.time
+t0/log-full/node-2/tasks/fs4_T0B0_stability_j47.time
+t0/log-full/node-3/tasks/fs4_T0B0_B_A7_mnvtune.time
+t0/log-full/node-3/tasks/fs4_T0B0_C3_s800007.time
+t0/log-full/node-3/tasks/fs4_T0B0_C3_s800015.time
+t0/log-full/node-3/tasks/fs4_T0B0_C3_s800023.time
+t0/log-full/node-3/tasks/fs4_T0B0_C3_s800031.time
+t0/log-full/node-3/tasks/fs4_T0B0_C3_s800039.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j02.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j08.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j16.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j24.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j32.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j40.time
+t0/log-full/node-3/tasks/fs4_T0B0_stability_j48.time
+t0/log-full/node-4/tasks/fs4_T0B0_B_A7_genie_mec.time
+t0/log-full/node-4/tasks/fs4_T0B0_C3_s800008.time
+t0/log-full/node-4/tasks/fs4_T0B0_C3_s800016.time
+t0/log-full/node-4/tasks/fs4_T0B0_C3_s800024.time
+t0/log-full/node-4/tasks/fs4_T0B0_C3_s800032.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j03.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j09.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j17.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j25.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j33.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j41.time
+t0/log-full/node-4/tasks/fs4_T0B0_stability_j49.time
+t0/log-full/node-5/tasks/fs4_T0B0_B_A7_nuwro.time
+t0/log-full/node-5/tasks/fs4_T0B0_C3_s800009.time
+t0/log-full/node-5/tasks/fs4_T0B0_C3_s800017.time
+t0/log-full/node-5/tasks/fs4_T0B0_C3_s800025.time
+t0/log-full/node-5/tasks/fs4_T0B0_C3_s800033.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j04.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j10.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j18.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j26.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j34.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j42.time
+t0/log-full/node-5/tasks/fs4_T0B0_stability_j50.time
+t0/log-full/node-6/tasks/fs4_T0B0_B_A7_gibuu.time
+t0/log-full/node-6/tasks/fs4_T0B0_C3_s800010.time
+t0/log-full/node-6/tasks/fs4_T0B0_C3_s800018.time
+t0/log-full/node-6/tasks/fs4_T0B0_C3_s800026.time
+t0/log-full/node-6/tasks/fs4_T0B0_C3_s800034.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j05.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j11.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j19.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j27.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j35.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j43.time
+t0/log-full/node-6/tasks/fs4_T0B0_stability_j51.time
+t0/log-full/node-7/tasks/fs4_T0B0_B_P1r.time
+t0/log-full/node-7/tasks/fs4_T0B0_C3_s800000.time
+t0/log-full/node-7/tasks/fs4_T0B0_C3_s800003.time
+t0/log-full/node-7/tasks/fs4_T0B0_C3_s800011.time
+t0/log-full/node-7/tasks/fs4_T0B0_C3_s800019.time
+t0/log-full/node-7/tasks/fs4_T0B0_C3_s800027.time
+t0/log-full/node-7/tasks/fs4_T0B0_C3_s800035.time
+t0/log-full/node-7/tasks/fs4_T0B0_stability_j06.time
+t0/log-full/node-7/tasks/fs4_T0B0_stability_j12.time
+t0/log-full/node-7/tasks/fs4_T0B0_stability_j20.time
+t0/log-full/node-7/tasks/fs4_T0B0_stability_j28.time
+t0/log-full/node-7/tasks/fs4_T0B0_stability_j36.time
+t0/log-full/node-7/tasks/fs4_T0B0_stability_j44.time
+tar_rc=0

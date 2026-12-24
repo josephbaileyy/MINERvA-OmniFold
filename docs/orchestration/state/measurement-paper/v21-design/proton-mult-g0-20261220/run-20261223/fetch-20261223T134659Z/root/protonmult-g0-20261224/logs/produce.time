@@ -1,0 +1,24 @@
+Command exited with non-zero status 1
+	Command being timed: "timeout -k 10 1500 env -u PYTHONPATH -u PYTHONHOME -u PYTHONSTARTUP -u PYTHONUSERBASE /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python -I -B /pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy/docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/g0_produce.py --manifests /pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy/2d-unfolding/playlist_manifests --selset /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root --generators /pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy/docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/generators.tsv --hsi /pscratch/sd/j/josephrb/protonmult-g0-20261224/hsi-ls.txt --out /pscratch/sd/j/josephrb/protonmult-g0-20261224/g0.out"
+	User time (seconds): 143.04
+	System time (seconds): 108.80
+	Percent of CPU this job got: 117%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:34.78
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1929396
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 39
+	Minor (reclaiming a frame) page faults: 346616
+	Voluntary context switches: 120152
+	Involuntary context switches: 304214
+	Swaps: 0
+	File system inputs: 143333936
+	File system outputs: 136
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

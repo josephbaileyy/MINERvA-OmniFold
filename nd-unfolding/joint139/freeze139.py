@@ -162,10 +162,8 @@ def inputs_doc() -> dict:
 
 
 def model_bands() -> list:
-    """The bands that every experiment draws, from the committed list of the bank's files (s5p_nullexp.py takes them from the folder)."""
-    names = {Path(p) for p in runfile139.pinned(inputs_doc()) if Path(p).parent.name == "bank_v2"}
-    bank = type("Bank", (), {"glob": staticmethod(lambda pattern: [p for p in names if p.match(pattern)])})
-    return sorted(nullexp139.ne.model_groups(nullexp139.ne.model_bands(bank)))
+    """The bands that every experiment draws: the fixed list from which nullexp139.py draws them (amendment 3)."""
+    return sorted(nullexp139.BANDS)
 
 
 def bkg_sha() -> str:
@@ -389,6 +387,8 @@ def freeze(setup: Path, listed: Path, pilot_design: Path, design_file: Path, v: 
             if a["no_claim"] and r["outcome"] != "no claim" or r["one_value"]["affected"] != a["affected"]:
                 raise Stop(f"{g}: the affected cells are not those of the ratio files")
         gens[g] = entries(g, r, a) | {"record": pin(shifts / f"shifts-{g}.json"), "arrays": pin(shifts / f"shifts-{g}.npz")}
+        if "setup.json" not in products or r["half_allowed"].get("setup_file_sha256") != products["setup.json"]:
+            raise Stop(f"{g}: the half pairs were opened for another setup file than the one that came back with the products")
     rfiles139.same_lists(Path(SECOND), Path(RATIOS), Path(CELLS))
     the_run(run, design_file, v, shifts)
     made = ratio_files()

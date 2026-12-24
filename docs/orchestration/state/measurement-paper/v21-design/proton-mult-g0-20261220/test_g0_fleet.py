@@ -46,7 +46,7 @@ FAMS = {"deploy": "DEPLOY", "submit": "SUBMIT", "fetch": "FETCH"}
 JOBN = {"submit": "g0_proton"}
 TS = "20261221T120000Z"
 PKG = mk.PKG
-WN, SN = "protonmult-g0-20261224", "protonmult-g0-20261224-stage"
+WN, SN = "protonmult-g0-r2", "protonmult-g0-r2-stage"
 
 
 def sha(b):

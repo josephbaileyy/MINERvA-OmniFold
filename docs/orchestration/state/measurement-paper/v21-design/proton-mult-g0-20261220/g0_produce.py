@@ -11,7 +11,11 @@ It never globs: every input path comes from a committed playlist manifest or a c
   LIST     generators.tsv (limitation-resolver's G0-D list): label<TAB>absolute path rows.
   HSI      the login step's raw `hsi -q ls -l` output for the HPSS tar, ending in one hsi_rc=<int> line.
 
-What it writes (the format is read_g0.py's docstring; the L lines are new and reported only):
+What it writes (the format is read_g0.py's docstring; the L lines are reported only):
+  S   first of all, from the files' own descriptions (no entry is read): every branch read below, in every 1B file, the
+      first file of each other playlist, the selected set and the bkgaware reference, whose shape (one number, or a list
+      and its length) is not the one the code expects; then one line with the counts. A branch with an S line gets no B, V or C line, and if the match
+      needs it, its whole sample gets none. A difference in another playlist takes away none of 1B's lines.
   A   for each playlist and sample: whether the manifest's FIRST file exists, then each section-2 branch's ROOT leaf
       type in tree MasterAnaDev (metadata only; no entry is read), or MISSING.
   L   for each array branch, from the same file: kind=var (a leaf-count array) or fixed (a fixed-size array), its
@@ -26,15 +30,17 @@ What it writes (the format is read_g0.py's docstring; the L lines are new and re
   B   per section-2 scalar, over the graded rows: MC, the matched selected rows; data, the rows of match_data().
   R   the selected set's 1B counts by tree, and the references they must equal (PROTON-G0-O5-AMEND): the bkgaware 1B
       event loop's data and sim_pass != 0 signal-reco counts, and the merge-completeness JSON's 1B background count.
-  C   per section-2 array, over the same rows. A var array mismatches when its stored length differs
-      from its _sz; a fixed array mismatches when its _sz is negative or above its capacity.
+  V   per section-2 list branch, over the same rows: the B numbers over all entries of the lists, and C's lengths.
+  C   per section-2 array, over the same rows: in how many the stored length differs from its _sz. The arrays must be
+      lists (the director, 2026-12-23); one of a fixed size has an S line and no C line.
   D   per LIST row: present or absent, size and mtime (one os.lstat per path; nothing opened, no symlink followed).
   H   the HPSS tar's presence and size, from HSI.
 
-Any exception ends the file with "== G0-END rc=1" after the lines already written, so the reader reads INCOMPLETE
-(never PASS) for whatever is missing.
+Every branch, playlist, sample and reference is tried on its own. One that fails leaves a "# producer stopped" line, the
+others go on, and the file ends with "== G0-END rc=1", so the reader reads INCOMPLETE (never PASS) for what is missing.
 """
 import datetime
+import functools
 import hashlib
 import json
 import math
@@ -53,8 +59,11 @@ SCALARS = (
     "MasterAnaDev_proton_score", "MasterAnaDev_proton_score1", "MasterAnaDev_proton_score2",
     "MasterAnaDev_proton_T_fromdEdx", "MasterAnaDev_proton_P_fromdEdx", "MasterAnaDev_proton_theta",
     "MasterAnaDev_proton_calib_energy", "MasterAnaDev_proton_prongType",
-    "VertexTrackMultiplicity", "multiplicity", "MasterAnaDev_BlobNTracks",
+    "VertexTrackMultiplicity", "multiplicity",
 )
+# One list per event, with its own length: the leaf-count array <name>[<name>_sz]. The first run (job 63756298,
+# 2026-12-23) read this branch as one number per event and stopped there.
+LISTS = ("MasterAnaDev_BlobNTracks",)
 MC_ONLY_SCALARS = ("truth_N_proton",)
 ARRAYS = (
     "MasterAnaDev_sec_protons_proton_scores", "MasterAnaDev_sec_protons_proton_scores1",
@@ -65,6 +74,7 @@ IDENTITY = {"mc": ("mc_run", "mc_subrun", "mc_nthEvtInFile"), "data": ("ev_run",
 # runEventLoopOmniFold.cpp:1605-1606), so an exact comparison tells the events of one gate apart.
 SEL_VERTEX = ("vtx_reco_x", "vtx_reco_y", "vtx_reco_z")
 ANA_VERTEX = "vtx"
+SEL_TREES = {"mc": ("mc_signal_reco", "mc_background"), "data": ("data",)}
 MANIFEST = {"mc": "{}_MC.txt", "data": "{}_Data.txt"}
 # ROOT's TLeaf::GetTypeName for the leaf classes uproot reports (the survey listed types with GetTypeName).
 LEAF_TYPES = {"TLeafD": "Double_t", "TLeafI": "Int_t", "TLeafF": "Float_t", "TLeafL": "Long64_t",
@@ -80,8 +90,19 @@ MERGE_DIR = "/pscratch/sd/j/josephrb/mnv-5d-merge-completeness"
 TOP = 3
 
 
+def scalars(sample):
+    return SCALARS + (MC_ONLY_SCALARS if sample == "mc" else ())
+
+
 def branches(sample):
-    return SCALARS + (MC_ONLY_SCALARS if sample == "mc" else ()) + ARRAYS + tuple(a + "_sz" for a in ARRAYS)
+    return scalars(sample) + LISTS + ARRAYS + tuple(a + "_sz" for a in LISTS + ARRAYS)
+
+
+def expected_shapes(sample):
+    """{branch: shape_of() value} of everything read from an AnaTuple"""
+    want = dict.fromkeys(IDENTITY[sample] + branches(sample), "one")
+    want.update({b: "var:%s_sz" % b for b in LISTS + ARRAYS})
+    return dict(want, **({ANA_VERTEX: "fixed:4"} if sample == "data" else {}))
 
 
 def manifest_paths(mdir, pl, sample):
@@ -115,26 +136,78 @@ def array_shape(branch):
     return "fixed", int(leaf.member("fLen")), None
 
 
-def g0_a(emit, open_file, mdir):
-    shapes = {}
-    for pl in PLAYLISTS:
-        for sample in ("mc", "data"):
-            first = manifest_paths(mdir, pl, sample)[0]
-            present = os.path.isfile(first)
-            emit("A", pl, sample, "file", "present" if present else "absent")
-            if not present:
-                continue
-            with open_file(first) as fh:
-                tree = fh[TREE]
-                for b in branches(sample):
-                    emit("A", pl, sample, "br", b, leaf_type(tree[b]) if b in tree else "MISSING")
-                for a in ARRAYS:
-                    if a in tree:
-                        kind, cap, count = array_shape(tree[a])
-                        shapes[(pl, sample, a)] = (kind, cap)
-                        emit("L", pl, sample, a, "kind=" + kind, "cap=%s" % ("NA" if cap is None else cap),
-                             "count=%s" % (count or "NA"))
-    return shapes
+def shape_of(branch):
+    """one | var:<count branch> | fixed:<length>, from the file's own description of the branch; no entry is read"""
+    leaves = branch.member("fLeaves")
+    if len(leaves) != 1 or leaves[0].classname not in LEAF_TYPES:
+        return "other:" + ",".join(leaf.classname for leaf in leaves)
+    size = int(leaves[0].member("fLen"))
+    kind, cap, count = array_shape(branch)
+    if kind == "var":
+        return "var:" + count + ("" if size == 1 else "*%d" % size)
+    return "one" if cap == 1 else "fixed:%d" % cap
+
+
+def g0_s(emit, open_file, mdir, selset, bkgaware):
+    """S lines: every branch whose entries are read below, in every file, against the shape the code expects. All
+    differences are written, then one line with the counts. Returns [(mc | data | selset | bkgaware | other, tree,
+    branch)] of the differences, "-" where a file can't be read: the other parts run, but grade none of these. "other" is a
+    playlist of which only part A reads anything, so nothing is withheld for it."""
+    todo = [(s, p, {TREE: expected_shapes(s)}) for s in ("mc", "data") for p in manifest_paths(mdir, FILL_PLAYLIST, s)]
+    one = lambda *names: dict.fromkeys(names, "one")  # noqa: E731
+    todo.append(("selset", selset, {"mc_signal_reco": one(*IDENTITY["mc"], "sim_pass"),
+                                    "mc_background": one(*IDENTITY["mc"]),
+                                    "data": one(*IDENTITY["data"], *SEL_VERTEX)}))
+    if os.path.isfile(bkgaware):  # absent: its R line says so
+        todo.append(("bkgaware", bkgaware, {"mc_signal_reco": one("sim_pass")}))
+    others = {}
+    for pl, s in ((pl, s) for pl in PLAYLISTS if pl != FILL_PLAYLIST for s in ("mc", "data")):
+        try:
+            first = manifest_paths(mdir, pl, s)[0]
+        except (OSError, ValueError):
+            continue  # part A stops at this manifest and says so
+        if os.path.isfile(first):  # absent: part A says so
+            others[first] = s
+    todo += [("other", p, {TREE: expected_shapes(s)}) for p, s in others.items()]
+    checked, differ, wrong = 0, [], []
+    for where, path, trees in todo:
+        got = {}
+        try:
+            with open_file(path) as fh:
+                for t in trees:
+                    tree = fh[t]
+                    got[t] = {b: shape_of(tree[b]) if b in tree else "MISSING" for b in trees[t]}
+        except Exception as exc:
+            differ.append((os.path.basename(path), "-", "-", "want=readable", "got=" + one_line(exc)))
+            wrong.append((where, "-", "-"))
+        for t in got:
+            for b, want in trees[t].items():
+                g = got[t][b]
+                checked += 1
+                if g != want:
+                    differ.append((os.path.basename(path), t, b, "want=" + want, "got=" + g))
+                    wrong.append((where, t, b))
+    for d in differ:
+        emit("S", *d)
+    emit("S", "all", "files=%d" % len(todo), "checked=%d" % checked, "differ=%d" % len(differ))
+    return wrong
+
+
+def g0_a(emit, open_file, mdir, pl, sample):
+    first = manifest_paths(mdir, pl, sample)[0]
+    present = os.path.isfile(first)
+    emit("A", pl, sample, "file", "present" if present else "absent")
+    if not present:
+        return
+    with open_file(first) as fh:
+        tree = fh[TREE]
+        for b in branches(sample):
+            emit("A", pl, sample, "br", b, leaf_type(tree[b]) if b in tree else "MISSING")
+        for a in ARRAYS:
+            if a in tree:
+                kind, cap, count = array_shape(tree[a])
+                emit("L", pl, sample, a, "kind=" + kind, "cap=%s" % ("NA" if cap is None else cap),
+                     "count=%s" % (count or "NA"))
 
 
 def ids(cols):
@@ -216,9 +289,11 @@ def json_counts(doc, path=()):
         yield "/".join(path), doc
 
 
-def references(emit, open_file, bkgaware, merge_dir):
-    """R lines: the bkgaware 1B counts (highest tree cycles) and the merge-completeness JSON's 1B background"""
+def bkgaware_counts(emit, open_file, bkgaware, wrong):
+    """R line: the bkgaware 1B counts (highest tree cycles)"""
     if os.path.isfile(bkgaware):
+        if any(where == "bkgaware" for where, _, _ in wrong):
+            raise ValueError("another shape than expected (S lines)")
         with open_file(bkgaware) as fh:
             n_data = int(fh["data"].num_entries)
             n_sig = int((fh["mc_signal_reco"]["sim_pass"].array(library="np") != 0).sum())
@@ -226,6 +301,10 @@ def references(emit, open_file, bkgaware, merge_dir):
              "data=%d" % n_data, "sig_pass=%d" % n_sig)
     else:
         emit("R", FILL_PLAYLIST, "bkgaware", "state=absent", "sha256=NA", "data=NA", "sig_pass=NA")
+
+
+def merge_json(emit, merge_dir):
+    """R line: the merge-completeness JSON's 1B background"""
     state, sha, bkg, where = "absent", "NA", "NA", "NA"
     if os.path.isdir(merge_dir):
         names = sorted(n for n in os.listdir(merge_dir)
@@ -295,6 +374,10 @@ def g0_h(emit, hsi):
                          % (rc, len(rows)))
 
 
+def one_line(exc):
+    return ("%s: %s" % (type(exc).__name__, " ".join(str(exc).split())))[:300]
+
+
 def fmt(v):
     return repr(float(v)) if isinstance(v, (float, np.floating)) else str(int(v))
 
@@ -317,62 +400,96 @@ def sz_hist(sz):
     return "0:%d,1:%d,2:%d,3+:%d" % ((sz == 0).sum(), (sz == 1).sum(), (sz == 2).sum(), (sz >= 3).sum())
 
 
-def g0_fill(emit, open_file, mdir, selset, selset_sha, shapes):
-    for sample in ("mc", "data"):
-        paths = manifest_paths(mdir, FILL_PLAYLIST, sample)
-        runs = set()
-        for p in paths:
-            m = RUN_IN_NAME.search(os.path.basename(p))
-            if not m:
-                raise ValueError("no run number in %s" % p)
-            runs.add(int(m.group(1)))
-        sel, counts, sel_vtx = selected(open_file, selset, sample, runs)
-        emit("R", FILL_PLAYLIST, "selset_" + sample, *("%s=%d" % kv for kv in sorted(counts.items())))
-        want = list(IDENTITY[sample]) + [b for b in branches(sample) if not b.endswith("_sz")] + \
-            [a + "_sz" for a in ARRAYS] + ([ANA_VERTEX] if sample == "data" else [])
-        parts = {k: [] for k in want}
-        for p in paths:
-            with open_file(p) as fh:
-                got = fh[TREE].arrays(want, library="ak" if any(a in want for a in ARRAYS) else "np")
-                for k in want:
-                    parts[k].append(got[k])
-        import awkward as ak
-        col = {k: ak.concatenate(v) for k, v in parts.items()}
-        key = ids([ak.to_numpy(col[k]) for k in IDENTITY[sample]])
-        order = np.argsort(key, kind="stable")
-        skey = key[order]
-        n_dup_ana = int((skey[1:] == skey[:-1]).sum())
-        n_dup_sel = int(sel.size - np.unique(sel).size)
-        pos = np.searchsorted(skey, sel)
-        hit = (pos < skey.size) & (skey[np.minimum(pos, skey.size - 1)] == sel)
-        rows = order[pos[hit]]
-        emit("U", FILL_PLAYLIST, sample, "n_sel=%d" % sel.size, "n_dup_sel=%d" % n_dup_sel,
-             "n_dup_anatuple=%d" % n_dup_ana, "n_unmatched=%d" % int((~hit).sum()), "dump_sha256=" + selset_sha)
-        if sample == "data":
-            ana_vtx = ak.to_numpy(ak.to_regular(col[ANA_VERTEX], axis=1))[:, :3]
-            rows, how = match_data(sel, sel_vtx, key, ana_vtx)
-            emit("G", FILL_PLAYLIST, sample, *("%s=%d" % kv for kv in how.items()))
-        for b in SCALARS + (MC_ONLY_SCALARS if sample == "mc" else ()):
-            emit("B", FILL_PLAYLIST, sample, b, *scalar_row(ak.to_numpy(col[b])[rows]))
-        lens = {}
-        for a in ARRAYS:
-            sz = ak.to_numpy(col[a + "_sz"])[rows]
-            kind, cap = shapes.get((FILL_PLAYLIST, sample, a), ("var", None))
-            if kind == "var":
-                stored = ak.to_numpy(ak.num(col[a][rows], axis=1))
-                bad = stored != sz
-                lens[a] = stored
-            else:
-                bad = (sz < 0) | (sz > cap)
-                lens[a] = sz
-            lens[a + "_bad"] = bad
-        cross = np.zeros(rows.size, bool)
-        for a in ARRAYS[1:]:
-            cross |= lens[a] != lens[ARRAYS[0]]
-        for a in ARRAYS:
-            sz = ak.to_numpy(col[a + "_sz"])[rows]
-            emit("C", FILL_PLAYLIST, sample, a, "n_sel=%d" % rows.size, "n_len_mismatch=%d" % int(lens[a + "_bad"].sum()),
-                 "n_cross_mismatch=%d" % int(cross.sum()), "sz_hist=" + sz_hist(sz))
+def list_row(lists, sz):
+    """one list per event: how many entries, stored length against _sz, then scalar_row over all the entries"""
+    import awkward as ak
+    stored = ak.to_numpy(ak.num(lists, axis=1))
+    vals = ak.to_numpy(ak.flatten(lists, axis=1))
+    return ["n_sel=%d" % sz.size, "n_values=%d" % vals.size, "n_len_mismatch=%d" % int((stored != sz).sum()),
+            "sz_hist=" + sz_hist(sz)] + scalar_row(vals)[1:]
+
+
+def g0_fill(emit, attempt, open_file, mdir, selset, sha, sample, wrong):
+    """R, U, G, B, V and C of one sample. What the match needs stops the sample; anything else stops only its own line.
+    A branch in `wrong` (g0_s) gets no line, even if it could be read: a count of it could look like an unfilled branch."""
+    import awkward as ak
+    match = IDENTITY[sample] + ((ANA_VERTEX,) if sample == "data" else ())
+    mine = {b for where, _, b in wrong if where == sample}
+    if mine & {"-", *match} or any(where == "selset" and t in ("-",) + SEL_TREES[sample] for where, t, _ in wrong):
+        raise ValueError("what the match needs has another shape than expected (S lines)")
+
+    def refuse():
+        raise ValueError("another shape than expected (S lines)")
+
+    for b in sorted(mine):
+        attempt("%s %s" % (sample, b), refuse)
+    paths = manifest_paths(mdir, FILL_PLAYLIST, sample)
+    runs = set()
+    for p in paths:
+        m = RUN_IN_NAME.search(os.path.basename(p))
+        if not m:
+            raise ValueError("no run number in %s" % p)
+        runs.add(int(m.group(1)))
+    sel, counts, sel_vtx = selected(open_file, selset, sample, runs)
+    emit("R", FILL_PLAYLIST, "selset_" + sample, *("%s=%d" % kv for kv in sorted(counts.items())))
+    parts = {k: [] for k in match + branches(sample)}
+    failed = set(mine)
+
+    def read(tree, k):
+        parts[k].append(tree[k].array(library="ak"))
+
+    for p in paths:
+        with open_file(p) as fh:
+            tree = fh[TREE]
+            for k in match:
+                read(tree, k)
+            for k in branches(sample):
+                if k not in failed and not attempt("%s read %s" % (sample, k), lambda: read(tree, k)):  # noqa: B023
+                    failed.add(k)
+
+    def col(k):
+        return ak.concatenate(parts[k])
+
+    key = ids([ak.to_numpy(col(k)) for k in IDENTITY[sample]])
+    order = np.argsort(key, kind="stable")
+    skey = key[order]
+    n_dup_ana = int((skey[1:] == skey[:-1]).sum())
+    n_dup_sel = int(sel.size - np.unique(sel).size)
+    pos = np.searchsorted(skey, sel)
+    hit = (pos < skey.size) & (skey[np.minimum(pos, skey.size - 1)] == sel)
+    rows = order[pos[hit]]
+    emit("U", FILL_PLAYLIST, sample, "n_sel=%d" % sel.size, "n_dup_sel=%d" % n_dup_sel,
+         "n_dup_anatuple=%d" % n_dup_ana, "n_unmatched=%d" % int((~hit).sum()), "dump_sha256=" + sha(selset))
+    if sample == "data":
+        ana_vtx = ak.to_numpy(ak.to_regular(col(ANA_VERTEX), axis=1))[:, :3]
+        rows, how = match_data(sel, sel_vtx, key, ana_vtx)
+        emit("G", FILL_PLAYLIST, sample, *("%s=%d" % kv for kv in how.items()))
+
+    def sizes(a):
+        return ak.to_numpy(col(a + "_sz"))[rows]
+
+    def b_line(b):
+        emit("B", FILL_PLAYLIST, sample, b, *scalar_row(ak.to_numpy(col(b))[rows]))
+
+    def v_line(b):
+        emit("V", FILL_PLAYLIST, sample, b, *list_row(col(b)[rows], sizes(b)))
+
+    lens = {}
+
+    def lengths(a):
+        stored, sz = ak.to_numpy(ak.num(col(a)[rows], axis=1)), sizes(a)
+        lens[a] = (stored, stored != sz, sz)
+
+    for names, line in ((scalars(sample), b_line), (LISTS, v_line), (ARRAYS, lengths)):
+        for b in names:
+            if not failed & {b, b + "_sz"}:
+                attempt("%s %s" % (sample, b), lambda: line(b))  # noqa: B023
+    cross = np.zeros(rows.size, bool)
+    for a in lens:  # an array that could not be read has no C line, so the reader reads INCOMPLETE
+        cross |= lens[a][0] != next(iter(lens.values()))[0]
+    for a, (_, bad, sz) in lens.items():
+        emit("C", FILL_PLAYLIST, sample, a, "n_sel=%d" % rows.size, "n_len_mismatch=%d" % int(bad.sum()),
+             "n_cross_mismatch=%d" % int(cross.sum()), "sz_hist=" + sz_hist(sz))
 
 
 def sha256_file(path):
@@ -391,25 +508,39 @@ def produce(out, mdir, selset, open_file, now=None, bkgaware=BKGAWARE_1B, merge_
             fh.write("\t".join(str(f) for f in fields) + "\n")
             fh.flush()
         fh.write("== G0-OUT v1 %s\n" % stamp)
-        rc = 0
+        failures = []
 
-        def a_to_r():
-            shapes = g0_a(emit, open_file, mdir)
-            g0_fill(emit, open_file, mdir, selset, sha256_file(selset), shapes)
-            references(emit, open_file, bkgaware, merge_dir)
-        # G0-D is independent of the rest (declaration section 3, "Order"), so each part has its own try
-        parts = [("A-U-B-R-C", a_to_r)]
-        if generators is not None:
-            parts.append(("D", lambda: g0_d(emit, generators)))
-        if hsi is not None:
-            parts.append(("H", lambda: g0_h(emit, hsi)))
-        for name, part in parts:
+        def attempt(name, step):
+            """run one step; if it fails, say so and go on. The reader reads INCOMPLETE for what is missing."""
             try:
-                part()
-            except Exception as exc:  # the reader reads INCOMPLETE for what is missing
-                fh.write("# producer stopped (%s): %s: %s\n" % (name, type(exc).__name__, str(exc)[:200]))
+                step()
+                return True
+            except Exception as exc:
+                fh.write("# producer stopped (%s): %s\n" % (name, one_line(exc)))
                 fh.flush()
-                rc = 1
+                failures.append(name)
+                return False
+
+        sha = functools.lru_cache(maxsize=None)(sha256_file)  # the selected set is 113 GB: hashed once
+        wrong = [(where, "-", "-") for where in ("mc", "data", "selset", "bkgaware")]  # stays if S itself fails
+
+        def shapes():
+            wrong[:] = g0_s(emit, open_file, mdir, selset, bkgaware)
+
+        attempt("S", shapes)
+        for pl in PLAYLISTS:
+            for sample in ("mc", "data"):
+                attempt("A %s %s" % (pl, sample), lambda: g0_a(emit, open_file, mdir, pl, sample))  # noqa: B023
+        for sample in ("mc", "data"):
+            attempt("fill %s" % sample,
+                    lambda: g0_fill(emit, attempt, open_file, mdir, selset, sha, sample, wrong))  # noqa: B023
+        attempt("R bkgaware", lambda: bkgaware_counts(emit, open_file, bkgaware, wrong))
+        attempt("R mergejson", lambda: merge_json(emit, merge_dir))
+        if generators is not None:
+            attempt("D", lambda: g0_d(emit, generators))
+        if hsi is not None:
+            attempt("H", lambda: g0_h(emit, hsi))
+        rc = 1 if failures else 0
         fh.write("== G0-END rc=%d\n" % rc)
     return rc
 
