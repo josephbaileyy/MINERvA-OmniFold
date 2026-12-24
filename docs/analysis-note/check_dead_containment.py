@@ -324,7 +324,8 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #     3.066 -> the live integrated cross section of version 2 (values_note.tex vp-int: make_values_projection.py reads it from the pinned
 #              projection of the five-observable result), printed in Sec. 5.1 as "(3.066 x 10^-38 against 3.039 x 10^-38 cm^2"; struck as
 #              the GBDT total at two iterations, a legacy number (app_history_pet.tex). Two estimates of one quantity that agree to three
-#              digits, not the old number. Only the sentence's own "(3.066 x 10-38 against 3.039" is removed.
+#              digits, not the old number. Only the sentence's own "(3.066 x 10-38 against 3.039" is removed, or, since
+#              2026-12-24, "integrated cross sections differ by 0.9% (3.066 x 10-38": a page break can fall inside the first.
 #     6.24  -> the live share of the cross section in cell R02, in percent (values_note.tex f-R02, the sixteen-cell table); struck as an old
 #              uncertainty norm in cm^2/nucleon (app_history.tex, \gbdtFiveCVTrace). Only the 6.24 between its neighbors R01 and R03 in the
 #              table, 36.7 and 4.28, is removed.
@@ -337,7 +338,7 @@ CONTEXT_EXEMPT = {
     # ("main_note", "1.65") REMOVED 2026-11-26, C_e^infl (V_F, readings #1368): g-tune-pull-R15 is 1.58, so 1.65 no longer prints live
     ("main_note", "0.377"): (r"[\u2212-]\s*0\.377(?![\d.%])", "values_fived16.tex", r"\@namedef{fv@prr-rho-ibu200-q3}{-0.377}"),
     # ("main_note", "6.86") REMOVED 2026-11-26, C_e^infl (V_F): the modes figure the note prints no longer shows 6.86%
-    ("main_note", "3.066"): (r"\(3\.066\s*\u00d7\s*10\s*[\u2212-]\s*38\s+against\s+3\.039(?!\d)", ("values_note.tex", "sec5_xsec.tex"),
+    ("main_note", "3.066"): (r"integrated\s+cross\s+sections\s+differ\s+by\s+0\.9%\s+\(3\.066\s*\u00d7\s*10\s*[\u2212-]\s*38(?!\d)|\(3\.066\s*\u00d7\s*10\s*[\u2212-]\s*38\s+against\s+3\.039(?!\d)", ("values_note.tex", "sec5_xsec.tex"),
                              (r"\@namedef{fv@vp-int}{3.066\times10^{-38}}", r"($\fvval{vp-int}$ against $\num{\sigTwoDpaper}\,\mathrm{cm}^2$ per nucleon)")),
     ("main_note", "6.24"): (r"(?<=36\.7)\s+6\.24(?=\s+4\.28(?!\d))", "values_note.tex", r"\@namedef{fv@f-R02}{6.24}"),
     # ("main_note", "3.066") first REMOVED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges, so 3.066 no longer prints live
