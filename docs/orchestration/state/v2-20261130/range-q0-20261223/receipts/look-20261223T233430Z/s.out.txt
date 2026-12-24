@@ -1,0 +1,134 @@
+numpy 2.2.6 uproot 5.6.9
+FILE /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/out/runEventLoopOmniFold_MEFHC.root bytes 6962304139 mtime 1795507501
+== A November's file, all playlists
+data: used_range,used_curvature = 0,0 0 | 0,1 2693378 | 1,0 1426419 | 1,1 0
+  range     muons 1426419, inside the histogram 100.00%; smallest momentum used / stored range momentum 1.001915
+  curvature muons 2693378, inside the histogram 100.00%; smallest momentum used / stored curvature momentum 1.036000
+simulation: used_range,used_curvature = 0,0 0 | 0,1 2268590 | 1,0 1181952 | 1,1 0
+  range     muons 1181952, inside the histogram 100.00%; smallest momentum used / stored range momentum 1.001502
+  curvature muons 2268590, inside the histogram 100.00%; smallest momentum used / stored curvature momentum 1.000000
+  range       0.0- 0.5 GeV: data 0.1692 (n 5557), simulation 0.2102 (n 20782), ratio 0.8050 +- 0.0196 | used / stored: data 1.0373, simulation 1.0376
+  range       0.5- 1.0 GeV: data 0.9659 (n 82697), simulation 0.9169 (n 112564), ratio 1.0535 +- 0.0021 | used / stored: data 1.0234, simulation 1.0248
+  range       1.0- 1.5 GeV: data 1.0376 (n 142189), simulation 0.9999 (n 133631), ratio 1.0376 +- 0.0007 | used / stored: data 1.0135, simulation 1.0129
+  range       1.5- 2.0 GeV: data 1.0408 (n 183384), simulation 0.9979 (n 157109), ratio 1.0431 +- 0.0004 | used / stored: data 1.0094, simulation 1.0090
+  range       2.0- 2.5 GeV: data 1.0401 (n 206021), simulation 0.9977 (n 167798), ratio 1.0425 +- 0.0003 | used / stored: data 1.0072, simulation 1.0069
+  range       2.5- 3.0 GeV: data 1.0395 (n 210425), simulation 0.9976 (n 169490), ratio 1.0420 +- 0.0003 | used / stored: data 1.0058, simulation 1.0056
+  range       3.0- 4.0 GeV: data 1.0396 (n 382966), simulation 0.9977 (n 293782), ratio 1.0421 +- 0.0002 | used / stored: data 1.0047, simulation 1.0045
+  range       4.0- 5.0 GeV: data 1.0432 (n 211497), simulation 1.0033 (n 126461), ratio 1.0398 +- 0.0002 | used / stored: data 1.0036, simulation 1.0035
+  range       5.0- 7.0 GeV: data 1.0942 (n 1670), simulation 1.0825 (n 332), ratio 1.0108 +- 0.0164 | used / stored: data 1.0030, simulation 1.0029
+RESULT A November's file, all playlists range: ratio 1.0415 +- 0.0001
+  curvature   0.5- 1.0 GeV: data 1.0586 (n 18518), simulation 1.0223 (n 23157), ratio 1.0356 +- 0.0003 | used / stored: data 1.0586, simulation 1.0222
+  curvature   1.0- 1.5 GeV: data 1.0498 (n 55256), simulation 1.0130 (n 60337), ratio 1.0364 +- 0.0001 | used / stored: data 1.0498, simulation 1.0130
+  curvature   1.5- 2.0 GeV: data 1.0458 (n 109692), simulation 1.0091 (n 105111), ratio 1.0363 +- 0.0001 | used / stored: data 1.0458, simulation 1.0091
+  curvature   2.0- 2.5 GeV: data 1.0435 (n 151942), simulation 1.0070 (n 135723), ratio 1.0363 +- 0.0000 | used / stored: data 1.0435, simulation 1.0070
+  curvature   2.5- 3.0 GeV: data 1.0421 (n 180573), simulation 1.0056 (n 158436), ratio 1.0362 +- 0.0000 | used / stored: data 1.0421, simulation 1.0056
+  curvature   3.0- 4.0 GeV: data 1.0409 (n 397903), simulation 1.0045 (n 346932), ratio 1.0362 +- 0.0000 | used / stored: data 1.0409, simulation 1.0045
+  curvature   4.0- 5.0 GeV: data 1.0397 (n 422264), simulation 1.0034 (n 397176), ratio 1.0362 +- 0.0000 | used / stored: data 1.0397, simulation 1.0034
+  curvature   5.0- 7.0 GeV: data 1.0389 (n 617311), simulation 1.0027 (n 493081), ratio 1.0361 +- 0.0000 | used / stored: data 1.0389, simulation 1.0027
+  curvature   7.0-10.0 GeV: data 1.0382 (n 289555), simulation 1.0019 (n 214143), ratio 1.0362 +- 0.0000 | used / stored: data 1.0381, simulation 1.0019
+  curvature  10.0-20.0 GeV: data 1.0374 (n 291571), simulation 1.0013 (n 216600), ratio 1.0361 +- 0.0000 | used / stored: data 1.0374, simulation 1.0012
+  curvature  20.0-60.0 GeV: data 1.0368 (n 149802), simulation 1.0008 (n 107952), ratio 1.0360 +- 0.0000 | used / stored: data 1.0367, simulation 1.0006
+  curvature  60.0- inf GeV: data 1.0363 (n 8988), simulation 1.0003 (n 9933), ratio 1.0360 +- 0.0000 | used / stored: data 1.0362, simulation 1.0002
+RESULT A November's file, all playlists curvature: ratio 1.0361 +- 0.0000
+times and size during the read: unchanged
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist1A/MasterAnaDev_data_AnaTuple_run00006038_Playlist.root bytes 436527195 mtime 1766086614
+rows 15259
+times and size during the read: unchanged
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1A/MasterAnaDev_mc_AnaTuple_run00110000_Playlist.root bytes 17318473069 mtime 1766087368
+rows 186439
+times and size during the read: unchanged
+== A playlist 1A, one file each
+data: used_range,used_curvature = 0,0 0 | 0,1 5352 | 1,0 2708 | 1,1 0
+  range     muons 2708, inside the histogram 100.00%; smallest momentum used / stored range momentum 1.002930
+  curvature muons 5352, inside the histogram 100.00%; smallest momentum used / stored curvature momentum 1.036001
+simulation: used_range,used_curvature = 0,0 0 | 0,1 55538 | 1,0 29500 | 1,1 0
+  range     muons 29500, inside the histogram 100.00%; smallest momentum used / stored range momentum 1.002876
+  curvature muons 55538, inside the histogram 100.00%; smallest momentum used / stored curvature momentum 1.000000
+  range       1.0- 1.5 GeV: data 1.0335 (n 264), simulation 1.0060 (n 3318), ratio 1.0273 +- 0.0143 | used / stored: data 1.0137, simulation 1.0128
+  range       1.5- 2.0 GeV: data 1.0390 (n 366), simulation 0.9982 (n 3982), ratio 1.0408 +- 0.0071 | used / stored: data 1.0096, simulation 1.0090
+  range       2.0- 2.5 GeV: data 1.0425 (n 390), simulation 0.9973 (n 4371), ratio 1.0454 +- 0.0053 | used / stored: data 1.0072, simulation 1.0068
+  range       2.5- 3.0 GeV: data 1.0383 (n 391), simulation 0.9979 (n 4635), ratio 1.0405 +- 0.0045 | used / stored: data 1.0058, simulation 1.0056
+  range       3.0- 4.0 GeV: data 1.0414 (n 705), simulation 0.9981 (n 7734), ratio 1.0433 +- 0.0027 | used / stored: data 1.0047, simulation 1.0045
+  range       4.0- 5.0 GeV: data 1.0440 (n 398), simulation 1.0034 (n 3168), ratio 1.0405 +- 0.0030 | used / stored: data 1.0036, simulation 1.0035
+RESULT A playlist 1A, one file each range: ratio 1.0419 +- 0.0017
+  curvature   1.5- 2.0 GeV: data 1.0462 (n 253), simulation 1.0091 (n 2624), ratio 1.0367 +- 0.0015 | used / stored: data 1.0462, simulation 1.0091
+  curvature   2.0- 2.5 GeV: data 1.0435 (n 308), simulation 1.0070 (n 3392), ratio 1.0363 +- 0.0006 | used / stored: data 1.0436, simulation 1.0070
+  curvature   2.5- 3.0 GeV: data 1.0421 (n 348), simulation 1.0056 (n 4145), ratio 1.0363 +- 0.0005 | used / stored: data 1.0421, simulation 1.0056
+  curvature   3.0- 4.0 GeV: data 1.0409 (n 814), simulation 1.0045 (n 9059), ratio 1.0362 +- 0.0003 | used / stored: data 1.0409, simulation 1.0045
+  curvature   4.0- 5.0 GeV: data 1.0397 (n 861), simulation 1.0034 (n 10402), ratio 1.0362 +- 0.0002 | used / stored: data 1.0397, simulation 1.0034
+  curvature   5.0- 7.0 GeV: data 1.0389 (n 1230), simulation 1.0027 (n 12120), ratio 1.0361 +- 0.0001 | used / stored: data 1.0389, simulation 1.0027
+  curvature   7.0-10.0 GeV: data 1.0382 (n 542), simulation 1.0019 (n 4807), ratio 1.0362 +- 0.0001 | used / stored: data 1.0381, simulation 1.0019
+  curvature  10.0-20.0 GeV: data 1.0373 (n 501), simulation 1.0013 (n 4595), ratio 1.0360 +- 0.0001 | used / stored: data 1.0373, simulation 1.0012
+  curvature  20.0-60.0 GeV: data 1.0368 (n 281), simulation 1.0008 (n 2162), ratio 1.0360 +- 0.0001 | used / stored: data 1.0367, simulation 1.0006
+RESULT A playlist 1A, one file each curvature: ratio 1.0361 +- 0.0000
+== B playlist 1A: q0 against the summed energy
+  selected: data 1917 of 15259, simulation 42436 of 186439
+  control, simulation against itself: compared 42329, left out 35 (0.08%); |difference| median 2.22e-16, 99% 1.55e-15, largest 3.20e-06; above 0.1%: 0
+     sum     10-   500 MeV: n 14005, median +0.00e+00, largest 1.55e-15, above 0.1% 0
+     sum    500-  2000 MeV: n 19105, median +0.00e+00, largest 2.40e-06, above 0.1% 0
+     sum   2000- 10000 MeV: n 8414, median +0.00e+00, largest 3.20e-06, above 0.1% 0
+     sum  10000-   inf MeV: n 805, median +0.00e+00, largest 2.93e-06, above 0.1% 0
+  RESULT B data against simulation: compared 1911, left out 4 (0.21%); |difference| median 3.33e-16, 99% 1.77e-15, largest 1.15e-06; above 0.1%: 0
+     sum     10-   500 MeV: n 633, median +0.00e+00, largest 1.22e-15, above 0.1% 0
+     sum    500-  2000 MeV: n 791, median +0.00e+00, largest 1.67e-15, above 0.1% 0
+     sum   2000- 10000 MeV: n 453, median +0.00e+00, largest 1.15e-06, above 0.1% 0
+     sum  10000-   inf MeV: n 34, median +1.11e-16, largest 2.44e-15, above 0.1% 0
+== C playlist 1A: the sum behind E_avail (coefficients from simulation)
+  blob_recoil_E = 1.000000 blob_recoil_E_tracker + 1.000000 blob_recoil_E_ecal + 1.000000 blob_recoil_E_hcal + 1.000000 blob_recoil_E_od + 1.000000 blob_recoil_E_nucl
+     simulation n 186181, |difference| median 4.44e-16, 99% 8.88e-16, above 0.1% 0
+     data       n 14944, |difference| median 4.44e-16, 99% 8.88e-16, above 0.1% 0
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist1B/MasterAnaDev_data_AnaTuple_run00010068_Playlist.root bytes 557773879 mtime 1776565942
+rows 17930
+times and size during the read: unchanged
+FILE /pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1B/MasterAnaDev_mc_AnaTuple_run00111000_Playlist.root bytes 21456672032 mtime 1776564234
+rows 184276
+times and size during the read: unchanged
+== A playlist 1B, one file each
+data: used_range,used_curvature = 0,0 0 | 0,1 8641 | 1,0 4787 | 1,1 0
+  range     muons 4787, inside the histogram 100.00%; smallest momentum used / stored range momentum 1.003014
+  curvature muons 8641, inside the histogram 100.00%; smallest momentum used / stored curvature momentum 1.036032
+simulation: used_range,used_curvature = 0,0 0 | 0,1 78050 | 1,0 44086 | 1,1 0
+  range     muons 44086, inside the histogram 100.00%; smallest momentum used / stored range momentum 1.002699
+  curvature muons 78050, inside the histogram 100.00%; smallest momentum used / stored curvature momentum 1.000000
+  range       0.5- 1.0 GeV: data 0.9408 (n 383), simulation 0.9539 (n 3424), ratio 0.9862 +- 0.0262 | used / stored: data 1.0249, simulation 1.0225
+  range       1.0- 1.5 GeV: data 1.0256 (n 557), simulation 1.0046 (n 5205), ratio 1.0209 +- 0.0090 | used / stored: data 1.0135, simulation 1.0128
+  range       1.5- 2.0 GeV: data 1.0402 (n 660), simulation 0.9980 (n 6190), ratio 1.0423 +- 0.0056 | used / stored: data 1.0094, simulation 1.0089
+  range       2.0- 2.5 GeV: data 1.0435 (n 696), simulation 0.9982 (n 6638), ratio 1.0454 +- 0.0040 | used / stored: data 1.0073, simulation 1.0068
+  range       2.5- 3.0 GeV: data 1.0425 (n 674), simulation 0.9978 (n 6622), ratio 1.0449 +- 0.0034 | used / stored: data 1.0058, simulation 1.0055
+  range       3.0- 4.0 GeV: data 1.0404 (n 1170), simulation 0.9968 (n 11131), ratio 1.0437 +- 0.0021 | used / stored: data 1.0047, simulation 1.0045
+  range       4.0- 5.0 GeV: data 1.0433 (n 616), simulation 1.0037 (n 4569), ratio 1.0395 +- 0.0027 | used / stored: data 1.0036, simulation 1.0035
+RESULT A playlist 1B, one file each range: ratio 1.0423 +- 0.0013
+  curvature   1.0- 1.5 GeV: data 1.0515 (n 231), simulation 1.0129 (n 2310), ratio 1.0382 +- 0.0019 | used / stored: data 1.0516, simulation 1.0129
+  curvature   1.5- 2.0 GeV: data 1.0460 (n 381), simulation 1.0091 (n 3919), ratio 1.0366 +- 0.0008 | used / stored: data 1.0460, simulation 1.0091
+  curvature   2.0- 2.5 GeV: data 1.0436 (n 515), simulation 1.0069 (n 5102), ratio 1.0364 +- 0.0005 | used / stored: data 1.0435, simulation 1.0069
+  curvature   2.5- 3.0 GeV: data 1.0422 (n 596), simulation 1.0056 (n 5884), ratio 1.0364 +- 0.0004 | used / stored: data 1.0421, simulation 1.0056
+  curvature   3.0- 4.0 GeV: data 1.0409 (n 1258), simulation 1.0045 (n 12704), ratio 1.0363 +- 0.0002 | used / stored: data 1.0409, simulation 1.0045
+  curvature   4.0- 5.0 GeV: data 1.0397 (n 1324), simulation 1.0034 (n 13715), ratio 1.0362 +- 0.0002 | used / stored: data 1.0397, simulation 1.0034
+  curvature   5.0- 7.0 GeV: data 1.0389 (n 2051), simulation 1.0027 (n 16653), ratio 1.0361 +- 0.0001 | used / stored: data 1.0389, simulation 1.0027
+  curvature   7.0-10.0 GeV: data 1.0382 (n 898), simulation 1.0019 (n 6986), ratio 1.0362 +- 0.0001 | used / stored: data 1.0381, simulation 1.0019
+  curvature  10.0-20.0 GeV: data 1.0374 (n 847), simulation 1.0012 (n 6555), ratio 1.0361 +- 0.0001 | used / stored: data 1.0374, simulation 1.0012
+  curvature  20.0-60.0 GeV: data 1.0368 (n 442), simulation 1.0007 (n 3196), ratio 1.0360 +- 0.0001 | used / stored: data 1.0367, simulation 1.0006
+RESULT A playlist 1B, one file each curvature: ratio 1.0361 +- 0.0000
+== B playlist 1B: q0 against the summed energy
+  selected: data 2220 of 17930, simulation 41856 of 184276
+  control, simulation against itself: compared 41759, left out 29 (0.07%); |difference| median 2.22e-16, 99% 1.55e-15, largest 4.65e-06; above 0.1%: 0
+     sum     10-   500 MeV: n 13831, median +0.00e+00, largest 1.55e-15, above 0.1% 0
+     sum    500-  2000 MeV: n 18833, median +0.00e+00, largest 4.44e-06, above 0.1% 0
+     sum   2000- 10000 MeV: n 8300, median +0.00e+00, largest 1.56e-06, above 0.1% 0
+     sum  10000-   inf MeV: n 795, median +0.00e+00, largest 4.65e-06, above 0.1% 0
+  RESULT B data against simulation: compared 2219, left out 0 (0.00%); |difference| median 2.22e-16, 99% 1.55e-15, largest 8.75e-07; above 0.1%: 0
+     sum     10-   500 MeV: n 701, median +0.00e+00, largest 1.33e-15, above 0.1% 0
+     sum    500-  2000 MeV: n 936, median +0.00e+00, largest 1.47e-07, above 0.1% 0
+     sum   2000- 10000 MeV: n 506, median +0.00e+00, largest 2.11e-15, above 0.1% 0
+     sum  10000-   inf MeV: n 76, median +0.00e+00, largest 8.75e-07, above 0.1% 0
+== C playlist 1B: the sum behind E_avail (coefficients from simulation)
+  blob_recoil_E = 1.000000 blob_recoil_E_tracker + 1.000000 blob_recoil_E_ecal + 1.000000 blob_recoil_E_hcal + 1.000000 blob_recoil_E_od + 1.000000 blob_recoil_E_nucl
+     simulation n 184020, |difference| median 1.55e-15, 99% 1.78e-15, above 0.1% 0
+     data       n 17608, |difference| median 1.11e-15, 99% 1.78e-15, above 0.1% 0
+== B the two processings
+  simulation 1B against simulation 1A: compared 41765, left out 23 (0.06%); |difference| median 2.22e-16, 99% 1.55e-15, largest 3.13e-06; above 0.1%: 0
+     sum     10-   500 MeV: n 13830, median +0.00e+00, largest 1.67e-15, above 0.1% 0
+     sum    500-  2000 MeV: n 18833, median +0.00e+00, largest 5.69e-07, above 0.1% 0
+     sum   2000- 10000 MeV: n 8300, median +0.00e+00, largest 1.40e-06, above 0.1% 0
+     sum  10000-   inf MeV: n 802, median +0.00e+00, largest 3.13e-06, above 0.1% 0
+MISSING PARTS 0

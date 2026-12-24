@@ -1,0 +1,12 @@
+354 prep files, members.json and set S's 5 files are at their sha256s
+5 rows of run.tsv
+[fs4pilot] job=63793218 host=nid002044 pin=391e1176719eacf0de3b286e0ecfe979cd507289 start=2026-12-24T01:11:18Z after 25 s; tasks may run 4175 s
+task	class	exit	elapsed_s	peak_gib	start	end
+fs4_T1R_stability_j47	stability	0	792.720	43.498	1798074678.789863625	1798075471.526088116
+fs4_T1B0_stability_j16	stability	0	854.160	43.435	1798074678.810736341	1798075532.980620551
+fs4_T1B0_stability_j17	stability	0	763.620	43.400	1798074678.796312454	1798075442.425605465
+fs4_T1B0_B_P3g	other	0	776.460	29.115	1798074678.826975557	1798075455.300311561
+fs4_T1B0_B_W3	other	0	768.680	29.047	1798074678.817836253	1798075447.513656247
+{"first_pilot_longest_s": 999.84, "line": "run jobs of 0:45", "longest_s": 854.16, "memavailable_lines_skipped": 0, "memavailable_min_gib": 59.86, "memavailable_readings": 86, "not_finished": [], "schema": "fs4-t1-pilot/2", "t_s": 1094.06944, "tasks": 5, "tasks_over_declared_peak": []}
+deleted unread: products/ (10 files) and the logs of finished tasks; logs kept unopened: none
+[fs4pilot] lanes rc=0 report rc=0 clean rc=0 end=2026-12-24T01:25:33Z

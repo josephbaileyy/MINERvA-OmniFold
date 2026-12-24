@@ -146,6 +146,36 @@ f29eab3b4b4f7981f16df51bc48cb423a906b1e4; the readout there is `fs4t1_readout.py
 - **Time:** the longest row took 999.8 s (`fs4_T1R_stability_j46`). After the first 282 s only six rows shared the node.
 - **Left at NERSC:** the pilot's records, its console and the failed row's log, unopened. Its products were deleted unread.
 
+### The second pilot at NERSC (2026-12-24, erratum 8's scripts)
+
+Approved by the director under Joseph's blanket approval (GO-T1-DEPLOY-1223, GO-T1-PILOT-1223 and GO-T1-FETCH-PILOT-1223, signed 2026-12-23T16:36:00Z),
+one connect each. Deploy commit 391e1176719eacf0de3b286e0ecfe979cd507289. The pilot doesn't run the readout.
+
+| step | receipt | result |
+|---|---|---|
+| deploy | `receipts/deploy-20261224T002711Z/` | exit 0; 3,717 files of at most 3,750; the 63 bound files are their bytes at that commit |
+| pilot, submit | `receipts/pilot-20261224T003204Z/` | exit 0; job 63793218, 1 node, 1:15, gpu_regular, read back as asked |
+| pilot, result | `receipts/fetch-pilot-20261224T013252Z/` | **COMPLETED, exit 0:0, after 888 s (0.25 node-hours).** All five rows finished |
+
+**The REPORT's line is "run jobs of 0:45".** t = (999.84 + 77) × 1.016 = 1,094.1 s, against the limit of 2,160 s. The longest row of both pilots is the first
+one's `fs4_T1R_stability_j46`.
+
+| row | time | peak | declared |
+|---|---|---|---|
+| `fs4_T1R_stability_j47` | 792.7 s | 43.50 GiB | 44 |
+| `fs4_T1B0_stability_j16` | 854.2 s | 43.44 GiB | 44 |
+| `fs4_T1B0_stability_j17` | 763.6 s | 43.40 GiB | 44 |
+| `fs4_T1B0_B_P3g` | 776.5 s | 29.12 GiB | 29.3 |
+| `fs4_T1B0_B_W3` | 768.7 s | 29.05 GiB | 29.3 |
+
+- **Every class now has a peak measured in T1**, and no finished row of either pilot is over its declared value. The closest are 0.50 GiB under 44 and
+  0.18 GiB under 29.3. The queue packs a node to 1.25 × the declared sum ≤ 240 GiB.
+- **Not shown here:** the time with a node packed to the queue's limit. This pilot had five rows on its node, the first one six or seven.
+  **For whoever reads the rerun's result:** a row that runs into its time limit is a resource failure, not a result about the estimator.
+- **Left at NERSC:** the pilot's records and console. Its products (10 files) and the logs of finished rows were deleted unread.
+- **Charged so far:** 5.0956 (the stopped root: prep 397 s and run job 0 1,896 s, on 8 nodes each) + 0.2883 (first pilot) + 0.2467 (second pilot) = 5.6306
+  GPU node-hours. That leaves 34.3694 of 40 as `step_left`; the main set's TimeLimit bound is 33.0.
+
 ## The 121 at-risk scratch files
 
 The readouts read 121 files in two older scratch folders. NERSC may delete a file 56 days after its last read. They were
@@ -161,8 +191,8 @@ copied home on 2026-12-22 (`../t1-atrisk-copy-20261222`).
 
 ## t1-go.txt
 
-LR writes it and commits it in this package. The launcher reads it from HEAD and refuses an uncommitted change. There is none
-yet for the rerun; the first run's is in git at 9da08db4.
+LR writes it and commits it in this package. The launcher reads it from HEAD and refuses an uncommitted change. The rerun's
+names the second pilot's receipt; the first run's is in git at 9da08db4.
 
 ```
 M=<40 hex>
