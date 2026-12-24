@@ -41805,6 +41805,15 @@ docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/ru
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/deploy-20261224T004403Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/deploy-20261224T004403Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/deploy-20261224T004403Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/preflight.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/run-20261224/submit-20261224T005220Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/sbatch_g0.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/survey_shapes.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_g0_fleet.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
