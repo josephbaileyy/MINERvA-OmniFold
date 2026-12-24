@@ -5288,8 +5288,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
-CPUB_SHA = "abf96085a7647573e49a087946d7f92a59d613322da11df4b4cf413924b5c2f1"
-CPUB_NSITES = 2553
+CPUB_SHA = "162d9e72233746392bb38e0964c4d9931e92c1e54dbf5cff407fc91f0f3e6c14"
+CPUB_NSITES = 2568
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6352,6 +6352,12 @@ V2_PINS = {
     "fold-rules": (V2_FOLD + "T1-RULES.md", "3a20bd5f513e43cb8d794bac2604376b288eadbe6057f3cb555378b9d0e740fe"),
     "fold-clean": ("fold-cleaning-20261224/read-f-1.json", "522d36bc4dc62ce312b6636e743ed198a7128c12274caab1d9c5930314335198"),
     "fold-response": ("fold-response-20261224/recalc-t1g-1.txt", "6d202dd778105fc00762450586c0fb602d77a9ba8aff32001cb217e59327b3a4"),
+    "bias-second": ("v2-20261130/model-bias-cover-20261224/second-1.txt", "3b1e314fe7cdb29e7624379b50b9ed5deff5d1d969881d34d445b761a93f18b7"),
+    "bias-share": ("v2-20261130/model-bias-cover-20261224/share-below08-1.txt", "8e27cf3a60146a8e8f9193ede496b3b3efa51600026cd4ad91ff0ab976da33d6"),
+    "bias-marks-out": ("v2-20261130/model-bias-cover-20261224/mark-bins-1.txt", "8dfc46e48ab640b41ae6c4d73761958aea14c27aa389c7c17278496b704a5bba"),
+    "bias-marks": ("v2-20261130/model-bias-cover-20261224/marks.json", "f0c7ed77e5b7ae9c061ea83668e87a1ba2d12f872fb9b6a0b9f9b0de9db47a92"),
+    "bias-prior": ("v2-20261130/model-bias-cover-20261224/prior-shift-1.txt", "758c0d7487003544c29e8f80d18bbb3ed40d13a6860f399114291ebc58e787f2"),
+    "figs-outlined": ("v2-20261130/note-fig67-outlines-20261224/figures.json.txt", "bf31d61d2c4a2f794dc9a0068d103b0ce131a5ff07966aef4b9aa57dbf4cf59f"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
     "scan-log": (V2_RHO + "scan/out/run.txt", "2d01d5dac7564d4511c47c9c6bd525fca1e8888c55d9980b697470bdbd3c6153"),
@@ -7375,6 +7381,95 @@ def _ibu5d_two_bins() -> bool:
             and (root / "nd-unfolding/ref_g1/ref_g1.py").read_text().count("coarse_map(lib.s1.H2_EDGES)") == 1)
 
 
+# The tests with other generators as the truth (2026-12-24, Sec. 5.2, Figs. 6 and 7, App. A.3; tier3-design's words). The receipts are text tables.
+BIAS_TWO = ("A7_nuwro", "A7_gibuu")
+BIAS_FIG_REC = "v2-20261130/note-fig67-outlines-20261224"
+BIAS_FIGS = {"paper_fig2_joint.pdf": "fb5ccf0d3b9bf151747aff77ce5896f41a167048863694f6bddbcd5f9143cd8d", "q3_excess_projection.pdf": "65ca5664dba43def305bd75ed4afade485b6c3bfcc77c83e674e68cb0b321c70"}
+
+
+def _bias_block(view: str) -> dict[str, dict]:
+    """One block of second-1.txt: member -> its two counts (declared; relative to the unfolded value), each (bins over 1, bins over 2, largest), the two shares and the bins listed."""
+    m = re.findall(r"^== " + re.escape(view) + r", (\d+) bins: [^\n]*\n((?:.+\n?)+)", v2rec("bias-second"), re.M)
+    if len(m) != 1:
+        raise ValueError(f"{view}: {len(m)} blocks")
+    out = {}
+    for line in m[0][1].splitlines():
+        a = re.fullmatch(r"(\w+)\s+(\d+)\s+(\d+) ([0-9.]+) \|\s+(\d+)\s+(\d+) ([0-9.]+) \| ([0-9.]+) \| ([0-9.]+) \| [^\[]*(\[.*\])", line)
+        x = a.groups()
+        out[x[0]] = dict(n=int(m[0][0]), first=(int(x[1]), int(x[2]), float(x[3])), second=(int(x[4]), int(x[5]), float(x[6])), share=(float(x[7]), float(x[8])), bins=ast.literal_eval(x[9]))
+        if len(out[x[0]]["bins"]) != out[x[0]]["second"][1]:
+            raise ValueError(f"{view} {x[0]}: the list of bins is not the count")
+    return out
+
+
+def _bias_over2(view: str, count: str) -> tuple[int, ...]:
+    b = _bias_block(view)
+    return tuple(b[g][count][1] for g in BIAS_TWO)
+
+
+def _bias_counts() -> bool:
+    return (_bias_over2("EW", "second"), _bias_over2("J-Eav-q3", "second")) == ((6, 6), (2, 6)) and _bias_block("EW")["A7_nuwro"]["n"] == 42 and _bias_block("J-Eav-q3")["A7_nuwro"]["n"] == 34
+
+
+def _bias_worst() -> bool:
+    """For both generators, the bins at E_avail < 0.4 GeV and W > 3 GeV hold a third to a half of the truth, and no other bin has a lower ratio."""
+    b, worst = _bias_block("EW"), {f"eavail{i}/W5" for i in range(3)}
+    for g in BIAS_TWO:
+        r = {x[0]: x[2] for x in b[g]["bins"]}
+        if not (worst <= set(r) and all(0.33 <= r[k] <= 0.5 for k in worst) and max(r[k] for k in worst) < min(v for k, v in r.items() if k not in worst)):
+            return False
+    return True
+
+
+def _bias_single() -> bool:
+    """The largest error in the three single spectra, for both generators and by both counts, rounds to 1.2 of the uncertainty."""
+    return f"{max(_bias_block(v)[g][c][2] for v in ('P-Eav', 'P-q3', 'P-W') for g in BIAS_TWO for c in ('first', 'second')):.1f}" == "1.2"
+
+
+def _bias_declared() -> bool:
+    return (_bias_over2("EW", "first"), _bias_over2("J-Eav-q3", "first")) == ((0, 2), (2, 6))
+
+
+def _bias_share5() -> bool:
+    s = [_bias_block(v)[g]["share"][1] for v in ("EW", "J-Eav-q3") for g in BIAS_TWO]
+    return 0.045 <= max(s) <= 0.05
+
+
+def _bias_shares() -> bool:
+    """GiBUU hybrid: the shifts of three shares over their uncertainty, 1.7 below 0.8 GeV, and 2.2 and 1.1 below 0.4 GeV in two q3 ranges; NuWro shifts none by more than one."""
+    a = re.findall(r"^(A7_\w+)\s.* = ([+-][0-9.]+) of the uncertainty$", v2rec("bias-share"), re.M)
+    b = re.findall(r"^\s+q3 ([0-9.]+-[0-9.]+) GeV/c A7_gibuu: ([+-][0-9.]+), A7_nuwro: ([+-][0-9.]+)$", v2rec("bias-marks-out"), re.M)
+    x = [abs(float(dict(a)["A7_gibuu"]))] + [abs(float(v[1])) for v in b]
+    return ([v[0] for v in b] == ["0.4-0.6", "0.6-1.2"] and [f"{v:.1f}" for v in x] == ["1.7", "2.2", "1.1"]
+            and abs(float(dict(a)["A7_nuwro"])) < 1 and all(abs(float(v[2])) < 1 for v in b))
+
+
+def _bias_outlined() -> bool:
+    """The outlined bins are those over twice the uncertainty, too low, for both generators; the figures' record drew exactly them, and both files are installed."""
+    d, f, ok = v2rec("bias-marks"), v2rec("figs-outlined"), True
+    for view, block, ncol, axis in (("J-Eav-W", "EW", 6, "W"), ("J-Eav-q3", "J-Eav-q3", 7, "q3")):
+        low = []
+        for g in BIAS_TWO:
+            low.append({int(i) * ncol + int(j) for x in _bias_block(block)[g]["bins"] if x[1] < -2 for i, j in [re.fullmatch(r"eavail(\d)/" + axis + r"(\d)", x[0]).groups()]})
+        ok = ok and sorted(low[0] & low[1]) == d[view] == f[{"J-Eav-W": "eavail_W", "J-Eav-q3": "q3"}[view]]["outlined_bins"]
+    return (ok and f["inputs_sha256"]["marks.json"] == V2_PINS["bias-marks"][1]
+            and _fig_installed("paper_fig2_joint.pdf", BIAS_FIGS["paper_fig2_joint.pdf"], BIAS_FIG_REC) and _fig_installed("q3_excess_projection.pdf", BIAS_FIGS["q3_excess_projection.pdf"], BIAS_FIG_REC))
+
+
+def _bias_prior() -> bool:
+    """The change of the pion mass in the prior: the largest change of a bin, of the old or the new value, is about 5%, and 0.4 of its uncertainty."""
+    one = v2rec("bias-prior").split("\n\n")[0]
+    m = re.findall(r"largest change ([+-][0-9.]+)% of the old value \(([+-][0-9.]+)% of the new\) in \S+ in relative uncertainties ([0-9.]+) \(([0-9.]+) from the new value\)", one)
+    return len(m) == 5 and {f"{max(abs(float(x[k])) for x in m):.0f}" for k in (0, 1)} == {"5"} and {f"{max(float(x[k]) for x in m):.1f}" for k in (2, 3)} == {"0.4"}
+
+
+def _gauss_pt() -> bool:
+    """Sec. 4.1's pair is the records document's row, and the ratio it prints is the pair's."""
+    t = (HERE / "records_noteapp_statmethods.tex").read_text()
+    m = re.findall(r"Injected \$([0-9.]+)\\%\$ Gaussian feature\. .{0,160}? & \$([0-9.]+)\\%\$ residual, or ([0-9.]+) of the injection\.", t)
+    return m == [("17.2", "1.69", "0.098")] and abs(1.69 / 17.2 - 0.098) < 0.0005
+
+
 FOLD_CLAIMS = (
     ("FOLD-1 Sec. 5.1: our result does not reproduce the measured muon counts (muon-fold fold-2.json: G 8.98, Q 106, both \"doesn't fit\")", "sec5_xsec.tex",
      "Our result does not reproduce the muon counts that we measured. We passed it back through the simulated detector and compared it with the counts "
@@ -7533,6 +7628,28 @@ FOLD_CLAIMS = (
     ("FOLD-33 Sec. 4.3, last sentence: comparisons with models only within the limits of Sec. 5.3", "sec4_closure.tex",
      "The central values therefore support comparisons with models, within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but a fit",
      _hf_cells),
+    ("BIAS-1 Sec. 5.2: the bins beyond twice the uncertainty with two other generators (second-1.txt, second count)", "sec5_xsec.tex",
+     "With NuWro or the GiBUU hybrid as the truth, it is more than twice the uncertainty, taken relative to the unfolded cross section, in $6$ of the $42$ bins of $(E_{\\mathrm{avail}},W)$, and in $2$ and $6$ of the $34$ bins of $(E_{\\mathrm{avail}},q_3)$.", _bias_counts),
+    ("BIAS-2 Sec. 5.2: the worst region, and what it means there", "sec5_xsec.tex",
+     "For both, it is worst at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $W>3~\\mathrm{GeV}$, where the unfolded cross section is only a third to a half of the true one. Our result agrees with the prior there, but this does not exclude a much larger cross section.", _bias_worst),
+    ("BIAS-3 Sec. 5.2: the three single spectra (second-1.txt, P-Eav, P-q3, P-W)", "sec5_xsec.tex",
+     "$q_3$ and $W$ alone, the error is at most $1.2$ times the uncertainty for both generators.", _bias_single),
+    ("BIAS-4 App. A.3: the count fixed beforehand (second-1.txt, first count)", "appD_reproducibility.tex",
+     "More than twice the uncertainty is then reached in $0$ bins of $(E_{\\mathrm{avail}},W)$ for NuWro and $2$ for the GiBUU hybrid, and in $2$ and $6$ bins of $(E_{\\mathrm{avail}},q_3)$.", _bias_declared),
+    ("BIAS-5 App. A.3: the bins found hold at most 5% of the cross section (second-1.txt, second share)", "appD_reproducibility.tex",
+     "In each test, the bins that it finds hold at most $5\\%$ of the cross section together.", _bias_share5),
+    ("BIAS-6 App. A.3: three shares shifted by the unfolding (share-below08-1.txt, mark-bins-1.txt)", "appD_reproducibility.tex",
+     "the unfolding also shifts three shares of the cross section by more than their uncertainty: by $1.7$ times for $E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$ (a test that we added after seeing the results), and, at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, by $2.2$ times for $0.4\\leq q_3<0.6~\\mathrm{GeV}/c$ and $1.1$ times for $0.6\\leq q_3<1.2~\\mathrm{GeV}/c$.", _bias_shares),
+    ("BIAS-7 Figs. 6 and 7, App. A.3: the outlined bins (marks.json, second-1.txt, the figures' record)", "sec5_xsec.tex",
+     "Outlined bins came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and should not be used to exclude a larger cross section. Other bins can be too low as well.", _bias_outlined),
+    ("BIAS-7b Fig. 6: the outlined bin in panel (a)", "sec5_xsec.tex",
+     "The outlined bin in panel~(a) came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and should not be used to exclude a larger cross section. Other bins can be too low or too high.", _bias_outlined),
+    ("BIAS-7c App. A.3: the rule for the outlines", "appD_reproducibility.tex",
+     "The outlines in Figs.~\\ref{fig:q3excess} and~\\ref{fig:eavailWexcess} use this count. We chose their rule after seeing the results as well, and by the count fixed beforehand no bin would be outlined.", _bias_outlined),
+    ("BIAS-8 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
+     "In the prior, the change of mass alters the bins of the hadronic spectra by at most about $5\\%$, or about $0.4$ times their uncertainty.", _bias_prior),
+    ("BIAS-9 Sec. 4.1: the feature injected in pT (records_noteapp_statmethods.tex, validation table)", "sec4_closure.tex",
+     "A Gaussian feature injected in $p_T$ changes the cross section by $17.2\\%$ (root mean square) in the bins where it is largest, and the residual there is $1.69\\%$.", _gauss_pt),
     # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
      "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
@@ -8971,6 +9088,20 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", S5, "If it has the same misfit, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "values_note.tex", "In R07, one of these cells, both", "In R03, one of these cells, both"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
+            ("BIAS-1", S5, "in $6$ of the $42$ bins", "in $5$ of the $42$ bins"),
+            ("BIAS-1", S5, "in $2$ and $6$ of the $34$ bins", "in $2$ of the $34$ bins"),
+            ("BIAS-2", S5, "is only a third to a half of the true one", "is close to the true one"),
+            ("BIAS-2", S5, ", but this does not exclude a much larger cross section", "and excludes a much larger cross section"),
+            ("BIAS-3", S5, "the error is at most $1.2$ times", "the error is at most $1.0$ times"),
+            ("BIAS-4", SD, "reached in $0$ bins", "reached in $2$ bins"),
+            ("BIAS-5", SD, "hold at most $5\\%$ of the cross section together", "hold at most $1\\%$ of the cross section together"),
+            ("BIAS-6", SD, "by $1.7$ times for", "by $0.7$ times for"),
+            ("BIAS-6", SD, " (a test that we added after seeing the results)", ""),
+            ("BIAS-7", S5, "and should not be used to exclude a larger cross section. Other bins can be too low as well.", "and exclude a larger cross section."),
+            ("BIAS-7b", S5, " Other bins can be too low or too high.", ""),
+            ("BIAS-7c", SD, "We chose their rule after seeing the results as well", "We chose their rule before seeing the results"),
+            ("BIAS-8", S4, "by at most about $5\\%$", "by at most about $1\\%$"),
+            ("BIAS-9", S4, "the residual there is $1.69\\%$", "the residual there is $0.046\\%$"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
             ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
@@ -9057,6 +9188,16 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
                 ("FOLD-16", ("sixteen", "R10", 1, 1.0), "R10 below half"))),
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
             ("FOLD-34", "projection", q3_rise, "a clear rise with q3"),
+            ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
+            ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),
+            ("BIAS-4", "bias-second", lambda t: t.replace("A7_nuwro       14  0 1.813", "A7_nuwro       14  1 2.013", 1), "a bin beyond the limit by the first count"),
+            ("BIAS-5", "bias-second", lambda t: t.replace("0.0438 | 0.0485", "0.0438 | 0.0885", 1), "the bins hold 9% of the cross section"),
+            ("BIAS-6", "bias-share", lambda t: t.replace("= -1.72 of the uncertainty", "= -1.42 of the uncertainty", 1), "another shift below 0.8 GeV"),
+            ("BIAS-6", "bias-marks-out", lambda t: t.replace("A7_gibuu: +2.2259", "A7_gibuu: +1.2259", 1), "another shift in the first q3 range"),
+            ("BIAS-8", "bias-prior", lambda t: t.replace("-4.97% of the old value (-5.23% of the new)", "-7.97% of the old value (-8.23% of the new)", 1), "a bin that changes by 8%"),
+            ("BIAS-1", "bias-second", lambda t: t.replace("A7_nuwro       14  0 1.813 | 15  6 5.511", "A7_nuwro       14  0 1.813 | 15  7 5.511", 1), "a count that is not its list"),
+            *((k, "bias-marks", lambda d: {**d, "J-Eav-W": [5, 11]}, "a bin missing from the list") for k in ("BIAS-7", "BIAS-7b", "BIAS-7c")),
+            ("BIAS-7", "figs-outlined", lambda d: {**d, "q3": {**d["q3"], "outlined_bins": [11]}}, "the figure outlines another bin"),
             ("FOLD-32", "fold", js(*own, "reads", "fits"), "our result fits"),
             ("FOLD-13", "fold", js("folds", "IBU", "G", 2.4), "the binned IBU does not fit"),
             ("FOLD-12", "fold-clean", js("sets", "sixteen", "reading", "is the cause"), "the background removal is the cause"),
