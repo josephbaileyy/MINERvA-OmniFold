@@ -1,0 +1,3 @@
+host=login06 start=2026-12-24T13:04:26Z root=/pscratch/sd/j/josephrb/c4dev-20261224T010445Z
+files listed: 140 and 120 loss files; sha256 of the list: 1f763917581fe1531c96f66f6965a70a124b990197ce6d0f314eed6232536ae3  -
+tar_rc=0 end=2026-12-24T13:04:27Z
