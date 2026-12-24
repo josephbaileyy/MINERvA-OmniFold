@@ -36,3 +36,10 @@ rule. Shrinkage 0.018912; median relative standard deviation 0.0795.
 the downward shift mirror each other. That correlation is 0.97 and 0.95 for the two muon energy scales, but negative (-0.42, -0.46,
 -0.21) for the two beam angles and the muon resolution, whose shifts are small (typically 0.1% of a cell). V uses only half the
 difference between up and down, not this number.
+
+## The line that allows r
+
+`GO-JOINT139-R.txt`, `877df75031cb684cbf568bc45c7a5ce3646412c70324b088d96924a2d13e7560`, holds the
+director's line of 2026-12-24, 23:05Z. It allows r and its factors, from simulation only and for this V only. `R_ALLOWED` in
+`nd-unfolding/joint139/setup139.py` names the file, its sha256 and the line; without them `shifts` refuses the four outside generators.
+It allows no p-value of the data.

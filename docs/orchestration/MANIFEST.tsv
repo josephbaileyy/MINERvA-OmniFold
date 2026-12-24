@@ -50347,6 +50347,7 @@ docs/orchestration/state/v2-20261130/joint139-20261223/DISPOSITIONS-read-1.md	tr
 docs/orchestration/state/v2-20261130/joint139-20261223/DISPOSITIONS-read-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/FIRST-RULES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/error_rate.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/GO-JOINT139-R.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/V.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/pilot-design.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
