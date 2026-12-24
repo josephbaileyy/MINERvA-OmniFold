@@ -78,7 +78,7 @@ class Case(T.Case):
         self.assertEqual(rc, 3, said)
         self.assertRegex(said, words)
         rec = json.loads(self.mine.read_text())
-        self.assertEqual((rec["pass"], "results" in rec), (False, False))
+        self.assertEqual((rec["pass"], "results" in rec, "IBU5_largest_elsewhere" in rec), (False, False, False))
 
 
 class Run(Case):
@@ -104,8 +104,16 @@ class Run(Case):
         def largest(got, true):
             x = got[true > 0] / true[true > 0] - 1
             return x[np.argmax(np.abs(x))]
+        seen = ev["pass_truth"] & ev["pass_reco"] & (flat(ev["MCreco"], E) >= 0) & np.all([ev["MCreco"][:, k] < e[-1] for k, e in enumerate(E)], axis=0)
+        lost = seen & (flat(ev["MCgen"], E) < 0)
+        self.assertGreater(lost.sum(), 5)
+        self.assertGreater((lost & (np.abs(F.factor("res030", ev)[0] - 1) > 0.01)).sum(), 0)
         for name in ("W", "pT", "res030"):
             f = F.factor(name, ev)[0]
+            w, have = ev["w_reco"].astype(float), rec["tests"][name]["IBU5_without_a_true_bin"]
+            change = np.average(np.abs(f[lost] - 1), weights=w[lost])
+            share = w[lost].sum() / w[seen].sum()
+            np.testing.assert_allclose([have["share_of_the_data"], have["mean_change"], have["product"]], [share, change, share * change], rtol=1e-9, atol=1e-15)
             g = f if name in judged else np.ones(len(f))
             for k in (5, 10):
                 u, prior = dagostini(ev, f, 5, k)
@@ -136,8 +144,11 @@ class Run(Case):
                 self.assertAlmostEqual(have["largest_residual"]["value"], largest(got, true), places=8)
                 if name == "pT":
                     np.testing.assert_allclose(have["ratio"], ratio(got, true, nom), rtol=1e-7)
+        self.assertEqual(rec["IBU5_largest_elsewhere"], M.elsewhere(rec["results"]))
         self.assertNotRegex(json.dumps(rec), "meets|misses")
-        self.assertEqual(self.run_it()[0], 3)                                    # never over its own output
+        before = self.mine.read_bytes()
+        rc, said = self.run_it()
+        self.assertEqual((rc, "a run is never repeated over its own output" in said, self.mine.read_bytes() == before), (3, True, True), said)
 
     def test_the_real_data_stay_closed(self):
         z = dict(np.load(self.npz, allow_pickle=True))
@@ -177,6 +188,18 @@ class Run(Case):
         self.assertEqual(M.seen(ev).sum(), len(F.L.closure_inputs(ev, np.ones(len(ev["w_truth"])))[0]["obs"]))
 
 
+    def test_changes_up_and_down_do_not_cancel(self):
+        """The events without a true bin: the mean size of the change, also when some weights go up and others down."""
+        ev = self.ev | {"edges": E}
+        five = M.Method(ev, 5)
+        m = M.seen(ev) & (np.where(ev["pass_truth"], flat(ev["MCgen"], E), -1) < 0)
+        f, w = np.ones(len(m)), ev["w_reco"].astype(float)
+        f[np.flatnonzero(m)[::2]], f[np.flatnonzero(m)[1::2]] = 1.2, 0.9
+        have, change = five.outside(f), np.average(np.abs(f[m] - 1), weights=w[m])
+        self.assertGreater(change, 1.5 * abs(np.average(f[m] - 1, weights=w[m])))
+        np.testing.assert_allclose([have["mean_change"], have["product"]], [change, change * w[m].sum() / w[M.seen(ev)].sum()], rtol=1e-9)
+
+
 class Compare(Case):
     def test_the_same_truth(self):
         self.assertEqual(self.run_it()[0], 0)
@@ -203,11 +226,25 @@ class Compare(Case):
 
 
 class Small(unittest.TestCase):
+    def test_the_largest_elsewhere(self):
+        """The feature's own spectrum, the W test, the other iteration count and IBU2 don't count; the size does, not the sign."""
+        def one(**values):
+            return {"largest_residual": {s: {"value": values.get(s, 0.01), "bin": [1]} for s in ("pT", "pparallel", "eavail", "q3", "W")}}
+        res = {"pT": {"5": one(pT=0.9, q3=0.05), "10": one()}, "pparallel": {"5": one(pparallel=0.9), "10": one(pT=0.03)}, "Eavail": {"5": one(eavail=0.9, W=-0.07), "10": one()},
+               "q3": {"5": one(q3=-0.9), "10": one()}, "W": {"5": one(pT=0.8), "10": one(pT=0.8)}}
+        res = {n: {"IBU5": r, "IBU2": {"5": {"largest_residual": {"value": 0.99, "bin": [1]}}}} for n, r in res.items()}
+        self.assertEqual(M.elsewhere(res), {"5": {"test": "Eavail", "spectrum": "W", "value": -0.07, "bin": [1]}, "10": {"test": "pparallel", "spectrum": "pT", "value": 0.03, "bin": [1]}})
+
     def test_the_constants(self):
         self.assertEqual((M.COMPARED, M.SAME, I.IDENTITY, I.KS), ({"IBU5": 5, "IBU2": 10}, 1e-9, 1e-9, (5, 10)))
         self.assertEqual((M.TESTS, M.MUON_TESTS), (tuple(T.ALL), ("pT", "pparallel", "res005", "res010", "res030")))
         self.assertFalse({"measured", "measured_weights"} & set(M.ARRAYS))
         self.assertRegex(Path(M.__file__).read_text(), r'\nif __name__ == "__main__":\n    noatime139\.install\(\) .*\n    raise SystemExit\(main\(\)\)\n\Z')
+
+    def test_the_last_muon_bin_counts(self):
+        one, got = np.ones(205), np.ones(205)
+        got[[0, -1]] = 1.05, 0.9
+        self.assertAlmostEqual(M.muon_numbers("res005", got, one, one)["largest_residual"]["value"], -0.1, places=12)
 
     def test_a_difference_where_the_other_is_empty(self):
         self.assertEqual((M.relative([1, 0], [1, 0]), M.relative([1, 1], [1, 0])), (0.0, float("inf")))

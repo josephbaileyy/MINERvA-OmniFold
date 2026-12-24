@@ -33,6 +33,7 @@ import ibu_limits as I  # noqa: E402
 ARRAYS = ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco", "denom_nd", "flux", "data_pot", "n_nucleons")
 TESTS = (*F.FEATURES, *F.RESOLUTION)
 MUON_TESTS = ("pT", "pparallel", *F.RESOLUTION)
+OWN = {"pT": "pT", "pparallel": "pparallel", "Eavail": "eavail", "q3": "q3"}   # the four features that the note compares (IBU-WORDS.md), each with its own spectrum
 COMPARED = {"IBU5": 5, "IBU2": 10}                                              # iterations beside OmniFold; the other number is recorded
 SAME = 1e-9
 Stop = I.Stop
@@ -80,6 +81,13 @@ class Method:
         mine = self.ibu.counts(self.w_reco * f)
         return float(np.max(np.abs(mine - theirs)) / np.max(theirs))
 
+    def outside(self, f) -> dict:
+        """The simulated data's events without a true bin. The IBU keeps their unchanged weight as a known term, although the factor changes them in the data."""
+        m = self.ibu.ok & (self.t < 0)
+        every, w = float(self.w_reco[self.ibu.ok].sum()), self.w_reco[m]
+        change = float((w * np.abs(np.asarray(f)[m] - 1)).sum())
+        return {"share_of_the_data": float(w.sum()) / every, "mean_change": change / float(w.sum()) if len(w) else 0.0, "product": change / every}
+
     def unfold(self, f) -> dict:
         return {k: self.over_prior(x) for k, x in self.ibu.unfold(self.ibu.counts(self.w_reco * f)).items()}
 
@@ -98,6 +106,15 @@ def five_numbers(name: str, got: dict, true: dict, nominal: dict) -> dict:
     if name in F.RESOLUTION:
         return F.moved(got, true)
     return {k: v for k, v in F.feature_numbers(name, got, true, nominal).items() if k not in ("W_test_ratio", "ratio_minus_W_test")}   # those two compare OmniFold's own runs
+
+
+def elsewhere(results: dict) -> dict:
+    """One number per iteration count: the largest residual of IBU5 over the four features' tests, in the spectra other than the feature's own."""
+    out = {}
+    for k in map(str, I.KS):
+        found = [{"test": name, "spectrum": s, **v} for name, own in OWN.items() for s, v in results[name]["IBU5"][k]["largest_residual"].items() if s != own]
+        out[k] = max(found, key=lambda x: abs(x["value"]))
+    return out
 
 
 def relative(a, b) -> float:
@@ -132,7 +149,7 @@ def run(npz: Path) -> dict:
             if (round(r["injected"], 6), apart["feature_bins"]) != (F.W_SIZE, F.W_BINS):
                 wrong.append("the added W feature isn't that of the W test")
         s = F.spectra(true)
-        out["tests"][name] = said | apart | {"data_events": len(exp["obs"]), "true_spectra": {k: np.asarray(v).ravel().tolist() for k, v in s.items()}}
+        out["tests"][name] = said | apart | {"IBU5_without_a_true_bin": five.outside(f), "data_events": len(exp["obs"]), "true_spectra": {k: np.asarray(v).ravel().tolist() for k, v in s.items()}}
         res = {"IBU5": {str(k): five_numbers(name, F.spectra(nominal * x), s, base) for k, x in five.unfold(f).items()}}
         if name in MUON_TESTS:
             m, truth = base["muon205"], two.over_prior(two.truth(changed))[muons]
@@ -140,6 +157,8 @@ def run(npz: Path) -> dict:
         out["results"][name] = res
     if wrong:
         del out["results"]                                                       # a failed control: no result is written
+    else:
+        out["IBU5_largest_elsewhere"] = elsewhere(out["results"])
     return out | {"wrong": wrong, "pass": not wrong}
 
 

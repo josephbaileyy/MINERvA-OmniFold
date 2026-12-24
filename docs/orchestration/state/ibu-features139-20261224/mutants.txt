@@ -1,0 +1,47 @@
+1 FOUND 'if (got := F.winj.file_sha(npz)) != F.SHA["npz"]:' FAIL: test_wrong_files_and_code (__main__.Run.test_wrong_files_and_code) [sha256 .*, not 0000] | AssertionError: Tuples differ: (0, True) != (3, False
+2 FOUND 'd = {k: z[k] for k in ARRAYS}' FAIL: test_the_real_data_stay_closed (__main__.Run.test_the_real_data_stay_closed) | AssertionError: Tuples differ: (3, 'STOP ValueError: Object array
+3 FOUND '& (np.asarray(d["w_reco"], float) > 0)\n' FAIL: test_the_selection_is_that_of_the_simulated_data (__main__.Run.test_the_selection_is_that_of_the_simulated_data) | AssertionError: 1695 != 1649
+4 FOUND '(d["MCreco"][:, k] < e[-1])' FAIL: test_the_selection_is_that_of_the_simulated_data (__main__.Run.test_the_selection_is_that_of_the_simulated_data) | AssertionError: 1650 != 1649
+5 FOUND 'np.where(np.asarray(d["pass_truth"], bool), I.bins(' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
+6 FOUND 'I.IBU(self.t, I.bins(np.asarray(d["MCreco"])' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
+7 FOUND 'self.ibu.unfold(self.ibu.counts(self.w_reco * f))' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 
+8 FOUND 'float(np.nanmedian(np.abs(rest))), "largest_residual": F.lar' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 0.008951440591179546 != 0.0038201135213206117 within 8 places (
+9 FOUND '"largest_residual": F.largest(rest)}' FAIL: test_the_last_muon_bin_counts (__main__.Small.test_the_last_muon_bin_counts) | AssertionError: 0.050000000000000044 != -0.1 within 12 places (0.
+10 FOUND 'F.winj.score()(got, true, nominal, F.LIMIT)' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 
+11 FOUND 'return F.moved(got, true)' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 0.03642931542892036 != 0.04679360858320969 within 8 places (0.0
+12 FOUND 'return float("inf")' FAIL: test_a_difference_where_the_other_is_empty (__main__.Small.test_a_difference_where_the_other_is_empty) | AssertionError: Tuples differ: (0.0, 0.
+13 FOUND 'if not out[m]["identity"] <= I.IDENTITY]' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [unchanged data come back] | AssertionError: 0 != 3 : run: 
+14 FOUND 'true.ravel(), f if name in F.FEATURES else one ' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
+15 FOUND '"true_cross_section": relative(true, nominal * five.over_pri' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [q3: true_cross_section differ by] | AssertionError: 0 != 3
+16 FOUND '{"IBU5_data": five.data_apart(exp, f), ' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [q3: IBU5_data differ by] | AssertionError: Regex didn't ma
+17 FOUND 'apart["IBU2_data"] = two.data_apart(exp, f)' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [res005: IBU2_data differ by] | AssertionError: Regex didn'
+18 FOUND 'for k, v in apart.items() if not v <= SAME]' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [q3: IBU5_data differ by] | AssertionError: 0 != 3 : run: P
+19 FOUND 'if (round(r["injected"], 6), apart["feature_bins"]) != (F.W_' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [the added W feature isn't that of the W test$] | Assertion
+20 FOUND 'if (round(r["injected"], 6), apart["feature_bins"]) != (F.W_' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [the added W feature isn't that of the W test] | AssertionE
+21 FOUND 'F.spectra(nominal * x), s, base)' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
+22 FOUND 'two.over_prior(two.truth(changed))[muons]' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
+23 FOUND 'm * x[muons], m * truth, m) for' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
+45 faults: not found []; 64 s
+24 FOUND '        del out["results"] ' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [unchanged data come back] | AssertionError: Tuples differ:
+25 FOUND 'rec.get("pass") is not True or ' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: Tuples differ: (3, False) != (3, True)
+26 FOUND 'rec.get("what") != "run" or ' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: Tuples differ: (3, False) != (3, True)
+27 FOUND ' or rec.get("code_sha256") != code()' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: Tuples differ: (3, False) != (3, True)
+28 FOUND 'for n, v in apart.items() if not v <= SAME]\n    return {"min' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 0 != 3
+29 FOUND '    if changed:\n        raise Stop(f"not the declared code' FAIL: test_wrong_files_and_code (__main__.Run.test_wrong_files_and_code) [not the declared code: nd-unfolding/xsec_nd.py] | AssertionError: Tuples dif
+30 FOUND '        if a.out.exists():\n' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: Tuples differ: (3, False, True) != (3, True, True)
+31 FOUND 'COMPARED = {"IBU5": 5, "IBU2": 10}' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: Tuples differ: ({'IBU5': 5, 'IBU2': 5}, 65856, 224) != ({'IBU5'
+32 FOUND 'for k, x in two.unfold(f).items()}' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 0.0033904591271445295 != 0.0038201135213206117 within 8 places 
+33 FOUND 'm = self.ibu.ok & (self.t < 0)' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+34 FOUND 'm = self.ibu.ok & (self.t < 0)' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+35 FOUND 'float(self.w_reco[self.ibu.ok].sum()), ' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+36 FOUND '(w * np.abs(np.asarray(f)[m] - 1)).sum()' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+37 FOUND '"mean_change": change / float(w.sum()) ' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+38 FOUND '"product": change / every}' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+39 FOUND 'five.outside(f), ' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 
+40 FOUND '.items() if s != own]' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'pT', 'spectrum': 'pT', 'value': 0.9, 'b
+41 FOUND 'key=lambda x: abs(x["value"]))' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'pT', 'spectrum': 'q3', 'value': 0.05, '
+42 FOUND '"Eavail": "eavail", "q3": "q3"}' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'W', 'spectrum': 'pT', 'value': 0.8, 'bi
+43 FOUND '"Eavail": "eavail", "q3": "q3"}' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5':[28 chars]m': 'eavail', 'value': 0.9, 'bin': [1]},
+44 FOUND 'for s, v in results[name]["IBU5"][k]' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5':[76 chars]st': 'Eavail', 'spectrum': 'W', 'value':
+45 FOUND '        out["IBU5_largest_elsewhere"] = elsewhere(out["resul' ERROR: test_every_number_again (__main__.Run.test_every_number_again)
+45 faults: not found []; 60 s
