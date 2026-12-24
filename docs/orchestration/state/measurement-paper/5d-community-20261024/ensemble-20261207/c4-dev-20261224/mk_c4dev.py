@@ -213,7 +213,7 @@ def main(argv=None) -> int:
     ap.add_argument("stage")
     ap.add_argument("--records", type=Path)
     ap.add_argument("--nodes", type=int, choices=range(1, 11))
-    ap.add_argument("--time", choices=[f"{h:02}:{m:02}:00" for h in range(1, 7) for m in (0, 30)])
+    ap.add_argument("--time", choices=[f"{h:02}:{m:02}:00" for h in range(1, 7) for m in (0, 15, 30, 45)])
     ap.add_argument("--budget", type=float)
     ap.add_argument("--ruled")
     ap.add_argument("--used", type=float)

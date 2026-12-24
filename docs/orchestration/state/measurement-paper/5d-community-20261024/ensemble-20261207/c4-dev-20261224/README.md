@@ -1,6 +1,15 @@
 # C4's development runs K1: the launch (c4-dev-20261224)
 
-**State: prepared, nothing has run.** estimators, 2026-12-24.
+**State on 24 December: the smoke has run (job 63800632), `main` is prepared.** estimators.
+
+**The limit is now 12.0 node-hours, not 8.0** (the director, ruling C4-LIMIT-1224, 24 December, before the smoke). Where the text below says 8.0, 12.0 holds.
+- **The smoke:** four rows, all with exit code 0, 0.21 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 569 for 3 × 128, 549 for 2 × 128, 482 for 3 × 32, 427 for B0. Largest peak 10.48 GiB. torch used 32 threads without `MKL_DYNAMIC`. Nobody has read a loss or a result.
+- **Price at factor 3:** 7.56 node-hours with the smoke.
+- **`main`:** 3 nodes for at most 3 hours 15 minutes, 8 lanes on each. That is at most 9.75, or 9.96 with the smoke. All 136 rows can start even if they take 3.5 times as long as in the smoke. A redo has what is left of the 12.0.
+- **Memory:** 8 rows of 10.48 GiB are 83.8 GiB on a node. The rule allows 192.
+- **What is sent:** nothing. The job runs the 50 files that the smoke sent, compared with `SENT.sha256` before the submit, at the start of the job and at its end.
+- **If time runs out:** a row that didn't start is in `main/records.json` as not started. A product gets its name only once it is written in full, and a network's row counts only with its loss file.
+- **How its files were made:** `mk_c4dev.py --private <private folder> main --records k1/records-smoke.json --nodes 3 --time 03:15:00 --budget 12 --ruled "the director, C4-LIMIT-1224, 2026-12-24T02:09:58Z"`
 
 140 pseudo-experiment runs decide which networks of C4 pass K1: 2 or 3 hidden layers of width 32, 64 or 128, and B0, 20 seeds each. The first of them is C4's first counted run.
 
@@ -59,6 +68,7 @@ As C3′'s and C2's (`../c2-dev-20261223/README.md`, "How a job works"), except 
 
 ## Tests
 - **`tests/test_c4dev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs, with torch if the test's Python has it. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, the torch folder, and in `main` the two programs.
+- **`tests/test_ends.py`** has the rehearsals that end badly: a failed row, a lost loss file, the end of the time, another torch, a changed file. It uses the box of `test_c4dev.py`.
 - **`tests/test_programs.py`** runs `test_smooth_rest.py`, `test_smooth_dev.py`, `test_smooth_select.py` and `test_smooth_c4_timing.py`, which no other check on GitHub names.
 - 22 faults planted by hand in the changed parts were all caught.
 - **Not shown by them:** real Slurm, and how long a row takes with others on the node.
