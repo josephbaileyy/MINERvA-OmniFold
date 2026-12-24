@@ -9,3 +9,6 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261221T172333Z/s.out.txt
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt
 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/SHA256SUMS.txt
+# the logs of the two gates: the records of the clip files' digests
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/receipts/fetch-20261223T233739Z/s.out.txt
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/receipts/fetch-20261223T234009Z/s.out.txt

@@ -6,7 +6,7 @@
     inputs/inputs139.json       the input manifest (ensemble-inputs/1): every file a step or a member reads, with the committed record of its digest
     inputs/SHA256SUMS139.txt    the digests of the first two, and their record in the third
     inputs/calib-reads139.txt   for cov2d's fence: every input file that the calibration opens on scratch, and the folder it lists
-    world139.json               the paths and digests of the above. staged, cresp and clip_prep are left as they are
+    world139.json               the paths and digests of the above, and of the clip files that the two gates sealed. staged and cresp are left as they are
 
 No digest is typed here: each is parsed from one of RECORDS. Refuses if the records disagree, or if a file is missing from them.
 MEASURES: nothing. It opens no input file; the job hashes them.
@@ -29,6 +29,10 @@ RECORDS = {
     "staging": E + "staging-20261208/run-20261208T094415Z/c.out",
     "tunes": E + "tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt",
     "binding1": B1 + "SHA256SUMS.txt",
+    # the logs of the calibration and of the two gates. The gates' two clip files are sealed: only their digests are read
+    "calib": PKG + "receipts/fetch-20261223T121704Z/s.out.txt",
+    "g18": PKG + "receipts/fetch-20261223T233739Z/s.out.txt",
+    "ar23": PKG + "receipts/fetch-20261223T234009Z/s.out.txt",
 }
 PINS_135 = E + "ll5d-package/newpins-20261208/pins.json"
 INPUTS_139 = E + "inputs-139-20261211/inputs-139.json"
@@ -91,6 +95,39 @@ def binding1(t: str) -> dict:
     return out
 
 
+def fetched(t: str) -> tuple[str, dict]:
+    """A log of fetch139.sh: the run's folder, and the text of each file in it, compared with the digest in its header."""
+    b = t.encode()
+    pw = re.search(rb"^host=\S+ start=\S+ PW=(\S+)$", b, re.M)
+    need(pw, "a fetch log does not name the run's folder")
+    out = {}
+    for m in re.finditer(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n", b, re.M):
+        body = b[m.end():m.end() + int(m[3])]
+        need(sha(body) == m[2].decode() and m[1].decode() not in out, f"{m[1].decode()} in a fetch log is not at its digest, or is there twice")
+        out[m[1].decode()] = body.decode()
+    return pw[1].decode(), out
+
+
+def sealed(t: str, tune: str, calib: str) -> dict:
+    """The clip file that this tune's gate sealed: {path, sha256}. The gate passed, on this calibration, and its two records agree on the digest."""
+    pw, f = fetched(t)
+    at, name = f"step/gate-{tune}/", f"gate-{tune}"
+    need(re.fullmatch(re.escape(S) + rf"ll5d139-{name}-[0-9]{{8}}T[0-9]{{6}}Z", pw), f"{tune}: the fetch log is not of a folder of this gate")
+    need({at + name + ".json", at + "launch-run.json"} <= set(f), f"{tune}: the fetch log lacks one of the gate's two records")
+    g, run = json.loads(f[at + name + ".json"]), json.loads(f[at + "launch-run.json"])
+    need((g["truth"], g["verdict"], run["index"], run["verdict"]) == (tune, "PASS", name, "PASS"), f"{tune}: not this tune's gate, or it did not pass")
+    raw = fetched(calib)[1].get("step/calib/calib.json")
+    need(raw is not None, "the calibration's fetch log has no calib.json")
+    c = json.loads(raw)
+    need(g["calibration_sha256"] == sha(raw.encode()) and g["code_sha256"] == c["code_sha256"] and g["inputs"] == c["inputs"],
+         f"{tune}: the gate's calibration, code or inputs are not the accepted calibration's")
+    clip = g["clip_prep"]
+    need(clip["path"] == name + ".clipprep.npz" and re.fullmatch(HEX, clip["sha256"]) and run["files_sha256"].get(clip["path"]) == clip["sha256"],
+         f"{tune}: the gate's two records don't name one clip file")
+    need(run["files_sha256"][name + ".json"] == sha(f[at + name + ".json"].encode()), f"{tune}: launch-run.json has another digest for the gate's record")
+    return {"path": f"{pw}/{at}{clip['path']}", "sha256": clip["sha256"]}
+
+
 def calib_reads(files: dict, weights, bank: str, prep_dir: str) -> tuple[list, list]:
     """The input files the calibration opens, and the folders it lists. test_ll5d139.py compares this with a run on made-up files."""
     six = [f"{bank}/GEANT_{b}_{i}_tdw.npy" for b in ("Neutron", "Pion", "Proton") for i in (0, 1)]
@@ -129,6 +166,8 @@ def build(records: dict | None = None) -> dict:
     for f in ("--npz", "--bkg"):
         need((cen.get(files[f]["path"]) or {}).get("sha256") == files[f]["sha256"], f"{f}: the preflight has another digest than pins139.json")
 
+    clips = {t: sealed(r[t], t, r["calib"]) for t in ("g18", "ar23")}
+
     out = {}
     manifest = "".join(f"{s}  {p}\n" for p, (s, _) in sorted(folders.items())).encode()
     out[PKG + "inputs/manifest139.txt"] = manifest
@@ -138,6 +177,7 @@ def build(records: dict | None = None) -> dict:
     rows = [(p[len(S):], s, rec) for p, (s, rec) in folders.items()]
     rows += [(f["path"][len(S):], f["sha256"], RECORDS["staging" if flag in FLUX else "census"]) for flag, f in files.items()]
     rows += [(f"{PREP[len(S):]}/{n}", s, RECORDS["tunes"]) for n, s in made.items()]
+    rows += [(c["path"][len(S):], c["sha256"], RECORDS[t]) for t, c in clips.items()]
     rows += [(p, sha(b), SUMS) for p, b in out.items() if p != SUMS]
     out[PKG + "inputs/inputs139.json"] = dump({"schema": "ensemble-inputs/1", "definition": "139",
                                                "inputs": [{"name": n, "sha256": s, "receipt": rec} for n, s, rec in sorted(rows)]})
@@ -149,7 +189,7 @@ def build(records: dict | None = None) -> dict:
         + "# It looks up names in the detector folder, whose files are below, without listing it.\n"
         + "".join(f"{at[p]}  {p}\n" for p in opened)).encode()
     world = json.loads(text(WORLD))
-    world.update(files={f: files[f] for f in ("--npz", "--bkg", "--flux-constraint", "--flux-table")}, bank=BANK, detector_dir=DET, prep=PREP)
+    world.update(files={f: files[f] for f in ("--npz", "--bkg", "--flux-constraint", "--flux-table")}, bank=BANK, detector_dir=DET, prep=PREP, clip_prep=clips)
     for k, n in (("pins", "weights139.json"), ("manifest", "manifest139.txt"), ("inputs", "inputs139.json")):
         world[k] = {"path": PKG + "inputs/" + n, "sha256": sha(out[PKG + "inputs/" + n])}
     out[WORLD] = (json.dumps(world, indent=1) + "\n").encode()
