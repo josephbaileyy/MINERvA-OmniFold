@@ -1,6 +1,6 @@
 # C3′'s development runs K1: the launch (c3p-dev-20261223)
 
-**State: the smoke has run (24 December, job 63792870), `main` is prepared.** estimators, 2026-12-24. In the code C3′ is called `C3P`.
+**State on 24 December: the smoke has run (job 63792870), `main` is submitted (job 63797011), and the launcher that brings the results home is prepared.** estimators. In the code C3′ is called `C3P`.
 
 **The limit is now 11.0 node-hours, not 6.8** (the director, ruling C3P-LIMIT-1224, 24 December). Where the text below says 6.8, 11.0 holds. It was decided from the smoke's exit codes, times and memory only; nobody has read a result.
 - **The smoke:** six rows, all with exit code 0, 0.34 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 1193, 918, 936, 817, 802 from the smallest c to the largest, and 713 for B0. Largest peak 14.9 GiB.
@@ -61,7 +61,8 @@ The director:
 As C2's, point by point (`../c2-dev-20261223/README.md`, "How a job works"), except for the last start above. Once all 120 rows have a result, the job writes `k1/SHA256SUMS`, which `smooth_rest.py --candidate C3P select k1` takes.
 
 ## Tests
-- **`tests/test_c3pdev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, and in `main` the two programs. It also runs `test_smooth_rest.py`, `test_smooth_dev.py` and `test_smooth_select.py`, which no other check on GitHub names.
+- **`tests/test_c3pdev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, and in `main` the two programs.
+- **`tests/test_programs.py`** runs `test_smooth_rest.py`, `test_smooth_dev.py` and `test_smooth_select.py`, which no other check on GitHub names.
 - 21 faults planted by hand in the changed parts were all caught.
 
 ## The five configurations
