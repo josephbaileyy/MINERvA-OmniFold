@@ -1,4 +1,4 @@
-tests/plant_faults.py, all 41 faults on the files below, 2026-12-24T16:45:57Z, Python 3.11.14, LightGBM 4.6.0, scikit-learn 1.6.1
+tests/plant_faults.py, all 41 faults on the files below, 2026-12-24T19:12:15Z, Python 3.11.14, LightGBM 4.6.0, scikit-learn 1.6.1
 e2ad6bd991ee03ceccf80ff0b524274b112ad1b6492a0ebe69070db4ba5ce6e1  job.sh
 5ea944b94284d8ab3aade873e15ca118f2d26f5f59d7cf517b123a9a9fe463f8  fetch_remote.sh
 2909af7fe7ad6a5ba5e53492df0bde6c3d7c3be077954f9ca82221c2556dd93c  preflight.py
@@ -6,7 +6,7 @@ e2ad6bd991ee03ceccf80ff0b524274b112ad1b6492a0ebe69070db4ba5ce6e1  job.sh
 aa56d23e7ba38253109419d4763758b97d94da74df968261375de487062b11b7  order.txt
 706fdecad8e06983b202ee4c3dde0c50f8fdcb61f4a46423c32aaf53f4995a0f  submit_remote.sh
 3e19dbc7db955f09f1934f214617a42279e3f4a2dea798f8096b0d70358144ba  connect_wstudy.sh
-2ecdbc94ae35ce8acbad74c14d6c28278ec7d0ec7d696b0259d941e0bf8e03e9  tests/test_wstudy.py
+8bb3c93d0a39e8c74e2b38cd338eadd5b3f956d16c0589649f23abf3b19574cd  tests/test_wstudy.py
 9972b1b9aa90b95614f2e5116f542da6c421b763a5273fed365cd8f15b604a9e  tests/made_up.py
 b502c609261b9e96b7d7df2b603c420cdc1e4ebab0c4394a476dc98148fd572c  tests/plant_faults.py
 
@@ -51,6 +51,8 @@ CAUGHT 37 preflight.py: '        except Exception as exc:' -> '        except At
 CAUGHT 38 preflight.py: 'for line in bad))' -> 'for line in bad[:1]))' [('Preflight.test_its_stops', 1, '1', ['test_its_stops'])]
 CAUGHT 39 preflight.py: '    W.s5n_pseudo.load_u2d()\n' -> '' [('Preflight', 1, '4', ['test_it_passes_where_the_job_runs_it', 'test_its_stops', 'test_modules_without_a_full_path_are_listed'])]
 CAUGHT 40 order.txt: '5D-round-0\n5D-closure' -> '5D-closure\n5D-round-0' [('Package', 1, '4', ['test_generated_files_match_and_nothing_deletes', 'test_the_order_is_the_run_list_with_one_row_of_each_kind_first'])]
+
+The sections below are from the 41 faults' first run, 2026-12-24T16:45:57Z. Since then only tests/test_wstudy.py has changed.
 
 The new tests with the preflight.py of 96856c26 (a76567f5), which refused itself:
 ERROR: test_the_path_rule (__main__.Preflight.test_the_path_rule)
