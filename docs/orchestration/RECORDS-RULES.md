@@ -90,10 +90,10 @@ the merge. Each check is its own named step, and every step runs even when an ea
 - the workflow's own rules (since 2026-12-24): `docs/orchestration/test_record_checks_workflow.py` fails when a job is
   missing from `needs:` of `record-checks`, when another job's name could be taken for it, or when the last job's program
   would pass a failed job, a suite that neither half ran, or one that both ran;
-- the tests of two code folders (since 2026-12-24, the director, after `test_freeze139.py` sat red on main):
-  `launch_suites.py --folder nd-unfolding/joint139 --folder nd-unfolding/closure139` runs every tracked `test_*.py` in
-  them under the same rules, in the job `code-folders`. A step before it installs `lightgbm==4.6.0` and `strace`, without which
-  two of these files skip tests;
+- the tests of three code folders (since 2026-12-24, the director, after `test_freeze139.py` sat red on main):
+  `launch_suites.py --folder nd-unfolding/joint139 --folder nd-unfolding/closure139
+  --folder nd-unfolding/larger_trees` runs every tracked `test_*.py` in them under the same rules, in the job
+  `code-folders`. A step before it installs `lightgbm==4.6.0` and `strace`, without which two of these files skip tests;
 - the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
   --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
   Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or
