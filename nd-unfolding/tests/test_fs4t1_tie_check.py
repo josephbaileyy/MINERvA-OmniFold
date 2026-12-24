@@ -8,9 +8,10 @@ import io
 import json
 import math
 import os
-import subprocess
+import signal
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -163,7 +164,8 @@ class TieCheck(unittest.TestCase):
         self.assertEqual((rc, out, err), (2, "check not made: Stop\n", ""))
 
     def test_another_thread_count_reads_nothing(self):
-        for name in C.THREADS:
+        self.assertEqual(sorted(ONE), ["MKL_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"])
+        for name in ONE:
             with self.subTest(name=name):
                 rc, out, err, seen = self.run_check(env={**ONE, name: "2"})
                 self.assertEqual((rc, seen, err), (2, [], ""))
@@ -172,12 +174,15 @@ class TieCheck(unittest.TestCase):
     def test_it_ends_itself(self):
         """the system's alarm ends the process, also inside a long calculation; the limit is ten minutes"""
         self.assertEqual(C.LIMIT_S, 600)
-        code = ("import sys, time; sys.path.insert(0, 'nd-unfolding'); import fs4t1_tie_check as C; C.LIMIT_S = 1\n"
-                "C.check = lambda a: time.sleep(30)\nC.main(['--t0-manifest', 'x', '--t0-manifest-sha256', 'x', "
-                "'--t0-readout', 'x', '--t0-readout-sha256', 'x'])")
-        r = subprocess.run([sys.executable, "-B", "-c", code], cwd=REPO, env={**os.environ, **ONE}, capture_output=True, text=True,
-                           timeout=25)
-        self.assertEqual((r.returncode, r.stdout), (-14, ""), r.stderr)
+        pid = os.fork()
+        if pid == 0:   # only this child is ended
+            try:
+                with mock.patch.object(C, "LIMIT_S", 1), mock.patch.object(C, "check", lambda a: time.sleep(20)), \
+                        redirect_stdout(io.StringIO()):
+                    self.run_check()
+            finally:
+                os._exit(0)
+        self.assertEqual(os.waitpid(pid, 0)[1], signal.SIGALRM)
 
 
 if __name__ == "__main__":

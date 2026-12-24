@@ -51,7 +51,8 @@ _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t1.sh", HERE / "login_t1.sh", HERE / "fetch_t1.sh"
 PUTBACK, PACK = HERE / "putback_t1.sh", HERE / "putback_pack.py"
 #: a fetch GO's ids: the set's SUBMITTED JobId= values in chain order (main 6, fallback 2; infra-247 2026-12-20)
-FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251", "pilot": "4260", "rowlogs": "4243", "rest": "4263,4264,4265,4266"}
+FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251", "pilot": "4260", "rowlogs": "4243", "rest": "4263,4264,4265,4266",
+             "readout": "4270"}
 #: and its <since>: the submit receipt's utc.txt start; every given id's sacct Submit must lie in [since, since + 1800 s]
 FETCH_SINCE = "2026-12-20T10:00:00Z"
 SUBMIT_AT = "2026-12-20T10:00:05"
@@ -64,13 +65,19 @@ GATE_LINE = "gate=T1-ERRATUM-8"
 FAMS = {"deploy": "DEPLOY", "queue": "QUEUE", "submit": "SUBMIT", "submit-fallback": "SUBMITFB",
         "fetch main": "FETCHMAIN", "fetch fallback": "FETCHFB", "pilot": "PILOT", "pilot-clean": "PILOTCLEAN", "putback": "PUTBACK",
         "fetch pilot": "FETCHPILOT", "fetch rowlogs": "FETCHROWLOGS",
-        "aside": "ASIDE", "submit-rest": "SUBMITREST", "fetch rest": "FETCHREST"}
+        "aside": "ASIDE", "submit-rest": "SUBMITREST", "fetch rest": "FETCHREST",
+        "aside-readout": "ASIDEREAD", "submit-readout": "SUBMITREAD", "fetch readout": "FETCHREAD"}
 MAIN_JOBS = ["fs4t1_prep", "fs4t1_run_0", "fs4t1_run_1", "fs4t1_run_2", "fs4t1_run_3", "fs4t1_readout_main"]
 FB_JOBS = ["fs4t1_run_fallback", "fs4t1_readout_fallback"]
 REST_JOBS = MAIN_JOBS[2:]
 #: the first chain at NERSC (2026-12-24): prep and run_0 done, run_1 failed
 CHAIN1 = ("63796798", "63796799", "63796800")
-JOBN = {"submit": MAIN_JOBS, "submit-rest": REST_JOBS, "submit-fallback": FB_JOBS, "pilot": ["fs4t1_pilot"]}
+#: and the second submit: run_1 to run_3 done, the readout failed
+CHAIN2 = CHAIN1 + ("63818823", "63818824", "63818825", "63818826")
+OLDREAD = CHAIN2[-1]
+ONE_THREAD = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+TIES = "sigma: equal (153 values)\nT0 closures: equal (36 values)\n"
+JOBN = {"submit": MAIN_JOBS, "submit-rest": REST_JOBS, "submit-readout": ["fs4t1_readout_main"], "submit-fallback": FB_JOBS, "pilot": ["fs4t1_pilot"]}
 TS = "20261220T120000Z"
 STEP = "21.5"
 #: a small stand-in for the at-risk copy: the receipt's columns and count, one line of bytes per file. The real files are
@@ -133,7 +140,7 @@ class Generator(unittest.TestCase):
                            text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn(f"OK ({NBOUND} bound files)", r.stdout)
-        self.assertEqual(NBOUND, 64)
+        self.assertEqual(NBOUND, 65)
 
     def test_the_login_binds_every_bound_file_at_deploy_m(self):
         self.assertEqual(git(REPO, "cat-file", "-t", mk.DEPLOY_M).stdout.strip(), "commit")
@@ -225,7 +232,7 @@ class Bound(unittest.TestCase):
         ls = git(REPO, "ls-tree", "--name-only", f"{mk.DEPLOY_M}:nd-unfolding").stdout.split()
         local = {n[:-3] for n in ls if n.endswith(".py")}
         seen, todo = set(), ["fs4_t1_entry", "fs4_t1_members", "fs4_t1_queue", "fs4t1_manifest", "fs4t1_readout",
-                             "estimator_stability_probe", "fs4_t1_pilot"]
+                             "estimator_stability_probe", "fs4_t1_pilot", "fs4t1_tie_check"]
         while todo:
             m = todo.pop()
             if m in seen or m not in local:
@@ -242,7 +249,7 @@ class Bound(unittest.TestCase):
     def test_the_core_comes_first_and_the_t0_parent_is_b5db39b9(self):
         """DIR-RULING-T1-PATH-1220: the T1 path binds main's bytes on sbatch_fs4_t0.sh (sha256 b5db39b9); the queue's
         committed sums are erratum 8's, 950c6aab with 60 rows"""
-        self.assertEqual(mk.BOUND[:12], mk.CORE)
+        self.assertEqual(mk.BOUND[:13], mk.CORE)
         self.assertTrue(sha(mk.m_blob("nd-unfolding/sbatch_fs4_t0.sh")).startswith("b5db39b9"))
         q = mk.m_blob("nd-unfolding/fs4_t1_queue.sha256")
         self.assertTrue(sha(q).startswith("950c6aab"))
@@ -275,6 +282,15 @@ class Bound(unittest.TestCase):
         self.assertRegex(login_value("PILOT"), r"^/[A-Za-z0-9._/-]+/fs4-t1-pilot-[0-9]{8}$")
         self.assertIn(f"\nCLEAN={login_value('PILOT')}/products   #", text)
         self.assertIn(f"--root {login_value('OUT')} ", pilot, "the pilot makes the queue at the rerun's root")
+
+    def test_the_code_whose_digest_is_in_every_product_is_unchanged_since_the_run_jobs(self):
+        """the readout compares these four digests in every product with its own deploy's files (review, 2026-12-24). The rows
+        were computed at 391e1176 (prep, run_0) and 94ef0dae (run_1 to run_3)"""
+        for name in ("fb_pilot_probe", "fb_pilot_edges", "fb_pilot_gates", "fb_pilot_s"):
+            rel = f"nd-unfolding/{name}.py"
+            blobs = [git(REPO, "rev-parse", f"{c}:{rel}").stdout.strip() for c in ("391e1176", "94ef0dae4b5285a338bd5d1ac5f5b198d41e639d", mk.DEPLOY_M)]
+            with self.subTest(name=name):
+                self.assertEqual((len(set(blobs)), len(blobs[0]), rel in mk.BOUND), (1, 40, True), blobs)
 
     def test_every_record_is_a_file_at_m(self):
         for rel in mk.RECORDS:
@@ -434,7 +450,7 @@ class Launcher(unittest.TestCase):
         for mode in FAMS:
             with self.subTest(mode=mode):
                 self.reset_go()
-                if mode in ("submit", "submit-rest", "submit-fallback"):
+                if mode in ("submit", "submit-rest", "submit-readout", "submit-fallback"):
                     self.write_t1_go(fallback=mode == "submit-fallback")
                 self.lock(token(mode))
                 rc, out = self.run_c(*self.mode_args(mode))
@@ -904,6 +920,35 @@ class Launcher(unittest.TestCase):
         self.lock(token("submit-rest"), families=",".join(REST_JOBS[:-1]))
         self.refuses(3, self.mode_args("submit-rest"), "do not name fs4t1_readout_main")
 
+    def test_the_second_readouts_two_steps_and_its_fetch(self):
+        """aside-readout sends no step; submit-readout takes the main form of t1-go.txt and one job in the window; the fetch one id"""
+        self.lock(token("aside-readout"))
+        rc, out = self.run_c(*self.mode_args("aside-readout", check=False))
+        self.assertEqual((rc, (self.d / "ssh-argv").read_text().splitlines()[-1]),
+                         (0, f"exec timeout -k 10 1500 nice -n 19 bash -s aside-readout {self.m}"), out)
+        (self.d / "ssh-argv").unlink()
+        self.lock(token("submit-readout"))
+        self.refuses(8, self.mode_args("submit-readout"), "no committed t1-go.txt")
+        self.write_t1_go(fallback=True)
+        self.refuses(8, self.mode_args("submit-readout"), "carries the fallback lines")
+        self.write_t1_go()
+        self.lock(token("submit-readout"), families="fs4t1_readout_fallback")
+        self.refuses(3, self.mode_args("submit-readout"), "do not name fs4t1_readout_main")
+        self.lock(token("submit-readout"))
+        rc, out = self.run_c(*self.mode_args("submit-readout", check=False))
+        self.assertEqual((rc, (self.d / "ssh-argv").read_text().splitlines()[-1]),
+                         (0, f"exec timeout -k 10 1500 nice -n 19 bash -s submit-readout {self.m} {STEP} 00:45:00"), out)
+        (self.d / "ssh-argv").unlink()
+        self.lock(token("fetch readout"))
+        self.refuses(2, [token("fetch readout"), "fetch", "readout", "4270,4271", FETCH_SINCE], "has 1 jobs, not 2 ids")
+        self.fetch_reply(["log-readout-main/READOUT", "read/fs4t1-readout-main.json", "charge/4270", "fs4t1_readout_main_4270.out"],
+                         verdicts=("chain-verdict: completed (1 jobs)",))
+        rc, out = self.run_fetch("readout")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
+                         f"exec timeout -k 10 900 nice -n 19 bash -s readout 4270 {FETCH_SINCE}")
+        self.assertNotIn("content of", out)
+
     def test_the_fallback_step_sends_its_mode_and_step(self):
         self.lock(token("submit-fallback"))
         self.write_t1_go(fallback=True, step="3.25")
@@ -1264,11 +1309,14 @@ class Login(unittest.TestCase):
         self.assertEqual(text.count(f"  {mk.ATRISK}\n"), 1)
         text = re.sub(rf"^[0-9a-f]{{64}}(  {re.escape(mk.ATRISK)})$", lambda x: sha(copy_tsv()) + x.group(1), text, flags=re.M)
         self.login.write_text(rewrite_block(text, dict(
-            D=str(self.deploy), ASIDE=f"{self.out}-aside", PS=str(self.ps), PILOT=str(self.pilot), CLEAN=f"{self.pilot}/products",
+            D=str(self.deploy), ASIDE=f"{self.out}-aside", ASIDE_R=f"{self.out}-aside-readout", PS=str(self.ps), PILOT=str(self.pilot), CLEAN=f"{self.pilot}/products",
             OUT=str(self.out), URL=str(self.src), NHOME=str(d), JPATH=f"{d}/jbin", QBASH=f"{d}/bin/qbash",
             NPY=sys.executable, NPZ=self.inputs["NPZ"][0], BKG=self.inputs["BKG"][0],
             NPZ_SHA=self.inputs["NPZ"][1], BKG_SHA=self.inputs["BKG"][1], T0OUT=str(self.t0))))
-        self.stub("bin/qbash", f'cp {self.queue}/* "$7"/ 2>/dev/null || {{ mkdir -p "$7" && cp {self.queue}/* "$7"/; }}')
+        (d / "tie-out").write_text(TIES)
+        self.stub("bin/qbash", 'case "$4" in *fs4t1_tie_check.py*) /usr/bin/env > "$D/tie-env"; printf "%s\\n" "$@" > "$D/tie-argv"\n'
+                               'cat "$D/tie-out"; echo "a warning 0.4242" >&2; exit $(cat "$D/tie-rc" 2> /dev/null || echo 0) ;; esac\n'
+                               f'cp {self.queue}/* "$7"/ 2>/dev/null || {{ mkdir -p "$7" && cp {self.queue}/* "$7"/; }}')
         # sbatch runs under env -i PATH=<jbin>: builtins only, and /usr/bin/env by its path
         self.stub("jbin/sbatch", 'n=0; [ -f "$D/sbatch-n" ] && n=$(< "$D/sbatch-n"); n=$((n + 1)); echo "$n" > "$D/sbatch-n"\n'
                                  'id=$((5000 + n)); printf "%s\\n" "$@" > "$D/sbatch-argv-$id"; /usr/bin/env > "$D/sbatch-env-$id"\n'
@@ -1692,7 +1740,8 @@ class Login(unittest.TestCase):
             env = dict(l.split("=", 1) for l in (self.d / f"sbatch-env-{jid}").read_text().splitlines() if "=" in l)
             self.assertEqual(env.get("HOME"), str(self.d))
             self.assertEqual(env.get("T0_LANES"), "8", "8 lanes per node through env -i (erratum 6)")
-            self.assertEqual(set(env) - {"PWD", "SHLVL", "_", "OLDPWD"}, {"HOME", "PATH", "T0_LANES"}, sorted(env))
+            want = {"HOME", "PATH", "T0_LANES"} | (set(ONE_THREAD) if jid == 5006 else set())
+            self.assertEqual(set(env) - {"PWD", "SHLVL", "_", "OLDPWD"}, want, "the readout alone gets the thread settings")
         self.assertIn("pins: 4 input files ok", out)
         self.assertLess(out.index("pins: 4 input files ok"), out.index("Submitted batch job"))
 
@@ -2473,6 +2522,167 @@ class Login(unittest.TestCase):
                 undo()
         self.assertEqual(self.run_l("submit-rest")[0], 0)
 
+    # T1-READOUT-1227: the failed readout set aside, then one readout alone
+    LEFT = {"log-readout-main/READOUT": "4\n", "log-readout-main/env.log": "e\n", "log-readout-main/readout.log": "r\n",
+            "read/fs4t1-manifest-main.json": "{}\n", "read/products-main.tsv": "p\n"}
+
+    def failed_readout(self):
+        """the root as the second submit left it: every run job done, the readout failed at its manifest"""
+        self.queued()
+        self.main_done(readout=None)
+        (self.out / "charge/5001").unlink()
+        for i in CHAIN2:
+            (self.out / f"charge/{i}").write_text("")
+        for rel, text in self.LEFT.items():
+            (self.out / rel).parent.mkdir(exist_ok=True)
+            (self.out / rel).write_text(text)
+        (self.out / f"fs4t1_readout_main_{OLDREAD}.out").write_text("console\n")
+        (self.d / "sacct-out").write_text(f"63818825|fs4t1_run_3|COMPLETED\n{OLDREAD}|fs4t1_readout_main|FAILED\n")
+        self.aside_r = Path(f"{self.out}-aside-readout")
+
+    def test_aside_readout_renames_the_two_folders_and_nothing_else(self):
+        self.failed_readout()
+        was = self.state(self.out)
+        moved = {k for k in was if k.split("/")[0] in ("log-readout-main", "read")}
+        self.assertEqual(len(moved), 7)
+        rc, out = self.run_l("aside-readout")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.state(self.out), {k: v for k, v in was.items() if k not in moved})
+        now = self.state(self.aside_r)
+        self.assertEqual({k: now[k] for k in now if k != "DONE"}, {k: was[k] for k in moved}, "the same files, renamed")
+        self.assertIn("ASIDE-READOUT-OK", out)
+        self.assertEqual(self.ids(), [])
+        rc, out = self.run_l("aside-readout")
+        self.assertEqual((rc, self.state(self.aside_r) == now), (3, True), "it runs once: " + out)
+
+    def test_aside_readout_refusals_move_nothing(self):
+        self.failed_readout()
+        q, sacct = self.d / "squeue-out", self.d / "sacct-out"
+        ok = sacct.read_text()
+        put = lambda name, text="x": lambda: (self.out / name).write_text(text)
+        rm = lambda name: lambda: (self.out / name).unlink()
+        away = lambda name: (lambda: (self.out / name).rename(self.d / "away"), lambda: (self.d / "away").rename(self.out / name))
+        link = lambda name: (lambda: ((self.out / name).rename(self.d / "away"), (self.out / name).symlink_to(self.d / "away")),
+                             lambda: ((self.out / name).unlink(), (self.d / "away").rename(self.out / name)))
+        cases = [("a job is queued", lambda: q.write_text("9 fs4t1_readout_main\n"), q.unlink, "already queued"),
+                 ("the readout completed", lambda: sacct.write_text(ok.replace("FAILED", "COMPLETED")), lambda: sacct.write_text(ok), "not fs4t1_readout_main|FAILED"),
+                 ("no such job", lambda: sacct.write_text(""), lambda: sacct.write_text(ok), "not fs4t1_readout_main|FAILED"),
+                 ("run_3 is not done", rm("log-run-3/DONE"), put("log-run-3/DONE"), "log-run-3 left no DONE"),
+                 ("the target is there", self.aside_r.mkdir, self.aside_r.rmdir, "this step runs once"),
+                 ("the target is a dead link", lambda: self.aside_r.symlink_to(self.d / "none"), self.aside_r.unlink, "this step runs once"),
+                 ("no log folder", *away("log-readout-main"), "log-readout-main is not a folder of ours"),
+                 ("no read/", *away("read"), "read is not a folder of ours"), ("read/ is a link", *link("read"), "read is not a folder of ours"),
+                 ("a report", put("read/fs4t1-readout-main.json"), rm("read/fs4t1-readout-main.json"), "exactly the failed readout's five files"),
+                 ("a file less", rm("read/products-main.tsv"), put("read/products-main.tsv"), "exactly the failed readout's five files"),
+                 ("it ended with 0", put("log-readout-main/READOUT", "0\n"), put("log-readout-main/READOUT", "4\n"), "the readout ended with 0")]
+        for name, plant, undo, text in cases:
+            with self.subTest(case=name):
+                plant()
+                was = self.state(self.out)
+                rc, out = self.run_l("aside-readout")
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(text, out)
+                self.assertNotIn("ASIDE-READOUT-OK", out)
+                self.assertEqual(self.state(self.out), was)
+                undo()
+        self.assertEqual(self.run_l("aside-readout")[0], 0)
+
+    def test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again(self):
+        self.failed_readout()
+        real = self.login.read_text()
+        npy = self.d / "bin/npy"   # the second rename fails
+        self.stub("bin/npy", f'case "${{*: -1}}" in */read) [ -f "$D/npy-ok" ] || exit 1 ;; esac; exec {sys.executable} "$@"')
+        self.login.write_text(rewrite_block(real, dict(NPY=str(npy))))
+        rc, out = self.run_l("aside-readout")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("read was not renamed; renamed before it: log-readout-main. Do not start this step again: it goes to the director", out)
+        self.assertEqual([(self.aside_r / "log-readout-main/READOUT").exists(), (self.out / "read/products-main.tsv").exists(),
+                          (self.aside_r / "DONE").exists()], [True, True, False])
+        self.login.write_text(real)
+        for mode, text in (("aside-readout", "this step runs once"), ("submit-readout", "the failed readout is not set aside")):
+            rc, out = self.run_l(mode)
+            self.assertIn(text, out)
+        self.assertEqual(self.ids(), [])
+
+    def test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread(self):
+        self.failed_readout()
+        self.assertEqual(self.run_l("aside-readout")[0], 0)
+        rc, out = self.run_l("submit-readout")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.ids(), [5001])
+        self.assertEqual(self.argv(5001), self.expected_argv("fs4t1_readout_main", None))
+        self.assertIn("SUBMITTED JobId=5001 JobName=fs4t1_readout_main Account=m3246_g QOS=gpu_debug NumNodes=1-1 "
+                      "TimeLimit=00:30:00 Features=gpu&a100 Dependency=(null)", out)
+        self.assertIn(f"SUBMIT-READOUT-OK M={self.m} jobs=5001", out)
+        envs = [dict(l.split("=", 1) for l in (self.d / n).read_text().splitlines() if "=" in l) for n in ("sbatch-env-5001", "tie-env")]
+        for env, own in zip(envs, ({"T0_LANES": "8"}, {})):
+            self.assertEqual({k: v for k, v in env.items() if k not in ("HOME", "PATH", "PWD", "SHLVL", "_", "OLDPWD")}, {**ONE_THREAD, **own})
+        argv = (self.d / "tie-argv").read_text().splitlines()
+        self.assertEqual(argv[-6:], ["_", str(self.deploy), "660", str(self.t0), login_value("T0M_SHA"), login_value("T0R_SHA")])
+        self.assertNotIn(str(self.out) + "/", " ".join(argv), "the check gets no path of T1's root")
+        for text in ("pins: 2 input files ok", "at-risk files: 121 of 121", *TIES.splitlines(), "lines not shown: stdout 0, stderr 1", "ties: both equal on"):
+            self.assertIn(text, out)
+            self.assertLess(out.index(text), out.index("Submitted batch job"))
+        self.assertNotIn("0.4242", out)
+        self.clear()
+        self.override("fs4t1_readout_main", NumNodes="2-2")
+        rc, out = self.run_l("submit-readout")
+        self.assertEqual((rc, self.cancelled()), (5, ["5001"]), out)
+
+    def test_nothing_is_submitted_unless_both_ties_are_equal(self):
+        self.failed_readout()
+        self.assertEqual(self.run_l("aside-readout")[0], 0)
+        a, b = TIES.splitlines(keepends=True)
+        off = "sigma: not equal, 6 of 153 values differ, largest relative difference 2.2e-16\n"
+        cases = [("sigma differs", off + b, 1, [off]), ("a wrong exit code", TIES, 1, [a, b]), ("not equal with exit 0", off + b, 0, [off]),
+                 ("ended by its own limit", "", 142, []), ("ended by the outer limit", a, 124, [a]), ("not made", "check not made: Stop\n", 2, ["check not made: Stop\n"]),
+                 ("no output", "", 0, []), ("fewer values", a.replace("153", "152") + b, 0, [b]), ("a line more", TIES + "value 0.1234\n", 0, [a, b])]
+        for name, text, code, shown in cases:
+            with self.subTest(case=name):
+                (self.d / "tie-out").write_text(text)
+                (self.d / "tie-rc").write_text(f"{code}\n")
+                rc, out = self.run_l("submit-readout")
+                self.assertEqual(rc, 7, out)
+                self.assertIn(f"tie_rc={code}; ", out)
+                self.assertIn("nothing is submitted, and this goes to the director", out)
+                for line in shown:
+                    self.assertIn(line, out)
+                self.assertNotIn("0.1234", out)
+                self.assertEqual(self.ids(), [])
+        self.assertIn("lines not shown: stdout 1, stderr 1", out)
+
+    def test_submit_readout_refusals_before_the_check(self):
+        self.failed_readout()
+        rc, out = self.run_l("submit-readout")
+        self.assertEqual((rc, "the failed readout is not set aside" in out), (4, True), out)
+        self.assertEqual(self.run_l("aside-readout")[0], 0)
+        put = lambda name: lambda: ((self.out / name).parent.mkdir(parents=True, exist_ok=True), (self.out / name).write_text("x"))
+        rm = lambda name: lambda: (self.out / name).unlink()
+        gone = lambda name: lambda: shutil.rmtree(self.out / name)
+        at, t0r = next(iter(AT_RISK)), self.t0 / "read/fs4-readout-full.json"
+        real = t0r.read_bytes()
+        cases = [("a readout log", put("log-readout-main/x"), gone("log-readout-main"), "log-readout-main exists"),
+                 ("a report", put("read/x"), gone("read"), "read exists"),
+                 ("a fallback log", put("log-run-fallback/x"), gone("log-run-fallback"), "log-run-fallback exists"),
+                 ("a fallback readout", put("log-readout-fallback/x"), gone("log-readout-fallback"), "log-readout-fallback exists"),
+                 ("another job in the ledger", put("charge/77"), rm("charge/77"), "the charge ledger holds"),
+                 ("a job missing in the ledger", rm(f"charge/{OLDREAD}"), put(f"charge/{OLDREAD}"), "the charge ledger holds"),
+                 ("prep is not done", rm("log-prep/DONE"), put("log-prep/DONE"), "log-prep left no DONE"),
+                 ("run_3 left a STOP", put("log-run-3/node-1/STOP"), rm("log-run-3/node-1/STOP"), "log-run-3 left"),
+                 ("another T0 readout", lambda: t0r.write_bytes(b"x"), lambda: t0r.write_bytes(real), "input pins"),
+                 ("a job is queued", lambda: (self.d / "squeue-out").write_text("9 fs4t1_run_1\n"), (self.d / "squeue-out").unlink, "already queued"),
+                 ("an at-risk file is gone", (self.ps / at).unlink, lambda: write_at_risk(self.ps), "at-risk files are missing"),
+                 ("no room", lambda: self.showquota(self.quota_row(iu="9.17M")), lambda: self.showquota(REAL_SHOWQUOTA.read_text()), "pscratch quota")]
+        for name, plant, undo, text in cases:
+            with self.subTest(case=name):
+                plant()
+                rc, out = self.run_l("submit-readout")
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(text, out)
+                self.assertEqual((self.ids(), (self.d / "tie-argv").exists()), ([], False))
+                undo()
+        self.assertEqual(self.run_l("submit-readout")[0], 0)
+
     def test_submit_fallback_refusals(self):
         self.queued()
         cases = [("no charge ledger", dict(runs=(), readout=None), None, "no charge ledger"),
@@ -2775,6 +2985,37 @@ class Fetch(unittest.TestCase):
         self.rest_reset()
         rc, tar, err = self.run_f("main")
         self.assertEqual((rc, tar), (3, b""), "the main kind doesn't take a root with two chains")
+
+    def test_a_readout_fetch_takes_the_new_readouts_files_only(self):
+        """T1-READOUT-1227: one id, the new job's; the ledger also holds both chains and the failed readout"""
+        def root():
+            for p in (self.out / "charge").iterdir():
+                p.unlink()
+            states = ("COMPLETED|0:0",) * 2 + ("FAILED|1:0",) + ("COMPLETED|0:0",) * 3 + ("FAILED|1:0",)
+            for i, n, st in zip(CHAIN2 + ("4270",), MAIN_JOBS[:3] + REST_JOBS + ["fs4t1_readout_main"], states + ("COMPLETED|0:0",)):
+                (self.out / f"charge/{i}").write_text("")
+                self.sacct(i, f"{i}|{n}|{st}|s|e|600|8")
+            for i in (OLDREAD, "4270"):
+                (self.out / f"fs4t1_readout_main_{i}.out").write_text("x\n")
+        root()
+        rc, tar, err = self.run_f("readout")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(sorted(tarfile.open(fileobj=io.BytesIO(tar)).getnames()), sorted(
+            ["log-readout-main/DONE", "log-readout-main/READOUT", "log-readout-main/readout.log", "read/products-main.tsv",
+             "read/fs4t1-manifest-main.json", "read/fs4t1-readout-main.json", "fs4t1_readout_main_4270.out"] + [f"charge/{i}" for i in CHAIN2 + ("4270",)]))
+        self.assertEqual(self.verdict(err), "completed (1 jobs)")
+        for i, n, st, text in ((OLDREAD, "fs4t1_readout_main", "COMPLETED|0:0", "not the failed fs4t1_readout_main"),
+                               (CHAIN2[4], "fs4t1_readout_main", "FAILED|1:0", "is not one of the readout set's ids"),
+                               ("4270", "fs4t1_readout_main", "RUNNING|0:0", "has not ended"), ("4270", "fs4t1_run_3", "COMPLETED|0:0", "not fs4t1_readout_main")):
+            with self.subTest(id=i, name=n, state=st):
+                root()
+                self.sacct(i, f"{i}|{n}|{st}|s|e|600|8")
+                rc, tar, err = self.run_f("readout")
+                self.assertEqual((rc, tar), (3, b""), err)
+                self.assertIn(text, err)
+        root()
+        rc, tar, err = self.run_f("readout", ids=OLDREAD)
+        self.assertEqual((rc, tar), (3, b""), "the failed job's own number: the ledger's new readout is not in the ids")
 
     def rest_reset(self):
         for i in self.MAIN_LEDGER:

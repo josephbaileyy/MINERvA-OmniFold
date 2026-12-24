@@ -38,10 +38,11 @@ BEGIN = "cat > \"$T/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\nNB="
 CBEGIN = "cat > \"$T/cone.txt\" <<'CONE'\n"
 CEND = "CONE\n\ncone_ok() {"
-#: the deploy commit: the row-exit wrapper (T1-EXIT-1224) on erratum 8's queue and pilot. The deploy mode requires it on origin/main, so it works only once this
-#: package's pull request is merged, with a merge commit. Before it: 391e1176 (the second pilot, and the chain whose run_1
+#: the deploy commit: the repaired list check (#2926) and the check before the readout (T1-READOUT-1227). The deploy mode requires it on origin/main, so it works only once this
+#: package's pull request is merged, with a merge commit. Before it: 94ef0dae
+#: (the row-exit wrapper, T1-EXIT-1224: the chain whose readout failed), 391e1176 (the second pilot, and the chain whose run_1
 #: failed), f29eab3b (the first pilot, erratum 7), ceed9166 (the first T1 run, erratum 6)
-DEPLOY_M = "94ef0dae4b5285a338bd5d1ac5f5b198d41e639d"
+DEPLOY_M = "bfa77df55266517d02b05c46f61ce3f5fb92f077"
 #: the T1 job's sha256 the GO expects: erratum 7's with the one line of T1-EXIT-1224. The Bound
 #: tests require the job at DEPLOY_M to be these bytes and its per-mode QOS/TimeLimit to be the login's
 JOB_SHA256 = "3630d89794b0b8de1e14dd9d2f265bc4469245ce8775c2ad902789595baa8e16"
@@ -54,7 +55,7 @@ T0_READ = ("read/fs4-manifest-full.json", "read/fs4-readout-full.json")
 CORE = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t1.sh", "nd-unfolding/fs4_row_exit.py", "nd-unfolding/sbatch_fs4_t0.sh",
         "nd-unfolding/fs4_t1_queue.sha256", "nd-unfolding/fs4_t1_entry.py", "nd-unfolding/fs4_t1_members.py",
         "nd-unfolding/fs4_t1_queue.py", "nd-unfolding/fs4t1_manifest.py", "nd-unfolding/fs4t1_readout.py",
-        "nd-unfolding/sbatch_fs4_t1_pilot.sh", "nd-unfolding/fs4_t1_pilot.py"]
+        "nd-unfolding/fs4t1_tie_check.py", "nd-unfolding/sbatch_fs4_t1_pilot.sh", "nd-unfolding/fs4_t1_pilot.py"]
 #: the rest of the T1 path's nd-unfolding import closure (roots: the five T1 modules and the gate)
 CLOSURE = ["adopt_unified_5d", "eavail_pion_mass", "estimator_stability_analyze", "estimator_stability_probe",
            "fb_pilot_edges", "fb_pilot_gates", "fb_pilot_probe", "fb_pilot_s", "fd_f0_regrade", "flux_universe",
