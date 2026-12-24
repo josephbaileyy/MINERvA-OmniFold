@@ -2,7 +2,7 @@
 """Make the copy of the note's source files that goes to arXiv: no comments, no reviewer remarks, no unused numbers.
 
   python3 make_arxiv_source.py OUT              # OUT must be new or empty; build_all.sh --export-deposit runs this
-  python3 make_arxiv_source.py OUT --self-test  # also plant one fault of each kind in a copy; each must be found
+  python3 make_arxiv_source.py OUT --self-test  # also try the ways a remark can be written, and plant one fault of each kind
 
 arXiv publishes the source files with the PDF. This script builds main_note.tex as released, takes only the files that
 LaTeX read, and cleans the .tex files:
@@ -21,18 +21,31 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MAIN = "main_note"
-FORBIDDEN = ("bpn", "jrb", "bencomment", "tier3", "show-comments", "showcomments", "/home/agent", "/users/")
+FORBIDDEN = ("bpn", "jrb", "bencomment", "tier3", "show-comments", "showcomments", "/home/agent", "/users/", "\\gk")
 SWITCH = (r"\newif\ifshowcomments", r"\IfFileExists{show-comments.tex}", r"\newcommand{\bencomment}",
           r"\newcommand{\bpn}", r"\newcommand{\jrb}", r"\newcommand{\gk}")
 VALUES = re.compile(r"^(values\w*|estimator_names|records_entry_numbers)\.tex$")
 DEF = re.compile(r"^\s*(?:\\(?:newcommand|providecommand|def)\{?\\([A-Za-z@]+)\}?(?:\[\d\])?\{|\\@namedef\{([^{}]+)\}\{).*\}\s*%?\s*$")
 COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%(.*)$")
 
+CASES = {  # what clean() must make of a remark, by where and how it is written
+    "several lines": ("A \\bencomment{one\ntwo\nthree} B.", "A B."),
+    "a blank line inside": ("A\\bencomment{one\n\ntwo} B.", "A B."),
+    "nested and escaped braces": ("A \\jrb{\\textbf{x {y} z}, \\{1\\} and \\} alone} B.", "A B."),
+    "inside a caption": ("\\caption{Left \\bencomment{why \\cite{x}?\n --bpn} right.}", "\\caption{Left right.}"),
+    "a percent sign and a source comment inside": ("A \\bpn{5\\% of it % secret }\n more} B.", "A B."),
+    "one remark in another": ("A \\bencomment{\\jrb{x} y} B.", "A B."),
+    "a space before the brace": ("A \\jrb {x} B.", "A B."),
+    "a comment and a new line before the brace": ("A \\gk% note\n{x} B.", "A B."),
+    "a paragraph of its own": ("A.\n\n\\bencomment{x}\n\nB.", "A.\n\nB."),
+    "a source comment at the end of a line": ("A 5\\% b% note\nc", "A 5\\% b%\nc"),
+}
+
 
 def drop_wrapped(t: str) -> str:
     """Remove each \\bencomment{...}, \\bpn{...}, \\jrb{...} and \\gk{...} with the space before it (the macro does
     \\unskip), but keep a paragraph break."""
-    while m := re.search(r"\\(?:bencomment|bpn|jrb|gk)\{", t):
+    while m := re.search(r"\\(?:bencomment|bpn|jrb|gk)(?:\s|%\n)*\{", t):
         i, k, depth = m.start(), m.end(), 1
         while depth:
             c = t[k]
@@ -180,6 +193,10 @@ def main() -> int:
         for b in bad:
             print("  FAIL", b)
         if a.self_test:
+            for what, (old, new) in CASES.items():
+                good = clean(old) == new
+                print(f"  {'removed' if good else 'NOT REMOVED'}  {what}")
+                bad += [] if good else [what]
             end = "\\end{document}"
             plants = {"a source comment": (f"{MAIN}.tex", end, "% a remark\n" + end),
                       "a reviewer's name": (f"{MAIN}.tex", end, "\\typeout{BPN}\n" + end),
