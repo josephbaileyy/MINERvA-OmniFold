@@ -321,8 +321,9 @@ class T1Imports(Base):
         seen, unresolved, outside = sd.import_closure(rev, start, which, cone_rev=cone_rev)
         self.assertEqual(sorted(set(unresolved) - set(NOT_REPO_MODULES)), [], (which, rev))
         self.assertEqual(sorted(m for m in outside if (which, m) not in IMPORT_OUTSIDE), [], (which, rev, outside))
-        for m, (path, importer, how) in outside.items():
-            self.assertEqual(how, "lazy", (which, m, importer))
+        for m, hits in outside.items():
+            for path, importer, how in sorted(hits):
+                self.assertEqual(how, "lazy", (which, m, importer))
         return seen
 
     def test_the_verify_closure(self):
