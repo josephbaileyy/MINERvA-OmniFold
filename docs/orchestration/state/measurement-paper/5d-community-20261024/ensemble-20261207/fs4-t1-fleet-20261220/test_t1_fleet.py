@@ -2175,7 +2175,10 @@ class Login(unittest.TestCase):
         self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  submit fs4t1_prep', src)
         self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I" "${FB_LIM[@]}"\n  none_queued\n  submit fs4t1_run_fallback', src)
         self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  run_tail 1 2 3', src)
-        self.assertEqual(len(re.findall(r"^ +quota_ok ", src, re.M)), 5)
+        self.assertIn("\nRD_NEED_B=104857600; RD_NEED_I=100\n", src)
+        self.assertEqual(104857600, 100 * 2**20)
+        self.assertIn('quota_ok "$RD_NEED_B" "$RD_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  tie_ok\n  submit fs4t1_readout_main', src)
+        self.assertEqual(len(re.findall(r"^ +quota_ok ", src, re.M)), 6)
 
     def edges(self, mode, cases):
         """each (figure, rc): the last printed figure that passes, and the next one"""
