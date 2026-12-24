@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""The jobcards of gibuu-carbon-20270104: GiBUU with rescattering off, on carbon and on hydrogen.
+
+    cards139.py write <frozen jobcard> <task> <out>      write one task's card
+    cards139.py check <frozen jobcard> <task> <card>     exit 0 only if it differs from the frozen card as declared, and nowhere else
+
+Tasks 2001-2008 are carbon, 2101-2102 hydrogen. The seeds, task * 7919 + 12345, are new: the note's carbon used tasks 1-80, the
+hydrogen sample 1000-1080. Rescattering off is numTimeSteps = 0 (arXiv 2201.04664). Hydrogen has mp3c_card.py's four changes too.
+"""
+import re
+import sys
+
+CARBON, HYDROGEN = tuple(range(2001, 2009)), (2101, 2102)
+SHORT_INPUT = "/pscratch/sd/j/josephrb/gbi"
+OFF = {("input", "numtimesteps"): ("150", "0")}
+ON_H = {("target", "target_z"): ("6", "1"), ("target", "target_a"): ("12", "1"),
+        ("neutrino_induced", "include2p2hqe"): ("T", "F"), ("input", "numensembles"): ("4000", "48000")}
+
+
+def seed(task):
+    if task not in CARBON + HYDROGEN:
+        raise SystemExit(f"STOP task {task} is not declared")
+    return task * 7919 + 12345
+
+
+def declared(task):
+    return {**OFF, **(ON_H if task in HYDROGEN else {})}
+
+
+def make(frozen, task):
+    s, txt = seed(task), frozen
+    for (_, name), (old, new) in declared(task).items():
+        txt, n = re.subn(rf"(?im)^(\s*{name}\s*=\s*){re.escape(old)}\b", rf"\g<1>{new}", txt)
+        if n != 1:
+            raise SystemExit(f"STOP {name}={old} found {n} times, not once")
+    txt, n = re.subn(r"path_to_input='[^']*'", f"path_to_input='{SHORT_INPUT}'", txt)
+    if n != 1:
+        raise SystemExit("STOP path_to_input not found once")
+    return f"&initRandom\n      SEED={s}\n/\n{txt}"
+
+
+def assignments(txt):
+    """{(namelist, name): value}; a name given twice in one namelist stops."""
+    out, nl = {}, None
+    for raw in txt.splitlines():
+        line = raw.split("!")[0].strip()
+        if line[:1] in ("&", "$") and line:
+            nl = line[1:].strip().lower()
+        elif line == "/":
+            nl = None
+        elif "=" in line and nl is not None:
+            k, v = line.split("=", 1)
+            key = (nl, k.strip().lower())
+            if key in out:
+                raise SystemExit(f"STOP {key} is set twice")
+            out[key] = v.strip()
+    return out
+
+
+def problems(frozen, task, card):
+    ref, got = assignments(frozen), assignments(card)
+    want = {**declared(task), ("initrandom", "seed"): (None, str(seed(task)))}
+    ref_path = ref.get(("input", "path_to_input"))
+    if ref_path != f"'{SHORT_INPUT}'":
+        want[("input", "path_to_input")] = (ref_path, f"'{SHORT_INPUT}'")
+    diff = {k: (ref.get(k), got.get(k)) for k in {*ref, *got} if ref.get(k) != got.get(k)}
+    return [f"{k}: {diff.get(k)}, declared {want.get(k)}" for k in sorted({*diff, *want}) if diff.get(k) != want.get(k)]
+
+
+def main(argv):
+    if len(argv) != 4 or argv[0] not in ("write", "check"):
+        print(__doc__)
+        return 2
+    with open(argv[1]) as fh:
+        frozen = fh.read()
+    task = int(argv[2])
+    if argv[0] == "write":
+        card = make(frozen, task)
+        with open(argv[3], "x") as fh:
+            fh.write(card)
+    else:
+        with open(argv[3]) as fh:
+            card = fh.read()
+    bad = problems(frozen, task, card)
+    print(f"CARD {task} seed {seed(task)} {'PASS' if not bad else 'STOP ' + '; '.join(bad)}")
+    return 3 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
