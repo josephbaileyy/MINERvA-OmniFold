@@ -1,7 +1,7 @@
 #!/bin/bash
 # Added features and a changed resolution at 139.57 MeV (feat139-20261224): job.sh <PW>, one whole CPU node on m5425. It runs
 # nd-unfolding/features139/features_139.py once: both controls, the checks without training, then eight unfoldings, four side by side.
-# It writes only under <PW>. <PW>/out holds the results. This log holds no number, but it names the unfoldings that run, so the fetch masks that line.
+# It writes only under <PW>. <PW>/out holds the results. This log names the unfoldings that run and why a run stopped, so the fetch publishes only lines of known form.
 umask 077
 PW=$1
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28

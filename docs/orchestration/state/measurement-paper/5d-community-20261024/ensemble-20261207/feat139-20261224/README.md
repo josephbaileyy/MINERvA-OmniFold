@@ -12,11 +12,13 @@ If the controls or a check fail, the program stops before any feature is unfolde
 - The results are opened by the director first, then by the lane with the second program. The runner opens none.
 - **A fetch puts the results only into /home/agent/ibu-chi-data/feat139-closed/fetch-<UTC>/s.out,** a tar in a folder on both closed lists. The folder must be there before the fetch, ours and with
   mode 700, or the launcher refuses. `unpack139.py` unpacks it there. The director runs that, because it prints which results are there.
-- **The rest of the fetch is committed, and this repository is public.** A feature that is too small has no unfolding, so already the list of files would show part of the outcome. The committed log
-  leaves out that list and the names of the unfoldings. It holds Slurm's record, the job's log with that one line shortened, and one sha256 of the whole list.
+- **The rest of the fetch is committed, and this repository is public.** A feature that is too small has no unfolding, so the name of an unfolding, or a list of files, is already part of the outcome.
+  The committed part holds Slurm's record, the lines of the job's log that `public()` in `fetch_remote.sh` knows, and one sha256 of the whole list. Any other line is only said to exist.
 - **If the job didn't end COMPLETED with exit code 0, the fetch brings no results** (cov2d's condition, 2026-12-24; the rules read nothing of such a job). The script decides that from Slurm's record.
-  It then prints the job's log and the last lines of each process log with an error, and the results stay on scratch.
-- What it does show: whether the job ran to its end, why it stopped if it did, and how long it took.
+  The full logs, also those of the program's processes, go into the closed folder. The director opens them first and says what the runner may see to repair the fault.
+- **The tar's sha256 goes into git, its size doesn't:** the size would show whether a result is missing.
+- What the committed part does show: whether the job ran to its end, whether the controls and the checks passed, and whether the program stopped. It has no end time and no duration, because a job with fewer unfoldings is shorter.
+  Those are in the job's log in the closed folder.
 
 ## Inputs, all three hashed in full before any job exists, and again by the program
 | File | Path on scratch | sha256 |
@@ -28,7 +30,7 @@ If the controls or a check fail, the program stops before any feature is unfolde
 **They are opened with O_NOATIME only,** because other jobs watch the access times. If that fails, the step stops.
 
 ## Steps, each one connect on its own GO, inside cov2d's window
-1. **submit:** one new folder `/pscratch/sd/j/josephrb/feat139-<UTC>`, the sent files, a sparse clone at C (901 files and folders when measured; more than 1,200 stops it), the input files checked, one held
+1. **submit:** one new folder `/pscratch/sd/j/josephrb/feat139-<UTC>`, the sent files, a sparse clone at C (901 files and folders when measured; more than 1,200 stops it), the input files checked, a hard link tried (the program needs them), one held
    job, read back, then released. Any doubt after `sbatch` cancels it.
 2. **fetch,** after the job has ended. Read-only.
 

@@ -4,7 +4,7 @@
     python3 -B unpack139.py FETCH SERR      FETCH: fetch-<UTC>, the folder with s.out in the closed folder; SERR: the same fetch's s.err
 
 The tar's result files must give the list of sums and names whose sha256 the fetch wrote into s.err (LIST). They go into <closed>/FETCH/unpacked/, a new folder,
-with the logs. Nothing is overwritten or deleted, and no array and no number is opened.
+with the logs. After a job that failed there are logs only. Nothing is overwritten or deleted, and no array and no number is opened.
 Exit: 0, or 1 with the reason.
 """
 import hashlib

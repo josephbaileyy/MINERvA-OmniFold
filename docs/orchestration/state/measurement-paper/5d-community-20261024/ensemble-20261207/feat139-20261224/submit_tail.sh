@@ -11,6 +11,8 @@ echo "clone head=$h porcelain=[$st] cone=[$(tr '\n' ' ' <<< "$sl")]"
 ni=$(set -o pipefail; find "$W" -xdev | wc -l) || stop "count the clone's files"
 echo "clone files=$ni cap=$INODE_CAP"
 [ "$ni" -le "$INODE_CAP" ] || stop "the clone holds $ni files, over $INODE_CAP"
+# The program makes its JSON files with a hard link. If scratch refuses one, stop here and not after the controls.
+ln "$PW/cone.txt" "$PW/hardlink-test" && [ "$PW/cone.txt" -ef "$PW/hardlink-test" ] || stop "scratch refuses a hard link"
 # The three input files, there and with their full sums. Python opens them with O_NOATIME, because other jobs watch their access times; sha256sum would move them.
 unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE
 "$PY" -B -I -c 'import hashlib, sys

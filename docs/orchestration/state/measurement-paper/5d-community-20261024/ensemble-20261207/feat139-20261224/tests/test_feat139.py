@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -77,7 +78,7 @@ class Remote(unittest.TestCase):
                      "git": f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"',
                      "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"',
                      "python3": 'case "$*" in *features_139.py*) echo "program $*" >> "$T/calls"; while [ "$1" != --out ]; do shift; done; mkdir "$2"; '
-                                f'for n in ${{MADE:-{" ".join(MADE)}}}; do echo "SECRET $n" > "$2/$n"; done; echo "the checks without training passed; to unfold: pT, SECRET"; [ -z "${{TOUCH:-}}" ] || echo "#" >> "$TOUCH"; exit "${{PRC:-0}}" ;; '
+                                f'for n in ${{MADE:-{" ".join(MADE)}}}; do echo "SECRET $n" > "$2/$n"; done; echo "the checks without training passed; to unfold: pT, SECRET"; [ -z "${{SAY:-}}" ] || echo "$SAY"; [ -z "${{TOUCH:-}}" ] || echo "#" >> "$TOUCH"; exit "${{PRC:-0}}" ;; '
                                 f'*"numpy, lightgbm"*) echo "${{ENVV:-python 3.11.14 numpy 1.26.4 lightgbm 4.6.0}}"; exit ;; esac; exec {sys.executable} "$@"'}.items():
             fake_bin(self.d, n, b)
         self.files = [self.root / x for x in ("a.npz", "b.npz", "c.json")]
@@ -114,6 +115,10 @@ class Remote(unittest.TestCase):
         for x, text in (("out", j.stdout), ("err", j.stderr)):
             (pw / f"logs/job-777.{x}").write_text(text)
         return self.fetch(pw, **env)
+
+    def names(self, r):
+        with tarfile.open(fileobj=io.BytesIO(r.stdout_bytes), mode="r:") as t:
+            return set(t.getnames())
 
     def unpack(self, r, new=True):
         if new:
@@ -160,7 +165,7 @@ class Remote(unittest.TestCase):
         r = self.ended(pw, r)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         self.assertIn("every file in out is at the sum that the job wrote", r.stderr)
-        self.assertIn("FEAT139 rc=0 ", r.stderr)
+        self.assertIn("\nFEAT139 rc=0\n", r.stderr)
         got = self.unpack(r)
         self.assertEqual((got.returncode, "not there: nothing" in got.stdout), (0, True), got.stdout)
         to = self.closed / FETCH / "unpacked"
@@ -201,26 +206,67 @@ class Remote(unittest.TestCase):
         self.assertEqual(self.submit().returncode, 0)
         pw = self.pw()
         j = self.job(pw)
-        with (pw / "out/pT.log").open("a") as f:
-            f.write("SECRET\n")
-        with (pw / "products.sha256").open("w") as f:
-            subprocess.run("sha256sum -- *", shell=True, cwd=pw / "out", stdout=f, env={**os.environ, "LC_ALL": "C"}, check=True)
-        self.assertGreater(len(self.ended(pw, j).stdout_bytes), 5000)           # the same folder, COMPLETED
+        self.assertIn("out/W.npz", self.names(self.ended(pw, j)))               # the same folder, COMPLETED
         for state in ("FAILED|3:0", "TIMEOUT|0:0", "CANCELLED by 1|0:0", "NODE_FAIL|0:0", "OUT_OF_MEMORY|0:125", "COMPLETED|1:0", "COMPLETED|0:0\nFAILED|1:0", ""):
             with self.subTest(state):
                 r = self.ended(pw, j, STATE=state)
-                self.assertEqual((r.returncode, r.stdout_bytes, "NO RESULTS FETCHED" in r.stderr, "SECRET" in r.stderr, "LIST" in r.stderr, "FEAT139 rc=0" in r.stderr),
-                                 (0, b"", True, False, False, True), r.stderr[-800:])
+                self.assertEqual((r.returncode, "NO RESULTS FETCHED" in r.stderr, "SECRET" in r.stderr), (0, True, False), r.stderr[-800:])
+                self.assertEqual(self.names(r), {"logs", "logs/job-777.out", "logs/job-777.err", "out/pT.log"})
+                self.assertEqual(self.unpack(r).returncode, 0)
 
-    def test_a_failed_process_is_shown_and_no_other(self):
+    def test_the_public_part_does_not_say_which_unfolding_failed(self):
+        """cov2d's case, 2026-12-24: one unfolding fails after the checks. Only sums and times may differ, whichever one it was and whatever it said."""
+        said = ("STOP Stop: failed: {} (exit 3)", "STOP Stop: failed: {} (exit 1), res010 (exit 3)", "STOP Stop: a product isn't as declared, so nothing is read: {}: a number isn't finite",
+                "STOP Stop: a check without training failed, so no feature is unfolded: {}: the flux", "STOP KeyError: '{}'", "a line that nobody expected about {}")
+        for say in said:
+            seen = []
+            for n in ("pT", "W", "res030"):
+                self.assertEqual(self.submit().returncode, 0)
+                pw = self.pw()
+                j = self.job(pw, MADE=f"control1.npz control2.npz {n}.npz {n}.log", PRC="3", SAY=say.format(n))
+                j.stderr = f"Traceback (most recent call last):\n{n}\n"
+                r = self.ended(pw, j, STATE="FAILED|3:0")
+                self.assertEqual((r.returncode, "\nFEAT139 rc=3\n" in r.stderr), (0, True), r.stderr[-800:])
+                self.assertEqual(self.names(r), {"logs", "logs/job-777.out", "logs/job-777.err", f"out/{n}.log"})
+                got = self.unpack(r)
+                self.assertEqual(got.returncode, 0, got.stdout)
+                self.assertIn(say.format(n), (self.closed / FETCH / "unpacked/logs/job-777.out").read_text())
+                seen.append(re.sub(r"[0-9a-f]{64}|\d{8}T\d{6}Z|\d{4}-\d\d-\d\dT[0-9:]+Z", "", r.stderr))
+                self.clear()
+            self.assertEqual((seen[1], seen[2]), (seen[0], seen[0]), say)
+
+    def test_messages_of_the_fetchs_own_tools_name_no_file(self):
+        """A file that can't be read: sha256sum, du and tar each name it on stderr."""
         self.assertEqual(self.submit().returncode, 0)
         pw = self.pw()
-        j = self.job(pw, MADE="control1.npz control2.npz", PRC="3")
-        self.assertEqual((j.returncode, "FEAT139 rc=3 " in j.stdout), (3, True))
-        (pw / "out/control1.log").write_text("SECRET fine\n")
-        (pw / "out/control2.log").write_text("x\nSTOP Stop: why\n")
-        r = self.ended(pw, j, STATE="FAILED|3:0")
-        self.assertEqual((r.returncode, r.stdout_bytes, "STOP Stop: why" in r.stderr, "SECRET" in r.stderr), (0, b"", True, False), r.stderr[-800:])
+        j = self.job(pw)
+        for state, tool, rc in (("COMPLETED|0:0", "sha256sum", 3), ("FAILED|1:0", "sha256sum", 3), ("COMPLETED|0:0", "tar", 3), ("FAILED|1:0", "tar", 3), ("COMPLETED|0:0", "du", 3)):
+            real = shutil.which(tool)
+            fake_bin(self.d, tool, f'case "$PWD $*" in */out\\ *|*out*) echo "{tool}: out/pT.log: SECRET" >&2; exit 1 ;; esac; exec {real} "$@"')
+            r = self.ended(pw, j, STATE=state)
+            (self.d / "bin" / tool).unlink()
+            self.assertEqual((r.returncode, "SECRET" in r.stderr, "pT" in r.stderr), (rc, False, False), (tool, state, r.stderr[-600:]))
+
+    def test_no_end_time_in_the_public_part(self):
+        self.assertEqual(self.submit().returncode, 0)
+        pw = self.pw()
+        j = self.job(pw)
+        j.stdout = re.sub(r"(FEAT139 rc=0 end=)\S+", r"\g<1>2027-01-05T03:04:05Z", j.stdout)
+        r = self.ended(pw, j)
+        self.assertNotIn("03:04", r.stderr)
+        self.assertNotRegex((PKG / "fetch_remote.sh").read_text(), r"sacct [^\n]*(End|Elapsed|CPUTime|MaxRSS|Submit)")
+
+    def test_scratch_without_hard_links_stops_before_any_job(self):
+        fake_bin(self.d, "ln", "echo 'ln: failed' >&2; exit 1")
+        r = self.submit()
+        self.assertEqual((r.returncode, "refuses a hard link" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
+
+    def test_the_time_limit_is_shown(self):
+        self.assertEqual(self.submit().returncode, 0)
+        pw = self.pw()
+        j = self.job(pw)
+        j.stderr = "slurmstepd: error: *** JOB 777 ON nid004123 CANCELLED AT 2027-01-05T10:00:00 DUE TO TIME LIMIT ***\n"
+        self.assertIn(j.stderr, self.ended(pw, j, STATE="TIMEOUT|0:0").stderr)
 
     def test_code_that_changes_during_the_job_fails_it(self):
         for f in ("code/nd-unfolding/xsec_nd.py", "cone.txt"):
@@ -234,7 +280,9 @@ class Remote(unittest.TestCase):
         self.assertEqual(self.submit().returncode, 0)
         pw = self.pw()
         r = self.ended(pw, self.job(pw, NOCONDA="1"), STATE="FAILED|2:0")
-        self.assertEqual((r.returncode, r.stdout_bytes, "NO RESULTS FETCHED" in r.stderr, "STOP conda" in r.stderr), (0, b"", True, True), r.stderr[-800:])
+        self.assertEqual((r.returncode, self.names(r), "NO RESULTS FETCHED" in r.stderr, "STOP conda" in r.stderr),
+                         (0, {"logs", "logs/job-777.out", "logs/job-777.err"}, True, True), r.stderr[-800:])
+        self.assertEqual(self.unpack(r).returncode, 0)
 
     def test_a_changed_file_is_seen(self):
         self.assertEqual(self.submit().returncode, 0)

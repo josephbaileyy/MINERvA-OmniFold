@@ -263,10 +263,13 @@ def side_by_side(commands: dict, out: Path, cpus_each: int) -> None:
     if len(cpus) < len(commands) * cpus_each:
         raise Stop(f"{len(cpus)} CPUs, fewer than {len(commands)} x {cpus_each}")
     running = {}
-    for k, (label, command) in enumerate(commands.items()):
-        mine = set(cpus[k * cpus_each:(k + 1) * cpus_each])
-        with open(out / f"{label}.log", "x") as log:
-            running[label] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, preexec_fn=lambda mine=mine: os.sched_setaffinity(0, mine))
+    try:
+        for k, (label, command) in enumerate(commands.items()):
+            os.sched_setaffinity(0, cpus[k * cpus_each:(k + 1) * cpus_each])       # the new process inherits them
+            with open(out / f"{label}.log", "x") as log:
+                running[label] = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+    finally:
+        os.sched_setaffinity(0, cpus)
     bad = [f"{label} (exit {rc})" for label, p in running.items() if (rc := p.wait()) != 0]
     if bad:
         raise Stop(f"failed: {', '.join(bad)}")
