@@ -1,0 +1,1 @@
+374063e2afc0f91a9b906dea74e0e010bf7453dca150560ffad352065736503a  /tmp/claude-1000/s/213295055587/scratchpad/fg/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/freeze-gate-20261223/connect_gate.sh

@@ -10,7 +10,8 @@ worktree is added with --no-checkout and gets its OWN cone (deploy-cone-producer
 same sequence on a local clone, so the tests read the tree the login builds.
 
 What a deploy must hold (T1, ``required``):
-  verify wrapper:  login_verify's BOUND files; the guard's callee and data constants (``ENS / "<dir>" / "<file>"`` and
+  verify wrapper:  (written to deploy-needs.txt by make_deploy_needs.py, with the files the bound code imports; the login
+                   checks each one after the checkout) every roster a class table names; login_verify's BOUND files; the guard's callee and data constants (``ENS / "<dir>" / "<file>"`` and
                    DEFINITION_REL in verify_guard.py; F0 and its gate files in verify_f0_class.py; the release roster in
                    ensemble_class_verify.py); every tracked path named literally in a bound text file.
   arrays-a wrapper: login_arrays_a's BOUND files; every tracked path a class table names ({W}/... in cmd and argv, the
@@ -48,7 +49,7 @@ CONES = {"verify": f"{VPKG}/deploy-cone.txt", "wrapper": f"{APKG}/deploy-cone-wr
          "final-producer": f"{FPKG}/deploy-cone-producer.txt"}
 LOGINS = {"verify": f"{VPKG}/login_verify.sh", "arrays-a": f"{APKG}/login_arrays_a.sh", "final": f"{FPKG}/login_f.sh"}
 #: the inode caps the logins pin (DEPLOY_INODE_CAP)
-CAPS = {"verify": 12000, "arrays-a": 30000, "final": 38000}
+CAPS = {"verify": 4000, "arrays-a": 30000, "final": 38000}
 #: the login each wrapper deploy is made by
 LOGIN_OF = {"verify": "verify", "wrapper": "arrays-a", "final-wrapper": "final"}
 #: the dirs ens_capture.producer_first puts on sys.path and walks whole (its callers' subdirs, plus 2d-unfolding)
@@ -191,8 +192,9 @@ def entries(rev: str, which: str) -> list[str]:
 def import_closure(rev: str, start, which: str, cone_rev: str | None = None) -> tuple[set, dict, dict]:
     """Follow every import statement (module level or lazy) from the start files: a name is resolved, in sys.path
     order, against <importer dir>, DEPLOY_PATH[which], the dirs the importer names literally, and ALWAYS (as X.py or
-    X/__init__.py, by explicit path). Returns (files followed, {unresolved name: importers}, {name: (repo file found
-    OUTSIDE the cone, importer, "lazy"|"top")}). The stdlib is skipped; an unresolved name is third-party."""
+    X/__init__.py, by explicit path). Returns (files followed, {unresolved name: importers}, {name: {(repo file found
+    OUTSIDE the cone, importer, "lazy"|"top")}}, every importer kept). The stdlib is skipped; an unresolved name is
+    third-party, or a repo module in a folder this function does not search: the caller reviews both."""
     cone_dirs = cone(cone_rev or rev, which)
     seen, todo, unresolved, outside = set(), sorted(start), {}, {}
     while todo:
@@ -221,7 +223,7 @@ def import_closure(rev: str, start, which: str, cone_rev: str | None = None) -> 
                 if inc:
                     todo.append(inc[0])
                 else:
-                    outside.setdefault(m, (hit[0], f, "lazy" if ind else "top"))
+                    outside.setdefault(m, set()).add((hit[0], f, "lazy" if ind else "top"))
     return seen, unresolved, outside
 
 
@@ -260,6 +262,17 @@ def tables(rev: str) -> dict[str, dict]:
     names = [p for p in git("ls-tree", "--name-only", rev, f"{APKG}/tables/", cwd=REPO).split()
              if re.fullmatch(rf"{re.escape(APKG)}/tables/arrays-a-[A-Za-z0-9]+\.json", p)]
     return {p.rsplit("arrays-a-", 1)[1][:-5]: json.loads(show(rev, p)) for p in names}
+
+
+def table_rosters(obj) -> set[str]:
+    """Every path a class table gives under a "roster" key (the class's, its anchors'), its member rows aside."""
+    out: set[str] = set()
+    for k, v in obj.items():
+        if k == "roster":
+            out.add(v["path"] if isinstance(v, dict) else v)
+        elif k != "members" and isinstance(v, dict):
+            out |= table_rosters(v)
+    return out
 
 
 def final_tables(rev: str) -> dict[str, dict]:
@@ -307,6 +320,8 @@ def required(rev: str, which: str) -> dict[str, str]:
                 need(joined_literals(rev, show(rev, b)) - git_object_reads(rev, b), f"joined literal in {b}")
     if which == "verify":
         need(guard_constants(rev), "guard constant")
+        for cls, t in tables(rev).items():     # named by the class's own records at run time, not by any code
+            need(table_rosters(t), f"roster of table {cls}")
     elif which == "final-wrapper":
         for b in bound:
             if b.endswith(".py"):

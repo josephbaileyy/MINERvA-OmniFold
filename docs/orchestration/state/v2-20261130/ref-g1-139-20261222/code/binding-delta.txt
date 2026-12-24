@@ -1,7 +1,7 @@
 # verify_hash_bindings.py's inventory without and with nd-unfolding/ref_g1_139/ and listing-139.json, then each new pin flipped in turn
-# branch lane/ref-g1-139-code-20261223, base main 642e8143. The rc 1 of the 'with' line is the inventory count itself, before the constants moved.
-without 561 b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66
-with 566 125a53c6f47c134ab4b3da2375e6162a8cb6ea1b75e27fa7c38d86a8b18a111b rc 1
+# branch lane/ref-g1-139-code-20261223 merged with main 4117cce5f. The rc 1 of the 'with' line is the inventory count itself, before the constants moved.
+without 564 ac6924880295a7895e2d82420a5a21b7526e2319329d728f2ca2b79ac6cb972a
+with 569 ec2ad48d84eaf872dd500f82fd019ce453d1b20315a48b11231a9f0bd31c3c48 rc 1
 removed []
 ADDED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/setA-join-verdict.json.txt fbcb7349f76ea9b3abbaab92807972c9964a61d1bc3e198d494573d7a8cb0cfe
 ADDED docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-verify.json.txt cdf1f1b3df6a4fc3427887d93fbdab3171249659b9f0c3ba9d165276ed464465

@@ -3,28 +3,28 @@
 # fs4-t0-fleet-20261214/connect_fs4_t0.sh, whose gates it keeps). ONE attached connect to saul per call.
 # GENERATED pins: make_t1_fleet.py fills SL_SHA/SF_SHA here and login_t1.sh's SUMS block and T0 pins, then renders the
 # fleet power predicate and the portability block (fleet-power/render_power.py); hub/gen_check.sh runs its --check.
-#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> deploy|queue|pilot|pilot-clean|submit|submit-fallback|putback <M> [--check-only]
-#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> fetch main|fallback|pilot <id>,<id>,... <since> [--check-only]
-# Ten modes, each its own GO naming this file's sha and the mode, in its own cov2d window. deploy|queue|pilot|submit|
+#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> deploy|queue|pilot|pilot-clean|aside|submit|submit-rest|submit-fallback|putback <M> [--check-only]
+#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> fetch main|rest|fallback|pilot|rowlogs <id>,<id>,... <since> [--check-only]
+# Twelve modes (aside and submit-rest: T1-EXIT-1224, after the first chain's run_1 failed), each its own GO naming this file's sha and the mode, in its own cov2d window. deploy|queue|pilot|submit|
 # submit-fallback send login_t1.sh as `bash -s <mode> <M> [<STEP_LEFT> <RUN_TL>]` (deploy: clone at M and check the bound files;
-# queue: the queue at the root, its 48 sums and the input pins; pilot: erratum 7's one-node pilot; pilot-clean: its products/ deleted unread, if a hard kill left them; submit: the pre-checks, the main chain's six sbatch
+# queue: the queue at the root, its 60 sums and the input pins; pilot: erratum 8's one-node pilot, the second; pilot-clean: its products/ deleted unread, if a hard kill left them; submit: the pre-checks, the main chain's six sbatch
 # lines, each afterok on the one before and read back, every one cancelled on a mismatch; submit-fallback: the
 # fallback's two). fetch sends fetch_t1.sh as `bash -s <set> <id>,<id>,... <since>` (read-only: sacct, a listing, a tar
 # of a fixed list on stdout). The ids are the set's SUBMITTED JobId= values from its submit receipt, in chain order
-# (main 6, fallback 2, pilot 1), and <since> is that receipt's utc.txt start: a job Slurm cancels before it starts writes no
+# (main 6, rest 4, fallback 2, pilot 1, rowlogs 1), and <since> is that receipt's utc.txt start: a job Slurm cancels before it starts writes no
 # ledger entry, so a stopped chain can only be fetched by the receipt's ids (infra-247, 2026-12-20); fetch_t1.sh holds
 # each id to its family and place, and its Submit to [since, since + 1800 s], by sacct (LR, 2026-12-20).
 # Gates, all before any connect, in order: usage (exit 2); the cov2d token of THIS mode's family (exit 2); this file's
 # sha256 is the GO's (exit 3); the script goes on stdin as a private snapshot hashed against its pin (exit 3); power (the
 # fleet power predicate on Linux; AC or battery >= 25% on Darwin, exit 3); the held cov2d window: exactly one 7-line
 # block (guard rev 13) whose first line is token=<TOKEN>, launch_by_utc still ahead, and families= naming every job this
-# mode submits (submit: the six; submit-fallback: the two; pilot: fs4t1_pilot) or exactly "-" (the rest) (exit 3); the NERSC cert, by the
+# mode submits (submit: the six; submit-rest: its four; submit-fallback: the two; pilot: fs4t1_pilot) or exactly "-" (the rest) (exit 3); the NERSC cert, by the
 # ENS launchers' one automated form (ssh-keygen -L inside certleft; DIR-RULING-CERT-GATE-ONE-FORM-20261214) (exit 4); the
 # snapshots name no .tape path (exit 6); M is a commit and every bound row of the login snapshot is M's blob in this
 # checkout (exit 7; not fetch); submit modes only: the committed t1-go.txt beside this file (LR's ruling 1, 2026-12-20)
-# names M, run_tl (the run jobs' TimeLimit) with its ceiling, a step_left in (0, ceiling], T0's root and two read/ sha256
-# exactly as the login snapshot carries them, and pilot_receipt=, this driver's committed fetch of the pilot, whose REPORT
-# must give that run_tl, with every row finished, no class over its declared peak, and DELETED there (T1 erratum 7); submit-fallback also needs its main_receipt= (this driver's committed fetch of the main set:
+# names M, run_tl=00:45:00 (the run jobs' TimeLimit) with the ceiling 40, a step_left in (0, 40], T0's root and two read/ sha256
+# exactly as the login snapshot carries them, and pilot_receipt=, this driver's committed fetch of the second pilot, whose REPORT
+# must give run jobs of 0:45, with its five rows finished, none over its declared peak, and DELETED there (T1 erratum 8); submit-fallback also needs its main_receipt= (this driver's committed fetch of the main set:
 # pass check, READOUT 0, prep's and the four run jobs' DONE, no STOP or FAILED) and a fallback_go= line, which LR adds
 # only after the director rules that step (iii)'s credit failed in the main readout (exit 8).
 # putback sends putback_t1.sh followed by a tar of the 121 at-risk files copied home on 2026-12-22 (putback_pack.py, which
@@ -124,12 +124,12 @@ esac
 SL=$HERE/login_t1.sh
 SF=$HERE/fetch_t1.sh
 SB=$HERE/putback_t1.sh
-SL_SHA=bb92d986b71da24c9b11f33b549e080f35cacaccbced9606c122370059e59db7
-SF_SHA=f3df7e3d17fb362eddef34a07e5d65eb4336599fcb09a971085a624d36248d0d
+SL_SHA=c9b5b5141697521c1d50bbe411f2fdd49a149bca6e28fa3dbd5eabafc16cac15
+SF_SHA=adf0735950a42214138bb5c820fd2d6dc80513a451a4845dc1c20533e84faa34
 SB_SHA=742d863f1b9ca1a39cdc18ebaffec771d95e9f3fa4ac68937bb144c9a40642ef
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}; KIND=
 case "$MODE" in
-  deploy|queue|pilot|pilot-clean|submit|submit-fallback|putback)
+  deploy|queue|pilot|pilot-clean|aside|submit|submit-rest|submit-fallback|putback)
     [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> <mode> <M> [--check-only]"; exit 2; }
     M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800; X=s
     [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
@@ -138,14 +138,16 @@ case "$MODE" in
       queue) FAM=QUEUE; JOBN=- ;;
       pilot) FAM=PILOT; JOBN=fs4t1_pilot ;;
       pilot-clean) FAM=PILOTCLEAN; JOBN=- ;;
+      aside) FAM=ASIDE; JOBN=- ;;
       putback) FAM=PUTBACK; JOBN=-; SCRIPT=$SB; PIN=$SB_SHA ;;
       submit) FAM=SUBMIT; JOBN="fs4t1_prep fs4t1_run_0 fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main" ;;
+      submit-rest) FAM=SUBMITREST; JOBN="fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main" ;;
       submit-fallback) FAM=SUBMITFB; JOBN="fs4t1_run_fallback fs4t1_readout_fallback" ;;
     esac ;;
   fetch)
     [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <set> <id>,<id>,... <since> [--check-only]"; exit 2; }
     KIND=$4; IDS=$5; SINCE=$6; FLAG=${7:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; X=fetch; JOBN=-
-    case "$KIND" in main) FAM=FETCHMAIN; NIDS=6 ;; fallback) FAM=FETCHFB; NIDS=2 ;; pilot) FAM=FETCHPILOT; NIDS=1 ;; *) echo "REFUSED: the fetch set must be main, fallback or pilot"; exit 2 ;; esac
+    case "$KIND" in main) FAM=FETCHMAIN; NIDS=6 ;; rest) FAM=FETCHREST; NIDS=4 ;; fallback) FAM=FETCHFB; NIDS=2 ;; pilot) FAM=FETCHPILOT; NIDS=1 ;; rowlogs) FAM=FETCHROWLOGS; NIDS=1 ;; *) echo "REFUSED: the fetch set must be main, rest, fallback, pilot or rowlogs"; exit 2 ;; esac
     [[ "$IDS" =~ ^[1-9][0-9]{0,11}(,[1-9][0-9]{0,11})*$ ]] || { echo "REFUSED: the ids are not a comma list of job ids"; exit 2; }
     IFS=, read -r -a ida <<< "$IDS"
     [ "${#ida[@]}" = "$NIDS" ] || { echo "REFUSED: the $KIND set has $NIDS jobs, not ${#ida[@]} ids"; exit 2; }
@@ -154,7 +156,7 @@ case "$MODE" in
     done
     [[ "$SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "REFUSED: since is not the submit receipt's utc.txt start (YYYY-MM-DDTHH:MM:SSZ)"; exit 2; }
     RCMD="exec timeout -k 10 900 nice -n 19 bash -s $KIND $IDS $SINCE" ;;
-  *) echo "REFUSED: usage: <sha> <token> deploy|queue|pilot|pilot-clean|submit|submit-fallback|putback <M> | fetch main|fallback|pilot <id>,<id>,... <since> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> deploy|queue|pilot|pilot-clean|aside|submit|submit-rest|submit-fallback|putback <M> | fetch main|rest|fallback|pilot|rowlogs <id>,<id>,... <since> [--check-only]"; exit 2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 # cov2d (2026-12-20): one token family per mode; a token of another mode's family is refused here
@@ -305,10 +307,10 @@ if [ "$MODE" != fetch ] && [ "$MODE" != putback ]; then
   echo "pins: the $np bound files are their blobs at M"
 fi
 STEP=; RTL=
-if [ "$MODE" = submit ] || [ "$MODE" = submit-fallback ]; then
-  # t1-go.txt (LR's ruling 1, 2026-12-20; T1 erratum 7), committed and clean here: M, step_left (the ceiling less every
-  # GPU node-h already charged to fs4t1_ jobs, the pilot's too, by sacct before prep), run_tl and its ceiling (32 at
-  # 00:45:00, 38 at 01:00:00), T0's root and the sha256 of its two read/ files, the rule, and the pilot's receipt; submit-fallback's form adds the main set's committed fetch receipt and the
+if [ "$MODE" = submit ] || [ "$MODE" = submit-rest ] || [ "$MODE" = submit-fallback ]; then
+  # t1-go.txt (LR's ruling 1, 2026-12-20; T1 erratum 8), committed and clean here: M, step_left (the ceiling less every
+  # GPU node-h already charged to fs4t1_ jobs, the two pilots' too, by sacct before prep), run_tl and its ceiling (40, at
+  # 00:45:00 only), T0's root and the sha256 of its two read/ files, the rule, and the second pilot's receipt; submit-fallback's form adds the main set's committed fetch receipt and the
   # director's fallback GO. T0's three values must be the login snapshot's own (one source: make_t1_fleet.py).
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: t1-go: git toplevel"; exit 8; }
   "$GIT" -C "$HERE" ls-files --error-unmatch t1-go.txt > /dev/null 2>&1 || { echo "REFUSED: t1-go: no committed t1-go.txt"; exit 8; }
@@ -316,17 +318,17 @@ if [ "$MODE" = submit ] || [ "$MODE" = submit-fallback ]; then
   [ -z "$dirty" ] || { echo "REFUSED: t1-go: t1-go.txt has an uncommitted change"; exit 8; }
   gorel=$("$GIT" -C "$HERE" ls-files --full-name -- t1-go.txt) || { echo "REFUSED: t1-go: path"; exit 8; }
   go=$("$GIT" -C "$top" show "HEAD:$gorel") || { echo "REFUSED: t1-go: git show"; exit 8; }
-  GRE=$'^M=([0-9a-f]{40})\nstep_left=([0-9]{1,2}(\\.[0-9]{1,4})?)\nrun_tl=(00:45:00|01:00:00)\nceiling=(32|38) \\(T1 erratum 7, section 5\\)\nt0out=(/[A-Za-z0-9._/-]+)\nt0_manifest_sha256=([0-9a-f]{64})\nt0_readout_sha256=([0-9a-f]{64})\ngate=T1-ERRATUM-7\npilot_receipt=(docs/orchestration/[A-Za-z0-9._/-]+)(\nmain_receipt=(docs/orchestration/[A-Za-z0-9._/-]+)\nfallback_go=(DIR-GO-[A-Z0-9-]+))?$'
+  GRE=$'^M=([0-9a-f]{40})\nstep_left=([0-9]{1,2}(\\.[0-9]{1,4})?)\nrun_tl=(00:45:00)\nceiling=(40) \\(T1 erratum 8, section 5\\)\nt0out=(/[A-Za-z0-9._/-]+)\nt0_manifest_sha256=([0-9a-f]{64})\nt0_readout_sha256=([0-9a-f]{64})\ngate=T1-ERRATUM-8\npilot_receipt=(docs/orchestration/[A-Za-z0-9._/-]+)(\nmain_receipt=(docs/orchestration/[A-Za-z0-9._/-]+)\nfallback_go=(DIR-GO-[A-Z0-9-]+))?$'
   [[ "$go" =~ $GRE ]] || { echo "REFUSED: t1-go: t1-go.txt is not the 9-line form (11 lines for the fallback)"; exit 8; }
   gm=${BASH_REMATCH[1]}; gs=${BASH_REMATCH[2]}; gtl=${BASH_REMATCH[4]}; gc=${BASH_REMATCH[5]}; gt=${BASH_REMATCH[6]}
   gmh=${BASH_REMATCH[7]}; grh=${BASH_REMATCH[8]}; gp=${BASH_REMATCH[9]}
   gfb=${BASH_REMATCH[10]}; gr=${BASH_REMATCH[11]}; gid=${BASH_REMATCH[12]}
-  [ "$gtl $gc" = "00:45:00 32" ] || [ "$gtl $gc" = "01:00:00 38" ] || { echo "REFUSED: t1-go: run_tl $gtl does not go with ceiling $gc"; exit 8; }
   [ "$gm" = "$M" ] || { echo "REFUSED: t1-go: it names M=$gm, not $M"; exit 8; }
   /usr/bin/awk -v s="$gs" -v c="$gc" 'BEGIN { exit !(s > 0 && s <= c) }' || { echo "REFUSED: t1-go: step_left $gs is not in (0, $gc]"; exit 8; }
   sv=$(/usr/bin/awk -F= '$1 == "T0OUT" || $1 == "T0M_SHA" || $1 == "T0R_SHA" { print $1 "=" $2 }' "$SNAP") || { echo "REFUSED: t1-go: awk"; exit 8; }
   [ "$sv" = "T0OUT=$gt"$'\n'"T0M_SHA=$gmh"$'\n'"T0R_SHA=$grh" ] || { echo "REFUSED: t1-go: t0out and the two T0 sha256 are not the login snapshot's"; exit 8; }
-  # the pilot (T1 erratum 7, section 4): its fetch passed, every row finished, no class over its peak, its products deleted
+  # the second pilot (T1 erratum 8, sections 3 and 4): its fetch passed, its five rows finished, none over its declared peak,
+  # its products deleted. The first pilot's REPORT has another schema
   case "/$gp/" in */../*|*/./*|*//*) echo "REFUSED: t1-go: pilot_receipt= is not a plain repo path"; exit 8 ;; esac
   pc=$("$GIT" -C "$top" show "HEAD:$gp/pass-check.txt" 2>/dev/null) || { echo "REFUSED: t1-go: the pilot receipt has no committed pass-check.txt"; exit 8; }
   [[ "$pc" =~ ^pass-check:\ ssh_rc=0\ tar_rc_lines=1\ tar_rc0=1\ fetch_said=([0-9]+)\ tar_members=([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] \
@@ -335,11 +337,11 @@ if [ "$MODE" = submit ] || [ "$MODE" = submit-fallback ]; then
   rp=$("$GIT" -C "$top" show "HEAD:$gp/root/records/REPORT" 2>/dev/null) || { echo "REFUSED: t1-go: the pilot receipt has no records/REPORT"; exit 8; }
   pt=$(/usr/bin/python3 -I -c 'import json, sys
 d = json.loads(sys.argv[1])
-ok = d["schema"] == "fs4-t1-pilot/1" and d["tasks"] == 7 and d["not_finished"] == [] and d["classes_over_declared_peak"] == []
-print({"run jobs stay at 0:45": "00:45:00", "run jobs of 1:00": "01:00:00"}.get(d["line"], "none") if ok else "none")' "$rp" 2>/dev/null) \
+ok = d["schema"] == "fs4-t1-pilot/2" and d["tasks"] == 5 and d["not_finished"] == [] and d["tasks_over_declared_peak"] == []
+print("00:45:00" if ok and d["line"] == "run jobs of 0:45" else "none")' "$rp" 2>/dev/null) \
     || { echo "REFUSED: t1-go: the pilot's REPORT cannot be read"; exit 8; }
   [ "$pt" = "$gtl" ] || { echo "REFUSED: t1-go: the pilot's REPORT gives run_tl [$pt], not $gtl"; exit 8; }
-  if [ "$MODE" = submit ]; then
+  if [ "$MODE" != submit-fallback ]; then
     [ -z "$gfb" ] || { echo "REFUSED: t1-go: the main submit's t1-go.txt carries the fallback lines"; exit 8; }
   else
     [ -n "$gfb" ] || { echo "REFUSED: t1-go: no main_receipt= and fallback_go= lines (LR adds them only after the director rules the credit failed)"; exit 8; }
@@ -361,9 +363,9 @@ print({"run jobs stay at 0:45": "00:45:00", "run jobs of 1:00": "01:00:00"}.get(
   STEP=$gs; RTL=$gtl
   echo "t1-go: M, step_left $gs node-h (ceiling $gc), run_tl $gtl as the pilot gives, T0 root and read/ sha256 as the login snapshot carries them"
 fi
-case "$MODE" in deploy|queue|pilot|pilot-clean) RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $MODE $M" ;;
+case "$MODE" in deploy|queue|pilot|pilot-clean|aside) RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $MODE $M" ;;
   putback) RCMD="exec timeout -k 10 900 nice -n 19 bash -s" ;;
-  submit|submit-fallback) RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $MODE $M $STEP $RTL" ;; esac
+  submit|submit-rest|submit-fallback) RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $MODE $M $STEP $RTL" ;; esac
 if [ "$MODE" = putback ]; then   # the script, then the tar it reads from the same stdin
   /usr/bin/python3 -I -B "$HERE/putback_pack.py" "$ATHOME" "$ROOT" >> "$SNAP" || { echo "REFUSED: putback: the files at home are not the copy receipt's"; exit 7; }
 fi
@@ -418,8 +420,10 @@ cvn=$(/usr/bin/grep -c '^chain-verdict: ' "$OUT/fetch.err.txt")
 /usr/bin/grep '^chain-verdict: ' "$OUT/fetch.err.txt" > "$OUT/chain-verdict.txt" || { echo "FETCH-FAIL: chain-verdict.txt"; exit 9; }
 # T1-SHAPE-1221 (i): the per-task GNU time records, the set's (<log>/node-<k>/tasks/<id>.time) and T0 FULL's (under t0/).
 TRE="(log-(run-[0-9]|prep|run-fallback|readout-(main|fallback))|t0/log-full)/node-[0-9]{1,2}/tasks/[A-Za-z0-9_.-]+[.]time"
-if [ "$KIND" = pilot ]; then MRE="^(records/[A-Za-z0-9_.-]+|fs4-t1-pilot-[0-9]{8}_[1-9][0-9]{0,11}[.]out)$"; else
-MRE="^($TRE|log-(prep|run-[0-9]|run-fallback|readout-(main|fallback))/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?|charge/[1-9][0-9]{0,11}|members[.]json|rows[.]json|read/(products-$KIND[.]tsv|fs4t1-(manifest|readout)-$KIND[.]json)|fs4t1_[a-z0-9_]+_[1-9][0-9]{0,11}[.]out)$"; fi
+if [ "$KIND" = pilot ]; then MRE="^(records/[A-Za-z0-9_.-]+|fs4-t1-pilot-[0-9]{8}_[1-9][0-9]{0,11}[.]out)$"
+elif [ "$KIND" = rowlogs ]; then MRE="^log-run-[0-9]/node-[0-9]{1,2}/tasks/[A-Za-z0-9_-]+[.]log$"; else
+SETN=$KIND; [ "$KIND" != rest ] || SETN=main   # the readout's name for the set
+MRE="^($TRE|log-(prep|run-[0-9]|run-fallback|readout-(main|fallback))/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?|charge/[1-9][0-9]{0,11}|members[.]json|rows[.]json|read/(products-$SETN[.]tsv|fs4t1-(manifest|readout)-$SETN[.]json)|fs4t1_[a-z0-9_]+_[1-9][0-9]{0,11}[.]out)$"; fi
 while IFS= read -r mb; do
   [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
 done < "$OUT/tar-list.txt"

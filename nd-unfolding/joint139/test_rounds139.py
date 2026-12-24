@@ -766,6 +766,14 @@ class Programs(unittest.TestCase):
             self.assertEqual({j: r["elapsed"] for j, r in s.jobs(["10", "11", "12"]).items()}, {"10": 60, "11": 0, "12": None})
             self.assertEqual(s.steps("10"), {"batch": {"state": "RUNNING", "exit": "0:0"}, "0": {"state": "OUT_OF_MEMORY", "exit": "0:125"}})
 
+    def test_a_command_typed_in_another_folder_works_in_the_checkout(self):
+        """The design names its files relative to the checkout, and --run and --script are found from where the command was typed."""
+        self.addCleanup(os.chdir, os.getcwd())
+        for cmd, more in (("submit", ["--script", "job.sh"]), ("end", [])):
+            os.chdir(self.w.d)
+            with mock.patch.object(Q, cmd, side_effect=lambda run, *a: (Path.cwd(), run.path, *a)):
+                self.assertEqual(Q.main([cmd, "--run", "run.json", *more]), (Q.REPO, (self.w.d / "run.json").resolve(), *([(self.w.d / "job.sh").resolve()] if more else [])))
+
     names = {**{f"h-{g}": "J-mnvtune_v1" if g == "mnvtune_v1" else f"F-{g}" for g in G5}, **{p: p for p in ("P1", "P2", "P3")}}
 
     def submit(self, fail_at=None, change="", again=0, names=None):
@@ -801,6 +809,15 @@ class Programs(unittest.TestCase):
         with mock.patch.object(Q.ratios139, "one_list"), mock.patch.object(Q.design139, "check"), mock.patch.object(Q, "the_ratios"):
             self.assertRaises(FileExistsError, Q.submit, self.run_, Path("job.sh"))  # never twice
 
+    def test_the_jobs_names_pass_cov2ds_guard(self):
+        names = [Q.slurm_name("j139", n) for n, _ in Q.slots([])]
+        self.assertEqual((len(set(names)), [n for n in names if not re.fullmatch("[a-z0-9_]+", n)]), (len(names), []))
+        self.assertGreater(len(names), 200)
+        self.assertEqual(Q.slurm_name("j139", "round3-gibuu_cv-2"), "j139_round3_gibuu_cv_2")
+        self.assertEqual(Q.slurm_name("j139", "power-P1-mnvtune_v1-1"), "j139_power_p1_mnvtune_v1_1")
+        for bad in ("a/b", "a b", "a.b", "a:b"):
+            self.assertRaises(SystemExit, Q.slurm_name, "j139", bad)
+
     def test_another_design_or_ratio_submits_nothing(self):
         with mock.patch.object(Q.subprocess, "run") as called:
             self.assertRaisesRegex(SystemExit, "differs from the declaration", Q.submit, self.run_, Path("job.sh"))
@@ -820,7 +837,7 @@ class Programs(unittest.TestCase):
         self.assertEqual((rc, text[:4], len(log)), (6, "STOP", 40))
 
     def test_a_job_that_slurm_lists_otherwise_starts_nothing(self):
-        for old, new in (("|a|", "|other|"), ("PENDING", "RUNNING"), ("Dependency", "Priority"), ("JobHeldUser", "None"), ("|1|", "|2|"), ("j139-round3-gibuu_cv-2|", "j139-x|"),
+        for old, new in (("|a|", "|other|"), ("PENDING", "RUNNING"), ("Dependency", "Priority"), ("JobHeldUser", "None"), ("|1|", "|2|"), ("j139_round3_gibuu_cv_2|", "j139_x|"),
                          ("501|j", "9501|j"), ("regular_1", "debug"), ("1-00:00:00", "1-00:00:01"), ("|8:00:00", "|UNLIMITED"), ("afterany:501", "afterany:502"), ("afterany", "afterok"),
                          (",afterany:530(unfulfilled)", "")):
             rc, text, log = self.submit(change=f".replace({old!r}, {new!r})")

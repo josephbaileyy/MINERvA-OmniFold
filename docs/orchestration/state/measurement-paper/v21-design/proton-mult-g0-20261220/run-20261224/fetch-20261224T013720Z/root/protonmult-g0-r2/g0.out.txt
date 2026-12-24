@@ -1,0 +1,737 @@
+== G0-OUT v1 20261224T005326Z
+S	MasterAnaDev_data_AnaTuple_run00010101_Playlist.root	MasterAnaDev	ev_run	want=one	got=MISSING
+S	MasterAnaDev_data_AnaTuple_run00010101_Playlist.root	MasterAnaDev	ev_subrun	want=one	got=MISSING
+S	MasterAnaDev_data_AnaTuple_run00010101_Playlist.root	MasterAnaDev	ev_gate	want=one	got=MISSING
+S	MasterAnaDev_data_AnaTuple_run00010106_Playlist.root	MasterAnaDev	ev_run	want=one	got=MISSING
+S	MasterAnaDev_data_AnaTuple_run00010106_Playlist.root	MasterAnaDev	ev_subrun	want=one	got=MISSING
+S	MasterAnaDev_data_AnaTuple_run00010106_Playlist.root	MasterAnaDev	ev_gate	want=one	got=MISSING
+S	all	files=82	checked=1934	differ=6
+A	1A	mc	file	present
+A	1A	mc	br	MasterAnaDev_proton_score	Double_t
+A	1A	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1A	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1A	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1A	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1A	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1A	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1A	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1A	mc	br	VertexTrackMultiplicity	Int_t
+A	1A	mc	br	multiplicity	Int_t
+A	1A	mc	br	truth_N_proton	Int_t
+A	1A	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1A	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1A	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1A	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1A	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1A	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1A	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1A	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1A	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1A	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1A	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1A	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1A	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1A	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1A	data	file	present
+A	1A	data	br	MasterAnaDev_proton_score	Double_t
+A	1A	data	br	MasterAnaDev_proton_score1	Double_t
+A	1A	data	br	MasterAnaDev_proton_score2	Double_t
+A	1A	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1A	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1A	data	br	MasterAnaDev_proton_theta	Double_t
+A	1A	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1A	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1A	data	br	VertexTrackMultiplicity	Int_t
+A	1A	data	br	multiplicity	Int_t
+A	1A	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1A	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1A	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1A	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1A	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1A	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1A	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1A	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1A	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1A	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1A	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1A	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1A	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1A	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1B	mc	file	present
+A	1B	mc	br	MasterAnaDev_proton_score	Double_t
+A	1B	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1B	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1B	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1B	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1B	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1B	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1B	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1B	mc	br	VertexTrackMultiplicity	Int_t
+A	1B	mc	br	multiplicity	Int_t
+A	1B	mc	br	truth_N_proton	Int_t
+A	1B	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1B	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1B	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1B	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1B	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1B	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1B	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1B	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1B	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1B	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1B	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1B	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1B	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1B	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1B	data	file	present
+A	1B	data	br	MasterAnaDev_proton_score	Double_t
+A	1B	data	br	MasterAnaDev_proton_score1	Double_t
+A	1B	data	br	MasterAnaDev_proton_score2	Double_t
+A	1B	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1B	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1B	data	br	MasterAnaDev_proton_theta	Double_t
+A	1B	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1B	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1B	data	br	VertexTrackMultiplicity	Int_t
+A	1B	data	br	multiplicity	Int_t
+A	1B	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1B	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1B	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1B	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1B	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1B	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1B	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1B	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1B	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1B	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1B	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1B	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1B	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1B	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1C	mc	file	present
+A	1C	mc	br	MasterAnaDev_proton_score	Double_t
+A	1C	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1C	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1C	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1C	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1C	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1C	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1C	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1C	mc	br	VertexTrackMultiplicity	Int_t
+A	1C	mc	br	multiplicity	Int_t
+A	1C	mc	br	truth_N_proton	Int_t
+A	1C	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1C	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1C	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1C	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1C	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1C	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1C	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1C	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1C	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1C	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1C	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1C	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1C	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1C	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1C	data	file	present
+A	1C	data	br	MasterAnaDev_proton_score	Double_t
+A	1C	data	br	MasterAnaDev_proton_score1	Double_t
+A	1C	data	br	MasterAnaDev_proton_score2	Double_t
+A	1C	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1C	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1C	data	br	MasterAnaDev_proton_theta	Double_t
+A	1C	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1C	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1C	data	br	VertexTrackMultiplicity	Int_t
+A	1C	data	br	multiplicity	Int_t
+A	1C	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1C	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1C	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1C	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1C	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1C	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1C	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1C	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1C	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1C	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1C	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1C	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1C	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1C	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1D	mc	file	present
+A	1D	mc	br	MasterAnaDev_proton_score	Double_t
+A	1D	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1D	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1D	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1D	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1D	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1D	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1D	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1D	mc	br	VertexTrackMultiplicity	Int_t
+A	1D	mc	br	multiplicity	Int_t
+A	1D	mc	br	truth_N_proton	Int_t
+A	1D	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1D	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1D	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1D	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1D	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1D	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1D	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1D	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1D	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1D	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1D	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1D	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1D	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1D	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1D	data	file	present
+A	1D	data	br	MasterAnaDev_proton_score	Double_t
+A	1D	data	br	MasterAnaDev_proton_score1	Double_t
+A	1D	data	br	MasterAnaDev_proton_score2	Double_t
+A	1D	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1D	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1D	data	br	MasterAnaDev_proton_theta	Double_t
+A	1D	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1D	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1D	data	br	VertexTrackMultiplicity	Int_t
+A	1D	data	br	multiplicity	Int_t
+A	1D	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1D	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1D	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1D	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1D	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1D	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1D	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1D	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1D	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1D	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1D	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1D	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1D	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1D	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1E	mc	file	present
+A	1E	mc	br	MasterAnaDev_proton_score	Double_t
+A	1E	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1E	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1E	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1E	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1E	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1E	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1E	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1E	mc	br	VertexTrackMultiplicity	Int_t
+A	1E	mc	br	multiplicity	Int_t
+A	1E	mc	br	truth_N_proton	Int_t
+A	1E	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1E	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1E	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1E	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1E	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1E	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1E	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1E	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1E	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1E	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1E	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1E	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1E	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1E	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1E	data	file	present
+A	1E	data	br	MasterAnaDev_proton_score	Double_t
+A	1E	data	br	MasterAnaDev_proton_score1	Double_t
+A	1E	data	br	MasterAnaDev_proton_score2	Double_t
+A	1E	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1E	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1E	data	br	MasterAnaDev_proton_theta	Double_t
+A	1E	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1E	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1E	data	br	VertexTrackMultiplicity	Int_t
+A	1E	data	br	multiplicity	Int_t
+A	1E	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1E	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1E	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1E	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1E	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1E	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1E	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1E	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1E	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1E	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1E	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1E	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1E	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1E	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1F	mc	file	present
+A	1F	mc	br	MasterAnaDev_proton_score	Double_t
+A	1F	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1F	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1F	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1F	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1F	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1F	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1F	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1F	mc	br	VertexTrackMultiplicity	Int_t
+A	1F	mc	br	multiplicity	Int_t
+A	1F	mc	br	truth_N_proton	Int_t
+A	1F	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1F	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1F	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1F	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1F	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1F	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1F	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1F	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1F	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1F	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1F	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1F	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1F	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1F	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1F	data	file	present
+A	1F	data	br	MasterAnaDev_proton_score	Double_t
+A	1F	data	br	MasterAnaDev_proton_score1	Double_t
+A	1F	data	br	MasterAnaDev_proton_score2	Double_t
+A	1F	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1F	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1F	data	br	MasterAnaDev_proton_theta	Double_t
+A	1F	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1F	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1F	data	br	VertexTrackMultiplicity	Int_t
+A	1F	data	br	multiplicity	Int_t
+A	1F	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1F	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1F	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1F	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1F	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1F	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1F	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1F	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1F	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1F	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1F	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1F	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1F	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1F	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1G	mc	file	present
+A	1G	mc	br	MasterAnaDev_proton_score	Double_t
+A	1G	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1G	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1G	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1G	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1G	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1G	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1G	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1G	mc	br	VertexTrackMultiplicity	Int_t
+A	1G	mc	br	multiplicity	Int_t
+A	1G	mc	br	truth_N_proton	Int_t
+A	1G	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1G	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1G	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1G	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1G	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1G	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1G	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1G	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1G	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1G	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1G	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1G	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1G	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1G	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1G	data	file	present
+A	1G	data	br	MasterAnaDev_proton_score	Double_t
+A	1G	data	br	MasterAnaDev_proton_score1	Double_t
+A	1G	data	br	MasterAnaDev_proton_score2	Double_t
+A	1G	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1G	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1G	data	br	MasterAnaDev_proton_theta	Double_t
+A	1G	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1G	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1G	data	br	VertexTrackMultiplicity	Int_t
+A	1G	data	br	multiplicity	Int_t
+A	1G	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1G	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1G	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1G	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1G	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1G	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1G	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1G	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1G	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1G	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1G	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1G	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1G	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1G	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1L	mc	file	present
+A	1L	mc	br	MasterAnaDev_proton_score	Double_t
+A	1L	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1L	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1L	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1L	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1L	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1L	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1L	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1L	mc	br	VertexTrackMultiplicity	Int_t
+A	1L	mc	br	multiplicity	Int_t
+A	1L	mc	br	truth_N_proton	Int_t
+A	1L	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1L	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1L	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1L	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1L	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1L	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1L	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1L	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1L	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1L	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1L	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1L	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1L	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1L	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1L	data	file	present
+A	1L	data	br	MasterAnaDev_proton_score	Double_t
+A	1L	data	br	MasterAnaDev_proton_score1	Double_t
+A	1L	data	br	MasterAnaDev_proton_score2	Double_t
+A	1L	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1L	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1L	data	br	MasterAnaDev_proton_theta	Double_t
+A	1L	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1L	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1L	data	br	VertexTrackMultiplicity	Int_t
+A	1L	data	br	multiplicity	Int_t
+A	1L	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1L	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1L	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1L	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1L	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1L	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1L	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1L	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1L	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1L	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1L	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1L	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1L	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1L	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1M	mc	file	present
+A	1M	mc	br	MasterAnaDev_proton_score	Double_t
+A	1M	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1M	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1M	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1M	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1M	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1M	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1M	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1M	mc	br	VertexTrackMultiplicity	Int_t
+A	1M	mc	br	multiplicity	Int_t
+A	1M	mc	br	truth_N_proton	Int_t
+A	1M	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1M	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1M	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1M	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1M	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1M	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1M	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1M	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1M	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1M	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1M	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1M	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1M	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1M	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1M	data	file	present
+A	1M	data	br	MasterAnaDev_proton_score	Double_t
+A	1M	data	br	MasterAnaDev_proton_score1	Double_t
+A	1M	data	br	MasterAnaDev_proton_score2	Double_t
+A	1M	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1M	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1M	data	br	MasterAnaDev_proton_theta	Double_t
+A	1M	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1M	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1M	data	br	VertexTrackMultiplicity	Int_t
+A	1M	data	br	multiplicity	Int_t
+A	1M	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1M	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1M	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1M	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1M	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1M	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1M	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1M	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1M	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1M	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1M	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1M	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1M	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1M	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1N	mc	file	present
+A	1N	mc	br	MasterAnaDev_proton_score	Double_t
+A	1N	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1N	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1N	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1N	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1N	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1N	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1N	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1N	mc	br	VertexTrackMultiplicity	Int_t
+A	1N	mc	br	multiplicity	Int_t
+A	1N	mc	br	truth_N_proton	Int_t
+A	1N	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1N	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1N	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1N	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1N	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1N	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1N	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1N	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1N	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1N	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1N	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1N	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1N	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1N	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1N	data	file	present
+A	1N	data	br	MasterAnaDev_proton_score	Double_t
+A	1N	data	br	MasterAnaDev_proton_score1	Double_t
+A	1N	data	br	MasterAnaDev_proton_score2	Double_t
+A	1N	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1N	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1N	data	br	MasterAnaDev_proton_theta	Double_t
+A	1N	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1N	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1N	data	br	VertexTrackMultiplicity	Int_t
+A	1N	data	br	multiplicity	Int_t
+A	1N	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1N	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1N	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1N	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1N	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1N	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1N	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1N	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1N	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1N	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1N	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1N	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1N	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1N	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1O	mc	file	present
+A	1O	mc	br	MasterAnaDev_proton_score	Double_t
+A	1O	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1O	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1O	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1O	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1O	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1O	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1O	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1O	mc	br	VertexTrackMultiplicity	Int_t
+A	1O	mc	br	multiplicity	Int_t
+A	1O	mc	br	truth_N_proton	Int_t
+A	1O	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1O	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1O	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1O	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1O	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1O	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1O	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1O	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1O	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1O	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1O	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1O	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1O	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1O	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1O	data	file	present
+A	1O	data	br	MasterAnaDev_proton_score	Double_t
+A	1O	data	br	MasterAnaDev_proton_score1	Double_t
+A	1O	data	br	MasterAnaDev_proton_score2	Double_t
+A	1O	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1O	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1O	data	br	MasterAnaDev_proton_theta	Double_t
+A	1O	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1O	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1O	data	br	VertexTrackMultiplicity	Int_t
+A	1O	data	br	multiplicity	Int_t
+A	1O	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1O	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1O	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1O	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1O	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1O	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1O	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1O	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1O	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1O	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1O	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1O	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1O	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1O	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1P	mc	file	present
+A	1P	mc	br	MasterAnaDev_proton_score	Double_t
+A	1P	mc	br	MasterAnaDev_proton_score1	Double_t
+A	1P	mc	br	MasterAnaDev_proton_score2	Double_t
+A	1P	mc	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1P	mc	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1P	mc	br	MasterAnaDev_proton_theta	Double_t
+A	1P	mc	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1P	mc	br	MasterAnaDev_proton_prongType	Int_t
+A	1P	mc	br	VertexTrackMultiplicity	Int_t
+A	1P	mc	br	multiplicity	Int_t
+A	1P	mc	br	truth_N_proton	Int_t
+A	1P	mc	br	MasterAnaDev_BlobNTracks	Int_t
+A	1P	mc	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1P	mc	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1P	mc	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1P	mc	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1P	mc	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1P	mc	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1P	mc	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1P	mc	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1P	mc	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1P	mc	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1P	mc	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1P	mc	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1P	mc	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+A	1P	data	file	present
+A	1P	data	br	MasterAnaDev_proton_score	Double_t
+A	1P	data	br	MasterAnaDev_proton_score1	Double_t
+A	1P	data	br	MasterAnaDev_proton_score2	Double_t
+A	1P	data	br	MasterAnaDev_proton_T_fromdEdx	Double_t
+A	1P	data	br	MasterAnaDev_proton_P_fromdEdx	Double_t
+A	1P	data	br	MasterAnaDev_proton_theta	Double_t
+A	1P	data	br	MasterAnaDev_proton_calib_energy	Double_t
+A	1P	data	br	MasterAnaDev_proton_prongType	Int_t
+A	1P	data	br	VertexTrackMultiplicity	Int_t
+A	1P	data	br	multiplicity	Int_t
+A	1P	data	br	MasterAnaDev_BlobNTracks	Int_t
+A	1P	data	br	MasterAnaDev_sec_protons_proton_scores	Double_t
+A	1P	data	br	MasterAnaDev_sec_protons_proton_scores1	Double_t
+A	1P	data	br	MasterAnaDev_sec_protons_T_fromdEdx	Double_t
+A	1P	data	br	MasterAnaDev_sec_protons_prongType	Int_t
+A	1P	data	br	MasterAnaDev_BlobNTracks_sz	Int_t
+A	1P	data	br	MasterAnaDev_sec_protons_proton_scores_sz	Int_t
+A	1P	data	br	MasterAnaDev_sec_protons_proton_scores1_sz	Int_t
+A	1P	data	br	MasterAnaDev_sec_protons_T_fromdEdx_sz	Int_t
+A	1P	data	br	MasterAnaDev_sec_protons_prongType_sz	Int_t
+L	1P	data	MasterAnaDev_sec_protons_proton_scores	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores_sz
+L	1P	data	MasterAnaDev_sec_protons_proton_scores1	kind=var	cap=NA	count=MasterAnaDev_sec_protons_proton_scores1_sz
+L	1P	data	MasterAnaDev_sec_protons_T_fromdEdx	kind=var	cap=NA	count=MasterAnaDev_sec_protons_T_fromdEdx_sz
+L	1P	data	MasterAnaDev_sec_protons_prongType	kind=var	cap=NA	count=MasterAnaDev_sec_protons_prongType_sz
+R	1B	selset_mc	bkg=12145	sig_pass=471121
+U	1B	mc	n_sel=483266	n_dup_sel=0	n_dup_anatuple=0	n_unmatched=0	dump_sha256=9a16331f1c02103e3b5de5e6c00139aa39393ee11eb34881bea0b9a890344e2f
+B	1B	mc	MasterAnaDev_proton_score	n_sel=483266	n_nonfinite=0	n_distinct=274568	top=-9999.0:208628,0.5:55,1.0:18	min=0.0500010540945484	max=1.0
+B	1B	mc	MasterAnaDev_proton_score1	n_sel=483266	n_nonfinite=0	n_distinct=274306	top=-9999.0:208628,1.0:236,0.0:99	min=0.0	max=1.0
+B	1B	mc	MasterAnaDev_proton_score2	n_sel=483266	n_nonfinite=0	n_distinct=204106	top=-9999.0:208628,1.0:53567,0.0:16968	min=0.0	max=1.0
+B	1B	mc	MasterAnaDev_proton_T_fromdEdx	n_sel=483266	n_nonfinite=0	n_distinct=92354	top=-9999.0:208628,-938.272013:99,336.709924994841:24	min=-938.272013	max=1637.2470187016527
+B	1B	mc	MasterAnaDev_proton_P_fromdEdx	n_sel=483266	n_nonfinite=0	n_distinct=127829	top=-9999.0:208628,1.0:89,801.22484375:23	min=0.9999999999999999	max=2398.52953125
+B	1B	mc	MasterAnaDev_proton_theta	n_sel=483266	n_nonfinite=0	n_distinct=274639	top=-9999.0:208628,0.22605961387857373:1,2.1466676330798413:1	min=0.0007720503755921013	max=3.139456196011184
+B	1B	mc	MasterAnaDev_proton_calib_energy	n_sel=483266	n_nonfinite=0	n_distinct=274639	top=-9999.0:208628,127.17501769166367:1,109.91933608000201:1	min=13.332437821503222	max=11304.557586765693
+B	1B	mc	MasterAnaDev_proton_prongType	n_sel=483266	n_nonfinite=0	n_distinct=3	top=0:261916,-9999:208628,1:12722	min=-9999	max=1
+B	1B	mc	VertexTrackMultiplicity	n_sel=483266	n_nonfinite=0	n_distinct=1	top=-1:483266	min=NA	max=NA
+B	1B	mc	multiplicity	n_sel=483266	n_nonfinite=0	n_distinct=7	top=2:246862,1:147554,3:73102	min=1	max=7
+B	1B	mc	truth_N_proton	n_sel=483266	n_nonfinite=0	n_distinct=21	top=1:230313,0:94384,2:73650	min=0	max=20
+V	1B	mc	MasterAnaDev_BlobNTracks	n_sel=483266	n_values=6031468	n_len_mismatch=0	sz_hist=0:23002,1:42873,2:34813,3+:382578	n_nonfinite=0	n_distinct=8	top=0:5917473,1:112563,2:1274	min=1	max=9
+C	1B	mc	MasterAnaDev_sec_protons_proton_scores	n_sel=483266	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:425552,1:49967,2:7042,3+:705
+C	1B	mc	MasterAnaDev_sec_protons_proton_scores1	n_sel=483266	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:425552,1:49967,2:7042,3+:705
+C	1B	mc	MasterAnaDev_sec_protons_T_fromdEdx	n_sel=483266	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:425552,1:49967,2:7042,3+:705
+C	1B	mc	MasterAnaDev_sec_protons_prongType	n_sel=483266	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:425552,1:49967,2:7042,3+:705
+# producer stopped (fill data): ValueError: what the match needs has another shape than expected (S lines)
+R	1B	bkgaware	state=present	sha256=f1fb10bce63d18704e94e038df81a61ffcd577baac9f62247776745461c1e59f	data=75192	sig_pass=469084
+R	1B	mergejson	state=ambiguous:2_json	sha256=NA	bkg=NA	file=NA
+D	genie_cv	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root	present	size=999514329	mtime=1780947474
+D	genie_cv_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/genie_cv/genie_supp_cv.gst.root	present	size=71762297	mtime=1790499099
+D	genie_mec	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root	present	size=997606940	mtime=1780948261
+D	genie_mec_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/genie_mec/genie_supp_mec.gst.root	present	size=71672982	mtime=1790499359
+D	nuwro_1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_p1.root	present	size=310474649	mtime=1780941863
+D	nuwro_2	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_p2.root	present	size=309924946	mtime=1780941861
+D	nuwro_3	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_p3.root	present	size=310360625	mtime=1780943316
+D	nuwro_4	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_p4.root	present	size=310399353	mtime=1780944559
+D	nuwro_5	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_p5.root	present	size=310254514	mtime=1780944573
+D	nuwro_6	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_p6.root	present	size=309920336	mtime=1780946365
+D	nuwro_7	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_p7.root	present	size=310851218	mtime=1780946382
+D	nuwro_8	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_p8.root	present	size=310252507	mtime=1780947510
+D	nuwro_supp	/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/supp/nuwro/nuwro_supp.root	present	size=201030422	mtime=1790499477
+D	gibuu_task1	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat	present	size=26152151	mtime=1780977020
+D	gibuu_task2	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task2/FinalEvents.dat	present	size=26481781	mtime=1780977332
+D	gibuu_task3	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task3/FinalEvents.dat	present	size=25922991	mtime=1780978232
+D	gibuu_task4	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task4/FinalEvents.dat	present	size=26305831	mtime=1780978293
+D	gibuu_task5	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task5/FinalEvents.dat	present	size=26361591	mtime=1780978784
+D	gibuu_task6	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task6/FinalEvents.dat	present	size=26308721	mtime=1780981234
+D	gibuu_task7	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task7/FinalEvents.dat	present	size=26025331	mtime=1780983120
+D	gibuu_task8	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task8/FinalEvents.dat	present	size=26438771	mtime=1780983127
+D	gibuu_task9	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task9/FinalEvents.dat	present	size=26309571	mtime=1780984808
+D	gibuu_task10	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task10/FinalEvents.dat	present	size=26266221	mtime=1780985718
+D	gibuu_task11	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task11/FinalEvents.dat	present	size=26467671	mtime=1780986633
+D	gibuu_task12	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task12/FinalEvents.dat	present	size=26535331	mtime=1780988128
+D	gibuu_task13	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task13/FinalEvents.dat	present	size=26238171	mtime=1780988126
+D	gibuu_task14	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task14/FinalEvents.dat	present	size=26497421	mtime=1780989530
+D	gibuu_task15	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task15/FinalEvents.dat	present	size=26075651	mtime=1780989530
+D	gibuu_task16	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task16/FinalEvents.dat	present	size=26476171	mtime=1780990557
+D	gibuu_task17	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task17/FinalEvents.dat	present	size=26280331	mtime=1780992383
+D	gibuu_task18	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task18/FinalEvents.dat	present	size=26314501	mtime=1780993062
+D	gibuu_task19	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task19/FinalEvents.dat	present	size=26409531	mtime=1780993426
+D	gibuu_task20	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task20/FinalEvents.dat	present	size=26214711	mtime=1780994152
+D	gibuu_task21	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task21/FinalEvents.dat	present	size=26103701	mtime=1780994753
+D	gibuu_task22	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task22/FinalEvents.dat	present	size=26341531	mtime=1780995309
+D	gibuu_task23	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task23/FinalEvents.dat	present	size=26329801	mtime=1780995676
+D	gibuu_task24	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task24/FinalEvents.dat	present	size=26511531	mtime=1780996231
+D	gibuu_task25	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task25/FinalEvents.dat	present	size=26302091	mtime=1780996774
+D	gibuu_task26	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task26/FinalEvents.dat	present	size=26323511	mtime=1780997383
+D	gibuu_task27	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task27/FinalEvents.dat	present	size=26406131	mtime=1780997383
+D	gibuu_task28	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task28/FinalEvents.dat	present	size=26221341	mtime=1780997741
+D	gibuu_task29	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task29/FinalEvents.dat	present	size=26393211	mtime=1780997813
+D	gibuu_task30	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task30/FinalEvents.dat	present	size=26049131	mtime=1780997996
+D	gibuu_task31	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task31/FinalEvents.dat	present	size=26224741	mtime=1780998564
+D	gibuu_task32	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task32/FinalEvents.dat	present	size=26414971	mtime=1780998607
+D	gibuu_task33	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task33/FinalEvents.dat	present	size=26182581	mtime=1780999022
+D	gibuu_task34	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task34/FinalEvents.dat	present	size=26294101	mtime=1780999029
+D	gibuu_task35	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task35/FinalEvents.dat	present	size=26219641	mtime=1780999029
+D	gibuu_task36	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task36/FinalEvents.dat	present	size=26264521	mtime=1780999155
+D	gibuu_task37	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task37/FinalEvents.dat	present	size=26457981	mtime=1780999155
+D	gibuu_task38	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task38/FinalEvents.dat	present	size=26288151	mtime=1780999543
+D	gibuu_task39	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task39/FinalEvents.dat	present	size=26278291	mtime=1780999547
+D	gibuu_task40	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task40/FinalEvents.dat	present	size=26078881	mtime=1780999673
+D	gibuu_task41	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task41/FinalEvents.dat	present	size=26362441	mtime=1780999673
+D	gibuu_task42	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task42/FinalEvents.dat	present	size=26284071	mtime=1780999676
+D	gibuu_task43	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task43/FinalEvents.dat	present	size=26085341	mtime=1780999671
+D	gibuu_task44	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task44/FinalEvents.dat	present	size=26292741	mtime=1780999743
+D	gibuu_task45	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task45/FinalEvents.dat	present	size=26333201	mtime=1780999805
+D	gibuu_task46	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task46/FinalEvents.dat	present	size=26236641	mtime=1781000058
+D	gibuu_task47	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task47/FinalEvents.dat	present	size=26519521	mtime=1781000059
+D	gibuu_task48	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task48/FinalEvents.dat	present	size=26184281	mtime=1781000054
+D	gibuu_task49	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task49/FinalEvents.dat	present	size=26307191	mtime=1781000185
+D	gibuu_task50	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task50/FinalEvents.dat	present	size=26634441	mtime=1781000185
+D	gibuu_task51	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task51/FinalEvents.dat	present	size=26028901	mtime=1781000176
+D	gibuu_task52	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task52/FinalEvents.dat	present	size=26416671	mtime=1781000252
+D	gibuu_task53	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task53/FinalEvents.dat	present	size=26441151	mtime=1781000253
+D	gibuu_task54	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task54/FinalEvents.dat	present	size=26102341	mtime=1781000247
+D	gibuu_task55	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task55/FinalEvents.dat	present	size=26149261	mtime=1781000548
+D	gibuu_task56	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task56/FinalEvents.dat	present	size=26250751	mtime=1781000609
+D	gibuu_task57	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task57/FinalEvents.dat	present	size=26189381	mtime=1781000688
+D	gibuu_task58	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task58/FinalEvents.dat	present	size=26284241	mtime=1781000686
+D	gibuu_task59	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task59/FinalEvents.dat	present	size=26384881	mtime=1781000690
+D	gibuu_task60	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task60/FinalEvents.dat	present	size=26383521	mtime=1781000755
+D	gibuu_task61	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task61/FinalEvents.dat	present	size=26072421	mtime=1781000751
+D	gibuu_task62	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task62/FinalEvents.dat	present	size=26154871	mtime=1781000814
+D	gibuu_task63	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task63/FinalEvents.dat	present	size=25948491	mtime=1781000877
+D	gibuu_task64	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task64/FinalEvents.dat	present	size=26377741	mtime=1781000948
+D	gibuu_task65	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task65/FinalEvents.dat	present	size=26225251	mtime=1781001014
+D	gibuu_task66	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task66/FinalEvents.dat	present	size=26431121	mtime=1781001075
+D	gibuu_task67	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task67/FinalEvents.dat	present	size=26372811	mtime=1781001075
+D	gibuu_task68	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task68/FinalEvents.dat	present	size=26403241	mtime=1781001138
+D	gibuu_task69	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task69/FinalEvents.dat	present	size=26334221	mtime=1781001128
+D	gibuu_task70	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task70/FinalEvents.dat	present	size=26146371	mtime=1781001190
+D	gibuu_task71	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task71/FinalEvents.dat	present	size=26465121	mtime=1781001191
+D	gibuu_task72	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task72/FinalEvents.dat	present	size=26211821	mtime=1781001188
+D	gibuu_task73	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task73/FinalEvents.dat	present	size=26106761	mtime=1781001248
+D	gibuu_task74	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task74/FinalEvents.dat	present	size=26471411	mtime=1781001253
+D	gibuu_task75	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task75/FinalEvents.dat	present	size=26420411	mtime=1781001499
+D	gibuu_task76	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task76/FinalEvents.dat	present	size=26240041	mtime=1781001499
+D	gibuu_task77	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task77/FinalEvents.dat	present	size=26231371	mtime=1781001558
+D	gibuu_task78	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task78/FinalEvents.dat	present	size=26289851	mtime=1781001560
+D	gibuu_task79	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task79/FinalEvents.dat	present	size=26445741	mtime=1781001563
+D	gibuu_task80	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task80/FinalEvents.dat	present	size=26307701	mtime=1781001687
+D	gibuu_jobcard	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job	present	size=18215	mtime=1780530103
+H	/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar	present	size=7463485440
+== G0-END rc=1

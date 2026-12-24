@@ -865,14 +865,26 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
 #: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
 #: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
-#: 561 -> 566, digest b8768274 -> 125a53c6 (2026-12-23, ibu-chi: REF-G1-139's code). 5 ADDED, all OK, nothing removed or repointed,
+#: 561 -> 561, digest b8768274 -> 751dd979 (2026-12-23, coverage-139: LL5D-139's two clip files). 1 REPOINTED, OK, nothing added or
+#: removed: inputs139.json of ll5d139-launch-20261223/inputs/ (db28d2ea -> 951fe3f2), which world139.json binds: it has two new
+#: entries. With the old value in that row the inventory is exactly main's (digest b8768274). Power-tested: MISMATCH on it when its
+#: pin is flipped, rc 1 (that folder's binding-delta.txt, last section).
+#: 561 -> 562, digest 751dd979 -> 9d2bf1f6 (2026-12-24, bias-plan: the uncertainties for step 1 of the larger-tree test). 1 ADDED, OK,
+#: nothing removed or repointed: version 2's projection.json (e673fd94), which nd-unfolding/larger_trees/spectra_sigma.json names as
+#: its source. The inventory without that file is exactly main's 561 (digest 751dd979). Power-tested: MISMATCH on it when its pin is
+#: flipped, rc 1.
+#: 562 -> 564, digest 9d2bf1f6 -> ac692488 (2026-12-24, review: the run list of the comparison with and without W, #2829). 2 ADDED, both
+#: OK, nothing removed or repointed: cells/L-5D-PV.json (d1486ea4) and w-study-20261223/sigma-stat-J109.json (65ffeaa0), which
+#: nd-unfolding/pv-ladder/w_study_runs.json binds as inputs. The inventory without that file is exactly main's 562 (digest 9d2bf1f6).
+#: Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
+#: 564 -> 569, digest ac692488 -> ec2ad48d (2026-12-24, ibu-chi: REF-G1-139's code). 5 ADDED, all OK, nothing removed or repointed,
 #: bound by the new nd-unfolding/ref_g1_139/config.json: the declaration (bcad6b52; config-replay135.json binds it too), the listing
 #: listing-139.json (56db62c8), and three class verdicts: the central value's (ab499e1a), set A's (fbcb7349) and the
-#: universes' (cdf1f1b3). The inventory without that folder and the listing is exactly main's 561 (digest b8768274).
+#: universes' (cdf1f1b3). The inventory without that folder and the listing is exactly main's 564 (digest ac692488).
 #: Power-tested: MISMATCH on each of the 5 when its pin is flipped, rc 1
 #: (state/v2-20261130/ref-g1-139-20261222/code/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 566
-RECEIPT_BINDING_SHA256 = "125a53c6f47c134ab4b3da2375e6162a8cb6ea1b75e27fa7c38d86a8b18a111b"
+RECEIPT_BINDING_COUNT = 569
+RECEIPT_BINDING_SHA256 = "ec2ad48d84eaf872dd500f82fd019ce453d1b20315a48b11231a9f0bd31c3c48"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

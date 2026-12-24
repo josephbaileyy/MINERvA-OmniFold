@@ -42,7 +42,10 @@ import setupjobs139 as J  # noqa: E402
 P = "/pscratch/sd/j/josephrb"
 TOKEN = "ACK-COV2D-T1"
 PW = "joint139setup-20261229T010203Z"
+STOPPED = "joint139setup-20261223T161311Z"
 GIT = shutil.which("git")
+GUARD = "(?!cov2d)[a-z0-9_]+"                                               # the names that cov2d's window guard and job register take (cov2d, 2026-12-23) ...
+WINDOW = 128                                                                # ... and how many of them one window takes, all different
 HEAD = subprocess.run([GIT, "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -91,7 +94,7 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         with mock.patch.object(F, "pinned", lambda doc: {f"{self.root}/a.npz": "0" * 64, f"{F.PSCRATCH}/{F.BKG}": "1" * 64}), \
                 mock.patch.object(F.ratios139, "receipt_products", lambda: {r: "2" * 64 for f in F.ratios139.FILES.values() for r in f[1:3]}), \
                 mock.patch.object(F.rfiles139, "affected", lambda *a: {"affected": [], "no_claim": False}), mock.patch.object(F.subprocess, "run", self.git), \
-                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
+                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "unread", lambda *a: []), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
             s = F.setup("@PW@/code", "@PW@/run")
         s["pinned"] = {f"{self.root}/a.npz": "0" * 64, f"{self.root}/b.npy": "1" * 64} | {p: h for p, h in s["pinned"].items() if p.startswith("@PW@")}
         self.setup = (json.dumps(s, indent=1) + "\n").encode()
@@ -133,7 +136,7 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout[-2500:])
         pw, calls = self.pw(), self.calls()
         self.assertEqual((len(self.plan), len(calls), calls[-1]), (14, 15, "scontrol release 701"))
-        self.assertIn(" -J j139s-start ", calls[0])
+        self.assertIn(" -J j139s_start ", calls[0])
         end = f"{pw}/setup.json {sha(pw / 'setup.json')}"
         self.assertTrue(all(c.endswith(f"{pw}/code/nd-unfolding/joint139/job139.sh {n.split()[0]} {end}") for c, n in zip(calls, self.plan)), calls[1])
         s = json.loads((pw / "setup.json").read_text())
@@ -141,50 +144,72 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         self.assertNotIn("@PW@", (pw / "setup.json").read_text())
         self.assertEqual([p for p in s["pinned"] if not Path(p).is_file()], [])           # the cone holds every file of ours that the setup file names
         self.assertIn(f"SUBMITTED jobs=14 PW={pw}", r.stdout)
-        self.assertEqual(len(re.findall(r"(?m)^7\d\d\|j139s-[a-z0-9-]+\|PENDING$", r.stdout)), 14)
+        named = [re.search(" -J ([^ ]+) ", c)[1] for c in calls[:-1]]
+        self.assertEqual((len(set(named)), [n for n in named if not re.fullmatch(GUARD, n)]), (14, []))
+        self.assertEqual(re.findall(r"(?m)^(\d+)\|(.*)\|PENDING$", r.stdout), [(str(701 + i), n) for i, n in enumerate(named)])   # cov2d registers what Slurm was given
 
     def test_each_refusal_comes_before_any_job(self):
-        cases = [({"SQ": "5 j139s-flux PENDING\n"}, "is queued or running"), ({"SA": "9|cov2d_x|RUNNING\n"}, "cov2d job is unended"),
+        cases = [({"SQ": "5 j139s_flux PENDING\n"}, "is queued or running"), ({"SA": "9|cov2d_x|RUNNING\n"}, "cov2d job is unended"),
                  ({"USED": "10090"}, "half the m5425 balance"), ({"FILES": "9995000"}, "the scratch room"), ({"SBATCH_QOS": "x"}, "Slurm input variable")]
         for env, why in cases:
             with self.subTest(why):
                 r = self.submit(**env)
                 self.assertEqual((r.returncode, why in r.stdout, self.calls(), list(self.ps.iterdir())), (2, True, [], []), r.stdout[-600:])
                 self.clear()
-        (self.ps / PW / "run/logs").mkdir(parents=True)
-        (self.ps / PW / "run/logs/x.out").write_text("")
-        self.assertIn("run has already started", self.submit().stdout)
-        self.assertEqual(self.calls(), [])
+        for name in (PW, STOPPED[:-1] + "0Z", STOPPED + "x"):
+            for there in ((name,), (STOPPED, name)):
+                for n in there:
+                    (self.ps / n / "run/logs").mkdir(parents=True)
+                    (self.ps / n / "run/logs/x.out").write_text("")
+                r = self.submit()
+                self.assertIn(f"another joint139setup run has already started: {self.ps}/{name}/run/logs/x.out\n", r.stdout)       # and it doesn't name the stopped one
+                self.assertEqual((r.returncode, self.calls()), (2, []))
+                self.clear()
+
+    def test_the_stopped_run_of_23_december_is_the_only_one_that_may_be_there(self):
+        logs = self.ps / STOPPED / "run/logs"
+        logs.mkdir(parents=True)
+        (logs / "j139s_start-63767953.out").write_text("STOP")
+        before = sorted(str(p) for p in (self.ps / STOPPED).rglob("*"))
+        r = self.submit()
+        self.assertEqual((r.returncode, r.stderr, self.calls()[-1]), (0, "", "scontrol release 701"), r.stdout[-1500:])
+        self.assertEqual((len(list(self.ps.iterdir())), sorted(str(p) for p in (self.ps / STOPPED).rglob("*"))), (2, before))
 
     def test_what_stops_it_after_the_clone(self):
         for edit, env, why in (((("INODE_CAP=3500 ", "INODE_CAP=100 "),), {}, "over 100"), ((("NJOBS=14;", "NJOBS=15;"),), {}, "another number of jobs"),
-                               ((), {"SQ": "5 j139s-start PENDING\n", "SQ_FROM": "2"}, "submitted meanwhile")):
+                               ((), {"SQ": "5 j139s_start PENDING\n", "SQ_FROM": "2"}, "submitted meanwhile")):
             r = self.submit(edit, **env)
             self.assertEqual((r.returncode, why in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
             self.clear()
         (self.root / "b.npy").unlink()
         r = self.submit()
         self.assertEqual((r.returncode, "1 missing" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
+        self.clear()
+        self.assertNotEqual(os.stat("/etc/passwd").st_uid, os.getuid())
+        (self.root / "b.npy").symlink_to("/etc/passwd")                                    # there, but somebody else's
+        r = self.submit()
+        self.assertEqual((r.returncode, f"0 missing 1 of another owner {self.root}/b.npy\n" in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
 
     def test_a_broken_submission_is_cancelled(self):
         """No job is left, whether the submission wrote down its number or not."""
-        names = ["j139s-" + n.split()[0] for n in self.plan]
+        keys = [n.split()[0] for n in self.plan]
+        names = ["j139s_" + k.replace("-", "_") for k in keys]
         for env, made in (({"SBFAIL": "1"}, 0), ({"SBFAIL": "5"}, 4), ({"SBLOST": "5"}, 5), ({"SIG": "3"}, 14), ({"T_ACC": "m3246"}, 14), ({"T_DEP": "703"}, 14), ({"REL": "1"}, 14)):
             with self.subTest(env):
                 r = self.submit(**env)
                 stop = [c for c in self.calls() if c.startswith("scancel")]
                 known = [str(701 + i) for i in range(made - ("SBLOST" in env))]
-                self.assertEqual((r.returncode, "SUBMITTED jobs" in r.stdout, "cancelled: squeue lists no j139s- job" in r.stdout), (2, False, True), r.stdout[-900:])
+                self.assertEqual((r.returncode, "SUBMITTED jobs" in r.stdout, "cancelled: squeue lists no j139s_ job" in r.stdout), (2, False, True), r.stdout[-900:])
                 self.assertEqual(stop, [f"scancel -u josephrb {' '.join(known)}"] * bool(known) + [f"scancel -u josephrb -n {n}" for n in names])
                 self.assertEqual((self.d / "queue").read_text() if made else "", "")
-                for n, j in zip(names, known):
-                    self.assertIn(f"{n[6:]}={j} ", r.stdout)                   # the numbers, for a clean-up by hand
+                for k, j in zip(keys, known):
+                    self.assertIn(f"{k}={j} ", r.stdout)                   # the numbers, for a clean-up by hand
                 self.assertIn("cancelled: ", (self.pw() / "stopped.txt").read_text())
             self.clear()
 
     def test_a_cancel_that_fails_says_so(self):
         r = self.submit(SBFAIL="3", NOCANCEL="1")
-        self.assertEqual((r.returncode, "NOT ALL CANCELLED, tell cov2d and the director: 701 j139s-start PENDING\n702 j139s-flux PENDING\n" in r.stdout, "cancelled: " in r.stdout), (2, True, False), r.stdout[-900:])
+        self.assertEqual((r.returncode, "NOT ALL CANCELLED, tell cov2d and the director: 701 j139s_start PENDING\n702 j139s_flux PENDING\n" in r.stdout, "cancelled: " in r.stdout), (2, True, False), r.stdout[-900:])
 
     def test_a_connection_that_breaks_during_the_submission(self):
         """Nobody reads the output any more after the third sbatch. Nothing is released, and no job is left."""
@@ -298,10 +323,21 @@ class Generated(unittest.TestCase):
     def test_nothing_is_generated_without_a_commit(self):
         self.assertRaises(SystemExit, MK.in_a_clone, "")
 
+    def test_the_generators_clone_has_the_banks_record(self):
+        self.assertEqual(MK.BANK, str(Path(F.BANK).parent))
+
     @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
     def test_generated_files_match(self):
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_joint139_setup.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
+    def test_the_real_jobs_names_pass_cov2ds_guard(self):
+        keys = list(J.Setup(PKG / "setup.in.json").slots())
+        names = [J.rounds.slurm_name("j139s", k) for k in keys]
+        self.assertEqual([n for n in names if not re.fullmatch(GUARD, n)], [])
+        self.assertEqual((len(set(names)), len(names) <= WINDOW), (len(keys), True))
+        self.assertIn(f"JP=j139s_; NJOBS={len(names)};", (PKG / "submit_remote.sh").read_text())
 
     def test_nothing_deletes(self):
         own = MK.head("0" * 40, 14).decode() + "".join((PKG / f).read_text() for f in ("fetch_remote.sh", "submit_tail.sh"))

@@ -1,4 +1,5 @@
 #!/bin/bash
+echo "REFUSED: retired 2026-12-23, its work is done and nobody starts it again (the director, STOP-FILE-1223)"; exit 2
 # 2k root cleanup (DIR-RULING-2K-ROOT-CLEANUP-1218): remove the ONE literal path that failed job 63390091 (FAILED 3:0,
 # 2026-12-18, C-DEF refused) left, so that the 2k submit's deploy step (eav139_2k_prep_connect.sh:390, `test ! -e $ROOT`)
 # can pass. The job root is fixed at connect :40:

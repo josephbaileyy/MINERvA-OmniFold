@@ -4,11 +4,13 @@
     python3 -B joint139/nullexp139.py --npz F --bkg F --expect-bkg-sha256 H --bank D --detector-dir D --hypothesis R [--alternative R]
         --flux-weights FILE|equal [--development half|quarter] --pseudo-seeds FIRST:LAST --tag T --out D [--threads 32] [--stop-file F]
 
-s5p_nullexp.py makes the experiment, unchanged (its bytes are pinned by other packages). This program replaces three things while it runs:
+s5p_nullexp.py makes the experiment, unchanged (its bytes are pinned by other packages). This program replaces four things while it runs:
 
 * the flux version: one of the 100, drawn with the weights of the neutrino-electron constraint file (FIRST-RULES.md, rule 1). s5p_nullexp's own draw is
   made first and in full, so for one seed every other random choice is the same with and without the weights. ``equal``, and a table of equal
   weights, keep the old draw;
+* the interaction bands: the fixed list BANDS, the 33 of version 2's covariance (JOINT-139, amendment 3). s5p_nullexp.py draws every band in the bank's folder.
+  LEFT_OUT may lie there and isn't drawn, because it is byte for byte the shift Rvn1pi (KNOWN_ISSUES.md, row 92). Any other difference from the list stops the program;
 * the ratio files are read with ratios139.read_ratio, which takes 139.57 MeV files only;
 * every product also records what is in ``record``: the definition, the flux rule with the file's sha256, and the sha256 of every loaded file
   of this repository.
@@ -39,11 +41,13 @@ HERE = Path(__file__).resolve().parent
 for _p in (HERE, HERE.parent):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import s1_assemble  # noqa: E402
 import s5p_nullexp as ne  # noqa: E402
 
-N_FLUX = 100
+N_FLUX, LEFT_OUT = 100, s1_assemble.DROPPED
+BANDS = {"2p2h": 3} | {b: 2 for b in s1_assemble.MODEL_BANDS_2}                  # {band: its number of universes}; freeze139.py's form check reads it too
 TRUTH = {"s5e-shape-ratio": "ratio_nd", "s5p-cond-ratio": "cond_ratio"}
 FIXED = ["--config", "R", "--iters", "5", "--estimator-seed", "42"]
 
@@ -67,6 +71,15 @@ def weighted(old_draw, w: np.ndarray):
             return d
         return d | {"flux": int(rng.choice(N_FLUX, p=w))}
     return draw
+
+
+def fixed_bands(old_bands):
+    def model_bands(bank) -> list:
+        want, there = [f"{b}_{i}" for b, n in BANDS.items() for i in range(n)], set(old_bands(bank)) - {f"{LEFT_OUT}_{i}" for i in (0, 1)}
+        if there != set(want):
+            raise ratios139.Stop(f"{bank}: missing interaction universes {sorted(set(want) - there)[:5]}, unknown ones {sorted(there - set(want))[:5]}")
+        return sorted(want)
+    return model_bands
 
 
 class Ratios:
@@ -115,6 +128,7 @@ class Markers:
 def replaced(ratios: Ratios, w: np.ndarray | None, record: dict, mark: Markers):
     truths, pseudo, split = ne.s5p_truths, ne.s5n_pseudo, ne.s5c_pseudo.split_key_for
     old = (ne.draw, truths.hypothesis_weight, truths.install, pseudo.truth_weight, pseudo.write_product)
+    bands = ne.model_bands
 
     def split_key_for(seed):                    # s5p_nullexp asks for it once, when it begins an experiment
         mark(seed)
@@ -125,6 +139,7 @@ def replaced(ratios: Ratios, w: np.ndarray | None, record: dict, mark: Markers):
         inner = mod.truth_weight
         mod.truth_weight = lambda name, inputs, amplitude, r: inner(name, inputs, amplitude, ratios(r))
 
+    ne.model_bands = fixed_bands(bands)
     if w is not None:
         ne.draw = weighted(ne.draw, w)
     truths.hypothesis_weight = lambda gen, edges, wt, r, amplitude=1.0: old[1](gen, edges, wt, ratios(r), amplitude)
@@ -135,7 +150,7 @@ def replaced(ratios: Ratios, w: np.ndarray | None, record: dict, mark: Markers):
         yield
     finally:
         ne.draw, truths.hypothesis_weight, truths.install, pseudo.truth_weight, pseudo.write_product = old
-        ne.s5c_pseudo.split_key_for = split
+        ne.s5c_pseudo.split_key_for, ne.model_bands = split, bands
 
 
 def main(argv=None) -> int:
@@ -183,4 +198,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     sys.exit(main())

@@ -1,0 +1,1 @@
+gates passed: launcher d371a5d5a5c4f1ec3e7cae188fab053106dd7eac704e6182f70b89e09000636e, mode submit, script 36257741a5a6960e5118dcca3d94bce47f62b74d740e6505512acf3f60a18f8f, token ACK-COV2D-FS4T1SUBMIT-20261224T021626Z, window to 2026-12-24T03:16:26Z, fleet omni-fleet, cert 78569s, step_left 34.3694, run_tl 00:45:00

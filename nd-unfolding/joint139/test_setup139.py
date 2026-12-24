@@ -4,11 +4,14 @@
     python3 -B nd-unfolding/joint139/test_setup139.py [-v]
 """
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
 import shutil
+import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -271,8 +274,10 @@ class Shifts(J.Grids):
         self.v = self.d / "V.npz"
         np.savez(self.v, V=self.V, names=np.array(self.names))
         allowed = mock.patch.object(T, "R_ALLOWED", self.permit(f"GO-JOINT139-R 2026-12-31T00:00Z V {J.sha(self.v)} made up"))
-        allowed.start()
-        self.addCleanup(allowed.stop)
+        opened = mock.patch.object(T, "HALF_ALLOWED", self.permit(self.closure_line(), "closure.txt"))
+        for p in (allowed, opened):
+            p.start()
+            self.addCleanup(p.stop)
         for k in ("half", "quarter", "fits", "res"):
             (self.d / k).mkdir()
         self.b = r.normal(size=self.n) * s * 0.3
@@ -283,6 +288,13 @@ class Shifts(J.Grids):
             self.pair("quarter", j, self.fh[j] - self.q[j])
         self.d2, self.d1 = r.normal(size=self.n) * s * 0.2, r.normal(size=self.n) * s * 0.15
         self.steps(self.d1, self.d2)
+
+    def closure_line(self):
+        """The bound line for a made-up setup file, and that file as the submission writes it: with the run folder in place of @PW@."""
+        text = json.dumps({"repo": "@PW@/code", "root": "@PW@/run", "commit": "c" * 40}, indent=1) + "\n"
+        self.setup_file = self.d / "setup.json"
+        self.setup_file.write_text(text.replace("@PW@", "/pscratch/x/run-1"))
+        return f"TRUTHS-FIVE BOUND setup.in.json {hashlib.sha256(text.encode()).hexdigest()} opens the 80 half-simulation files to setup139.py shifts only"
 
     def permit(self, line, name="line.txt"):
         (self.d / name).write_text(f"x\n{line}\n")
@@ -322,7 +334,7 @@ class Shifts(J.Grids):
             np.savez(self.d / folder / f"{t}-{self.G}{'-for-r' if ratiofile else ''}.npz", xsec_flat=flat, meta=json.dumps(m))
 
     def go(self, sub="res", v_sha=None):
-        a = types.SimpleNamespace(cells=self.cells, v=self.v, v_sha256=v_sha or J.sha(self.v), grids=self.grids, ratios=self.out, half=self.d / "half", quarter=self.d / "quarter",
+        a = types.SimpleNamespace(setup_file=self.setup_file, cells=self.cells, v=self.v, v_sha256=v_sha or J.sha(self.v), grids=self.grids, ratios=self.out, half=self.d / "half", quarter=self.d / "quarter",
                                   fits=self.d / "fits", expect_bkg_sha256="b" * 64, out_dir=self.d / sub, ratios_for_r=self.for_r and self.d / "ratios-r", fits_for_r=self.for_r and self.d / "fits-r")
         (self.d / sub).mkdir(exist_ok=True)
         res = T.shifts(self.G, a)
@@ -353,11 +365,36 @@ class Shifts(J.Grids):
 
     def test_the_printed_line_has_the_sizes_behind_r(self):
         res = {"d1_size_W_for_r": 1.25, "d2_size_W_for_r": 2.5, "r": 0.5}
-        args = [x for k in ("--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir", "--fits") for x in (k, str(self.d))]
+        args = [x for k in ("--setup-file", "--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir", "--fits") for x in (k, str(self.d))]
         with mock.patch.object(T, "shifts", return_value=res):
             rc, text = quiet(T.main, ["shifts", self.G, *args, "--v-sha256", "0" * 64, "--expect-bkg-sha256", "b" * 64])
         said = json.loads(text)
         self.assertEqual((rc, {k: said[k] for k in res}), (0, res))
+
+    def test_no_half_pair_is_opened_before_the_closure_line(self):
+        name, digest, line = T.HALF_ALLOWED
+        for n, bad in enumerate((None, "", (name, digest), (name, "0" * 64, line), (str(self.d / "none"), digest, line), (name, digest, "x more"), (name, digest, line[:-1]),
+                                 self.permit("", "empty.txt"), self.permit("  ", "blank.txt"), self.permit("The half pairs also serve the shifts.", "free.txt"))):
+            with mock.patch.object(T, "HALF_ALLOWED", bad), mock.patch.object(T, "pairs", side_effect=AssertionError("a half pair was opened")), \
+                    self.assertRaisesRegex(T.Stop, "half pairs stay closed"):
+                self.go(f"half{n}")
+            self.assertEqual(list((self.d / f"half{n}").iterdir()), [])
+        for G in T.GENERATORS:                                                   # MnvTune too, which needs no permission for r
+            with mock.patch.object(T, "HALF_ALLOWED", None), self.assertRaisesRegex(T.Stop, "half pairs stay closed"):
+                T.shifts(G, types.SimpleNamespace(setup_file=self.setup_file))
+        self.assertEqual(self.go()[0]["half_allowed"], {"path": name, "sha256": digest, "line": line, "setup_file_sha256": J.sha(self.setup_file)})
+
+    def test_no_half_pair_is_opened_for_another_setup_file(self):
+        good = self.setup_file.read_text()
+        for n, text in enumerate((good.replace("c" * 40, "d" * 40), good + "\n", good.replace("/pscratch/x/run-1/code", "/pscratch/x/run-2/code"), good.replace('"root"', '"other"'),
+                                  good.replace("/pscratch/x/run-1", ""), good.replace("/run-1/run", "/run-1/runs"), good.replace("/pscratch/x/run-1", "pscratch"),
+                                  json.dumps(json.loads(good) | {"root": 3}))):
+            self.setup_file.write_text(text)
+            for G in T.GENERATORS:
+                with mock.patch.object(T, "pairs", side_effect=AssertionError("a half pair was opened")), self.assertRaisesRegex(T.Stop, "for another setup file"):
+                    T.shifts(G, types.SimpleNamespace(setup_file=self.setup_file))
+        self.setup_file.write_text(good.replace("/pscratch/x/run-1", "/pscratch/y/run-2"))   # the run folder is free
+        self.assertEqual(T.half_allowed(self.setup_file)["setup_file_sha256"], J.sha(self.setup_file))
 
     def test_no_r_before_the_director_allows_it(self):
         name, digest, line = T.R_ALLOWED
@@ -459,6 +496,24 @@ class Shifts(J.Grids):
         self.assertRaisesRegex(np.linalg.LinAlgError, "not symmetric", self.go)
 
 
+class ClosureLine(unittest.TestCase):
+    def test_the_committed_line_is_the_one_that_counts(self):
+        """The real file, sha256 and line; and the line is about the setup file that the runs are submitted with."""
+        setup = T.REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223/setup.in.json"
+        with tempfile.TemporaryDirectory() as td:                                # setup.json, made by the submission script's own line
+            shutil.copy(setup, td)
+            fill, = [x for x in (setup.parent / "submit_remote.sh").read_text().splitlines() if x.startswith("( set -C; sed ")]
+            subprocess.run(["bash", "-c", f"stop() {{ exit 1; }}\n{fill}"], env={"PATH": "/usr/bin:/bin", "PW": td}, check=True)
+            file = Path(td) / "setup.json"
+            self.assertNotEqual(J.sha(file), J.sha(setup))
+            self.assertNotIn("@PW@", file.read_text())
+            given = T.half_allowed(file)
+        self.assertEqual(given["path"], "docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md")
+        self.assertEqual((T.REPO / given["path"]).read_text().splitlines()[-1], given["line"])
+        self.assertEqual(given["line"], f"TRUTHS-FIVE BOUND setup.in.json {J.sha(setup)} opens the 80 half-simulation files to setup139.py shifts only")
+        self.assertIsNone(T.R_ALLOWED)                                           # r stays closed
+
+
 class Affected(Shifts):
     """Amendment 2: 16 of the 81 cells have one value in all three files (NuWro has no simulated events there), so r comes from the changed files."""
     CELLS = range(0, 48, 3)
@@ -502,7 +557,7 @@ class Affected(Shifts):
 
     test_the_numbers = test_the_evaluation_reads_the_file = test_the_factor = test_no_claim_when_the_last_step_is_not_smaller = None
     test_the_printed_line_has_the_sizes_behind_r = test_a_negative_upper_end_gives_no_shift = test_other_products_are_refused = test_another_v_is_refused = test_no_r_before_the_director_allows_it = None
-    test_a_permission_serves_one_v = test_the_code_table_names_the_declared_refinement = None
+    test_a_permission_serves_one_v = test_the_code_table_names_the_declared_refinement = test_no_half_pair_is_opened_before_the_closure_line = None
 
 
 class TooMany(Affected):

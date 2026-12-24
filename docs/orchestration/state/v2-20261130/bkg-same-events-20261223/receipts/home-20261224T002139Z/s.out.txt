@@ -1,0 +1,6 @@
+during the read: access, modification and change time and size unchanged
+file sha256=2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 bytes=16017201
+array bkg_reco shape=(621547, 5) dtype=<f4 order=C sha256=951bc82fc78447d14e1e2d35aeb5f7ef9fbb37b735c7cf368b670bfbdd77ceaf
+array bkg_w shape=(621547,) dtype=<f8 order=C sha256=632299d09cc0e7445c523e04f9392ba87c62cc3a732b6f3f1b90f79fae57f047
+joined and sorted: rows=621547 sha256=60444c4a0810397397117762c5dc5674b05e5c96cf474a9f9c7f56e3215c0be6
+DONE

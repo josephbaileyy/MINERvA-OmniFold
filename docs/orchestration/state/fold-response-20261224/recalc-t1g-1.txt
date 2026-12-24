@@ -1,0 +1,51 @@
+
+===== sixteen cells: 16 bins, X of our misfit 2810.3, L 36.2; the 22 values of X that differ from read-c-1.json: none; control 2 3.45%, L and control 2 the same: True
+ T1j: X(D) [19.0, 29.4, 7.0, 2.0] all below L: True; X(K) [6.5, 4.9, 2.9, 4.4]; likeness of D with m0 [-0.48, -0.27, -0.36, -0.11]
+   K of the five changes: X of the common part 3.3, mean X of what differs 1.4, mean likeness between two K 0.64
+ B4: X(D) [11.5, 18.0, 4.1, 1.2] all below L: True; X(K) [0.1, 0.2, 0.1, 0.1]; likeness of D with m0 [-0.4, -0.32, -0.46, -0.12]
+   likeness of D in T1j and B4 [-0.8, -0.92, -0.78, -0.67]
+ MOST THE FOUR CAN EXPLAIN:
+   T1j proportional 18.2% (one s.d. 12.6%), z [2.0, 1.2, 2.0, -2.0]; first-order bound 35.4%; extra change needed to reach half: X 110, all four now move X 289
+   T1j with z^2 K for every particle: 35.3%, z [1.5, 0.4, 2.0, -2.0]
+   T1j, the shift common to all five changes taken out of K and counted once: 23.2%, z [2.0, 0.6, 2.0, -2.0]; the common shift alone 2.8%
+   B4 proportional 18.0% (one s.d. 11.3%), z [2.0, 2.0, 2.0, -2.0]; first-order bound 28.5%; extra change needed to reach half: X 111, all four now move X 242
+   B4 with z^2 K for every particle: 26.2%, z [2.0, 2.0, 2.0, -2.0]
+ CONTROL 2: X of the difference 3.3; measured counts the same: True; simulation BEFORE unfolding, this file against the old one: X of the shape difference 0.062, total -0.0110%
+   old misfit against the mean of the ten changed responses: X 3.2; ours against that mean 3.3; likeness of (ours-mean) and (ours-old) 0.50; share of the difference in its five largest bins 70%; X of the old misfit 2746.3
+   likeness of the misfit's difference with what the simulation's difference before unfolding would give -0.39; X left when that is taken away 3.7; its share in the five largest bins 91%
+
+===== E_avail x W: 41 bins, X of our misfit 10697.2, L 70.7; the 22 values of X that differ from read-c-1.json: none; control 2 1.03%, L and control 2 the same: True
+ T1j: X(D) [36.8, 46.8, 17.1, 3.9] all below L: True; X(K) [2.4, 2.0, 2.1, 1.4]; likeness of D with m0 [-0.44, -0.2, -0.56, -0.52]
+   K of the five changes: X of the common part 1.4, mean X of what differs 0.9, mean likeness between two K 0.55
+ B4: X(D) [24.8, 43.7, 18.0, 3.1] all below L: True; X(K) [0.3, 0.4, 0.1, 0.2]; likeness of D with m0 [-0.64, -0.18, -0.63, -0.53]
+   likeness of D in T1j and B4 [-0.88, -0.97, -0.91, -0.9]
+ MOST THE FOUR CAN EXPLAIN:
+   T1j proportional 22.4% (one s.d. 12.7%), z [2.0, 2.0, 2.0, 2.0]; first-order bound 28.3%; extra change needed to reach half: X 323, all four now move X 632
+   T1j with z^2 K for every particle: 13.4%, z [2.0, 0.9, 2.0, 0.8]
+   T1j, the shift common to all five changes taken out of K and counted once: 23.2%, z [2.0, 2.0, 2.0, 2.0]; the common shift alone -0.8%
+   B4 proportional 25.8% (one s.d. 14.2%), z [2.0, 2.0, 2.0, 2.0]; first-order bound 30.9%; extra change needed to reach half: X 255, all four now move X 551
+   B4 with z^2 K for every particle: 27.0%, z [2.0, 2.0, 2.0, 2.0]
+ CONTROL 2: X of the difference 1.1; measured counts the same: True; simulation BEFORE unfolding, this file against the old one: X of the shape difference 0.348, total -0.0110%
+   old misfit against the mean of the ten changed responses: X 1.2; ours against that mean 1.4; likeness of (ours-mean) and (ours-old) 0.52; share of the difference in its five largest bins 80%; X of the old misfit 10768.4
+   likeness of the misfit's difference with what the simulation's difference before unfolding would give 0.13; X left when that is taken away 1.3; its share in the five largest bins 88%
+
+===== muon bins: 205 bins, X of our misfit 1952.7, L 265.8; the 22 values of X that differ from read-c-1.json: none; control 2 10.71%, L and control 2 the same: True
+ T1j: X(D) [8.8, 24.2, 10.9, 5.4] all below L: True; X(K) [12.8, 14.6, 5.8, 6.3]; likeness of D with m0 [-0.05, -0.03, -0.07, -0.08]
+   K of the five changes: X of the common part 5.4, mean X of what differs 3.7, mean likeness between two K 0.51
+ B4: X(D) [4.2, 7.1, 1.6, 0.6] all below L: True; X(K) [0.0, 0.0, 0.0, 0.0]; likeness of D with m0 [0.05, 0.01, 0.08, -0.26]
+   likeness of D in T1j and B4 [-0.31, -0.52, -0.25, -0.27]
+ MOST THE FOUR CAN EXPLAIN:
+   T1j proportional 1.2% (one s.d. 1.1%), z [0.7, -1.0, 0.9, 1.9]; first-order bound 6.6%; extra change needed to reach half: X 161, all four now move X 23
+   T1j with z^2 K for every particle: 10.1%, z [-0.0, -1.0, 1.8, 1.3]
+   T1j, the shift common to all five changes taken out of K and counted once: 10.8%, z [0.0, -2.0, 2.0, 2.0]; the common shift alone 1.9%
+   B4 proportional 2.8% (one s.d. 1.6%), z [-1.4, 0.9, -2.0, 2.0]; first-order bound 4.0%; extra change needed to reach half: X 152, all four now move X 8
+   B4 with z^2 K for every particle: 2.8%, z [-1.0, 0.8, -2.0, 2.0]
+ CONTROL 2: X of the difference 20.9; measured counts the same: True; simulation BEFORE unfolding, this file against the old one: X of the shape difference 15.052, total -0.0110%
+   old misfit against the mean of the ten changed responses: X 28.6; ours against that mean 5.4; likeness of (ours-mean) and (ours-old) -0.11; share of the difference in its five largest bins 57%; X of the old misfit 1823.1
+   likeness of the misfit's difference with what the simulation's difference before unfolding would give 0.77; X left when that is taken away 8.7; its share in the five largest bins 96%
+   those five bins: 0.07% of the counts, 2679 counts; bins where the simulation differs by more than 1e-6 / 0.1% / 1%: [88, 18, 11]; sum of |difference| / total 0.0110%
+   selected events without a true muon bin, left out of T1's fold: 0.00000% of the weight; T1h's selected simulation in all boxes and outside against T1's: +0.01006%; fake truth-selection events left out of ours: 0.00000%
+   X of the misfit's difference in those five bins 12.0, in the other 200 bins 8.9
+   difference of the mean weights per bin, ours against the old unfolding: X 9.2
+
+values that differ from science's: 0

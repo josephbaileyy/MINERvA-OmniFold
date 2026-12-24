@@ -2,7 +2,7 @@
 """The setup numbers of JOINT-139 that come from simulation: flux check, shifts and factor, and the repeated pilot job.
 
     python3 -B joint139/setup139.py flux --npz F --bank D --cells C --flux-weights W --out O.json
-    python3 -B joint139/setup139.py shifts G --cells C --v V.npz --v-sha256 H --grids D --ratios D --half D --quarter D --fits D
+    python3 -B joint139/setup139.py shifts G --setup-file setup.json --cells C --v V.npz --v-sha256 H --grids D --ratios D --half D --quarter D --fits D
         [--ratios-for-r D --fits-for-r D] --expect-bkg-sha256 H --out-dir D
     python3 -B joint139/setup139.py repeat --a D --b D --tag T --seeds FIRST:LAST
 
@@ -18,6 +18,9 @@ are, r comes from three more fits, made with the changed files, and the r of the
 declared fits.
 r is NOT computed before the director allows it: R_ALLOWED below names the committed file with the director's line; while it is empty, or the file or the
 line is another, ``shifts`` refuses the four outside generators. The line names the frozen V by its sha256, so it allows r with that V only.
+The half pairs also serve the closure tests (CLOSURE-139), so ``shifts`` opens none of them, for any of the five generators, before the line that
+CLOSURE-139 gets for this use is bound and on main: HALF_ALLOWED names that committed file, its sha256 and the line. While it is empty, all stay closed.
+The line names the setup file by its sha256, so --setup-file, the setup.json that came back with the products, must be that file (with its run folder filled in).
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -27,6 +30,7 @@ MEASURES: properties of the simulation and of the method. It reads no data. CANN
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -42,6 +46,7 @@ for _p in (HERE, ND):
 import cells139  # noqa: E402
 import fit139  # noqa: E402
 import nullexp139  # noqa: E402
+import noatime139  # noqa: E402
 import rfiles139  # noqa: E402
 import ratios139  # noqa: E402
 import s5c_partition  # noqa: E402
@@ -56,6 +61,11 @@ GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")    
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
 R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
+# The same three for CLOSURE-139's line about this use of the half pairs. Empty: refused. This one is for the second submission's setup file. The first
+# line (FIVE-TRUTHS.md) names the setup file of the submission that stopped on 2026-12-23.
+HALF_ALLOWED = ("docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md", "61d7ec303e72985e80467b8b4f1a563173a3112236d9ac28f10e1e4a4bc7b7b9",
+                "TRUTHS-FIVE BOUND setup.in.json 9a7ca524335bb4749149ac67c1370fd06ea93d3a185fbf5c0509a73a13592948 opens the 80 half-simulation files to setup139.py shifts only")
+HALF_LINE = r"TRUTHS-FIVE BOUND setup\.in\.json ([0-9a-f]{64}) opens the 80 half-simulation files to setup139\.py shifts only"
 R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ V ([0-9a-f]{64})( .*)?"   # the sha256 is the frozen V's
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")
@@ -204,20 +214,41 @@ def factor(n1: float, n2: float) -> tuple[float | None, float | None]:
     return r, (max(2.0, r / (1 - r)) if r < 1 else None)
 
 
-def r_allowed(v_sha256: str) -> dict:
-    no = "r is not computed before the director allows it: "
-    if not isinstance(R_ALLOWED, tuple) or len(R_ALLOWED) != 3:
-        raise Stop(f"{no}R_ALLOWED is not filled in")
-    name, digest, line = R_ALLOWED
+def permission(constant: str, form: str, no: str) -> dict:
+    """The committed file, its sha256 and the line that this constant names, or Stop."""
+    given = globals()[constant]
+    if not isinstance(given, tuple) or len(given) != 3:
+        raise Stop(f"{no}{constant} is not filled in")
+    name, digest, line = given
     path = REPO / name
-    if not path.is_file() or cells139.file_sha(path) != digest or not re.fullmatch(R_LINE, line) or line not in path.read_text().splitlines():
+    if not path.is_file() or cells139.file_sha(path) != digest or not re.fullmatch(form, line) or line not in path.read_text().splitlines():
         raise Stop(f"{no}{name} is not that file, or has no such line")
-    if re.fullmatch(R_LINE, line)[1] != v_sha256:
-        raise Stop(f"{no}the line is for another V")
     return {"path": name, "sha256": digest, "line": line}
 
 
+def r_allowed(v_sha256: str) -> dict:
+    no = "r is not computed before the director allows it: "
+    given = permission("R_ALLOWED", R_LINE, no)
+    if re.fullmatch(R_LINE, given["line"])[1] != v_sha256:
+        raise Stop(f"{no}the line is for another V")
+    return given
+
+
+def half_allowed(setup_file) -> dict:
+    """The line, if it names the setup file that the products were made with. The submission wrote setup.json from the committed setup.in.json by putting
+    the run folder in place of @PW@; here the folder is taken out again and the sha256 compared."""
+    no = "the half pairs stay closed until CLOSURE-139's line for this use is on main: "
+    given = permission("HALF_ALLOWED", HALF_LINE, no)
+    text = Path(setup_file).read_text()
+    root = json.loads(text).get("root")
+    folder = root.removesuffix("/run") if isinstance(root, str) else ""
+    if not folder.startswith("/") or hashlib.sha256(text.replace(folder, "@PW@").encode()).hexdigest() != re.fullmatch(HALF_LINE, given["line"])[1]:
+        raise Stop(f"{no}the line is for another setup file than {setup_file}")
+    return given | {"setup_file_sha256": cells139.file_sha(setup_file)}
+
+
 def shifts(G: str, a) -> dict:
+    opened = half_allowed(a.setup_file)
     allowed = None if G == "mnvtune_v1" else r_allowed(a.v_sha256)
     out, js = Path(a.out_dir) / f"shifts-{G}.npz", Path(a.out_dir) / f"shifts-{G}.json"
     if out.exists() or js.exists():
@@ -257,7 +288,7 @@ def shifts(G: str, a) -> dict:
     res = {"schema": "joint139-shifts/1", "generator": G, "eavail_definition": ratios139.MASS, "cells": rec, "test_cells": int(dom.sum()),
            "v_sha256": a.v_sha256, "prediction": grid | {"path": Path(grid["path"]).name}, "hypothesis_sha256": hyp,
            "S": {k: info[k] for k in ("bias_norm_W", "a", "se", "n_pairs", "magnitude")}, "condition_number_W": float(np.linalg.cond(W)),
-           "inputs_sha256": {Path(f).name: cells139.file_sha(f) for f in half + quarter}, "code_sha256": {"pairs": c1}}
+           "inputs_sha256": {Path(f).name: cells139.file_sha(f) for f in half + quarter}, "code_sha256": {"pairs": c1}, "half_allowed": opened}
     if fits:
         count = rfiles139.affected(G, a.ratios, a.cells)
         res |= {"r_allowed": allowed, "one_value": count}
@@ -349,7 +380,7 @@ def main(argv=None) -> int:
         f.add_argument(name, type=Path, required=True)
     s = sub.add_parser("shifts", allow_abbrev=False)
     s.add_argument("generator", choices=GENERATORS)
-    for name in ("--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir"):
+    for name in ("--setup-file", "--cells", "--v", "--grids", "--ratios", "--half", "--quarter", "--out-dir"):
         s.add_argument(name, type=Path, required=True)
     for name in ("--fits", "--ratios-for-r", "--fits-for-r"):
         s.add_argument(name, type=Path, default=None)
@@ -386,4 +417,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())

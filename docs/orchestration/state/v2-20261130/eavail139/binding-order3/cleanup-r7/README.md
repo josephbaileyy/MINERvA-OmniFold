@@ -1,5 +1,8 @@
 # order3 r7 cleanup: the three files the refused job submit left (RUN; done 2026-12-16 and 2026-12-17)
 
+**Retired 2026-12-23 (the director, STOP-FILE-1223): all three cleanup scripts refuse on line 2 and must not be started again.**
+Hashes and test results below are those of the scripts that ran, without that line; `cleanup2_tests.py` needs those bytes.
+
 **State (2026-12-20):** every cleanup here has run, under its own GO, and each ended RUN OK. The receipts are in
 `receipts/` (index: `receipts/README.txt`):
 - cleanup 1: `clean-dry-20261216T073322Z` and `clean-run-20261216T073332Z` (GO DIR-GO-ORDER3CLEAN-20261216);

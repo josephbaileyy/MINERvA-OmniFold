@@ -2,6 +2,7 @@
 """Fix-study B4: host timing of the C2 (S-RFF) refinement, by default at production row counts (plan §2 caveat).
 
     smooth_timing.py run --threads T --out OUT.json [--n-obs N] [--n-tmpl N] [--grid D:c,...] [--data-seed S] [--stub-overlap]
+                         [--child-timeout SECONDS]
     smooth_timing.py one --threads T --D D --c C --n-obs N --n-tmpl N --data-seed S      (internal: one config)
     <torch python> smooth_timing.py mlp --threads T --epochs E --out OUT.json [--batch 4096] [--n-hidden 3] [--width 128]
 
@@ -11,7 +12,9 @@ interpreter (``one``) with OMP/OPENBLAS/MKL_NUM_THREADS = T set before numpy loa
 peak RSS and the timings are per configuration.
 
 A grid token spl:c times C3' (spl_refine.refine_stay_positive_spl, template-quantile knots) the same way (LR,
-SRFF-OVERLAP-1221). --stub-overlap skips the O(N^2) hull LP and records that it did.
+SRFF-OVERLAP-1221). --stub-overlap skips the O(N^2) hull LP and records that it did. Without it, the refine module must
+take overlap_info (SRFF-OVERLAP-1221's fix, #2485); each row records the decision path (axis_gap, subsample or full),
+the subsample size k, its seed and the row count, so a production-size run is also the which-path pre-run.
 
 What it measures, per (D, c): the wall seconds of the whole refine_stay_positive_srff call; inside it, the convex-hull
 overlap check (_check_overlap) and the L-BFGS-B solve (seconds, nit and nfev summed over every minimize call, with
@@ -98,6 +101,14 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
         freq, phase = mod.draw_frequencies(5, D, SEED)
         kw = dict(mean=tmpl.mean(axis=0), sd=tmpl.std(axis=0, ddof=0), freq=freq, phase=phase)
         fit = mod.refine_stay_positive_srff
+    import inspect
+
+    params = inspect.signature(fit).parameters
+    takes_info = "overlap_info" in params or any(v.kind is inspect.Parameter.VAR_KEYWORD for v in params.values())
+    if not stub_overlap and not takes_info:
+        raise SystemExit(f"{mod.__name__} predates SRFF-OVERLAP-1221's fix (no overlap_info): an unstubbed run would "
+                         "take the O(N^2) LP")
+    info: dict = {}
     seen: dict = {"module": mod.__name__, "lbfgs_calls": 0, "lbfgs_s": 0.0, "nit": 0, "nfev": 0, "success": True,
                   "messages": []}
     original_min, original_overlap = mod.minimize, getattr(mod, check_name)
@@ -127,16 +138,20 @@ def one(threads: int, D: int, c: float, n_obs: int, n_tmpl: int, data_seed: int,
     t0 = time.perf_counter()
     status = "ok"
     try:
-        w, g, frac = fit(feat, signed, **kw, lam=lam, threads=threads, tol=TOL, max_iter=MAX_ITER)
+        extra = {} if stub_overlap else {"overlap_info": info}
+        w, g, frac = fit(feat, signed, **kw, lam=lam, threads=threads, tol=TOL, max_iter=MAX_ITER, **extra)
         seen["frac_clipped"] = float(frac)
     except refusal as exc:
         status = f"refused: {exc}"
+    if not stub_overlap:
+        seen["overlap_info"] = info  # overlap_path, k, seed, n_rows as the module recorded them
     seen.update(D=D, c=c, lam=lam, total_s=time.perf_counter() - t0, status=status, blas_threads=blas_threads(threads),
                 peak_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0)
     return seen
 
 
-def run(threads: int, out: Path, n_obs: int, n_tmpl: int, grid, data_seed: int, stub_overlap: bool = False) -> dict:
+def run(threads: int, out: Path, n_obs: int, n_tmpl: int, grid, data_seed: int, stub_overlap: bool = False,
+        child_timeout=None) -> dict:
     if out.exists():
         raise SystemExit(f"refusing to overwrite {out}")
     env = {**os.environ, **{v: str(threads) for v in THREAD_VARS}}
@@ -145,20 +160,27 @@ def run(threads: int, out: Path, n_obs: int, n_tmpl: int, grid, data_seed: int, 
         cmd = [sys.executable, "-I", "-B", str(_HERE), "one", "--threads", str(threads), "--D", str(D), "--c", repr(c),
                "--n-obs", str(n_obs), "--n-tmpl", str(n_tmpl), "--data-seed", str(data_seed)]
         cmd += ["--stub-overlap"] if stub_overlap else []
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
-        if proc.returncode != 0:
-            rows.append({"D": D, "c": c, "status": f"child rc {proc.returncode}", "stderr_tail": proc.stderr[-2000:]})
+        try:  # a full O(N^2) LP at production rows never ends: a bounded child records that instead of hanging
+            proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=child_timeout)
+        except subprocess.TimeoutExpired as exc:
+            tail = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            rows.append({"D": D, "c": c, "status": f"child timeout after {child_timeout} s", "stderr_tail": tail[-2000:]})
         else:
-            rows.append(json.loads(proc.stdout.strip().splitlines()[-1]))
+            if proc.returncode != 0:
+                rows.append({"D": D, "c": c, "status": f"child rc {proc.returncode}", "stderr_tail": proc.stderr[-2000:]})
+            else:
+                rows.append(json.loads(proc.stdout.strip().splitlines()[-1]))
         print(json.dumps(rows[-1], sort_keys=True), file=sys.stderr, flush=True)
     doc = {"schema": "smooth-timing/1", "synthetic_rows": True, "n_obs": n_obs, "n_tmpl": n_tmpl, "data_seed": data_seed,
            "seed": SEED, "tol": TOL, "max_iter": MAX_ITER, "threads": threads, "overlap_stubbed": stub_overlap,
+           "child_timeout_s": child_timeout,
            "host": {"node": platform.node(), "machine": platform.machine(), "cpus": os.cpu_count(),
                     "python": platform.python_version()},
            "production_counts": (n_obs, n_tmpl) == (N_OBS, N_TMPL),
            "caveats": [counts_caveat(n_obs, n_tmpl), "host timing, not a NERSC node; production runs 32 threads"]
                       + (["the _check_overlap hull LP was stubbed (SRFF-OVERLAP-1221: O(N^2)); total_s excludes it"]
                          if stub_overlap else []),
+           "overlap_paths": [[r["D"], r["c"], r.get("overlap_info", {}).get("overlap_path")] for r in rows],
            "rows": rows}
     out.write_text(json.dumps(doc, sort_keys=True, indent=1) + "\n")
     return doc
@@ -250,6 +272,7 @@ def main(argv=None) -> int:
     for p in (r, o):
         p.add_argument("--stub-overlap", action="store_true")
     r.add_argument("--grid", type=parse_grid, default=GRID)
+    r.add_argument("--child-timeout", type=float, default=None, help="seconds per configuration (unbounded if omitted)")
     o.add_argument("--D", type=int, required=True)
     o.add_argument("--c", type=float, required=True)
     a = ap.parse_args(argv)
@@ -258,7 +281,7 @@ def main(argv=None) -> int:
     elif a.cmd == "one":
         print(json.dumps(one(a.threads, a.D, a.c, a.n_obs, a.n_tmpl, a.data_seed, a.stub_overlap), sort_keys=True))
     else:
-        run(a.threads, a.out, a.n_obs, a.n_tmpl, a.grid, a.data_seed, a.stub_overlap)
+        run(a.threads, a.out, a.n_obs, a.n_tmpl, a.grid, a.data_seed, a.stub_overlap, a.child_timeout)
     return 0
 
 

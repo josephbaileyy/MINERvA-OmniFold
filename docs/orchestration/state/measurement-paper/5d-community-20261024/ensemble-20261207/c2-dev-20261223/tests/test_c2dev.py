@@ -23,6 +23,7 @@ spec = importlib.util.spec_from_file_location("test_gate_job", PKG.parent / "fre
 tg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tg)
 sha = tg.sha
+SENT_AT = "0faa9491bf51175779d9a0075f0901e4d2b445b4"      # the commit whose files the smoke (job 63747484) got; every later stage used the same
 sys.path.insert(0, str(PKG))
 import records  # noqa: E402
 
@@ -50,6 +51,8 @@ if "BREAK" in open("/pscratch/fake").read() and "D128_c0.01/k1" in out and out.e
     sys.stderr.write("MemoryError\\n"); sys.exit(1)
 if "SLEEP" in open("/pscratch/fake").read():
     import time; time.sleep(60)
+if "SLOW" in open("/pscratch/fake").read():
+    import time; time.sleep(2)
 import pathlib
 pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
 with open(out, "xb") as fh:
@@ -206,7 +209,7 @@ class Launch(unittest.TestCase):
         self.assertRegex(self.submit("main"), r"mkdir on this login node: mkdir \(GNU coreutils\) [0-9.]+\n")
         for a in ("10", "regular", "01:00:00", "8", "260"):
             self.assertIn(a, self.args)
-        self.say(left=264)                                    # time for a few rows only: the others don't start
+        self.say(left=290, fake="SLOW")                       # rows can start for 30 s and take 2 s or more: a few run, on a slow machine too, the others don't start
         got = self.job("main", lanes=1)
         rec = self.records("main")
         done = [r for r, d in rec["rows"].items() if d.get("result")]
@@ -240,7 +243,7 @@ class Launch(unittest.TestCase):
         self.make(*base, "8.9")
         self.submit("redo1")
         self.assertEqual(self.args[self.args.index("-N") + 1], "2")
-        self.say(left=3500)
+        self.say(left=3500, fake="")
         got = self.job("redo1", lanes=2)
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
         self.assertIn("K1 COMPLETE: 200 rows", got.stdout)
@@ -399,12 +402,13 @@ class Plan(unittest.TestCase):
             self.assertLessEqual(sum(n != o.replace("purity139", "c2dev") for o, n in zip(old, new)), 11, p.name)
 
     def test_the_sent_files_are_the_repositorys(self):
-        """The submit script is private, so --check can't run everywhere. This fails if a file it carries, or a pin of the launcher, changes."""
+        """The submit script is private, so --check can't run everywhere. C2's runs are over (C2-STOP-1223): the programs it carried are compared as
+        SENT_AT has them, because they may change afterwards. The package's own files and the launchers' pins must still be the sent ones."""
         listed = lambda n: dict(line.split("  ")[::-1] for line in (PKG / n).read_text().splitlines())  # noqa: E731
         sent, configs = listed("SENT.sha256"), listed("C2-CONFIGS.sha256")
         for name, want in sent.items():
             if not name.startswith("config/"):
-                self.assertEqual(sha(tg.REPO / name[5:] if name.startswith("repo/") else PKG / name), want, name)
+                self.assertEqual(tg.sent_file(SENT_AT, name[5:]) if name.startswith("repo/") else sha(PKG / name), want, name)
         self.assertEqual({n[7:]: h for n, h in sent.items() if n.startswith("config/") and n != "config/prep.json"}, configs)
         self.assertIn(sent["config/prep.json"], (PKG / "README.md").read_text())
         for stage in ("smoke", "main", "products"):

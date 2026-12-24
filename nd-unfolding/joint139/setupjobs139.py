@@ -10,8 +10,8 @@
 
 setup.json is written by runfile139.py.
 
-  start        checks every input by its sha256, and that the two folders of universes hold no other arrays. Every other job waits for it
-               and is not started if it fails. start.json holds the sizes for the main run
+  start        checks every input by its sha256, and that the two folders of universes hold no other arrays but those that the setup file names as unread.
+               Every other job waits for it and is not started if it fails. start.json holds the sizes for the main run
   flux         control 2. Every pilot job waits for it and is not started if it fails
   pilot-1      experiments 1 to 40 of the spread pilot on one node, and the same 40 again on a second node into pilot-copy/. Nothing reads the copy
                but the comparison (setup139.py repeat)
@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import cells139  # noqa: E402
+import noatime139  # noqa: E402
 import ratios139  # noqa: E402
 import rfiles139  # noqa: E402
 import rounds139 as rounds  # noqa: E402
@@ -188,12 +189,13 @@ def gate(setup: Setup, name: str) -> str:
 
 
 def start(setup: Setup) -> int:
-    """Every pinned file has its sha256, and the folders of universes hold no other array (the experiments take what is there); then start.json with each file's sha256, size and times."""
+    """Every pinned file has its sha256, and the folders of universes hold exactly the arrays that are pinned or named as unread (the experiments take what is there); then start.json with each file's sha256, size and times."""
     pinned = setup.c["pinned"]
+    known = {*pinned, *(p for g in setup.c["unread"] for p in g["files"])}
     for folder in setup.c["folders"]:
-        have, want = {str(p) for p in Path(folder).iterdir() if p.suffix in (".npy", ".npz")}, {p for p in pinned if str(Path(p).parent) == folder}
+        have, want = {str(p) for p in Path(folder).iterdir() if p.suffix in (".npy", ".npz")}, {p for p in known if str(Path(p).parent) == folder}
         if have != want:
-            print(f"STOP {folder}: {len(have - want)} arrays that are not in the list, {len(want - have)} missing")
+            print(f"STOP {folder}: {len(have - want)} arrays that are not in the list, {len(want - have)} missing: {', '.join(Path(p).name for p in sorted(have ^ want)[:5])}")
             return 5
     seen = {p: rounds.stat_of(p) for p in pinned if os.path.isfile(p)}         # before they are read
     bad = rounds.changed_files(pinned, {})
@@ -246,7 +248,7 @@ def submit(setup: Setup, script: Path) -> int:
     q, ids, want, mine = setup.c["queue"], {}, {}, cells139.file_sha(setup.path)    # each job compares the setup file with it before it reads anything
     with open(setup.root / "jobs.tsv", "x") as f:
         for name, (needs, nodes) in setup.slots().items():
-            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", f"j139s-{name}", f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", q["limit"],
+            cmd = ["sbatch", "--parsable", "--no-requeue", "-J", rounds.slurm_name("j139s", name), f"-N{len(nodes)}", "--exclusive", "-C", "cpu", "--licenses=scratch", "-A", q["account"], "-q", q["qos"], "-t", q["limit"],
                    "-o", str(setup.root / "logs" / "%x-%j.out")]
             kinds = {kind: ":".join(ids[n] for n, k in needs.items() if k == kind) for kind in needs.values()}
             cmd += [f"--dependency={','.join(f'{kind}:{jobs}' for kind, jobs in kinds.items())}", "--kill-on-invalid-dep=yes"] if needs else ["--hold"]
@@ -255,7 +257,7 @@ def submit(setup: Setup, script: Path) -> int:
             if p.returncode or not job.isdigit() or job in want:
                 print(f"STOP at {name}, {len(ids)} jobs submitted and all of them wait for a job on hold: {p.stderr.strip()[:300]}")
                 return 6
-            ids[name], want[job] = job, (f"j139s-{name}", len(nodes), q["limit"], {(kind, ids[n]) for n, kind in needs.items()})
+            ids[name], want[job] = job, (rounds.slurm_name("j139s", name), len(nodes), q["limit"], {(kind, ids[n]) for n, kind in needs.items()})
             f.write(f"{name}\t{job}\n")
             f.flush()
             os.fsync(f.fileno())
@@ -322,4 +324,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    noatime139.install()                                                       # before any file is read
     raise SystemExit(main())

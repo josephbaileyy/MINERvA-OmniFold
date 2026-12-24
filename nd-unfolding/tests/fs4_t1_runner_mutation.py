@@ -7,7 +7,7 @@ make the NAMED test fail. Exit 0 only if the unmutated suite passes in the mirro
 skipped), every test is named by a mutation or listed in EXEMPT with its reason, and every mutation is killed by its
 named test. Each mutant runs only its named test (unittest -k).
 
-    nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py [--only LABEL] [--jobs 1]
+    nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py [--only LABEL ...] [--jobs 1]
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 58
+EXPECTED_TESTS = 60
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -42,7 +42,7 @@ MUTATIONS = [
     ("a docs row may change code", DER, '        if tuple(classes) == ("docs",):', "        if False:",
      "test_a_hunk_outside_the_classes_is_refused"),
     ("the lanes' pipeline edited", JOB, '    [ "$g" -eq 0 ] || exit 255\n', '    [ "$g" -eq 0 ] || exit 0\n',
-     "test_the_lanes_are_the_parents_pipeline_byte_for_byte"),
+     "test_the_lanes_are_the_parents_pipeline_but_for_the_row_exit"),
     ("the header's nodes reverted", JOB, "#SBATCH --nodes=8\n", "#SBATCH --nodes=1\n",
      "test_the_header_is_debug_8_nodes_30_minutes"),
     ("the header's QOS is regular", JOB, "#SBATCH --qos=debug\n", "#SBATCH --qos=regular\n",
@@ -53,30 +53,31 @@ MUTATIONS = [
     ("rows.json written in another layout", QU, 'json.dumps(q["rows"], indent=1, sort_keys=True)',
      'json.dumps(q["rows"], indent=2, sort_keys=True)',
      "test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root"),
-    ("a run job of 7 nodes", QU, "LANES, MAX_JOB, JOB_NODES = 8, 64, 8", "LANES, MAX_JOB, JOB_NODES = 8, 64, 7",
+    ("a run job of 9 nodes", QU, "LANES, MAX_JOB, JOB_NODES = 8, 64, 10", "LANES, MAX_JOB, JOB_NODES = 8, 64, 9",
      "test_the_counts"),
     ("prep's node shards overlap", QU, "    return [rows[i:i + LANES] for i in range(0, len(rows), LANES)]",
      "    return [rows[i:i + LANES + 1] for i in range(0, len(rows), LANES)]",
      "test_the_node_shards_are_disjoint_and_their_union_is_the_job"),
-    # 2b. T1 erratum 7: the memory classes, the rule, the layout
+    # 2b. T1 errata 7 and 8: the memory classes, the rule, the layout
     ("E7: the memory rule dropped", QU, "            if need > NODE_GIB:", "            if False:",
      "test_e7_a_node_over_the_rule_is_refused"),
     ("E7: the factor 1.25 dropped", QU, "need = MARGIN * sum(", "need = sum(",
      "test_e7_a_node_over_the_rule_is_refused"),
     ("E7: the margin is 1.2", QU, "MARGIN, NODE_GIB = 1.25, 240.0", "MARGIN, NODE_GIB = 1.2, 240.0",
      "test_e7_every_node_is_within_the_memory_rule"),
-    ("E7: R rows get the B0 peaks", QU, 'PEAKS_GIB = {"R stability": 44.0,   # 43.62: step (iii)\'s 20 jitters of job 62950872\n             "R other": 29.3, ',
-     'PEAKS_GIB = {"R stability": 15.9,   # 43.62: step (iii)\'s 20 jitters of job 62950872\n             "R other": 11.6, ',
+    ("E8: B0 rows are back at their T0 peaks", QU, "sum(PEAKS_GIB[cls[r[0]]] for r in node)",
+     'sum(PEAKS_GIB[cls[r[0]]] if "_T1R_" in r[0] else {"stability": 15.9, "other": 11.6}[cls[r[0]]] for r in node)',
+     "test_e7_a_node_over_the_rule_is_refused"),
+    ("E8: the stability class is at T0's peak", QU, 'PEAKS_GIB = {"stability": 44.0,', 'PEAKS_GIB = {"stability": 15.9,',
      "test_e7_every_node_is_within_the_memory_rule"),
-    ("E7: every row is classed as B0", QU, "cls = {p[4]: f\"{p[0][2:]} {", "cls = {p[4]: f\"B0 {",
-     "test_e7_the_generator_accepts_its_own_layout"),
-    ("E7: 8 R rows on a node", QU, "LAYOUT = ((13, (2, 1, 1, 4)), (6, (1, 3, 3, 0)), (7, (0, 4, 3, 1)))",
-     "LAYOUT = ((4, (8, 0, 0, 0)), (7, (0, 8, 0, 0)), (1, (0, 3, 5, 0)), (5, (0, 0, 8, 0)), (1, (0, 0, 7, 1)), (7, (0, 0, 0, 8)), (1, (0, 0, 0, 2)))",
-     "test_e7_the_generator_accepts_its_own_layout"),
-    ("E7: another layout of 26 nodes", QU, "(6, (1, 3, 3, 0)), (7, (0, 4, 3, 1)))", "(7, (0, 4, 3, 1)), (6, (1, 3, 3, 0)))",
+    ("E8: the B0 stability rows are classed as other", QU, '"stability" if p[1] == "S" else "other"',
+     '"stability" if p[1] == "S" and p[0] == "T1R" else "other"', "test_e7_the_generator_accepts_its_own_layout"),
+    ("E7: 8 rows on a node", QU, "LAYOUT = ((23, (3, 2)), (12, (1, 5)), (3, (1, 4)))",
+     "LAYOUT = ((10, (8, 0)), (1, (4, 4)), (14, (0, 8)), (1, (0, 2)))", "test_e7_the_generator_accepts_its_own_layout"),
+    ("E8: another layout of 38 nodes", QU, "(12, (1, 5)), (3, (1, 4)))", "(3, (1, 4)), (12, (1, 5)))",
      "test_e7_the_layout_and_the_class_totals"),
     ("E7: a row dropped", QU, '    placed = place(run, cls, LAYOUT)\n',
-     '    run.pop()\n    placed = place(run, cls, (*LAYOUT[:2], (6, (0, 4, 3, 1)), (1, (0, 4, 3, 0))))\n',
+     '    run.pop()\n    placed = place(run, cls, ((23, (3, 2)), (11, (1, 5)), (4, (1, 4))))\n',
      "test_e7_the_rows_are_the_ones_before_the_layout_changed"),
     ("E7: rows left over are not refused", QU, "    if over:\n", "    if False:\n",
      "test_e7_a_layout_that_does_not_fit_the_rows_is_refused"),
@@ -247,6 +248,13 @@ MUTATIONS = [
      "test_the_charge_guard_fails_closed"),
     ("STEP_LEFT not checked as a decimal", JOB, "[[ $STEP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && ", "",
      "test_step_left_is_a_positive_decimal"),
+    # 7. a row's end (T1-EXIT-1224)
+    ("a row's exit routines run again", JOB, "python3 nd-unfolding/fs4_row_exit.py ", "python3 ",
+     "test_a_row_that_crashes_in_an_exit_routine_is_done"),
+    ("a failed row is passed over", JOB, '> "$L/tasks/$id.log" 2>&1 || exit 255', '> "$L/tasks/$id.log" 2>&1 || true',
+     "test_a_row_that_fails_still_stops_the_job"),
+    ("the wrapper gives 0 for every end", "fs4_row_exit.py", "        os._exit(rc)\n", "        os._exit(0)\n",
+     "test_a_row_that_fails_still_stops_the_job"),
 ]
 
 
@@ -263,10 +271,10 @@ def run_suite(nd: Path, test: str | None = None) -> tuple:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default=None)
+    ap.add_argument("--only", nargs="+", default=None)
     ap.add_argument("--jobs", type=int, default=1)
     a = ap.parse_args(argv)
-    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
+    todo = [m for m in MUTATIONS if not a.only or any(o in m[0] for o in a.only)]
     if not todo:
         print(f"MUTATION CHECK :: FAIL (no mutation matches --only {a.only!r})")
         return 1

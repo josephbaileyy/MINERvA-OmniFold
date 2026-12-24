@@ -32,13 +32,19 @@
  },
  "inputs": {
   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/inputs139.json",
-  "sha256": "db28d2eacb2bd771773efc32975b4afc3074dc5ea99d9f30ae7259df467df050"
+  "sha256": "951fe3f2bd38c03d63c45fba24cb2d981046f9934893e15925115038d6112e10"
  },
- "staged": null,
- "cresp": null,
+ "staged": "/pscratch/sd/j/josephrb/ll5d139-staged-20261224",
+ "cresp": "/pscratch/sd/j/josephrb/ll5d139-staged-20261224/cresp.npz",
  "clip_prep": {
-  "g18": null,
-  "ar23": null
+  "g18": {
+   "path": "/pscratch/sd/j/josephrb/ll5d139-gate-g18-20261223T160519Z/step/gate-g18/gate-g18.clipprep.npz",
+   "sha256": "c04b628dec99c5223e76d5abf06f8e7e6931b0ab6269796a705db8ad02cbdf83"
+  },
+  "ar23": {
+   "path": "/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z/step/gate-ar23/gate-ar23.clipprep.npz",
+   "sha256": "3eba2f98c86371e49c4af35eeb03a69f23346786a891cbe44bb04becd22786d7"
+  }
  },
  "threads": 32
 }
