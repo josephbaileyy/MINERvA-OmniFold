@@ -66,11 +66,17 @@ MUTANTS = [
     ("sends-the-original", T, one('step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"', 'step "$X" "$HOST_L" "$RCMD" "$SCRIPT" "$WALL"'), f"{SHARED}.test_a_script_changed_after_the_check_is_not_sent"),
     ("shows-remote-output", T, one("  rc=$?\n  echo \"$rc\" >", "  rc=$?; cat \"$OUT/$so\"\n  echo \"$rc\" >"), f"{SHARED}.test_a_step_sends_the_checked_copy_and_records_itself"),
     ("fetch-list", T, one('[[ "$mb" =~ $MRE ]] &&', "true &&"), f"{SHARED}.test_fetch_pass_check_and_refusals"),
-    ("fetch-links", T, one('[ "$ty" = - ] || { echo "FETCH-FAIL', 'true || { echo "FETCH-FAIL'), f"{SHARED}.test_fetch_pass_check_and_refusals"),
+    ("fetch-links", T, one('[ "$ty" = - ] || { fetch_end', 'true || { fetch_end'), f"{SHARED}.test_fetch_pass_check_and_refusals"),
     ("fetch-count", T, one('[ "$said" = "$nm" ] &&', ""), f"{SHARED}.test_fetch_pass_check_and_refusals"),
     ("text-file-unknown-field", K, one("raise PackageError(f\"line {lineno}: unknown field {key!r}\")", "pass"), f"{PKG}.test_package_text_strict_validation"),
     ("text-file-shared-family", K, one("if len(set(families)) != len(families):", "if False:"), f"{PKG}.test_package_text_strict_validation"),
-    ("text-file-scripts-contradict", K, one("if got and got[0] in known and got[3] not in known[got[0]]:", "if False:"), f"{PKG}.test_package_text_strict_validation"),
+    ("text-file-scripts-contradict", K, one("if got[3] not in known[got[0]]:", "if False:"), f"{PKG}.test_package_text_strict_validation"),
+    ("text-file-other-forms", K, one("elif not line.lstrip().startswith(\"#\") and other.search(line):", "elif False:"), f"{PKG}.test_a_setting_has_one_form"),
+    ("fetch-result-file", T, one("  printf '%s\\n' \"$2\" > \"$OUT/fetch-result.txt\"", "  true"), f"{SHARED}.test_fetch_pass_check_and_refusals"),
+    ("fetch-ignored-by-git", T, one('"$GIT" -C "$ROOT" check-ignore --no-index --stdin', "cat /dev/null"), f"{SHARED}.test_fetch_pass_check_and_refusals"),
+    ("compare-deletes-elsewhere", K, one("elif k in FOLDER_KEYS and deletes:", "elif False:"), f"{PKG}.test_compare_refuses_every_other_change"),
+    ("compare-remote-base", K, one('tuple(k for k in FOLDER_KEYS if k != "remote_base")', "FOLDER_KEYS"), f"{PKG}.test_compare_refuses_every_other_change"),
+    ("compare-unset-memory", K, one("elif k in JOB_SETTINGS and k not in new.names_set:", "elif False:"), f"{PKG}.test_compare_refuses_every_other_change"),
     ("check-says-ok", K, one("            return False, f\"DRIFT", "            return True, f\"DRIFT"), f"{PKG}.test_check_finds_change_in_launcher_pin_or_bound_file"),
     ("compare-reads-the-folder", K, one('return _git(repo, "cat-file", "blob", entry[2].decode())', "return (repo / path).read_bytes()"), f"{PKG}.test_compare_reads_the_commits_not_the_working_folder"),
     ("compare-strict-kinds", K, one("elif not same and ok in BOUND_KINDS:", "elif False:"), f"{PKG}.test_compare_refuses_every_other_change"),
@@ -79,8 +85,9 @@ MUTANTS = [
     ("compare-scripts-pass", K, one('elif not same and ok in ("settings", "login script", "fetch script"):', 'elif not same and ok == "settings":'), f"{PKG}.test_compare_refuses_every_other_change"),
     ("compare-any-line", K, one('            return f"line {n} is not a permitted setting"', "            continue"), f"{PKG}.test_compare_refuses_every_other_change"),
     ("compare-any-setting", K, one("            if not _permitted_setting(k, ov, nv):", "            if False:"), f"{PKG}.test_compare_refuses_every_other_change"),
-    ("compare-foreign-launcher", K, one("return JobAtCommit(spec, files, login, fetch, launcher, tuple(stale))", "return JobAtCommit(spec, files, login, fetch, launcher, ())"), f"{PKG}.test_compare_refuses_files_the_kit_did_not_write"),
+    ("compare-foreign-launcher", K, one("fetch, launcher, tuple(stale), ", "fetch, launcher, (), "), f"{PKG}.test_compare_refuses_files_the_kit_did_not_write"),
     ("compare-refuses-rows", K, one('        return new.startswith("mem=")', '        return False and new.startswith("mem=")'), f"{PKG}.test_compare_allows_each_permitted_setting"),
+    ("compare-silent-about-unbound", K, one("    lines += warnings\n", "    warnings = []\n"), f"{PKG}.test_compare_warns_about_changed_files_that_are_not_bound"),
     ("compare-exit-code", K, one("return 0 if allowed else 1", "return 0"), f"{PKG}.test_compare_exit_codes"),
     ("support-second-connection", S, one("        if n > 1:", "        if False:"), f"{KIT}.test_a_second_connection_is_noticed"),
     ("support-real-login", S, one('        if self.ssh_mode == "exec":', "        if False:"), f"{KIT}.test_support_refuses_real_paths_or_ssh_before_start"),
@@ -115,6 +122,8 @@ def main(argv: list[str]) -> int:
     tmp = Path(kts.mkdtemp("lk-mut-"))
     try:
         kit = prepare_copy(tmp)
+        for _, file, change, _ in chosen:   # an outdated fault stops the run at once, not after minutes
+            change((kit / file).read_text(encoding="utf-8"))
         ok, first = run_test(kit, *sorted({m[3] for m in chosen}))
         if not ok:
             raise SystemExit(f"the tests fail without any planted fault: {first}")

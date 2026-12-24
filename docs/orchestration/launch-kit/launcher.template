@@ -177,6 +177,12 @@ echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 [ -f "$OUT/${X}-stop.txt" ] && exit "$rc"
 [ "$IS_FETCH" = 1 ] || exit "$rc"
 # The fetch's pass check: nothing is unpacked before the counts agree and every member is a regular file on the list.
+# The last line, FETCH-PASS or FETCH-FAIL, also goes into fetch-result.txt. Without that file the fetch did not pass.
+fetch_end() {
+  echo "$2"
+  printf '%s\n' "$2" > "$OUT/fetch-result.txt" || { echo "FETCH-FAIL: could not write $OUT/fetch-result.txt"; exit 9; }
+  exit "$1"
+}
 JOB=$ARG
 nl=$(/usr/bin/grep -c '^tar_rc=' "$OUT/fetch.err.txt"); t0=$(/usr/bin/grep -cx 'tar_rc=0' "$OUT/fetch.err.txt")
 said=$(/usr/bin/sed -n 's/^== fetch \([0-9][0-9]*\) files$/\1/p' "$OUT/fetch.err.txt")
@@ -184,24 +190,32 @@ tar -tf "$OUT/fetch.out" > "$OUT/tar-list.txt" 2> /dev/null; trc=$?
 nm=$(/usr/bin/awk 'END { print NR }' "$OUT/tar-list.txt")
 echo "pass-check: ssh_rc=$rc tar_rc_lines=$nl tar_rc0=$t0 fetch_said=$said tar_members=$nm" > "$OUT/pass-check.txt"
 { [ "$rc" = 0 ] && [ "$trc" = 0 ] && [ "$nl" = 1 ] && [ "$t0" = 1 ] && [[ "$said" =~ ^[0-9]+$ ]] && [ "$said" = "$nm" ] && [ "$nm" -gt 0 ]; } \
-  || { echo "FETCH-FAIL: $(cat "$OUT/pass-check.txt") (tar -t rc $trc)"; exit 9; }
+  || { fetch_end 9 "FETCH-FAIL: $(cat "$OUT/pass-check.txt") (tar -t rc $trc)"; }
 MRE="__MRE_PATTERN__"
 while IFS= read -r mb; do
-  [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
+  [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { fetch_end 9 "FETCH-FAIL: tar member [$mb] is not on the fixed list"; }
 done < "$OUT/tar-list.txt"
-ty=$(tar -tvf "$OUT/fetch.out" 2> /dev/null | /usr/bin/cut -c1 | /usr/bin/sort -u) || { echo "FETCH-FAIL: tar -tv"; exit 9; }
-[ "$ty" = - ] || { echo "FETCH-FAIL: a tar member is not a regular file (types [$ty])"; exit 9; }
-s=$(shasum -a 256 "$OUT/fetch.out") || { echo "FETCH-FAIL: cannot hash the tar"; exit 9; }
+ty=$(tar -tvf "$OUT/fetch.out" 2> /dev/null | /usr/bin/cut -c1 | /usr/bin/sort -u) || { fetch_end 9 "FETCH-FAIL: tar -tv"; }
+[ "$ty" = - ] || { fetch_end 9 "FETCH-FAIL: a tar member is not a regular file (types [$ty])"; }
+s=$(shasum -a 256 "$OUT/fetch.out") || { fetch_end 9 "FETCH-FAIL: cannot hash the tar"; }
 echo "${s%% *}  fetch.out (the tar; not committed)" > "$OUT/FETCH-SHA256.txt"
-mkdir "$OUT/root" && tar -xf "$OUT/fetch.out" -C "$OUT/root" || { echo "FETCH-FAIL: unpack"; exit 9; }
-: > "$OUT/root-renames.txt"
+mkdir "$OUT/root" && tar -xf "$OUT/fetch.out" -C "$OUT/root" || { fetch_end 9 "FETCH-FAIL: unpack"; }
+: > "$OUT/root-renames.txt"; : > "$OUT/names.txt"
 while IFS= read -r mb; do
   case "$mb" in
     *.out|*.err|*.log)
-      [ ! -e "$OUT/root/$mb.txt" ] && [ ! -L "$OUT/root/$mb.txt" ] || { echo "FETCH-FAIL: root/$mb.txt exists"; exit 9; }
-      mv -- "$OUT/root/$mb" "$OUT/root/$mb.txt" || { echo "FETCH-FAIL: rename root/$mb"; exit 9; }
-      printf '%s -> %s.txt\n' "$mb" "$mb" >> "$OUT/root-renames.txt" ;;
+      [ ! -e "$OUT/root/$mb.txt" ] && [ ! -L "$OUT/root/$mb.txt" ] || { fetch_end 9 "FETCH-FAIL: root/$mb.txt exists"; }
+      mv -- "$OUT/root/$mb" "$OUT/root/$mb.txt" || { fetch_end 9 "FETCH-FAIL: rename root/$mb"; }
+      printf '%s -> %s.txt\n' "$mb" "$mb" >> "$OUT/root-renames.txt"; mb=$mb.txt ;;
   esac
+  printf '%s\n' "$mb" >> "$OUT/names.txt"
 done < "$OUT/tar-list.txt"
-echo "FETCH-PASS: $nm files; the tar's sha256 ${s%% *}; root/ unpacked (commit OUT, without fetch.out, before reading it)"
-exit 0
+# What git would still leave out of a commit (*.npz, *.root, ...) is not renamed, only listed and counted.
+ROOT=$(cd "$REPOROOT" && pwd -P) || fetch_end 9 "FETCH-FAIL: no repo root $REPOROOT"
+case "$HERE/" in "$ROOT"/*) at=${HERE#"$ROOT"}/; at=${at#/} ;; *) at= ;; esac
+/usr/bin/sed "s|^|${at}fetched/|" "$OUT/names.txt" | "$GIT" -C "$ROOT" check-ignore --no-index --stdin > "$OUT/ignored.tmp" 2> /dev/null; rc=$?
+[ "$rc" -le 1 ] || fetch_end 9 "FETCH-FAIL: git check-ignore (rc $rc)"
+/usr/bin/sed "s|^${at}fetched/||" "$OUT/ignored.tmp" > "$OUT/not-in-git.txt" && rm -f -- "$OUT/ignored.tmp" "$OUT/names.txt" \
+  || fetch_end 9 "FETCH-FAIL: cannot list what git ignores"
+ni=$(/usr/bin/awk 'END { print NR }' "$OUT/not-in-git.txt")
+fetch_end 0 "FETCH-PASS: $nm files, $ni of them ignored by git (not-in-git.txt); the tar's sha256 ${s%% *}; root/ unpacked (commit OUT, without fetch.out, before reading it)"

@@ -48,7 +48,10 @@ SCALAR_KEYS = (
 LIST_KEYS = ("bound", "fetch_allow", "row", "mode")
 FOLDER_KEYS = ("output_folder", "snap_folder", "remote_base", "deploy_folder", "stage_folder", "work_folder")
 #: what may differ on the short path, besides job names, a mode's time limits and a row's measured memory and time
-PERMITTED = ("rows_per_node", "memory", "slurm_time_limit", "queue") + FOLDER_KEYS
+#: (remote_base is a folder too, but a new one can mean another file system with other rules: never on the short path)
+PERMITTED = ("rows_per_node", "memory", "slurm_time_limit", "queue") + tuple(k for k in FOLDER_KEYS if k != "remote_base")
+#: settings of the job itself: if one changes, a script or settings file must set it by its name, or the job wouldn't notice
+JOB_SETTINGS = ("rows_per_node", "memory", "slurm_time_limit", "queue", "deploy_folder", "stage_folder", "work_folder")
 #: a whole line that only sets NAME to a plain value: NAME=value or NAME: value
 SETTING_LINE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)(=|:[ ]+)([A-Za-z0-9_./:-]+)")
 
@@ -391,12 +394,12 @@ def _bound_bytes(spec: PackageSpec) -> dict[str, bytes]:
 def _setting_values(spec: PackageSpec) -> dict[str, tuple[str, ...]]:
     """The names a script or settings file may set, each with the values the text file gives it."""
     s = spec.scalars
-    out = {k: (s[k],) for k in PERMITTED + ("nodes",)}
+    out = {k: (s[k],) for k in PERMITTED + ("nodes", "remote_base")}
     for k in ("deploy_folder", "stage_folder", "work_folder"):
         out[k] = (s[k], f"{s['remote_base']}/{s[k]}")
-    jobs = {m.job for m in spec.modes if m.job != "-"}
-    if len(jobs) == 1:
-        out["job_name"] = tuple(jobs)
+    jobs = tuple(dict.fromkeys(m.job for m in spec.modes if m.job != "-"))
+    if jobs:
+        out["job_name"] = jobs
     for m in spec.modes:
         if m.job != "-":
             out[m.name.replace("-", "_") + "_job_name"] = (m.job,)
@@ -411,14 +414,37 @@ def _setting_line(line: str) -> tuple[str, str, str, str] | None:
     return m[1].lower(), m[1], m[2], m[3]
 
 
+def _other_assignment(names: str, is_script: bool) -> re.Pattern:
+    """An assignment to one of the names in any other form than the plain line: with export, quotes, spaces before it, a
+    comment or a second command after it, in mixed case, ${NAME:=x}, or by a command such as read. It errs on the safe
+    side: `echo "memory=$M"` counts too. In a script `NAME:` is no assignment (${NAME:-x}); in a settings file it is."""
+    sign = r"\s*:?[-+*/%]?=(?!=)" if is_script else r"[\"']?\s*(?::|=)"
+    setter = r"(?:read|mapfile|readarray|unset|local|declare|typeset|let|for|select|getopts|printf\s+-v)\b"
+    start = r"(?:^|[;|&({]|\b(?:do|then|else|while|until|if)\b|!)\s*(?:IFS=\S*\s+)?"
+    return re.compile(rf"(?<![A-Za-z0-9_$-])(?:{names})(?:\[[^]]*\])?{sign}"
+                      + (rf"|{start}{setter}[^;|&]*?(?<![A-Za-z0-9_${{-])(?:{names})\b" if is_script else ""), re.I)
+
+
 def check_settings_agree(spec: PackageSpec, files: dict[str, str]) -> None:
-    """A line that sets one of the text file's settings by its name must have the text file's value."""
+    """A line that sets one of the text file's settings by its name must be the plain line, with the text file's value.
+    What this can't see: a value set under another name, through eval, or by another program."""
     known = _setting_values(spec)
+    names = "|".join(sorted(known, key=len, reverse=True))
+    scripts = (spec.scalars["login"], spec.scalars["fetch"])
     for name, text in files.items():
+        other = _other_assignment(names, name in scripts)
         for n, line in enumerate(text.splitlines(), 1):
             got = _setting_line(line)
-            if got and got[0] in known and got[3] not in known[got[0]]:
-                raise PackageError(f"{name} line {n}: {line!r}, but the text file gives {known[got[0]][-1]!r}")
+            if got and got[0] in known:
+                if got[3] not in known[got[0]]:
+                    raise PackageError(f"{name} line {n}: {line!r}, but the text file gives {known[got[0]][-1]!r}")
+            elif not line.lstrip().startswith("#") and other.search(line):
+                raise PackageError(f"{name} line {n}: {line.strip()[:120]!r} may set a setting of the text file; write it "
+                                   "as a line of its own, NAME=value, or use another name")
+
+
+def _names_set(files: dict[str, str]) -> set[str]:
+    return {got[0] for text in files.values() for got in map(_setting_line, text.splitlines()) if got}
 
 
 def _files_with_settings(spec: PackageSpec, login: str, fetch: str, bound: dict[str, bytes]) -> dict[str, str]:
@@ -578,6 +604,7 @@ class JobAtCommit:
     fetch: str
     launcher: str
     stale: tuple[str, ...]                # written files that are not what this kit writes from the text file
+    names_set: frozenset[str]             # settings that the login, fetch or a settings file sets by name
 
 
 def read_job(ref: str, repo: Path) -> JobAtCommit:
@@ -604,12 +631,13 @@ def read_job(ref: str, repo: Path) -> JobAtCommit:
                   launcher: ("written launcher", blob(launcher))})
     files.setdefault(rel, ("text file", raw))
     login_text, fetch_text = files[login][1].decode("utf-8"), files[fetch][1].decode("utf-8")
-    check_settings_agree(spec, _files_with_settings(spec, login_text, fetch_text, bound))
+    with_settings = _files_with_settings(spec, login_text, fetch_text, bound)
+    check_settings_agree(spec, with_settings)
     login_want = filled_login(login_text, bound)
     launcher_want = render_launcher(spec, hashlib.sha256(files[login][1]).hexdigest(),
                                     hashlib.sha256(files[fetch][1]).hexdigest())
     stale = [p for p, want in ((login, login_want), (launcher, launcher_want)) if files[p][1] != want.encode("utf-8")]
-    return JobAtCommit(spec, files, login, fetch, launcher, tuple(stale))
+    return JobAtCommit(spec, files, login, fetch, launcher, tuple(stale), frozenset(_names_set(with_settings)))
 
 
 def _without_sums(text: str) -> str:
@@ -627,13 +655,33 @@ def other_change(old: str, new: str, old_spec: PackageSpec, new_spec: PackageSpe
         if x == y:
             continue
         ox, ny = _setting_line(x), _setting_line(y)
-        if ox is None or ny is None or ox[:3] != ny[:3] or ox[0] == "nodes" or ox[0] not in old_values \
-                or ox[0] not in new_values:
+        if ox is None or ny is None or ox[:3] != ny[:3] or ox[0] in ("nodes", "remote_base") \
+                or ox[0] not in old_values or ox[0] not in new_values:
             return f"line {n} is not a permitted setting"
         # a folder is written as its name or as its full path: the same way in both jobs
         if not any(ox[3] == v and ny[3] == w for v, w in zip(old_values[ox[0]], new_values[ox[0]])):
             return f"line {n} does not have the text file's value"
     return None
+
+
+def unbound_changes(old_ref: str, new_ref: str, repo: Path, known: set[str], folders: set[str]) -> list[str]:
+    """Warnings about files that changed between the two commits and are in no list: a forgotten import would hide there.
+    Files directly in one of the folders are named; those further below are counted, since a package's folder also
+    collects the records of its runs."""
+    commits = [r.partition(":")[0] for r in (old_ref, new_ref)]
+    changed = _git(repo, "diff-tree", "-r", "-z", "--name-only", "--no-renames", *commits).decode("utf-8", "replace")
+    near, below = [], 0
+    for path in changed.split("\0"):
+        if not path or path in known:
+            continue
+        folder = path.rpartition("/")[0]
+        if folder in folders:
+            near.append(f"WARNING changed but not bound: {path!r}")
+        elif any(f and path.startswith(f + "/") for f in folders):
+            below += 1
+    if below:
+        near.append(f"WARNING {below} more changed files in folders below these, not named here")
+    return near
 
 
 def compare_packages(old_ref: str, new_ref: str, repo: Path) -> tuple[bool, str]:
@@ -668,13 +716,26 @@ def compare_packages(old_ref: str, new_ref: str, repo: Path) -> tuple[bool, str]
         lines.append(f"file {rel}: kind={kind} old={o_sha} new={n_sha} {'same' if same else 'changed'}")
 
     old_s, new_s = _settings_map(old.spec), _settings_map(new.spec)
+    deletes = [r for j in (old, new) for r, (kind, _) in j.files.items() if kind == "deletes"]
     for k in sorted(set(old_s) | set(new_s)):
         ov, nv = old_s.get(k, "<absent>"), new_s.get(k, "<absent>")
         if ov != nv:
             lines.append(f"setting {k}: {ov} -> {nv}")
             if not _permitted_setting(k, ov, nv):
                 reasons.append(f"setting {k} changed")
-    lines.append("NOT ALLOWED: " + "; ".join(reasons) if reasons else "SHORT PATH ALLOWED")
+            elif k in FOLDER_KEYS and deletes:   # the same script would now delete somewhere else
+                reasons.append(f"{k} changed, and {deletes[0]} deletes")
+            elif k in JOB_SETTINGS and k not in new.names_set:
+                reasons.append(f"setting {k} changed, but no script or settings file sets it by its name")
+            elif k.endswith(".slurm_job_name") and not {"job_name", k.split(".")[1].replace("-", "_") + "_job_name"} & new.names_set:
+                reasons.append(f"setting {k} changed, but no script or settings file sets it by its name")
+    known = set(old.files) | set(new.files) | {r.partition(":")[2] for r in (old_ref, new_ref)}
+    warnings = unbound_changes(old_ref, new_ref, repo, known, {p.rpartition("/")[0] for p in known})
+    lines += warnings
+    if reasons:
+        lines.append("NOT ALLOWED: " + "; ".join(reasons))
+    else:
+        lines.append("SHORT PATH ALLOWED" + (", but read the warnings above: files changed that are not bound" if warnings else ""))
     return not reasons, "\n".join(lines)
 
 

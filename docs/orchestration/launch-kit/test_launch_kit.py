@@ -402,6 +402,33 @@ class PackageValidationAndCompareTests(unittest.TestCase):
         launch_kit.generate_or_check(p, check=False)
         self.assertEqual((self.pkg / "connect_test.sh").read_text().splitlines()[1], "# Test __MODES_CASE__ job")
 
+    def test_a_setting_has_one_form(self):
+        p, login, cfg = self.pkg / "package.txt", self.pkg / "login.sh.txt", self.repo / "files/settings.cfg"
+        p.write_text(self.base_text, encoding="utf-8")
+        script, settings = login.read_text(), cfg.read_text()
+        bad = ["MEMORY=9G", 'MEMORY="8G"', "MEMORY='9G'", "export MEMORY=9G", "readonly MEMORY=9G", "  MEMORY=9G", "MEMORY=9G  # note",
+               "MEMORY=9G; NODES=5", "Memory=9G", "MEMORY=$2", "MEMORY=${MEMORY:-16G}", "MEMORY+=0", ": ${MEMORY:=9G}", "read -r MEMORY", "true; read MEMORY",
+               "if true; then unset MEMORY; fi", "printf -v MEMORY 9G", "for NODES in 1 2; do", "X=1 MEMORY=9G", "((NODES=5))", "NODES[0]=5",
+               "REMOTE_BASE=/other", "JOB_NAME=other", "SUBMIT_JOB_NAME=other", "WORK_FOLDER=/tmp/ex-remote/other"]
+        good = ["MEMORY=8G", "WORK_FOLDER=ex-work", "WORK_FOLDER=/tmp/ex-remote/ex-work", "SUBMIT_JOB_NAME=tjob", "# MEMORY=9G",
+                'echo "$MEMORY"', 'x=${MEMORY:-9G}', '[ "$QUEUE" = debug ]', "[[ $NODES == 1 ]]", 'sbatch --nodes="$NODES" --mem=9G', "MY_MEMORY=9G"]
+        for line in bad + good:
+            with self.subTest(script_line=line):
+                login.write_text(script + line + "\n")
+                if line in bad:
+                    with self.assertRaises(launch_kit.PackageError):
+                        launch_kit.generate_or_check(p, check=False)
+                    self.assertFalse((self.pkg / "connect_test.sh").exists())
+                else:
+                    launch_kit.generate_or_check(p, check=False)
+                    (self.pkg / "connect_test.sh").unlink()
+        login.write_text(script)
+        for line in ('memory: "9G"', "  memory: 9G", '"memory": "8G",', "memory = 9G", "memory:9G"):
+            with self.subTest(settings_line=line):
+                cfg.write_text(settings + line + "\n")
+                with self.assertRaises(launch_kit.PackageError):
+                    launch_kit.generate_or_check(p, check=False)
+
     def test_unmeasured_row_allowed_with_one_row_no_fill(self):
         p = self.pkg / "package.txt"
         txt = self._make_pkg_text(rows_per_node="1").replace(
@@ -451,8 +478,8 @@ class PackageValidationAndCompareTests(unittest.TestCase):
         kts.git(self.repo, "commit", "-q", "--allow-empty", "-m", "a job")
         return kts.git(self.repo, "rev-parse", "HEAD").stdout.strip()
 
-    def start_old(self) -> None:
-        self.old = self.commit_job(self.base_text)
+    def start_old(self, text: str | None = None, files: dict[str, str] | None = None) -> None:
+        self.old = self.commit_job(text or self.base_text, files)
         self.at_old = {f: (self.repo / f).read_text() for f in
                        ("pkg/login.sh.txt", "pkg/fetch.sh", "files/settings.cfg", "files/comp.py", "files/del.sh",
                         "files/closed.dat", "files/unkinded.dat", "files/other.txt")}
@@ -460,7 +487,8 @@ class PackageValidationAndCompareTests(unittest.TestCase):
     def compare(self, new: str) -> tuple[bool, list[str]]:
         ok, text = launch_kit.compare_packages(f"{self.old}:{self.PKG}", f"{new}:{self.PKG}", self.repo)
         lines = text.splitlines()
-        self.assertEqual(lines[-1] == "SHORT PATH ALLOWED", ok)
+        self.assertEqual(lines[-1].startswith("SHORT PATH ALLOWED"), ok)
+        self.assertEqual(lines[-1].endswith("not bound") and ok, ok and any(ln.startswith("WARNING ") for ln in lines))
         self.assertEqual(lines[-1].startswith("NOT ALLOWED: "), not ok)
         return ok, lines
 
@@ -495,10 +523,13 @@ class PackageValidationAndCompareTests(unittest.TestCase):
             ("measured memory and time", [("mem=128M time=2s where=nodeA", "mem=512M time=9s where=oldjob")], {}),
             ("comment", [("title:", "# a comment\ntitle:")], {}),
         ]
+        no_deletes = self.sub(self.base_text, ("bound: deletes files/del.sh\n", ""))
         for name, text, files in cases:
             with self.subTest(case=name):
                 self.back_to_old()
-                new = self.commit_job(self.sub(self.base_text, *text), {f: self.sub(self.at_old[f], *p) for f, p in files.items()})
+                folder = "folder" in name   # with a file that deletes, a folder may not change: the test below
+                self.start_old(no_deletes if folder else self.base_text)
+                new = self.commit_job(self.sub(no_deletes if folder else self.base_text, *text), {f: self.sub(self.at_old[f], *p) for f, p in files.items()})
                 ok, lines = self.compare(new)
                 self.assertTrue(ok, lines[-1])
                 for f in files:
@@ -529,7 +560,6 @@ class PackageValidationAndCompareTests(unittest.TestCase):
             ("settings: beside a permitted one", mem16, {L: login16, S: self.sub(set16, ("seed: 1", "seed: 2"))}, "line 1 is not"),
             ("settings: a line added", base, {S: o[S] + "cut: 3\n"}, "lines added or removed"),
             ("settings: lines swapped", base, {S: "memory: 8G\nseed: 1\nrows_per_node: 4\n"}, "line 1 is not"),
-            ("settings: a permitted one in another form", mem16, {L: login16, S: self.sub(o[S], ("memory: 8G", "memory: 16G # more"))}, "line 2 is not"),
             ("login: one more command", base, {L: self.sub(o[L], ("bound_ok() {", "bound_ok() { true;"))}, "login script pkg/login.sh.txt: line"),
             ("login: beside a permitted one", mem16, {L: self.sub(login16, ("DMAX=200", "DMAX=900")), S: set16}, "login script pkg/login.sh.txt: line"),
             ("login: #SBATCH-like option", base, {L: self.sub(o[L], ('--mem="$MEMORY"', "--mem=9G"))}, "is not a permitted setting"),
@@ -541,6 +571,34 @@ class PackageValidationAndCompareTests(unittest.TestCase):
                 ok, lines = self.compare(self.commit_job(text, files))
                 self.assertFalse(ok, lines)
                 self.assertIn(why, lines[-1])
+        # a job with a file that deletes: no folder may change, wherever the change sits
+        for old_name, files in (("ex-work", (L, F)), ("ex-stage", (L, F)), ("ex-deploy", (L,)), ("/tmp/ex-out", ()), ("/tmp/ex-snap", ())):
+            with self.subTest(folder=old_name):
+                self.back_to_old()
+                new = (old_name, old_name + "-2")
+                ok, lines = self.compare(self.commit_job(self.sub(base, new), {f: self.sub(o[f], new) for f in files}))
+                self.assertFalse(ok, lines)
+                self.assertIn("files/del.sh deletes", lines[-1])
+        # another remote_base, also without a file that deletes
+        self.back_to_old()
+        no_deletes, new = self.sub(base, ("bound: deletes files/del.sh\n", "")), ("/tmp/ex-remote", "/global/other")
+        self.start_old(no_deletes)
+        ok, lines = self.compare(self.commit_job(self.sub(no_deletes, new), {f: self.sub(o[f], new) for f in (L, F)}))
+        self.assertFalse(ok, lines)
+        self.assertIn("setting remote_base changed", lines[-1])
+        # a new value that no script sets by its name: the job would run with the old one
+        hide = {L: [("\nMEMORY=8G\n", "\nMEM=8G\n"), ('"$MEMORY"', '"$MEM"'), ("\nJOB_NAME=", "\nJN="), ("$JOB_NAME", "$JN")],
+                F: [("\nJOB_NAME=", "\nJN="), ("$JOB_NAME", "$JN")], S: [("memory: 8G\n", "")]}
+        hidden = {f: self.sub(o[f], *p) for f, p in hide.items()}
+        self.back_to_old()
+        self.start_old(base, hidden)
+        for key, new in (("memory", ("memory: 8G", "memory: 16G")), ("mode.submit.slurm_job_name", ("job=tjob", "job=tjob_r2"))):
+            with self.subTest(hidden=key):
+                ok, lines = self.compare(self.commit_job(self.sub(base, new), hidden))
+                self.assertFalse(ok, lines)
+                self.assertIn(f"setting {key} changed, but no script or settings file sets it by its name", lines[-1])
+        self.back_to_old()
+        self.start_old()
         # from measured to unmeasured
         self.back_to_old()
         one = lambda s: re.sub(r"(?mi)^(rows_per_node)(=|: )4$", r"\1\g<2>1", s)   # noqa: E731
@@ -573,6 +631,20 @@ class PackageValidationAndCompareTests(unittest.TestCase):
         self.assertEqual(self.compare(same), before)
         self.assertTrue(before[0])
 
+    def test_compare_warns_about_changed_files_that_are_not_bound(self):
+        for folder in ("pkg/run-1", "elsewhere"):
+            (self.repo / folder).mkdir()
+        self.start_old()
+        new = self.commit_job(self.base_text, {"files/helper.py": "x = 1\n", "pkg/README.txt": "a\n", "pkg/run-1/out.txt": "a\n",
+                                               "elsewhere/y.py": "y = 1\n"})
+        ok, lines = self.compare(new)
+        self.assertTrue(ok)
+        self.assertEqual([ln for ln in lines if ln.startswith("WARNING ")],
+                         ["WARNING changed but not bound: 'files/helper.py'", "WARNING changed but not bound: 'pkg/README.txt'",
+                          "WARNING 1 more changed files in folders below these, not named here"])
+        ok, lines = self.compare(self.old)
+        self.assertEqual((ok, lines[-1]), (True, "SHORT PATH ALLOWED"))
+
     def test_compare_exit_codes(self):
         self.start_old()
         bad = self.commit_job(self.base_text, {"files/comp.py": "print(2)\n"})
@@ -583,6 +655,8 @@ class PackageValidationAndCompareTests(unittest.TestCase):
             self.assertEqual(run(old, f"{bad}:{self.PKG}"), 1)
             for ref in (self.PKG, f"HEAD:{self.PKG}", f"{'0' * 40}:{self.PKG}", f"{self.old}:pkg/none.txt", f"{self.old}:../x"):
                 self.assertEqual(run(old, ref), 2, ref)
+            contradicts = self.commit_job(self.base_text, {"files/comp.py": "print(1)\n", "files/settings.cfg": "memory: 9G # x\n"}, write=False)
+            self.assertEqual(run(old, f"{contradicts}:{self.PKG}"), 2)
 
 
 if __name__ == "__main__":

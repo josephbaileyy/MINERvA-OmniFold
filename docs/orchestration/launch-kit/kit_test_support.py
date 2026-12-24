@@ -1133,12 +1133,20 @@ def make_shared_launcher_tests(package_path: Path, repo_root: Path | None = None
                 err = f"== fetch {n} files\n" + "\n".join(members) + "\n" + (f"{tar_rc}\n" if tar_rc else "")
                 self.h.set_ssh_mode("stub", out=buf.getvalue(), err=err, rc=ssh_rc)
 
+            want = sorted(g + ".txt" if g.endswith((".out", ".err", ".log")) else g for g in good)
+            (self.h.src / ".gitignore").write_text(Path(want[0]).name + "\n")
             self.set_window(self.fetch_mode)
             make_tar(good)
             rc, out = self.h.run_launcher(*self.mode_args(self.fetch_mode, check_only=False))
             self.assertEqual(rc, 0, out)
             odir = next(self.h.out.iterdir())
-            want = sorted(g + ".txt" if g.endswith((".out", ".err", ".log")) else g for g in good)
+            ignored = [w for w in want if Path(w).name == Path(want[0]).name]
+            self.assertEqual(sorted((odir / "not-in-git.txt").read_text().splitlines()), ignored)
+            self.assertTrue((odir / "fetch-result.txt").is_file(), "fetch-result.txt is missing")
+            result = (odir / "fetch-result.txt").read_text()
+            self.assertEqual(result, out.splitlines()[-1] + "\n")
+            self.assertTrue(result.startswith(f"FETCH-PASS: {len(good)} files, {len(ignored)} of them ignored by git"), result)
+            self.assertFalse([p.name for p in odir.iterdir() if p.name in ("names.txt", "ignored.tmp")])
             self.assertEqual(sorted(p.relative_to(odir / "root").as_posix() for p in (odir / "root").rglob("*") if p.is_file()), want)
             self.assertEqual((odir / "FETCH-SHA256.txt").read_text().split()[0], sha((odir / "fetch.out").read_bytes()))
             self.assertEqual((self.h.d / "ssh-stdin").read_bytes(), self.h.fetch_copy.read_bytes())
@@ -1163,6 +1171,9 @@ def make_shared_launcher_tests(package_path: Path, repo_root: Path | None = None
                     self.assertEqual(rc, 9, out)
                     self.assertIn("FETCH-FAIL", out)
                     self.assertFalse((next(self.h.out.iterdir()) / "root").exists())
+                    self.assertTrue((next(self.h.out.iterdir()) / "fetch-result.txt").is_file(), "fetch-result.txt is missing")
+                    result = (next(self.h.out.iterdir()) / "fetch-result.txt").read_text()
+                    self.assertTrue(result.startswith("FETCH-FAIL: ") and result.strip() in out, result)
 
     return SharedLauncherTests
 
