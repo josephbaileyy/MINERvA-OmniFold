@@ -15,7 +15,7 @@ F = [
     (J, '|| end 2 "STOP bad PW [$PW]"', "|| true", "Job.test_a_bad_start_stops_before_the_reading"),
     (J, 'sent.sha256 || end 2 "STOP a sent file changed"', "sent.sha256 || true", "Job.test_a_bad_start_stops_before_the_reading"),
     (J, '|| end 2 "STOP $PY lacks numpy, uproot or awkward"', "|| true", "Job.test_a_bad_start_stops_before_the_reading"),
-    (J, '|| end 2 "STOP $ENVF lacks numpy or LightGBM"', "|| true", "Job.test_a_bad_start_stops_before_the_reading"),
+    (J, '|| end 2 "STOP $ENVF lacks numpy, scikit-learn or LightGBM"', "|| true", "Job.test_a_bad_start_stops_before_the_reading"),
     (J, '[ "$r" -eq 0 ] || [ "$r" -eq 3 ] || end 4 "STOP the reading"', "true", "Job.test_a_stopped_simulation_part_gives_no_fit"),
     (J, '|| [ "$r" -eq 3 ] ||', "||", "Job.test_a_stopped_data_part_still_gives_the_fit"),
     (J, '[ "$r" -eq 0 ] || end 3', "true || end 3", "Job.test_a_stopped_data_part_still_gives_the_fit"),
@@ -39,6 +39,8 @@ F = [
     (FE, "=~ ^pnext-", "=~ pnext-|x|", "Job.test_from_submit_to_the_fetch"),
     (MK, "        if sha(out[f]) != s:", "        if False:", "Package"),
     (MK, "runEventLoopOmniFold_G2_FPS_MEFHC.root", "runEventLoopOmniFold_G2_MEFHC.root", "Package"),
+    (MK, "a44b2fcfbdca3ad9", "a44b2fcfbdca3ad8", "Package"),
+    (MK, '    if sha((HERE / "RULE.md").read_bytes()) != RULE:', "    if False:", "Package"),
     (MK, '27360e7d60fb88f8', '27360e7d60fb88f9', "Package"),
     (MK, 'for f in ("1B_MC.txt", "1B_Data.txt"):', 'for f in ("1B_MC.txt",):', "Remote"),
 ]
@@ -49,7 +51,7 @@ def one(k):
     with tempfile.TemporaryDirectory() as d:
         t = Path(d) / "repo"
         # the package is copied, everything else it uses is linked
-        for p in (REL.parent / "proton-mult-g0-20261220", Path("2d-unfolding"), Path("docs/orchestration/fleet-power"),
+        for p in (REL.parent / "proton-mult-g0-20261220", Path("2d-unfolding"), Path("nd-unfolding"), Path("docs/orchestration/fleet-power"),
                   Path("docs/orchestration/state/measurement-paper/5d-community-20261024"), Path("docs/orchestration/state/v2-20261130"),
                   Path("docs/orchestration/state/data-survey-20261022")):
             (t / p).parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +65,8 @@ def one(k):
     bad = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", r.stderr, re.M)))
     if not bad and r.returncode:                       # the generator refused, so no test could start: its own last line
         bad = "no package: " + r.stderr.strip().splitlines()[-1]
+    if "FileNotFoundError" in bad:                     # this copy lacks a file: that says nothing about the fault
+        return "NO RESULT %d %s" % (k, bad)
     return "%s %d %s %r -> %r %s" % ("CAUGHT" if bad else "SURVIVED", k, name, a[:60], b[:40], bad)
 
 

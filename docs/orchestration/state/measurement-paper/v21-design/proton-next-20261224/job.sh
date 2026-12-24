@@ -29,8 +29,8 @@ export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 TMPDIR=$PW/tmp
 # the second environment is checked before the reading, so that a fault there costs seconds; it is set up in a subshell each time
 fitenv() { local hook; hook=$("$CONDA" shell.bash hook) && eval "$hook" && conda activate "$ENVF" && unset PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE \
   && [ "$(python3 -I -c 'import sys; print(sys.prefix)')" = "$ENVF" ]; }
-( fitenv && python3 -I -B -c 'import sys, numpy, lightgbm; print("fit:", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)' ) \
-  || end 2 "STOP $ENVF lacks numpy or LightGBM"
+( fitenv && python3 -I -B -c 'import sys, numpy, sklearn, lightgbm; print("fit:", sys.version.split()[0], "numpy", numpy.__version__, "sklearn", sklearn.__version__, "lightgbm", lightgbm.__version__)' ) \
+  || end 2 "STOP $ENVF lacks numpy, scikit-learn or LightGBM"
 
 "$TIME_BIN" -v -o out/read.time timeout -k 10 "$READ" "$PY" -I -B pn_read.py --manifests manifests --selset "$SELSET" --g0 . \
   --events events.npz --out out/read.txt 2> out/read.err < /dev/null

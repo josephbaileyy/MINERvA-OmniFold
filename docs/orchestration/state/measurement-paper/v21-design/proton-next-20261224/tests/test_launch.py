@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parents[1]
@@ -104,7 +105,7 @@ class Base(R.Base):
         src = (PKG / "job.sh").read_text()
         for a, b in ((r"\^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), (r"(?m)^PY=.*$", f"PY={sys.executable}"), (r"(?m)^ENVF=.*$", f"ENVF={sys.prefix}"),
                      (r"(?m)^CONDA=.*$", f"CONDA={self.d}/bin/conda"), (r"(?m)^SELSET=.*$", f"SELSET={self.path}"),
-                     (r"sys, numpy, lightgbm;", "sys, numpy; lightgbm = numpy;"), *edits):
+                     (r"sys, numpy, sklearn, lightgbm;", "sys, numpy; sklearn = lightgbm = numpy;"), *edits):
             src, n = re.subn(a, lambda _: b, src)
             self.assertEqual(n, 1, a)
         return self.sh(src, str(pw), PATH=f"{self.d}/bin:{sys.prefix}/bin:{os.environ['PATH']}", **env)
@@ -143,7 +144,10 @@ class Package(unittest.TestCase):
             finally:
                 MK.RAN.update(good)
 
-    @unittest.skipUnless((PKG / "pn_fit.py").exists(), "pn_fit.py waits for the bound rule")
+    def test_nothing_is_written_with_another_rule(self):
+        with mock.patch.object(MK, "RULE", "0" * 64), mock.patch.object(sys, "argv", ["x", "--check"]), self.assertRaisesRegex(SystemExit, "isn't the bound rule"):
+            MK.main()
+
     def test_generated_files_match(self):
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_pnext.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -161,7 +165,7 @@ class Remote(Base):
             self.assertIn(w, self.calls()[0])
         self.assertEqual({p.relative_to(pw).as_posix() for p in pw.rglob("*") if p.is_file()},
                          {"job.sh", "pn_read.py", "pn_fit.py", "g0_produce.py", "manifests/1B_MC.txt", "manifests/1B_Data.txt", "INPUTS-PNEXT.sha256",
-                          "sent.sha256", "job.jobid"})
+                          "sent.sha256", "job.jobid"} | {f"carried/{f}" for f in MK.CARRIED})
 
     def test_a_missing_input_or_a_wrong_job_stops(self):
         for env in ({"ACC": "m3246"}, {"Q": "gpu_regular"}, {"T_TL": "02:00:00"}):
@@ -233,7 +237,7 @@ class Job(Base):
         self.submit()
         pw = self.pw()
         for word, edits, env in (("lacks numpy, uproot", ((r"import sys, numpy, uproot, awkward;", "import nothing_here;"),), {}),
-                                 ("lacks numpy or LightGBM", (), {"NOCONDA": "1"})):
+                                 ("lacks numpy, scikit-learn or LightGBM", (), {"NOCONDA": "1"})):
             r = self.job(pw, *edits, **env)
             self.assertEqual((r.returncode, word in r.stdout), (2, True), r.stdout + r.stderr)
             self.assertEqual(list((pw / "out").iterdir()), [])

@@ -1,16 +1,21 @@
-tests/plant_faults.py and tests/plant_faults_launch.py, all faults on the files below, 2026-12-24T17:00:01Z
-Python 3.12.16 numpy 1.26.4 uproot 5.6.2 awkward 2.8.4
-6f1a91bfb7abac5dec00f8557b6a26f0a0ea3f353eb399f3dafd30dc5b8945dc  pn_read.py
-a7475a23daa1ea70fd356c13e693741b48d78d94347f4effea386fb1e0a24132  job.sh
+tests/plant_faults.py (34), tests/plant_faults_launch.py (31) and tests/plant_faults_fit.py (86), all faults on the files below, 2026-12-24T17:40:28Z
+reading and launch: Python 3.12.16 numpy 1.26.4 uproot 5.6.2 awkward 2.8.4
+fit: Python 3.11.14 numpy 1.26.4 scikit-learn 1.6.1 lightgbm 4.6.0
+aaa07707d399a749f2d9061459b3eff281ff6b2af531e2bd21dab5d12515e4f1  pn_read.py
+cd91fa13ece02354544e922d6a74fd910c6e6f71df8294b005035afbd02df730  pn_fit.py
+b20825d2c290167223408533c326e7104efb6fb0538cc642c04cdb7dd2d778a7  job.sh
 13e75d81fc0ab94ad3f65635572fcf702427b226e8a0f406902e9d9884792629  fetch_remote.sh
-d17787de4d28f19508ed1b6e3d6e06a4a39d94b48ce491429fc2cca07d0971e6  mk_pnext.py
+2ca9396e908427111a0feef68b00db7d0b42f7791e9b1b24c759ee75fdd1a360  mk_pnext.py
+a44b2fcfbdca3ad9f6f0228cb23c63e29d549f5c490d0a1df6945bb36d9e2f45  bins.tsv
+e92b355d1b626ca1a2b3397a00c80eed97790a3f2851f170101437a63c692622  RULE.md
 466b15cf2443566b20c7bb246a8f3c6e21ca7e114d3b19e1a01c1141c865631d  survey_shapes_new.tsv
-a4e0795550d34928d8f65fd5c82cc0c897fbc6275c91d7a8ca89dd63077bbc70  tests/plant_faults.py
-f0b44056229af62147688808380d51878ee1940e98f20a5a0a1eb14f0402ea06  tests/plant_faults_launch.py
-409b38851e39222b4640b122f0f4ce772d8fad9dce505cc5646e254efe58d6ee  tests/test_launch.py
-40c4c34dd3a549987617f2fdce3690c9b6058d49d34c39dc749021c71d57c007  tests/test_pn_read.py
-
-== pn_read.py
+422878c6d25f61005ff650cbf6c39dba55d7dec168b0b8eeb628eb106a7d4892  tests/plant_faults.py
+ebcf2d282f44a9a87589c49b0704a861c2882bb33d6e83764af9c13821c0bc85  tests/plant_faults_fit.py
+77d9b9ce82180631a64dfc545233fa4dddd6773581b653e9c0d812986a37de46  tests/plant_faults_launch.py
+22744432c1d296431fb73b8d69536d7f38b0330b8dfbcaf2871eee7115d43ac5  tests/test_launch.py
+28d64cb91ee72cf8ff8273f704fecac6e12bc4f5bdcc11697171791fb1ccfef6  tests/test_pn_fit.py
+0b8d88954093a4f0ca6f9a6f31647111a6f07f8d0b340070ee2c84378f45bbc6  tests/test_pn_read.py
+== reading
 CAUGHT 0 'np.float32), axis=1, stable=True)[:, :KEEP]' -> 'np.float64), axis=1, stable=True)[:, :KE' ['test_the_sort_is_the_builders']
 CAUGHT 1 '[:, :KEEP]' -> '[:, :]' ['test_every_event_keeps_its_own_candidates_and_particles', 'test_the_sort_is_the_builders']
 CAUGHT 2 'ak.argsort(-ak.values' -> 'ak.argsort(ak.values' ['test_every_event_keeps_its_own_candidates_and_particles', 'test_the_sort_is_the_builders']
@@ -21,7 +26,7 @@ CAUGHT 6 '(n[~ok] == 0).sum()' -> '(n == 0).sum()' ['test_empty_particle_lists']
 CAUGHT 7 '    varies("MC_nproton", ev["MC_nproton"])\n' -> '' ['test_truth_that_does_not_vary']
 CAUGHT 8 '    varies("the stored protons", ev["stored_protons"])\n' -> '' ['test_truth_that_does_not_vary']
 CAUGHT 9 'hi = int(at[0]), int(at[-1]) + 1' -> 'hi = int(at[0]), int(at[-1])' ['test_every_event_keeps_its_own_candidates_and_particles']
-CAUGHT 10 'entry_start=lo, entry_stop=hi)[mine]' -> 'entry_start=0, entry_stop=hi - lo)[mine]' ['test_a_file_without_an_event_is_skipped_and_named', 'test_a_missing_score_stops_the_data_part', 'test_a_selected_event_of_a_skipped_file', 'test_candidate_lists_of_different_length', 'test_empty_particle_lists', 'test_events_without_event_numbers_stop_the_data_part_only', 'test_every_event_keeps_its_own_candidates_and_particles', 'test_no_pdg_branch_leaves_out_the_table_only', 'test_scores_that_are_not_finite_or_do_not_vary', 'test_the_data_lines_have_the_new_scores', 'test_the_log_has_no_number_but_the_time', 'test_the_match']
+CAUGHT 10 'entry_start=lo, entry_stop=hi)[mine]' -> 'entry_start=0, entry_stop=hi - lo)[mine]' ['test_a_file_without_an_event_is_skipped_and_named', 'test_a_missing_score_stops_the_data_part', 'test_a_pdg_list_of_another_length_leaves_out_the_table_only', 'test_a_selected_event_of_a_skipped_file', 'test_candidate_lists_of_different_length', 'test_empty_particle_lists', 'test_events_without_event_numbers_stop_the_data_part_only', 'test_every_event_keeps_its_own_candidates_and_particles', 'test_no_pdg_branch_leaves_out_the_table_only', 'test_scores_that_are_not_finite_or_do_not_vary', 'test_the_data_lines_have_the_new_scores', 'test_the_log_has_no_number_but_the_time', 'test_the_match']
 CAUGHT 11 'row = order[pos]' -> 'row = pos' ['test_every_event_keeps_its_own_candidates_and_particles']
 CAUGHT 12 'key.size != n_expected or n_dup or n_dup_ana or n_un' -> 'n_dup or n_dup_ana or n_un' ['test_the_match']
 CAUGHT 13 'n_dup_ana or n_un:' -> 'n_un:' ['test_the_match']
@@ -30,25 +35,26 @@ CAUGHT 15 'if bad - pdg_bad:' -> 'if False:' ['test_shapes']
 CAUGHT 16 'not pdg_bad)' -> 'True)' ['test_no_pdg_branch_leaves_out_the_table_only']
 CAUGHT 17 'int(size[:ok.sum()].sum())' -> 'int(size.sum())' ['test_every_event_keeps_its_own_candidates_and_particles']
 CAUGHT 18 'raise Stop("the lists of secondary' -> 'print("the lists of secondary' ['test_candidate_lists_of_different_length']
-CAUGHT 19 'if got != selset_sha:' -> 'if False:' ['test_another_file_of_selected_events']
-CAUGHT 20 'if t.num_entries == 0:' -> 'if False:' ['test_a_file_without_an_event_is_skipped_and_named', 'test_a_selected_event_of_a_skipped_file']
-CAUGHT 21 '            wrong += [("data", g0.TREE, b) for b in got]\n' -> '' ['test_events_without_event_numbers_stop_the_data_part_only']
-CAUGHT 22 '    if n:\n        raise Stop("%d selected data' -> '    if False:\n        raise Stop("%d sel' ['test_a_selected_event_of_a_skipped_file']
-CAUGHT 23 '    if failed:\n' -> '    if False:\n' ['test_a_missing_score_stops_the_data_part']
-CAUGHT 24 'g0.SCALARS += (LEAD_PION,)' -> 'g0.SCALARS += ()' ['test_a_missing_score_stops_the_data_part', 'test_the_data_lines_have_the_new_scores']
-CAUGHT 25 'g0.ARRAYS += (SEC_PION,)' -> 'g0.ARRAYS += ()' ['test_the_data_lines_have_the_new_scores']
-CAUGHT 26 'if (n != ak.to_numpy(ak.num(pdg, axis=1))).any():' -> 'if False:' ['test_particle_lists_of_different_length']
-CAUGHT 27 '0 if state["data"] == "ok" else 3' -> '0' ['test_a_missing_score_stops_the_data_part', 'test_a_selected_event_of_a_skipped_file', 'test_events_without_event_numbers_stop_the_data_part_only']
-CAUGHT 28 '        if not np.isfinite(ev[b][ok]).all():' -> '        if False:' ['test_a_number_that_is_not_finite']
-CAUGHT 29 '        if not np.isfinite(ev[b]).all():' -> '        if False:' ['test_a_number_that_is_not_finite']
-CAUGHT 30 '        if not np.isfinite(out[b]).all():' -> '        if False:' ['test_scores_that_are_not_finite_or_do_not_vary']
-CAUGHT 31 '        varies(b, out[b])\n' -> '' ['test_scores_that_are_not_finite_or_do_not_vary']
-
-== the launch scripts
+CAUGHT 19 'if b == SEC_PDG:   ' -> 'if b == SEC_PION:   ' ['test_a_pdg_list_of_another_length_leaves_out_the_table_only', 'test_candidate_lists_of_different_length']
+CAUGHT 20 'with_pdg, ones, lists = False, ones[:2], lists[:2]' -> 'with_pdg = False' ['test_a_pdg_list_of_another_length_leaves_out_the_table_only']
+CAUGHT 21 'if got != selset_sha:' -> 'if False:' ['test_another_file_of_selected_events']
+CAUGHT 22 'if t.num_entries == 0:' -> 'if False:' ['test_a_file_without_an_event_is_skipped_and_named', 'test_a_selected_event_of_a_skipped_file']
+CAUGHT 23 '            wrong += [("data", g0.TREE, b) for b in got]\n' -> '' ['test_events_without_event_numbers_stop_the_data_part_only']
+CAUGHT 24 '    if n:\n        raise Stop("%d selected data' -> '    if False:\n        raise Stop("%d sel' ['test_a_selected_event_of_a_skipped_file']
+CAUGHT 25 '    if failed:\n' -> '    if False:\n' ['test_a_missing_score_stops_the_data_part']
+CAUGHT 26 'g0.SCALARS += (LEAD_PION,)' -> 'g0.SCALARS += ()' ['test_a_missing_score_stops_the_data_part', 'test_the_data_lines_have_the_new_scores']
+CAUGHT 27 'g0.ARRAYS += (SEC_PION,)' -> 'g0.ARRAYS += ()' ['test_the_data_lines_have_the_new_scores']
+CAUGHT 28 'if (n != ak.to_numpy(ak.num(pdg, axis=1))).any():' -> 'if False:' ['test_particle_lists_of_different_length']
+CAUGHT 29 '0 if state["data"] == "ok" else 3' -> '0' ['test_a_missing_score_stops_the_data_part', 'test_a_selected_event_of_a_skipped_file', 'test_events_without_event_numbers_stop_the_data_part_only']
+CAUGHT 30 '        if not np.isfinite(ev[b][ok]).all():' -> '        if False:' ['test_a_number_that_is_not_finite']
+CAUGHT 31 '        if not np.isfinite(ev[b]).all():' -> '        if False:' ['test_a_number_that_is_not_finite']
+CAUGHT 32 '        if not np.isfinite(out[b]).all():' -> '        if False:' ['test_scores_that_are_not_finite_or_do_not_vary']
+CAUGHT 33 '        varies(b, out[b])\n' -> '' ['test_scores_that_are_not_finite_or_do_not_vary']
+== launch
 CAUGHT 0 job.sh '|| end 2 "STOP bad PW [$PW]"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
 CAUGHT 1 job.sh 'sent.sha256 || end 2 "STOP a sent file changed"' -> 'sent.sha256 || true' ['test_a_bad_start_stops_before_the_reading']
 CAUGHT 2 job.sh '|| end 2 "STOP $PY lacks numpy, uproot or awkward"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
-CAUGHT 3 job.sh '|| end 2 "STOP $ENVF lacks numpy or LightGBM"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
+CAUGHT 3 job.sh '|| end 2 "STOP $ENVF lacks numpy, scikit-learn or LightGBM"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
 CAUGHT 4 job.sh '[ "$r" -eq 0 ] || [ "$r" -eq 3 ] || end 4 "STOP the reading"' -> 'true' ['test_a_stopped_simulation_part_gives_no_fit']
 CAUGHT 5 job.sh '|| [ "$r" -eq 3 ] ||' -> '||' ['test_a_stopped_data_part_still_gives_the_fit']
 CAUGHT 6 job.sh '[ "$r" -eq 0 ] || end 3' -> 'true || end 3' ['test_a_stopped_data_part_still_gives_the_fit']
@@ -60,10 +66,10 @@ CAUGHT 11 job.sh '[ "$f" -eq 0 ] && ' -> '' ['test_a_failed_fit_or_a_changed_fil
 CAUGHT 12 job.sh ' && [ -s out/fit.txt ]' -> '' ['test_a_failed_fit_or_a_changed_file']
 CAUGHT 13 job.sh 'sent.sha256 out/events.sha256 ||' -> 'sent.sha256 ||' ['test_a_failed_fit_or_a_changed_file']
 CAUGHT 14 job.sh 'sent.sha256 out/events.sha256 ||' -> 'out/events.sha256 ||' ['test_a_failed_fit_or_a_changed_file']
-CAUGHT 15 job.sh 'READ=1200' -> 'READ=1600' ['test_nothing_deletes_and_the_limits_agree']
-CAUGHT 16 job.sh 'LIMIT=1800' -> 'LIMIT=7200' ['test_nothing_deletes_and_the_limits_agree']
-CAUGHT 17 job.sh 'envs/omnifold_py310' -> 'envs/omnifold_py311' ['test_the_paths_and_sums_are_those_of_the_second_run']
-CAUGHT 18 job.sh '/merged/runEventLoop' -> '/merged2/runEventLoop' ['test_the_paths_and_sums_are_those_of_the_second_run']
+CAUGHT 15 job.sh 'READ=1200' -> 'READ=1600' ['test_generated_files_match', 'test_nothing_deletes_and_the_limits_agree']
+CAUGHT 16 job.sh 'LIMIT=1800' -> 'LIMIT=7200' ['test_generated_files_match', 'test_nothing_deletes_and_the_limits_agree']
+CAUGHT 17 job.sh 'envs/omnifold_py310' -> 'envs/omnifold_py311' ['test_generated_files_match', 'test_the_paths_and_sums_are_those_of_the_second_run']
+CAUGHT 18 job.sh '/merged/runEventLoop' -> '/merged2/runEventLoop' ['test_generated_files_match', 'test_the_paths_and_sums_are_those_of_the_second_run']
 CAUGHT 19 job.sh '--out out/read.txt' -> '--out read.txt' ['test_from_submit_to_the_fetch']
 CAUGHT 20 fetch_remote.sh 'for f in "$PW"/out/*;' -> 'for f in "$PW"/out/fit*;' ['test_from_submit_to_the_fetch']
 CAUGHT 21 fetch_remote.sh '[ "$n" -le 1000000 ] ||' -> 'true ||' ['test_from_submit_to_the_fetch']
@@ -71,6 +77,95 @@ CAUGHT 22 fetch_remote.sh '== SIZES"; find "$PW"' -> '== SIZES"; find "$PW/out"'
 CAUGHT 23 fetch_remote.sh 'readable plain file"; RC=3' -> 'readable plain file"' ['test_from_submit_to_the_fetch']
 CAUGHT 24 fetch_remote.sh '=~ ^pnext-' -> '=~ pnext-|x|' ['test_from_submit_to_the_fetch']
 CAUGHT 25 mk_pnext.py '        if sha(out[f]) != s:' -> '        if False:' ['test_a_file_with_another_sum_is_not_sent']
-CAUGHT 26 mk_pnext.py 'runEventLoopOmniFold_G2_FPS_MEFHC.root' -> 'runEventLoopOmniFold_G2_MEFHC.root' ['test_the_paths_and_sums_are_those_of_the_second_run']
-CAUGHT 27 mk_pnext.py '27360e7d60fb88f8' -> '27360e7d60fb88f9' no package: g0_produce.py is not the pinned file
-CAUGHT 28 mk_pnext.py 'for f in ("1B_MC.txt", "1B_Data.txt"):' -> 'for f in ("1B_MC.txt",):' no package: KeyError: 'manifests/1B_Data.txt'
+CAUGHT 26 mk_pnext.py 'runEventLoopOmniFold_G2_FPS_MEFHC.root' -> 'runEventLoopOmniFold_G2_MEFHC.root' ['test_generated_files_match', 'test_the_paths_and_sums_are_those_of_the_second_run']
+CAUGHT 27 mk_pnext.py 'a44b2fcfbdca3ad9' -> 'a44b2fcfbdca3ad8' no package: carried/bins.tsv is not the pinned file
+CAUGHT 28 mk_pnext.py '    if sha((HERE / "RULE.md").read_bytes()) != RULE:' -> '    if False:' ['test_nothing_is_written_with_another_rule']
+CAUGHT 29 mk_pnext.py '27360e7d60fb88f8' -> '27360e7d60fb88f9' no package: g0_produce.py is not the pinned file
+CAUGHT 30 mk_pnext.py 'for f in ("1B_MC.txt", "1B_Data.txt"):' -> 'for f in ("1B_MC.txt",):' no package: KeyError: 'manifests/1B_Data.txt'
+== fit
+CAUGHT 0 'if sha(path) != BINS_SHA:' -> 'if False:' ['test_changed_bins_stop']
+CAUGHT 1 'if hashlib.sha256(self.label' -> 'if False and hashlib.sha256(self.label' ['test_changed_bins_stop']
+CAUGHT 2 '(corner[a] < hi)' -> '(corner[a] <= hi)' ['the carried bins themselves are refused']
+CAUGHT 3 'if not inside.any() or (label[inside] >= 0).any():' -> 'if not inside.any():' ['test_changed_bins_stop']
+CAUGHT 4 'if len(mine) != n or not (self.sigma[s] > 0).all():' -> 'if len(mine) != n:' ['test_changed_bins_stop']
+CAUGHT 5 'if len(mine) != n or not' -> 'if not' ['test_changed_bins_stop']
+CAUGHT 6 'if lo not in fine[a] or hi not in fine[a] or not lo < hi:' -> 'if False:' ['test_changed_bins_stop']
+CAUGHT 7 'if len(rows) != sum(SETS.values()):' -> 'if False:' ['test_changed_bins_stop']
+CAUGHT 8 'raw = FACTOR ** protons' -> 'raw = 1 + FACTOR * protons' ['test_more_protons_keeps_every_cell']
+CAUGHT 9 'before = np.bincount(fine[ok], w_truth[ok], n)' -> 'before = np.bincount(fine[ok], minlength' ['test_more_protons_keeps_every_cell']
+CAUGHT 10 '(before[filled] <= 0).any() or (after[filled] <= 0).any()' -> 'False' ['test_more_protons_keeps_every_cell']
+CAUGHT 11 '- 1) > 1e-9' -> '- 1) > 1e-3' ['test_more_protons_keeps_every_cell']
+CAUGHT 12 'lead = ev[LEAD] > cut\n' -> 'lead = ev[LEAD] >= cut\n' ['test_the_count']
+CAUGHT 13 '(ev[SEC] > cut) & (ev[SEC] > ev[SEC_PION])], minlength' -> '(ev[SEC] > cut)], minlength' ['test_the_count']
+CAUGHT 14 '(ev[SEC] > cut) & (ev[SEC] > ev[SEC_PION])], minlength' -> '(ev[SEC] > ev[SEC_PION])], minlength' ['test_one_count', 'test_the_count']
+CAUGHT 15 'np.minimum(lead + sec, 3)' -> 'np.minimum(lead + sec, 4)' ['test_the_count']
+CAUGHT 16 'for b in ("mc_nthEvtInFile", "mc_subrun", "mc_run")' -> 'for b in ("mc_nthEvtInFile", "mc_run", "' ['test_the_sample']
+CAUGHT 17 'self.row = order[inside[order]]' -> 'self.row = order' ['test_the_sample', 'test_the_tables', 'test_two_or_more']
+CAUGHT 18 'ev["w_reco"][ok][self.row]' -> 'ev["w_truth"][ok][self.row]' ['test_a_stop_gives_no_result', 'test_samples_that_stop', 'test_the_sample']
+CAUGHT 19 'if (self.w_truth <= 0).any() or (self.w_fit <= 0).any():' -> 'if (self.w_truth <= 0).any():' ['test_samples_that_stop']
+CAUGHT 20 'if (self.w_truth <= 0).any() or (self.w_fit <= 0).any():' -> 'if (self.w_fit <= 0).any():' ['test_samples_that_stop']
+CAUGHT 21 'more_protons(tools, ev["MC_nproton"], w, true)' -> 'more_protons(tools, ev["stored_protons"]' ['test_the_sample']
+CAUGHT 22 'np.where(self.fine_true >= 0, tools.label[s][self.fine_true], -1)' -> 'tools.label[s][self.fine_true]' ['test_the_errors_against_loops', 'test_the_sample']
+CAUGHT 23 '| (sub[1:] != sub[:-1])' -> '' ['test_a_stop_gives_no_result', 'test_all_lines_come_and_the_log_has_no_result', 'test_each_line_comes_from_its_own_part_and_target', 'test_no_cut_left_for_one_version', 'test_no_pdg_list', 'test_one_count', 'test_the_errors_against_loops', 'test_the_fits_get_the_training_part_only', 'test_the_mean_of_the_weight_in_a_bin', 'test_the_sample', 'test_the_shufflings', 'test_the_tables', 'test_two_or_more']
+CAUGHT 24 'if self.n_blocks < MIN_BLOCKS:' -> 'if False:' ['test_samples_that_stop']
+CAUGHT 25 '"q2": np.flatnonzero(part == 1)' -> '"q2": np.flatnonzero(part == 2)' ['test_the_sample']
+CAUGHT 26 '"h2": np.flatnonzero(part >= 2)' -> '"h2": np.flatnonzero(part >= 1)' ['test_the_sample']
+CAUGHT 27 'est = self.tools.fit(x[self.train], self.target[self.train], self.s.w_' -> 'est = self.tools.fit(x[self.train], self' ['test_the_fits_get_the_training_part_only', 'test_the_shufflings']
+CAUGHT 28 'est = self.tools.fit(x[self.train], self.target[self.train], self.s.w_' -> 'est = self.tools.fit(x[self.measure], se' ['test_the_fits_get_the_training_part_only', 'test_the_shufflings']
+CAUGHT 29 'self.groups = [self.split(pred_train), self.split(self.plain)]' -> 'self.groups = [self.split(pred_train), s' ['test_the_shufflings']
+CAUGHT 30 'np.argsort(pred, kind="stable"), GROUPS)' -> 'np.argsort(pred, kind="stable"), 10)' ['test_the_shufflings']
+CAUGHT 31 'rng, out = np.random.default_rng(seed), count.copy()' -> 'rng, out = np.random.default_rng(1), cou' ['test_the_shufflings']
+CAUGHT 32 'groups = np.array_split(order[some[part][order]], GROUPS)' -> 'groups = np.array_split(order, GROUPS)' ['test_the_shufflings']
+CAUGHT 33 'self.w * (pred - self.target[self.measure])' -> '(pred - self.target[self.measure])' ['test_the_errors_against_loops']
+CAUGHT 34 '/ self.tools.sigma[s]\n' -> '\n' ['test_the_errors_against_loops']
+CAUGHT 35 'np.sqrt(np.nanmean(d[s] ** 2, axis=1))' -> 'np.nanmean(np.abs(d[s]), axis=1)' ['test_the_errors_against_loops']
+CAUGHT 36 'np.random.default_rng(201), self.blocks.size' -> 'np.random.default_rng(202), self.blocks.' ['test_the_errors_against_loops']
+CAUGHT 37 'np.exp(np.log(e).mean(axis=-1))' -> 'e.mean(axis=-1)' ['test_one_count', 'test_the_errors_against_loops']
+CAUGHT 38 'for seed in SHUFFLES]\n' -> 'for seed in SHUFFLES[:-1]]\n' ['test_one_count', 'test_passed_and_decidable']
+CAUGHT 39 'np.exp(np.log(self.sets_shuffled).mean(axis=0))' -> 'self.sets_shuffled.mean(axis=0)' ['test_one_count']
+CAUGHT 40 'np.exp(np.log(self.errors_shuffled).mean())' -> 'self.errors_shuffled.min()' ['test_one_count', 'test_passed_and_decidable']
+CAUGHT 41 'self.E <= LIMIT_E and self.error < self.errors_shuffled.min()' -> 'self.E <= LIMIT_E' ['test_passed_and_decidable']
+CAUGHT 42 'self.E <= LIMIT_E and self.error < self.errors_shuffled.min()' -> 'self.E <= LIMIT_E and self.error <= self' ['test_passed_and_decidable']
+CAUGHT 43 'self.E <= LIMIT_E and' -> 'self.E < LIMIT_E and' ['test_passed_and_decidable']
+CAUGHT 44 'LIMIT_E, LIMIT_BETTER, NOTHING, STAT = 0.90,' -> 'LIMIT_E, LIMIT_BETTER, NOTHING, STAT = 0' ['test_passed_and_decidable', 'test_the_outcomes']
+CAUGHT 45 'np.nansum(np.nanvar(d[s], axis=0))' -> 'np.nansum(np.nanstd(d[s], axis=0))' ['test_one_count', 'test_passed_and_decidable']
+CAUGHT 46 '(self.stat > STAT).sum() < 2' -> '(self.stat > STAT).sum() < 3' ['test_passed_and_decidable']
+CAUGHT 47 '(self.stat > STAT).sum() < 2' -> '(self.stat > STAT).sum() < 1' ['test_passed_and_decidable']
+CAUGHT 48 'shuffled = np.stack([np.log(gmean(study.error(p, times))) for p in sel' -> 'shuffled = np.log(self.errors_shuffled)[' ['test_one_count']
+CAUGHT 49 'used = n[np.concatenate([study.train, study.measure])]' -> 'used = n' ['test_the_cut']
+CAUGHT 50 'e <= 1.01 * best' -> 'e <= best' ['test_the_cut']
+CAUGHT 51 '(min(c for c, e in' -> '(max(c for c, e in' ['test_the_cut']
+CAUGHT 52 'some = count >= 1' -> 'some = count >= 0' ['test_better_than_a_proton_or_none']
+CAUGHT 53 'for seed in SHUFFLES_1])' -> 'for seed in SHUFFLES])' ['test_better_than_a_proton_or_none']
+CAUGHT 54 'ratio <= LIMIT_BETTER and full.error < errors.min()' -> 'ratio <= LIMIT_BETTER' ['test_better_than_a_proton_or_none']
+CAUGHT 55 'ratio <= LIMIT_BETTER and full.error < errors.min()' -> 'full.error < errors.min()' ['test_better_than_a_proton_or_none']
+CAUGHT 56 '(np.asarray(plain_sets) < NOTHING).all()' -> '(np.asarray(plain_sets) < NOTHING).any()' ['test_the_outcomes']
+CAUGHT 57 '    if truth_E > LIMIT_E:\n' -> '    if truth_E >= LIMIT_E:\n' ['test_the_outcomes']
+CAUGHT 58 '    if truth_E > LIMIT_E:\n' -> '    if False:\n' ['test_the_outcomes']
+CAUGHT 59 'if not p and not d]' -> 'if not d]' ['test_the_outcomes']
+CAUGHT 60 'if not full[0] and not one[0] and open_:' -> 'if open_:' ['test_the_outcomes']
+CAUGHT 61 '        if better is None:\n' -> '        if False:\n' ['test_the_outcomes']
+CAUGHT 62 'if one[0] else "THE COUNT IS OUT")' -> 'if one[1] else "THE COUNT IS OUT")' ['test_the_outcomes']
+CAUGHT 63 'here[sample.row] = True' -> 'here[:] = True' ['test_the_tables']
+CAUGHT 64 'lead & (ev[LEAD_PDG] == 2212)' -> 'lead & (ev[LEAD_PDG] != 2212)' ['test_the_tables']
+CAUGHT 65 'w = study.w * times' -> 'w = 1.0 * times' ['test_two_or_more']
+CAUGHT 66 '(two[ok] * one_seen[ok] / one[ok]).sum() / two[ok].sum()' -> 'one_seen[ok].sum() / one[ok].sum()' ['test_two_or_more']
+CAUGHT 67 'two[~ok].sum() / two.sum()' -> 'two[ok].sum() / two.sum()' ['test_two_or_more']
+CAUGHT 68 'above >= 2, above == 1))\n        two_seen' -> 'above >= 2, above >= 1))\n        two_see' ['test_two_or_more']
+CAUGHT 69 '(study.w * (pred - 1))[ok]' -> '(pred - 1)[ok]' ['test_the_mean_of_the_weight_in_a_bin']
+CAUGHT 70 'choice, final = Study(tools, sample, "q1", "q2", "stored"), Study(tool' -> 'choice, final = Study(tools, sample, "h1' ['test_each_line_comes_from_its_own_part_and_target']
+CAUGHT 71 'cut[v], by_cut = choose_cut(choice, v)' -> 'cut[v], by_cut = choose_cut(final, v)' ['test_each_line_comes_from_its_own_part_and_target']
+CAUGHT 72 'truth = Tried(final, sample.stored.astype(float))' -> 'truth = Tried(final, sample.above.astype' ['test_each_line_comes_from_its_own_part_and_target']
+CAUGHT 73 'other = Study(tools, sample, "h1", "h2", "MC_nproton")' -> 'other = Study(tools, sample, "h1", "h2",' ['test_each_line_comes_from_its_own_part_and_target']
+CAUGHT 74 'if lightgbm.__version__ != LIGHTGBM:' -> 'if False:' ['test_a_stop_gives_no_result']
+CAUGHT 75 'if ok.sum() != n_signal:' -> 'if False:' ['test_a_stop_gives_no_result']
+CAUGHT 76 'mean() >= 1e-3:' -> 'mean() >= 1:' ['test_a_stop_gives_no_result']
+CAUGHT 77 'if not most < 1e-6:' -> 'if False:' ['test_a_stop_gives_no_result']
+CAUGHT 78 '            control_4(tools, emit)\n' -> '' ['test_a_stop_gives_no_result']
+CAUGHT 79 'lambda *f: kept.append(f), say)' -> 'emit, say)' ['test_a_stop_gives_no_result']
+CAUGHT 80 'if not 0.97 <= none' -> 'if not 0.90 <= none' ['test_control_4_sees_a_wrong_answer']
+CAUGHT 81 '<= 1.03 or none["full"].passed' -> '<= 1.10 or none["full"].passed' ['test_control_4_sees_a_wrong_answer']
+CAUGHT 82 'if not perfect["full"].passed:' -> 'if False:' ['test_control_4_sees_a_wrong_answer']
+CAUGHT 83 '    if better:\n        wrong' -> '    if False:\n        wrong' ['test_control_4_sees_a_wrong_answer']
+CAUGHT 84 'if not deaf["full"].E > LIMIT_E:' -> 'if False:' ['test_control_4_sees_a_wrong_answer']
+CAUGHT 85 '            rc = 1\n        except Exception' -> '            rc = 0\n        except Except' ['test_a_stop_gives_no_result']

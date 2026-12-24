@@ -7,7 +7,7 @@
 As w-launch-20261224: gencmp139's submit_head.sh and submit_tail.sh round the sent files, and gencmp139's launcher, with the names changed.
 The queue (debug), the time limit (30 minutes) and the price (0.5 node-hours) are gencmp139's own. The sent files are job.sh, the two
 programs, the second run's g0_produce.py, playlist 1B's two file lists, and what the fit reads under carried/ (CARRIED).
-pn_fit.py is written after its rule is bound; until then only the tests can build the package, with a stand-in.
+RULE.md is the bound rule; with another one nothing is written.
 """
 import importlib.util
 import sys
@@ -23,7 +23,15 @@ SELSET = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/mer
 RAN = {"g0_produce.py": "27360e7d60fb88f89ca2b3605ffe01cac614e0cbe9ac60eb2534629bff6a8c47",
        "manifests/1B_MC.txt": "89328d4fafe4d59818cbd0ea5c30427fe3221b800a057d100ed79866fb8a5bad",
        "manifests/1B_Data.txt": "91fa4a24774bfa800cd021dd712e61c777f600a7fa0c77ef1f54dad289764b1e"}
-CARRIED = {}          # {name under carried/: (repository path, sha256)}: the uncertainties, from the bound rule
+RULE = "e92b355d1b626ca1a2b3397a00c80eed97790a3f2851f170101437a63c692622"           # RULE.md, bound by the director on 24 December 2026
+# {name under carried/: (repository path, sha256)}: the bins and uncertainties (RULE.md, section 9), and what pn_fit.py imports
+CARRIED = {
+    "bins.tsv": (HERE.relative_to(REPO).as_posix() + "/bins.tsv", "a44b2fcfbdca3ad9f6f0228cb23c63e29d549f5c490d0a1df6945bb36d9e2f45"),
+    "omnifold_nn_core.py": ("nd-unfolding/omnifold_nn_core.py", "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582"),
+    "s5c_unfold.py": ("nd-unfolding/s5c_unfold.py", "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de"),
+    "s5p_stage1_inspect.py": ("nd-unfolding/s5p_stage1_inspect.py", "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71"),
+    "xsec_nd.py": ("nd-unfolding/xsec_nd.py", "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"),
+}
 
 spec = importlib.util.spec_from_file_location("mk_gencmp139", OLD / "mk_gencmp139.py")
 M = importlib.util.module_from_spec(spec)
@@ -90,9 +98,9 @@ def build(fit):
 def main():
     if sys.argv[1:] not in ([], ["--check"]):
         raise SystemExit("usage: mk_pnext.py [--check]")
+    if sha((HERE / "RULE.md").read_bytes()) != RULE:
+        raise SystemExit("RULE.md isn't the bound rule: nothing is written")
     fit = HERE / "pn_fit.py"
-    if not fit.is_file():
-        raise SystemExit("pn_fit.py is not written yet: its rule must be bound first")
     rc = 0
     for name, body in build(fit.read_bytes()).items():
         p = HERE / name

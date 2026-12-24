@@ -276,6 +276,16 @@ class Simulation(Base):
         self.ana("mc", MC_RUNS[1], override={R.SEC_PION: ak.concatenate([v[:3], v[3:4][:, 1:], v[4:]])})
         self.stops("the lists of secondary candidates have different lengths")
 
+    def test_a_pdg_list_of_another_length_leaves_out_the_table_only(self):
+        v = T.branch_values("mc", ROWS, MC_RUNS[1])[R.SEC_PDG]
+        self.ana("mc", MC_RUNS[1], override={R.SEC_PDG: ak.concatenate([v[:3], v[3:4][:, 1:], v[4:]])})
+        self.assertEqual(self.go(), 0, self.text)
+        self.assertIn("the PDG list has another length: left out", self.text)
+        self.assertIn("pdg=no", self.text)
+        with np.load(self.d / "ev.npz") as ev:
+            self.assertFalse(set(R.PDGS) & set(ev.files))
+            self.assertTrue({R.LEAD, R.LEAD_PION, R.SEC, R.SEC_PION} <= set(ev.files))
+
 
 class Data(Base):
     def test_a_file_without_an_event_is_skipped_and_named(self):

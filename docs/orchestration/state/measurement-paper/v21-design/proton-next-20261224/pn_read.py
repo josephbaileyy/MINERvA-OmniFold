@@ -144,6 +144,10 @@ def candidates(g0, emit, open_file, paths, key, n_expected, with_pdg):
     size = ak.to_numpy(ak.num(col[SEC], axis=1))
     for b in lists:
         if (ak.to_numpy(ak.num(col[b], axis=1)) != size).any() or (ak.to_numpy(col[b + "_sz"]) != size).any():
+            if b == SEC_PDG:                           # the rule's control 8: only the table that needs it is left out
+                emit("S", "mc", "the PDG list has another length: left out")
+                with_pdg, ones, lists = False, ones[:2], lists[:2]
+                break
             raise Stop("the lists of secondary candidates have different lengths (%s)" % b)
     out = {b: ak.to_numpy(col[b]) for b in ones}
     out.update({b: ak.to_numpy(ak.flatten(col[b], axis=1)) for b in lists})

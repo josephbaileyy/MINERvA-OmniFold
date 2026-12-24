@@ -29,6 +29,8 @@ F = [
     ("not pdg_bad)", "True)"),
     ("int(size[:ok.sum()].sum())", "int(size.sum())"),
     ("raise Stop(\"the lists of secondary", "print(\"the lists of secondary"),
+    ("if b == SEC_PDG:   ", "if b == SEC_PION:   "),
+    ("with_pdg, ones, lists = False, ones[:2], lists[:2]", "with_pdg = False"),
     ("if got != selset_sha:", "if False:"),
     ("if t.num_entries == 0:", "if False:"),
     ("            wrong += [(\"data\", g0.TREE, b) for b in got]\n", ""),
