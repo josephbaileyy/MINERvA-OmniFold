@@ -1,8 +1,7 @@
 {
  "schema": "fd-deposit-candidate-predictions/1",
  "label": "generator predictions compared with the sixteen cells in the article's figure, with the observables defined as in the measurement: GENIE, GENIE + MEC, MINERvA Tune v1 and NuWro on hydrocarbon, GiBUU on carbon (GiBUU in eight cells); not part of the measurement",
- "status": "candidate, not deposited: nothing is uploaded and no DOI is minted until Joseph releases it",
- "release": "whether this file goes into a deposit is Joseph's call at release, separately from the measurement",
+ "status": "PRELIMINARY until it is published",
  "use": "chi2 = d^T (C[c,c] + diag(V_g))^-1 d, d = f - g on the prediction's cells c (fd_g_compare.compare); shape-only adds 100 f f^T on c, ndf n - 1; V_g = (sigma_Vg_over_f f)^2, recomputed from the sigma_Vg_over_f that Stage G's readout prints, with which every Stage G chi2 is reproduced",
  "predictions": [
   {
