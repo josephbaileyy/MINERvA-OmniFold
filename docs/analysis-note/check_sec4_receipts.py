@@ -6439,6 +6439,10 @@ V2_PINS = {
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
+    "hcov": ("v2-20261130/hadronic-cov135-20261224/run-135/readout.json.txt", "f5feb52eb0c5da7610d49e8ee3d5b086388c79f749705e53f7c7b04cf021a358"),
+    "hcov-bins": ("v2-20261130/hadronic-cov135-20261224/run-135/bins.tsv", "77c46b8300fb40b1211352c45d5dafb2f9ded775f33345b4f2ac05e20ba5e899"),
+    "hcov-missing": ("v2-20261130/hadronic-cov135-20261224/missing-share/missing-share.json", "12574feec7ce76dcccd8ede49793d40023cccfd78b363a045fb4e7f61897fa15"),
+    "hcov-rules": ("v2-20261130/hadronic-cov135-20261224/DECLARATION.md", "94b1cd51ac2e412de8064158b7b6336905587da4794f1dfb2d61fadbd06bdb46"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
     "scan-log": (V2_RHO + "scan/out/run.txt", "2d01d5dac7564d4511c47c9c6bd525fca1e8888c55d9980b697470bdbd3c6153"),
 }
@@ -7709,6 +7713,174 @@ def _gauss_pt() -> bool:
     return m == [("17.2", "1.69", "0.098")] and abs(1.69 / 17.2 - 0.098) < 0.0005
 
 
+# The 135 MeV coverage test of the hadronic spectra (2026-12-24): the three tables are rebuilt from the run's record and compared as text.
+_HC_EDGES = {"eavail": ("0", "0.1", "0.2", "0.4", "0.8", "1.5", "3", "100"), "q3": ("0", "0.2", "0.4", "0.6", "0.8", "1.2", "2", "100"),
+             "w": ("0", "1.1", "1.4", "1.8", "2.2", "3", "100")}
+_HC_NAME = {"eavail": "$E_{\\mathrm{avail}}$", "q3": "$q_3$", "w": "$W$", "eavail_q3": "$(E_{\\mathrm{avail}},q_3)$", "eavail_w": "$(E_{\\mathrm{avail}},W)$"}
+_HC_TUNES = ("ar23", "g18")
+
+
+def _hc_rows(spectrum: str) -> list[dict]:
+    """The spectrum's tested bins in bins.tsv. Every other bin must be one that the readout lists as empty (ValueError otherwise)."""
+    L = v2rec("hcov-bins").rstrip("\n").split("\n")
+    rows = [r for r in (dict(zip(L[0].split("\t"), x.split("\t"))) for x in L[1:]) if r["spectrum"] == spectrum]
+    s, tested = v2rec("hcov")["spectra"][spectrum], [r for r in rows if r["state"] == "tested"]
+    if (len(rows), len(tested)) != (s["bins"], s["tested"]) or s["not_evaluated"] or sorted(int(r["bin"]) for r in rows if r["state"] != "tested") != sorted(s["empty"]):
+        raise ValueError(f"hadronic coverage: {spectrum} has a bin that is neither tested nor listed as empty")
+    return tested
+
+
+def _hc_range(obs: str, i: str) -> str:
+    e = _HC_EDGES[obs]
+    return f"{e[int(i)]}--{e[int(i) + 1]}"
+
+
+def _hc_ratio(r: dict, t: str) -> float:
+    return abs(float(r[f"{t}_bias"])) / float(r[f"{t}_sigma"])
+
+
+def _hc_bias(r: dict, t: str) -> str:
+    return f"${100 * float(r[f'{t}_bias']):+.1f}\\pm{100 * float(r[f'{t}_bias_se']):.1f}$"
+
+
+def _hc_low(r: dict, t: str) -> bool:
+    """The bin's reading at one tune, from its count and its limit; it must be the record's own."""
+    low = int(r[f"{t}_covered"]) <= int(r[f"{t}_largest_low_count"])
+    if low != (r[f"{t}_low"] == "yes"):
+        raise ValueError("hadronic coverage: a count and its reading disagree")
+    return low
+
+
+def _hc_joint_table() -> str:
+    d, out = v2rec("hcov"), ""
+    for sp, name in _HC_NAME.items():
+        rows, cols = _hc_rows(sp), []
+        for t in _HC_TUNES:
+            j, n = d["spectra"][sp]["tunes"][t]["joint"], sum(_hc_low(r, t) for r in rows)
+            if j["low"] != (j["covered"] <= j["largest_low_count"]) or n != len(d["spectra"][sp]["tunes"][t]["low_bins"]):
+                raise ValueError("hadronic coverage: the readout and the bins disagree")
+            bold = lambda x, b: f"\\textbf{{{x}}}" if b else f"{x}"
+            cols += [bold(j["covered"], j["low"]), f"{100 * j['target']:.1f}", str(j["largest_low_count"]),
+                     f"{100 * j['chance_low_without_noise']:.2f}/{100 * j['chance_low_with_noise']:.2f}", bold(n, n > 0)]
+        out += f"    {name} & {len(rows)} & " + " & ".join(cols) + " \\\\\n"
+    return out
+
+
+def _hc_bins_table() -> str:
+    parts = []
+    for sp, other in (("eavail_q3", "q3"), ("eavail_w", "w")):
+        rows, out = _hc_rows(sp), ""
+        low = [r for r in rows if any(_hc_low(r, t) for t in _HC_TUNES)]
+        for t in _HC_TUNES:  # the caption: the lowest count and the largest |b|/sigma of each spectrum are in the table
+            if min(rows, key=lambda r: int(r[f"{t}_covered"])) not in low or max(rows, key=lambda r: _hc_ratio(r, t)) not in low:
+                raise ValueError("hadronic coverage: an extreme bin is not in the table")
+        for r in low:
+            c = [_hc_range("eavail", r["eavail_bin"]), f"{'$q_3$' if other == 'q3' else '$W$'} {_hc_range(other, r[other + '_bin'])}"]
+            for t in _HC_TUNES:
+                b, p = _hc_low(r, t), [f"{1e4 * float(r[f'{t}_chance_low_{w}_noise']):.1f}" for w in ("without", "with")]
+                if b and p[0] != p[1]:
+                    raise ValueError("hadronic coverage: P differs with the noise")
+                n = r[f"{t}_covered"]
+                c += [f"\\textbf{{{n}}}" if b else n, f"{100 * float(r[f'{t}_target']):.1f}", r[f"{t}_largest_low_count"], p[0] if b else "--",
+                      _hc_bias(r, t), f"{_hc_ratio(r, t):.2f}"]
+            out += "    " + " & ".join(c) + " \\\\\n"
+        parts.append(out)
+    return "    \\addlinespace[2pt]\n".join(parts)
+
+
+def _hc_single_table() -> str:
+    out = ""
+    for sp in ("eavail", "q3", "w"):
+        rows = _hc_rows(sp)
+        if any(_hc_low(r, t) for r in rows for t in _HC_TUNES):
+            raise ValueError("hadronic coverage: a single bin is within its limit")
+        for t in _HC_TUNES:
+            a, b = min(rows, key=lambda r: int(r[f"{t}_covered"])), max(rows, key=lambda r: _hc_ratio(r, t))
+            out += (f"    {_HC_NAME[sp]} & {t.upper()} & {_hc_range(sp, a[sp + '_bin'])} & {a[f'{t}_covered']} & {100 * float(a[f'{t}_target']):.1f} & "
+                    f"{a[f'{t}_largest_low_count']} & {_hc_range(sp, b[sp + '_bin'])} & {_hc_bias(b, t)} & {_hc_ratio(b, t):.2f} \\\\\n")
+    return out
+
+
+def _hc_two_d() -> bool:
+    """Sec. 5.2: none of the joint regions in 2D; five bins each, all five at one tune and three of them at the other."""
+    d = v2rec("hcov")
+    for sp in ("eavail_q3", "eavail_w"):
+        low = [{r["bin"] for r in _hc_rows(sp) if _hc_low(r, t)} for t in _HC_TUNES]
+        a, b = sorted(low, key=len)
+        if not (len(b) == 5 and len(a) == 3 and a < b and all(d["spectra"][sp]["tunes"][t]["joint"]["covered"] == 0 for t in _HC_TUNES)):
+            return False
+    return d["of"] == 300
+
+
+def _hc_one_d() -> bool:
+    """Sec. 5.2: q3's joint counts, low at both tunes, against 0.68 x 300; nothing else is low in the three single spectra."""
+    j = {sp: [v2rec("hcov")["spectra"][sp]["tunes"][t]["joint"] for t in _HC_TUNES] for sp in ("eavail", "q3", "w")}
+    return ([x["covered"] for x in j["q3"]] == [163, 165] and all(x["low"] and round(300 * x["target"]) == 204 for x in j["q3"])
+            and not any(x["low"] for sp in ("eavail", "w") for x in j[sp])
+            and not any(_hc_low(r, t) for sp in j for r in _hc_rows(sp) for t in _HC_TUNES))
+
+
+def _hc_worst() -> bool:
+    """App. A.4: the lowest count of all, its bin, its bias at the two tunes and that bias over the tested uncertainty."""
+    rows = [r for sp in _HC_NAME for r in _hc_rows(sp)]
+    n, r, t = min(((int(r[f"{t}_covered"]), r, t) for r in rows for t in _HC_TUNES), key=lambda x: x[0])
+    return (n == 20 and r["spectrum"] == "eavail_q3" and (_hc_range("eavail", r["eavail_bin"]), _hc_range("q3", r["q3_bin"])) == ("0.2--0.4", "1.2--2")
+            and [round(100 * float(r[f"{t}_bias"])) for t in _HC_TUNES] == [18, 23] and all(1.75 < _hc_ratio(r, t) < 2.5 for t in _HC_TUNES))
+
+
+def _hc_power() -> bool:
+    """App. A.4: the chance to notice 60%, for each family's largest low count at a target of 68.27%, from the binomial itself."""
+    import math
+    t, want = v2rec("hcov-rules"), {"the five joint tests": (183, 66), "the 20 bins of E_avail, q3 and W": (179, 47), "the 91 bins of the two pairs": (175, 30)}
+    for fam, (k, p) in want.items():
+        if len(re.findall(rf"^\| {re.escape(fam)} \| [^|]+ \| {k} or fewer[^|]*\| {p}% /", t, re.M)) != 1:
+            return False
+        if round(100 * sum(math.comb(300, i) * 0.6 ** i * 0.4 ** (300 - i) for i in range(k + 1))) != p:
+            return False
+    return True
+
+
+def _hc_missing() -> bool:
+    d = v2rec("hcov-missing")
+    return d["same_events_at_135_MeV"] is True and all(f"{100 * x:.3f}" == "0.010" for x in [d["share_of_cross_section_prior"], *d["share_of_cross_section_bounds_any_tune"]])
+
+
+def _hc_excess_bin() -> bool:
+    """Fig. 6's caption: the outlined bin (E_avail 0.1-0.2, q3 1.2-2) at the two tunes."""
+    r = [r for r in _hc_rows("eavail_q3") if (r["eavail_bin"], r["q3_bin"]) == ("1", "5")]
+    return len(r) == 1 and [round(100 * float(r[0][f"{t}_bias"])) for t in _HC_TUNES] == [18, 22]
+
+
+_HC_JOINT = """\
+    $E_{\\mathrm{avail}}$ & 7 & 219 & 68.4 & 183 & 0.43/0.43 & 0 & 187 & 68.4 & 183 & 0.35/0.35 & 0 \\\\
+    $q_3$ & 7 & \\textbf{163} & 68.0 & 182 & 0.38/0.38 & 0 & \\textbf{165} & 68.0 & 181 & 0.18/0.18 & 0 \\\\
+    $W$ & 6 & 227 & 68.3 & 183 & 0.38/0.38 & 0 & 241 & 68.4 & 183 & 0.39/0.39 & 0 \\\\
+    $(E_{\\mathrm{avail}},q_3)$ & 34 & \\textbf{0} & 73.6 & 199 & 0.39/0.48 & \\textbf{5} & \\textbf{0} & 73.7 & 200 & 0.61/0.74 & \\textbf{3} \\\\
+    $(E_{\\mathrm{avail}},W)$ & 42 & \\textbf{0} & 73.3 & 198 & 0.45/0.72 & \\textbf{3} & \\textbf{0} & 73.4 & 199 & 0.53/0.79 & \\textbf{5} \\\\
+"""
+_HC_BINS = """\
+    0--0.1 & $q_3$ 1.2--2 & \\textbf{78} & 67.7 & 173 & 1.5 & $+17.5\\pm0.6$ & 1.59 & \\textbf{48} & 67.7 & 173 & 1.3 & $+22.6\\pm0.6$ & 2.09 \\\\
+    0.1--0.2 & $q_3$ 0.4--0.6 & \\textbf{163} & 68.0 & 174 & 1.1 & $-4.4\\pm0.3$ & 0.88 & 178 & 68.0 & 174 & -- & $-3.4\\pm0.3$ & 0.69 \\\\
+    0.1--0.2 & $q_3$ 1.2--2 & \\textbf{93} & 67.7 & 173 & 2.2 & $+18.4\\pm0.6$ & 1.50 & \\textbf{60} & 67.7 & 173 & 2.4 & $+22.1\\pm0.7$ & 1.80 \\\\
+    0.2--0.4 & $q_3$ 1.2--2 & \\textbf{45} & 68.0 & 174 & 1.4 & $+18.3\\pm0.5$ & 1.91 & \\textbf{20} & 68.0 & 174 & 2.3 & $+22.7\\pm0.5$ & 2.32 \\\\
+    0.8--1.5 & $q_3$ 0.8--1.2 & \\textbf{153} & 68.2 & 175 & 1.8 & $+10.2\\pm0.4$ & 0.98 & 206 & 68.2 & 175 & -- & $+6.5\\pm0.4$ & 0.66 \\\\
+    \\addlinespace[2pt]
+    0.1--0.2 & $W$ 1.8--2.2 & \\textbf{173} & 68.1 & 174 & 1.8 & $+16.5\\pm0.7$ & 0.89 & \\textbf{172} & 68.0 & 174 & 1.5 & $+16.2\\pm0.7$ & 0.88 \\\\
+    0.2--0.4 & $W$ 1.8--2.2 & \\textbf{170} & 68.1 & 175 & 2.4 & $+15.4\\pm0.6$ & 0.88 & \\textbf{173} & 68.1 & 175 & 2.1 & $+14.8\\pm0.6$ & 0.87 \\\\
+    0.2--0.4 & $W$ 3--100 & \\textbf{85} & 68.3 & 175 & 1.6 & $-27.4\\pm0.3$ & 1.14 & \\textbf{85} & 68.2 & 175 & 2.3 & $-27.1\\pm0.3$ & 1.13 \\\\
+    0.4--0.8 & $W$ 1.1--1.4 & 179 & 68.1 & 174 & -- & $-4.0\\pm0.3$ & 0.70 & \\textbf{172} & 68.2 & 175 & 1.8 & $-4.5\\pm0.3$ & 0.83 \\\\
+    3--100 & $W$ 0--1.1 & 172 & 65.9 & 167 & -- & $-5.7\\pm1.0$ & 0.33 & \\textbf{161} & 66.1 & 168 & 1.2 & $-9.2\\pm0.9$ & 0.54 \\\\
+"""
+_HC_SINGLE = """\
+    $E_{\\mathrm{avail}}$ & AR23 & 0.4--0.8 & 207 & 68.3 & 179 & 0.4--0.8 & $-2.5\\pm0.2$ & 0.48 \\\\
+    $E_{\\mathrm{avail}}$ & G18 & 0--0.1 & 209 & 68.2 & 178 & 0.2--0.4 & $+3.9\\pm0.2$ & 0.51 \\\\
+    $q_3$ & AR23 & 0--0.2 & 197 & 68.0 & 178 & 0.6--0.8 & $-1.9\\pm0.2$ & 0.41 \\\\
+    $q_3$ & G18 & 0--0.2 & 205 & 68.0 & 178 & 0.6--0.8 & $-1.5\\pm0.2$ & 0.31 \\\\
+    $W$ & AR23 & 3--100 & 202 & 67.8 & 177 & 0--1.1 & $-1.8\\pm0.3$ & 0.24 \\\\
+    $W$ & G18 & 3--100 & 209 & 67.7 & 177 & 0--1.1 & $-1.4\\pm0.3$ & 0.19 \\\\
+"""
+
+
 FOLD_CLAIMS = (
     ("FOLD-1 Sec. 5.1: our result does not reproduce the measured muon counts (muon-fold fold-2.json: G 8.98, Q 106, both \"doesn't fit\")", "sec5_xsec.tex",
      "Our result does not reproduce the muon counts that we measured. We passed it back through the simulated detector and compared it with the counts "
@@ -7909,6 +8081,24 @@ FOLD_CLAIMS = (
      "In the prior, the change of mass alters the bins of the hadronic spectra by at most about $5\\%$, or about $0.4$ times their uncertainty.", _bias_prior),
     ("BIAS-9 App. A.5: the feature injected in pT, against the records document's own row (text with text: no result file with these numbers is known)", "appD_reproducibility.tex",
      "In the bins where it is largest, the Gaussian feature changes the cross section by $17.2\\%$ (root mean square), and the residual there is $1.69\\%$.", _gauss_pt),
+    ("HCOV-1 Sec. 5.2: the joint regions and the single bins of the two-dimensional spectra (readout.json.txt, bins.tsv)", "sec5_xsec.tex",
+     "We tested how often such uncertainties contain the truth, with the pseudo-experiments of Sec.~\\ref{sec:summed-closure} on the \\SI{135}{MeV} version, 300 at each of two GENIE tunes (Appendix~\\ref{app:hadronic-coverage}). In both two-dimensional spectra, the joint region never contains the truth, and in each of them, the uncertainties of five single bins contain it too rarely, all five at one tune and three of them at the other.", _hc_two_d),
+    ("HCOV-2 Sec. 5.2: q3 alone, and no shortfall found in the rest (readout.json.txt, bins.tsv)", "sec5_xsec.tex",
+     "For $q_3$ alone, the joint region also contains it too rarely, in 163 and 165 of the 300, where our error model predicts about 204. For $E_{\\mathrm{avail}}$ alone and $W$ alone, and in the single bins of $q_3$, we found no shortfall, but the test can miss a small one, and it does not look for coverage that is too high.", _hc_one_d),
+    ("HCOV-3 App. A.4: the table of the joint tests, rebuilt from the record", "appD_reproducibility.tex",
+     " ".join(_HC_JOINT.split()), lambda: _hc_joint_table() == _HC_JOINT),
+    ("HCOV-4 App. A.4: the table of the ten bins, rebuilt from the record", "appD_reproducibility.tex",
+     " ".join(_HC_BINS.split()), lambda: _hc_bins_table() == _HC_BINS),
+    ("HCOV-5 App. A.4: the table of the three single spectra, rebuilt from the record", "appD_reproducibility.tex",
+     " ".join(_HC_SINGLE.split()), lambda: _hc_single_table() == _HC_SINGLE),
+    ("HCOV-6 App. A.4: the lowest count and its bias (bins.tsv)", "appD_reproducibility.tex",
+     "The lowest count is 20 of 300, at $0.2\\leq E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $1.2\\leq q_3<2~\\mathrm{GeV}/c$, where the unfolded cross section is too high by $18\\%$ and $23\\%$ at the two tunes, about twice the tested uncertainty.", _hc_worst),
+    ("HCOV-7 App. A.4: what the test can notice (DECLARATION.md, recomputed)", "appD_reproducibility.tex",
+     "If an uncertainty contained the truth in $60\\%$ of cases instead of $68\\%$, we would notice with a probability of $66\\%$ in a joint test, $47\\%$ in a bin of $E_{\\mathrm{avail}}$, $q_3$ or $W$, and $30\\%$ in a bin of the two-dimensional spectra.", _hc_power),
+    ("HCOV-8 App. A.4: the events in none of the spectra (missing-share.json)", "appD_reproducibility.tex",
+     "Events with no defined true $q_3$ or $W$, $0.010\\%$ of the cross section, are in none of the spectra.", _hc_missing),
+    ("HCOV-9 Fig. 6: the outlined bin at the two tunes (bins.tsv)", "sec5_xsec.tex",
+     "and too high by $18\\%$ and $22\\%$ at the two GENIE tunes of Table~\\ref{tab:hadronic-coverage-bins}.", _hc_excess_bin),
     ("ITER-1 Sec. 3.1: from five to fifty iterations, less than a tenth of the bias goes (Tier 3 readout b0362c38; the words are tier3-design's)", "sec3_strategy.tex",
      "In our tests, more iterations did not cure this bias. In noise-free simulation with an earlier version of this analysis, with GiBUU or a changed $q_3$ distribution as the truth, going "
      "from five to fifty iterations removes less than a tenth of the bias in the sixteen regions (root mean square; Sec.~\\ref{sec:method-dependence}).", _iterations),
@@ -9315,6 +9505,22 @@ def _ibu2_plant(d: dict, view: str, truth: str, k: str, way: str, factor: float)
     return d
 
 
+def _hc_plant(d: dict, sp: str, tune: str, field: str, value) -> dict:
+    d = json.loads(json.dumps(d))
+    d["spectra"][sp]["tunes"][tune]["joint"][field] = value
+    return d
+
+
+def _hc_cell(t: str, sp: str, b: str, col: str, value: str, covered: str | None = None) -> str:
+    """bins.tsv with one cell changed (and, if given, that tune's count)."""
+    L = t.split("\n"); h = L[0].split("\t"); i, = [n for n, x in enumerate(L) if x.split("\t")[:2] == [sp, b]]
+    c = L[i].split("\t"); c[h.index(col)] = value
+    if covered is not None:
+        c[h.index(col.split("_")[0] + "_covered")] = covered
+    L[i] = "\t".join(c)
+    return "\n".join(L)
+
+
 def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """The rows on the misfit to our own muon counts: each fails when its sentence or number changes and when its record moves."""
     import copy
@@ -9394,6 +9600,16 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-7c", SD, "We chose their rule after seeing the results as well", "We chose their rule before seeing the results"),
             ("BIAS-8", S4, "by at most about $5\\%$", "by at most about $1\\%$"),
             ("BIAS-9", SD, "the residual there is $1.69\\%$", "the residual there is $0.046\\%$"),
+            ("HCOV-1", S5, "the joint region never contains the truth, and in each", "the joint region rarely contains the truth, and in each"),
+            ("HCOV-1", S5, "all five at one tune and three of them at the other", "all five at both tunes"),
+            ("HCOV-2", S5, "in 163 and 165 of the 300", "in 165 and 163 of the 300"), ("HCOV-2", S5, "predicts about 204", "predicts about 214"),
+            ("HCOV-2", S5, "we found no shortfall, but the test can miss a small one", "we found no shortfall"),
+            ("HCOV-3", SD, "0.61/0.74", "0.61/0.61"), ("HCOV-3", SD, "\\textbf{165} & 68.0 & 181", "165 & 68.0 & 181"),
+            ("HCOV-4", SD, "$+22.7\\pm0.5$ & 2.32", "$+22.7\\pm0.5$ & 1.32"), ("HCOV-4", SD, "$-27.4\\pm0.3$", "$+27.4\\pm0.3$"),
+            ("HCOV-5", SD, "$W$ & AR23 & 3--100 & 202", "$W$ & AR23 & 3--100 & 212"),
+            ("HCOV-6", SD, "too high by $18\\%$ and $23\\%$ at the two tunes", "too low by $18\\%$ and $23\\%$ at the two tunes"),
+            ("HCOV-7", SD, "and $30\\%$ in a bin of the two", "and $47\\%$ in a bin of the two"), ("HCOV-8", SD, "$0.010\\%$ of the cross section, are", "$0.10\\%$ of the cross section, are"),
+            ("HCOV-9", S5, "too high by $18\\%$ and $22\\%$", "too high by $18\\%$ and $23\\%$"),
             ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
             ("ITER-1", S3, "more iterations did not cure", "more iterations cured"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
@@ -9508,6 +9724,17 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-15", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_nuwro", "5", "second", 1.6), "binned IBU misses more bins of its own"),
             ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_genie_mec", "20", "second", 0.9), "binned IBU better with GENIE with MEC after 20 iterations"),
             ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_gibuu", "30", "first", 0.7), "a ratio above the limit relative to the truth"),
+            ("HCOV-1", "hcov", lambda d: _hc_plant(d, "eavail_w", "g18", "covered", 1), "one joint region contains the truth"),
+            ("HCOV-1", "hcov-bins", lambda t: _hc_cell(t, "eavail_q3", "4", "g18_low", "yes", covered="100"), "a sixth bin is low"),
+            ("HCOV-2", "hcov", lambda d: _hc_plant(d, "w", "ar23", "low", True), "the joint test in W is low"),
+            ("HCOV-3", "hcov", lambda d: _hc_plant(d, "q3", "ar23", "chance_low_with_noise", 0.0048), "another chance"),
+            ("HCOV-4", "hcov-bins", lambda t: _hc_cell(t, "eavail_w", "17", "ar23_bias", "-0.2835"), "another bias in one bin"),
+            ("HCOV-4", "hcov-bins", lambda t: _hc_cell(t, "eavail_w", "20", "ar23_bias", "-0.9"), "the largest bias is in a bin outside the table"),
+            ("HCOV-5", "hcov-bins", lambda t: _hc_cell(t, "q3", "5", "g18_covered", "190"), "another bin has the lowest count"),
+            ("HCOV-6", "hcov-bins", lambda t: _hc_cell(t, "eavail_q3", "19", "g18_covered", "30"), "another lowest count"),
+            ("HCOV-7", "hcov-rules", lambda t: t.replace("175 or fewer | 30%", "175 or fewer | 57%"), "another chance to notice"),
+            ("HCOV-8", "hcov-missing", lambda d: {**d, "share_of_cross_section_prior": 0.00104}, "ten times the share"),
+            ("HCOV-9", "hcov-bins", lambda t: _hc_cell(t, "eavail_q3", "12", "ar23_bias", "0.194"), "another bias in the outlined bin"),
             ("BIAS-7", "figs-outlined", lambda d: {**d, "q3": {**d["q3"], "outlined_bins": [11]}}, "the figure outlines another bin"),
             ("FOLD-32", "fold", js(*own, "reads", "fits"), "our result fits"),
             ("FOLD-13", "fold", js("folds", "IBU", "G", 2.4), "the binned IBU does not fit"),
