@@ -1,6 +1,6 @@
 # Larger GENIE and NuWro samples: the measuring job
 
-**State:** written and tested on stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** launcher made from the programs at cfb27709 (#2904), tested on stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 
 **Why:** above p∥ = 15 GeV/c the differences between the models and our result are partly the models' own statistics: GENIE's error is 3 to 4 % at 15–40 GeV/c and 9 % at 40–60. The director
 approved larger samples on 24 December 2026, at most 20 node-hours on m5425, not for version 2, and asked for time and memory of one small piece of each generator first. That is this job.
@@ -31,7 +31,7 @@ No cross section is calculated. A run that has started is never continued or rep
 | `fetch_remote.sh` | the read-only fetch: logs, the table and the file sizes, all text |
 | `mk_gensize.py`, `connect_gensize.sh` | the launcher and its generator: small139-20261222's, with its name, title and two checksums changed |
 
-**Fill in once the programs are on main:** `C` in `submit_remote.sh`, then `python3 -B mk_gensize.py --repo <clone>`.
+**Check the launcher:** `python3 -B mk_gensize.py --repo <clone> --check`.
 **Tests:** `python3 -B tests/test_gensize_launch.py` and `python3 -I -B 3d-unfolding/genie/larger_samples/test_gensize.py`, one to two minutes each.
 
 **Not tested here:** the connection, the clone from GitHub, NERSC's own Python setup, and the generators. Whether the cross-section table is still on scratch is checked on 27 December.
