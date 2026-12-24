@@ -27,6 +27,18 @@ repository; Joseph decides about their release. No NERSC step was needed.
   each run, such as the job number. The record is run.json `30f564ee…` in `refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out`. A repeat on a second node gave the same weights bit for bit
   (`central139-20261222/README.md`).
 
+## The completeness as a file
+
+`completeness139.npz`, sha256 `143228a86595238d0a5e84e53f6fcc6950374e24def34bee8b14075c56b7d81a`, is version 2's completeness for the released weights. PRELIMINARY, like everything here.
+
+- **Array:** `completeness`, shape (14, 16, 7, 7, 6), `float64`. Axes: pT, p_parallel, E_avail, q3, W, with the edges `edges_0` to `edges_4` of `constants.npz` (`d2aac066…`). 0 where a fine cell has no event, as there.
+  `meta` is a JSON text with the sha256 of every input and program.
+- **Where it comes from:** the events' prior weights and true variables, by moving the 17 events at a cell edge. It isn't a copy of the run's own array. `nd-unfolding/weights139/completeness_139.py` repeats the
+  whole measurement and writes the file only if the result is `weights139.json` again.
+- **Checked a second time without these programs:** the weights with this array give the sixteen reported cells to 7.1e-11, and each fine cell to 5.8e-8. With completeness 1 the cells are off by up to 3.3e-6.
+- **Don't use the `completeness` in `constants.npz` with these weights.** That one is version 1's. It has another value in 30 fine cells, is 0 in 4 fine cells that have events here, and isn't 0 in 5 that have none.
+  The edges, the volumes and the flux in `constants.npz` are the right ones.
+
 ## The same rows as the two-dimensional weights
 
 App. D says that the two-dimensional weights are on "the same rows, in the same order, as those of the sixteen-cell weights", with true pT and p_parallel equal in single precision. **This holds for
