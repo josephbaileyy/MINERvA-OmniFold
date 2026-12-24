@@ -10331,6 +10331,8 @@ docs/orchestration/state/eavail-k-check-20261214/k_check_v2_events.py	tracked	MA
 docs/orchestration/state/eavail-k-check-20261214/test_eavail_k_check.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/test_k_check_v2_events.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/tests.txt	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
+docs/orchestration/state/eavail-k-check-20261214/v2-run-20261224/k-check-v2.json.txt	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
+docs/orchestration/state/eavail-k-check-20261214/v2-run-20261224/out.txt	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-switch-pricing-20261031/bracket_16cell.py	tracked	MACHINE	state-artifact	eavail-switch-pricing-20261031		generated		exact-path-only	yes
 docs/orchestration/state/eavail-switch-pricing-20261031/bracket_16cell.txt	tracked	MACHINE	state-artifact	eavail-switch-pricing-20261031		generated		exact-path-only	yes
 docs/orchestration/state/eavail-switch-pricing-20261031/step0/cluster-outputs-sha256.txt	tracked	MACHINE	state-artifact	eavail-switch-pricing-20261031		generated		exact-path-only	yes
