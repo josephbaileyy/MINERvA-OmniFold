@@ -125,6 +125,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-24, limitation-resolver: does GiBUU lose energy on carbon (the director asked for the package 2026-12-24)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-carbon-20270104":
+        "GiBUU on carbon with rescattering off (login route)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
