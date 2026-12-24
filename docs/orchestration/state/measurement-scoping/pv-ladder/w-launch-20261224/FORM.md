@@ -14,8 +14,8 @@ and a window token, and is one connection, with `--check-only` first. **No step 
   fence takes the commit and accepts only that folder.
 - **Both lines end on 31 December 2026, 18:00Z.** A step that hasn't run by then needs a new line.
 
-**The fence:** cov2d's `fence_wstudy-r1.py`, sha256 `19cb3f78cf9c118d3e3e4f33b0e9c8918ca1ae260dbe6ebfef2bd0002960c9bc`, built on the scripts of this folder. The
-director approves it separately; if it is rebuilt, the sum in the director's line counts.
+**The fence** is cov2d's, built on the scripts of this folder and approved by the director separately. Its sum isn't written here or in the lines:
+each line asks for "fence CLEAR at the merge commit". If `connect_wstudy.sh`, `submit_remote.sh`, `fetch_remote.sh` or `INPUTS-WSTUDY.sha256` changes, it is rebuilt.
 
 **Before each step:** `hub/NERSC-STOP` is absent; the launch clone is clean at the signed commit; the launcher's sha256 comes from a
 command, not from this page; `python3 -B mk_wstudy.py --check` says OK four times. The launcher itself needs 35 minutes left on the key.

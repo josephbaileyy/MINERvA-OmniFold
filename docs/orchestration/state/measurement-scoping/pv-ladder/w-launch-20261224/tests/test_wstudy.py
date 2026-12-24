@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -26,6 +27,9 @@ spec.loader.exec_module(MK)
 P = "/pscratch/sd/j/josephrb"
 TOKEN = "ACK-COV2D-T1"
 PV = "nd-unfolding/pv-ladder"
+# At NERSC the job runs below /pscratch, which preflight.py's path rule covers. No test can write there, so each fake pscratch has the
+# rule's other mark in its path. Below a plain /tmp the rule never applied, and that hid a fault (24 December 2026).
+RULED = "MINERvA-OmniFold-ps"
 PLAN = json.loads((REPO / MK.PLAN).read_text())
 ROWS = (PKG / "order.txt").read_text().split()
 PREFLIGHT = 'python3 -B "$EXITW" preflight.py "$PW/repo" order.txt'
@@ -62,7 +66,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.d)
-        self.ps = self.d / "ps"
+        self.ps = self.d / RULED
         self.ps.mkdir()
         for n, b in {"squeue": "true", "sacct": "true", "iris": 'echo "m3246_g x y 10.0 100.0"', "lfs": 'echo "/pscratch 5 900000000 0"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo 777', "scancel": 'echo "scancel $*" >> "$T/calls"',
@@ -137,33 +141,62 @@ class Package(unittest.TestCase):
 
 
 class Preflight(unittest.TestCase):
-    """preflight.py with stand-ins for the programs, so that no LightGBM is needed"""
+    """preflight.py as the job starts it: through fs4_row_exit.py, beside repo/, in a folder that its path rule covers. Stand-ins for the
+    programs, so that no LightGBM is needed"""
 
-    def go(self, unfold="", extra="", order="a b"):
+    def go(self, unfold="", order="a b"):
         d = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, d)
-        pv = d / "pw/repo" / PV
+        pw, other = d / RULED / "wstudy-x", d / "MINERvA-OmniFold/other"
+        pv = pw / "repo" / PV
         pv.mkdir(parents=True)
-        (d / "MINERvA-OmniFold").mkdir()
-        (d / "MINERvA-OmniFold/foreign.py").write_text("")
+        other.mkdir(parents=True)
+        for n in ("foreign1", "foreign2"):
+            (other / f"{n}.py").write_text("")
+        shutil.copy(PKG / "preflight.py", pw)
+        shutil.copy(REPO / MK.EXITW, pw / "repo" / MK.EXITW)
         (pv / "lightgbm.py").write_text("__version__ = '0'\n")
         (pv / "w_study_analyze.py").write_text("")
-        (pv / "w_study_unfold.py").write_text(f"import types\ndef load():\n    print('2D loaded')\n{unfold}\ns5n_pseudo = types.SimpleNamespace(load_u2d=load)\n"
+        (pv / "w_study_unfold.py").write_text(f"import sys, types\nOTHER = {str(other)!r}\ndef load():\n    print('2D loaded')\n{unfold}\n"
+                                              "s5n_pseudo = types.SimpleNamespace(load_u2d=load)\n"
                                               "def load_plan(): return {'runs': {'a': 1, 'b': 2}}, 'sha'\n")
-        (d / "order.txt").write_text(order)
-        code = f"import sys, runpy; sys.path.append({str(d / 'MINERvA-OmniFold')!r}); {extra}sys.argv = ['p', {str(d / 'pw/repo')!r}, {str(d / 'order.txt')!r}]; " \
-               f"runpy.run_path({str(PKG / 'preflight.py')!r}, run_name='__main__')"
-        return subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
+        (pw / "order.txt").write_text(order)
+        return subprocess.run([sys.executable, "-B", str(pw / "repo" / MK.EXITW), "preflight.py", str(pw / "repo"), "order.txt"],
+                              capture_output=True, text=True, cwd=pw)
+
+    def test_it_passes_where_the_job_runs_it(self):
+        r = self.go()
+        self.assertEqual((r.returncode, r.stdout.split("\n")[0], r.stderr), (0, "2D loaded", ""))
+        self.assertIn("preflight OK: 2 rows", r.stdout)
 
     def test_its_stops(self):
-        r = self.go()
-        self.assertEqual((r.returncode, r.stdout.split("\n")[0]), (0, "2D loaded"), r.stderr)
-        self.assertIn("preflight OK: 2 rows", r.stdout)
-        r = self.go(extra="import foreign; ")
-        self.assertEqual((r.returncode, "STOP foreign comes from" in r.stderr), (1, True), r.stderr)
+        r = self.go(unfold="    sys.path.append(OTHER); import foreign1, foreign2")
+        self.assertEqual((r.returncode, r.stderr.count("STOP foreign"), r.stderr.count("STOP")), (1, 2, 2), r.stderr)
+        self.assertNotIn("preflight OK", r.stdout)
         r = self.go(order="a a b")
         self.assertEqual((r.returncode, "STOP order.txt is not the run list" in r.stderr), (1, True))
         self.assertNotEqual(self.go(unfold="    raise ImportError('u2d')").returncode, 0)
+
+    def test_modules_without_a_full_path_are_listed(self):
+        r = self.go(unfold="    sys.modules['rel'] = types.SimpleNamespace(__file__='a/b.py'); sys.modules['num'] = types.SimpleNamespace(__file__=7)")
+        self.assertEqual((r.returncode, r.stdout.count("no full path, not checked:")), (0, 2), r.stderr)
+
+    def test_the_path_rule(self):
+        spec = importlib.util.spec_from_file_location("preflight", PKG / "preflight.py")
+        F = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(F)
+
+        class Odd:
+            def __getattr__(self, k):
+                raise RuntimeError("asked ROOT")
+
+        def names(**files):
+            mods = {k: types.SimpleNamespace(__file__=v) for k, v in files.items()}
+            return [[x.split()[0] for x in part] for part in
+                    F.foreign(dict(mods, odd=Odd(), none=types.SimpleNamespace()), Path("/pscratch/u/w/repo"), Path("/global/env"), Path("/pscratch/u/w/preflight.py"))]
+        self.assertEqual(names(own="/pscratch/u/w/preflight.py", repo="/pscratch/u/w/repo/a.py", env="/global/env/lib/b.py", std="/usr/lib/c.py"), [[], ["odd"]])
+        self.assertEqual(names(beside="/pscratch/u/w/other.py", same="/pscratch/u/x/preflight.py", near="/pscratch/u/w/repo2/a.py",
+                               up="/pscratch/u/w/repo/../z.py", git="/home/u/MINERvA-OmniFold/d.py"), [["beside", "git", "near", "same", "up"], ["odd"]])
 
 
 class Remote(Base):

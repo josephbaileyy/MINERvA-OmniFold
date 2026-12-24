@@ -35,7 +35,17 @@ M=[("job.sh",'[ "$rc" -ne 0 ] || [ -s "products/$1.npz" ] || rc=97',':',"Job.tes
 ("job.sh",'["verdict"]\' ||','\' ||',"Job.test_no_report_or_a_file_changed_during_the_job"),
 ("job.sh",'[ "$rc" -le 1 ] &&','true &&',"Job.test_no_report_or_a_file_changed_during_the_job"),
 ("job.sh",'sha256sum -c --quiet --strict sent.sha256 || end 9 "STOP a sent file changed during the job"','true',"Job.test_no_report_or_a_file_changed_during_the_job"),
-("preflight.py",'            raise SystemExit(f"STOP {name} comes from {p}")','            pass',"Preflight"),
+("preflight.py",'            bad.append(f"{name} comes from {p}")','            pass',"Preflight"),
+("preflight.py",'p == own or ','',"Preflight.test_it_passes_where_the_job_runs_it"),
+("preflight.py",'p == own or ','',"Whole"),
+("preflight.py",'p == own or ','p.parent == own.parent or ',"Preflight.test_the_path_rule"),
+("preflight.py",'p == own or ','p.name == own.name or ',"Preflight.test_the_path_rule"),
+("preflight.py",' or str(p).startswith("/pscratch/")','',"Preflight.test_the_path_rule"),
+("preflight.py",'"MINERvA-OmniFold" in str(p) or ','',"Preflight"),
+("preflight.py",'not isinstance(f, str) or ','',"Preflight"),
+("preflight.py",' or not os.path.isabs(f)','',"Preflight"),
+("preflight.py",'        except Exception as exc:','        except AttributeError as exc:',"Preflight.test_the_path_rule"),
+("preflight.py",'for line in bad))','for line in bad[:1]))',"Preflight.test_its_stops"),
 ("preflight.py",'    W.s5n_pseudo.load_u2d()\n','',"Preflight"),
 ("order.txt",'5D-round-0\n5D-closure','5D-closure\n5D-round-0',"Package"),
 ]
@@ -44,7 +54,7 @@ def one(k):
     for r in KEEP:
         s=R/r; t=d/r
         t.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copytree(s,t,dirs_exist_ok=True) if s.is_dir() else shutil.copy(s,t)
+        shutil.copytree(s,t,ignore=shutil.ignore_patterns('__pycache__')) if r==REL else t.symlink_to(s)     # only the package is copied
     p=d/REL/f; x=p.read_text(); assert x.count(a)==1,(k,x.count(a)); p.write_text(x.replace(a,b))
     if f in ("job.sh","preflight.py"): subprocess.run([sys.executable,"-B",str(d/REL/"mk_wstudy.py")],check=True,capture_output=True)
     out=[]

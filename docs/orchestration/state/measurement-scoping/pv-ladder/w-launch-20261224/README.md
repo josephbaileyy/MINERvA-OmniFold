@@ -40,9 +40,13 @@ To see it: `diff` the two folders' `connect_*.sh`, and the lines of `submit_remo
 
 ## Tests
 
-`python3 -B tests/test_wstudy.py`: 20 tests. One of them runs the real programs with the job's own command lines, from the submit script to
+`python3 -B tests/test_wstudy.py`: 23 tests. One of them runs the real programs with the job's own command lines, from the submit script to
 the report, on made-up inputs through all 33 rows (LightGBM 4.6.0; ROOT is only a stand-in there, because the rows import it and don't use it).
-It is skipped where LightGBM or scikit-learn is missing, as on GitHub's machines. `mutants.txt`: 31 planted faults, all caught.
+It is skipped where LightGBM or scikit-learn is missing, as on GitHub's machines. `mutants.txt`: 41 planted faults, all caught.
+
+**The fault of 24 December:** `preflight.py` refuses modules from elsewhere on scratch, and in the job it lies there itself, beside `repo/`. It would have
+stopped every job with code 2. The tests had only run below `/tmp`, where the rule doesn't apply; GitHub's check found it. Now the fake scratch of
+every test has a path that the rule covers. The unedited scripts have also run in `review`'s closed box, where `/pscratch` is a real path: code 0, 33 products, the report.
 
 **Not tested here:** the real ROOT and the real inputs. The preflight and the first four rows meet both first.
 
