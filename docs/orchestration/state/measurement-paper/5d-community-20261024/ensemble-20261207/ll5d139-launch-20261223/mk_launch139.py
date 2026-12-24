@@ -2,7 +2,8 @@
 """Write the two launchers from tunes139's, or check them:  python3 -B mk_launch139.py [--check]
 
 connect139.sh: tunes139's gates, snapshot and one ssh step are unchanged. Changed: the header, the folder for the output, the two scripts and their sha256,
-the modes, and one gate more: a hub file NERSC-STOP refuses everything.
+the modes, and two gates more: a hub file NERSC-STOP refuses everything, and the products of a gate, which hold its sealed clip file, go only into the
+closed folder, which must be there already.
 connect_stage139.sh: connect139.sh with one mode, stage. Its snapshot is stage139.sh and, behind it, version 2's two files, each compared with its sha256
 in pins139.json. After the step it unpacks the two tune ratio files at home and compares theirs.
 """
@@ -25,6 +26,8 @@ HEADER = """#!/bin/bash
 # cannot run, refuses (exit 6). The driver refuses the same in every command and input on the node.
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
 # The OUT is committed before it is read; for `fetch products`, s.out is the tar, which stays out of git, and s.err is its log.
+# A gate's products hold its sealed clip file: that s.out alone goes to CLOSEDROOT/fetch-<UTC>/, a folder on both closed lists, and the rest to OUT as
+# always. This launcher never makes CLOSEDROOT itself.
 """
 MODES = """  login|fetch)
           FLAG=; A=("${@:4}")
@@ -34,6 +37,22 @@ MODES = """  login|fetch)
           if [ "$MODE" = login ]; then SCRIPT=$SL; PIN=$SL_SHA; else SCRIPT=$SF; PIN=$SF_SHA; fi
           WALL=3300; RCMD="exec timeout -k 150 3000 nice -n 19 bash -s ${A[*]}" ;;
   *) echo "REFUSED: usage: <sha> <token> login|fetch <arguments> [--check-only]"; exit 2 ;;"""
+
+CLOSED = """SHUT=
+if [[ "$MODE ${A[*]}" == fetch\\ products\\ ll5d139-gate-* ]]; then
+  bad=$(safe_dir "$CLOSEDROOT") || { echo "REFUSED: the closed folder: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+  st=$(pf_stat_mp "$CLOSEDROOT") && [ "$st" = "$ME 700" ] || { echo "REFUSED: the closed folder is owner and mode [$st], not $ME 700"; exit 3; }
+  SHUT=$CLOSEDROOT
+fi
+"""
+
+CLOSED_OUT = """SOUT=$OUT
+if [ -n "$SHUT" ]; then
+  SOUT=$SHUT/$MODE-$TS
+  mkdir -m 0700 "$SOUT" || { echo "REFUSED: could not create $SOUT"; exit 3; }
+  echo "s.out goes to $SOUT"
+fi
+"""
 
 PINS = HERE.parents[6] / "nd-unfolding/ensemble/ll5d139/pins139.json"
 STAGE_HEADER = """#!/bin/bash
@@ -95,6 +114,14 @@ def connect() -> bytes:
     return text.encode()
 
 
+def closed(text: str) -> bytes:
+    """connect139.sh itself: connect() with the closed folder for the products of a gate. The copy step's launcher is made without it."""
+    text = edit(text, "REPOROOT=", "REPOROOT=", "CLOSEDROOT=/home/agent/ibu-chi-data/ll5d139-closed\n")
+    text = edit(text, 'bad=$(safe_dir "${SNAPROOT%/*}")', "bad=", CLOSED)
+    text = edit(text, 'echo "OUT=$OUT"\n', "printf 's ", 'echo "OUT=$OUT"\n' + CLOSED_OUT)
+    return edit(text, '> "$OUT/$x.out"', ' 2> "$OUT/$x.err"', '> "$SOUT/$x.out"').encode()
+
+
 def connect_stage(script: bytes | None = None, pins: dict | None = None) -> bytes:
     """``script`` and ``pins``: made-up ones, for the tests."""
     script = script or (HERE / "stage139.sh").read_bytes()
@@ -118,7 +145,7 @@ def main() -> int:
     if sys.argv[1:] not in ([], ["--check"]):
         raise SystemExit("usage: mk_launch139.py [--check]")
     rc = 0
-    for name, body in (("connect139.sh", connect()), ("connect_stage139.sh", connect_stage())):
+    for name, body in (("connect139.sh", closed(connect().decode())), ("connect_stage139.sh", connect_stage())):
         p = HERE / name
         if sys.argv[1:]:
             same = p.is_file() and p.read_bytes() == body

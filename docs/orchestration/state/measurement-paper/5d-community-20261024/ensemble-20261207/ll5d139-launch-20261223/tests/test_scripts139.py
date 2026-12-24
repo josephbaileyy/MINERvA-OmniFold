@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -361,7 +362,7 @@ class Launcher(unittest.TestCase):
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
         for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock", CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""',
-                         SNAPROOT=f"{self.d}/priv/snap", STOPFILE=f"{self.d}/NERSC-STOP").items():
+                         SNAPROOT=f"{self.d}/priv/snap", STOPFILE=f"{self.d}/NERSC-STOP", CLOSEDROOT=f"{self.d}/closed").items():
             blk, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
         (self.pkg / "connect139.sh").write_text(src[:b0] + blk + src[b1:])
@@ -401,6 +402,27 @@ class Launcher(unittest.TestCase):
             log = (self.d / "ssh.log").read_text().splitlines()
             self.assertEqual((len(log), log[0].endswith("bash -s " + " ".join(args[1:]))), (1, True))
             self.assertEqual((self.d / "stdin").read_bytes(), (PKG / f).read_bytes())
+
+    def test_a_gates_products_go_into_the_closed_folder_only(self):
+        gate, shut = ("fetch", "products", "ll5d139-gate-g18-20261223T160519Z"), self.d / "closed"
+        for make in (lambda: None, lambda: shut.mkdir(mode=0o750), lambda: (shut.rmdir(), shut.symlink_to(self.d / "priv"))):
+            make()
+            for more in ((), ("--check-only",)):
+                r = self.go(self.sha, TOKEN, *gate, *more)
+                self.assertEqual((r.returncode, "the closed folder" in r.stdout), (3, True), r.stdout + r.stderr)
+        self.assertFalse((self.d / "ssh.log").exists() or (self.d / "out").exists(), "it connected, or wrote outside")
+        shut.unlink()
+        shut.mkdir(mode=0o700)
+        r = self.go(self.sha, TOKEN, *gate)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        (got,), (log,) = list(shut.iterdir()), list((self.d / "out").iterdir())
+        self.assertEqual((got.name, [p.name for p in got.iterdir()], (got / "s.out").read_text(), got.stat().st_mode & 0o777), (log.name, ["s.out"], "remote\n", 0o700))
+        self.assertEqual({p.name for p in log.iterdir()}, {"s.err", "s-rc.txt", "script-sha256.txt", "launcher-sha256.txt", "remote-commands.txt", "window.txt", "utc.txt"})
+        time.sleep(1.1)
+        for other in (("fetch", "logs", gate[2]), ("fetch", "products", "ll5d139-pilot-20261227T010203Z")):
+            self.assertEqual(self.go(self.sha, TOKEN, *other).returncode, 0)
+            time.sleep(1.1)
+        self.assertEqual((len(list(shut.iterdir())), len(list((self.d / "out").iterdir())), len(list((self.d / "out").glob("*/s.out")))), (1, 3, 2))
 
 
 class Committed(unittest.TestCase):

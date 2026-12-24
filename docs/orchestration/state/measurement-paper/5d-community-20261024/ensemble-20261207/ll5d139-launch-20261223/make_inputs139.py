@@ -112,10 +112,12 @@ def sealed(t: str, tune: str, calib: str) -> dict:
     """The clip file that this tune's gate sealed: {path, sha256}. The gate passed, on this calibration, and its two records agree on the digest."""
     pw, f = fetched(t)
     at, name = f"step/gate-{tune}/", f"gate-{tune}"
+    need(re.fullmatch(re.escape(S) + rf"ll5d139-{name}-[0-9]{{8}}T[0-9]{{6}}Z", pw), f"{tune}: the fetch log is not of a folder of this gate")
     need({at + name + ".json", at + "launch-run.json"} <= set(f), f"{tune}: the fetch log lacks one of the gate's two records")
     g, run = json.loads(f[at + name + ".json"]), json.loads(f[at + "launch-run.json"])
     need((g["truth"], g["verdict"], run["index"], run["verdict"]) == (tune, "PASS", name, "PASS"), f"{tune}: not this tune's gate, or it did not pass")
-    raw = fetched(calib)[1]["step/calib/calib.json"]
+    raw = fetched(calib)[1].get("step/calib/calib.json")
+    need(raw is not None, "the calibration's fetch log has no calib.json")
     c = json.loads(raw)
     need(g["calibration_sha256"] == sha(raw.encode()) and g["code_sha256"] == c["code_sha256"] and g["inputs"] == c["inputs"],
          f"{tune}: the gate's calibration, code or inputs are not the accepted calibration's")

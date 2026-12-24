@@ -9,6 +9,8 @@
 # cannot run, refuses (exit 6). The driver refuses the same in every command and input on the node.
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
 # The OUT is committed before it is read; for `fetch products`, s.out is the tar, which stays out of git, and s.err is its log.
+# A gate's products hold its sealed clip file: that s.out alone goes to CLOSEDROOT/fetch-<UTC>/, a folder on both closed lists, and the rest to OUT as
+# always. This launcher never makes CLOSEDROOT itself.
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -26,6 +28,7 @@ PERL=/usr/bin/perl
 STAT=/usr/bin/stat
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
+CLOSEDROOT=/home/agent/ibu-chi-data/ll5d139-closed
 REPOROOT=$HERE/../../../../../../..
 STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
 # --- end of the block
@@ -134,6 +137,12 @@ safe_dir() {   # safe_dir <absolute path>: prints the first component that fails
     [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }
   done
 }
+SHUT=
+if [[ "$MODE ${A[*]}" == fetch\ products\ ll5d139-gate-* ]]; then
+  bad=$(safe_dir "$CLOSEDROOT") || { echo "REFUSED: the closed folder: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+  st=$(pf_stat_mp "$CLOSEDROOT") && [ "$st" = "$ME 700" ] || { echo "REFUSED: the closed folder is owner and mode [$st], not $ME 700"; exit 3; }
+  SHUT=$CLOSEDROOT
+fi
 bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
 [ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }
 bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
@@ -215,6 +224,12 @@ echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, 
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
+SOUT=$OUT
+if [ -n "$SHUT" ]; then
+  SOUT=$SHUT/$MODE-$TS
+  mkdir -m 0700 "$SOUT" || { echo "REFUSED: could not create $SOUT"; exit 3; }
+  echo "s.out goes to $SOUT"
+fi
 printf 's %s %s\n' "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt"
 printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt"
 printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
@@ -231,7 +246,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
-    < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
+    < "$script" > "$SOUT/$x.out" 2> "$OUT/$x.err"
   rc=$?
   echo "$rc" > "$OUT/$x-rc.txt"
   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"

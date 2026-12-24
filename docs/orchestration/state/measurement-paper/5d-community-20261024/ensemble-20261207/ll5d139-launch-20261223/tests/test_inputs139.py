@@ -186,7 +186,11 @@ class Inputs(unittest.TestCase):
             return lambda b: json.dumps({**json.loads(b), k: v})
         for what, log, why in (("a digest in the gate's record", good["g18"].replace(clip, "0" * 64, 1), "not at its digest"),
                                ("a digest in the run's record", good["g18"][:at] + good["g18"][at:].replace(clip, "0" * 64), "not at its digest"),
-                               ("the other tune's log", good["ar23"], "lacks one"), ("no folder", good["g18"].replace(" PW=", " XX=", 1), "name the run's folder"),
+                               ("the other tune's log", good["ar23"], "not of a folder of this gate"),
+                               ("a record less", good["g18"].replace("== FILE step/gate-g18/launch-run.json ", "== FILE step/gate-g18/launch-no.json ", 1), "lacks one"), ("no folder", good["g18"].replace(" PW=", " XX=", 1), "name the run's folder"),
+                               ("another folder", good["g18"].replace("ll5d139-gate-g18-2026", "ll5d139-gate-g18-x2026", 1), "not of a folder of this gate"),
+                               ("the other gate's folder", good["g18"].replace("/ll5d139-gate-g18-", "/ll5d139-gate-ar23-", 1), "not of a folder of this gate"),
+                               ("another place", good["g18"].replace("PW=/pscratch/", "PW=/x/pscratch/", 1), "not of a folder of this gate"),
                                ("a gate that stopped", again(good["g18"], gate, field("verdict", "STOP")), "did not pass"),
                                ("a run that failed", again(good["g18"], run, field("verdict", "FAIL")), "did not pass"),
                                ("another calibration", again(good["g18"], gate, field("calibration_sha256", "0" * 64)), "calibration, code or inputs"),
@@ -196,6 +200,8 @@ class Inputs(unittest.TestCase):
                                ("another gate record", again(good["g18"], gate, field("n", 3001)), "another digest for the gate's record")):
             with self.subTest(what), self.assertRaisesRegex(mk.Refused, why):
                 mk.build({**good, "g18": log})
+        with self.assertRaisesRegex(mk.Refused, "has no calib.json"):
+            mk.build({**good, "calib": good["g18"]})
 
     def test_staged_and_cresp_are_left_as_they_are(self):
         w, now = json.loads(self.made[mk.WORLD]), json.loads((REPO / mk.WORLD).read_text())
