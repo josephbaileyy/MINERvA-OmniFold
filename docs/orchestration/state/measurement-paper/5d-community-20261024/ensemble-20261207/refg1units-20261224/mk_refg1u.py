@@ -35,14 +35,14 @@ F, W = R.F, R.F.W
 REPO, sha, once, END, edited = W.S.REPO, W.sha, W.once, W.END, R.edited
 CFG = json.loads((REPO / "nd-unfolding/ref_g1_139/config.json").read_text())
 WEIGHTS = ENS / "ll5d139-launch-20261223/inputs/weights139.json"
-SENT = ("inputs.sha256", "weights.tsv", "cone.txt", "run_units.py", "job.sh")
+SENT = ("inputs.sha256", "weights.tsv", "cone.txt", "made.txt", "run_units.py", "job.sh")
 TITLE = b"REF-G1-139's IBU units for version 2"
 HEAD = [
     (F.TITLE, TITLE), (b"(feat139-20261224)", b"(refg1units-20261224)"), (b"mk_feat139.py", b"mk_refg1u.py"),
     (b"the three input files hashed in full without moving their access times;", b"the pinned input files hashed in full without moving their access times;"),
     (b"J=feat139; ACC=m5425\n", b"J=refg1u; ACC=m5425\n"),
     (b"TL=01:55:00; NODE_H=2                              # one node; the rules' limit is 2 node-hours",
-     b"TL=02:30:00; NODE_H=2.5                            # one node; the declaration's limit is 5 node-hours; run_units.py stops above 2.2"),
+     b"TL=02:30:00; NODE_H=2.5                            # one node; the declaration's limit is 5 node-hours; run_units.py stops itself after 2.2"),
     (b"NEED_KIB=2097152; NEED_INODES=1500                 # 2 GiB: 0.75 GiB of clone, ten small products and the logs",
      b"NEED_KIB=2097152; NEED_INODES=1000                 # 2 GiB: 0.75 GiB of clone, one tar and the logs; the units stay in the node's memory"),
     (b"INODE_CAP=1200                                     # the clone (README); more is a STOP",

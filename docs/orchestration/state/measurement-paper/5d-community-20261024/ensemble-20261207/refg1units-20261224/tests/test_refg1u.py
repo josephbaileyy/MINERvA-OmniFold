@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -45,7 +46,7 @@ OLD = 10 ** 18
 FETCH = "fetch-20270103T010203Z"
 UNITS = RU.roster(MK.CFG, json.loads((REPO / MK.CFG["listing"]["path"]).read_text()))
 # the program's stand-in: a product and a marker per unit, and the line with its time. FAULT: "<unit> <what>".
-PROGRAM = '''import hashlib, json, os, sys
+PROGRAM = '''import hashlib, json, os, sys, time
 a, out = sys.argv, sys.argv[sys.argv.index("--out") + 1]
 os.makedirs(out, exist_ok=True)
 bad, what = (os.environ.get("FAULT", "") + " x x").split()[:2]
@@ -58,10 +59,24 @@ for u in [a[i + 1] for i, x in enumerate(a) if x == "--unit"]:
         continue
     if u == bad and what == "extra":
         open(f"{out}/more.npz", "x")
+    if u == bad and what == "ended":
+        os.kill(os.getpid(), 15)
+    if u == bad and what == "limit":                      # Slurm's signal to everything in the job
+        os.killpg(0, 15)
+    if u == bad and what == "stubborn":                  # it answers the end with an error of its own
+        import signal
+        signal.signal(signal.SIGTERM, lambda *_: os._exit(4))
+        time.sleep(300)
+    if u == bad and what == "sleep":                      # a product without its marker, half of another file, and no end
+        open(f"{out}/{n}.npz", "x").write("VALUE")
+        open(f"{out}/{n}.npz.partial-1.tmp", "x")
+        time.sleep(300)
     if u == bad and what == "dirty":
         open(os.environ["CODE"] + "/nd-unfolding/ibu1/ibu1.py", "a").write("#")
     b = ("VALUE " + n).encode()
     open(f"{out}/{n}.npz", "xb").write(b)
+    if u == bad and what == "nomark":
+        continue
     open(f"{out}/{n}.done", "x").write(json.dumps({"unit": n, "verdict": "FAIL" if (u, what) == (bad, "fail") else "PASS", "sha256": hashlib.sha256(b + (b"x" if (u, what) == (bad, "sum") else b"")).hexdigest()}))
     print(json.dumps({"unit": n, "seconds": float(os.environ.get("SECONDS_EACH", "0"))}), flush=True)
 '''
@@ -100,6 +115,7 @@ class Remote(unittest.TestCase):
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
                      "scontrol": f'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${{REL:-0}}"; fi; {show}',
                      "df": 'echo head; echo "x 1 1 ${ROOM:-200000000} 1% /tmp"',
+                     "mkdir": f'[ -z "${{NOMKDIR:-}}" ] || [[ "$*" != "$T"/node/* ]] || exit 1; exec {shutil.which("mkdir")} "$@"',
                      # the clone shares this repository's objects; every other git call is the real one
                      "git": f'[ "$3" = clone ] && set -- "$1" "$2" clone --shared "${{@:4}}"; exec {GIT} "$@"',
                      "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"'}.items():
@@ -117,7 +133,7 @@ class Remote(unittest.TestCase):
 
     def sh(self, src, *argv, text=True, **env):
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "SBATCH_", "GIT_"))}
-        return subprocess.run(["bash", "-s", *argv], input=src if text else src.encode(), capture_output=True, text=text, timeout=300,
+        return subprocess.run(["bash", "-s", *argv], input=src if text else src.encode(), capture_output=True, text=text, timeout=300, start_new_session=True,
                               env={**clean, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), **env})
 
     def submit(self, edit=(), **env):
@@ -125,13 +141,15 @@ class Remote(unittest.TestCase):
         return self.sh(subst(src, (f"\nP={P}\n", f"\nP={self.ps}\n"), ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n", f"\nURL={REPO}\n"),
                              ("\nPY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n", f"\nPY={sys.executable}\n"), *edit), "submit", **env)
 
-    def job(self, pw, **env):
+    def job(self, pw, *edits, **env):
         """The sent job. Its runner is the sent one, with the stand-in in place of the program that unfolds."""
         src = subst((pw / "job.sh").read_text(), ("^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), ("\nENVP=/global/homes/j/josephrb/.conda/envs/root_6_28\n", f"\nENVP={self.d}/env\n"),
                     ("\nCONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda\n", f"\nCONDA={self.d}/bin/conda\n"),
                     ("mktemp -d /tmp/refg1u.XXXXXX", f"mktemp -d {self.node}/refg1u.XXXXXX"), ('-B "$PW/run_units.py" ', f'-B "{self.d}/runner.py" '))
-        (self.d / "runner.py").write_text(subst((pw / "run_units.py").read_text(), ('str(code / "nd-unfolding/ref_g1_139/ref_g1_139.py")', repr(str(self.d / "program.py")))))
-        return self.sh(src, str(pw), SLURM_JOB_ID="777", **env)
+        (self.d / "runner.py").write_text(subst((pw / "run_units.py").read_text(), *edits, ('str(code / "nd-unfolding/ref_g1_139/ref_g1_139.py")', repr(str(self.d / "program.py")))))
+        r = self.sh(src, str(pw), SLURM_JOB_ID="777", **env)
+        self.assertEqual(list(self.node.iterdir()), [], "the job left its folder in the node's memory")      # after every end in these tests
+        return r
 
     def fetch(self, pw, **env):
         r = self.sh(subst((PKG / "fetch_remote.sh").read_text(), (f"\nP={P}\n", f"\nP={self.ps}\n")), "fetch", pw.name, text=False, **env)
@@ -143,7 +161,7 @@ class Remote(unittest.TestCase):
             (pw / f"logs/job-777.{x}").write_text(text)
         return self.fetch(pw, **env)
 
-    def unpack(self, r, new=True):
+    def unpack(self, r, new=True, before=()):
         shut = self.d / "closed"
         if new:
             shutil.rmtree(shut, ignore_errors=True)
@@ -153,7 +171,7 @@ class Remote(unittest.TestCase):
         (self.d / "s.err").write_text(r.stderr)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc = UN.main([FETCH, str(self.d / "s.err")], shut)
+            rc = UN.main([*before, FETCH, str(self.d / "s.err")], shut)
         return rc, out.getvalue(), shut / FETCH / "units"
 
     def calls(self):
@@ -187,8 +205,9 @@ class Remote(unittest.TestCase):
         self.assertLess(int(re.search(r"clone files=(\d+)", r.stdout).group(1)), 900)
         j = self.job(pw)
         self.assertEqual((j.returncode, j.stderr), (0, ""), j.stdout[-2000:])
-        self.assertIn("2180 units: {'central': 1, 'CV': 1, 'replica': 2000, 'bank': 67, 'Flux': 100, 'detector': 8, 'vertex': 3}\n", j.stdout)
-        self.assertRegex(j.stdout, r"\n24 processes ended after [\d.]+ min; with an error: {}\nUNITS 2180 all PASS; units\.tar sha256=[0-9a-f]{64}\nREFG1U rc=0 ")
+        self.assertIn("2180 units: {'central': 1, 'CV': 1, 'replica': 2000, 'bank': 67, 'Flux': 100, 'detector': 8, 'vertex': 3}; made before: 0\n", j.stdout)
+        self.assertRegex(j.stdout, r"\nfirst units: .* one process: 0\.\d+ GB of memory and 0\.00 GB of copies; free on the node: [\d.]+ GB\nPROCESSES 24 of 24: each needs 0\.\d+ GB with the margin of 1\.2\n")
+        self.assertRegex(j.stdout, r"\n24 processes ended after [\d.]+ min; ended by the job at 2\.2 h: 0; with an error: {}\nUNITS 2180 of 2180 PASS; units\.tar sha256=[0-9a-f]{64}\nREFG1U rc=0 ")
         seen = (self.d / "seen").read_text().splitlines()      # the copies of the inputs go to the node's memory, with four threads per process
         self.assertEqual((len(seen), len(set(seen))), (25, 1))
         self.assertRegex(seen[0], rf"^{self.node}/refg1u\.\w+/tmp 4 v2 4$")
@@ -217,36 +236,105 @@ class Remote(unittest.TestCase):
                             str(code / "nd-unfolding/ref_g1_139"), " ".join(UNITS)], capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout.split()), (0, ["2180", *map(RU.file_name, UNITS)]), r.stderr[-1500:])
 
-    def test_a_projection_above_the_limit_stops_the_job(self):
+    def again(self, pw):
+        for x in ("lanes", "units.tar"):
+            (shutil.rmtree if x == "lanes" else Path.unlink)(pw / x)
+        (pw / "tmp").rmdir()
+
+    def test_a_projection_above_the_cap_stops_the_job(self):
         pw = self.submitted()
-        for each, rc in (("60", 7), ("44", 7)):          # 2 x (2,173 units x 44 s / 24 processes + 44 s) = 2.24 h
-            j = self.job(pw, SECONDS_EACH=each)
-            self.assertEqual((j.returncode, "STOP the projection is above the limit" in j.stdout, (pw / "units.tar").exists()), (rc, True, False), j.stdout[-600:])
-            self.assertEqual([x.name for x in (pw / "lanes").iterdir()], ["first.log"])
-            r = self.ended(pw, j, STATE="FAILED|7:0")
-            self.assertEqual((r.returncode, r.stdout, "NO UNITS FETCHED" in r.stderr, "projection for the rest" in r.stderr), (0, b"", True, True))
-            shutil.rmtree(pw / "lanes"), (pw / "tmp").rmdir()
+        j = self.job(pw, SECONDS_EACH="95")              # 2 x (2,173 units x 95 s / 24 processes + 95 s) = 4.83 h
+        self.assertEqual((j.returncode, "PROCESSES 24 of 24" in j.stdout), (0, True), j.stdout[-600:])
+        self.again(pw)
+        j = self.job(pw, SECONDS_EACH="99")
+        self.assertEqual((j.returncode, "STOP the projection is above the declaration's cap" in j.stdout, (pw / "units.tar").exists()), (7, True, False), j.stdout[-600:])
+        self.assertEqual([x.name for x in (pw / "lanes").iterdir()], ["first.log"])
+        r = self.ended(pw, j, STATE="FAILED|7:0")
+        self.assertEqual((r.returncode, r.stdout, "NO UNITS FETCHED" in r.stderr, "projection for the rest" in r.stderr), (0, b"", True, True))
+
+    def test_only_as_many_processes_as_the_memory_allows(self):
+        pw = self.submitted()
+        j = self.job(pw, SLURM_MEM_PER_NODE="70")        # MiB; the stand-in needs 10 to 20 of them
+        n = int(re.search(r"\nPROCESSES (\d+) of 24: ", j.stdout).group(1))
+        need = float(re.search(r"each needs ([\d.]+) GB", j.stdout).group(1))
+        self.assertEqual((j.returncode, "UNITS 2180 of 2180 PASS" in j.stdout, len(list((pw / "lanes").glob("lane*.log")))), (0, True, n), j.stdout[-600:])
+        self.assertTrue(1 <= n < 24 and n * (need - 0.005) * 1e9 <= 70 * 2 ** 20 < (n + 1) * (need + 0.005) * 1e9, j.stdout)
+        self.again(pw)
+        j = self.job(pw, SLURM_MEM_PER_NODE="5")
+        self.assertEqual((j.returncode, "STOP not even one process fits" in j.stdout, (pw / "units.tar").exists()), (7, True, False), j.stdout[-600:])
+
+    def test_a_job_that_stops_itself_and_a_second_one_for_the_rest(self):
+        pw = self.submitted()
+        t0 = time.time()
+        j = self.job(pw, ("STOP_H = 2.2 ", "STOP_H = 0.005 "), FAULT="replica:77 sleep")
+        self.assertLess(time.time() - t0, 60)
+        self.assertEqual((j.returncode, "ended by the job at 0.005 h: 1; with an error: {}\n" in j.stdout, "\nPART: the job stopped itself after 0.005 h, and " in j.stdout), (0, True, True), j.stdout[-600:])
+        lost = re.search(r"\nMISSING (.*)\n", j.stdout).group(1).split()
+        self.assertIn("replica:77", lost)
+        self.assertLess(len(lost), 92)
+        self.assertIn(f"\nUNITS {2180 - len(lost)} of 2180 PASS; units.tar sha256=", j.stdout)
+        one = self.ended(pw, j)
+        self.assertEqual((one.returncode, len(one.stdout) > 0), (0, True), one.stderr[-600:])
+        self.assertRegex(one.stderr.partition("\nLIST sha256=")[2], rf"^[0-9a-f]{{64}}\nUNITS {2180 - len(lost)} of 2180 PASS; .*\nMISSING .*replica:77.*\nPART: ")
+        self.assertEqual(self.unpack(one)[:2], (0, f"{2180 - len(lost)} units in {self.d}/closed/{FETCH}/units\n"))
+        old = "fetch-20270102T010203Z"                   # it goes under an earlier name, and the second job's fetch beside it
+        (self.d / "closed" / FETCH).rename(self.d / "closed" / old)
+        (self.d / "one.err").write_text(one.stderr)
+        self.clear()
+        self.sent["made.txt"] = "".join(f"{u}\n" for u in UNITS if u not in lost).encode()
+        pw = self.submitted()
+        j = self.job(pw)
+        self.assertEqual((j.returncode, f"\nUNITS {len(lost)} of {len(lost)} PASS; " in j.stdout, f"made before: {2180 - len(lost)}\n" in j.stdout), (0, True, True), j.stdout[-600:])
+        two = self.ended(pw, j)
+        (self.d / "closed" / FETCH).mkdir(mode=0o700)
+        (self.d / "closed" / FETCH / "s.out").write_bytes(two.stdout)
+        rc, said, to = self.unpack(two, new=False, before=(old, str(self.d / "one.err")))
+        self.assertEqual((rc, said), (0, f"2180 units in {to}\n"))
+        self.assertEqual({p.name for p in to.iterdir()}, {f"{RU.file_name(u)}.{x}" for u in UNITS for x in ("npz", "done")})
+        shutil.rmtree(to)
+        rc, said, to = self.unpack(two, new=False, before=(FETCH, str(self.d / "s.err")))      # the same units twice
+        self.assertEqual((rc, to.exists()), (1, False), said)
+
+    def test_a_process_that_something_else_ended(self):
+        """The node or Slurm can end a process with the same signal as this job at its limit. Then it's an error."""
+        pw = self.submitted()
+        j = self.job(pw, FAULT="replica:77 ended")
+        self.assertEqual((j.returncode, "with an error: {" in j.stdout, ": -15}" in j.stdout), (3, True, True), j.stdout[-600:])
+
+    def test_an_error_at_the_time_limit_is_an_error(self):
+        j = self.job(self.submitted(), ("STOP_H = 2.2 ", "STOP_H = 0.005 "), FAULT="replica:77 stubborn")
+        self.assertEqual((j.returncode, "at 0.005 h: 1; with an error: {" in j.stdout, ": 4}" in j.stdout), (3, True, True), j.stdout[-600:])
+
+    def test_the_node_folder_goes_at_slurms_time_limit_too(self):
+        """job() looks at the node's folder after every run: a good one, one with a failed unit, one that stops for too little room, and this one."""
+        pw = self.submitted()
+        j = self.job(pw, FAULT="replica:77 limit")
+        self.assertEqual((j.returncode, "\nPROCESSES 24 of 24" in j.stdout, "REFG1U rc=" in j.stdout, (pw / "units.tar").exists()), (143, True, False, False), j.stdout[-600:])
 
     def test_a_unit_that_fails_stops_the_job(self):
         pw = self.submitted()
-        for fault, rc, why in (("central exit", 3, "the first process ended with 1"), ("replica:77 exit", 3, "1 processes failed"), ("replica:77 lost", 5, "2 files are missing"), ("replica:77 extra", 5, "0 files are missing and 1 are too many"),
-                               ("universe:Flux:5 fail", 5, "universe_Flux_5: the marker"), ("vertex:gibuu sum", 5, "vertex_gibuu: the marker"), ("universe:CV lost", 5, "didn't time every unit")):
+        for fault, rc, why, n in (("central exit", 3, "the first process ended with 1", 0), ("universe:CV lost", 5, "didn't time every unit", 0), ("replica:77 exit", 3, "1 processes failed", None),
+                                  ("replica:77 lost", 5, "1 units are missing, and 0 files are wrong", 2179), ("replica:77 nomark", 5, "1 units are missing, and 0 files are wrong", 2179),
+                                  ("replica:77 extra", 5, "0 units are missing, and 1 files are wrong: ['more.npz']", 2180),
+                                  ("universe:Flux:5 fail", 5, "1 files are wrong: ['universe_Flux_5.done']", 2179), ("vertex:gibuu sum", 5, "1 files are wrong: ['vertex_gibuu.done']", 2179)):
             with self.subTest(fault):
                 j = self.job(pw, FAULT=fault)
-                self.assertEqual((j.returncode, why in j.stdout, (pw / "units.tar").exists()), (rc, True, False), j.stdout[-600:])
-                if fault == "replica:77 exit":
-                    self.assertIn("refusing: SAID", self.ended(pw, j, STATE="FAILED|3:0").stderr)
-                shutil.rmtree(pw / "lanes"), (pw / "tmp").rmdir()
+                self.assertEqual((j.returncode, why in j.stdout, (pw / "units.tar").exists()), (rc, True, n != 0), j.stdout[-600:])
+                if n:
+                    self.assertIn(f"\nUNITS {n} of 2180 PASS; ", j.stdout)
+                r = self.ended(pw, j, STATE=f"FAILED|{rc}:0")
+                self.assertEqual((r.stdout, "NO UNITS FETCHED" in r.stderr, "refusing: SAID" in r.stderr), (b"", True, fault.endswith("exit")))
+                shutil.rmtree(pw / "lanes"), (pw / "tmp").rmdir(), (pw / "units.tar").unlink(missing_ok=True)
 
     def test_a_code_copy_that_changes_during_the_job_fails_it(self):
         pw = self.submitted()
         j = self.job(pw, FAULT="replica:77 dirty", CODE=str(pw / "code"))
-        self.assertEqual((j.returncode, "all PASS" in j.stdout, "not clean" in j.stdout), (9, True, True), j.stdout[-600:])
+        self.assertEqual((j.returncode, "2180 of 2180 PASS" in j.stdout, "not clean" in j.stdout), (9, True, True), j.stdout[-600:])
 
     def test_units_come_home_only_from_a_completed_job(self):
         pw = self.submitted()
         j = self.job(pw)
-        for state in ("FAILED|3:0", "TIMEOUT|0:0", "NODE_FAIL|0:0", "OUT_OF_MEMORY|0:125", "COMPLETED|1:0", "COMPLETED|0:0\nFAILED|1:0", ""):
+        for state in ("FAILED|3:0", "FAILED|5:0", "FAILED|8:0", "FAILED|9:0", "TIMEOUT|0:0", "CANCELLED|0:8", "NODE_FAIL|0:0", "OUT_OF_MEMORY|0:125", "COMPLETED|1:0", "COMPLETED|0:0\nFAILED|1:0", ""):
             with self.subTest(state):
                 r = self.ended(pw, j, STATE=state)
                 self.assertEqual((r.returncode, "NO UNITS FETCHED" in r.stderr, r.stdout), (0, True, b""), r.stderr[-800:])
@@ -302,7 +390,7 @@ class Remote(unittest.TestCase):
         other = pw.with_name("refg1r" + pw.name[6:])
         shutil.copytree(pw, other, symlinks=True)
         self.assertIn("STOP bad PW", self.sh((pw / "job.sh").read_text().replace("^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), str(other)).stdout)
-        for env in ({"NOCONDA": "1"}, {"ENVV": "python 3.11.14 numpy 1.26.4 scipy 1.16.4"}, {"ROOM": "83886079"}):
+        for env in ({"NOCONDA": "1"}, {"ENVV": "python 3.11.14 numpy 1.26.4 scipy 1.16.4"}, {"ROOM": "83886079"}, {"NOMKDIR": "1"}):
             r = self.job(pw, **env)
             self.assertEqual((r.returncode, "STOP" in r.stdout, (pw / "lanes").exists()), (2, True, False), r.stdout)
             (pw / "tmp").rmdir()
@@ -361,50 +449,92 @@ class Remote(unittest.TestCase):
 
 
 class Runner(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d)
+
+    def test_the_first_units_and_the_shares(self):
+        first = RU.first_of_each(UNITS)
+        self.assertEqual(first, ["central", "universe:CV", "replica:1", "universe:2p2h:0", "universe:Flux:0", "universe:GEANT_Neutron:0", "vertex:genie_mec"])
+        left = [u for u in UNITS if u not in first]
+        for n, sizes in ((24, {90, 91}), (7, {310, 311})):
+            share = RU.lanes(left, n)
+            self.assertEqual((sorted(u for x in share for u in x), len(share), {len(x) for x in share}), (sorted(left), n, sizes))
+            flux = [sum(RU.kind(u) == "Flux" for u in x) for x in share]
+            self.assertLessEqual(max(flux) - min(flux), 1)
+        self.assertEqual(RU.lanes(["central"], 24), [["central"]])
+
     def test_the_projection(self):
-        took = {RU.file_name(u): 10.0 for u in RU.FIRST} | {"replica_b1": 20.0}
-        hours, per, load = RU.project(UNITS, took, 130.0)
-        self.assertEqual((load, per["replica"], set(per)), (50.0, 20.0, {"central", "CV", "replica", "detector", "Flux", "bank", "vertex"}))
-        self.assertAlmostEqual(hours, 2 * (50 + (1999 * 20 + (99 + 66 + 7 + 2) * 10) / 24 + 20) / 3600)
+        left = [u for u in UNITS if u not in RU.first_of_each(UNITS)]
+        per = dict.fromkeys(("central", "CV", "detector", "Flux", "bank", "vertex"), 10.0) | {"replica": 20.0}
+        for n in (24, 5):
+            self.assertAlmostEqual(RU.project(left, per, 50.0, n), 2 * (50 + (1999 * 20 + (99 + 66 + 7 + 2) * 10) / n + 20) / 3600)
 
-    def test_every_unit_is_made_once_and_the_shares_are_alike(self):
-        share = RU.lanes(UNITS)
-        self.assertEqual(sorted([*RU.FIRST, *(u for x in share for u in x)]), sorted(UNITS))
-        self.assertEqual({len(x) for x in share}, {90, 91})
-        self.assertLessEqual(max(sum(RU.kind(u) == "Flux" for u in x) for x in share) - min(sum(RU.kind(u) == "Flux" for u in x) for x in share), 1)
+    def test_what_is_measured(self):
+        """A process that takes 200 MB of memory, puts 30 MB of copies into the folder and removes them before its end."""
+        (self.d / "in").mkdir()
+        code = f"import os, time; x = bytearray(200_000_000); x[::4096] = b'1' * len(x[::4096]); p = {str(self.d / 'in/c')!r}; f = open(p, 'wb'); f.write(x[:30_000_000]); f.close(); time.sleep(1); os.unlink(p)"
+        rc, memory, copies = RU.watch(subprocess.Popen([sys.executable, "-c", code]), self.d)
+        self.assertEqual((rc, copies), (0, 30_000_000))
+        self.assertTrue(200e6 < memory < 260e6, memory)
+        self.assertEqual(RU.watch(subprocess.Popen([sys.executable, "-c", "raise SystemExit(4)"]), self.d)[0], 4)
 
-    def test_a_kind_without_a_time_stops(self):
-        with self.assertRaisesRegex(RU.Stop, "no timed unit for .'closure'"):
-            RU.project([*UNITS, "closure:nuwro"], {RU.file_name(u): 1.0 for u in RU.FIRST}, 10.0)
+    def test_the_free_memory(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SLURM_MEM_PER_NODE", None)
+            free = RU.free_memory()
+            self.assertTrue(1e8 < free < os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+            for value, want in (("100", 100 * 2 ** 20), ("0", None), ("999999999", None)):
+                os.environ["SLURM_MEM_PER_NODE"] = value
+                self.assertTrue(RU.free_memory() == want if want else RU.free_memory() > free / 2)
+
+    def test_24_processes_only_with_the_margin(self):
+        for free, n in ((24 * 18_000_000_000, 24), (24 * 18_000_000_000 - 1, 23), (10 ** 13, 24), (18_000_000_000, 1)):
+            rc, said = self.go_with(free)
+            self.assertEqual((rc, f"PROCESSES {n} of 24: each needs 18.00 GB" in said), (7, True), said)
+        self.assertIn("not even one process fits", self.go_with(17_999_999_999)[1])
+
+    def go_with(self, free, hours=99, clock=None):
+        (self.d / "made.txt").write_text("\n")
+        shutil.rmtree(self.d / "lanes", ignore_errors=True)
+        said = io.StringIO()
+        with mock.patch.multiple(RU, watch=lambda _, copies: (0, 13_500_000_000, 1_500_000_000 if copies == self.d / "tmp" else 0), start=lambda *_: None, free_memory=lambda: free, project=lambda *_: hours,
+                                 seconds=lambda _: {RU.file_name(u): 1 for u in RU.first_of_each(UNITS)}), \
+                mock.patch.object(RU.time, "time", side_effect=clock or [0, 1]), contextlib.redirect_stdout(said):
+            return RU.main([str(REPO), str(self.d), str(self.d)]), said.getvalue()
 
     def test_the_time_already_used_counts(self):
-        d = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, d)
-        first = subprocess.CompletedProcess([], 0)
-        with mock.patch.object(RU.subprocess, "run", return_value=first), mock.patch.object(RU, "seconds", return_value={RU.file_name(u): 1 for u in RU.FIRST}), \
-                mock.patch.object(RU, "project", return_value=(RU.LIMIT_H - 0.1, {}, 0)), mock.patch.object(RU.time, "time", side_effect=[0, 720]), \
-                contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(RU.main([str(REPO), str(d), str(d)]), 7)
+        self.assertEqual(self.go_with(10 ** 13, RU.CAP_H - 0.1, [0, 720])[0], 7)     # 0.2 h are gone
 
-    def test_a_marker_must_name_its_own_unit_and_a_tar_is_never_written_over(self):
-        d = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, d)
-        (d / "u").mkdir()
-        (d / "u/central.npz").write_bytes(b"x")
-        mark = {"unit": "central", "verdict": "PASS", "sha256": hashlib.sha256(b"x").hexdigest()}
-        (d / "u/central.done").write_text(json.dumps(mark))
-        RU.check(["central"], d / "u")
-        RU.pack(["central"], d / "u", d / "units.tar")
+    def test_a_wrong_list_of_made_units(self):
+        for made in ("central central", "replica:2001", "closure:nuwro", " ".join(UNITS)):
+            (self.d / "made.txt").write_text(made)
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(RU.main([str(REPO), str(self.d), str(self.d)]), 5)
+            self.assertIn("STOP the list of units", said.getvalue())
+
+    def test_what_counts_as_finished(self):
+        u, sums = self.d / "u", hashlib.sha256(b"x").hexdigest()
+        u.mkdir()
+        for n in ("central", "universe_CV", "replica_b1", "replica_b2", "replica_b3"):
+            (u / f"{n}.npz").write_bytes(b"x")
+        mark = {"verdict": "PASS", "sha256": sums}
+        (u / "central.done").write_text(json.dumps(mark | {"unit": "central"}))
+        (u / "universe_CV.done").write_text(json.dumps(mark | {"unit": "central"}))       # another unit's marker
+        (u / "replica_b1.done").write_text('{"unit": "repl')                            # ended while it was written
+        (u / "replica_b3.done").write_text(json.dumps(mark | {"unit": "replica_b3", "verdict": "FAIL"}))
+        (u / "replica_b2.npz.partial-77.tmp").write_bytes(b"")
+        (u / "replica_b4.done").write_text(json.dumps(mark | {"unit": "replica_b4"}))     # no product
+        (u / "central.txt").write_bytes(b"")
+        units = ["central", "universe:CV", *(f"replica:{b}" for b in range(1, 6))]
+        self.assertEqual(RU.finished(units, u), (["central"], ["replica:1", "replica:2", "replica:5"], ["central.txt", "replica_b3.done", "replica_b4.done", "universe_CV.done"]))
+        RU.pack(["central"], u, self.d / "units.tar")
         with self.assertRaisesRegex(RU.Stop, "exists"):
-            RU.pack(["central"], d / "u", d / "units.tar")
-        (d / "u/central.done").write_text(json.dumps(mark | {"unit": "universe_CV"}))
-        with self.assertRaisesRegex(RU.Stop, "isn't a PASS"):
-            RU.check(["central"], d / "u")
+            RU.pack(["central"], u, self.d / "units.tar")
 
     def test_the_limits(self):
-        """The job ends before Slurm's limit and the declared 5 node-hours; 24 processes fit into the node's 512 GB with their copies."""
-        self.assertLess(RU.LIMIT_H, 2.5)
-        self.assertLess(RU.LANES * (13.5 + 2.0), 450)
+        """The job ends itself before Slurm's limit, and the margin and the cap are the director's and the declaration's."""
+        self.assertEqual((RU.STOP_H, RU.CAP_H, RU.MARGIN, RU.LANES), (2.2, 5.0, 1.2, 24))
         self.assertEqual(RU.DETECTOR, ("GEANT_Neutron", "GEANT_Pion", "GEANT_Proton", "MinosEfficiency"))
         self.assertIn(f"DETECTOR_BANDS = {str(RU.DETECTOR).replace(chr(39), chr(34))}\n", (REPO / "nd-unfolding/s1_assemble.py").read_text())
 
@@ -437,7 +567,10 @@ class Generated(unittest.TestCase):
         self.assertEqual((len(set(paths)), hashlib.sha256(b"".join(p + b"\n" for p in sorted(paths))).hexdigest()), (707, "b3c0bdc59bab6d61dfac1e4811340de9b2e3afc05415182d354aee4fd1be8fe9"))
 
     def test_nothing_deletes(self):
-        own = "".join((PKG / f).read_text() for f in ("job.sh", "fetch_remote.sh")) + MK.tail().decode()
+        """Only the job's own folder in the node's memory goes, in this one line."""
+        job, line = (PKG / "job.sh").read_text(), "\ntrap 'rm -rf -- \"${NODE:?}\"' EXIT "
+        self.assertEqual((job.count(line), len(re.findall(r"\bNODE=", job)), job.count("\nNODE=$(mktemp -d /tmp/refg1u.XXXXXX) || ")), (1, 1, 1))
+        own = job.replace(line, "\n") + (PKG / "fetch_remote.sh").read_text() + MK.tail().decode()
         self.assertIsNone(re.search(r"(?m)^[^#]*\b(rm|rmdir|mv|chmod)\b", own))
         self.assertIsNone(re.search(r"unlink|rmtree|os\.remove|os\.replace", (PKG / "run_units.py").read_text()))
 

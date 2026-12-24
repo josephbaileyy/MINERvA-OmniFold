@@ -1,6 +1,7 @@
 #!/bin/bash
 # REF-G1-139's IBU units for version 2 (refg1units-20261224): job.sh <PW>, one whole CPU node on m5425. It starts run_units.py once, which makes every unit with
 # nd-unfolding/ref_g1_139/ref_g1_139.py. The units and the copies of the inputs are in the node's memory (/tmp); only the logs and one tar go to <PW>.
+# run_units.py measures time and memory of one unit of each kind first, starts only as many processes as fit, and stops itself after 2.2 h.
 umask 077
 PW=$1
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
@@ -27,7 +28,10 @@ env=$("$ENVP/bin/python3" -I -c 'import sys, numpy, scipy; print("python", sys.v
   || { echo "STOP numpy or scipy does not import"; exit 2; }
 echo "$env"
 [ "$env" = "$ENV_WANT" ] || { echo "STOP the environment is not A1's: $ENV_WANT"; exit 2; }
-NODE=$(mktemp -d /tmp/refg1u.XXXXXX) && mkdir "$NODE/tmp" || { echo "STOP no folder in the node's memory"; exit 2; }
+NODE=$(mktemp -d /tmp/refg1u.XXXXXX) || { echo "STOP no folder in the node's memory"; exit 2; }
+trap 'rm -rf -- "${NODE:?}"' EXIT   # the units and copies in the node's memory go at every end; units.tar is in PW by then
+trap 'exit 143' TERM                 # Slurm's signal at the time limit
+mkdir "$NODE/tmp" || { echo "STOP no folder in the node's memory"; exit 2; }
 export TMPDIR=$NODE/tmp
 room=$(df -Pk "$NODE" | awk 'NR == 2 {print $4}')
 echo "node folder $NODE: [$room] KiB free"
