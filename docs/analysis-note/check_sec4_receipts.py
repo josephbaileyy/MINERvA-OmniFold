@@ -6435,6 +6435,7 @@ V2_PINS = {
     "bias-marks": ("v2-20261130/model-bias-cover-20261224/marks.json", "f0c7ed77e5b7ae9c061ea83668e87a1ba2d12f872fb9b6a0b9f9b0de9db47a92"),
     "bias-prior": ("v2-20261130/model-bias-cover-20261224/prior-shift-1.txt", "758c0d7487003544c29e8f80d18bbb3ed40d13a6860f399114291ebc58e787f2"),
     "figs-outlined": ("v2-20261130/note-fig67-outlines-20261224/figures.json.txt", "bf31d61d2c4a2f794dc9a0068d103b0ce131a5ff07966aef4b9aa57dbf4cf59f"),
+    "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
@@ -7598,6 +7599,20 @@ def _bias_prior() -> bool:
     return len(m) == 5 and {f"{max(abs(float(x[k])) for x in m):.0f}" for k in (0, 1)} == {"5"} and {f"{max(float(x[k]) for x in m):.1f}" for k in (2, 3)} == {"0.4"}
 
 
+def _iterations() -> bool:
+    """At five iterations and at every larger count up to fifty, the root mean square bias of the sixteen cells: beyond five it stays
+    above nine tenths of the value at five, for GiBUU (five splits of the simulation) and the q3 tilt (one). In both, the unfolding
+    at five iterations stops short of the truth (rho above 0), and one iteration is further from it than five."""
+    t = v2rec("iterations")["table"]
+    for run in ("A7_gibuu/s991000", "q3/s991000", *(f"A7_gibuu/s99400{i}" for i in (1, 2, 3, 4))):
+        k = {x["k"]: x for x in t[f"B0/{run}"]["per_k"]}
+        if sorted(k) != list(range(1, 51)) or any(x["n_S"] != 16 for x in k.values()):
+            return False
+        if min(k[i]["rms_b"] for i in range(6, 51)) <= 0.9 * k[5]["rms_b"] or not k[1]["rho"] > k[5]["rho"] > 0:
+            return False
+    return True
+
+
 def _hidden_dpt() -> bool:
     """The resolution test: a Gaussian bump in reconstructed minus true pT, centered at 0.10 GeV/c, with peak weight increases A,
     and the median absolute residual for each. The study's status file is the only record of the three residuals."""
@@ -7802,6 +7817,9 @@ FOLD_CLAIMS = (
      "In the prior, the change of mass alters the bins of the hadronic spectra by at most about $5\\%$, or about $0.4$ times their uncertainty.", _bias_prior),
     ("BIAS-9 App. A.5: the feature injected in pT, against the records document's own row (text with text: no result file with these numbers is known)", "appD_reproducibility.tex",
      "In the bins where it is largest, the Gaussian feature changes the cross section by $17.2\\%$ (root mean square), and the residual there is $1.69\\%$.", _gauss_pt),
+    ("ITER-1 Sec. 3.1: from five to fifty iterations, less than a tenth of the bias goes (Tier 3 readout b0362c38; the words are tier3-design's)", "sec3_strategy.tex",
+     "In our tests, more iterations did not cure this bias. In noise-free simulation with an earlier version of this analysis, with GiBUU or a changed $q_3$ distribution as the truth, going "
+     "from five to fifty iterations removes less than a tenth of the bias in the sixteen regions (root mean square; Sec.~\\ref{sec:method-dependence}).", _iterations),
     ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
     ("E3b Sec. 4.1: the largest mean difference in the sixteen cells, 0.09% (App. A.5's number, which row E3 reads from the record)", "sec4_closure.tex",
@@ -9264,6 +9282,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-7c", SD, "We chose their rule after seeing the results as well", "We chose their rule before seeing the results"),
             ("BIAS-8", S4, "by at most about $5\\%$", "by at most about $1\\%$"),
             ("BIAS-9", SD, "the residual there is $1.69\\%$", "the residual there is $0.046\\%$"),
+            ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
+            ("ITER-1", S3, "more iterations did not cure", "more iterations cured"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "and the truth is $0.09\\%$ (App", "and the truth is $0.9\\%$ (App"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
@@ -9354,6 +9374,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
                 ("FOLD-30", ("sixteen", "R07", 1, 8.1), "another misfit in R07 than the generator's"), ("FOLD-33", ("sixteen", "R10", 1, 1.0), "R10 below half"),
                 ("FOLD-16", ("sixteen", "R10", 1, 1.0), "R10 below half"))),
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
+            ("ITER-1", "iterations", lambda d: {**d, "table": {**d["table"], "B0/q3/s991000": {"per_k": [{**x, "rms_b": x["rms_b"] * (0.8 if x["k"] == 50 else 1)}
+                                                                for x in d["table"]["B0/q3/s991000"]["per_k"]]}}}, "fifty iterations remove a fifth of the bias at the tilt"),
             ("FOLD-34", "projection", q3_rise, "a clear rise with q3"),
             ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
             ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),
