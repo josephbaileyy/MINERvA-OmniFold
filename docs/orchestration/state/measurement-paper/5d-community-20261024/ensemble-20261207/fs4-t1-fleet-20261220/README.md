@@ -73,6 +73,7 @@ is `/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy`; the second pilot's director
 | submit-fallback | `submit-fallback <M>` | `…FS4T1SUBMITFB-…` | names `fs4t1_run_fallback` and `fs4t1_readout_fallback` | the fallback pair; needs `t1-go.txt` with the fallback lines |
 | fetch main | `fetch main <the six ids> <since>` | `…FS4T1FETCHMAIN-…` | `-` | sacct of the named jobs and of every job in the charge ledger, then the fixed list's tar |
 | fetch fallback | `fetch fallback <the two ids> <since>` | `…FS4T1FETCHFB-…` | `-` | the same for the fallback set (its ledger may hold the main set's jobs too) |
+| fetch rowlogs | `fetch rowlogs <id> <since>` | `…FS4T1FETCHROWLOGS-…` | `-` | sacct of the failed job, then a tar of the task logs that `ROWLOGS` in `fetch_t1.sh` names, and nothing else (20 MB at most) |
 
 Each NERSC step needs its own GO line (the director, 2026-12-20). `--check-only` runs every gate and connects nothing.
 
