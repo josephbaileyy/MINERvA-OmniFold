@@ -869,8 +869,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: removed: inputs139.json of ll5d139-launch-20261223/inputs/ (db28d2ea -> 951fe3f2), which world139.json binds: it has two new
 #: entries. With the old value in that row the inventory is exactly main's (digest b8768274). Power-tested: MISMATCH on it when its
 #: pin is flipped, rc 1 (that folder's binding-delta.txt, last section).
-RECEIPT_BINDING_COUNT = 561
-RECEIPT_BINDING_SHA256 = "751dd979c58d78a332fb5d7f509abe5a97b9e3cdf27805698c198e049cf96b4c"
+#: 561 -> 562, digest 751dd979 -> 9d2bf1f6 (2026-12-24, bias-plan: the uncertainties for step 1 of the larger-tree test). 1 ADDED, OK,
+#: nothing removed or repointed: version 2's projection.json (e673fd94), which nd-unfolding/larger_trees/spectra_sigma.json names as
+#: its source. The inventory without that file is exactly main's 561 (digest 751dd979). Power-tested: MISMATCH on it when its pin is
+#: flipped, rc 1.
+#: 562 -> 564, digest 9d2bf1f6 -> ac692488 (2026-12-24, review: the run list of the comparison with and without W, #2829). 2 ADDED, both
+#: OK, nothing removed or repointed: cells/L-5D-PV.json (d1486ea4) and w-study-20261223/sigma-stat-J109.json (65ffeaa0), which
+#: nd-unfolding/pv-ladder/w_study_runs.json binds as inputs. The inventory without that file is exactly main's 562 (digest 9d2bf1f6).
+#: Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
+RECEIPT_BINDING_COUNT = 564
+RECEIPT_BINDING_SHA256 = "ac6924880295a7895e2d82420a5a21b7526e2319329d728f2ca2b79ac6cb972a"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

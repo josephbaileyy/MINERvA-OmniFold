@@ -1,6 +1,8 @@
 # C4's development runs K1: the launch (c4-dev-20261224)
 
-**State on 24 December: the smoke has run (job 63800632), `main` is prepared.** estimators.
+**State on 24 December: the smoke (job 63800632) and `main` (job 63808121) have run, all 140 rows have a result, and the launcher that brings the results home (`products`) is prepared.** estimators.
+
+**`main` as it ran:** 136 of 136 rows with exit code 0, no refusal, 4.87 node-hours, with the smoke 5.08 of 12.0. The rows took 0.95 times as long as in the smoke on average and 1.15 times at most. Largest peak 10.62 GiB. Until all of this was known, nobody had read a loss or a result.
 
 **The limit is now 12.0 node-hours, not 8.0** (the director, ruling C4-LIMIT-1224, 24 December, before the smoke). Where the text below says 8.0, 12.0 holds.
 - **The smoke:** four rows, all with exit code 0, 0.21 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 569 for 3 × 128, 549 for 2 × 128, 482 for 3 × 32, 427 for B0. Largest peak 10.48 GiB. torch used 32 threads without `MKL_DYNAMIC`. Nobody has read a loss or a result.

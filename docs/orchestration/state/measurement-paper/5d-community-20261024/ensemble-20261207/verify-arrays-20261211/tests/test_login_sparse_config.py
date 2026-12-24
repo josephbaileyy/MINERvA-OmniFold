@@ -160,6 +160,7 @@ class TheLoginStopsBeforeAnyJob(Case):
                    plant='git config --file "$W/.git/config" --unset extensions.worktreeConfig\n')
         self.stops("could not write core.sparseCheckout to the clone's config", plant='touch "$W/.git/config.lock"\n')
         self.stops("could not remove", text=LOGIN.replace('rm -- "$CW"', 'chmod a-w "$W/.git"; rm -- "$CW"'))
+        (self.w / ".git").chmod(0o755)               # or the cleanup leaves the folder behind
 
     def test_a_sparse_index_still_stops(self):
         self.stops("the clone is not the bound cone, or its index is sparse",

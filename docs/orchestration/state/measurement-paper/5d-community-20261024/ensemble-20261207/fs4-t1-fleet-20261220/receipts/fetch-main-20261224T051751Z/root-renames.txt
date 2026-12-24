@@ -1,0 +1,7 @@
+log-prep/env.log -> log-prep/env.log.txt
+log-prep/members.log -> log-prep/members.log.txt
+log-run-0/env.log -> log-run-0/env.log.txt
+log-run-1/env.log -> log-run-1/env.log.txt
+fs4t1_prep_63796798.out -> fs4t1_prep_63796798.out.txt
+fs4t1_run_0_63796799.out -> fs4t1_run_0_63796799.out.txt
+fs4t1_run_1_63796800.out -> fs4t1_run_1_63796800.out.txt
