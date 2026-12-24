@@ -5331,8 +5331,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
-CPUB_SHA = "d221e2629712c63f2c5ddf98cf4f6d7e5e2b624607207d2c65221f80aece0e4a"
-CPUB_NSITES = 2568
+CPUB_SHA = "8ab44ba65eff8daa3eb55301579fb9f696bc823124fb48d8ebe1494e7369f17c"
+CPUB_NSITES = 2569
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7471,6 +7471,13 @@ def _bias_single() -> bool:
     return f"{max(_bias_block(v)[g][c][2] for v in ('P-Eav', 'P-q3', 'P-W') for g in BIAS_TWO for c in ('first', 'second')):.1f}" == "1.2"
 
 
+def _bias_four_more() -> bool:
+    """Besides the two generators, exactly four truths have bins beyond twice the uncertainty by the second count, from one to seven in the two spectra together."""
+    a, b = _bias_block("EW"), _bias_block("J-Eav-q3")
+    n = sorted(a[g]["second"][1] + b[g]["second"][1] for g in a if g not in BIAS_TWO)
+    return set(a) == set(b) and len(a) == 12 and [x for x in n if x] == [1, 2, 2, 7]
+
+
 def _bias_declared() -> bool:
     return (_bias_over2("EW", "first"), _bias_over2("J-Eav-q3", "first")) == ((0, 2), (2, 6))
 
@@ -7697,6 +7704,8 @@ FOLD_CLAIMS = (
      "For both, it is worst at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $W>3~\\mathrm{GeV}$, where the unfolded cross section is only a third to a half of the true one. Our result agrees with the prior there, but this does not exclude a much larger cross section.", _bias_worst),
     ("BIAS-3 Sec. 5.2: the three single spectra (second-1.txt, P-Eav, P-q3, P-W)", "sec5_xsec.tex",
      "$q_3$ and $W$ alone, the error is at most about $1.2$ times the uncertainty for both generators.", _bias_single),
+    ("BIAS-3b Sec. 5.2: four more simulated truths (second-1.txt, second count)", "sec5_xsec.tex",
+     "By the same count, four more simulated truths miss between one and seven bins of the two-dimensional spectra.", _bias_four_more),
     ("BIAS-4 App. A.3: the count fixed beforehand (second-1.txt, first count)", "appD_reproducibility.tex",
      "More than twice the uncertainty is then reached in $0$ bins of $(E_{\\mathrm{avail}},W)$ for NuWro and $2$ for the GiBUU hybrid, and in $2$ and $6$ bins of $(E_{\\mathrm{avail}},q_3)$.", _bias_declared),
     ("BIAS-5 App. A.3: the bins found hold at most 5% of the cross section (second-1.txt, second share)", "appD_reproducibility.tex",
@@ -9156,6 +9165,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-2", S5, "is only a third to a half of the true one", "is close to the true one"),
             ("BIAS-2", S5, ", but this does not exclude a much larger cross section", "and excludes a much larger cross section"),
             ("BIAS-3", S5, "the error is at most about $1.2$ times", "the error is at most about $1.0$ times"),
+            ("BIAS-3b", S5, "four more simulated truths miss between one and seven bins", "one more simulated truth misses one bin"),
             ("BIAS-4", SD, "reached in $0$ bins", "reached in $2$ bins"),
             ("BIAS-5", SD, "hold at most $5\\%$ of the cross section together", "hold at most $1\\%$ of the cross section together"),
             ("BIAS-6", SD, "by $1.7$ times for", "by $0.7$ times for"),
