@@ -49296,6 +49296,8 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover_spectra.py	
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/mark-bins-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/mark_bins.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/marks.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/prior-shift-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/prior_shift.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/second-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/second-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/sentences-2.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -49305,6 +49307,7 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share-below08-1.t
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share_below08.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/fig2_heatmaps_data.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -49444,6 +49447,13 @@ docs/orchestration/state/v2-20261130/vf-carry-20261222/README.md	tracked	MACHINE
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/vf-carry-20261222/phi_checks.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-injection-139-20261223/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/GRADE.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/control_135.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/grade_winj139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/result_139.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/s.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/test_grade.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261203.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261203	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/result-seed20261204.json.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
