@@ -27,6 +27,11 @@ SUITES_STEP = """\
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/launch_suites.py --jobs 4 --part "${PART:?}" --outputs "${GITHUB_OUTPUT:?}"
 """
+FOLDERS_STEP = """\
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139
+
+      - *clean-checkout
+"""
 
 
 def jobs(text):
@@ -54,7 +59,7 @@ def program(job):
 
 
 def planted(plan="a b c d", ran=("a c", "b d"), result="success", **changes):
-    d = {j: {"result": "success", "outputs": {}} for j in ("records", "note", "ratchets")}
+    d = {j: {"result": "success", "outputs": {}} for j in ("records", "note", "ratchets", "code-folders")}
     for name, r in zip(HALVES, ran):
         d[name] = {"result": result, "outputs": {"plan": plan, "ran": r, "tests": "7"}}
     for name, value in changes.items():
@@ -84,7 +89,7 @@ class Workflow(unittest.TestCase):
     def test_the_last_job_needs_every_other_job(self):
         others = [j for j in self.jobs if j != LAST]
         self.assertEqual(sorted(needs(self.jobs[LAST])), sorted(others))
-        self.assertGreater(len(others), 4)
+        self.assertEqual(others, ["records", "note", "ratchets", "code-folders", *HALVES])
 
     def test_the_last_job_runs_even_when_another_failed(self):
         self.assertRegex(self.jobs[LAST], r"(?m)^    if: \$\{\{ always\(\) \}\}$")
@@ -104,6 +109,14 @@ class Workflow(unittest.TestCase):
         self.assertIn("\n\n" + SUITES_STEP + "\n", self.jobs[HALVES[0]])
         self.assertIn("    steps: *launch-steps\n", self.jobs[HALVES[1]])
         self.assertIn("    outputs: *launch-outputs\n", self.jobs[HALVES[1]])
+
+
+    def test_the_code_folders_run_in_their_own_job_after_lightgbm(self):
+        job = self.jobs["code-folders"]
+        self.assertEqual(WORKFLOW.read_text().count("launch_suites.py --jobs 4 --folder"), 1)
+        order = [job.index(x) for x in ("- *install-numpy", '"lightgbm==4.6.0"', "command -v strace", FOLDERS_STEP)]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(job.count("if: ${{ !cancelled() }}"), job.count("        if: "))
 
 
 class LastJob(unittest.TestCase):

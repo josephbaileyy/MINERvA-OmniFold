@@ -92,7 +92,7 @@ the merge. Each check is its own named step, and every step runs even when an ea
   would pass a failed job, a suite that neither half ran, or one that both ran;
 - the tests of two code folders (since 2026-12-24, the director, after `test_freeze139.py` sat red on main):
   `launch_suites.py --folder nd-unfolding/joint139 --folder nd-unfolding/closure139` runs every tracked `test_*.py` in
-  them under the same rules, in the ratchets job. A step before it installs `lightgbm==4.6.0` and `strace`, without which
+  them under the same rules, in the job `code-folders`. A step before it installs `lightgbm==4.6.0` and `strace`, without which
   two of these files skip tests;
 - the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
   --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.

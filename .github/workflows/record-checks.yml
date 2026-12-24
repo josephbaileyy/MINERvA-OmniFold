@@ -36,8 +36,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # SIX JOBS (ops 2026-12-21; one job of about 65 steps in series until then, 31-51 min on nearly every PR). The five check
-  # jobs run in parallel, each on its own runner, and the last job, `record-checks`, passes only if all five succeeded.
+  # SEVEN JOBS (ops 2026-12-21; one job of about 65 steps in series until then, 31-51 min on nearly every PR). The six check
+  # jobs run in parallel, each on its own runner, and the last job, `record-checks`, passes only if all six succeeded.
   # - A new check goes in the job it fits. A NEW JOB MUST ALSO GO IN `needs:` of `record-checks`, or its failure would
   #   not fail that check, which is the one the merge tools read (test_record_checks_workflow.py checks this).
   # - No other job's name may begin with `record-checks`: the merge tools find the check by that name.
@@ -393,7 +393,7 @@ jobs:
 
       - *clean-checkout
 
-  # --- Job 3: the nd-unfolding ratchets and the tests of the code folders -------------------------------------------------
+  # --- Job 3: the nd-unfolding ratchets -----------------------------------------------------------------------------------
   ratchets:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -452,6 +452,23 @@ jobs:
         working-directory: nd-unfolding
         run: python3 -m pytest -q -p no:cacheprovider tests/test_uq_remediation.py
 
+      - *clean-checkout
+
+  # --- Job 4: the tests of the code folders joint139 and closure139 (in `ratchets` until 2026-12-24, which was then the
+  # longest job; the same packages installed as there) ---------------------------------------------------------------------
+  code-folders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: *check-env
+    steps:
+      - *checkout
+      - *python
+      - *zsh
+      - *git-identity
+      - *resolve-base
+      - *install-pytest
+      - *install-numpy
+
       # test_nullexp139.py runs one whole experiment with LightGBM; test_noatime139.py watches single openings with strace.
       - name: Install LightGBM (pinned) and strace for the code folders' tests
         if: ${{ !cancelled() }}
@@ -471,7 +488,7 @@ jobs:
 
       - *clean-checkout
 
-  # --- Jobs 4 and 5: the launch packages' own test suites, half in each (the same packages installed as when they ran after
+  # --- Jobs 5 and 6: the launch packages' own test suites, half in each (the same packages installed as when they ran after
   # the ratchets). launch_suites.py makes the halves; both jobs run the same steps and differ only in PART.
   launch-packages-1:
     runs-on: ubuntu-latest
@@ -524,7 +541,7 @@ jobs:
   # --- The one check the merge tools read. `always()` makes it run when a job failed, was cancelled or was skipped; without it
   # GitHub would SKIP this job, and a skipped check does not read as a failure. Anything but `success` fails it.
   record-checks:
-    needs: [records, note, ratchets, launch-packages-1, launch-packages-2]
+    needs: [records, note, ratchets, code-folders, launch-packages-1, launch-packages-2]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
