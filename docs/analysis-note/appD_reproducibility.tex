@@ -111,6 +111,48 @@ Section~\ref{sec:results-compare} compares the shapes of our result, the muon cr
 Figure~\ref{fig:muon-four-way} compares our result with the separate 2D unfolding and our binned IBU. \fvval{vp-PASSAGE-closer-to-truth} Our binned IBU, with ten iterations as in Ref.~\cite{MINERvA:2021owq} and run on the inputs of the separate 2D unfolding, has a distance per bin of $\fvval{c2c1-dibu}$ from Ref.~\cite{MINERvA:2021owq} under its full covariance. The separate 2D unfolding has $\fvval{c2c1-der}$ and our result $\fvval{vp-dist-pub}$. These distances describe the differences and are not tests. Our efficiency agrees with Fig.~5 of Ref.~\cite{MINERvA:2021owq} in all but one bin when we count every selected $\nu_\mu$ charged-current event wherever its muon is reconstructed, including events outside the phase space (for example, with a true vertex outside the fiducial volume or a true muon angle above $20^\circ$). The published measurement therefore appears to count events this way. Our results instead subtract events outside the phase space as background. Counting the out-of-phase-space events as signal brings our binned IBU closer still but moves the separate 2D unfolding further away, so that choice does not explain the difference between them.
 
 % [v2, 2026-12-23] tier3-design's words (v2-note-words-20261222/fold-check-20261223: PASSAGE.md 356c1de3..., FILLED-T1h.md f905bfd7..., section 2), approved by the director; numbers: state/muon-fold-20261223 and state/fold-hadronic-20261223 (guard rows FOLD-1 to FOLD-34)
-Section~\ref{sec:results-refold} compares our result with the measured muon counts. For this we gave the selected simulated events the weights of our result and compared their sum with the counts after background subtraction, in the 205 reconstructed bins with the same edges as the reported ones. The uncertainties are the statistical ones of the data and the simulation. The mean of the squared differences, each divided by its squared uncertainty, is $9.0$ for our result. For the separate 2D unfolding and our binned IBU, passed bin by bin through the simulated response, it is $3.4$ and $0.5$. Passed through in the same way, our result gives $9.4$, and $87$ bins instead of $97$. We had set $2$ in advance as the value from which a result does not fit. All three were fitted to these counts, so a small value does not show that a result is closer to the truth. Part of our result's misfit changes smoothly across the bins, and for the separate 2D unfolding we see no clear misfit of this kind. At least half of the smooth part of the difference between these two results goes with our result's misfit. In 27 bins, with $2\%$ of the counts, our result's misfit is larger than the total uncertainty that we report for the true bin with the same edges. Of these, 13 lie at $40\le p_\parallel<\SI{60}{GeV/c}$, where the counts are $15.6\%$ above those from our result and $14.8\%$ above those from the separate 2D unfolding.
+Section~\ref{sec:results-refold} compares our result with the measured muon counts. For this we gave the selected simulated events the weights of our result and compared their sum with the counts after background subtraction, in the 205 reconstructed bins with the same edges as the reported ones. The uncertainties are the statistical ones of the data and the simulation. We passed the separate 2D unfolding and our binned IBU through the simulated response bin by bin instead, and our result in both ways (Table~\ref{tab:refold-muon}). All three were fitted to these counts, so a small value does not show that a result is closer to the truth.
 
-This comparison does not test the reported uncertainties. Events move between bins, so a misfit in a reconstructed bin is not the error of the true bin with the same edges. The unfolding and the way back also use the same flux, detector simulation and background, so errors in these need not show up as a misfit. The cause may lie in the classifiers, the background subtraction with five observables, the correction for missed events or the simulated hadron response. We also compared the counts in the sixteen reported cells and in the spectra of $E_{\mathrm{avail}}$, $q_3$, $W$ and $(E_{\mathrm{avail}},W)$, with limits fixed in advance. In $(E_{\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out. In the sixteen cells, our result does not reproduce the counts ($\chi^2=2774$ for 16 bins). In R10 and R11, the difference is larger than the uncertainty that we report, and in three more cells it is larger than half of it. The largest is $14.7\%$, in R11, with a statistical uncertainty of $0.7\%$. The counts there are above our result. Our result does not reproduce the counts in $E_{\mathrm{avail}}$, $q_3$, $W$ and $(E_{\mathrm{avail}},W)$ either. The largest difference there is $16.8\%$, at $1.5\le E_{\mathrm{avail}}<\SI{3}{GeV}$ and $1.4\le W<\SI{1.8}{GeV}$, with a statistical uncertainty of $0.9\%$ and a reported one of $25.0\%$. In two bins of $(E_{\mathrm{avail}},W)$, with $3.7\%$ of the counts, the difference is larger than the uncertainty that we report, and in 12 more it is larger than half of it. In one bin of $E_{\mathrm{avail}}$, above \SI{3}{GeV}, it is larger than half of the uncertainty that we report, and in none larger than the whole. In every bin of $q_3$ and of $W$, it is less than half of the uncertainty that we report. The possible causes are the same as for the muon counts. The sixteen cells also divide the muon variables, so their misfit can include the one in the muon counts.
+\begin{table}[!tbp]
+  \centering
+  \caption{The measured muon counts compared with three results passed back through the simulated detector, in 205 bins. The mean squared difference is the mean of the squared differences, each divided by its squared statistical uncertainty. We had set 2 in advance as the value from which a result does not fit.}
+  \label{tab:refold-muon}
+  \small
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Result & Passed through & Mean squared & Bins that differ by more than \\
+     & & difference & twice the statistical uncertainty \\
+    \midrule
+    Our result & event by event & $9.0$ & $97$ \\
+    Our result & bin by bin & $9.4$ & $87$ \\
+    Separate 2D unfolding & bin by bin & $3.4$ & $36$ \\
+    Our binned IBU & bin by bin & $0.5$ & $2$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Part of our result's misfit changes smoothly across the bins, and for the separate 2D unfolding we see no clear misfit of this kind. At least half of the smooth part of the difference between these two results goes with our result's misfit. In 27 bins, with $2\%$ of the counts, our result's misfit is larger than the total uncertainty that we report for the true bin with the same edges. Of these, 13 lie at $40\le p_\parallel<\SI{60}{GeV/c}$, where the counts are $15.6\%$ above those from our result and $14.8\%$ above those from the separate 2D unfolding.
+
+This comparison does not test the reported uncertainties. Events move between bins, so a misfit in a reconstructed bin is not the error of the true bin with the same edges. The unfolding and the way back also use the same flux, detector simulation and background, so errors in these need not show up as a misfit. The cause may lie in the classifiers, the background subtraction with five observables, the correction for missed events or the simulated hadron response. 
+
+We made the same comparison in the sixteen reported cells and in the hadronic spectra, with limits fixed in advance (Table~\ref{tab:refold-hadronic}). Our result does not reproduce the counts in any of them. In the sixteen cells, the difference is larger than the reported uncertainty in R10 and R11, and larger than half of it in R02, R03 and R07. The two bins of $(E_{\mathrm{avail}},W)$ in which it is larger than the reported uncertainty hold $3.7\%$ of the counts. The possible causes are the same as for the muon counts. The sixteen cells also divide the muon variables, so their misfit can include the one in the muon counts.
+
+\begin{table}[!tbp]
+  \centering
+  \caption{The measured counts compared with the five-observable result passed back through the simulated detector. $\sigma$ is the uncertainty that we report for the true bin with the same edges. The largest difference is given in percent of our result, positive where the counts are above it, with its statistical uncertainty and $\sigma$. The last column gives $E_{\mathrm{avail}}$ and $W$ in GeV and $q_3$ in GeV/$c$. In $(E_{\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out.}
+  \label{tab:refold-hadronic}
+  \small
+  \begin{tabular}{@{}lccccrccl@{}}
+    \toprule
+     & & & \multicolumn{2}{c}{Bins that differ by} & \multicolumn{4}{c}{Largest difference [\%]} \\
+    \cmidrule(lr){4-5}\cmidrule(l){6-9}
+    Compared in & Bins & $\chi^2$ & $\sigma/2$ to $\sigma$ & over $\sigma$ & & stat. & $\sigma$ & where \\
+    \midrule
+    Sixteen cells & 16 & 2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 & R11 \\
+    $(E_{\mathrm{avail}},W)$ & 41 & 10790 & 12 & 2 & $+16.8$ & 0.9 & 25.0 & $E_{\mathrm{avail}}$ 1.5--3, $W$ 1.4--1.8 \\
+    $E_{\mathrm{avail}}$ & 7 & 1224 & 1 & 0 & $+4.4$ & 0.2 & 7.2 & above 3 \\
+    $q_3$ & 7 & 462 & 0 & 0 & $-3.7$ & 0.7 & 8.2 & below 0.2 \\
+    $W$ & 6 & 1019 & 0 & 0 & $+3.1$ & 0.1 & 7.7 & 1.1--1.4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

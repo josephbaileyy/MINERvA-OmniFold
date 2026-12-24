@@ -308,7 +308,12 @@ LISTED_CLAIMS = [
     # the compiled note's own fake-data and PRR sentences (Gemini read r1, finding 1)
     # Sec. 4 rewrite (2026-12-08): the note's sentence that names the listed truth; the three earlier sentences are kept
     # verbatim in records_r12_sec4.tex and stay bound there (the rewritten tilt and no-change sentences name no truth label)
-    ("sec4_closure.tex", "With the GiBUU hybrid as the truth, the estimator exceeds the bias criteria", {"kind": "both"}),
+    # clearer wording (2026-12-24, #2853): each statement now runs over several sentences, so "through" gives the clause
+    # that ends it and the rule reads the passage from the anchor's sentence to there. The tilt is named here again.
+    ("sec4_closure.tex", "When the truth differs from the prior, the bias exceeds our criteria",
+     {"kind": "both", "through": "The limit on $|z|$ is exceeded in R02 and R06"}),
+    ("sec4_closure.tex", "In the second, the $q_3$ tilt, we change the momentum transfer",
+     {"kind": "cleared", "through": "It exceeds the criteria only with the uninflated covariance"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
@@ -2193,6 +2198,13 @@ def check_listed_claims(f0b, texts, f0b_nopl=None, f0=None, ce=None):
             bad.append(f"{name}: {anchor!r} occurs {text.count(anchor)} times, not once; re-declare the sentence")
             continue
         sent = _sentence(text, anchor)
+        if "through" in rule:       # a statement of several sentences: from the anchor's sentence to the closing clause
+            i, end = text.index(sent), rule["through"]
+            j = text.find(end, i)
+            if text.count(end) != 1 or j < 0 or "\n" in text[i:j]:
+                bad.append(f"{name}: {anchor!r}: its closing clause {end!r} is not once after it in the paragraph; re-declare the sentence")
+                continue
+            sent = text[i:j + len(end)]
         keyed = set(re.findall(r"\\fvval\{f0b-([A-Za-z0-9_]+)-(?:zmax|p|pr|prel|cells|chi2|chi2int)\}", sent))
         keyed_nopl = set(re.findall(r"\\fvval\{f0b-([A-Za-z0-9_]+)-(?:zmax|p|pr|prel|cells|chi2|chi2int)-nopl\}", sent))
         typed = {t for t in graded if TRUTH_LABEL[t][1] in sent}
@@ -2525,7 +2537,19 @@ def self_test():
              lambda t: t.replace(r"GiBUU $\Eavail$ shape through the high-$p_\parallel$ cell of that pair (R06),", r"GiBUU $\Eavail$ shape and the $q_3$ tilt through the high-$p_\parallel$ cell of that pair (R06),", 1)),
             ("names an extra truth in the merged inventory", "records_noteapp_statmethods.tex",
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
-             lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),):
+             lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),
+            ("calls the first test's truth the NuWro hybrid", "sec4_closure.tex",
+             "When the truth differs from the prior, the bias exceeds our criteria",
+             lambda t: t.replace("We call it the GiBUU hybrid.", "We call it the NuWro hybrid.", 1)),
+            ("moves the tilt into the test that exceeds the criteria with the reported covariance", "sec4_closure.tex",
+             "When the truth differs from the prior, the bias exceeds our criteria",
+             lambda t: t.replace("We call it the GiBUU hybrid.", "We call it the GiBUU hybrid. The $q_3$ tilt does so too.", 1)),
+            ("says that the tilt exceeds the criteria with the reported covariance", "sec4_closure.tex",
+             "In the second, the $q_3$ tilt, we change the momentum transfer",
+             lambda t: t.replace("only with the uninflated covariance", "with the reported covariance", 1)),
+            ("names the GiBUU hybrid in the test with the tilt", "sec4_closure.tex",
+             "In the second, the $q_3$ tilt, we change the momentum transfer",
+             lambda t: t.replace("we change the momentum transfer at fixed $(E_{\\mathrm{avail}},W)$.", "we change the momentum transfer at fixed $(E_{\\mathrm{avail}},W)$, starting from the GiBUU hybrid.", 1)),):
         planted = dict(texts, **{name: edit(texts[name])})
         if planted[name] == texts[name]:
             print(f"  FAIL the plant that {what} did not apply"); ok = False
