@@ -5239,8 +5239,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-23 (NuWro on hydrocarbon, the shares at 139.57 MeV): 276 -> 278 rows, 2526 -> 2527 sites (build_manifest.py --strict).
 # 2026-12-23 (last text round): literal:61 (the 2019 flux) +2, literal:62 (the missed-event test) +5, literal:46 -1. Was 0ee68284, 2527.
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
-CPUB_SHA = "b2921944a8cac5666ec05bd81f9dd5e85c66a51abcabfb2c2d86b0a2192f6220"
-CPUB_NSITES = 2540
+# 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
+CPUB_SHA = "fa5a553d3a8fcc05de92dbc1e051b9879d0ffb6bd4a9b6c154be0c10c925970e"
+CPUB_NSITES = 2563
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6011,6 +6012,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += c2_claims(sources)
     rows += trim_claims(sources)
     rows += sec5r_claims(sources)  # Sec. 5 rewrite 2026-12-08
+    rows += fold_claims(sources)  # the misfit to our own muon counts, 2026-12-23
     rows += v2_front_claims(sources)  # version 2 (2026-12-23): the abstract's and Sec. 1's hand-written numbers
     rows += highpz_claims(sources)
     rows += oofvc_claims(sources)
@@ -6264,6 +6266,7 @@ S5R_OVERRIDE = None  # the self-test plants altered receipt text here: {"qr": st
 V2_PROJ = "v2-5d-20261222/projection/"
 V2_RHO = "v2-5d-20261222/rho-scan/"  # RHO-SCAN-139-1223: the comparison with Ref. [7] under an assumed correlation
 V2_WORDS = "v2-20261130/v2-note-words-20261222/"
+V2_FOLD = "muon-fold-20261223/"  # science T1: each muon result passed back through the simulated detector, against the measured counts
 V2_PINS = {
     "projection": (V2_PROJ + "projection/projection.json", "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2"),
     "comparison": (V2_PROJ + "comparison/comparison.json", "ada1ceeb23b625bc3400cc74ce1ef778efe2cfa55ff58a949f887b9afea55d78"),
@@ -6293,6 +6296,12 @@ V2_PINS = {
     "pion-mass": ("../DECISION-20261222-joseph-sec2-pion-mass.md", "56b7b2aff759222c9b0f86fde08e4ec5bdcd6e5d9132f0d973674906dc8fbd37"),
     "placement": (V2_RHO + "placement/placement.tsv", "6de0213fa5e4721477ebe4859a6825bf3d7352fb5a8eaf536464d543e3c54a2f"),
     "placement-log": (V2_RHO + "placement/run.txt", "ffbb4b8f3c0b6bbeef09f2c95ebb9f5c29c8c85f0cc7cf1d3e102a68799cef26"),
+    "fold": (V2_FOLD + "fold-2.json", "a6c8860e6b159160b9422777a225c6e2b08cce6eab42a88267f39f0c022fa1e0"),
+    "fold-table": (V2_FOLD + "table205.tsv", "4387b1954dda81dc13f89803910018d008dcd96e9f63a736d423d26f4efc6d93"),
+    "fold-others": (V2_FOLD + "table205-others.tsv", "58bdbad2a6931f4c5b52a93bd2a2a376ee5f9596b37407d8cc587188c33c351f"),
+    "fold-log": (V2_FOLD + "table205.log", "f9ec6dc363591ff9f7c3ccdb340485e9ceb37547e4d025416a86afa9909767b3"),
+    "fold-rules": (V2_FOLD + "T1-RULES.md", "3a20bd5f513e43cb8d794bac2604376b288eadbe6057f3cb555378b9d0e740fe"),
+    "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
     "scan-log": (V2_RHO + "scan/out/run.txt", "2d01d5dac7564d4511c47c9c6bd525fca1e8888c55d9980b697470bdbd3c6153"),
 }
@@ -7016,7 +7025,8 @@ S5R_CLAIMS = (
      lambda s: bool(_sh139()) and text("sec3_strategy.tex", s).count(Q10_NOSIG) == 1),
     ("S5R-59 Sec. 5.3: NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
      "For the sixteen cells, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $88.3$ on hydrocarbon "
-     "and $83.5$ for a separate sample on carbon. Neither is a calibrated significance (Sec.~\\ref{sec:result-uses}).", _v2_nuwro_chi2),
+     "and $83.5$ for a separate sample on carbon. Neither is a calibrated significance (Sec.~\\ref{sec:result-uses}), and neither takes into account that our "
+     "result misses the measured counts in these cells (Sec.~\\ref{sec:sixteen-cell-refold}).", lambda s: _v2_nuwro_chi2(s) and _hf_cells()),
     ("S5R-60 Sec. 5.3: the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
      "The part of our uncertainty that comes from the generator models still uses predictions on carbon.", _v2_carbon_term),
     ("S5R-62 Sec. 5.3: our flux and MINERvA's current table are below the 2019 flux above 15 GeV, by up to 17% at 40-50 GeV (flux-tail result)",
@@ -7138,6 +7148,302 @@ def sec5r_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         else:
             good = _s5r_printed(printed, comp)
         out.append((lab, good, f"found {len(m)} | printed {'/'.join(printed)} | record {'/'.join(f'{c:.6g}' for c in comp)} | {mode}"))
+    return out
+
+
+# The misfit to our own muon counts (2026-12-23, T1-V2-1223): tier3-design's words in Sec. 5.1, App. A.4 and Secs. 3.3, 4.3 and 6. The counts are
+# recounted from the unrounded columns (misfit_over_stat is rounded to one digit, and one bin reads exactly 2.0 there).
+FOLD_OWN = "summed, own weights"
+
+
+def _fold_bins(key: str, prefix: str = "") -> list[dict]:
+    head, *body = v2rec(key).splitlines()
+    out = [{k: float(x) for k, x in zip(head.split("\t"), b.split("\t"))} for b in body]
+    if len({(r["pT_lo"], r["ppar_lo"]) for r in out}) != 205 or len(out) != 205:
+        raise ValueError(f"{key}: not 205 different bins")
+    return [dict(lo=r["ppar_lo"], hi=r["ppar_hi"], n=r["measured_counts"], u=r["reported_uncertainty_pct"], m=abs(r[prefix + "misfit_pct"]),
+                 s=r[prefix + "stat_error_pct"]) for r in out]
+
+
+def _fold_over2(key: str, prefix: str = "") -> int:
+    return sum(b["m"] > 2 * b["s"] for b in _fold_bins(key, prefix))
+
+
+def _fold_g(result: str) -> float:
+    """G, the mean squared difference in units of its uncertainty; for the results with a per-bin table, recomputed from it to 0.2%."""
+    g = v2rec("fold")["folds"][result]["G"]
+    t = {FOLD_OWN: ("fold-table", ""), "summed": ("fold-others", "summed2Dresponse_"), "separate 2D": ("fold-others", "separate2D_"), "IBU": ("fold-others", "IBU_")}[result]
+    again = sum((b["m"] / b["s"]) ** 2 for b in _fold_bins(*t)) / 205
+    return g if abs(again / g - 1) < 0.002 else math.nan
+
+
+def _fold_limit() -> float:
+    """The limit fixed in the rules, which are the rules the run names."""
+    m = re.findall(r"^\| \*\*doesn't fit\*\* \| ([0-9.]+) or more \|$", v2rec("fold-rules"), re.M)
+    return float(m[0]) if len(m) == 1 and V2_PINS["fold-rules"][1] in v2rec("fold")["rules_sha256"] else math.nan
+
+
+def _fold_misfit() -> bool:
+    d = v2rec("fold")
+    return (_fold_g(FOLD_OWN) >= _fold_limit() and d["folds"][FOLD_OWN]["reads"] == d["T1e, smooth patterns"]["Q"][FOLD_OWN]["reads"] == "doesn't fit"
+            and _fold_over2("fold-table") > 9)
+
+
+def _fold_large() -> list[dict]:
+    return [b for b in _fold_bins("fold-table") if b["m"] > b["u"]]
+
+
+def _fold_4060(result: str) -> float:
+    return v2rec("fold")["folds"][result]["regions, counts over fold - 1 in %"]["p|| 40-60"]
+
+
+def _fold_half() -> bool:
+    """At least half of the smooth difference: named only if it holds two errors below (T1e-RULES.md 0d051c77, change 3)."""
+    d = v2rec("fold")["T1e, smooth patterns"]
+    a, e = d["alpha_s, its error"][FOLD_OWN]
+    return a - 2 * e >= 0.5 and "at least half of the smooth difference from the 2D result goes with it" in d["reading"]["summed"]
+
+
+def _fold_median(k: str) -> float:
+    return sorted(b[k] for b in _fold_bins("fold-table"))[102]  # the middle one of 205
+
+
+# The hadronic part (T1h): every count is recounted from the per-bin rows [bin, misfit %, e %, reported %, counts], never taken from the lists.
+HF_SETS = {"sixteen": 16, "E_avail x W": 41, "E_avail": 7, "q3": 7, "W": 6}
+
+
+def _hf(name: str) -> dict:
+    d = v2rec("fold-hadron")["sets"][name]
+    rows = [(b, float(m), float(e), float(u), float(n)) for b, m, e, u, n in d["[bin, misfit %, e %, reported %, counts]"]]
+    left = d["bins left out (below 1000 counts)"]
+    used = [r for r in rows if r[0] not in left]
+    if len(used) != HF_SETS[name] or d["n"] != len(used) or len({r[0] for r in used}) != len(used) or min(r[4] for r in used) < 1000:
+        raise ValueError(f"T1h {name}: {len(used)} bins")
+    far = [r for r in used if abs(r[1]) > 3 * r[2]]  # the rules count a bin only if its misfit is beyond three statistical uncertainties
+    whole = {r[0] for r in far if abs(r[1]) > r[3]}
+    half = {r[0] for r in far if abs(r[1]) > r[3] / 2} - whole
+    chi2 = sum((r[1] / r[2]) ** 2 for r in used)
+    top = max(used, key=lambda r: abs(r[1]))
+    return dict(rows={r[0]: r for r in used}, whole=whole, half=half, chi2=d["chi2"], ok=abs(chi2 / d["chi2"] - 1) < 0.01 and d["reading"] == "doesn't fit",
+                top=top, left=left, share=100 * sum(r[4] for r in used if r[0] in whole) / sum(r[4] for r in used))
+
+
+HF_BINS = {"R07": "R07", "top": "eavail 1.5-3, W 1.4-1.8", "low": "eavail 1.5-3, W 3-100", "high": "eavail 3-100, W 2.2-3"}
+
+
+def _hf_no_fit() -> bool:
+    return _fold_misfit() and all(_hf(k)["ok"] for k in HF_SETS)
+
+
+def _hf_cells() -> bool:
+    """R10 and R11 above the whole uncertainty, R02, R03 and R07 above half of it, and the counts above our result in all five."""
+    h = _hf("sixteen")
+    return h["ok"] and h["whole"] == {"R10", "R11"} and h["half"] == {"R02", "R03", "R07"} and all(h["rows"][c][1] > 0 for c in h["whole"] | h["half"])
+
+
+def _hf_spectra() -> bool:
+    e, p, q, w = (_hf(k) for k in ("E_avail", "E_avail x W", "q3", "W"))
+    return (all(x["ok"] for x in (e, p, q, w)) and p["whole"] == {HF_BINS["low"], HF_BINS["high"]} and len(p["half"]) == 12
+            and (e["whole"], e["half"]) == (set(), {"eavail 3-100"}) and not q["whole"] | q["half"] | w["whole"] | w["half"]
+            and all(abs(x[1]) < x[3] / 2 for h in (q, w) for x in h["rows"].values()))
+
+
+def _hf_is(name: str, b: str, *printed: str) -> bool:
+    """The printed misfit, statistical and reported uncertainty of one named bin."""
+    return all(f"{abs(x):.1f}" == q for x, q in zip(_hf(name)["rows"][b][1:4], printed))
+
+
+def _hf_region() -> bool:
+    """The share region E_avail >= 1.5, W >= 1.8 GeV: both bins above the whole uncertainty lie in it, with opposite signs, and summed over its six bins the
+    counts are 2.2% above our result."""
+    h = _hf("E_avail x W")
+    six = [h["rows"][f"eavail {e}, W {w}"] for e in ("1.5-3", "3-100") for w in ("1.8-2.2", "2.2-3", "3-100")]
+    fold = sum(x[4] / (1 + x[1] / 100) for x in six)
+    return (h["whole"] == {HF_BINS["low"], HF_BINS["high"]} and h["rows"][HF_BINS["low"]][1] < 0 < h["rows"][HF_BINS["high"]][1]
+            and f"{100 * (sum(x[4] for x in six) / fold - 1):.1f}" == "2.2")
+
+
+def _hf_mec() -> bool:
+    """R07: GENIE with and without MEC both nearer to our result than the counts are, and the generator's five numbers are the record's."""
+    import make_values_projection as mvp
+    rows = _hf("sixteen")["rows"]
+    pred = {x["name"]: x["residual_pct"]["R07"] for x in v2rec("cells16")["series"] if x["name"] in ("genie_cv", "genie_mec")}
+    return (_hf_cells() and mvp.CELL_MISFIT == {c: round(rows[c][1], 2) for c in ("R02", "R03", "R07", "R10", "R11")}
+            and len(pred) == 2 and max(map(abs, pred.values())) < rows["R07"][1])
+
+
+def _hf_ratio() -> bool:
+    """Above 1.5 GeV in E_avail: the bin named in the text has the largest ratio to the prior, exactly two others are within 1% of it, and these are the bins
+    above 3 / above 3 and 1.5-3 / below 1.1; the largest misfit of that range belongs to a third bin, 1.5-3 / 1.4-1.8 (review found the two mixed up)."""
+    w = v2rec("projection")["views"]["J-Eav-W"]
+    ratio = {divmod(c, 6): q for c, q in zip(w["cells"], w["ratio_to_prior"]) if c // 6 in (5, 6)}
+    top = max(ratio, key=ratio.get)
+    near = {k for k, q in ratio.items() if k != top and q > 0.99 * ratio[top]}
+    rows = {b: x for b, x in _hf("E_avail x W")["rows"].items() if b.startswith(("eavail 1.5-3,", "eavail 3-100,"))}
+    return (top == (6, 0) and near == {(6, 5), (5, 0)} and len(rows) == 11
+            and max(rows, key=lambda b: abs(rows[b][1])) == HF_BINS["top"] and _hf_is("E_avail x W", HF_BINS["top"], "16.8"))
+
+
+# (label, file, sentence, fact). A number in the sentence is compared with the record in the fact, at the printed precision
+FOLD_CLAIMS = (
+    ("FOLD-1 Sec. 5.1: our result does not reproduce the measured muon counts (muon-fold fold-2.json: G 8.98, Q 106, both \"doesn't fit\")", "sec5_xsec.tex",
+     "Our result does not reproduce the muon counts that we measured. We passed it back through the simulated detector and compared it with the counts "
+     "after background subtraction.", _fold_misfit),
+    ("FOLD-2 Sec. 5.1: 97 of the 205 bins, 9 expected by chance (table205.tsv recounted; 205 x P(|z| > 2) = 9.3)", "sec5_xsec.tex",
+     "They differ by more than twice the statistical uncertainty in $97$ of the 205 bins, where chance alone would give about 9.",
+     lambda: _fold_over2("fold-table") == 97 and round(205 * math.erfc(2 / math.sqrt(2))) == 9),
+    ("FOLD-3 Sec. 5.1: 36 and 2 bins for the other two results (table205-others.tsv recounted)", "sec5_xsec.tex",
+     "For the separate 2D unfolding this happens in $36$ bins, and for our binned IBU in $2$.",
+     lambda: (_fold_over2("fold-others", "separate2D_"), _fold_over2("fold-others", "IBU_")) == (36, 2)),
+    ("FOLD-4 Sec. 5.1: the median bin, 2.0% with a statistical uncertainty of 1.0% (table205.tsv)", "sec5_xsec.tex",
+     "In the median bin, the difference is $2.0\\%$ for our result, with a statistical uncertainty of $1.0\\%$.",
+     lambda: (f"{_fold_median('m'):.1f}", f"{_fold_median('s'):.1f}") == ("2.0", "1.0")),
+    ("FOLD-5 Sec. 5.1: the cause is not known, and no term was made for it (fold-2.json names three possible places)", "sec5_xsec.tex",
+     "We do not know the cause. None of the terms in the reported uncertainties was made for this misfit, and we do not know whether the uncertainties are "
+     "large enough to cover it (Appendix~\\ref{app:muon-comparison-details}).",
+     lambda: _fold_misfit() and v2rec("fold")["reading"]["summed"] == "method: learner, background removal or missed-event correction"),
+    ("FOLD-6 App. A.4: how the comparison is made, and its uncertainties (table205.log and T1-RULES.md)", "appD_reproducibility.tex",
+     "For this we gave the selected simulated events the weights of our result and compared their sum with the counts after background subtraction, in the 205 "
+     "reconstructed bins with the same edges as the reported ones. The uncertainties are the statistical ones of the data and the simulation.",
+     lambda: v2rec("fold")["controls"]["8 event weights give the summed result, scale included"][0] is True and len(_fold_bins("fold-table")) == 205),
+    ("FOLD-7 App. A.4: the mean squared differences 9.0, 3.4 and 0.5, and 9.4 and 87 bins in the same way (fold-2.json, recomputed from the tables)",
+     "appD_reproducibility.tex", "is $9.0$ for our result. For the separate 2D unfolding and our binned IBU, passed bin by bin through the simulated response, "
+     "it is $3.4$ and $0.5$. Passed through in the same way, our result gives $9.4$, and $87$ bins instead of $97$.",
+     lambda: ([f"{_fold_g(k):.1f}" for k in (FOLD_OWN, "separate 2D", "IBU", "summed")] == ["9.0", "3.4", "0.5", "9.4"]
+              and (_fold_over2("fold-others", "summed2Dresponse_"), _fold_over2("fold-table")) == (87, 97))),
+    ("FOLD-8 App. A.4: the limit of 2, fixed in advance (T1-RULES.md, the rules the run names)", "appD_reproducibility.tex",
+     "We had set $2$ in advance as the value from which a result does not fit. All three were fitted to these counts, so a small value does not show that a "
+     "result is closer to the truth.", lambda: _fold_limit() == 2 and _fold_g("separate 2D") > 2 > _fold_g("IBU")),
+    ("FOLD-9 App. A.4: the smooth part (fold-2.json T1e: Q 106 doesn't fit, separate 2D 13.2; alpha_s 0.894 +- 0.092)", "appD_reproducibility.tex",
+     "Part of our result's misfit changes smoothly across the bins, and for the separate 2D unfolding we see no clear misfit of this kind. At least half of the "
+     "smooth part of the difference between these two results goes with our result's misfit.",
+     lambda: ([v2rec("fold")["T1e, smooth patterns"]["Q"][k]["reads"] for k in (FOLD_OWN, "separate 2D")] == ["doesn't fit", "fits"] and _fold_half())),
+    ("FOLD-10 App. A.4: 27 bins with 2% of the counts beyond the reported uncertainty, 13 of them at 40-60 GeV/c (table205.tsv recounted; fold-2.json)",
+     "appD_reproducibility.tex", "In 27 bins, with $2\\%$ of the counts, our result's misfit is larger than the total uncertainty that we report for the true bin "
+     "with the same edges. Of these, 13 lie at $40\\le p_\\parallel<\\SI{60}{GeV/c}$, where the counts are $15.6\\%$ above those from our result and $14.8\\%$ "
+     "above those from the separate 2D unfolding.",
+     lambda: (len(_fold_large()) == 27 and sum((b["lo"], b["hi"]) == (40, 60) for b in _fold_large()) == 13
+              and f"{100 * sum(b['n'] for b in _fold_large()) / sum(b['n'] for b in _fold_bins('fold-table')):.0f}" == "2"
+              and (f"{_fold_4060(FOLD_OWN):.1f}", f"{_fold_4060('separate 2D'):.1f}") == ("15.6", "14.8"))),
+    ("FOLD-11 App. A.4: what the comparison does not test (T1-RESULT.md; the words are tier3-design's)", "appD_reproducibility.tex",
+     "This comparison does not test the reported uncertainties. Events move between bins, so a misfit in a reconstructed bin is not the error of the true bin "
+     "with the same edges. The unfolding and the way back also use the same flux, detector simulation and background, so errors in these need not show up as a misfit.",
+     _fold_misfit),
+    ("FOLD-12 App. A.4: where the cause may lie (fold-2.json's reading; T1-RESULT.md on the hadron response)", "appD_reproducibility.tex",
+     "The cause may lie in the classifiers, the background subtraction with five observables, the correction for missed events or the simulated "
+     "hadron response.",
+     lambda: v2rec("fold")["reading"]["summed"] == "method: learner, background removal or missed-event correction"),
+    ("FOLD-13 Sec. 6, first paragraph: the misfit stays in the conclusions", "sec6_conclusions.tex",
+     "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are larger than the "
+     "statistical uncertainties allow. We do not know why (Sec.~\\ref{sec:results-refold}).", _fold_misfit),
+    ("FOLD-14 Sec. 6, third paragraph: what small differences in the muon spectra do not show", "sec6_conclusions.tex",
+     "The central values support comparisons with generator predictions and the integral benchmark. In the muon spectra, small differences should not be read as "
+     "evidence for or against a model, because the five-observable result does not reproduce the measured counts.", _fold_misfit),
+    ("FOLD-15 Sec. 3.3: shape comparisons are limited by the misfit", "sec3_strategy.tex",
+     "The 2D muon cross section supports a benchmark of the integral with propagated uncertainties. Comparisons of its shape are limited by its misfit to the "
+     "measured muon counts (Sec.~\\ref{sec:results-refold}).", _fold_misfit),
+    ("FOLD-16 Sec. 4.3: on the real data the measured counts are not matched, neither for the muons nor in the sixteen cells", "sec4_closure.tex",
+     "On the real data, the five-observable result does not match the measured counts, neither for the muons (Sec.~\\ref{sec:results-refold}) nor "
+     "in the sixteen cells (Sec.~\\ref{sec:sixteen-cell-refold}).",
+     lambda: _fold_misfit() and _hf_cells()),
+    ("FOLD-18 App. A.4: the sixteen cells (fold-hadronic read-1.json, recounted from its rows; R11 +14.7 +- 0.7%)", "appD_reproducibility.tex",
+     "We also compared the counts in the sixteen reported cells and in the spectra of $E_{\\mathrm{avail}}$, $q_3$, $W$ and "
+     "$(E_{\\mathrm{avail}},W)$, with limits fixed in advance. In $(E_{\\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out. In the "
+     "sixteen cells, our result does not reproduce the counts ($\\chi^2=2774$ for 16 bins). In R10 and R11, the difference is larger than the "
+     "uncertainty that we report, and in three more cells it is larger than half of it. The largest is $14.7\\%$, in R11, with a statistical "
+     "uncertainty of $0.7\\%$. The counts there are above our result.",
+     lambda: (_hf_cells() and f"{_hf('sixteen')['chi2']:.0f}" == "2774" and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7", "0.7")
+              and len(_hf("E_avail x W")["left"]) == 1)),
+    ("FOLD-19 App. A.4: the spectra do not fit; the largest misfit, in its own bin (read-1.json)", "appD_reproducibility.tex",
+     "Our result does not reproduce the counts in $E_{\\mathrm{avail}}$, $q_3$, $W$ and $(E_{\\mathrm{avail}},W)$ either. The largest difference "
+     "there is $16.8\\%$, at $1.5\\le E_{\\mathrm{avail}}<\\SI{3}{GeV}$ and $1.4\\le W<\\SI{1.8}{GeV}$, with a statistical uncertainty of $0.9\\%$ and a "
+     "reported one of $25.0\\%$.",
+     lambda: _hf_no_fit() and _hf("E_avail x W")["top"][0] == HF_BINS["top"] and _hf_is("E_avail x W", HF_BINS["top"], "16.8", "0.9", "25.0")
+     and all(abs(_hf(k)["top"][1]) < 16.75 for k in ("E_avail", "q3", "W"))),
+    ("FOLD-20 App. A.4: the bins of the spectra beyond the reported uncertainty and beyond half of it (read-1.json, recounted)", "appD_reproducibility.tex",
+     "In two bins of $(E_{\\mathrm{avail}},W)$, with $3.7\\%$ of the counts, the difference is larger than the uncertainty that we report, and in 12 "
+     "more it is larger than half of it. In one bin of $E_{\\mathrm{avail}}$, above \\SI{3}{GeV}, it is larger than half of the uncertainty that we "
+     "report, and in none larger than the whole. In every bin of $q_3$ and of $W$, it is less than half of the uncertainty that we report. The "
+     "possible causes are the same as for the muon counts. The sixteen cells also divide the muon variables, so their misfit can include the one "
+     "in the muon counts.",
+     lambda: _hf_spectra() and f"{_hf('E_avail x W')['share']:.1f}" == "3.7"),
+    ("FOLD-21 Sec. 5.3: the misfit in the sixteen cells, and the five cells it matters for (read-1.json)", "sec5_xsec.tex",
+     "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the five-observable result misses the measured "
+     "counts in these cells by up to $14.7\\%$ (Appendix~\\ref{app:muon-comparison-details}). In R10 and R11, this is more than the reported "
+     "uncertainty, and in R02, R03 and R07 more than half of it. In these cells, a difference from a prediction that is no larger than this misfit "
+     "should not be read as evidence for or against it. The check does not show how large the resulting error of the cross sections is.",
+     lambda: _hf_cells() and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7")),
+    ("FOLD-22 Sec. 5.2: the misfit in the spectra (read-1.json)", "sec5_xsec.tex",
+     "\\phantomsection\\label{sec:hadronic-refold}Passed back through the simulated detector, the five-observable result does not reproduce the "
+     "measured counts in $E_{\\mathrm{avail}}$, $q_3$, $W$ and $(E_{\\mathrm{avail}},W)$ within the statistical uncertainties "
+     "(Appendix~\\ref{app:muon-comparison-details}). The largest difference is $16.8\\%$, in $(E_{\\mathrm{avail}},W)$, where one bin with fewer than 1000 counts is left out. In two bins of "
+     "$(E_{\\mathrm{avail}},W)$, it is more than the reported uncertainty, and in 12 more it is more than half of it. In one bin of "
+     "$E_{\\mathrm{avail}}$, the difference is more than half of the reported uncertainty. In every bin of $q_3$ and of $W$, it is less than half.",
+     lambda: _hf_no_fit() and _hf_spectra() and _hf_is("E_avail x W", HF_BINS["top"], "16.8") and _hf("E_avail x W")["top"][0] == HF_BINS["top"]
+     and len(_hf("E_avail x W")["left"]) == 1),
+    ("FOLD-23 Sec. 6, first paragraph: R10, R11 and the spectra (read-1.json)", "sec6_conclusions.tex",
+     "In R10 and R11 of the sixteen cells, it misses the counts by more than the reported uncertainty. In two bins of the $(E_{\\mathrm{avail}},W)$ "
+     "spectrum it does so too, and in 12 more bins of that spectrum and one of the $E_{\\mathrm{avail}}$ spectrum by more than half of it.",
+     lambda: _hf_cells() and _hf_spectra()),
+    ("FOLD-24 Sec. 6, third paragraph: the five cells", "sec6_conclusions.tex",
+     "In R02, R03, R07, R10 and R11, a difference no larger than the misfit to the counts should not be read as such evidence either "
+     "(Sec.~\\ref{sec:sixteen-cell-refold}).",
+     _hf_cells),
+    ("FOLD-25 Sec. 3.3: the sixteen cells, five of them beyond half of the reported uncertainty", "sec3_strategy.tex",
+     "The comparison is subject to prior and algorithm dependence, to the run-period step and to the misfit to the measured counts, which in five "
+     "cells is larger than half of the reported uncertainty (Sec.~\\ref{sec:sixteen-cell-refold}).",
+     _hf_cells),
+    ("FOLD-26 Sec. 3.3: the spectra", "sec3_strategy.tex",
+     "They support comparisons with the prior and with generators as ratios. In some bins, these are limited by the misfit to the measured counts "
+     "(Sec.~\\ref{sec:hadronic-refold}).",
+     _hf_spectra),
+    ("FOLD-27 Sec. 5.3, table of the sixteen cells: the caption names the five cells", "sec5_xsec.tex",
+     "In R10 and R11, our result misses the measured counts by more than the uncertainty given here, and in R02, R03 and R07 by more than half of "
+     "it (Sec.~\\ref{sec:sixteen-cell-refold}).",
+     _hf_cells),
+    ("FOLD-28 Sec. 5.3: what the misfit could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
+     "The \\SI{139.57}{MeV} result does not reproduce the measured counts (Sec.~\\ref{sec:sixteen-cell-refold}), for a reason that we do not know. "
+     "We did not make this check for the \\SI{135}{MeV} version. If it has the same misfit, the cause could affect these tests, and could have "
+     "contributed to the rejections.",
+     _hf_no_fit),
+    ("FOLD-29 Sec. 5.3, the shares: the two bins beyond the reported uncertainty, and the region as a whole, 2.2% (read-1.json, summed)", "sec5_xsec.tex",
+     "This region contains the two bins of $(E_{\\mathrm{avail}},W)$ in which our result misses the measured counts by more than the reported "
+     "uncertainty, in opposite directions (Sec.~\\ref{sec:hadronic-refold}). Summed over the region, the counts are $2.2\\%$ above our result.",
+     _hf_region),
+    ("FOLD-30 Sec. 5.3, generated: in R07 both differences are smaller than the misfit (fived16_combined_values.json; read-1.json)", "values_note.tex",
+     "In R07, one of these cells, both differences are smaller than our result's misfit to the measured counts "
+     "(Sec.~\\ref{sec:sixteen-cell-refold}), so this cell should not be read as evidence for or against the MEC contribution.",
+     _hf_mec),
+    ("FOLD-31 Sec. 6, first sentences: the checks show where it falls short", "sec6_conclusions.tex",
+     "This analysis shows that unbinned, multidimensional cross-section extraction is feasible with the public data of an accelerator neutrino "
+     "experiment. Our checks also show where it still falls short (Secs.~\\ref{sec:summed-closure}, \\ref{sec:results-refold} "
+     "and~\\ref{sec:sixteen-cell-refold}).",
+     _hf_no_fit),
+    ("FOLD-32 App. A.1: the deposited event weights do not reproduce the measured counts", "appD_reproducibility.tex",
+     "Passed through the simulated detector, they do not reproduce the measured counts (Secs.~\\ref{sec:results-refold} "
+     "and~\\ref{sec:sixteen-cell-refold}).",
+     _hf_no_fit),
+    ("FOLD-33 Sec. 4.3, last sentence: comparisons with models only within the limits of Sec. 5.3", "sec4_closure.tex",
+     "The central values therefore support comparisons with models, within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but a fit",
+     _hf_cells),
+    ("FOLD-34 Sec. 5.2: which bin above 1.5 GeV has the largest ratio is not settled (projection.json; read-1.json, each number in its own bin)", "sec5_xsec.tex",
+     "Two other bins above \\SI{1.5}{GeV} have nearly the same ratio, and in one bin in this range of $E_{\\mathrm{avail}}$ our result misses the measured counts by "
+     "$16.8\\%$ (Sec.~\\ref{sec:hadronic-refold}), so it is not settled which bin has the largest.", _hf_ratio),
+    ("FOLD-17 Sec. 5.1, generated: \"differs by less than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
+     "Our result differs from the separate 2D unfolding by less than the limits we set in advance.", _fold_misfit),
+)
+
+
+def fold_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, sent, fact in FOLD_CLAIMS:
+        n = text(f, sources).count(sent)
+        try:
+            good = bool(fact())
+        except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
+            good = False
+            print(f"  FOLD record error: {type(e).__name__} {e}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) in {f} | record {good}"))
     return out
 
 
@@ -8498,6 +8804,135 @@ def _trim_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             caught += 1; print(f"  caught      trim: {old_s} -> {new_s}")
     return caught, ok
+
+
+def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """The rows on the misfit to our own muon counts: each fails when its sentence or number changes and when its record moves."""
+    import copy
+    caught, ok = 0, True
+    S5, S6, SD, S3, S4 = "sec5_xsec.tex", "sec6_conclusions.tex", "appD_reproducibility.tex", "sec3_strategy.tex", "sec4_closure.tex"
+    labs = {r[0].split(" ")[0]: r[0] for r in fold_claims(base)}
+
+    def check(key, src, what):
+        nonlocal caught, ok
+        if dict((r[0], r[1]) for r in fold_claims(src))[labs[key]]:
+            ok = False; print(f"  NOT CAUGHT  {key}: {what}")
+        else:
+            caught += 1; print(f"  caught      {key}: {what}")
+    for key, f, old, new in (
+            ("FOLD-1", S5, "Our result does not reproduce the muon counts that we measured.", "Our result reproduces the muon counts that we measured."),
+            ("FOLD-2", S5, "in $97$ of the 205 bins, where", "in $96$ of the 205 bins, where"),
+            ("FOLD-2", S5, "would give about 9.", "would give about 10."),
+            ("FOLD-3", S5, "this happens in $36$ bins", "this happens in $35$ bins"),
+            ("FOLD-3", S5, "for our binned IBU in $2$.", "for our binned IBU in $3$."),
+            ("FOLD-4", S5, "with a statistical uncertainty of $1.0\\%$.", "with a statistical uncertainty of $2.0\\%$."),
+            ("FOLD-5", S5, "We do not know the cause. None of the terms", "None of the terms"),
+            ("FOLD-5", S5, "and we do not know whether the uncertainties are large enough to cover it", "but the uncertainties are large enough to cover it"),
+            ("FOLD-6", SD, "are the statistical ones of the data and the simulation.", "are the statistical ones of the data."),
+            ("FOLD-7", SD, "it is $3.4$ and $0.5$.", "it is $0.5$ and $3.4$."),
+            ("FOLD-7", SD, "and $87$ bins instead of $97$.", "and $78$ bins instead of $97$."),
+            ("FOLD-8", SD, "We had set $2$ in advance", "We had set $3$ in advance"),
+            ("FOLD-8", SD, "so a small value does not show that a result is closer to the truth", "so a small value shows that a result is closer to the truth"),
+            ("FOLD-9", SD, "At least half of the smooth part", "All of the smooth part"),
+            ("FOLD-10", SD, "In 27 bins, with $2\\%$ of the counts", "In 27 bins, with $1\\%$ of the counts"),
+            ("FOLD-10", SD, "Of these, 13 lie at", "Of these, 14 lie at"),
+            ("FOLD-10", SD, "the counts are $15.6\\%$ above", "the counts are $15.6\\%$ below"),
+            ("FOLD-11", SD, "This comparison does not test the reported uncertainties. Events", "Events"),
+            ("FOLD-12", SD, "the correction for missed events or the simulated hadron response.", "or the correction for missed events."),
+            ("FOLD-18", SD, "($\\chi^2=2774$ for 16 bins)", "($\\chi^2=2747$ for 16 bins)"), ("FOLD-18", SD, "The largest is $14.7\\%$, in R11", "The largest is $14.7\\%$, in R10"),
+            ("FOLD-19", SD, "$1.4\\le W<\\SI{1.8}{GeV}$, with a", "$1.8\\le W<\\SI{2.2}{GeV}$, with a"), ("FOLD-19", SD, "a reported one of $25.0\\%$", "a reported one of $15.0\\%$"),
+            ("FOLD-20", SD, "and in 12 more it is larger than half of it. In one bin", "and in 2 more it is larger than half of it. In one bin"),
+            ("FOLD-20", SD, "In every bin of $q_3$ and of $W$, it is less than half", "In every bin of $q_3$ and of $W$, it is more than half"),
+            ("FOLD-21", S5, "In R10 and R11, this is more than", "In R10, this is more than"), ("FOLD-21", S5, "evidence for or against it. The check does not show how large the resulting error of the cross sections is.", "evidence for or against it."), ("FOLD-21", S5, "counts in these cells by up to $14.7\\%$", "counts in these cells by up to $1.47\\%$"),
+            ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-34", S5, "and in one bin in this range of", "and in this range of"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
+            ("FOLD-23", S6, "In R10 and R11 of the sixteen cells, it misses", "In R10 of the sixteen cells, it misses"),
+            ("FOLD-24", S6, "In R02, R03, R07, R10 and R11, a difference", "In R02, R03, R07 and R10, a difference"),
+            ("FOLD-25", S3, "which in five cells is larger than half", "which in five cells is smaller than half"), ("FOLD-26", S3, "In some bins, these are limited", "In no bin are these limited"),
+            ("FOLD-27", S5, "by more than the uncertainty given here, and in R02, R03 and R07 by more than half of it", "by more than the uncertainty given here"),
+            ("FOLD-28", S5, "If it has the same misfit, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
+            ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
+            ("FOLD-30", "values_note.tex", "In R07, one of these cells, both", "In R03, one of these cells, both"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
+            ("FOLD-34", S5, "Two other bins above", "Three other bins above"), ("FOLD-34", S5, "and in one bin in this range of $E_{\\mathrm{avail}}$ our result misses", "and our result misses"),
+            ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
+            ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
+             "larger than the statistical uncertainties allow. We do not know why (Sec.~\\ref{sec:results-refold}). ", ""),
+            ("FOLD-14", S6, "small differences should not be read as evidence", "small differences can be read as evidence"),
+            ("FOLD-15", S3, "Comparisons of its shape are limited by its misfit to the measured muon counts", "It also supports shape comparisons"),
+            ("FOLD-16", S4, "the five-observable result does not match the measured counts, neither", "the five-observable result matches the measured counts, but neither"),
+            ("FOLD-17", "values_note.tex", "Our result differs from the separate 2D unfolding by less than the limits", "Our result agrees with the separate 2D unfolding within limits")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   {key}: {old[:60]}"); continue
+        check(key, dict(base, **{f: base[f].replace(old, new)}), f"{old[:60]} -> {new[:60]}")
+
+    def cell(col, row, val):
+        def ed(t):
+            L = t.split("\n"); c = L[row].split("\t"); c[L[0].split("\t").index(col)] = val; L[row] = "\t".join(c)
+            return "\n".join(L)
+        return ed
+
+    def big(t, col="misfit_pct", err="stat_error_pct"):  # the first bin within two errors, moved to three
+        L = t.split("\n"); h = L[0].split("\t"); i, j = h.index(col), h.index(err)
+        k = next(k for k, x in enumerate(L[1:], 1) if x and abs(float(x.split("\t")[i])) < 2 * float(x.split("\t")[j]))
+        return cell(col, k, str(3 * float(L[k].split("\t")[j])))(t)
+
+    def js(*path):
+        def ed(d):
+            d = x = copy.deepcopy(d)
+            for k in path[:-2]:
+                x = x[k]
+            x[path[-2]] = path[-1]
+            return d
+        return ed
+    def hbin(name, b, col, val):  # one bin of the hadronic record moved
+        def ed(d):
+            d = copy.deepcopy(d)
+            next(x for x in d["sets"][name]["[bin, misfit %, e %, reported %, counts]"] if x[0] == b)[col] = val
+            return d
+        return ed
+    own = ("folds", FOLD_OWN)
+    for key, rec, plant, what in (
+            ("FOLD-1", "fold", js(*own, "reads", "fits"), "our result fits"),
+            ("FOLD-1", "fold", js(*own, "G", 1.9), "G below the limit"),
+            ("FOLD-2", "fold-table", big, "a 98th bin"),
+            ("FOLD-2", "fold-table", lambda t: "\n".join(t.rstrip("\n").split("\n")[:-1]), "a bin missing"),
+            ("FOLD-3", "fold-others", lambda t: big(t, "separate2D_misfit_pct", "separate2D_stat_error_pct"), "a 37th bin for the separate 2D unfolding"),
+            ("FOLD-3", "fold-others", lambda t: big(t, "IBU_misfit_pct", "IBU_stat_error_pct"), "a third bin for our IBU"),
+            ("FOLD-4", "fold-table", lambda t: "\n".join([t.split("\n")[0]] + ["\t".join(x if i != 5 else str(1.05 * float(x)) for i, x in enumerate(b.split("\t")))
+                                                                                 for b in t.rstrip("\n").split("\n")[1:]]), "every misfit 5% larger"),
+            ("FOLD-5", "fold", js("reading", "summed", "method: background removal"), "the cause is known"),
+            ("FOLD-6", "fold", js("controls", "8 event weights give the summed result, scale included", [False, 0.1]), "the event weights give another result"),
+            ("FOLD-7", "fold", js("folds", "separate 2D", "G", 3.5), "G of the separate 2D unfolding is not its table's"),
+            ("FOLD-7", "fold-others", lambda t: big(t, "summed2Dresponse_misfit_pct", "summed2Dresponse_stat_error_pct"), "an 88th bin with the 2D response"),
+            ("FOLD-8", "fold-rules", lambda t: t.replace("| **doesn't fit** | 2.00 or more |", "| **doesn't fit** | 4.00 or more |"), "a limit of 4"),
+            ("FOLD-8", "fold", js("rules_sha256", ["0" * 64]), "the run names other rules"),
+            ("FOLD-9", "fold", js("T1e, smooth patterns", "alpha_s, its error", FOLD_OWN, [0.6, 0.092]), "half is not reached two errors below"),
+            ("FOLD-9", "fold", js("T1e, smooth patterns", "Q", "separate 2D", "reads", "doesn't fit"), "the separate 2D unfolding misfits smoothly too"),
+            ("FOLD-10", "fold", js("folds", "separate 2D", "regions, counts over fold - 1 in %", "p|| 40-60", 12.0), "12.0% for the separate 2D unfolding"),
+            ("FOLD-10", "fold-table", lambda t: "\n".join([t.split("\n")[0]] + ["\t".join(x if i != 7 else str(1.2 * float(x)) for i, x in enumerate(b.split("\t")))
+                                                                                  for b in t.rstrip("\n").split("\n")[1:]]), "reported uncertainties 20% larger"),
+            *((k, "fold-hadron", hbin(*x), what) for k, x, what in (
+                ("FOLD-18", ("sixteen", "R10", 1, 9.0), "R10 within the reported uncertainty"), ("FOLD-18", ("sixteen", "R11", 1, -14.744), "the counts in R11 below our result"),
+                ("FOLD-19", ("E_avail x W", "eavail 1.5-3, W 1.4-1.8", 1, 15.0), "15.0% in the named bin"), ("FOLD-19", ("E_avail x W", "eavail 0-0.1, W 0-1.1", 1, 17.5), "a larger misfit elsewhere"),
+                ("FOLD-20", ("q3", "q3 0-0.2", 1, 5.0), "a q3 bin beyond half"), ("FOLD-20", ("E_avail x W", "eavail 1.5-3, W 3-100", 1, -9.0), "one bin beyond the whole"),
+                ("FOLD-21", ("sixteen", "R07", 1, 1.0), "R07 below half"), ("FOLD-22", ("E_avail", "eavail 3-100", 1, 1.0), "no E_avail bin beyond half"),
+                ("FOLD-23", ("sixteen", "R05", 1, 9.0), "R05 beyond the whole"), ("FOLD-24", ("sixteen", "R03", 1, 1.0), "R03 below half"), ("FOLD-25", ("sixteen", "R02", 1, 1.0), "R02 below half"),
+                ("FOLD-26", ("E_avail x W", "eavail 3-100, W 2.2-3", 1, 1.0), "one bin beyond the whole"), ("FOLD-27", ("sixteen", "R11", 1, 10.0), "R11 within the reported uncertainty"),
+                ("FOLD-29", ("E_avail x W", "eavail 3-100, W 2.2-3", 1, -11.6), "both bins below our result"), ("FOLD-29", ("E_avail x W", "eavail 3-100, W 3-100", 1, -4.0), "another sum over the region"),
+                ("FOLD-34", ("E_avail x W", "eavail 3-100, W 3-100", 1, 17.0), "the largest misfit in one of the two bins"),
+                ("FOLD-30", ("sixteen", "R07", 1, 8.1), "another misfit in R07 than the generator's"), ("FOLD-33", ("sixteen", "R10", 1, 1.0), "R10 below half"),
+                ("FOLD-16", ("sixteen", "R10", 1, 1.0), "R10 below half"))),
+            ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
+            ("FOLD-34", "projection", js("views", "J-Eav-W", "ratio_to_prior", {c: 1.2 for c in range(42)}), "no bin with a largest ratio"),
+            ("FOLD-32", "fold", js(*own, "reads", "fits"), "our result fits"),
+            ("FOLD-12", "fold", js("reading", "summed", "method: background removal"), "only one place left for the cause"),
+            ("FOLD-13", "fold", js(*own, "reads", "fits"), "our result fits"), ("FOLD-17", "fold", js(*own, "reads", "fits"), "our result fits")):
+        V2_OVERRIDE[rec] = plant(_v2_read(rec))
+        try:
+            check(key, dict(base), f"record: {what}")
+        finally:
+            del V2_OVERRIDE[rec]
+    good = all(r[1] for r in fold_claims(base))
+    return caught, ok and good
 
 
 def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -10240,6 +10675,8 @@ def self_test() -> int:
     c, o = _trim_self_test(base)
     caught += c; ok = ok and o
     c, o = _s5r_self_test(base)  # Sec. 5 rewrite 2026-12-08
+    caught += c; ok = ok and o
+    c, o = _fold_self_test(base)  # the misfit to our own muon counts
     caught += c; ok = ok and o
     c, o = _v2_front_self_test(base)  # version 2 (2026-12-23)
     caught += c; ok = ok and o
