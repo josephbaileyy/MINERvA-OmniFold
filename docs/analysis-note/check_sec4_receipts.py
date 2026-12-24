@@ -4331,7 +4331,9 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-23 (the same decision): three sentences say what NuWro and GiBUU are generated on, and that the closure
     # tests used a separate NuWro sample on carbon. Was 9bcfc754....
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was b15e2615....
-    "sec2_datasets.tex": "db9c2cc7268d1ffbb3c10569d5e62c7a0fb7389ee34af26b8c5b98cac9631694",
+    # Re-pinned 2026-12-24 (Joseph's yes, DECISION-20261224-joseph-sec2-scale-factor.md): where the factor of 1.17 comes from and how far
+    # it goes in our simulation. Was db9c2cc7....
+    "sec2_datasets.tex": "9f60afd34e24082d23dc5f315bef5a481348adec6b2df224fe6c0dec681296ae",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
@@ -6439,6 +6441,11 @@ V2_PINS = {
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
+    "fd-uninflated": ("measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json", "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"),
+    "fd-reported": ("measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-with-S/fd_f0b_readout.json", "432243e15469bc4e120ab2bddd0ab37ae687764b76832d5d9fa6a7f28eaf90bc"),
+    "k117": ("eavail-k-check-20261214/v2-run-20261224/k-check-v2.json.txt", "ae35208ecf7538c6e9a8b383bdbd65240b9fae48a4311410a5e6486b3ebb43a6"),
+    "k117-low": ("eavail-k-check-20261214/v2-lowq3-run-20261224/k-check-v2-lowq3.json.txt", "28d4c63a6bce4a69298bbdc6bbb636fb77ecb39c35d839beb323b16dfbd28640"),
+    "k117-readme": ("eavail-k-check-20261214/README.md", "499478be2d35f31c3d307da8551a8189b9af482fcf1647801c5686df81f45e74"),
     "hcov": ("v2-20261130/hadronic-cov135-20261224/run-135/readout.json.txt", "f5feb52eb0c5da7610d49e8ee3d5b086388c79f749705e53f7c7b04cf021a358"),
     "hcov-bins": ("v2-20261130/hadronic-cov135-20261224/run-135/bins.tsv", "77c46b8300fb40b1211352c45d5dafb2f9ded775f33345b4f2ac05e20ba5e899"),
     "hcov-missing": ("v2-20261130/hadronic-cov135-20261224/missing-share/missing-share.json", "12574feec7ce76dcccd8ede49793d40023cccfd78b363a045fb4e7f61897fa15"),
@@ -7881,6 +7888,35 @@ _HC_SINGLE = """\
 """
 
 
+def _k117() -> bool:
+    """Sec. 2: true over reconstructed E_avail with the factor of 1.17, summed, for q3 below 1.2 GeV/c by the true and by the reconstructed q3, and for all."""
+    a, d = v2rec("k117"), v2rec("k117-low")
+    r = [d["selections"][k] for k in ("true q3", "reconstructed q3")] + [a]
+    return (d["q3_range_gev"] == [0, 1.2] and all(x["k0_stored"] == 1.17 and x["weight"] == "w_truth" for x in r)
+            and [f"{100 * (r[0]['global']['k_sum'] / 1.17 - 1):.1f}"] + [f"{100 * (x['global']['k_sum'] / 1.17 - 1):.0f}" for x in r[1:]] == ["0.4", "11", "43"])
+
+
+def _k117_origin() -> bool:
+    t = " ".join(v2rec("k117-readme").split())
+    return "**Where 1.17 comes from (looked up 2026-12-24):** we found no derivation. - MINERvA's public code sets `Eavailable_scale = 1.17`" in t
+
+
+# How each graded truth is made: FD-PLAN.md, section 1, rows 1 to 5 (hybrid = the generator's cross section in each fine bin; ratio = the prior times a ratio to GENIE)
+_FD_TRUTHS = {"hybrid": {"A7_nuwro", "A7_gibuu", "A7_genie_mec", "A7_genie_cv"}, "ratio": {"W1", "W2", "W3", "stage0c_gibuu", "closure_nuwro"},
+              "tilt": {"q3"}, "prior": {"nominal", "A7_mnvtune"}}
+
+
+def _fd_ten() -> bool:
+    """Sec. 4.1: the graded truths are the ten above and the prior twice, with either covariance; two are flagged with the uninflated one, one of them with the reported one."""
+    want, listed = sorted(set().union(*_FD_TRUTHS.values())), []
+    for k in ("fd-uninflated", "fd-reported"):
+        d = v2rec(k)
+        if sorted(x.get("name") or x["truth"] for x in d["truths"] if x["graded"]) != want:
+            return False
+        listed.append({x["truth"] for x in d["triggers"]["listed"]})
+    return [len(_FD_TRUTHS[k]) for k in ("hybrid", "ratio", "tilt")] == [4, 5, 1] and listed == [{"q3", "A7_gibuu"}, {"A7_gibuu"}]
+
+
 FOLD_CLAIMS = (
     ("FOLD-1 Sec. 5.1: our result does not reproduce the measured muon counts (muon-fold fold-2.json: G 8.98, Q 106, both \"doesn't fit\")", "sec5_xsec.tex",
      "Our result does not reproduce the muon counts that we measured. We passed it back through the simulated detector and compared it with the counts "
@@ -8099,6 +8135,15 @@ FOLD_CLAIMS = (
      "Events with no defined true $q_3$ or $W$, $0.010\\%$ of the cross section, are in none of the spectra.", _hc_missing),
     ("HCOV-9 Fig. 6: the outlined bin at the two tunes (bins.tsv)", "sec5_xsec.tex",
      "and too high by $18\\%$ and $22\\%$ at the two GENIE tunes of Table~\\ref{tab:hadronic-coverage-bins}.", _hc_excess_bin),
+    ("K117-1 Sec. 2: where the factor of 1.17 comes from (eavail-k-check-20261214/README.md)", "sec2_datasets.tex",
+     "The value comes from MINERvA's public analysis code; we found no published derivation of it.", _k117_origin),
+    ("K117-2 Sec. 2: the true sum over the reconstructed one with the factor (k-check-v2.json.txt, k-check-v2-lowq3.json.txt)", "sec2_datasets.tex",
+     "In our simulation, the factor works better at low momentum transfer: for $q_3<1.2~\\mathrm{GeV}/c$, the true $E_{\\mathrm{avail}}$ summed over the selected signal events is $0.4\\%$ or $11\\%$ larger than the reconstructed sum with this factor, depending on whether the true or the reconstructed $q_3$ selects the events. Over all selected signal events, it is $43\\%$ larger.", _k117),
+    ("K117-3 Sec. 2: why this alone does not bias the cross section (limitation-resolver's words, 2026-12-24; no record to compute)", "sec2_datasets.tex",
+     "This does not by itself bias the unfolded cross section, because the same factor is applied to data and simulation, and the unfolding corrects from reconstructed to true $E_{\\mathrm{avail}}$ using the simulation.", _k117),
+    ("TRUTHS-1 Sec. 4.1: the ten truths tested (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; the words are tier3-design's)", "sec4_closure.tex",
+     "We use ten such truths. Four have the cross section of NuWro, GiBUU, or GENIE with or without MEC in each fine bin, five change the prior by the ratio of one of these generators to GENIE without MEC in one to five observables, and one tilts the momentum transfer. They rest on few models, so they do not span all plausible differences between simulation and data.", _fd_ten),
+    ("TRUTHS-2 Sec. 4.1: two of the ten are flagged (the same readouts)", "sec4_closure.tex", "Two of the ten are flagged.", _fd_ten),
     ("ITER-1 Sec. 3.1: from five to fifty iterations, less than a tenth of the bias goes (Tier 3 readout b0362c38; the words are tier3-design's)", "sec3_strategy.tex",
      "In our tests, more iterations did not cure this bias. In noise-free simulation with an earlier version of this analysis, with GiBUU or a changed $q_3$ distribution as the truth, going "
      "from five to fifty iterations removes less than a tenth of the bias in the sixteen regions (root mean square; Sec.~\\ref{sec:method-dependence}).", _iterations),
@@ -9610,6 +9655,12 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("HCOV-6", SD, "too high by $18\\%$ and $23\\%$ at the two tunes", "too low by $18\\%$ and $23\\%$ at the two tunes"),
             ("HCOV-7", SD, "and $30\\%$ in a bin of the two", "and $47\\%$ in a bin of the two"), ("HCOV-8", SD, "$0.010\\%$ of the cross section, are", "$0.10\\%$ of the cross section, are"),
             ("HCOV-9", S5, "too high by $18\\%$ and $22\\%$", "too high by $18\\%$ and $23\\%$"),
+            ("K117-1", "sec2_datasets.tex", "we found no published derivation of it", "its published derivation is not repeated here"),
+            ("K117-2", "sec2_datasets.tex", "is $0.4\\%$ or $11\\%$ larger", "is $11\\%$ or $0.4\\%$ larger"), ("K117-2", "sec2_datasets.tex", "events, it is $43\\%$ larger", "events, it is $43\\%$ smaller"),
+            ("K117-2", "sec2_datasets.tex", "the factor works better at low", "the factor works at low"),
+            ("K117-3", "sec2_datasets.tex", "This does not by itself bias", "This does not bias"),
+            ("TRUTHS-1", S4, "We use ten such truths. Four have", "We use twelve such truths. Six have"), ("TRUTHS-1", S4, "They rest on few models, so they do not span", "They span"),
+            ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
             ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
             ("ITER-1", S3, "more iterations did not cure", "more iterations cured"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
@@ -9724,6 +9775,11 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-15", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_nuwro", "5", "second", 1.6), "binned IBU misses more bins of its own"),
             ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_genie_mec", "20", "second", 0.9), "binned IBU better with GENIE with MEC after 20 iterations"),
             ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_gibuu", "30", "first", 0.7), "a ratio above the limit relative to the truth"),
+            ("K117-2", "k117", js("global", "k_sum", 1.17 * 1.44), "44% over all events"),
+            ("K117-2", "k117-low", js("selections", "reconstructed q3", "global", "k_sum", 1.17 * 1.12), "12% by the reconstructed q3"),
+            ("K117-1", "k117-readme", lambda t: t.replace("we found no derivation", "its derivation"), "a derivation is known"),
+            ("TRUTHS-1", "fd-reported", lambda d: {**d, "truths": [{**x, "graded": x["graded"] and (x.get("name") or x["truth"]) != "W3"} for x in d["truths"]]}, "one truth is not graded"),
+            ("TRUTHS-2", "fd-uninflated", lambda d: {**d, "triggers": {**d["triggers"], "listed": d["triggers"]["listed"][1:]}}, "only one is flagged"),
             ("HCOV-1", "hcov", lambda d: _hc_plant(d, "eavail_w", "g18", "covered", 1), "one joint region contains the truth"),
             ("HCOV-1", "hcov-bins", lambda t: _hc_cell(t, "eavail_q3", "4", "g18_low", "yes", covered="100"), "a sixth bin is low"),
             ("HCOV-2", "hcov", lambda d: _hc_plant(d, "w", "ar23", "low", True), "the joint test in W is low"),
