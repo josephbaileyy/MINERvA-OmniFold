@@ -3,7 +3,8 @@
 
     python3 -I k_check_v2_events.py --events FILE --out NEWDIR
 
-READS: eight simulated columns of FILE, an npz made by nd-unfolding/nn_dump_inputs.py: true pT, true p_parallel and true E_avail (columns 0, 1, 2 of
+READS: eight simulated columns of FILE, version 2's event file (the dump of nd-unfolding/sbatch_nn_dump_5d.sh, axes eavail, q3, W, with true E_avail
+changed to 139.57 MeV by nd-unfolding/eavail139_patch.py --rows legacy): true pT, true p_parallel and true E_avail (columns 0, 1, 2 of
 MCgen), reconstructed E_avail (column 2 of MCreco), pass_reco, pass_truth, w_truth, w_reco. MCgen and MCreco hold q3 and W in the same member; these pass
 through the unzipping buffer and are not kept. Every other member is refused by name. The whole file is read once as bytes, for its sha256.
 
@@ -35,10 +36,11 @@ COLUMNS = {"MC": ("MCgen", 0, "<f4"), "MC_pz": ("MCgen", 1, "<f4"), "MC_eavail":
            "w_truth": ("w_truth", None, "<f8"), "w_reco": ("w_reco", None, "<f8")}
 WIDTH = 5
 CHUNK = 1 << 20
-ROWS = ("The rows are not the same as the README's. pass_reco also asks for reconstructed pT and p_parallel inside the reported ranges and for finite "
-        "reconstructed E_avail, q3 and W, so reconstructed events outside the ranges are missing here. The file holds only events inside the true or the "
-        "reconstructed ranges. Both weights carry one common exposure factor, which cancels in every ratio. pT, p_parallel and E_avail are stored in "
-        "single precision. True E_avail uses a charged-pion mass of 139.57 MeV.")
+ROWS = ("The rows are not the same as the README's. pass_reco also asks for finite reconstructed pT and p_parallel inside the reported ranges, so "
+        "reconstructed events outside the ranges are missing here. The file holds only events inside the true or the reconstructed ranges. Values that "
+        "are not finite are stored as -9999: a reconstructed E_avail like that is counted under sim_eavail_sentinel, a true one under truth_negative, and "
+        "a true pT or p_parallel under outside_truth_box; none is used. Both weights carry one common exposure factor, which cancels in every ratio. "
+        "pT, p_parallel and E_avail are stored in single precision. True E_avail uses a charged-pion mass of 139.57 MeV.")
 
 
 def member_columns(z, member, wanted):

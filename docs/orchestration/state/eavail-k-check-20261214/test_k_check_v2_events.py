@@ -90,6 +90,19 @@ class Planted(Base):
         self.assertGreater(r["excluded"]["outside_truth_box"], 0)
         self.assertEqual(r["box_check"], {"rows_reconstructed": int(a["sim_pass"].sum()), "in_the_box_only_here": 0, "in_the_box_only_in_the_file": 0})
 
+    def test_values_stored_as_minus_9999_are_counted_and_not_used(self):
+        z = layout(synth(const(1.30), n=20_000))
+        base = self.run_main(self.write(z, "a.npz"), "a")[2]
+        z["MCreco"][:7, 2] = -9999.0                       # reconstructed E_avail, with pass_reco still true
+        z["MCgen"][10:15, 2] = -9999.0                     # true E_avail
+        z["MCgen"][20:23, 0] = -9999.0                     # true pT
+        z["MCgen"][30:40, 3:] = -9999.0                    # true q3 and W: these rows stay in
+        r = self.run_main(self.write(z, "b.npz"), "b")[2]
+        self.assertEqual({k: r["excluded"][k] - base["excluded"][k] for k in r["excluded"]},
+                         {"non_finite": 0, "sim_pass_false": 0, "sim_eavail_sentinel": 7, "weight_out_of_range": 0, "outside_truth_box": 3,
+                          "truth_negative": 5, "raw_not_positive": 0})
+        self.assertEqual(base["rows_used"] - r["rows_used"], 15)
+
     def test_box_check_counts_each_direction(self):
         z = layout(synth(const(1.0), n=1000))
         z["pass_truth"][:3] = False
@@ -156,11 +169,26 @@ class Refusals(Base):
         (self.d / "out").mkdir()
         self.refuse(self.write(layout(synth(const(1.0), n=100))), 2, "exists")
 
-    def test_the_access_time_stays(self):
+    def test_a_moved_access_time_stops(self):
+        p, real, calls = self.write(layout(synth(const(1.0), n=100))), K.st, []
+
+        def moved(fd):
+            calls.append(1)
+            return dict(real(fd), atime_ns=len(calls))
+        K.st = moved
+        try:
+            self.refuse(p, 4, "access time")
+        finally:
+            K.st = real
+
+    def test_the_file_is_opened_without_moving_its_access_time(self):
         p = self.write(layout(synth(const(1.0), n=100)))
         os.utime(p, ns=(10**18, 2 * 10**18))
-        r = self.run_main(p, sha=hashlib.sha256(Path(p).read_bytes()).hexdigest())
-        self.assertEqual(r[0], 0, r[1])
+        fd = os.open(p, os.O_RDONLY | os.O_NOATIME)
+        with os.fdopen(fd, "rb") as fh:
+            sha = hashlib.sha256(fh.read()).hexdigest()
+        self.assertEqual(self.run_main(p, sha=sha)[0], 0)
+        self.assertEqual(os.stat(p).st_atime_ns, 10**18)
 
 
 if __name__ == "__main__":
