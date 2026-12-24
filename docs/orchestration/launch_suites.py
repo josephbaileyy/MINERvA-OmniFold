@@ -33,6 +33,7 @@ If two lanes take the same row in a test on GitHub, its mkdir is the likely caus
     python3 docs/orchestration/launch_suites.py --list         # the plan only
     python3 docs/orchestration/launch_suites.py --jobs 4       # suites in parallel (each suite stays serial)
     python3 docs/orchestration/launch_suites.py --self-test    # planted cases, including end-to-end planted repos
+    python3 docs/orchestration/launch_suites.py --folder D --folder E   # only these folders' suites (code folders, not packages)
     python3 docs/orchestration/launch_suites.py --root D --no-extras   # judge another checkout (the planted repos)
     python3 docs/orchestration/launch_suites.py --disk-budget-mb N     # another per-suite TMPDIR budget (local use)
 """
@@ -180,13 +181,13 @@ def active_dirs(pins_text):
     return out
 
 
-def plan(actives, extras, tracked, excluded):
+def plan(actives, extras, tracked, excluded, kind="ACTIVE"):
     """-> (packages [(dir, label, [suites to run])], discovered [all suites], excluded rows, fails)"""
     fails, packages, discovered = [], [], []
     if not actives:
         fails.append(f"{PINS}: no ACTIVE row (refusing to pass on an empty plan)")
     seen = set()
-    rows = [(d, "ACTIVE") for d in actives] + [(d, f"EXTRA: {why}") for d, why in extras.items()]
+    rows = [(d, kind) for d in actives] + [(d, f"EXTRA: {why}") for d, why in extras.items()]
     for d, label in rows:
         if d in seen:
             continue
@@ -381,6 +382,7 @@ def _plant(d, tests):
     (root / PINS).write_text("ACTIVE pkg/connect.sh\n")
     (root / "pkg").mkdir()
     (root / "pkg/connect.sh").write_text("#!/bin/bash\n")
+    (root / "code").mkdir()      # for a test file named ../code/x: a folder that is no package
     for name, body in tests.items():
         (root / "pkg" / name).write_text("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_it(self):\n"
                                          f"        {body}\n\n\nunittest.main()\n")
@@ -465,6 +467,14 @@ def self_test():
            and re.search(r"(?m)^OK +1 tests +0 skipped .* pkg/test_green\.py$", r.stdout))
     r = _run_planted({"test_green.py": "self.assertTrue(True)"})
     expect("e2e-green-package-passes", r.returncode == 0 and re.search(r"(?m)^LAUNCH-SUITES :: OK :: ", r.stdout))
+    # --folder: that folder's suites and no package's; a red one, or a folder with no tests, turns the run red
+    r = _run_planted({"test_red.py": "self.assertTrue(False)", "../code/test_code.py": "self.assertTrue(True)"}, "--folder", "code/")
+    expect("e2e-folder-runs-only-that-folder", r.returncode == 0 and "test_red.py" not in r.stdout
+           and re.search(r"(?m)^OK +1 tests +0 skipped .* code/test_code\.py$", r.stdout))
+    r = _run_planted({"test_green.py": "self.assertTrue(True)", "../code/test_code.py": "self.assertTrue(False)"}, "--folder", "code")
+    expect("e2e-folder-red-suite-turns-the-run-red", r.returncode == 1 and "FAIL code/test_code.py" in r.stdout)
+    r = _run_planted({"test_green.py": "self.assertTrue(True)"}, "--folder", "pkg", "--folder", "gone")
+    expect("e2e-folder-without-tests-turns-the-run-red", r.returncode == 1 and "FAIL gone: " in r.stdout)
     skv = "test_a (m.T.test_a) ... skipped 'no tool'\ntest_b (m.T.test_b) ... ok\ntest_c (m.T.test_c) ... skipped 'no tool'\n"
     expect("skip-reasons-counted", skip_reasons(skv + "test_d (m.T.test_d) ... skipped 'other'\n")
            == [(2, "no tool"), (1, "other")])
@@ -573,6 +583,7 @@ def main():
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--root", help="judge this checkout instead of the one holding this file (planted repos)")
     ap.add_argument("--no-extras", action="store_true", help="EXTRA_PACKAGES and EXCLUDED off (planted repos)")
+    ap.add_argument("--folder", action="append", default=[], help="run only the suites of this folder, not the packages (repeatable)")
     ap.add_argument("--disk-budget-mb", type=int, default=DISK_BUDGET_MB, help="per-suite TMPDIR budget, MiB")
     ap.add_argument("--sample-s", type=float, default=SAMPLE_S, help="TMPDIR sampling period, seconds")
     ap.add_argument("--suite-timeout", type=int, default=SUITE_TIMEOUT, help="per-suite timeout, seconds")
@@ -583,7 +594,11 @@ def main():
         REPO = Path(a.root).resolve()
     extras, excluded = ({}, {}) if a.no_extras else (EXTRA_PACKAGES, EXCLUDED)
     tracked = set(git("ls-files", "-z").split("\0")) - {""}
-    pk, discovered, ex, fails = plan(active_dirs((REPO / PINS).read_text()), extras, tracked, excluded)
+    if a.folder:      # the same rules: a folder without a tracked test_*.py fails, and every test file found there runs
+        excluded = {}
+        pk, discovered, ex, fails = plan([f.strip("/") for f in a.folder], {}, tracked, excluded, "FOLDER")
+    else:
+        pk, discovered, ex, fails = plan(active_dirs((REPO / PINS).read_text()), extras, tracked, excluded)
     suites = [t for _, _, ts in pk for t in ts]
     for d, label, ts in pk:
         print(f"PACKAGE {d} [{label}] suites={len(ts)}")
