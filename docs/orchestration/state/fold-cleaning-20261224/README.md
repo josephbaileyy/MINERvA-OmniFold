@@ -18,10 +18,12 @@ The rules are `T1f-RULES.md`; the first text, before `review` read it, is `T1f-R
 | `read_f.py`, `read-f-1.json` | applies the rules; all numbers |
 | `test_clean.py`, `test_clean.txt` | 23 checks of the first program on made-up events, and their output |
 | `test_read.py`, `test_read.txt` | 29 checks of the second program on made-up sums, and their output |
+| `same_counts.py`, `same-counts-1.txt` | the further check of 24 December (below); its result |
+| `test_same_counts.py`, `test_same_counts.txt` | 8 checks of that program, and their output |
 
 **Kept out of this folder:** `clean-f-1.npz`, the cleaned sums per bin, because some of them can hold a single event. It is in the hub (`science/t1f/`), sha256
 `e82883d733f45160e795db530c2a66f9b75a3c532abf2a759f2886d75c20c131`. "hub/" in the texts means the lanes' shared folder outside this repository.
-The programs also read files of the two earlier tests, by the paths and sha256 at the top of each program.
+The programs and tests also need files of the two earlier tests from the hub, by the paths and sha256 at the top of each program. They don't run from the repository alone.
 
 ## Second reader
 review, 23 December: read the rules and both programs before the run. Afterwards they calculated all six sets again with their own code, with the same numbers.
@@ -34,7 +36,7 @@ The test read the 135 MeV versions of both input files, the central run the 139.
 - **Measured events: the same by the record and the program, not by a direct comparison.** The central run's file 3fcf34c2… was made from 07fccc1a… by `nd-unfolding/eavail139_patch.py` (sha256 `52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f`,
   at commit bec0fa92701d768a5a4bd2cae1f0ab1a9bf7e1fc). It copies every array and replaces only `MCgen` (the true available energy) and `denom_nd`. The record is
   `../v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/fetch-run2-20261203/out/of_inputs_5d_v2.npz.eavail139.json.txt`.
-- **Still to be added:** a comparison of the measured counts in 1176 boxes with those of a 139.57 MeV file, from the output of the hadron-response job.
+- **Further check, 24 December:** the hadron-response job (`../fold-response-20261224/`) read other 139.57 MeV files. Its measured counts and background are the same as here in all 1176 boxes and 224 muon bins (`same_counts.py`, `same-counts-1.txt`). This shows equal counts, not the same events one by one.
 
 ## What it doesn't cover
 - Whether the simulated background has the right size or shape.

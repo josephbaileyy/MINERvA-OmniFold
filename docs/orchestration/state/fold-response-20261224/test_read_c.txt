@@ -1,0 +1,45 @@
+ok    limit: 36.2 for 16 bins 
+ok    word: at the limit, just below, chance too large 
+ok    sets: 16, 42 and 224 used bins 
+ok    sets: errors as in T1h 
+ok    patterns: 2000, size and total right, the same with the same seed 
+ok    patterns: neighbours are alike, bins far apart aren't 
+ok    planted response: T1j finds the planted z {'proton': 1.21, 'meson': -0.82, 'em': 0.6, 'other': 0.98}
+ok    planted response: B4 finds them with the same sign {'proton': 1.2, 'meson': -0.8, 'em': 0.6, 'other': 1.0}
+        chance limits: {'sixteen cells': [0.7319, 0.8303], 'E_avail x W': [0.4267, 0.508], 'muon bins': [0.082, 0.1361]}
+ok    planted response: both explain it, and the main sentence says so with what wasn't tested 
+ok    something else: no main sentence that the response explains it ('No main sentence: the two main sets read differently. Each set is described. T1j, E_avail ', [0.984, 0.2099, 0.9853, 0.2153])
+ok    at the limit: just above explains, just below only a part (0.916, [0.4275, 0.5094])
+ok    z of T1j and B4 don't agree: no main sentence ({'sixteen cells': False, 'E_avail x W': False}, "No main sentence: the changes z of T1j and B4 don't agree. The method alone wasn")
+ok    agree: difference above 1, or opposite signs above 0.5 
+ok    sentence: every row of the table 
+ok    sentence: crossed share below half, sets that differ, chance above 90% 
+ok    sentence: whenever one test explains at least half and the other isn't 'no sign', the z must agree; a contradiction stays one 
+ok    sentence: a missing test never gives a sentence 
+ok    no sign: says how large a share could hide, and when a view says very little 
+ok    no sign in a whole job: the main sentence carries the size for exactly these views [('T1j', 'E_avail x W'), ('B4', 'E_avail x W')]
+ok    B4_em_p1 missing: B4 isn't read, the other one is, no main sentence, never 'no sign' 
+ok    C0 missing: B4 isn't read, the other one is, no main sentence, never 'no sign' 
+ok    A_meson_m1 missing: T1j isn't read, the other one is, no main sentence, never 'no sign' 
+ok    cross-talk and whole recoil missing: everything else is read 
+ok    C outside its limit: B4 isn't read and there is no main sentence 
+ok    a perfect unfolding that doesn't fit: B4 isn't read 
+ok    control 2: another misfit than T1h's is said in the main sentence 
+ok    control 5: changes that don't add up aren't read 
+ok    a z at the limit of 2 is named 
+ok    a particle with a tiny effect drops out alone 
+ok    load: all products, the same numbers 
+ok    load: refuses the wrong form 
+ok    load: refuses a failed check of the job 
+ok    load: refuses another sha256 
+ok    load: refuses a file that isn't in the list 
+ok    load: refuses another program 
+ok    load: refuses another input file in one product 
+ok    load: refuses a product under another name 
+ok    load: stops without our data with the normal response 
+/home/agent/director-tools/hub/science/t1g/read_c.py:50: RuntimeWarning: invalid value encountered in divide
+  return y / (f * y.sum() / f.sum()) - 1
+ok    main: reads the job's own layout and writes the result 
+ok    main: the result holds no sums 
+ok    main: refuses a second run under the same name, and another sha256 of the list or the check 
+41 of 41 ok

@@ -1,0 +1,3 @@
+same_counts.py 905fd46f..., one run, 24 December 2026, on runs/A_zero.npz 1533e03b9788a059ab647cd2d6993e10b82ea06d41ce6ab08e72f159ce8bb53c (hadron-response job, normal response, 139.57 MeV files)
+measured events: 1176 boxes, 0 differ; 224 muon bins, 0 differ
+background: 1176 boxes, 0 differ (sum of all differences / total 5.2e-15); 224 muon bins, 0 differ (1.5e-15)
