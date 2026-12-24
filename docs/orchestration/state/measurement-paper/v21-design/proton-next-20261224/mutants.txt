@@ -1,0 +1,76 @@
+tests/plant_faults.py and tests/plant_faults_launch.py, all faults on the files below, 2026-12-24T17:00:01Z
+Python 3.12.16 numpy 1.26.4 uproot 5.6.2 awkward 2.8.4
+6f1a91bfb7abac5dec00f8557b6a26f0a0ea3f353eb399f3dafd30dc5b8945dc  pn_read.py
+a7475a23daa1ea70fd356c13e693741b48d78d94347f4effea386fb1e0a24132  job.sh
+13e75d81fc0ab94ad3f65635572fcf702427b226e8a0f406902e9d9884792629  fetch_remote.sh
+d17787de4d28f19508ed1b6e3d6e06a4a39d94b48ce491429fc2cca07d0971e6  mk_pnext.py
+466b15cf2443566b20c7bb246a8f3c6e21ca7e114d3b19e1a01c1141c865631d  survey_shapes_new.tsv
+a4e0795550d34928d8f65fd5c82cc0c897fbc6275c91d7a8ca89dd63077bbc70  tests/plant_faults.py
+f0b44056229af62147688808380d51878ee1940e98f20a5a0a1eb14f0402ea06  tests/plant_faults_launch.py
+409b38851e39222b4640b122f0f4ce772d8fad9dce505cc5646e254efe58d6ee  tests/test_launch.py
+40c4c34dd3a549987617f2fdce3690c9b6058d49d34c39dc749021c71d57c007  tests/test_pn_read.py
+
+== pn_read.py
+CAUGHT 0 'np.float32), axis=1, stable=True)[:, :KEEP]' -> 'np.float64), axis=1, stable=True)[:, :KE' ['test_the_sort_is_the_builders']
+CAUGHT 1 '[:, :KEEP]' -> '[:, :]' ['test_every_event_keeps_its_own_candidates_and_particles', 'test_the_sort_is_the_builders']
+CAUGHT 2 'ak.argsort(-ak.values' -> 'ak.argsort(ak.values' ['test_every_event_keeps_its_own_candidates_and_particles', 'test_the_sort_is_the_builders']
+CAUGHT 3 '== 2212' -> '== 2112' ['test_every_event_keeps_its_own_candidates_and_particles', 'test_the_sort_is_the_builders']
+CAUGHT 4 '>= MAX_EMPTY' -> '> 1' ['test_empty_particle_lists']
+CAUGHT 5 '(n[ok] == 0).mean()' -> '(n == 0).mean()' ['test_empty_particle_lists']
+CAUGHT 6 '(n[~ok] == 0).sum()' -> '(n == 0).sum()' ['test_empty_particle_lists']
+CAUGHT 7 '    varies("MC_nproton", ev["MC_nproton"])\n' -> '' ['test_truth_that_does_not_vary']
+CAUGHT 8 '    varies("the stored protons", ev["stored_protons"])\n' -> '' ['test_truth_that_does_not_vary']
+CAUGHT 9 'hi = int(at[0]), int(at[-1]) + 1' -> 'hi = int(at[0]), int(at[-1])' ['test_every_event_keeps_its_own_candidates_and_particles']
+CAUGHT 10 'entry_start=lo, entry_stop=hi)[mine]' -> 'entry_start=0, entry_stop=hi - lo)[mine]' ['test_a_file_without_an_event_is_skipped_and_named', 'test_a_missing_score_stops_the_data_part', 'test_a_selected_event_of_a_skipped_file', 'test_candidate_lists_of_different_length', 'test_empty_particle_lists', 'test_events_without_event_numbers_stop_the_data_part_only', 'test_every_event_keeps_its_own_candidates_and_particles', 'test_no_pdg_branch_leaves_out_the_table_only', 'test_scores_that_are_not_finite_or_do_not_vary', 'test_the_data_lines_have_the_new_scores', 'test_the_log_has_no_number_but_the_time', 'test_the_match']
+CAUGHT 11 'row = order[pos]' -> 'row = pos' ['test_every_event_keeps_its_own_candidates_and_particles']
+CAUGHT 12 'key.size != n_expected or n_dup or n_dup_ana or n_un' -> 'n_dup or n_dup_ana or n_un' ['test_the_match']
+CAUGHT 13 'n_dup_ana or n_un:' -> 'n_un:' ['test_the_match']
+CAUGHT 14 'or n_dup_ana or n_un:' -> 'or n_dup_ana:' ['test_the_match']
+CAUGHT 15 'if bad - pdg_bad:' -> 'if False:' ['test_shapes']
+CAUGHT 16 'not pdg_bad)' -> 'True)' ['test_no_pdg_branch_leaves_out_the_table_only']
+CAUGHT 17 'int(size[:ok.sum()].sum())' -> 'int(size.sum())' ['test_every_event_keeps_its_own_candidates_and_particles']
+CAUGHT 18 'raise Stop("the lists of secondary' -> 'print("the lists of secondary' ['test_candidate_lists_of_different_length']
+CAUGHT 19 'if got != selset_sha:' -> 'if False:' ['test_another_file_of_selected_events']
+CAUGHT 20 'if t.num_entries == 0:' -> 'if False:' ['test_a_file_without_an_event_is_skipped_and_named', 'test_a_selected_event_of_a_skipped_file']
+CAUGHT 21 '            wrong += [("data", g0.TREE, b) for b in got]\n' -> '' ['test_events_without_event_numbers_stop_the_data_part_only']
+CAUGHT 22 '    if n:\n        raise Stop("%d selected data' -> '    if False:\n        raise Stop("%d sel' ['test_a_selected_event_of_a_skipped_file']
+CAUGHT 23 '    if failed:\n' -> '    if False:\n' ['test_a_missing_score_stops_the_data_part']
+CAUGHT 24 'g0.SCALARS += (LEAD_PION,)' -> 'g0.SCALARS += ()' ['test_a_missing_score_stops_the_data_part', 'test_the_data_lines_have_the_new_scores']
+CAUGHT 25 'g0.ARRAYS += (SEC_PION,)' -> 'g0.ARRAYS += ()' ['test_the_data_lines_have_the_new_scores']
+CAUGHT 26 'if (n != ak.to_numpy(ak.num(pdg, axis=1))).any():' -> 'if False:' ['test_particle_lists_of_different_length']
+CAUGHT 27 '0 if state["data"] == "ok" else 3' -> '0' ['test_a_missing_score_stops_the_data_part', 'test_a_selected_event_of_a_skipped_file', 'test_events_without_event_numbers_stop_the_data_part_only']
+CAUGHT 28 '        if not np.isfinite(ev[b][ok]).all():' -> '        if False:' ['test_a_number_that_is_not_finite']
+CAUGHT 29 '        if not np.isfinite(ev[b]).all():' -> '        if False:' ['test_a_number_that_is_not_finite']
+CAUGHT 30 '        if not np.isfinite(out[b]).all():' -> '        if False:' ['test_scores_that_are_not_finite_or_do_not_vary']
+CAUGHT 31 '        varies(b, out[b])\n' -> '' ['test_scores_that_are_not_finite_or_do_not_vary']
+
+== the launch scripts
+CAUGHT 0 job.sh '|| end 2 "STOP bad PW [$PW]"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
+CAUGHT 1 job.sh 'sent.sha256 || end 2 "STOP a sent file changed"' -> 'sent.sha256 || true' ['test_a_bad_start_stops_before_the_reading']
+CAUGHT 2 job.sh '|| end 2 "STOP $PY lacks numpy, uproot or awkward"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
+CAUGHT 3 job.sh '|| end 2 "STOP $ENVF lacks numpy or LightGBM"' -> '|| true' ['test_a_bad_start_stops_before_the_reading']
+CAUGHT 4 job.sh '[ "$r" -eq 0 ] || [ "$r" -eq 3 ] || end 4 "STOP the reading"' -> 'true' ['test_a_stopped_simulation_part_gives_no_fit']
+CAUGHT 5 job.sh '|| [ "$r" -eq 3 ] ||' -> '||' ['test_a_stopped_data_part_still_gives_the_fit']
+CAUGHT 6 job.sh '[ "$r" -eq 0 ] || end 3' -> 'true || end 3' ['test_a_stopped_data_part_still_gives_the_fit']
+CAUGHT 7 job.sh 'timeout -k 10 "$READ" ' -> '' ['test_the_reading_and_the_fit_have_a_time_limit']
+CAUGHT 8 job.sh 'timeout -k 10 "$left" ' -> '' ['test_the_reading_and_the_fit_have_a_time_limit']
+CAUGHT 9 job.sh '[ "$left" -ge "$MINFIT" ] ||' -> 'true ||' ['test_the_reading_and_the_fit_have_a_time_limit']
+CAUGHT 10 job.sh '- RESERVE - $(date' -> '- $(date' ['test_the_reading_and_the_fit_have_a_time_limit']
+CAUGHT 11 job.sh '[ "$f" -eq 0 ] && ' -> '' ['test_a_failed_fit_or_a_changed_file']
+CAUGHT 12 job.sh ' && [ -s out/fit.txt ]' -> '' ['test_a_failed_fit_or_a_changed_file']
+CAUGHT 13 job.sh 'sent.sha256 out/events.sha256 ||' -> 'sent.sha256 ||' ['test_a_failed_fit_or_a_changed_file']
+CAUGHT 14 job.sh 'sent.sha256 out/events.sha256 ||' -> 'out/events.sha256 ||' ['test_a_failed_fit_or_a_changed_file']
+CAUGHT 15 job.sh 'READ=1200' -> 'READ=1600' ['test_nothing_deletes_and_the_limits_agree']
+CAUGHT 16 job.sh 'LIMIT=1800' -> 'LIMIT=7200' ['test_nothing_deletes_and_the_limits_agree']
+CAUGHT 17 job.sh 'envs/omnifold_py310' -> 'envs/omnifold_py311' ['test_the_paths_and_sums_are_those_of_the_second_run']
+CAUGHT 18 job.sh '/merged/runEventLoop' -> '/merged2/runEventLoop' ['test_the_paths_and_sums_are_those_of_the_second_run']
+CAUGHT 19 job.sh '--out out/read.txt' -> '--out read.txt' ['test_from_submit_to_the_fetch']
+CAUGHT 20 fetch_remote.sh 'for f in "$PW"/out/*;' -> 'for f in "$PW"/out/fit*;' ['test_from_submit_to_the_fetch']
+CAUGHT 21 fetch_remote.sh '[ "$n" -le 1000000 ] ||' -> 'true ||' ['test_from_submit_to_the_fetch']
+CAUGHT 22 fetch_remote.sh '== SIZES"; find "$PW"' -> '== SIZES"; find "$PW/out"' ['test_from_submit_to_the_fetch']
+CAUGHT 23 fetch_remote.sh 'readable plain file"; RC=3' -> 'readable plain file"' ['test_from_submit_to_the_fetch']
+CAUGHT 24 fetch_remote.sh '=~ ^pnext-' -> '=~ pnext-|x|' ['test_from_submit_to_the_fetch']
+CAUGHT 25 mk_pnext.py '        if sha(out[f]) != s:' -> '        if False:' ['test_a_file_with_another_sum_is_not_sent']
+CAUGHT 26 mk_pnext.py 'runEventLoopOmniFold_G2_FPS_MEFHC.root' -> 'runEventLoopOmniFold_G2_MEFHC.root' ['test_the_paths_and_sums_are_those_of_the_second_run']
+CAUGHT 27 mk_pnext.py '27360e7d60fb88f8' -> '27360e7d60fb88f9' no package: g0_produce.py is not the pinned file
+CAUGHT 28 mk_pnext.py 'for f in ("1B_MC.txt", "1B_Data.txt"):' -> 'for f in ("1B_MC.txt",):' no package: KeyError: 'manifests/1B_Data.txt'
