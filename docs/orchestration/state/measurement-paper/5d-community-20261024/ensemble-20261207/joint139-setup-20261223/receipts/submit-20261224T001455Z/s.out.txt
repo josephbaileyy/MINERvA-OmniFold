@@ -1,0 +1,43 @@
+host=login37 start=2026-12-24T00:14:58Z PW=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z
+squeue: [63792476 cause_run PENDING;]
+m5425                 15.9            10100.0       450.7      10100.0
+scratch room: [1891732832 875912] KiB and files
+clone head=a4ba72c59a2325fd1d84ead58841fd7a81b491d9 porcelain=[] cone=[2d-unfolding/universe_smoke docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d docs/orchestration/state/s5c/tier_s docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out docs/orchestration/state/v2-20261130/joint139-20261223/inputs nd-unfolding/joint139 ]
+clone files=2181 cap=3500
+pinned inputs: 757 listed, 0 missing 0 of another owner
+start	1 node	1 steps	1 products	after the release
+flux	1 node	1 steps	1 products	after start
+pilot-1	2 nodes	16 steps	80 products	after flux
+pairs-1	1 node	8 steps	32 products	after start
+pairs-2	1 node	8 steps	32 products	after start
+pairs-3	1 node	8 steps	32 products	after start
+pairs-4	1 node	8 steps	32 products	after start
+pairs-5	1 node	8 steps	32 products	after start
+fits-1	1 node	6 steps	6 products	after start
+fits-2	1 node	6 steps	6 products	after start
+rfits-1	1 node	6 steps	6 products	after start
+rfits-2	1 node	3 steps	3 products	after start
+pilot-2	1 node	8 steps	40 products	after pilot-1, pairs-1, pairs-2, pairs-3, pairs-4, pairs-5, fits-1, fits-2, rfits-1, rfits-2
+pilot-3	1 node	8 steps	40 products	after pilot-1, pairs-1, pairs-2, pairs-3, pairs-4, pairs-5, fits-1, fits-2, rfits-1, rfits-2
+pilot-4	1 node	8 steps	40 products	after pilot-1, pairs-1, pairs-2, pairs-3, pairs-4, pairs-5, fits-1, fits-2, rfits-1, rfits-2
+pilot-5	1 node	8 steps	40 products	after pilot-1, pairs-1, pairs-2, pairs-3, pairs-4, pairs-5, fits-1, fits-2, rfits-1, rfits-2
+all 16 jobs are listed as they were meant
+SUBMITTED 16 jobs, 63792586 to 63792627
+63792586|j139s_start|PENDING
+63792594|j139s_flux|PENDING
+63792596|j139s_pilot_1|PENDING
+63792600|j139s_pairs_1|PENDING
+63792602|j139s_pairs_2|PENDING
+63792605|j139s_pairs_3|PENDING
+63792608|j139s_pairs_4|PENDING
+63792611|j139s_pairs_5|PENDING
+63792614|j139s_fits_1|PENDING
+63792615|j139s_fits_2|PENDING
+63792618|j139s_rfits_1|PENDING
+63792622|j139s_rfits_2|PENDING
+63792624|j139s_pilot_2|PENDING
+63792625|j139s_pilot_3|PENDING
+63792626|j139s_pilot_4|PENDING
+63792627|j139s_pilot_5|PENDING
+SUBMITTED jobs=16 PW=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z
+end=2026-12-24T00:16:54Z rc=0

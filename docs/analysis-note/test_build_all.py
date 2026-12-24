@@ -816,7 +816,7 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
     # Each strike-carrying body also strikes the literal of one production CONTEXT_EXEMPT entry, and the directory
     # carries each entry's source text, because the checker refuses a stale exemption (review F8).
     BODIES = {"main_records": r"struck $\dead{1.234}$ here and $\dead{1.014}$, $\dead{1.65}$, $\dead{0.377}$ and $\dead{6.86}$",
-              "pet_note": r"struck $\dead{5.678}$ here and $\dead{0.912}$ and $\dead{3.066}$",
+              "pet_note": r"struck $\dead{5.678}$ here and $\dead{0.912}$, $\dead{3.066}$ and $\dead{6.24}$",
               "main_note": "clean posted note", "main_primer": "clean primer"}
     # 2026-11-22: the 1.014 entry is retired (its context no longer prints); 0.912 is keyed to the macro's definition
     # and to the two records_noteapp_statmethods.tex sentences that print it
@@ -826,7 +826,10 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
                       # 2026-11-17: the 0.377 entry (f70e1d59f, the note's currency batch A) needs its source too
                       # 2026-11-19: the 3.066 entry (DECISION-20261119g) reads its source here too
                       "values_fived16.tex": "\\@namedef{fv@prr-rho-ibu200-q3}{-0.377}\n"
-                                            "\\@namedef{fv@ibusd-k10-sig}{3.066}\n"}
+                                            "\\@namedef{fv@ibusd-k10-sig}{3.066}\n",
+                      # 2026-12-24: the 3.066 entry (vp-int, a new context) and the 6.24 entry (f-R02)
+                      "values_note.tex": "\\@namedef{fv@vp-int}{3.066\\times10^{-38}}\n\\@namedef{fv@f-R02}{6.24}\n",
+                      "sec5_xsec.tex": "($\\fvval{vp-int}$ against $\\num{\\sigTwoDpaper}\\,\\mathrm{cm}^2$ per nucleon)\n"}
     # 2026-11-26: the 6.86 entry and its figure-sidecar source are retired (the V_F modes figure prints no 6.86%)
     BODY_FILES = {"main_records": "app_history", "pet_note": "app_history_pet", "main_note": "body_main_note",
                   "main_primer": "body_main_primer"}
@@ -1295,6 +1298,21 @@ class ContextExemptLiteralTest(unittest.TestCase):
             with self.subTest(text=text):
                 searched = self.mod.exempt_text("main_note", text)
                 self.assertFalse(self.mod.outward_hit("0.912", searched), searched)
+
+    def test_the_version_2_contexts_pass_and_the_struck_numbers_do_not(self):
+        """2026-12-24: 3.066 and 6.24 pass only in the one sentence and the one table cell; anywhere else they are hits."""
+        total = self.mod.CONTEXT_RENDERED[("main_note", "3.066")]
+        cell = self.mod.CONTEXT_RENDERED[("main_note", "6.24")]
+        hit = lambda value, text, build="main_note": self.mod.outward_hit(value, self.mod.exempt_text(build, text))
+        self.assertFalse(hit("3.066", total))
+        self.assertFalse(hit("6.24", cell))
+        for value, text in (("3.066", total + " and 3.066"), ("3.066", "(3.066 \u00d7 10\u221238 cm2/nucleon)"),
+                            ("3.066", "2.796 \u00d7 10\u221238 against 3.066 \u00d7 10\u221238"),
+                            ("6.24", cell + "\n6.24"), ("6.24", "6.24 \u00d7 10\u221239 cm2/nucleon")):
+            with self.subTest(text=text):
+                self.assertTrue(hit(value, text))
+        for value, text in (("3.066", total), ("6.24", cell)):
+            self.assertTrue(hit(value, text, "main_primer"))
 
     def test_the_literal_elsewhere_in_that_build_is_still_a_hit(self):
         # 3.066 (DECISION-20261119g): the exemption is retired (IBUSD-PE, 2026-11-28), so its old context is a hit again

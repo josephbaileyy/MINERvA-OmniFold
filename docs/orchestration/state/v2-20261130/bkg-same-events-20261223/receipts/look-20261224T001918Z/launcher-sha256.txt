@@ -1,0 +1,1 @@
+8446e1eddfaa5da155ef67b87acf40b93cfabb665f8d47f8bb0a23a22225b453  /tmp/claude-1000/s/213295055587/scratchpad/pc/docs/orchestration/state/v2-20261130/bkg-same-events-20261223/connect_bkg_look.sh

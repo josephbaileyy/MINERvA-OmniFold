@@ -1,0 +1,15 @@
+J-Eav-q3 W3 5 share of truth 0.076, of simulation 0.068
+J-Eav-q3 q3 11 share of truth 0.101, of simulation 0.097
+J-Eav-q3 stage0c_gibuu 7 share of truth 0.140, of simulation 0.154
+J-Eav-q3 A7_genie_cv 8 share of truth 0.032, of simulation 0.032
+J-Eav-q3 A7_genie_mec 5 share of truth 0.024, of simulation 0.024
+J-Eav-q3 A7_nuwro 13 share of truth 0.228, of simulation 0.246
+J-Eav-q3 A7_gibuu 16 share of truth 0.230, of simulation 0.236
+P-Eav stage0c_gibuu 2 share of truth 0.237, of simulation 0.242
+P-Eav A7_gibuu 1 share of truth 0.081, of simulation 0.065
+P-q3 A7_gibuu 1 share of truth 0.082, of simulation 0.074
+GiBUU, p_par<10: P-Eav 1 0 worst 1.23
+GiBUU, p_par<10: P-q3 1 0 worst 1.01
+GiBUU, p_par<10: P-W 0 0 worst 0.52
+GiBUU, p_par<10: J-Eav-q3 15 6 worst 6.25
+GiBUU, p_par<10: J-Eav-W 18 1 worst 2.48

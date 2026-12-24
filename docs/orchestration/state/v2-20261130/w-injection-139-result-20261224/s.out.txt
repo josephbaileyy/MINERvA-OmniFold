@@ -1,0 +1,1271 @@
+host=login37 start=2026-12-24T04:56:59Z PW=/pscratch/sd/j/josephrb/winj139-20261224T020407Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|AllocTRES|NodeList|MaxRSS
+63796451|winj139|m5425|shared|COMPLETED|0:0|2026-12-23T18:32:22|2026-12-23T20:03:41|5479|billing=52,cpu=52,energy=2728152,mem=96G,node=1|nid004131|
+63796451.batch|batch|m5425||COMPLETED|0:0|2026-12-23T18:32:22|2026-12-23T20:03:41|5479|cpu=52,mem=96G,node=1|nid004131|14539632K
+63796451.extern|extern|m5425||COMPLETED|0:0|2026-12-23T18:32:22|2026-12-23T20:03:41|5479|billing=52,cpu=52,mem=96G,node=1|nid004131|
+== FILE logs/job-63796451.out sha256=ef30aaa6a1a106bf88298717154e49b95f7768a8faf157cd69289f9789c8c6cc bytes=517
+host=nid004131 job=63796451 start=2026-12-24T02:32:25Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+control at 135 MeV: ratio 0.1798, difference -0.0001 from 0.1799, limit 0.01
+139.57 MeV: 32846302 rows, mean factor 1.0529, injected feature 0.231024 in W bins [1]
+seed 42: ratio 0.1793
+seed 52: ratio 0.1801
+seed 62: ratio 0.1803
+seed 72: ratio 0.1803
+seed 82: ratio 0.1803
+W meets its criterion: residual 0.1793 of the injected feature, limit 0.2; 0.1793 to 0.1803 for five seeds
+WINJ139 rc=0 end=2026-12-24T04:03:41Z
+
+== END logs/job-63796451.out
+== FILE logs/job-63796451.err sha256=6d649a03eabd941ee340a1f13ee0b9882242bff018fdf9e4c8323e928edac52e bytes=20310
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+
+== END logs/job-63796451.err
+== FILE sent.sha256 sha256=57e14c25b7d8362dac9a89d3bee2667abef8405bddd426e9b8c2e8e5c9e8d459 bytes=228
+8da387f703500e43262dbf1c12059329801871c79145aac18ecde84d169d67a8  inputs.sha256
+3e821106e69f25fed260dc260820807e250518039642980f5f64dcf5c6018f1f  cone.txt
+87ed076dfebfb5d6c824ebfe6e6ed14b9ea1c67f2f6ad29149e8cc2aefd858c7  job.sh
+
+== END sent.sha256
+== FILE products.sha256 sha256=5be6da85a12e30595e987dd73dacea65e7596e7d37e3abb64e0929015a315426 bytes=580
+82fa5c02c27f2d8413e03e29f382dfc0efde5ad2b8f8f58c532826502f001533  control_135.json
+7393c4ae079ac6997b6b16bbf5ccae42d4342f944c47f44f7ca28fcfb9819e76  fit_139_s42.json
+002352bb6f25ccb0262a9363cb7b19b03958dd0ce061d61857a1223acfce2011  fit_139_s52.json
+2688a060847268dfd23897439867f2138a3443033e006aea8118645d05c7e554  fit_139_s62.json
+d5898017216be31f1182de465a9eb84897ee8430b8e4974e66f5f8e44b5ac54d  fit_139_s72.json
+dc193d6d8eaaa6c77eed5dab30cbed6a56f89bf84532d964adb9f5beb6305340  fit_139_s82.json
+ad376d1a7220b31aa8bd8226b1f980009a2f8bcbe6e56d0bc35cc9a8a3295757  result_139.json
+
+== END products.sha256
+== FILE out/control_135.json sha256=82fa5c02c27f2d8413e03e29f382dfc0efde5ad2b8f8f58c532826502f001533 bytes=2983
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "expected": {
+  "rows": 32846302,
+  "pseudo_data_rows": 20402537,
+  "mean_factor": 1.0529,
+  "feature": 0.231024,
+  "feature_bins": [
+   1
+  ],
+  "ratio": 0.1799,
+  "within": 0.01
+ },
+ "untrained": {
+  "rows": 32846302,
+  "rows_with_truth": 32846302,
+  "rows_dropped": 2801,
+  "pseudo_data_rows": 20402537,
+  "mean_factor": 1.0529364036631417,
+  "feature": 0.23102403408205413,
+  "feature_bins": [
+   1
+  ],
+  "injected_minus_1_W": [
+   0.038051442882302666,
+   0.23102403408205419,
+   0.011069819142460746,
+   8.497193837442296e-09,
+   0.0,
+   0.0
+  ]
+ },
+ "fit": {
+  "seed": 42,
+  "ratio": 0.17981791357674418,
+  "injected": 0.23102403408205413,
+  "residual": 0.04154225979471761,
+  "feature_bins": [
+   1
+  ],
+  "unfolded_over_reference_W": [
+   1.0312941947184406,
+   0.9584577402052824,
+   1.0266161005728602,
+   0.9978244640496213,
+   0.9996267435734137,
+   0.999700130777382
+  ],
+  "unfolded_over_reference_eavail_W": [
+   [
+    1.0043388740657317,
+    0.9058010437160646,
+    1.0394459288625486,
+    1.0056100441383369,
+    1.0073295812121554,
+    1.0086098315219347
+   ],
+   [
+    1.0199838743221732,
+    0.9678236744558897,
+    1.0715428154345314,
+    1.009053305506118,
+    1.0108578048040102,
+    1.0115861487731486
+   ],
+   [
+    1.0531849458174576,
+    0.9778489292517548,
+    1.0768989894467305,
+    1.0139324710947808,
+    1.015657241183835,
+    1.016450200428613
+   ],
+   [
+    1.0655124660053594,
+    0.955718016403539,
+    1.0357946663437059,
+    1.0082829781482663,
+    1.0105340662716682,
+    1.0111139728768068
+   ],
+   [
+    1.0532581865190576,
+    0.9204204553268552,
+    1.0121100615215246,
+    0.9948290833589712,
+    0.9984930945515277,
+    0.9994053463201478
+   ],
+   [
+    1.0537629193790867,
+    0.9187292968431418,
+    1.014926139894986,
+    0.996407927918935,
+    0.9982150440577358,
+    0.9992691343123631
+   ],
+   [
+    1.060058698244455,
+    0.9164748508945603,
+    1.0152871285741478,
+    0.9978361146577973,
+    0.9992768218699263,
+    0.9995205992080963
+   ]
+  ],
+  "seconds": 953
+ },
+ "difference": -8.208642325582827e-05,
+ "wrong": [],
+ "pass": true
+}
+
+== END out/control_135.json
+== FILE out/fit_139_s42.json sha256=7393c4ae079ac6997b6b16bbf5ccae42d4342f944c47f44f7ca28fcfb9819e76 bytes=2266
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "seed": 42,
+ "ratio": 0.17932859807569795,
+ "injected": 0.23102403408205405,
+ "residual": 0.041429216153727015,
+ "feature_bins": [
+  1
+ ],
+ "unfolded_over_reference_W": [
+  1.0312645447372595,
+  0.958570783846273,
+  1.026425922937052,
+  0.9980280176179079,
+  0.9994920830636245,
+  0.9997077729158212
+ ],
+ "unfolded_over_reference_eavail_W": [
+  [
+   1.0040526708053532,
+   0.9075654171713146,
+   1.0403111217432068,
+   1.0049215890068321,
+   1.0060846296914874,
+   1.0080323536114144
+  ],
+  [
+   1.01996824893091,
+   0.9682651185027065,
+   1.0741208052813647,
+   1.0115918750308575,
+   1.012878314571664,
+   1.0140343147484836
+  ],
+  [
+   1.053270801595305,
+   0.9778914004081144,
+   1.078842329844006,
+   1.0150783730808406,
+   1.0163014640062211,
+   1.0175124066941301
+  ],
+  [
+   1.0657566932565008,
+   0.9557668809488238,
+   1.0345944773661253,
+   1.009213747831072,
+   1.011232273203226,
+   1.0121806357462557
+  ],
+  [
+   1.0539849469783902,
+   0.9205330543401433,
+   1.0118146560477,
+   0.9950723077085688,
+   0.9982799364735288,
+   0.9993932920289459
+  ],
+  [
+   1.0527837546467196,
+   0.9178094180337614,
+   1.0145223660161862,
+   0.9964455213003787,
+   0.9979627482991783,
+   0.9992176367245497
+  ],
+  [
+   1.0586239683788363,
+   0.9155316746480973,
+   1.014726627866736,
+   0.9979192070477977,
+   0.9991714630390783,
+   0.9995130217735678
+  ]
+ ],
+ "seconds": 742
+}
+
+== END out/fit_139_s42.json
+== FILE out/fit_139_s52.json sha256=002352bb6f25ccb0262a9363cb7b19b03958dd0ce061d61857a1223acfce2011 bytes=2273
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "seed": 52,
+ "ratio": 0.18013775762611933,
+ "injected": 0.23102403408205405,
+ "residual": 0.04161615145728138,
+ "feature_bins": [
+  1
+ ],
+ "unfolded_over_reference_W": [
+  1.0313052697281382,
+  0.9583838485427186,
+  1.0266457589961413,
+  0.9980122501028871,
+  0.999493311895323,
+  0.9997159891947113
+ ],
+ "unfolded_over_reference_eavail_W": [
+  [
+   1.0045049504291632,
+   0.9061493281371709,
+   1.0404304229648262,
+   1.0051954805271217,
+   1.0067433507393295,
+   1.0085338342219319
+  ],
+  [
+   1.0198771480840565,
+   0.9696648722838067,
+   1.0722537145206477,
+   1.0097878409479264,
+   1.0114641317112478,
+   1.0125236988502435
+  ],
+  [
+   1.0531156973326035,
+   0.9778912815596373,
+   1.0776431837461444,
+   1.0141537983919375,
+   1.0157631928947735,
+   1.0168575438999778
+  ],
+  [
+   1.0657333541692904,
+   0.9553233010978578,
+   1.035244744440067,
+   1.0084460684641727,
+   1.0107475619252448,
+   1.0116523194735232
+  ],
+  [
+   1.0531227989553031,
+   0.9195308114856758,
+   1.0120304349779505,
+   0.9950551748411518,
+   0.9983097698454967,
+   0.9994442264350271
+  ],
+  [
+   1.0524452438117695,
+   0.9170001642341573,
+   1.0148440411966027,
+   0.9965969598433104,
+   0.9979785502796286,
+   0.9992260201963215
+  ],
+  [
+   1.058669340163725,
+   0.9146840468561543,
+   1.015181851069915,
+   0.9978577176201141,
+   0.999212526155962,
+   0.9995295420498341
+  ]
+ ],
+ "seconds": 775
+}
+
+== END out/fit_139_s52.json
+== FILE out/fit_139_s62.json sha256=2688a060847268dfd23897439867f2138a3443033e006aea8118645d05c7e554 bytes=2267
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "seed": 62,
+ "ratio": 0.18031087993674338,
+ "injected": 0.23102403408205405,
+ "residual": 0.04165614687187136,
+ "feature_bins": [
+  1
+ ],
+ "unfolded_over_reference_W": [
+  1.0314485438373489,
+  0.9583438531281286,
+  1.0266211736639004,
+  0.9979775587756484,
+  0.9995205753936489,
+  0.9996602494304583
+ ],
+ "unfolded_over_reference_eavail_W": [
+  [
+   1.0043188898407183,
+   0.9064939557472701,
+   1.0385606319444673,
+   1.0052778785576002,
+   1.006459351832561,
+   1.00818431068391
+  ],
+  [
+   1.0203772388455052,
+   0.9689649556310433,
+   1.0730048867020545,
+   1.0103025194419426,
+   1.0117258193201253,
+   1.0125543494490128
+  ],
+  [
+   1.0532922183292057,
+   0.9775336204250755,
+   1.0774404979706027,
+   1.0148025750828935,
+   1.0162304290882562,
+   1.0170595696140001
+  ],
+  [
+   1.0662368438380685,
+   0.9555837631558055,
+   1.0350805548427169,
+   1.008048653555437,
+   1.01005853541472,
+   1.0108575161010267
+  ],
+  [
+   1.052095900868372,
+   0.9199732612780265,
+   1.012140774733691,
+   0.9949329866150665,
+   0.9984653303901571,
+   0.9994704942326471
+  ],
+  [
+   1.051197094681906,
+   0.9173309983773263,
+   1.015032376804386,
+   0.9965883942880183,
+   0.9981140457957696,
+   0.9992344720938131
+  ],
+  [
+   1.0573209395998069,
+   0.9152141080547599,
+   1.015397289843307,
+   0.9978767394992285,
+   0.9991628112284826,
+   0.9994748235732362
+  ]
+ ],
+ "seconds": 921
+}
+
+== END out/fit_139_s62.json
+== FILE out/fit_139_s72.json sha256=d5898017216be31f1182de465a9eb84897ee8430b8e4974e66f5f8e44b5ac54d bytes=2269
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "seed": 72,
+ "ratio": 0.18031396585320594,
+ "injected": 0.23102403408205405,
+ "residual": 0.04165685979274138,
+ "feature_bins": [
+  1
+ ],
+ "unfolded_over_reference_W": [
+  1.0313264910949633,
+  0.9583431402072586,
+  1.0266461264296662,
+  0.9979719190425949,
+  0.9995381341602826,
+  0.9997203745478171
+ ],
+ "unfolded_over_reference_eavail_W": [
+  [
+   1.0044530768437274,
+   0.9061859614335944,
+   1.0406308476572255,
+   1.005206952078058,
+   1.006885598089967,
+   1.0087662951388743
+  ],
+  [
+   1.019977344802065,
+   0.9687365421574224,
+   1.0736306919772394,
+   1.011462717458464,
+   1.0132410746806266,
+   1.0142238311923273
+  ],
+  [
+   1.0532674260283867,
+   0.9780643932899843,
+   1.076229507349219,
+   1.0141900236358516,
+   1.0158763231969423,
+   1.01688805477724
+  ],
+  [
+   1.0655913334657632,
+   0.955205848755427,
+   1.0354260528725396,
+   1.0087407173538205,
+   1.0108977136185129,
+   1.0116585251989185
+  ],
+  [
+   1.0527913730703522,
+   0.9199273120468754,
+   1.0121097861328192,
+   0.995049075435672,
+   0.9983420112554775,
+   0.9993930700276574
+  ],
+  [
+   1.0527495622050038,
+   0.9175632646796841,
+   1.0146253406258008,
+   0.9964545015431029,
+   0.9980223600457637,
+   0.9992155787211844
+  ],
+  [
+   1.0591417817794286,
+   0.9154200349060592,
+   1.0149484118045242,
+   0.9977911304998252,
+   0.999223668223082,
+   0.9995336221459907
+  ]
+ ],
+ "seconds": 1006
+}
+
+== END out/fit_139_s72.json
+== FILE out/fit_139_s82.json sha256=dc193d6d8eaaa6c77eed5dab30cbed6a56f89bf84532d964adb9f5beb6305340 bytes=2274
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "seed": 82,
+ "ratio": 0.18028329382917424,
+ "injected": 0.23102403408205405,
+ "residual": 0.041649773818016114,
+ "feature_bins": [
+  1
+ ],
+ "unfolded_over_reference_W": [
+  1.0315002554568098,
+  0.9583502261819838,
+  1.0264602811722363,
+  0.9980842448895781,
+  0.9994726424727333,
+  0.999799132686165
+ ],
+ "unfolded_over_reference_eavail_W": [
+  [
+   1.0040072421854984,
+   0.9065696998631745,
+   1.040213969138433,
+   1.0054449577117595,
+   1.0069146971988956,
+   1.0085227759152013
+  ],
+  [
+   1.019997094327428,
+   0.9689987018320232,
+   1.0728369142305383,
+   1.0101731221402663,
+   1.0117410083481844,
+   1.0128308797690706
+  ],
+  [
+   1.0537339276649516,
+   0.9776297082545929,
+   1.0770643843821395,
+   1.013535320093917,
+   1.0150478856984375,
+   1.016182626521043
+  ],
+  [
+   1.0668318766427447,
+   0.9556913367389096,
+   1.0348730952682756,
+   1.0077134073019538,
+   1.0096774971871778,
+   1.010567969002666
+  ],
+  [
+   1.0532922626140688,
+   0.9191991829306583,
+   1.0121012414827408,
+   0.9952253445518588,
+   0.9983436864073368,
+   0.9995196259492704
+  ],
+  [
+   1.0529244318630822,
+   0.9173737685784352,
+   1.0142602246183445,
+   0.9967503357095135,
+   0.9979902307767141,
+   0.9993286343622555
+  ],
+  [
+   1.0592518824259887,
+   0.9152104867708112,
+   1.0144826036287302,
+   0.9977254931619111,
+   0.9992629593494325,
+   0.9996270074079306
+  ]
+ ],
+ "seconds": 1014
+}
+
+== END out/fit_139_s82.json
+== FILE out/result_139.json sha256=ad376d1a7220b31aa8bd8226b1f980009a2f8bcbe6e56d0bc35cc9a8a3295757 bytes=9112
+{
+ "schema": "w-injection-139/1",
+ "status": "PRELIMINARY",
+ "declaration_sha256": "b83a50beefa678d1f57ad8d936ecdd1c8a33e869e5a7c2120c850d635d26dc49",
+ "events_sha256": {
+  "135": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "139.57": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "code_sha256": {
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a"
+ },
+ "versions": {
+  "python": "3.11.14",
+  "numpy": "1.26.4",
+  "lightgbm": "4.6.0"
+ },
+ "threads": 52,
+ "untrained": {
+  "rows": 32846302,
+  "rows_with_truth": 32846302,
+  "rows_dropped": 2801,
+  "pseudo_data_rows": 20402537,
+  "mean_factor": 1.0529364036631417,
+  "feature": 0.23102403408205405,
+  "feature_bins": [
+   1
+  ],
+  "injected_minus_1_W": [
+   0.038051442882302444,
+   0.23102403408205396,
+   0.011069819142464077,
+   8.497191616996247e-09,
+   0.0,
+   0.0
+  ]
+ },
+ "fits": [
+  {
+   "seed": 42,
+   "ratio": 0.17932859807569795,
+   "injected": 0.23102403408205405,
+   "residual": 0.041429216153727015,
+   "feature_bins": [
+    1
+   ],
+   "unfolded_over_reference_W": [
+    1.0312645447372595,
+    0.958570783846273,
+    1.026425922937052,
+    0.9980280176179079,
+    0.9994920830636245,
+    0.9997077729158212
+   ],
+   "unfolded_over_reference_eavail_W": [
+    [
+     1.0040526708053532,
+     0.9075654171713146,
+     1.0403111217432068,
+     1.0049215890068321,
+     1.0060846296914874,
+     1.0080323536114144
+    ],
+    [
+     1.01996824893091,
+     0.9682651185027065,
+     1.0741208052813647,
+     1.0115918750308575,
+     1.012878314571664,
+     1.0140343147484836
+    ],
+    [
+     1.053270801595305,
+     0.9778914004081144,
+     1.078842329844006,
+     1.0150783730808406,
+     1.0163014640062211,
+     1.0175124066941301
+    ],
+    [
+     1.0657566932565008,
+     0.9557668809488238,
+     1.0345944773661253,
+     1.009213747831072,
+     1.011232273203226,
+     1.0121806357462557
+    ],
+    [
+     1.0539849469783902,
+     0.9205330543401433,
+     1.0118146560477,
+     0.9950723077085688,
+     0.9982799364735288,
+     0.9993932920289459
+    ],
+    [
+     1.0527837546467196,
+     0.9178094180337614,
+     1.0145223660161862,
+     0.9964455213003787,
+     0.9979627482991783,
+     0.9992176367245497
+    ],
+    [
+     1.0586239683788363,
+     0.9155316746480973,
+     1.014726627866736,
+     0.9979192070477977,
+     0.9991714630390783,
+     0.9995130217735678
+    ]
+   ],
+   "seconds": 742
+  },
+  {
+   "seed": 52,
+   "ratio": 0.18013775762611933,
+   "injected": 0.23102403408205405,
+   "residual": 0.04161615145728138,
+   "feature_bins": [
+    1
+   ],
+   "unfolded_over_reference_W": [
+    1.0313052697281382,
+    0.9583838485427186,
+    1.0266457589961413,
+    0.9980122501028871,
+    0.999493311895323,
+    0.9997159891947113
+   ],
+   "unfolded_over_reference_eavail_W": [
+    [
+     1.0045049504291632,
+     0.9061493281371709,
+     1.0404304229648262,
+     1.0051954805271217,
+     1.0067433507393295,
+     1.0085338342219319
+    ],
+    [
+     1.0198771480840565,
+     0.9696648722838067,
+     1.0722537145206477,
+     1.0097878409479264,
+     1.0114641317112478,
+     1.0125236988502435
+    ],
+    [
+     1.0531156973326035,
+     0.9778912815596373,
+     1.0776431837461444,
+     1.0141537983919375,
+     1.0157631928947735,
+     1.0168575438999778
+    ],
+    [
+     1.0657333541692904,
+     0.9553233010978578,
+     1.035244744440067,
+     1.0084460684641727,
+     1.0107475619252448,
+     1.0116523194735232
+    ],
+    [
+     1.0531227989553031,
+     0.9195308114856758,
+     1.0120304349779505,
+     0.9950551748411518,
+     0.9983097698454967,
+     0.9994442264350271
+    ],
+    [
+     1.0524452438117695,
+     0.9170001642341573,
+     1.0148440411966027,
+     0.9965969598433104,
+     0.9979785502796286,
+     0.9992260201963215
+    ],
+    [
+     1.058669340163725,
+     0.9146840468561543,
+     1.015181851069915,
+     0.9978577176201141,
+     0.999212526155962,
+     0.9995295420498341
+    ]
+   ],
+   "seconds": 775
+  },
+  {
+   "seed": 62,
+   "ratio": 0.18031087993674338,
+   "injected": 0.23102403408205405,
+   "residual": 0.04165614687187136,
+   "feature_bins": [
+    1
+   ],
+   "unfolded_over_reference_W": [
+    1.0314485438373489,
+    0.9583438531281286,
+    1.0266211736639004,
+    0.9979775587756484,
+    0.9995205753936489,
+    0.9996602494304583
+   ],
+   "unfolded_over_reference_eavail_W": [
+    [
+     1.0043188898407183,
+     0.9064939557472701,
+     1.0385606319444673,
+     1.0052778785576002,
+     1.006459351832561,
+     1.00818431068391
+    ],
+    [
+     1.0203772388455052,
+     0.9689649556310433,
+     1.0730048867020545,
+     1.0103025194419426,
+     1.0117258193201253,
+     1.0125543494490128
+    ],
+    [
+     1.0532922183292057,
+     0.9775336204250755,
+     1.0774404979706027,
+     1.0148025750828935,
+     1.0162304290882562,
+     1.0170595696140001
+    ],
+    [
+     1.0662368438380685,
+     0.9555837631558055,
+     1.0350805548427169,
+     1.008048653555437,
+     1.01005853541472,
+     1.0108575161010267
+    ],
+    [
+     1.052095900868372,
+     0.9199732612780265,
+     1.012140774733691,
+     0.9949329866150665,
+     0.9984653303901571,
+     0.9994704942326471
+    ],
+    [
+     1.051197094681906,
+     0.9173309983773263,
+     1.015032376804386,
+     0.9965883942880183,
+     0.9981140457957696,
+     0.9992344720938131
+    ],
+    [
+     1.0573209395998069,
+     0.9152141080547599,
+     1.015397289843307,
+     0.9978767394992285,
+     0.9991628112284826,
+     0.9994748235732362
+    ]
+   ],
+   "seconds": 921
+  },
+  {
+   "seed": 72,
+   "ratio": 0.18031396585320594,
+   "injected": 0.23102403408205405,
+   "residual": 0.04165685979274138,
+   "feature_bins": [
+    1
+   ],
+   "unfolded_over_reference_W": [
+    1.0313264910949633,
+    0.9583431402072586,
+    1.0266461264296662,
+    0.9979719190425949,
+    0.9995381341602826,
+    0.9997203745478171
+   ],
+   "unfolded_over_reference_eavail_W": [
+    [
+     1.0044530768437274,
+     0.9061859614335944,
+     1.0406308476572255,
+     1.005206952078058,
+     1.006885598089967,
+     1.0087662951388743
+    ],
+    [
+     1.019977344802065,
+     0.9687365421574224,
+     1.0736306919772394,
+     1.011462717458464,
+     1.0132410746806266,
+     1.0142238311923273
+    ],
+    [
+     1.0532674260283867,
+     0.9780643932899843,
+     1.076229507349219,
+     1.0141900236358516,
+     1.0158763231969423,
+     1.01688805477724
+    ],
+    [
+     1.0655913334657632,
+     0.955205848755427,
+     1.0354260528725396,
+     1.0087407173538205,
+     1.0108977136185129,
+     1.0116585251989185
+    ],
+    [
+     1.0527913730703522,
+     0.9199273120468754,
+     1.0121097861328192,
+     0.995049075435672,
+     0.9983420112554775,
+     0.9993930700276574
+    ],
+    [
+     1.0527495622050038,
+     0.9175632646796841,
+     1.0146253406258008,
+     0.9964545015431029,
+     0.9980223600457637,
+     0.9992155787211844
+    ],
+    [
+     1.0591417817794286,
+     0.9154200349060592,
+     1.0149484118045242,
+     0.9977911304998252,
+     0.999223668223082,
+     0.9995336221459907
+    ]
+   ],
+   "seconds": 1006
+  },
+  {
+   "seed": 82,
+   "ratio": 0.18028329382917424,
+   "injected": 0.23102403408205405,
+   "residual": 0.041649773818016114,
+   "feature_bins": [
+    1
+   ],
+   "unfolded_over_reference_W": [
+    1.0315002554568098,
+    0.9583502261819838,
+    1.0264602811722363,
+    0.9980842448895781,
+    0.9994726424727333,
+    0.999799132686165
+   ],
+   "unfolded_over_reference_eavail_W": [
+    [
+     1.0040072421854984,
+     0.9065696998631745,
+     1.040213969138433,
+     1.0054449577117595,
+     1.0069146971988956,
+     1.0085227759152013
+    ],
+    [
+     1.019997094327428,
+     0.9689987018320232,
+     1.0728369142305383,
+     1.0101731221402663,
+     1.0117410083481844,
+     1.0128308797690706
+    ],
+    [
+     1.0537339276649516,
+     0.9776297082545929,
+     1.0770643843821395,
+     1.013535320093917,
+     1.0150478856984375,
+     1.016182626521043
+    ],
+    [
+     1.0668318766427447,
+     0.9556913367389096,
+     1.0348730952682756,
+     1.0077134073019538,
+     1.0096774971871778,
+     1.010567969002666
+    ],
+    [
+     1.0532922626140688,
+     0.9191991829306583,
+     1.0121012414827408,
+     0.9952253445518588,
+     0.9983436864073368,
+     0.9995196259492704
+    ],
+    [
+     1.0529244318630822,
+     0.9173737685784352,
+     1.0142602246183445,
+     0.9967503357095135,
+     0.9979902307767141,
+     0.9993286343622555
+    ],
+    [
+     1.0592518824259887,
+     0.9152104867708112,
+     1.0144826036287302,
+     0.9977254931619111,
+     0.9992629593494325,
+     0.9996270074079306
+    ]
+   ],
+   "seconds": 1014
+  }
+ ],
+ "rule": "the ratio of seed 42 is below 0.2",
+ "outcome": "meets its criterion",
+ "smallest_ratio": 0.17932859807569795,
+ "largest_ratio": 0.18031396585320594
+}
+
+== END out/result_139.json
+end=2026-12-24T04:56:59Z rc=0

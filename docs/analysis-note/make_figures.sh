@@ -850,6 +850,10 @@ install_current_fig muon_four_way_ratio.pdf                     ca56fea5e3758d22
 # 2026-12-23 (version 2): Fig. bkg-residual-note at 139.57 MeV, both panels. Record: note-fig2-139-20261223/README.md.
 NFR="$REPO/docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs"
 install_current_fig paper_fig_bkg_residual.pdf               d8fd723c21a2d23b6e1d9ab738b79789c22a2391bf3527522dd9575eb38c25b3
+# 2026-12-24 (version 2): Figs. eavailWexcess and q3excess with outlined bins, layered on the pins above. Record: note-fig67-outlines-20261224/README.md.
+NFR="$REPO/docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224"
+install_current_fig paper_fig2_joint.pdf                        fb5ccf0d3b9bf151747aff77ce5896f41a167048863694f6bddbcd5f9143cd8d
+install_current_fig q3_excess_projection.pdf                    65ca5664dba43def305bd75ed4afade485b6c3bfcc77c83e674e68cb0b321c70
 
 echo
 echo "== paper-only vector crops =="
