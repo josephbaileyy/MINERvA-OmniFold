@@ -11760,6 +11760,8 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/b2c5-binding-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/b2c5-binding-20261209/reads/rev3-narrow/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/b2c5-binding-20261209/reads/rev3-narrow/report.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch/code.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch/connect_cause_first.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch/fence.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch/files.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
