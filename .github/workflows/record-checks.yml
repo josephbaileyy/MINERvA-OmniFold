@@ -445,6 +445,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/orchestration/test_verify_receipt_artifacts.py
 
+      # The director, 2026-12-24: no step ran JOINT-139's own tests, and test_freeze139.py sat red on main from #2843 on (fixed by #2850).
+      # Every tracked test_*.py in these folders runs, so a new test file needs no edit here. In this job, not in
+      # launch-packages, because that one sets the wall time.
+      - name: "code folders: every test of nd-unfolding/joint139 and closure139 (launch_suites.py --folder)"
+        if: ${{ !cancelled() }}
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139
+
       - *clean-checkout
 
   # --- Job 4: the launch packages' own test suites (the same packages installed as when they ran after the ratchets) ------

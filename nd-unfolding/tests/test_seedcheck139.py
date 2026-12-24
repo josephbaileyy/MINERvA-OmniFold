@@ -53,6 +53,12 @@ class Uses(unittest.TestCase):
         self.assertEqual(hits("10 / 22191105\r4830000 / 22191105\rseed 4821001", "log.out")[0], [4821001])
         self.assertEqual(hits("4821000", "nd-unfolding/ensemble/ll5d139/bind139.py"), ([], [4821000]))
         self.assertEqual(hits("4821000", "nd-unfolding/ensemble/ll5d139/other.py"), ([4821000], []))
+        self.assertEqual(len(sc.OWN_LOGS), 3)
+        for name in sc.OWN_LOGS:
+            self.assertTrue((sc.REPO / name).is_file())
+            self.assertEqual(hits("4821000", name), ([], [4821000]))
+            for other in (name.replace("s.out.txt", "s.err.txt"), name.replace("Z/", "Y/")):
+                self.assertEqual(hits("4821000", other), ([4821000], []))
 
     def run_it(self, *answers):
         """main() with made-up answers of git and the tool, in order; the commands it ran, its exit code and its record."""
