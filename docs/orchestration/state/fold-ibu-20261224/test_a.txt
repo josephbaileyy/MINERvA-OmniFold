@@ -1,0 +1,21 @@
+ok    32 true cells 
+ok    the caught result is REF-G1's own at five iterations 
+ok    the factors give the sixteen cross sections 
+ok    events without a true bin keep factor 1 
+ok    event weights give the IBU's own fold 4.1998874778587444e-16
+ok    planted factors come back in the large cells 0.053
+ok    our result over the simulation comes back in every fine bin 
+ok    U holds the events without a true bin 
+ok    equal counts: nothing missed, every set fits 
+ok    one cell 60% too high: one of the sixteen {'sixteen': 1, 'spectra': 4}
+ok    one cell at 3/4 of its uncertainty: above half, not above the whole ({'sixteen': 0, 'spectra': 0}, 0.081)
+ok    which: names, set by set 
+ok    control 4a: passes with the right sums, sees a missing factor in F and in VF 
+ok    sentences 
+ok    empty true cells: 32 factors, 1 in the empty ones 3
+ok    empty true cells: event weights give the IBU's own fold 
+ok    empty true cells: the factors give the sixteen cross sections 
+ok    the whole program runs, all controls pass, averaging allowed {'A': 3, 'B': 0, 'C': 13, 'D': 49}
+ok    the whole program: C and D are those of our planted result 
+ok    the whole program: the number of cells with events is recorded 
+all tests passed
