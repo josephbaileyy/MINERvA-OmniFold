@@ -914,7 +914,7 @@ class Readers(Base):
     def test_the_census_of_readers(self):
         """The readers of ``ensemble-class-verify/1`` reports in the tree, read-ban paths excluded. A new reader must
         be added to this test with its own scoped-report case. It searches the COMMITTED tree (HEAD), so a mutant
-        mirror, which holds only this package, gives the same answer. Test files and mutant runners are not readers. The five
+        mirror, which holds only this package, gives the same answer. Test files and mutant runners are not readers. The six
         class_verify modules WRITE the schema (each builds its report) and read none. The five readers are the class
         join, ensemble_copy_list.py, version 2's assembly and its checker, and the independent projection check; each has a
         test above on a scoped report.
@@ -927,6 +927,7 @@ class Readers(Base):
                                "class-verifier-20261209/class_verify_central139.py",
                                "class-verifier-20261209/class_verify_f0.py",
                                "class-verifier-20261209/class_verify_fixfree.py",
+                               "class-verifier-20261209/class_verify_ms139.py",
                                "class-verifier-20261209/class_verify_roster139.py",
                                "class-verifier-20261209/ensemble_class_verify.py",
                                "copy-20261209/ensemble_copy_list.py",
