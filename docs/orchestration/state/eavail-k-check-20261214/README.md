@@ -127,3 +127,51 @@ data and simulation; there, a change in the data alone moved the result much mor
 - E. Miltenberger's master's thesis (Minnesota, 2015, FERMILAB-MASTERS-2015-02, pp. 67-69) used the same two regions, "with the passive material correction
   applied to it and a factor of 1.12 to produce an unbiased estimator". That is a similar factor with a stated purpose, in an earlier study at low momentum
   transfer. It is not our 1.17, and we do not know that the two are related.
+
+## The second readout: events with q3 below 1.2 GeV (declared 2026-12-24, before its run)
+
+**This readout was decided after the first result.** The director asked for it on 24 December and allowed the two q3 columns ("MCgen and MCreco column 3 are
+allowed for this"). MINERvA's second low-recoil measurement (arXiv:2110.13372) covers q3 below 1.2 GeV. In the first result, the medians in the low bins of
+reconstructed E_avail lie close to 1.17 and the ratios of sums don't. So 1.17 may fit a typical event at low recoil. That is a guess, and this tests it.
+
+- **Program:** `k_check_v2_lowq3.py`, with `test_k_check_v2_lowq3.py`. It imports `k_check_v2_events.py` (`d21ab95f…`) and through it `eavail_k_check.py`
+  (`386419d6…`), both unchanged. **It runs once, and only after `review`'s written yes that names its sha256 and the columns.**
+- **Columns:** the eight of the first run, and true q3 (column 3 of `MCgen`) and reconstructed q3 (column 3 of `MCreco`), both in GeV. W is not kept.
+- **Selections:** the first run's rows with true q3 in [0, 1.2) GeV, and, separately, those with reconstructed q3 in [0, 1.2) GeV. The program stops unless it
+  first finds the first run's 20,401,970 rows again.
+- **Numbers:** for each selection the whole declared readout: `k_sum`, medians, means, the profiles in both kinds of bins, and the slope.
+
+**"Close to 1.17" means within 5% of it, 1.1115 to 1.2285.** The rule looks at two numbers per selection, `k_sum` (the average) and the median of true over
+reconstructed E_avail:
+
+| outcome | reading |
+|---|---|
+| A: `k_sum` close in both selections | at low q3, 1.17 is close to the average that our simulation gives (said also if the median isn't close) |
+| B: `k_sum` close in neither, the median close in both | 1.17 is close to the median event at low q3, but not to the average |
+| C: neither number close in either selection | 1.17 is close neither to the average nor to the median at low q3 |
+| D: one number close in one selection only | it depends on which q3 selects the events, and the answer names the selection |
+
+The 5% is limitation-resolver's choice, made knowing the first result. The factor of 1.12 in the 2015 thesis named above lies 4% below 1.17, so a smaller
+band would treat two factors from similar studies as different. **No outcome shows how 1.17 was chosen,** and none changes the factor, version 2 or its uncertainties.
+Selecting on true q3 and selecting on reconstructed q3 bias the ratio in different ways, which is why both are given.
+
+### Its run (2026-12-24)
+
+`k_check_v2_lowq3.py` (`f70e6252…`) ran once, after `review`'s written yes: exit code 0, 158 seconds. The output is
+`v2-lowq3-run-20261224/k-check-v2-lowq3.json.txt` (`28d4c63a6bce4a69298bbdc6bbb636fb77ecb39c35d839beb323b16dfbd28640`), byte for byte. **PRELIMINARY,
+simulation only, decided after the first result.** The first run's 20,401,970 rows were found again.
+
+| events | rows used | `k_sum` | median | mean |
+|---|---|---|---|---|
+| **true q3 below 1.2 GeV** | 8,615,212 | **1.175, close to 1.17** | 1.141, close | 1.272 |
+| **reconstructed q3 below 1.2 GeV** | 8,024,286 | **1.302, not close** | 1.161, close | 1.341 |
+| all (first run) | 20,401,970 | 1.672 | 1.360 | 1.599 |
+
+**The reading by the rule is D: for the average, the answer depends on which q3 selects the events.** It is close to 1.17 with true q3 and not with reconstructed
+q3. The median is close in both. The 5% that counts as close was chosen knowing the first result.
+
+- **So 1.17 fits our simulation much better at low q3 than over all events.** That agrees with a factor set for low-recoil events, but does not show it.
+- **The 1.175 is partly a cancellation.** With true q3 below 1.2 GeV, `k_sum` is 1.27 to 1.34 in the three bins of reconstructed E_avail / 1.17 below 0.4 GeV,
+  1.15 from 0.4 to 0.8 GeV and 0.67 or less above. A few events with far too much reconstructed energy (1.2% of the weight) pull the average down. The
+  selection on reconstructed q3 removes nearly all of them.
+- **The ratio is not constant at low q3 either:** in bins of true E_avail, it rises from 0.55 to 1.54 (true q3) and from 0.61 to 2.06 below 1.5 GeV (reconstructed q3).
