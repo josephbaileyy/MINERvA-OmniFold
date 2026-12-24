@@ -3991,15 +3991,15 @@ R7_CLAIMS = (
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
      "(bias-plan's read, S)", "sec6_conclusions.tex",
      "relies on extrapolation at very low acceptance (Sec.~\\ref{sec:omnifold-implementation}). "
-     "The GiBUU hybrid result points to the missed events. In a simulation test with a related GiBUU truth, most of their error is already in the weights that the first classifier gives to selected events, and a better transfer would remove less than half of it.", _r7_points),
+     "In the sixteen cells, the GiBUU hybrid result points to the missed events. In a simulation test with a related GiBUU truth, most of their error is already in the weights that the first classifier gives to selected events, and a better transfer would remove less than half of it.", _r7_points),
     # appended (not inserted): the self-tests map the first rows by position
     ("R7-S5c: Sec. 3.1, the assumption itself costs less than 1% over the 67 variations (bias-plan's read, part B)", "sec3_strategy.tex",
      "For the 67 interaction-model variations in the simulation, assuming that matched and missed events with the same truth inputs need the same weights also costs less than the limit.", _r7_assumption),
     ("R7-S3 Sec. 4.4 (rewrite 2026-12-08): the true-weight substitutions point to the missed events at GiBUU and the "
      "truth-level step at the tilt (Tier 3 readout b0362c38; labels)", "sec4_closure.tex",
-     "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt, we replaced one step of the unfolding at a time with the true weights, which are known only in "
-     "simulation. For GiBUU, this points to the weights given to events that fail the selection. For the tilt, it points to the second classifier, which "
-     "learns the event weights at truth level.",
+     "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells, we repeated the unfolding with the true weights, which are known only in "
+     "simulation, once for the events that fail the selection and once for all events that enter the second classifier. For GiBUU, this points to the weights given to events that fail the selection. For the tilt, part of the loss remains even when the second classifier, which "
+     "learns the event weights at truth level, is given the true weights.",
      lambda s: _r7_hybrid() and _r7_tilt() and _r7_mechanisms(s)),
 )
 
@@ -5366,7 +5366,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
-CPUB_SHA = "7b1fc8c09cd9cb6e46f0e413853d613347fc931cf944cf2a8c2efd3cbe98598d"
+CPUB_SHA = "6bdff559bf34566a6d456a9c6ec5faafcefed5712a891aa0dfa87e427eedc442"
 CPUB_NSITES = 2578
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -7917,6 +7917,12 @@ def _fd_ten() -> bool:
     return [len(_FD_TRUTHS[k]) for k in ("hybrid", "ratio", "tilt")] == [4, 5, 1] and listed == [{"q3", "A7_gibuu"}, {"A7_gibuu"}]
 
 
+def _tilt_left() -> bool:
+    """With every event's true weight, the missing fraction at the q3 tilt falls from 0.16 to 0.10, so part of the loss is left (Tier 3, sixteen cells)."""
+    d = t3_record()
+    return d is not None and _r7_tilt() and (f"{d['rho']['B0/q3']:.2f}", f"{d['rho']['OP/q3']:.2f}") == ("0.16", "0.10")
+
+
 FOLD_CLAIMS = (
     ("FOLD-1 Sec. 5.1: our result does not reproduce the measured muon counts (muon-fold fold-2.json: G 8.98, Q 106, both \"doesn't fit\")", "sec5_xsec.tex",
      "Our result does not reproduce the muon counts that we measured. We passed it back through the simulated detector and compared it with the counts "
@@ -8144,6 +8150,8 @@ FOLD_CLAIMS = (
     ("TRUTHS-1 Sec. 4.1: the ten truths tested (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; the words are tier3-design's)", "sec4_closure.tex",
      "We use ten such truths. Four have the cross section of NuWro, GiBUU, or GENIE with or without MEC in each fine bin, five change the prior by the ratio of one of these generators to GENIE without MEC in one to five observables, and one tilts the momentum transfer. They rest on few models, so they do not span all plausible differences between simulation and data.", _fd_ten),
     ("TRUTHS-2 Sec. 4.1: two of the ten are flagged (the same readouts)", "sec4_closure.tex", "Two of the ten are flagged.", _fd_ten),
+    ("TILT-1 Sec. 6: with the true weights, part of the loss at the q3 tilt remains (Tier 3 readout b0362c38; tier3-design's words)", "sec6_conclusions.tex",
+     "For the $q_3$ tilt, part of the loss remains even when the second classifier, which learns the event weights at truth level, is given the true weights.", _tilt_left),
     ("ITER-1 Sec. 3.1: from five to fifty iterations, less than a tenth of the bias goes (Tier 3 readout b0362c38; the words are tier3-design's)", "sec3_strategy.tex",
      "In our tests, more iterations did not cure this bias. In noise-free simulation with an earlier version of this analysis, with GiBUU or a changed $q_3$ distribution as the truth, going "
      "from five to fifty iterations removes less than a tenth of the bias in the sixteen regions (root mean square; Sec.~\\ref{sec:method-dependence}).", _iterations),
@@ -9238,14 +9246,15 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S3c", "records_r12_sec4.tex", "The two truths therefore point to different limits", "The two truths therefore establish different limits"),
             ("S3n", "sec4_closure.tex", "For GiBUU, this points to the weights given to events that fail the selection.",
              "For GiBUU, this points to the second classifier."),
-            ("S3n", "sec4_closure.tex", "For the tilt, it points to the second classifier,", "For the tilt, it points to the weights given to missed events,"),
+            ("S3n", "sec4_closure.tex", "we repeated the unfolding with the true weights", "we replaced one step of the unfolding at a time with the true weights"),
+            ("S3n", "sec4_closure.tex", "For the tilt, part of the loss remains even when", "For the tilt, none of the loss remains when"),
             ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
             ("S5", "sec3_strategy.tex", "We tested this in simulation with four", "We validated this in simulation with four"),
             ("S5", "sec3_strategy.tex", "exceeds the limit in 3 of 64 cases", "exceeds the limit in 2 of 64 cases"),
             ("S5", "sec3_strategy.tex", "and reaches $2.1\\%$; 3 more cases are inconclusive", "and reaches $2.1\\%$"),
             ("S5", "sec3_strategy.tex", "the error that the transfer adds at the last iteration stays within", "the error of the missed events stays within"),
             ("S5c", "sec3_strategy.tex", "For the 67 interaction-model variations", "For all interaction-model variations"),
-            ("S5b", s6, "The GiBUU hybrid result points to the missed events.", "The GiBUU hybrid result points to the truth-level step."),
+            ("S5b", s6, "the GiBUU hybrid result points to the missed events.", "the GiBUU hybrid result points to the truth-level step."),
             ("S5b", s6, "In a simulation test with a related GiBUU truth, most", "In a simulation test with the same truth, most"),
             ("S5b", s6, "would remove less than half of it", "would remove most of it"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
@@ -9661,6 +9670,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("K117-3", "sec2_datasets.tex", "This does not by itself bias", "This does not bias"),
             ("TRUTHS-1", S4, "We use ten such truths. Four have", "We use twelve such truths. Six have"), ("TRUTHS-1", S4, "They rest on few models, so they do not span", "They span"),
             ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
+            ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
             ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
             ("ITER-1", S3, "more iterations did not cure", "more iterations cured"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
