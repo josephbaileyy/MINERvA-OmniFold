@@ -83,7 +83,14 @@ class Run(World):
                 "noise_free_bias": c / x(f"ll5d_{tune}_central_T", "T") - 1, "covered": (np.abs(E) <= var ** 0.5).sum()}
 
     def test_the_whole_run(self):
-        rc, log = self.go("out", jobs=2)
+        calls, real = {}, N.replica_noise
+
+        def noise(at, seed, low_counts, low_joint=None):
+            got = real(at, seed, low_counts, low_joint)
+            calls[seed] = (list(low_counts), low_joint, got)
+            return got
+        with mock.patch.object(N, "replica_noise", noise):
+            rc, log = self.go("out", jobs=2)
         self.assertEqual(rc, 0, log)
         self.assertEqual(self.go("again")[0], 0)
         out = {p.name: p.read_text() for p in (self.d / "out").iterdir()}
@@ -112,12 +119,25 @@ class Run(World):
                 self.assertEqual(y["seeds"], {"target": 4_850_510 + 100 * j + 10 * list(h.SPECTRA).index(s), "noise": 4_850_710 + 100 * j + 10 * list(h.SPECTRA).index(s)})
                 self.assertTrue(all((z is not None) == single for z in y["joint"].values()), (s, t))
                 mine = [z for z in rows if z["spectrum"] == s and z["state"] == "tested"]
+                low, low_joint, noise_of = calls[y["seeds"]["noise"]]              # what the noise was asked for, and where its two numbers went
+                self.assertEqual((low, low_joint), ([int(z[f"{t}_largest_low_count"]) for z in mine], y["joint"]["largest_low_count"]))
+                for column, k in (("without", "bins_without"), ("with", "bins_with")):
+                    self.assertEqual([float(z[f"{t}_chance_low_{column}_noise"]) for z in mine], noise_of[k])
+                    self.assertEqual(y["joint"][f"chance_low_{column}_noise"], noise_of[f"joint_{column}"])
+                self.assertNotEqual(noise_of["bins_without"], noise_of["bins_with"])
+                if single:
+                    self.assertLess(y["joint"]["target_used"], y["joint"]["target"])
+                    self.assertEqual(y["joint"]["largest_low_count"], v.null.flag_count(y["joint"]["target_used"], 300, 0.005))
+                    self.assertNotEqual(y["joint"]["largest_low_count"], v.null.flag_count(y["joint"]["target"], 300, 0.005))
+                    self.assertEqual(y["joint"]["low"], y["joint"]["covered"] <= y["joint"]["largest_low_count"])
                 big = max(mine, key=lambda z: abs(float(z[f"{t}_bias"]) / float(z[f"{t}_sigma"])))
                 self.assertEqual((y["largest_bias"]["bin"], y["largest_bias"]["bias"]), (int(big["bin"]), float(big[f"{t}_bias"])))
                 self.assertEqual(y["lowest_fraction"]["covered"], min(int(z[f"{t}_covered"]) for z in mine))
                 for z in mine:                                 # 7 made-up pseudo-experiments: every count is at or below the low count of 300
                     self.assertEqual(z[f"{t}_low"], "yes" if int(z[f"{t}_covered"]) <= int(z[f"{t}_largest_low_count"]) else "no")
                     self.assertEqual(int(z[f"{t}_largest_low_count"]), v.null.flag_count(float(z[f"{t}_target_used"]), 300, 0.025 / (20 if single else 91)))
+        g18, ar23 = ([calls[n][0] for n in N.NOISE_SEEDS[t]] for t in ("g18", "ar23"))
+        self.assertNotEqual(g18, ar23)                         # so that one tune's low counts can't stand in for the other's
         with self.assertRaises(v.Stop):
             N.run(mock.Mock(out=self.d / "out"))               # one run into one directory
 
@@ -143,10 +163,38 @@ class Run(World):
         x = json.loads((self.d / "unlisted/readout.json").read_text())["spectra"]["eavail_q3"]
         self.assertEqual((x["empty"], x["not_evaluated"], x["tested"], x["joint"]), ([], [42], 48, "not evaluated"))
 
+    def test_no_joint_test_if_a_condition_fails_at_one_tune(self):
+        real, n = v.conditioning, []
+
+        def fails_at_ar23(C, n_stat):
+            out = real(C, n_stat)
+            if len(C) != 16:                                   # the sixteen cells are control 5's
+                n.append(1)
+                out["holds"] = len(n) % 2 == 1                 # G18 first, then AR23, for each spectrum
+            return out
+        with mock.patch.object(v, "conditioning", fails_at_ar23):
+            rc, log = self.go("one-tune")
+        self.assertEqual((rc, len(n)), (0, 10), log)
+        for s, x in json.loads((self.d / "one-tune/readout.json").read_text())["spectra"].items():
+            self.assertEqual((x["joint"], [x["tunes"][t]["joint"]["covered"] for t in v.TUNES]), ("not evaluated", [None, None]), s)
+
+    def test_a_negative_central_value_at_one_place(self):
+        real = R.read_all
+        for i, name in enumerate(("data_b-_j-.union.npz", "ll5d_g18_central_T", "ll5d_ar23_central_T")):
+            def one_negative(*a, name=name):
+                got = real(*a)
+                got[name]["X"]["w"][2] *= -1
+                return got
+            with mock.patch.object(R, "read_all", one_negative):
+                rc, log = self.go(f"negative-{i}")
+            self.assertEqual(rc, 0, log)
+            x = json.loads((self.d / f"negative-{i}/readout.json").read_text())["spectra"]
+            self.assertEqual((x["w"]["not_evaluated"], x["w"]["tested"], x["w"]["joint"], x["q3"]["not_evaluated"]), ([2], 5, "not evaluated", []), name)
+
     def test_control_5_stops(self):
         good = json.loads(Path(N.PINS["sixteen"][0]).read_text())
         key = "sixteen_cells_from_the_reruns_no_verdict"
-        for word, k, f in (("other counts", "counts", lambda a: [a[0] + 1, *a[1:]]), ("another uncertainty", "sigma", lambda a: [a[0] * (1 + 1e-8), *a[1:]]),
+        for word, k, f in (("other counts", "counts", lambda a: [a[0] + 1, *a[1:]]), ("other counts", "joint_count", lambda a: 3), ("another uncertainty", "sigma", lambda a: [a[0] * (1 + 1e-8), *a[1:]]),
                            ("another bias", "bias", lambda a: [a[0] + 1e-11, *a[1:]])):
             bad = json.loads(json.dumps(good))
             bad[key]["ar23"][k] = f(bad[key]["ar23"][k])
@@ -199,6 +247,12 @@ class Empty(unittest.TestCase):
             rc, log = go("no", empty139=(str(d / "other"), sha(text.encode())))
             self.assertEqual((rc, (d / "no").exists()), (3, False))
             self.assertIn("doesn't give the committed lists", log)
+
+
+class Pins(unittest.TestCase):
+    def test_every_real_pin(self):
+        for key, (path, want) in N.PINS.items():
+            self.assertEqual(sha((v.REPO / path).read_bytes()), want, key)
 
 
 class Seeds(unittest.TestCase):
