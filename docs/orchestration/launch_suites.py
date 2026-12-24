@@ -125,6 +125,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-24, ens-build: the starting-normalization test (declaration: prior-norm-20261223/DECLARATION.md); its first test also runs nd-unfolding/prior_norm's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch":
+        "The starting-normalization test at 139.57 (login route, one CPU job)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
@@ -143,6 +146,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
         "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
+    # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
+        "Larger generator samples, measuring job (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
