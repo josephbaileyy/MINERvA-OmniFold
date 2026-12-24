@@ -1,0 +1,50 @@
+# GiBUU on carbon: change 1 to the rules (for the director's decision; no event has been read)
+
+By limitation-resolver, 24 December 2026. Found by ens-build, who read #2911 at 524498ff and has said yes to this page with three changes, which
+are in. Changes PLAN-gibuu-carbon.md (93cd6707...). Limits that stay: 10 MeV, 0.1 of the reported uncertainty, 2.3 in chi2. The cost stays under
+0.5 node-h.
+
+## What was wrong
+With rescattering off, GiBUU leaves every hadron where it was made, inside the nucleus. The energy it writes then includes the nuclear potential
+there. The struck nucleon is written with its free energy. So my energy balance L contains the potential, a few tens of MeV, and DIS events contain it in
+another way than the other events. Subtracting the other events' median doesn't remove it. ens-build estimates that D could come out 30 to 70 MeV too
+small for fast nucleons: a real loss of 45 MeV could be reported as NO. Nucleons too slow to leave the nucleus aren't written at all, and such an event
+seems to lose more than 938 MeV.
+
+Checked by me in GiBUU's public 2017 source (github.com/gibuu/GiBUU_2017): GiBUU.f90:909-916 (energies updated after the forced decays),
+neutrinoAnalysis.f90:2398 and 3706-3729 (bound particles aren't written; inclusiveAnalysis switches that off), insertion.f90:395-397 (decay photons and
+nucleons under minimumEnergy are dropped), initNeutrino.f90:961-967 with eN_event.f90 RemovePot_CALC (free energy, same momentum; the default
+frame), DoColl_nuN.f90:246 and 963 (DIS starts from the free nucleon), AnaEvent.f90:2748 (the file doesn't mark antiparticles). We run the 2019
+version, whose source neither of us has. So the controls below must show that it behaves the same way.
+
+## New rules
+| | before | now |
+|---|---|---|
+| Energy of a final nucleon (every row with ID 1 except the struck one, so antinucleons too) | as written | sqrt(p^2 + m^2) with m = 0.938 GeV, from the written momentum |
+| Cards of the ten new tasks | inclusiveAnalysis = .false., minimumEnergy = 0.005 | .true. and 0, so slow nucleons are written too |
+| Question 1, D | median L(DIS) - median L(other events) | median L(DIS) itself, weighted like the prediction; the unweighted median is printed beside it |
+| Carbon can answer | the other events' middle 68% is at most 40 MeV wide | the carbon controls below pass |
+| Loss that is added back | L(DIS) - median L(other events) | L(DIS) itself; a negative one still counts as 0, and their share is printed |
+
+The answers YES, NO and NOT SETTLED keep their limits.
+
+## Controls
+Both targets; if one fails, no answer is given:
+- exactly one struck nucleon per event, and its written energy is sqrt(p^2 + m^2) within 0.1 MeV;
+- hydrogen: the median DIS loss is 45 +- 5 MeV (unweighted, as in the record), and 99.9% of the other events balance within 1 MeV.
+
+Carbon only; if one fails, question 1 stays NOT SETTLED and question 2 is answered with hydrogen's loss alone, labelled so:
+- in at least 99% of the events that are neither DIS nor 2p2h, px, py and pz each balance within 1 MeV. The share is printed. 99% and not 99.9%, because
+  decay photons aren't written;
+- in at least 99% of the events that are neither DIS nor 2p2h there is exactly one baryon row (ID 1 to 100), and in at least 99% of the DIS events their
+  number is odd. DIS can make baryon pairs, and one missing nucleon makes the number even. 
+
+On both targets, DIS events with an even number of baryon rows are counted, printed and left out of the losses and of D.
+
+DIS events can't serve for the momentum control: on hydrogen, too, every one of them is unbalanced in pT (S2-IMPLEMENTATION.md:42).
+
+## What remains, for the README
+- Resonances that decay inside the potential, hyperons, and the Coulomb energy of charged mesons keep a small part of the potential.
+- In the note's own sample a DIS nucleon also loses energy when it climbs out of the nucleus, because PYTHIA gave it a free energy inside. This test
+  doesn't measure that part.
+- The plan says that the source isn't reachable. That holds for the 2019 version only.

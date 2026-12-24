@@ -106,7 +106,7 @@ def shifted(part, assemble, tmp, losses):
     cases = {"C0": np.zeros(prod.size)}
     for name, t in (("C1", "C12"), ("C2", "H")):
         if t == "C12" and not bool(losses["carbon_usable"]):
-            info["cases"][name] = "not made: the carbon control is too wide"
+            info["cases"][name] = "not made: a carbon control failed"
             continue
         add = np.zeros(prod.size)
         add[dis] = draw((e["enu"] - e["emu"])[dis], losses[f"{t}_loss"], losses[f"{t}_nu"], losses[f"{t}_w"],

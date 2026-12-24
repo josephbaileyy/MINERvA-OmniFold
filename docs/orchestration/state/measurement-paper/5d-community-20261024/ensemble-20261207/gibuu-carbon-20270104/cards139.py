@@ -4,33 +4,37 @@
     cards139.py write <frozen jobcard> <task> <out>      write one task's card
     cards139.py check <frozen jobcard> <task> <card>     exit 0 only if it differs from the frozen card as declared, and nowhere else
 
-Tasks 2001-2008 are carbon, 2101-2102 hydrogen. The seeds, task * 7919 + 12345, are new: the note's carbon used tasks 1-80, the
-hydrogen sample 1000-1080. Rescattering off is numTimeSteps = 0 (arXiv 2201.04664). Hydrogen has mp3c_card.py's four changes too.
+Tasks 2001-2008 are carbon, 2101-2104 hydrogen. 2201-2204 are the hydrogen tasks again, same seeds, with the note's own output settings.
+The other seeds, task * 7919 + 12345, are new: the note's carbon used tasks 1-80, the
+hydrogen sample 1000-1080. Rescattering off is numTimeSteps = 0 (arXiv 2201.04664). Then nucleons too slow to leave the nucleus must be
+written too, or their events seem to lose a whole nucleon: inclusiveAnalysis = .true. and minimumEnergy = 0. Hydrogen has mp3c_card.py's four changes too.
 """
 import re
 import sys
 
-CARBON, HYDROGEN = tuple(range(2001, 2009)), (2101, 2102)
+CARBON, HYDROGEN, OLD = tuple(range(2001, 2009)), (2101, 2102, 2103, 2104), {t + 100: t for t in range(2101, 2105)}
 SHORT_INPUT = "/pscratch/sd/j/josephrb/gbi"
-OFF = {("input", "numtimesteps"): ("150", "0")}
+OFF = {("input", "numtimesteps"): ("150", "0"), ("neutrinoanalysis", "inclusiveanalysis"): (".false.", ".true."), ("insertion", "minimumenergy"): ("0.005", "0.0")}
 ON_H = {("target", "target_z"): ("6", "1"), ("target", "target_a"): ("12", "1"),
         ("neutrino_induced", "include2p2hqe"): ("T", "F"), ("input", "numensembles"): ("4000", "48000")}
 
 
 def seed(task):
+    task = OLD.get(task, task)
     if task not in CARBON + HYDROGEN:
         raise SystemExit(f"STOP task {task} is not declared")
     return task * 7919 + 12345
 
 
 def declared(task):
-    return {**OFF, **(ON_H if task in HYDROGEN else {})}
+    off = {k: v for k, v in OFF.items() if task not in OLD or k[0] == "input"}
+    return {**off, **(ON_H if task in HYDROGEN or task in OLD else {})}
 
 
 def make(frozen, task):
     s, txt = seed(task), frozen
     for (_, name), (old, new) in declared(task).items():
-        txt, n = re.subn(rf"(?im)^(\s*{name}\s*=\s*){re.escape(old)}\b", rf"\g<1>{new}", txt)
+        txt, n = re.subn(rf"(?im)^(\s*{name}\s*=\s*){re.escape(old)}(?![\w.])", rf"\g<1>{new}", txt)
         if n != 1:
             raise SystemExit(f"STOP {name}={old} found {n} times, not once")
     txt, n = re.subn(r"path_to_input='[^']*'", f"path_to_input='{SHORT_INPUT}'", txt)

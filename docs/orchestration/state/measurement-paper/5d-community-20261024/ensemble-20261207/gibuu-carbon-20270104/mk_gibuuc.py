@@ -25,6 +25,7 @@ LOOK = r'''# GiBUU itself, its flux file and its input folder: there, readable a
 GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
 [ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || stop "GiBUU is not on CVMFS here"
 [ -d "$P/gbi/" ] && [ -r "$P/gbi/" ] || stop "the input mirror $P/gbi is missing"
+[ "$(readlink "$P/gbi")" = "$P/MINERvA-OmniFold/3d-unfolding/genie/buuinput_local" ] || stop "the link $P/gbi leads to '$(readlink "$P/gbi")', not to the known folder"
 # gbi is a link to a writable copy on scratch, which removes files that nobody has read for 56 days and leaves the folders. So every file of
 # GiBUU's own input folder must be in the copy with the same size. This reads names and sizes only; more files in the copy are fine.
 sizes() { ( set -o pipefail; find -L "$1/" -type f -printf '%s %P\n' | LC_ALL=C sort ); }
@@ -61,7 +62,7 @@ def submit(pins):
         ("# Table IV's generator rebuild at DEF 139 (gencmp139-20261222): the login step", "# GiBUU on carbon (gibuu-carbon-20270104): the login step"),
         ("by mk_gencmp139.py", "by mk_gibuuc.py from gencmp139-20261222's"),
         ("J=gencmp139\n", "J=gibuuc\n"),
-        ("# 5 GiB: 33 products of about 1.6 MB and the logs", "# 5 GiB: ten event files, small products and the logs")])
+        ("# 5 GiB: 33 products of about 1.6 MB and the logs", "# 5 GiB: sixteen event files, small products and the logs")])
     files = [("INPUTS-139.sha256", pins), *((n, (HERE / n).read_bytes()) for n in OURS), ("rebuild139.py", (OLD / "rebuild139.py").read_bytes()),
              ("setup_gibuu.sh", (M.REPO / M.G / "setup_gibuu.sh").read_bytes()), ("jobcard/gibuu_mefhc_numu.job", (M.REPO / M.JOBCARD).read_bytes()),
              *((f"code/{f}", (M.REPO / f).read_bytes()) for f in M.CODE), *((f"tree139/{f}", (M.REPO / f).read_bytes()) for f in M.TREE)]

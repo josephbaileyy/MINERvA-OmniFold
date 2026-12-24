@@ -24,20 +24,28 @@ class Cards(unittest.TestCase):
             a = K.assignments(K.make(FROZEN, t))
             self.assertEqual(K.problems(FROZEN, t, K.make(FROZEN, t)), [])
             self.assertEqual(a[("input", "numtimesteps")], "0")
+            self.assertEqual((a[("neutrinoanalysis", "inclusiveanalysis")], a[("insertion", "minimumenergy")]), (".true.", "0.0"))
             self.assertEqual(a[("target", "target_a")], "12" if t < 2100 else "1")
             self.assertEqual(a[("neutrino_induced", "include2p2hqe")], "T" if t < 2100 else "F")
+
+    def test_the_old_settings_task_is_2101_with_two_settings_back(self):
+        a, b = (K.assignments(K.make(FROZEN, t)) for t in (2101, 2201))
+        self.assertEqual({k: (a[k], b[k]) for k in a if a[k] != b.get(k)},
+                         {("neutrinoanalysis", "inclusiveanalysis"): (".true.", ".false."), ("insertion", "minimumenergy"): ("0.0", "0.005")})
+        self.assertEqual(set(a), set(b))
+        self.assertEqual(K.problems(FROZEN, 2201, K.make(FROZEN, 2201)), [])
 
     def test_the_seeds_are_new_and_different(self):
         s = [K.seed(t) for t in K.CARBON + K.HYDROGEN]
         old = {n * 7919 + 12345 for n in [*range(1, 81), *range(1000, 1081)]}
-        self.assertEqual(len(set(s)), 10)
+        self.assertEqual(len(set(s)), 12)
         self.assertFalse(old & set(s))
         with self.assertRaises(SystemExit):
             K.seed(5)
 
     def test_any_other_difference_is_found(self):
         c = K.make(FROZEN, 2001)
-        for old, new in (("numTimeSteps=0", "numTimeSteps=150"), ("delta_T=0.2", "delta_T=0.1"), ("target_A=12", "target_A=13"),
+        for old, new in (("numTimeSteps=0", "numTimeSteps=150"), ("inclusiveAnalysis=.true.", "inclusiveAnalysis=.false."), ("minimumEnergy=0.0 ", "minimumEnergy=0.005 "), ("delta_T=0.2", "delta_T=0.1"), ("target_A=12", "target_A=13"),
                          ("Enu_upper_cut    = 20.0", "Enu_upper_cut    = 30.0"), ("SEED=15858264", "SEED=1"), ("PARP(91)=0.44", "")):
             self.assertEqual(c.count(old), 1, old)
             self.assertTrue(K.problems(FROZEN, 2001, c.replace(old, new)), old)
@@ -57,7 +65,7 @@ class Evaluate(unittest.TestCase):
         self.C = np.diag(self.s ** 2)
         self.g = self.f * 1.02
         self.sg = {"predictions": [{"name": "gibuu", "cells": [f"R{c:02d}" for c in CELLS], "g": self.g[CELLS].tolist(), "f": self.f[CELLS].tolist()}]}
-        self.bal = {"controls_pass": True, "carbon_usable": True, "question1": {"answer": "YES"}}
+        self.bal = {"controls_pass": True, "carbon_usable": True, "question1": {"answer": "YES", "sentence": "Yes. Not measured: x."}}
 
     def run_it(self, c1=0.0, c2=0.0, cell=0, C=None, **bal):
         z = {}
@@ -93,6 +101,7 @@ class Evaluate(unittest.TestCase):
         r = self.run_it(carbon_usable=False)
         self.assertEqual((r["decided_by"], r["question2"]), (["C2"], "NEGLIGIBLE"))
         self.assertIn("hydrogen", r["label"])
+        self.assertEqual(r["question1_sentence"], "Yes. Not measured: x.")
 
     def test_controls(self):
         with self.assertRaises(E.ControlFailed):

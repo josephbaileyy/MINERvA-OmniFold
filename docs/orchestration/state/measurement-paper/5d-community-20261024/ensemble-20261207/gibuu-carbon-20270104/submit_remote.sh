@@ -6,7 +6,7 @@
 P=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 J=gibuuc
-TL=00:30:00; NODE_H=0.5; NEED_KIB=5242880          # 5 GiB: ten event files, small products and the logs
+TL=00:30:00; NODE_H=0.5; NEED_KIB=5242880          # 5 GiB: sixteen event files, small products and the logs
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
 JOB=
@@ -140,10 +140,10 @@ dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783  @PW@/tree139/3
 4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b  @PW@/tree139/3d-unfolding/unfold_3d_omnifold_unbinned.py
 4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969  @PW@/tree139/3d-unfolding/xsec_3d.py
 @@END-OF-SENT-FILE@@
-put job.sh 6c2eb397be2e5d7e85ccd5835aff51f687ba2c03256e3d79ce18f530387d7ee0 <<'@@END-OF-SENT-FILE@@'
+put job.sh fcf742829ec1614e26f64c36ece8e4681b191593e9f6a8ba11f6de2bbe72a65d <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # GiBUU on carbon: do its DIS events lose energy, and does it matter (gibuu-carbon-20270104): job.sh <PW>. One short debug node on m3246_g; it
-# uses no GPU. Ten GiBUU tasks side by side with rescattering off, their energy balance, then the note's 80 carbon files read again with the
+# uses no GPU. Sixteen GiBUU tasks side by side with rescattering off, their energy balance, then the note's 80 carbon files read again with the
 # loss added back. It writes under <PW>, and in the node's own /tmp, where GiBUU's many small files stay: scratch is short of file entries.
 umask 077
 PW=$1
@@ -151,7 +151,8 @@ ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
 LOCAL=/tmp
 CARBON="2001 2002 2003 2004 2005 2006 2007 2008"
-HYDROGEN="2101 2102"
+HYDROGEN="2101 2102 2103 2104"
+OLD="2201 2202 2203 2204"      # hydrogen again with the note's own output settings
 export HOME=/global/homes/j/josephrb
 [[ $PW =~ ^/pscratch/sd/j/josephrb/gibuuc-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 cd "$PW" && mkdir tmp gen bal || { echo "STOP mkdir under $PW"; exit 2; }
@@ -175,18 +176,19 @@ task() {   # one GiBUU run in the node's own memory; only its card, its log and 
   echo "TASK $n rc=0 end=$(date -u +%FT%TZ)"
 }
 pids=()
-for n in $CARBON $HYDROGEN; do task "$n" & pids+=($!); done
+for n in $CARBON $HYDROGEN $OLD; do task "$n" & pids+=($!); done
 bad=0
 for p in "${pids[@]}"; do wait "$p" || bad=$((bad + 1)); done
 echo "GENERATED bad=$bad end=$(date -u +%FT%TZ)"
 rc=0
-[ "$bad" -eq 0 ] || { echo "STOP $bad of 10 GiBUU tasks failed"; rc=4; }
+[ "$bad" -eq 0 ] || { echo "STOP $bad of 16 GiBUU tasks failed"; rc=4; }
 export OMP_NUM_THREADS=8
 if [ "$rc" -eq 0 ]; then
-  c=(); h=()
+  c=(); h=(); o=()
   for n in $CARBON; do c+=("gen/$n/FinalEvents.dat"); done
   for n in $HYDROGEN; do h+=("gen/$n/FinalEvents.dat"); done
-  python3 -B balance139.py bal/balance.json bal/losses.npz "${c[@]}" -- "${h[@]}"; rc=$?
+  for n in $OLD; do o+=("gen/$n/FinalEvents.dat"); done
+  python3 -B balance139.py bal/balance.json bal/losses.npz "${c[@]}" -- "${h[@]}" -- "${o[@]}"; rc=$?
   echo "BALANCE rc=$rc end=$(date -u +%FT%TZ)"
 fi
 if [ "$rc" -eq 0 ]; then
@@ -199,40 +201,44 @@ sha256sum -- gen/*/* bal/* out/*.npz out/*.json > products.sha256 || { echo "STO
 echo "GIBUUC rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"
 @@END-OF-SENT-FILE@@
-put cards139.py ff82800596bc92c46dae162e162741b6f0b313e67f6bd271c8b417ec20a01cc1 <<'@@END-OF-SENT-FILE@@'
+put cards139.py 177a868237051c3cbd947983bdad532ff24fb0e25a2551432f2387425b4ec318 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """The jobcards of gibuu-carbon-20270104: GiBUU with rescattering off, on carbon and on hydrogen.
 
     cards139.py write <frozen jobcard> <task> <out>      write one task's card
     cards139.py check <frozen jobcard> <task> <card>     exit 0 only if it differs from the frozen card as declared, and nowhere else
 
-Tasks 2001-2008 are carbon, 2101-2102 hydrogen. The seeds, task * 7919 + 12345, are new: the note's carbon used tasks 1-80, the
-hydrogen sample 1000-1080. Rescattering off is numTimeSteps = 0 (arXiv 2201.04664). Hydrogen has mp3c_card.py's four changes too.
+Tasks 2001-2008 are carbon, 2101-2104 hydrogen. 2201-2204 are the hydrogen tasks again, same seeds, with the note's own output settings.
+The other seeds, task * 7919 + 12345, are new: the note's carbon used tasks 1-80, the
+hydrogen sample 1000-1080. Rescattering off is numTimeSteps = 0 (arXiv 2201.04664). Then nucleons too slow to leave the nucleus must be
+written too, or their events seem to lose a whole nucleon: inclusiveAnalysis = .true. and minimumEnergy = 0. Hydrogen has mp3c_card.py's four changes too.
 """
 import re
 import sys
 
-CARBON, HYDROGEN = tuple(range(2001, 2009)), (2101, 2102)
+CARBON, HYDROGEN, OLD = tuple(range(2001, 2009)), (2101, 2102, 2103, 2104), {t + 100: t for t in range(2101, 2105)}
 SHORT_INPUT = "/pscratch/sd/j/josephrb/gbi"
-OFF = {("input", "numtimesteps"): ("150", "0")}
+OFF = {("input", "numtimesteps"): ("150", "0"), ("neutrinoanalysis", "inclusiveanalysis"): (".false.", ".true."), ("insertion", "minimumenergy"): ("0.005", "0.0")}
 ON_H = {("target", "target_z"): ("6", "1"), ("target", "target_a"): ("12", "1"),
         ("neutrino_induced", "include2p2hqe"): ("T", "F"), ("input", "numensembles"): ("4000", "48000")}
 
 
 def seed(task):
+    task = OLD.get(task, task)
     if task not in CARBON + HYDROGEN:
         raise SystemExit(f"STOP task {task} is not declared")
     return task * 7919 + 12345
 
 
 def declared(task):
-    return {**OFF, **(ON_H if task in HYDROGEN else {})}
+    off = {k: v for k, v in OFF.items() if task not in OLD or k[0] == "input"}
+    return {**off, **(ON_H if task in HYDROGEN or task in OLD else {})}
 
 
 def make(frozen, task):
     s, txt = seed(task), frozen
     for (_, name), (old, new) in declared(task).items():
-        txt, n = re.subn(rf"(?im)^(\s*{name}\s*=\s*){re.escape(old)}\b", rf"\g<1>{new}", txt)
+        txt, n = re.subn(rf"(?im)^(\s*{name}\s*=\s*){re.escape(old)}(?![\w.])", rf"\g<1>{new}", txt)
         if n != 1:
             raise SystemExit(f"STOP {name}={old} found {n} times, not once")
     txt, n = re.subn(r"path_to_input='[^']*'", f"path_to_input='{SHORT_INPUT}'", txt)
@@ -291,16 +297,20 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put balance139.py e5ee4e0f3920ccb66c244dc98936a345f6adfb133039a7adb64816863ceaa62f <<'@@END-OF-SENT-FILE@@'
+put balance139.py 570aa4a9483a497ce03c72eadba6854e6fa59c4c6d6e1238db063e102160a2d1 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """Do GiBUU's DIS events lose energy? The balance of events generated with rescattering off (gibuu-carbon-20270104).
 
-    balance139.py <out.json> <losses.npz> <carbon FinalEvents.dat> x8 -- <hydrogen FinalEvents.dat> x2
+    balance139.py <out.json> <losses.npz> <carbon FinalEvents.dat> x8 -- <hydrogen> x4 -- <hydrogen, old settings> x4
 
 Per event with a muon of positive weight:  L = E_nu + E(struck nucleon) - E(muon) - sum E(hadrons)   [GeV].
-The struck nucleon is the one row with perweight 0. DIS is production_ID 34. The comparison group is every other event except
-2p2h (35, 36): those have two struck nucleons and GiBUU writes one, so L means nothing there.
-The rules are the plan's, fixed by the director on 2026-12-24 before any event was read. losses.npz holds the DIS losses that
+With rescattering off the hadrons stay inside the nucleus, and the energy GiBUU writes for a nucleon includes the potential there. So every
+final row with ID 1 gets its free energy, sqrt(p^2 + 0.938^2), from the written momentum. The struck nucleon is the one row with perweight 0;
+GiBUU writes its free energy, and a control checks that. DIS is production_ID 34. 2p2h events (35, 36) are left out: they have two struck
+nucleons and GiBUU writes one. The other events show whether the written momenta balance.
+The last four are the hydrogen tasks again, same seeds, with the note's own output settings. They show whether the two settings that this
+test changes (inclusiveAnalysis, minimumEnergy) alter more than which slow nucleons are written.
+The rules are the plan's with its change 1 (free energies), fixed before any event was read. losses.npz holds the DIS losses that
 shift139.py adds back. Exit: 0 written (question 1 answered, or carbon not usable: see the json), 3 a control failed.
 """
 import json
@@ -310,11 +320,17 @@ import numpy as np
 
 DIS, TWO_NUCLEON = 34, (35, 36)
 MUON_IDS = (901, 902, 903)
-N_TASKS = {"C12": 8, "H": 2}
+NUCLEON, LAST_BARYON, M_N = 1, 100, 0.938              # GiBUU's IDs (mesons start at 101) and its nucleon mass, GeV
+N_TASKS = {"C12": 8, "H": 4}
 MEV = 1000.0
 LOSS_MIN, N_ERRORS, ERROR_MAX = 10.0, 5.0, 2.0         # question 1, MeV
-WIDTH_MAX = 40.0                                       # carbon: 68% width of the comparison group, MeV
+STRUCK_TOL, BALANCE_TOL = 0.1, 1.0                     # MeV
+SHARE_C = 0.99                                         # carbon: momentum balance, and the number of baryon rows
 H_MEDIAN, H_TOL, H_BALANCED = 45.0, 5.0, 0.999         # hydrogen: known loss, and non-DIS events within 1 MeV
+SETTINGS_ERRORS, SETTINGS_LOSS = 3.0, 2.0              # old against new settings: cross section per channel, DIS median loss in MeV
+CHANNELS = {"quasielastic": (1, 1), "Delta": (2, 2), "higher resonances": (3, 31), "one pion, no resonance": (32, 33), "DIS": (34, 34), "other": (35, 999)}
+REMAINS = "This test doesn't measure the energy that a DIS nucleon loses on its way out of the nucleus."
+KEYS = ("L", "dp", "nu", "w", "prod", "baryons", "struck_off")
 
 
 class ControlFailed(Exception):
@@ -322,47 +338,104 @@ class ControlFailed(Exception):
 
 
 def events(d):
-    """Per event (muon present, positive weight): L, pT imbalance, E_nu - E_mu, weight, production_ID; and the row check."""
+    """Per event (muon present, positive weight): L, the largest momentum imbalance, E_nu - E_mu, weight, production_ID, baryon rows."""
     d = np.atleast_2d(d)
     key = d[:, 0].astype(np.int64) * 10_000_000 + d[:, 1].astype(np.int64)
     u, inv = np.unique(key, return_inverse=True)
-    n = u.size
-    lep = np.isin(d[:, 2].astype(int), MUON_IDS)
+    n, ids = u.size, d[:, 2].astype(int)
+    lep = np.isin(ids, MUON_IDS)
     struck = (d[:, 4] == 0) & ~lep
+    final_n = (ids == NUCLEON) & ~struck
+    baryon = (ids >= 1) & (ids <= LAST_BARYON) & ~struck
     one = (np.bincount(inv[lep], minlength=n) == 1)
     n_struck = np.bincount(inv[struck], minlength=n)
+    free = np.sqrt((d[:, 9:12] ** 2).sum(axis=1) + M_N ** 2)
+    e = np.where(final_n, free, d[:, 8])
     sign = np.where(struck, -1.0, 1.0)
-    out = np.bincount(inv, sign * d[:, 8], minlength=n)          # E(muon) + sum E(hadrons) - E(struck)
-    px = np.bincount(inv, sign * d[:, 9], minlength=n)
-    py = np.bincount(inv, sign * d[:, 10], minlength=n)
-    enu, emu, w = (np.zeros(n) for _ in range(3))
+    out, px, py, pz = (np.bincount(inv, sign * x, minlength=n) for x in (e, d[:, 9], d[:, 10], d[:, 11]))
+    enu, emu, w, off = (np.zeros(n) for _ in range(4))
     prod = np.zeros(n, int)
     enu[inv[lep]], emu[inv[lep]], w[inv[lep]] = d[lep, 14], d[lep, 8], d[lep, 4]
     prod[inv[lep]] = d[lep, 13].astype(int)
+    off[inv[struck]] = np.abs(d[struck, 8] - free[struck])
     ok = one & (w > 0)
-    return {"L": (enu - out)[ok], "pt": np.hypot(px, py)[ok], "nu": (enu - emu)[ok], "w": w[ok], "prod": prod[ok],
-            "one_struck": bool(ok.any() and np.all(n_struck[ok] == 1))}
+    r = {"L": enu - out, "dp": np.max(np.abs([px, py, enu - pz]), axis=0), "nu": enu - emu, "w": w, "prod": prod,
+         "baryons": np.bincount(inv[baryon], minlength=n), "struck_off": off}
+    return {k: v[ok] for k, v in r.items()} | {"one_struck": bool(ok.any() and np.all(n_struck[ok] == 1)),
+                                               "potential": (d[:, 8] - free)[final_n & ok[inv]]}
 
 
 def groups(e):
+    """DIS, and every other event except 2p2h."""
     dis = e["prod"] == DIS
     return dis, ~dis & ~np.isin(e["prod"], TWO_NUCLEON)
 
 
+def whole(e):
+    """DIS events without a missing nucleon: DIS makes baryons in pairs beside the one that was there, so their number is odd."""
+    return (e["prod"] == DIS) & (e["baryons"] % 2 == 1)
+
+
+def median(x, w):
+    """The weighted median."""
+    o = np.argsort(x, kind="stable")
+    c = np.cumsum(w[o])
+    return float(x[o][np.searchsorted(c, 0.5 * c[-1])])
+
+
+def median_error(x):
+    """Statistical error of the median, from the order statistics half a root N to each side."""
+    s, n = np.sort(x), x.size
+    k = 0.5 * np.sqrt(n)
+    return float(s[min(n - 1, int(np.ceil(n / 2 + k)))] - s[max(0, int(np.floor(n / 2 - k)))]) / 2
+
+
 def summary(e):
     dis, other = groups(e)
-    if dis.sum() < 100 or other.sum() < 100:
-        raise ControlFailed(f"too few events: {int(dis.sum())} DIS, {int(other.sum())} others")
+    good = whole(e)
+    if good.sum() < 100 or other.sum() < 100:
+        raise ControlFailed(f"too few events: {int(good.sum())} DIS, {int(other.sum())} others")
     q = lambda x: [float(v) for v in np.quantile(x, [0.16, 0.5, 0.84])]  # noqa: E731
+    L, w = MEV * e["L"], e["w"]
     return {"n_DIS": int(dis.sum()), "n_other": int(other.sum()), "one_struck_nucleon": e["one_struck"],
-            "L_DIS_MeV_q16_50_84": q(MEV * e["L"][dis]), "L_other_MeV_q16_50_84": q(MEV * e["L"][other]),
-            "pt_DIS_MeV_median": float(np.median(MEV * e["pt"][dis])),
-            "other_balanced_within_1_MeV": float(np.mean(np.abs(MEV * e["L"][other]) <= 1.0))}
+            "struck_energy_off_MeV_max": float(MEV * e["struck_off"].max()),
+            "written_minus_free_energy_of_final_nucleons_MeV_q16_50_84": q(MEV * e["potential"]) if e["potential"].size else None,
+            "L_DIS_MeV_q16_50_84": q(L[dis]), "L_other_MeV_q16_50_84": q(L[other]),
+            "L_DIS_MeV_weighted_median": median(L[good], w[good]), "L_DIS_MeV_unweighted_median": float(np.median(L[good])),
+            "negative_losses_weight_share": float(w[good & (L < 0)].sum() / w[good].sum()),
+            "n_DIS_nucleon_missing": int((dis & ~good).sum()),
+            "DIS_odd_baryons_share": float(good.sum() / dis.sum()),
+            "other_one_baryon_share": float(np.mean(e["baryons"][other] == 1)),
+            "other_momentum_within_1_MeV": float(np.mean(MEV * e["dp"][other] <= BALANCE_TOL)),
+            "other_balanced_within_1_MeV": float(np.mean(np.abs(L[other]) <= BALANCE_TOL))}
 
 
-def question1(diffs):
-    """YES / NO / NOT SETTLED from the tasks' median(DIS) - median(other), in MeV."""
-    d = np.asarray(diffs, float)
+def sentence(answer, D=None):
+    """Question 1 in words. What the test doesn't measure always stands beside the answer (the director, 2026-12-24)."""
+    s = {"YES": f"GiBUU's DIS events on carbon lose energy: {D or 0:.0f} MeV (median).",
+         "NO": f"GiBUU's DIS events on carbon lose less than {LOSS_MIN:.0f} MeV (median) where they are made.",
+         "NOT SETTLED": "Whether GiBUU's DIS events on carbon lose energy is not settled."}[answer]
+    return f"{s} {REMAINS}"
+
+
+def settings(new, old):
+    """Hydrogen with the new and the old output settings, same seed: cross section (sum of weights) per channel, and the DIS loss."""
+    ch, ok = {}, True
+    for name, (lo, hi) in CHANNELS.items():
+        a, b = (e["w"][(e["prod"] >= lo) & (e["prod"] <= hi)] for e in (new, old))
+        if a.size + b.size:
+            d, err = float(a.sum() - b.sum()), float(np.sqrt((a ** 2).sum() + (b ** 2).sum()))
+            ch[name] = {"n_new": int(a.size), "n_old": int(b.size), "new_over_old": float(a.sum() / b.sum()) if b.size else None, "difference_in_errors": d / err}
+            ok &= abs(d) <= SETTINGS_ERRORS * err
+    m = [float(MEV * np.median(e["L"][whole(e)])) if whole(e).any() else float("nan") for e in (new, old)]
+    err = [float(MEV * median_error(e["L"][whole(e)])) if whole(e).any() else float("nan") for e in (new, old)]
+    a, b = ({*zip(e["prod"].tolist(), e["w"].tolist(), e["nu"].tolist())} for e in (new, old))      # the muon decides which event it is
+    return {"channels": ch, "DIS_median_loss_MeV_new_old": m, "its_errors_MeV": err, "events_new_old_shared": [int(new["w"].size), int(old["w"].size), len(a & b)]}, bool(ok and abs(m[0] - m[1]) <= SETTINGS_LOSS)
+
+
+def question1(per_task):
+    """YES / NO / NOT SETTLED from the tasks' median DIS loss, in MeV."""
+    d = np.asarray(per_task, float)
     mean, err = float(d.mean()), float(d.std(ddof=1) / np.sqrt(d.size))
     if mean >= LOSS_MIN and mean >= N_ERRORS * err:
         a = "YES"
@@ -370,59 +443,63 @@ def question1(diffs):
         a = "NO"
     else:
         a = "NOT SETTLED"
-    return {"answer": a, "D_MeV": mean, "error_MeV": err, "per_task_MeV": d.tolist()}
+    return {"answer": a, "sentence": sentence(a, mean), "D_MeV": mean, "error_MeV": err, "per_task_MeV": d.tolist()}
 
 
 def join(es):
-    return {k: np.concatenate([e[k] for e in es]) for k in ("L", "pt", "nu", "w", "prod")} | {"one_struck": all(e["one_struck"] for e in es)}
+    return {k: np.concatenate([e[k] for e in es]) for k in (*KEYS, "potential")} | {"one_struck": all(e["one_struck"] for e in es)}
 
 
-def run(carbon, hydrogen):
-    if (len(carbon), len(hydrogen)) != (N_TASKS["C12"], N_TASKS["H"]):
-        raise ControlFailed(f"{len(carbon)} carbon and {len(hydrogen)} hydrogen tasks")
+def run(carbon, hydrogen, old):
+    if (len(carbon), len(hydrogen), len(old)) != (N_TASKS["C12"], N_TASKS["H"], N_TASKS["H"]):
+        raise ControlFailed(f"{len(carbon)} carbon, {len(hydrogen)} hydrogen and {len(old)} old-setting tasks")
     c, h = [events(d) for d in carbon], [events(d) for d in hydrogen]
     C, H = join(c), join(h)
-    res = {"C12": summary(C), "H": summary(H), "controls": {}}
-    med = res["H"]["L_DIS_MeV_q16_50_84"][1]
-    lo, mid, hi = res["C12"]["L_other_MeV_q16_50_84"]
-    ctl = res["controls"] = {
+    compared, settings_ok = settings(H, join([events(d) for d in old]))
+    c12, hyd = summary(C), summary(H)
+    ctl = {
         "one struck nucleon in every event": C["one_struck"] and H["one_struck"],
-        "hydrogen DIS median loss is 45 +- 5 MeV": abs(med - H_MEDIAN) <= H_TOL,
-        "hydrogen non-DIS events balance": res["H"]["other_balanced_within_1_MeV"] >= H_BALANCED}
-    res["controls_pass"] = all(ctl.values())
-    res["carbon_usable"] = bool((hi - lo) <= WIDTH_MAX)
-    res["carbon_other_width68_MeV"] = hi - lo
+        "the struck nucleon's energy is free, within 0.1 MeV": max(c12["struck_energy_off_MeV_max"], hyd["struck_energy_off_MeV_max"]) <= STRUCK_TOL,
+        "hydrogen DIS median loss is 45 +- 5 MeV": abs(hyd["L_DIS_MeV_q16_50_84"][1] - H_MEDIAN) <= H_TOL,
+        "hydrogen non-DIS events balance": hyd["other_balanced_within_1_MeV"] >= H_BALANCED,
+        "the changed output settings leave hydrogen's cross sections and DIS loss alone": settings_ok}
+    carbon_ctl = {
+        "momentum balances in 99% of the non-DIS events": c12["other_momentum_within_1_MeV"] >= SHARE_C,
+        "one baryon in 99% of the non-DIS events": c12["other_one_baryon_share"] >= SHARE_C,
+        "an odd number of baryons in 99% of the DIS events": c12["DIS_odd_baryons_share"] >= SHARE_C}
+    res = {"C12": c12, "H": hyd, "settings": compared, "controls": ctl, "controls_pass": all(ctl.values()), "carbon_controls": carbon_ctl,
+           "carbon_usable": all(carbon_ctl.values())}
     if res["carbon_usable"]:
-        diffs = []
-        for e in c:
-            dis, other = groups(e)
-            diffs.append(MEV * (np.median(e["L"][dis]) - np.median(e["L"][other])))
-        res["question1"] = question1(diffs)
+        res["question1"] = question1([median(MEV * e["L"][whole(e)], e["w"][whole(e)]) for e in c])
     else:
-        res["question1"] = {"answer": "NOT SETTLED", "why": "the comparison group is wider than 40 MeV"}
+        res["question1"] = {"answer": "NOT SETTLED", "sentence": sentence("NOT SETTLED"), "why": "a carbon control failed"}
     losses = {}
-    for name, e, off in (("C12", C, mid / MEV), ("H", H, 0.0)):
-        dis, _ = groups(e)
-        losses.update({f"{name}_loss": e["L"][dis] - off, f"{name}_nu": e["nu"][dis], f"{name}_w": e["w"][dis]})
+    for name, e in (("C12", C), ("H", H)):
+        good = whole(e)
+        losses.update({f"{name}_loss": e["L"][good], f"{name}_nu": e["nu"][good], f"{name}_w": e["w"][good]})
     return res, losses
 
 
 def main(argv):
-    if len(argv) < 5 or argv.count("--") != 1:
+    if len(argv) < 7 or argv.count("--") != 2:
         print(__doc__)
         return 2
     i = argv.index("--")
+    j = argv.index("--", i + 1)
     load = lambda p: np.loadtxt(p, comments="#")  # noqa: E731
     try:
-        res, losses = run([load(p) for p in argv[2:i]], [load(p) for p in argv[i + 1:]])
+        res, losses = run([load(p) for p in argv[2:i]], [load(p) for p in argv[i + 1:j]], [load(p) for p in argv[j + 1:]])
     except ControlFailed as e:
         print("STOP", e)
         return 3
     with open(argv[0], "x") as fh:
         json.dump(res, fh, indent=1)
     print(json.dumps(res["controls"]), "controls_pass", res["controls_pass"])
+    print(json.dumps(res["carbon_controls"]), "carbon_usable", res["carbon_usable"])
     if not res["controls_pass"]:
         return 3
+    print("SETTINGS", json.dumps({k: v for k, v in res["settings"].items() if k != "channels"}))
+    print("QUESTION 1", res["question1"]["answer"] + ":", res["question1"]["sentence"])
     np.savez(argv[1], **losses, carbon_usable=np.asarray(res["carbon_usable"]))
     return 0
 
@@ -430,7 +507,7 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put shift139.py 3e80e9d66be8ba754db38fdc7a48ef5dd2d330983e53a4c9e6bf840aee30634e <<'@@END-OF-SENT-FILE@@'
+put shift139.py ba65ec0fcac7575ea22216ebf518bc5312b178a271560df7a3f3da3ec072d569 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """GiBUU's carbon prediction with the DIS loss added back to E_avail (gibuu-carbon-20270104):  shift139.py <PW> <losses.npz>
 
@@ -539,7 +616,7 @@ def shifted(part, assemble, tmp, losses):
     cases = {"C0": np.zeros(prod.size)}
     for name, t in (("C1", "C12"), ("C2", "H")):
         if t == "C12" and not bool(losses["carbon_usable"]):
-            info["cases"][name] = "not made: the carbon control is too wide"
+            info["cases"][name] = "not made: a carbon control failed"
             continue
         add = np.zeros(prod.size)
         add[dis] = draw((e["enu"] - e["emu"])[dis], losses[f"{t}_loss"], losses[f"{t}_nu"], losses[f"{t}_w"],
@@ -10752,6 +10829,7 @@ if __name__ == "__main__":
 GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
 [ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || stop "GiBUU is not on CVMFS here"
 [ -d "$P/gbi/" ] && [ -r "$P/gbi/" ] || stop "the input mirror $P/gbi is missing"
+[ "$(readlink "$P/gbi")" = "$P/MINERvA-OmniFold/3d-unfolding/genie/buuinput_local" ] || stop "the link $P/gbi leads to '$(readlink "$P/gbi")', not to the known folder"
 # gbi is a link to a writable copy on scratch, which removes files that nobody has read for 56 days and leaves the folders. So every file of
 # GiBUU's own input folder must be in the copy with the same size. This reads names and sizes only; more files in the copy are fine.
 sizes() { ( set -o pipefail; find -L "$1/" -type f -printf '%s %P\n' | LC_ALL=C sort ); }

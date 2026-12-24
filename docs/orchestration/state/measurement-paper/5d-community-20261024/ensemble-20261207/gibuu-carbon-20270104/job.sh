@@ -1,6 +1,6 @@
 #!/bin/bash
 # GiBUU on carbon: do its DIS events lose energy, and does it matter (gibuu-carbon-20270104): job.sh <PW>. One short debug node on m3246_g; it
-# uses no GPU. Ten GiBUU tasks side by side with rescattering off, their energy balance, then the note's 80 carbon files read again with the
+# uses no GPU. Sixteen GiBUU tasks side by side with rescattering off, their energy balance, then the note's 80 carbon files read again with the
 # loss added back. It writes under <PW>, and in the node's own /tmp, where GiBUU's many small files stay: scratch is short of file entries.
 umask 077
 PW=$1
@@ -8,7 +8,8 @@ ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
 LOCAL=/tmp
 CARBON="2001 2002 2003 2004 2005 2006 2007 2008"
-HYDROGEN="2101 2102"
+HYDROGEN="2101 2102 2103 2104"
+OLD="2201 2202 2203 2204"      # hydrogen again with the note's own output settings
 export HOME=/global/homes/j/josephrb
 [[ $PW =~ ^/pscratch/sd/j/josephrb/gibuuc-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 cd "$PW" && mkdir tmp gen bal || { echo "STOP mkdir under $PW"; exit 2; }
@@ -32,18 +33,19 @@ task() {   # one GiBUU run in the node's own memory; only its card, its log and 
   echo "TASK $n rc=0 end=$(date -u +%FT%TZ)"
 }
 pids=()
-for n in $CARBON $HYDROGEN; do task "$n" & pids+=($!); done
+for n in $CARBON $HYDROGEN $OLD; do task "$n" & pids+=($!); done
 bad=0
 for p in "${pids[@]}"; do wait "$p" || bad=$((bad + 1)); done
 echo "GENERATED bad=$bad end=$(date -u +%FT%TZ)"
 rc=0
-[ "$bad" -eq 0 ] || { echo "STOP $bad of 10 GiBUU tasks failed"; rc=4; }
+[ "$bad" -eq 0 ] || { echo "STOP $bad of 16 GiBUU tasks failed"; rc=4; }
 export OMP_NUM_THREADS=8
 if [ "$rc" -eq 0 ]; then
-  c=(); h=()
+  c=(); h=(); o=()
   for n in $CARBON; do c+=("gen/$n/FinalEvents.dat"); done
   for n in $HYDROGEN; do h+=("gen/$n/FinalEvents.dat"); done
-  python3 -B balance139.py bal/balance.json bal/losses.npz "${c[@]}" -- "${h[@]}"; rc=$?
+  for n in $OLD; do o+=("gen/$n/FinalEvents.dat"); done
+  python3 -B balance139.py bal/balance.json bal/losses.npz "${c[@]}" -- "${h[@]}" -- "${o[@]}"; rc=$?
   echo "BALANCE rc=$rc end=$(date -u +%FT%TZ)"
 fi
 if [ "$rc" -eq 0 ]; then

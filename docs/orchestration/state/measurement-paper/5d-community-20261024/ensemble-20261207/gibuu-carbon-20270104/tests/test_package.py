@@ -39,6 +39,9 @@ def adapted():
     return m
 
 
+MIRROR = "MINERvA-OmniFold/3d-unfolding/genie/buuinput_local"
+
+
 def gibuu_there(case):
     exe, flux = case.d / "gh/bin/GiBUU.x", case.d / "gh/buuinput2019/neutrino/MINERvA_MEflux.dat"
     for f in (exe, flux):
@@ -46,9 +49,9 @@ def gibuu_there(case):
         f.write_text("x")
     exe.chmod(0o755)
     (case.d / "gh/buuinput2019/a b.dat.bz2").write_text("three")
-    T.shutil.copytree(case.d / "gh/buuinput2019", case.ps / "tree/buuinput_local")
-    (case.ps / "tree/buuinput_local/unpacked.dat").write_text("more than GiBUU's own")
-    (case.ps / "gbi").symlink_to(case.ps / "tree/buuinput_local")
+    T.shutil.copytree(case.d / "gh/buuinput2019", case.ps / MIRROR)
+    (case.ps / MIRROR / "unpacked.dat").write_text("more than GiBUU's own")
+    (case.ps / "gbi").symlink_to(case.ps / MIRROR)
 
 
 T = adapted()
@@ -71,17 +74,28 @@ class Submit(T.Submit):
     def test_the_input_mirror_must_be_whole(self):
         r = self.submit()                                              # whole, with one file more than GiBUU's own folder
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn(f"input mirror: {self.ps}/tree/buuinput_local, 3 files; GiBUU's own folder has 2", r.stdout)
+        self.assertIn(f"input mirror: {self.ps}/{MIRROR}, 3 files; GiBUU's own folder has 2", r.stdout)
         self.log.unlink()
-        f = self.ps / "tree/buuinput_local/a b.dat.bz2"
+        f = self.ps / MIRROR / "a b.dat.bz2"
         for how, line in ((lambda: f.write_text("four"), "5 a b.dat.bz2"), (f.unlink, "5 a b.dat.bz2"),
-                          (lambda: T.shutil.rmtree(self.ps / "tree/buuinput_local/neutrino"), "1 neutrino/MINERvA_MEflux.dat")):
+                          (lambda: T.shutil.rmtree(self.ps / MIRROR / "neutrino"), "1 neutrino/MINERvA_MEflux.dat")):
             T.shutil.rmtree(self.pw())
             how()
             r = self.submit()
             self.assertEqual((r.returncode, self.calls()), (2, []), r.stdout)
             self.assertIn(f"\n{line}\n", r.stdout)
             self.assertIn("STOP the input mirror is not whole", r.stdout)
+
+    def test_the_link_must_lead_to_the_known_folder(self):
+        gbi, other = self.ps / "gbi", self.ps / "other"
+        T.shutil.copytree(self.ps / MIRROR, other)                     # whole, but somewhere else
+        for how in (lambda: gbi.symlink_to(other), lambda: T.shutil.copytree(other, gbi)):
+            gbi.unlink()
+            how()
+            r = self.submit()
+            self.assertEqual((r.returncode, self.calls()), (2, []), r.stdout)
+            self.assertIn("not to the known folder", r.stdout)
+            T.shutil.rmtree(self.pw())
 
     def test_a_folder_that_cannot_be_listed_stops(self):
         T.shutil.rmtree(self.d / "gh/buuinput2019/neutrino")
@@ -124,7 +138,7 @@ assert "numTimeSteps=0" in card
 if os.environ.get("FAIL") == str(task): sys.exit(1)
 if os.environ.get("EMPTY") == str(task): sys.exit(0)
 bad = os.environ.get("BADH") and task > 2100
-np.savetxt("FinalEvents.dat", G.made(seed=task, n=600, dis_loss=0.08 if bad else 0.045, offset=0.0 if task > 2100 else 0.03))
+np.savetxt("FinalEvents.dat", G.made(seed=task, n=600, dis_loss=0.08 if bad else 0.045, **({{}} if task > 2100 else G.IN_CARBON)))
 print("end of the made-up run")
 '
 '''
@@ -170,16 +184,16 @@ exec {sys.executable} "$@"''')
     def test_a_good_run_then_its_fetch(self):
         r, pw = self.job()
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
-        self.assertEqual(r.stdout.count(" rc=0 end="), 10 + 3)
+        self.assertEqual(r.stdout.count(" rc=0 end="), 16 + 3)
         b = T.json.loads((pw / "bal/balance.json").read_text())
         self.assertTrue(b["controls_pass"])
         self.assertEqual(b["question1"]["answer"], "YES")
         rows = [ln.split("  ") for ln in (pw / "products.sha256").read_text().splitlines()]
-        self.assertEqual(len(rows), 10 * 4 + 2 + 3)
+        self.assertEqual(len(rows), 16 * 4 + 2 + 3)
         for h, p in rows:
             self.assertEqual(T.sha((pw / p).read_bytes()), h)
-        cards = {(pw / f"gen/{n}/task.job").read_bytes() for n in (*range(2001, 2009), 2101, 2102)}
-        self.assertEqual(len(cards), 10)
+        cards = {(pw / f"gen/{n}/task.job").read_bytes() for n in (*range(2001, 2009), *range(2101, 2105), *range(2201, 2205))}
+        self.assertEqual(len(cards), 16)
         (pw / "logs").mkdir()
         (pw / "job.jobid").write_text("777\n")
         for e in ("out", "err"):
@@ -195,7 +209,7 @@ exec {sys.executable} "$@"''')
         self.assertEqual(f.returncode, 0, f.stdout + f.stderr)
         body = f.stdout.split("== FILE out/shift139.npz")[1].split("\n", 1)[1].split("== END")[0]
         self.assertEqual(base64.b64decode(body), b"z\n")
-        self.assertEqual(f.stdout.count("end of the made-up run"), 10)
+        self.assertEqual(f.stdout.count("end of the made-up run"), 16)
         for bad in (("fetch",), ("fetch", "../x"), ("submit", pw.name)):
             self.assertEqual(go(*bad).returncode, 2)
 
