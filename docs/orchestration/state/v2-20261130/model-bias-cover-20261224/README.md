@@ -63,4 +63,4 @@ The programs read their inputs from this machine's folders. The 222 closure file
 
 `RESULT.md` here differs from the text that `review` read by one HTML comment, which the repository's check on absence claims asks for.
 
-`share_below08.py`, `mark_bins.py` and `prior_shift.py` also need `spectra_errors.py`, a small module with the same bin sums (sha256 `52563ad1075312800723c043a389da42dcabd13fa98249b15c69d355f2e7a802`). It isn't in this folder, because `review` hasn't read it yet.
+`share_below08.py`, `mark_bins.py` and `prior_shift.py` also need `spectra_errors.py`, the small module in this folder with the same bin sums (sha256 `52563ad1075312800723c043a389da42dcabd13fa98249b15c69d355f2e7a802`). `review` has read it.
