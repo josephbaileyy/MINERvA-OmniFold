@@ -320,6 +320,14 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #              absolute total), which prints with its "x 10^-38". A digit coincidence: only the 19g sentence's
 #              context "from 1.623 to 1.621 at five iterations and from 3.120 to 3.066" is removed, and only in
 #              main_note; a 3.066 anywhere else, the struck total included, is still a hit.
+# Added 2026-12-24 (the release build at c98740fb stopped here), both verified at the source:
+#     3.066 -> the live integrated cross section of version 2 (values_note.tex vp-int: make_values_projection.py reads it from the pinned
+#              projection of the five-observable result), printed in Sec. 5.1 as "(3.066 x 10^-38 against 3.039 x 10^-38 cm^2"; struck as
+#              the GBDT total at two iterations, a legacy number (app_history_pet.tex). Two estimates of one quantity that agree to three
+#              digits, not the old number. Only the sentence's own "(3.066 x 10-38 against 3.039" is removed.
+#     6.24  -> the live share of the cross section in cell R02, in percent (values_note.tex f-R02, the sixteen-cell table); struck as an old
+#              uncertainty norm in cm^2/nucleon (app_history.tex, \gbdtFiveCVTrace). Only the 6.24 between its neighbors R01 and R03 in the
+#              table, 36.7 and 4.28, is removed.
 CONTEXT_EXEMPT = {
     ("main_note", "0.912"): (r"(?:two-\s*standard-\s*deviation\s+score\s+is|Coverage\s+is\s+[0-9.]+\s+and)\s+0\.912(?!\d|\.\d)",
                              ("values.tex", "records_noteapp_statmethods.tex", "records_noteapp_statmethods.tex"),
@@ -329,12 +337,17 @@ CONTEXT_EXEMPT = {
     # ("main_note", "1.65") REMOVED 2026-11-26, C_e^infl (V_F, readings #1368): g-tune-pull-R15 is 1.58, so 1.65 no longer prints live
     ("main_note", "0.377"): (r"[\u2212-]\s*0\.377(?![\d.%])", "values_fived16.tex", r"\@namedef{fv@prr-rho-ibu200-q3}{-0.377}"),
     # ("main_note", "6.86") REMOVED 2026-11-26, C_e^infl (V_F): the modes figure the note prints no longer shows 6.86%
-    # ("main_note", "3.066") REMOVED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges, so 3.066 no longer prints live
+    ("main_note", "3.066"): (r"\(3\.066\s*\u00d7\s*10\s*[\u2212-]\s*38\s+against\s+3\.039(?!\d)", ("values_note.tex", "sec5_xsec.tex"),
+                             (r"\@namedef{fv@vp-int}{3.066\times10^{-38}}", r"($\fvval{vp-int}$ against $\num{\sigTwoDpaper}\,\mathrm{cm}^2$ per nucleon)")),
+    ("main_note", "6.24"): (r"(?<=36\.7)\s+6\.24(?=\s+4\.28(?!\d))", "values_note.tex", r"\@namedef{fv@f-R02}{6.24}"),
+    # ("main_note", "3.066") first REMOVED 2026-11-28, IBUSD-PE: ibusd-k10-sig is 3.075 on the published pT edges, so 3.066 no longer prints live
 }
 # The live macro that alone may print an exempt context (see above): (build, literal) -> macro name.
 CONTEXT_MACRO = {("main_note", "0.912"): "covTwoDCTwo"}
 # How an exempt context renders when its source is not the printed text (a figure's sidecar), for the tests.
-CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912"}
+CONTEXT_RENDERED = {("main_note", "0.912"): "the two-standard-deviation score is 0.912",
+                    ("main_note", "3.066"): "differ by 0.9% (3.066 \u00d7 10\u221238\nagainst 3.039 \u00d7 10\u221238 cm2 per nucleon)",
+                    ("main_note", "6.24"): "32.7\n36.7\n6.24\n4.28\n49.0"}
 
 
 def exempt_text(driver: str, text: str) -> str:
