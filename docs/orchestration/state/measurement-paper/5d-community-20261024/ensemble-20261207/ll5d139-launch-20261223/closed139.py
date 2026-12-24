@@ -2,7 +2,7 @@
 """Put the four files that LL5D-139's clipping check reads at home into the closed folder:
 
     python3 -B closed139.py v2            version 2's s1_assembly.npz and cresp.npz, copied from where pins139.json names them
-    python3 -B closed139.py clip FETCH    the clip file that a gate sealed, out of the tar in the folder FETCH (fetch-<UTC>, put there by connect139.sh)
+    python3 -B closed139.py clip FETCH    the clip file that a gate sealed, out of the tar in the folder FETCH (fetch-<UTC>, put there by connect_closed139.sh)
 
     v2/s1/s1_assembly.npz, v2/cresp.npz, clip/gate-g18.clipprep.npz, clip/gate-ar23.clipprep.npz      (the check's --staged is v2/)
 
