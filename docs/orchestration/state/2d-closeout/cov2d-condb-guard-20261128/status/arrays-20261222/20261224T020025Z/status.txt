@@ -1,0 +1,69 @@
+local start 2026-12-24T02:01:51Z token=ACK-COV2D-STATUS-20261224T020025Z ids=63792586,63792594,63792596,63792600,63792602,63792605,63792608,63792611,63792614,63792615,63792618,63792622,63792624,63792625,63792626,63792627 qos=5
+status host=login20 utc=2026-12-24T02:01:54Z ids=63792586,63792594,63792596,63792600,63792602,63792605,63792608,63792611,63792614,63792615,63792618,63792622,63792624,63792625,63792626,63792627 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63792586|j139s_start|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:17|Unknown|Unknown|00:00:00|02:00:00|JobHeldUser
+63792594|j139s_flux|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:21|Unknown|Unknown|00:00:00|02:00:00|None
+63792596|j139s_pilot_1|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:24|Unknown|Unknown|00:00:00|02:00:00|None
+63792600|j139s_pairs_1|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:24|Unknown|Unknown|00:00:00|02:00:00|None
+63792602|j139s_pairs_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:28|Unknown|Unknown|00:00:00|02:00:00|None
+63792605|j139s_pairs_3|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:31|Unknown|Unknown|00:00:00|02:00:00|None
+63792608|j139s_pairs_4|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:34|Unknown|Unknown|00:00:00|02:00:00|None
+63792611|j139s_pairs_5|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:37|Unknown|Unknown|00:00:00|02:00:00|None
+63792614|j139s_fits_1|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:40|Unknown|Unknown|00:00:00|02:00:00|None
+63792615|j139s_fits_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:43|Unknown|Unknown|00:00:00|02:00:00|None
+63792618|j139s_rfits_1|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:46|Unknown|Unknown|00:00:00|02:00:00|None
+63792622|j139s_rfits_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:49|Unknown|Unknown|00:00:00|02:00:00|None
+63792624|j139s_pilot_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:51|Unknown|Unknown|00:00:00|02:00:00|None
+63792625|j139s_pilot_3|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:54|Unknown|Unknown|00:00:00|02:00:00|None
+63792626|j139s_pilot_4|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:54|Unknown|Unknown|00:00:00|02:00:00|None
+63792627|j139s_pilot_5|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:54|Unknown|Unknown|00:00:00|02:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63792586|j139s_start|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|2:00:00
+63792627|j139s_pilot_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792626|j139s_pilot_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792625|j139s_pilot_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792624|j139s_pilot_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792622|j139s_rfits_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792618|j139s_rfits_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792615|j139s_fits_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792614|j139s_fits_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792611|j139s_pairs_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792608|j139s_pairs_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792605|j139s_pairs_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792602|j139s_pairs_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792600|j139s_pairs_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792596|j139s_pilot_1|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792594|j139s_flux|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63792586|j139s_start|PENDING|None|N/A
+63792594|j139s_flux|PENDING|Dependency|N/A
+63792596|j139s_pilot_1|PENDING|Dependency|N/A
+63792600|j139s_pairs_1|PENDING|Dependency|N/A
+63792602|j139s_pairs_2|PENDING|Dependency|N/A
+63792605|j139s_pairs_3|PENDING|Dependency|N/A
+63792608|j139s_pairs_4|PENDING|Dependency|N/A
+63792611|j139s_pairs_5|PENDING|Dependency|N/A
+63792614|j139s_fits_1|PENDING|Dependency|N/A
+63792615|j139s_fits_2|PENDING|Dependency|N/A
+63792618|j139s_rfits_1|PENDING|Dependency|N/A
+63792622|j139s_rfits_2|PENDING|Dependency|N/A
+63792624|j139s_pilot_2|PENDING|Dependency|N/A
+63792625|j139s_pilot_3|PENDING|Dependency|N/A
+63792626|j139s_pilot_4|PENDING|Dependency|N/A
+63792627|j139s_pilot_5|PENDING|Dependency|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.13M |      10.00M |          91.3% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-24T02:01:55Z
