@@ -13,6 +13,10 @@
 #   pilot-clean:     only if the pilot was ended before its own clean-up: deletes its products/, unread; logs/ stays
 #   submit:          the pre-checks (T1's 121 at-risk scratch files among them), then ONE connect's six sbatch lines, each afterok on the one before:
 #                    fs4t1_prep (8 nodes) -> fs4t1_run_0, _1, _2 (10 each) -> fs4t1_run_3 (8) -> fs4t1_readout_main (1);
+#   aside:           (T1-EXIT-1224) after run job 1 of the first chain failed (RUN1): compares each of its products with its
+#                    sidecar, prints the result, then moves them and log-run-1 out of the root into ASIDE. It deletes nothing;
+#   submit-rest:     (T1-EXIT-1224) the pre-checks, prep and run_0 done, run_1 set aside, no product of run jobs 1 to 3 there, then
+#                    fs4t1_run_1, _2 (10 nodes each) -> fs4t1_run_3 (8) -> fs4t1_readout_main (1), each afterok on the one before;
 #   submit-fallback: (its own later GO) fs4t1_run_fallback (5 nodes) -> fs4t1_readout_fallback (1).
 # Every sbatch line is read back with scontrol (JobId, JobName, Account, QOS, NumNodes, TimeLimit, Features,
 # Dependency); any mismatch scancels EVERY job this connect submitted, newest first, then STOPs (LR's ruling 2,
@@ -31,7 +35,8 @@ MODE=${1:-}; M=${2:-}; STEP=${3:-}; RUN_TL=${4:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
-D=/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy         # erratum 7's deploy, fs4-t1-20261222-deploy, is still there
+D=/pscratch/sd/j/josephrb/fs4-t1-20261224-deploy         # the two before, fs4-t1-20261222-deploy and -20261223-, are still there
+ASIDE=/pscratch/sd/j/josephrb/fs4-t1-20261222-aside-run1   # beside the root, so nothing that lists the root sees it
 PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 CLEAN=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223/products   # the one folder pilot-clean deletes
 PS=/pscratch/sd/j/josephrb
@@ -49,6 +54,8 @@ T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 T0M_SHA=7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26
 T0R_SHA=51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a
 PILOT1=63735228           # erratum 7's pilot, which ran out of memory: its job is still in sacct's last 14 days
+CHAIN1="63796798 63796799 63796800"   # the first chain's jobs that started: prep, run_0, run_1
+RUN1=63796800             # its run job 1, which failed: one row crashed in an exit routine (KNOWN_ISSUES 176)
 QN=60                     # fs4_t1_queue.sha256's files at the root (48 before erratum 8's 38 nodes)
 ARN=121                   # T1's at-risk scratch files (the copy receipt of 2026-12-22): 100 sigma, 21 stability
 # The GPU bind of T0 FULL (login_t0.sh SB) with each line's -N, -q, --time, name and dependency: on the command line
@@ -79,8 +86,8 @@ stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
 echo "fs4-t1 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
 case "$MODE" in
-  deploy|queue|pilot|pilot-clean) [ -z "$STEP$RUN_TL" ] || stop 2 "mode $MODE takes no STEP_LEFT and no RUN_TL" ;;
-  submit|submit-fallback)
+  deploy|queue|pilot|pilot-clean|aside) [ -z "$STEP$RUN_TL" ] || stop 2 "mode $MODE takes no STEP_LEFT and no RUN_TL" ;;
+  submit|submit-rest|submit-fallback)
     { [[ $STEP =~ ^[0-9]{1,2}(\.[0-9]{1,4})?$ ]] && awk -v s="$STEP" 'BEGIN { exit !(s > 0 && s <= 40) }'; } \
       || stop 2 "STEP_LEFT [$STEP] is not a decimal in (0, 40]"
     [ "$RUN_TL" = 00:45:00 ] || stop 2 "RUN_TL [$RUN_TL] is not 00:45:00" ;;
@@ -100,7 +107,8 @@ trap 'rm -rf -- "${T:?}"' EXIT
 ATRISK=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/t1-atrisk-copy-20261222/receipts/files-20261222/COPY.tsv
 cat > "$T/bound.sha256" <<'SUMS'
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
-33962234292798d9062ecc7eba16f0de4daa07f28f3dbdeed9b62fe0ead9b437  nd-unfolding/sbatch_fs4_t1.sh
+3630d89794b0b8de1e14dd9d2f265bc4469245ce8775c2ad902789595baa8e16  nd-unfolding/sbatch_fs4_t1.sh
+f797dff22648d2218390df09fff31c44a92689160c22a136ae483db3ac339e43  nd-unfolding/fs4_row_exit.py
 b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  nd-unfolding/sbatch_fs4_t0.sh
 950c6aab3c61f97ae55ceaac920ef36c7a45c027e4cfa400c575cc8699b1858c  nd-unfolding/fs4_t1_queue.sha256
 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  nd-unfolding/fs4_t1_entry.py
@@ -440,12 +448,38 @@ log_done() {   # log_done <log dir>: its DONE is there, with no STOP or FAILED i
   [ -s "$J/DONE" ] || stop 4 "$1 left no DONE"
   for s in "$J/STOP" "$J/FAILED" "$J"/node-*/STOP "$J"/node-*/FAILED; do [ ! -e "$s" ] || stop 4 "$1 left $s"; done
 }
+run_tail() {   # run_tail <run job>...: those run jobs, then the main readout, each afterok on the job submitted before it (the
+  # first on none, if this connect has submitted nothing yet)
+  local k nn cap dep=()
+  for k in "$@"; do
+    nn=10; cap=$CAP_RUN; [ "$k" != 3 ] || { nn=8; cap=$CAP_RUN3; }
+    dep=(); [ "${#SUBMITTED[@]}" = 0 ] || dep=(--dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes)
+    submit "fs4t1_run_$k" "$RUN_QRE" "$nn" "$RUN_TL" "${SUBMITTED[-1]:--}" "${SB[@]}" -N "$nn" -q "$RUN_Q" --time="$RUN_TL" \
+      --job-name="fs4t1_run_$k" ${dep[@]+"${dep[@]}"} \
+      --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$cap" "$STEP" "$k" "$RUN_TL"
+  done
+  submit fs4t1_readout_main "$DBG_QRE" 1 "$DBG_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 1 -q "$DBG_Q" --time="$DBG_TL" \
+    --job-name=fs4t1_readout_main --dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes \
+    --output="$OUT/%x_%j.out" "$JOB" readout "$D" "$M" "$OUT" "$CAP_READ" "$STEP" main "$T0OUT" "$T0M_SHA" "$T0R_SHA"
+}
+no_products() {   # no_products <run job>...: no row of them has a product or a sidecar under the root (a row refuses to overwrite)
+  local k ps p n=0
+  for k in "$@"; do
+    ps=$(awk -F '\t' 'NR == FNR { if ($1 !~ /^#/) ids[$1]; next } ($5 in ids) { print $6 }' "$OUT/job-$k.tsv" "$OUT/products.tsv") || stop 4 "read products.tsv"
+    [ -n "$ps" ] || stop 4 "products.tsv names no product of run job $k"
+    while IFS= read -r p; do
+      for p in "$OUT/$p" "$OUT/${p%.npz}.pfb.json"; do [ ! -e "$p" ] && [ ! -L "$p" ] || stop 3 "$p exists"; done
+      n=$((n + 1))
+    done <<< "$ps"
+  done
+  echo "products: none of the $n rows of run jobs $* has one"
+}
 JOB="$D/nd-unfolding/sbatch_fs4_t1.sh"
 PJOB="$D/nd-unfolding/sbatch_fs4_t1_pilot.sh"
 
 case "$MODE" in
 deploy)
-  for p in "$OUT" "$D"; do [ ! -e "$p" ] && [ ! -L "$p" ] || stop 3 "$p exists"; done
+  [ ! -e "$D" ] && [ ! -L "$D" ] || stop 3 "$D exists"
   gv=$(git --version) || stop 3 "git --version"
   [[ $gv =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] && [ $(( 10#${BASH_REMATCH[1]} * 1000 + 10#${BASH_REMATCH[2]} )) -ge 2036 ] \
     || stop 3 "git [$gv] is not 2.36 or later (the sparse deploy needs it)"
@@ -495,6 +529,98 @@ pilot-clean)   # the director's condition (2026-12-22): the pilot has ended and 
   rm -rf -- "${CLEAN:?}" || stop 5 "rm"
   [ ! -e "$CLEAN" ] || stop 5 "$CLEAN is still there"
   echo "PILOT-CLEAN-OK deleted $CLEAN unread ($n files); logs/ not touched" ;;
+aside)
+  bound_ok
+  [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"
+  queue_ok
+  none_queued
+  r1=$(awk -F'|' -v id="$RUN1" '$1 == id { print $2 "|" $3 }' <<< "$sa") || stop 3 "could not read sacct's rows"
+  [ "$r1" = "fs4t1_run_1|FAILED" ] || stop 3 "sacct shows job $RUN1 as [$r1], not fs4t1_run_1|FAILED"
+  for L in log-prep log-run-0; do log_done "$L"; done
+  [ -d "$OUT/log-run-1" ] && [ ! -L "$OUT/log-run-1" ] || stop 3 "no $OUT/log-run-1"
+  [ ! -e "$OUT/log-run-1/DONE" ] || stop 3 "$OUT/log-run-1/DONE exists: run job 1 is done, and nothing is moved"
+  for p in log-run-2 log-run-3 log-run-fallback log-readout-main log-readout-fallback read; do
+    [ ! -e "$OUT/$p" ] && [ ! -L "$OUT/$p" ] || stop 3 "$OUT/$p exists"
+  done
+  [ ! -e "$ASIDE" ] && [ ! -L "$ASIDE" ] || stop 3 "$ASIDE exists: this step runs once"
+  # A rename each, within one filesystem. The list is printed and written before the first one. The signals are ignored, so a
+  # lost connection can't stop it half-way; whatever stops it, every file is under OUT or under ASIDE, and ASIDE/LIST.tsv names it.
+  trap '' INT TERM HUP
+  "$NPY" -I -c 'import hashlib, json, os, stat, sys
+out, aside = sys.argv[1:3]
+def no(why):
+    print("NOTHING MOVED: " + why); sys.exit(1)
+def rows(name):
+    with open(os.path.join(out, name)) as fh:
+        return [l.rstrip("\n").split("\t") for l in fh if l.strip() and l[0] != "#"]
+ids = [r[0] for r in rows("job-1.tsv")]
+path = {}
+for r in rows("products.tsv"):
+    if r[4] in ids:
+        if r[4] in path: no("products.tsv names %s twice" % r[4])
+        path[r[4]] = r[5]
+if sorted(path) != sorted(ids) or len(set(path.values())) != len(ids): no("products.tsv does not name one product for each row of job-1.tsv")
+for p in path.values():
+    if os.path.isabs(p) or os.path.normpath(p) != p or not p.endswith(".npz") or p.split("/")[0] in ("..", "prep", "sets", "charge", "read") or p.startswith("log-"):
+        no("[%s] is not a run row product" % p)
+def digest(p):   # (sha256, bytes); the access time stays, a link is refused
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NOATIME); h = hashlib.sha256(); keep = []
+    try:
+        while True:
+            b = os.read(fd, 1 << 24)
+            if not b: return h.hexdigest(), b"".join(keep)
+            h.update(b)
+            if p.endswith(".json"): keep.append(b)
+    finally:
+        os.close(fd)
+def tree(skip):   # every other file and folder under the root: name -> what a touch or a move would change
+    got = {}
+    for d, ds, fs in os.walk(out, onerror=lambda e: no("cannot list %s" % e.filename)):
+        ds[:] = [x for x in ds if os.path.join(d, x) not in skip]
+        for x in fs + ds:
+            p = os.path.join(d, x)
+            if p in skip: continue
+            s = os.lstat(p)
+            got[p] = (s.st_ino, s.st_mode) if stat.S_ISDIR(s.st_mode) else (s.st_ino, s.st_mode, s.st_size, s.st_mtime_ns)
+    return got
+move, table, count = [os.path.join(out, "log-run-1")], [], {}
+for i in ids:
+    p = os.path.join(out, path[i]); s = p[:-4] + ".pfb.json"
+    have = [os.path.lexists(p), os.path.lexists(s)]
+    for q in (p, s):
+        if os.path.lexists(q) and not stat.S_ISREG(os.lstat(q).st_mode): no("%s is not a plain file" % q)
+    got = want = "-"
+    if have[0]: got = digest(p)[0]
+    if have[1]:
+        try: want = json.loads(digest(s)[1].decode())["product_sha256"]
+        except (ValueError, KeyError, TypeError): want = "unreadable"
+    what = {(True, True): "SAME" if got == want else "DIFFERENT", (True, False): "NO-SIDECAR", (False, True): "NO-PRODUCT", (False, False): "NEITHER"}[tuple(have)]
+    count[what] = count.get(what, 0) + 1
+    table.append("\t".join([what, i, got, str(want), path[i]]))
+    move += [q for q, h in zip((p, s), have) if h]
+part = [os.path.join(d, x) for d, _, fs in os.walk(out) for x in fs if ".partial-" in x]
+if part: no("%d partial files under the root: %s" % (len(part), part[:3]))
+text = "result\trow\tproduct_sha256\tsidecar_says\tpath\n" + "\n".join(table) + "\n"
+print(text + "compared: " + ", ".join("%s %d" % kv for kv in sorted(count.items())), flush=True)
+before = tree(set(move))
+os.mkdir(aside, 0o700)
+fd = os.open(os.path.join(aside, "LIST.tsv"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, "w") as fh:
+    fh.write(text + "".join("move\t%s\n" % os.path.relpath(q, out) for q in move)); fh.flush(); os.fsync(fh.fileno())
+for q in move:
+    t = os.path.join(aside, os.path.relpath(q, out))
+    os.makedirs(os.path.dirname(t), exist_ok=True)
+    if os.path.lexists(t): sys.exit("%s exists: stopped, nothing overwritten" % t)
+    os.rename(q, t)
+left = [q for q in move if os.path.lexists(q)]
+gone = [q for q in move if not os.path.lexists(os.path.join(aside, os.path.relpath(q, out)))]
+after = tree(set())
+if left or gone or after != before:
+    sys.exit("after the move: %d still in the root, %d not in the new folder, %d other entries changed" % (len(left), len(gone), sum(before.get(k) != after.get(k) for k in set(before) | set(after))))
+with open(os.path.join(aside, "DONE"), "x") as fh:
+    fh.write("%d\n" % len(move))
+print("moved: log-run-1 and %d files; the other %d entries under the root are as before" % (len(move) - 1, len(before)))' "$OUT" "$ASIDE" || stop 5 "the move (its own words are above)"
+  echo "ASIDE-OK M=$M from=$OUT to=$ASIDE; nothing deleted" ;;
 submit)
   bound_ok
   [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT (queue first)"
@@ -508,18 +634,26 @@ submit)
   none_queued
   submit fs4t1_prep "$DBG_QRE" 8 "$DBG_TL" - "${SB[@]}" -N 8 -q "$DBG_Q" --time="$DBG_TL" --job-name=fs4t1_prep \
     --output="$OUT/%x_%j.out" "$JOB" prep "$D" "$M" "$OUT" "$CAP_PREP" "$STEP"
-  for K in 0 1 2; do
-    submit "fs4t1_run_$K" "$RUN_QRE" 10 "$RUN_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 10 -q "$RUN_Q" --time="$RUN_TL" \
-      --job-name="fs4t1_run_$K" --dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes \
-      --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$CAP_RUN" "$STEP" "$K" "$RUN_TL"
-  done
-  submit fs4t1_run_3 "$RUN_QRE" 8 "$RUN_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 8 -q "$RUN_Q" --time="$RUN_TL" \
-    --job-name=fs4t1_run_3 --dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes \
-    --output="$OUT/%x_%j.out" "$JOB" run "$D" "$M" "$OUT" "$CAP_RUN3" "$STEP" 3 "$RUN_TL"
-  submit fs4t1_readout_main "$DBG_QRE" 1 "$DBG_TL" "${SUBMITTED[-1]}" "${SB[@]}" -N 1 -q "$DBG_Q" --time="$DBG_TL" \
-    --job-name=fs4t1_readout_main --dependency="afterok:${SUBMITTED[-1]}" --kill-on-invalid-dep=yes \
-    --output="$OUT/%x_%j.out" "$JOB" readout "$D" "$M" "$OUT" "$CAP_READ" "$STEP" main "$T0OUT" "$T0M_SHA" "$T0R_SHA"
+  run_tail 0 1 2 3
   echo "SUBMIT-OK M=$M jobs=${SUBMITTED[*]}" ;;
+submit-rest)
+  bound_ok
+  [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"
+  queue_ok
+  for L in log-prep log-run-0; do log_done "$L"; done
+  [ -s "$ASIDE/DONE" ] || stop 4 "run job 1 is not set aside (no $ASIDE/DONE)"
+  for p in log-run-1 log-run-2 log-run-3 log-run-fallback log-readout-main log-readout-fallback read; do
+    [ ! -e "$OUT/$p" ] && [ ! -L "$OUT/$p" ] || stop 3 "$OUT/$p exists"
+  done
+  no_products 1 2 3
+  led=$(cd "$OUT/charge" && ls | tr '\n' ' ') || stop 4 "read the charge ledger"
+  [ "$led" = "$CHAIN1 " ] || stop 4 "the charge ledger holds [$led], not the first chain's $CHAIN1"
+  pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$T0OUT/read/fs4-manifest-full.json" "$T0M_SHA" "$T0OUT/read/fs4-readout-full.json" "$T0R_SHA"
+  atrisk_ok
+  quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"
+  none_queued
+  run_tail 1 2 3
+  echo "SUBMIT-REST-OK M=$M jobs=${SUBMITTED[*]}" ;;
 submit-fallback)
   bound_ok
   [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"

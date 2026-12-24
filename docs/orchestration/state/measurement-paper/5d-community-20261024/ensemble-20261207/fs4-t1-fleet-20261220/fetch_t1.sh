@@ -24,6 +24,12 @@
 # pilot (T1 errata 7 and 8): the second pilot's one job, no ledger and no partial check; the tar is the plain files of records/ and
 # the job's console. This fetch deletes nothing. If records/DELETED is missing (a job killed outright never reaches its
 # clean-up), products/ and logs/ are still there: it says so, and deleting them unread has its own GO.
+# rest (T1-EXIT-1224): the main set after its run_1 failed. The ids are the second submit's four (run_1, run_2, run_3, the
+# readout); the files are main's, prep's and run_0's logs with them. The ledger also holds the first chain's prep, run_0 and
+# failed run_1 (OLDRUN).
+# rowlogs (2026-12-24, after 63796800 failed): the task logs of that one job's failed rows, which main leaves out, and nothing
+# else: exactly the files ROWLOGS names (taken from the main fetch's receipt), each a plain file, ROWMAX bytes together at
+# most, or it STOPs and tars nothing. Its one id must be ROWJOB's. No ledger and no partial check: it reads no product.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
 {
@@ -34,6 +40,9 @@ exec < /dev/null
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
 PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
+ROWJOB=fs4t1_run_1
+OLDRUN=63796800     # the first chain's failed run_1: in the root's ledger beside the rest's own run_1
+ROWLOGS="log-run-1/node-0/tasks/fs4_T1R_stability_j50.log log-run-1/node-0/tasks/fs4_T1R_stability_j51.log"
 # --- end of the block
 MAIN_FAMS="fs4t1_prep fs4t1_run_0 fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"
 FB_FAMS="fs4t1_run_fallback fs4t1_readout_fallback"
@@ -41,11 +50,14 @@ stop() { local rc=$1; shift; echo "STOP: $*" >&2; exit "$rc"; }
 echo "fs4-t1 fetch: kind=$KIND ids=$IDS since=$SINCE host=$(hostname) start=$(date -u +%FT%TZ)" >&2
 case "$KIND" in
   main) FAMS=$MAIN_FAMS; CHAIN=$MAIN_FAMS; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
+  rest) FAMS=$MAIN_FAMS; CHAIN="fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
   fallback) FAMS="$MAIN_FAMS $FB_FAMS"; CHAIN=$FB_FAMS; LOGS="log-run-fallback log-readout-fallback" ;;
   pilot) FAMS=fs4t1_pilot; CHAIN=fs4t1_pilot; LOGS=; OUT=$PILOT ;;
-  *) stop 2 "the kind must be main, fallback or pilot" ;;
+  rowlogs) FAMS=$ROWJOB; CHAIN=$ROWJOB; LOGS= ;;
+  *) stop 2 "the kind must be main, rest, fallback, pilot or rowlogs" ;;
 esac
-[ "$#" = 3 ] || stop 2 "usage: main|fallback|pilot <id>,<id>,... <since>"
+SET=$KIND; [ "$KIND" != rest ] || SET=main   # the readout's name for the set
+[ "$#" = 3 ] || stop 2 "usage: main|rest|fallback|pilot|rowlogs <id>,<id>,... <since>"
 [[ $SINCE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || stop 2 "since is not YYYY-MM-DDTHH:MM:SSZ"
 s0=$(date -u -d "${SINCE%Z}" +%s) && [[ $s0 =~ ^[0-9]+$ ]] || stop 2 "since $SINCE is not a time"
 WALL_SUBMIT=1800
@@ -78,7 +90,7 @@ for (( k=0; k<${#chain_ids[@]}; k++ )); do
   rows+="$id|$jn|$state|$jexit"$'\n'
 done
 ids=()
-if [ "$KIND" != pilot ]; then
+if [ "$KIND" != pilot ] && [ "$KIND" != rowlogs ]; then
 echo "== charge ledger" >&2
 for c in charge/*; do
   [ -f "$c" ] && [ ! -L "$c" ] || stop 3 "the charge ledger has no plain entry ($c)"
@@ -93,6 +105,10 @@ for id in "${ids[@]}"; do
   [ "$rid" = "$id" ] || stop 3 "sacct answered $rid for $id"
   case " $FAMS " in *" $rn "*) ;; *) stop 3 "ledger job $id is $rn, not in the $KIND set's families" ;; esac
   [[ $rstate =~ $ENDED ]] || stop 3 "ledger job $id ($rn) has not ended ($rstate)"
+  if [ "$KIND" = rest ] && [ "$id" = "$OLDRUN" ]; then
+    [ "$rn|$rstate" = "fs4t1_run_1|FAILED" ] || stop 3 "ledger job $id is $rn $rstate, not the first chain's failed fs4t1_run_1"
+    continue
+  fi
   case " $CHAIN " in *" $rn "*) case ",$IDS," in *",$id,"*) ;; *) stop 3 "ledger job $id ($rn) is not one of the $KIND set's ids" ;; esac ;; esac
 done
 fi
@@ -128,6 +144,23 @@ if [ "$KIND" = pilot ]; then
   echo "tar_rc=$?" >&2
   exit
 fi
+if [ "$KIND" = rowlogs ]; then
+  ROWMAX=20000000
+  read -r -a f <<< "$ROWLOGS"
+  nb=0
+  for p in "${f[@]}"; do
+    [[ $p =~ ^log-run-[0-9]/node-[0-9]{1,2}/tasks/[A-Za-z0-9_-]+[.]log$ ]] || stop 2 "[$p] is not a run job's task log"
+    [ -f "$p" ] && [ ! -L "$p" ] || stop 3 "no plain file $p"
+    b=$(stat -c %s -- "$p") && [[ $b =~ ^[0-9]+$ ]] || stop 3 "stat $p"
+    echo "$b $p" >&2
+    nb=$(( nb + b ))
+  done
+  [ "$nb" -le "$ROWMAX" ] || stop 3 "the logs hold $nb bytes, over $ROWMAX"
+  echo "== fetch ${#f[@]} files" >&2
+  tar -cf - "${f[@]}"
+  echo "tar_rc=$?" >&2
+  exit
+fi
 echo "== listing" >&2
 for l in $LOGS; do [ -e "$l" ] && ls -laR "$l" >&2; done
 ls -la read charge >&2
@@ -144,7 +177,7 @@ for L in $LOGS; do
     [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p")
   done
 done
-for p in members.json rows.json "read/products-$KIND.tsv" "read/fs4t1-manifest-$KIND.json" "read/fs4t1-readout-$KIND.json" \
+for p in members.json rows.json "read/products-$SET.tsv" "read/fs4t1-manifest-$SET.json" "read/fs4t1-readout-$SET.json" \
          charge/* fs4t1_*_[0-9]*.out; do
   [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p")
 done

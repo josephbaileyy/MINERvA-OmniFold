@@ -1,0 +1,152 @@
+{
+ "python": "3.11.17",
+ "sha256": {
+  "fs4_row_exit.py": "f797dff22648d2218390df09fff31c44a92689160c22a136ae483db3ac339e43",
+  "fs4_t1_entry.py": "1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f"
+ },
+ "rows": {
+  "S": {
+   "files": [
+    ".npz",
+    ".pfb.json"
+   ],
+   "same files": true,
+   "arrays": 3,
+   "arrays the same in all three": true,
+   "fields": 643,
+   "fields that differ, plain and plain": [
+    "product/pilot_fb/gate_seconds",
+    "product/refinement/seconds",
+    "product/seconds_unfold",
+    "sidecar/gate_seconds",
+    "sidecar/product_sha256"
+   ],
+   "fields that differ, plain and wrapped": [
+    "product/pilot_fb/gate_seconds",
+    "product/refinement/seconds",
+    "product/seconds_unfold",
+    "sidecar/gate_seconds",
+    "sidecar/product_sha256"
+   ],
+   "ROOT imported": [
+    true,
+    true,
+    true
+   ],
+   "records naming the wrapper": [],
+   "other fields that differ": [],
+   "exit routine": [
+    "ROOT.cleanup",
+    "logging.shutdown",
+    "multiprocessing.util._exit_function",
+    "weakref.finalize._exitfunc"
+   ],
+   "finalizer": [
+    "tempfile.TemporaryDirectory._cleanup"
+   ],
+   "open for writing at the end": [],
+   "child process at the end": [],
+   "the wrapper ends the process": [
+    "0"
+   ],
+   "temporary files left": [],
+   "ok": true
+  },
+  "B": {
+   "files": [
+    ".npz",
+    ".pfb.json"
+   ],
+   "same files": true,
+   "arrays": 2,
+   "arrays the same in all three": true,
+   "fields": 562,
+   "fields that differ, plain and plain": [
+    "product/pilot_fb/gate_seconds",
+    "product/refinement/seconds",
+    "product/seconds_unfold",
+    "sidecar/gate_seconds",
+    "sidecar/product_sha256"
+   ],
+   "fields that differ, plain and wrapped": [
+    "product/pilot_fb/gate_seconds",
+    "product/refinement/seconds",
+    "product/seconds_unfold",
+    "sidecar/gate_seconds",
+    "sidecar/product_sha256"
+   ],
+   "ROOT imported": [
+    true,
+    true,
+    true
+   ],
+   "records naming the wrapper": [],
+   "other fields that differ": [],
+   "exit routine": [
+    "ROOT.cleanup",
+    "logging.shutdown",
+    "multiprocessing.util._exit_function",
+    "weakref.finalize._exitfunc"
+   ],
+   "finalizer": [
+    "tempfile.TemporaryDirectory._cleanup"
+   ],
+   "open for writing at the end": [],
+   "child process at the end": [],
+   "the wrapper ends the process": [
+    "0"
+   ],
+   "temporary files left": [],
+   "ok": true
+  },
+  "C3": {
+   "files": [
+    ".npz",
+    ".pfb.json"
+   ],
+   "same files": true,
+   "arrays": 3,
+   "arrays the same in all three": true,
+   "fields": 692,
+   "fields that differ, plain and plain": [
+    "product/pilot_fb/gate_seconds",
+    "product/refinement/seconds",
+    "product/seconds_unfold",
+    "sidecar/gate_seconds",
+    "sidecar/product_sha256"
+   ],
+   "fields that differ, plain and wrapped": [
+    "product/pilot_fb/gate_seconds",
+    "product/refinement/seconds",
+    "product/seconds_load",
+    "product/seconds_unfold",
+    "sidecar/gate_seconds",
+    "sidecar/product_sha256"
+   ],
+   "ROOT imported": [
+    true,
+    true,
+    true
+   ],
+   "records naming the wrapper": [],
+   "other fields that differ": [],
+   "exit routine": [
+    "ROOT.cleanup",
+    "logging.shutdown",
+    "multiprocessing.util._exit_function",
+    "weakref.finalize._exitfunc"
+   ],
+   "finalizer": [
+    "tempfile.TemporaryDirectory._cleanup"
+   ],
+   "open for writing at the end": [],
+   "child process at the end": [],
+   "the wrapper ends the process": [
+    "0"
+   ],
+   "temporary files left": [],
+   "ok": true
+  }
+ },
+ "ok": true
+}
