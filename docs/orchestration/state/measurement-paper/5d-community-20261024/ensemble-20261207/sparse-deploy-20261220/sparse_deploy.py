@@ -10,7 +10,8 @@ worktree is added with --no-checkout and gets its OWN cone (deploy-cone-producer
 same sequence on a local clone, so the tests read the tree the login builds.
 
 What a deploy must hold (T1, ``required``):
-  verify wrapper:  login_verify's BOUND files; the guard's callee and data constants (``ENS / "<dir>" / "<file>"`` and
+  verify wrapper:  (written to deploy-needs.txt by make_deploy_needs.py, with the files the bound code imports; the login
+                   checks each one after the checkout) every roster a class table names; login_verify's BOUND files; the guard's callee and data constants (``ENS / "<dir>" / "<file>"`` and
                    DEFINITION_REL in verify_guard.py; F0 and its gate files in verify_f0_class.py; the release roster in
                    ensemble_class_verify.py); every tracked path named literally in a bound text file.
   arrays-a wrapper: login_arrays_a's BOUND files; every tracked path a class table names ({W}/... in cmd and argv, the
@@ -48,7 +49,7 @@ CONES = {"verify": f"{VPKG}/deploy-cone.txt", "wrapper": f"{APKG}/deploy-cone-wr
          "final-producer": f"{FPKG}/deploy-cone-producer.txt"}
 LOGINS = {"verify": f"{VPKG}/login_verify.sh", "arrays-a": f"{APKG}/login_arrays_a.sh", "final": f"{FPKG}/login_f.sh"}
 #: the inode caps the logins pin (DEPLOY_INODE_CAP)
-CAPS = {"verify": 12000, "arrays-a": 30000, "final": 38000}
+CAPS = {"verify": 4000, "arrays-a": 30000, "final": 38000}
 #: the login each wrapper deploy is made by
 LOGIN_OF = {"verify": "verify", "wrapper": "arrays-a", "final-wrapper": "final"}
 #: the dirs ens_capture.producer_first puts on sys.path and walks whole (its callers' subdirs, plus 2d-unfolding)
@@ -262,6 +263,17 @@ def tables(rev: str) -> dict[str, dict]:
     return {p.rsplit("arrays-a-", 1)[1][:-5]: json.loads(show(rev, p)) for p in names}
 
 
+def table_rosters(obj) -> set[str]:
+    """Every path a class table gives under a "roster" key (the class's, its anchors'), its member rows aside."""
+    out: set[str] = set()
+    for k, v in obj.items():
+        if k == "roster":
+            out.add(v["path"] if isinstance(v, dict) else v)
+        elif k != "members" and isinstance(v, dict):
+            out |= table_rosters(v)
+    return out
+
+
 def final_tables(rev: str) -> dict[str, dict]:
     """{path: table} of every table login_f's modes name (its TABLES_<KEY>="<path>:<sha256> ..." lines) at rev."""
     text = show(rev, LOGINS["final"])
@@ -307,6 +319,8 @@ def required(rev: str, which: str) -> dict[str, str]:
                 need(joined_literals(rev, show(rev, b)) - git_object_reads(rev, b), f"joined literal in {b}")
     if which == "verify":
         need(guard_constants(rev), "guard constant")
+        for cls, t in tables(rev).items():     # named by the class's own records at run time, not by any code
+            need(table_rosters(t), f"roster of table {cls}")
     elif which == "final-wrapper":
         for b in bound:
             if b.endswith(".py"):

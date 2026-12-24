@@ -1179,6 +1179,42 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 
 The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
 
+## Ten folders and a list of needed paths (the director, 2026-12-24)
+
+**Why.** The copy took all of ensemble-20261207, which grew. At main 45865fd463664363b42acddb3bf42f19dcaa1d77 it was
+12,048 files and folders, over the login's limit of 12,000, so the next verification would have stopped before its job.
+`deploy-cone.txt` now names the ten folders the job reads: 2,768 files and folders at that commit. The limit is 4,000.
+
+**The list.** `deploy-needs.txt` holds every path the job reads. `../sparse-deploy-20261220/make_deploy_needs.py` derives
+it from the bound files, their imports, the guard's constants and the class tables' rosters; nobody edits it. It is a
+bound file. After the checkout and before any job, the login stops with the names of the listed paths that the copy
+lacks. In f0 mode it also looks for the gate receipt the GO names, which no list can hold.
+
+**After a change** to a bound file, an import or a class table: `git add` it, run `make_deploy_needs.py`, `git add` the
+list, then run `fill_verify_pins.py`. `tests/test_deploy_needs.py` runs in GitHub's checks and fails on a stale list, a
+needed path outside the ten folders, or a copy over the limit.
+
+**Every launch that uses `login_verify.sh`.** Only `connect_verify.sh` sends it. Its modes:
+
+| mode | classes | what it reads in the copy besides the guard and its hook | in the list |
+|---|---|---|---|
+| `verify` | universes, seeds | `ensemble_class_verify.py`, the release roster | yes |
+| `verify` | laterals139, seeds139, universes139, setA139, setA139b2 to b4 | `class_verify_roster139.py`, the class's roster | yes |
+| `verify` | periods139, periods139r | the same, and the part file | yes |
+| `second-reader` | the same classes | `second_reader.py`, `h2_definition.json` | yes |
+| `ll5d-rerun` | rerun | `verify_ll5d_class.py` | yes |
+| `latredump` | laterals | `class_manifest_latredump.py`; run 3's records are in its own run folder | yes |
+| `f0` | f0 | `verify_f0_class.py`, `class_verify_f0.py`, all of `f0-20261213` | yes |
+
+Three launchers carry lines copied from this login as text and make their own code copy. Nothing changes for them:
+`laterals139-rebind-20261215/login_rebind.sh` (from a pinned older version), and `submit_remote.sh` in
+`purity139-20261222` and in `small139-20261222`, each with its own `cone.txt`.
+
+**Evidence.** `t4_sparse_suites.py --cone verify --trace` replays 17 test files in a copy of the ten folders plus test
+fixtures and traces every program they start. A path opened outside the ten folders by anything but a test fails the
+run. With `--drop FOLDER` the same run fails and names what is missing. `tests/mutants_deploy_needs.py` plants faults in
+the login's check, the list and the derivation. The receipts are in `../sparse-deploy-20261220/receipts/`.
+
 ## The run periods are verified in parts (PERIODS-PARTS-1222, eav139, 2026-12-22)
 
 **Why.** The roster class C_PL,5D has 33 members on two code sets. The 3 centrals keep their run, `periods139`. The 30
