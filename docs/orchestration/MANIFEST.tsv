@@ -49320,6 +49320,9 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share_below08.py	
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig11-label-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig11-label-20261224/drop_label.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig11-label-20261224/muon_four_way_ratio.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/fig2_heatmaps_data.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

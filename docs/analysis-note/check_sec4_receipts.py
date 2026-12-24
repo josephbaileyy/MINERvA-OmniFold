@@ -5331,8 +5331,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
-CPUB_SHA = "8ab44ba65eff8daa3eb55301579fb9f696bc823124fb48d8ebe1494e7369f17c"
-CPUB_NSITES = 2569
+CPUB_SHA = "fd8aaf8e70f3fa7ff7cd5082525ad6a09a972561ee21d5cee41d177f6dd5c7eb"
+CPUB_NSITES = 2570
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6402,6 +6402,7 @@ V2_PINS = {
     "bias-marks": ("v2-20261130/model-bias-cover-20261224/marks.json", "f0c7ed77e5b7ae9c061ea83668e87a1ba2d12f872fb9b6a0b9f9b0de9db47a92"),
     "bias-prior": ("v2-20261130/model-bias-cover-20261224/prior-shift-1.txt", "758c0d7487003544c29e8f80d18bbb3ed40d13a6860f399114291ebc58e787f2"),
     "figs-outlined": ("v2-20261130/note-fig67-outlines-20261224/figures.json.txt", "bf31d61d2c4a2f794dc9a0068d103b0ce131a5ff07966aef4b9aa57dbf4cf59f"),
+    "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
     "scan-log": (V2_RHO + "scan/out/run.txt", "2d01d5dac7564d4511c47c9c6bd525fca1e8888c55d9980b697470bdbd3c6153"),
@@ -6893,7 +6894,7 @@ def _s5r_fsi(s: dict[str, str]) -> bool:
 # simulated events: 1.000000 in the first cell and 1.001542 in the second (READOUT-20261209.md). The choices that Eq. (1) leaves
 # open are its antibaryon and clamp variants. Their populations equal the primary one's, so they change neither ratio.
 S5R_DEFR_PASSAGE = (
-    "On the same simulated events, under MnvTune-v1, the two definitions give the same prior population in the first cell, and ours "
+    "On the same simulated events, under MINERvA Tune~v1, the two definitions give the same prior population in the first cell, and ours "
     "gives $0.15\\%$ more in the second. The choices that Ascencio et al.'s Eq.~(1)~\\cite{MINERvA:2022incl} leaves open do not "
     "change this.")
 
@@ -6991,14 +6992,15 @@ def _q10_installed() -> bool:
 # The four-way figure (version 2): two open triangles, drawn by make_marks.py above the bins it names. Which bins they are and
 # why is tier3-design's; the row binds only that the installed figure is the one with the triangles.
 FOURWAY = "muon_four_way_ratio.pdf"
-FOURWAY_SHA = "ca56fea5e3758d22c84127e6c2f057eafa435511388c6636ed538e275f814f1b"
-FOURWAY_REC = V2_WORDS + "four-way-marks-20261223"
+FOURWAY_SHA = "4dfe127ea81b54f86b4a9b77fa6dd5c43bc55688eb21b196906350d56516c953"
+FOURWAY_REC = "v2-20261130/note-fig11-label-20261224"  # the figure of FOURWAY_SRC without the word PRELIMINARY
+FOURWAY_SRC = V2_WORDS + "four-way-marks-20261223"
 FOURWAY_CODE = "MARKED = {46: ((0.15, 0.25), (20.0, 40.0)), 47: ((0.15, 0.25), (40.0, 60.0))}"
 
 
 def _four_way(s: dict[str, str]) -> bool:
     return (_fig_installed(FOURWAY, FOURWAY_SHA, FOURWAY_REC)
-            and (STATE / FOURWAY_REC / "make_marks.py").read_text().count(FOURWAY_CODE) == 1)
+            and (STATE / FOURWAY_SRC / "make_marks.py").read_text().count(FOURWAY_CODE) == 1)
 
 
 S5R_BELOW = "In central value, every hydrocarbon prediction falls below the data in every high-$p_T$ cell"
@@ -7184,7 +7186,7 @@ S5R_CLAIMS = (
     ("S5R-48 Sec. 5.1: closer to Ref. [7] than to the prior in all the bins of the two projections (comparison.json closer_of_30 = 30)",
      "In all $\\fvval{vp-slices-closer}$ $p_T$ and $p_\\parallel$ bins, our result is closer to Ref.~\\cite{MINERvA:2021owq} than to "
      "the prior.", _slices_closer),
-    ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (make_marks.py; installed figure ca56fea5)",
+    ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (make_marks.py, drop_label.py; installed figure 4dfe127e)",
      "Open triangles mark where our result is less accurate than the separate 2D unfolding in \\SI{135}{MeV} pseudo-experiments.}", _four_way),
     ("S5R-43 Sec. 5.3: the joint tests set their own thresholds with simulated pseudo-experiments, so their decisions do "
      "not rely on the released covariance's coverage (records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
@@ -7288,6 +7290,15 @@ def _fold_misfit() -> bool:
     d = v2rec("fold")
     return (_fold_g(FOLD_OWN) >= _fold_limit() and d["folds"][FOLD_OWN]["reads"] == d["T1e, smooth patterns"]["Q"][FOLD_OWN]["reads"] == "doesn't fit"
             and _fold_over2("fold-table") > 9)
+
+
+FOLD_REF7 = ("MINERvA's flux", "our flux")
+FOLD_REF7_LIMIT = 1.296  # set in D-RULES.md before the run
+
+
+def _fold_ref7(flux: str) -> dict:
+    """Ref. [7]'s muon result, passed back bin by bin with one of the two flux integrals (fold-ibu-20261224, run D)."""
+    return v2rec("fold-ref7")["published result"][flux]
 
 
 def _fold_large() -> list[dict]:
@@ -7547,14 +7558,18 @@ FOLD_CLAIMS = (
     ("FOLD-2 Sec. 5.1: 97 of the 205 bins, 9 expected by chance (table205.tsv recounted; 205 x P(|z| > 2) = 9.3)", "sec5_xsec.tex",
      "They differ by more than twice the statistical uncertainty in $97$ of the 205 bins, where chance alone would give about 9.",
      lambda: _fold_over2("fold-table") == 97 and round(205 * math.erfc(2 / math.sqrt(2))) == 9),
-    ("FOLD-3 Sec. 5.1: 36 and 2 bins for the other two results (table205-others.tsv recounted)", "sec5_xsec.tex",
-     "For the separate 2D unfolding this happens in $36$ bins, and for our binned IBU in $2$.",
-     lambda: (_fold_over2("fold-others", "separate2D_"), _fold_over2("fold-others", "IBU_")) == (36, 2)),
+    ("FOLD-3 Sec. 5.1: bin by bin, 87, 36 and 2 bins for our three results (table205-others.tsv recounted) and 16 or 36 for Ref. [7] (d-1.json)", "sec5_xsec.tex",
+     "For these numbers, we weighted each simulated event. Passed through the simulated response bin by bin instead, our result differs by more than twice the statistical uncertainty in $87$ bins, the separate 2D unfolding in $36$, our binned IBU in $2$, and the published result of Ref.~\\cite{MINERvA:2021owq} in $16$, or in $36$ if we use our flux integral instead of theirs.",
+     lambda: ([_fold_over2("fold-others", k) for k in ("summed2Dresponse_", "separate2D_", "IBU_")] == [87, 36, 2]
+              and [_fold_ref7(k)["bins beyond 2 stat, of 205"] for k in FOLD_REF7] == [16, 36])),
+    ("FOLD-3b Sec. 5.1: Ref. [7]'s mean squared difference is above its limit, 1.296, with either flux integral (d-1.json: 1.616, 2.805)", "sec5_xsec.tex",
+     "For the published result, the mean squared difference is larger than chance would give with either flux integral. This does not show that the published result fails to reproduce its own counts.",
+     lambda: all(_fold_ref7(k)["mean squared difference"] > FOLD_REF7_LIMIT for k in FOLD_REF7)),
     ("FOLD-4 Sec. 5.1: the median bin, 2.0% with a statistical uncertainty of 1.0% (table205.tsv)", "sec5_xsec.tex",
-     "In the median bin, the difference is $2.0\\%$ for our result, with a statistical uncertainty of $1.0\\%$.",
+     "In the median bin, the difference is $2.0\\%$, with a statistical uncertainty of $1.0\\%$.",
      lambda: (f"{_fold_median('m'):.1f}", f"{_fold_median('s'):.1f}") == ("2.0", "1.0")),
     ("FOLD-5 Sec. 5.1: the cause is not known, and no term was made for it (fold-2.json names three possible places)", "sec5_xsec.tex",
-     "We do not know the cause. None of the terms in the reported uncertainties was made for this misfit, and we do not know whether the uncertainties are "
+     "We do not know the cause of our result's misfit. None of the terms in the reported uncertainties was made for this misfit, and we do not know whether the uncertainties are "
      "large enough to cover it (Appendix~\\ref{app:muon-comparison-details}).",
      lambda: _fold_misfit() and v2rec("fold")["reading"]["summed"] == "method: learner, background removal or missed-event correction"),
     ("FOLD-6 App. A.4: how the comparison is made, and its uncertainties (table205.log and T1-RULES.md)", "appD_reproducibility.tex",
@@ -7725,8 +7740,8 @@ FOLD_CLAIMS = (
     # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
      "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
-    ("FOLD-17 Sec. 5.1, generated: \"differs by less than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
-     "Our result differs from the separate 2D unfolding by less than the limits we set in advance.", _fold_misfit),
+    ("FOLD-17 Sec. 5.1, generated: \"differs by no more than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
+     "Our result differs from the separate 2D unfolding by no more than the limits we set in advance.", _fold_misfit),
 )
 
 
@@ -9129,10 +9144,14 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-1", S5, "Our result does not reproduce the muon counts that we measured.", "Our result reproduces the muon counts that we measured."),
             ("FOLD-2", S5, "in $97$ of the 205 bins, where", "in $96$ of the 205 bins, where"),
             ("FOLD-2", S5, "would give about 9.", "would give about 10."),
-            ("FOLD-3", S5, "this happens in $36$ bins", "this happens in $35$ bins"),
-            ("FOLD-3", S5, "for our binned IBU in $2$.", "for our binned IBU in $3$."),
+            ("FOLD-3", S5, "in $87$ bins, the separate", "in $78$ bins, the separate"),
+            ("FOLD-3", S5, "the separate 2D unfolding in $36$, our", "the separate 2D unfolding in $35$, our"),
+            ("FOLD-3", S5, "our binned IBU in $2$, and", "our binned IBU in $3$, and"),
+            ("FOLD-3", S5, "in $16$, or in $36$ if", "in $36$, or in $16$ if"),
+            ("FOLD-3b", S5, "is larger than chance would give with either", "is what chance would give with either"),
+            ("FOLD-3b", S5, " This does not show that the published result fails to reproduce its own counts.", ""),
             ("FOLD-4", S5, "with a statistical uncertainty of $1.0\\%$.", "with a statistical uncertainty of $2.0\\%$."),
-            ("FOLD-5", S5, "We do not know the cause. None of the terms", "None of the terms"),
+            ("FOLD-5", S5, "We do not know the cause of our result's misfit. None of the terms", "None of the terms"),
             ("FOLD-5", S5, "and we do not know whether the uncertainties are large enough to cover it", "but the uncertainties are large enough to cover it"),
             ("FOLD-6", SD, "are the statistical ones of the data and the simulation.", "are the statistical ones of the data."),
             ("FOLD-7", SD, "bin by bin & $3.4$ & $36$", "bin by bin & $0.5$ & $36$"),
@@ -9189,7 +9208,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-14", S6, "should therefore not be read as evidence", "can therefore be read as evidence"),
             ("FOLD-15", S3, "Comparisons of its shape are limited by its misfit to the measured muon counts", "It also supports shape comparisons"),
             ("FOLD-16", S4, "the five-observable result does not match the measured counts, neither", "the five-observable result matches the measured counts, but neither"),
-            ("FOLD-17", "values_note.tex", "Our result differs from the separate 2D unfolding by less than the limits", "Our result agrees with the separate 2D unfolding within limits")):
+            ("FOLD-17", "values_note.tex", "Our result differs from the separate 2D unfolding by no more than the limits", "Our result agrees with the separate 2D unfolding within limits")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   {key}: {old[:60]}"); continue
         check(key, dict(base, **{f: base[f].replace(old, new)}), f"{old[:60]} -> {new[:60]}")
@@ -9238,6 +9257,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-3", "fold-others", lambda t: big(t, "IBU_misfit_pct", "IBU_stat_error_pct"), "a third bin for our IBU"),
             ("FOLD-4", "fold-table", lambda t: "\n".join([t.split("\n")[0]] + ["\t".join(x if i != 5 else str(1.05 * float(x)) for i, x in enumerate(b.split("\t")))
                                                                                  for b in t.rstrip("\n").split("\n")[1:]]), "every misfit 5% larger"),
+            ("FOLD-3", "fold-others", lambda t: big(t, "summed2Dresponse_misfit_pct", "summed2Dresponse_stat_error_pct"), "an 88th bin for our result, bin by bin"),
+            ("FOLD-3", "fold-ref7", js("published result", "our flux", "bins beyond 2 stat, of 205", 35), "35 bins for Ref. [7] with our flux"),
+            ("FOLD-3b", "fold-ref7", js("published result", "MINERvA's flux", "mean squared difference", 1.29), "Ref. [7] within the limit"),
             ("FOLD-5", "fold", js("reading", "summed", "method: background removal"), "the cause is known"),
             ("FOLD-6", "fold", js("controls", "8 event weights give the summed result, scale included", [False, 0.1]), "the event weights give another result"),
             ("FOLD-7", "fold", js("folds", "separate 2D", "G", 3.5), "G of the separate 2D unfolding is not its table's"),
