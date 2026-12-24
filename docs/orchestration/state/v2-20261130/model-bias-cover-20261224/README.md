@@ -28,6 +28,9 @@ tier3-design, 24 December 2026, as the director asked. **PRELIMINARY.** Simulate
 ## The outlined bins
 `marks.json` holds the bins that the note outlines in the (E_avail, W) and (E_avail, q3) plots. **Rule, the same for both:** the error is more than twice the reported uncertainty with NuWro and also with the GiBUU hybrid as the truth, by the second count. The director suggested it after the results were known. By the first count, no bin would be outlined. `mark_bins.py` makes the list, and `mark-bins-1.txt` also gives the bins that only one of the two generators misses. `review` got the same bins with a program of its own.
 
+## The change of the pion mass in the prior
+`prior_shift.py` compares the prior's hadronic spectra at 135 and at 139.57 MeV. No unfolded value is used. The note's sentence on this at the start of Sec. 4 comes from the first part of `prior-shift-1.txt`. The second part shows why the 40 nominal closure files can't be used for the comparison: they hold half of the simulated events, so bins without an event in that half are empty. `review` got the same numbers with a program of its own.
+
 ## Programs and inputs
 The first call of `cover.py` stopped at an input check before any result (`RULES.md`, correction 1). The first output of `cover_sentences.py` came from a wrong W limit in one share; it is kept as `sentences-first-run-wrong-W.txt`.
 
@@ -40,6 +43,7 @@ The first call of `cover.py` stopped at an input check before any result (`RULES
 | `cover_sentences.py` | `sentences-2.txt` |
 | `share_below08.py` | `share-below08-1.txt` |
 | `mark_bins.py` | `mark-bins-1.txt`, `marks.json` |
+| `prior_shift.py` | `prior-shift-1.txt` |
 
 The programs read their inputs from this machine's folders. The 222 closure files are not in the repository. All other inputs are, with the same bytes:
 
@@ -59,4 +63,4 @@ The programs read their inputs from this machine's folders. The 222 closure file
 
 `RESULT.md` here differs from the text that `review` read by one HTML comment, which the repository's check on absence claims asks for.
 
-`share_below08.py` and `mark_bins.py` also need `spectra_errors.py`, a small module with the same bin sums (sha256 `52563ad1075312800723c043a389da42dcabd13fa98249b15c69d355f2e7a802`). It isn't in this folder, because `review` hasn't read it yet.
+`share_below08.py`, `mark_bins.py` and `prior_shift.py` also need `spectra_errors.py`, a small module with the same bin sums (sha256 `52563ad1075312800723c043a389da42dcabd13fa98249b15c69d355f2e7a802`). It isn't in this folder, because `review` hasn't read it yet.
