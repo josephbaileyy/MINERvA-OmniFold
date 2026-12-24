@@ -128,6 +128,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
         "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
+    # 2026-12-24, ibu-chi: REF-G1-139's IBU units for version 2 (the same declaration)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1units-20261224":
+        "The IBU comparison's units at 139.57 MeV (login route, one CPU job)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",

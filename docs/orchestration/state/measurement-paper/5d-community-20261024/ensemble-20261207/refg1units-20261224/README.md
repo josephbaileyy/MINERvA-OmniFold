@@ -30,5 +30,10 @@ two. Nobody has measured 24 processes with four threads; the first step and Slur
 Then `unpack_units.py` unpacks the tar in the closed folder. **Nobody opens a unit before the limits are committed and pushed.**
 **Once a job has started, the login step refuses a second one.** A repeat needs a changed package, a new review and a new GO.
 
+## Checks
+`tests/test_refg1u.py` runs the login step, the job, the fetch and the unpacking on a made-up scratch folder with stub Slurm commands and a real clone, for all 2,180 units, and loads the real program from
+that clone. Only the program that unfolds is replaced by a stand-in there. Two tests wait for C. On 24 December 62 faults were planted one by one in copies of the package; the tests found each of them.
+Not tested before the real run: Slurm itself, and the speed and memory of 24 processes on one node.
+
 ## Still to do
-Fill in C, write the generated files, list the package in `launch_suites.py` and its launcher in `login-pins.txt`, plant faults, and let `review` run it once in its closed box (a new kind of job).
+Fill in C, write the generated files, list the launcher in `login-pins.txt`, and let `review` run the package once in its closed box (a new kind of job).

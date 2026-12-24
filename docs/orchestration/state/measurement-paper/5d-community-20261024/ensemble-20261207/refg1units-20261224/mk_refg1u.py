@@ -92,7 +92,7 @@ def weights():
 
 def cone():
     icfg = json.loads((REPO / CFG["ibu1_config"]).read_text())
-    want = {CFG["definition"]["path"], CFG["listing"]["path"], CFG["replay"]["path"], icfg["contract"]["path"], icfg["did_py"], "nd-unfolding/joint139/noatime139.py"}
+    want = {CFG["definition"]["path"], CFG["listing"]["path"], CFG["replay"]["path"], icfg["contract"]["path"], "nd-unfolding/joint139/noatime139.py"}
     for v in CFG["class_verdicts"].values():
         want |= {v["path"], v.get("manifest", {}).get("path")}
     code = {*CFG["code_sha256"], *icfg["code_sha256"]}

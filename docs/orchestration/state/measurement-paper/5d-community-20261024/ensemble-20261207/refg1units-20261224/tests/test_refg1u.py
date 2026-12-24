@@ -49,13 +49,17 @@ PROGRAM = '''import hashlib, json, os, sys
 a, out = sys.argv, sys.argv[sys.argv.index("--out") + 1]
 os.makedirs(out, exist_ok=True)
 bad, what = (os.environ.get("FAULT", "") + " x x").split()[:2]
-open(os.environ["T"] + "/seen", "a").write(os.environ["TMPDIR"] + " " + os.environ["OMP_NUM_THREADS"] + "\\n")
+open(os.environ["T"] + "/seen", "a").write(os.environ["TMPDIR"] + " " + " ".join([os.environ["OMP_NUM_THREADS"], a[a.index("--config") + 1], a[a.index("--threads") + 1]]) + "\\n")
 for u in [a[i + 1] for i, x in enumerate(a) if x == "--unit"]:
     n = u.replace("replica:", "replica_b").replace(":", "_")
     if u == bad and what == "exit":
         sys.exit("refusing: SAID")
     if u == bad and what == "lost":
         continue
+    if u == bad and what == "extra":
+        open(f"{out}/more.npz", "x")
+    if u == bad and what == "dirty":
+        open(os.environ["CODE"] + "/nd-unfolding/ibu1/ibu1.py", "a").write("#")
     b = ("VALUE " + n).encode()
     open(f"{out}/{n}.npz", "xb").write(b)
     open(f"{out}/{n}.done", "x").write(json.dumps({"unit": n, "verdict": "FAIL" if (u, what) == (bad, "fail") else "PASS", "sha256": hashlib.sha256(b + (b"x" if (u, what) == (bad, "sum") else b"")).hexdigest()}))
@@ -187,7 +191,7 @@ class Remote(unittest.TestCase):
         self.assertRegex(j.stdout, r"\n24 processes ended after [\d.]+ min; with an error: {}\nUNITS 2180 all PASS; units\.tar sha256=[0-9a-f]{64}\nREFG1U rc=0 ")
         seen = (self.d / "seen").read_text().splitlines()      # the copies of the inputs go to the node's memory, with four threads per process
         self.assertEqual((len(seen), len(set(seen))), (25, 1))
-        self.assertRegex(seen[0], rf"^{self.node}/refg1u\.\w+/tmp 4$")
+        self.assertRegex(seen[0], rf"^{self.node}/refg1u\.\w+/tmp 4 v2 4$")
         self.assertEqual(sorted(x.name for x in pw.iterdir()), sorted(["code", "logs", "lanes", "tmp", "job.jobid", "units.tar", "sent.sha256", *MK.SENT]))
         r = self.ended(pw, j)
         self.assertEqual((r.returncode, r.stderr.count("== FILE lanes/"), "VALUE" in r.stderr), (0, 25, False), r.stderr[-800:])
@@ -225,7 +229,7 @@ class Remote(unittest.TestCase):
 
     def test_a_unit_that_fails_stops_the_job(self):
         pw = self.submitted()
-        for fault, rc, why in (("central exit", 3, "the first process ended with 1"), ("replica:77 exit", 3, "1 processes failed"), ("replica:77 lost", 5, "2 files are missing"),
+        for fault, rc, why in (("central exit", 3, "the first process ended with 1"), ("replica:77 exit", 3, "1 processes failed"), ("replica:77 lost", 5, "2 files are missing"), ("replica:77 extra", 5, "0 files are missing and 1 are too many"),
                                ("universe:Flux:5 fail", 5, "universe_Flux_5: the marker"), ("vertex:gibuu sum", 5, "vertex_gibuu: the marker"), ("universe:CV lost", 5, "didn't time every unit")):
             with self.subTest(fault):
                 j = self.job(pw, FAULT=fault)
@@ -233,6 +237,11 @@ class Remote(unittest.TestCase):
                 if fault == "replica:77 exit":
                     self.assertIn("refusing: SAID", self.ended(pw, j, STATE="FAILED|3:0").stderr)
                 shutil.rmtree(pw / "lanes"), (pw / "tmp").rmdir()
+
+    def test_a_code_copy_that_changes_during_the_job_fails_it(self):
+        pw = self.submitted()
+        j = self.job(pw, FAULT="replica:77 dirty", CODE=str(pw / "code"))
+        self.assertEqual((j.returncode, "all PASS" in j.stdout, "not clean" in j.stdout), (9, True, True), j.stdout[-600:])
 
     def test_units_come_home_only_from_a_completed_job(self):
         pw = self.submitted()
@@ -242,8 +251,29 @@ class Remote(unittest.TestCase):
                 r = self.ended(pw, j, STATE=state)
                 self.assertEqual((r.returncode, "NO UNITS FETCHED" in r.stderr, r.stdout), (0, True, b""), r.stderr[-800:])
         good = self.ended(pw, j)
-        with open(pw / "units.tar", "ab") as f:
-            f.write(b"x")
+        (pw / "units.tar").rename(pw / "elsewhere")      # the right bytes behind a link
+        (pw / "units.tar").symlink_to("elsewhere")
+        r = self.fetch(pw)
+        self.assertEqual((r.returncode, "is no plain file" in r.stderr, r.stdout), (3, True, b""))
+        (pw / "units.tar").unlink()
+        (pw / "elsewhere").rename(pw / "units.tar")
+        (pw / "sent.sha256").rename(pw / "gone")         # a log that is missing is said, and the units still come
+        r = self.fetch(pw)
+        self.assertEqual((r.returncode, "FETCH-ERROR sent.sha256" in r.stderr, r.stdout == good.stdout), (3, True, True))
+        (pw / "gone").rename(pw / "sent.sha256")
+        for mode, name in ((0o755, FETCH), (0o755, "."), (0o700, None)):
+            self.unpack(good)
+            shutil.rmtree(self.d / "closed" / FETCH / "units")
+            if name:
+                (self.d / "closed" / name).chmod(mode)
+            else:
+                good.stderr += re.search(r"LIST .*\n", good.stderr).group()
+            rc, said, to = self.unpack(good, new=False)
+            self.assertEqual((rc, to.exists()), (1, False), said)
+        good.stderr = r.stderr
+        os.truncate(pw / "units.tar", 268435457)
+        self.assertIn("over 256 MiB", self.fetch(pw).stderr)
+        os.truncate(pw / "units.tar", len(good.stdout) + 1)
         r = self.fetch(pw)
         self.assertEqual((r.returncode, "not what the job wrote" in r.stderr, r.stdout), (3, True, b""))
         (pw / "units.tar").unlink()
@@ -254,7 +284,7 @@ class Remote(unittest.TestCase):
         self.assertEqual((rc, "not the tar that the fetch sent" in said, to.exists()), (1, True, False))
 
     def test_unpacking_takes_only_units(self):
-        for names in (["units/a.npz"], ["units/a.npz", "units/a.done", "../x"], ["units/a.npz", "units/a.done", "a.npz"], []):
+        for names in (["units/a.npz"], ["units/a.npz", "units/a.done", "../x"], ["units/a.npz", "units/a.done", "a.npz"], ["../x.npz", "../x.done"], ["units/b/a.npz", "units/b/a.done"], []):
             b = io.BytesIO()
             with tarfile.open(fileobj=b, mode="w:") as t:
                 for n in names:
@@ -269,17 +299,22 @@ class Remote(unittest.TestCase):
 
     def test_what_the_job_refuses(self):
         pw = self.submitted()
+        other = pw.with_name("refg1r" + pw.name[6:])
+        shutil.copytree(pw, other, symlinks=True)
+        self.assertIn("STOP bad PW", self.sh((pw / "job.sh").read_text().replace("^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), str(other)).stdout)
         for env in ({"NOCONDA": "1"}, {"ENVV": "python 3.11.14 numpy 1.26.4 scipy 1.16.4"}, {"ROOM": "83886079"}):
             r = self.job(pw, **env)
             self.assertEqual((r.returncode, "STOP" in r.stdout, (pw / "lanes").exists()), (2, True, False), r.stdout)
             (pw / "tmp").rmdir()
         with (pw / "code/nd-unfolding/ibu1/ibu1.py").open("a") as f:
             f.write("#\n")
-        self.assertIn("not clean", self.job(pw).stdout)
+        r = self.job(pw)
+        self.assertEqual((r.returncode, "not clean" in r.stdout, (pw / "lanes").exists()), (2, True, False), r.stdout)
         (pw / "tmp").rmdir()
         with (pw / "weights.tsv").open("a") as f:
             f.write("x\n")
-        self.assertIn("a sent file changed", self.job(pw).stdout)
+        r = self.job(pw)
+        self.assertEqual((r.returncode, "a sent file changed" in r.stdout, (pw / "lanes").exists()), (2, True, False), r.stdout)
 
     def test_each_refusal_comes_before_any_job(self):
         for env, why in (({"SQ": "5 refg1u PENDING\n"}, "is queued or running"), ({"SA": "9|cov2d_x|RUNNING\n"}, "cov2d job is unended"), ({"USED": "10096"}, "half the m5425 balance"),
@@ -298,7 +333,7 @@ class Remote(unittest.TestCase):
         stops(f"{self.weights[3]}: NOT THERE, NOT OURS OR ANOTHER SIZE\nweight files with the pinned size: 699 of 700\nSTOP an input file")
         self.weights[3].unlink()
         stops("699 of 700\nSTOP an input file")
-        self.weights[3].symlink_to(self.weights[4])
+        self.weights[3].symlink_to("w4")                 # the link itself is two bytes long, the pinned size
         stops("699 of 700\nSTOP an input file")
         self.weights[3].unlink()
         self.weights[3].write_text("w3")
@@ -321,7 +356,8 @@ class Remote(unittest.TestCase):
     def test_the_fetch_refuses_other_names(self):
         src = (PKG / "fetch_remote.sh").read_text()
         for bad in (("fetch",), ("fetch", "../x"), ("submit", "refg1u-20261222T010203Z"), ("fetch", "refg1r-20261222T010203Z")):
-            self.assertEqual(self.sh(src, *bad).returncode, 2)
+            r = self.sh(src, *bad)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (2, "", "STOP usage: fetch <PW name>\n"))
 
 
 class Runner(unittest.TestCase):
@@ -340,6 +376,30 @@ class Runner(unittest.TestCase):
     def test_a_kind_without_a_time_stops(self):
         with self.assertRaisesRegex(RU.Stop, "no timed unit for .'closure'"):
             RU.project([*UNITS, "closure:nuwro"], {RU.file_name(u): 1.0 for u in RU.FIRST}, 10.0)
+
+    def test_the_time_already_used_counts(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        first = subprocess.CompletedProcess([], 0)
+        with mock.patch.object(RU.subprocess, "run", return_value=first), mock.patch.object(RU, "seconds", return_value={RU.file_name(u): 1 for u in RU.FIRST}), \
+                mock.patch.object(RU, "project", return_value=(RU.LIMIT_H - 0.1, {}, 0)), mock.patch.object(RU.time, "time", side_effect=[0, 720]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(RU.main([str(REPO), str(d), str(d)]), 7)
+
+    def test_a_marker_must_name_its_own_unit_and_a_tar_is_never_written_over(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        (d / "u").mkdir()
+        (d / "u/central.npz").write_bytes(b"x")
+        mark = {"unit": "central", "verdict": "PASS", "sha256": hashlib.sha256(b"x").hexdigest()}
+        (d / "u/central.done").write_text(json.dumps(mark))
+        RU.check(["central"], d / "u")
+        RU.pack(["central"], d / "u", d / "units.tar")
+        with self.assertRaisesRegex(RU.Stop, "exists"):
+            RU.pack(["central"], d / "u", d / "units.tar")
+        (d / "u/central.done").write_text(json.dumps(mark | {"unit": "universe_CV"}))
+        with self.assertRaisesRegex(RU.Stop, "isn't a PASS"):
+            RU.check(["central"], d / "u")
 
     def test_the_limits(self):
         """The job ends before Slurm's limit and the declared 5 node-hours; 24 processes fit into the node's 512 GB with their copies."""
