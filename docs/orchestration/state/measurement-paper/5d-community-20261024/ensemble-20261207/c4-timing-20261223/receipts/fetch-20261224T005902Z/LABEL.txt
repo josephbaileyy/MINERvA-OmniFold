@@ -1,0 +1,1 @@
+C4's timing fit: the fetch of job 63793495's record, committed unread as it came. It holds seconds, settings, versions and sha256s; no loss, weight or product.

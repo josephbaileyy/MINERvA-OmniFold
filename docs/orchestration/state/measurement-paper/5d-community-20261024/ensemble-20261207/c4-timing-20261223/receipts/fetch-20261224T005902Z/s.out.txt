@@ -1,0 +1,26 @@
+host=login02 start=2026-12-24T00:59:05Z root=/pscratch/sd/j/josephrb/c4timing-20261223T205742Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NNodes|NodeList
+63793495|c4timing|m3246_g|gpu_debug|COMPLETED|0:0|2026-12-23T16:43:24|2026-12-23T16:49:15|351|1|nid001393
+63793495.batch|batch|m3246_g||COMPLETED|0:0|2026-12-23T16:43:24|2026-12-23T16:49:15|351|1|nid001393
+63793495.extern|extern|m3246_g||COMPLETED|0:0|2026-12-23T16:43:24|2026-12-23T16:49:17|353|1|nid001393
+== FILE logs/timing-63793495.out sha256=e87185a66614c7aad93d310f46723f509dea220503f27a2b24243c2da74a119d bytes=500
+host=nid001393 job=63793495 cpus=128 start=2026-12-24T00:43:32Z
+python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0
+torch folder: sha256 of its list of files 75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45
+torch 2.16.0+cpu sympy 1.14.0 mpmath 1.3.0
+torch.get_num_threads() = 32 without MKL_DYNAMIC
+the timing program starts 2026-12-24T00:45:44Z; it reads the inputs first
+torch.get_num_threads() = 32
+torch.get_num_interop_threads() = 128
+C4-TIMING rc=0 end=2026-12-24T00:49:14Z
+
+== END logs/timing-63793495.out
+== FILE logs/timing-63793495.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/timing-63793495.err
+== FILE timing/timing.json sha256=893db4364be9daff27f1c9941793f650f26d98101169ee37164b2e4674212287 bytes=1744
+{"batch_size": 4096, "code_sha256": {"mlp_refine.py": "12b0a529adf87232ad26d226b84c205ddc28dcd8c229bb7ea5ae14ae9ba32e3a", "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582", "s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c", "s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de", "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7", "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f", "s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945", "smooth_c4_timing.py": "60ec83bcaff966621fb61689d371a0c83565b81b2948dd481bad7cba9bb811ae", "smooth_candidate.py": "136e79ec9322f5fb34304f2ff01c437d658416e0751e310f1acc4ddc2645e5ad", "spl_refine.py": "f570fd4c4562fa728416f640ae3a383c1c887bf8549e0126ce4077fd81496dc6", "srff_refine.py": "d9694c01e26ac2442f07a99aa8fbde41f30c5a9fbc50ba8e643b6dfa3e8cbed4", "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56", "writer_temp.py": "6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc", "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"}, "config_sha256": "59378399a95cef99730bae52df150b8ed9099e0172d8d9a622682f233a3f77cb", "cpu_model": "AMD EPYC 7763 64-Core Processor", "epochs": 20, "layers": 3, "rows": 3340184, "schema": "smooth-c4-timing/1", "seconds": 173.20785955002066, "seconds_total": 208.8776480749948, "threads": 32, "torch_num_interop_threads": 128, "torch_num_threads": 32, "versions": {"mpmath": "1.3.0", "numpy": "1.26.4", "python": "3.11.14", "sympy": "1.14.0", "torch": "2.16.0+cpu"}, "width": 128}
+
+== END timing/timing.json
+== COUNTS 41 files and folders, 604 KiB
+end=2026-12-24T00:59:05Z rc=0
