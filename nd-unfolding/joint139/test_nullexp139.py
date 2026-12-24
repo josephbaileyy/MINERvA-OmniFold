@@ -5,6 +5,7 @@
 """
 import contextlib
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -27,6 +28,7 @@ ne, R = N.ne, N.ratios139
 WEIGHTS = HERE.parents[1] / "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt"
 GROUPS = {b: [f"{b}_{i}" for i in range(n)] for b, n in N.BANDS.items()}
 RVP = ["Rvp1pi_0", "Rvp1pi_1"]
+UNFOLD_ONE = ne.s5p_numerics.unfold_one                                         # before Run replaces it
 OLD_PROGRAM = "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab"         # s5p_nullexp.py, named in amendment 3
 IDS = list(range(100))
 
@@ -208,6 +210,10 @@ class Run(J.Grids):
         def new(out):
             self.assertEqual(self.go(out, weights="equal"), 0, self.err)
 
+        def untimed(x):
+            """Without how long things took; nothing else is left out."""
+            return {k: untimed(v) for k, v in x.items() if not k.startswith("seconds")} if isinstance(x, dict) else [untimed(v) for v in x] if isinstance(x, list) else x
+
         def same(a, b):
             for (w, e, t), (v, f, u) in zip(a[0], b[0]):
                 self.assertEqual((set(w), set(e)), ({"w_reco", "w_truth", "bkg_w"}, set(f)))
@@ -215,10 +221,9 @@ class Run(J.Grids):
                     self.assertEqual((x.dtype, x.shape, x.tobytes()), (y.dtype, y.shape, y.tobytes()))
             for (x, m), (y, k) in zip(a[1], b[1]):
                 self.assertEqual(x.tobytes(), y.tobytes())
-                m, k = dict(m), dict(k)
+                m, k = untimed(m), untimed(k)
                 self.assertEqual(m.pop("joint139")["flux_draw"], {"rule": "equal"})
-                for r in (m, k):
-                    r.pop("hypothesis"), r.pop("seconds_unfold")
+                m.pop("hypothesis"), k.pop("hypothesis")
                 self.assertEqual(m, k)
         with_it, old34 = self.seen(new, "new-with"), self.seen(self.old, "old-34")                       # Rvp1pi lies in the folder, with weights of its own
         for u in RVP:
@@ -235,6 +240,16 @@ class Run(J.Grids):
         wrong = {**draw, "model": {("Rvp1pi" if b == "Rvn1pi" else b): u for b, u in draw["model"].items()}}
         self.assertEqual([s5p_form.draw_problem(d, want) for d in (with_it[1][0][1]["nuisance_draw"], draw, old34[1][0][1]["nuisance_draw"], wrong)],
                          [None, None] + ["other nuisance bands than declared"] * 2)
+
+    @unittest.skipUnless(importlib.util.find_spec("lightgbm"), "LightGBM is not installed in this Python")
+    def test_control_4_one_whole_experiment_with_the_real_unfolding(self):
+        """The same with LightGBM, as in the jobs. ROOT is imported on this way but not used."""
+        root = {} if importlib.util.find_spec("ROOT") else {"ROOT": mock.MagicMock()}
+        fits = []
+        with mock.patch.object(ne.s5p_numerics, "unfold_one", lambda *a: (fits.append(a[2:]), UNFOLD_ONE(*a))[1]), mock.patch.dict(sys.modules, root):
+            self.test_control_4_one_whole_experiment()
+        self.assertEqual(fits, [(42, 1, 5)] * 12)                                                          # four runs of three seeds
+        self.assertGreater(len(np.unique(self.product("new-with")[0])), 100)
 
     def test_the_weights_reach_signal_and_background(self):
         self.assertEqual(self.go("w"), 0, self.err)

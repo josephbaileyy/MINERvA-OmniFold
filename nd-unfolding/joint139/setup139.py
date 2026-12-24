@@ -19,7 +19,7 @@ declared fits.
 r is NOT computed before the director allows it: R_ALLOWED below names the committed file with the director's line; while it is empty, or the file or the
 line is another, ``shifts`` refuses the four outside generators. The line names the frozen V by its sha256, so it allows r with that V only.
 The half pairs also serve the closure tests (CLOSURE-139), so ``shifts`` opens none of them, for any of the five generators, before the line that
-CLOSURE-139 gets for this use is bound and on main: HALF_ALLOWED names that committed file, its sha256 and the line.
+CLOSURE-139 gets for this use is bound and on main: HALF_ALLOWED names that committed file, its sha256 and the line. While it is empty, all stay closed.
 Outside the generator's own test cells every shift is zero.
 
 ``repeat``: the pilot job that is run twice, on two nodes. Every array must agree bit for bit, and every record field except MAY_DIFFER.
@@ -59,9 +59,9 @@ GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")    
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
 R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
-# The same three for CLOSURE-139's line about this use of the half pairs. The director bound that file on 2026-12-23 (TRUTHS-FIVE-1223)
-HALF_ALLOWED = ("docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS.md", "166cf6010877542ac1cca6db22faab381035c821643e1b0223bac9ba3533241a",
-                "TRUTHS-FIVE BOUND setup.in.json e3a81a39251e3de033fb03d4d5ef6f4939ec311b0391eef1a41f6160a0f072d7 opens the 80 half-simulation files to setup139.py shifts only")
+# The same three for CLOSURE-139's line about this use of the half pairs. Empty: refused. The line bound on 2026-12-23 (TRUTHS-FIVE-1223) names the setup
+# file of the submission that stopped that day (e3a81a39...), so it does not cover the second submission, which needs a line of its own.
+HALF_ALLOWED = None
 R_LINE = r"GO-JOINT139-R \d{4}-\d\d-\d\dT\d\d:\d\dZ V ([0-9a-f]{64})( .*)?"   # the sha256 is the frozen V's
 # The fields in which two runs of one job may differ: which job it was, and how long things took. All others must agree.
 MAY_DIFFER = ("slurm_job", "seconds_unfold", "refinement.seconds")

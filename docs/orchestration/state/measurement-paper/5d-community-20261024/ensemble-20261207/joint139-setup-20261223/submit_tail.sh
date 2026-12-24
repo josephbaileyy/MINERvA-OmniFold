@@ -52,7 +52,7 @@ echo "$plan"
 # The clone takes minutes, so the two checks for another run are repeated here.
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job was submitted meanwhile"
-old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has started meanwhile: $old"
+old=$(compgen -G "$P/$J-*/run/logs/*" | grep -vF "$P/$KNOWN/") && stop "another $J run has started meanwhile: $old"
 NAMES=$(cut -f1 <<< "$plan" | sed "s/^/$JP/; s/-/_/g")         # as slurm_name in rounds139.py
 "$PY" -B "$PROG" submit --run "$PW/setup.json" --script "$W/nd-unfolding/joint139/job139.sh" || stop "submit"
 trap '' PIPE TERM INT HUP
