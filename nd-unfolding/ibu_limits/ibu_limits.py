@@ -2,10 +2,11 @@
 """Binned IBU in the note's tests with added features: run B (Sec. 4.2) and run C (Sec. 4.1). Rules: docs/orchestration/state/ibu-limits-bc-20261224/RULES.md
 
     python3 -B ibu_limits/ibu_limits.py b       --npz of_inputs_5d.npz --out NEW_FILE.json
+    python3 -B ibu_limits/ibu_limits.py b139    --npz of_inputs_5d_v2.npz --out NEW_FILE.json      run B at 139.57 MeV: RULES-B139.md, same folder
     python3 -B ibu_limits/ibu_limits.py c-check --npz lat_1A.npz       --out NEW_FILE.json
     python3 -B ibu_limits/ibu_limits.py c       --npz lat_1A.npz --check C_CHECK.json --out NEW_FILE.json
 
-SIMULATION ONLY. Both files also hold real data. Only the six arrays in ``ARRAYS`` are read, each by its name; no other array is opened and none is listed.
+SIMULATION ONLY. All three files also hold real data. Only the six arrays in ``ARRAYS`` are read, each by its name; no other array is opened and none is listed.
 The whole file is read once as bytes for its sha256. Files are opened with O_NOATIME (joint139/noatime139.py).
 
 The IBU here is made for these two tests. It gives no result of ours.
@@ -32,11 +33,15 @@ import w_injection_139 as W  # noqa: E402
 
 ARRAYS = W.ARRAYS                                                              # MCgen MCreco pass_reco pass_truth w_reco w_truth
 SHA_B = W.SHA["135"]
+SHA_B139 = W.SHA["139.57"]
 SHA_C = "ed08f44d02a1b5c8219c91864924d7d6251925ba1e13884d8dae478c7b0403d7"
 OLD_B = REPO / "docs/orchestration/state/wclosure-5d-20261012/closure_5d_w_bottom_line.json"
+OLD_B139 = REPO / "docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/result_139.json.txt"
+NOTE_B = [-4.2, -9.4, -2.2]                                                    # OmniFold in the note: W's peak bin, the lowest and the highest of the seven cells
+NOTE_B139 = REPO / "docs/orchestration/state/ibu-limits-bc-20261224/note139.json.txt"   # the same at 139.57 MeV; some lanes must not see these, so they aren't here
 PEAK = 1                                                                       # the W bin 1.1 to 1.4 GeV
 KS = (5, 10)
-PRINTED = {"b": 5, "c": 10}
+PRINTED = {"b": 5, "b139": 5, "c": 10}
 IDENTITY = 1e-9
 MAP_WITHIN = 1e-3
 
@@ -109,17 +114,30 @@ def percent(ratios) -> dict:
     return {"W_peak_bin": 100 * (ratios["W"][PEAK] - 1), "cells_lowest": min(cells), "cells_highest": max(cells), "cells": cells}
 
 
-def run_b(npz: Path) -> dict:
-    s, old = W.Sample(npz), json.loads(OLD_B.read_text())
+def differs_139(u: dict, old: dict) -> list:
+    """The numbers without training, against those that OmniFold's test at 139.57 MeV recorded with the same class ``Sample``."""
+    was = old["untrained"]
+    wrong = [f"{k}: {u[k]}, not {was[k]}" for k in ("rows", "rows_with_truth", "rows_dropped", "pseudo_data_rows", "feature_bins") if u[k] != was[k]]
+    wrong += [f"{k}: {u[k]}, not {was[k]}" for k in ("mean_factor", "feature") if not abs(u[k] / was[k] - 1) <= IDENTITY]
+    return wrong + ([] if old["events_sha256"]["139.57"] == SHA_B139 and old["fits"][0]["seed"] == 42 else ["the record is of other events or another seed"])
+
+
+def run_b(npz: Path, what: str = "b") -> dict:
+    s, old = W.Sample(npz), json.loads((OLD_B if what == "b" else OLD_B139).read_text())
     u = s.untrained()
     ref, nom = s.spectrum(s.w_truth * s.f), s.spectrum(s.w_truth)
-    recorded = np.array(old["secondary_eavail_w"]["injected_map"])
-    apart = float(np.max(np.abs(ref / nom - recorded)))
-    omnifold = percent({"W": old["w_marginal"]["unfolded_over_reference_per_bin"], "cells": old["secondary_eavail_w"]["ratio_map"]})
+    if what == "b":
+        recorded = np.array(old["secondary_eavail_w"]["injected_map"])
+        apart = float(np.max(np.abs(ref / nom - recorded)))
+        omnifold = percent({"W": old["w_marginal"]["unfolded_over_reference_per_bin"], "cells": old["secondary_eavail_w"]["ratio_map"]})
+        wrong = W.untrained_wrong(u)
+    else:                                                                      # this record has the feature in the six W bins only, not in the 42 cells
+        apart = float(np.max(np.abs(ref.sum(0) / nom.sum(0) - 1 - old["untrained"]["injected_minus_1_W"])))
+        omnifold = percent({"W": old["fits"][0]["unfolded_over_reference_W"], "cells": old["fits"][0]["unfolded_over_reference_eavail_W"]})
+        wrong = differs_139(u, old)
     note = [round(omnifold[k], 1) for k in ("W_peak_bin", "cells_lowest", "cells_highest")]
-    wrong = W.untrained_wrong(u)
-    wrong += [] if apart <= MAP_WITHIN else [f"the injected feature in the 42 cells differs by up to {apart:.2e}"]
-    wrong += [] if note == [-4.2, -9.4, -2.2] else [f"the recorded OmniFold numbers give {note}, not the note's"]
+    wrong += [] if apart <= (MAP_WITHIN if what == "b" else IDENTITY) else [f"the injected feature differs from the record by up to {apart:.2e}"]
+    wrong += [] if note == (NOTE_B if what == "b" else json.loads(NOTE_B139.read_text())["omnifold_percent"]) else [f"the recorded OmniFold numbers give {note}, not the note's"]
     out = {"untrained": u, "map_apart": apart, "omnifold_as_recorded": omnifold}
     if not wrong:
         n = int(np.prod([len(e) - 1 for e in W.EDGES]))
@@ -204,7 +222,7 @@ def run_c(m: Muon) -> dict:
 # ---------------------------------------------------------------------------------------------- both
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
-    ap.add_argument("what", choices=("b", "c-check", "c"))
+    ap.add_argument("what", choices=("b", "b139", "c-check", "c"))
     ap.add_argument("--npz", type=Path, required=True)
     ap.add_argument("--check", type=Path, help="run C only: c-check's own output")
     ap.add_argument("--out", type=Path, required=True)
@@ -212,14 +230,14 @@ def main(argv=None) -> int:
     try:
         if a.out.exists():
             raise Stop(f"{a.out} exists; a run is never repeated over its own output")
-        want = SHA_B if a.what == "b" else SHA_C
+        want = {"b": SHA_B, "b139": SHA_B139}.get(a.what, SHA_C)
         if a.what == "c":
             c = json.loads(a.check.read_text()) if a.check else {}
             if c.get("what") != "c-check" or c.get("pass") is not True or c.get("events_sha256") != want or c.get("code_sha256") != code():
                 raise Stop("run C needs a passed c-check of this file by this program")
         if (got := W.file_sha(a.npz)) != want:
             raise Stop(f"{a.npz}: sha256 {got}, not {want}")
-        res = run_b(a.npz) if a.what == "b" else compare_c(Muon(a.npz)) if a.what == "c-check" else run_c(Muon(a.npz))
+        res = run_b(a.npz, a.what) if a.what in ("b", "b139") else compare_c(Muon(a.npz)) if a.what == "c-check" else run_c(Muon(a.npz))
         head = {"schema": "ibu-limits/1", "what": a.what, "printed_iterations": PRINTED.get(a.what), "events_sha256": want, "code_sha256": code()}
         with open(a.out, "x") as f:
             f.write(json.dumps(head | res, indent=1, allow_nan=False) + "\n")

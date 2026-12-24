@@ -169,6 +169,47 @@ class Runs(unittest.TestCase):
                 rc, _, r = self.b(events(200_000), **old)
                 self.assertEqual((rc, r["pass"], "results" in r), (3, False, False))
 
+    def b139(self, a, **over):
+        """b139 on a made-up file. OmniFold's record is made up too, with the keys that w_injection_139.py writes."""
+        p, out = save(self.d, a), self.d / "b139.json"
+        out.unlink(missing_ok=True)
+        sha = M.W.file_sha(p)
+        cells = [[None, 0.9 + k / 100, 1, 1, 1, 1] for k in range(7)]
+        rec = {"events_sha256": {"135": "0", "139.57": sha}, "untrained": M.W.Sample(p).untrained(),
+               "fits": [{"seed": 42, "unfolded_over_reference_W": [1, 0.95, 1, 1, 1, 1], "unfolded_over_reference_eavail_W": cells}, {"seed": 52}]}
+        for path, v in over.items():
+            node, *keys = rec, *path.split("__")
+            for k in keys[:-1]:
+                node = node[int(k) if k.isdigit() else k]
+            node[keys[-1]] = v(node[keys[-1]])
+        (self.d / "old139.json").write_text(json.dumps(rec))
+        (self.d / "note.json").write_text(json.dumps({"omnifold_percent": [-5.0, -10.0, -4.0]}))
+        with mock.patch.object(M, "SHA_B139", sha), mock.patch.object(M, "OLD_B139", self.d / "old139.json"), mock.patch.object(M, "NOTE_B139", self.d / "note.json"):
+            rc, s = self.go("b139", "--npz", p, "--out", out)
+        return rc, s, json.loads(out.read_text())
+
+    def test_b139_is_run_b_on_the_other_file(self):
+        a = events(200_000)
+        a["MCgen"][:500, 3:] = -9999                                           # no true q3 or W: left out, as in OmniFold's test
+        rc, text, r = self.b139(a)
+        self.assertEqual((rc, text, r["pass"], r["printed_iterations"]), (0, "b139: PASS\n", True, 5))
+        self.assertEqual(r["untrained"]["rows_dropped"], 500)
+        rc, _, b = self.b(a)
+        self.assertEqual((rc, r["results"], r["ibu"]), (0, b["results"], b["ibu"]))
+        self.assertEqual(sorted(r["results"]), ["10", "5"])
+
+    def test_b139_stops_without_a_result_if_the_record_is_another(self):
+        a = events(50_000)
+        more = lambda v: v + 1  # noqa: E731
+        cases = [{f"untrained__{k}": more} for k in ("rows", "rows_with_truth", "rows_dropped", "pseudo_data_rows")]
+        cases += [{f"untrained__{k}": lambda v: v * (1 + 1e-8)} for k in ("mean_factor", "feature")]
+        cases += [{"untrained__feature_bins": lambda v: [2]}, {"untrained__injected_minus_1_W": lambda v: [v[0], v[1] + 1e-8, *v[2:]]}, {"events_sha256__139.57": lambda v: "0"},
+                  {"fits__0__seed": lambda v: 52}, {"fits__0__unfolded_over_reference_W": lambda v: [1, 0.96, 1, 1, 1, 1]}]
+        for over in cases:
+            with self.subTest(next(iter(over))):
+                rc, _, r = self.b139(a, **over)
+                self.assertEqual((rc, r["pass"], "results" in r), (3, False, False))
+
     def c(self, a, scale=1.0):
         """c-check and c on a made-up file whose own numbers, times ``scale``, are the recorded ones."""
         p = save(self.d, a)
@@ -237,7 +278,7 @@ class Runs(unittest.TestCase):
     def test_wrong_file_or_second_run_stops_before_reading(self):
         p = save(self.d, events(1000))
         with mock.patch.object(M.W, "Sample", side_effect=AssertionError), mock.patch.object(M, "Muon", side_effect=AssertionError):
-            for what in ("b", "c-check", "c"):
+            for what in ("b", "b139", "c-check", "c"):
                 self.assertEqual(self.go(what, "--npz", p, "--out", self.d / "x.json")[0], 3)
             self.assertFalse((self.d / "x.json").exists())
             with mock.patch.object(M, "SHA_B", M.W.file_sha(p)):
@@ -272,8 +313,12 @@ class Constants(unittest.TestCase):
             self.assertIn(line, hidden)
 
     def test_what_is_printed(self):
-        self.assertEqual((M.PRINTED, M.KS, M.PEAK, M.W.EDGES[4][1:3]), ({"b": 5, "c": 10}, (5, 10), 1, [1.1, 1.4]))
+        self.assertEqual((M.PRINTED, M.KS, M.PEAK, M.W.EDGES[4][1:3]), ({"b": 5, "b139": 5, "c": 10}, (5, 10), 1, [1.1, 1.4]))
         self.assertEqual(M.SHA_B, "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f")
+        self.assertEqual(M.SHA_B139, "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f")
+        self.assertEqual(M.NOTE_B, [-4.2, -9.4, -2.2])
+        self.assertTrue(M.OLD_B139.is_file())
+        self.assertEqual(len(json.loads(M.NOTE_B139.read_text())["omnifold_percent"]), 3)
 
 
 if __name__ == "__main__":

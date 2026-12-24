@@ -15,13 +15,18 @@ FAULTS = [
     ("u + self.fixed", "u"), ("[on] / self.eff[on]", "[on]"), ("u, on, back, out = self.prior.copy(), self.eff > 0,", "u, on, back, out = self.prior.copy(), self.eff > -1,"),
     ("range(1, max(ks) + 1)", "range(1, max(ks))"), ("if k in ks:", "if k - 1 in ks or k == 10:"), ("np.any(self.m.data < 0) or ", ""),
     ('c.get("what") != "c-check" or ', ""), ("PEAK = 1", "PEAK = 2"), ("min(cells), \"cells_highest\": max(cells)", "max(cells), \"cells_highest\": min(cells)"), ("ibu.counts(s.w_reco * s.f)", "ibu.counts(s.w_reco)"),
-    ("ref, nom = s.spectrum(s.w_truth * s.f)", "ref, nom = s.spectrum(s.w_truth)"), ("wrong = W.untrained_wrong(u)", "wrong = []"), ("if apart <= MAP_WITHIN", "if True"), ("MAP_WITHIN = 1e-3", "MAP_WITHIN = 1e-2"),
+    ("ref, nom = s.spectrum(s.w_truth * s.f)", "ref, nom = s.spectrum(s.w_truth)"), ("wrong = W.untrained_wrong(u)", "wrong = []"), ("if apart <= (MAP_WITHIN if what == \"b\" else IDENTITY)", "if True"), ("MAP_WITHIN = 1e-3", "MAP_WITHIN = 1e-2"),
     ("sum(axis=(0, 1, 3))", "sum(axis=(0, 1, 2))"), ("self.pass_reco & self.pass_truth", "self.pass_reco"), ("np.where(self.pass_truth, bins(self.gen, self.edges), -1)", "bins(self.gen, self.edges)"),
     ("1 + 0.2 * np.exp", "1 + 0.3 * np.exp"), ("- 0.4) / 0.1", "- 0.4) / 0.2"), ("/ 5.0) ** 0.1", "/ 5.0) ** 0.2"), ("- 0.1) / 0.05", "- 0.1) / 0.06"), ("self.reco[:, 0] - self.gen[:, 0]", "self.gen[:, 0] - self.reco[:, 0]"),
     ("abs(v) <= WITHIN_C[k]", "abs(v) <= 3 * WITHIN_C[k]"), ("if filled == BINS_C", "if True"), ("(m.truth() / m.width).sum())}", "m.truth().sum())}"), ("np.median", "np.mean"), ("ok = ref > 0", "ok = ref > -1"),
     ("m.dpt(0.30), 1.0", "m.dpt(0.10), 1.0"), ("(m.tilt_pz(),) * 2", "(m.tilt_pz(), 1.0)"), ('c.get("pass") is not True or ', ""), ('c.get("events_sha256") != want or ', ""), (' or c.get("code_sha256") != code()', ""),
-    ("if a.out.exists():", "if False:"), ("(got := W.file_sha(a.npz)) != want", "False"), ('{"b": 5, "c": 10}', '{"b": 10, "c": 10}'), ('W.SHA["135"]', 'W.SHA["139.57"]'), ("return 0 if res[\"pass\"] else 3", "return 0"),
+    ("if a.out.exists():", "if False:"), ("(got := W.file_sha(a.npz)) != want", "False"), ('{"b": 5, "b139": 5, "c": 10}', '{"b": 10, "b139": 5, "c": 10}'), ('SHA_B = W.SHA["135"]', 'SHA_B = W.SHA["139.57"]'), ("return 0 if res[\"pass\"] else 3", "return 0"),
     ("IDENTITY = 1e-9", "IDENTITY = 1e-30"), ("ARRAYS = W.ARRAYS ", 'ARRAYS = W.ARRAYS + ("measured",) '),
+    # run B at 139.57 MeV
+    ('"b": 5, "b139": 5,', '"b": 5, "b139": 10,'), ('SHA_B139 = W.SHA["139.57"]', 'SHA_B139 = W.SHA["135"]'), ("wrong = differs_139(u, old)", "wrong = []"), ("if u[k] != was[k]]", "if False]"),
+    ("if not abs(u[k] / was[k] - 1) <= IDENTITY]", "if not abs(u[k] / was[k] - 1) <= MAP_WITHIN]"), ('old["events_sha256"]["139.57"] == SHA_B139 and ', ""), (' and old["fits"][0]["seed"] == 42', ""),
+    ('(MAP_WITHIN if what == "b" else IDENTITY)', "MAP_WITHIN"), ("if note == (NOTE_B if what", "if True or (NOTE_B if what"), ("(OLD_B if what", "(OLD_B139 if what"), ('"b139": SHA_B139}.get', '"b139": SHA_B}.get'),
+    ('"cells": old["fits"][0]["unfolded_over_reference_eavail_W"]})', '"cells": old["fits"][0]["unfolded_over_reference_eavail_W"][:6]})'),
 ]
 
 
