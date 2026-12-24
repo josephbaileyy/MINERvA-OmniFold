@@ -42,3 +42,14 @@ they close themselves. ROOT's and other C++ libraries' own teardown is skipped a
 
 `mutants-row-exit.txt`: 19 of 19 caught. `mutants-runner-new.txt`: the 6 that concern the changed line, 6 of 6. The other 93
 of the runner's list were not run again for this commit. <!-- absence-ok: says which planted faults this commit ran, not that a result is missing -->
+
+`mutants-package-shard0.txt` to `-shard2.txt`: the launch package's 49 new and changed faults at 23a80d16, 49 of 49 caught.
+
+## Notes from the reads (`review` and the director, 2026-12-24)
+
+- **The last flush:** if it raised something other than OSError or ValueError, a row's 0 would stay 0. The product and its sidecar are
+  closed by then, and nothing in the job is known to raise one. The file stays as it was read; if it ever changes, this goes with it.
+- **`aside` also refuses if a `.partial-` file lies under the root.** `FORM-REST.md` doesn't list that. The fetch of 05:17Z counted none.
+- **Expect one `NEITHER` line,** for `fs4_T1R_stability_j51`, which was cut off before it wrote a product.
+- **`submit-rest` prints "SUBMITTED: bad array subscript" on stderr** for its first job, because the list of jobs is still empty. The value
+  it uses is right.

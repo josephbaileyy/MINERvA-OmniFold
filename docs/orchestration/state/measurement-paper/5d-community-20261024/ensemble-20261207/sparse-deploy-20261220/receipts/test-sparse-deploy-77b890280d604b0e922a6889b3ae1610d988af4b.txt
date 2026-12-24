@@ -1,0 +1,33 @@
+budget rc=0 Ran 2 tests in 76.834s OK 
+spans rc=0 Ran 9 tests in 42.191s OK 
+t1 rc=0 Ran 22 tests in 87.170s OK 
+  BUDGET verify deploy=2769 wrapper=2768 cap=4000
+  BUDGET arrays-a producer=1a08792570e688c0ff428a5d0c57848559b49531 deploy=21600 wrapper=20345 producer=1254 cap=30000
+  BUDGET arrays-a producer=2c96065956d59b29a1ec0e7c611d52536f92a785 deploy=27200 wrapper=20345 producer=6854 cap=30000
+  BUDGET arrays-a producer=4231b14de5ea693e92cb31b1358a816b5c2f6625 deploy=27347 wrapper=20345 producer=7001 cap=30000
+  BUDGET arrays-a producer=a4fde1d9cae498d39161dd0478de95258db36c69 deploy=27591 wrapper=20345 producer=7245 cap=30000
+  BUDGET arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=21616 wrapper=20345 producer=1270 cap=30000
+  BUDGET final mode=submit deploy=20952 wrapper=9340 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+  BUDGET final mode=submit-p deploy=28729 wrapper=9350 producers=2c960659:7767,4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+  BUDGET final mode=p-only deploy=17088 wrapper=9320 producers=2c960659:7767 cap=38000
+  BUDGET final mode=smoke deploy=20952 wrapper=9340 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
+  BUDGET final mode=smoke-p deploy=17088 wrapper=9320 producers=2c960659:7767 cap=38000
+  BUDGET final mode=submit-r deploy=22982 wrapper=9350 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+  BUDGET final mode=smoke-r deploy=22982 wrapper=9350 producers=4f5a613f:2049,66cf3129:2020,abdc88c5:1983,ee299e10:7579 cap=38000
+..
+----------------------------------------------------------------------
+Ran 2 tests in 76.834s
+
+OK
+.....  SPAN arrays-a (u39 producer) deploy_inodes=27347
+.  SPAN verify deploy_inodes=2768
+...
+----------------------------------------------------------------------
+Ran 9 tests in 42.191s
+
+OK
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 87.170s
+
+OK
