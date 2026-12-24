@@ -365,9 +365,12 @@ class TheLatencyOfTheUnrepaired2DArmIsAsserted(unittest.TestCase):
 
 class TheCanonicalRootMustNotReachPositionZero(unittest.TestCase):
 
-    def setUp(self):
-        self.found = rooted_insert_files(
-            lambda rel: (REPO / rel).read_text(encoding="utf-8", errors="replace"))
+    @classmethod
+    def setUpClass(cls):
+        # One scan for the class: it reads every tracked .py (about 40 s on a hosted runner), no test changes the tree or
+        # `found`, and a scan per test gave the same list eight times.
+        cls.found = tuple(rooted_insert_files(
+            lambda rel: (REPO / rel).read_text(encoding="utf-8", errors="replace")))
 
     def test_no_file_outside_the_named_set_feeds_a_rooted_insert(self):
         """FIRES on a new instance. This is the ratchet."""

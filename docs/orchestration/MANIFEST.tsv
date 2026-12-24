@@ -391,6 +391,7 @@ docs/orchestration/DECISION-20261223-joseph-abstract-intro-v2.md	tracked	LIVE	do
 docs/orchestration/DECISION-20261223-joseph-fig10-nuwro-ch.md	tracked	LIVE	document		20261223	open		route-only	no
 docs/orchestration/DECISION-20261223-joseph-shorter-text.md	tracked	LIVE	document		20261223	open		route-only	no
 docs/orchestration/DECISION-20261224-joseph-comments-hidden-in-release.md	tracked	LIVE	document		20261224	open		route-only	no
+docs/orchestration/DECISION-20261224-same-rules-for-all-models.md	tracked	LIVE	document		20261224	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -49213,6 +49214,8 @@ docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/AMENDMENT-1.md	tra
 docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/ANSWER-blind-author.md.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/QUESTION-blind-author.md.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/empty-135/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/empty-135/empty.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/AMENDMENT-1-CLARIFICATION-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/AMENDMENT-2-CLARIFICATION-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -49328,6 +49331,10 @@ docs/orchestration/state/v2-20261130/note-fig2-139-20261223/runs/CHECKS.txt	trac
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/tools/check_values.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/tools/make_fig2_139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/tools/run.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224/figures.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224/paper_fig2_joint.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224/q3_excess_projection.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/out-commit-check-20261220/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/out-commit-check-20261220/out_commit_check.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/out-commit-check-20261220/test_out_commit_check.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -50184,6 +50191,7 @@ docs/orchestration/test_probe_oi120c_p4_retirement.py	tracked	MACHINE	test-scrip
 docs/orchestration/test_probe_oi120c_verdict.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_r5_meter.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_receipt_verdict_is_not_the_superseded_one.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_record_checks_workflow.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_slurm_array_status.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_usagectl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_verify_f8b_attestation.py	tracked	MACHINE	test-script			generated		exact-path-only	no
