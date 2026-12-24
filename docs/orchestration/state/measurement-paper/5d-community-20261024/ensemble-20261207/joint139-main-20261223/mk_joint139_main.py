@@ -49,7 +49,11 @@ def renamed(raw):
     return raw
 
 
+# The setup submission lets one older folder pass, its own stopped run. This run has none, so any older run stops it.
+KNOWN = b' | grep -vF "$P/$KNOWN/"'
 HEAD = [
+    (b"KNOWN=$J-20261223T161311Z                         # stopped at its input check on 2026-12-23, before any experiment; it stays there\n", b""),
+    (KNOWN, b""),
     (b"JP=j139s_;", b"JP=j139_;"),
     (b"NODE_H=12                                          # the declaration's limit for the setup; about 8.8 expected",
      b"NODE_H=240                                         # the declaration's limit for power and calibration"),
@@ -87,6 +91,7 @@ cancel() {
 }
 """
 TAIL = [
+    (KNOWN, b""),
     (b"# The setup file, with this PW's paths. The first job", b"# The run file, with this PW's paths. The first job"),
     (b"\"$PW/setup.in.json\" > \"$PW/setup.json\" ) || stop \"setup.json\"\n", b"\"$PW/run.in.json\" > \"$PW/run.json\" ) || stop \"run.json\"\n"),
     # the 37 files of inputs.tsv, which the design names as ../inputs/...: copied from scratch, each hashed as it is read, without moving its access time

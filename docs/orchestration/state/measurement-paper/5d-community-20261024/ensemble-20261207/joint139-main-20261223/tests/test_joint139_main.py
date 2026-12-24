@@ -128,9 +128,11 @@ class Remote(unittest.TestCase):
             r = self.submit(**env)
             self.assertEqual((r.returncode, why in r.stdout, self.calls()), (2, True, []), r.stdout[-600:])
             self.clear()
-        (self.ps / PW / "run/logs").mkdir(parents=True)
-        (self.ps / PW / "run/logs/x.out").write_text("")
-        self.assertIn("run has already started", self.submit().stdout)
+        for name in (PW, "joint139main-20261223T161311Z"):                      # the second has the date of the setup's stopped run, which only the setup lets pass
+            (self.ps / name / "run/logs").mkdir(parents=True)
+            (self.ps / name / "run/logs/x.out").write_text("")
+            self.assertRegex(self.submit().stdout, "run has (already )?started")
+            self.clear()
 
     def test_a_broken_submission_is_cancelled(self):
         """By the numbers, and by name only the one job whose number may be lost. The first job, on hold, goes last. None is left."""
