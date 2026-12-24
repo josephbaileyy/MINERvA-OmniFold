@@ -58,9 +58,10 @@ class Launch(unittest.TestCase):
         cls.text = (PKG / "submit_remote.sh").read_text()
         cls.files = re.search(r'\nFILES="([^"]*)"\n', cls.text)[1].split()
         cls.repo = cls.base / "repo"
-        for f in cls.files:
+        cls.pin = re.search(r"\nC=([0-9a-f]{40}) ", cls.text)[1]
+        for f in cls.files:                                                        # the bytes that the job will run, not this checkout's
             (cls.repo / f).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / f, cls.repo / f)
+            (cls.repo / f).write_bytes(subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{cls.pin}:{f}"], capture_output=True, check=True).stdout)
         (cls.repo / "not-listed.txt").write_text("the clone must not hold this file\n")
         (cls.repo / ".gitignore").write_text("__pycache__/\n")
         for a in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
@@ -239,17 +240,16 @@ class Launch(unittest.TestCase):
         self.stops("signal", cancelled="scancel 777", SIG="1")
 
     def test_the_launcher_is_small139s(self):
-        if "@@COMMIT@@" in self.text:
-            self.skipTest("the commit isn't filled in yet")
         body = MK.generate(REPO)
         self.assertEqual((PKG / "connect_pn139.sh").read_bytes(), body)
-        c = re.search(r"\nC=([0-9a-f]{40}) ", self.text)[1]
-        old = subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{c}:{MK.SMALL}"], capture_output=True).stdout.decode().splitlines()
-        rest = [b[:7] for a, b in zip(old, body.decode().splitlines(), strict=True) if a.replace("small139", "pn139") != b]
-        self.assertEqual(rest, ["# The s", "SL_SHA=", "SF_SHA="])
-        for f in self.files:                                                       # the listed files at the commit are the tested ones
-            blob = subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{c}:{f}"], capture_output=True, check=True).stdout
-            self.assertEqual(blob, (ROOT / f).read_bytes(), f)
+        old = subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{self.pin}:{MK.SMALL}"], capture_output=True, check=True).stdout.decode()
+        old, new = old.replace("small139", "pn139").splitlines(), body.decode().splitlines()
+        extra = [x for x in new if "STOPFILE" in x]
+        self.assertEqual([x[:9] for x in extra], ["STOPFILE=", "[ ! -e \"$"])
+        rest = [b for a, b in zip(old, [x for x in new if x not in extra], strict=True) if a != b]
+        self.assertEqual([x[:7] for x in rest], ["# The s", "# by mk", "# submi", "OUTROOT", "SL_SHA=", "SF_SHA="])
+        self.assertEqual(rest[3], "OUTROOT=/Users/josephbailey/ens-build-data/pn139")
+        self.assertLess(new.index(extra[1]), next(i for i, x in enumerate(new) if x.startswith("step s ")))
 
 
 if __name__ == "__main__":
