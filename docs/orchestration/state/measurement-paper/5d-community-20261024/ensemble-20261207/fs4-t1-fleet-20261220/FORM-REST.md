@@ -30,11 +30,15 @@ without the key.
      later job has started, and the new folder isn't there yet.
    - At the end it checks that every other file under the root, prep's and run_0's included, is as before: the same file, size
      and time.
-   - New files: 2, and folders for the moved files.
+   - It is no job and uses no node-hours. It makes at most 9 new entries: 2 files and 7 folders.
+   - If it stops half-way, `LIST.tsv` in the new folder names every file, there is no second try, and it goes to the director.
 3. **The four jobs:** run_1 and run_2 (10 nodes, 0:45), run_3 (8 nodes, 0:45), the readout (1 node, 0:30). Each waits until the one
    before has ended well. Account m3246_g, GPU. The step refuses if a product or log of run_1 to run_3 is still in the root.
    New files: within the 12,000 and 3 GiB already reserved for the rerun.
 4. **The fetch** reads only. The output is committed before anyone reads it; cov2d's CLEAN comes first.
+
+**The limit on files and space** is the one in `GO-FORM.md`: 9,200,000 files and 18.4 TiB, with 30,000 files kept spare. The director set
+it for the steps of that form, so these four need the director's word for it. Steps 1 and 3 check it; steps 2 and 4 don't.
 
 **Node-hours:** at most 21.5 (7.5 + 7.5 + 6.0 + 0.5). 11.79 of the ceiling of 40 are used, so 28.21 are left. `step_left` in
 `t1-go.txt` stays 34.3694: it's the same for every job under this root, and each job takes off what the ones before it used,
