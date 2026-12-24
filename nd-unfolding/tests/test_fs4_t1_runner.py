@@ -63,13 +63,17 @@ class T1Derived(unittest.TestCase):
         planted = (ND / DV.DERIVED).read_text().replace("set -o pipefail   # NOT set -u", "set -o pipefail", 1)
         self.assertNotEqual(planted, DV.derive(parent, DV.SBATCH_T1), "an unlisted change breaks the replay")
 
-    def test_the_lanes_are_the_parents_pipeline_byte_for_byte(self):
+    def test_the_lanes_are_the_parents_pipeline_but_for_the_row_exit(self):
+        """T1-EXIT-1224: one line differs, and only by the wrapper in front of the row's program"""
         def lanes(text):
             lines = text.split("\n")
             start = lines.index("IFS= read -r -d '' LANES <<'EOF'") + 1
             return lines[start:lines.index("EOF", start)]
         job = lanes((ND / DV.DERIVED).read_text())
-        self.assertEqual(job, lanes((ND / DV.PARENT).read_text()))
+        parent = lanes((ND / DV.PARENT).read_text())
+        self.assertEqual(sum(a != b for a, b in zip(job, parent)), 1)
+        self.assertEqual("\n".join(job).count("fs4_row_exit.py"), 1)
+        self.assertEqual([l.replace('python3 nd-unfolding/fs4_row_exit.py "nd-unf', 'python3 "nd-unf') for l in job], parent)
         self.assertGreater(len(job), 10)
         self.assertIn('estimator_stability_probe.py" gate --task "$id"', "\n".join(job), "the bound gate")
 
@@ -300,7 +304,10 @@ a = sys.argv[1:]
 root = pathlib.Path(a[a.index("--root") + 1])
 line = " ".join(a)
 if os.environ.get("FS4_FAIL") and os.environ["FS4_FAIL"] in line:
-    sys.exit(1)
+    exec(os.environ.get("FS4_FAIL_HOW", "sys.exit(1)"))
+if os.environ.get("FS4_EXIT_CRASH") and os.environ["FS4_EXIT_CRASH"] in line:   # ROOT's crash of job 63796800
+    import atexit, signal
+    atexit.register(lambda: os.kill(os.getpid(), signal.SIGSEGV))
 if a[0] == "prep":
     key = a[a.index("--key") + 1]
     if "--reuse-step3" not in a:
@@ -365,6 +372,7 @@ class T3Job(unittest.TestCase):
         (nd / "fs4_t1_queue.py").write_text(
             f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fs4_t1_queue as q\nsys.exit(q.main(sys.argv[1:]))\n")
         (nd / "fs4_t1_entry.py").write_text(STUB_ENTRY)
+        shutil.copy(ND / "fs4_row_exit.py", nd)
         for name in ("fs4t1_manifest.py", "fs4t1_readout.py"):
             (nd / name).write_text(STUB_READ)
         (nd / "s5c_coverage.py").write_text("")
@@ -831,6 +839,35 @@ class T3Job(unittest.TestCase):
         self.assertEqual(p.returncode, 1, p.stderr)
         self.assertTrue((self.OUT / "log-run-3" / "FAILED").read_text().startswith("SHA256SUMS"))
         self.assertFalse((self.OUT / "log-run-3" / "DONE").exists())
+
+    # ------------------------------------------------------------------------------------ T1-EXIT-1224: a row's end
+    def test_a_row_that_crashes_in_an_exit_routine_is_done(self):
+        """job 63796800: a row had written its product and left with 0, then an exit routine crashed. The job goes on."""
+        self.at("prep")
+        self.env["FS4_EXIT_CRASH"] = tid = self.ids("job-3-node-1.tsv")[2]
+        p = self.job("run", 8, "3", cap=2.4)
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        J = self.OUT / "log-run-3"
+        self.assertTrue((J / "node-1" / f"{tid}.end").exists())
+        self.assertEqual(json.loads((J / "DONE").read_text())["ended"], len(self.ids("job-3.tsv")))
+
+    def test_a_row_that_fails_still_stops_the_job(self):
+        """a number, a text, an exception, a signal, and a failure whose exit routine crashes too"""
+        for how in ("sys.exit(5)", "sys.exit(256)", "sys.exit('refusing: x')", "raise ValueError('broken row')",
+                    "os.kill(os.getpid(), 9)", "os.kill(os.getpid(), 11)",
+                    "import atexit; atexit.register(lambda: os.kill(os.getpid(), 11)); sys.exit(5)"):
+            with self.subTest(how=how):
+                self.at("prep")
+                self.env["FS4_FAIL"], self.env["FS4_FAIL_HOW"] = (tid := self.ids("job-3-node-1.tsv")[2]), how
+                p = self.job("run", 8, "3", cap=2.4)
+                self.assertEqual(p.returncode, 1, p.stderr[-2000:])
+                J = self.OUT / "log-run-3"
+                self.assertFalse((J / "DONE").exists())
+                self.assertFalse((J / "node-1" / f"{tid}.end").exists())
+                self.assertIn("a task failed on node 1", (J / "node-1" / "STOP").read_text())
+                log = (J / "node-1" / "tasks" / f"{tid}.log").read_text()
+                self.assertEqual("refusing: x\n" in log, "refusing" in how, log)
+                self.assertEqual("ValueError: broken row\n" in log, "ValueError" in how, log)
 
     # ------------------------------------------------------------------------------------------- the readout
     def test_the_readout_refuses_without_every_run_jobs_done(self):
