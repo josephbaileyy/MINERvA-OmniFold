@@ -99,6 +99,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, estimators: C4's timing fit (the director's ruling C4-INSTALL-1222: its own GO)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c4-timing-20261223":
         "C4's timing fit (login route, one debug job)",
+    # 2026-12-24, estimators: C4's development runs K1 (every stage needs its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c4-dev-20261224":
+        "C4's development runs (login route, GPU nodes in CPU mode)",
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
