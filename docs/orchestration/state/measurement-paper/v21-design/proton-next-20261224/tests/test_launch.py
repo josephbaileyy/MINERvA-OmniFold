@@ -1,7 +1,8 @@
-"""Tests of the proton run's launch scripts (local; no NERSC, no real event).   python3 -B tests/test_launch.py [-v]    (awkward, numpy, uproot)
+"""Tests of the proton run's launch scripts (local; no NERSC, no real event).   python3 -B tests/test_launch.py [-v]
 
 The submit script runs for real on a fake pscratch with stub Slurm commands, and the job then runs from the files it wrote: the real
-reading program on the made-up files of test_pn_read.py, and a stand-in for the fit until its rule is bound. Launcher as w-launch-20261224's."""
+reading program on the made-up files of test_pn_read.py, and a stand-in for the fit. These two classes need numpy, awkward and uproot, else they are skipped (GitHub has no uproot); Package and
+Launcher run everywhere. Launcher as w-launch-20261224's."""
 import hashlib
 import importlib.util
 import os
@@ -17,7 +18,10 @@ PKG = Path(__file__).resolve().parents[1]
 REPO = PKG.parents[5]
 sys.path[:0] = [str(PKG / "tests"), str(REPO / "docs/orchestration/fleet-power")]
 import fleet_test_support as fts  # noqa: E402
-import test_pn_read as R  # noqa: E402
+
+HAVE = all(importlib.util.find_spec(m) for m in ("numpy", "awkward", "uproot"))
+if HAVE:
+    import test_pn_read as R  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("mk_pnext", PKG / "mk_pnext.py")
 MK = importlib.util.module_from_spec(spec)
@@ -50,7 +54,7 @@ def fake_bin(d, name, body):
     (d / "bin" / name).chmod(0o755)
 
 
-class Base(R.Base):
+class Base(R.Base if HAVE else unittest.TestCase):
     """test_pn_read.py's made-up files, and a fake pscratch and Slurm round them"""
 
     def setUp(self):
@@ -153,6 +157,7 @@ class Package(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+@unittest.skipUnless(HAVE, "needs numpy, awkward and uproot")
 class Remote(Base):
     def test_submits_one_debug_job(self):
         r = self.submit()
@@ -177,6 +182,7 @@ class Remote(Base):
         self.assertEqual((self.submit().returncode, self.calls()), (2, []))
 
 
+@unittest.skipUnless(HAVE, "needs numpy, awkward and uproot")
 class Job(Base):
     def test_from_submit_to_the_fetch(self):
         pw, r = self.run_it()

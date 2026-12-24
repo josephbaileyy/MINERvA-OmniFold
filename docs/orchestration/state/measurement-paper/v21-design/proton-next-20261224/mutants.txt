@@ -1,4 +1,4 @@
-tests/plant_faults.py (38), tests/plant_faults_launch.py (31) and tests/plant_faults_fit.py (88), all faults on the files below, 2026-12-24T17:58:31Z
+tests/plant_faults.py (38), tests/plant_faults_launch.py (31) and tests/plant_faults_fit.py (88), all faults on the files below, 2026-12-24T19:22:07Z
 reading and launch: Python 3.12.16 numpy 1.26.4 uproot 5.6.2 awkward 2.8.4
 fit: Python 3.11.14 numpy 1.26.4 scikit-learn 1.6.1 lightgbm 4.6.0
 d0a0f13cdbde02e2e29b91b65ae1a07aee373d121f733c22294efa10e8f48d5b  pn_read.py
@@ -12,7 +12,7 @@ e92b355d1b626ca1a2b3397a00c80eed97790a3f2851f170101437a63c692622  RULE.md
 6ba751702ac4ad371d0cb09fc307a0d0669251e2f89fd7b984e608cdf2569651  tests/plant_faults.py
 43d317ebafc9626143ef7f9e19b2e3f5288e04510678cb0e77a59b0ebad70efa  tests/plant_faults_fit.py
 77d9b9ce82180631a64dfc545233fa4dddd6773581b653e9c0d812986a37de46  tests/plant_faults_launch.py
-22744432c1d296431fb73b8d69536d7f38b0330b8dfbcaf2871eee7115d43ac5  tests/test_launch.py
+aa8f486e589d7804bc7b85befb2d898c76f3c449031780c6048c293cab04a91c  tests/test_launch.py
 f94ae9f14670aeeca588651982b0babe6491b7f6083a75f6a0bcae32f72cc66f  tests/test_pn_fit.py
 3c5268ee43c35ff789b95fac7ee6dc9739fdaf4f72c46ec3a40e8f71655db22a  tests/test_pn_read.py
 == reading
