@@ -73,6 +73,8 @@ the merge. Each check is its own named step, and every step runs even when an ea
   numerical suite, one of whose preconditions is platform-dependent), `tests/test_mnv_guarded_run.py`
   and `tests/test_uq_remediation.py`. Each holds a closed set of the tree exact, and five of them sat red on main
   because nothing ran them. One step installs `numpy==1.26.4`, `scipy==1.15.2` and `scikit-learn==1.6.1` for them;
+- the class verifier's `ensemble-20261207/class-verifier-20261209/test_class_verify_f0.py` (since 2026-12-24, the director), in the
+  same job: it holds the list of programs that read a class verifier's report exact, and sat red on main from 2026-12-22 on;
 - `docs/orchestration/test_verify_receipt_artifacts.py` (since 2026-12-02): its pinned-exemption tests hold
   `EXEMPT_BARE` equal to the director's rulings, so a new pin needs its test row in the same change;
 - the launch packages' own test suites (since 2026-12-14, the director, after #2167 merged with arrays-a's

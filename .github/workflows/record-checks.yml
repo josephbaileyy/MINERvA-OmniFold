@@ -452,6 +452,17 @@ jobs:
         working-directory: nd-unfolding
         run: python3 -m pytest -q -p no:cacheprovider tests/test_uq_remediation.py
 
+      # The director, 2026-12-24: the census of the programs that read a class verifier's report ran nowhere, and was red on
+      # main from 2026-12-22 on (fixed by #2865). It reads the committed tree, so any new reader anywhere turns it red.
+      - name: "ratchets: class verifier, including the census of its readers (test_class_verify_f0.py)"
+        if: ${{ !cancelled() }}
+        working-directory: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python3 -B test_class_verify_f0.py
+
       - *clean-checkout
 
   # --- Job 4: the tests of the code folders joint139 and closure139 (in `ratchets` until 2026-12-24, which was then the

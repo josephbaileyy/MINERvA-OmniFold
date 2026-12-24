@@ -189,6 +189,35 @@ one's `fs4_T1R_stability_j46`.
 - **Charged so far:** 5.0956 (the stopped root: prep 397 s and run job 0 1,896 s, on 8 nodes each) + 0.2883 (first pilot) + 0.2467 (second pilot) = 5.6306
   GPU node-hours. That leaves 34.3694 of 40 as `step_left`; the main set's TimeLimit bound is 33.0.
 
+### The rerun at NERSC (2026-12-24): stopped at run job 1
+
+Approved by the director under Joseph's blanket approval, one signed line for each step. Deploy commit 391e1176719eacf0de3b286e0ecfe979cd507289.
+
+| step | receipt | result |
+|---|---|---|
+| queue | `receipts/queue-20261224T020953Z/` | exit 0; 60 queue files at their committed sums |
+| submit | `receipts/submit-20261224T021653Z/` | exit 0; six jobs, 63796798 to 63796803 |
+| main fetch | `receipts/fetch-main-20261224T051751Z/` | 634 files; "stopped behind 63796800 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled" |
+| two row logs | `receipts/fetch-rowlogs-20261224T054736Z/` | the logs of `fs4_T1R_stability_j50` and `_j51` |
+
+| job | state | time | rows |
+|---|---|---|---|
+| prep, 63796798 | COMPLETED | 379 s on 8 nodes | 60 of 60 done |
+| run_0, 63796799 | COMPLETED | 995 s on 10 nodes | 50 of 50 done |
+| run_1, 63796800 | **FAILED 1:0** | 919 s on 10 nodes | 48 done, 1 failed, 1 cut off |
+| run_2, run_3, the readout | CANCELLED, never started | 0 | none |
+
+**Why it stopped:** `fs4_T1R_stability_j50` had finished its work and was leaving with code 0. ROOT then crashed in one of Python's exit
+routines, and the process ended with 129. The job stops at the first failed row, and `_j51` on the same node was cut off with it. It
+is no result about the estimator, and neither memory nor time ran out. The product of `_j50` was already under its final name; whether
+it matches its sidecar is not checked yet.
+
+**The time with full nodes is now measured:** the longest finished row took 920 s, against a run job's limit of 2,700 s. No row
+went over its declared peak: at most 43.61 GiB of 44, and 29.23 of 29.3.
+
+**Charged:** 6.1589 GPU node-hours for this run, 11.7895 in all, so 28.2105 of the 40 are left. No readout ran, so there is no
+result. What follows is ruled in T1-EXIT-1224 (#2873).
+
 ## The 121 at-risk scratch files
 
 The readouts read 121 files in two older scratch folders. NERSC may delete a file 56 days after its last read. They were
