@@ -109,12 +109,16 @@ def truth(g0, emit, open_file, selset, runs):
     varies("the stored protons", ev["stored_protons"])
     if not ok.any() or (n[ok] == 0).mean() >= MAX_EMPTY:
         raise Stop("%d of %d selected signal events have no stored particle" % ((n[ok] == 0).sum(), ok.sum()))
-    for b in ("w_truth", "w_reco") + SIM5:
-        if not np.isfinite(ev[b][ok]).all():
-            raise Stop("%s is not finite in a selected event" % b)
-    for b in ("w_truth",) + TRUE5:
-        if not np.isfinite(ev[b]).all():
-            raise Stop("%s is not finite" % b)
+    if not np.isfinite(ev["w_reco"][ok]).all():
+        raise Stop("w_reco is not finite in a selected event")
+    if not np.isfinite(ev["w_truth"]).all():
+        raise Stop("w_truth is not finite")
+    # The event loop writes NaN where W squared is negative or q3 has no value. Such an event stays: it is in no bin (rule, section 9).
+    for b in TRUE5:
+        bad = ~np.isfinite(ev[b])
+        emit("N", "undefined", b, "passed=%d" % (bad & ok).sum(), "missed=%d" % (bad & ~ok).sum())
+    for b in SIM5:
+        emit("N", "undefined", b, "passed=%d" % (~np.isfinite(ev[b][ok])).sum())
     return ev
 
 
@@ -152,9 +156,9 @@ def candidates(g0, emit, open_file, paths, key, n_expected, with_pdg):
     out = {b: ak.to_numpy(col[b]) for b in ones}
     out.update({b: ak.to_numpy(ak.flatten(col[b], axis=1)) for b in lists})
     for b in (LEAD, LEAD_PION, SEC, SEC_PION):
-        if not np.isfinite(out[b]).all():
-            raise Stop("%s is not finite" % b)
-        varies(b, out[b])
+        good = np.isfinite(out[b])                     # an undefined score is above nothing, so its candidate doesn't count
+        emit("N", "undefined", b, "values=%d" % (~good).sum(), "of=%d" % good.size)
+        varies(b, out[b][good])
     emit("C", "mc", "sz_hist=" + g0.sz_hist(size), "pdg=%s" % ("yes" if with_pdg else "no"))
     return out, size
 

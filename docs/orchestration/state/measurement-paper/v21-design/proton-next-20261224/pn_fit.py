@@ -144,8 +144,8 @@ class Sample:
         self.n_selected, self.n_outside = int(ok.sum()), int((~inside).sum())
         self.x, self.w_fit, self.w_truth = x[self.row], ev["w_reco"][ok][self.row].astype(float), ev["w_truth"][ok][self.row].astype(float)
         self.fine_true, self.fine_sim = true[ok][self.row], tools.grid.fine_index(self.x)
-        if (self.w_truth <= 0).any() or (self.w_fit <= 0).any():
-            raise Stop("control 1: a selected event has a weight that isn't positive")
+        if not ((self.w_truth >= 0).all() and (self.w_fit >= 0).all()):
+            raise Stop("control 1: a selected event has a negative or undefined weight")
         self.stored, self.above = ev["stored_protons"][ok][self.row], ev["MC_nproton"][ok][self.row]
         w = ev["w_truth"].astype(float)
         self.target = {"stored": more_protons(tools, ev["stored_protons"], w, true)[ok][self.row],

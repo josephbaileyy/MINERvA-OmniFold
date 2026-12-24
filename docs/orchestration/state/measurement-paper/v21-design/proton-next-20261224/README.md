@@ -19,6 +19,9 @@ Playlist 1B, 135 MeV version, simulation; data only for whether the branches are
   so step 1 may take 1,200 s. Step 2 gets what is left and doesn't start with less than 300 s.
   With 471,121 made-up events one fit takes 0.7 to 0.9 s here (4 threads, busy machine), so all 600 fits about 8 minutes; the job has 16 threads.
 - **Exit codes:** 0 all; 3 the fit is done but the data part of the reading stopped; 4 the reading stopped, no fit; 5 the fit stopped or had no time; 2 a guard; 9 a file changed.
+- **Undefined numbers don't stop the run.** The event loop writes NaN where the true W² is negative or the true q3 has no value. The reading program
+  counts and prints such events, by quantity and for passed and missed ones, and the fit program puts them in no bin with weight 1 (rule, section 9). A
+  selected event with an undefined measured value lies outside the grid, and a candidate with an undefined score doesn't count. An undefined weight stops the run.
 - **The job's log** holds checks, versions, exit codes and times, no result. The fetch prints both text files and the sizes, never the events.
 
 ## What is new against a package that ran
@@ -37,7 +40,7 @@ Playlist 1B, 135 MeV version, simulation; data only for whether the branches are
 ## Tests
 `tests/test_pn_read.py`: 21. `tests/test_launch.py`: 15. `tests/test_pn_fit.py`: 27; its fast part compares the program with slow
 loops, its real part needs LightGBM 4.6.0 and scikit-learn. The submit script and the job run for real, with stand-ins for Slurm, conda and the fit, and the
-real reading program on made-up files. `mutants.txt`: 151 planted faults, all caught.
+real reading program on made-up files. `mutants.txt`: 157 planted faults, all caught.
 
 **Not tested here:** the real files, the two real environments, and a real `std::vector` branch, which uproot can't write. Its type name was
 checked on a public example file.

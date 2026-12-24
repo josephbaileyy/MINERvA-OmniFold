@@ -40,10 +40,14 @@ F = [
     ("g0.ARRAYS += (SEC_PION,)", "g0.ARRAYS += ()"),
     ('if (n != ak.to_numpy(ak.num(pdg, axis=1))).any():', "if False:"),
     ("0 if state[\"data\"] == \"ok\" else 3", "0"),
-    ('        if not np.isfinite(ev[b][ok]).all():', "        if False:"),
-    ('        if not np.isfinite(ev[b]).all():', "        if False:"),
-    ('        if not np.isfinite(out[b]).all():', "        if False:"),
-    ('        varies(b, out[b])\n', ""),
+    ('    if not np.isfinite(ev["w_reco"][ok]).all():', "    if False:"),
+    ('    if not np.isfinite(ev["w_truth"]).all():', "    if False:"),
+    ("(bad & ok).sum()", "bad.sum()"),
+    ("(bad & ~ok).sum()", "bad.sum()"),
+    ("(~np.isfinite(ev[b][ok])).sum()", "(~np.isfinite(ev[b])).sum()"),
+    ('        varies(b, out[b][good])\n', ""),
+    ("varies(b, out[b][good])", "varies(b, out[b])"),
+    ("(~good).sum()", "0"),
 ]
 
 

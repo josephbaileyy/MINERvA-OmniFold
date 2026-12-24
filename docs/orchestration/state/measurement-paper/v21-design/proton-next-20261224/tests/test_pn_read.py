@@ -237,13 +237,34 @@ class Simulation(Base):
         self.stops("different lengths")
 
     def test_a_number_that_is_not_finite(self):
-        for b, row in (("sim_q3", 7), ("MC_W", 70), ("w_truth", 70)):
+        for b, row in (("w_reco", 7), ("w_truth", 7), ("w_truth", 70)):
             def bad(c, b=b, row=row):
                 v = c[b].copy()
                 v[row] = np.nan
                 return {b: v}
             self.selset(bad)
             self.stops("%s is not finite" % b)
+
+    def test_undefined_values_are_counted_and_stay(self):
+        """rows 5 to 64 are 1B's passed events, 65 to 80 its missed ones; the others belong to other playlists"""
+        rows = {"MC_W": [6, 70, 71], "MC_q3": [7, 8, 72], "MC_eavail": [], "sim_W": [9, 73], "sim_pz": [10, 11]}
+
+        def bad(c):
+            new = {b: c[b].copy() for b in rows}
+            for b, r in rows.items():
+                new[b][r + [0, 85]] = np.nan
+            new["MC_W"][12] = np.inf
+            return new
+        self.selset(bad)
+        self.assertEqual(self.go(), 0, self.text)
+        want = dict.fromkeys(R.TRUE5, (0, 0)) | {"MC_W": (2, 2), "MC_q3": (2, 1)}
+        for b, (passed, missed) in want.items():
+            self.assertIn("N\tundefined\t%s\tpassed=%d\tmissed=%d\n" % (b, passed, missed), self.text)
+        for b in R.SIM5:
+            self.assertIn("N\tundefined\t%s\tpassed=%d\n" % (b, {"sim_W": 1, "sim_pz": 2}.get(b, 0)), self.text)
+        with np.load(self.d / "ev.npz") as ev:
+            self.assertEqual(ev["MC_W"].size, 76)
+            self.assertEqual((~np.isfinite(ev["MC_W"])).sum(), 4)
 
     def test_the_match(self):
         self.assertEqual(self.go(n_expected=65), 1)
@@ -257,14 +278,20 @@ class Simulation(Base):
         self.selset()
         self.stops("n_unmatched=1")
 
-    def test_scores_that_are_not_finite_or_do_not_vary(self):
+    def test_undefined_scores_are_counted_and_scores_that_do_not_vary_stop(self):
         for b in (R.LEAD, R.LEAD_PION, R.SEC, R.SEC_PION):
             one = b in (R.LEAD, R.LEAD_PION)
             with self.subTest(b):
                 v = [T.branch_values("mc", ROWS, r)[b] for r in MC_RUNS]
                 nan = np.where(np.arange(ROWS) == 3, np.nan, v[1]) if one else ak.where(ak.local_index(v[1]) == 0, np.nan, v[1])
                 self.ana("mc", MC_RUNS[1], override={b: nan})
-                self.stops("%s is not finite" % b)
+                self.assertEqual(self.go(), 0, self.text)
+                self.assertRegex(self.text, "N\tundefined\t%s\tvalues=[1-9]" % b)
+                with np.load(self.d / "ev.npz") as ev:
+                    self.assertTrue(np.isnan(ev[b]).any())
+                for run in MC_RUNS:
+                    self.ana("mc", run, override={b: np.full(ROWS, np.nan) if one else ak.full_like(v[0], np.nan)})
+                self.stops("%s is the same number everywhere" % b)
                 for run, w in zip(MC_RUNS, v):
                     self.ana("mc", run, override={b: np.full(ROWS, -9999.0) if one else ak.full_like(w, 0.5)})
                 self.stops("%s is the same number everywhere" % b)

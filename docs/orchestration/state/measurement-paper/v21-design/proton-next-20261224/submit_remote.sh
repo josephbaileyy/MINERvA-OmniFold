@@ -91,7 +91,7 @@ sha256sum -c --quiet --strict sent.sha256 out/events.sha256 || end 9 "STOP a fil
 [ "$r" -eq 0 ] || end 3 "the fit is done; the data part of the reading stopped"
 end 0 "PNEXT OK"
 @@END-OF-SENT-FILE@@
-put pn_read.py aaa07707d399a749f2d9061459b3eff281ff6b2af531e2bd21dab5d12515e4f1 <<'@@END-OF-SENT-FILE@@'
+put pn_read.py d0a0f13cdbde02e2e29b91b65ae1a07aee373d121f733c22294efa10e8f48d5b <<'@@END-OF-SENT-FILE@@'
 """The small proton run, program 1: read, match and check. It writes a text file with checks and counts, and one file with a row per event
 for program 2, which stays on scratch (INPUTS.md of tier3-design, 4c4fe068; RULE.md, sections 2, 3 and 7).
 
@@ -203,12 +203,16 @@ def truth(g0, emit, open_file, selset, runs):
     varies("the stored protons", ev["stored_protons"])
     if not ok.any() or (n[ok] == 0).mean() >= MAX_EMPTY:
         raise Stop("%d of %d selected signal events have no stored particle" % ((n[ok] == 0).sum(), ok.sum()))
-    for b in ("w_truth", "w_reco") + SIM5:
-        if not np.isfinite(ev[b][ok]).all():
-            raise Stop("%s is not finite in a selected event" % b)
-    for b in ("w_truth",) + TRUE5:
-        if not np.isfinite(ev[b]).all():
-            raise Stop("%s is not finite" % b)
+    if not np.isfinite(ev["w_reco"][ok]).all():
+        raise Stop("w_reco is not finite in a selected event")
+    if not np.isfinite(ev["w_truth"]).all():
+        raise Stop("w_truth is not finite")
+    # The event loop writes NaN where W squared is negative or q3 has no value. Such an event stays: it is in no bin (rule, section 9).
+    for b in TRUE5:
+        bad = ~np.isfinite(ev[b])
+        emit("N", "undefined", b, "passed=%d" % (bad & ok).sum(), "missed=%d" % (bad & ~ok).sum())
+    for b in SIM5:
+        emit("N", "undefined", b, "passed=%d" % (~np.isfinite(ev[b][ok])).sum())
     return ev
 
 
@@ -246,9 +250,9 @@ def candidates(g0, emit, open_file, paths, key, n_expected, with_pdg):
     out = {b: ak.to_numpy(col[b]) for b in ones}
     out.update({b: ak.to_numpy(ak.flatten(col[b], axis=1)) for b in lists})
     for b in (LEAD, LEAD_PION, SEC, SEC_PION):
-        if not np.isfinite(out[b]).all():
-            raise Stop("%s is not finite" % b)
-        varies(b, out[b])
+        good = np.isfinite(out[b])                     # an undefined score is above nothing, so its candidate doesn't count
+        emit("N", "undefined", b, "values=%d" % (~good).sum(), "of=%d" % good.size)
+        varies(b, out[b][good])
     emit("C", "mc", "sz_hist=" + g0.sz_hist(size), "pdg=%s" % ("yes" if with_pdg else "no"))
     return out, size
 
@@ -376,7 +380,7 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put pn_fit.py cd91fa13ece02354544e922d6a74fd910c6e6f71df8294b005035afbd02df730 <<'@@END-OF-SENT-FILE@@'
+put pn_fit.py a0c44292625e41b9f1f0f17a33bd85d5ce73172db283a4e282ccf2e3d738558d <<'@@END-OF-SENT-FILE@@'
 """The small proton run, program 2: does the count of proton candidates tell the first fit something that the five measured
 quantities don't? (RULE.md of tier3-design; the section numbers below are its sections.)
 
@@ -523,8 +527,8 @@ class Sample:
         self.n_selected, self.n_outside = int(ok.sum()), int((~inside).sum())
         self.x, self.w_fit, self.w_truth = x[self.row], ev["w_reco"][ok][self.row].astype(float), ev["w_truth"][ok][self.row].astype(float)
         self.fine_true, self.fine_sim = true[ok][self.row], tools.grid.fine_index(self.x)
-        if (self.w_truth <= 0).any() or (self.w_fit <= 0).any():
-            raise Stop("control 1: a selected event has a weight that isn't positive")
+        if not ((self.w_truth >= 0).all() and (self.w_fit >= 0).all()):
+            raise Stop("control 1: a selected event has a negative or undefined weight")
         self.stored, self.above = ev["stored_protons"][ok][self.row], ev["MC_nproton"][ok][self.row]
         w = ev["w_truth"].astype(float)
         self.target = {"stored": more_protons(tools, ev["stored_protons"], w, true)[ok][self.row],

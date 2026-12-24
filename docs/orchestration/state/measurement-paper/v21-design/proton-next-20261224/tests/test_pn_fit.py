@@ -172,6 +172,11 @@ class Fast(Base):
         c = F.counts(ev, 0.5)
         self.assertEqual((c["full"].tolist(), c["one_or_none"].tolist()), ([1, 0, 2, 1, 3], [0, 0, 1, 1, 1]))
 
+    def test_an_undefined_score_does_not_count(self):
+        ev = {F.LEAD: np.array([np.nan, 0.9, 0.9, 0.9]), "n_secondary": np.array([1, 1, 1, 0]),
+              F.SEC: np.array([0.8, np.nan, 0.8]), F.SEC_PION: np.array([0.1, 0.1, np.nan])}
+        self.assertEqual(F.counts(ev, 0.0)["full"].tolist(), [1, 1, 1, 1])
+
     def test_the_sample(self):
         ev = events()
         s = F.Sample(TOOLS, ev)
@@ -197,10 +202,29 @@ class Fast(Base):
         with self.assertRaisesRegex(F.Stop, "blocks are too few"):
             F.Sample(TOOLS, events(blocks=90))
         for b in ("w_reco", "w_truth"):
-            ev = events()
-            ev[b][np.flatnonzero(ev["sim_pass"])[5]] = 0
-            with self.assertRaisesRegex(F.Stop, "isn't positive"):
-                F.Sample(TOOLS, ev)
+            for bad in (-1e-9, np.nan):
+                ev = events()
+                ev[b][np.flatnonzero(ev["sim_pass"])[5]] = bad
+                with self.assertRaisesRegex(F.Stop, "negative or undefined weight"):
+                    F.Sample(TOOLS, ev)
+
+    def test_a_weight_of_zero_is_a_weight(self):
+        ev = events()
+        ev["w_reco"][np.flatnonzero(ev["sim_pass"])[5]] = ev["w_truth"][np.flatnonzero(ev["sim_pass"])[6]] = 0
+        s = F.Sample(TOOLS, ev)
+        self.assertEqual(((s.w_fit == 0).sum(), (s.w_truth == 0).sum()), (1, 1))
+
+    def test_undefined_values_are_outside_the_grid(self):
+        """the event loop's NaN gives the same sample as a number outside the grid"""
+        a, b = events(), events()
+        b["MC_W"][:20], b["sim"][20:60] = np.nan, np.nan
+        b["MC_W"][5] = np.inf
+        a, b = F.Sample(TOOLS, a), F.Sample(TOOLS, b)
+        for k in ("row", "x", "w_fit", "w_truth", "fine_true", "block"):
+            np.testing.assert_array_equal(getattr(a, k), getattr(b, k))
+        for k in a.target:
+            np.testing.assert_array_equal(a.target[k], b.target[k])
+        self.assertTrue((b.fine_true < 0).any() and (b.target["stored"][b.fine_true < 0] == 1).all() and b.n_outside == a.n_outside > 0)
 
     def with_truth(self, study):
         ok = np.flatnonzero(self.ev["sim_pass"])[study.s.row]
