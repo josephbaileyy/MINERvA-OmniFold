@@ -137,6 +137,17 @@ class JobScript(unittest.TestCase):
         self.assertEqual((got["stopped"], got["pass"], got["controls"]["same-events"]["pass"]), ({"D": why}, True, False))
         self.refused("nets", "no " + str(self.out / "queues/nets.tsv"))  # past the first job's receipt
 
+    def test_a_preparation_that_fails_stops_the_job(self):
+        """Exit code 2: the event file, not the cluster file, is wrong. No run starts, and there is no word of test D."""
+        self.ready()
+        self.tool("python3", f'case " $* " in *" prepare "*) exit 2 ;; esac\nexec {sys.executable} -B "$@"')
+        p = self.sh("first")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        log = self.out / "log-first"
+        self.assertEqual((log / "STOP").read_text(), "the cluster summaries were not made (rc=2)\n")
+        self.assertEqual((list((log / "tasks").iterdir()), list(log.glob("*.start")), (self.out / "runs").exists()), ([], [], False))
+        self.assertFalse((log / "DONE").exists() or (self.out / "prep/NO-D").exists())
+
     def test_the_gate_counts_with_a_shorter_limit(self):
         self.ready()
         self.assertEqual(self.sh("first", LP_TIMELIMIT="30:00").returncode, 1)  # network 2 alone needs 37 minutes

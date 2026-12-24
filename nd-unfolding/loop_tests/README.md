@@ -19,6 +19,6 @@ Declaration: sha256 `89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a713
 4. the jobs `loop_trees` and `loop_nets`, side by side if wanted
 5. `lp_read.py --run-dir RUN --uncertainty FILE --out DIR`, once
 
-**The old cluster file** is needed by test D alone. If its sha256 or its events differ, only test D stops: `prep/NO-D` and the job's `DONE` say so, and the other tests go on.
+**The old cluster file** is needed by test D alone. If it is missing or can't be read, or if its sha256 or its events differ, only test D stops: `prep/NO-D` and the job's `DONE` say so, and the other tests go on.
 
 **Tests:** `python3 -B test_<name>.py`, one file each. `test_lp_arms.py` needs LightGBM; `test_lp_net.py` also needs torch and is skipped without it. All others run with stand-ins.

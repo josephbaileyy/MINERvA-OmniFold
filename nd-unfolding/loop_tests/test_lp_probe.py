@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -379,6 +380,78 @@ class Everything(unittest.TestCase):
         plain, protons = (L.M.load_product(out / "runs" / "plain" / x / f"lp_plain_{x}_s997000.npz")[0] for x in ("nominal", "protons"))
         np.testing.assert_allclose(protons["xtrue_flat"], plain["xtrue_flat"], rtol=1e-9)  # the true cross section stays
         self.assertFalse(np.array_equal(protons["xsec_flat"], plain["xsec_flat"]))
+        self.each_start_is_its_own(out)
+        self.each_control_can_fail_the_job(d.M, out)
+        self.the_parts_of_the_control_of_the_starts(d.M, out)
+        self.the_two_controls_without_a_product(d.M, out)
+
+    def load(self, out, kind, truth):
+        return L.M.load_product(out / "runs" / kind / truth / f"lp_{kind}_{truth}_s997000.npz")
+
+    def each_start_is_its_own(self, out):
+        """The starting sums of the start NuWro are those of the truth NuWro in today's run, which gets its ratio on another way.
+        The start GENIE has neither NuWro's nor GiBUU's, and there are only three ratio files."""
+        def sums(kind, truth, which):
+            p, _ = self.load(out, kind, truth)
+            return np.concatenate([p[f"{which}{off}_{s}"].ravel() for off in ("", "_off") for s in L.MA.SIDES])
+        as_truth = {t: sums("today", t, "wtr") for t in ("nuwro", "gibuu")}
+        for truth in ("q3", "gibuu"):
+            np.testing.assert_allclose(sums("startW", truth, "wt"), as_truth["nuwro"], rtol=1e-9)
+            for t, x in as_truth.items():
+                self.assertGreater(np.max(np.abs(sums("startG", truth, "wt") - x)), 0.01 * np.max(x), t)
+
+    def failing(self, m, out):
+        """The controls that fail, with the tests that each voids, and the overall pass: on the first job's products and two with
+        another start, which is enough for every control and much faster than all 86."""
+        todo, few = m.todo, {t.tid for t in D.FIRST} | {f"lp_start{x}_gibuu_s997000" for x in "GW"}
+        with mock.patch.object(m, "todo", lambda run, job: [t for t in todo(run, job) if t.tid in few]):
+            c = m.controls(out, ("first", "trees"))
+        self.assertEqual(c["tasks"], 11 - bool(c["stopped"]))
+        return {k: "".join(v["voids"]) for k, v in c["controls"].items() if not v["pass"]}, c["pass"]
+
+    def each_control_can_fail_the_job(self, m, out):
+        """With a limit below zero one control fails and no other. Control 3 alone leaves the job's pass as it is."""
+        voids = {"product": "ACDN", "inputs-139": "ACDN", "same-estimator": "ACDN", "same-events": "D", "starts": "A", "settings": "ACDN",
+                 "true-weights": "N", "truth": "ACDN", "first-iteration": "C", "sums": "ACDN"}
+        self.assertEqual(set(m.CONTROLS), set(voids))
+        for c, lost in voids.items():
+            with mock.patch.dict(m.CONTROLS, {c: -1.0}):
+                self.assertEqual(self.failing(m, out), ({c: lost}, c == "same-events"))
+
+    def the_parts_of_the_control_of_the_starts(self, m, out):
+        f = out / "runs" / "startG" / "gibuu" / "lp_startG_gibuu_s997000.npz"
+        keep, (today, _) = f.read_bytes(), self.load(out, "today", "gibuu")
+
+        def one_more(p):  # another number of events
+            p["n_det"] = p["n_det"].copy()
+            p["n_det"][np.argmax(p["n_det"])] += 1
+
+        def other_truth(p):  # another sum of the true weights
+            p["wtr_det"] = p["wtr_det"] * (1 + 1e-6)
+
+        def no_change(p):  # the start is today's
+            p["wt_det"] = today["wt_det"]
+        for change in (one_more, other_truth, no_change):
+            p, meta = L.M.load_product(f)
+            change(p)
+            try:
+                np.savez(f, meta=json.dumps(meta), **p)
+                bad, ok = self.failing(m, out)
+            finally:
+                f.write_bytes(keep)
+            self.assertEqual((bad.get("starts"), ok), ("A", False), change.__name__)
+        self.assertEqual(self.failing(m, out), ({}, True))
+
+    def the_two_controls_without_a_product(self, m, out):
+        with mock.patch.object(m.M, "check_139", side_effect=m.Refused("x")):
+            self.assertEqual(self.failing(m, out), ({"inputs-139": "ACDN"}, False))
+        why = out / "prep" / "NO-D"
+        why.write_text("made up\n")
+        try:
+            self.assertEqual(self.failing(m, out), ({"same-events": "D"}, True))
+            self.assertEqual(m.controls(out, ("first",))["stopped"], {"D": "made up"})
+        finally:
+            why.unlink()
 
 
 if __name__ == "__main__":

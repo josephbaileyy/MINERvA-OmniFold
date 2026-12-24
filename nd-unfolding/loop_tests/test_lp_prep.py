@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -106,6 +107,29 @@ class Prep(unittest.TestCase):
         self.stopped(self.run_it(), "not what we expect")
         (self.d / "pc.npz").unlink()
         self.stopped(self.run_it(clouds="0" * 64), "not there")
+
+    def test_a_cluster_file_that_cannot_be_opened(self):
+        files(self.d)
+        pc = self.d / "pc.npz"
+        sha = P.sha256_of(pc)
+        pc.chmod(0)
+        self.assertRaises(PermissionError, pc.open, "rb")  # otherwise this test shows nothing
+        self.stopped(self.run_it(clouds=sha), "can't be read: PermissionError")
+        pc.unlink()
+        pc.mkdir()
+        self.stopped(self.run_it(clouds=sha), "can't be read: IsADirectoryError")
+
+    def test_a_cluster_file_that_changes_while_it_is_read(self):
+        files(self.d)
+        pc, ev, clusters = self.d / "pc.npz", self.d / "ev.npz", P.clusters
+        args = (pc, P.sha256_of(pc), ev, P.sha256_of(ev))
+
+        def touched(block):  # another program changes the file's time while the last array is read
+            os.utime(pc, (1_000_000_000,) * 2)
+            return clusters(block)
+        P.prepare(*args)
+        with mock.patch.object(P, "clusters", touched), self.assertRaisesRegex(P.NoD, "moved while it was read"):
+            P.prepare(*args)
 
     def test_another_event_file_stops_the_job(self):
         files(self.d)

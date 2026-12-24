@@ -144,6 +144,8 @@ def prepare(clouds: Path, clouds_sha256: str, events: Path, events_sha256: str) 
         return summaries(clouds, clouds_sha256, events, events_sha256)
     except FileNotFoundError:
         raise NoD("the cloud file is not there") from None
+    except OSError as e:  # no permission, O_NOATIME refused, a read error
+        raise NoD(f"the cloud file can't be read: {type(e).__name__}: {e}") from None
     except NoD:
         raise
     except (PrepError, KeyError, ValueError, zipfile.BadZipFile) as e:  # the event file was the pinned one
