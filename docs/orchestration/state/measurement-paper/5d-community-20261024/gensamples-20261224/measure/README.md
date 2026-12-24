@@ -18,7 +18,10 @@ The flux is the committed `v2-5d-20261222/flux-tail-20261223/flux_phi_t.json`, c
 
 **What it reads on scratch:** one file, GENIE's reduced cross-section table `gxspl_CH.xml.gz`, copied with O_NOATIME. The generators themselves are on CVMFS.
 
-**What it leaves:** logs and a table of time, peak memory and file size per process, well under 5 GiB and 300 files. The events stay in the node's memory and are deleted at the end.
+**A failure shows:** a process counts as failed if it ends with an error, writes no file, or makes another number of events than asked. Every process is stopped 25 minutes after the start,
+so the table is written in any case.
+
+**What it leaves:** logs and a table of time, peak memory, file size and number of events per process, well under 5 GiB and 300 files. The events stay in the node's memory and are deleted at the end.
 No cross section is calculated. A run that has started is never continued or repeated by these scripts.
 
 | File | What it is |
@@ -29,7 +32,7 @@ No cross section is calculated. A run that has started is never continued or rep
 | `mk_gensize.py`, `connect_gensize.sh` | the launcher and its generator: small139-20261222's, with its name, title and two checksums changed |
 
 **Fill in once the programs are on main:** `C` in `submit_remote.sh`, then `python3 -B mk_gensize.py --repo <clone>`.
-**Tests:** `python3 -B tests/test_gensize_launch.py` and `python3 -I -B 3d-unfolding/genie/larger_samples/test_gensize.py`, a few seconds each.
+**Tests:** `python3 -B tests/test_gensize_launch.py` and `python3 -I -B 3d-unfolding/genie/larger_samples/test_gensize.py`, one to two minutes each.
 
 **Not tested here:** the connection, the clone from GitHub, NERSC's own Python setup, and the generators. Whether the cross-section table is still on scratch is checked on 27 December.
 

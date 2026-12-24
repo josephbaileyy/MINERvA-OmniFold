@@ -32,7 +32,7 @@ STANDINS = {
     "scontrol": 'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${RELRC:-0}"; fi; [ -z "${SIG:-}" ] || kill -TERM "$(cat "$T/pid")"; '
                 'echo "JobId=777 JobName=gensize Account=m5425 TimeLimit=${TLIM:-00:30:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "python3": '''case "$*" in
-  *test_gensize.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-4} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *test_gensize.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-6} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *) exec "$PY" "$@" ;;
 esac'''}
 
@@ -120,7 +120,7 @@ class Launch(unittest.TestCase):
     def test_from_the_submit_to_the_fetch(self):
         """The job's own tests run for real, from the clone."""
         r, pw = self.submitted(REAL="1")
-        self.assertRegex(r.stdout, r"Ran 4 tests in \S+\n\nOK\n")
+        self.assertRegex(r.stdout, r"Ran 6 tests in \S+\n\nOK\n")
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
         for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 00:30:00", "-J gensize", f"larger_samples/sbatch_gensize.sh {pw}/code {self.c} {pw}/run"):
@@ -155,7 +155,7 @@ class Launch(unittest.TestCase):
 
     def test_the_clone_the_inputs_and_the_tests(self):
         self.stops("the tests did not pass", TRC="1")
-        self.stops("the tests did not pass", NTEST="3")
+        self.stops("the tests did not pass", NTEST="5")
         self.stops("the tests did not pass", TOUT="OK (skipped=1)")
         self.stops("after the tests: the clone is not clean", LITTER="1")
         self.stops("after the checkout: the clone's files are not the listed ones", src=subst(self.script(), ("3d-unfolding/genie/setup_nuwro.sh\n", "3d-unfolding/genie/setup_nuwra.sh\n")))

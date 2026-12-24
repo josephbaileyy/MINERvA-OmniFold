@@ -15,6 +15,7 @@ FILES="setup_salloc_env.sh
 3d-unfolding/genie/nuwro_to_flat_5d.C
 3d-unfolding/genie/setup_genie.sh
 3d-unfolding/genie/setup_nuwro.sh
+3d-unfolding/genie/larger_samples/count_events.C
 3d-unfolding/genie/larger_samples/sbatch_gensize.sh
 3d-unfolding/genie/larger_samples/slice_flux.py
 3d-unfolding/genie/larger_samples/test_gensize.py
@@ -80,7 +81,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/gensize-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in larger_samples/test_gensize.py:4; do
+  for t in larger_samples/test_gensize.py:6; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/3d-unfolding/genie/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1
