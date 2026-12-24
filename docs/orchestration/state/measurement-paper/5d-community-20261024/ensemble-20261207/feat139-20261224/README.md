@@ -1,6 +1,6 @@
 # Added features and a changed resolution at 139.57 MeV: launch package
 
-**State:** not reviewed, not run. `C`, the frozen commit, is still empty: it will be the merge of #2893, which brings the program to main. Until then nothing is generated.
+**State:** reviewed, not run. `C`, the frozen commit, is 3d5062b8b043621f2bac1ede198d8445763f86a0, the merge of #2893, which brings the program to main. The three generated files are made from it.
 
 **What runs:** `nd-unfolding/features139/features_139.py` (note-exec's), once, under tier3-design's rules, which the director bound on 2026-12-24 (sha256
 57cd4380c60c9ecd74e938991c9ee5fedf77c1591cf2bb45e829bd3ffc828a49). Simulation only. Two controls, then checks without training, then up to eight unfoldings, four side by side.

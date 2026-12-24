@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = ""      # the frozen commit: the merge of #2893, which brings the program to main
+C = "3d5062b8b043621f2bac1ede198d8445763f86a0"      # the frozen commit: the merge of #2893, which brings the program to main
 
 
 def load(p):
