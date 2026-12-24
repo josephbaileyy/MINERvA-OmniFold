@@ -1,0 +1,16 @@
+fs4-t1 login: mode=deploy M=391e1176719eacf0de3b286e0ecfe979cd507289 host=login30 start=2026-12-24T00:27:15Z
+cov2d: no unended cov2d job in sacct's last 14 days
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.13M |      10.00M |          91.3% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +1610612736 bytes and +3750 inodes, 30000 spare (one display unit added): space 18.251 of 18.400 TiB, inodes 9173750 of 9200000: ok
+deploy_inodes=3717 cap=3750
+cone: the deploy holds the 22 folders of the CONE list
+bound: the 63 bound files in the deploy are their bytes at M
+porcelain_ignored=0
+du: 795M
+DEPLOY-OK M=391e1176719eacf0de3b286e0ecfe979cd507289 deploy=/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy files=63
+end=2026-12-24T00:28:21Z
