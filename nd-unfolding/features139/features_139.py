@@ -7,7 +7,7 @@ Ten unfoldings of simulated data without background or noise, each in its own pr
 makes one factor per event and gives it to ``pvl_lib.closure_inputs``; ``pvl_unfold.measured_negweight`` and ``pvl_unfold.unfold`` do the rest. No file of the
 estimator is changed. The order is that of the rules' section 3, and the first failure stops it:
 
-1. the sums of the code and of the input files, then both controls side by side: ``pvl_unfold.py --closure`` itself, and this program with factor 1. Same bytes;
+1. the versions, the sums of the code and of the input files, then both controls side by side: ``pvl_unfold.py --closure`` itself, and this program with factor 1. Same bytes;
 2. the factors and the true spectra of the other eight, without training;
 3. eight unfoldings, four side by side, then the settings that each product records.
 
@@ -48,19 +48,23 @@ import w_injection_139 as winj  # noqa: E402  its score() is bottom_line_ratio, 
 RULES = "57cd4380c60c9ecd74e938991c9ee5fedf77c1591cf2bb45e829bd3ffc828a49"
 SHA = {"npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "bkg": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
        "ratio": "13bb1eae4ce0db4023bb29a5b98ca8b7e1e22288a1547f6a31a735fa1445435b"}
-CODE = {   # the rules' six files, then the others that this job calls
+CODE = {   # the rules' six files, then the others that this job loads
     "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
     "nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
     "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
     "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
     "nd-unfolding/s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
     "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+    "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "nd-unfolding/writer_temp.py": "6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc",
     "nd-unfolding/pv-ladder/pvl_lib.py": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481",
     "nd-unfolding/pv-ladder/pvl_unfold.py": "59ab0e1154ca287082f6d206d0a344769ef435faef5670b90373312a97636ec1",
     "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
     "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
     "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a",
     "nd-unfolding/features139/muon_bins_205.json": "d2e0ad605031e8db652bbfee7efee7d67c53b84f1eac35e4ae4d67deecc5f2e7"}
+VERSIONS = {"python": "3.11.14", "numpy": "1.26.4", "lightgbm": "4.6.0"}           # as for version 2's central value
 RUNG, AXES, NO_VALUE = "L-5D-PV", L.AXES5, -9999.0
 SEED, THREADS, ITERATIONS = 42, 32, 5
 SETTINGS = {"n_estimators": 100, "num_leaves": 8, "learning_rate": 0.1, "random_state": SEED, "bin_construct_sample_cnt": 2 ** 31 - 1, "deterministic": True, "force_row_wise": True,
@@ -141,6 +145,11 @@ def digest(a) -> str:
     return hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()
 
 
+def versions() -> dict:
+    import lightgbm
+    return {"python": sys.version.split()[0], "numpy": np.__version__, "lightgbm": lightgbm.__version__}
+
+
 def inputs(npz: Path) -> dict:
     if winj.file_sha(npz) != SHA["npz"]:
         raise Stop(f"{npz} isn't the declared event file")
@@ -163,7 +172,6 @@ def pvl_control(a) -> int:
 
 def unfold(a) -> int:
     """One unfolding by this program, as pvl_unfold.py's arm e does it."""
-    import lightgbm
     d = inputs(a.npz)
     s5e_candidate.install("R")
     f, said = factor(a.name, d)
@@ -174,7 +182,7 @@ def unfold(a) -> int:
     meta = {"schema": "features-139/1", "status": "PRELIMINARY", "rules_sha256": RULES, "name": a.name, "factor": said, "estimator_seed": SEED, "threads": THREADS, "iters": ITERATIONS,
             "input_npz_sha256": SHA["npz"], "experiment": {"closure": True, "n_pseudo_rows": len(exp["obs"])}, "refinement": refinement, "estimator_params": params,
             "code_sha256": s5n_pseudo.code_digests() | {Path(p).name: winj.file_sha(REPO / p) for p in CODE} | {
-                "features_139.py": winj.file_sha(__file__), "versions": {"python": sys.version.split()[0], "numpy": np.__version__, "lightgbm": lightgbm.__version__}},
+                "features_139.py": winj.file_sha(__file__), "versions": versions()},
             "slurm_job": os.environ.get("SLURM_JOB_ID")}
     return s5n_pseudo.write_product(a.out / f"{a.name}.npz", {"xsec_flat": got.ravel(), "shape": np.array(got.shape), "xtrue_flat": true.ravel()}, meta)
 
@@ -235,8 +243,14 @@ def check(a) -> int:
 # --- the job
 
 def write(path: Path, rec: dict) -> None:
-    with open(path, "x") as f:
-        f.write(json.dumps(rec, indent=1, allow_nan=False) + "\n")
+    """All of the file or none of it: the text first, then a temporary name, then the real one. Never over an existing file."""
+    text, part = json.dumps(rec, indent=1, allow_nan=False) + "\n", path.with_name(path.name + ".partial")
+    with open(part, "x") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.link(part, path)                                                          # fails if the name is taken
+    part.unlink()
 
 
 def child(step: str, a, name: str) -> list:
@@ -316,6 +330,8 @@ def run(a) -> int:
     changed = [p for p, s in CODE.items() if winj.file_sha(REPO / p) != s]
     if changed:
         raise Stop(f"not the declared code: {', '.join(changed)}")
+    if versions() != VERSIONS:
+        raise Stop(f"not the declared versions: {versions()}")
     for key in SHA:
         if winj.file_sha(getattr(a, key)) != SHA[key]:
             raise Stop(f"{getattr(a, key)} isn't the declared {key} file")
@@ -340,9 +356,9 @@ def run(a) -> int:
     for k in range(0, len(todo), 4):
         side_by_side({n: child("unfold", a, n) for n in todo[k:k + 4]}, a.out, THREADS)
 
-    done, versions = {n: product(a.out, n) for n in (*CONTROLS, *todo)}, one[2]["code_sha256"]["versions"]
+    done = {n: product(a.out, n) for n in (*CONTROLS, *todo)}
     for n, (got, true, meta) in done.items():
-        w = settings_wrong(n, meta) + ([] if meta["code_sha256"]["versions"] == versions else ["the versions"])
+        w = settings_wrong(n, meta) + ([] if meta["code_sha256"]["versions"] == VERSIONS else ["the versions"])
         if n in checks and digest(true) != checks[n]["truth_sha256"]:
             w.append("the truth isn't the checked one")
         if not np.all(np.isfinite(got)):
@@ -354,7 +370,7 @@ def run(a) -> int:
     s = {n: [spectra(x) for x in (got, true)] for n, (got, true, _) in done.items()}
     base = s["control2"]
     write(a.out / "numbers.json", {
-        "schema": "features-139-numbers/1", "status": "PRELIMINARY", "rules_sha256": RULES, "limit": LIMIT, "versions": versions,
+        "schema": "features-139-numbers/1", "status": "PRELIMINARY", "rules_sha256": RULES, "limit": LIMIT, "versions": VERSIONS,
         "muon_bins": "sums over the five-dimensional bins: p_T edges 0.07, 0.33, 0.47 GeV/c instead of the reported 0.075, 0.325, 0.475; the events without a true q3 or W are left out",
         "products_sha256": {n: winj.file_sha(a.out / f"{n}.npz") for n in done}, "checks": checks,
         "features": {n: feature_numbers(n, *s[n], base[1]) for n in todo if n in FEATURES}, "too_small": [n for n in rest if n not in todo],

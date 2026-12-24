@@ -89,6 +89,7 @@ class Case(unittest.TestCase):
         self.ratio.write_text(json.dumps({"schema": "pvl-ratio/1", "axes": list(L.AXES5), "r": [1.0] * 65856}))
         self.start = []
         for p in (mock.patch.dict(sys.modules, LGBM), mock.patch.object(M, "THREADS", 1), mock.patch.object(M, "SETTINGS", M.SETTINGS | {"num_threads": 1}),
+                  mock.patch.object(M, "VERSIONS", {"python": sys.version.split()[0], "numpy": np.__version__, "lightgbm": "made up"}),
                   mock.patch.object(M, "side_by_side", self.one_by_one), mock.patch.object(M.os, "sched_getaffinity", lambda _: set(range(4))),
                   self.fresh()):
             p.start()
@@ -304,7 +305,35 @@ class Stops(Case):
             self.assertRegex(self.go()[1], "not the declared code: nd-unfolding/xsec_nd.py")
         with mock.patch.object(M, "THREADS", 2):
             self.assertIn("fewer than", self.go()[1])
+        for key in M.VERSIONS:
+            with mock.patch.dict(M.VERSIONS, {key: "0"}):
+                self.assertRegex(self.go()[1], "STOP Stop: not the declared versions: ")
+        self.assertEqual(FITS, [])
         self.assertFalse(self.out.exists())
+
+    def test_no_numbers_file_is_left_behind(self):
+        """Neither an empty one nor half of one (review of #2893)."""
+        with mock.patch.object(M, "moved", lambda *_: {"median_absolute_muon205": float("nan")}):
+            self.stopped("STOP ValueError", ["control1", "control2", *ALL])
+        real = M.os.fsync
+
+        def full(fd):
+            real(fd)
+            raise OSError("no space left")
+        p = self.d / "x.json"
+        with mock.patch.object(M.os, "fsync", full), self.assertRaisesRegex(OSError, "no space"):
+            M.write(p, {"a": 1})
+        self.assertFalse(p.exists())
+        (self.d / "x.json.partial").unlink()
+        M.write(p, {"a": 1})
+        with self.assertRaises(FileExistsError):
+            M.write(p, {"a": 2})
+        self.assertEqual((json.loads(p.read_text()), sorted(q.name for q in self.d.glob("x.json*"))), ({"a": 1}, ["x.json", "x.json.partial"]))
+
+    def test_every_loaded_file_has_its_sum(self):
+        self.assertEqual(self.go()[0], 0)
+        mine = {str(p.relative_to(M.REPO)) for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None)) and M.REPO in (p := Path(f).resolve()).parents}
+        self.assertEqual(mine - {f"nd-unfolding/features139/{x}.py" for x in ("features_139", "test_features_139")} - set(M.CODE), set())
 
     def test_a_bad_factor(self):
         for value in (np.nan, np.inf):
@@ -352,6 +381,7 @@ class Pieces(Case):
         spec.loader.exec_module(real)
         self.assertEqual((real.SEED, real.THREADS, real.ITERATIONS, real.LIMIT, real.SIZE_MIN, real.SAME, real.W_SIZE, real.W_BINS), (42, 32, 5, 0.2, 0.05, 1e-9, 0.231024, [1]))
         self.assertEqual({p: L.sha256_path(M.REPO / p) for p in real.CODE}, real.CODE)
+        self.assertEqual(real.VERSIONS, {"python": "3.11.14", "numpy": "1.26.4", "lightgbm": "4.6.0"})
         self.assertEqual((real.SHA["npz"], real.SETTINGS["num_threads"]), (M.winj.SHA["139.57"], 32))
 
     def test_the_w_tests_number(self):
