@@ -1,0 +1,34 @@
+host=login40 start=2026-12-23T06:52:22Z set=purity139 PW=purity139-20261223T022327Z
+OK ca0a4ccb889839d6a3615cbcab13ef4831c87bddc806ecf7340e0de8ec350a36 products.sha256
+SIZE 182621 out/bkg/bkg_s73001.npz
+SIZE 182466 out/bkg/bkg_s73002.npz
+SIZE 182698 out/bkg/bkg_s73003.npz
+SIZE 182530 out/bkg/bkg_s73004.npz
+SIZE 182445 out/bkg/bkg_s73005.npz
+SIZE 182529 out/bkg/bkg_s73006.npz
+SIZE 182602 out/bkg/bkg_s73007.npz
+SIZE 182633 out/bkg/bkg_s73008.npz
+SIZE 182575 out/bkg/bkg_s73009.npz
+SIZE 182621 out/nobkg/nobkg_s73001.npz
+SIZE 182459 out/nobkg/nobkg_s73002.npz
+SIZE 182755 out/nobkg/nobkg_s73003.npz
+SIZE 182507 out/nobkg/nobkg_s73004.npz
+SIZE 94390 out/data/data.npz
+SIZE 554 out/background_share.json
+SIZE-TOTAL 2468385
+OK 89629b9e8496b84a658d8e55169827950fbba9df824c823c4f9228347f7ea001 out/bkg/bkg_s73001.npz
+OK 8a62ea56daed4e842fc955392d2fa65c1a22b400fe1328e4b13f2d833e7c6b93 out/bkg/bkg_s73002.npz
+OK 74d8195439a9d4c709a184b0534b61cb751b6e81016c56535462f3457f9fee33 out/bkg/bkg_s73003.npz
+OK 7183153cd22303d7d731f721c97141e9966edaf799c35b1f29ac50c2675608cf out/bkg/bkg_s73004.npz
+OK 3f7ab7b124a1e977de0052299ac5dd93756a0facb63afa613062ca777fbe4d9b out/bkg/bkg_s73005.npz
+OK 63caf5641817c61b372b8eff24dcebf895a5bc999e4b385674eec82b71abb971 out/bkg/bkg_s73006.npz
+OK 744a90dd8f9a446687a305d50b84a401445ea48c36ac4a2e746b56daab58cc26 out/bkg/bkg_s73007.npz
+OK 4e69570f3e30835b69de2232a2d0818c6a15750ee9582bd349f8c7bebbae1ccf out/bkg/bkg_s73008.npz
+OK 1b433548c7fb7a7af51b1481e53e712d625f982ebd15fed72c173d77e29be381 out/bkg/bkg_s73009.npz
+OK adffb47c9b1d88ac695bbdf5cd71f9df9cb63a060f54c77bd51c6a1626605f19 out/nobkg/nobkg_s73001.npz
+OK aa0e5aecbaffde590880adca6933166570fb711fa17f9ccc6ae7b7201ca2c47f out/nobkg/nobkg_s73002.npz
+OK fc6ca02cd4a02915e2af1b81b41d2443b9070d4ec0e88681d183bbe32563c40e out/nobkg/nobkg_s73003.npz
+OK 936e35dfa93dc24474b16ad6426fa57f3331fa075298991876fa465201512bc6 out/nobkg/nobkg_s73004.npz
+OK 38cd92bdcd50543f0646e8ad451cc80925019188fa0780edcc7148aaec0914c2 out/data/data.npz
+OK a6ee0b10dedbca661732182f4ce9763df167a9609079b9f263aeafb4b4ff051c out/background_share.json
+end=2026-12-23T06:52:23Z files=16 rc=0
