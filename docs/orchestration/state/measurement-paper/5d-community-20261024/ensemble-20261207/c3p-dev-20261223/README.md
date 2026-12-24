@@ -32,7 +32,9 @@ The criterion (s5e's C3): over the 20 pseudo-experiments, none of the 153 report
 | B0, for comparison | 56 | 8.6 | 0.11% | 0.28% | fail; decides nothing |
 
 - **B0 is the older refinement** (100 trees, 8 leaves), run again for comparison. It isn't today's refinement (R: 400 trees, 31 leaves), which didn't run here. B0's five numbers match `s5e/cand/dev_receipt.json`, so its committed numbers stay the reference.
-- **Two more calculations:** `review` recomputed pass or fail for every class with its own program, without knowing this verdict, and agrees on all of them. A second calculation of the counts, medians and maxima from the results, with `review`'s functionals, gives the same values.
+- **An independent check:** `review` recomputed pass or fail for every class with its own program and agrees on all of them.
+- **A second calculation** by `estimators` of the counts, medians and maxima gives the same values. It uses `review`'s `functionals()`, so it isn't independent of `review`'s program.
+- **No coverage of C3′:** in `table.json` all pulls, and with them `cov68`, `cov95` and their pooled values, are formed with B0's sigma, not with C3′'s own. The mean pulls serve K1's rule; the coverages decide nothing. The results index lists them as "coverage68" and "coverage95" all the same. For the same reason B0's pooled 68% value is 0.649 here and 0.613 in `s5e/cand/dev_receipt.json`, which used R's sigma.
 - **Not tested:** whether C3′'s fits had converged where they stopped. That was looked at for two of C2's fits and for none of C3′'s.
 - **The runs:** 120 of 120 rows with a result, all with exit code 0, no refusal, no redo. Smoke and `main` (job 63797011) used 6.04 of 11.0 node-hours.
 

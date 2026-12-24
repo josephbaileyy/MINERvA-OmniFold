@@ -38,8 +38,11 @@ The criterion (s5e's C3): over the 20 pseudo-experiments, none of the 153 report
 | B0, for comparison | 56 | 8.6 | 0.11% | 0.28% | fail; decides nothing |
 
 - **B0 is the older refinement** (100 trees, 8 leaves), run again for comparison. It isn't today's refinement (R: 400 trees, 31 leaves), which didn't run here. B0's five numbers match `s5e/cand/dev_receipt.json`, so its committed numbers stay the reference.
-- **Two more calculations:** `review` recomputed pass or fail for every class with its own program, without knowing this verdict, and agrees on all of them. A second calculation of the counts, medians and maxima from the results, with `review`'s functionals, gives the same values.
-- **The loss per epoch** was a readout and decided nothing. Nobody has read it so far.
+- **An independent check:** `review` recomputed pass or fail for every class with its own program and agrees on all of them. It didn't know this verdict.
+- **A second calculation** by `estimators` of the counts, medians and maxima gives the same values. It uses `review`'s `functionals()`, so it isn't independent of `review`'s program.
+- **No coverage of C4:** in `table.json` all pulls, and with them `cov68`, `cov95` and their pooled values, are formed with B0's sigma, not with a network's own. The mean pulls serve K1's rule; the coverages decide nothing. The results index lists them as "coverage68" and "coverage95" all the same. For the same reason B0's pooled 68% value is 0.649 here and 0.613 in `s5e/cand/dev_receipt.json`, which used R's sigma.
+- **The loss per epoch** was a readout and decided nothing. It is in `table.json` under each network's `loss_per_epoch` (mean, smallest and largest of the 20 runs). Nobody had read it when the verdict was made.
+- **Two sums:** `k1_products_sha256sums` in `selection.json` (ebb6708e…) is that of the list with the 140 results only. `k1/SHA256SUMS.txt` (1f763917…) also lists the 120 loss files.
 - **The runs:** 140 of 140 rows with a result, all with exit code 0, no refusal, no redo. Smoke and `main` used 5.08 of 12.0 node-hours.
 
 `k1/` holds `table.json`, `selection.json`, both job records and the sha256 of the 140 results and 120 loss files (`SHA256SUMS.txt`). None holds a configuration value.
