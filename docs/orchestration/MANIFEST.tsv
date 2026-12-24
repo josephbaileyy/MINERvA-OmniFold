@@ -856,6 +856,15 @@ docs/orchestration/gate2_queue_hedge_controller.sh	tracked	MACHINE	shell-tool			
 docs/orchestration/generate_live_state.py	tracked	MACHINE	generator-script			generated		exact-path-only	no
 docs/orchestration/generate_manifest.py	tracked	MACHINE	generator-script			generated		exact-path-only	no
 docs/orchestration/install_agent_notifications.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/launch-kit/example/fetch.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/launch-kit/example/job.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/launch-kit/example/login.sh.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/launch-kit/example/package.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/launch-kit/kit_test_support.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/launch-kit/launch_kit.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/launch-kit/launcher.template	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/launch-kit/mutants_launch_kit.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/launch-kit/test_launch_kit.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/launch_suites.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/live_doc_indexed.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/login-pins-mutants-run1.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
