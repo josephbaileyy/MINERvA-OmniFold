@@ -42,7 +42,7 @@ _V2 = "docs/orchestration/state/v2-20261130/"
 EMPTY = _V2 + "hadronic-cov135-20261224/empty-135/empty.json"
 PINS = {
     "declaration": (_V2 + "hadronic-cov135-20261224/DECLARATION.md", "94b1cd51ac2e412de8064158b7b6336905587da4794f1dfb2d61fadbd06bdb46"),
-    "amendment": (_V2 + "hadronic-cov135-20261224/AMENDMENT-1.md", "2a5ab4c3b6b07211453741f801735b5976a3e2ca4008ba6afd2cce224d1a44bf"),
+    "amendment": (_V2 + "hadronic-cov135-20261224/AMENDMENT-1.md", "6c6726e9761c56aece2b55bec5129e2442fc783bea62798fe1e2696172ad01c4"),
     "sixteen": (_V2 + "v2-covcmp-20261222/projection/run-20261223/readout.json", "5f63a97f0672a835ae02ee077a1f0f49be49e518035e148696c9f586cc260b2c"),
     "empty139": ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139/empty/empty.json",
                  "c4654203b19ca84f7caaa30021a05c1d69e078b15cb45305a1245ea9a5e15934"),
