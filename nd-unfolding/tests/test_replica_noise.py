@@ -68,6 +68,15 @@ class Noise(unittest.TestCase):
         a, b = (r_noise(world(6, 50), 16, [179] * 6, 184, n_errors=3000, n_redraws=5) for _ in range(2))
         self.assertEqual(a, b)
 
+    def test_the_order_of_the_generator(self):
+        """Fixed numbers: the errors are drawn first, then the sets in order. One part is not Gaussian. A change in null.simulate shows here too."""
+        stat, rest, law = np.diag([1.0, 2.0, 3.5]), np.diag([0.5, 0.25, 1.0]), null.Discrete.two_point([2.0, -1.0, 1.5])
+        at = {"C": stat + rest + law.cov(), "blocks": {"stat": stat}, "gauss": stat + rest, "laws": [law], "n_stat": 20}
+        r = r_noise(at, 17, [195] * 3, 195, n_errors=4000, n_redraws=30)
+        np.testing.assert_allclose(r["bins_without"], [0.19360484105039294, 0.13811340875936146, 0.14440538017163718], rtol=1e-9)
+        np.testing.assert_allclose(r["bins_with"], [0.2344252536195422, 0.41352578143514396, 0.23692008154911204], rtol=1e-9)
+        np.testing.assert_allclose([r["joint_without"], r["joint_with"]], [0.14440538017163718, 0.35410618392198445], rtol=1e-9)
+
 
 if __name__ == "__main__":
     unittest.main()
