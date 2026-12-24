@@ -1186,6 +1186,7 @@ docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/arrays-20
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/arrays-20261222/20261223T234234Z/status.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/arrays-20261222/20261224T000907Z/status.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/arrays-20261222/20261224T003845Z/status.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/arrays-20261222/20261224T012733Z/status.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/cov2d_status.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/cpu-balance-20261217/cov2d_cpuacct.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/cpu-balance-20261217/cpuacct-20261221T035756Z/cpuacct.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
