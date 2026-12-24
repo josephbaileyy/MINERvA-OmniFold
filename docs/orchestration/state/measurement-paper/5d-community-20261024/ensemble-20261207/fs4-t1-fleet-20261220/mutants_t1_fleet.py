@@ -633,7 +633,7 @@ MUTANTS = [
     m("aronce", L, "renamed though the target is there", '[ ! -e "$ASIDE_R" ] && [ ! -L "$ASIDE_R" ] || stop 3', "true || stop 3"),
     m("ardeadlink", L, "a dead link at the target not seen", '[ ! -e "$ASIDE_R" ] && [ ! -L "$ASIDE_R" ] || stop 3', '[ ! -e "$ASIDE_R" ] || stop 3'),
     m("arfolder", L, "a missing or linked folder not refused first", '[ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] ||', "true ||"),
-    m("arlink", L, "a linked folder renamed", '[ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] ||', '[ -d "$OUT/$p" ] && [ -O "$OUT/$p" ] ||'),
+    m("arlinked", L, "a linked folder renamed", '[ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] ||', '[ -d "$OUT/$p" ] && [ -O "$OUT/$p" ] ||'),
     m("arfiles", L, "renamed with a report there", "|| stop 3 \"the two folders do not hold exactly", "|| true \"the two folders do not hold exactly"),
     m("arzero", L, "renamed after a readout that ended with 0", '[ "$(cat "$OUT/log-readout-main/READOUT")" != 0 ] ||', "true ||"),
     m("arhalf", L, "a failed rename not noticed", '|| stop 5 "$p was not renamed;', '|| true "$p was not renamed;'),
