@@ -873,10 +873,10 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: nothing removed or repointed: version 2's projection.json (e673fd94), which nd-unfolding/larger_trees/spectra_sigma.json names as
 #: its source. The inventory without that file is exactly main's 561 (digest 751dd979). Power-tested: MISMATCH on it when its pin is
 #: flipped, rc 1.
-#: 562 -> 564, digest 9d2bf1f6 -> ac692488 (2026-12-24, fs4-readout: the programs of the comparison with and without W, #2829). 2 ADDED,
-#: both OK, nothing removed or repointed: w-study-20261223/sigma-stat-J109.json (65ffeaa0) and nd-unfolding/pv-ladder/cells/L-5D-PV.json
-#: (d1486ea4), which nd-unfolding/pv-ladder/w_study_runs.json binds. The inventory without that file is exactly main's 562 (digest
-#: 9d2bf1f6). Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
+#: 562 -> 564, digest 9d2bf1f6 -> ac692488 (2026-12-24, review: the run list of the comparison with and without W, #2829). 2 ADDED, both
+#: OK, nothing removed or repointed: cells/L-5D-PV.json (d1486ea4) and w-study-20261223/sigma-stat-J109.json (65ffeaa0), which
+#: nd-unfolding/pv-ladder/w_study_runs.json binds as inputs. The inventory without that file is exactly main's 562 (digest 9d2bf1f6).
+#: Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
 RECEIPT_BINDING_COUNT = 564
 RECEIPT_BINDING_SHA256 = "ac6924880295a7895e2d82420a5a21b7526e2319329d728f2ca2b79ac6cb972a"
 

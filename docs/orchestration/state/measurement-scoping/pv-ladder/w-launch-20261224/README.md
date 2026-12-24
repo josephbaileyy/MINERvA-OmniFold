@@ -1,7 +1,7 @@
 # The comparison with and without W: the launch package
 
 **State, 24 December 2026:** a draft. Written and tested locally; nothing has run at NERSC. The programs are those of draft PR #2829 at
-`829eff57700458bae5e211b013854ccec0c9b0c7`. If they change, `mk_wstudy.py` is run again and every checksum here changes with them.
+`d98a20b0a00f7e18721914c21e9c273602bd536b`. If they change, `mk_wstudy.py` is run again and every checksum here changes with them.
 
 **What it runs:** the main part of the study, by [`W-ABLATION-DECLARATION.md`](../W-ABLATION-DECLARATION.md) and
 [`W-ABLATION-AMENDMENT-1.md`](../W-ABLATION-AMENDMENT-1.md), unchanged: the 33 rows of `nd-unfolding/pv-ladder/w_study_runs.json` (16 with
