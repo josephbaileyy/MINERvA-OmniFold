@@ -3332,9 +3332,9 @@ AUDIT4_CLAIMS = (
      lambda d, s: _a4_pins(d, "B4-13")),
     ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:113; UPLOAD-MANIFEST.md:21",
      "appD_reproducibility.tex",
-     "It also recomputes 18 of the two-dimensional benchmark values of Sec.~\\ref{sec:part-2d} for the "
-     "\\estTwoD{}, from the deposited central values and covariance and the values and covariance of "
-     "Ref.~\\cite{MINERvA:2021owq}.",
+     "It also recomputes 18 benchmark values of the separate 2D unfolding, from the deposited central values and covariance "
+     "and the values and covariance of Ref.~\\cite{MINERvA:2021owq}. The values of this kind in Sec.~\\ref{sec:part-2d} are "
+     "those of the five-observable result.",
      lambda d, s: _a4_pins(d, "B4-16")),
     # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
     # paragraph of post-comparison changes, so its rows for B4-17 no longer print. The records keep each claim.
