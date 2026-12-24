@@ -1,6 +1,6 @@
-# DECLARATION (rev 7): do larger decision trees reduce the bias? Step 1 of PLAN.md
+# DECLARATION (rev 8): do larger decision trees reduce the bias? Step 1 of PLAN.md
 
-**By** bias-plan, 2026-12-24. tier3-design read revs 2 and 3; its six changes are in. Rev 4 adds what the director asked for on 24 December: the reason for the 25% bar, the limit on what the two products can show, and when the read happens. Rev 5 changes that last point (section 8), as the director decided the same day. Rev 6 adds the errors in the hadronic spectra, without a rule. Rev 7 corrects one sentence in section 1: it had overlooked three September runs of larger trees with ten iterations. They are now in the text. The director has allowed preparing and reviewing it now; **no job is submitted before version 2's text is on main.**
+**By** bias-plan, 2026-12-24. tier3-design read revs 2 and 3; its six changes are in. Rev 4 adds what the director asked for on 24 December: the reason for the 25% bar, the limit on what the two products can show, and when the read happens. Rev 5 changes that last point (section 8), as the director decided the same day. Rev 6 adds the errors in the hadronic spectra, without a rule. Rev 7 corrects one sentence in section 1: it had overlooked three September runs of larger trees with ten iterations. They are now in the text. Rev 8 splits the runs into two parts, as the director decided on 24 December: the 32 rounding repeats run only after a pass. No truth or bar changed, and one rule did: what a failed control in a rounding repeat voids (section 6). The director has allowed preparing and reviewing it now; **no job is submitted before version 2's text is on main.**
 **The director agreed on 24 December** to replace two of PLAN.md's six shape changes (section 2) and to the cost (section 7).
 **CANNOT AUTHORIZE:** a run, a NERSC contact, a change to version 2, a change to the method, or any note text. tier3-design words any closure claim.
 **Rules come from** PLAN.md, `10e1fabb53d9ba751929428c623b71f8d08cd16ad402a6529301964a6e32d6b9`. This text makes them exact. Section 9 lists what it adds.
@@ -90,7 +90,9 @@ The held-back two are never unfolded in this step.
 | truth-level step (section 5) | GiBUU and the tilt; true weights for all events (arm OP), two iterations, small and larger trees | 4 runs |
 | controls (section 6) | GiBUU; five iterations without the tracer, small and larger trees | 2 runs |
 | annex runs, no rule | defined in the annex | 12 runs |
-| **total** | | **82 runs** |
+| **total** | | **50 runs, and 32 rounding repeats after a pass** |
+
+**The rounding repeats run only if a candidate passes section 4.** They have no rule and matter only for a candidate that goes on. If no candidate passes, or there is no grade, they don't run.
 
 D1 is the second truth for splits and rounding because the draw puts it first. Nobody picks it.
 
@@ -117,7 +119,7 @@ PLAN.md's third kind of harm, a larger total uncertainty, needs noise and variat
 | one passes | it goes to step 2, under its own declaration |
 | both pass | the one with the larger gain goes on, or L5 if the gains are within 5 percentage points |
 
-- **The measured values decide,** without an error bar. The report prints the gain at each development truth and the spread over splits and rounding beside the verdict.
+- **The measured values decide,** without an error bar. The report prints the gain at each development truth and the spread over splits beside the verdict.
 - A pass here approves nothing. Only step 4's held-back truths can.
 - **Printed without a rule:** the gain of L10 over S10, so that the report can say how much comes from the trees and how much from the iterations; and each gain with one development truth left out in turn.
 - **The hadronic spectra, printed without a rule** (the director, 24 December). The sixteen cells don't show every part of the spectra, so a gain or a harm elsewhere could go unseen. At each of the eight truths, on the judged pairs, S5, L5 and L10 get their error in version 2's bins of E_avail (7), q3 (7), W (6), (E_avail, W) (42) and (E_avail, q3) (34):
@@ -131,7 +133,7 @@ PLAN.md's third kind of harm, a larger total uncertainty, needs noise and variat
 - **If neither passes because of the gain,** the report says: "On four new shape changes, larger trees did not lower the bias by the 25% we asked for." It doesn't say that larger trees don't help.
 - **Whatever the outcome,** the report says that two of the six shapes were chosen because larger trees should help there (section 10), and how many of them are among the four development truths.
 - **A failed control** voids the part that section 6 names for it, whatever the numbers say.
-- **Lost runs:** a run that ends for a technical reason may be repeated once, unchanged, before the read, on its own signed line. If a judged pair is still missing, there is no grade. A missing split, rounding or annex run is only reported; a missing OP run voids section 5. No run is added after the read.
+- **Lost runs:** a run that ends for a technical reason may be repeated once, unchanged, before the read, on its own signed line. If a judged pair is still missing, there is no grade. A missing split or annex run is only reported; a missing OP run voids section 5. No run is added after the read, except the rounding repeats after a pass. For them the same holds: one repeat after a technical failure, before they are read, and a missing one is only reported.
 
 **Can it tell? [E], from the 135 MeV study**
 - **What the bar means:** 25% is the gain from which a change of the method is worth it. If the true gain is about 18%, as in the earlier study, a stop is what the bar is meant to do.
@@ -149,6 +151,8 @@ This changes nothing in section 4. It says whether larger trees help the last fi
 
 Each control voids only its own part. **The annex runs'** control is named in the annex and voids only the annex. **OP's** voids section 5. **All the others void the grade** and everything that rests on it.
 
+**Main B** runs after the grade, so a failed control there voids main B alone. The grade stands unless the cause also affects a run of the first part. The director decides that from the cause, and step 2 doesn't start before.
+
 - **Same estimator:** at GiBUU, iteration 5 of the traced ten-iteration run equals an untraced five-iteration run bit for bit, for small and for larger trees. The tracer's rebuild of the weights stays on at every iteration.
 - **The right trees:** each product records the trees, leaves and iterations of all three fits, read back from the fitted objects, and they match its task. The refinement keeps 400 and 31.
 - **True weights (OP):** they are met to 1e-12 at every iteration, the missed-event test's tolerance.
@@ -165,12 +169,13 @@ Each control voids only its own part. **The annex runs'** control is named in th
 | dry, part 1 | copying inputs; one larger-tree run of each kind, only these four at once: ten iterations, five without the tracer and OP at GiBUU, split 991000, and one annex run | 0.8 | 2:15 for both parts |
 | dry, part 2 | eight at once, 14 runs: the four small-tree partners of part 1, the pair at the starting simulation, two annex runs, the GiBUU pairs at splits 994001–994003 | 0.8 | |
 | main A | the other six judged pairs, the other five split pairs, OP at the tilt, eight annex runs: 32 runs | 1.9 | 2:30 |
-| main B | the rounding repeats: 32 runs | 2.3 | 3:15 |
-| **total** | 82 runs | **5.9** | **cap 8.25** |
+| **first part** | 50 runs | **3.6** | **cap 5.0** |
+| main B, only after a pass | the rounding repeats: 32 runs | 2.3 | 3:15 |
+| **both parts** | 82 runs | **5.9** | **cap 8.25** |
 
 - **Part 1 measures first.** Each kind of run has been eight at once on a node before with small trees, with five iterations at most [M]; larger trees with the tracer never have. The ten-iteration run with larger trees also covers the smaller one with small trees. So the node is only half filled until each kind of larger-tree run has finished once.
 - **Part 2 starts only if** all four runs ended without an error, their controls pass, and eight times the largest memory peak plus the copied inputs is at most 80% of the node's memory. Otherwise the job stops and I ask the director, also when the failed control would void only one part. It doesn't try again with fewer runs by itself.
-- **Why part 2 holds 14 runs:** the longest one sets its length. The three GiBUU pairs at other splits fill lanes that would stand idle, and they are among the 82 runs anyway.
+- **Why part 2 holds 14 runs:** the longest one sets its length. The three GiBUU pairs at other splits fill lanes that would stand idle, and they are declared runs anyway.
 - **Main A and B are priced from the dry job.** The ten-iteration run with larger trees is timed with four and with eight at once. The ratio of the two scales the times of the other kinds from part 1. If A or B would then pass 95% of its limit, it doesn't start and I ask the director.
 - **This is more than PLAN.md's 4.4** and the 4.7 that the director agreed to. The 32 pairs alone are 4.3 as priced there. New are the tracer (0.2), the annex runs (0.4, part of it already in the 4.7), the untraced controls (0.1), the sizes (0.1), and lanes that stand idle (0.7, of which 0.6 is in part 1). Route (c) is 0.1, as before. Rev 1 had 5.7 with the same cap.
 - **Basis [M]:** five iterations take 527 s with small trees and 1,404 s with larger ones, eight at once on a CPU node. The tracer adds 9.5 s per iteration. Ten iterations are taken as twice five. The dry job measures all of this.
@@ -182,14 +187,15 @@ Each control voids only its own part. **The annex runs'** control is named in th
 1. tier3-design reads this text, then the director binds it. The bound text goes to main in a records-only pull request.
 2. Code: new files only, in `nd-unfolding/larger_trees/`. It reuses `missed_event/met_arms.py` and `met_probe.py` for the arms, inputs and tracing, and `s5p_numerics.omnifold_capacity` for the trees. A reader who isn't the author checks it.
 3. The sizes job, then the pull request with the six strengths, then the draw.
-4. The dry job: part 1, its check, part 2. After its controls, main A and main B.
-5. **One read,** after every job has finished **and after the stability grades of C1, C3′ and C4 have been written by their fixed rules and logged.** These are the three candidates that change the background refinement or the bin edges. A candidate that stops before its stability grade counts as graded once the record of its stop is logged. The jobs may run earlier; their outputs stay unread. If one of the three records is still missing on 9 January, I ask the director. The grade enters no rule for these candidates. The read grades section 4 and writes the grade to a file whose sha256 is logged. Only then is section 5 read, then the hadronic spectra (section 4), and last the annex.
+4. The dry job: part 1, its check, part 2. After its controls, main A.
+5. **One read,** after the dry job and main A have finished **and after the stability grades of C1, C3′ and C4 have been written by their fixed rules and logged.** These are the three candidates that change the background refinement or the bin edges. A candidate that stops before its stability grade counts as graded once the record of its stop is logged. The jobs may run earlier; their outputs stay unread. If one of the three records is still missing on 9 January, I ask the director. The grade enters no rule for these candidates. The read grades section 4 and writes the grade to a file whose sha256 is logged. Only then is section 5 read, then the hadronic spectra (section 4), and last the annex.
+6. **Only after a pass: main B,** on a form of its own. The form names the grade's logged sha256. The job refuses to start without the finished grade, and the grade must say that a candidate goes on. Its runs are read once, after they have all finished: the spread of S5, S10, L5 and L10 over the eight shifts, at D1 and GiBUU. This read has its own file and doesn't change the grade. If a control of main B fails, it holds no number; section 6 says what follows for the grade.
 
 Each NERSC step needs a plan line, the director's GO and cov2d's window. **None starts before version 2 is on main.**
 
 ## 9. What this text adds to PLAN.md
 
-- **A change to PLAN.md:** `prod_pt_eavail` and `prod_pz_w` replace its tilts in muon pT and muon p∥ (section 2).
+- **Changes to PLAN.md:** the rounding repeats run only after a pass. And `prod_pt_eavail` and `prod_pz_w` replace its tilts in muon pT and muon p∥ (section 2).
 - The exact shapes, their limits, the size rule at 139.57 MeV, and the stop for weak shapes. PLAN.md named the shapes only.
 - The errors in the hadronic spectra, printed without a rule.
 - What a September study says about ten iterations (section 1). PLAN.md didn't have these numbers.
