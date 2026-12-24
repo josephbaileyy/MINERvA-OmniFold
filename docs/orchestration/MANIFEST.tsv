@@ -50818,6 +50818,14 @@ docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/README.md	tracked	MAC
 docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_tail.py	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/result.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/README.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/SHA256SUMS.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/assembly.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/assembly.npz	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/cresp-inputs.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/cresp-run.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/inputs.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/home-made-20261224/periods-inputs.json.txt	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/predictions/fig10-predictions.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/projection/GO.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
