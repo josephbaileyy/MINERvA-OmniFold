@@ -135,7 +135,9 @@ fi
 # ---------------------------------------------------------------- from here on it writes, under <OUT> alone
 stop() { echo "$1" > "$L/STOP"; echo "[lp] STOP: $1" >&2; exit 1; }
 receipt() {  # <controls_pass>
-    echo "{\"job\": \"$MODE\", \"tasks\": $n_todo, \"ended\": $n_end, \"controls_pass\": $1, \"slurm_job\": \"$SLURM_JOB_ID\", \"declaration_sha256\": \"$DECL\"}" > "$L/DONE"
+    local d='[]'
+    [ ! -e "$OUT/prep/NO-D" ] || d='["D"]'
+    echo "{\"job\": \"$MODE\", \"tasks\": $n_todo, \"ended\": $n_end, \"controls_pass\": $1, \"tests_stopped\": $d, \"slurm_job\": \"$SLURM_JOB_ID\", \"declaration_sha256\": \"$DECL\"}" > "$L/DONE"
 }
 probe() { ( cd "$D" && python3 "$PY" "$@" --run-dir "$OUT" ); }
 T0=$(python3 -c "import time; print(time.time())")
@@ -157,7 +159,7 @@ if [ "$MODE" = first ] && [ -z "$REPEAT" ]; then
     "$TIME_BIN" -v -o "$L/prepare.time" bash -c 'cd "$1" && exec python3 "$2" prepare --run-dir "$3"' _ "$D" "$PY" "$OUT" > "$L/prepare.log" 2>&1
     r=$?
     [ "$r" -eq 0 ] || [ "$r" -eq 3 ] || stop "the cluster summaries were not made (rc=$r)"
-    [ "$r" -eq 0 ] || echo "[lp] control 3 failed: test D doesn't run"
+    [ "$r" -eq 0 ] || echo "[lp] test D stopped at control 3, the other tests go on: $(cat "$OUT/prep/NO-D")"
 else
     probe verify-stage > "$L/verify-stage.log" 2>&1 || stop "a copied input changed"
 fi

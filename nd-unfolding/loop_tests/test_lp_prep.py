@@ -45,12 +45,20 @@ class Prep(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.d = Path(self.tmp.name)
 
-    def run_it(self, size=None, sha=None):
+    def run_it(self, clouds=None, sha=None):
         pc, ev = self.d / "pc.npz", self.d / "ev.npz"
-        more = ["--clouds-bytes", str(pc.stat().st_size if size is None else size), "--events-sha256",
-                sha or hashlib.sha256(ev.read_bytes()).hexdigest()]
+        more = ["--clouds-sha256", clouds or P.sha256_of(pc), "--events-sha256", sha or P.sha256_of(ev)]
         return subprocess.run([sys.executable, "-B", str(HERE / "lp_prep.py"), "--clouds", str(self.d / "pc.npz"), "--events",
                                str(self.d / "ev.npz"), "--out", str(self.d / "x.npz"), *more], capture_output=True, text=True, timeout=60)
+
+    def stopped(self, r, why):
+        """Test D stops: exit code 3, no summaries, and the reason in the output and in NO-D."""
+        self.assertEqual((r.returncode, r.stderr), (3, ""), why)
+        got, f = json.loads(r.stdout), self.d / "NO-D"
+        self.assertEqual((got["control"], got["pass"], got["why"] + "\n"), ("same-events", False, f.read_text()))
+        self.assertIn(why, got["why"])
+        self.assertFalse((self.d / "x.npz").exists())
+        f.unlink()
 
     def test_from_the_command_line_to_the_file(self):
         ev, pc = files(self.d)
@@ -62,7 +70,11 @@ class Prep(unittest.TestCase):
                 e = [float(x) for x in pc["part_reco"][i, :, 0] if x > 0]
                 np.testing.assert_allclose(z["clusters"][i], [sum(e), len(e)], rtol=1e-6)
                 self.assertEqual(int(z["n_protons"][i]), sum(abs(int(c)) == 2212 for c in pc["part_gen"][i, :, 4]))
-            self.assertEqual(json.loads(str(z["record"]))["detected"], int(ev["pass_reco"].sum()))
+            rec = json.loads(str(z["record"]))
+        self.assertEqual((rec["events"], rec["detected"]), (N, int(ev["pass_reco"].sum())))
+        self.assertEqual(rec["compared"]["every event, bit for bit"], list(P.PER_EVENT))
+        missed = ev["pass_truth"] & ~ev["pass_reco"]
+        self.assertEqual(rec["missed_with_a_particle"], np.mean(pc["part_gen"][missed, 0, 0] > 0))
         self.assertEqual(sorted(x.name for x in self.d.iterdir()), ["ev.npz", "pc.npz", "x.npz"])
         self.assertEqual(self.run_it().returncode, 2)  # never over an existing file
 
@@ -86,9 +98,27 @@ class Prep(unittest.TestCase):
             rec = json.loads(str(z["record"]))
         self.assertEqual((rec["clouds"]["sha256"], rec["clouds"]["bytes"], rec["events_sha256"]), (want, pc.stat().st_size, sha))
 
-    def test_another_size_is_refused(self):
+    def test_another_checksum_stops_test_d_before_anything_is_read(self):
         files(self.d)
-        self.assertEqual(self.run_it(size=(self.d / "pc.npz").stat().st_size + 1).returncode, 2)
+        self.stopped(self.run_it(clouds="0" * 64), P.sha256_of(self.d / "pc.npz"))
+        (self.d / "pc.npz").write_bytes(b"not an archive")  # unreadable, but the checksum comes first
+        self.stopped(self.run_it(clouds="0" * 64), "not the recorded one")
+        self.stopped(self.run_it(), "not what we expect")
+        (self.d / "pc.npz").unlink()
+        self.stopped(self.run_it(clouds="0" * 64), "not there")
+
+    def test_another_event_file_stops_the_job(self):
+        files(self.d)
+        self.assertEqual(self.run_it(sha="0" * 64).returncode, 2)
+        self.assertFalse((self.d / "NO-D").exists())
+
+    def test_missed_events_without_their_particles(self):
+        ev, pc = files(self.d)
+        gen = np.array(pc["part_gen"], copy=True)
+        missed = np.flatnonzero(ev["pass_truth"] & ~ev["pass_reco"])
+        gen[missed[: len(missed) // 5]] = 0
+        files(self.d, part_gen=gen)
+        self.stopped(self.run_it(), "of the missed events have a stored true particle")
 
     def test_blocks_of_rows_give_the_same(self):
         _, pc = files(self.d)
@@ -110,9 +140,7 @@ class Prep(unittest.TestCase):
                 x[i] = np.nextafter(x[i], 2)
             files(self.d, **{name: x})
             r = self.run_it()
-            self.assertEqual(r.returncode, 3, name)
-            self.assertEqual(json.loads(r.stdout)["pass"], False)
-            self.assertFalse((self.d / "x.npz").exists())
+            self.stopped(r, "reconstructed pT" if name == "reco_scalars" else name)
 
     def test_an_undetected_events_scalars_may_differ(self):
         ev, _ = files(self.d)
@@ -130,8 +158,7 @@ class Prep(unittest.TestCase):
         for change in ({"part_reco": up}, {"part_reco": neg}, {"part_gen": code}, {"part_reco": pc["part_reco"][:, :11]},
                        {"part_gen": np.zeros_like(pc["part_gen"])}, {"part_reco": np.zeros_like(pc["part_reco"])}):
             files(self.d, **change)
-            self.assertEqual(self.run_it().returncode, 2)
-            self.assertFalse((self.d / "x.npz").exists())
+            self.stopped(self.run_it(), "")
 
 
 class Design(unittest.TestCase):

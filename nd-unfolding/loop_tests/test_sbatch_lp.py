@@ -121,6 +121,22 @@ class JobScript(unittest.TestCase):
         self.assertIn("stopped at a check or a fault in the code (rc=2)", (self.out / "log-first/STOP").read_text())
         self.refused("first", "stopped at a check: ask the director", "repeat")
 
+    def test_another_cluster_file_stops_test_d_alone(self):
+        self.ready()
+        old = self.d.clouds.read_bytes()
+        self.addCleanup(self.d.clouds.write_bytes, old)
+        self.d.clouds.write_bytes(old + b"x")
+        p = self.sh("first")
+        self.assertEqual((p.returncode, p.stderr), (0, ""), p.stdout)
+        why = (self.out / "prep/NO-D").read_text().strip()
+        self.assertIn("not the recorded one", why)
+        self.assertIn(f"[lp] test D stopped at control 3, the other tests go on: {why}", p.stdout)
+        done = json.loads((self.out / "log-first/DONE").read_text())
+        self.assertEqual((done["tasks"], done["ended"], done["controls_pass"], done["tests_stopped"]), (8, 8, True, ["D"]))
+        got = json.loads((self.out / "log-first/controls.json").read_text())
+        self.assertEqual((got["stopped"], got["pass"], got["controls"]["same-events"]["pass"]), ({"D": why}, True, False))
+        self.refused("nets", "no " + str(self.out / "queues/nets.tsv"))  # past the first job's receipt
+
     def test_the_gate_counts_with_a_shorter_limit(self):
         self.ready()
         self.assertEqual(self.sh("first", LP_TIMELIMIT="30:00").returncode, 1)  # network 2 alone needs 37 minutes
@@ -143,7 +159,7 @@ class JobScript(unittest.TestCase):
         self.assertTrue((self.out / "log-first-first/leftovers" / f"{a}.npz.partial-77").exists())
         self.assertEqual(len(list((log / "tasks").glob("*.log"))), 1)  # only the failed run was run again
         done = json.loads((log / "DONE").read_text())
-        self.assertEqual((done["job"], done["tasks"], done["ended"], done["controls_pass"]), ("first", 9, 9, True))
+        self.assertEqual((done["job"], done["tasks"], done["ended"], done["controls_pass"], done["tests_stopped"]), ("first", 9, 9, True, []))
         self.assertEqual(len((log / "SHA256SUMS").read_text().splitlines()), 9)
         self.refused("first", "the first job finished", "repeat")
         self.assertEqual(json.loads((self.out / "rates.json").read_text())["net_seeds"], 3)

@@ -103,7 +103,7 @@ def with_clouds(scratch):
     reco, gen = np.zeros((n, 12, 3), np.float32), np.zeros((n, 12, 5), np.float32)
     for part in (reco, gen):
         for j in range(4):
-            on = rng.random(n) < 0.7 if j == 0 else part[:, j - 1, 0] > 0.2
+            on = rng.random(n) < (0.7 if part is reco else 0.97) if j == 0 else part[:, j - 1, 0] > 0.2
             part[on, j, 0] = (part[on, j - 1, 0] if j else 3.0) * rng.uniform(0.3, 0.9, on.sum())
     gen[..., 4] = np.where(gen[..., 0] > 0, rng.choice([2212, 2112, 211], gen[..., 0].shape), 0)
     f = scratch / L.CLOUDS[len(TM.M.SCRATCH) + 1:]
@@ -132,7 +132,7 @@ class MadeUp(TM.MadeUp):
         met = "nd-unfolding/missed_event/met_probe.py"
         self.clouds = self.scratch / L.CLOUDS[len(TM.M.SCRATCH) + 1:]
         self.replace(f"{new}/lp_probe.py", {L.CODE_PINS[met]: L.sha256_path(self.deploy / met), f'"{L.CLOUDS}"': f'"{self.clouds}"',
-                                            "CLOUDS_BYTES = None": f"CLOUDS_BYTES = {self.clouds.stat().st_size}"})
+                                            f'"{L.CLOUDS_SHA256}"': f'"{L.sha256_path(self.clouds)}"'})
         ours = ("met_probe", "lt_probe", "lp_arms", "lp_design", "lp_prep", "net_estimator")
         saved, path = {n: sys.modules.pop(n, None) for n in ours}, list(sys.path)
         sys.modules["met_probe"] = self.M
@@ -348,11 +348,7 @@ class Refusals(unittest.TestCase):
         (run / "prep" / "NO-D").write_text("x\n")
         self.assertEqual({t.kind for t in L.D.tasks_of("first")} - {t.kind for t in self.d.M.todo(run, "first")}, {"clusters"})
         self.assertEqual(len(self.d.M.todo(run, "trees")), 61 - 23)
-
-    def test_no_size_no_first_job(self):
-        self.assertIsNone(L.CLOUDS_BYTES)  # set after cov2d's look on 27 December: then this line changes with it
-        text = (self.d.deploy / "nd-unfolding/loop_tests/lp_probe.py").read_text()
-        self.assertIn("if CLOUDS_BYTES is None or size != CLOUDS_BYTES:", text)
+        self.assertEqual((self.d.M.no_d(run), self.d.M.no_d(self.out)), ("x", None))
 
 
 class Everything(unittest.TestCase):

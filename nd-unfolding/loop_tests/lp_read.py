@@ -44,7 +44,7 @@ class Products:
         now = {n: L.sha256_path(HERE / n) for n in L.READERS}
         if L.read_json(run / "manifest.json").get("readers") != now:
             raise Refused("the reading programs are not the ones in the manifest: ask the director")
-        self.no_d = (run / "prep" / "NO-D").exists()
+        self.no_d = L.no_d(run)
         self.tasks, self.sums = {}, {}
         for job in D.JOBS:
             tasks = L.todo(run, job)
@@ -214,7 +214,7 @@ def read(run: Path, cells: dict, spectra: dict, lost=()) -> dict:
     for name, (test, what) in TESTS.items():
         void = P.voided(name)
         if name == "D" and P.no_d:
-            out[name] = {"verdict": R.NONE, "why": "the cluster file has other events (control 3): the test didn't run"}
+            out[name] = {"verdict": R.NONE, "why": f"the test didn't run (control 3): {P.no_d}"}
         elif void:  # no number of a voided test is shown
             out[name] = {"verdict": R.NONE, "why": f"failed controls: {', '.join(void)}"}
         else:

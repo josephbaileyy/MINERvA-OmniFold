@@ -55,7 +55,7 @@ CODE_PINS["nd-unfolding/larger_trees/lt_read.py"] = "eab3716220882b72d6db24bd7f6
 CODE_PINS["nd-unfolding/larger_trees/spectra_sigma.json"] = "8e342eaf3c55ab8ada46a752564a2f229f848b963e4a81ff958fb5390a89fd9e"
 CODE_PINS["nd-unfolding/larger_trees/lt_probe.py"] = "b9eac3f7d5afd229375adfbec213e615c323494f57200f65f6a4a56459058069"
 CLOUDS = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz"  # the only name there we may open
-CLOUDS_BYTES = None  # from cov2d's look on 27 December; without it the first job's preflight refuses
+CLOUDS_SHA256 = "e61249d25fec83005a2d9e14c9d0cde09522c307e31af83124ce7c501658dbf2"  # the receipt of job 58796643, 23 September 2026
 READERS = ("lp_read.py", "lp_rules.py")  # their sums go into the manifest, before the first product exists
 OWN_CODE = ("lp_arms.py", "lp_design.py", "lp_prep.py", "lp_probe.py", "net_estimator.py")
 SOURCES = M.SOURCES
@@ -419,10 +419,15 @@ def queued(run_dir: Path, job: str) -> list[Task]:
     return D.tasks_of(job, net_seeds(run_dir) if job == "nets" else 3)
 
 
+def no_d(run_dir: Path) -> str | None:
+    """Why test D stopped at the preparation, or None."""
+    f = Path(run_dir) / "prep" / "NO-D"
+    return (f.read_text().strip() or "no reason given") if f.exists() else None
+
+
 def todo(run_dir: Path, job: str) -> list[Task]:
     """The queue without test D's runs if control 3 failed (section 7: then D doesn't run)."""
-    no_d = (Path(run_dir) / "prep" / "NO-D").exists()
-    return [t for t in queued(run_dir, job) if not (no_d and D.parts_of(t) == {"D"})]
+    return [t for t in queued(run_dir, job) if not (no_d(run_dir) and D.parts_of(t) == {"D"})]
 
 
 def queue_text(run_dir: Path, job: str) -> str:
@@ -437,23 +442,17 @@ def queue_text(run_dir: Path, job: str) -> str:
 
 def manifest() -> dict:
     return {"schema": SCHEMA, "declaration_sha256": D.DECLARATION_SHA256, "files": SOURCES,
-            "clouds": {"src": CLOUDS, "bytes": CLOUDS_BYTES}, "readers": {n: sha256_path(HERE / n) for n in READERS}}
+            "clouds": {"src": CLOUDS, "sha256": CLOUDS_SHA256}, "readers": {n: sha256_path(HERE / n) for n in READERS}}
 
 
 def preflight(run_dir: Path, job: str) -> None:
     """Before a job writes anything: the pins, the inputs' lists, the queue line for line, and for the first job the manifest
-    and the inputs themselves (their sha256; for the cloud file, which has none, its size)."""
+    and the inputs themselves. The old cloud file is checked by the preparation: only test D needs it."""
     P.check_pins(CODE_PINS, REPO)
     M.check_139()
     if job == "first":
         if read_json(run_dir / "manifest.json") != manifest():
             raise Refused("the manifest is not this study's")
-        try:
-            size = Path(CLOUDS).stat().st_size
-        except OSError:
-            size = None
-        if CLOUDS_BYTES is None or size != CLOUDS_BYTES:
-            raise Refused(f"the cloud file has {size} bytes, not {CLOUDS_BYTES}")
         M.check_sources(SOURCES)
     else:
         check_stage(read_json(run_dir / "stage.json"))
@@ -462,17 +461,15 @@ def preflight(run_dir: Path, job: str) -> None:
 
 
 def prepare(run_dir: Path) -> int:
-    """Control 3 and the cluster summaries. 0: done. 3: the events differ, test D doesn't run (prep/NO-D says so)."""
+    """Control 3 and the cluster summaries. 0: done. 3: the cluster file or its events differ, test D doesn't run (prep/NO-D says why)."""
     import lp_prep
     out = Path(run_dir) / EXTRAS
     out.parent.mkdir(parents=True)
     events = check_stage(read_json(Path(run_dir) / "stage.json"))["of_inputs_5d"]
-    rc = lp_prep.main(["--clouds", CLOUDS, "--clouds-bytes", str(CLOUDS_BYTES), "--events", str(events), "--events-sha256",
+    rc = lp_prep.main(["--clouds", CLOUDS, "--clouds-sha256", CLOUDS_SHA256, "--events", str(events), "--events-sha256",
                        M.pin_of("of_inputs_5d"), "--out", str(out)])
     if rc == 0:
         M._write_new(out.with_name(out.name + ".sha256"), f"{sha256_path(out)}  {out.name}\n")
-    elif rc == 3:
-        M._write_new(out.parent / "NO-D", "control 3 failed: test D doesn't run\n")
     return rc
 
 
@@ -513,7 +510,8 @@ def product_problem(p: dict, meta: dict, t: Task) -> str | None:
 
 
 def controls(run_dir: Path, jobs: tuple[str, ...]) -> dict:
-    """The controls on the products of ``jobs``. ``voids`` names the tests that a failure takes with it."""
+    """The controls on the products of ``jobs``. ``voids`` names the tests that a failure takes with it. Control 3 alone doesn't
+    fail a job: without it test D doesn't run (``stopped`` says why), and the other tests go on."""
     run_dir = Path(run_dir)
     runs, tasks = run_dir / "runs", [t for j in jobs for t in todo(run_dir, j)]
     out = {c: {"pass": True, "checked": 0, "largest_deviation": 0.0, "failed": [], "voids": []} for c in CONTROLS}
@@ -532,7 +530,7 @@ def controls(run_dir: Path, jobs: tuple[str, ...]) -> dict:
         note("inputs-139", "inputs", "ACDN")
     except Refused:
         note("inputs-139", "inputs", "ACDN", ok=False)
-    note("same-events", "events", "D", ok=not (run_dir / "prep" / "NO-D").exists())
+    note("same-events", "events", "D", ok=no_d(run_dir) is None)
     found = {str(f.relative_to(runs)) for f in runs.rglob("*") if f.is_file()} if runs.exists() else set()
     every = {str(product_path(runs, t).relative_to(runs)) for j in D.JOBS for t in D.tasks_of(j)}
     mine = {str(product_path(runs, t).relative_to(runs)) for t in tasks}
@@ -585,7 +583,8 @@ def controls(run_dir: Path, jobs: tuple[str, ...]) -> dict:
     for c, v in out.items():
         v["pass"] = v["pass"] and v["checked"] >= needed[c]
     return {"schema": SCHEMA, "declaration_sha256": D.DECLARATION_SHA256, "jobs": list(jobs), "tasks": len(tasks),
-            "controls": out, "pass": all(v["pass"] for v in out.values())}
+            "controls": out, "stopped": {"D": no_d(run_dir)} if no_d(run_dir) else {},
+            "pass": all(v["pass"] for c, v in out.items() if c != "same-events")}
 
 
 # ------------------------------------------------------------------------------------------- time and memory

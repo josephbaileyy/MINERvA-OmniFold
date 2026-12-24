@@ -191,6 +191,7 @@ class Read(unittest.TestCase):
         got = self.read(no_d=True, seeds=2, failed=[("same-events", "events", "D")])["tests"]
         self.assertEqual({n: v["verdict"] for n, v in got.items()}, {"N": "ruled out", "A": "ruled out", "D": "no result", "C": "ruled out"})
         self.assertEqual(got["N"]["seeds"], {"net1": 2, "net2": 2, "netR": 2})
+        self.assertEqual(got["D"]["why"], "the test didn't run (control 3): x")
 
     def test_a_bin_without_a_value(self):
         self.assertEqual(self.verdicts({("cont", "q3", 997000): float("-inf")})["C"], "ruled out")
