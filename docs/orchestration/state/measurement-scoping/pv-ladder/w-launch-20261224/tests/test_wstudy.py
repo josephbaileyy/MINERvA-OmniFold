@@ -42,6 +42,10 @@ for x in ${T_SECS:-}; do [ "${x%=*}" != "$r" ] || sleep "${x#*=}"; done
 rc=0; [ "$r" != "${T_BAD:-}" ] || rc=7
 [ "$rc" -ne 0 ] || [ "$r" = "${T_NOPROD:-}" ] || echo x > "products/$r.npz"
 echo "end $r" >> "$T/log"; exit "$rc"'''
+# date's stand-in: with T_TICK, `date +%s` says T_TICK seconds for each finished row after the first four, whatever the machine's speed
+DATE = r'''if [ -z "${T_TICK:-}" ] || [ "$*" != +%s ]; then exec /bin/date "$@"; fi
+n=$(grep -c ^end "$T/log" 2> /dev/null); [ "${n:-0}" -gt 4 ] || n=4
+echo $(( 1000000 + T_TICK * (n - 4) ))'''
 ROOT_STUB = ("class _R:\n    def __getattr__(s, n): return s\n    def __call__(s, *a, **k): return s\n_r = _R()\n"
              "def __getattr__(n):\n    if n.startswith('__'): raise AttributeError(n)\n    return _r\n")
 
@@ -71,7 +75,7 @@ class Base(unittest.TestCase):
         for n, b in {"squeue": "true", "sacct": "true", "iris": 'echo "m3246_g x y 10.0 100.0"', "lfs": 'echo "/pscratch 5 900000000 0"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo 777', "scancel": 'echo "scancel $*" >> "$T/calls"',
                      "scontrol": 'echo "JobId=777 JobName=wstudy Account=${ACC:-m3246_g} TimeLimit=02:00:00 QOS=${Q:-gpu_regular} NumNodes=1 ${ST-JobState=PENDING} x"',
-                     "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"', "srun": SRUN}.items():
+                     "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"', "srun": SRUN, "date": DATE}.items():
             fake_bin(self.d, n, b)
         self.pins = [ln.split("  ") for ln in (PKG / "INPUTS-WSTUDY.sha256").read_text().splitlines()]
         for _, p in self.pins:
@@ -307,10 +311,14 @@ class Job(Base):
                 shutil.rmtree(self.pwd)
 
     def test_no_row_starts_too_late(self):
-        r, log = self.go((r"(?m)^LIMIT=7200", "LIMIT=4"), (r"(?m)^RESERVE=300", "RESERVE=1"), T_SLOW=" ".join(ROWS[4:]))
+        # The first four rows take no time, so the rest seems to fit; every later one takes 100 s or more. After six of them 400 s are
+        # left, less than the 100 + 25 + 300 s that a row needs, and at most three more are running then.
+        r, log = self.go((r"(?m)^LIMIT=7200", "LIMIT=1000"), T_TICK="100")
         self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertIn("the rest needs at most 300 s, 1000 s are left", r.stdout)
         self.assertIn("no time for", r.stdout)
-        self.assertLess(len(log), 2 * 33)
+        self.assertLessEqual(len(log), 2 * (4 + 6 + 3))
+        self.assertEqual(len(log) % 2, 0)
 
     def test_a_changed_file_or_no_environment_stops_before_any_row(self):
         self.submit()
