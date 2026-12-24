@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import os
 import re
 import shutil
@@ -186,6 +187,10 @@ class WholeRunAndKitTests(unittest.TestCase):
                     self.assertEqual(h.start_job(jid), (0, ""))
                     self.assertEqual((out.read_text(), self._sacct(h, jid)), ("first\n", ["COMPLETED", "0:0"]))
                     scr.write_text('echo first > "$1"\n')
+            scr.write_text('#!/bin/bash\n#SBATCH --hold\necho first > "$1"\n')
+            jid = self._sbatch(h, str(scr), str(h.d / "held"))
+            self.assertEqual(h.start_job(jid), (2, f"start: job {jid} is PENDING (JobHeldUser)\n"))
+            self.assertFalse((h.d / "held").exists(), "--hold in the script was ignored")
             h.hold_jobs()
             jid = self._sbatch(h, str(scr), str(h.d / "never"))
             subprocess.run([str(h.bin / "scancel"), jid], check=True)
@@ -194,36 +199,51 @@ class WholeRunAndKitTests(unittest.TestCase):
         finally:
             h.cleanup()
 
-    def _assert_silent(self, beat: Path) -> None:
-        before = beat.read_bytes() if beat.exists() else b""
+    # What a job may start, besides its own shell: a second process, one below `timeout` (its own process group), one in its
+    # own session, one with an emptied environment. Each writes its number to pid-* and the time to beat-* until it is ended.
+    PARTS = """cd "$1"; b='echo $$ > pid-$0; n=0; while [ $((n += 1)) -lt 900 ]; do date +%s%N > beat-$0; sleep 0.02; done'
+bash -c "$b" child & timeout 20 bash -c "$b" timeout & setsid bash -c "$b" session & env -i PATH="$PATH" timeout 20 bash -c "$b" empty &
+until [ -s beat-child ] && [ -s beat-timeout ] && [ -s beat-session ] && [ -s beat-empty ]; do sleep 0.01; done
+"""
+
+    def _assert_silent(self, w: Path) -> None:
+        def beats() -> dict[str, bytes]:
+            return {p.name: p.read_bytes() for p in w.glob("beat-*")}
+        before = beats()
+        self.assertEqual(len(before), 4)
         time.sleep(0.3)
-        self.assertEqual(beat.read_bytes() if beat.exists() else b"", before, "part of the job still runs")
+        self.assertEqual([k for k, v in beats().items() if v != before[k]], [], "part of the job still runs")
 
     def test_cleanup_ends_a_job_left_running(self):
         h = kts.StandInHarness("lk-left-")
-        (h.slurm / "jobs").mkdir(exist_ok=True)
-        scr = h.slurm / "jobs" / "1.sh"
-        scr.write_text("while :; do sleep 0.02; done\n")
-        p = subprocess.Popen(["/bin/bash", str(scr)], start_new_session=True)
+        w = Path(kts.mkdtemp("lk-beat-"))
         try:
-            h.cleanup()
-            try:
-                rc = p.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                rc = None
-            self.assertEqual(rc, -9, "the job still runs")
-        finally:
-            p.kill()
+            scr = h.d / "job.sh"
+            scr.write_text(self.PARTS.replace(" && [ -s beat-empty ]", "").replace('& env -i PATH="$PATH" timeout 20 bash -c "$b" empty ', "")
+                           + "echo > beat-ready; sleep 20\n")
+            p = subprocess.Popen([str(h.jbin / "sbatch"), "--parsable", str(scr), str(w)], stdout=subprocess.DEVNULL, cwd=h.d)
+            end = time.monotonic() + 20
+            while not (w / "beat-ready").exists() and time.monotonic() < end:
+                time.sleep(0.01)
+            p.kill()   # as when a test is stopped: nobody is left to end the job
             p.wait()
+            self.assertTrue((w / "beat-ready").exists(), "the job didn't start")
+            h.cleanup()
+            self._assert_silent(w)
+        finally:
+            for f in w.glob("pid-*"):   # only if the clean-up failed
+                pid = int(f.read_text())
+                if kts._JOB_MARK.encode() in (Path(f"/proc/{pid}/environ").read_bytes() if Path(f"/proc/{pid}").exists() else b""):
+                    os.kill(pid, 9)
+            shutil.rmtree(w)
 
     def test_slurm_standin_kills_a_run_midway(self):
         h = kts.StandInHarness("lk-kill-")
         try:
             h.hold_jobs()
             scr = h.d / "job.sh"
-            # a second process of the job goes on writing unless the whole job dies
-            scr.write_text('cd "$1"; trap "echo > trapped; exit 1" TERM\n( while :; do date +%s%N > beat; sleep 0.02; done ) &\n'
-                           'echo > row-1; while [ ! -e go ]; do sleep 0.02; done; echo > row-2\n')
+            # the other parts of the job go on writing unless the whole job dies
+            scr.write_text('trap "echo > trapped; exit 0" TERM\n' + self.PARTS + 'echo > row-1; while [ ! -e go ]; do sleep 0.02; done; echo > row-2\n')
             for args, state, trapped in (((), "TIMEOUT", False), (("--signal", "TERM"), "TIMEOUT", True),
                                          (("--state", "NODE_FAIL"), "NODE_FAIL", False)):
                 with self.subTest(args=args):
@@ -232,7 +252,7 @@ class WholeRunAndKitTests(unittest.TestCase):
                     self.assertEqual(h.start_job(jid, "--kill-when", f"{w}/row-*", *args), (0, ""))
                     self.assertEqual(self._sacct(h, jid), [state, "0:0"])
                     self.assertEqual(((w / "row-1").exists(), (w / "row-2").exists(), (w / "trapped").exists()), (True, False, trapped))
-                    self._assert_silent(w / "beat")
+                    self._assert_silent(w)
             # a run that ends before the kill is no killed run
             w = Path(kts.tempfile.mkdtemp(dir=h.d))
             (w / "go").touch()
@@ -240,10 +260,65 @@ class WholeRunAndKitTests(unittest.TestCase):
             rc, msg = h.start_job(jid, "--kill-when", f"{w}/row-3")
             self.assertEqual((rc, self._sacct(h, jid)), (3, ["COMPLETED", "0:0"]))
             self.assertIn("before it could be killed", msg)
-            self._assert_silent(w / "beat")
+            self._assert_silent(w)
             # nor is one whose sign was there before the start
             jid = self._sbatch(h, str(scr), str(w))
             self.assertEqual(h.start_job(jid, "--kill-when", f"{w}/row-1")[0], 2)
+        finally:
+            h.cleanup()
+
+    def test_a_job_that_ends_by_itself_was_not_killed(self):
+        h = kts.StandInHarness("lk-self-")
+        look = kts._job_pids
+        try:
+            h.hold_jobs()
+            scr = h.d / "job.sh"
+            scr.write_text('echo > "$1"; while [ ! -e go ]; do sleep 0.01; done; exit "$2"\n')
+
+            def late(*a):   # the job goes on until its sign was seen, and is over when the signal is due
+                (h.d / "go").touch()
+                end = time.monotonic() + 20
+                while look(*a) and time.monotonic() < end:
+                    time.sleep(0.01)
+                return look(*a)
+            for sig in ("KILL", "TERM"):
+                for code, state in (("1", "FAILED"), ("0", "COMPLETED")):
+                    with self.subTest(signal=sig, code=code):
+                        (h.d / "go").unlink(missing_ok=True)
+                        sign = h.d / f"sign-{sig}-{code}"
+                        jid = self._sbatch(h, str(scr), str(sign), code)
+                        with mock.patch.object(kts, "_job_pids", side_effect=late), contextlib.redirect_stderr(io.StringIO()) as err:
+                            rc = kts._slurm_start(h.slurm, [jid, "--kill-when", str(sign), "--signal", sig])
+                        self.assertEqual((rc, self._sacct(h, jid)), (3, [state, f"{code}:0"]))
+                        self.assertIn("before it could be killed", err.getvalue())
+        finally:
+            h.cleanup()
+
+    def test_scancel_ends_a_running_job(self):
+        h = kts.StandInHarness("lk-cancel-")
+        try:
+            h.hold_jobs()
+            w = Path(kts.tempfile.mkdtemp(dir=h.d))
+            scr = h.d / "job.sh"
+            scr.write_text(self.PARTS + "echo > row-1; sleep 20\n")
+            jid = self._sbatch(h, str(scr), str(w))
+            p = subprocess.Popen([sys.executable, "-B", str(KIT_DIR / "kit_test_support.py"), "--slurm", "start", "--state-dir", str(h.slurm), "--", jid])
+            try:
+                end = time.monotonic() + 20
+                while not (w / "row-1").exists() and time.monotonic() < end:
+                    time.sleep(0.01)
+                subprocess.run([str(h.bin / "scancel"), jid], check=True, timeout=60)
+                try:
+                    rc = p.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    rc = None
+                self.assertEqual(rc, 0, "the job still runs")
+            finally:
+                p.kill()
+                p.wait()
+            self.assertEqual(self._sacct(h, jid)[0], "CANCELLED")
+            self._assert_silent(w)
+            subprocess.run([str(h.bin / "scancel"), jid], check=True)
         finally:
             h.cleanup()
 
@@ -302,6 +377,8 @@ class WholeRunAndKitTests(unittest.TestCase):
                 (login, tl, "--time=00:10:00", 1),   # the login also hands the time limit to its own check: only the number shows
                 (login, "\nMEMORY=4G\n", "\n", 1),
                 (job, head, head + "#SBATCH --mem=4G\n", 1), (job, head, head + "#SBATCH -t 10\n", 1),
+                (login, tl, "-t 10", 1), (login, tl, "\\\n  -t10", 1), (login, tl, '-t "$SLURM_TIME_LIMIT"', 0),
+                (job, "set -u\n", "set -u\nsrun -n 1 -t 5 true\n", 1), (login, "\nMEMORY=4G\n", "\nMEMORY=4G\nread -t 5 -r x; [ -t 0 ]\n", 0),
                 (job, "set -u\n", "set -u\nsrun --mem=4G true\n", 1),
                 (login, mem, '--mem="${MEMORY}"', 0), (login, mem, mem + " # --mem=4G", 1), (job, "set -u\n", "set -u\n# srun --mem=4G\n", 0),
             ):
@@ -595,6 +672,8 @@ class PackageValidationAndCompareTests(unittest.TestCase):
                "MEMORY=9G; NODES=5", "Memory=9G", "MEMORY=$2", "MEMORY=${MEMORY:-16G}", "MEMORY+=0", ": ${MEMORY:=9G}", "read -r MEMORY", "true; read MEMORY",
                "if true; then unset MEMORY; fi", "printf -v MEMORY 9G", "for NODES in 1 2; do", "X=1 MEMORY=9G", "((NODES=5))", "NODES[0]=5",
                "command read MEMORY", "builtin printf -v MEMORY 9G", "time read MEMORY", "((ROWS_PER_NODE++))",
+               "LC_ALL=C read NODES", "IFS=' ' read NODES", 'A= B="x y" read NODES', "case $1 in a) read NODES ;; esac", "if false; then :; elif read NODES; then :; fi",
+               "command -p read NODES", "time -p read NODES", "\\read NODES", "coproc read NODES", "wait -p NODES",
                "((ROWS_PER_NODE<<=1))", "x=$(( --NODES ))", "((i=0, NODES --))", "REMOTE_BASE=/other", "JOB_NAME=other", "SUBMIT_JOB_NAME=other", "WORK_FOLDER=/tmp/ex-remote/other"]
         good = ["MEMORY=8G", "WORK_FOLDER=ex-work", "WORK_FOLDER=/tmp/ex-remote/ex-work", "SUBMIT_JOB_NAME=tjob", "# MEMORY=9G",
                 'echo "$MEMORY"', 'x=${MEMORY:-9G}', '[ "$QUEUE" = debug ]', "[[ $NODES == 1 ]]", "echo $((NODES - 1)) nodes --mem", "echo $(( ROWS_PER_NODE << 1 ))", 'sbatch --nodes="$NODES" --mem=9G', "MY_MEMORY=9G"]
