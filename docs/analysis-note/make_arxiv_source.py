@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Make the copy of the note's source files that goes to arXiv: no comments, no reviewer remarks, no unused numbers.
+
+  python3 make_arxiv_source.py OUT              # OUT must be new or empty; build_all.sh --export-deposit runs this
+  python3 make_arxiv_source.py OUT --self-test  # also plant one fault of each kind in a copy; each must be found
+
+arXiv publishes the source files with the PDF. This script builds main_note.tex as released, takes only the files that
+LaTeX read, and cleans the .tex files:
+  1. every \\bencomment, \\bpn, \\jrb and \\gk piece goes, with the macros behind it;
+  2. every source comment goes; a bare % stays where a line ended in one, because it suppresses a space;
+  3. every one-line value definition (values*.tex, estimator_names.tex, records_entry_numbers.tex) that nothing uses goes.
+Then it builds the copy alone, without biber and without this folder on LaTeX's path, as arXiv does. It exits 1 if
+  a. the copy doesn't build, or has an undefined reference or citation;
+  b. its text or any page image differs from the release version;
+  c. a source comment with text is left, or a file, a file name or a figure's metadata holds a word of FORBIDDEN.
+It never uploads anything: posting is Joseph's.
+"""
+import argparse, os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MAIN = "main_note"
+FORBIDDEN = ("bpn", "jrb", "bencomment", "tier3", "show-comments", "showcomments", "/home/agent", "/users/")
+SWITCH = (r"\newif\ifshowcomments", r"\IfFileExists{show-comments.tex}", r"\newcommand{\bencomment}",
+          r"\newcommand{\bpn}", r"\newcommand{\jrb}", r"\newcommand{\gk}")
+VALUES = re.compile(r"^(values\w*|estimator_names|records_entry_numbers)\.tex$")
+DEF = re.compile(r"^\s*(?:\\(?:newcommand|providecommand|def)\{?\\([A-Za-z@]+)\}?(?:\[\d\])?\{|\\@namedef\{([^{}]+)\}\{).*\}\s*%?\s*$")
+COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%(.*)$")
+
+
+def drop_wrapped(t: str) -> str:
+    """Remove each \\bencomment{...}, \\bpn{...}, \\jrb{...} and \\gk{...} with the space before it (the macro does
+    \\unskip), but keep a paragraph break."""
+    while m := re.search(r"\\(?:bencomment|bpn|jrb|gk)\{", t):
+        i, k, depth = m.start(), m.end(), 1
+        while depth:
+            c = t[k]
+            if c == "\\":
+                k += 1
+            elif c in "{}":
+                depth += 1 if c == "{" else -1
+            k += 1
+        head = t[:i]
+        space = re.search(r"\s*$", head).group(0)
+        if space.count("\n") < 2:
+            head = head[:len(head) - len(space)]
+        t = head + t[k:]
+    return t
+
+
+def drop_comments(t: str) -> str:
+    out = []
+    for line in t.split("\n"):
+        if line.lstrip().startswith("%"):
+            continue
+        out.append(COMMENT.sub(lambda m: m.group(1) + "%", line))
+    return "\n".join(out)
+
+
+def clean(t: str) -> str:
+    t = "\n".join(l for l in t.split("\n") if not l.startswith(SWITCH))
+    return re.sub(r"\n{3,}", "\n\n", drop_wrapped(drop_comments(t)))
+
+
+def drop_unused(tex: dict[str, str]) -> tuple[int, int]:
+    """Drop value definitions whose name (or, for \\@namedef, whose key) no other kept line uses. Repeats until stable."""
+    total = sum(bool(DEF.match(l)) for f, t in tex.items() if VALUES.match(f) for l in t.split("\n"))
+    while True:
+        lines = [(f, l, DEF.match(l) if VALUES.match(f) else None) for f, t in tex.items() for l in t.split("\n")]
+        words, keys = {}, {}
+        for _, l, m in lines:
+            body = l[m.end(1) if m and m.group(1) else m.end(2) if m else 0:]
+            for w in re.findall(r"\\([A-Za-z@]+)", body):
+                words[w] = words.get(w, 0) + 1
+            for k in re.findall(r"[{,]\s*([^{},\\]+?)\s*(?=[},])", body):
+                keys[k] = keys.get(k, 0) + 1
+
+        def used(m) -> bool:
+            if m.group(1):
+                return m.group(1) in words
+            name = m.group(2)
+            return any(name[i:] in keys for i in range(len(name)) if i == 0 or not name[i - 1].isalnum())
+        gone = {(f, l) for f, l, m in lines if m and not used(m)}
+        if not gone:
+            break
+        for f in tex:
+            tex[f] = "\n".join(l for l in tex[f].split("\n") if (f, l) not in gone)
+    left = sum(bool(DEF.match(l)) for f, t in tex.items() if VALUES.match(f) for l in t.split("\n"))
+    return total, left
+
+
+def latex(d: Path, env: dict, biber: bool) -> str:
+    cmd = ["pdflatex", "-interaction=nonstopmode", "-recorder", f"{MAIN}.tex"]
+    for step in ([cmd, ["biber", MAIN]] if biber else []) + [cmd] * (2 if biber else 3):
+        r = subprocess.run(step, cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log = (d / f"{MAIN}.log").read_text(errors="replace")
+    bad = re.findall(r"^!.*|LaTeX Warning: (?:Reference|Citation).*undefined.*|There were undefined.*", log, re.M)
+    return "" if r.returncode == 0 and not bad else f"rc {r.returncode}; {bad[:3]}"
+
+
+def pages(pdf: Path) -> tuple[str, list[bytes]]:
+    text = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, check=True).stdout.decode()
+    with tempfile.TemporaryDirectory() as t:
+        subprocess.run(["pdftoppm", "-r", "60", str(pdf), f"{t}/p"], check=True)
+        return text, [p.read_bytes() for p in sorted(Path(t).glob("p*"))]
+
+
+def find_words(d: Path, names: list[str]) -> list[str]:
+    bad = []
+    for n in names:
+        blob = (d / n).read_bytes()
+        if n.endswith(".pdf"):
+            for tool in (["pdfinfo", str(d / n)], ["pdftotext", str(d / n), "-"]):
+                blob += subprocess.run(tool, capture_output=True).stdout
+        low = blob.lower()
+        bad += [f"{n}: holds {w!r}" for w in FORBIDDEN if w.encode() in low or w in n.lower()]
+        if n.endswith(".tex"):
+            bad += [f"{n}:{i}: a comment is left" for i, l in enumerate(blob.decode().split("\n"), 1)
+                    if (m := COMMENT.search(l)) and m.group(2).strip()]
+    return bad
+
+
+def compare(ref, d: Path, env: dict, names: list[str]) -> list[str]:
+    bad = find_words(d, names)
+    if err := latex(d, env, biber=False):
+        return bad + [f"the copy doesn't build cleanly: {err}"]
+    text, img = pages(d / f"{MAIN}.pdf")
+    if text != ref[0]:
+        bad.append("the PDF text differs from the release version")
+    if img != ref[1]:
+        diff = [i + 1 for i, (a, b) in enumerate(zip(img, ref[1])) if a != b]
+        bad.append(f"page images differ: {len(img)} and {len(ref[1])} pages, pages {diff[:8]}")
+    return bad
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args()
+    if a.out.exists() and any(a.out.iterdir()):
+        sys.exit(f"{a.out} exists and is not empty; a copy must not mix with old files")
+    if (HERE / "show-comments.tex").exists():
+        sys.exit("show-comments.tex is here, so comments would print: this is not the release version")
+    env = {**os.environ, "SOURCE_DATE_EPOCH": "0", "FORCE_SOURCE_DATE": "1"}
+    with tempfile.TemporaryDirectory() as t:
+        rel = Path(t) / "release"
+        rel.mkdir()
+        if err := latex(rel, {**env, "TEXINPUTS": f".:{HERE}::", "BIBINPUTS": f"{HERE}:"}, biber=True):
+            sys.exit(f"the release version doesn't build cleanly: {err}")
+        read = {Path(l[6:]) for l in (rel / f"{MAIN}.fls").read_text().splitlines() if l.startswith("INPUT ")}
+        names = sorted({str(p.relative_to(HERE)) for p in read if p.is_absolute() and p.is_relative_to(HERE)})
+        tex = {n: clean((HERE / n).read_text()) for n in names if n.endswith(".tex")}
+        total, left = drop_unused(tex)
+        a.out.mkdir(parents=True, exist_ok=True)
+        for n in names:
+            (a.out / n).parent.mkdir(parents=True, exist_ok=True)
+            if n in tex:
+                (a.out / n).write_text(tex[n])
+            else:
+                shutil.copyfile(HERE / n, a.out / n)
+        shutil.copyfile(rel / f"{MAIN}.bbl", a.out / f"{MAIN}.bbl")
+        names.append(f"{MAIN}.bbl")
+        ref = pages(rel / f"{MAIN}.pdf")
+
+        def trial(plant=None) -> list[str]:
+            with tempfile.TemporaryDirectory() as u:
+                d = Path(u) / "copy"
+                shutil.copytree(a.out, d)
+                if plant:
+                    f, old, new = plant
+                    s = (d / f).read_text()
+                    if old not in s:
+                        return []
+                    (d / f).write_text(s.replace(old, new, 1))
+                return compare(ref, d, env, names)
+        bad = trial()
+        print(f"{len(names)} files; {left} of {total} value definitions kept; {len(ref[1])} pages")
+        for b in bad:
+            print("  FAIL", b)
+        if a.self_test:
+            end = "\\end{document}"
+            plants = {"a source comment": (f"{MAIN}.tex", end, "% a remark\n" + end),
+                      "a reviewer's name": (f"{MAIN}.tex", end, "\\typeout{BPN}\n" + end),
+                      "a word more in the text": (f"{MAIN}.tex", end, "extra\n" + end),
+                      "a rule that only the page image shows": (f"{MAIN}.tex", end, "\\noindent\\rule{5cm}{3pt}\n" + end),
+                      "an undefined reference": (f"{MAIN}.tex", end, "\\ref{sec:nowhere}\n" + end)}
+            with ThreadPoolExecutor(2) as ex:
+                for (what, _), got in zip(plants.items(), ex.map(trial, plants.values())):
+                    print(f"  {'caught' if got else 'NOT CAUGHT'}  {what}")
+                    if not got:
+                        bad.append(what)
+    print("ARXIV-SOURCE ::", "FAIL" if bad else "PASS")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
