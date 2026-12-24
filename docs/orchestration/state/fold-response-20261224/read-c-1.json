@@ -1,0 +1,472 @@
+{
+ "schema": "science-t1g-read/1",
+ "status": "PRELIMINARY",
+ "program_sha256": "3a80895aa7e54364c049a33610056933e6484b1a9935d34372317653e446a494",
+ "rules_sha256": "41ee50bfe5ee16ff1e9d056cf8823ceff2b1feda5469c800bc8ce8d5ded05726",
+ "addendum_1_sha256": "370eb03670b5e17edab2e5c1d0b7c17eec5f2c2f8357109609eda9ad3233d966",
+ "sums_sha256": "8779b78119adf47857d8583b8bb9312ba28308e28f134359445fc516f59950ec",
+ "control 2: difference from T1h and T1, % (at most 10)": {
+  "sixteen cells": 3.45,
+  "E_avail x W": 1.03,
+  "muon bins": 10.71
+ },
+ "holds": "FOR THESE FILES ONLY: our misfit here isn't T1h's (control 2)",
+ "control 3: X of C, limit": {
+  "sixteen cells": [
+   0.0,
+   36.2
+  ],
+  "E_avail x W": [
+   0.0,
+   70.7
+  ],
+  "muon bins": [
+   0.0,
+   265.8
+  ]
+ },
+ "MAIN SENTENCE": "The four particles within two standard deviations explain no more of the misfit than chance patterns would. T1j, sixteen cells: the four changes are too small to matter here. T1j, E_avail x W: the four changes are too small to matter here. B4, sixteen cells: the four changes are too small to matter here. B4, E_avail x W: the four changes are too small to matter here. The method alone wasn't tested here and could produce the misfit too. Untested: neutrons, random noise in the fake data, response errors that depend on energy, resolution, muon response, shape of the simulated background. This holds for these files only, not for T1h's result.",
+ "z at the limit of two standard deviations": "none",
+ "the changes of the sixteen cells, unchanged in E_avail x W: share explained": {
+  "T1j": 0.0,
+  "B4": 0.0
+ },
+ "z of T1j and B4 agree": {
+  "sixteen cells": false,
+  "E_avail x W": false
+ },
+ "muon bins, on their own": {
+  "T1j": "no sign",
+  "B4": "no sign"
+ },
+ "tests": {
+  "T1j": {
+   "sixteen cells": {
+    "particles left out as too small": [
+     "proton",
+     "meson",
+     "em",
+     "other"
+    ],
+    "how far the changes don't add up (at most 0.25)": {},
+    "reading": "no sign",
+    "share explained": 0.0,
+    "z": {},
+    "what no sign leaves open": "the four changes are too small to matter here"
+   },
+   "E_avail x W": {
+    "particles left out as too small": [
+     "proton",
+     "meson",
+     "em",
+     "other"
+    ],
+    "how far the changes don't add up (at most 0.25)": {},
+    "reading": "no sign",
+    "share explained": 0.0,
+    "z": {},
+    "what no sign leaves open": "the four changes are too small to matter here"
+   },
+   "muon bins": {
+    "particles left out as too small": [
+     "proton",
+     "meson",
+     "em",
+     "other"
+    ],
+    "how far the changes don't add up (at most 0.25)": {},
+    "reading": "no sign",
+    "share explained": 0.0,
+    "z": {},
+    "what no sign leaves open": "the four changes are too small to matter here"
+   }
+  },
+  "B4": {
+   "sixteen cells": {
+    "particles left out as too small": [
+     "proton",
+     "meson",
+     "em",
+     "other"
+    ],
+    "how far the changes don't add up (at most 0.25)": {},
+    "reading": "no sign",
+    "share explained": 0.0,
+    "z": {},
+    "what no sign leaves open": "the four changes are too small to matter here"
+   },
+   "E_avail x W": {
+    "particles left out as too small": [
+     "proton",
+     "meson",
+     "em",
+     "other"
+    ],
+    "how far the changes don't add up (at most 0.25)": {},
+    "reading": "no sign",
+    "share explained": 0.0,
+    "z": {},
+    "what no sign leaves open": "the four changes are too small to matter here"
+   },
+   "muon bins": {
+    "particles left out as too small": [
+     "proton",
+     "meson",
+     "em",
+     "other"
+    ],
+    "how far the changes don't add up (at most 0.25)": {},
+    "reading": "no sign",
+    "share explained": 0.0,
+    "z": {},
+    "what no sign leaves open": "the four changes are too small to matter here"
+   }
+  }
+ },
+ "every response alone, no reading": {
+  "A_zero": {
+   "X": {
+    "sixteen cells": 2810.3,
+    "E_avail x W": 10697.2,
+    "muon bins": 1952.7
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    8.09,
+    12.13,
+    8.58,
+    11.1,
+    14.81
+   ],
+   "total against the fold, %": 0.21
+  },
+  "A_proton_m1": {
+   "X": {
+    "sixteen cells": 2993.0,
+    "E_avail x W": 11357.0,
+    "muon bins": 1978.7
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    8.8,
+    12.51,
+    9.19,
+    11.66,
+    14.82
+   ],
+   "total against the fold, %": 0.22
+  },
+  "A_proton_p1": {
+   "X": {
+    "sixteen cells": 2551.7,
+    "E_avail x W": 10257.6,
+    "muon bins": 1952.9
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    7.13,
+    11.78,
+    7.28,
+    11.15,
+    15.08
+   ],
+   "total against the fold, %": 0.193
+  },
+  "A_meson_m1": {
+   "X": {
+    "sixteen cells": 2945.8,
+    "E_avail x W": 11076.4,
+    "muon bins": 1933.0
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    9.65,
+    11.25,
+    8.87,
+    11.89,
+    14.18
+   ],
+   "total against the fold, %": 0.208
+  },
+  "A_meson_p1": {
+   "X": {
+    "sixteen cells": 2631.0,
+    "E_avail x W": 10525.4,
+    "muon bins": 1921.4
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    6.87,
+    12.23,
+    7.8,
+    10.94,
+    15.06
+   ],
+   "total against the fold, %": 0.202
+  },
+  "A_em_m1": {
+   "X": {
+    "sixteen cells": 2804.9,
+    "E_avail x W": 11250.8,
+    "muon bins": 1923.1
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    8.14,
+    11.75,
+    8.88,
+    11.09,
+    14.46
+   ],
+   "total against the fold, %": 0.207
+  },
+  "A_em_p1": {
+   "X": {
+    "sixteen cells": 2613.5,
+    "E_avail x W": 10293.4,
+    "muon bins": 1886.1
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    7.69,
+    11.75,
+    7.35,
+    11.27,
+    14.71
+   ],
+   "total against the fold, %": 0.204
+  },
+  "A_other_m1": {
+   "X": {
+    "sixteen cells": 2714.8,
+    "E_avail x W": 11025.1,
+    "muon bins": 1930.9
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    8.01,
+    11.64,
+    8.47,
+    11.26,
+    14.59
+   ],
+   "total against the fold, %": 0.208,
+   "size": "size from MINERvA's files, no measurement known"
+  },
+  "A_other_p1": {
+   "X": {
+    "sixteen cells": 2686.4,
+    "E_avail x W": 10594.1,
+    "muon bins": 1895.4
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    7.55,
+    11.99,
+    8.2,
+    11.1,
+    15.12
+   ],
+   "total against the fold, %": 0.2,
+   "size": "size from MINERvA's files, no measurement known"
+  },
+  "A_xtalk_m1": {
+   "X": {
+    "sixteen cells": 2847.0,
+    "E_avail x W": 11273.6,
+    "muon bins": 2013.8
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    7.81,
+    11.93,
+    8.62,
+    11.21,
+    15.17
+   ],
+   "total against the fold, %": 0.228,
+   "size": "size from MINERvA's files, no measurement known"
+  },
+  "A_xtalk_p1": {
+   "X": {
+    "sixteen cells": 2661.4,
+    "E_avail x W": 10475.2,
+    "muon bins": 1872.8
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    8.45,
+    11.79,
+    7.58,
+    11.41,
+    14.67
+   ],
+   "total against the fold, %": 0.2,
+   "size": "size from MINERvA's files, no measurement known"
+  },
+  "C0": {
+   "X": {
+    "sixteen cells": 0.0,
+    "E_avail x W": 0.0,
+    "muon bins": 0.0
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    -0.0,
+    -0.0,
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "total against the fold, %": 0.002
+  },
+  "B4_proton_m1": {
+   "X": {
+    "sixteen cells": 12.0,
+    "E_avail x W": 27.5,
+    "muon bins": 4.2
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    -0.63,
+    -0.33,
+    -0.89,
+    -0.01,
+    0.19
+   ],
+   "total against the fold, %": -0.001
+  },
+  "B4_proton_p1": {
+   "X": {
+    "sixteen cells": 11.3,
+    "E_avail x W": 22.8,
+    "muon bins": 4.2
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    0.58,
+    0.43,
+    0.95,
+    0.11,
+    -0.25
+   ],
+   "total against the fold, %": 0.009
+  },
+  "B4_meson_m1": {
+   "X": {
+    "sixteen cells": 18.5,
+    "E_avail x W": 45.9,
+    "muon bins": 7.6
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    -1.12,
+    0.2,
+    -0.3,
+    -0.33,
+    0.47
+   ],
+   "total against the fold, %": -0.004
+  },
+  "B4_meson_p1": {
+   "X": {
+    "sixteen cells": 18.0,
+    "E_avail x W": 42.4,
+    "muon bins": 6.7
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    1.06,
+    0.12,
+    0.42,
+    0.47,
+    -0.38
+   ],
+   "total against the fold, %": 0.012
+  },
+  "B4_em_m1": {
+   "X": {
+    "sixteen cells": 3.7,
+    "E_avail x W": 17.7,
+    "muon bins": 1.6
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    -0.14,
+    -0.34,
+    -0.62,
+    0.2,
+    0.26
+   ],
+   "total against the fold, %": 0.0
+  },
+  "B4_em_p1": {
+   "X": {
+    "sixteen cells": 4.7,
+    "E_avail x W": 18.4,
+    "muon bins": 1.5
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    0.07,
+    0.42,
+    0.82,
+    -0.23,
+    -0.13
+   ],
+   "total against the fold, %": 0.005
+  },
+  "B4_other_m1": {
+   "X": {
+    "sixteen cells": 1.4,
+    "E_avail x W": 3.5,
+    "muon bins": 0.6
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    -0.11,
+    0.01,
+    -0.19,
+    0.09,
+    0.27
+   ],
+   "total against the fold, %": 0.0,
+   "size": "size from MINERvA's files, no measurement known"
+  },
+  "B4_other_p1": {
+   "X": {
+    "sixteen cells": 1.0,
+    "E_avail x W": 3.1,
+    "muon bins": 0.5
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    0.1,
+    -0.02,
+    0.17,
+    0.0,
+    -0.23
+   ],
+   "total against the fold, %": 0.003,
+   "size": "size from MINERvA's files, no measurement known"
+  },
+  "B4_recoil_m4": {
+   "X": {
+    "sixteen cells": 138.2,
+    "E_avail x W": 328.8,
+    "muon bins": 36.6
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    -2.94,
+    -0.24,
+    -1.4,
+    -0.95,
+    1.26
+   ],
+   "total against the fold, %": -0.008,
+   "size": "size: our own choice"
+  },
+  "B4_recoil_p4": {
+   "X": {
+    "sixteen cells": 128.6,
+    "E_avail x W": 287.0,
+    "muon bins": 32.8
+   },
+   "misfit, % in R02, R03, R07, R10, R11": [
+    2.67,
+    1.14,
+    2.03,
+    0.81,
+    -1.05
+   ],
+   "total against the fold, %": 0.028,
+   "size": "size: our own choice"
+  }
+ },
+ "limits L": {
+  "sixteen cells": 36.2,
+  "E_avail x W": 70.7,
+  "muon bins": 265.8
+ },
+ "dropped": "B1, B2, B3 and B5: no suitable truth (T1l), decided by the director on 23 December 2026"
+}
