@@ -1,0 +1,72 @@
+# GiBUU on carbon: do its DIS events lose energy, and does it matter? (DRAFT, not signed, nothing run)
+
+By limitation-resolver, 2026-12-24. For the director. Runs only AFTER version 2's release, with its own GO.
+The rules below are to be fixed by the director before any program for this test reads an event.
+
+## Question
+1. Do GiBUU's deep-inelastic (DIS) events on carbon lose energy, as they do on hydrogen?
+2. By how much does that move GiBUU's prediction in the eight compared regions (R00-R03, R08-R11)?
+
+## What is known (records on main)
+- Hydrogen: DIS events (production_ID 34, 46% of the sample) lose a median 45 MeV, with a median pT imbalance of 31 MeV.
+  Other events balance, except about 0.04% with a nucleon missing. The cause is not known. (BINDING-PHASE1-ADDENDUM-9 item 4;
+  phase1/mp2/PREFLIGHT-S2.md sec. 6)
+- Every hydrogen DIS event checked is unbalanced in pT, also those whose energy balances. So lost photons can't be the
+  whole cause unless every DIS event has one. (phase1/mp2/S2-IMPLEMENTATION.md, control Z)
+- Carbon can't be checked with the existing events: GiBUU doesn't write the remnant nucleus.
+- The loss is in the hadrons. pT, p_par, q3 and W are computed from the muon and the neutrino energy; only E_avail uses hadrons.
+- The eight regions have ONE limit in E_avail, 0.8 GeV. R01 and R09 have none, so this loss can't move them.
+  Only R00 -> R02/R03 and R08 -> R10/R11 can change. (pv-ladder/readouts/h2_definition.json)
+
+## Steps (one job, one debug node)
+A. NEW, small: GiBUU on carbon with rescattering off (numTimeSteps 150 -> 0, the published way: arXiv 2201.04664), else the
+   frozen jobcard; 8 tasks, new seeds written down before the run. Then nothing is hidden in a remnant and each event can be
+   balanced: L = E_nu + E(struck nucleon) - E(muon) - sum E(hadrons).
+B. CONTROL: the same on hydrogen, 2 tasks, rescattering off. Compared with the existing hydrogen events.
+C. SHIFT: the existing 80 carbon files (the ones behind the note's prediction), read by the program that made it. Each DIS
+   event gets a loss added back to E_avail, drawn in bins of E_nu - E_mu. All of it is counted as visible: the largest effect.
+   Cases: C0 no loss; C1 the loss measured in A; C2 the loss measured on hydrogen.
+
+## Controls that must pass, or no answer is given
+- C0 gives the present carbon prediction bit for bit (gibuu_C12 arrays, sums in gencmp139's receipts).
+- B gives hydrogen's known median loss, 45 MeV, within 5 MeV, and the non-DIS events balance within 1 MeV (99.9% of them).
+- In A, non-DIS events give the offset from nuclear binding. If their middle 68% is wider than 40 MeV, A can't answer
+  question 1; question 2 is then answered with C2 alone and labelled so.
+- 8 of 8 and 2 of 2 tasks end normally; exactly one struck nucleon in every event.
+
+## Rules, fixed beforehand
+**Question 1.** D = median L(DIS) - median L(non-DIS) on carbon, with its error from the 8 tasks.
+- YES: D >= 10 MeV and D >= 5 errors. NO: D < 10 MeV and the error is < 2 MeV. Anything else: NOT SETTLED.
+
+**Question 2.** The shift counts as NEGLIGIBLE if both hold, for C1 and for C2:
+- in each of the eight regions the prediction moves by at most 0.1 of the region's reported uncertainty (version 2's total
+  covariance). 0.1 is the limit used in the earlier check of GiBUU's hydrogen sample;
+- GiBUU's chi2 in the eight regions changes by less than 2.3. This is the change already used as a limit for GiBUU
+  (nd-unfolding/fd_gencmp_e2.py, DELTA_FLAG).
+
+| outcome | what follows |
+|---|---|
+| negligible | no GiBUU rerun because of this loss; the note may say the comparison isn't affected by it |
+| not negligible | the shift in each region is printed beside GiBUU's result; the director decides about a rerun or a label |
+| a control fails | no answer; the failed control is reported, nothing is changed and repeated without a new form |
+
+No outcome changes the printed prediction by itself. C1 and C2 are tests, not corrected predictions.
+
+## Not covered
+- The cause of the loss; the source code isn't reachable for us (the project's page refuses automated access).
+- Events above 20 GeV, and a finer flux table. They need their own form if wanted.
+- Rescattering acting on the lost energy: C1 adds the loss measured before rescattering.
+
+## Cost and inputs
+- Estimate: 10 GiBUU tasks (a hydrogen task took 88-111 s on one core; a carbon task WITH rescattering about 7 min on 16
+  cores), then one reading of the 80 files (the whole earlier rebuild job, four generators, took 196 s). Limit asked: 30 min
+  on one debug node, 0.5 node-h. Expected: under 0.25 node-h.
+- Two connections: submit, fetch. Results are small tables, a few MB.
+- Inputs: the 80 carbon files and the 80 hydrogen files on scratch. The carbon files are also on tape
+  (eav139-a9-raw-20261206d.tar, 3352e242...); for the hydrogen files I have found no tape copy yet. GiBUU itself is read
+  from CVMFS (v2019).
+
+## Still to do before it can be signed
+1. The director's yes or changes to the two limits (0.1 and 2.3) and to the 10 MeV.
+2. Package: jobcards, balance program, a wrapper around the frozen rebuild, launcher, tests; review; login-pins row.
+3. cov2d's fence, then the final sum and the two GO lines.
