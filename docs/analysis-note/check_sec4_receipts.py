@@ -6434,6 +6434,7 @@ V2_PINS = {
     "bias-marks-out": ("v2-20261130/model-bias-cover-20261224/mark-bins-1.txt", "8dfc46e48ab640b41ae6c4d73761958aea14c27aa389c7c17278496b704a5bba"),
     "bias-marks": ("v2-20261130/model-bias-cover-20261224/marks.json", "f0c7ed77e5b7ae9c061ea83668e87a1ba2d12f872fb9b6a0b9f9b0de9db47a92"),
     "bias-prior": ("v2-20261130/model-bias-cover-20261224/prior-shift-1.txt", "758c0d7487003544c29e8f80d18bbb3ed40d13a6860f399114291ebc58e787f2"),
+    "bias-ibu2d": ("v2-20261130/model-bias-cover-20261224/binned-ibu/ibu-2d.json.txt", "b8626a6b44658b3794ced0b16ec923146d072b5799fdb7d2960a2b1975d7a84e"),
     "figs-outlined": ("v2-20261130/note-fig67-outlines-20261224/figures.json.txt", "bf31d61d2c4a2f794dc9a0068d103b0ce131a5ff07966aef4b9aa57dbf4cf59f"),
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
@@ -7544,6 +7545,83 @@ def _bias_four_more() -> bool:
     return set(a) == set(b) and len(a) == 12 and [x for x in n if x] == [1, 2, 2, 7]
 
 
+# Binned IBU on the same simulated experiments (2026-12-24, Sec. 5.2; tier3-design's words, science's comparison, repeated by a second program).
+IBU2_TRUTHS = ("A7_genie_cv", "A7_genie_mec", "A7_nuwro", "A7_gibuu")
+
+
+def _ibu2_ratio(view: str, truth: str, k: int, way: str, drop: bool = False) -> float:
+    """Our root mean square error over that of binned IBU after k iterations, in units of our uncertainty. drop: without the largest bin of each."""
+    d = v2rec("bias-ibu2d")["spectra"][view]
+    x = d["truths"][truth]
+    a, b = ([abs(e / s) for e, s in zip(v[way], d["sigma"], strict=True)] for v in (x["ours"], x["ibu"][str(k)]))
+    out = {a.index(max(a)), b.index(max(b))} if drop else set()
+    return (sum(v * v for i, v in enumerate(a) if i not in out) / sum(v * v for i, v in enumerate(b) if i not in out)) ** 0.5
+
+
+def _ibu2_all(view: str, ks, ways=("first", "second"), truths=IBU2_TRUTHS) -> list[float]:
+    return [_ibu2_ratio(view, t, k, w) for t in truths for k in ks for w in ways]
+
+
+def _ibu2_same() -> bool:
+    """With five iterations every ratio is within the limits fixed beforehand; relative to the truth, ours is 7 to 20% larger in (E_avail, q3)."""
+    q = _ibu2_all("EQ", [5], ["first"])
+    return all(0.80 <= x <= 1.25 for v in ("EW", "EQ") for x in _ibu2_all(v, [5])) and (f"{100 * min(q) - 100:.0f}", f"{100 * max(q) - 100:.0f}") == ("7", "20")
+
+
+def _ibu2_shared() -> bool:
+    """Of the bins that BIAS-1 counts, those that binned IBU misses by more than twice our uncertainty as well, by the same count."""
+    n = []
+    for view, old in (("EW", "EW"), ("EQ", "J-Eav-q3")):
+        d = v2rec("bias-ibu2d")["spectra"][view]
+        for t, ours in zip(BIAS_TWO, _bias_over2(old, "second"), strict=True):
+            x = d["truths"][t]
+            far = [abs(b) > 2 * s for a, b, s in zip(x["ours"]["second"], x["ibu"]["5"]["second"], d["sigma"], strict=True) if abs(a) > 2 * s]
+            if len(far) != ours:
+                return False
+            n.append((sum(far), ours))
+    return n == [(6, 6), (6, 6), (2, 2), (3, 6)] and tuple(map(sum, zip(*n))) == (17, 20)
+
+
+def _ibu2_own() -> bool:
+    """The bins that binned IBU misses by more than twice our uncertainty and we do not, by the same count."""
+    n = []
+    for view in ("EW", "EQ"):
+        d = v2rec("bias-ibu2d")["spectra"][view]
+        for t in BIAS_TWO:
+            x = d["truths"][t]
+            n.append(sum(abs(b) > 2 * s >= abs(a) for a, b, s in zip(x["ours"]["second"], x["ibu"]["5"]["second"], d["sigma"], strict=True)))
+    return n == [0, 2, 0, 1]
+
+
+def _ibu2_worst() -> bool:
+    d = v2rec("bias-ibu2d")["spectra"]["EW"]
+    r = [1 + d["truths"][t]["ibu"]["5"]["first"][d["bins"].index(f"eavail{i}/W5")] for t in BIAS_TWO for i in range(3)]
+    return all(0.33 <= x <= 0.5 for x in r)
+
+
+def _ibu2_many() -> bool:
+    """At 20, 30 and 50 iterations, both spectra and both counts: the smallest and the largest error of binned IBU against ours; some truths and counts go either way."""
+    e = [1 / x - 1 for v in ("EW", "EQ") for x in _ibu2_all(v, (20, 30, 50))]
+    return -0.25 <= min(e) <= -0.22 and max(e) > 0.5
+
+
+def _ibu2_records() -> bool:
+    q = [f(_ibu2_all(v, k)) for k in ([5], [3, 4, 10]) for v in ("EW", "EQ") for f in (min, max)]
+    d = [_ibu2_ratio(v, t, 5, w, True) for v in ("EW", "EQ") for t in IBU2_TRUTHS for w in ("first", "second")]
+    return [f"{x:.2f}" for x in q] == ["0.92", "1.08", "0.97", "1.20", "0.84", "1.14", "0.85", "1.21"] and _ibu2_shared() and _ibu2_own() and [f"{x:.3f}" for x in d if x > 1.25] == ["1.253"] == [f"{d[-1]:.3f}"]
+
+
+def _ibu2_records_many() -> bool:
+    k = (20, 30, 50)
+    q = [_ibu2_all(v, k, ["second"], [t]) for v, t in (("EW", "A7_nuwro"), ("EQ", "A7_nuwro"), ("EW", "A7_gibuu"))]
+    g = [x for v in ("EW", "EQ") for x in _ibu2_all(v, [50], truths=IBU2_TRUTHS[:1])]
+    return ([[f"{x:.2f}" for x in r] for r in q] == [["1.22", "1.28", "1.31"], ["1.26", "1.28", "1.29"], ["1.18", "1.26", "1.03"]]
+            and all(x <= 1.25 for v in ("EW", "EQ") for x in _ibu2_all(v, k, ["first"])) and (f"{min(g):.2f}", f"{max(g):.2f}") == ("0.67", "0.75")
+            and all(x < 1 for v in ("EW", "EQ") for x in _ibu2_all(v, k, ["second"], IBU2_TRUTHS[:2]))
+            and all(_ibu2_ratio(v, t, 50, w) < _ibu2_ratio(v, t, 5, w) for v in ("EW", "EQ") for t in IBU2_TRUTHS[:2] for w in ("first", "second"))
+            and f"{_ibu2_ratio('EQ', 'A7_gibuu', 50, 'second'):.2f}" == "0.55")
+
+
 def _bias_declared() -> bool:
     return (_bias_over2("EW", "first"), _bias_over2("J-Eav-q3", "first")) == ((0, 2), (2, 6))
 
@@ -7801,6 +7879,20 @@ FOLD_CLAIMS = (
      "$q_3$ and $W$ alone, the error is at most about $1.2$ times the uncertainty for both generators.", _bias_single),
     ("BIAS-3b Sec. 5.2: four more simulated truths (second-1.txt, second count)", "sec5_xsec.tex",
      "By the same count, four more simulated truths miss between one and seven bins of the two-dimensional spectra.", _bias_four_more),
+    ("BIAS-10 Sec. 5.2: binned IBU with five iterations, about the same size, and ours larger in (E_avail, q3) (ibu-2d.json.txt)", "sec5_xsec.tex",
+     "For GENIE, GENIE with MEC, NuWro and the GiBUU hybrid, binned IBU, run directly in each pair of observables with five iterations like ours, has an overall error of about the same size, although ours is $7$ to $20\\%$ larger in $(E_{\\mathrm{avail}},q_3)$ relative to the true cross section.", _ibu2_same),
+    ("BIAS-11 Sec. 5.2: the bins that binned IBU misses as well (ibu-2d.json.txt, second-1.txt)", "sec5_xsec.tex",
+     "It also misses $17$ of the $20$ bins counted above for NuWro and the GiBUU hybrid by more than twice our uncertainty", _ibu2_shared),
+    ("BIAS-12 Sec. 5.2: binned IBU in the worst region (ibu-2d.json.txt)", "sec5_xsec.tex",
+     "and gives only a third to a half of the true cross section in the worst region.", _ibu2_worst),
+    ("BIAS-13 Sec. 5.2: binned IBU with 20 to 50 iterations (ibu-2d.json.txt)", "sec5_xsec.tex",
+     "With $20$ to $50$ iterations, its error can be up to about a quarter smaller than ours, or larger, depending on the truth and on how the error is counted.", _ibu2_many),
+    ("BIAS-14 Sec. 5.2: the comparison does not excuse our bias (second-1.txt, second count)", "sec5_xsec.tex",
+     "None of this makes our bias smaller, and our uncertainty does not cover it in the bins counted above.", _bias_counts),
+    ("BIAS-15 Records: the ratios with three, four, five and ten iterations, and without the largest bins (ibu-2d.json.txt)", "records_r13_sec5.tex",
+     "For the four generators, the ratio is 0.92 to 1.08 in $(E_{\\mathrm{avail}},W)$ and 0.97 to 1.20 in $(E_{\\mathrm{avail}},q_3)$ with five iterations each. With three, four and ten iterations of binned IBU, against our five, the reading is the same (0.84 to 1.14 and 0.85 to 1.21). Without the bin that is largest for us and the one that is largest for binned IBU, both left out for both methods, one ratio lies just above the limit: 1.253, for the GiBUU hybrid in $(E_{\\mathrm{avail}},q_3)$, counted relative to the unfolded value. No reading depended on it. The main text counts the bins in which our error, relative to the unfolded value, is more than twice our uncertainty. By the same measure, binned IBU with five iterations misses all six of them in $(E_{\\mathrm{avail}},W)$ for NuWro and all six for the GiBUU hybrid, and in $(E_{\\mathrm{avail}},q_3)$ both for NuWro, but only three of six for the GiBUU hybrid. Binned IBU also misses three bins by as much that we do not: two for the GiBUU hybrid in $(E_{\\mathrm{avail}},W)$ and one in $(E_{\\mathrm{avail}},q_3)$.", _ibu2_records),
+    ("BIAS-16 Records: the ratios with 20, 30 and 50 iterations (ibu-2d.json.txt)", "records_r13_sec5.tex",
+     "Relative to the unfolded value, the ratio for NuWro is 1.22, 1.28 and 1.31 in $(E_{\\mathrm{avail}},W)$ after 20, 30 and 50 iterations of binned IBU, and 1.26, 1.28 and 1.29 in $(E_{\\mathrm{avail}},q_3)$. For the GiBUU hybrid in $(E_{\\mathrm{avail}},W)$, it is 1.18, 1.26 and 1.03. Relative to the truth, no ratio is above 1.25. For both GENIE truths, binned IBU gets worse and has the larger error relative to the unfolded value; for GENIE without MEC, the ratio falls to between 0.67 and 0.75 after 50 iterations; for the GiBUU hybrid in $(E_{\\mathrm{avail}},q_3)$, counted relative to the unfolded value, it falls to 0.55.", _ibu2_records_many),
     ("BIAS-4 App. A.3: the count fixed beforehand (second-1.txt, first count)", "appD_reproducibility.tex",
      "More than twice the uncertainty is then reached in $0$ bins of $(E_{\\mathrm{avail}},W)$ for NuWro and $2$ for the GiBUU hybrid, and in $2$ and $6$ bins of $(E_{\\mathrm{avail}},q_3)$.", _bias_declared),
     ("BIAS-5 App. A.3: the bins found hold at most 5% of the cross section (second-1.txt, second share)", "appD_reproducibility.tex",
@@ -9215,6 +9307,14 @@ def _trim_self_test(base: dict[str, str]) -> tuple[int, bool]:
     return caught, ok
 
 
+def _ibu2_plant(d: dict, view: str, truth: str, k: str, way: str, factor: float) -> dict:
+    """A copy of the binned-IBU record with one list of errors multiplied by a factor, for the self-test."""
+    d = json.loads(json.dumps(d))
+    x = d["spectra"][view]["truths"][truth]["ibu"][k]
+    x[way] = [factor * e for e in x[way]]
+    return d
+
+
 def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """The rows on the misfit to our own muon counts: each fails when its sentence or number changes and when its record moves."""
     import copy
@@ -9273,6 +9373,18 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-2", S5, ", but this does not exclude a much larger cross section", "and excludes a much larger cross section"),
             ("BIAS-3", S5, "the error is at most about $1.2$ times", "the error is at most about $1.0$ times"),
             ("BIAS-3b", S5, "four more simulated truths miss between one and seven bins", "one more simulated truth misses one bin"),
+            ("BIAS-10", S5, "although ours is $7$ to $20\\%$ larger", "although ours is $7$ to $20\\%$ smaller"),
+            ("BIAS-10", S5, "with five iterations like ours, has", "with any number of iterations, has"),
+            ("BIAS-11", S5, "It also misses $17$ of the $20$ bins", "It also misses all $20$ bins"),
+            ("BIAS-12", S5, "and gives only a third to a half", "and gives more than a half"),
+            ("BIAS-13", S5, "can be up to about a quarter smaller than ours, or larger", "is always larger than ours"),
+            ("BIAS-13", S5, "With $20$ to $50$ iterations, its error can be up to about a quarter", "With $20$ to $50$ iterations, its error can be up to about a tenth"),
+            ("BIAS-14", S5, "None of this makes our bias smaller, and our uncertainty does not cover it", "Our uncertainty covers it"),
+            ("BIAS-15", "records_r13_sec5.tex", "1.253, for the GiBUU hybrid", "1.235, for the GiBUU hybrid"),
+            ("BIAS-15", "records_r13_sec5.tex", "also misses three bins by as much", "also misses no bin by as much"),
+            ("BIAS-15", "records_r13_sec5.tex", "but only three of six for", "and all six for"),
+            ("BIAS-15", "records_r13_sec5.tex", "(0.84 to 1.14 and 0.85 to 1.21)", "(0.84 to 1.14 and 0.85 to 1.12)"),
+            ("BIAS-16", "records_r13_sec5.tex", "is 1.22, 1.28 and 1.31 in", "is 1.22, 1.24 and 1.25 in"),
             ("BIAS-4", SD, "reached in $0$ bins", "reached in $2$ bins"),
             ("BIAS-5", SD, "hold at most $5\\%$ of the cross section together", "hold at most $1\\%$ of the cross section together"),
             ("BIAS-6", SD, "by $1.7$ times for", "by $0.7$ times for"),
@@ -9388,6 +9500,14 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             *((k, "bias-marks", lambda d: {**d, "J-Eav-W": [5, 11]}, "a bin missing from the list") for k in ("BIAS-7", "BIAS-7b", "BIAS-7c")),
             ("BIAS-2", "bias-second", lambda t: t.replace("our result / simulation, the sum: 1.09", "our result / simulation, the sum: 2.09", 1), "our result is twice the prior there"),
             ("BIAS-7c", "bias-first", lambda t: re.sub(r"\[\('eavail[^|]*\]$", "[('eavail0/W5', -2.5)]", t, flags=re.M), "the count fixed beforehand finds a bin for both"),
+            ("BIAS-10", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_genie_mec", "5", "first", 0.9), "binned IBU a tenth better with GENIE with MEC"),
+            ("BIAS-11", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_gibuu", "5", "second", 0.5), "binned IBU misses fewer of the bins"),
+            ("BIAS-12", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_nuwro", "5", "first", 0.7), "binned IBU gives more than half of the truth"),
+            ("BIAS-13", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_nuwro", "50", "second", 0.8), "binned IBU two fifths better with NuWro after 50 iterations"),
+            ("BIAS-15", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_gibuu", "10", "second", 0.8), "another ratio after ten iterations"),
+            ("BIAS-15", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_nuwro", "5", "second", 1.6), "binned IBU misses more bins of its own"),
+            ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EQ", "A7_genie_mec", "20", "second", 0.9), "binned IBU better with GENIE with MEC after 20 iterations"),
+            ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_gibuu", "30", "first", 0.7), "a ratio above the limit relative to the truth"),
             ("BIAS-7", "figs-outlined", lambda d: {**d, "q3": {**d["q3"], "outlined_bins": [11]}}, "the figure outlines another bin"),
             ("FOLD-32", "fold", js(*own, "reads", "fits"), "our result fits"),
             ("FOLD-13", "fold", js("folds", "IBU", "G", 2.4), "the binned IBU does not fit"),
