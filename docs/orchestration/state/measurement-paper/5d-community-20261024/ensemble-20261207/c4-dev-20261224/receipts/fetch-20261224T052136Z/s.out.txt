@@ -1,0 +1,83 @@
+host=login30 start=2026-12-24T05:21:39Z root=/pscratch/sd/j/josephrb/c4dev-20261224T010445Z stage=smoke
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NNodes|NodeList|MaxRSS
+63800632|c4dev_smoke|m3246_g|gpu_regular|COMPLETED|0:0|2026-12-23T20:23:28|2026-12-23T20:36:18|770|1|nid003433|
+63800632.batch|batch|m3246_g||COMPLETED|0:0|2026-12-23T20:23:28|2026-12-23T20:36:18|770|1|nid003433|2344600K
+63800632.extern|extern|m3246_g||COMPLETED|0:0|2026-12-23T20:23:28|2026-12-23T20:36:20|772|1|nid003433|
+63800632.0|bash|m3246_g||COMPLETED|0:0|2026-12-23T20:26:47|2026-12-23T20:36:17|570|1|nid003433|39981944K
+== FILE logs/smoke-63800632.out sha256=d296f387c61c4b0af490aefb5ecffe6e387fd6e263c1a330f2580dd7d5c5ca10 bytes=458
+host=nid003433 job=63800632 stage=smoke lanes=4 nodes=1 cpus=128 start=2026-12-24T04:23:33Z
+python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0
+torch 2.16.0+cpu sympy 1.14.0 mpmath 1.3.0
+torch.get_num_threads() = 32 without MKL_DYNAMIC
+CONFIGURATIONS the same, bit for bit
+4 rows to run
+rows ended 2026-12-24T04:36:17Z
+4 of 4 rows have a result, 0 were cut off or failed, 0 did not start
+largest peak 10.48 GiB
+C4-DEV smoke rc=0 end=2026-12-24T04:36:17Z
+
+== END logs/smoke-63800632.out
+== FILE logs/smoke-63800632.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/smoke-63800632.err
+== FILE smoke/records.json sha256=f6ad7b7eed96159e7909697e748ddb58dc1cdb658fc333e170044f31c5d57b32 bytes=1154
+{
+ "node_hours": 0.212,
+ "rows": {
+  "B0_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 427,
+   "started": true
+  },
+  "h2_w128_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 549,
+   "started": true
+  },
+  "h3_w128_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 569,
+   "started": true
+  },
+  "h3_w32_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 482,
+   "started": true
+  }
+ },
+ "schema": "c4-dev-records/1",
+ "software": "python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0 torch 2.16.0+cpu sympy 1.14.0 mpmath 1.3.0 threads 32 MKL_DYNAMIC not set; sha256 of the torch folder's list of files 75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45",
+ "stage": "smoke",
+ "stop": []
+}
+
+== END smoke/records.json
+== FILE smoke/todo.tsv sha256=202834d0dc749d869e9a19887b2cb5cfccfb00e0f21c4dbcd4d70d34aa63c8e3 bytes=424
+h3_w128_k1_s700000	/pscratch/sd/j/josephrb/c4dev-20261224T010445Z/dev/h3_w128/k1/nominal_a0_s700000.npz	1200
+h2_w128_k1_s700000	/pscratch/sd/j/josephrb/c4dev-20261224T010445Z/dev/h2_w128/k1/nominal_a0_s700000.npz	1200
+h3_w32_k1_s700000	/pscratch/sd/j/josephrb/c4dev-20261224T010445Z/dev/h3_w32/k1/nominal_a0_s700000.npz	1200
+B0_k1_s700000	/pscratch/sd/j/josephrb/c4dev-20261224T010445Z/dev/B0/k1/nominal_a0_s700000.npz	1200
+
+== END smoke/todo.tsv
+== COUNTS 4 products, 3 loss files, 0 refusals, 132 files and folders, 2304 KiB
+end=2026-12-24T05:21:39Z rc=0
