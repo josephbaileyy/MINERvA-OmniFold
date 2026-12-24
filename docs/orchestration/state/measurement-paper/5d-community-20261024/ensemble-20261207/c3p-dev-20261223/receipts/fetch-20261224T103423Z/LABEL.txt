@@ -1,0 +1,1 @@
+Development runs of candidate C3' (cubic splines) on simulated samples: the main job's fetch, committed unread as it came. It holds exit codes, times, memory and counts; no number of a result.
