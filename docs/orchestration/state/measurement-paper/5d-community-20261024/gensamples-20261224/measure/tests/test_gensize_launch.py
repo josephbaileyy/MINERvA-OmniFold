@@ -181,7 +181,7 @@ class Launch(unittest.TestCase):
         c = re.search(r"\nC=([0-9a-f]{40}) ", self.text)[1]
         old = subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{c}:{MK.SMALL}"], capture_output=True).stdout.decode().splitlines()
         rest = [b[:7] for a, b in zip(old, body.decode().splitlines(), strict=True) if a.replace("small139", "gensize") != b]
-        self.assertEqual(rest, ["# The s", "SL_SHA=", "SF_SHA="])
+        self.assertEqual(rest, ["# Time ", "OUTROOT", "SL_SHA=", "SF_SHA="])
         for f in self.files:                                                       # the listed files at the commit are the tested ones
             blob = subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{c}:{f}"], capture_output=True, check=True).stdout
             self.assertEqual(blob, (ROOT / f).read_bytes(), f)

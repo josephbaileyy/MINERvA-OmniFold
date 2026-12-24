@@ -1,7 +1,7 @@
 # The coverage test at 139.57 MeV: code and launch package
 
 **State (2026-12-23, coverage-139): the calibration (job 63749249), the copy step, the input check (63760165) and the two gates (63767654 for G18, 63767773 for AR23) have run. Their records are in `receipts/`. Nothing else is approved to run.** Next is the debug run, then the pilot. The test is defined in
-`docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md`. This package only carries it out: 1,060 unfolds, 265 repeats, then the readings A, B and C, once.
+`docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md`. This package only carries it out: 1,060 unfolds, 265 repeats, then the readings A, B, C and D, once.
 
 ## What is where
 
@@ -13,6 +13,7 @@ The programs are in `nd-unfolding/ensemble/ll5d139/`, the launch scripts here.
 | `ens_ll5d_139.py` | one unfold: LL5D's writer inside those constants, with the fix of KNOWN_ISSUES 113 for the members it reaches |
 | `run139.py` | every step that isn't an unfold: calibration, gates, controls, nulls, readings, muon bins |
 | `read139.py`, `muon139.py` | the null, the final reading and the muon bins. They refuse without a passed class check |
+| `hadronic139.py` | reading D (the declaration's Amendments 1 to 3): the five hadronic spectra. It has its own command, because `run139.py` takes its steps from `bind139.py`, which mustn't change |
 | `table139.py`, `world139.json` | the job table: members, tasks, repeats, pilot. Made from the paths in the world file; the same inputs give the same bytes |
 | `drive139.py`, `login139.py` | what one node does; what the login step decides from earlier records |
 | `class139.py` | the class check at home: takes only the declaration's own table, hashes every file, compares each member's command with the table's and every repeat with its original |
@@ -60,7 +61,7 @@ NERSC plan. The form is `bash connect139.sh <sha of connect139.sh> <window token
    1,060 unfolds. The readout compares them again at the end. `python3 -B nd-unfolding/ensemble/ll5d139/table139.py --producer-repo <checkout of the producer commit> --out NEW_DIR` gives the table's sha256.
    `inputs/manifest139.txt` and `inputs/weights139.json` haven't changed since the calibration, and mustn't: the gates' records name them.
 5. Debug run, no unfolding: *connect* `login debug <M> <table sha>`. It takes the pilot's ten members up to the estimator's first step.
-6. Pilot, ten unfolds: *connect* `login pilot <M> <table sha> <debug folder>:<sha of debug/launch-run.json>`, then `fetch logs` and `fetch products`. At home: `run139.py controls` and `clipcheck`.
+6. Pilot, ten unfolds: *connect* `login pilot <M> <table sha> <debug folder>:<sha of debug/launch-run.json>`, then `fetch logs` and `fetch products`. At home: `run139.py walls`, `controls` and `clipcheck`.
    **What `clipcheck` reads besides the products** is closed: the two clip files, and version 2's assembly and `cresp.npz`. They go into one folder, `/home/agent/ibu-chi-data/ll5d139-closed`, which must be on both
    closed lists before anything arrives (the director, 2026-12-23). First, for each gate, a *connect* with its own launcher: `bash connect_closed139.sh <its sha> <window token> fetch products <gate folder>`. It writes the tar with
    the clip file only there, and its logs to the usual place. It refuses if the folder isn't there with mode 700. **Never fetch a gate's products with `connect139.sh`:** the tar would land in an open folder. Then `python3 -B closed139.py clip fetch-<UTC>` for each, and `python3 -B closed139.py v2` once. `--staged` is its `v2/`, and `--cresp` its `v2/cresp.npz`.
@@ -74,6 +75,8 @@ NERSC plan. The form is `bash connect139.sh <sha of connect139.sh> <window token
    `python3 -B nd-unfolding/ensemble/ll5d139/class139.py --run DIR --table table139.json --expect-table-sha256 H --out class.json --flat NEW_DIR`.
 10. Only after its PASS: `run139.py … clipcheck` on the new folder's `unfolds`, `null` for each tune, `readout` once, `muon` once. The readout takes only a clipping record made from
     these very products and the gates' own clip files, and only gate records with this test's inputs, seeds and one reading.
+11. Then `hadronic139.py` once, on the same files. It takes the readout's and the muon step's records at their sha256, V2-PROJ's kinematics table and the two tune ratio files. **It writes its folder only at the very end.**
+    A STOP line, or a folder, means that nothing is repeated without the director's decision. If the run was halted from outside and there is neither, it may start once more after the director's line (Amendment 3, section 4).
 
 Every `run139.py` command at home needs `--expect-pins-sha256`, the sha256 of the committed `pins139.json`. If a module changed under a step, its output is renamed to `….refused`.
 
@@ -115,6 +118,10 @@ writes anything. `login139.sh` uses the check of the T1 package, `quota_ok`, unc
 - **B leaves a direction unscaled if its eigenvalue is at or below 1e-12 of the largest,** because version 2's own function does. tier3-design confirmed this reading (2026-12-23).
 - **A stop that the declaration doesn't have:** if fewer than sixteen would be scaled at a tune, the null step stops, before any pseudo-experiment is read, and the question goes to the director.
   The director decided this (COV139-16DIR-1223); it is in `DECISIONS-20261223.md` beside the declaration.
+- **Reading D, where the amendments leave the code a choice:**
+  - A joint test whose matrix fails a condition at one tune only is left out at that tune, as Amendment 1 section 2 says. The other tune's test stays: "low" there is low, and "not low" is printed for that tune only.
+  - The missing share counts each event of V2-PROJ's table with its pseudo-data weight over the flux of its pT bin, in the 224 muon bins. The flux is the same in every pT bin, and the tune ratio keeps the weighted total of the
+    events that have a q3 and a W. So the share is the same at both tunes. `histogram_over_table` beside it compares the table's sum with the central member's own truth; it should be 1 within about 1e-3 and decides nothing.
 - **The last repeat job has three members:** 265 tasks less the two repeated alone leave 263, which is 65 jobs of four and one of three. tier3-design confirmed this too.
 
 ## Not tested
@@ -128,6 +135,6 @@ writes anything. `login139.sh` uses the check of the T1 package, `quota_ok`, unc
 
 ## Tests
 
-`python3 -B` with each of: `nd-unfolding/tests/test_ll5d139.py`, `test_ens_ll5d_139.py`, `test_read139.py`, `test_muon139.py`, `test_launch139.py`, `test_seedcheck139.py`, and `tests/test_scripts139.py`, `tests/test_inputs139.py` and `tests/test_stage139.py` here.
-All use made-up files, one process, and at most about three minutes each. `test_ens_ll5d_139.py` and `test_scripts139.py` make real temporary checkouts with LL5D's sparse list, as a job
+`python3 -B` with each of: `nd-unfolding/tests/test_ll5d139.py`, `test_ens_ll5d_139.py`, `test_read139.py`, `test_muon139.py`, `test_hadronic139.py`, `test_launch139.py`, `test_seedcheck139.py`, and `tests/test_scripts139.py`, `tests/test_inputs139.py` and `tests/test_stage139.py` here.
+All use made-up files, one process, and at most about three minutes each. `test_ens_ll5d_139.py`, `test_hadronic139.py` and `test_scripts139.py` make real temporary checkouts with LL5D's sparse list, as a job
 does. cov2d agreed (2026-12-23): nobody lists or opens files in such a checkout by hand, a leftover folder is deleted by its literal path, and the scripts print no protected path by name.
