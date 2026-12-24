@@ -1,0 +1,7 @@
+host=login39 start=2026-12-24T00:35:37Z new=/global/common/software/m5425/josephrb/torch-2.16.0-cpu-py311
+4585 files, each at its pinned sha256
+unpacked 2026-12-24T00:35:57Z
+python 3.11.14 | the folder has functorch isympy mpmath sympy torch torchgen | of these Python has itself: none
+FIT OK torch 2.16.0+cpu numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0 threads 4
+INSTALLED /global/common/software/m5425/josephrb/torch-2.16.0-cpu-py311 files=4585 folders=682 KiB=665552 mode=2750 m5425
+TORCH-INSTALL rc=0 end=2026-12-24T00:36:11Z
