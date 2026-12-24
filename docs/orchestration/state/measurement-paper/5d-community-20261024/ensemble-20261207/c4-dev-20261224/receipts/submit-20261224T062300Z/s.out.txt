@@ -1,0 +1,9 @@
+host=login16 start=2026-12-24T06:23:02Z PW=/pscratch/sd/j/josephrb/c4dev-20261224T010445Z
+squeue: [63797011 c3pdev_main PENDING;63792600 j139s_pairs_1 PENDING;63792594 j139s_flux PENDING;63792627 j139s_pilot_5 PENDING;63792626 j139s_pilot_4 PENDING;63792625 j139s_pilot_3 PENDING;63792624 j139s_pilot_2 PENDING;63792622 j139s_rfits_2 PENDING;63792618 j139s_rfits_1 PENDING;63792615 j139s_fits_2 PENDING;63792614 j139s_fits_1 PENDING;63792611 j139s_pairs_5 PENDING;63792608 j139s_pairs_4 PENDING;63792605 j139s_pairs_3 PENDING;63792602 j139s_pairs_2 PENDING;63792596 j139s_pilot_1 PENDING;]
+m3246_g             2337.1            90000.0    170537.5     180000.0
+scratch room: [1888313012 866909] KiB and files
+mkdir on this login node: mkdir (GNU coreutils) 8.32
+pinned inputs: 2 listed, 0 missing
+63808121|c4dev_main|PENDING
+SUBMITTED job=63808121 PW=/pscratch/sd/j/josephrb/c4dev-20261224T010445Z stage=main
+end=2026-12-24T06:23:08Z rc=0
