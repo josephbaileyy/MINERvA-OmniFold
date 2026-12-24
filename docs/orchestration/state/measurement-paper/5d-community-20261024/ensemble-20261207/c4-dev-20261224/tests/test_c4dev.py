@@ -265,12 +265,12 @@ class Launch(unittest.TestCase):
         self.assertRegex(self.submit("main"), r"mkdir on this login node: mkdir \(GNU coreutils\) [0-9.]+\n")
         for a in ("3", "regular", "02:00:00", "8", "1400,1400,455,455,455,455,455"):
             self.assertIn(a, self.args)
-        self.say(left=459)                                    # time for a few rows only, and for none of the slowest class
-        got = self.job("main", lanes=1)
+        self.say(left=1390)                                   # the two slowest classes (reserve 1400) can't start, the others (455) can for 15 minutes: the same rows on a slow machine
+        got = self.job("main", lanes=2)
         rec = self.records("main")
         done = [r for r, d in rec["rows"].items() if d.get("result")]
         self.assertEqual((got.returncode, len(rec["rows"]), rec["stop"], (self.here / "k1").exists()), (1, 136, [], False), got.stdout)
-        self.assertTrue(0 < len(done) < 136 and not any(r.startswith(("h3_w128", "h3_w64")) for r in done), done)
+        self.assertEqual(({r.split("_k1")[0] for r in rec["rows"]} - {r.split("_k1")[0] for r in done}, len(done)), ({"h3_w128", "h3_w64"}, 97), done)
         self.assertEqual(self.fetch("main").returncode, 0)
         with open(self.pkg / "connect_main.sh") as fh:
             self.assertIn("fetch_main.sh", fh.read())
@@ -297,9 +297,9 @@ class Launch(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "to the director and tier3-design"):
             self.make(*stopped)
         with self.assertRaisesRegex(AssertionError, "not all"):
-            self.make(*stopped, "--cleared", "a test", "--lanes", "5")
-        self.make(*stopped, "--cleared", "a test", "--lanes", "5", "--ruled", "a test")
-        self.assertIn("LANES=5;", (self.private / "submit_redo1.sh").read_text())
+            self.make(*stopped, "--cleared", "a test", "--lanes", "4")
+        self.make(*stopped, "--cleared", "a test", "--lanes", "4", "--ruled", "a test")
+        self.assertIn("LANES=4;", (self.private / "submit_redo1.sh").read_text())
         self.make(*base, "2.5")
         self.submit("redo1")
         self.assertEqual(self.args[self.args.index("-N") + 1], "2")
@@ -359,7 +359,7 @@ class Launch(unittest.TestCase):
         self.smoke_done()
         self.submit("main")
         self.args[self.args.index(f"{self.where}/job.sh") + 6] = "1,1,1,1,1,1,1"             # no reserve: rows start until the end
-        self.say(fake="SLEEP", left=132)
+        self.say(fake="SLEEP", left=160)                     # the job ends its rows after 40 s; they would sleep for 60
         got = self.job("main", lanes=2)
         rec = self.records("main")
         self.assertEqual((got.returncode, rec["stop"]), (1, []), got.stdout + got.stderr)
@@ -373,7 +373,7 @@ class Launch(unittest.TestCase):
         self.smoke_done()
         self.submit("main")
         self.args[self.args.index(f"{self.where}/job.sh") + 6] = "1,1,1,1,1,1,1"
-        self.say(fake="HALF", left=132)
+        self.say(fake="HALF", left=160)
         got = self.job("main", lanes=1)
         rec = self.records("main")
         half = sorted(r for r, d in rec["rows"].items() if d.get("half"))
@@ -554,13 +554,6 @@ class Plan(unittest.TestCase):
                 self.assertEqual(like, min(fits, key=lambda s: int(re.findall(r"\d+", s)[1]) * 10 + int(s[1])), g)
         self.assertEqual({g: [records.group(r) for r, _ in records.rows(PKG / "queue/queue.tsv")].count(g) for g in records.ORDER}, dict.fromkeys(records.ORDER, 20))
         self.assertEqual([records.group(f"{g}_k1_s700000") for g in records.ORDER], list(records.ORDER))
-
-    def test_the_programs_own_tests(self):
-        """No hosted check names these files."""
-        for name in ("test_smooth_rest.py", "test_smooth_dev.py", "test_smooth_select.py", "test_smooth_c4_timing.py"):
-            got = subprocess.run([sys.executable, "-B", name], cwd=tg.REPO / "nd-unfolding", capture_output=True, text=True)
-            self.assertEqual(got.returncode, 0, name + got.stderr[-3000:])
-            self.assertRegex(got.stderr, r"(?m)^Ran [1-9][0-9]* tests")
 
     def test_launchers_are_purity139s(self):
         old = (PKG.parent / "purity139-20261222/connect_purity139.sh").read_text().splitlines()

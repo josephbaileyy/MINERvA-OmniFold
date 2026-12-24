@@ -58,6 +58,7 @@ The director:
 As C3′'s and C2's (`../c2-dev-20261223/README.md`, "How a job works"), except for the points above. Once all 140 rows have a result, the job writes `k1/SHA256SUMS`, which `smooth_rest.py --candidate C4 select k1` takes. The form for K2 and K3 names the full sha256 of that file. The K1 pass record has another one, of the list without the loss files.
 
 ## Tests
-- **`tests/test_c4dev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs, with torch if the test's Python has it. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, the torch folder, and in `main` the two programs. It also runs `test_smooth_rest.py`, `test_smooth_dev.py`, `test_smooth_select.py` and `test_smooth_c4_timing.py`, which no other check on GitHub names.
+- **`tests/test_c4dev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs, with torch if the test's Python has it. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, the torch folder, and in `main` the two programs.
+- **`tests/test_programs.py`** runs `test_smooth_rest.py`, `test_smooth_dev.py`, `test_smooth_select.py` and `test_smooth_c4_timing.py`, which no other check on GitHub names.
 - 22 faults planted by hand in the changed parts were all caught.
 - **Not shown by them:** real Slurm, and how long a row takes with others on the node.
