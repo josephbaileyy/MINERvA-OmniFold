@@ -3843,7 +3843,7 @@ def _r7_validity(s: dict[str, str]) -> bool:
     t = text("sec3_strategy.tex", s)
     lead = "The sixteen-cell cross section supports comparison with generator predictions."
     i = t.find(lead)
-    j = t.find("The coverage of the hadronic spectra has not been tested (Sec.~\\ref{sec:3d-anchor}).", i) if i >= 0 else -1
+    j = t.find("For the hadronic spectra, tested on ", i) if i >= 0 else -1
     return t.count(lead) == 1 and j > i and Q10_NOSIG in t[i:j] and "\\subsection" not in t[i:j]
 
 
@@ -4047,8 +4047,12 @@ IBUCOV_ROWS = (
     # sentence on the version and the simulated sample (was 4b) is now part of the coverage sentence, 4a (was 48e79631...).
     ("IBUCOV-4a: Sec. 6's coverage sentence, with the version and the simulated sample (pinned)",
      "sec6_conclusions.tex", "739c4e1e463b5e1152ec70aeafacac861722d06d5d7f587abce4e54eab20683c", ()),
-    ("IBUCOV-4e: Sec. 6's sentence that the coverage of the hadronic spectra has not been tested (pinned)",
-     "sec6_conclusions.tex", "d8debab694e2958e975956e0f39c2475fbdf06a22e73d2e73fbfb20d15536a07", ()),
+    # 2026-12-24: tier3-design's new sentences on the hadronic spectra (SENTENCES.md 9b3e5612, A10; the director's yes of the
+    # same day) replace the sentence that their coverage has not been tested (was 4e, d8debab6...). 4f is new.
+    ("IBUCOV-4e: Sec. 6's sentence on the coverage of the hadronic spectra in the tests at 135 MeV (pinned)",
+     "sec6_conclusions.tex", "20dcc89e408624f8f731c92fc2c4096eafc98d80430dca1a23c9dd493ee9ef6a", ()),
+    ("IBUCOV-4f: Sec. 6's sentence on what the tested covariances lack and on the tests at 139.57 MeV (pinned)",
+     "sec6_conclusions.tex", "b8ed063039650bbc52f617c993bb38bb8b238698dc8df52184e79c65d185388b", ()),
 )
 IBUCOV_README_OVERRIDE = None
 
@@ -5331,8 +5335,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
-CPUB_SHA = "fd8aaf8e70f3fa7ff7cd5082525ad6a09a972561ee21d5cee41d177f6dd5c7eb"
-CPUB_NSITES = 2570
+CPUB_SHA = "e7ed286c6db2564047cfe763b420dea8c9b68ca1921d821ffad011c5e3785f4f"
+CPUB_NSITES = 2574
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7728,9 +7732,9 @@ FOLD_CLAIMS = (
     ("BIAS-6 App. A.3: three shares shifted by the unfolding (share-below08-1.txt, mark-bins-1.txt)", "appD_reproducibility.tex",
      "the unfolding also shifts three shares of the cross section by more than their uncertainty: by $1.7$ times for $E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$ (a test that we added after seeing the results), and, at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, by $2.2$ times for $0.4\\leq q_3<0.6~\\mathrm{GeV}/c$ and $1.1$ times for $0.6\\leq q_3<1.2~\\mathrm{GeV}/c$.", _bias_shares),
     ("BIAS-7 Figs. 6 and 7, App. A.3: the outlined bins (marks.json, second-1.txt, the figures' record)", "sec5_xsec.tex",
-     "Outlined bins came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and should not be used to exclude a larger cross section. Other bins can be too low as well.", _bias_outlined),
+     "Outlined bins came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and should not be used to exclude a larger cross section. Other bins can be too low or too high.", _bias_outlined),
     ("BIAS-7b Fig. 6: the outlined bin in panel (a)", "sec5_xsec.tex",
-     "The outlined bin in panel~(a) came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and should not be used to exclude a larger cross section. Other bins can be too low or too high.", _bias_outlined),
+     "The outlined bin in panel~(a) came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and too high by $18\\%$ and $22\\%$ at the two GENIE tunes of Table~\\ref{tab:hadronic-coverage-bins}. It should not be used to exclude a larger or a smaller cross section. Other bins can be too low or too high.", _bias_outlined),
     ("BIAS-7c App. A.3: the rule for the outlines", "appD_reproducibility.tex",
      "The outlines in Figs.~\\ref{fig:q3excess} and~\\ref{fig:eavailWexcess} use this count. We chose their rule after seeing the results as well, and by the count fixed beforehand no bin would be outlined.", _bias_first_none),
     ("BIAS-8 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
@@ -9189,8 +9193,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-5", SD, "hold at most $5\\%$ of the cross section together", "hold at most $1\\%$ of the cross section together"),
             ("BIAS-6", SD, "by $1.7$ times for", "by $0.7$ times for"),
             ("BIAS-6", SD, " (a test that we added after seeing the results)", ""),
-            ("BIAS-7", S5, "and should not be used to exclude a larger cross section. Other bins can be too low as well.", "and exclude a larger cross section."),
-            ("BIAS-7b", S5, " Other bins can be too low or too high.", ""),
+            ("BIAS-7", S5, "and should not be used to exclude a larger cross section. Other bins can be too low or too high.", "and exclude a larger cross section."),
+            ("BIAS-7b", S5, "It should not be used to exclude a larger or a smaller cross section.", "It should not be used to exclude a larger cross section."),
             ("BIAS-7c", SD, "We chose their rule after seeing the results as well", "We chose their rule before seeing the results"),
             ("BIAS-8", S4, "by at most about $5\\%$", "by at most about $1\\%$"),
             ("BIAS-9", S4, "the residual there is $1.69\\%$", "the residual there is $0.046\\%$"),

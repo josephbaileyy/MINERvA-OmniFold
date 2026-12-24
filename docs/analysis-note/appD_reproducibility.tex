@@ -160,3 +160,68 @@ We made the same comparison in the sixteen reported cells and in the hadronic sp
     \bottomrule
   \end{tabular}
 \end{table}
+
+\phantomsection\label{app:hadronic-coverage}\textbf{Coverage of the hadronic spectra.} Table~\ref{tab:hadronic-coverage-joint} gives the results of the test of Sec.~\ref{sec:hadronic-coverage}. Table~\ref{tab:hadronic-coverage-bins} lists the single bins whose uncertainty contains the truth too rarely, and Table~\ref{tab:hadronic-coverage-single} the lowest counts and largest biases in the other three spectra. The lowest count is 20 of 300, at $0.2\leq E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $1.2\leq q_3<2~\mathrm{GeV}/c$, where the unfolded cross section is too high by $18\%$ and $23\%$ at the two tunes, about twice the tested uncertainty. The test can miss small shortfalls. If an uncertainty contained the truth in $60\%$ of cases instead of $68\%$, we would notice with a probability of $66\%$ in a joint test, $47\%$ in a bin of $E_{\mathrm{avail}}$, $q_3$ or $W$, and $30\%$ in a bin of the two-dimensional spectra.
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Coverage test of the hadronic spectra with the \SI{135}{MeV} version, with 300 pseudo-experiments at each of two GENIE tunes. Joint: how many of the 300 joint regions contain the truth. Target: how often they should, by our error model, in percent. Limit: the largest count that we call too low, by a rule fixed before the test. Chance: the probability, in percent, that a correct joint region is called too low, without and with the noise of the statistical replicas. Bins: how many single bins are too low by a rule of the same kind. Bold: too low. Events with no defined true $q_3$ or $W$, $0.010\%$ of the cross section, are in none of the spectra.}
+  \label{tab:hadronic-coverage-joint}
+  \begin{tabular}{@{}lc@{\quad}rrrcr@{\quad}rrrcr@{}}
+    \toprule
+    & Bins & \multicolumn{5}{c}{\fvval{f1-tune-ar23}\hspace*{1.5em}} & \multicolumn{5}{c@{}}{\fvval{f1-tune-g18}} \\
+    Spectrum & tested & Joint & Target & Limit & Chance & Bins & Joint & Target & Limit & Chance & Bins \\
+    \midrule
+    $E_{\mathrm{avail}}$ & 7 & 219 & 68.4 & 183 & 0.43/0.43 & 0 & 187 & 68.4 & 183 & 0.35/0.35 & 0 \\
+    $q_3$ & 7 & \textbf{163} & 68.0 & 182 & 0.38/0.38 & 0 & \textbf{165} & 68.0 & 181 & 0.18/0.18 & 0 \\
+    $W$ & 6 & 227 & 68.3 & 183 & 0.38/0.38 & 0 & 241 & 68.4 & 183 & 0.39/0.39 & 0 \\
+    $(E_{\mathrm{avail}},q_3)$ & 34 & \textbf{0} & 73.6 & 199 & 0.39/0.48 & \textbf{5} & \textbf{0} & 73.7 & 200 & 0.61/0.74 & \textbf{3} \\
+    $(E_{\mathrm{avail}},W)$ & 42 & \textbf{0} & 73.3 & 198 & 0.45/0.72 & \textbf{3} & \textbf{0} & 73.4 & 199 & 0.53/0.79 & \textbf{5} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{The ten bins of the two-dimensional spectra whose tested uncertainty contains the truth too rarely at one or both tunes, in the test of Table~\ref{tab:hadronic-coverage-joint}. Count: in how many of 300 pseudo-experiments the uncertainty of this bin contains the truth. Target and Limit are as there, for each bin alone. $P$ is the Chance of that table, but in units of $0.01\%$ and given for the bold counts only; at this precision, it is the same without and with the noise. Bias: the mean of unfolded minus true, over the mean true cross section, with its standard error, in percent; $|b|/\sigma$ is its size in units of the tested uncertainty. In both spectra, the bin with the lowest count and the bin with the largest $|b|/\sigma$ are in this table.}
+  \label{tab:hadronic-coverage-bins}
+  \begin{tabular}{@{}ll@{\enspace}rrrcrr@{\enspace}rrrcrr@{}}
+    \toprule
+    $E_{\mathrm{avail}}$ & $q_3$ ($\mathrm{GeV}/c$) & \multicolumn{6}{c}{\fvval{f1-tune-ar23}} & \multicolumn{6}{c@{}}{\fvval{f1-tune-g18}} \\
+    (GeV) & or $W$ (GeV) & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ \\
+    \midrule
+    0--0.1 & $q_3$ 1.2--2 & \textbf{78} & 67.7 & 173 & 1.5 & $+17.5\pm0.6$ & 1.59 & \textbf{48} & 67.7 & 173 & 1.3 & $+22.6\pm0.6$ & 2.09 \\
+    0.1--0.2 & $q_3$ 0.4--0.6 & \textbf{163} & 68.0 & 174 & 1.1 & $-4.4\pm0.3$ & 0.88 & 178 & 68.0 & 174 & -- & $-3.4\pm0.3$ & 0.69 \\
+    0.1--0.2 & $q_3$ 1.2--2 & \textbf{93} & 67.7 & 173 & 2.2 & $+18.4\pm0.6$ & 1.50 & \textbf{60} & 67.7 & 173 & 2.4 & $+22.1\pm0.7$ & 1.80 \\
+    0.2--0.4 & $q_3$ 1.2--2 & \textbf{45} & 68.0 & 174 & 1.4 & $+18.3\pm0.5$ & 1.91 & \textbf{20} & 68.0 & 174 & 2.3 & $+22.7\pm0.5$ & 2.32 \\
+    0.8--1.5 & $q_3$ 0.8--1.2 & \textbf{153} & 68.2 & 175 & 1.8 & $+10.2\pm0.4$ & 0.98 & 206 & 68.2 & 175 & -- & $+6.5\pm0.4$ & 0.66 \\
+    \addlinespace[2pt]
+    0.1--0.2 & $W$ 1.8--2.2 & \textbf{173} & 68.1 & 174 & 1.8 & $+16.5\pm0.7$ & 0.89 & \textbf{172} & 68.0 & 174 & 1.5 & $+16.2\pm0.7$ & 0.88 \\
+    0.2--0.4 & $W$ 1.8--2.2 & \textbf{170} & 68.1 & 175 & 2.4 & $+15.4\pm0.6$ & 0.88 & \textbf{173} & 68.1 & 175 & 2.1 & $+14.8\pm0.6$ & 0.87 \\
+    0.2--0.4 & $W$ 3--100 & \textbf{85} & 68.3 & 175 & 1.6 & $-27.4\pm0.3$ & 1.14 & \textbf{85} & 68.2 & 175 & 2.3 & $-27.1\pm0.3$ & 1.13 \\
+    0.4--0.8 & $W$ 1.1--1.4 & 179 & 68.1 & 174 & -- & $-4.0\pm0.3$ & 0.70 & \textbf{172} & 68.2 & 175 & 1.8 & $-4.5\pm0.3$ & 0.83 \\
+    3--100 & $W$ 0--1.1 & 172 & 65.9 & 167 & -- & $-5.7\pm1.0$ & 0.33 & \textbf{161} & 66.1 & 168 & 1.2 & $-9.2\pm0.9$ & 0.54 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \caption{The bins of the spectra in one hadronic observable with the lowest count and with the largest bias at each tune, in the test of Table~\ref{tab:hadronic-coverage-joint}. No bin of these three spectra is within its limit. The columns are those of Table~\ref{tab:hadronic-coverage-bins}.}
+  \label{tab:hadronic-coverage-single}
+  \begin{tabular}{@{}ll@{\qquad}lrrr@{\qquad}lrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Lowest count\hspace*{1.5em}} & \multicolumn{3}{c@{}}{Largest $|b|/\sigma$} \\
+    Spectrum & Tune & Bin & Count & Target & Limit & Bin & Bias & $|b|/\sigma$ \\
+    \midrule
+    $E_{\mathrm{avail}}$ & AR23 & 0.4--0.8 & 207 & 68.3 & 179 & 0.4--0.8 & $-2.5\pm0.2$ & 0.48 \\
+    $E_{\mathrm{avail}}$ & G18 & 0--0.1 & 209 & 68.2 & 178 & 0.2--0.4 & $+3.9\pm0.2$ & 0.51 \\
+    $q_3$ & AR23 & 0--0.2 & 197 & 68.0 & 178 & 0.6--0.8 & $-1.9\pm0.2$ & 0.41 \\
+    $q_3$ & G18 & 0--0.2 & 205 & 68.0 & 178 & 0.6--0.8 & $-1.5\pm0.2$ & 0.31 \\
+    $W$ & AR23 & 3--100 & 202 & 67.8 & 177 & 0--1.1 & $-1.8\pm0.3$ & 0.24 \\
+    $W$ & G18 & 3--100 & 209 & 67.7 & 177 & 0--1.1 & $-1.4\pm0.3$ & 0.19 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
