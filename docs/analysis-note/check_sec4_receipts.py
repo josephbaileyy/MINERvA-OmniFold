@@ -4205,7 +4205,7 @@ READABILITY_CLAIMS = [
     # Re-bound 2026-12-23 (version 2, #2775): the caption's test at 139.57 MeV. The 135 MeV test's row is below, on its records copy.
     ("Fig. 2 caption: at 139.57 MeV no cell in (b) beyond 3.6 standard errors, the largest offset 3.57 (closure139 153 quantities, "
      "result.json 1517766f, n = 40)", "sec3_strategy.tex",
-     "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of the nominal closure "
+     "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the limit in the first part of the nominal closure "
      "criterion; the largest offset is 3.57.", lambda s: _closure153_meets(s)),
     # Retired 2026-12-23 (version 2): Sec. 6 (F), the quadrant sums against the separate 2D result. The sentence is gone.
     # Re-bound 2026-12-24 (version 2, #2872): the W injection test at 139.57 MeV. The labels keep their old section numbers.
@@ -4240,6 +4240,16 @@ READABILITY_CLAIMS = [
      "In five dimensions, the purity bias disappears when the background is removed, so the background causes it.", lambda s: _purity139_cause(s)),
     ("Fig. 2 (139.57 MeV): Sec. 3.2's largest offset is below the limit by less than 0.05 standard errors (result.json 1517766f)",
      "sec3_strategy.tex", "standard errors, just under the closure criterion's limit of", lambda s: _closure153_just_under(s)),
+    # 2026-12-24 (director's place 17): the criterion's second part. The words are tier3-design's. The ratios are recomputed.
+    ("Fig. 2 (139.57 MeV): Sec. 3.2, the second part concerns three quantities and none of the sixteen cells (result.json 1517766f and f6cda105)",
+     "sec3_strategy.tex", "It concerns three of the tested quantities and none of the sixteen cells. With the standard deviations from \\SI{135}{MeV}, the "
+     "largest of the three ratios is 0.49, against the limit of 0.5, which is too close to tell.", lambda s: _second_part_open(s)),
+    ("Fig. 2 (139.57 MeV): the caption, the second part was not evaluated (result.json 1517766f, s5e assess_receipt 84266e30)",
+     "sec3_strategy.tex", "was not evaluated at \\SI{139.57}{MeV}, because this bootstrap exists only at \\SI{135}{MeV}. With the standard deviations from "
+     "\\SI{135}{MeV}, the largest ratio is 0.49 against a limit of 0.5, too close to tell.", lambda s: _second_part_open(s)),
+    ("Records: the 153 quantities' second part, three ratios and why it is open (result.json 1517766f, s5e assess_receipt 84266e30)",
+     "records_noteapp_statmethods.tex", "their mean residuals are 0.49, 0.44 and 0.46 of one standard deviation, just under the second part's limit of one half.",
+     lambda s: _second_part_open(s)),
     ("Fig. 2 (139.57 MeV): the caption's title, both conditions of RULES.md section 2 (bias-139.json e8af6486, result.json 1517766f)",
      "sec3_strategy.tex", "At nominal truth, negative-weight subtraction removes the background bias that binned purity subtraction leaves at "
      "high $W$.", lambda s: _fig2_139_removed(s)),
@@ -4554,6 +4564,7 @@ def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
            "all": "Sec. 3.2 (139.57 MeV): largest residual over", "t": "Sec. 3.2 (139.57 MeV): the largest offset", "cells": "Fig. 2 caption (139.57 MeV): the cells",
            "a": "Fig. 2 caption (139.57 MeV): the pseudo-experiments of (a)", "b": "Fig. 2 caption (139.57 MeV): the pseudo-experiments of (b)",
            "caption": "Fig. 2 caption: at 139.57 MeV", "cause": "Fig. 2 (139.57 MeV): the background", "under": "Fig. 2 (139.57 MeV): Sec. 3.2's",
+           "second": "Fig. 2 (139.57 MeV): Sec. 3.2, the second", "seccap": "Fig. 2 (139.57 MeV): the caption, the second", "secrec": "Records: the 153 quantities' second",
            "title": "Fig. 2 (139.57 MeV): the caption's title", "pion": "Sec. 3.3: the 135 MeV version",
            "sec6": "Fig. 2 (139.57 MeV): Sec. 6"}
     lab = {}
@@ -4586,6 +4597,11 @@ def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             (S3, "limit of 3.6 (Fig", "limit of 4.6 (Fig", "t"),
             (S3, "criterion; the largest offset is 3.57.", "criterion; the largest offset is 3.47.", "caption"),
             (S3, "No cell in (b) differs", "One cell in (b) differs", "caption"),
+            (S3, "the largest of the three ratios is 0.49", "the largest of the three ratios is 0.39", "second"),
+            (S3, "and none of the sixteen cells. With", "and one of the sixteen cells. With", "second"),
+            (S3, "the largest ratio is 0.49 against", "the largest ratio is 0.51 against", "seccap"),
+            (S3, "was not evaluated at \\SI{139.57}", "was met at \\SI{139.57}", "seccap"),
+            ("records_noteapp_statmethods.tex", "are 0.49, 0.44 and 0.46 of", "are 0.49, 0.46 and 0.44 of", "secrec"),
             (S3, "subtraction removes the background bias", "subtraction reduces the background bias", "title"),
             (S6, "in a separate test with all five observables, at high $W$", "in a separate test on the \\SI{135}{MeV} version of this analysis, at high $W$", "sec6"),
             (S6, "removes most of the bias of purity", "removes all of the bias of purity", "sec6")):
@@ -4625,6 +4641,9 @@ def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("closure153", "EW37 off by 0.16%", quantity("EW37", mean=-0.0016), "plane all"),
             ("closure153", "a joint cell off by 0.2%", quantity("J40", mean=0.002, standard_error=0.001), "all"),
             ("closure153", "the plane's largest residual 0.13%", quantity("EW37", mean=-0.0012), "plane all"),
+            ("closure153", "EW21 above half its standard deviation", quantity("EW21", mean=0.00058, standard_error=0.000163), "second seccap secrec"),
+            ("closure153", "a fourth quantity beyond three standard errors", quantity("EW14", standard_error=0.00014), "second seccap secrec"),
+            ("closure", "R02 beyond three standard errors", lambda d: d["cells"][2].update(standard_error=0.00029, t=d["cells"][2]["mean"] / 0.00029), "second seccap secrec"),
             ("closure153", "EW21 beyond the limit", quantity("EW21", mean=0.00058), "t caption under title sec6"),
             ("closure153", "J40 beyond the limit, no cell of the plane", quantity("J40", mean=0.002, standard_error=0.0005), "t caption under title sec6"),
             ("closure153", "EW21 at 3.42 standard errors", quantity("EW21", mean=0.00054), "t caption under"),
@@ -6542,6 +6561,27 @@ def _closure153_meets(s: dict[str, str]) -> bool:
     """No quantity beyond the limit 3.6, and the largest offset in Fig. 2(b)'s 42 cells is 3.57 standard errors, as the caption says."""
     c = _closure153()
     return bool(c) and c["limit"] == 3.6 and c["all_t"] <= c["limit"] and f"{c['plane_t']:.2f}" == "3.57"
+
+
+def _second_part() -> dict[str, float] | None:
+    """The nominal criterion's second part at 139.57 MeV with the bootstrap standard deviations of 135 MeV: |mean residual| over standard
+    deviation, for each of the 153 quantities beyond three standard errors, in the order of their |t|. An estimate, not the criterion."""
+    try:
+        q, a = v2rec("closure153")["quantities"], receipt("s5e/cand/assess_receipt.json")
+        if not _closure153() or [x["name"] for x in q] != a["functional_names"] or a["sigma_replicas"] != 100:
+            return None
+        far = sorted(((abs(x["t"]), x["name"], 100 * abs(x["mean"]) / w) for x, w in zip(q, a["sigma_rel_pct"]) if abs(x["t"]) > 3), reverse=True)
+        return {name: ratio for _, name, ratio in far}
+    except (KeyError, TypeError, ValueError, OSError, ZeroDivisionError):
+        return None
+
+
+def _second_part_open(s: dict[str, str]) -> bool:
+    """Three quantities beyond three standard errors, at 0.49, 0.44 and 0.46; the largest is under one half by less than the 7% by which 100
+    resamplings leave a standard deviation uncertain; and none of the sixteen cells is beyond three standard errors."""
+    r = _second_part()
+    return (bool(r) and [f"{x:.2f}" for x in r.values()] == ["0.49", "0.44", "0.46"] and 0.5 / 1.07 < max(r.values()) < 0.5
+            and len(v2rec("closure")["cells"]) == 16 and all(abs(c["mean"] / c["standard_error"]) < 3 for c in v2rec("closure")["cells"]))
 
 
 def _closure153_just_under(s: dict[str, str]) -> bool:
