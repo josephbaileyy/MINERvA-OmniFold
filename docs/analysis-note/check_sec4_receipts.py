@@ -6303,6 +6303,7 @@ V2_PINS = {
     "fold-log": (V2_FOLD + "table205.log", "f9ec6dc363591ff9f7c3ccdb340485e9ceb37547e4d025416a86afa9909767b3"),
     "fold-rules": (V2_FOLD + "T1-RULES.md", "3a20bd5f513e43cb8d794bac2604376b288eadbe6057f3cb555378b9d0e740fe"),
     "fold-clean": ("fold-cleaning-20261224/read-f-1.json", "522d36bc4dc62ce312b6636e743ed198a7128c12274caab1d9c5930314335198"),
+    "fold-response": ("fold-response-20261224/recalc-t1g-1.txt", "6d202dd778105fc00762450586c0fb602d77a9ba8aff32001cb217e59327b3a4"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
     "scan": (V2_RHO + "scan/out/scan.tsv", "26f3a181970ed9256b52e3f0811a65d443c2d9ce69f9deed09d9f01f19acdb01"),
     "scan-log": (V2_RHO + "scan/out/run.txt", "2d01d5dac7564d4511c47c9c6bd525fca1e8888c55d9980b697470bdbd3c6153"),
@@ -7308,6 +7309,16 @@ def _clean_no_cause() -> bool:
             and all(x["reading"] == "isn't the cause" and abs(x["share explained, %"]) < 1 for x in d.values()))
 
 
+def _response_below_half() -> bool:
+    """The four particle responses, each up to two standard deviations: no maximum in review's recalculation reaches half of the misfit."""
+    t, top = v2rec("fold-response"), {}
+    for part in t.split("\n===== ")[1:]:
+        if "MOST THE FOUR CAN EXPLAIN:" in part:
+            most = part.split("MOST THE FOUR CAN EXPLAIN:")[1].split("CONTROL 2:")[0]
+            top[part.split(":")[0]] = [float(x) for x in re.findall(r"(-?[\d.]+)%", most)]
+    return set(top) == {"sixteen cells", "E_avail x W", "muon bins"} and all(len(v) >= 9 and max(v) < 50 for v in top.values())
+
+
 def _ibu_joint_fails() -> bool:
     """Sec. 4.1 still prints that the binned IBU fails the joint criterion at both tunes (that sentence has its own rows)."""
     return _stripped((HERE / "sec4_closure.tex").read_text()).count("also fails the joint criterion (a prespecified minimum number of pseudo-experiments inside the joint region) at both tunes") == 1
@@ -7387,11 +7398,11 @@ FOLD_CLAIMS = (
      "The two bins of $(E_{\\mathrm{avail}},W)$ in which it is larger than the reported uncertainty hold $3.7\\%$ of the counts. The possible causes are the same as for "
      "the muon counts.",
      lambda: _hf_spectra() and f"{_hf('E_avail x W')['share']:.1f}" == "3.7"),
-    ("FOLD-37 App. A.4: what the two tests on the cause showed (fold-cleaning read-f-1.json)", "appD_reproducibility.tex",
+    ("FOLD-37 App. A.4: what the two tests on the cause showed (fold-cleaning read-f-1.json; fold-response recalc-t1g-1.txt)", "appD_reproducibility.tex",
      "The step that removes the background explains less than $1\\%$ of the misfit, but this does not test the simulated background itself. By an estimate that we "
      "made after seeing the results, changes of up to twice the uncertainty in the simulated response to protons, mesons, electromagnetic showers and other deposits "
      "together explain less than half of its $\\chi^2$ in the muon bins, the sixteen cells and $(E_{\\mathrm{avail}},W)$, if their effects add up. The sixteen cells also "
-     "divide the muon variables, so their misfit can include the one in the muon counts.", _clean_no_cause),
+     "divide the muon variables, so their misfit can include the one in the muon counts.", lambda: _clean_no_cause() and _response_below_half()),
     ("FOLD-38 Sec. 4.3: the binned IBU fails the joint test too (Sec. 4.1's sentence; the words are tier3-design's)", "sec4_closure.tex",
      "2D binned IBU on the muon momenta fails the joint test too (Sec.~\\ref{sec:muon-cross-section-validation}).", _ibu_joint_fails),
     ("FOLD-43 Sec. 4.1: whose IBU it is (Joseph, 2026-12-24; the words are tier3-design's)", "sec4_closure.tex",
@@ -8977,6 +8988,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-32", "fold", js(*own, "reads", "fits"), "our result fits"),
             ("FOLD-13", "fold", js("folds", "IBU", "G", 2.4), "the binned IBU does not fit"),
             ("FOLD-12", "fold-clean", js("sets", "sixteen", "reading", "is the cause"), "the background removal is the cause"),
+            ("FOLD-37", "fold-response", lambda t: t.replace("first-order bound 35.4%", "first-order bound 55.4%"), "the four responses could explain more than half"),
             ("FOLD-37", "fold-clean", js("sets", "W", "share explained, %", 3.0), "it explains 3% in one spectrum"),
             ("FOLD-12", "fold", js("reading", "summed", "method: background removal"), "only one place left for the cause"),
             ("FOLD-13", "fold", js(*own, "reads", "fits"), "our result fits"), ("FOLD-17", "fold", js(*own, "reads", "fits"), "our result fits")):
