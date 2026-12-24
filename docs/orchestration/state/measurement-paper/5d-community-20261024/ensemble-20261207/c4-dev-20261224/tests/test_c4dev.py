@@ -218,7 +218,9 @@ class Base(unittest.TestCase):                             # no tests of its own
         main = ["main", "--records", self.top / "rec.json", "--nodes", "3", "--time"]
         for bad, why in (([*main, "01:00:00"], None), ([*main, "02:00:00", "--used", "0.2"], "less than the smoke alone"), ([*main, "02:00:00", "--used", "2.1"], "over 8"),
                          ([*main[:4], "1", "--time", "01:00:00"], "not all 136 rows can start"), (["smoke", "--used", "1"], "--used also to main"),
-                         ([*main, "02:00:00", "--earlier", self.top / "rec.json", "--used", "0.5"], "belong to a redo")):
+                         ([*main, "02:00:00", "--earlier", self.top / "rec.json", "--used", "0.5"], "belong to a redo"),
+                         ([*main, "02:00:00", "--lanes", "2"], "to main with --ruled"), ([*main, "03:00:00", "--lanes", "2", "--ruled", "a test"], "over 8"),
+                         ([*main, "02:00:00", "--lanes", "9", "--ruled", "a test"], "invalid choice")):
             if why:
                 with self.assertRaisesRegex(AssertionError, why):
                     self.make(*bad)
@@ -226,6 +228,10 @@ class Base(unittest.TestCase):                             # no tests of its own
                 self.make(*bad)
         self.make(*main[:4], "1", "--time", "01:00:00", "--ruled", "a test")
         self.assertIn("\n# limit 8 node-hours; ruled by: a test\n", (self.private / "submit_main.sh").read_text())
+        self.make(*main, "02:00:00", "--lanes", "2", "--ruled", "a test")          # its price is over 8, its charge isn't
+        text = (self.private / "submit_main.sh").read_text()
+        self.assertIn("; LANES=2; ", text)
+        self.assertIn("\n# limit 8 node-hours for what is charged, with 2 rows at once on a node; ruled by: a test\n", text)
         self.make(*main, "02:00:00", "--used", "0.8")          # a second smoke: the first one's hours count
         self.make(*main, "02:00:00")
 

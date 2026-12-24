@@ -4,12 +4,14 @@
 
 **The limit is now 12.0 node-hours, not 8.0** (the director, ruling C4-LIMIT-1224, 24 December, before the smoke). Where the text below says 8.0, 12.0 holds.
 - **The smoke:** four rows, all with exit code 0, 0.21 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 569 for 3 × 128, 549 for 2 × 128, 482 for 3 × 32, 427 for B0. Largest peak 10.48 GiB. torch used 32 threads without `MKL_DYNAMIC`. Nobody has read a loss or a result.
-- **Price at factor 3:** 7.56 node-hours with the smoke.
-- **`main`:** 3 nodes for at most 3 hours 15 minutes, 8 lanes on each. That is at most 9.75, or 9.96 with the smoke. All 136 rows can start even if they take 3.5 times as long as in the smoke. A redo has what is left of the 12.0.
-- **Memory:** 8 rows of 10.48 GiB are 83.8 GiB on a node. The rule allows 192.
+- **`main`:** 3 nodes for at most 3 hours 15 minutes, 4 lanes on each, as in the smoke (the director, ruling C4-ROWS4-1224, 24 December). That is at most 9.75, or 9.96 with the smoke. A redo has what is left of the 12.0.
+- **Why 4 lanes and not 8:** 4 rows of 32 threads are 128 threads on a node with 128 hardware threads. With 8, C2's own rows took 2.6 times as long as with 4 (3.4 at most), so a node got less done per hour. For torch 8 aren't measured. The memory rule below would give 8.
+- **Limit and price:** the 12.0 hold for what is charged. Three times the smoke's time, the price below, comes to 14.9 with 4 lanes; that factor was made for 8 and doesn't count here.
+- **Room in time:** all 136 rows can start if they take up to 1.7 times as long as in the smoke. At 2 times, 16 rows of B0 are left for a redo.
+- **Memory:** 4 rows of 10.48 GiB are 41.9 GiB on a node.
 - **What is sent:** nothing. The job runs the 50 files that the smoke sent, compared with `SENT.sha256` before the submit, at the start of the job and at its end.
 - **If time runs out:** a row that didn't start is in `main/records.json` as not started. A product gets its name only once it is written in full, and a network's row counts only with its loss file.
-- **How its files were made:** `mk_c4dev.py --private <private folder> main --records k1/records-smoke.json --nodes 3 --time 03:15:00 --budget 12 --ruled "the director, C4-LIMIT-1224, 2026-12-24T02:09:58Z"`
+- **How its files were made:** `mk_c4dev.py --private <private folder> main --records k1/records-smoke.json --nodes 3 --time 03:15:00 --lanes 4 --budget 12 --ruled "the director, C4-ROWS4-1224, 2026-12-24T05:40:51Z"`
 
 140 pseudo-experiment runs decide which networks of C4 pass K1: 2 or 3 hidden layers of width 32, 64 or 128, and B0, 20 seeds each. The first of them is C4's first counted run.
 

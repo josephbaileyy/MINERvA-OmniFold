@@ -96,7 +96,7 @@ esac
 # <<< fleet portability
 SL=/home/agent/estimators-private/c4-dev/submit_main.sh   # private: the smoke's carries the configurations
 SF=$HERE/fetch_main.sh
-SL_SHA=9551dec2941014dd8bc525fe3569b19d4b40ff1bc018af51d7ecbd7996faa22b
+SL_SHA=7b1b744c5f5b43b3ec11ab7996eb1290b2d9873b99eb8c020c4bc6676f182cb9
 SF_SHA=c0ac57071f739eb4ba9f4e4b606054ab440b92f2e6cbd423a5dd3a7c4d0aee0e
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
