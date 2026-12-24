@@ -42,6 +42,7 @@ import setupjobs139 as J  # noqa: E402
 P = "/pscratch/sd/j/josephrb"
 TOKEN = "ACK-COV2D-T1"
 PW = "joint139setup-20261229T010203Z"
+STOPPED = "joint139setup-20261223T161311Z"
 GIT = shutil.which("git")
 GUARD = "(?!cov2d)[a-z0-9_]+"                                               # the names that cov2d's window guard and job register take (cov2d, 2026-12-23) ...
 WINDOW = 128                                                                # ... and how many of them one window takes, all different
@@ -93,7 +94,7 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
         with mock.patch.object(F, "pinned", lambda doc: {f"{self.root}/a.npz": "0" * 64, f"{F.PSCRATCH}/{F.BKG}": "1" * 64}), \
                 mock.patch.object(F.ratios139, "receipt_products", lambda: {r: "2" * 64 for f in F.ratios139.FILES.values() for r in f[1:3]}), \
                 mock.patch.object(F.rfiles139, "affected", lambda *a: {"affected": [], "no_claim": False}), mock.patch.object(F.subprocess, "run", self.git), \
-                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
+                mock.patch.object(F.rfiles139, "same_lists"), mock.patch.object(F, "unread", lambda *a: []), mock.patch.object(F, "SECOND", "cells139.json"):  # a committed file in place of the second lists
             s = F.setup("@PW@/code", "@PW@/run")
         s["pinned"] = {f"{self.root}/a.npz": "0" * 64, f"{self.root}/b.npy": "1" * 64} | {p: h for p, h in s["pinned"].items() if p.startswith("@PW@")}
         self.setup = (json.dumps(s, indent=1) + "\n").encode()
@@ -155,10 +156,24 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
                 r = self.submit(**env)
                 self.assertEqual((r.returncode, why in r.stdout, self.calls(), list(self.ps.iterdir())), (2, True, [], []), r.stdout[-600:])
                 self.clear()
-        (self.ps / PW / "run/logs").mkdir(parents=True)
-        (self.ps / PW / "run/logs/x.out").write_text("")
-        self.assertIn("run has already started", self.submit().stdout)
-        self.assertEqual(self.calls(), [])
+        for name in (PW, STOPPED[:-1] + "0Z", STOPPED + "x"):
+            for there in ((name,), (STOPPED, name)):
+                for n in there:
+                    (self.ps / n / "run/logs").mkdir(parents=True)
+                    (self.ps / n / "run/logs/x.out").write_text("")
+                r = self.submit()
+                self.assertIn(f"another joint139setup run has already started: {self.ps}/{name}/run/logs/x.out\n", r.stdout)       # and it doesn't name the stopped one
+                self.assertEqual((r.returncode, self.calls()), (2, []))
+                self.clear()
+
+    def test_the_stopped_run_of_23_december_is_the_only_one_that_may_be_there(self):
+        logs = self.ps / STOPPED / "run/logs"
+        logs.mkdir(parents=True)
+        (logs / "j139s_start-63767953.out").write_text("STOP")
+        before = sorted(str(p) for p in (self.ps / STOPPED).rglob("*"))
+        r = self.submit()
+        self.assertEqual((r.returncode, r.stderr, self.calls()[-1]), (0, "", "scontrol release 701"), r.stdout[-1500:])
+        self.assertEqual((len(list(self.ps.iterdir())), sorted(str(p) for p in (self.ps / STOPPED).rglob("*"))), (2, before))
 
     def test_what_stops_it_after_the_clone(self):
         for edit, env, why in (((("INODE_CAP=3500 ", "INODE_CAP=100 "),), {}, "over 100"), ((("NJOBS=14;", "NJOBS=15;"),), {}, "another number of jobs"),
@@ -307,6 +322,9 @@ r=Dependency; e="$(sed 's/.*--dependency=\([^ ]*\).*/\1/' <<< "$l")(unfulfilled)
 class Generated(unittest.TestCase):
     def test_nothing_is_generated_without_a_commit(self):
         self.assertRaises(SystemExit, MK.in_a_clone, "")
+
+    def test_the_generators_clone_has_the_banks_record(self):
+        self.assertEqual(MK.BANK, str(Path(F.BANK).parent))
 
     @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
     def test_generated_files_match(self):

@@ -329,6 +329,19 @@ mutants run every class.
 
 ## Mutant receipts
 
+**Erratum 8: every planted fault is caught, 478 in all (package 309, job runner 96, pilot 73).** Head 494215ef, 2026-12-23, 15:02:22Z to
+16:19:56Z, CPU threads 2 to 6, nice 19.
+- `mutants-run8-494215ef-shard0.txt` to `-shard2.txt`: the package, 309 of 309. Baseline PASS (147, clone == live).
+- `mutants-run8-494215ef-runner.txt`: `tests/fs4_t1_runner_mutation.py`, 96 of 96.
+- `mutants-run8-494215ef-pilot.txt`: `tests/fs4_t1_pilot_mutation.py`, 71 of 73. The other two were gaps in the tests; no script changed.
+  One fault's text did not occur in the code, so it was never planted. The other took away the job's check that its folder is new; `mkdir`
+  then refuses the folder too, and the test could not tell which of the two had stopped the job. Now it looks for the check's own message.
+- `mutants-run9-alone.txt`: both, with the test-only fix, and the six other faults of the changed test; all caught. Also two runner faults
+  ("the queue files are not checked", "a run job's task count is not read"): run 8 was paused while they were tested, and a test's time
+  limit goes on during a pause. Alone and without a pause, both are caught.
+- `mutants-run9-package.txt`: goceil38 and gpanyline again. Of the 42 package faults that took 60 s or more in run 8 (the shortest time
+  limit in those tests), only these two had no earlier run in which the same test caught them.
+
 **The rerun's package: 294 of 294 killed.** ops slot of 2026-12-22, two shards, CPU threads 6 and 7, idle class.
 - `mutants-run5-a8823d53-shard0.txt` and `-shard1.txt`: head a8823d53, 13:50:03Z to 15:56:41Z. Baseline PASS (137, clone == live). 291
   killed, each by a named test, 3 survived, 0 invalid, 0 undone, of 294.

@@ -1,0 +1,518 @@
+host=login10 start=2026-12-23T16:01:59Z PW=/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63760165|ll5d139_vicheck|COMPLETED|0:0|2026-12-23T07:50:03|2026-12-23T07:51:56|113|nid004174|
+63760165.batch|batch|COMPLETED|0:0|2026-12-23T07:50:03|2026-12-23T07:51:56|113|nid004174|14488300K
+63760165.extern|extern|COMPLETED|0:0|2026-12-23T07:50:03|2026-12-23T07:51:56|113|nid004174|
+== FILE jobs.txt sha256=6d79c42f7bd043a1542b995b903bacbcc5acc25fca9e9d1a0e50fe7078621006 bytes=25
+63760165 ll5d139_vicheck
+
+== FILE logs/env-step-63760165.log sha256=60d6af378758020de74af9ec3349fc6aaafb86ec17039e17f76a1b5958895fff bytes=464
+/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/ll5d139_vicheck_63760165_4294967294.out sha256=05f9b42c83cf56f654f8ed2880e7ac036fe7678eff30416ad2048c8acd93d87c bytes=201
+host=nid004174 node=nid004174 job=63760165 array= task= pass=step index=0 step=vicheck start=2026-12-23T15:50:08Z
+{"drive139": "PASS", "pass": "step", "index": "vicheck"}
+end=2026-12-23T15:51:56Z rc=0
+
+== FILE logs/login-step-20261223T134959Z.log sha256=c0772df6a37dae73cc56035dae8063e5dd41512251e92b186520067dc90d4d14 bytes=817
+M=b562b14c7ace75db5d58662758804d90ee5dd592 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z
+/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper head=b562b14c7ace75db5d58662758804d90ee5dd592 changed=0
+/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z: 2291 (files and folders, before the jobs)
+job 63760165 ll5d139_vicheck regular 01:00:00 array=- -
+files of /pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z: 2293 (files and folders, at the end of this call)
+SUBMITTED mode=step jobs=63760165 PW=/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z
+end=2026-12-23T13:50:17Z rc=0
+
+== FILE step/vicheck/err.txt sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE step/vicheck/launch-run.json sha256=36f7cc419a806581570b0ed3c08ffb9e88d804e36306ae6ab88880932e5e2fd5 bytes=6137
+{
+ "argv": [
+  "/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper/nd-unfolding/ensemble/ll5d139/run139.py",
+  "--producer-repo",
+  "/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+  "--pins",
+  "/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/deploy/wrapper/nd-unfolding/ensemble/ll5d139/pins139.json",
+  "--expect-pins-sha256",
+  "992f0b51ad6370f84c769b14202be02211e0d1e500f71dc0ad60c0bdbfc23fd3",
+  "--cresp",
+  "/pscratch/sd/j/josephrb/ll5d139-staged-20261224/cresp.npz",
+  "vicheck",
+  "--",
+  "--npz",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2",
+  "--pins",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json",
+  "--expect-pins-sha256",
+  "bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575",
+  "--flux-constraint",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "--flux-table",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+  "--expect-flux-table-sha256",
+  "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "--prep",
+  "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep",
+  "--manifest",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt",
+  "--expect-manifest-sha256",
+  "2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b",
+  "--definition",
+  "nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "--time-limit-seconds",
+  "3600",
+  "--out",
+  "/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/step/vicheck/vicheck.json"
+ ],
+ "deploy": {
+  "proof": {
+   "code": {
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py": "7cd175054f162b405ce1d2dd64bdeef5b96801e556f12bd5467a1b827b4950a4",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py": "88755da7efdef232e5e4c42208b9abb22cb08b1daad3f955aea3638da7c6355a",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py": "3f48d25789852a5d8b5ed275ef1008ed7401c4396d4e1b80cedd62586e530615",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+    "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+    "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+    "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+    "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+    "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+   },
+   "deploy": {
+    "files": [
+     {
+      "new_blob": "88689c7103ad58e736a28432128eb2238c2d8308",
+      "new_sha256": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+      "old_blob": "e21c033b779fc604fa6cda72f1fc71d7f58b1e9c",
+      "old_sha256": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+      "path": "nd-unfolding/s5c_unfold.py"
+     },
+     {
+      "new_blob": "882374c5b8e853b21491fa4f0ebb11b8901873a2",
+      "new_sha256": "c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1",
+      "old_blob": "1a1898fe6b5a2c6b66d7b77d4d1f02e1fbb81f59",
+      "old_sha256": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+      "path": "nd-unfolding/s5n_pseudo.py"
+     },
+     {
+      "new_blob": "5a6a6e3fa278558902e620f16e236cf65cadd0d4",
+      "new_sha256": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+      "old_blob": "64204d0a53218911f8877aa14a2a8e18fd503fa2",
+      "old_sha256": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+      "path": "nd-unfolding/s5c_pseudo.py"
+     }
+    ],
+    "mprime": "a4fde1d9cae498d39161dd0478de95258db36c69",
+    "mprime_1": "e58e6db723b12e06f55162afe1c480b697f43cbd",
+    "pass": true
+   },
+   "mode": "ll5d-139",
+   "pass": true,
+   "producer_commit": "a4fde1d9cae498d39161dd0478de95258db36c69",
+   "verdicts": {
+    "rerun": "a2bfeb1f48ae477cf97cf3a07a596228715f6d82bd1300b6481d22b1b7867762",
+    "validation": "646450bee75c33cc6dbaf1bc2e6c086a5c0b87b2646eac3746171b089cf08f12"
+   }
+  },
+  "sparse_files": 176,
+  "wrapper_head": "b562b14c7ace75db5d58662758804d90ee5dd592"
+ },
+ "end_utc": "2026-12-23T15:51:55Z",
+ "files": 4,
+ "files_cap": 20,
+ "files_sha256": {
+  "err.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "out.txt": "b147fb080e93cb9973b59cd6077038cb70edcacc76ab88f5ecb040b972ead885",
+  "vicheck.json": "475d29fa846ca1ca42a2745732e36e05687f31ba0152bdc635cc15d59234443f",
+  "vicheck.json.l139.json": "83b58605c97a4541dd60cc7d97e2484ac7792160e293877c28479dce4b682ce4"
+ },
+ "index": "vicheck",
+ "node": "nid004174",
+ "pass": "step",
+ "rc": 0,
+ "schema": "ll5d139-run/1",
+ "slurm_array": [
+  null,
+  null
+ ],
+ "slurm_job": "63760165",
+ "start_utc": "2026-12-23T15:50:23Z",
+ "verdict": "PASS",
+ "world_sha256": "fb7fb4c82e8a15f5a742658717aa194838982a4fce95390f9e4304fcdb93c145"
+}
+
+== FILE step/vicheck/out.txt sha256=b147fb080e93cb9973b59cd6077038cb70edcacc76ab88f5ecb040b972ead885 bytes=26
+LL5D-VICHECK verdict=PASS
+
+== FILE step/vicheck/vicheck.json sha256=475d29fa846ca1ca42a2745732e36e05687f31ba0152bdc635cc15d59234443f bytes=6282
+{
+ "atime": {
+  "files": {
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_tdw.npy": {
+    "atime_ns_first": 1796294238000000000,
+    "atime_ns_now": 1796294238000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_tdw.npy": {
+    "atime_ns_first": 1796294239000000000,
+    "atime_ns_now": 1796294239000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_tdw.npy": {
+    "atime_ns_first": 1796294240000000000,
+    "atime_ns_now": 1796294240000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_tdw.npy": {
+    "atime_ns_first": 1796294242000000000,
+    "atime_ns_now": 1796294242000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_tdw.npy": {
+    "atime_ns_first": 1796294243000000000,
+    "atime_ns_now": 1796294243000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_tdw.npy": {
+    "atime_ns_first": 1796294244000000000,
+    "atime_ns_now": 1796294244000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz": {
+    "atime_ns_first": 1797829472000000000,
+    "atime_ns_now": 1797829472000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz": {
+    "atime_ns_first": 1798004942000000000,
+    "atime_ns_now": 1798004942000000000
+   },
+   "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz": {
+    "atime_ns_first": 1798004942000000000,
+    "atime_ns_now": 1798004942000000000
+   },
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz": {
+    "atime_ns_first": 1796723297000000000,
+    "atime_ns_now": 1796723297000000000
+   },
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt": {
+    "atime_ns_first": 1798033809000000000,
+    "atime_ns_now": 1798033809000000000
+   },
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json": {
+    "atime_ns_first": 1798033809000000000,
+    "atime_ns_now": 1798033809000000000
+   }
+  },
+  "moved": []
+ },
+ "code_sha256": {
+  "bind139.py": "7707fe6ea7803ffb9fbedaa7290f5fd0dcd587e6d5eb41e3dd5952906ac4a28a",
+  "clip_probe2.py": "b95c562916091b910a5ca8d874d83296035690cb8784db3d318b2f07fed28182",
+  "cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
+  "fd_1b_c2.py": "522d7edd71643df61d0c5ef5a7488834e664eb36d20c3e0c0b46e10a5808f02f",
+  "fd_1b_inv.py": "71b3903aa1329807af7e48b29b4ffd3336ad637d4b8c7e43ae0a6cbe28bcdf1f",
+  "fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+  "fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+  "ll5d.py": "2b0224c6fe52c5bb2d3fe64d461ac9edb80ebd191b0ab2f892dec605a0b56a14",
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80"
+ },
+ "d1": {
+  "differ": [],
+  "digests": {
+   "GEANT_Neutron_0": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
+   "GEANT_Neutron_1": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
+   "GEANT_Pion_0": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
+   "GEANT_Pion_1": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
+   "GEANT_Proton_0": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
+   "GEANT_Proton_1": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b"
+  },
+  "passes": true,
+  "reference": "GEANT_Neutron_0",
+  "tags": [
+   "GEANT_Neutron_0",
+   "GEANT_Neutron_1",
+   "GEANT_Pion_0",
+   "GEANT_Pion_1",
+   "GEANT_Proton_0",
+   "GEANT_Proton_1"
+  ]
+ },
+ "float32_exact": {
+  "tdw_ref": 1.0,
+  "w_truth": 0.0
+ },
+ "inputs": {
+  "bkg_sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+  "flux_table_sha256": "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "manifest_sha256": "2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b",
+  "npz_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "pins_sha256": "bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575",
+  "tdw_ref_sha256": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b"
+ },
+ "mismatch_bound": 0.05,
+ "npz_dtypes": {
+  "MCgen": "float32",
+  "td_pt": "float32",
+  "w_truth": "float64"
+ },
+ "peak_rss_kib": 11243184,
+ "schema": "ll5d-vicheck/1",
+ "seconds": 81.2,
+ "step": "ll5d-vicheck",
+ "terms": {
+  "in_phase_space": 32846302,
+  "inside_cells_not_pass_truth": 0,
+  "pass_truth": 32849103,
+  "pass_truth_outside_by_axis_alone": {
+   "W": 1474,
+   "eavail": 0,
+   "pt": 0,
+   "pz": 0,
+   "q3": 1327
+  },
+  "pass_truth_outside_cells": 2801,
+  "pass_truth_outside_on_two_or_more_axes": 0,
+  "signal_rows": 32849103,
+  "truth_rows": 32849103,
+  "truth_rows_outside_cells": 2801
+ },
+ "threads": {
+  "MKL_NUM_THREADS": "1",
+  "NUMEXPR_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "VECLIB_MAXIMUM_THREADS": null
+ },
+ "verdict": "PASS",
+ "vi": {
+  "largest_cell_unmatched_share": 0.0,
+  "signal_rows_in_phase_space": 32846302,
+  "signal_rows_unmatched": 0,
+  "signal_unmatched_share_per_cell": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "truth_rows": 32849103,
+  "truth_rows_unmatched": 2801,
+  "truth_unmatched_share_per_cell": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "vi_unrounded": {
+  "largest_cell_unmatched_share": 1.0,
+  "signal_rows_in_phase_space": 32846302,
+  "signal_rows_unmatched": 32846302,
+  "signal_unmatched_share_per_cell": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "truth_rows": 32849103,
+  "truth_rows_unmatched": 32849103,
+  "truth_unmatched_share_per_cell": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "why": null
+}
+== FILE step/vicheck/vicheck.json.l139.json sha256=83b58605c97a4541dd60cc7d97e2484ac7792160e293877c28479dce4b682ce4 bytes=6484
+{
+ "args": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2",
+  "--pins",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json",
+  "--expect-pins-sha256",
+  "bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575",
+  "--flux-constraint",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "--flux-table",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+  "--expect-flux-table-sha256",
+  "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "--prep",
+  "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep",
+  "--manifest",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt",
+  "--expect-manifest-sha256",
+  "2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b",
+  "--definition",
+  "nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "--time-limit-seconds",
+  "3600",
+  "--out",
+  "/pscratch/sd/j/josephrb/ll5d139-vicheck-20261223T134959Z/step/vicheck/vicheck.json"
+ ],
+ "binding": {
+  "bind139_sha256": "7707fe6ea7803ffb9fbedaa7290f5fd0dcd587e6d5eb41e3dd5952906ac4a28a",
+  "declaration_sha256": "a362b254a72d4a14cc29178b649ab27cc26f45e5514c4e919261aa0734d25bfd",
+  "definition": "139",
+  "pins": {
+   "assembly": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+   "bkg_dump": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+   "cresp": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
+   "input_npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+   "ratio_ar23": "dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea",
+   "ratio_g18": "c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1"
+  },
+  "pins_file_sha256": "992f0b51ad6370f84c769b14202be02211e0d1e500f71dc0ad60c0bdbfc23fd3",
+  "step": "vicheck"
+ },
+ "code_sha256": {
+  "bind139.py": "7707fe6ea7803ffb9fbedaa7290f5fd0dcd587e6d5eb41e3dd5952906ac4a28a",
+  "ens_ll5d_139.py": "ad6e5c004ccd476e8a7d0616f673f56d2c30bf2e7111254268cc08632e462f27",
+  "muon139.py": "0621464d72d2d2b42f9a06a5aa6e59ef45b0fc058d9a90da544643fdb0c792f9",
+  "read139.py": "f2c34292a3f6c02d8fef45e6d00446cee886e22a436b993f14c5a701f09088f3",
+  "run139.py": "ac3ca8079cdc6646dadafbb1595b23699c81418bcb67714bcdf3e0b6a05834f2"
+ },
+ "loaded_after": {
+  "differ": [
+   "nd-unfolding/s5c_pseudo.py",
+   "nd-unfolding/s5c_unfold.py",
+   "nd-unfolding/s5n_pseudo.py"
+  ],
+  "n_files": 29,
+  "not_from_producer": {},
+  "outside_allowance": {},
+  "pass": true
+ },
+ "loaded_before": {
+  "differ": [
+   "nd-unfolding/s5c_pseudo.py",
+   "nd-unfolding/s5c_unfold.py",
+   "nd-unfolding/s5n_pseudo.py"
+  ],
+  "n_files": 28,
+  "not_from_producer": {},
+  "outside_allowance": {},
+  "pass": true
+ },
+ "pass": true,
+ "proof": {
+  "code": {
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py": "7cd175054f162b405ce1d2dd64bdeef5b96801e556f12bd5467a1b827b4950a4",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py": "88755da7efdef232e5e4c42208b9abb22cb08b1daad3f955aea3638da7c6355a",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py": "3f48d25789852a5d8b5ed275ef1008ed7401c4396d4e1b80cedd62586e530615",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+   "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+   "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+   "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+   "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+   "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+   "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+   "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+   "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+  },
+  "deploy": {
+   "files": [
+    {
+     "new_blob": "88689c7103ad58e736a28432128eb2238c2d8308",
+     "new_sha256": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+     "old_blob": "e21c033b779fc604fa6cda72f1fc71d7f58b1e9c",
+     "old_sha256": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "path": "nd-unfolding/s5c_unfold.py"
+    },
+    {
+     "new_blob": "882374c5b8e853b21491fa4f0ebb11b8901873a2",
+     "new_sha256": "c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1",
+     "old_blob": "1a1898fe6b5a2c6b66d7b77d4d1f02e1fbb81f59",
+     "old_sha256": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "path": "nd-unfolding/s5n_pseudo.py"
+    },
+    {
+     "new_blob": "5a6a6e3fa278558902e620f16e236cf65cadd0d4",
+     "new_sha256": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+     "old_blob": "64204d0a53218911f8877aa14a2a8e18fd503fa2",
+     "old_sha256": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "path": "nd-unfolding/s5c_pseudo.py"
+    }
+   ],
+   "mprime": "a4fde1d9cae498d39161dd0478de95258db36c69",
+   "mprime_1": "e58e6db723b12e06f55162afe1c480b697f43cbd",
+   "pass": true
+  },
+  "mode": "ll5d-139",
+  "pass": true,
+  "producer_commit": "a4fde1d9cae498d39161dd0478de95258db36c69",
+  "verdicts": {
+   "rerun": "a2bfeb1f48ae477cf97cf3a07a596228715f6d82bd1300b6481d22b1b7867762",
+   "validation": "646450bee75c33cc6dbaf1bc2e6c086a5c0b87b2646eac3746171b089cf08f12"
+  }
+ },
+ "rc": 0,
+ "schema": "ll5d139-step/1",
+ "step": "vicheck"
+}
+
+== SIZES
+files=11 bytes=37215
+in all: 2302 files and folders, the checkouts included
+end=2026-12-23T16:01:59Z rc=0

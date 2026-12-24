@@ -1,7 +1,7 @@
 {
  "schema": "joint139-setup/1",
  "repo": "@PW@/code",
- "commit": "c7e36f6f3a76a18345505f3be35b66620c3d7233",
+ "commit": "a4ba72c59a2325fd1d84ead58841fd7a81b491d9",
  "root": "@PW@/run",
  "cells": "@PW@/code/docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139.json",
  "ratios": "@PW@/code/docs/orchestration/state/v2-20261130/joint139-20261223/inputs/ratios",
@@ -35,6 +35,50 @@
  "folders": [
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2",
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2"
+ ],
+ "unread": [
+  {
+   "why": "detector bands: the experiments read them from bank_detector_v2, whose files are pinned",
+   "files": [
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Neutron_1_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Pion_1_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/GEANT_Proton_1_wt.npy"
+   ]
+  },
+  {
+   "why": "the same shift as Rvn1pi (KNOWN_ISSUES.md, row 92), so no experiment draws it (JOINT-139, amendment 3)",
+   "files": [
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_0_wt.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_bkgw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_tdw.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_wr.npy",
+    "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp1pi_1_wt.npy"
+   ]
+  }
  ],
  "pinned": {
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",

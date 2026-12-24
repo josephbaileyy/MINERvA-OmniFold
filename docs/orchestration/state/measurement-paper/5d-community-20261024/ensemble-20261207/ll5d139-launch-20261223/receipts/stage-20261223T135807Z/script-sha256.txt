@@ -1,0 +1,3 @@
+4345fb42d6e44901d92f386c2bda6537e4ee1acf933b9e1103f6c5db35ec97d0  /tmp/claude-1000/s/213295055587/scratchpad/c39/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/stage139.sh (sent as its verified snapshot)
+2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609  /home/agent/ens-build-closed/runs/s1_assembly.npz (sent behind it)
+aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0  /home/agent/ens-build-closed/runs/cresp/cresp.npz (sent behind it)

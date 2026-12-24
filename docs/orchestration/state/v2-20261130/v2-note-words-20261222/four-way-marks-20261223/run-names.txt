@@ -1,0 +1,9 @@
+only the three names differ: 3885 pixels, all in the names' boxes; 3 of the page's 54 texts, each in its old place and font; everything else on the page and its size are the same
+  - BT /F1 10 Tf 0 0 Td [ (F) 71.875 (ive-) -17.1875 (observable r) 21.875 (esult, pr) 21.875 (ojected) ] TJ ET 
+  + BT /F1 10 Tf 0 0 Td [ (Our r) 21.875 (esult) ] TJ ET
+  - BT /F1 10 Tf 0 0 Td [ (Separate two) -17.1875 (-dimensional r) 21.875 (esult) ] TJ ET 
+  + BT /F1 10 Tf 0 0 Td [ (Separate 2D unfolding) ] TJ ET
+  - BT /F1 10 Tf 0 0 Td [ (T) 165.625 (wo) -17.1875 (-dimensional IBU, ten iterations) ] TJ ET 
+  + BT /F1 10 Tf 0 0 Td [ (Our binned IBU) ] TJ ET
+ca56fea5e3758d22c84127e6c2f057eafa435511388c6636ed538e275f814f1b muon_four_way_ratio.pdf
+7fecd3ad93f57d3ea524027c41d9e13e6c676c15c46d393d26085eadb81f0be4 muon_four_way_ratio.png
