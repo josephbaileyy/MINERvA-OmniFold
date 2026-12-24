@@ -4311,7 +4311,7 @@ def _outside_switch(src: str) -> str:
 def release_comments_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     files = ("main_note.tex", "sec_intro.tex", "sec2_datasets.tex", "sec3_strategy.tex", "sec4_closure.tex", "sec5_xsec.tex",
              "sec6_conclusions.tex", "appD_reproducibility.tex")
-    bad = [f for f in files if re.search(r"color\{red\}|--\s*bpn", _outside_switch(sources[f]))]
+    bad = [f for f in files if re.search(r"color\{red\}|--\s*bpn", _outside_switch(sources[f]), re.I)]
     pre = (HERE / "preamble.tex").read_text()
     switch = (pre.count("\\IfFileExists{show-comments.tex}{\\showcommentstrue}{\\showcommentsfalse}") == 1
               and pre.count("\\newcommand{\\bencomment}[1]{\\ifshowcomments#1\\else\\ifhmode\\unskip\\fi\\fi}") == 1
@@ -5282,8 +5282,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (last text round): literal:61 (the 2019 flux) +2, literal:62 (the missed-event test) +5, literal:46 -1. Was 0ee68284, 2527.
 # 2026-12-23 (the shorter text): items literal:01, 12, 17, 29, 52, 55, 56 moved with their sentences, literal:63 new. Was 87d186dc, 2533.
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
-CPUB_SHA = "6ca53215256b2d4ace79ae4460321978b30ceb9d4766c066b6fe3670e434749e"
-CPUB_NSITES = 2564
+# 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
+CPUB_SHA = "abf96085a7647573e49a087946d7f92a59d613322da11df4b4cf413924b5c2f1"
+CPUB_NSITES = 2553
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7317,16 +7318,10 @@ def _hf_mec() -> bool:
             and len(pred) == 2 and max(map(abs, pred.values())) < rows["R07"][1])
 
 
-def _hf_ratio() -> bool:
-    """Above 1.5 GeV in E_avail: the bin named in the text has the largest ratio to the prior, exactly two others are within 1% of it, and these are the bins
-    above 3 / above 3 and 1.5-3 / below 1.1; the largest misfit of that range belongs to a third bin, 1.5-3 / 1.4-1.8 (review found the two mixed up)."""
-    w = v2rec("projection")["views"]["J-Eav-W"]
-    ratio = {divmod(c, 6): q for c, q in zip(w["cells"], w["ratio_to_prior"]) if c // 6 in (5, 6)}
-    top = max(ratio, key=ratio.get)
-    near = {k for k, q in ratio.items() if k != top and q > 0.99 * ratio[top]}
-    rows = {b: x for b, x in _hf("E_avail x W")["rows"].items() if b.startswith(("eavail 1.5-3,", "eavail 3-100,"))}
-    return (top == (6, 0) and near == {(6, 5), (5, 0)} and len(rows) == 11
-            and max(rows, key=lambda b: abs(rows[b][1])) == HF_BINS["top"] and _hf_is("E_avail x W", HF_BINS["top"], "16.8"))
+def _q3_no_trend() -> bool:
+    """tier3-design's rule in make_values_projection.py, fixed before the values were known, finds no clear trend with q3 at 0.4 <= E_avail < 0.8 GeV."""
+    import make_values_projection as mvp
+    return mvp.hadronic(v2rec("projection")["views"])["vp-WORD-q3-trend"] == "with no clear trend"
 
 
 def _hf_table() -> list[str]:
@@ -7533,9 +7528,9 @@ FOLD_CLAIMS = (
     ("FOLD-33 Sec. 4.3, last sentence: comparisons with models only within the limits of Sec. 5.3", "sec4_closure.tex",
      "The central values therefore support comparisons with models, within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but a fit",
      _hf_cells),
-    ("FOLD-34 Sec. 5.2: which bin above 1.5 GeV has the largest ratio is not settled (projection.json; read-1.json, each number in its own bin)", "sec5_xsec.tex",
-     "Two other bins above \\SI{1.5}{GeV} have nearly the same ratio, and in one bin in this range of $E_{\\mathrm{avail}}$ our result misses the measured counts by "
-     "$16.8\\%$ (Sec.~\\ref{sec:hadronic-refold}), so it is not settled which bin has the largest.", _hf_ratio),
+    # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
+    ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
+     "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
     ("FOLD-17 Sec. 5.1, generated: \"differs by less than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
      "Our result differs from the separate 2D unfolding by less than the limits we set in advance.", _fold_misfit),
 )
@@ -8963,7 +8958,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-41", SD, "twice the statistical uncertainty \\\\", "three times the statistical uncertainty \\\\"), ("FOLD-42", SD, "& over $\\sigma$ &", "& under $\\sigma$ &"),
             ("FOLD-36", SD, "one bin with fewer than 1000 counts is left out", "no bin is left out"),
             ("FOLD-21", S5, "In R10 and R11, this is more than", "In R10, this is more than"), ("FOLD-21", S5, "evidence for or against it. The check does not show how large the resulting error of the cross sections is.", "evidence for or against it."), ("FOLD-21", S5, "counts in these cells by up to $14.7\\%$", "counts in these cells by up to $1.47\\%$"),
-            ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-34", S5, "and in one bin in this range of", "and in this range of"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
+            ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
             ("FOLD-23", S6, "in R10 and R11 of the sixteen cells and in two", "in R10 of the sixteen cells and in two"),
             ("FOLD-24", S6, "In R02, R03, R07, R10 and R11, neither", "In R02, R03, R07 and R10, neither"),
             ("FOLD-25", S3, "which in five cells is larger than half", "which in five cells is smaller than half"), ("FOLD-26", S3, "In some bins, these are limited", "In no bin are these limited"),
@@ -8971,7 +8966,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", S5, "If it has the same misfit, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "values_note.tex", "In R07, one of these cells, both", "In R03, one of these cells, both"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
-            ("FOLD-34", S5, "Two other bins above", "Three other bins above"), ("FOLD-34", S5, "and in one bin in this range of $E_{\\mathrm{avail}}$ our result misses", "and our result misses"),
+            ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
             ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
              "larger than the statistical uncertainties allow. ", ""),
@@ -9015,6 +9010,15 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             next(x for x in d["sets"][name]["[bin, misfit %, e %, reported %, counts]"] if x[0] == b)[col] = val
             return d
         return ed
+    def q3_rise(d):  # the ratio to the prior doubles from one q3 bin to the next at 0.4 <= E_avail < 0.8 GeV; the prior moves with it, as in a real record
+        d = copy.deepcopy(d)
+        x = d["views"]["J-Eav-q3"]
+        for k, c in enumerate(x["cells"]):
+            if 21 <= c < 28:
+                x["ratio_to_prior"][k] = 0.1 * 2 ** (c - 21)
+                x["prior_tune_v1"][k] = x["f_B"][k] / x["ratio_to_prior"][k]
+                x["ratio_to_prior_sigma"][k] = x["sigma"][k] / x["prior_tune_v1"][k]
+        return d
     own = ("folds", FOLD_OWN)
     for key, rec, plant, what in (
             ("FOLD-1", "fold", js(*own, "reads", "fits"), "our result fits"),
@@ -9044,11 +9048,10 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
                 ("FOLD-23", ("sixteen", "R05", 1, 9.0), "R05 beyond the whole"), ("FOLD-24", ("sixteen", "R03", 1, 1.0), "R03 below half"), ("FOLD-25", ("sixteen", "R02", 1, 1.0), "R02 below half"),
                 ("FOLD-26", ("E_avail x W", "eavail 3-100, W 2.2-3", 1, 1.0), "one bin beyond the whole"), ("FOLD-27", ("sixteen", "R11", 1, 10.0), "R11 within the reported uncertainty"),
                 ("FOLD-29", ("E_avail x W", "eavail 3-100, W 2.2-3", 1, -11.6), "both bins below our result"), ("FOLD-29", ("E_avail x W", "eavail 3-100, W 3-100", 1, -4.0), "another sum over the region"),
-                ("FOLD-34", ("E_avail x W", "eavail 3-100, W 3-100", 1, 17.0), "the largest misfit in one of the two bins"),
                 ("FOLD-30", ("sixteen", "R07", 1, 8.1), "another misfit in R07 than the generator's"), ("FOLD-33", ("sixteen", "R10", 1, 1.0), "R10 below half"),
                 ("FOLD-16", ("sixteen", "R10", 1, 1.0), "R10 below half"))),
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
-            ("FOLD-34", "projection", js("views", "J-Eav-W", "ratio_to_prior", {c: 1.2 for c in range(42)}), "no bin with a largest ratio"),
+            ("FOLD-34", "projection", q3_rise, "a clear rise with q3"),
             ("FOLD-32", "fold", js(*own, "reads", "fits"), "our result fits"),
             ("FOLD-13", "fold", js("folds", "IBU", "G", 2.4), "the binned IBU does not fit"),
             ("FOLD-12", "fold-clean", js("sets", "sixteen", "reading", "is the cause"), "the background removal is the cause"),
