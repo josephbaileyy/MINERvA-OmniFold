@@ -1,0 +1,51 @@
+# t4_sparse_suites.py --rev 77b890280d604b0e922a6889b3ae1610d988af4b (git version 2.43.0)
+# WITHOUT docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209
+## cone verify + test support ['nd-unfolding/evw5d', 'nd-unfolding/ess_e', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests', 'docs/orchestration/fleet-power', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-checker-20261222']: 4563 inodes; sparse-checkout list = ['docs/orchestration/fleet-power', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-checker-20261222', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests', 'docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207', 'nd-unfolding/ensemble', 'nd-unfolding/ess_e', 'nd-unfolding/evw5d', 'nd-unfolding/pv-ladder/readouts']
+THE COPY LACKS A NEEDED PATH: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py
+THE COPY LACKS A NEEDED PATH: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
+THE COPY LACKS A NEEDED PATH: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard.py: rc=1 Ran 110 tests in 45.044s | FAILED (failures=1, errors=7, skipped=1)
+    602 programs besides the tests, 0 paths opened outside the cone
+    UNEXPECTED: test_a_clone_config_the_guard_cannot_fully_read_refuses
+    UNEXPECTED: test_a_git_found_by_a_relative_path_refuses
+    UNEXPECTED: test_a_table_not_at_the_preflights_digest_refuses
+    UNEXPECTED: test_a_table_that_is_not_an_object_or_is_a_symlink_refuses
+    UNEXPECTED: test_an_inherited_git_variable_refuses_before_any_callee
+    UNEXPECTED: test_the_real_callees_run_confined_and_change_nothing
+    UNEXPECTED: test_the_real_hook_runs_confined_and_changes_nothing
+    UNEXPECTED: test_the_real_verifier_makes_the_one_admitted_launch
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_verify.py: rc=0 Ran 20 tests in 2.122s | OK
+    270 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_f0.py: rc=0 Ran 25 tests in 3.958s | OK
+    382 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_latredump.py: rc=0 Ran 22 tests in 0.972s | OK
+    139 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_ll5d.py: rc=0 Ran 26 tests in 2.910s | OK
+    212 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_roster139.py: rc=0 Ran 16 tests in 4.407s | OK
+    158 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_second_reader.py: rc=0 Ran 14 tests in 0.643s | OK
+    89 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_f0.py: rc=1 Ran 13 tests in 8.602s | FAILED (errors=2)
+    55 programs besides the tests, 0 paths opened outside the cone
+    UNEXPECTED: test_a_wrong_gate_sha_is_the_callee_s_refusal_exit_2
+    UNEXPECTED: test_the_real_chain_is_a_scoped_pass_under_the_guard
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_ll5d.py: rc=1 Ran 30 tests in 11.426s | FAILED (errors=2)
+    55 programs besides the tests, 0 paths opened outside the cone
+    UNEXPECTED: test_a_wrong_plan_sha_is_the_callees_refusal_exit_2
+    UNEXPECTED: test_the_real_callee_passes_under_the_guard
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_second_reader.py: rc=0 Ran 43 tests in 17.166s | OK
+    73 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_class_manifest_latredump.py: rc=0 Ran 26 tests in 4.007s | OK
+    0 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_periods_parts.py: rc=1 
+    0 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_login_sparse_config.py: rc=0 Ran 9 tests in 7.037s | OK
+    388 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_d01_census.py: rc=0 Ran 14 tests in 2.612s | OK
+    54 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/test_class_verify_roster139.py: MISSING in the sparse tree
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/test_verify_f0_class.py: rc=1 
+    0 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/test_class_verify_f0.py: MISSING in the sparse tree
+T4 FAIL

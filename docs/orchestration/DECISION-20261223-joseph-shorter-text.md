@@ -113,3 +113,6 @@ The first sentence of each paragraph and the numbers for one model alone are new
 | the five pinned rows on Sec. 6's coverage | two rows now, by tier3-design's patch (9d23afeedea12f1799e0d16cffe7242a1856d911e428970e9edf5cf2db909ee4), because three of the sentences are cut |
 
 Manifest: items 01, 12, 17, 29, 52, 55, 56 move with their sentences, 63 is new; 281 rows, 2539 sites.
+
+## Later on 23 December: the generated passage of Sec. 5.1 was changed because of a result
+This passage was fixed before the comparison with the separate 2D unfolding was known. Its first sentence was "Our result agrees with the separate 2D unfolding within limits we set in advance." It is now "Our result differs from the separate 2D unfolding by less than the limits we set in advance." The numbers and limits after it are the same. The reason is a later check of our result (`docs/orchestration/state/muon-fold-20261223/`). The words are tier3-design's and director-note's; the director approved them on 23 December. All changed sentences are in `docs/orchestration/state/v2-20261130/v2-note-words-20261222/fold-check-20261223/` (PASSAGE.md and FILLED-T1h.md). Joseph sees them before the release.

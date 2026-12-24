@@ -73,6 +73,8 @@ the merge. Each check is its own named step, and every step runs even when an ea
   numerical suite, one of whose preconditions is platform-dependent), `tests/test_mnv_guarded_run.py`
   and `tests/test_uq_remediation.py`. Each holds a closed set of the tree exact, and five of them sat red on main
   because nothing ran them. One step installs `numpy==1.26.4`, `scipy==1.15.2` and `scikit-learn==1.6.1` for them;
+- the class verifier's `ensemble-20261207/class-verifier-20261209/test_class_verify_f0.py` (since 2026-12-24, the director), in the
+  same job: it holds the list of programs that read a class verifier's report exact, and sat red on main from 2026-12-22 on;
 - `docs/orchestration/test_verify_receipt_artifacts.py` (since 2026-12-02): its pinned-exemption tests hold
   `EXEMPT_BARE` equal to the director's rulings, so a new pin needs its test row in the same change;
 - the launch packages' own test suites (since 2026-12-14, the director, after #2167 merged with arrays-a's
@@ -84,7 +86,16 @@ the merge. Each check is its own named step, and every step runs even when an ea
   that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date.
   Since 2026-12-21 (the director, after #2465 filled the runner's disk twice) it also samples each suite's private
   TMPDIR, prints one `DISK` line per suite (TMPDIR peak and leftover, free disk before, after and lowest), and kills
-  and fails a suite whose TMPDIR passes `DISK_BUDGET_MB`, naming the suite and its peak;
+  and fails a suite whose TMPDIR passes `DISK_BUDGET_MB`, naming the suite and its peak. Since 2026-12-24 (the director)
+  two jobs, `launch-packages-1` and `-2`, each run one half (`--part 1/2`, `--part 2/2`); a failed suite is printed at
+  once. Each half reports the files it ran, and the last job fails unless every planned file ran in exactly one half;
+- the workflow's own rules (since 2026-12-24): `docs/orchestration/test_record_checks_workflow.py` fails when a job is
+  missing from `needs:` of `record-checks`, when another job's name could be taken for it, or when the last job's program
+  would pass a failed job, a suite that neither half ran, or one that both ran;
+- the tests of two code folders (since 2026-12-24, the director, after `test_freeze139.py` sat red on main):
+  `launch_suites.py --folder nd-unfolding/joint139 --folder nd-unfolding/closure139` runs every tracked `test_*.py` in
+  them under the same rules, in the job `code-folders`. A step before it installs `lightgbm==4.6.0` and `strace`, without which
+  two of these files skip tests;
 - the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
   --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
   Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or

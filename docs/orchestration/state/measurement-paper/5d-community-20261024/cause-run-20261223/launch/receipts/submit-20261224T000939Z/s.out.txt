@@ -1,0 +1,46 @@
+login env: PYTHONPATH unset here
+host=login11 start=2026-12-24T00:09:42Z PW=/pscratch/sd/j/josephrb/cause-first-20261224T000942Z
+squeue: [;]
+m5425                 15.9            10100.0       450.7      10100.0
+scratch: [19582296560 9123944 1892539920 876056] KiB used, files used, KiB free, files free
+clone head=698c4b2422caf4f134793e94327fb3368fd605cc clean, files and folders=130 cap=400
+input bytes=1548332866 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz
+input bytes=28494718 /pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_zero/lat_zero_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/ensemble-columns/mp1s1_zero_b-_j-.w.npz
+input bytes=1548357802 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_m1_v2.npz
+input bytes=28494232 /pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_proton_m1/lat_proton_m1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-columns/mp1s1_proton_m1_b-_j-.w.npz
+input bytes=1548301812 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_p1_v2.npz
+input bytes=28494702 /pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1/lat_proton_p1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-columns/mp1s1_proton_p1_b-_j-.w.npz
+input bytes=1548313485 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_m1_v2.npz
+input bytes=28493621 /pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1/lat_meson_m1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-columns/mp1s1_meson_m1_b-_j-.w.npz
+input bytes=1548346639 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_p1_v2.npz
+input bytes=28495809 /pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1/lat_meson_p1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-columns/mp1s1_meson_p1_b-_j-.w.npz
+input bytes=1548321923 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_m1_v2.npz
+input bytes=28493957 /pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1/lat_em_m1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz
+input bytes=1548344807 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_p1_v2.npz
+input bytes=28495001 /pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1/lat_em_p1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-columns/mp1s1_em_p1_b-_j-.w.npz
+input bytes=1548322369 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_m1_v2.npz
+input bytes=28494449 /pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1/lat_other_m1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz
+input bytes=1548343910 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_p1_v2.npz
+input bytes=28494896 /pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1/lat_other_p1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-columns/mp1s1_other_p1_b-_j-.w.npz
+input bytes=1548340721 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_m1_v2.npz
+input bytes=28494594 /pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1/lat_xtalk_m1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz
+input bytes=1548318580 /pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_p1_v2.npz
+input bytes=28494634 /pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1/lat_xtalk_p1_bkg.npz
+input bytes=131387932 /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-columns/mp1s1_xtalk_p1_b-_j-.w.npz
+input bytes=1548308170 /pscratch/sd/j/josephrb/w2-recoil-20261006/w2b/lateral/lat_w2b_rr0.npz
+input bytes=1548318853 /pscratch/sd/j/josephrb/w2-recoil-20261006/w2b/lateral/lat_w2b_rr1.npz
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST rc=0 seconds=83: Ran 31 tests in 81.049s OK
+63792476|cause_run|PENDING
+SUBMITTED job=63792476 PW=/pscratch/sd/j/josephrb/cause-first-20261224T000942Z form=first truth=none
+end=2026-12-24T00:12:21Z rc=0

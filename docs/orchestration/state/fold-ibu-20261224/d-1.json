@@ -1,0 +1,32 @@
+{
+ "schema": "science-d/1",
+ "controls": {
+  "bins, our three results": [
+   97,
+   36,
+   2
+  ],
+  "mean squared difference, our flux": 2.805,
+  "mean squared difference, scaled": 1.489
+ },
+ "published result": {
+  "MINERvA's flux": {
+   "bins beyond 2 stat, of 205": 16,
+   "mean squared difference": 1.616,
+   "scale of the fold": 1.01228,
+   "reading": "not above chance, mean squared difference above its limit"
+  },
+  "our flux": {
+   "bins beyond 2 stat, of 205": 36,
+   "mean squared difference": 2.805,
+   "scale of the fold": 1.0,
+   "reading": "above chance"
+  },
+  "scaled to the measured total": {
+   "bins beyond 2 stat, of 205": 14,
+   "mean squared difference": 1.489,
+   "scale of the fold": 1.00963,
+   "reading": "not above chance, mean squared difference above its limit"
+  }
+ }
+}

@@ -5,7 +5,15 @@ This package launches the fs4 T1 chain from the omni-fleet host (DIR-RULING-T1-F
 of `../fix-study-20261209/step4/t1-code/README.md` ("The sbatch lines the chain plan must carry"). Every digest in the
 scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
-**Now: the rerun under T1 erratum 8.** The first T1 run (2026-12-21) stopped when run job 0 ran out of memory. Its
+**Now: the rest of the chain (T1-EXIT-1224, 2026-12-24).** The rerun's prep and run_0 finished. run_1 (job 63796800) failed because
+ROOT crashed in an exit routine of one row that was already done (KNOWN_ISSUES 176). Three things follow, each with its own signed
+line; `FORM-REST.md` has them in order:
+
+- Every row now runs through `nd-unfolding/fs4_row_exit.py`, so a new deploy. Receipt: `receipts/row-exit-20261224/`.
+- `aside` compares run_1's products with their sidecars and moves them, with its log, out of the root. It deletes nothing.
+- `submit-rest` submits run_1, run_2, run_3 and the readout. prep and run_0 stay as they are.
+
+**The rerun under T1 erratum 8.** The first T1 run (2026-12-21) stopped when run job 0 ran out of memory. Its
 scripts were pinned to ceed9166 and are in git at 9da08db4; its receipts are in `receipts/`. The rerun uses a new root,
 a new deploy, at most 8 rows a node by declared memory, and a one-node pilot first.
 
@@ -50,29 +58,34 @@ rule: 8,991,000 files and 17.991 TiB. A quota printed as less than 20 TiB or 10,
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback\|pilot <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `putback_t1.sh`, `putback_pack.py` | the put-back of the at-risk scratch files: the remote script, and the local packer of the tar it reads |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M and its CONE block from `CONE`, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 147 tests (Generator 8, Bound 4, Cone 4, Launcher 41, Login 56, Fetch 27, Putback 7). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
+| `test_t1_fleet.py` | 156 tests (by class: `python3 -m unittest -v`). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
 | `cone_check.py` | shows that the partial deploy holds everything the jobs use (`static`, `trace`), and compares two deploy commits (`compare`) |
-| `mutants_t1_fleet.py` | the mutant runner: 309 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
-| `GO-FORM.md` | the steps in order, each with its own GO line |
+| `mutants_t1_fleet.py` | the mutant runner: 340 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `GO-FORM.md` | the steps of the second pilot and the rerun, each with its own GO line |
+| `FORM-REST.md` | the steps of the rest of the chain (T1-EXIT-1224) |
 
 ## Modes: each its own GO and its own cov2d token family
 
 Job names are cov2d's FAMILIES (fence_t1_fleet r0.1). ROOT is `/pscratch/sd/j/josephrb/fs4-t1-20261222`; the deploy
-is `/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy`; the second pilot's directory is `/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223`. Erratum 7's deploy
-(`fs4-t1-20261222-deploy`) and pilot (`fs4-t1-pilot-20261222`) are still there; deleting them needs its own GO. No path is a literal in the connect: they live in the login's and fetch's constants blocks.
+is `/pscratch/sd/j/josephrb/fs4-t1-20261224-deploy`; the second pilot's directory is `/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223`. The deploys before it
+(`fs4-t1-20261222-deploy`, `fs4-t1-20261223-deploy`) and erratum 7's pilot (`fs4-t1-pilot-20261222`) are still there; deleting them needs its own GO. No path is a literal in the connect: they live in the login's and fetch's constants blocks.
 
 | mode | argv after `<launcher sha> <token>` | token family | families= in the lock block | remote |
 |---|---|---|---|---|
-| deploy | `deploy <M>` | `ACK-COV2D-FS4T1DEPLOY-…` | `-` | the quota, a sparse clone of the CONE folders at M, M on origin/main, the file cap, the folder list, the 63 bound files at M |
+| deploy | `deploy <M>` | `ACK-COV2D-FS4T1DEPLOY-…` | `-` | the quota, a sparse clone of the CONE folders at M, M on origin/main, the file cap, the folder list, the 64 bound files at M |
 | queue | `queue <M>` | `…FS4T1QUEUE-…` | `-` | `fs4_t1_queue.py` into ROOT, its 60 files against the deploy's `fs4_t1_queue.sha256`, 2 input pins |
 | pilot | `pilot <M>` | `…FS4T1PILOT-…` | `fs4t1_pilot` | one sbatch line, 1 node; needs the deploy, not the queue |
 | fetch pilot | `fetch pilot <id> <since>` | `…FS4T1FETCHPILOT-…` | `-` | sacct of the job, then a tar of the plain files in `records/` and the console |
 | pilot-clean | `pilot-clean <M>` | `…FS4T1PILOTCLEAN-…` | `-` | only if the pilot was killed before its own clean-up: deletes its `products/`, unread |
 | putback | `putback <M>` | `…FS4T1PUTBACK-…` | `-` | only if a check named missing at-risk files: writes back the ones that are gone |
 | submit | `submit <M>` | `…FS4T1SUBMIT-…` | names all six: `fs4t1_prep`, `fs4t1_run_0` … `_3`, `fs4t1_readout_main` | the main chain, one connect, six sbatch lines (below); needs a committed `t1-go.txt` |
+| aside | `aside <M>` | `…FS4T1ASIDE-…` | `-` | after run_1 failed: the comparison of its products with their sidecars, then the move into `fs4-t1-20261222-aside-run1`, beside the root; nothing deleted |
+| submit-rest | `submit-rest <M>` | `…FS4T1SUBMITREST-…` | names `fs4t1_run_1`, `_2`, `_3` and `fs4t1_readout_main` | those four sbatch lines; prep and run_0 done, run_1 set aside; needs the main form of `t1-go.txt` |
 | submit-fallback | `submit-fallback <M>` | `…FS4T1SUBMITFB-…` | names `fs4t1_run_fallback` and `fs4t1_readout_fallback` | the fallback pair; needs `t1-go.txt` with the fallback lines |
 | fetch main | `fetch main <the six ids> <since>` | `…FS4T1FETCHMAIN-…` | `-` | sacct of the named jobs and of every job in the charge ledger, then the fixed list's tar |
+| fetch rest | `fetch rest <the four ids> <since>` | `…FS4T1FETCHREST-…` | `-` | the main set's files after `submit-rest`; the ledger also holds prep, run_0 and the failed run_1 |
 | fetch fallback | `fetch fallback <the two ids> <since>` | `…FS4T1FETCHFB-…` | `-` | the same for the fallback set (its ledger may hold the main set's jobs too) |
+| fetch rowlogs | `fetch rowlogs <id> <since>` | `…FS4T1FETCHROWLOGS-…` | `-` | sacct of the failed job, then a tar of the task logs that `ROWLOGS` in `fetch_t1.sh` names, and nothing else (20 MB at most) |
 
 Each NERSC step needs its own GO line (the director, 2026-12-20). `--check-only` runs every gate and connects nothing.
 
