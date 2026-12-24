@@ -978,6 +978,5 @@ python3 -I -B class_verify_ms139.py --copy <home copy>/unpacked/ensemble-ms139-2
   Nothing else in the verifier's checks is changed.
 - **Exit codes.** 0 PASS, 2 refused (no report), 3 a check failed (the report is written).
 
-**State.** Not yet run on the real products and side files: someone else reads the program first. The tests' `RealFiles` have
-checked the 12 real run records. Tests: `test_class_verify_ms139.py` (25). Mutants: `mutants-class-verify-ms139-run1.txt`, 34 of 34 killed.
-If a check fails on the real files, the report is committed as it is, and the director and ibu-chi are told the same hour.
+**State.** `review` read the program, and it ran on the 60 real files on 24 December 2026: PASS, 6 of 6 members and 6 of 6 repeats. The report is
+`../model-spread-139-20261218/class-verify-20261224T175930Z/class-verify.json.txt`. Tests: `test_class_verify_ms139.py` (25). Mutants: `mutants-class-verify-ms139-run1.txt`, 34 of 34 killed.
