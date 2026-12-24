@@ -63,6 +63,11 @@ s5c_unfold.load_inputs = load_inputs
 '''
 
 
+def tracer(out: Path) -> list:
+    """What goes before a command so that every opening of a file, by any of its processes, is written to ``out``.<process number>. Nothing without strace."""
+    return [STRACE, "-ff", "-qq", "-s", "4096", "-e", "trace=open,openat,openat2", "-o", str(out)] if STRACE else []
+
+
 def openings(traces: list, folder: Path) -> list:
     """[(file, was it O_NOATIME)] for every successful opening of a file in the folder, by any process. A folder that is only listed isn't a file."""
     out = []
@@ -167,8 +172,7 @@ class Programs(X.Run):
         for k, c in enumerate(self.commands()):
             if only is None or k in only:
                 trace = self.d / f"trace-{k}"
-                pre = [STRACE, "-ff", "-qq", "-s", "4096", "-e", "trace=open,openat,openat2", "-o", str(trace)] if STRACE else []
-                r = subprocess.run(pre + c, capture_output=True, text=True, env=env)
+                r = subprocess.run(tracer(trace) + c, capture_output=True, text=True, env=env)
                 self.assertEqual(r.returncode, 0, f"{c[2:5]} {r.stderr[-3000:]} {r.stdout[-500:]}")
                 found += openings(sorted(self.d.glob(f"trace-{k}.*")), self.folder) if STRACE else []
         products = {}
@@ -230,6 +234,21 @@ class Programs(X.Run):
 
 for _n in [n for n in dir(X.Run) if n.startswith("test_")]:
     setattr(Programs, _n, None)
+
+
+class Trace(unittest.TestCase):
+    @unittest.skipUnless(STRACE, "strace is not installed: here and in Programs, the single openings of the input files are not checked, only their access times")
+    def test_the_trace_shows_each_opening(self):
+        """What Programs relies on. The skip above is the only line that tells a reader that its checks of the trace were left out."""
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td) / "in"
+            d.mkdir()
+            for n in ("plain", "quiet", "child"):
+                (d / n).write_text("x")
+            code = "import os, sys; d = sys.argv[1]; os.open(d + '/plain', os.O_RDONLY); os.open(d + '/quiet', os.O_RDONLY | os.O_NOATIME); os.system(f'cat {d}/child')"
+            r = subprocess.run(tracer(Path(td) / "t") + [sys.executable, "-B", "-c", code, str(d)], capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stdout), (0, "x"), r.stderr[-500:])
+            self.assertEqual(sorted(openings(sorted(Path(td).glob("t.*")), d)), [("child", False), ("plain", False), ("quiet", True)])
 
 
 class Opening(unittest.TestCase):

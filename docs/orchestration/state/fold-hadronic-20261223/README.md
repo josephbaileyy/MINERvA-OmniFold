@@ -41,4 +41,4 @@ Their six changes of wording are in `T1h-RESULT.md`.
 
 ## Open
 - **The cause isn't known.**
-- **Both event files are the 135 MeV versions;** version 2's central run read the 139.57 MeV ones. What is known about the difference is in `../muon-fold-20261223/README.md`, section "Open". The arrays of the two background files are being compared.
+- **Both event files are the 135 MeV versions;** version 2's central run read the 139.57 MeV ones. What is known about the difference is in `../muon-fold-20261223/README.md`, section "Open". The arrays of the two background files were compared on 24 December: they are the same, bit for bit (`../fold-cleaning-20261224/README.md`).

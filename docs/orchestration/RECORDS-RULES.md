@@ -85,6 +85,9 @@ the merge. Each check is its own named step, and every step runs even when an ea
   Since 2026-12-21 (the director, after #2465 filled the runner's disk twice) it also samples each suite's private
   TMPDIR, prints one `DISK` line per suite (TMPDIR peak and leftover, free disk before, after and lowest), and kills
   and fails a suite whose TMPDIR passes `DISK_BUDGET_MB`, naming the suite and its peak;
+- the tests of two code folders (since 2026-12-24, the director, after `test_freeze139.py` sat red on main):
+  `launch_suites.py --folder nd-unfolding/joint139 --folder nd-unfolding/closure139` runs every tracked `test_*.py` in
+  them under the same rules, in the ratchets job;
 - the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
   --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
   Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or
