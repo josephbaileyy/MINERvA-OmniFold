@@ -1,0 +1,1 @@
+Development runs of candidate C3' (C3P) on simulated samples: the main job's submit, committed unread as it came. It holds the queue, the balance, the room and the job's number; no number of a result.
