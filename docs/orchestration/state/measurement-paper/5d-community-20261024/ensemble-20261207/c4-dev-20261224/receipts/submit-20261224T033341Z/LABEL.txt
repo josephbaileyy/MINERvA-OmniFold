@@ -1,0 +1,1 @@
+Development runs of candidate C4 (a small neural network) on simulated samples: the smoke's submit, committed unread as it came. It holds the queue, the balance, the room and the job's number; no number of a result.
