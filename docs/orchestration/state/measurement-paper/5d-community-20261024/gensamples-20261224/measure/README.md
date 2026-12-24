@@ -29,7 +29,7 @@ No cross section is calculated. A run that has started is never continued or rep
 | `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files at the merge commit; the job's tests; one held job, checked, then released |
 | `3d-unfolding/genie/larger_samples/sbatch_gensize.sh` | the job |
 | `fetch_remote.sh` | the read-only fetch: logs, the table and the file sizes, all text |
-| `mk_gensize.py`, `connect_gensize.sh` | the launcher and its generator: small139-20261222's, with its name, title and two checksums changed |
+| `mk_gensize.py`, `connect_gensize.sh` | the launcher and its generator: small139-20261222's, with its name, title, output folder and two checksums changed |
 
 **Check the launcher:** `python3 -B mk_gensize.py --repo <clone> --check`.
 **Tests:** `python3 -B tests/test_gensize_launch.py` and `python3 -I -B 3d-unfolding/genie/larger_samples/test_gensize.py`, one to two minutes each.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Time and memory of larger GENIE and NuWro samples: the launcher (gensize-20261222): ONE attached connect to saul per call. GENERATED
+# Time and memory of larger GENIE and NuWro samples: the launcher (gensamples-20261224): ONE attached connect to saul per call. GENERATED
 # by mk_gensize.py from arrays-a's connect_arrays_a.sh; do not hand-edit. Its gates, snapshot and step are unchanged.
 #   connect_gensize.sh <sha256 of this file named in the GO> <cov2d window token> submit [--check-only]
 #   connect_gensize.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
@@ -21,7 +21,7 @@ LOCK=/Users/josephbailey/.cov2d/window.lock
 CERT=/Users/josephbailey/.ssh/nersc-cert.pub
 KEY=/Users/josephbailey/.ssh/nersc
 NUSER=josephrb
-OUTROOT=/Users/josephbailey/ibu-chi-data/gensize
+OUTROOT=/Users/josephbailey/ens-build-data/gensize
 CAFF="/usr/bin/caffeinate -is"
 PERL=/usr/bin/perl
 STAT=/usr/bin/stat
