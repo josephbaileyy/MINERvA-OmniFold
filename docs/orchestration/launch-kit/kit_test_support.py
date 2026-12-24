@@ -2,6 +2,7 @@
 """Stand-ins and shared launcher tests for launch-kit packages."""
 from __future__ import annotations
 
+import glob
 import hashlib
 import io
 import json
@@ -9,11 +10,13 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -202,6 +205,7 @@ _SBATCH_SHORT = {
     "N": "nodes",
     "o": "output",
     "e": "error",
+    "H": "hold",
 }
 
 
@@ -212,7 +216,7 @@ def _norm_sbatch_key(raw: str) -> str:
 
 _SBATCH_VALUE = {"qos", "job-name", "time", "nodes", "output", "error", "mem", "account", "constraint", "partition",
                  "ntasks", "ntasks-per-node", "cpus-per-task", "gpus", "gpus-per-node", "export", "array", "chdir"}
-_SBATCH_FLAG = {"exclusive", "no-requeue", "requeue", "parsable"}
+_SBATCH_FLAG = {"exclusive", "no-requeue", "requeue", "parsable", "hold"}
 
 
 def _parse_sbatch_opts(argv: list[str]) -> tuple[dict[str, str], list[str]]:
@@ -260,6 +264,8 @@ def _read_sbatch_headers(script: Path) -> dict[str, str]:
 
 
 def _slurm_sbatch(state_dir: Path, argv: list[str]) -> int:
+    """Takes the job in. Like Slurm it keeps a copy of the script as it is now, and runs that. The job runs at once, before
+    sbatch returns, unless it is held (--hold, also in the script) or the file <state folder>/hold-all exists: then it waits for `start`."""
     state_dir.mkdir(parents=True, exist_ok=True)
     jobs_dir = state_dir / "jobs"
     jobs_dir.mkdir(exist_ok=True)
@@ -297,8 +303,9 @@ def _slurm_sbatch(state_dir: Path, argv: list[str]) -> int:
     mem = merged.get("mem") or "1G"
     out_pat = merged.get("output") or str(state_dir / f"slurm-{jid}.out")
     err_pat = merged.get("error") or out_pat
-    out_file = Path(out_pat.replace("%j", str(jid)))
-    err_file = Path(err_pat.replace("%j", str(jid)))
+    cwd = Path(merged.get("chdir") or os.getcwd()).absolute()
+    out_file = cwd / out_pat.replace("%j", str(jid))
+    err_file = cwd / err_pat.replace("%j", str(jid))
     out_file.parent.mkdir(parents=True, exist_ok=True)
     err_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -309,34 +316,147 @@ def _slurm_sbatch(state_dir: Path, argv: list[str]) -> int:
         "NumNodes": str(nodes),
         "TimeLimit": tlimit,
         "Mem": mem,
-        "State": "RUNNING",
+        "State": "PENDING",
+        "Reason": "JobHeldUser" if "hold" in merged else "Priority",
         "ExitCode": "0:0",
         "Args": script_args,
         "Script": str(script),
+        "Out": str(out_file),
+        "Err": str(err_file),
+        "Cwd": str(cwd),
+        "Env": dict(os.environ),
     }
-    job_file = jobs_dir / f"{jid}.json"
-    job_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    shutil.copyfile(script, jobs_dir / f"{jid}.sh")
+    (jobs_dir / f"{jid}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    if "hold" not in merged and not (state_dir / "hold-all").exists():
+        _slurm_start(state_dir, [str(jid)])
+    print(jid if "parsable" in opts else f"Submitted batch job {jid}")
+    return 0
 
-    run_env = dict(os.environ)
-    run_env.update({
-        "SLURM_JOB_ID": str(jid),
-        "SLURM_JOB_NAME": jname,
-        "SLURM_NNODES": str(nodes),
-        "SLURM_JOB_QOS": qos,
-        "PATH": f"{state_dir.parent / 'bin'}:/usr/bin:/bin",
+
+_JOB_MARK = "LAUNCH_KIT_JOB"   # in the environment of every job and so of all it starts: the job's file in the state folder
+
+
+def _mark(state_dir: Path, jid: str = "") -> str:
+    """the mark of one job, up to its end; without a number the start of every mark of this state folder"""
+    return f"{state_dir.resolve()}/jobs/" + (f"{jid}.sh\0" if jid else "")
+
+
+def _job_pids(mark: str, sid: int = -1) -> list[int]:
+    """The processes of a job: in its session, or with its mark in their environment. A process group isn't enough:
+    `timeout` makes its own. Only a process with its own session and an emptied environment stays unseen."""
+    want, pids = f"\0{_JOB_MARK}={mark}".encode(), []
+    for p in Path("/proc").glob("[0-9]*"):
+        try:
+            state, _, _, session = (p / "stat").read_text(errors="replace").rpartition(")")[2].split()[:4]
+            if state not in "ZX" and int(p.name) != os.getpid() and (int(session) == sid or want in b"\0" + (p / "environ").read_bytes()):
+                pids.append(int(p.name))
+        except OSError:   # it has ended, or it belongs to someone else
+            pass
+    return pids
+
+
+def _signal(pids: list[int], sig: int) -> None:
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            pass
+
+
+def _end_job(mark: str, sid: int = -1) -> None:
+    """Kills until two looks in a row find nothing: a process can start another one during a look."""
+    end, empty = time.monotonic() + 20, 0
+    while empty < 2:
+        pids = _job_pids(mark, sid)
+        empty = 0 if pids else empty + 1
+        _signal(pids, signal.SIGKILL)
+        if time.monotonic() > end:
+            raise RuntimeError(f"parts of a job still run: {pids}")
+        time.sleep(0.005)
+
+
+def _slurm_start(state_dir: Path, argv: list[str]) -> int:
+    """No Slurm command, but what the scheduler does: start JOBID [--kill-when PATTERN [--signal KILL|TERM] [--state S]]
+
+    Runs a waiting job to its end. With --kill-when it kills the job and all it started as soon as a file matches PATTERN,
+    by default without a warning; with --signal TERM the job gets one second first. The job's state is then S (default
+    TIMEOUT). Its exit code stays 0:0 on purpose, the hardest case for a script that only looks there.
+    Exit 0: it ended, or was killed as asked. Exit 3: it ended before it could be killed, so a test that wants a killed
+    run can't pass by chance. Exit 2: it can't be started."""
+    jid, opt = argv[0], {"--kill-when": "", "--signal": "KILL", "--state": "TIMEOUT"}
+    rest = argv[1:]
+    if len(rest) % 2 or any(k not in opt for k in rest[::2]) or (rest and "--kill-when" not in rest[::2]):
+        raise ValueError(f"start: cannot read {rest}")
+    opt.update(zip(rest[::2], rest[1::2]))
+    sig = {"KILL": signal.SIGKILL, "TERM": signal.SIGTERM}[opt["--signal"]]
+    job_file = state_dir / "jobs" / f"{jid}.json"
+    if not job_file.is_file():
+        print(f"start: no job {jid}", file=sys.stderr)
+        return 2
+    meta = json.loads(job_file.read_text(encoding="utf-8"))
+    if meta["State"] != "PENDING" or meta["Reason"] == "JobHeldUser":
+        print(f"start: job {jid} is {meta['State']} ({meta['Reason']})", file=sys.stderr)
+        return 2
+    if opt["--kill-when"] and glob.glob(opt["--kill-when"], recursive=True):
+        print(f"start: {opt['--kill-when']} exists before the job starts", file=sys.stderr)
+        return 2
+
+    def record(state: str, code: str) -> None:
+        if json.loads(job_file.read_text(encoding="utf-8"))["State"] == "CANCELLED":
+            return   # scancel came while it ran
+        meta.update(State=state, Reason="None", ExitCode=code)
+        job_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+    record("RUNNING", "0:0")
+    env = dict(meta["Env"])
+    mark = _mark(state_dir, jid)
+    env.update({
+        _JOB_MARK: mark.rstrip("\0"),
+        "SLURM_JOB_ID": jid,
+        "SLURM_JOB_NAME": meta["JobName"],
+        "SLURM_NNODES": meta["NumNodes"],
+        "SLURM_JOB_QOS": meta["QOS"],
     })
-    with open(out_file, "wb") as fout, open(err_file, "wb") as ferr:
-        proc = subprocess.run(
-            ["/bin/bash", str(script), *script_args],
+    stubs = state_dir.parent / "bin"
+    if stubs.is_dir():
+        env["PATH"] = f"{stubs}:/usr/bin:/bin"
+    with open(meta["Out"], "wb") as fout, open(meta["Err"], "wb") as ferr:
+        proc = subprocess.Popen(
+            ["/bin/bash", str(state_dir / "jobs" / f"{jid}.sh"), *meta["Args"]],
             stdin=subprocess.DEVNULL,
             stdout=fout,
-            stderr=subprocess.STDOUT if out_file == err_file else ferr,
-            env=run_env,
+            stderr=subprocess.STDOUT if meta["Out"] == meta["Err"] else ferr,
+            env=env,
+            cwd=meta["Cwd"],
+            start_new_session=True,
         )
-    meta["State"] = "COMPLETED" if proc.returncode == 0 else "FAILED"
-    meta["ExitCode"] = f"{proc.returncode}:0"
-    job_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    print(jid if "parsable" in opts else f"Submitted batch job {jid}")
+    killed = False
+    try:
+        while opt["--kill-when"] and proc.poll() is None:
+            if glob.glob(opt["--kill-when"], recursive=True):
+                others = [p for p in _job_pids(mark, proc.pid) if p != proc.pid]
+                alive = proc.poll() is None
+                _signal([proc.pid] * alive + others, sig)   # its own shell first, or it could go on after a killed step
+                if sig == signal.SIGTERM:
+                    try:
+                        proc.wait(timeout=1)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                # a job that had just ended by itself was not killed; one that stops cleanly at the warning was
+                killed = proc.wait() == -signal.SIGKILL if sig == signal.SIGKILL else alive
+                break
+            time.sleep(0.005)
+        rc = proc.wait()
+    finally:   # as Slurm does: whatever the job started and left running ends with it
+        _end_job(mark, proc.pid)
+    if killed:
+        record(opt["--state"], "0:0")
+        return 0
+    record("COMPLETED" if rc == 0 else "FAILED", f"{rc}:0" if rc >= 0 else f"0:{-rc}")
+    if opt["--kill-when"]:
+        print(f"start: job {jid} ended with {rc} before it could be killed", file=sys.stderr)
+        return 3
     return 0
 
 
@@ -356,8 +476,17 @@ def _slurm_scontrol(state_dir: Path, argv: list[str]) -> int:
         m = json.loads(jf.read_text(encoding="utf-8"))
         print(
             f"JobId={m['JobId']} JobName={m['JobName']} UserId=test QOS={m['QOS']} "
-            f"NumNodes={m['NumNodes']} TimeLimit={m['TimeLimit']} JobState={m['State']}"
+            f"NumNodes={m['NumNodes']} TimeLimit={m['TimeLimit']} JobState={m['State']} Reason={m['Reason']}"
         )
+        return 0
+    if len(argv) == 2 and argv[0] == "release":
+        jf = state_dir / "jobs" / f"{argv[1]}.json"
+        m = json.loads(jf.read_text(encoding="utf-8")) if jf.is_file() else {}
+        if m.get("State") != "PENDING":
+            print(f"scontrol: job {argv[1]} is not waiting", file=sys.stderr)
+            return 1
+        m["Reason"] = "Priority"
+        jf.write_text(json.dumps(m, indent=2), encoding="utf-8")
         return 0
     return 1
 
@@ -391,7 +520,7 @@ def _slurm_squeue(state_dir: Path, argv: list[str]) -> int:
         if fmt == "%i %j":
             print(f"{m['JobId']} {m['JobName']}")
         else:
-            print(f"{m['JobId']}|{m['JobName']}|{m['State']}|None|N/A|{m['QOS']}|{m['TimeLimit']}|{m['NumNodes']}")
+            print(f"{m['JobId']}|{m['JobName']}|{m['State']}|{m['Reason']}|N/A|{m['QOS']}|{m['TimeLimit']}|{m['NumNodes']}")
     return 0
 
 
@@ -401,8 +530,10 @@ def _slurm_scancel(state_dir: Path, argv: list[str]) -> int:
         jf = state_dir / "jobs" / f"{jid}.json"
         if jf.is_file():
             m = json.loads(jf.read_text(encoding="utf-8"))
-            m["State"] = "CANCELLED"
-            jf.write_text(json.dumps(m, indent=2), encoding="utf-8")
+            if m["State"] in ("PENDING", "RUNNING"):
+                m["State"] = "CANCELLED"
+                jf.write_text(json.dumps(m, indent=2), encoding="utf-8")
+                _end_job(_mark(state_dir, jid))
     return 0
 
 
@@ -439,8 +570,126 @@ def _slurm_cli(argv: list[str]) -> int:
         "squeue": _slurm_squeue,
         "scancel": _slurm_scancel,
         "sacct": _slurm_sacct,
+        "start": _slurm_start,
     }
     return handlers[cmd](state_dir, rest)
+
+
+# --- Old access times: they show whether a run read a file it should have left alone
+
+def _in_closed_box() -> bool:
+    """No network but the loopback: a test box, never a real machine. It can't see whether real folders are mounted in the box
+    so that it may write to them: whoever builds the box mounts them read-only."""
+    try:
+        lines = Path("/proc/net/dev").read_text(encoding="utf-8").splitlines()[2:]
+    except OSError:
+        return False
+    return all(ln.partition(":")[0].strip() == "lo" for ln in lines)
+
+
+def set_old_access_times(paths: list[Path], record: Path, days: int = 60) -> int:
+    """Gives each file an old access time and writes them to `record`; files_read() then names the files read since.
+
+    It changes access times, so it works only on files below this user's private temporary folder or in a closed box, and
+    refuses before it changes any. It also makes sure that the file system notes a read at all: some are mounted so that
+    they don't. A program that opens a file with O_NOATIME leaves no trace; that is what protected files ask for."""
+    files: list[Path] = []
+    for p in paths:
+        p = Path(p).resolve(strict=True)
+        files += sorted(f.resolve() for f in p.rglob("*") if f.is_file()) if p.is_dir() else [p]
+    base = Path(private_tmp_base())
+    outside = [f for f in files if base not in f.parents]
+    if outside and not _in_closed_box():
+        raise ValueError(f"not a test file: {outside[0]}")
+    empty = [f for f in files if f.stat().st_size == 0]
+    if not files or empty:
+        raise ValueError(f"an empty file can't show a read: {empty[0]}" if empty else "no files")
+    want: dict[str, int] = {}
+    for f in files:
+        for probe in (True, False):
+            st = f.stat()
+            os.utime(f, ns=(st.st_mtime_ns - days * 86400 * 10**9, st.st_mtime_ns))
+            if probe:
+                old = f.stat().st_atime_ns
+                f.read_bytes()
+                if f.stat().st_atime_ns == old:
+                    raise ValueError(f"the file system doesn't note that {f} was read")
+        want[str(f)] = f.stat().st_atime_ns
+    record.write_text(json.dumps(want, indent=2), encoding="utf-8")
+    return len(want)
+
+
+def files_read(record: Path) -> list[str]:
+    """the recorded files that were read since (or are gone)"""
+    want = json.loads(record.read_text(encoding="utf-8"))
+    return [f for f, t in want.items() if not Path(f).is_file() or Path(f).stat().st_atime_ns != t]
+
+
+def _access_times_cli(argv: list[str]) -> int:
+    """old RECORD PATH... | read RECORD (exit 1 and their names if any was read)"""
+    if len(argv) >= 3 and argv[0] == "old":
+        print(f"{set_old_access_times([Path(a) for a in argv[2:]], Path(argv[1]))} files with an old access time")
+        return 0
+    if len(argv) == 2 and argv[0] == "read":
+        names = files_read(Path(argv[1]))
+        print("\n".join(f"READ {n}" for n in names) or "none was read")
+        return 1 if names else 0
+    raise ValueError("usage: --access-times old RECORD PATH... | read RECORD")
+
+
+# --- A setting that the job ignores, in the simplest way: a number typed in place of the variable
+
+_TYPED = re.compile(r"""(--mem(?:-per-cpu|-per-gpu)?|--time)(?:["'\s,=]+)\d""")
+_TYPED_HEADER = re.compile(r"#SBATCH\b.*\s-t\s*\d")
+_TYPED_SHORT = re.compile(r"""\s-t\s*["']?\d""")
+_SLURM_COMMAND = re.compile(r"\b(?:sbatch|srun|salloc)\b|\s--(?:mem|time|nodes|ntasks|qos|job-name|parsable)\b")
+_USES_SLURM = re.compile(r"\b(?:sbatch|srun|salloc)\b", re.I)
+
+
+def _whole_commands(text: str) -> list[tuple[int, str]]:
+    """each command that isn't a comment, with the lines it goes on in (backslash at the end), and its first line's number"""
+    got, start, buf = [], 0, ""
+    for n, line in enumerate(text.splitlines(), 1):
+        if not buf and line.lstrip().startswith("#"):
+            continue
+        start = start if buf else n
+        buf += line
+        if line.endswith("\\"):
+            buf = buf[:-1] + " "
+            continue
+        got.append((start, buf))
+        buf = ""
+    return got + ([(start, buf)] if buf else [])
+
+
+def ignored_settings(spec: launch_kit.PackageSpec) -> list[str]:
+    """Where the package's files give Slurm a typed memory or time limit, or set one and never use it. It can't catch
+    everything: a number that reaches Slurm in another way is for whoever reads the package."""
+    bound = {rel: b.decode("utf-8", "replace") for rel, b in launch_kit._bound_bytes(spec).items()}
+    folder, login = spec.path.parent, spec.scalars["login"]
+    files = {name: (folder / name).read_text(encoding="utf-8") for name in (login, spec.scalars["fetch"])}
+    settings = [bound[b.path] for b in spec.bound if b.kind == "settings"]
+    found = []
+    for name, text in {**bound, **files}.items():
+        if not _USES_SLURM.search(text):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            code = not line.lstrip().startswith("#") or line.startswith("#SBATCH")
+            if code and (_TYPED.search(line) or _TYPED_HEADER.search(line)):
+                found.append(f"{name} line {n}: a typed number in place of the setting: {line.strip()[:120]}")
+        for n, command in _whole_commands(text):
+            for part in re.split(r"[;|&]+", command):
+                short = _TYPED_SHORT.search(part)
+                if short and _SLURM_COMMAND.search(part):
+                    found.append(f"{name} line {n}: a typed number in place of the setting:{short.group(0)}")
+    for key in ("memory", "slurm_time_limit"):
+        if any(key in launch_kit._names_set({"": t}) for t in settings):
+            continue   # the job's own program reads it from there
+        names = {got[1] for got in map(launch_kit._setting_line, files[login].splitlines()) if got and got[0] == key}
+        code = "\n".join(ln for ln in files[login].splitlines() if not ln.lstrip().startswith("#"))
+        if not any(re.search(rf"\$(?:{v}\b|\{{{v}\}})", code) for v in names):
+            found.append(f"{login}: " + (f"sets {key} but never uses it" if names else f"doesn't set {key}"))
+    return found
 
 
 # --- Test Harness
@@ -549,6 +798,19 @@ class StandInHarness:
             body = f'exec {py_exec} "{Path(__file__).resolve()}" --slurm {name} --state-dir "$D/slurm" -- "$@"\n'
             self.stub(f"bin/{name}", body)
             self.stub(f"jbin/{name}", body)
+
+    def hold_jobs(self, on: bool = True) -> None:
+        """from now on a submitted job waits for start_job()"""
+        if on:
+            (self.slurm / "hold-all").touch()
+        else:
+            (self.slurm / "hold-all").unlink(missing_ok=True)
+
+    def start_job(self, jid: str, *args: str) -> tuple[int, str]:
+        """(exit code, message) of the stand-in's `start`; args as in _slurm_start"""
+        r = subprocess.run(["/usr/bin/python3", "-B", str(Path(__file__).resolve()), "--slurm", "start", "--state-dir", str(self.slurm),
+                            "--", jid, *args], capture_output=True, text=True, timeout=120)
+        return r.returncode, r.stderr
 
     def set_cert(self, hours: float | None = 6, body: str | None = None) -> None:
         if body is None:
@@ -687,6 +949,7 @@ class StandInHarness:
         shutil.rmtree(self.out, ignore_errors=True)
 
     def cleanup(self) -> None:
+        _end_job(_mark(self.slurm))   # a failed test may leave a job of this harness running
         for r, ds, fs in os.walk(self.d):
             for x in ds:
                 try:
@@ -868,6 +1131,9 @@ def make_shared_launcher_tests(package_path: Path, repo_root: Path | None = None
             self.h.login_copy.write_text(text)
             c = re.sub(r"^SL_SHA=.*$", f"SL_SHA={sha(text.encode())}", self.h.launcher_copy.read_text(), flags=re.M)
             self.h.launcher_copy.write_text(c)
+
+        def test_the_job_gets_the_memory_and_time_of_the_text_file(self):
+            self.assertEqual(ignored_settings(self.spec), [])
 
         # --- one test per check, each with that check alone at fault
         def test_check_01_usage(self):
@@ -1181,5 +1447,7 @@ def make_shared_launcher_tests(package_path: Path, repo_root: Path | None = None
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "--slurm":
         sys.exit(_slurm_cli(sys.argv[2:]))
-    print("usage: kit_test_support.py --slurm <cmd> ...", file=sys.stderr)
+    if len(sys.argv) >= 2 and sys.argv[1] == "--access-times":
+        sys.exit(_access_times_cli(sys.argv[2:]))
+    print("usage: kit_test_support.py --slurm <cmd> ... | --access-times old|read ...", file=sys.stderr)
     sys.exit(2)
