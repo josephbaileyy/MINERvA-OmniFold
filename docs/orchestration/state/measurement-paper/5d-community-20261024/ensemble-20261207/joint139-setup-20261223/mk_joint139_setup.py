@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 SMALL = ENS / "small139-20261222"
-C = "c7e36f6f3a76a18345505f3be35b66620c3d7233"      # the frozen commit: the merge of #2809, the last change to the programs
+C = "a4ba72c59a2325fd1d84ead58841fd7a81b491d9"      # the frozen commit: the merge of #2845, the last change to the programs. The stopped run of 2026-12-23 had c7e36f6f3a76a18345505f3be35b66620c3d7233
 
 
 def load(p):
@@ -32,6 +32,7 @@ def load(p):
 S = load(SMALL / "mk_small139.py")
 sha, once, END = S.sha, S.once, S.M.END
 INPUTS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211"
+BANK = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/fetch-run2-20261203/out/bank_v2"      # runfile139.BANK's folder
 OUTROOT = b"OUTROOT=/Users/josephbailey/ibu-chi-data/joint139setup\n"
 UNPACK = load(HERE / "unpack_setup139.py")
 NAMES = [(b"small139", b"joint139setup")]
@@ -47,7 +48,7 @@ def head(commit, jobs):
             (b"sparse clone at the producer commit, checked; both inputs and v2's central re-hashed in full; ONE held job on one CPU node, read back,\n# then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.",
              b"sparse clone at the frozen commit, checked; every input looked for; then the fixed list of jobs, the first one on hold and all others\n# waiting for it, read back, and the first released. Any failure from sbatch on cancels them all by name. Nothing is deleted."),
             (f"C={S.C}; TAG=producer-abdc88c5-ki113\n".encode(), f"C={commit}\n".encode()),
-            (b"J=joint139setup; ACC=m5425\n", f"J=joint139setup; JP=j139s_; NJOBS={jobs}; ACC=m5425\nPY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n".encode()),
+            (b"J=joint139setup; ACC=m5425\n", f"J=joint139setup; JP=j139s_; NJOBS={jobs}; ACC=m5425\nKNOWN=$J-20261223T161311Z                         # stopped at its input check on 2026-12-23, before any experiment; it stays there\nPY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n".encode()),
             (b"TL=02:30:00; NODE_H=2.5                            # one node; the director's cap for both runs is 3 node-hours",
              b"NODE_H=12                                          # the declaration's limit for the setup; about 8.8 expected"),
             (b"NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone, 81 products and the logs",
@@ -57,7 +58,7 @@ def head(commit, jobs):
             (b"""awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running\"""",
              b"""awk -v j="$JP" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $JP job is queued or running\""""),
             (b"""old=$(compgen -G "$P/$J-*/status") && stop "a $J job has already started: $old"   # job.sh makes status/ first""",
-             b"""old=$(compgen -G "$P/$J-*/run/logs/*") && stop "a $J run has already started: $old\"""")]:
+             b"""old=$(compgen -G "$P/$J-*/run/logs/*" | grep -vF "$P/$KNOWN/") && stop "another $J run has already started: $old\"""")]:
         b = once(b, x, y)
     return b
 
@@ -70,7 +71,7 @@ def in_a_clone(commit, repo=S.REPO):
         w, env = Path(td) / "code", {"PATH": "/usr/bin:/bin", "HOME": td, "GIT_CONFIG_GLOBAL": "/dev/null", "PYTHONDONTWRITEBYTECODE": "1"}
         run = lambda *a, **k: subprocess.run([str(x) for x in a], check=True, capture_output=True, text=True, env=env, **k).stdout  # noqa: E731
         run("git", "clone", "--quiet", "--shared", "--no-checkout", repo, w)
-        run("git", "-C", w, "sparse-checkout", "set", "--cone", "--no-sparse-index", "--stdin", input=(HERE / "cone.txt").read_text() + INPUTS + "\n")
+        run("git", "-C", w, "sparse-checkout", "set", "--cone", "--no-sparse-index", "--stdin", input=(HERE / "cone.txt").read_text() + INPUTS + "\n" + BANK + "\n")
         run("git", "-C", w, "checkout", "--quiet", "--detach", commit)
         out = Path(td) / "setup.json"
         run(sys.executable, "-B", w / "nd-unfolding/joint139/runfile139.py", "setup", "--repo", "@PW@/code", "--root", "@PW@/run", "--out", out)

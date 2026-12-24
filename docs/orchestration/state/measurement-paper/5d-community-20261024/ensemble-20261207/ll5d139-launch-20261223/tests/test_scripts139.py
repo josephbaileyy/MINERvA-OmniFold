@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -357,14 +358,17 @@ class Launcher(unittest.TestCase):
         self.pkg.mkdir()
         for f in ("login139.sh", "fetch139.sh"):
             shutil.copy(PKG / f, self.pkg)
-        src = (PKG / "connect139.sh").read_text()
-        b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
-        blk = src[b0:b1]
-        for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock", CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""',
-                         SNAPROOT=f"{self.d}/priv/snap", STOPFILE=f"{self.d}/NERSC-STOP").items():
-            blk, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={v}", blk, flags=re.M)
-            assert n == 1, k
-        (self.pkg / "connect139.sh").write_text(src[:b0] + blk + src[b1:])
+        base = dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock", CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""',
+                    SNAPROOT=f"{self.d}/priv/snap", STOPFILE=f"{self.d}/NERSC-STOP")
+        for name, block in (("connect139.sh", base), ("connect_closed139.sh", {**base, "CLOSEDROOT": f"{self.d}/closed"})):
+            src = (PKG / name).read_text()
+            b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+            blk = src[b0:b1]
+            for k, v in block.items():
+                blk, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={v}", blk, flags=re.M)
+                assert n == 1, k
+            (self.pkg / name).write_text(src[:b0] + blk + src[b1:])
+        self.shut_sha = tl.ec.sha256_file(self.pkg / "connect_closed139.sh")
         self.sha = tl.ec.sha256_file(self.pkg / "connect139.sh")
         (self.d / "priv").mkdir(mode=0o700)
         (self.d / "window.lock").write_text(f"token={TOKEN}\n")
@@ -372,8 +376,8 @@ class Launcher(unittest.TestCase):
         fake(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT:-20000} )) +%Y-%m-%dT%H:%M:%S)"')
         fake(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; echo remote; exit ${{T_RC:-0}}')
 
-    def go(self, *args, **env):
-        return subprocess.run(["bash", str(self.pkg / "connect139.sh"), *args], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
+    def go(self, *args, launcher="connect139.sh", **env):
+        return subprocess.run(["bash", str(self.pkg / launcher), *args], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
                               env={**os.environ, "PATH": f"{self.d}/bin:{os.environ['PATH']}", **env})
 
     def test_the_gates(self):
@@ -401,6 +405,40 @@ class Launcher(unittest.TestCase):
             log = (self.d / "ssh.log").read_text().splitlines()
             self.assertEqual((len(log), log[0].endswith("bash -s " + " ".join(args[1:]))), (1, True))
             self.assertEqual((self.d / "stdin").read_bytes(), (PKG / f).read_bytes())
+
+    def test_a_gates_products_go_into_the_closed_folder_only(self):
+        go = lambda *x, **env: self.go(self.shut_sha, TOKEN, *x, launcher="connect_closed139.sh", **env)  # noqa: E731
+        gate, shut = ("fetch", "products", "ll5d139-gate-g18-20261223T160519Z"), self.d / "closed"
+        for make in (lambda: None, lambda: shut.mkdir(mode=0o750), lambda: (shut.rmdir(), shut.symlink_to(self.d / "priv"))):
+            make()
+            for more in ((), ("--check-only",)):
+                r = go(*gate, *more)
+                self.assertEqual((r.returncode, "the closed folder" in r.stdout), (3, True), r.stdout + r.stderr)
+        shut.unlink()
+        shut.mkdir(mode=0o700)
+        for bad in (("fetch", "logs", gate[2]), ("fetch", "products", "ll5d139-pilot-20261227T010203Z"), ("fetch", "products", gate[2] + "x"), ("fetch", "products", "ll5d139-gate-g18"),
+                    ("fetch", "products"), (*gate, "x"), (*gate, "--check-only", "x"), ("login", "debug", "1" * 40, "2" * 64), ("stage",), ("fetch", "products", gate[2] + "\nx")):
+            with self.subTest(bad=bad):
+                r = go(*bad)
+                self.assertEqual((r.returncode, "usage" in r.stdout), (2, True), r.stdout + r.stderr)
+        self.assertEqual(go(*gate, "--check-only").returncode, 0)
+        self.assertEqual(go(*gate, T_CERT="1000").returncode, 4)
+        self.assertEqual(self.go(self.sha, TOKEN, *gate, launcher="connect_closed139.sh").returncode, 3, "at another launcher's sha256")
+        (self.d / "NERSC-STOP").touch()
+        self.assertEqual(go(*gate).returncode, 3)
+        (self.d / "NERSC-STOP").unlink()
+        self.assertFalse((self.d / "ssh.log").exists() or (self.d / "out").exists() or list(shut.iterdir()), "it connected, or wrote something")
+        for rc in ("0", "3"):
+            r = go(*gate, T_RC=rc)
+            self.assertEqual(r.returncode, int(rc), r.stdout + r.stderr)
+            time.sleep(1.1)
+        self.assertTrue(all(x.endswith("bash -s products " + gate[2]) for x in (self.d / "ssh.log").read_text().splitlines()))
+        self.assertEqual((self.d / "stdin").read_bytes(), (PKG / "fetch139.sh").read_bytes())
+        got, log = ({p.name: p for p in x.iterdir()} for x in (shut, self.d / "out"))
+        self.assertEqual((len(got), set(got)), (2, set(log)))
+        for k, p in got.items():
+            self.assertEqual(([x.name for x in p.iterdir()], (p / "s.out").read_text(), p.stat().st_mode & 0o777), (["s.out"], "remote\n", 0o700))
+            self.assertEqual({x.name for x in log[k].iterdir()}, {"s.err", "s-rc.txt", "script-sha256.txt", "launcher-sha256.txt", "remote-commands.txt", "window.txt", "utc.txt"})
 
 
 class Committed(unittest.TestCase):

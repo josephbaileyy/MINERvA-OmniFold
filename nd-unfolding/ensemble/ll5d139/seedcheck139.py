@@ -46,6 +46,9 @@ REVIEWED = {(_FD + "receipts-ibub/rm-ibub-20261123/inventory.txt", 4_826_302): "
 DECLARATION = "docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md"
 #: the only files of this test that may name its seeds
 OWN = (DECLARATION, "nd-unfolding/ensemble/ll5d139/bind139.py", "nd-unfolding/ensemble/ll5d139/seedcheck139.py", "nd-unfolding/tests/test_seedcheck139.py")
+_LOGS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/receipts/"
+#: and the logs of its calibration and its two gates, which record the seeds they drew. By exact name: any other log is a new hit
+OWN_LOGS = tuple(f"{_LOGS}fetch-{x}/s.out.txt" for x in ("20261223T121704Z", "20261223T233739Z", "20261223T234009Z"))
 
 
 def ours(n: int) -> bool:
@@ -74,7 +77,7 @@ def uses(out: bytes, ref: str) -> tuple[list[dict], list[dict]]:
                 n = int(re.sub(r"[^0-9]", "", h.group()))
                 if not ours(n) or not re.fullmatch(r"[0-9_]+", h.group()) and in_a_longer_one(text, h.start(), h.end()):
                     continue
-                why = "this test's own file" if name in OWN else REVIEWED.get((name, n))
+                why = "this test's own file" if name in OWN else "this test's own log" if name in OWN_LOGS else REVIEWED.get((name, n))
                 (reviewed if why else found).append({"file": name, "number": n, "text": text[max(0, h.start() - 40):h.end() + 20], **({"why": why} if why else {})})
     return found, reviewed
 
