@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write connect_gensize.sh, or check it: small139-20261222's launcher with its name, title and two script digests changed, nothing else.
+"""Write connect_gensize.sh, or check it: small139-20261222's launcher with its name, title, output folder and two script digests changed,
+nothing else.
 
     python3 -B mk_gensize.py --repo <a clone with main> [--check]
 """
@@ -30,6 +31,8 @@ def generate(repo):
     con = subprocess.run(["git", "-C", repo, "cat-file", "blob", f"{c}:{SMALL}"], capture_output=True, check=True).stdout
     if sha(con) != SMALL_SHA:
         raise SystemExit("small139's launcher is not the one that ran")
+    con = once(con, b"(small139-20261222)", b"(gensamples-20261224)")
+    con = once(con, b"/ibu-chi-data/small139\n", b"/ens-build-data/gensize\n")
     con = con.replace(b"small139", b"gensize")
     con = once(con, b"The rounding repeats and the closure runs at 139.57 MeV", b"Time and memory of larger GENIE and NuWro samples")
     for var, body in (("SL_SHA", sub), ("SF_SHA", (HERE / "fetch_remote.sh").read_bytes())):
