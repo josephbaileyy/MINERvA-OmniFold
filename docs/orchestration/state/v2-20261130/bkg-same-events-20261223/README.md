@@ -1,6 +1,6 @@
 # Do the two background files hold the same events? (BKG-SAME-1223)
 
-**Not run yet.** Ordered by the director on 2026-12-23; line 15 of the NERSC plan of 24 December. Written by limitation-resolver.
+**Ran on 2026-12-24** (GO-BKG-SAME-1224): the file at NERSC at 00:19Z, the file here at 00:21Z. Records: `receipts/look-20261224T001918Z/` and `receipts/home-20261224T002139Z/`. Ordered by the director on 2026-12-23; line 15 of the NERSC plan of 24 December. Written by limitation-resolver.
 
 Version 2's central run used one copy of the background file, and our checks here use another. Their sha256 differ. That alone says little: a `.npz` file is a zip archive, so other compression or an extra member changes its sha256. This compares the arrays inside.
 
