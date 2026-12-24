@@ -139,6 +139,28 @@ class NetEstimatorTests(unittest.TestCase):
         self.assertEqual(len(np.intersect1d(train % n_pairs, validation % n_pairs)), 0)
         self.assertTrue(np.isfinite(estimator.validation_loss_[0]))
 
+    def test_odds_offset_counts_the_validation_rows(self):
+        n_pairs = 32
+        X = np.tile(np.arange(n_pairs, dtype=float), 2)[:, None]
+        y = np.repeat([0, 1], n_pairs)
+        # Weights over three orders of magnitude: any held-out quarter changes the ratio of the class totals.
+        weights = np.concatenate((np.ones(n_pairs), np.geomspace(0.01, 10, n_pairs)))
+        estimator = NetEstimator(epochs=1, validation_fraction=0.25, seed=3).fit(X, y, weights)
+        self.assertAlmostEqual(estimator._log_odds_offset,
+                               math.log(weights[n_pairs:].sum() / weights[:n_pairs].sum()), places=12)
+
+    def test_seed_changes_the_order_of_the_training_rows(self):
+        X = np.arange(64.0)[:, None]
+        orders = []
+        for seed in (1, 2, 1):
+            estimator = NetEstimator(epochs=1, validation_fraction=0, seed=seed)
+            with mock.patch.object(net_estimator, "_run_epoch", wraps=net_estimator._run_epoch) as epoch:
+                estimator.fit(X, np.arange(64) % 2)
+            orders.append(epoch.call_args.args[5].tolist())
+        self.assertEqual(sorted(orders[0]), list(range(64)))
+        self.assertNotEqual(orders[0], orders[1])
+        self.assertEqual(orders[0], orders[2])
+
     def test_weighted_regression_on_independent_events(self):
         def target(a, b, c, d):
             return 0.6 * np.sin(1.5 * a) + 0.25 * b * c - 0.35 * d - 0.25
