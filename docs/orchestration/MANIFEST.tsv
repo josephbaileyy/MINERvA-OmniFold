@@ -45932,6 +45932,7 @@ docs/orchestration/state/v2-20261130/bkg-same-events-20261223/receipts/look-2026
 docs/orchestration/state/v2-20261130/bkg-same-events-20261223/receipts/look-20261224T001918Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/bkg-same-events-20261223/receipts/look-20261224T001918Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/bkg-same-events-20261223/tests/test_bkg_look.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/closure139-20261222/ADDED-LINES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/ADDITION-NOMINAL-153.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
