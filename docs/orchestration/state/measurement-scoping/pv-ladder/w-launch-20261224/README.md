@@ -1,7 +1,7 @@
 # The comparison with and without W: the launch package
 
-**State, 24 December 2026:** a draft. Written and tested locally; nothing has run at NERSC. The programs are those of draft PR #2829 at
-`d98a20b0a00f7e18721914c21e9c273602bd536b`. If they change, `mk_wstudy.py` is run again and every checksum here changes with them.
+**State, 24 December 2026:** written and tested locally; nothing has run at NERSC. The programs are those of #2829 (on main since
+`eb29fffb927387869a244c89d3ec5535c3befa0a`). If they change, `mk_wstudy.py` is run again and every checksum here changes with them.
 
 **What it runs:** the main part of the study, by [`W-ABLATION-DECLARATION.md`](../W-ABLATION-DECLARATION.md) and
 [`W-ABLATION-AMENDMENT-1.md`](../W-ABLATION-AMENDMENT-1.md), unchanged: the 33 rows of `nd-unfolding/pv-ladder/w_study_runs.json` (16 with
@@ -40,9 +40,9 @@ To see it: `diff` the two folders' `connect_*.sh`, and the lines of `submit_remo
 
 ## Tests
 
-`python3 -B tests/test_wstudy.py`: 17 tests. One of them runs the real programs with the job's own command lines, from the submit script to
+`python3 -B tests/test_wstudy.py`: 20 tests. One of them runs the real programs with the job's own command lines, from the submit script to
 the report, on made-up inputs through all 33 rows (LightGBM 4.6.0; ROOT is only a stand-in there, because the rows import it and don't use it).
-It is skipped where LightGBM or scikit-learn is missing, as on GitHub's machines. `mutants.txt`: 24 planted faults, all caught.
+It is skipped where LightGBM or scikit-learn is missing, as on GitHub's machines. `mutants.txt`: 31 planted faults, all caught.
 
 **Not tested here:** the real ROOT and the real inputs. The preflight and the first four rows meet both first.
 
