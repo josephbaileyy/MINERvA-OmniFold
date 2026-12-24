@@ -124,6 +124,25 @@ class Faults(unittest.TestCase):
         self.refused(M.HTAR, lambda s: s.replace(one, "gone/x_s"), "no size")
         self.refused(T.SRC["inplace"], lambda s: s + "\n", "re-scope")
 
+    def test_an_argv_with_an_odd_or_protected_path(self):
+        """map_reads refuses such paths first, so the last look at the whole argv is tested by itself."""
+        for name in ("odd_paths", "fence"):
+            with mock.patch.object(T, name, lambda *a: ["/x"]), self.assertRaisesRegex(M.Refused, "odd paths"):
+                M.build(REPO, HEAD)
+
+    def test_the_producers_file(self):
+        good = {"schema": "f0-rows56-producers/1", "classes": {c: {"producer_commit": M.PRODUCER, "n_members": M.CLASSES[c]["n"]} for c in M.CLASSES}}
+        self.assertEqual(M.producers(json.dumps(good)), {"f0r5": M.PRODUCER, "f0r6": M.PRODUCER})
+        for c in M.CLASSES:
+            for k, v in (("producer_commit", "a" * 40), ("n_members", M.CLASSES[c]["n"] - 1)):
+                bad = json.loads(json.dumps(good))
+                bad["classes"][c][k] = v
+                with self.assertRaisesRegex(M.Refused, "members at"):
+                    M.producers(json.dumps(bad))
+        for bad in (good | {"schema": "x"}, good | {"classes": {"f0r5": good["classes"]["f0r5"]}}):
+            with self.assertRaisesRegex(M.Refused, "for both rows"):
+                M.producers(json.dumps(bad))
+
     def test_a_reference_listed_twice(self):
         """The manifest is pinned, so this plant lifts the pin: the distinct-name check stands on its own."""
         def show(repo, commit, p):

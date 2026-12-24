@@ -24,7 +24,7 @@ M, PC = "c" * 40, G.PRODUCER
 REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 SCRIPT = PKG / "gates/sbatch_rows56.sh"
 OLD = PKG.parent / "f0-20261213/gates/sbatch_f0_pack.sh"
-JOB = r'''import json, os, sys, time
+JOB = r'''import hashlib, json, os, sys, time
 a = dict(zip(sys.argv[2::2], sys.argv[3::2])); m, pw = a["--name"], a["--pw"]
 assert os.environ.get("T_IN_SRUN") == "1" and a["--census"] == pw + "/census.json" and a["--expect-census-sha256"] == "2" * 64
 assert a["--wrapper-root"] == pw + "/deploy/wrapper" and a["--producer"].startswith(pw + "/deploy/producer-") and len(a["--expect-sums-sha256"]) == 64
@@ -35,7 +35,8 @@ time.sleep(float(os.environ.get("T_SLEEP", 0)))
 o = f"{pw}/out-gpu-{m}"; os.makedirs(o + "/ensemble-union"); s = "RUN-s5p_nullexp-1"
 for p in (f"{o}/{m}.npz", f"{o}/{s}.done", f"{o}/{s}.SHA256SUMS", f"{o}/ensemble-union/{s}.json", f"{o}/ensemble-union/{m}.union.npz", f"{pw}/manifest-gpu-{m}.tsv"):
     open(p, "w").write(p)
-json.dump({"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1}, open(f"{pw}/rerun-gpu-{m}.json", "w"))
+row = {"product": m + ".npz", "pass": True, "saved_sha256": "0" * 64, "remade_sha256": hashlib.sha256(f"{o}/{m}.npz".encode()).hexdigest()}
+json.dump({"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1, "rows": [row]}, open(f"{pw}/rerun-gpu-{m}.json", "w"))
 '''
 
 

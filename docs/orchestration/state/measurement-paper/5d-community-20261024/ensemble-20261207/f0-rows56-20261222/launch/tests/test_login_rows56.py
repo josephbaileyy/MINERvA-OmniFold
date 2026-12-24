@@ -107,7 +107,7 @@ esac; exec {sys.executable} "$@"''',
         put(self.d / "fetch.sh", f.replace("PS=/pscratch/sd/j/josephrb\n", f"PS={self.ps}\n"))
 
     def params(self, **k):
-        p = {"schema": "f0-rows56-params/1", "time_limit": "01:15:00", "throttle": 40, "need_kib": 10 ** 6, "need_inodes": 30000, "tasks": "0-520", "earlier": [],
+        p = {"schema": "f0-rows56-params/1", "time_limit": "01:15:00", "throttle": 40, "need_kib": 2 * 10 ** 7, "need_inodes": 30000, "tasks": "0-520", "earlier": [],
              "smoke_fetch": f"{FC}:{ST}fetch.txt", "smoke_fetch_sha256": X.sha(self.smoke)} | k
         put(self.src / (ST + "params.json"), json.dumps(p))
         self.prm = f"{ST}params.json:{X.sha(json.dumps(p))}"

@@ -1,6 +1,7 @@
 """task_tar.py on made-up members: what goes in, what is removed, and that nothing goes when anything is wrong.
     python3 -B tests/test_task_tar.py"""
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -15,6 +16,12 @@ import task_tar as T  # noqa: E402
 
 A, B = "cal_X_s1", "cal_X_s2"
 OTHER = "cal_X_s10"                                   # another task's member: its name starts with A's
+
+
+def rerun(m, npz, ref="r" * 64, **row):
+    """The wrapper's record of one passing product (ens_s5p_nullexp.rerun_check_dir), with row's fields changed."""
+    row = {"product": f"{m}.npz", "pass": True, "saved_sha256": ref, "remade_sha256": hashlib.sha256(npz).hexdigest()} | row
+    return {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1, "rows": [row]}
 
 
 class Case(unittest.TestCase):
@@ -32,9 +39,10 @@ class Case(unittest.TestCase):
     def member(self, m):
         s, o = f"RUN-s5p_nullexp-77-{sum(map(ord, m))}", f"out-gpu-{m}"
         (self.pw / o / "ensemble-union").mkdir(parents=True)
-        body = {f"{o}/{m}.npz": os.urandom(3000), f"{o}/{s}.done": b"{}", f"{o}/{s}.SHA256SUMS": b"x\n", f"{o}/ensemble-union/{s}.json": b"{}",
+        npz = os.urandom(3000)
+        body = {f"{o}/{m}.npz": npz, f"{o}/{s}.done": b"{}", f"{o}/{s}.SHA256SUMS": b"x\n", f"{o}/ensemble-union/{s}.json": b"{}",
                 f"{o}/ensemble-union/{m}.union.npz": os.urandom(5000), f"manifest-gpu-{m}.tsv": b"m\n", f"logs/member-gpu-{m}.log": b"",
-                f"rerun-gpu-{m}.json": json.dumps({"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1}).encode(),
+                f"rerun-gpu-{m}.json": json.dumps(rerun(m, npz)).encode(),
                 f"status/member-gpu-{m}.rc": b"rc=0 end=2026-12-22T17:00:00Z\n"}
         for p, b in body.items():
             (self.pw / p).write_bytes(b)
@@ -118,6 +126,17 @@ class Nothing(Case):
             self.refused("rerun-check is not a pass")
         rr.write_text("{")
         self.refused("rerun-check is not a pass")
+        npz = (self.pw / f"out-gpu-{B}/{B}.npz").read_bytes()
+        good = rerun(B, npz)
+        for body in ({k: v for k, v in good.items() if k != "rows"}, good | {"rows": []}, good | {"rows": good["rows"] * 2}, good | {"rows": ["x"]}, rerun(B, npz, **{"pass": False})):
+            rr.write_text(json.dumps(body))
+            self.refused("has not one passing row")
+        for body in (rerun(B, npz, product=f"{A}.npz"), rerun(B, npz + b"x"), rerun(B, npz, remade_sha256=None), rerun(A, (self.pw / f"out-gpu-{A}/{A}.npz").read_bytes())):
+            rr.write_text(json.dumps(body))
+            self.refused("is of another product")
+        rr.write_text(json.dumps(good))
+        (self.pw / f"out-gpu-{B}/{B}.npz").write_bytes(b"")
+        self.refused("is of another product")
 
     def test_an_unexpected_or_missing_file(self):
         o = self.pw / f"out-gpu-{B}"

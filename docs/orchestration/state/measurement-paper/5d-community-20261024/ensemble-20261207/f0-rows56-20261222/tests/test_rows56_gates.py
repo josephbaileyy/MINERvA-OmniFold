@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of gates/rows56_gates.py and gates/resolve_rows56.py: python3 -I tests/test_rows56_gates.py (numpy is not needed)."""
+import ast
 import contextlib
 import copy
 import io
@@ -144,6 +145,13 @@ class Tasks(unittest.TestCase):
         for bad in ("521", "0", "x", "-01", "0001"):
             refused(self, "no task", G.waves, TABLE, bad, G.PRODUCER)
         refused(self, "is not the producer", G.waves, TABLE, "000", "a" * 40)
+        with mock.patch.object(G, "tasks", lambda t: [[ts[0][0], ts[520][0]]]):
+            refused(self, "mixes the two rows", G.waves, TABLE, "000", G.PRODUCER)
+
+    def test_a_table_whose_tasks_do_not_cover_every_member_once(self):
+        ms = TABLE["members"]
+        for bad in (ms[:-11], ms[:-1], [*ms[:-1], ms[-2]], [*ms, ms[-1]]):
+            refused(self, "cover every member once", G.tasks, TABLE | {"members": bad})
 
     def test_the_smoke_has_two_waves_of_both_rows_and_eight_commands(self):
         w = G.waves(TABLE, "smoke", G.PRODUCER)
@@ -169,6 +177,11 @@ class Smoke(unittest.TestCase):
         G.smoke_times(X.fetch(self.PLAN, rss="56G"), self.PLAN)
         refused(self, "KiB, over", G.smoke_times, X.fetch(self.PLAN, rss="58720257K"), self.PLAN)
         refused(self, "is not a size", G.smoke_times, X.fetch(self.PLAN, rss=""), self.PLAN)
+        for zero in ("0", "0K"):
+            refused(self, "without a measured MaxRSS", G.smoke_times, X.fetch(self.PLAN, rss=zero), self.PLAN)
+            one = X.fetch(self.PLAN).replace(b"7001.5|python3|COMPLETED|0:0|s|e|1|nid001|26950000K|", f"7001.5|python3|COMPLETED|0:0|s|e|1|nid001|{zero}|".encode())
+            self.assertNotEqual(one, X.fetch(self.PLAN))
+            refused(self, "without a measured MaxRSS", G.smoke_times, one, self.PLAN)
 
     def test_kib(self):
         self.assertEqual([G.kib(x) for x in ("2048", "5K", "1.5M", "2G")], [2, 5, 1536, 2097152])
@@ -207,7 +220,7 @@ class Plans(unittest.TestCase):
     FETCH = X.fetch(Smoke.PLAN, {Smoke.PLAN[0][0]: 600})
 
     def params(self, **k):
-        p = {"schema": "f0-rows56-params/1", "time_limit": "01:02:00", "throttle": 40, "need_kib": 10 ** 7, "need_inodes": 30000, "tasks": "0-520", "earlier": [],
+        p = {"schema": "f0-rows56-params/1", "time_limit": "01:02:00", "throttle": 40, "need_kib": 2 * 10 ** 7, "need_inodes": 30000, "tasks": "0-520", "earlier": [],
              "smoke_fetch": "a" * 40 + ":docs/orchestration/state/x/s.out.txt", "smoke_fetch_sha256": X.sha(self.FETCH)} | k
         p = {a: b for a, b in p.items() if b != "DROP"}
         f = Path(TMP.name, "params.json")
@@ -239,6 +252,14 @@ class Plans(unittest.TestCase):
             else:
                 refused(self, "time limit", G.production, TABLE, p, self.FETCH)
         refused(self, "not the file PARAMS pins", G.production, TABLE, self.params(), self.FETCH + b"\n")
+
+    def test_space_and_inodes_cover_what_the_run_writes(self):
+        self.assertEqual(G.space_floor(TABLE, list(range(521)), 40), (-(-(8323 + 640) * 1488943 // 1024), 4 * 521 + 11 * 640))
+        self.assertEqual(G.space_floor(TABLE, [448, 520], 40), (-(-(8 + 11 + 32) * 1488943 // 1024), 8 + 11 * 32))
+        kib, inodes = G.space_floor(TABLE, list(range(521)), 40)
+        G.production(TABLE, self.params(need_kib=kib, need_inodes=inodes), self.FETCH)
+        for bad in (dict(need_kib=kib - 1), dict(need_inodes=inodes - 1), dict(need_kib=1), dict(need_inodes=1)):
+            refused(self, "that this run writes", G.production, TABLE, self.params(**bad), self.FETCH)
 
     def test_params(self):
         pw = "eav139-f0r56-submit-20261230T000000Z"
@@ -378,6 +399,15 @@ class Stage(unittest.TestCase):
             good, m["reads"][i] = m["reads"][i], m["reads"][i] | bad
             refused(self, text, self.preflight)
             m["reads"][i] = good
+        real = F.sha256_file
+
+        def touch(p, **k):
+            h = real(p, **k)
+            if p == self.d + "/rho":
+                os.utime(p, (1, 1))
+            return h
+        with mock.patch.object(F, "sha256_file", touch):
+            refused(self, "changed while it was hashed", self.preflight)
         os.rename(self.d + "/rho", self.d + "/rho2")
         os.symlink(self.d + "/rho2", self.d + "/rho")
         refused(self, "not a regular file", self.preflight)
@@ -393,12 +423,11 @@ class Resolve(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        """The files of row 4's 4f5a613f-era record that the wrapper checks: here two real files at PRODUCER."""
-        cls.rec = {}
-        for p in ("nd-unfolding/s5p_nullexp.py", "setup_salloc_env.sh"):
-            r = subprocess.run(["git", "-C", cls.REPO, "show", f"{G.PRODUCER}:{p}"], stdout=subprocess.PIPE)
-            if r.returncode == 0:
-                cls.rec[os.path.basename(p)] = X.sha(r.stdout)
+        """A record as s5p_nullexp.py writes it at PRODUCER: nine real files and two settings."""
+        cls.rec = {"candidate": "R", "candidate_refine_override": {"n_estimators": 400, "num_leaves": 31}}
+        for n in sorted(V.FILES):
+            p = f"{'2d-unfolding' if n.startswith('unfold_2d') else 'nd-unfolding'}/{n}"
+            cls.rec[n] = X.sha(subprocess.run(["git", "-C", cls.REPO, "show", f"{G.PRODUCER}:{p}"], stdout=subprocess.PIPE, check=True).stdout)
 
     def text(self, recs=None, lines=None, verdict=None, rc=0):
         recs = recs or {"r1": self.rec}
@@ -422,12 +451,31 @@ class Resolve(unittest.TestCase):
             self.assertIn(old, out)
             refused(self, "", G.M.producers, out.replace(old, new, 1).encode())
 
+    def test_the_candidate_is_the_tables_and_the_producers(self):
+        argvs = [g["argv"] for g in json.loads((PKG / "tables/rows56-groups.json").read_text())["groups"].values()]
+        self.assertEqual({(a.count("--config"), a[a.index("--config") + 1]) for a in argvs}, {(1, V.SETTINGS["candidate"])})
+        src = subprocess.run(["git", "-C", self.REPO, "show", f"{G.PRODUCER}:nd-unfolding/s5e_candidate.py"], stdout=subprocess.PIPE, check=True, text=True).stdout
+        cands, = [ast.literal_eval(n.value) for n in ast.parse(src).body if isinstance(n, ast.Assign) and n.targets[0].id == "CANDIDATES"]
+        self.assertEqual(V.SETTINGS["candidate_refine_override"], cands[V.SETTINGS["candidate"]])
+        for bad in ({"candidate": "B0", "candidate_refine_override": cands["B0"]}, {"candidate": "B0"}, {"candidate_refine_override": cands["B0"]},
+                    {"candidate_refine_override": {"n_estimators": 400, "num_leaves": 32}}):
+            rc, err, _ = self.run_v(self.text({"r1": self.rec | bad}))
+            self.assertEqual(rc, 2)
+            self.assertIn("of another candidate", err)
+
     def test_refusals(self):
         lines = self.text().splitlines()[3:-3]
         two = {"r1": self.rec, "r2": self.rec | {"extra": "note"}}
-        wrong = {"r1": {"s5p_nullexp.py": "0" * 64}}
+        wrong = {"r1": self.rec | {"s5p_nullexp.py": "0" * 64}}
+        for n in ("s5p_nullexp.py", "xsec_nd.py"):
+            short = {k: v for k, v in self.rec.items() if k != n}
+            for rec, why in ((short, "exactly the nine files"), (self.rec | {n: None}, "no full sha256"), (self.rec | {n: self.rec[n][:63]}, "no full sha256"),
+                             (self.rec | {"other.py": "0" * 64}, "exactly the nine files")):
+                rc, err, _ = self.run_v(self.text({"r1": rec}))
+                self.assertEqual(rc, 2, why)
+                self.assertIn(why, err)
         for text, why in ((self.text(two, [lines[0][:-1] + "2", *lines[1:]]), "2 different code records"), (self.text(two), "no member carries"),
-                          (self.text(wrong), "does not hold"), (self.text({"r1": {"note": "x"}}), "does not hold"),
+                          (self.text(wrong), "does not hold"), (self.text({"r1": {"note": "x"}}), "exactly the nine files"), (self.text({"r1": ["x"]}), "exactly the nine files"),
                           (self.text(lines=lines[:-1]), "each once and in order"), (self.text(lines=[lines[1], *lines[1:]]), "each once and in order"),
                           (self.text(lines=[lines[0].replace("f0r5", "f0r6"), *lines[1:]]), "each once and in order"),
                           (self.text(lines=[lines[0][:-1] + "9", *lines[1:]]), "a printed record"), (self.text(verdict={"postrefs": "FAIL"}), "not a PASS"),

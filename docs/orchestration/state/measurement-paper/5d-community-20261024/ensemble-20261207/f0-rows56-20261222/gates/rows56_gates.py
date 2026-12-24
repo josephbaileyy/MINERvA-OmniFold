@@ -22,7 +22,8 @@ the fence on the 36 protected paths, the sbatch parser, the postfetch row, and o
 - PRODUCER: both rows must run at the commit the table gives them, and the table can give no other commit than PRODUCER
   (make_rows56_tables.py --producers, after resolve_rows56.py has read all 8,323 records);
 - PARAMS (f0-rows56-params/1): the time limit is at least 1.5 x (the smoke's time outside its waves + 4 x its slowest member),
-  read from the smoke's own fetch. A smoke member over 751 s or over 56 GiB stops here and goes back to the director.
+  read from the smoke's own fetch. A smoke member over 751 s or over 56 GiB stops here and goes back to the director. The space and
+  the inodes it asks for are at least what the run itself writes (space_floor).
 """
 import argparse
 import datetime
@@ -52,6 +53,8 @@ WAVES = PER_TASK // WAVE
 WALL_MAX_S = 751                                                 # the director's limits for one smoke member
 RSS_MAX_KIB = 56 * 1024 * 1024
 TL_MARGIN = 1.5
+MEMBER_BYTES, MEMBER_INODES = 1488943, 11                        # what one member of row 4 left: 9 files and 2 folders
+TASK_INODES = 4                                                  # a task's tar, list, log and setup log
 SMOKE_TL = "00:30:00"
 SMOKE_WAVES = (("cal_GENIE_2_12_10_CV", "cal_GENIE_2_12_10_MEC", "pow_P1_a1.0", "pow_P1g_a1.0"),
                ("cal_MnvTune_v1", "cal_NuWro_21_09", "pow_P2_a1.0", "pow_P3g_a1.0"))
@@ -236,7 +239,9 @@ def smoke_times(raw, plan):
     steps = [r for r in rows if re.fullmatch(rf"{j}\.[0-9]+", r[0])]
     n = sum(map(len, plan))
     need(len(steps) == n and all(r[2:4] == ["COMPLETED", "0:0"] for r in steps), f"sacct does not show {n} completed member steps")
-    rss = max(kib(r[8]) for r in steps)
+    used = [kib(r[8]) for r in steps]
+    need(min(used) > 0, "sacct shows a member step without a measured MaxRSS")
+    rss = max(used)
     out = files.get(f"logs/{name}_{j}.out".encode())
     need(out is not None, "the fetch holds no stdout of the packed-smoke job")
 
@@ -308,13 +313,21 @@ def load_params(path, want):
     return p
 
 
+def space_floor(table, nums, throttle):
+    """(KiB, inodes) that a run of these tasks writes at least: every member once in a tar, the running tasks' members also loose."""
+    ts, loose = tasks(table), min(throttle, len(nums)) * PER_TASK
+    return math.ceil((sum(len(ts[k]) for k in nums) + loose) * MEMBER_BYTES / 1024), TASK_INODES * len(nums) + MEMBER_INODES * loose
+
+
 def production(table, p, fetch):
     need(hashlib.sha256(fetch).hexdigest() == p["smoke_fetch_sha256"], "the smoke's fetch is not the file PARAMS pins")
     t = smoke_times(fetch, smoke_members(table))
     least = TL_MARGIN * (t["outside_s"] + WAVES * max(t["walls_s"].values()))
-    tl, n = p["time_limit"], len(task_list(p["tasks"]))
+    nums = task_list(p["tasks"])
+    tl, n = p["time_limit"], len(nums)
     need(F.tl_s(tl) % 60 == 0 and F.tl_s(tl) >= least, f"the time limit {tl} is not whole minutes, or under the {least:.0f} s that the smoke asks for")
-    tasks(table)
+    for k, floor in zip(("need_kib", "need_inodes"), space_floor(table, nums, p["throttle"])):
+        need(p[k] >= floor, f"{k} is {p[k]}, under the {floor} that this run writes")
     return plan(table, "submit", tl, n, line("submit", tl, f"{p['tasks']}%{p['throttle']}"), tasks=p["tasks"], throttle=p["throttle"],
                 earlier=p["earlier"], need_kib=p["need_kib"], need_inodes=p["need_inodes"], smoke=t)
 

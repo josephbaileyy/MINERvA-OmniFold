@@ -14,8 +14,8 @@ A member leaves NINE files and two folders, and nothing else may be there (f0_ga
 <stem> is the one name not known beforehand. It is read from the member's own folder, which must hold exactly these five files.
 
 pack, in this order:
- 1. every member's status says rc=0 and its rerun-check passed on one product; every file is a plain file with one link, on a path
-    without links;
+ 1. every member's status says rc=0 and its rerun-check passed on one product, which is the npz here by name and sha256; every file
+    is a plain file with one link, on a path without links;
  2. PW/tars/.task-NNN.tar.tmp and .task-NNN.list.tmp are created (never overwritten), written and synced. The list has the tar's
     own sha256 and size, then sha256, size and path of each file;
  3. the tar is dropped from the page cache, read back from the file system and checked against the list, file by file;
@@ -87,6 +87,7 @@ def member_paths(pw, m):
 
 
 def member_passed(m, data):
+    """The one row of the member's rerun-check: it passed, and on exactly the product that is in data."""
     need(RC0.fullmatch(data[f"status/member-gpu-{m}.rc"]), f"{m}: its status is not rc=0")
     try:
         r = json.loads(data[f"rerun-gpu-{m}.json"])
@@ -94,6 +95,11 @@ def member_passed(m, data):
         r = None
     need(isinstance(r, dict) and r.get("schema") == "ensemble-rerun/1" and r.get("pass") is True and type(r.get("n_checked")) is int
          and r["n_checked"] == 1, f"{m}: its rerun-check is not a pass on one product")
+    rows = r.get("rows")
+    need(isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict) and rows[0].get("pass") is True, f"{m}: its rerun-check has not one passing row")
+    need(rows[0].get("product") == f"{m}.npz" and rows[0].get("remade_sha256") == hashlib.sha256(data[f"out-gpu-{m}/{m}.npz"]).hexdigest(),
+         f"{m}: its rerun-check is of another product")
+    return rows[0]
 
 
 def sync_dir(path):

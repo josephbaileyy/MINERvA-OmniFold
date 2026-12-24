@@ -26,12 +26,17 @@ FULL = G.tasks(TABLE)
 SHORT = [FULL[0][:4], FULL[1][:3], FULL[2][:2], FULL[449][:4], FULL[520][:3]]
 
 
+def rerun(m, npz, **row):
+    row = {"product": f"{m}.npz", "pass": True, "saved_sha256": TABLE["by_name"][m]["reference"]["sha256"], "remade_sha256": sha(npz)} | row
+    return json.dumps({"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1, "rows": [row]}).encode()
+
+
 def make_member(pw, m):
-    s, o = f"RUN-s5p_nullexp-77-{sha(m)[:8]}", f"out-gpu-{m}"
+    s, o, npz = f"RUN-s5p_nullexp-77-{sha(m)[:8]}", f"out-gpu-{m}", os.urandom(300)
     (pw / o / "ensemble-union").mkdir(parents=True)
-    for p, b in {f"{o}/{m}.npz": os.urandom(300), f"{o}/{s}.done": b"{}", f"{o}/{s}.SHA256SUMS": b"x\n", f"{o}/ensemble-union/{s}.json": b"{}",
+    for p, b in {f"{o}/{m}.npz": npz, f"{o}/{s}.done": b"{}", f"{o}/{s}.SHA256SUMS": b"x\n", f"{o}/ensemble-union/{s}.json": b"{}",
                  f"{o}/ensemble-union/{m}.union.npz": os.urandom(500), f"manifest-gpu-{m}.tsv": b"m\n", f"logs/member-gpu-{m}.log": m.encode(),
-                 f"rerun-gpu-{m}.json": json.dumps({"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1}).encode(),
+                 f"rerun-gpu-{m}.json": rerun(m, npz),
                  f"status/member-gpu-{m}.rc": b"rc=0 end=2026-12-30T17:00:00Z\n"}.items():
         (pw / p).write_bytes(b)
 
@@ -160,6 +165,22 @@ class Case(unittest.TestCase):
         self.refused("nine each")
         self.retar(A, 1, lambda f: (f.pop(f"logs/member-gpu-{other}.log"), f.update({f"rerun-gpu-{m}.json": b'{"schema": "ensemble-rerun/1", "pass": false, "n_checked": 1}'})))
         self.refused("rerun-check is not a pass")
+
+    def test_the_rerun_check_is_of_this_product_and_this_reference(self):
+        m, other = SHORT[1][:2]
+        npz, rec = f"out-gpu-{m}/{m}.npz", f"rerun-gpu-{m}.json"
+        b = self.made[npz]
+        for new, why in (({npz: b[:-1] + bytes([b[-1] ^ 1])}, "another product"), ({npz: b""}, "another product"), ({rec: self.made[f"rerun-gpu-{other}.json"]}, "another product"),
+                         ({rec: rerun(m, b, saved_sha256=TABLE["by_name"][other]["reference"]["sha256"])}, "another reference"), ({rec: rerun(m, b, saved_sha256=None)}, "another reference")):
+            self.retar(A, 1, lambda f: f.update({npz: b, rec: self.made[rec]} | new))
+            self.refused(why)
+        self.retar(A, 1, lambda f: f.update({npz: b, rec: self.made[rec]}))
+        O.open_all(TABLE, self.runs, str(self.d / "out"))
+
+    def test_never_on_pscratch(self):
+        for out in ("/pscratch/sd/j/x", "/tmp/../pscratch/x"):
+            with self.assertRaisesRegex(T.Refused, "is on pscratch"):
+                O.open_all(TABLE, self.runs, out)
 
     def test_command_line(self):
         with tempfile.TemporaryDirectory() as d:

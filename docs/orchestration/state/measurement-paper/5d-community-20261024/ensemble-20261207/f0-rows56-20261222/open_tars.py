@@ -9,7 +9,8 @@ node's own disk (about 12.4 GB, 75,000 files), never on pscratch. PW is only rea
  1. The fetch is one of that PW and ended with rc 0. Its MANIFEST gives the sha256 of each tar and list as they were when the run was fetched.
  2. PW/tars holds exactly the tars and lists of the MANIFEST. Over all runs, each of the 521 tasks has exactly one.
  3. Each tar and list has its MANIFEST sha256; task_tar.check then compares every file with the list.
- 4. The tar holds the nine files of each of its task's members, by the pinned table, and no other; each member passed.
+ 4. The tar holds the nine files of each of its task's members, by the pinned table, and no other; each member passed, and its
+    rerun-check compared the npz in this tar with the reference that the table names.
 
 It prints one JSON line. Its files_sha256 is the sha256 of the sorted "<sha256>\\t<bytes>\\t<path>\\n" lines of all files written.
 Exit 0: all written. 2: refused; DIR may be part-written and must not be used. It judges no physics and authorizes nothing.
@@ -57,6 +58,7 @@ def manifest(raw, pw):
 
 
 def open_all(table, runs, out):
+    need(not (os.path.realpath(out) + "/").startswith("/pscratch/"), f"{out} is on pscratch")
     tasks = G.tasks(table)
     where = {}
     for pw, fetch, want in runs:
@@ -90,7 +92,8 @@ def open_all(table, runs, out):
         mine = {m: T.member_paths(out, m) for m in members}
         need(sorted(x for v_ in mine.values() for x in v_) == sorted(files), f"task {k}: its files are not its members' nine each")
         for m, paths in mine.items():
-            T.member_passed(m, {x: files[x] for x in paths})
+            row = T.member_passed(m, {x: files[x] for x in paths})
+            need(row.get("saved_sha256") == table["by_name"][m]["reference"]["sha256"], f"{m}: its rerun-check used another reference than the table's")
     return {"opened": "OK", "tasks": len(where), "members": sum(map(len, tasks)), "files": len(done), "bytes": sum(int(x.split("\t")[1]) for x in done),
             "files_sha256": sha("".join(sorted(done)).encode()), "runs": [{"pw": os.path.basename(pw), "fetch_sha256": h} for pw, _, h in runs]}
 

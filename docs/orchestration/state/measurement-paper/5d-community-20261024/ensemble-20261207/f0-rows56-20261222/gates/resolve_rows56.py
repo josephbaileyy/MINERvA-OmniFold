@@ -5,9 +5,10 @@
 
 Reads the output of `rows56_gates.py postrefs` (the block between the one line "== postrefs" and the one line
 "postrefs rc=0"). It passes only if the block is the PASS verdict over exactly this package's 8,323 members, each once and in
-its class; every member of a row carries the same whole code record; and at PRODUCER each file of each record is the one
-tracked file with that name, at that sha256 (the wrapper's own rule, resolve_producers.verify). A second record in either
-row, or a record that PRODUCER does not hold, is REFUSED and goes to the director, as it did for row 4.
+its class; every member of a row carries the same whole code record; that record holds exactly the nine files, each with a
+full sha256, and the two settings that s5p_nullexp.py writes at PRODUCER, at candidate R's values; and at PRODUCER each file is the one tracked file
+with that name, at that sha256 (the wrapper's own rule, resolve_producers.verify). Anything else, such as a second record in
+either row, is REFUSED and goes to the director, as it did for row 4.
 
 The result (f0-rows56-producers/1) goes into the tables by make_rows56_tables.py --producers. Exit 0, or 2 refused."""
 import argparse
@@ -22,6 +23,9 @@ import make_rows56_tables as M  # noqa: E402
 import resolve_producers as R  # noqa: E402
 
 need, Refused = M.need, M.Refused
+FILES = {"omnifold_nn_core.py", "s5c_pseudo.py", "s5c_unfold.py", "s5e_candidate.py", "s5e_deform.py", "s5n_pseudo.py", "s5p_nullexp.py",
+         "unfold_2d_omnifold_unbinned.py", "xsec_nd.py"}
+SETTINGS = {"candidate": "R", "candidate_refine_override": {"n_estimators": 400, "num_leaves": 31}}      # the table's --config, and s5e_candidate.CANDIDATES' values for it
 
 
 def block(text):
@@ -56,6 +60,15 @@ def records(lines, rows):
     return out
 
 
+def digests(c, rec):
+    """{file: sha256} of a record that holds exactly FILES and SETTINGS, the settings at the values given there."""
+    need(isinstance(rec, dict) and set(rec) == FILES | set(SETTINGS), f"{c}: the code record does not name exactly the nine files and two settings")
+    need(all(rec[k] == v for k, v in SETTINGS.items()), f"{c}: the code record is of another candidate: { {k: rec[k] for k in SETTINGS} }")
+    bad = sorted(k for k in FILES if not (isinstance(rec[k], str) and R.HEX64.fullmatch(rec[k])))
+    need(not bad, f"{c}: the code record has no full sha256 for {bad}")
+    return {k: rec[k] for k in FILES}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     for n in ("--repo", "--postrefs", "--out"):
@@ -68,8 +81,7 @@ def main(argv=None):
             rows = M.read_members(fh.read())
         got = {}
         for c, rec in records(block(raw.decode()), rows).items():
-            files = {k: v for k, v in rec.items() if isinstance(v, str) and R.HEX64.fullmatch(v)}
-            need(files and R.verify(a.repo, M.PRODUCER, files), f"{c}: {M.PRODUCER} does not hold this record's files: back to the director")
+            need(R.verify(a.repo, M.PRODUCER, digests(c, rec)), f"{c}: {M.PRODUCER} does not hold this record's files: back to the director")
             got[c] = {"producer_commit": M.PRODUCER, "n_members": M.CLASSES[c]["n"], "code_sha256": rec}
         text = json.dumps({"schema": "f0-rows56-producers/1", "postrefs_sha256": hashlib.sha256(raw).hexdigest(), "classes": got}, indent=1, sort_keys=True) + "\n"
         with open(a.out, "x", encoding="utf-8") as fh:

@@ -84,7 +84,7 @@ One row 4 member leaves 1,488,943 bytes in 9 files and 2 folders. I assume the s
 | | inodes at the end, references included (estimate) |
 |---|---|
 | loose, as for rows 1–4 | about 101,000 |
-| one tar per job | about 9,900, plus up to 7,040 while 40 tasks run |
+| one tar per job | about 10,400 (four files per task: tar, list, log, setup log), plus up to 7,040 while 40 tasks run |
 
 **The tar step, inside each task:** all 16 members must pass. The task then writes one tar and a sha256 list, reads the
 tar back, checks every file against the list, and only then removes its own loose copies. If any check fails, the loose
@@ -97,20 +97,21 @@ file has changed, rename, remove. A refusal (exit 3) removes nothing. Exit 4 mea
 
 **Reading the tars back:** `open_tars.py` writes the 521 tars out as loose files on a node's own disk, so the F0 class verifier's code reads them
 unchanged. It takes each submit folder with its committed fetch. Every tar must be the one the fetch hashed, every task must have exactly one, and
-each must hold its own members' nine files. A test runs the verifier's own member reader on the result.
+each must hold its own members' nine files. Each member's comparison must be of the product in the tar and of the reference in the table. A test runs the verifier's own member reader on the result.
 
 ## Checks and the job (`gates/`)
 
 - **`rows56_gates.py`** runs rows 1–4's own checks (`f0_gates.py`, unchanged) on this table: credit of each staged file, the census, the
   protected paths, the submit line, and one member's run and comparison. Its docstring lists what it adds.
-- **`resolve_rows56.py`** is the gate of decision 4. It reads the 8,323 code records and passes only if each row has one record and
-  `4f5a613f` holds every file in it. Until its result is in the tables, nothing can be planned or started: the checks refuse
+- **`resolve_rows56.py`** is the gate of decision 4. It reads the 8,323 code records and passes only if each row has one record, that
+  record names exactly the nine files and two settings `s5p_nullexp.py` writes, and `4f5a613f` holds every file in it. Until its result is in the tables, nothing can be planned or started: the checks refuse
   a table without a producer.
 - **`sbatch_rows56.sh`** runs one task: 4 waves of 4, then the tar. A wave with a failed member is the last one. The member names come from the table,
   never from the command line.
 - **The packed smoke** runs 8 members with 8 different commands, two of each row in each wave, then the tar step. The time limit of the array job must be
   at least 1.5 times (the smoke's time outside its waves + 4 times its slowest member). The checks read this from the smoke's fetch.
-  They refuse a smoke member over 751 s or over 56 GiB.
+  They refuse a smoke member over 751 s or over 56 GiB, and one without a measured memory use.
+- **Space:** the free space and inodes that the array job asks for must cover at least what it writes, computed from its tasks and throttle (`space_floor`).
 - **Reruns:** a second submit must list the tasks to repeat and name every earlier run. A task whose tar exists is refused. A submit that stopped before
   its job also leaves a folder; the next full submit then names it as earlier. A task list over 56 characters is refused, because Slurm shortens long
   lists in the read-back that the login checks. Such a rerun goes in parts.
