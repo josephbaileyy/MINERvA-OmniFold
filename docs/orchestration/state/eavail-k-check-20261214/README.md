@@ -154,3 +154,24 @@ reconstructed E_avail:
 The 5% is limitation-resolver's choice, made knowing the first result. The factor of 1.12 in the 2015 thesis named above lies 4% below 1.17, so a smaller
 band would treat two factors from similar studies as different. **No outcome shows how 1.17 was chosen,** and none changes the factor, version 2 or its uncertainties.
 Selecting on true q3 and selecting on reconstructed q3 bias the ratio in different ways, which is why both are given.
+
+### Its run (2026-12-24)
+
+`k_check_v2_lowq3.py` (`f70e6252…`) ran once, after `review`'s written yes: exit code 0, 158 seconds. The output is
+`v2-lowq3-run-20261224/k-check-v2-lowq3.json.txt` (`28d4c63a6bce4a69298bbdc6bbb636fb77ecb39c35d839beb323b16dfbd28640`), byte for byte. **PRELIMINARY,
+simulation only, decided after the first result.** The first run's 20,401,970 rows were found again.
+
+| events | rows used | `k_sum` | median | mean |
+|---|---|---|---|---|
+| **true q3 below 1.2 GeV** | 8,615,212 | **1.175, close to 1.17** | 1.141, close | 1.272 |
+| **reconstructed q3 below 1.2 GeV** | 8,024,286 | **1.302, not close** | 1.161, close | 1.341 |
+| all (first run) | 20,401,970 | 1.672 | 1.360 | 1.599 |
+
+**The reading by the rule is D: for the average, the answer depends on which q3 selects the events.** It is close to 1.17 with true q3 and not with reconstructed
+q3. The median is close in both. The 5% that counts as close was chosen knowing the first result.
+
+- **So 1.17 fits our simulation much better at low q3 than over all events.** That agrees with a factor set for low-recoil events, but does not show it.
+- **The 1.175 is partly a cancellation.** With true q3 below 1.2 GeV, `k_sum` is 1.27 to 1.34 in the three bins of reconstructed E_avail / 1.17 below 0.4 GeV,
+  1.15 from 0.4 to 0.8 GeV and 0.67 or less above. A few events with far too much reconstructed energy (1.2% of the weight) pull the average down. The
+  selection on reconstructed q3 removes nearly all of them.
+- **The ratio is not constant at low q3 either:** in bins of true E_avail, it rises from 0.55 to 1.54 (true q3) and from 0.61 to 2.06 below 1.5 GeV (reconstructed q3).
