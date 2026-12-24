@@ -93,8 +93,6 @@ READOUTS = {
     # 3b's descriptive response-mismatch closures (FD-CT-3B-REPORT.md :79, :96-118; referee round 20261104, Joseph's
     # addition b0: printed as a bounded statement, descriptive, with no pass threshold)
     "ct3b": (f"{FD}/fd/readout/fd_ct_mismatch.json", "14399419"),
-    # C_e^infl (V_F, readings #1368 81e8fe14): before, f"{FD}/fd/gencmp/readout/overlap.json", "82b3528a"
-    "gover": (f"{FD}/fd/with-vf/p2/gover.vf.json", "879d3dca63db4c2e"),
     # Stage G as first made, on the predictions in their generator definitions with NuWro and GiBUU on carbon (the
     # with arm of FD-CT-5B-ADDITION-REPORT.md section 3), for the note's table of that comparison only
     # C_e^infl (V_F, readings #1368 81e8fe14): before, f"{FD}/fd/with-cpl/readout/fd_g_readout.json", "b55366b3"
@@ -107,6 +105,10 @@ READOUTS = {
     "e2": (f"{FD}/fd/with-vf/p2/e2.vf.json", "7db5bd32180ce66b"),
     # C_e^infl (V_F, readings #1368 81e8fe14): before, f"{FD}/fd/gencmp-e2/rerun1/sens/x_e2_sens.out.txt", "223f3f88"
     "e2sens": (f"{FD}/fd/with-vf/p2/e2sens.vf.txt", "e31bb03a5f3e0a0a"),
+    # 2026-12-22 (the director's ruling on PHASE2-SCOPE.md): e2 and e2sens stay records of the 135 MeV version, so they are
+    # checked against that version's Stage G and Table IV readouts. These two pins do not move when "g" and "gdefs" do
+    "g135": (f"{FD}/fd/with-vf/readout/vf-with-E/fd_g_readout.json", "7034a08e"),
+    "gdefs135": (f"{FD}/fd/with-vf/p2/gdefs.vf.json", "6c202b08b5d9ed0b"),
     # the quadrant sums against the adopted 2D result (DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md
     # item 1): step C-R's bound rule (FD-GENCMP-AMENDMENT-E-REPORT.md sec. 3.2) and GENCMP X's cross-covariance test
     # (FD-GENCMP-X-REPORT.md sec. 1). Each is computed once, from the reported matrix, so both arms read the same files
@@ -190,6 +192,16 @@ READOUTS = {
     # B4, the cross-fitting and regularization probe (OUTCOME-20261105-fd-stab-none-pass.md, verdict NONE_PASS): the
     # readout, sha256 653356ae56087ea74621e61a60c829d63be9a9f15b0b35941e641b22f0be8ea3; b4_values() below
     "fdstab": (f"{FD}/fd/receipts-stab-a1r/readout/readout-2/fd_stab.json", "653356ae"),
+    # Q1 (note-exec, 2026-12-09; director-note's brief): Sec. 5.2's definition-ratio sentence. R = sigma_v1 / sigma_asc
+    # per cell, the EAVAIL139 definition-ratio run (job 62897721; READOUT-20261209.md, second read r1; sha256
+    # 9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d). The measured offsets at full precision are
+    # the installed fig:ascencio capture's plotted points (note-figpass-20261119 f4fix, arm 1 = arm 0, sha256
+    # 6223f7d8180798d6eddda7bbd284427aba315509df7d66aae4607669d878ca08), whose rounding is RE-1 configuration (e)'s
+    # printed log (re1/run2/f/new/f_redraw4d.log, the run behind the printed 9.2 and 6.0); defratio_values() below
+    "defratio": ("docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json", "9e1333b7"),
+    "ascfig": ("docs/orchestration/state/2d-closeout/stageF/methods/note-figpass-20261119/runs/f4fix/arm1/capture/f4fix/"
+               "ascencio_fullcov_compare_central.pdf.npz", "6223f7d8"),
+    "re1asc": ("docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/f/new/f_redraw4d.log", "eb138186"),
 }
 # the committed readouts without the run-period block, for the "-nopl" keys; C_e^infl (V_F, readings #1368): the
 # without-C_PL5D arm's V_F readouts (vf-nopl-S, vf-nopl-E); the data product is one V_F file holding both arms
@@ -198,6 +210,7 @@ NOPL_READOUTS = dict(READOUTS, **{
     "f1": (f"{FD}/fd/with-vf/readout/vf-nopl-S/fd_f1_readout.json", "e473f642"),
     "g0": (f"{FD}/fd/with-vf/readout/vf-nopl-S/fd_g_readout.json", "a0d000d0"),
     "g": (f"{FD}/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json", "eefe1c6d"),
+    "g135": (f"{FD}/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json", "eefe1c6d"),  # e2's check: stays at 135 MeV
     "diag": (f"{FD}/fd/with-vf/readout/vf-nopl-E/fd_g_diag_readout.json", "a41e8091"),
     "fup": (f"{FD}/fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json", "80081f03"),
     "sens2": (f"{FD}/fd/with-vf/readout/vf-nopl-E/fd_g_sens2_readout.json", "5cac1831"),
@@ -251,7 +264,8 @@ def paper_prec(k, x):
 # from it only in three row labels and six negative-distance strings; the check passes on both).
 FIGURES = {"fd_g_fig_modes.pdf": ("fd/fig22-labels-20261129/figures", "6bd800cb")}
 # the readouts that are text receipts, not JSON
-TEXT_READOUTS = {"gprobe", "e2sens", "s1code", "ll5ddecl", "regenAp1a"}
+TEXT_READOUTS = {"gprobe", "e2sens", "s1code", "ll5ddecl", "regenAp1a", "re1asc"}
+NPZ_READOUTS = {"ascfig"}     # a figure capture: read by npz_f8() (no numpy on the hub VM's gate python)
 CELLS = [f"R{i:02d}" for i in range(16)]
 PRED = {"genie_cv": "gcv", "genie_mec": "gmec", "nuwro": "nuwro", "gibuu": "gibuu", "mnvtune_v1": "tune"}
 # each graded fake-data truth's printed name (for the generated list) and the words a sentence uses for it (for the check)
@@ -294,7 +308,12 @@ LISTED_CLAIMS = [
     # the compiled note's own fake-data and PRR sentences (Gemini read r1, finding 1)
     # Sec. 4 rewrite (2026-12-08): the note's sentence that names the listed truth; the three earlier sentences are kept
     # verbatim in records_r12_sec4.tex and stay bound there (the rewritten tilt and no-change sentences name no truth label)
-    ("sec4_closure.tex", "With the GiBUU hybrid as the truth, the estimator exceeds the bias criteria", {"kind": "both"}),
+    # clearer wording (2026-12-24, #2853): each statement now runs over several sentences, so "through" gives the clause
+    # that ends it and the rule reads the passage from the anchor's sentence to there. The tilt is named here again.
+    ("sec4_closure.tex", "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
+     {"kind": "both", "through": "R02 and R06 exceed the limit on $|z|$"}),
+    ("sec4_closure.tex", "The \\emph{$q_3$ tilt} changes the momentum transfer",
+     {"kind": "cleared", "through": "It is flagged only with the uninflated covariance"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
@@ -308,8 +327,29 @@ def load(readouts=None):
         sha = hashlib.sha256(raw).hexdigest()
         if not sha.startswith(pin):
             sys.exit(f"make_values_fived16: {rel} has sha256 {sha[:12]}, pinned {pin}: refusing")
-        data[key] = raw.decode() if key in TEXT_READOUTS else json.loads(raw)
+        data[key] = npz_f8(raw) if key in NPZ_READOUTS else raw.decode() if key in TEXT_READOUTS else json.loads(raw)
     return data
+
+
+def npz_f8(raw):
+    """An .npz's little-endian float64 arrays as flat tuples, {member name: values}, read with the standard library
+    (format 1.0/2.0 headers, C order). Any other dtype is skipped."""
+    import io
+    import struct
+    import zipfile
+    out = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        for n in z.namelist():
+            b = z.read(n)
+            assert b[:6] == b"\x93NUMPY", f"{n} is not an .npy member"
+            off, hl = (10, struct.unpack("<H", b[8:10])[0]) if b[6] == 1 else (12, struct.unpack("<I", b[8:12])[0])
+            h = ast.literal_eval(b[off:off + hl].decode("latin1"))
+            if h["descr"] != "<f8":
+                continue
+            assert not h["fortran_order"], n
+            cnt = math.prod(h["shape"])
+            out[n] = struct.unpack(f"<{cnt}d", b[off + hl:off + hl + 8 * cnt])
+    return out
 
 
 def pct(x):              # a relative sigma (fraction) as a percent, two decimals
@@ -444,19 +484,6 @@ def gencmp_values(d, arm):
     tot, c12, h, comb = (float(x) for x in m.groups()[:4])
     assert abs((12 * c12 + h) / 13 / comb - 1) < 5e-4 and f"{100 * (tot / comb - 1):.1f}" == m.group(5)
     v["gnat-probe-pct"] = m.group(5)
-    # Q26, 3D (the note only, descriptive): the quadrant sums against the three-observable central value, at the scale
-    # of the sixteen-cell uncertainty; all four lie below it
-    q = d["gover"]["quadrants"]
-    assert sorted(q) == ["QA", "QB", "QC", "QD"]
-    assert all(x["3D"]["outcome"] == "agree at the sigma_16 scale (descriptive)" for x in q.values())
-    pcts = [x["3D"]["d_pct"] for x in q.values()]
-    zs = [abs(x["3D"]["d_over_sigma16"]) for x in q.values()]
-    assert max(pcts) < 0, "a quadrant sum is not below the 3D central value"
-    v["g3d-pct-lo"], v["g3d-pct-hi"] = f"{min(-x for x in pcts):.1f}", f"{max(-x for x in pcts):.1f}"
-    v["g3d-zmax"] = f"{max(zs):.2f}"                   # the largest, rounded: the note prints it as "the largest"
-    m = re.fullmatch(r"(\d)\.(\d)\d*e-0?(\d+)", f"{q['QA']['unreported_share_P5']:.1e}")
-    v["g3d-qa-unrep"] = rf"{m.group(1)}.{m.group(2)}\times10^{{-{m.group(3)}}}"
-    assert q["QB"]["unreported_share_P5"] == 0 and all(q[x]["label"] == "complete" for x in ("QC", "QD"))
     return v
 
 
@@ -464,8 +491,10 @@ def e2_values(d, arm):
     """GENCMP addendum E2: Table IV's four predictions with C_model's NuWro and GiBUU shape ratios taken from CH instead
     of carbon, everything else fixed, and with C_model removed (x0) and doubled (x2), in both arms ("with", "nopl") and
     both kinds; and the per-cell sigma, carbon against CH. The reported covariance keeps C_model on carbon (x1). Every
-    key holds both E2 arms, so the two calls of values() give equal keys; this arm's carbon chi2 must be Table IV's."""
+    key holds both E2 arms, so the two calls of values() give equal keys; this arm's carbon chi2 must be that of the 135 MeV
+    version's Table IV (g135, gdefs135), whatever version Table IV itself now prints."""
     e2, s = d["e2"], d["e2sens"]
+    d135 = dict(d, g=d["g135"], gdefs=d["gdefs135"])
     head, _, body = s.partition("\n{")
     assert all(x.startswith(("PASS ", "[PASS ")) for x in head.splitlines()), "the sensitivity receipt's controls changed"
     s = json.loads("{" + body)
@@ -491,7 +520,7 @@ def e2_values(d, arm):
                                ("dx0", q["removed"] - q["carbon"])):
                     v[f"{k}-{tag}r1"] = f"{x:+.1f}"
                 assert r["CH"] != r["carbon"], f"{a} {n} {part}: the note says every prediction's chi2 moves"
-    t4 = table4(d, arm)                               # x1 is the reported covariance: Table IV's chi2 in this arm
+    t4 = table4(d135, arm)                            # x1 is the reported covariance: the 135 MeV Table IV's chi2 in this arm
     a = "with" if arm == "with" else "nopl"
     assert all(abs(e2["chi2"][a][n][part]["carbon"] / t4[n][part]["chi2"] - 1) < 1e-10
                for n in GENCMP4 for part in ("total", "shape_only")), "E2's carbon chi2 is not Table IV's"
@@ -509,7 +538,7 @@ def e2_values(d, arm):
     # GiBUU: with C_model's shape ratios also from CH, its CH total lies below its carbon total (analysis definitions),
     # so more than half of the rise is the pairing of the CH prediction with C_model's carbon shape ratios
     mat = "reported" if arm == "with" else "without_C_PL5D"
-    carb = d["gdefs"]["generators"]["gibuu"]["carbon"]["analysis_definitions"]["chi2"][mat]["total"]["chi2"]
+    carb = d135["gdefs"]["generators"]["gibuu"]["carbon"]["analysis_definitions"]["chi2"][mat]["total"]["chi2"]
     g = e2["chi2"][a]["gibuu"]["total"]
     # C_e^infl (V_F, readings #1368 sec. 1b): with CH shape ratios GiBUU's CH total no longer falls below carbon (with:
     # 40.35 against 39.70), so the text (a PROPOSAL for Joseph) states the pairing's share of the rise instead: the rise
@@ -1334,7 +1363,8 @@ def all_values(d=None, d_nopl=None):
         fall = [1 - gw[n][part]["chi2"] / go[n][part]["chi2"] for n in PRED]
         assert min(fall) > 0, f"a {part} chi2 rises with the block"
         v[f"pl-chi2fall-{part}-lo"], v[f"pl-chi2fall-{part}-hi"] = f"{100 * min(fall):.1f}", f"{100 * max(fall):.1f}"
-    v.update(currency_values(load() if d is None else d, v))     # the note's currency UPDATEs (new keys only)
+    d = load() if d is None else d
+    v.update(currency_values(d, v))     # the note's currency UPDATEs (new keys only)
     # appC: under C_rep the GiBUU E_avail shape's R06 |z| rises without the run-period block but stays below the threshold
     assert float(v["f0b-stage0c_gibuu-zmax"]) < float(v["f0b-stage0c_gibuu-zmax-nopl"]) < float(v["trig-z"]), \
         "the GiBUU E_avail shape's R06 |z| without the run-period block is no longer between its with-block value and the threshold"
@@ -1905,6 +1935,60 @@ def b4_values(d):
     return v
 
 
+DEFR_CELLS = (("q3_0.4_0.6", "lo", "0.4,0.6"), ("q3_0.6_1.2", "hi", "0.6,1.2"))
+DEFR_RED, DEFR_BLACK = (0.7529411764705882, 0.2235294117647059, 0.16862745098039217, 1.0), (0.0, 0.0, 0.0, 1.0)
+
+
+def sig1(x):
+    """x > 0 at one significant figure, fixed point (0.0658 -> "0.07", 0.7058 -> "0.7")."""
+    e = math.floor(math.log10(x))
+    s = f"{round(x, -e):.{max(0, -e)}f}"
+    assert len(s.replace("0", "").replace(".", "")) == 1, f"{x} does not print at one significant figure: {s}"
+    return s
+
+
+def defratio_values(d):
+    """Q1, Sec. 5.2: on the same simulated events (MINERvA Tune v1, pz < 20 GeV/c, the comparison's muon cut), our
+    definition of true E_avail puts each cell's prior population below Ascencio et al.'s Eq. (1) by 100 (1 - R)
+    (ascdef-lo, ascdef-hi; one significant figure, as the readout's sentence prints them). The antibaryon and clamp
+    variants of Eq. (1) give the same R (the choices Eq. (1) leaves open). The offsets corrected for R are
+    100 (m / R - 1), m = ours / Ascencio from the fig:ascencio capture's full-precision points (ascdef-corr-lo,
+    ascdef-corr-hi; one decimal, as the measured offsets print). R's MC statistics must be below half a printed unit."""
+    x, f, log = d["defratio"], d["ascfig"], d["re1asc"]
+    assert x["schema"] == "eav139-asc-defratio/1"
+    c = x["controls"]
+    assert c["K3_pass"] is True and c["K5_step0"]["pass"] is True and c["K6_pass"] is True and c["K7_pass"] is True
+    assert c["K4_extra_primary_muon_matches"] == 0 and c["K8_nonfinite_excluded_particles"] == 0
+    # the capture's points: ours (red, filled) then Ascencio (black, open), lower q3 interval first
+    pts = [(f[f"i{i}.color.npy"], f[f"i{i}.xy.npy"]) for i in range(10) if f"i{i}.xy.npy" in f]
+    assert [col for col, _ in pts] == [DEFR_RED, DEFR_BLACK, DEFR_RED, DEFR_BLACK], "the capture's points moved"
+    assert all(len(xy) == 2 and xy[0] == 0.2 for _, xy in pts), "a capture point is not one E_avail < 0.4 GeV value"
+    ours, asc = [xy[1] for col, xy in pts if col == DEFR_RED], [xy[1] for col, xy in pts if col == DEFR_BLACK]
+    rows = re.findall(r"\[cmp\] \[(0\.4,0\.6|0\.6,1\.2)\) GeV  \[0\.0,0\.4\) GeV\s+(\S+)\s+(\S+)\s+(\S+)\s+([+-][0-9.]+)%",
+                      log)
+    assert [r[0] for r in rows] == [q for _, _, q in DEFR_CELLS], "RE-1's log does not print the two cells once each"
+    v = {}
+    for k, (cell, tag, q) in enumerate(DEFR_CELLS):
+        o, a = ours[k], asc[k]
+        assert (f"{o:.3e}", f"{a:.3e}", f"{o / a:.3f}", f"{100 * (o / a - 1):+.1f}") == rows[k][1:], \
+            f"the capture's {q} points do not round to RE-1 configuration (e)'s log"
+        r = x["ratios"]["pz_lt_20"][cell]
+        p = r["v1/asc"]
+        assert abs(p["S_a"] / p["S_b"] - p["ratio"]) < 1e-12 and abs(100 * (p["ratio"] - 1) - p["pct"]) < 1e-9
+        assert r["v1/asc_anti"]["ratio"] == p["ratio"] == r["v1/asc_clamp"]["ratio"], "a variant of Eq. (1) moves R"
+        assert p["ratio"] < 1, "our definition's population is not below Eq. (1)'s"
+        R, s = p["ratio"], p["mc_stat_pct"] / 100
+        m = o / a
+        lo_txt, corr_txt = sig1(100 * (1 - R)), f"{100 * (m / R - 1):.1f}"
+        # R's MC statistics stay below half a printed unit of each value (100 R s for both, as m / R is linear in 1/R)
+        sd_lo, sd_corr = 100 * R * s, 100 * (m / R) * s
+        assert sd_lo < 0.5 * 10 ** -len(lo_txt.split(".")[1]) and sd_corr < 0.05, \
+            f"{cell}: R's MC statistics exceed half a printed unit"
+        v[f"ascdef-{tag}"], v[f"ascdef-corr-{tag}"] = lo_txt, corr_txt
+    assert (v["ascdef-lo"], v["ascdef-hi"], v["ascdef-corr-lo"], v["ascdef-corr-hi"]) == ("0.07", "0.7", "9.3", "6.7")
+    return v
+
+
 def currency_values(d, base):
     """The note's currency UPDATEs (currency check of 2fe070fec; the combined plan section 6): the keys the paper prints
     for the same records, computed by the paper's own producers (ported above from make_values_fived16.py at
@@ -2033,6 +2117,7 @@ def currency_values(d, base):
         v[f"rp-pc-lev-{tag}-lo"], v[f"rp-pc-lev-{tag}-hi"] = f"{100 * (min(x) - 1):.1f}", f"{100 * (max(x) - 1):.1f}"
     v.update(recov_values(d))                                   # U6
     v.update(b4_values(d))                                      # B4 (sec4 cross-fitting sentences)
+    v.update(defratio_values(d))                                # Q1 (Sec. 5.2's definition-ratio sentence)
     # DECISION-20261119g: the descriptive chi2/ndf between the recorded OmniFold E_R and binned IBU on the published
     # covariance, IBU on the refined and on the signed target, at K=5 and K=10; printed at three decimals, as the
     # referee's sentence. IBUSD-PE: on the published pT edges (tier1/signed, run outside the launcher, so its readout
@@ -2113,6 +2198,13 @@ def check_listed_claims(f0b, texts, f0b_nopl=None, f0=None, ce=None):
             bad.append(f"{name}: {anchor!r} occurs {text.count(anchor)} times, not once; re-declare the sentence")
             continue
         sent = _sentence(text, anchor)
+        if "through" in rule:       # a statement of several sentences: from the anchor's sentence to the closing clause
+            i, end = text.index(sent), rule["through"]
+            j = text.find(end, i)
+            if text.count(end) != 1 or j < 0 or "\n" in text[i:j]:
+                bad.append(f"{name}: {anchor!r}: its closing clause {end!r} is not once after it in the paragraph; re-declare the sentence")
+                continue
+            sent = text[i:j + len(end)]
         keyed = set(re.findall(r"\\fvval\{f0b-([A-Za-z0-9_]+)-(?:zmax|p|pr|prel|cells|chi2|chi2int)\}", sent))
         keyed_nopl = set(re.findall(r"\\fvval\{f0b-([A-Za-z0-9_]+)-(?:zmax|p|pr|prel|cells|chi2|chi2int)-nopl\}", sent))
         typed = {t for t in graded if TRUTH_LABEL[t][1] in sent}
@@ -2238,8 +2330,6 @@ def self_test():
                          lambda d: d["gch"]["generators"]["gibuu"]["CH_genie_hydrogen"]["chi2"]["reported"]["total"]
                          .update(chi2=46.0)),
                         ("has native NuWro disagree", lambda d: d["gnat"]["generator_definitions"]["rule"].update(agree=False)),
-                        ("puts a quadrant sum above the 3D central value",
-                         lambda d: d["gover"]["quadrants"]["QA"]["3D"].update(d_pct=0.1)),
                         ("has a diag readout computed from another Stage G readout",
                          lambda d: d["diag"]["inputs_sha256"].update(g_readout="0" * 64)),
                         ("ran Stage G's chain on another NuWro",
@@ -2251,6 +2341,16 @@ def self_test():
             print(f"  FAIL a GENCMP readout that {what} was accepted"); ok = False
         except AssertionError:
             print(f"  ok   a GENCMP readout that {what} is refused")
+    # e2 is a record of the 135 MeV version: its values must not read the current Stage G or Table IV readout
+    for a, rd in (("with", READOUTS), ("without", NOPL_READOUTS)):
+        d = load(rd)
+        want = e2_values(d, a)
+        d["g"] = d["gdefs"] = None
+        try:
+            same = e2_values(d, a) == want
+        except (AssertionError, KeyError, TypeError):
+            same = False
+        print(f"  {'ok  ' if same else 'FAIL'} e2's values do not read the current Table IV ({a})"); ok = ok and same
     # E2: each fact the text states about C_model's target is asserted, so each plant must be refused
     def e2_set(d, n, field, x):       # one chi2 changed in e2.json and in the receipt alike, its delta kept consistent
         r = d["e2"]["chi2"]["with"][n]["total"]
@@ -2276,6 +2376,9 @@ def self_test():
                              ("leaves NuWro's chi2 unmoved",
                               lambda d: e2_set(d, "nuwro", "CH", d["e2"]["chi2"]["with"]["nuwro"]["total"]["carbon"] + 0.0),
                               "every prediction's chi2 moves"),
+                             ("is checked against a 135 MeV Table IV that is not its 2 x 2 corner",
+                              lambda d: d["gdefs135"]["table_2x2"]["nuwro"]["CH"]["analysis_definitions"]["reported"].update(total=1.0),
+                              "not the 2 x 2 corner"),
                              ("records a failed control",
                               lambda d: d.update(e2sens=d["e2sens"].replace("PASS control C0", "FAIL control C0", 1)),
                               "controls changed")):
@@ -2434,7 +2537,19 @@ def self_test():
              lambda t: t.replace(r"GiBUU $\Eavail$ shape through the high-$p_\parallel$ cell of that pair (R06),", r"GiBUU $\Eavail$ shape and the $q_3$ tilt through the high-$p_\parallel$ cell of that pair (R06),", 1)),
             ("names an extra truth in the merged inventory", "records_noteapp_statmethods.tex",
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
-             lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),):
+             lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),
+            ("calls the first test's truth the NuWro hybrid", "sec4_closure.tex",
+             "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
+             lambda t: t.replace("\\emph{GiBUU hybrid} has", "\\emph{NuWro hybrid} has", 1)),
+            ("moves the tilt into the test that exceeds the criteria with the reported covariance", "sec4_closure.tex",
+             "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
+             lambda t: t.replace("the prior's events inside the bins.", "the prior's events inside the bins. The $q_3$ tilt is flagged in the same way.", 1)),
+            ("says that the tilt exceeds the criteria with the reported covariance", "sec4_closure.tex",
+             "The \\emph{$q_3$ tilt} changes the momentum transfer",
+             lambda t: t.replace("only with the uninflated covariance", "with the reported covariance", 1)),
+            ("names the GiBUU hybrid in the test with the tilt", "sec4_closure.tex",
+             "The \\emph{$q_3$ tilt} changes the momentum transfer",
+             lambda t: t.replace("changes the momentum transfer at fixed $(E_{\\mathrm{avail}},W)$.", "changes the momentum transfer at fixed $(E_{\\mathrm{avail}},W)$, starting from the GiBUU hybrid.", 1)),):
         planted = dict(texts, **{name: edit(texts[name])})
         if planted[name] == texts[name]:
             print(f"  FAIL the plant that {what} did not apply"); ok = False
@@ -2480,6 +2595,22 @@ def self_test():
          lambda d: d["ibusd"].__setitem__("status", "FAIL")),
         ("an ibusd K = 10 signed distance equal to the our-edges 3.065877",
          lambda d: d["ibusd"]["distances"]["10"]["er_vs_signed"].update(chi2_ndf=3.065877, chi2=3.065877 * 205)),
+    )
+    a3_mutants += (                                          # Q1: the definition-ratio sentence's values
+        ("a defratio R of 0.9921 in the upper cell (it would print 0.8 and 6.8)",
+         lambda d: d["defratio"]["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v1/asc"].update(ratio=0.9921, S_a=0.9921, S_b=1.0,
+                                                                                     pct=-0.79)),
+        ("a defratio clamp variant whose R differs (the choices Eq. (1) leaves open would move it)",
+         lambda d: d["defratio"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc_clamp"].__setitem__("ratio", 0.9990)),
+        ("a defratio readout whose K7 control fails",
+         lambda d: d["defratio"]["controls"].__setitem__("K7_pass", False)),
+        ("a capture point that no longer rounds to RE-1's log (1.442e-38, the K3 product)",
+         lambda d: d["ascfig"].__setitem__("i5.xy.npy", (0.2, 1.4421e-38))),
+        ("RE-1's log with the K3 product's upper-cell row (+6.3%)",
+         lambda d: d.__setitem__("re1asc", d["re1asc"].replace("1.438e-38   1.357e-38   1.060     +6.0%",
+                                                               "1.442e-38   1.357e-38   1.063     +6.3%"))),
+        ("a capture whose lower-cell Ascencio point moves by 4e-4 (2.350e-38, no longer the log's 2.349e-38)",
+         lambda d: d["ascfig"].__setitem__("i2.xy.npy", (0.2, 2.3487271999999998e-38 * 1.0004))),
     )
     base = all_values()                                      # values() does not reach the currency keys
     for what, plant in a3_mutants:

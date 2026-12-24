@@ -1,0 +1,43 @@
+You are an independent reader for a NERSC launch package. Read ONLY files under this directory (the packet); no network.
+This is the FIRST read of a v2 critical-path launch package: be thorough and adversarial. Report findings only, no fixes applied.
+
+PACKAGE: "step 2k at DEF 139", stages 1 + 2 together, at commit 3a577d35 (files under
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/, README.md there is the package description).
+It prepares ONE Slurm debug job (1 node, 0:20) that runs nd-unfolding/pv-ladder/pvl_ratios.py for rung L-5D-PV at
+E_avail definition 139, and the login-side connect that submits and fetches it.
+
+Pieces to read:
+1. make_pvl_config139.py: builds config-139.json from committed records (inputs-139.json, anchor-139.tsv, the U-A
+   npz.manifest.txt, the 135 config nd-unfolding/pv-ladder/config.json) and order 3's receipt (not yet real; a FIXTURE
+   receipt and config are in generated/).
+2. make_prep139.py -> sbatch_pvl_prep139.sh: derived from nd-unfolding/pv-ladder/sbatch_pvl_prep.sh by counted edits
+   E1-E6 (generated/launcher-parent-to-derived.diff). E6 = ratios only (a director ruling).
+3. check_def139_inputs.py (C-DEF, run on the node before pvl_ratios), using binding-f0-ratios/f0_ratio139.py.
+4. make_connect_2k.py -> eav139_2k_prep_connect.sh: derived from binding-order3/eav139_order3_connect.sh (an already
+   reviewed, approved connect) by 16 counted block replacements. generated/eav139_2k_prep_connect.FIXTURE.sh is the
+   output on the FIXTURE config; generated/parent-to-derived.diff is the diff. Lines outside the blocks are the parent's
+   reviewed code: focus on the NEW blocks and on how they interact with the kept code.
+5. test_binding_2k.py, test_connect_2k.py and their outputs tests.txt / tests-connect.txt.
+
+Questions (answer each, cite file:line):
+A. Fail-open: can the connect SUBMIT when it should refuse (root exists, an input missing/symlinked/near purge,
+   pinned file differs remotely, fence, CPU, cert), or can FETCH report OK for a job that did not produce exactly the
+   expected, correct ratio files at the config's pins? Look hard at the evidence python block and the tar extract.
+B. Quoting: the new remote command strings pass through local bash double quotes, the remote login shell, and
+   `env -i ... bash -c "..."`. Check each new ssh_live string (paths, deploy, test-only, submit, fetch-tar) for a
+   quoting level error that changes what runs remotely (e.g. the find \( \) escapes, $SBOPTS with %j).
+C. The derivations: can either generator (make_prep139.py, make_connect_2k.py) produce output that differs from the
+   documented edits without refusing? Is "kept byte for byte" really enforced?
+D. Paths: do the canonical and purge-age lists equal what the job actually reads (pvl_ratios.py + the launcher's
+   sourced env script)? Anything read but not checked, or checked but irrelevant?
+E. The job itself: sbatch_pvl_prep139.sh under the connect's `env -i PATH=/usr/bin:/bin HOME=/tmp` submission (see
+   README "Premises", binding-u1/.../eav139_u1a.sbatch, setup_salloc_env.sh). Will it activate and run? Anything
+   that would make it exit non-zero or write outside <ROOT>/out?
+F. config-139.json: is every slot really from the named record, and would the real order 3 receipt
+   (eav139_order3_build.py's products) satisfy make_pvl_config139.py? Does pvl_ratios.py accept it?
+G. Tests: name any test that would still pass with a broken connect/generator (assertions on wording only, expected
+   values computed by the code under test, passing-input refusal tests), and any important behavior with no test.
+H. Anything else that should block a GO.
+
+Format: a list of findings, each "SEVERITY (BLOCKER/MAJOR/MINOR/NOTE) — title", then evidence with file:line and a
+concrete failure scenario. End with a one-line verdict: GO-READY / NOT GO-READY (with the blocking findings).

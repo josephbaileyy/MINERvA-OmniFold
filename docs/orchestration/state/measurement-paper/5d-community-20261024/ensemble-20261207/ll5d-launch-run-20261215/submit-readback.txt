@@ -1,0 +1,5 @@
+# DIR-GO-LL5D-RERUN-SET-20261215 condition (3): ll5d_submit_readback.py (sha256 c388c891906a7ed7c4c1ab2e3806da9af7d6cb26ebfc4d2e191bfa3455449afa,
+# hub/resume/ens-build-files; planted cases 8/8 FAIL, a good sample PASS) on the committed submit s.out at 117bb099:
+$ python3 -I -B ll5d_submit_readback.py <submit s.out> rerun 415 64
+READBACK PASS first=63256800 main=63256802 repeat=63256804 array=0-414%64 limits 00:30:00/01:00:00/00:45:00 m3246_g
+rc=0

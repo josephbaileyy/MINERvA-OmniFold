@@ -1,0 +1,2 @@
+REFUSED: no held cov2d window with token ACK-COV2D-PREWINDOW-NOTOKEN
+check-only rc 3

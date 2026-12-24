@@ -105,10 +105,6 @@ class Refusals(unittest.TestCase):
             pc.project(receipt, "accum4", "ours_incumbent", 33, 2048)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TheAttentionUsesTheSameProjectionAsLinear(unittest.TestCase):
     """The attention spelled its own q/k/v projections as raw einsum.
 
@@ -155,3 +151,7 @@ class TheAttentionUsesTheSameProjectionAsLinear(unittest.TestCase):
     def test_what_makes_the_arm_fit_is_the_model_not_the_compiler(self):
         import frozen_design as fd
         self.assertTrue(fd.EXECUTION["flat_projection"])
+
+
+if __name__ == "__main__":
+    unittest.main()

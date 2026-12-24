@@ -1,0 +1,19 @@
+You are a second reader for a verifier change in an HPC physics analysis pipeline. Read only the files in this directory; do not run anything that writes. Read-only probes are fine.
+
+Context. verify_ll5d_class.py reads a committed fetch (text dump) of a production work area (PW) and gives the class verdict of an LL5D ensemble set. A ruling (DIR-RULING-LL5D-ARGV-1219) requires the FINAL verdict of set "new" to check that every member ran the argv the driver builds for it. Before this change the verifier never read an attempt row's "argv". The change (files/delta-bd871069-fbfabc60.diff; current files under files/docs/.../ll5d-launch-20261209/) adds:
+- argv_builder: for set new, re-derive each row's argv with the driver's own run_ll5d_launch.step_cmd and SRUN, wrapped as run_pilot.launch does ([*srun, "--job-name", name, python, "-B", *cmd]), with python = sbatch_ll5d.sh's PY line; the deploy is each fetch's own PW (<PW>/deploy/wrapper, <PW>/deploy/producer-<table producer_commit>, <PW>/<role>/task-K); census from that fetch's first record; fix validation from the plan; required per row in the main fetch and in a --supplement (against the supplement's own PW).
+- derivation_code / code_mismatch: the three imported derivation files (run_ll5d_launch.py, make_launch_tables.py, run_pilot.py) must have the sha256 the record's code digest map names, in every set-new record and the first record.
+- tests (test_verify_ll5d_class.py, 36 OK; files/d17-dry-at-fbfabc60.txt is the suite at this exact head on two hosts), 21 new A-* mutants in mutants_verify.py (campaign running; result not in this packet), README section "Set new's argv check".
+
+WITHHELD by the P01 outside-packet filter (whole files, not excerpted): make_launch_tables.py (writer_argv, world_argv, parse_product) and pilot-20261208/run_pilot.py (launch). Treat as UNVERIFIED PREMISES: run_pilot.launch's argv is [*srun, *(["--job-name", name] if srun else []), python, "-B", *cmd]; make_launch_tables.writer_argv(table, None, member, out) is ["unfold", *world_argv(table, None), "--truth", T, "--role", R, "--items", I, "--out", str(out), "--threads", str(threads)] (+ clip-prep args for role clipmean). The tests exercise both through the real functions.
+
+Real-input claim (from the README): on the real committed END fetch (4873 attempt rows), the revised verifier gives the same 12 failures as before and no argv/code failure; with DEFINITION patched to 139, or another interpreter, all 4873 rows fail.
+
+Answer:
+(a) Correctness: does argv_builder reproduce exactly what run_ll5d_launch.main_pass/run_members + step_cmd + launch build for set-new main and repeat rows (stat_reference path, census path/sha source, fix_validation source, producer path, refs, dry=False)? Any input where a genuine production row would be refused, or a wrong-definition/seed/class/PW row accepted?
+(b) Is the code-map binding sound (keys chosen from CODE_FILES, files hashed are the ones imported, first record and per record)? Any gap besides the README's two stated limits?
+(c) Supplement path: are supplement rows checked against the supplement's own PW, first record and census? Any way a main-PW argv passes in a supplement?
+(d) Tests and mutants: is each new behavior pinned by a test that would fail without it? Name any A-* mutant you expect to SURVIVE, and why.
+(e) Regressions for sets validation/rerun; README accuracy.
+Mark any BLOCKER as "BLOCKER" on its own line.
+First line: VERDICT: PASS (no BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.

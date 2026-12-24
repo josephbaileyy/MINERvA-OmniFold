@@ -1,0 +1,64 @@
+host=login36 start=2026-12-20T06:54:03Z M=a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c
+squeue: []
+== iris
+m3246_g             2146.8            90000.0    169214.9     180000.0
+balance_node_h=10785.1 this=1.0
+== lfs quota
+      /pscratch 19190704332  21474836480 32212254720       - 8769877  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+host=login36 start=2026-12-20T06:54:05Z M=a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c pid=596479
+wrapper porcelain=[] head=a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/check_input_roots_f.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/check_presubmit_f.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/tables/carrier-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/tables/model-spread-139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/tables/smoke-ms139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/sbatch_pilot.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float64/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/read-pins.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/check_input_roots.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/run_pilot_c.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/sbatch_c.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
+producers: abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[] head=ee299e106ca0a79fc5710666a9bcb3a9587f4677
+presubmit: OK (2 tables, roster ms139_tune_v1,ms139_closure_tune_v1)
+preflight: 2 attempts, 0 deferred, 10 reads checked
+references=0
+main 63522133 (held)
+repeat 63522134 (after 63522133)
+63522133 TimeLimit=00:30:00
+63522134 TimeLimit=00:30:00
+JobId=63522133 JobName=enspilotns_main Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=None Dependency=(null) TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=63522134 JobName=enspilotns_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:63522133(unfulfilled) TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63522133 PENDING None N/A;63522134 PENDING Dependency N/A]
+SUBMITTED mode=smoke main=63522133 repeat=63522134
+end=2026-12-20T06:57:09Z

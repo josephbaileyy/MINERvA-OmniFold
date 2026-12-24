@@ -1,0 +1,76 @@
+eavail139 binding 2 AMENDMENT 2, ruling item 3 (the director, 2026-12-10): the real chain with C-EXACT on its own interpreter, uproot 5.6.9 pinned.
+M (the run's REPO HEAD, from git rev-parse): 76b0688f8aec4177e5f31d94f8624cbb6d1872e7
+verdict: PASS {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": true}
+
+command (from ~/wt-eav139-b2fix, clean at M):
+  bash docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.sh ~/eav139-chain-venv ~/eav139-cx-venv ~/wt-eav139-b2fix <RECEIPT_DIR>
+  (RECEIPT_DIR was a scratch directory, then copied here; run.txt is the wrapper's output.)
+
+driver, patch tool and check: ~/eav139-chain-venv (unchanged since realchain-20261209: homebrew python 3.13.7, ROOT 6.36):
+  awkward==2.15.1
+  awkward_cpp==59
+  certifi==2026.6.17
+  cramjam==2.15.0
+  fsspec==2026.9.0
+  gpg==1.24.3
+  meson==1.9.0
+  numpy==2.4.4
+  openvino==2025.0.0
+  openvino-telemetry==2024.1.0
+  packaging==24.1
+  pip==25.2
+  TBB==0.2
+  uproot==5.6.2
+  wheel==0.45.1
+  xrootd==5.8.3
+  xxhash==4.1.0
+
+C-EXACT: ~/eav139-cx-venv, standing in for NERSC omnifold_py310 (python 3.10.19, numpy 2.2.6, uproot 5.6.9 per the login
+receipt docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/environment.txt). Made with
+  /opt/homebrew/bin/python3.13 -m venv --copies ~/eav139-cx-venv
+  ~/eav139-cx-venv/bin/python -m pip install numpy==2.2.6 uproot==5.6.9
+Deviation: local python 3.13.7, not 3.10.19 (numpy and uproot match the receipt). Packages:
+  awkward==2.15.1
+  awkward_cpp==59
+  cramjam==2.15.0
+  fsspec==2026.9.0
+  numpy==2.2.6
+  packaging==26.4
+  pip==25.2
+  uproot==5.6.9
+  xxhash==4.1.0
+
+The driver's P11 lines (driver-stdout.txt):
+  [b2] P11 /Users/josephbailey/eav139-chain-venv/bin/python3 (python 3.13.7) imports numpy 2.4.4, ROOT 6.36.000 for patch-BeamAngleX_1, check
+  [b2] P11 /Users/josephbailey/eav139-cx-venv/bin/python (python 3.13.7) imports numpy 2.2.6, uproot 5.6.9 for cexact-BeamAngleX_1
+
+Across the uproot version (COMPARE-uproot.txt): C-EXACT's verdicts and both tuple digests (lateral_digest, cv_digest; the
+pipeline run EQUAL and the control DIFFER) are byte-identical to realchain-20261209 (uproot 5.6.2, numpy 2.4.4). The stub ROOT
+files' bytes differ between the runs (ROOT writes a timestamp and UUID into each file), so the same digest comes from reading
+different files with the same events. The bkg npz differs only in its meta.seconds field (0.2 vs 0.3).
+
+files:
+  a943c97dac10ca202c5a9004decde6d5b9454303b9bb1e17d5100bb15fff0889  cexact-control.json
+  de8fa3c862a1c6a281a240e9921bc5da7e3b0e02bf5822b5df1d31d286f51886  COMPARE-uproot.txt
+  4a86d20b1e74628f6d51727f934f58e45b1939a88f1efc76a38f59a9fa1d7cd2  config-pilot-local.json
+  130802fdca11d58d5f117dcda8825489eeac9a1c8d676f317535fc851b20b7d3  driver-stdout.txt
+  1a590c12430b52e274157095b81276bdec098bfc28b9fb7cba61398565dcf8ed  out/cexact-BeamAngleX_1.json
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  out/cexact-BeamAngleX_1.stderr.txt
+  2c94dfa8888afa66ff21a7a8480caa5da2b3307938067ad87f2875af1b0e62c7  out/cexact-BeamAngleX_1.stdout.txt
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  out/check.stderr.txt
+  3b78001a6692451c43caede96384809a1f860b0121d21b39cdbf965a4cc5b2aa  out/check.stdout.txt
+  5dbde3bf56de8377921459a2d3887205dee13324e4b429b2deb824f0bc958eda  out/lat_BeamAngleX_1_bkg.arrays.json
+  7b2da5ef1a4b7d80d7db890358a33c89c7cd62d0518d581b7acca06c47727646  out/lat_BeamAngleX_1_bkg.npz
+  2b1b0f487dee18c9fa13cc5abcebf0bb8d162061cab58a000758a9f62924fe5d  out/lat_BeamAngleX_1_v2.npz
+  205ac19e309de4e1a9e65b605c0883775feca182fcec1e24d2e72575901c01cf  out/lat_BeamAngleX_1_v2.npz.eavail139.json
+  08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0  out/lat_BeamAngleX_1.npz
+  d2976d59973e73ab950bd5e4e99bae6f9ab8a2fb8d43d03e2ebe7f1b9df1ff37  out/patch-BeamAngleX_1.stderr.txt
+  1d1f034c01f0a985ec64defff4ab9dee7b35eb1a219e5925f0804ae3493a828c  out/patch-BeamAngleX_1.stdout.txt
+  ae4ffb550f5913586573c4be08273f430eb0b965a7eab1ee48f60549b0aa4cca  out/pins-check.json
+  71d3da16a5ad989cc7d527d8a74bd8d4c51d35aeee27abe74a34ce86a22aa1fe  out/pins-patch-BeamAngleX_1.json
+  be483264be0c552c26a20022bad52d40e46988364e3e469939881451014b6096  out/preflight.json
+  4b89c4ef2b57477a59d28d255df8bbb39276435b4a52256e4642fe07d8f7ef49  out/protected-end.json
+  8e66ef685dcb53cd6c9b86fc8d77812b0296a08b09f6e70df876c19d5c63d228  out/SHA256SUMS
+  4eab798542f755e221a5ae7c7d29094eb63185c3616e88a78f0b9e8ff3e3313a  out/steps.json
+  88e28179d69cf8f93b84b34cee1a25898da4be5b85fda24efdd0716e645bc2ae  RESULT.json
+  9a0e2572fc752e70b7696a895ef9b26585436c8f5a615709ac3774dc519d200f  run.txt

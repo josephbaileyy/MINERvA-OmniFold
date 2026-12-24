@@ -1,0 +1,1 @@
+63364202|eav139_order3|COMPLETED|0:0|793|billing=128,cpu=128,energy=311910,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1|gpu_debug|m3246_g|

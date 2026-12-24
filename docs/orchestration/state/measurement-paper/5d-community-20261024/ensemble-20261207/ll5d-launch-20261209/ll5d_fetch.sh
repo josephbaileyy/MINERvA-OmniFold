@@ -5,7 +5,9 @@
 # Printed: sacct of the jobs named in PW/*.jobid (a partial submit is reported as such); the job and login logs;
 # ENS-DEBUG-PW.json, refs.json, and every pass's JSON record (debug/, preflight/, first/, main/task-*/, repeat/task-*/;
 # relocation-check.json, debug-run.json, launch-run.json, preflight.json, rerun/*.json); the tail of each member's
-# stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
+# stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; for every
+# member whose row is not PASS (or whose task has no record), also the first 8000 bytes of its stderr, where a crash
+# names its fault before the backtrace that fills the tail (the director, 2026-12-16, after the rerun's task 169); then a
 # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
 # Content is printed only from a PLAIN file (#1916 read 1, MAJOR 7): every component below PW a real directory or
 # file (no symlink), one hard link, not under deploy/, not an .npz; anything else is listed as SKIPPED, never read.
@@ -13,7 +15,7 @@
 PS=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an ll5d PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an ll5d PW name: $2"; exit 2; }
 PW=$PS/$2
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -53,22 +55,28 @@ for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/launc
     try:
         rows = json.loads(rec.read_text()).get("attempts") or {}
     except ValueError:
-        print(f"{rec.parent}\t*"); continue
+        print(f"{rec.parent}\t*\t1"); continue
     for name, row in sorted(rows.items()):
         if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
-            print(f"{rec.parent}\t!"); continue
-        if debug or row.get("verdict") != "PASS":
-            print(f"{rec.parent}\t{name}")
+            print(f"{rec.parent}\t!\t0"); continue
+        bad = row.get("verdict") != "PASS"
+        if debug or bad:
+            print(f"{rec.parent}\t{name}\t{int(bad)}")
 for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
     if not (root / ("debug-run.json" if root.name == "debug" else "launch-run.json")).exists():
-        print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
-while IFS=$'\t' read -r root name; do
+        print(f"{root}\t*\t1")' "$PW") || fail "list the member logs (rc $?)"
+while IFS=$'\t' read -r root name head; do
   [ -n "$root" ] || continue
   [ "$name" = "!" ] && { echo "== TAIL ${root#$PW/}: a member name that is not a plain name (not read)"; continue; }
   if [ "$name" = "*" ]; then fs=("$root"/logs/*.out "$root"/logs/*.err); else fs=("$root/logs/$name.out" "$root/logs/$name.err"); fi
   for f in "${fs[@]}"; do
     [ -e "$f" ] || [ -L "$f" ] || continue
-    if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
+    if plain "$f"; then
+      if [ "$head" = 1 ] && [[ $f == *.err ]]; then
+        echo "== HEAD ${f#$PW/} (the first 8000 of $(stat -c %s "$f") bytes)"; head -c 8000 "$f"; echo
+      fi
+      echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"
+    else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
   done
 done <<< "$tails"
 echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above)"

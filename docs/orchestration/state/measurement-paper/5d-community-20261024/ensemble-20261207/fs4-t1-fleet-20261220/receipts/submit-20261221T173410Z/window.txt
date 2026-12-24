@@ -1,0 +1,1 @@
+token ACK-COV2D-FS4T1SUBMIT-20261221T173315Z launch_by_utc 2026-12-21T18:33:15Z families fs4t1_prep,fs4t1_run_0,fs4t1_run_1,fs4t1_run_2,fs4t1_run_3,fs4t1_readout_main

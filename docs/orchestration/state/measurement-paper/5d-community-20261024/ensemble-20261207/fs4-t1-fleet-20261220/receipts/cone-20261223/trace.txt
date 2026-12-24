@@ -1,0 +1,11 @@
+suite test_fs4_t1_entry: rc 0, Ran 30 tests, OK (skipped=1)
+suite test_fs4_t1_members: rc 0, Ran 19 tests, OK
+suite test_fs4_t1_pilot: rc 0, Ran 28 tests, OK
+suite test_fs4_t1_runner.T2Queue: rc 0, Ran 14 tests, OK
+suite test_fs4_t1_runner.T2Build: rc 0, Ran 1 test, OK
+suite test_fs4t1_readout.L9Cli: rc 0, Ran 4 tests, OK
+suite test_fs4t1_readout.L5Reading: rc 0, Ran 13 tests, OK
+trace: 86 files and folders of the commit touched, 0 not there
+trace: 3 folders listed; nd-unfolding, on sys.path, lacks 28 subfolders and no module
+cone_check trace: PASS
+exit 0

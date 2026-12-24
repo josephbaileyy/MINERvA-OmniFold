@@ -1,0 +1,4 @@
+[b2] python 3.11.14
+[b2] config-pilot-BeamAngleX_1.json exit 0
+RESULT ok verify-BeamAngleX_1 consume-npz-BeamAngleX_1 consume-bkg-BeamAngleX_1 cnull-BeamAngleX_1 bkg-BeamAngleX_1 patch-BeamAngleX_1 cexact-BeamAngleX_1 check  <config-pilot-BeamAngleX_1>
+[b2] all drivers done, exit 0

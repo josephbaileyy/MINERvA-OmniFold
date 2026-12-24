@@ -1,0 +1,13 @@
+883768ba623ea1b1e0db41d5c9efd25123f51e43cca373e46b446704e270eae8  ./PROMPT.txt
+51e885000e848827690c2803011be96b88cd7344904f9e6e7c1d66c56a7933db  ./files/neut/README.CARD
+ac21fa358337d38c9ec3885f744707558114754e68f208c0cb41561af78ec3d4  ./files/neut/cards/neut_5.4.0_nd5_CH.card
+3aded18d6bb790aa6f9dfb09234ba3c2ae5fd5d310d477bd119deedcdd23c909  ./files/neut/cards/neut_minerva_numu.card
+f8bc9e8d8157c5d17d9b03061776a64f92a36cd1bcdeae990c621511bec77265  ./files/neut/neutsmpl-README.md
+8dab0499a018f03fcac30724ae7add9ba146a0cae2b93f3e988b346cf948be37  ./files/neut/quickstart/halp
+b0e418a42184d5911bec36f861d8347a9bdd5b07708fca858f2fd2d5180599e5  ./files/neut/quickstart/neut-quickstart
+aa4c7227812efed07c2fa5e08194a8e2e89306f14c71682fef75160f9962cef9  ./files/neutvect-converter/LICENSE
+cd0f3a4a0778c28cff794b362367e9603424c64c442a6ee2eac32ca40cef4694  ./files/neutvect-converter/README.md
+1942cd07d4e278b93c4659dc687d25e9bcb875d084c4e7009e5edb08e1d65762  ./files/neutvect-converter/app/neutvect-converter.cxx
+09e5224053ed03a6bf98d9463941114f52d339940109a57d9b46cf39db259dd3  ./files/neutvect-converter/src/nvconv.cxx
+3da7f35dc9d472488ed79e4ec5b5f360b959a52ee6af7292a61c8237b1180782  ./files/neutvect-converter/src/nvconv.h
+f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e  ./files/ours/nuwro_to_flat_5d.C

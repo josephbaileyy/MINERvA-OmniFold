@@ -1,0 +1,9 @@
+2026-12-15T06:32:35Z ARMED pid=1922077 head=4e3f49e9d6fa0e482174cb4f49e4ec4f98ad96ab gate=2 pids deadline=2026-12-15T12:00:00Z
+2026-12-15T06:33:35Z GATE OPEN
+2026-12-15T06:33:36Z START head=4e3f49e9d6fa0e482174cb4f49e4ec4f98ad96ab workers=1 (serial: one test process per mutant, subprocess.run; no worker flag) nice 19 BLAS=1 timeout -k 30 600 each; runs: mutants_e_witness.py --only job-w-exists,job-cluster-path then mutants_ew_fleet.py --only fmrewit,refcount,refabs,sqos,nobrace,grender,gcrlf
+2026-12-15T06:33:36Z RUNNER pid=1997788 run=e
+2026-12-15T06:34:16Z END-E rc=0 mutants: 2 killed, 0 survived, 0 invalid, 0 timeout, of 2
+2026-12-15T06:34:16Z RUNNER pid=2017484 run=fleet
+2026-12-15T06:35:41Z END-FLEET rc=0 mutants: 7 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 7
+2026-12-15T06:35:42Z run worktree removed
+2026-12-15T06:35:42Z END rc_e=0 rc_fleet=0

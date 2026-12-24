@@ -1,0 +1,64 @@
+2026-12-15, fs4-readout (the owner of the 12-10 survivor; the director APPROVED this test-only fix 2026-12-14, due
+2026-12-15T20:00Z). Measured on omni-fleet (Linux, umask 0002).
+
+THE SURVIVOR, CLOSED
+- mutants-out.txt:4 (12-10) "SURVIVED namespace no realpath": the mutant drops `and real == ROOTS[0] + "/" + name` from
+  ns_check (stage_nullsF_login.py). No test reached the realpath clause: every Tree case used a real (non-symlink)
+  ROOTS[0], so the name and prefix tests alone already decided it. TEST-FIX-20261214 left it OPEN, owner fs4-readout.
+- NEW Tree.test_symlinked_root_refuses: ROOTS[0] is a symlink to the real root, and $S = <link>/fs4-stage-20261210.
+  The name and prefix tests pass; only the realpath clause can stop it. Expected: rc 9 (stopped before writing), a
+  namespace FAIL line, and nothing created at realpath($S). Tree.prog takes an optional `roots` (default: the real
+  root, as before) so the test can set ROOTS[0].
+
+PLANT (scratch copies of the package dir, ops light-probe GO; verbatim, /home/agent/.tf4/nfplant.txt)
+The mutant copy rewrites the connect copy's SCRIPT_SHA to the mutated login's sha, as the runner's prepare() does.
+(Disclosed: the first plant attempt errored at import because the plant script truncated the connect copy, open-for-write
+before the read. The script was fixed and re-run; this is the re-run.)
+== clean copy (46583f5417c9 login)
+test_symlinked_root_refuses (__main__.Tree.test_symlinked_root_refuses) ... ok
+Ran 18 tests in 0.331s
+OK (skipped=3)
+== mutant copy (56ea4a513dc3 login)
+test_symlinked_root_refuses (__main__.Tree.test_symlinked_root_refuses) ... FAIL
+FAIL: test_symlinked_root_refuses (__main__.Tree.test_symlinked_root_refuses)
+  File "<scratch>/nfplant-lhwIiB/mutant/test_stage_nullsF.py", line 190, in test_symlinked_root_refuses
+AssertionError: 0 != 9 : ['FS4-STAGE-NULLSF DONE files=4 bytes=157927 copied=4 resume_skips=0', '']
+Ran 18 tests in 0.331s
+FAILED (failures=1, skipped=3)
+scratch removed
+tree clean after
+
+MUTANT RUN (ops GO, self-gated; verbatim below)
+Self-gated behind eav139 and cov2d's R8 chain (ops; re-armed once at ops' request, before it started). Off macOS the 5
+driver mutants are NOT RUN, the known platform gap; "driver sends the original" is caught by cov2d's fence plant
+(plants-stage-nullsF-20a9f87a.txt:10). 10 killed, 0 survived: "namespace no realpath" is now KILLED.
+start=2026-12-15T08:17:00Z host=omni-fleet sha=6bf914e04588a090e3502b8561e644e1c512154b
+cmd: nice -n 19 python3 -I mutants_stage_nullsF.py /home/agent/wt-fs4 6bf914e04588a090e3502b8561e644e1c512154b python3   (T_BASE private)
+BASELINE PASS: rc 0, Ran 18 = countTestCases 18 (linux)
+SKIP CENSUS: copy = live dir, 3 skip(s), none the power predicate's: ['test_fail_verdict_is_exit_6', 'test_gates_refuse_before_contact', 'test_pass_sends_the_hashed_bytes']
+KILLED flags drops O_NOATIME
+KILLED no python check
+KILLED namespace any name
+KILLED namespace no realpath
+KILLED pass1 no size check
+KILLED resume trusts a final
+KILLED no final-dir listing check
+KILLED table sha changed
+KILLED atime check dropped
+KILLED unguarded unlink
+NOT RUN driver no sha check (the Driver tests skip off macOS)
+NOT RUN driver no DONE check (the Driver tests skip off macOS)
+NOT RUN driver token family (the Driver tests skip off macOS)
+NOT RUN driver no OUTDIR check (the Driver tests skip off macOS)
+NOT RUN driver sends the original (the Driver tests skip off macOS)
+SUMMARY: 15 mutants, 10 killed, 0 survived, 5 not run off macOS
+end=2026-12-15T08:17:05Z secs=5 rc=0
+tree clean after
+
+FILES
+- test_stage_nullsF.py 04918e512f8d7d00a76c19c94b1796e84336e8aa457a916b9d8d3773032c3bfb -> 1061672f83a9067f2a8cfde42b841e2e3f2bcb27c927571f2baed306097af766
+- As in TEST-FIX-20261214: SHA256SUMS.txt and fence-out-stage-nullsF-20a9f87a.txt keep the 12-10 shas as history and
+  are NOT changed; their row for this file no longer matches HEAD.
+- Untouched: fs4_stage_connect.sh, stage_nullsF_login.py, mutants_stage_nullsF.py, fence_stage_nullsF.py,
+  plants_stage_nullsF.py, SHA256SUMS.txt, the fence-out/plants outputs, mutants-out.txt, test-out.txt, PLAN.txt,
+  TEST-FIX-20261214.txt and run-20261210T210614Z/. No connect, login, fence or SUMS byte moves.

@@ -1,0 +1,50 @@
+{
+ "schema": "ll5d139-world/1",
+ "note": "Every null refuses. pins, manifest and inputs are paths in the repository; the others are on pscratch. staged holds s1/s1_assembly.npz, version 2's in version 1's layout. clip_prep is what the two gates seal.",
+ "files": {
+  "--npz": {
+   "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+   "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+  },
+  "--bkg": {
+   "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+   "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+  },
+  "--flux-constraint": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+   "sha256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+  },
+  "--flux-table": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+   "sha256": "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5"
+  }
+ },
+ "bank": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2",
+ "detector_dir": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2",
+ "prep": "/pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep",
+ "pins": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json",
+  "sha256": "bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575"
+ },
+ "manifest": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt",
+  "sha256": "2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b"
+ },
+ "inputs": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/inputs139.json",
+  "sha256": "951fe3f2bd38c03d63c45fba24cb2d981046f9934893e15925115038d6112e10"
+ },
+ "staged": "/pscratch/sd/j/josephrb/ll5d139-staged-20261224",
+ "cresp": "/pscratch/sd/j/josephrb/ll5d139-staged-20261224/cresp.npz",
+ "clip_prep": {
+  "g18": {
+   "path": "/pscratch/sd/j/josephrb/ll5d139-gate-g18-20261223T160519Z/step/gate-g18/gate-g18.clipprep.npz",
+   "sha256": "c04b628dec99c5223e76d5abf06f8e7e6931b0ab6269796a705db8ad02cbdf83"
+  },
+  "ar23": {
+   "path": "/pscratch/sd/j/josephrb/ll5d139-gate-ar23-20261223T160809Z/step/gate-ar23/gate-ar23.clipprep.npz",
+   "sha256": "3eba2f98c86371e49c4af35eeb03a69f23346786a891cbe44bb04becd22786d7"
+  }
+ },
+ "threads": 32
+}

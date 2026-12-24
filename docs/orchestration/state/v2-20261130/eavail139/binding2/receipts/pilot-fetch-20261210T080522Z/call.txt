@@ -1,0 +1,9 @@
+call start 2026-12-10T08:05:22Z
+local gates passed: phase pilot, 6 binding files at their shas, M 2e859a6b6eaec33c666f53d3918f40d0272e6572, ack ACK-COV2D-EAV139B2PILFETCH-20261210T080500Z, GO DIR-GO-EAV139B2PIL-FETCH-20261210
+power: AC
+cert: 46505 s left
+=== [STOP] lines for cov2d and the director, verbatim ===
+[STOP] cexact-BeamAngleX_1: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json  <config-pilot-BeamAngleX_1>
+REFUSED: the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC
+rc=8
+call end 2026-12-10T08:05:41Z

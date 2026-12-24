@@ -1,0 +1,2 @@
+[setup_nuwro] nuwro=/pscratch/sd/j/josephrb/eav139-order3-20261213/env/nuwro/nuwro_home_dbg/bin/nuwro (debug build)
+[setup_nuwro] flux=/pscratch/sd/j/josephrb/eav139-order3-20261213/env/nuwro/flux_mefhc_numu_nuwro.root

@@ -1,0 +1,26 @@
+# Delta read r2: C-DEF provenance route (step 2k, DEF 139), fixes for read r1
+
+You are an independent second reader. The packet is read-only and holds excerpts only. Do not run network commands. You may run Python on the packet files.
+
+Read r1's report is `prev/r1-report.txt` (NOT YET, 2 blocking), and the author's dispositions are `prev/r1-dispositions.txt`. The fixes are in `DELTA.patch` (c36f6a64..8125d769), and the full files are under `src/`. The committed order 3 metas are in `real/`.
+
+The ruling (DIR-RULING-2K-CDEF-PROVENANCE-1218) allows a product with NO label to pass ONLY when ALL of these hold:
+1. schema gen5d-fluxfix-gibuu/v1;
+2. `pre_fix_product` {absolute path, 64-hex sha256};
+3. the on-disk pre-fix re-hashes to it;
+4. the pre-fix's own label names exactly one mass, 0.13957.
+
+Anything else exits 3, and the route is logged in job.out. The fixes also narrow the route:
+- it applies only when the meta has no `definitions` key;
+- the pre-fix must be in the product's own root `gen5d/`, a regular file with no link in its path, unchanged across the read.
+
+Check:
+A. Is each r1 finding actually closed? Re-try each of your r1 inputs (null label, a non-object `definitions`, /proc/self/fd pipe, symlink, AttributeError, non-positive shape, RealInputs None==None, the weak fixtures).
+B. Does the narrowing open anything new, or refuse a legitimate input? Order 3's real GiBUU meta, in `real/`, must still pass.
+C. Is each of the 18 CDEF_* mutants in `src/mutants_2k.py` killed by its named test with a FAIL, never an ERROR? Note that the harness scores an ERROR as not killed. Is any mutant equivalent? Check the new ALLOWED_SKIPS rule.
+D. Anything else BLOCKER or MAJOR in the delta.
+
+Output findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failing input. End with exactly one line:
+`VERDICT: CLEARED` or `VERDICT: NOT YET (<n> blocking)`.
+
+Packet note: `src/test_binding_2k.py:280`, and the matching line in DELTA.patch if present, had a fake git test identity, an email-shaped string, which the outbound privacy filter refuses. It is replaced by `<redacted-fake-test-identity>`. Every other `src/` file is byte-identical to 8125d769.

@@ -1,0 +1,47 @@
+FFFF
+======================================================================
+FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what='the same wrapper at both')
+seeds139_validation reads the wrapper digests AT THE DEPLOY, a commit that is NOT the build's here (mutant
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/agent/run-ibuchi-c39-976bc4dc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py", line 383, in test_the_deploys_wrapper_must_be_this_commits_with_the_fix
+    self.assertIn(deploy, calls)
+AssertionError: 'dddddddddddddddddddddddddddddddddddddddd' not found in ['68273e627981993d03c901b6ed918719edbe2532', '68273e627981993d03c901b6ed918719edbe2532']
+
+======================================================================
+FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what='no fix wrapper at the deploy')
+seeds139_validation reads the wrapper digests AT THE DEPLOY, a commit that is NOT the build's here (mutant
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/agent/run-ibuchi-c39-976bc4dc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py", line 382, in test_the_deploys_wrapper_must_be_this_commits_with_the_fix
+    self.refuses(raw, "wrapper digests are not")
+  File "/home/agent/run-ibuchi-c39-976bc4dc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py", line 353, in refuses
+    with self.assertRaises(mt.Refused) as cm:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refused not raised
+
+======================================================================
+FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what="a deploy digest not the commit's")
+seeds139_validation reads the wrapper digests AT THE DEPLOY, a commit that is NOT the build's here (mutant
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/agent/run-ibuchi-c39-976bc4dc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py", line 382, in test_the_deploys_wrapper_must_be_this_commits_with_the_fix
+    self.refuses(raw, "wrapper digests are not")
+  File "/home/agent/run-ibuchi-c39-976bc4dc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py", line 353, in refuses
+    with self.assertRaises(mt.Refused) as cm:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refused not raised
+
+======================================================================
+FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what='no fix wrapper at the deploy or the commit')
+seeds139_validation reads the wrapper digests AT THE DEPLOY, a commit that is NOT the build's here (mutant
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/agent/run-ibuchi-c39-976bc4dc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_seeds139.py", line 383, in test_the_deploys_wrapper_must_be_this_commits_with_the_fix
+    self.assertIn(deploy, calls)
+AssertionError: 'dddddddddddddddddddddddddddddddddddddddd' not found in ['68273e627981993d03c901b6ed918719edbe2532']
+
+----------------------------------------------------------------------
+Ran 1 test in 17.482s
+
+FAILED (failures=4)

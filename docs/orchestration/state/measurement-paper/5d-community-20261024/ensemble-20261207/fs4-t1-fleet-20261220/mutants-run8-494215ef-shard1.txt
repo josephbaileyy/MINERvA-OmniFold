@@ -1,0 +1,107 @@
+baseline head=494215efbcb6e4563750f5c85961c33724bc54c7 rc=0 failed=[] seconds=352.2
+baseline census: clone (147, []), live (147, [])
+BASELINE PASS
+gosha	KILLED	rc=1 by=test_the_go_sha_must_be_this_file seconds=156.7	connect_fs4_t1.sh: a GO sha other than the launcher's accepted
+oneblock	KILLED	rc=1 by=test_window_refusals seconds=171.0	connect_fs4_t1.sh: two blocks with the token accepted
+launchby	KILLED	rc=1 by=test_window_refusals seconds=208.1	connect_fs4_t1.sh: a window past its launch_by_utc accepted
+famall	KILLED	rc=1 by=test_the_fallback_window_names_both_fallback_jobs seconds=143.7	connect_fs4_t1.sh: only the first job of the set looked for in the window's families
+certshape	KILLED	rc=1 by=test_cert_refusals seconds=11.3	connect_fs4_t1.sh: a Valid: line of another shape accepted
+pinsblob	KILLED	rc=1 by=test_pins_refusals seconds=35.3	connect_fs4_t1.sh: a bound file off its blob at M accepted
+gom	KILLED	rc=1 by=test_t1_go_refusals seconds=39.2	connect_fs4_t1.sh: a t1-go.txt for another M accepted
+goceil	KILLED	rc=1 by=test_t1_go_refusals seconds=71.2	connect_fs4_t1.sh: a t1-go.txt with another ceiling accepted
+gogate	KILLED	rc=1 by=test_t1_go_refusals seconds=67.0	connect_fs4_t1.sh: a t1-go.txt with another gate line accepted
+gofbmain	KILLED	rc=1 by=test_t1_go_refusals seconds=90.3	connect_fs4_t1.sh: the main submit accepts a t1-go.txt with the fallback lines
+gofbpass	KILLED	rc=1 by=test_the_fallback_go_refusals seconds=98.8	connect_fs4_t1.sh: a main fetch whose count disagrees accepted
+gptar	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=132.6	connect_fs4_t1.sh: a pilot fetch whose tar failed accepted
+gpover	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=176.1	connect_fs4_t1.sh: a pilot over a declared peak accepted
+gpline	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=169.6	connect_fs4_t1.sh: a TimeLimit the pilot's REPORT does not give accepted
+gofbreadout	KILLED	rc=1 by=test_the_fallback_go_refusals seconds=148.5	connect_fs4_t1.sh: a main set with READOUT other than 0 accepted
+gofbstop	KILLED	rc=1 by=test_the_fallback_go_refusals seconds=142.7	connect_fs4_t1.sh: a main set that left STOP or FAILED accepted
+gotlsend	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out seconds=8.2	connect_fs4_t1.sh: the TimeLimit not sent to the login
+fpmember	KILLED	rc=1 by=test_a_pilot_fetch_takes_only_the_pilots_records_and_console seconds=6.2	connect_fs4_t1.sh: any member accepted in the pilot's tar
+steprc	KILLED	rc=1 by=test_the_step_rc_is_the_exit seconds=156.3	connect_fs4_t1.sh: a failed step exits 0
+cfidsorder	KILLED	rc=1 by=test_usage_refusals seconds=155.6	connect_fs4_t1.sh: fetch ids out of submission order sent
+cvone	KILLED	rc=1 by=test_the_chain_verdict_is_recorded_and_must_be_one_line seconds=87.5	connect_fs4_t1.sh: a fetch with no or two chain-verdict: lines passes (LR's ruling 1b)
+ftarrc	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=27.4	connect_fs4_t1.sh: a fetch with two tar_rc= lines passes
+fdotdot	KILLED	rc=1 by=test_fetch_member_refusals seconds=26.8	connect_fs4_t1.sh: a tar member with .. unpacked
+fdepth	KILLED	rc=1 by=test_fetch_member_refusals seconds=25.8	connect_fs4_t1.sh: a log member three deep unpacked
+tarname	KILLED	rc=1 by=test_a_fallback_fetch_takes_its_own_read_files seconds=2.7	connect_fs4_t1.sh: the fetch's tar written under a name git carries
+bhead	KILLED	rc=1 by=test_a_deploy_moved_off_m_is_refused seconds=4.6	login_t1.sh: a deploy not at M accepted
+qcount	KILLED	rc=1 by=test_a_queue_sums_file_of_another_length_is_refused seconds=11.9	login_t1.sh: a queue sums file of another length accepted
+inpins	KILLED	rc=1 by=test_pilot_refusals_before_any_sbatch seconds=26.1	login_t1.sh: an input off its pin accepted
+pignrc	KILLED	rc=1 by=test_deploy_stops_on_a_failed_ignored_status seconds=14.5	login_t1.sh: a failed status --ignored counted as 0 (the piped form)
+injob	KILLED	rc=1 by=test_usage_step_and_inside_a_job seconds=46.9	login_t1.sh: the login runs inside a job
+cvanchor	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=13.8	login_t1.sh: a job named with cov2d inside, not first, refused
+cvwindow	KILLED	rc=1 by=test_sacct_is_asked_for_14_days_of_our_jobs seconds=26.9	login_t1.sh: sacct asked for 1 day, not 14
+steprange41	KILLED	rc=1 by=test_the_chains_node_hours_are_the_rulings seconds=31.0	login_t1.sh: a STEP_LEFT over 40 sent to the jobs
+stepnone	KILLED	rc=1 by=test_usage_step_and_inside_a_job seconds=46.9	login_t1.sh: a mode without STEP_LEFT given one
+queuedrc	KILLED	rc=1 by=test_under_bash_e_the_chain_and_its_cancel_still_run seconds=52.1	login_t1.sh: a failed squeue read as none queued (login_t0.sh's pipe)
+rbname	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=16.2	login_t1.sh: a readback with another job name kept
+rbtime	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=3.9	login_t1.sh: a readback with another time limit kept
+rbdepnull	KILLED	rc=1 by=test_a_fallback_mismatch_cancels_both_newest_first seconds=7.2	login_t1.sh: a first job's readback with a Dependency kept
+rbfeat	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=19.1	login_t1.sh: a readback with any Features kept
+rbscrc	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=23.4	login_t1.sh: read4: scontrol's exit not checked
+rbbytes	KILLED	rc=1 by=test_a_doubled_or_hidden_field_cancels seconds=8.5	login_t1.sh: read5: bytes outside printable ASCII accepted in the readback
+scancelrc	KILLED	rc=1 by=test_a_failed_scancel_is_reported_and_the_rest_are_still_cancelled seconds=7.0	login_t1.sh: a failed scancel reported as cancelled
+cancelone	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=4.1	login_t1.sh: only the mismatched job cancelled
+sigpipe	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=4.0	login_t1.sh: a client gone mid-chain kills the login before the readback and the cancel (infra-247 F1)
+sbgpus	KILLED	rc=1 by=test_submit_fallback_sends_its_pair seconds=32.3	login_t1.sh: the bind asks for no GPUs
+runq	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=4.7	login_t1.sh: the run jobs submitted to debug
+run3tl	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=31.8	login_t1.sh: run 3 not told its TimeLimit
+dbgq	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=3.6	login_t1.sh: prep and the readouts submitted to regular
+caprun	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=30.3	login_t1.sh: the 10-node run jobs' cap still erratum 7's 4.8
+capfb	KILLED	rc=1 by=test_submit_fallback_sends_its_pair seconds=28.0	login_t1.sh: the fallback's cap off 0.6 a node at 0:45
+prepstep	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=30.5	login_t1.sh: prep told a fixed STEP_LEFT
+runk	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=30.6	login_t1.sh: every run job told it is job 0
+runn8	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=17.1	login_t1.sh: run jobs 0-2 still on 8 nodes
+readargs	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=30.3	login_t1.sh: the main readout told T0's two sha256 swapped
+qfb	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=21.3	login_t1.sh: the fallback submits without the quota gate
+pilotonce	KILLED	rc=1 by=test_pilot_refusals_before_any_sbatch seconds=25.3	login_t1.sh: a second pilot into the same directory
+pilotbound	KILLED	rc=1 by=test_a_dirty_deploy_is_refused_in_every_later_mode seconds=4.4	login_t1.sh: the pilot from an unchecked deploy
+cleanlink	KILLED	rc=1 by=test_a_killed_pilots_products_are_deleted_and_nothing_else seconds=8.3	login_t1.sh: a linked products/ taken as the pilot's
+cleanroot	KILLED	rc=1 by=test_a_killed_pilots_products_are_deleted_and_nothing_else seconds=8.4	login_t1.sh: a linked pilot directory cleaned
+arfb	KILLED	rc=1 by=test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch seconds=22.5	login_t1.sh: the fallback without the at-risk check
+arsha	KILLED	rc=1 by=test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch seconds=21.9	login_t1.sh: a changed at-risk file accepted
+needmain	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=21.6	login_t1.sh: the main set's inode NEED off LR's 12000
+fbrundone	KILLED	rc=1 by=test_submit_fallback_refusals seconds=27.3	login_t1.sh: the fallback without run 3's DONE
+fbrunfail	KILLED	rc=1 by=test_submit_fallback_refusals seconds=27.5	login_t1.sh: a node's FAILED not seen
+fbexists	KILLED	rc=1 by=test_submit_fallback_refusals seconds=27.5	login_t1.sh: the fallback over its own logs
+fbkill	KILLED	rc=1 by=test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines seconds=23.5	login_t1.sh: the fallback readout without --kill-on-invalid-dep (LR's ruling 1a)
+dcapoff	KILLED	rc=1 by=test_deploy_stops_over_its_file_cap seconds=15.5	login_t1.sh: the file cap off by one
+dcone	KILLED	rc=1 by=test_every_mode_stops_on_other_folders_or_a_sparse_index seconds=22.9	login_t1.sh: the deploy's folders not compared
+qt1lim	KILLED	rc=1 by=test_deploy seconds=14.3	login_t1.sh: T1's file limit raised to the whole quota
+qsparelost	KILLED	rc=1 by=test_deploy seconds=14.4	login_t1.sh: the spare files not counted
+qinode	KILLED	rc=1 by=test_deploy_stops_on_an_old_git_and_on_the_quota_before_it_clones seconds=15.4	login_t1.sh: the inode half of the quota gate dropped
+qrows	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=40.8	login_t1.sh: two pscratch rows read as one
+qstrict	KILLED	rc=1 by=test_the_quota_gate_edges_are_exact seconds=33.5	login_t1.sh: an inclusive limit made strict (equality over)
+qboth	KILLED	rc=1 by=test_the_quota_gate_reads_the_table_from_either_stream_never_merged seconds=39.3	login_t1.sh: read6: a table on both streams accepted (stderr's taken)
+qhead	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=40.8	login_t1.sh: read4: two header lines accepted (the first taken)
+qagree	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=34.7	login_t1.sh: read4: percents not checked against their figures
+qoutside	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=31.5	login_t1.sh: read5: a table line outside the one table accepted
+frecords	KILLED	rc=1 by=test_refusals_before_the_tar seconds=4.5	fetch_t1.sh: sacct with other than one record for a given job accepted
+fended	KILLED	rc=1 by=test_pilot_fetch_refusals seconds=4.9	fetch_t1.sh: a running given job fetched
+fidsorder	KILLED	rc=1 by=test_the_ids_map_one_to_one_onto_the_set seconds=5.7	fetch_t1.sh: ids out of submission order taken
+fsincere	KILLED	rc=1 by=test_usage_of_since seconds=5.9	fetch_t1.sh: a since that is not YYYY-MM-DDTHH:MM:SSZ taken
+fsubre	KILLED	rc=1 by=test_an_id_from_an_older_chain_is_refused seconds=3.6	fetch_t1.sh: an sacct Submit that is not a time taken
+fledgerfam	KILLED	rc=1 by=test_a_ledger_job_outside_the_given_ids_is_checked seconds=2.1	fetch_t1.sh: a ledger job of another family accepted
+fledgerone	KILLED	rc=1 by=test_a_ledger_job_outside_the_given_ids_is_checked seconds=2.3	fetch_t1.sh: a ledger job with two records accepted
+fverdictledger	KILLED	rc=1 by=test_a_completed_chain_says_so seconds=1.6	fetch_t1.sh: the given jobs' states left out of the verdict
+ffbfams	KILLED	rc=1 by=test_a_fallback_fetch_takes_the_fallback_logs_and_the_whole_ledger seconds=1.9	fetch_t1.sh: the fallback set's ledger without the main families
+flink	KILLED	rc=1 by=test_a_linked_file_is_left_out seconds=2.7	fetch_t1.sh: a linked log file tarred
+fverdictset	KILLED	rc=1 by=test_a_fallback_fetch_takes_the_fallback_logs_and_the_whole_ledger seconds=1.8	fetch_t1.sh: the fallback verdict read over the main jobs too
+fpdeleted	KILLED	rc=1 by=test_a_killed_pilots_products_and_logs_are_left_alone seconds=1.9	fetch_t1.sh: a missing clean-up not reported
+fpcon	KILLED	rc=1 by=test_pilot_fetch_refusals seconds=4.9	fetch_t1.sh: no console and no STOP
+pborder	KILLED	rc=1 by=test_a_tar_that_is_not_the_receipts_is_refused seconds=1.8	putback_t1.sh: files out of the receipt's order accepted
+pbdiffname	KILLED	rc=1 by=test_a_different_file_on_scratch_stops_it_before_any_write seconds=1.6	putback_t1.sh: a different file on scratch not named
+pbskip	KILLED	rc=1 by=test_only_the_missing_files_are_written seconds=2.3	putback_t1.sh: files that are there written again
+pbrcline	KILLED	rc=1 by=test_a_different_file_on_scratch_stops_it_before_any_write seconds=1.8	putback_t1.sh: the exit status lost
+pkrc	KILLED	rc=1 by=test_putback_refuses_files_at_home_that_are_not_the_receipts seconds=22.8	putback_pack.py: a pack with files missing sent
+ft0times	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=5.7	fetch_t1.sh: T0 FULL's task time records left out
+ft0prefix	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=5.8	fetch_t1.sh: T0's records tarred without the t0/ prefix
+ctrerunk	KILLED	rc=1 by=test_fetch_member_refusals seconds=20.5	connect_fs4_t1.sh: a task time of a log-run-<two digits> unpacked
+fnames	KILLED	rc=1 by=test_a_fallback_fetch_takes_the_fallback_logs_and_the_whole_ledger seconds=2.0	fetch_t1.sh: the file names written to stdout, into the tar stream
+fpartialfind	KILLED	rc=1 by=test_a_failed_find_stops seconds=1.7	fetch_t1.sh: a failed find over OUT taken as no partial file
+gclosure	KILLED	rc=1 by=test_check_is_ok_at_head seconds=0.3	make_t1_fleet.py: a closure module left unbound
+gfromhead	KILLED	rc=1 by=test_the_generator_reads_m_not_head seconds=1.4	make_t1_fleet.py: the pins taken from HEAD, not DEPLOY_M
+gconesort	KILLED	rc=1 by=test_the_generator_refuses_an_unsorted_a_repeated_or_a_nested_folder seconds=8.4	make_t1_fleet.py: an unsorted CONE list accepted
+mutants: 103 killed, 0 survived, 0 invalid, 0 undone, of 103

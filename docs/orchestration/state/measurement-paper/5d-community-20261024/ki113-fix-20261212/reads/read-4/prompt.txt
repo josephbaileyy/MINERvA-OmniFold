@@ -1,0 +1,20 @@
+# Delta read 4: KNOWN_ISSUES 113 fix, the delta after read 3
+
+Read ONLY the files in this directory. Report; do not edit or run anything that writes.
+
+Read 3 (`read3-report.txt`) said NOT GO-READY. The author's dispositions are in `read3-dispositions.txt`. The code delta since read 3 is `delta.diff`, and the head versions are in `files/`.
+
+Scope: ONLY defects a real caller can reach. The callers are in-process launchers that:
+- enter one `completeness_forwarding()` scope per process, or per thread;
+- build replicas in-process;
+- unfold them, either directly or via `s5p_numerics.unfold_one`.
+Asynchronous-interrupt timing and live eviction of the private state are out of scope: they are logged as hardening.
+
+1. For each read-3 item the dispositions mark FIXED: is it fixed, and would its test fail on the read-3 code (`delta.diff` shows the old lines)?
+2. Did the delta introduce a defect reachable by such a caller? Check:
+   - `completeness_forwarding`'s join/install/restore logic;
+   - `load_inputs` registering;
+   - the import check.
+3. Can any new test pass on broken code, or leak state into other tests?
+
+Start with one line: `GO-READY` or `NOT GO-READY` (NOT GO-READY only for a reachable defect or a test that cannot fail). Then list findings as BLOCKER / MAJOR / MINOR, each with file:line and a concrete scenario.

@@ -1,0 +1,1 @@
+c47e8617ea0884fd0b8761a63c97bc7d7676d3207a20c8f274b7a0626f7c8331  /Users/josephbailey/lr-wt-spec4t1/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh

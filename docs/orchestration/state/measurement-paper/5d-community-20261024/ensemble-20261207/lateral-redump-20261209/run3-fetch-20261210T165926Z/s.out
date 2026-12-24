@@ -1,0 +1,49 @@
+host=login40 start=2026-12-10T16:59:29Z
+dump job 62963094
+main job 62963095
+repeat job 62963096
+== sacct 62963094,62963095,62963096
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62963094|enslat_dump|PENDING|0:0|Unknown|Unknown|0|None assigned||
+62963095|enslat_main|PENDING|0:0|Unknown|Unknown|0|None assigned||
+62963096|enslat_repeat|PENDING|0:0|Unknown|Unknown|0|None assigned||
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210b/logs/login.log sha256=88bd298a9b2b010fbcef28b830ee1499eb2f7488fbf480e131f9f8b6b1c87970 bytes=2097
+host=login08 start=2026-12-10T16:21:04Z M=153429a9262eba17a680b3b39394a3e2b6ed1267 pid=1649955
+wrapper porcelain=[] head=153429a9262eba17a680b3b39394a3e2b6ed1267
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+preflight: 10 endpoints, 350 paths fenced
+dump 62963094 (held)
+main 62963095 (after 62963094)
+repeat 62963096 (after 62963095)
+62963094 TimeLimit=01:15:00
+62963095 TimeLimit=01:30:00
+62963096 TimeLimit=01:30:00
+JobId=62963094 JobName=enslat_dump Account=m3246 QOS=regular_1 JobState=PENDING Reason=None Dependency=(null) TimeLimit=01:15:00 Partition=regular_milan_ss11 NumNodes=1-1 OverSubscribe=NO 
+JobId=62963095 JobName=enslat_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62963094(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=62963096 JobName=enslat_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62963095(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED dump=62963094 main=62963095 repeat=62963096
+end=2026-12-10T16:22:46Z
+
+== MANIFEST (every file under PW except the deploy)
+511e366904ad774806a88e1a7b994d0f21b3588c885105629727ea750050e4d4	1803	bound.sha256
+1e32ac7c963e31a84f7ad38cb42e9897242a57b9e4e7affd543048765e8a528b	9	dump.jobid
+dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830	4588	job/sbatch_latredump.sh
+88bd298a9b2b010fbcef28b830ee1499eb2f7488fbf480e131f9f8b6b1c87970	2097	logs/login.log
+6984cfa30e33ee8b3042874bf680d657c45f84cbfe9ec710a322810f6367d975	9	main.jobid
+bbde8e893dc5cc81b32ee64dcd7b26c01e3379f462d7a06a5872523e20b13a6c	9	repeat.jobid
+end=2026-12-10T16:59:29Z rc=0

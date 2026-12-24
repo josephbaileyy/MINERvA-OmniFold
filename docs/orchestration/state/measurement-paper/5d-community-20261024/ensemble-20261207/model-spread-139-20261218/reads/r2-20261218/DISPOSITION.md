@@ -1,0 +1,22 @@
+# Read r2 (2026-12-18, delta d1df4470..4449537d): disposition
+
+The reader was codex-school, gpt-6.2-sol at effort high, run through `outside_read.sh`. The packet's manifest is
+`packet-manifest.txt`, the prompt `PROMPT.txt`. The first send's P01 filter refused it, so nothing was sent: the
+delta held `reads/r1-20261218/r1a-p01-filter-REFUSED.txt`, which quotes the filter's rule names. That one file was
+left out and the packet passed (`p01-filter.txt`). The run was launched in the background without an rc line.
+`last.txt` is complete (4153 bytes, ending in its VERDICT line), and the err log holds no limit error.
+The verdict was `NOT YET (4 blocking)`.
+
+The director ruled (DIR-OK-MS139-HEAD-4449) that r2 is the last read on PR 1 under the review cap. Its findings
+are closed with STOP tests and mutants, not a third read.
+
+| Finding | Disposition |
+|---|---|
+| B1: a status line after a FILE body without a final newline joins the body, so a good fetch is refused | FIXED. `parse_receipt` reads the `s.out` in order and consumes each FILE section as exactly its declared byte count plus echo's newline. The fixture now renders in fetch order with records written without a final newline. Tests: `test_reads_the_done_markers_and_rerun_checks` (fetch order, no final newline), `test_records_ending_in_a_newline_are_read_too`, `test_a_file_section_shorter_than_its_declared_size`, `test_a_malformed_file_header`. Mutants: `P_NO_CONSUME`, `P_SIZE_OFF`, `P_MALFORMED_OK` |
+| B2: the receipt can name an earlier fetch's rerun dir; PASS evidence is accepted beside `rerun <att> rc=9` | FIXED. The stamp must lie between the fetch's `start=` and `end=`. The RERUN-CHECK section's own lines must be exactly `rerun <att> rc=0` for every 135 row in table order. Tests: `test_a_rerun_dir_of_an_earlier_fetch`, `test_a_failed_rerun_line_beside_pass_evidence`, `test_a_row_without_its_rerun_line`, `test_two_rerun_check_sections`. Mutants: `V_STAMP_ANY_TIME`, `V_RC_LINES_OFF`, `V_ONE_STAMP_OFF` |
+| B3: a rerun whose comparator fields say FAIL clears C-BIND-CLASS if both `pass` fields say true | FIXED. `comparator_passed` reads every field `rerun_check`/`check_rerun` write: `n_checked == 1`, `members_equal`, a non-empty `arrays` all true, `meta_equal_minus_per_run`, no `per_run_presence_differs`, every `path_content` and `a3` rule passed, no `pins_pair`. One test and one mutant per field (`V_NCHECKED_OFF` … `V_A3_RULES_OFF`) |
+| B4: the marker name can claim the main job while its run record is the repeat job's; a missing record digest matches None == None; a marker printed inside a log counts | FIXED. The fetch now prints each attempt's `ensemble-union/RUN-*.json` beside its done marker. The generator requires that record's FILE section at the marker's and the MANIFEST's digest, which must be a sha256, with `slurm_job` equal to the receipt's `main job` and verdict PASS. A FILE header inside a printed file is never read (B1). Tests: `test_a_run_record_of_the_repeat_job`, `..._whose_verdict_is_fail`, `..._not_printed`, `test_a_done_marker_and_manifest_without_the_record_digest`, `test_a_done_marker_printed_only_inside_a_log`, `test_a_main_job_line_inside_a_tail_is_not_the_fetchs`, `test_a_printed_log_holding_fetch_lines_is_consumed_whole`. Mutants: `V_RECORD_*`, `V_JOBS_ANYWHERE` |
+| MAJOR: `V_NO_RERUN_SKIPPED` and `V_DONE_ANY_PASS` give sibling ERRORs; `PW_OVERLAP_OFF` changes the exception type and the named test errors | FIXED. A missing validation rerun is now a `Refused` with the same text. Every good-receipt test turns a refusal into a FAIL. The work-dir test asserts that the exception is make_ms139's own `Refused` (a FAIL otherwise). |
+| MINOR: rc 0/9 with a zero-byte record is a verdict; the no-record branch and the same-second collision have no test | FIXED. A record must be non-empty (`-s`). Tests: `test_an_empty_record_is_a_fetch_error`, `test_a_verdict_rc_without_a_record_is_a_fetch_error` (shell stub interpreter), `test_a_same_second_collision_fails_closed` (fixed `date`). Mutants: `RR_EMPTY_RECORD_OK`, `RR_NO_RECORD_OK`, `RR_COLLISION_REUSED` |
+| MINOR: a done marker of an attempt with no product is not printed | FIXED. Markers and run records are printed before the product check. Test: `test_a_marker_without_its_product_is_still_printed` |
+<!-- absence-ok: the first column quotes read r2's findings about this package's tests at 4449537d; each is fixed in this commit, not a claim that a result does not exist -->

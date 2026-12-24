@@ -1,0 +1,10 @@
+# fleet ops slot on omni-fleet (Linux), /usr/bin/python3 3.12.3, nice -n 19, OMP/OPENBLAS/MKL_NUM_THREADS=1, TMPDIR private under /home/agent/lr-runs/slot-20261214T011924Z
+# command: python3 -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py --only connect OUT.json (at 4101e101: the control refused, no mutant ran)
+# run script sha256 2cf23d93882a20a537afc38770335209df8474c61291f5356711a822b0fa45e5; slot.log follows, then the runner's output
+# START 4101e101d794ad2ff077c22a5af62872cd8a99ca 2026-12-14T01:19:45Z interpreter /usr/bin/python3 Python 3.12.3 host omni-fleet nproc 1
+# tests rc=0 2026-12-14T01:24:33Z Ran 81 tests in 287.156s  OK (skipped=1) 
+# mutants rc=3 2026-12-14T01:30:52Z control test_connect_order3.py: rc=1 tests=79 not_ok=['test_awake_span_is_one_and_the_same_in_both_connects', 'test_blocks_are_the_pinned_list', 'test_check_reports_ok', 'test_darwin_run_holds_caffeinate', 'test_kept_lines_byte_for_byte_in_order', 'test_shared_gates_are_the_templates', 'test_spans_and_template_digests_are_pinned', 'test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal', 'test_the_generator_holds_the_same_span_table', 'test_the_stage_quota_block_is_verbatim'] a control failed 
+# END head 4101e101d794ad2ff077c22a5af62872cd8a99ca clean=yes 2026-12-14T01:30:53Z
+# slot rc=1
+control test_connect_order3.py: rc=1 tests=79 not_ok=['test_awake_span_is_one_and_the_same_in_both_connects', 'test_blocks_are_the_pinned_list', 'test_check_reports_ok', 'test_darwin_run_holds_caffeinate', 'test_kept_lines_byte_for_byte_in_order', 'test_shared_gates_are_the_templates', 'test_spans_and_template_digests_are_pinned', 'test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal', 'test_the_generator_holds_the_same_span_table', 'test_the_stage_quota_block_is_verbatim']
+a control failed

@@ -1,0 +1,6 @@
+baseline head=ec4d28f0eff866b3891f8306c6628d87b22fd2a5 rc=0 failed=[] seconds=86.5
+dataref	KILLED	rc=1 by=test_the_data_central_reads_lie_inside_ensemble_datas_roots,test_without_ref_as_a_root_the_real_check_stops_as_the_smoke_did seconds=78.9	the data central's {REF} not an ensemble_data root
+fetchtail	KILLED	rc=1 by=test_an_err_without_an_attempt_directory_is_tailed seconds=91.7	the fetch: an err without an attempt directory not tailed
+fetchdup	KILLED	rc=1 by=test_an_err_without_an_attempt_directory_is_tailed seconds=74.2	the fetch: an attempt's err tailed twice
+mutants: 3 killed, 0 survived, 0 invalid, of 3
+rc=0

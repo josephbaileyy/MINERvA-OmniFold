@@ -1,0 +1,5 @@
+gates passed: launcher 0c1e6b6d4c2eaa9b8a17bb451431fbdffeb6a6a70befb259381e7697d918d322, mode fetch main, script bd31c22e4d4feaa6cf7098ea3e6a64eac034c1ee5dc795b8cc408ba8426009f8, token ACK-COV2D-FS4T1FETCHMAIN-20261222T104656Z, window to 2026-12-22T11:46:56Z, fleet omni-fleet, cert 44909s
+OUT=/Users/josephbailey/fs4-t1-fleet/fetch-main-20261222T104714Z
+step fetch ssh_rc=0 (output not shown: commit OUT first)
+FETCH-PASS: 477 files; the tar's sha256 857ff84098874685b07adf69db9cc4f15fb718783f467de5bcff1136c4b67444; root/ unpacked (commit OUT, without fetch.out, before reading it)
+chain-verdict: stopped behind 63622416 fs4t1_run_0 FAILED 1:0: 4 successor(s) cancelled

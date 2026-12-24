@@ -1,0 +1,92 @@
+read-f0-1 DISPOSITIONS (fs4-readout, 2026-12-19). Verdict NOT-READY. The fixes land in the commit that adds this file.
+The STOP tests for BLOCKER 1, MAJOR 1 and the claim wording were first run against the e50649c6 module: all failed
+there (19 failures, 1 error), and they pass at the fixed module. The suite now has 49 tests, all OK. The release,
+roster139 and fixfree suites are unchanged and OK.
+
+BLOCKER 1 (the gate prints MEMBER / FAILED criteria / VERDICT between the BIND block and GATE-RESULT; the consumer
+required the block directly before GATE-RESULT, so it refused every real receipt): FIXED in read_gate.
+  I found this independently against the gate at 58b31a9e at about 06:00Z, before reading the report.
+  The fix follows the reader's diagnosis but not its suggested remedy:
+  - The reader suggested the gate move its diagnostics before the block.
+  - The gate's layout is eav139's and is mutant-tested on their lane, so instead the consumer now reads that
+    layout exactly, from run() at 58b31a9e:
+    - `PASS C-BIND-CLASS run : n/n roster members PASS C-BIND` just before the block;
+    - one `MEMBER <m> PASS (k/k criteria)` per BIND line, in BIND order, with k > 0;
+    - `FAILED criteria: none`;
+    - `VERDICT PASS (n/n members; R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC, C-BIND-CLASS)`;
+    - then GATE-RESULT.
+  Emitter-to-consumer check: eav139's committed real output at a5e2cad5 (gates/preverdict-run-20261219/out.txt)
+  has exactly this layout, checked by count:
+  - 222 contiguous BIND lines;
+  - the C-BIND-CLASS line just before them;
+  - 224 lines between the block and GATE-RESULT;
+  - the MEMBER names in BIND order;
+  - bind= recomputes.
+  Its words are FAIL, because it is the legacy fetch. eav139 was asked to give notice before changing any of these
+  lines. The committed real-receipt test waits for their PR:head with the final code=.
+  STOP tests:
+  - GateResult.test_the_gate_s_own_lines_around_the_block: each line missing, extra, out of order, FAIL, k != j,
+    0/0, a suffix, FAILED not none, and VERDICT FAIL or a wrong count;
+  - the fixture now writes the gate's full layout, so every passing case exercises it.
+  Mutants G44-G51.
+  Same commit, separately: GATE-RESULT gains anchor= (eav139's notice of their next revision), with --gate-anchor
+  repeating with --gate-fetch and --gate-submit. Mutants G43, G52.
+
+MAJOR 1 (members the one-run check removes were counted in C-GATE's n_bound and pass; a member that failed C-GATE
+skipped the product-identity scan): FIXED in verify(), which now runs in three steps:
+  1. the release checks;
+  2. the one-run check over every member that passed them;
+  3. C-GATE on the members still held.
+  The completeness denominator is unchanged.
+  STOP tests:
+  - CGate.test_the_one_run_check_comes_before_c_gate: two members of one run, each valid alone, give n_bound 1,
+    C-GATE not passing, and both failed;
+  - CGate.test_a_c_gate_failure_still_enters_the_one_run_check.
+  Mutants G53, G54.
+
+MINOR 1 (RecursionError from a deeply nested JSON; zlib.error from bad deflate data inside a ZIP member): FIXED.
+  MEMBER_ERRORS = the release tuple + (zlib.error, RecursionError), and main's refusal handler takes both.
+  STOP tests:
+  - RowsScope.test_a_deeply_nested_members_table_is_refused;
+  - test_bad_deflate_data_is_a_member_error (asserts the tuple).
+  Mutants G57, G58.
+  NOT fixed here: the release verifier's own MEMBER_ERRORS (ensemble_class_verify.py, pinned in the login
+  packages) also lacks zlib.error, so a witness with bad deflate data inside c_repeat is a refusal (exit 2, no
+  report) rather than a witness failure. That fails closed. It is reported to the director as a release-verifier
+  issue, not changed in this PR.
+
+MINOR 2 (the claim printed "222 of 8545"; the README said no line holds a bare PASS "with and without word
+boundaries", but a substring search for PASS finds SCOPED_PASS): FIXED.
+  - claim() prints "rows 1-4 (222 of 8,545)"; the machine field stays n_class=8545.
+  - The README now states the guarantee for verdict tokens and report keys only, and says that readers must match
+    the whole token.
+  STOP test: RowsScope.test_the_claim_wording. Mutant G55.
+
+Mutation evidence (the reader judged the tests from the run 16 receipt and descriptions; the test file was withheld):
+  - G9, G13 equivalent for acceptance (diagnostic only): AGREED. Both are kept: the tests assert the refusal
+    message, so each mutant still pins its own refusal reason.
+  - G26 (a "-" accepted): AGREED, and NOT equivalent. The release (B) checks allow a reference-free member
+    (B_MODES). Its rerun_sha256 is "-", and its input-table rerun path is not hashed. With the gate's rerun path and
+    rerun=- in BIND, digest equality alone would hold it; only the dash rule fails it.
+    ADDED CGate.test_a_reference_free_member_s_dash_rerun_fails, which isolates the guard.
+  - G6-G8 "regenerate bind=": NO CHANGE NEEDED. The fixture's gate() computes bind= from the BIND lines it is given,
+    so order, repeat and padding are the only defects in those cases.
+  - G10 "append on the same line": NO CHANGE NEEDED. test_nothing_may_follow_the_verdict already appends " extra"
+    to the GATE-RESULT line itself.
+  - G11 "CR only in the preamble": ADDED to test_crlf_is_refused. A missing final LF was also added (mutant G60).
+  - G12 "all lists present, one a value longer": ADDED to test_the_options_repeat_together, for fetch, submit and
+    anchor.
+  - G16, G21 "assert exit 2 and no report": NO CHANGE NEEDED. Every refused() asserts rc 2, its message and no
+    report.
+  - G36 "a mutant that keeps C-COMPLETE-SCOPED and adds C-COMPLETE": ADDED as G56. The test already asserts that
+    C-COMPLETE is absent from the report.
+  - G40 "collision at publication": ADDED ReportWriter.test_publish_never_replaces_a_report (publish_report on an
+    existing file, past main's precheck).
+  - G41/G42 "inject a write failure": ADDED ReportWriter.test_a_write_failure_leaves_no_report (the exclusive
+    create happens, then the write raises; the path is gone).
+  - Untargeted checks: ADDED G59 (a manifest member missing from the run passes completeness) and G60 (no final LF).
+    The other untargeted checks the reader listed are release-verifier functions (pinned, check_member,
+    check_rejected, c_repeat), mutated in the release suites' V/R/B families, or are covered by described tests.
+    Not separately mutated here.
+G43-G60 are new in mutants_class_verify.py (runner sha to the director before their run). 60 G mutants, each
+applies once and compiles.

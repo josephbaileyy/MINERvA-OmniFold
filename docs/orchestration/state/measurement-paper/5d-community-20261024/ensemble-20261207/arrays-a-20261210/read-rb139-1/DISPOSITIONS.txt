@@ -1,0 +1,117 @@
+Read 1 of the rebind classes (laterals139, periods139): dispositions (ibu-chi lane, 2026-12-16)
+
+Reader: agy gemini-4-hydrogen-high, via hub/outside_read.sh, P01 PASS (see RECORD.txt). Verdict: NOT READY.
+Every finding is FIXED in the commit that adds this file. None is declined. Section letters follow report.txt.
+
+A. Correctness
+
+BLOCKER 1 (debug_gate compares table_steps with member names): FIXED.
+  run_arrays_a.debug_table_steps(table, cls) returns the step keys (each step's "member", for example
+  lat_BeamAngleX_1_v2 and b5_PA_v2) of the steps that DEBUG_MEMBERS read. For a per_member_tables class, debug_gate
+  requires the receipt's table_steps to equal that set, and the set must be non-empty.
+  Test: Driver.test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump.
+  Mutant: RB139-debug-steps-names.
+
+BLOCKER 2 (the driver does not enforce the 135 argv, the npz/bkg pairing, input_roots or the member cmd): FIXED in
+check_rebind139.
+  - Each member's name gives its endpoint through the class rule (lat_<E>_b-_j- or 5b_<P>_b<n>_j-), and that endpoint
+    must be one of the stage-1 endpoints in the rebind manifest.
+  - The member's committed argv must give the endpoint's manifest pair for --npz, --expect-npz-sha256, --bkg and
+    --expect-bkg-sha256, plus --out $OUT/product. Its reads must be exactly that pair.
+  - Every other argv token is pinned by a class digest: REBIND139[cls]["argv_template_sha256"], computed by
+    argv_templates() over {name: argv with the four re-pointed values templated}. periods139 includes its anchor.
+  - The tests recompute both digests independently: laterals from s3-latunfold-tasks.tsv:2-11; periods from
+    final-members' committed mP argv, with each row's --tag and --pairs, and the anchor at U-B lane 0's values.
+  - input_roots must be exactly sorted(the members' dump directories + stage 1's PW/out).
+  - Each member's cmd must equal rebind_member_cmd() exactly: wrapper, --writer, the argv file under the class's
+    attempts dir, --table, --dtype float32, --out, --out-root, --definition 139, --reference-free, the manifest,
+    the validation, the roster, the roots and --producer-repo.
+  Tests: Driver.test_each_member_is_its_endpoints_pair_and_the_template,
+  test_the_template_pins_are_the_135_argv_computed_independently, test_the_periods_argv_are_the_mP_argv_re_pointed.
+  Mutants: RB139-mem-pair-any, -mem-reads-any, -roots-any, -cmd-any, -code-any, -template-any.
+
+BLOCKER 3 (check_rebind139 does not parse done/run.json or compare executed with run.code): FIXED.
+  - rebind_validation() reads both blocks through check_packing's evidence_block and checks every field the runtime's
+    validation_code reads: done schema, verdict and its products binding of run.json; run verdict, mode, C-BIND,
+    definition 135, writer, data_classes == [the class's] and wrapper_code_sha256 == W's two wrapper files.
+  - check_rebind139 then requires the table's executed set == deploy_code(run.code), and every member's code_sha256
+    (and the anchor's) == that set.
+  Test: Driver.test_each_wrong_validation_record_field_refuses.
+  Mutants: RB139-rv-*, RB139-chk-executed-any.
+
+MAJOR rule 2 (the driver does not parse the manifest): FIXED by rebind_pairs().
+  - The rebind manifest must be 26 ensemble-inputs/1 entries of DEF 139 naming ONE stage-1 PW.
+  - Each of the stage-1 table's 13 endpoints (that table read at its pin e5b6dce5) needs its patched npz at the
+    table's pin and its PW/out background.
+  - Every entry's receipt, a file of W, must hold the entry's sha256.
+  - inputs-139.json must still be its own bytes (527d9cd2).
+  Test: Driver.test_the_rebind_manifest_and_its_pins.
+  Mutants: RB139-pairs-*.
+
+MAJOR rule 5 (the anchor's identity is not checked): FIXED by check_rebind_anchor().
+  - The anchor must be exactly 5b_ALL_b-_j- on periods-anchor-139.tsv.
+  - Its argv must use U-B lane 0's npz 68635d04 and background 44af64c8, with --out $OUT/product.
+  - Its reference must be U-B's 1065176a, and its code set the validation's executed set.
+  - Its C-BIND cmd must be exact, and its argv joins the class template.
+  Test: Driver.test_the_periods_anchor.
+  Mutants: RB139-anchor-off, -anchor-ref-any, -anchor-cmd-any.
+
+MINOR (class_validation does not check reference_code_sha256): FIXED, in both the generator and the driver.
+  - The record's .py basenames must be non-empty, and each must be the executed file of that basename at its digest.
+  - Non-.py keys (candidate settings) are not code and are ignored, as in run 3's real record.
+  - The test's p_run now carries such a record.
+  Tests: Periods.test_each_wrong_validation_field_refuses (reference_code_sha256);
+  Driver.test_each_wrong_validation_record_field_refuses.
+  Mutants: RB139-gen-cv-refcode-any, RB139-chk-refcode-empty-ok, -refcode-digest-any.
+
+B. fetch_block_once
+
+MAJOR (once-only is insufficient: a forged header when the real file is absent; false refusals on fetch_f's
+|== FILE): FIXED.
+  - fetch_block_once is removed. check_packing_arrays_a.evidence_block(raw, path, pw) reads a block three ways, and
+    they must agree:
+    (1) ONE line begins "== FILE <path> " (line-anchored, so fetch_f's escaped "|== FILE" is not counted);
+    (2) a top-level walk that skips every body by its byte count finds exactly ONE block for the path, with its
+        bytes, sha256 and newline;
+    (3) the fetch's LAST == MANIFEST section lists the path, relative to the PW, once at that sha256 and size.
+  - The generator's class_validation and the driver's rebind_validation both use it.
+  - On the real latredump fetch it reads done 95bb2a43 (607 bytes) and run.json 685dc45f (9998 bytes).
+  Tests: EvidenceBlock: both real fetches; twice; another path's header swallowing the real one; mid-line; bad body;
+  a header forged in an unescaped tail for a file the PW lacks; a MANIFEST row absent, repeated or at another
+  digest; a MANIFEST forged earlier in a tail; a path outside the PW.
+  Mutants: RB139-ev-* (7), RB139-gen-cv-evidence-weak.
+
+C. Tests
+
+MAJOR (periods: argv tokens, rosters, dump_tables_139 and check_anchors_139 refusals): FIXED.
+  - Full periods argv: computed from final-members' mP argv (Driver.test_the_periods_argv_are_the_mP_argv_re_pointed).
+  - Both period rosters: Driver.test_the_periods_rosters.
+  - Refusals: Driver.test_the_per_dump_table_steps_refuse and test_the_anchor_roster_check_refuses.
+
+MINOR (expected values taken from the code under test): FIXED.
+  - LAT_DONE_SHA and LAT_RUN_SHA are literals (EvidenceBlock.test_the_real_fetches_read).
+  - check_table's laterals member list is compared with names built from the task lines
+    (Driver.test_check_table_names_the_independent_member_lists).
+  - test_inputs_139_rebind.py uses the literal TOOL_SHA 2398410e6d29c8b2... in place of mk.tool_sha("HEAD").
+    Build.test_the_tool_digest_is_the_one_stage_1s_driver_pins_at_its_m asserts that mk.tool_sha(STAGE1_M) equals it.
+
+MINOR (refusals without message assertions; an outer swallowing header with a distinct path; p_run's empty
+reference_code_sha256): FIXED.
+  - Every refusal subtest in test_rebind139_classes.py uses assertRaisesRegex on the refusing check's own words.
+  - The distinct-path swallow case is in EvidenceBlock and Periods.
+  - p_run is populated.
+
+D. Declaration item and re-pin README
+
+MINOR (§0.1 bullet overstates the driver and omits that the anchor reads no manifest): FIXED.
+  - The bullet now says the 10 + 33 members read the rebind manifest, and that 5b_ALL is a C-BIND on U-B lane 0's own
+    inputs and reads none.
+  - It says the array driver re-checks the manifest and each member's pair, which it now does (above).
+  - The declaration's sha is now f6b5137e. ll5d-pilot-part is re-pinned by hand again:
+    login_part.sh 9b54a408, connect_part.sh e9df739c.
+  - D01: d931bfd7 is in 0 files, the draft 8eaa04c5 in 0, and f6b5137e in 1 (login_part.sh).
+  - make_dc.py --check: CHECK PASS.
+
+NIT (README wording, "adds a line beside"): FIXED. It now says "adds a bullet under ENSEMBLE-DECLARATION §0.1 (and
+updates its title and STATUS lines)". The reader could not verify the other claims from the packet; they are verified
+in the full repository by the commands that README names.

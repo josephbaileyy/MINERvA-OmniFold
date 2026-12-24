@@ -1,0 +1,21 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=0 ['OK'] skips=0 by reason {}
+R7-cpu-leg-takes-cpu-qos KILLED rc=1 ['FAILED (failures=3)']
+V2-fetch-not-ancestor KILLED rc=1 ['FAILED (failures=1)']
+V3-fetch-not-blob KILLED rc=1 ['FAILED (failures=1)']
+N2-plan-hold-free KILLED rc=1 ['FAILED (failures=1)']
+N3-plan-sha-unchecked KILLED rc=1 ['FAILED (failures=1)']
+N4-plan-coverage-free KILLED rc=1 ['FAILED (failures=1)']
+M1-argv-from-file KILLED rc=1 ['FAILED (failures=1)']
+M2-umask KILLED rc=1 ['FAILED (failures=1)']
+E1-second-submit-pw KILLED rc=1 ['FAILED (failures=1)']
+E2-second-submit-sacct KILLED rc=1 ['FAILED (failures=1)']
+J1-jobs-tsv-row-not-position KILLED rc=1 ['FAILED (failures=3)']
+R11-qos-gpu-prefix-optional KILLED rc=1 ['FAILED (failures=3)']
+R12-features-any KILLED rc=1 ['FAILED (failures=5)']
+R13-features-twice KILLED rc=1 ['FAILED (failures=1)']
+G1-postfetch-any-n KILLED rc=1 ['FAILED (failures=3)']
+O1-plan-asserts-optional KILLED rc=1 ['FAILED (failures=1)']
+LG1-no-log-line KILLED rc=1 ['FAILED (failures=1)']
+LG2-lost-reply-not-logged KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=18/18 survivors=-

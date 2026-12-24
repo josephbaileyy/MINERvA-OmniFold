@@ -1,0 +1,8 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, effort high, sandbox read-only
+argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in this directory and follow it exactly. Read only files in this directory." </dev/null
+start: 2026-12-12T06:50:04Z
+rc=0 end=2026-12-12T06:53:07Z
+report bytes: 12481
+tokens used: 77,450
+packet (not committed): head 9edd2d538bb0c49075543aae6f5d6334aec6f3be base b9427172294def0e62d60e839b66c37eb59f2d0e; fix.diff (merge base..head, nd-unfolding/), files/ = git show HEAD: of s5c_unfold, s5n_pseudo, s5c_pseudo, fd_xcov, tests/test_ki113_completeness.py; context/ = line-prefixed excerpts of s5e_trace, s5p_numerics, fd_1b_mc, fd_1b_toys, ll5d_b, fd_xcov, s5n_pseudo one(), ensemble_data; call-sites.txt; PR-BODY.md (the #2116 body draft)
+verdict: NOT GO-READY (1 BLOCKER, 5 MAJOR, 1 MINOR); dispositions in the next commit

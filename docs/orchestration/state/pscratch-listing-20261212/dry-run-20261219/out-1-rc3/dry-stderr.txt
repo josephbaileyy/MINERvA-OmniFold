@@ -1,0 +1,1 @@
+NERSC-DELETE REFUSED: keep entry outside the two roots: /global/homes/j/josephrb/.conda/envs/root_6_28

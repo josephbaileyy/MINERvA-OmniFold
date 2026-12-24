@@ -1,0 +1,38 @@
+{
+ "schema": "fs4-ratio-relocation/1",
+ "about": "The T0 fix (2026-12-10): the staged copies of the generator F nulls' fine ratios (rho_npz). Each hypothesis file is unchanged; fs4_t0_entry reads its rho_npz from the staged path, whose bytes must have the hypothesis file's rho_npz sha256. The original paths are read from the hypothesis files at run time and are not written here.",
+ "stage_root": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF",
+ "receipt": {
+  "branch": "run/fs4-stage-nullsF-20261210",
+  "commit": "c56674d65ff2bd7dc9ddbf90fac7c383a12dd103",
+  "s_out": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-run/stage-nullsF-20261210/run-20261210T210614Z/s.out",
+  "s_out_sha256": "181fbe5419d2a04d5c54e03d3701e1cad2ba64d82b6ac7ad864edece54a76ac7",
+  "about": "cov2d's STAGE PASS (login03, 2026-12-10T21:06:25Z): each staged file's receipt line has this map's path and sha256 at mode 444"
+ },
+ "files": [
+  {
+   "hypothesis": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+   "hypothesis_sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0",
+   "staged": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-genie_cv-F.npz",
+   "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b"
+  },
+  {
+   "hypothesis": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json",
+   "hypothesis_sha256": "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563",
+   "staged": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-genie_mec-F.npz",
+   "sha256": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3"
+  },
+  {
+   "hypothesis": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json",
+   "hypothesis_sha256": "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601",
+   "staged": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-nuwro_cv-F.npz",
+   "sha256": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd"
+  },
+  {
+   "hypothesis": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json",
+   "hypothesis_sha256": "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77",
+   "staged": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-gibuu_cv-F.npz",
+   "sha256": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b"
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+blinding: the snapshot names no .tape path
+gates passed: launcher 7b2bedbd51ba514b0a35865221ad6b447c260d8a3eaa19b28b67e8569c8adce5, mode hook, script 95d058ac5a85bf8225d02dd52daed353cc50f541e84a26e9ac3ac204d02ecbaf, token ACK-COV2D-HOOK139-20261222T070402Z, AC, cert 58277s
+OUT=/Users/josephbailey/ibu-chi-data/cresp-hook/hook-20261222T070426Z
+step s ssh_rc=0 (output not shown: commit OUT first)

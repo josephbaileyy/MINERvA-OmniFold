@@ -1,0 +1,4 @@
+EXPECTED files=1572 bytes=25799261794  by kind: {'context': 453, 'evidence': 1116, 'receipt': 3}  bytes: {'context': 1218257881, 'evidence': 24580767963, 'receipt': 235950}  attempts=186  size-only (>=64 MiB) rows=187
+LIST files=1572 bytes=25799261794 sha256(list.tsv)=7a33c66e3d6e24efb193637d4fa81da8b879a4e1c65f4306583e427d20029340
+digests cross-checked against the production MANIFEST: 1385 of 1572 (the rest are >= 64 MiB, size-only there)
+COMPARE: MATCH (0 differences)

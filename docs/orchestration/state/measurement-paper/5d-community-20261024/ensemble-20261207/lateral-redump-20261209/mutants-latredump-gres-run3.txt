@@ -1,0 +1,10 @@
+HEAD b058bc9e1535cdd242195cf10a97b12e01a282ba package porcelain=[M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py
+ M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/gresfix-20261210/packing-run2.txt
+ M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py
+ M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py
+?? docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/gresfix-20261210/read-copilot-1/] only=K12 K11 K13
+BASELINE PASS  Ran 83 tests in 82.786s; OK
+K11 a partial wave in a live job always counts as starting: killed  FAIL: test_a_wave_caught_starting_checks_nothing; FAIL: test_a_wave_caught_starting_checks_nothing; FAIL: test_the_serialized_run_2_fails; Ran 83 tests in 79.956s; FAILED (failures=3)
+K12 a partial wave in an ended job counts as starting: killed  FAIL: test_a_wave_caught_starting_checks_nothing; FAIL: test_a_wave_caught_starting_checks_nothing; FAIL: test_a_wave_caught_starting_checks_nothing; Ran 83 tests in 85.006s; FAILED (failures=3)
+K13 every step is young: killed  FAIL: test_a_wave_caught_starting_checks_nothing; FAIL: test_a_wave_caught_starting_checks_nothing; FAIL: test_the_serialized_run_2_fails; Ran 83 tests in 80.292s; FAILED (failures=3)
+mutants=3 survived_or_unapplied=0

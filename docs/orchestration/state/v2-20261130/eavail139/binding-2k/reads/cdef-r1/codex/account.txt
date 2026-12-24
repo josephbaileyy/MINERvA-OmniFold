@@ -1,0 +1,8 @@
+account: codex-school (CODEX_HOME=$HOME/.codex-school)
+model: gpt-6.2-sol (err header: "model: gpt-6.2-sol")
+effort: high (err header: "reasoning effort: high")
+argv: bash ~/director-tools/hub/outside_read.sh <pkt> <rec-r1b> -- env CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <rec-r1b>/last.md "You are an independent second reader. Read PROMPT.md first and follow it exactly; end with the VERDICT line." </dev/null
+packet: excerpts of c36f6a64 (src/, DIFF.patch, real/ order 3 r11 metas + producer excerpt) and 07e95352 (fail/ job logs), git archive; src/test_binding_2k.py:280 fake test identity redacted (PROMPT.txt "Packet note").
+rc: 0; report bytes: 9559; no limit error in the err tail.
+first attempt (refused-filter/p01-filter-REFUSED.txt): P01 filter REFUSED the unredacted packet (an email-shaped fake test identity); nothing was sent.
+verdict: NOT YET (2 blocking). Dispositions: DISPOSITIONS.txt.

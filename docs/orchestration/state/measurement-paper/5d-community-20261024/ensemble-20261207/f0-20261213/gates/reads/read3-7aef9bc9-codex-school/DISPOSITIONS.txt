@@ -1,0 +1,63 @@
+Dispositions of read 3 (codex-school, gpt-6.2-sol high) of 7aef9bc9. All 12 findings were ACCEPTED and fixed in the
+commit that adds this record. Numbering follows the report's order. Tests and mutants named below are in
+gates/test_f0_gates.py, gates/mutants_f0_gates.py and launch/tests/.
+
+1  BLOCKER  the manifest or table can drift from the declared split
+   fix: ONE declaration, f0_gates.SPLITS + GROUP_N + group_of(). pkey_of refuses a member outside its declared
+        group; roster() checks 222 distinct names, the per-class and per-group counts; production_lines checks each
+        group's count. resolve_producers imports SPLITS/GROUP_N/PKEY from f0_gates. make_f0_tables.producers()
+        refuses a member named in a group other than its declared one.
+   tests: DeclaredGroups.*, Sbatch.test_production_refuses_a_group_count_off_the_declaration,
+          Fixture.test_job_takes_its_own_groups_producer_from_an_explicit_map
+   mutants: D1 D2 D3 D5 D6 (spot run: all killed)
+2  MAJOR  a duplicated jobs.tsv row can submit one pack twice
+   fix: login_f0.sh requires each row's k == its position (printf %03d ${#KS[@]}), before any sbatch
+   test: test_a_repeated_or_skipped_jobs_tsv_row_stops_before_any_sbatch; mutant J1
+3  BLOCKER  history simplification can omit a merged branch
+   fix: the ancestor search runs git log -m --full-history
+   test: test_a_branch_that_restores_the_bytes_before_its_merge_is_still_a_candidate
+   mutant: none. Dropping --full-history is EQUIVALENT on git 2.43: -m already walks a branch the merge leaves
+           TREESAME (measured on the test's history). The flag stays as the explicit, version-independent form.
+           No kill is claimed (the director accepted this, 2026-12-18).
+4  MAJOR  an empty side chain can bypass the off-line check; nested and octopus merges
+   fix: the merge must have exactly 2 parents, the producer behind the second only; the producer must be on
+        rev-list --first-parent of the second parent; the chain runs from it along that line
+   tests: test_a_producer_behind_a_nested_merge_stops, test_an_octopus_merge_stops,
+          test_a_producer_at_the_side_tip_resolves
+   mutants: L10 L11
+5  MAJOR  git-quoted paths
+   fix: log_paths() and tree_paths() read git log -z and ls-tree -z, decoded with surrogateescape
+   test: test_a_path_git_would_quote_is_read_as_its_bytes; mutant L12 (R4 and L1 re-pointed)
+6  MAJOR  the documented CLI refuses the committed s.out
+   fix: postfetch_lines() takes the transcript: the block strictly between the ONE line starting "table " and the
+        ONE line starting "postfetch rc=", which must read "postfetch rc=0"; or the block alone
+   test: DeclaredGroups.test_the_resolver_reads_the_committed_login_transcript; mutants T1 T2
+   check: resolve_producers.py on postfetch-run-20261217/postfetch-20261217T201640Z/s.out at e32cf894 reproduces
+          tables/f0-producers.json: every group's producer, interval, lineage, merge and members are identical. Only
+          the ref string differs (the 40-hex sha was passed instead of origin/main).
+7  MINOR  postfetch PASS over an incomplete roster
+   fix: the f0_gates.py postfetch CLI calls roster(t) before it reads a file; the login requires n == 222
+   tests: Sbatch.test_the_postfetch_cli_refuses_a_table_that_is_not_the_roster, test_postfetch_needs_every_reference
+   mutants: D4 (gates), G1 + P3 re-pointed (launch)
+8  MAJOR  jobcheck does not gate Features
+   fix: exactly one Features field matching ^gpu(&a100)?$ (fs4-t0-fleet-20261214 smoke receipt; the POT submit
+        receipt 1c3a64f2 s.out:23 also reads Features=gpu&a100); QOS must read gpu_<qos>
+   tests: test_the_node_features_are_read_back_and_gated, test_a_qos_without_the_gpu_prefix_stops
+   mutants: R11 R12 R13 (R7 re-pointed)
+9  MINOR  asserts under -O; t[2] before a length check; TypeError ordering
+   fix: PLANPY, pmap and the postfetch check exit "STOP python is running with assertions disabled" when
+        __debug__ is off; len(t) >= 4 is checked before t[2]; class_records type-checks each row before using it,
+        and main() catches TypeError
+   tests: test_the_login_python_refuses_to_run_without_asserts, test_the_resolver_type_checks_a_row_before_using_it
+   mutants: O1, T3
+10 MAJOR  the gates mutant baseline cannot reach the mutants
+   fix: the CPU-account source scan reads gates from HERE (the copy) and launch from REPO (F0_REPO)
+   check: mutants_f0_gates.py BASELINE rc=0 on a copy; the new mutants were killed in a spot run
+11 MINOR  fixtures
+   fix: the independent ruling roster in DeclaredGroups.F0R4_1; an explicit map with f0r4-1 None and f0r4-2 valid;
+        two records across groups (resolve) and two inside one group (refused); the gates fixtures use pkey f0r4-2
+12 MINOR  P6-submit-need-smoke
+   fix: the mutant changes only the need assignment (submit takes the smoke formula); the submit quota test
+        asserts the decision ("pscratch headroom 1048575 KiB is under 1048576")
+
+Also in this commit (DIR-RULING-EAV139-LOG-POT-1218, not from this read): F0 jobs reach EAV139_LOG (KI 150).

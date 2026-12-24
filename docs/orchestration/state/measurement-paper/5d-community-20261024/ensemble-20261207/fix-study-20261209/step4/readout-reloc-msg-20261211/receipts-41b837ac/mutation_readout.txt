@@ -1,0 +1,46 @@
+# HEAD 41b837acba5a504fa215e4620d9c4318ba7d2354
+# clean clone, Python 3.12.2, numpy 1.26.4, nice 19, one worker, BLAS threads 1, 2026-12-11T09:34:50Z
+# 5fba18cc764d95d1f61a5847d67f66465bd84ad9e7565f07d94711b1a0c23898  fs4_readout.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 51ee79777c964d82a99458dd66e686e23f7c6df086a2eabe7222fe60b3c8d15c  tests/test_fs4_readout.py
+# e0fa8b0e53493ee15f74b88b399ed5ce6489fb71aa5ea013d71794fce6eaebb5  tests/fs4_readout_mutation.py
+# 827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_readout_mutation.py --jobs 1 --only 'opened:'
+unmutated suite: 121 tests OK, none skipped, in the mirrored tree
+KILLED    opened: the roots are not checked                          by test_other_roots_than_the_staged_ones_fail
+KILLED    opened: a closure may record nothing                       by test_a_closure_that_recorded_nothing_fails
+KILLED    opened: an S or C3 row may open staged files               by test_an_s_or_c3_row_that_opened_a_staged_file_fails
+KILLED    opened: E is not a closure family                          by test_the_smoke_passes_on_its_eight_rows_and_on_six
+KILLED    opened: a root is a bare prefix                            by test_a_recorded_path_under_neither_root_fails
+KILLED    opened: a file without a pinned digest passes              by test_a_file_opened_outside_the_map_fails
+KILLED    opened: a staged-unpinned file passes                      by test_a_staged_but_unpinned_file_fails
+KILLED    opened: the check does not gate                            by test_a_file_opened_outside_the_map_fails
+MUTATION CHECK :: PASS (8 mutations)
+# exit 0
+# the touched line reverted to the old message: test_a_file_opened_outside_the_map_fails must FAIL
+# revert applied: rc 0
+test_a_file_opened_outside_the_map_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_file_opened_outside_the_map_fails) ... FAIL
+
+======================================================================
+FAIL: test_a_file_opened_outside_the_map_fails (nd-unfolding.tests.test_fs4_readout.T9Opened.test_a_file_opened_outside_the_map_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/rr-rcpt.9A7af5/clone/nd-unfolding/tests/test_fs4_readout.py", line 1360, in test_a_file_opened_outside_the_map_fails
+    self.assertEqual(got, [f"T0R/B/nominal(witness): {BANK}/extra_bkgw.npy has no pinned digest (not a relocation.json or ratio-relocation.json entry)"])
+AssertionError: Lists differ: ['T0R[62 chars]digest (not a relocation.json entry)'] != ['T0R[62 chars]digest (not a relocation.json or ratio-relocation.json entry)']
+
+First differing element 0:
+'T0R/[60 chars] digest (not a relocation.json entry)'
+'T0R/[60 chars] digest (not a relocation.json or ratio-relocation.json entry)'
+
+  ['T0R/B/nominal(witness): /stage/bank/extra_bkgw.npy has no pinned digest (not '
+-  'a relocation.json entry)']
++  'a relocation.json or ratio-relocation.json entry)']
+
+----------------------------------------------------------------------
+Ran 1 test in 0.756s
+
+FAILED (failures=1)
+# reverted run: rc 1 (must be 1); clone restored
+# exit 0
+# clone status: 0 lines

@@ -1,0 +1,4 @@
+gates passed: launcher 46f5ed650b9c2ae0d54c7b21851e474078d2f711b89a8c22585dd3602a632c32, mode fetch, script 01b57b5c3be6f15f8c4cb277268fc8ceba04caf8f1fbd1449818274dd1020437, token ACK-COV2D-EWFETCH-20261218T105618Z, window to 2026-12-18T11:56:18Z, fleet omni-fleet, cert 56352s
+OUT=/Users/josephbailey/e-witness-fleet/fetch-20261218T105637Z
+step fetch ssh_rc=0 (output not shown: commit OUT first)
+FETCH-PASS: 6 files; the tar's sha256 e5526d86deefb303b3eeb4bcb62bc8f21a764afbc1f68c94e3d57c2065608d4c; root/ unpacked (commit OUT, without fetch.out, before reading it)

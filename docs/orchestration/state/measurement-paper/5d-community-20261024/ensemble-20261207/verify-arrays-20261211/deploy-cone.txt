@@ -1,0 +1,10 @@
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207
+nd-unfolding/ensemble
+nd-unfolding/pv-ladder/readouts

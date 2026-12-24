@@ -1,0 +1,10 @@
+read: 15
+reader: codex-school2 (MEDIUM closure: the director's ruling (B) asked for a MEDIUM closure read on the narrowed diff)
+started: 2026-12-11T23:48:16Z  rc=0; report non-empty (8560 B); no limit error in the err tail
+header: model: gpt-6.2-sol, reasoning effort: medium
+packet: git archive of 17bcf049 (ens_capture, ensemble_common, ens_ll5d_b, fd_1b_inv, ll5d_b, test_ens_capture_refree, the pilot-part generator/driver/tests/DESIGN, make_final_c), DELTA.diff (origin/main..17bcf049, nd-unfolding + pilot-part + final-members generator/test), excerpts of re-smoke 3's s.out and the atime-*.json, the VM Linux run, read 14's report, DISPOSITIONS.txt (read 14's). Not committed (a scratch packet; packet.SHA256SUMS kept in the lane's scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: CODEX_HOME=~/.codex-school2 codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium --skip-git-repo-check --sandbox read-only -C $READ --output-last-message $READ/last.md "$(cat prompt.txt)" </dev/null > report.txt 2> codex.err
+verdict: REVISE.

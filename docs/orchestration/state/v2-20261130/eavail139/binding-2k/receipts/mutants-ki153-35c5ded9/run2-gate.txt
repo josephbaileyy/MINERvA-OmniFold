@@ -1,0 +1,6 @@
+ARMED 2026-12-18T20:53:10Z slots rows=595 ok=DIR-OK-KI153-5-RUN2B after=run1 pid 4046591
+GATE run 1 ended; seen at 2026-12-18T20:53:10Z
+run 1 killed 40/40; run 2 runs 79 of 119
+START head=35c5ded923decea5cc4fd3f168fcf7c2968c53ec pid=4011732 lstart=Fri Dec 18 20:53:10 2026 utc=2026-12-18T20:53:11Z timeout=23689s
+END head=35c5ded923decea5cc4fd3f168fcf7c2968c53ec pid=4011732 rc=1 PEAK_RSS_KB=198184 utc=2026-12-18T22:51:58Z summary=mutants: 78/79 killed; clone clean after: True
+tree after: 0 changes

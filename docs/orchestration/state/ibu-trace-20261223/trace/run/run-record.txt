@@ -1,0 +1,9 @@
+start 2026-12-23T11:37:12Z
+end 2026-12-23T11:37:17Z
+rc 0
+commit bff51b318f72c8f481a42913a29a0d573a544729
+dad3290d443f9bd820059cee2be59cfbf3428d428277bc530b6f8518a28515ea  docs/orchestration/state/ibu-trace-20261223/trace/trace2d.py
+9d6a3f67be6e92a5857c54b48ed2f6a95b4d64e9039be23a744f5b6cf5a3267d  docs/orchestration/state/ibu-trace-20261223/trace/PLAN.md
+7c4b5ea5b1aaa68f480ea61f121643713ed326d7a8dd6cf2aaa3d382996ed94c  docs/orchestration/state/ibu-trace-20261223/trace/run/trace2d.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/orchestration/state/ibu-trace-20261223/trace/run/stderr.txt
+python 3.12.16 numpy 1.26.4 uproot 5.6.2 one thread

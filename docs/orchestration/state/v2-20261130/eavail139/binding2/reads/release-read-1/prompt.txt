@@ -1,0 +1,32 @@
+You are an independent second reader of a launch package for a read-only HPC job. Read-only review: do not modify any file. Work only from the files in this directory (the packet); everything you need is here. Paths inside it mirror the repository.
+
+CONTEXT
+EAVAIL139 binding 2 produced, per detector band, a patched "v2" npz. For two bands (Muon_Energy_MINOS_0 and Muon_Energy_MINOS_1) the C-EXACT step reported DIFFER, so prod WITHHELD those two v2 files (receipts/prod-kept-20261210.txt, the indented "  WITHHELD" rows). A read-only diagnostic job (receipts/diag-fetch-20261211T044301Z/, the two diag-*.json reports, and receipts/diag-analysis-20261211/analysis.txt) found that the lateral and CV omnifiles differ only in the w_truth column, by a per-row ratio within about 0.94 to 1.05. EAVAIL139-BINDING-2.md sections 10.10 and 10.11 give the physics reason and the director's release criteria. Section 10.12 of EAVAIL139-BINDING-2.md describes this package.
+
+THE DIRECTOR'S APPROVED RELEASE CRITERIA (per band; ALL must hold, else STOP and no release):
+1. verify the CFS lateral omnifile at its active sha256;
+2. step 9: `eavail139_patch.py check --target-mev 139.57` on the kept v2, pinned to its prod-kept sha256 (5e091b83... for MINOS_0, e4f5269b... for MINOS_1); a sha mismatch must refuse;
+3. a ratio tool that FIRST reproduces the diag's digests (both trees, CV and lateral, with row counts) and reports no count before that holds; then requires row alignment; counts w_truth finite/positive/zero/negative/NaN/inf in the lateral AND the CV; requires a DIRECT per-row ratio lateral/CV in [0.90, 1.10] on every row of each tree; reproduces the extremes to 5 decimals; and counts the npz's w_truth (all finite and positive);
+4. exit 3 of the ratio tool = STOP = no release;
+5. the fill must show PAR=2 passing the memory rule PAR <= floor(0.80 * MEM_node / RSS) with RSS = the DIAG job's measured MaxRSS (not the driver's); cap: spent node-seconds + LIMIT_S <= 7848; LIMIT 00:20:00.
+
+FILES TO READ (all under docs/orchestration/state/v2-20261130/eavail139/binding2/ unless noted):
+- eavail139_release_ratio.py (new; the ratio tool) and eavail139_cexact.py (the reader functions it reuses: read_file, multiset_digest, TREES, TUPLE, GUARDED, READS);
+- make_config_b2.py (release mode: withheld(), diag_pins(), make_release_cfg(), ROOTS, PROBE, main);
+- config-release-Muon_Energy_MINOS_0.json and _1.json (the generated configs);
+- eavail139_b2_job.py (the driver that executes the steps: verify, tool steps with pins/pins_file/receipt/inputs);
+- fill_connect_b2.py (release phase: release_par, RELEASE_* constants, RELEASE_LINES, build) and eavail139_b2_connect_release.sh (the filled connect; compare with eavail139_b2_connect_diag.sh, the previously approved diag connect, for the release-only differences);
+- eavail139_b2.sbatch.template; nd-unfolding/eavail139_patch.py (its `check` subcommand and --pins handling);
+- test_release_ratio_b2.py, test_fill_b2.py (TestRelease, TestMakeRelease);
+- the receipts named above.
+
+QUESTIONS
+A. Does each criterion 1-5 hold in the code and configs as written? For each, cite file:line.
+B. Is there ANY input or path through which the ratio tool, the configs, or the driver could report PASS (exit 0 / release) when a criterion fails, or count before the reproduction gate holds? Consider: NaN/inf/zero/negative weights; misaligned or reordered rows; shape differences; a v2 whose bytes differ from prod-kept; the npz read vs the hashed bytes; a report file that already exists; extremes formatting/rounding; the two trees; a diag report for the wrong omnifile.
+C. Is the job read-only? Can any step write outside its own out/ namespace or modify a protected or prod file (the kept v2, the CFS omnifiles, the diag directory)? The connect runs a `du -sb` of the diag root: confirm it is read-only and not a gate.
+D. Are the fill's numbers derived from the right committed rows (the diag job 62991871's sacct-job.txt and sacct-steps.txt), fail closed on a wrong/missing/other-job row, and correctly placed in the connect (PAR, LIMIT, LIMIT_S, KEEP_BYTES, FILES_SHA pins)?
+E. Anything else that would make you stop this launch.
+
+OUTPUT
+Start with one line: VERDICT: GO, VERDICT: GO WITH NITS, or VERDICT: REVISE.
+Then findings, each labelled BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failing input or scenario. Do not report style. Say explicitly which of A-E you checked and found nothing in.

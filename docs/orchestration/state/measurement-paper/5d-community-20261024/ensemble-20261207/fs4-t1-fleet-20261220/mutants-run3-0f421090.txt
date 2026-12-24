@@ -1,0 +1,5 @@
+baseline head=0f4210901d5bc86846d11df1afdec384f86978a9 rc=0 failed=[] seconds=105.4
+baseline census: clone (116, []), live (116, [])
+BASELINE PASS
+pignrc	KILLED	rc=1 by=test_deploy_stops_on_a_failed_ignored_status seconds=25.9	login_t1.sh: a failed status --ignored counted as 0 (the piped form)
+mutants: 1 killed, 0 survived, 0 invalid, 0 undone, of 1

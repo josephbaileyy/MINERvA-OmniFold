@@ -1,0 +1,30 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (cleared for this script's python; the job unsets it too)
+host=login36 start=2026-12-17T23:41:28Z M=eaedc7c2c9144ab71cb2c23f37e70eb1a84051e8 mode=submit PW=/pscratch/sd/j/josephrb/eav139-potread-20261217T234128Z
+squeue (start): []
+host=login36 start=2026-12-17T23:41:28Z M=eaedc7c2c9144ab71cb2c23f37e70eb1a84051e8 mode=submit pid=1187176
+wrapper porcelain=[] head=eaedc7c2c9144ab71cb2c23f37e70eb1a84051e8
+2d-unfolding/playlist_manifests/MEFHC_Data.txt: OK
+docs/orchestration/state/2d-closeout/playlist-spread-20261014/outputs/potcheck.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job_fence_check.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_readset.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/flux4-20261126/production-config.ready.json: OK
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/expected-u.json: OK
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py: OK
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/readset-potread.tsv: OK
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh: OK
+== iris m3246_g             1650.7            90000.0    168129.3     180000.0
+m3246_g balance_node_h=180000.0 - 168129.3 this=0.5 rc=0
+== lfs quota
+      /pscratch 19147193916  21474836480 32212254720       - 8657178  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+job_fence_check rc=0: {"atime_agreed": [], "atime_files": 363, "atime_hits_remaining": [], "hits": 0, "protected_paths": 36, "read_mode_mismatch": [], "root_traversed": "/pscratch/sd/j/josephrb", "rows": 1818, "self_exempt_hits_per_file": {"docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/fetch/OUT-fetch/out/atime.json": 0, "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/submit/OUT-submit/atime.txt": 0, "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/fetch/OUT-fetch/out/atime.json": 0, "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/submit/OUT-submit/atime.txt": 0}, "self_exempt_records": 4, "traversal_relations_accepted": []}
+squeue (before sbatch): []
+63387900 records=1 JobId=63387900 JobName=eav139_potread Account=m3246_g QOS=gpu_debug Requeue=0 TimeLimit=00:30:00 NumNodes=1-1 Features=gpu&a100 OverSubscribe=NO TresPerNode=gres/gpu:4
+63387900 Requeue=[0] (want 0; recorded; the job refuses a restart)
+63387900 OverSubscribe=[NO] (want NO; recorded)
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63387900 PENDING Priority N/A]
+JobId=63387900 JobName=eav139_potread Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 Features=gpu&a100 SubmitLine=sbatch TresPerNode=gres/gpu:4 
+end=2026-12-17T23:43:55Z
+RELAYED tee_rc=0
+SUBMITTED job=63387900 PW=/pscratch/sd/j/josephrb/eav139-potread-20261217T234128Z

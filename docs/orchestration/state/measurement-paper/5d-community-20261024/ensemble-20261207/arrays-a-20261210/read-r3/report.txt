@@ -1,0 +1,81 @@
+VERDICT: BLOCK
+
+status
+
+r2-1 OPEN (The table command now goes through the fence, and an absolute `/tmp/x.json` is refused. `--argv-json relative.json` and `--argv-json /tmp/argv.data` still bypass the JSON scan. The inherited scanner can also open a linked JSON before the new path check.)
+
+r2-2 OPEN (The original prefix, compound dependency, and failed `scontrol` cases are refused. A successful read-back with a matching `Dependency=` followed by a second conflicting field still passes.)
+
+r2-3 CLOSED (The manifest preserves a leading tab in the pathname, the explicit subshell preserves the `PIPESTATUS` check, and a failed `show()` hash or stat sets the fetch failure status.)
+
+r2-4 OPEN (The committed plan fixes the counts, but a wrong roster slice can still pass. A young lane in a partial wave also bypasses the preceding wave’s End check.)
+
+r2-5 OPEN (The real wrapper layout fits, and extra products and wrong SUMS hashes are refused. Matching the SUMS hash alone still accepts an empty listing, and the frozen reader opens `run.json` before the new check.)
+
+r2-6 OPEN (Polling removes launch-order waits and other lanes’ validation from the measurement. A 999.2-second step can still record 998 seconds, and a step under 999 can round up to a refusal.)
+
+r2-7 OPEN (Missing identity fields now fail. A complete set of records with the same wrong preflight job and kinematics identity still passes, as can a full roster with one task and its witness missing.)
+
+r2-8 OPEN (The login now runs the shared plan checks before smoke submission. `note: null`, a numeric `run_tag`, and a pinned pilot verdict explicitly saying `not PASS by the stated rule` still pass their respective checks.)
+
+r2-9 OPEN (Ordinary decimal boundaries, duplicate rows, and the prior malformed fields are handled. Default Decimal precision still admits a syntactically valid balance just below 39 when enough digits are supplied.)
+
+r1-1a OPEN (The table and member scans still miss JSON inputs selected by relative or extensionless paths. See r2-1.)
+
+r1-1b CLOSED (The specified punctuation after a protected root is caught, and filename continuations such as `.bak` remain allowed.)
+
+r1-1c RECORDED-OK (A planted kinematics symlink is outside the fresh-PW, run-only writer model. Pilot evidence supports the expected generated-table layout.)
+
+r1-2 RECORDED-OK (The name-based cancellation fallback is scoped under the stated protocol if each held window permits one launch and stays held through remote cleanup. The token check itself permits replay.)
+
+r1-3 OPEN (Extra keys can no longer shadow the computed price or task count, and the smoke checks the plan before `sbatch`. The remaining plan validation gaps are in r2-8.)
+
+r1-4 CLOSED (The tab-led pathname, pipeline status, and masked `show()` failures from read 2 are addressed.)
+
+r1-5 OPEN (A failed or stalled relay can leave jobs active and return zero while the authoritative laptop receipt is missing.)
+
+r1-6a OPEN (The expected files are checked before reading, but a direct production invocation can supply the smoke’s deploy as `--wrapper` and that deploy’s plan as `--plan`.)
+
+r1-6b RECORDED-OK (Redirected attempt directories are outside the run-only writer model. The verifier also refuses symlink components in the emitted paths.)
+
+r1-7 OPEN (The matching-field check still does not bind the witness to the actual preflight, first table, and pinned task slice. See r2-7.)
+
+r1-8 OPEN (An inadequate SUMS listing can still produce member PASS, and the inherited early record read remains. See r2-5.)
+
+r1-9 OPEN (The six pre-setup unsets close the original inherited `PYTHONPATH` example. Ordinary Python startup still allows user-site hooks and paths added by setup. Pilot parity establishes one working environment.)
+
+r1-10 OPEN (The receipt enforces 999 seconds against a process-poll estimate with error on both sides of the boundary. See r2-6.)
+
+r1-11 OPEN (The packing checker can still certify the wrong roster slice or skip an overlap check during a partial live wave. See r2-4.)
+
+r1-12a OPEN (The node and hold checks are present. The dependency read-back still admits conflicting fields, and the amount sent to the iris check can already have been rounded down.)
+
+r1-12b RECORDED-OK (The factual reason is accurate. This launch writes to scratch, and §7 item 3 owns the later CFS copy. §4 still names both quotas at submit. Moving the CFS check remains a director ruling.)
+
+r1-13 CLOSED (The laptop launcher refuses an inherited `ENS_DRY_RUN`, including an empty value, before connecting.)
+
+New findings
+
+1. BLOCKER pkg/run_arrays_a.py:275–306, pilot/run_pilot.py:195–204. The driver uses `if p.suffix == ".json" and p.is_absolute():`, while the wrapper’s `--argv-json` accepts a `Path` without either restriction. A table-only `--argv-json /tmp/argv.data` containing a protected path passes the driver’s fence. Also, `rp.check_blinding("table", tcmd, [], wrapper)` runs before `json_named`, and its `p.read_bytes()` can open a wrapper-local linked file before `regular` refuses it. Parse the wrapper’s actual file-taking options, check their paths and committed identities before any content read, and scan each checked JSON once. The supplied roster and table command use the expected JSON paths, and their reconstructed arguments produced zero fence hits.
+
+2. MAJOR pkg/login_arrays_a.sh:118–127, 270–273, 310–318. The submit sets `DONE=1` before `relayed`, which ends with `echo "RELAYED tee_rc=..."`. If the tee exits with 1 or never writes its status, the relay can report the warning and the login still exit 0. Both cases returned zero in a Bash stub. The `SUBMITTED` line can be missing from laptop OUT while cleanup is disabled. Make publication of the job IDs a checked success condition before setting `DONE`, and propagate relay failure. If success requires confirmed receipt at the laptop, use an acknowledgement from the laptop.
+
+3. MAJOR pkg/run_arrays_a.py:573–598, 634–636, ref/ensemble_class_verify-excerpt.py.txt:30–35. `rp.sha256_file(sums) == marker.get("sha256sums_sha256")` authenticates the SUMS bytes without checking what they list. A correct four-entry marker with the hash of an empty `SHA256SUMS` passed in memory. The verifier requires the SUMS entries to equal `products` and rejects duplicate marker keys, which `json.loads` currently collapses. The worker also still calls `rp.read_record(...)` before `member_checks`, so a linked `run.json` can be opened and only then refused. Parse and compare the SUMS and marker with duplicate rejection, and derive the attempt verdict and metadata from the same checked, hashed run record. The strict three-file `product/` layout itself agrees with the wrapper’s publication excerpt and pilot-c’s reported layout.
+
+4. MAJOR pkg/run_arrays_a.py:495–499, 617–634. The start timestamp is taken after `launch`, and the end is sampled at `proc.poll()` with `time.sleep(POLL_S)`. In a simulated run, a 999.2-second step with a two-second start-sampling delay recorded 998.0. In the other direction, the poll or `srun` startup delay can make a qualifying step miss the gate. Bind each member to the wrapper’s `slurm_job` and `slurm_step` and apply the limit to that step’s accounting elapsed time at smoke acceptance.
+
+5. MAJOR pkg/check_packing_arrays_a.py:94–105, 138–155, 185–192, 250–268. The independent plan supplies counts, but `names = rec.get("members")` still lets the driver supply the expected wave names. Task 0 passed with task 1’s 16 names in both the record and accounting. A bracket row marked `CANCELLED` also excused missing tasks, and an extra pending task 11 was ignored. Finally, `starting ...; continue` skips the End comparison. I reproduced PACKING PASS with one young wave-2 step and an `Unknown` End in wave 1. Derive names and order from the pinned roster slice, validate the state and index set of grouped pending rows, and check every observed later start against the preceding wave before granting a live partial-wave allowance.
+
+6. MAJOR pkg/class_manifest_arrays_a.py:83–93, 113–147. `pf.get("job")` requires only a truthy value, and `ident = mine` makes the first main record the authority for every other record. A synthetic complete class passed with job `999` in every task record against job `55` in preflight, and with an empty kinematics path. A second case emitted 175 members and only ten witnesses by placing task 10’s members in task 9 and omitting task 10. Bind the job to the passing preflight and the kinematics path and digest to the passing first record. Check each task’s member list and witness against its committed slice before emitting a complete class.
+
+7. MAJOR pkg/run_arrays_a.py:695–715. The path check sets `wrapper = a.wrapper.resolve()` and validates the plan relative to that caller-selected directory. With a production PW and its correct table, `--wrapper <smoke PW>/deploy/wrapper --plan <that deploy’s plan>:<sha>` passes the location gate and reads the smoke deploy. Bind the wrapper and producer to the production PW’s own deploy on the real entry point, and load the canonical files that were checked.
+
+8. MAJOR pkg/sbatch_arrays_a.sh:28–33, 71–85, pilot/run_pilot.py:233–237. The setup may restore import paths after the unsets. With normal Python user-site loading enabled, a `sitecustomize.py` in the interpreter’s user site runs during `python3 -c 'import ROOT'` and in the pilot-style `python -B` member process. The interpreter path and version can still match. Control startup after activation, retain only the import paths the bound setup needs, and verify the resulting environment with the same-M smoke.
+
+9. MAJOR pkg/run_arrays_a.py:337–365, 383–388. The shared plan validator accepts a null top-level `note` and tests `str(s["run_tag"])`, so it accepts `run_tag: 7`. `all(w in first for w in PILOT_PASS_WORDS)` also treats `pilot-c REAL SUBMIT VERDICT: FAIL, not PASS by the stated rule` as passing when the document is pinned. Validate the complete plan schema and parse an explicit affirmative pilot verdict.
+
+10. MAJOR pkg/login_arrays_a.sh:214–224, pkg/cap_arrays_a.py:44–53. The iris comparison uses `b = Decimal(...) - Decimal(...)` at the default precision. Used `0`, allocated `38.99999999999999999999999999999`, and charge `19.5` returned success. Separately, `return round(held, 3)` discards charge precision before the login receives it. A `00:15:01` first limit yields `19.500277…` node-h with the other supplied limits but sends `19.5` to iris. The supplied minute-aligned plan itself is exactly 19.5. Compare exact balances against the exact held duration and round only for display.
+
+11. MINOR pkg/login_arrays_a.sh:295–306. The regex `\ Dependency=([^ ]*)\ ` takes the first matching field from the flattened output. A mocked successful `scontrol` response with `Dependency=afterok:123(unfulfilled) Dependency=afterany:999` reached the release path. Require exactly one matching job record and one dependency field in that checked response. The earlier prefix and failed-command reproductions now stop.
+
+I checked the supplied pins, reconstructed all 450 attempt JSON digests, and exercised the changed gates with in-memory Python cases and local Bash 3.2 stubs. I did not connect, submit, or run a job. I did not execute Bash 5, inspect live Slurm or quota output, read the deployed setup scripts or staged filesystem, run the full wrapper or verifier, or inspect pilot-c’s raw fetch.

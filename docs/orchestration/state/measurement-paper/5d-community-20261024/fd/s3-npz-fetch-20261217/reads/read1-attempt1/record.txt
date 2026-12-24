@@ -1,0 +1,10 @@
+S3 npz fetch package, READ 1, attempt 1: REFUSED by the P01 gate before any send (not a read).
+reader (not reached): codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol, reasoning effort high, sandbox read-only
+via: ~/director-tools/hub/outside_read.sh (P01 gate); p01-filter.txt + packet-manifest.txt here are the gate's own output
+packet: git archive of 34d6182688a4c77fca8bee2e0f3b9f0f54da4efd (this dir's 8 files + fleet_test_support.py, flattened) + PROMPT.md (= prompt.txt)
+start 2026-12-17T19:37:02Z, wrapper rc 3 at 2026-12-17T19:37:02Z: "filter did not PASS (rc 1); nothing sent"
+hits (the filter's labels, one each): cov2d-protected marker in README.md (the token placeholder "ACK-COV2D-S3NPZFETCH-<UTC>",
+not a whole token, so the lane-name allow form does not cover "COV2D-"); protected data path in port-vs-f1copy.diff (the
+tests' lock-file literal, allowed only inside a test_*.py file)
+fix: README reworded; attempt 2's packet carries the F1 package's files at the port base under old/ in place of the diff
+RENAMED 2026-12-18 (tier3-design): p01-filter.txt -> p01-filter-REFUSED.txt with git mv, bytes unchanged. The hosted OUTSIDE-READS check (check_outside_reads.py) requires one PASS line in every added p01-filter.txt. This attempt was refused and sent nothing, so it has no report and no PASS. The name follows the precedent ensemble-20261207/ll5d-launch-20261209/read-subset-r1/attempt1-refused/p01-filter-REFUSED.txt.

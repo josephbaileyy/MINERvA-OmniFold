@@ -1,0 +1,11 @@
+The packet was a scratch directory of COPIES (not committed here), built by git archive / git diff at head
+fcb73d21f5fc2797da3b4a46f23bd2124fced463, bound M 628df3446e10d7b2a8251c3a68208ed02b1c9fee:
+- D1-code-tests.diff: git diff M head for make_config_b3.py, eavail139_equiv.py, eavail139_b3p_connect.template.sh, test_make_config_b3.py,
+  test_eavail139_equiv.py, test_connect_b3p.py, mutants_eavail139_b3.py, binding-u1 make_config_u1.py and test_make_config_u1.py;
+- D2-ub-fixture.diff: git diff M head for binding-u1/test-fixtures; D3-records.diff: the two binding records;
+- D4-configs-modulo-root.diff: diff -u of config-p-{cv,mp1,b5}.json at M and head, each root replaced by eav139-b3-pX;
+- D5-connect-filled.diff: git diff M head for eavail139_b3p_connect.sh and protected-list.txt;
+- src/: git archive head of the files named in prompt.txt; one file's sha checked against git show (make_config_b3.py);
+- evidence/: p2-equiv-b5_PA.json and p2-STOP-LINES.txt by git show from run/eav139-b3p2-fetch-20261211; the inventory's
+  fd-ct-5b-20261030/flux row (grep); fill_connect_b3.py check at head (OK, rc 0, tree clean).
+inputs-sha256.txt lists every packet file's sha256.

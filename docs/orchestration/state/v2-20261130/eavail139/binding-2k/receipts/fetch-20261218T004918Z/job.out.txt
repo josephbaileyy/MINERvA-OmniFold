@@ -1,0 +1,4 @@
+[pvl] config-139 sha256 85e5d561e5442948786d4c9d8d68b8ee7b849c76d77253fe4d842fcf474f907f
+[C-DEF] reference: m_pi 0.13957 GeV, sha256 daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6
+[C-DEF] vertex genie_mec: m_pi 0.13957 GeV, sha256 a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041
+[C-DEF] vertex nuwro: m_pi 0.13957 GeV, sha256 68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4

@@ -27,7 +27,7 @@ MF, RD = "fs4_manifest.py", "fs4_readout.py"
 FILES = (MF, RD)
 T = "test_fs4_readout"
 COPIED_TESTS = (f"{T}.py", "fs4_readout_mutation.py")
-EXPECTED_TESTS = 120
+EXPECTED_TESTS = 121
 
 LIST = "test_a_malformed_list_refuses"
 BLOCK = "test_a_new_product_needs_the_wrappers_block"
@@ -312,12 +312,21 @@ MUTATIONS = [
     ("a pinned file's sha256 is not checked", RD, "    if M.sha256_bytes(data) != sha256:\n", "    if False:\n",
      "test_the_cli_stops_when_a_pinned_file_is_not_the_pinned_one"),
     ("the two files' staged roots need not agree", RD, '    if roots != {"bank": pins["bank"], "detector_dir": pins["detector_dir"]}:\n', "    if False:\n",
-     "test_the_staged_map_is_built_from_the_two_committed_files"),
+     "test_the_staged_map_is_built_from_the_three_committed_files"),
     ("a pinned file the stage did not copy counts", RD, 'for p, v in pins["files"].items() if p in staged}\n', 'for p, v in pins["files"].items()}\n',
      "test_a_relocation_entry_without_a_digest_fails"),
     ("relocation.json is read without its pin", RD, "staged_map(pinned(RELOCATION, RELOCATION_SHA256), ",
      "staged_map(json.loads((repo / RELOCATION).read_bytes()), ", PINNED),
-    ("pins.json is read without its pin", RD, ", pinned(PINS, PINS_SHA256))\n", ", json.loads((repo / PINS).read_bytes()))\n", PINNED),
+    ("pins.json is read without its pin", RD, ", pinned(PINS, PINS_SHA256)),\n", ", json.loads((repo / PINS).read_bytes())),\n", PINNED),
+    # the T0 fix (2026-12-10): ratio-relocation.json's staged fine ratios, a third recorded root
+    ("ratio-relocation.json is read without its pin", RD, "pinned(RATIO_RELOCATION, RATIO_RELOCATION_SHA256))\n",
+     "json.loads((repo / RATIO_RELOCATION).read_bytes()))\n", PINNED),
+    ("the ratios' root is not a staged root", RD, '"roots": {**staged["roots"], "ratios": root}', '"roots": staged["roots"]',
+     "test_the_staged_map_is_built_from_the_three_committed_files"),
+    ("a staged ratio outside its root counts", RD, '        if os.path.dirname(f["staged"]) != root or not M._HEX.match(str(f.get("sha256"))):\n',
+     '        if not M._HEX.match(str(f.get("sha256"))):\n', "test_the_staged_map_is_built_from_the_three_committed_files"),
+    ("the staged ratios get no digest", RD, '        digest[f["staged"]] = f["sha256"]\n', "        pass\n",
+     "test_the_real_ratio_relocation_is_the_entrys_and_adds_its_four_files"),
     ("the s5c contract is read without a pin", RD, "            contract = pinned(S5C_CONTRACT, S5C_CONTRACT_SHA256)\n",
      "            contract = json.loads((repo / S5C_CONTRACT).read_bytes())\n", PINNED),
     ("the H2 definition is read without a pin", RD, "            pinned(H2_DEFINITION, H2_DEFINITION_SHA256)  #", "            pass  #", PINNED),
@@ -329,7 +338,7 @@ MUTATIONS = [
      "            fd_readout = json.loads((repo / FD_READOUT).read_bytes())\n", PINNED),
     ("the staged roots are relocation's originals", RD, '    roots = {"bank": relocation["bank"][1], "detector_dir": relocation["detector_dir"][1]}\n',
      '    roots = {"bank": relocation["bank"][0], "detector_dir": relocation["detector_dir"][0]}\n',
-     "test_the_staged_map_is_built_from_the_two_committed_files"),
+     "test_the_staged_map_is_built_from_the_three_committed_files"),
     # ------------------------------------------------------------------ W5: the erratum's set
     ("set: the supported J are not checked", RD, SET_LINES, without(SET_LINES, "tuple(supported) != J_SUPPORTED or tuple(unsupported) != J_UNSUPPORTED or "), SET),
     # one mutant for the pair: 12 entries with one repeated also change the union's count

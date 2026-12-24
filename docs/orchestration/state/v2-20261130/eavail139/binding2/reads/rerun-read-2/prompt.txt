@@ -1,0 +1,23 @@
+You are a second reader of a NERSC launch package for a physics analysis: read 2, a MEDIUM follow-up, SCOPED TO THE
+FIXES. Read-only: do not run anything that writes outside your sandbox, and do not contact any network.
+
+The packet (this directory) is a git archive at 199534a311d0a82b3eab5676124012be4fb674c2 of the binding-2 files, with:
+- READ-1-REPORT.md: read 1's findings at 0e3293c6 (2 MAJOR, 5 MINOR; VERDICT: REVISE);
+- FIXES-0e3293c6-to-head.diff: the fixes;
+- RERUN-DIFF-45c86496-to-head.diff: the whole rerun change, for context;
+- SECTION-10.14-draft.md: the doc text, revised for read 1's two doc MINORs;
+- SHA256SUMS-packet.txt.
+
+For each read-1 finding, say whether the fix closes it, with file:line. Then check that the fixes introduced no new
+defect, in particular:
+- the after step's new "consumes" entry against eavail139_b2_job.py's step_tool consumes check (the field is "path");
+- the lstat tool's new refusals: can any of them refuse a GOOD run on NERSC? The driver's preflight already requires
+  every receipt path and the out/ directory to equal their realpath;
+- the rerun fill's release-row job-id check;
+- whether release, diag, pilot and prod outputs are still unchanged.
+On the cap: the director approved the raise to exactly 9565 node-s for a 3000 s limit. Read 1 noted that a TIMEOUT can
+be charged ~20 s past the limit; the draft now records that. Say whether you see it as a defect of the package or a
+residual for the director.
+
+Report findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failure scenario. Do not report
+style. End with exactly one line: "VERDICT: GO", "VERDICT: GO WITH NITS" or "VERDICT: REVISE".

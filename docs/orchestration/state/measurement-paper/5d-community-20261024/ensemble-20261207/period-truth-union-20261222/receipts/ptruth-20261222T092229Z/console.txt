@@ -1,0 +1,4 @@
+blinding: the snapshot names no .tape path
+gates passed: launcher 4d20a5c6c1bdb3fa214ff609ab3f8e8fd12f63dfce6a74fb0be455b189983a89, mode ptruth, script 6e89ec62a2ec363c30b2ab5503600f095b612e403b4be508bba9d5bd2d8636df, token ACK-COV2D-PTRUTH-20261222T092207Z, AC, cert 49994s
+OUT=/Users/josephbailey/fs4-data/ptruth/ptruth-20261222T092229Z
+step s ssh_rc=0 (output not shown: commit OUT first)

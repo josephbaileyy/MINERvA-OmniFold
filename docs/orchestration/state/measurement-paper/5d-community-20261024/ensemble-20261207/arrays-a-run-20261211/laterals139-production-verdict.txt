@@ -1,0 +1,31 @@
+laterals139 PRODUCTION at M 68273e62: VERDICT by the stated rule (ibu-chi, 2026-12-18). The ruling is the director's.
+Under DIR-GO-LAT139-SUBMIT-2-20261218. Debug receipt: debug-run.json 0ceff0a1 (job 63416535, deploy_commit == M;
+laterals139-debug-63416535-verdict.txt).
+
+Inputs, all committed unread before they were read:
+- the submit OUT  submit-20261218T142600Z/  (commit 79834e9c, s.out 7d069078): SUBMITTED first=63424939 main=63424940
+  repeat=63424941 array=0-2%3, PW /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z
+- the end-fetch OUT  fetch-20261218T152426Z/  (commit 5dd57c34, s.out 4262c002, 3330 lines, last line end=... rc=0)
+
+Checks:
+1. Jobs, from cov2d STATUS (ACK-COV2D-STATUS-20261218T144111Z, ...150106Z, ...151306Z): all 7 COMPLETED 0:0.
+   first 63424939 00:04:03; main 63424940_0/1/2 00:13:31/00:13:41/00:12:57; repeat 63424941_0/1/2 00:12:39/00:12:37/00:12:39.
+2. check_packing_arrays_a.py on the fetch s.out (at M): rc 0, "PACKING PASS", no log tail in the fetch
+   (output: fetch-20261218T152426Z-check-packing.txt).
+3. Every record (sha256 reproduced from the printed bytes) has class laterals139, deploy_commit
+   68273e627981993d03c901b6ed918719edbe2532 (== M), producer_commit c1cba7bfb214a82abde5580c72c9ef3c4704e73f, pass_all true:
+   preflight; first (node nid001772, 10 table steps, all rc 0); main task-0/1/2; repeat task-0/1/2.
+4. Main members, all verdict PASS, rc 0 (10 of 10):
+   task-0 nid001353: lat_BeamAngleX_0 753.4 s, lat_BeamAngleX_1 755.4, lat_BeamAngleY_0 764.4, lat_BeamAngleY_1 770.4
+   task-1 nid001477: lat_MuonResolution_0 752.5, lat_MuonResolution_1 764.5, lat_Muon_Energy_MINERvA_0 780.5, lat_Muon_Energy_MINERvA_1 753.4
+   task-2 nid001772: lat_Muon_Energy_MINOS_0 732.1, lat_Muon_Energy_MINOS_1 739.1
+   (debug basis 727.1/729.1 s; main TL 0:21)
+5. C-REPEAT, one witness per task, each on another node than its main run, pass true, the column and union files
+   bitwise equal (same sha256 twice), and the product comparison PASS:
+   lat_BeamAngleX_0          jobs 63425278 / 63424948  nodes nid001353 / nid001477
+   lat_MuonResolution_0      jobs 63425279 / 63424949  nodes nid001477 / nid001353
+   lat_Muon_Energy_MINOS_0   jobs 63424940 / 63424941  nodes nid001772 / nid001293
+6. Charge: iris m3246_g row at submit (submit s.out:48-50) "balance_node_h=180000.0 - 168406.3 this=2.25 rc=0".
+
+VERDICT by the rule: PASS (10 members + 3 repeat witnesses). Class admission is NOT claimed here: README step 7
+(class_manifest_arrays_a.py on NERSC + its verifier) runs under its own GO.

@@ -1,0 +1,684 @@
+{
+ "schema": "eav139-2k-mutation/1",
+ "head": "35c5ded923decea5cc4fd3f168fcf7c2968c53ec",
+ "names": [
+  "EV_SQ_BASE_OFF",
+  "EV_INPUTS_NOT_CHECKED",
+  "EV_CODE_NOT_CHECKED",
+  "EV_VERTEX_SOURCE_NOT_CHECKED",
+  "EV_TRUTH_CUT_OFF",
+  "EV_PZMAX_CELLS_VALUE_OFF",
+  "EV_RHO_K_OFF",
+  "EV_SQ_RELATION_OFF",
+  "EV_PZ_ASSIGNED_OFF",
+  "EV_K_PRIOR_OFF",
+  "EV_ROW_K_OFF",
+  "EV_REFERENCE_OFF",
+  "EV_SQ_K_OFF",
+  "EV_NCELLS_OFF",
+  "INPUT_WALK_LINK_OFF",
+  "INPUT_WALK_REGULAR_OFF",
+  "INPUT_REHASH_OFF",
+  "DERIVE_DROPS_A_KEPT_LINE",
+  "DERIVE_ANCHOR_AT_LEAST_ONCE",
+  "PARENT_PIN_OFF",
+  "PIN_DROPS_XSEC_ND",
+  "NEED_NO_OUTPUT_MARGIN",
+  "GRID_AXES_REORDERED",
+  "RENDER_NO_CONFIG_CHECK",
+  "CONFIG_NOT_AT_HEAD_OK",
+  "CONFIG_UNTRACKED_OK",
+  "CONFIG_CHANGED_OK",
+  "CONFIG_DRIFT_OK",
+  "CHECK_TEXT_NOT_BYTES",
+  "CHECK_NO_EXEC_BIT",
+  "CHECK_ANY_EXEC_BIT",
+  "RECEIPT_TREE_OFF",
+  "RECEIPT_BYTES_OFF",
+  "RECEIPT_NESTED_SLOT",
+  "RECEIPT_ANY_SUBTREE",
+  "CDEF_ANY_SCHEMA",
+  "CDEF_PF_CHECK_OFF",
+  "CDEF_PF_RELATIVE_OK",
+  "CDEF_PF_ANY_SHA_TEXT",
+  "CDEF_NO_REHASH",
+  "CDEF_PRE_MASS_UNREAD",
+  "CDEF_NULL_LABEL_REROUTED",
+  "CDEF_NONOBJECT_DEFS_OK",
+  "CDEF_ANY_ERROR_ESCAPES",
+  "CDEF_PRE_DEFS_NONOBJECT_OK",
+  "CDEF_OPENED_NOT_CHECKED",
+  "CDEF_REPLACED_AFTER_OK",
+  "CDEF_INPLACE_AFTER_OK",
+  "CDEF_PF_NONCANONICAL_OK",
+  "CDEF_PRODUCT_ROOT_NOT_ABS",
+  "CDEF_PF_ANY_ROOT",
+  "CDEF_PF_LINK_OR_PIPE_OK",
+  "CDEF_PF_LINKED_DIR_OK",
+  "CDEF_ROUTE_NONPOS_SHAPE_OK",
+  "CDEF_ROUTE_NOT_LOGGED",
+  "CDEF_ROUTE_NO_FINITE",
+  "CDEF_ROUTE_NO_SIZE",
+  "CDEF_ALWAYS_PROVENANCE",
+  "CDEF_SCHEMA_NOT_ORDER3S",
+  "E6_OFF_IN_THE_DERIVATION",
+  "E6_OFF_IN_THE_LAUNCHER",
+  "E7_ACTIVATION_STATUS_IGNORED",
+  "E7_PREFIX_RC_IGNORED",
+  "E10_SUBSTRING",
+  "E10_RC_IGNORED",
+  "E8_HIDDEN_OFF",
+  "PRE_HASH_OFF",
+  "E8_NOCASE",
+  "E8_LS_FILES_FAIL_CLEAN",
+  "INPUT_ROWS_TWO_PINS_OK",
+  "E8_FAILED_STATUS_CLEAN",
+  "E9_CPU_ACCOUNT_IN_THE_DERIVATION",
+  "E9_CPU_ACCOUNT",
+  "E9_CPU_CONSTRAINT",
+  "E9_NO_EXCLUSIVE",
+  "GATE_BINDS_OFF",
+  "GATE_SHORT_FORMS_OFF",
+  "PREP_CHECK_TEXT_NOT_BYTES",
+  "PREP_CHECK_NO_EXEC_BIT"
+ ],
+ "harness_sha256": "5139a92e71efe98a9baef36696431c647c0b19e14349737318a84b35c0ba6921",
+ "files": {
+  "make_connect_2k.py": "63d25fc46ec3cc8385b8d52b15bde29e4b2b09dd9cbf539945a186c5d2f44e9a",
+  "test_connect_2k.py": "51f13687bce887c4a4b489f20f7ce36cba30bea0ee706ffb92f5d35241e1cad6",
+  "make_prep139.py": "c97dee65e60873efc44b09fd56ef2deab837f9b9258bac35397c875295a80ef7",
+  "test_binding_2k.py": "aca756868c692ef6d295c38dd0f7b0ae0fccb654b1c9169a5c224e281aebcf3e",
+  "sbatch_pvl_prep139.sh": "8855d61c72493122ac4d672e56dbc106f31cd77b79a4e0ff0c225f3d371b8113",
+  "make_pvl_config139.py": "744a40322f43b210ade8d5bfffbb17d96ea1d4904468ecb3afee8909d2110068",
+  "check_def139_inputs.py": "6706d70917dd582be802d2e6407ff55b34bdfbbd31c5d3aa0c6d7526d9b83209"
+ },
+ "baseline": {
+  "test_binding_2k.py": {
+   "rc": 0,
+   "tests": 56,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 56 tests in 0.540s",
+    "",
+    "OK"
+   ]
+  },
+  "test_connect_2k.py": {
+   "rc": 0,
+   "tests": 63,
+   "not_ok": [],
+   "skipped_allowed": [
+    "test_no_config_refuses"
+   ],
+   "tail": [
+    "Ran 63 tests in 480.748s",
+    "",
+    "OK (skipped=1)"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "connect",
+   "name": "EV_SQ_BASE_OFF",
+   "test": "test_unusable_ratio_content",
+   "verdict": "killed",
+   "why": "test_unusable_ratio_content FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_INPUTS_NOT_CHECKED",
+   "test": "test_ratios_inputs_and_code_must_be_the_pins",
+   "verdict": "killed",
+   "why": "test_ratios_inputs_and_code_must_be_the_pins FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_CODE_NOT_CHECKED",
+   "test": "test_ratios_inputs_and_code_must_be_the_pins",
+   "verdict": "killed",
+   "why": "test_ratios_inputs_and_code_must_be_the_pins FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_VERTEX_SOURCE_NOT_CHECKED",
+   "test": "test_ratios_inputs_and_code_must_be_the_pins",
+   "verdict": "killed",
+   "why": "test_ratios_inputs_and_code_must_be_the_pins FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_TRUTH_CUT_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_PZMAX_CELLS_VALUE_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_RHO_K_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_SQ_RELATION_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_PZ_ASSIGNED_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_K_PRIOR_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_ROW_K_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_REFERENCE_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_SQ_K_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "EV_NCELLS_OFF",
+   "test": "test_ratio_numbers_follow_rho_k_and_the_pz_cut",
+   "verdict": "killed",
+   "why": "test_ratio_numbers_follow_rho_k_and_the_pz_cut FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "INPUT_WALK_LINK_OFF",
+   "test": "test_input_walk_command_run_for_real",
+   "verdict": "killed",
+   "why": "test_input_walk_command_run_for_real FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "INPUT_WALK_REGULAR_OFF",
+   "test": "test_input_walk_command_run_for_real",
+   "verdict": "killed",
+   "why": "test_input_walk_command_run_for_real FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "INPUT_REHASH_OFF",
+   "test": "test_input_rehash_after_the_job",
+   "verdict": "killed",
+   "why": "test_input_rehash_after_the_job FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "DERIVE_DROPS_A_KEPT_LINE",
+   "test": "test_kept_lines_byte_for_byte_in_order",
+   "verdict": "INVALID",
+   "why": "the output names IndentationError"
+  },
+  {
+   "target": "connect",
+   "name": "DERIVE_ANCHOR_AT_LEAST_ONCE",
+   "test": "test_an_anchor_that_is_not_once_refuses",
+   "verdict": "killed",
+   "why": "test_an_anchor_that_is_not_once_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "PARENT_PIN_OFF",
+   "test": "test_parent_drift_refuses",
+   "verdict": "killed",
+   "why": "test_parent_drift_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "PIN_DROPS_XSEC_ND",
+   "test": "test_pinned_files_cover_the_job_imports",
+   "verdict": "killed",
+   "why": "test_pinned_files_cover_the_job_imports FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "NEED_NO_OUTPUT_MARGIN",
+   "test": "test_need_bytes_from_the_deploy_receipt",
+   "verdict": "killed",
+   "why": "test_need_bytes_from_the_deploy_receipt FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "GRID_AXES_REORDERED",
+   "test": "test_rung_grid_is_pvl_lib",
+   "verdict": "killed",
+   "why": "test_rung_grid_is_pvl_lib FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "RENDER_NO_CONFIG_CHECK",
+   "test": "test_render_checks_the_config",
+   "verdict": "killed",
+   "why": "test_render_checks_the_config FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CONFIG_NOT_AT_HEAD_OK",
+   "test": "test_config_must_be_the_generator_output_on_a_tracked_receipt",
+   "verdict": "killed",
+   "why": "test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CONFIG_UNTRACKED_OK",
+   "test": "test_config_must_be_the_generator_output_on_a_tracked_receipt",
+   "verdict": "killed",
+   "why": "test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CONFIG_CHANGED_OK",
+   "test": "test_config_must_be_the_generator_output_on_a_tracked_receipt",
+   "verdict": "killed",
+   "why": "test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CONFIG_DRIFT_OK",
+   "test": "test_config_must_be_the_generator_output_on_a_tracked_receipt",
+   "verdict": "killed",
+   "why": "test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CHECK_TEXT_NOT_BYTES",
+   "test": "test_check_wants_bytes_regular_file_and_exec_bit",
+   "verdict": "killed",
+   "why": "test_check_wants_bytes_regular_file_and_exec_bit FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CHECK_NO_EXEC_BIT",
+   "test": "test_check_wants_bytes_regular_file_and_exec_bit",
+   "verdict": "killed",
+   "why": "test_check_wants_bytes_regular_file_and_exec_bit FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CHECK_ANY_EXEC_BIT",
+   "test": "test_check_wants_bytes_regular_file_and_exec_bit",
+   "verdict": "killed",
+   "why": "test_check_wants_bytes_regular_file_and_exec_bit FAIL"
+  },
+  {
+   "target": "config",
+   "name": "RECEIPT_TREE_OFF",
+   "test": "test_receipt_refusals",
+   "verdict": "killed",
+   "why": "test_receipt_refusals FAIL"
+  },
+  {
+   "target": "config",
+   "name": "RECEIPT_BYTES_OFF",
+   "test": "test_receipt_refusals",
+   "verdict": "killed",
+   "why": "test_receipt_refusals FAIL"
+  },
+  {
+   "target": "config",
+   "name": "RECEIPT_NESTED_SLOT",
+   "test": "test_nested_products_are_not_slots",
+   "verdict": "killed",
+   "why": "test_nested_products_are_not_slots FAIL"
+  },
+  {
+   "target": "config",
+   "name": "RECEIPT_ANY_SUBTREE",
+   "test": "test_receipt_refusals",
+   "verdict": "killed",
+   "why": "test_receipt_refusals FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ANY_SCHEMA",
+   "test": "test_other_schema_has_no_route",
+   "verdict": "killed",
+   "why": "test_other_schema_has_no_route FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_CHECK_OFF",
+   "test": "test_pre_fix_product_missing",
+   "verdict": "killed",
+   "why": "test_pre_fix_product_missing FAIL (+2 more)"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_RELATIVE_OK",
+   "test": "test_pre_fix_product_malformed",
+   "verdict": "killed",
+   "why": "test_pre_fix_product_malformed FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_ANY_SHA_TEXT",
+   "test": "test_pre_fix_product_malformed",
+   "verdict": "killed",
+   "why": "test_pre_fix_product_malformed FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_NO_REHASH",
+   "test": "test_sha_mismatch",
+   "verdict": "killed",
+   "why": "test_sha_mismatch FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PRE_MASS_UNREAD",
+   "test": "test_pre_fix_label_135",
+   "verdict": "killed",
+   "why": "test_pre_fix_label_135 FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_NULL_LABEL_REROUTED",
+   "test": "test_an_own_label_is_never_rerouted",
+   "verdict": "killed",
+   "why": "test_an_own_label_is_never_rerouted FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_NONOBJECT_DEFS_OK",
+   "test": "test_a_non_object_definitions_on_a_labelled_slot_refuses_3",
+   "verdict": "killed",
+   "why": "test_a_non_object_definitions_on_a_labelled_slot_refuses_3 FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ANY_ERROR_ESCAPES",
+   "test": "test_malformed_npz_never_escapes",
+   "verdict": "killed",
+   "why": "test_malformed_npz_never_escapes FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PRE_DEFS_NONOBJECT_OK",
+   "test": "test_a_pre_fix_with_non_object_definitions_refuses_3",
+   "verdict": "killed",
+   "why": "test_a_pre_fix_with_non_object_definitions_refuses_3 FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_OPENED_NOT_CHECKED",
+   "test": "test_a_swap_between_lstat_and_open_is_refused",
+   "verdict": "killed",
+   "why": "test_a_swap_between_lstat_and_open_is_refused FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_REPLACED_AFTER_OK",
+   "test": "test_a_replacement_during_the_read_is_refused",
+   "verdict": "killed",
+   "why": "test_a_replacement_during_the_read_is_refused FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_INPLACE_AFTER_OK",
+   "test": "test_an_in_place_rewrite_during_the_read_is_refused",
+   "verdict": "killed",
+   "why": "test_an_in_place_rewrite_during_the_read_is_refused FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_NONCANONICAL_OK",
+   "test": "test_a_non_canonical_pre_fix_path_is_refused_by_name",
+   "verdict": "killed",
+   "why": "test_a_non_canonical_pre_fix_path_is_refused_by_name FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PRODUCT_ROOT_NOT_ABS",
+   "test": "test_a_relative_slot_path_finds_its_root",
+   "verdict": "killed",
+   "why": "test_a_relative_slot_path_finds_its_root FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_ANY_ROOT",
+   "test": "test_pre_fix_outside_the_products_root",
+   "verdict": "killed",
+   "why": "test_pre_fix_outside_the_products_root FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_LINK_OR_PIPE_OK",
+   "test": "test_pre_fix_fifo_is_refused_without_hanging",
+   "verdict": "killed",
+   "why": "test_pre_fix_fifo_is_refused_without_hanging FAIL (+1 more)"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_PF_LINKED_DIR_OK",
+   "test": "test_a_linked_directory_in_the_pre_fix_path_is_refused",
+   "verdict": "killed",
+   "why": "test_a_linked_directory_in_the_pre_fix_path_is_refused FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ROUTE_NONPOS_SHAPE_OK",
+   "test": "test_a_broken_product_is_refused_on_the_route",
+   "verdict": "killed",
+   "why": "test_a_broken_product_is_refused_on_the_route FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ROUTE_NOT_LOGGED",
+   "test": "test_the_provenance_route_passes_and_is_logged",
+   "verdict": "killed",
+   "why": "test_the_provenance_route_passes_and_is_logged FAIL (+1 more)"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ROUTE_NO_FINITE",
+   "test": "test_a_broken_product_is_refused_on_the_route",
+   "verdict": "killed",
+   "why": "test_a_broken_product_is_refused_on_the_route FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ROUTE_NO_SIZE",
+   "test": "test_a_broken_product_is_refused_on_the_route",
+   "verdict": "killed",
+   "why": "test_a_broken_product_is_refused_on_the_route FAIL"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_ALWAYS_PROVENANCE",
+   "test": "test_all_139_passes",
+   "verdict": "killed",
+   "why": "test_all_139_passes FAIL (+2 more)"
+  },
+  {
+   "target": "cdef",
+   "name": "CDEF_SCHEMA_NOT_ORDER3S",
+   "test": "test_four_slots_each_pass_by_label_or_by_provenance",
+   "verdict": "killed",
+   "why": "test_four_slots_each_pass_by_label_or_by_provenance FAIL (+1 more)"
+  },
+  {
+   "target": "prep",
+   "name": "E6_OFF_IN_THE_DERIVATION",
+   "test": "test_committed_launcher_is_the_derivation",
+   "verdict": "killed",
+   "why": "test_committed_launcher_is_the_derivation FAIL (+2 more)"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E6_OFF_IN_THE_LAUNCHER",
+   "test": "test_ratios_only",
+   "verdict": "killed",
+   "why": "test_ratios_only FAIL (+3 more)"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E7_ACTIVATION_STATUS_IGNORED",
+   "test": "test_a_failed_activation_is_refused",
+   "verdict": "killed",
+   "why": "test_a_failed_activation_is_refused FAIL (+1 more)"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E7_PREFIX_RC_IGNORED",
+   "test": "test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused",
+   "verdict": "killed",
+   "why": "test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused FAIL"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E10_SUBSTRING",
+   "test": "test_the_version_must_be_exactly_3_11",
+   "verdict": "killed",
+   "why": "test_the_version_must_be_exactly_3_11 FAIL"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E10_RC_IGNORED",
+   "test": "test_the_version_must_be_exactly_3_11",
+   "verdict": "killed",
+   "why": "test_the_version_must_be_exactly_3_11 FAIL"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E8_HIDDEN_OFF",
+   "test": "test_assume_unchanged_or_skip_worktree_counts_as_dirty",
+   "verdict": "killed",
+   "why": "test_assume_unchanged_or_skip_worktree_counts_as_dirty FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "PRE_HASH_OFF",
+   "test": "test_input_rehash_before_the_job",
+   "verdict": "killed",
+   "why": "test_input_rehash_before_the_job FAIL"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E8_NOCASE",
+   "test": "test_nocasematch_does_not_hide_an_assume_unchanged_entry",
+   "verdict": "killed",
+   "why": "test_nocasematch_does_not_hide_an_assume_unchanged_entry FAIL"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E8_LS_FILES_FAIL_CLEAN",
+   "test": "test_a_failed_ls_files_counts_as_dirty",
+   "verdict": "killed",
+   "why": "test_a_failed_ls_files_counts_as_dirty FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "INPUT_ROWS_TWO_PINS_OK",
+   "test": "test_input_rows_refuse_two_pins_for_one_path",
+   "verdict": "killed",
+   "why": "test_input_rows_refuse_two_pins_for_one_path FAIL"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E8_FAILED_STATUS_CLEAN",
+   "test": "test_a_failed_git_status_counts_as_dirty",
+   "verdict": "killed",
+   "why": "test_a_failed_git_status_counts_as_dirty FAIL (+1 more)"
+  },
+  {
+   "target": "prep",
+   "name": "E9_CPU_ACCOUNT_IN_THE_DERIVATION",
+   "test": "test_committed_launcher_is_the_derivation",
+   "verdict": "killed",
+   "why": "test_committed_launcher_is_the_derivation FAIL (+2 more)"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E9_CPU_ACCOUNT",
+   "test": "test_the_job_is_one_m3246_g_gpu_node",
+   "verdict": "killed",
+   "why": "test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more)"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E9_CPU_CONSTRAINT",
+   "test": "test_the_job_is_one_m3246_g_gpu_node",
+   "verdict": "killed",
+   "why": "test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more)"
+  },
+  {
+   "target": "prep_sh",
+   "name": "E9_NO_EXCLUSIVE",
+   "test": "test_the_job_is_one_m3246_g_gpu_node",
+   "verdict": "killed",
+   "why": "test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "GATE_BINDS_OFF",
+   "test": "test_gate_binds_checks_the_launchers_long_forms",
+   "verdict": "killed",
+   "why": "test_gate_binds_checks_the_launchers_long_forms FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "GATE_SHORT_FORMS_OFF",
+   "test": "test_gate_binds_checks_the_launchers_long_forms",
+   "verdict": "killed",
+   "why": "test_gate_binds_checks_the_launchers_long_forms FAIL (+2 more)"
+  },
+  {
+   "target": "prep",
+   "name": "PREP_CHECK_TEXT_NOT_BYTES",
+   "test": "test_check_wants_bytes_regular_file_and_exec_bit",
+   "verdict": "killed",
+   "why": "test_check_wants_bytes_regular_file_and_exec_bit FAIL"
+  },
+  {
+   "target": "prep",
+   "name": "PREP_CHECK_NO_EXEC_BIT",
+   "test": "test_check_wants_bytes_regular_file_and_exec_bit",
+   "verdict": "killed",
+   "why": "test_check_wants_bytes_regular_file_and_exec_bit FAIL"
+  }
+ ],
+ "allowed_skips": [
+  "test_no_config_refuses"
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 79,
+  "killed": 78
+ }
+}

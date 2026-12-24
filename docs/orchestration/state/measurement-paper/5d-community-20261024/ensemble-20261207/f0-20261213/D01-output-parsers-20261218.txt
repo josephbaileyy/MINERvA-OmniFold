@@ -1,0 +1,63 @@
+D01 (DIR-RULING-F0-FETCH-REGEX-1218 (2)): F0 parsers of fetch, login and job output lines, and whether
+each one has been checked against real output or only against a typed fixture.
+
+What happened: f0_gates.py smoke_fetch_walls required the bound line in the suffix-less form that the typed fixtures
+(gates/test_f0_gates.py fetch_text, launch/tests/test_f0_launch.py fetch_text) wrote. fetch_f0.sh:129 prints
+"... bound to this PW (members <pool>:<member> ...)". The real packsmoke fetch was refused; this PR fixes it.
+
+Real outputs cited (commit:path, paths under docs/orchestration/state/measurement-paper/5d-community-20261024/
+ensemble-20261207/):
+  PF = f1f74829717f0e30a93dc501e07f1b49021f10c4:f0-20261213/packsmoke-run-20261218/fetch-20261218T160255Z/s.out
+  SF = 988714da558a65916069d148e569fdeb977a326b:f0-20261213/smoke-run-20261218/fetch-20261218T143904Z/s.out
+  PK = 08d18cbe8e799bac303b1199e1ba5ad416502137:f0-20261213/packsmoke-run-20261218/packsmoke-20261218T154238Z/s.out
+  SK = 85764af1f3ed60deae8323ba81a8360520a0eb16:f0-20261213/smoke-run-20261218/smoke-20261218T140137Z/s.out
+  PO = 3885fd6812653c942f89393071a959d5d5270851:f0-20261213/postfetch-run-20261217/postfetch-20261217T201640Z/s.out
+  BA = 9b7144aa5c8384f65ef413a7bd42393a875eed43:f0-20261213/stage-run-20261215/run-20261215T164942Z/a.out
+  AA = d64081e71208176df30d27fd9e658dbc374050aa:arrays-a-run-20261211/fetch-20261211T051000Z/s.out (sibling package)
+
+gates/f0_gates.py, smoke_fetch_walls (it reads fetch_f0.sh output; all of it now runs on PF in
+test_the_committed_real_packsmoke_fetch):
+  :579 FETCH_HEAD "== FILE <rel> sha256= bytes="        real sample: PF:13
+  :606 first line "host= start= PW=.../eav139-f0-packsmoke-<ts>"   real sample: PF:1
+  :608 last line "end= rc=0"                           real sample: PF:9631
+  :612 bound line "job <id> <name> bound to this PW (members ...)"   fixed (this PR); real sample: PF:5 (SF:5 same form)
+  :618 sacct row "<id>|<name>|COMPLETED|0:0|"          real sample: PF:8
+  :622 job stdout start line "host= node= job= members= pool= start="   real sample: PF:14
+  :626 "pack rc=0 end="                                real sample: PF:30
+  :631 status body "rc=0 end=<UTC>"                    real sample: PF:165, PF:168
+  :77 BANK_VERDICT (stage_bank_dtn.py's last line; fixture test_f0_gates.py:1026 typed)   real sample: BA:2112
+      ("ENS-STAGE-A DONE files=701 bytes=71581937610 copied=701 resume_skips=0"; the smoke and packsmoke logins
+      accepted it, SK and PK)
+gates/resolve_producers.py postfetch_lines: the ONE "table " line and the ONE "postfetch rc=" line of the
+  login transcript                                     real sample: PO:25, PO:249 (it ran on PO and produced M 3a2ecdca, #2282)
+gates/sbatch_f0_pack.sh:82 status file "^rc=0 end=<UTC>Z$"   real sample: PF:165, PF:168
+gates/sbatch_f0_pack.sh:35 scontrol "Features=" grep         real sample: PF:16
+
+launch/fetch_f0.sh:
+  :87 jobids.txt rows "<id> <name>"                    real sample: PF:3
+  :104-111 bindline over sacct SubmitLine              real sample: its own output PF:5 and SF:5 (it parsed real SubmitLine)
+  :141-144 sacct -P rows of bound jobs                 real sample: PF:8-12
+launch/login_f0.sh (NERSC tool output):
+  :196-198 squeue -o '%i|%T|%j|' fence rows            real sample: PO:3 "63374814|RUNNING|enspilotfo_repeat|"
+  :219-227 sacct -X -n -P JobID,JobName,State          no committed sample: the login does not print these rows. It
+                                                       parsed real rows in PO, SK and PK; PF:8 shows the same -P form
+                                                       with more fields
+  :500 iris row "== iris <acct> ..."                   real sample: PK:30
+  :517-523 lfs quota /pscratch row                     real sample: PK:33
+  :563-584 scontrol readback (records=, QOS, Features, NumNodes, JobState/Reason)   real sample: PK:38
+                                                       (QOS=gpu_debug, Features=gpu&a100). For step 4, QOS=gpu_regular:
+                                                       AA:2240 (the same readback form, arrays-a production)
+  :601 sbatch --parsable reply                         real sample: the id it parsed, PK:37 "EAV139-LOG 63428213 900 eav139_f0k_gpu"
+  :104-124 cancel_all squeue -o '%i|%j|%T|'            NO real sample: failure path only, never run at NERSC. It is
+                                                       squeue's own -o form (fields fixed by the format string), the
+                                                       same as :196 with name and state swapped; test_f0_launch.py has
+                                                       typed rows. Left as is; flagged here
+launch/connect_f0.sh:
+  :175-185 EAV139-LOG lines in the login output        real sample: PK:37, SK:37
+  :271 certificate "Valid: from .. to .."              no sample: the cert is Joseph's and is never read or printed.
+                                                       Every real connect parsed it ("cert <n>s" in the launcher's
+                                                       gates line)
+
+Test fixtures now copied from real output: gates/test_f0_gates.py fetch_text and launch/tests/test_f0_launch.py
+fetch_text (the bound line from PF:5). The other typed fixtures above match their real samples' line forms, checked
+by eye against the cited lines; only the bound line differed.

@@ -1,0 +1,23 @@
+# HEAD b6f584db74f35487152da708aaf65e0f96b6c944
+# clean clone, nice 19, one worker, BLAS threads 1, 2026-12-11T02:28:02Z; fs4-readout's queue tests after merging them into the T0 fix lane
+# e5164c2bd6142e5fe0251e405f18ee1719051c480eadf91b591c33061ec8e428  nd-unfolding/tests/test_fs4_t0_queue_opens.py
+# b4389cc751a49016657774047bdb0cf78cf6e56fa97fe6393cdadddefbb946f9  nd-unfolding/tests/fs4_t0_queue_opens_mutation.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_t0_queue_opens_mutation.py --jobs 1
+unmutated suite: 11 tests OK, none skipped, in the mirrored tree
+KILLED    guard: the fine consumer also opens numerator.path         by test_the_declared_fields_are_exactly_the_recorded_opens
+KILLED    guard: the fine consumer stops opening rho_npz             by test_the_declared_fields_are_exactly_the_recorded_opens
+KILLED    guard: the runner's alternative call changes               by test_the_runners_still_make_the_consumer_calls_the_guard_repeats
+KILLED    guard: build_pseudo's truth call changes                   by test_the_runners_still_make_the_consumer_calls_the_guard_repeats
+KILLED    argv: a row keeps the original --bkg                       by test_every_row_opens_only_staged_paths_outside_every_forbidden_root
+KILLED    hook: the forbidden check dropped                          by test_each_class_opens_through_the_bound_hook_with_the_map
+KILLED    smoke: the last uncovered class is not added               by test_the_smoke_holds_a_row_of_every_class
+KILLED    map: the first F null's rho is left unmapped               by test_the_map_covers_every_fine_ratio_a_row_names_and_nothing_else
+KILLED    map: a staged rho carries a wrong sha256                   by test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest
+KILLED    readout: add_ratios adds no digest                         by test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest
+KILLED    readout: add_ratios adds no root                           by test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest
+KILLED    entry: opened_roots omits the ratio root                   by test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest
+KILLED    hook: opens under the ratio root are not recorded          by test_each_class_opens_through_the_bound_hook_with_the_map
+KILLED    manifest: the smoke queue keeps no closure row             by test_the_smoke_manifest_and_readout_accept_every_smoke_row
+KILLED    readout: an opened file needs no pinned digest             by test_the_smoke_manifest_and_readout_accept_every_smoke_row
+MUTATION CHECK :: PASS (15 mutations)
+# exit 0

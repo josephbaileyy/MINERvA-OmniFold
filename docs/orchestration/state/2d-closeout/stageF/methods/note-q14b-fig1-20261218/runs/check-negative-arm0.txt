@@ -1,0 +1,6 @@
+  FAIL text layer: only the two y labels change, 'Events (POT-scaled)' -> 'Events / bin' (removed {}, added {})
+  ok   page size unchanged (479.197 x 392.791 pt)
+  FAIL dashed paths: arm 0 0, arm 1 0 (0 horizontal, one per ratio panel)
+  FAIL producer: the y label and the dashed unity line, each once
+INFO smallest text sizes (pt in the PDF, printed x0.9766): 5.81 pt -> cap ~1.40 mm ['2', '3', '4', '5', '6'], 6.51 pt -> cap ~1.57 mm [' ∥', '3', 'T', 'avail']
+INFO ratio maxima vs the panels' fixed 0.77-1.30 range (pre-existing, unchanged by Q14b): pt 1.262, pz 1.463, eavail 1.291, q3 1.251, W 1.305

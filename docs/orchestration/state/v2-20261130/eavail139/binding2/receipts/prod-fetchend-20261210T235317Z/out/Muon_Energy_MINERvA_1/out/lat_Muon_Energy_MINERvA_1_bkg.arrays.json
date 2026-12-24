@@ -1,0 +1,39 @@
+{
+ "arrays": {
+  "bkg_nd": {
+   "dtype": "float64",
+   "sha256": "a4e6aef84b6e7fd737c5fe23e61a1fb90f2781aad9894bf721dbd0a3dc523fc7",
+   "shape": [
+    14,
+    16,
+    7,
+    7,
+    6
+   ]
+  },
+  "bkg_reco": {
+   "dtype": "float64",
+   "sha256": "9293cac20bf18465ca4b3c32cd99dc895bee94c695da6343f138e3cadce61b48",
+   "shape": [
+    626887,
+    5
+   ]
+  },
+  "bkg_w": {
+   "dtype": "float64",
+   "sha256": "5f8308eace9795b71b192e42ccaec68aa9cbdee7eacfe895e09ba3f0ca5ed751",
+   "shape": [
+    626887
+   ]
+  },
+  "meta": {
+   "dtype": "<U732",
+   "sha256": "da85ff807d10d4b8a848d478de63289ee8dd8e83bea56ae39ead41faf5f69982",
+   "shape": [],
+   "text_sha256_utf8": "01a5f26a1aaab86693983d81f8facd64ac6d95a73e705b0143f7aecfbbf7ff88"
+  }
+ },
+ "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_bkg.npz",
+ "file_sha256": "2c1c55839d89129e4d6a89c2284edc58a1c43ee61c5fcac3515a42dc6d039a54",
+ "reason": "R1: the bkg meta embeds paths, the code sha and wall seconds; its arrays carry no truth E_avail and come from the same omnifile read the npz's C-NULL proves"
+}

@@ -1,0 +1,59 @@
+#!/bin/bash
+H=2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c
+M=/tmp/claude-1000/s/775382910948/scratchpad/mut-gpu-2d3f1262
+B=/home/agent/lr-gpu/docs/orchestration/state/v2-20261130/eavail139
+O3=$B/binding-order3; K=$B/binding-2k
+P=/Users/josephbailey/miniconda3/bin/python3
+LOG=$M/log.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -m 700 "$M/tmp" || { echo "ABORT $(date -u +%FT%TZ) tmp" >> "$LOG"; exit 9; }
+export TMPDIR=$M/tmp
+cd "$B" || { echo "ABORT $(date -u +%FT%TZ) cannot cd" >> "$LOG"; exit 9; }
+check() {
+  got=$(git rev-parse HEAD) || { echo "ABORT $(date -u +%FT%TZ) rev-parse failed ($1)" >> "$LOG"; exit 9; }
+  st=$(git status --porcelain) || { echo "ABORT $(date -u +%FT%TZ) status failed ($1)" >> "$LOG"; exit 9; }
+  if [ "$got" != "$H" ] || [ -n "$st" ]; then echo "ABORT $(date -u +%FT%TZ) $1: head $got (want $H) dirty=[${st:0:200}]" >> "$LOG"; exit 9; fi
+}
+check pre
+rl=$(git ls-remote origin refs/heads/lane/gpu-rebind-o3-2k-20261215) || { echo "ABORT $(date -u +%FT%TZ) ls-remote failed" >> "$LOG"; exit 9; }
+[ "${rl%%[[:space:]]*}" = "$H" ] || { echo "STOP $(date -u +%FT%TZ) ls-remote [$rl] is not $H" >> "$LOG"; exit 3; }
+echo "GATE ls-remote: $rl" >> "$LOG"
+echo "GATE inner pid $$ ($(ps -o lstart= -p $$ | xargs)); parent $PPID; children now: $(pgrep -P $$ | tr '\n' ' ')" >> "$LOG"
+# baseline-only in each runner's clone (the mutant list emptied), then the live tree
+cd "$O3" || exit 9
+"$P" -B -c "import sys; sys.path.insert(0, '$O3'); import mutants_order3 as m; m.M[:] = []; sys.exit(m.main(['--only', 'connect', '$M/base-o3-connect.json']))" > "$M/base-o3-connect.txt" 2>&1; b1=$?
+"$P" -B -c "import sys; sys.path.insert(0, '$O3'); import mutants_order3 as m; m.M[:] = []; sys.exit(m.main(['--only', 'sbatch', '$M/base-o3-sbatch.json']))" > "$M/base-o3-sbatch.txt" 2>&1; b2=$?
+cd "$K" || exit 9
+"$P" -B -c "import sys; sys.path.insert(0, '$K'); import mutants_2k as m; m.M[:] = []; sys.exit(m.main(['$M/base-2k.json']))" > "$M/base-2k.txt" 2>&1; b3=$?
+for f in base-o3-connect base-o3-sbatch base-2k; do tail -4 "$M/$f.txt" | sed "s/^/  $f: /" >> "$LOG"; done
+echo "GATE baseline-only rc=$b1/$b2/$b3" >> "$LOG"
+[ "$b1" -eq 0 ] && [ "$b2" -eq 0 ] && [ "$b3" -eq 0 ] || { echo "STOP $(date -u +%FT%TZ) baseline-only rc=$b1/$b2/$b3" >> "$LOG"; exit 3; }
+cd "$O3" || exit 9
+"$P" -B -m unittest -v test_connect_order3 > "$M/live-o3-connect.txt" 2>&1; echo "rc=$?" >> "$M/live-o3-connect.txt"
+"$P" -B -m unittest -v test_eav139_order3_build > "$M/live-o3-build.txt" 2>&1; echo "rc=$?" >> "$M/live-o3-build.txt"
+cd "$K" || exit 9
+"$P" -B -m unittest -v test_binding_2k > "$M/live-2k-binding.txt" 2>&1; echo "rc=$?" >> "$M/live-2k-binding.txt"
+"$P" -B -m unittest -v test_connect_2k > "$M/live-2k-connect.txt" 2>&1; echo "rc=$?" >> "$M/live-2k-connect.txt"
+check after-live
+cen=$("$P" -B "$M/census.py" \
+  "o3-connect=$M/base-o3-connect.json:controls:test_connect_order3.py:$M/live-o3-connect.txt:85:1" \
+  "o3-build=$M/base-o3-sbatch.json:controls:test_eav139_order3_build.py:$M/live-o3-build.txt:73:2" \
+  "2k-binding=$M/base-2k.json:baseline:test_binding_2k.py:$M/live-2k-binding.txt:22:0" \
+  "2k-connect=$M/base-2k.json:baseline:test_connect_2k.py:$M/live-2k-connect.txt:58:1" 2>&1); crc=$?
+echo "$cen" | sed 's/^/GATE /' >> "$LOG"
+[ "$crc" -eq 0 ] || { echo "STOP $(date -u +%FT%TZ) census rc=$crc" >> "$LOG"; exit 4; }
+echo "START $(date -u +%FT%TZ) head $H inner pid $$ | ls-remote $rl | census OK (4 suites)" >> "$LOG"
+cd "$O3" || exit 9
+"$P" -B mutants_order3.py --only connect --names QOS_ANY,ACCOUNT_ANY,GPU_HALF_OFF,GPU_ROW_CPU,GPU_BINDS_OFF,GPU_GATE_RC "$M/mutants-o3-connect.json" > "$M/mutants-o3-connect.txt" 2>&1
+r1=$?; echo "O3-CONNECT rc=$r1 $(date -u +%FT%TZ)" >> "$LOG"; grep -E ': (killed|SURVIVED|INVALID|ERROR)|mutants: ' "$M/mutants-o3-connect.txt" | sed 's/^/  /' >> "$LOG"
+check after-o3-connect
+"$P" -B mutants_order3.py --only sbatch --names ACCOUNT_CPU,CONSTRAINT_CPU,NO_EXCLUSIVE "$M/mutants-o3-sbatch.json" > "$M/mutants-o3-sbatch.txt" 2>&1
+r2=$?; echo "O3-SBATCH rc=$r2 $(date -u +%FT%TZ)" >> "$LOG"; grep -E ': (killed|SURVIVED|INVALID|ERROR)|mutants: ' "$M/mutants-o3-sbatch.txt" | sed 's/^/  /' >> "$LOG"
+check after-o3-sbatch
+cd "$K" || exit 9
+"$P" -B mutants_2k.py --names E9_CPU_ACCOUNT_IN_THE_DERIVATION,E9_CPU_ACCOUNT,E9_CPU_CONSTRAINT,E9_NO_EXCLUSIVE,GATE_BINDS_OFF,GATE_SHORT_FORMS_OFF "$M/mutants-2k.json" > "$M/mutants-2k.txt" 2>&1
+r3=$?; echo "2K rc=$r3 $(date -u +%FT%TZ)" >> "$LOG"; grep -E ': (killed|SURVIVED|INVALID|ERROR)|mutants: ' "$M/mutants-2k.txt" | sed 's/^/  /' >> "$LOG"
+check post
+echo "MUTANTS rc=$r1/$r2/$r3" >> "$LOG"
+[ "$r1" -eq 0 ] && [ "$r2" -eq 0 ] && [ "$r3" -eq 0 ] && exit 0
+exit 1

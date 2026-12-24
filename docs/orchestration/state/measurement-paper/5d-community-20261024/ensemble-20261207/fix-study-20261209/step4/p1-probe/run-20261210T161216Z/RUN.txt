@@ -1,0 +1,4 @@
+window ACK-COV2D-FS4P1-20261210T161216Z (lane tier3-fs4, zero reserve, launch_by 2026-12-10T16:42:16Z)
+GO DIR-GO-FS4P1-20261210; FENCE_OUT sha256 505e7e4f42033c7e33a6ce0865965c6ba61810f4dc4a11fae06ae783b86e301f
+command: bash nd-unfolding/fs4_p1_launch.sh /Users/josephbailey/cov2d-ops/wt-p1/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/p1-probe/run-20261210T161216Z login24 (cwd /Users/josephbailey/cov2d-ops/wt-p1, HEAD 7a08b9655b6af822688688a688a966d95906a9b4 detached)
+launcher rc: 0 (read unpiped; stdout+stderr to launch-stdout.txt, committed unread)

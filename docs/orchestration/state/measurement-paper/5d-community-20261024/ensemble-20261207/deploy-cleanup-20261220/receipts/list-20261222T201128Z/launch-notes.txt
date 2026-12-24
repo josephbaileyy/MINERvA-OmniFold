@@ -1,0 +1,4 @@
+Rev 9 LIST, revised (CLEANUP9-REV-1222), GO-CLEANUP9R-LIST-1222. The form: cleanup9-list-v2.md, sha256 908ed7800070a63bc74aa8746b5aa626e487e3d6b69dea4dedd456395a27428f. M = b4044584a728164ac066054aba60c23dab16fe13,
+the merge commit of #2677. Three folders, deploy only: ensemble-arraysa-setA139b3-20261222T164136Z (batch 3's STOPPED first submit),
+ensemble-debug-arraysa-seeds-20261212T021001Z, ensemble-ll5d-pilot-part-resmoke-20261211.
+Not batch 3's run, ensemble-arraysa-setA139b3-20261222T165400Z, and not ensemble-debug-arraysa-seeds-20261219T130718Z.

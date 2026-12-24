@@ -1,0 +1,27 @@
+verify_hash_bindings.py receipt-binding inventory: 553 -> 557, digest 50b92308 -> d0f49c85 (2026-12-23, version 2's run, #2738).
+
+Measured with the check's own collect() and receipt_inventory(), with and without the 262 files that the run added (56c9fa03..734734e2).
+"bound by" names the new files that record the sha256.
+
+without the branch's files 553 50b92308d42a46c07db02a7aecb3968e8bb8f106a743b2c0c71b7651eaf54734
+with 557 d0f49c85e8ee1f431bfcd8e9aa0ba242419a7c64494081f418f1146609811e8f
+ADDED ('docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/ch.json', 'd18752eac475ae08591fb32f50d70cd43a4b604bfbba6baf16d852e8ac0cd471') OK
+    bound by docs/orchestration/state/v2-5d-20261222/fd/with-vf/p2/gch.vf.json
+ADDED ('docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json', '80d5c5ed902c7000ff3411af5cded5f97049b2c986bd6ba5bc1dc295e795aae2') OK
+    bound by docs/orchestration/state/v2-5d-20261222/fd/with-vf/p2/gdefs.vf.json
+ADDED ('docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/native.json', 'e08833f8baafbe5f086613b0683d059cb07a07bed20cdfcf68340697b9927407') OK
+    bound by docs/orchestration/state/v2-5d-20261222/fd/with-vf/p2/gnat.vf.json
+ADDED ('docs/orchestration/state/v2-profile-20261222/product_notes.json', 'fa2437c2bb7a2312bf2a9ddb9987a551360e6721b2f58e9b6fc4f6bc6f3600a9') OK
+    bound by docs/orchestration/state/v2-5d-20261222/fd/receipts-v2/cpl-chain/PROFILE.json
+    bound by docs/orchestration/state/v2-5d-20261222/fd/receipts-v2/vf-block/PROFILE.json
+    bound by docs/orchestration/state/v2-5d-20261222/fd/receipts-v2/first-ch/PROFILE.json
+    bound by docs/orchestration/state/v2-5d-20261222/fd/receipts-v2/first-without/PROFILE.json
+    bound by docs/orchestration/state/v2-5d-20261222/fd/receipts-v2/vf-chain/PROFILE.json
+    bound by docs/orchestration/state/v2-5d-20261222/fd/receipts-v2/p2/PROFILE.json
+    bound by nd-unfolding/profiles/v2.json
+REMOVED []
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on docs/orchestration/state/v2-5d-20261222.
+  rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+The four pinned files are the four entries above.

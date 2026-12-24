@@ -465,10 +465,6 @@ class CostReduction(unittest.TestCase):
                                    ours_hours * 7.0, places=6)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class GateKeyCorrection(unittest.TestCase):
     """`(ev_run, ev_subrun, ev_gate)` is a GATE key on the data tree, not an event key.
 
@@ -541,3 +537,7 @@ class GateKeyCorrection(unittest.TestCase):
                          ("source", "ev_run", "ev_subrun", "ev_gate", "occurrence"))
         self.assertIn("event_identity", ic.JOIN_INSTRUMENT["module"])
         self.assertIn("verify_event_identity_sidecar", ic.JOIN_INSTRUMENT["verifier"])
+
+
+if __name__ == "__main__":
+    unittest.main()

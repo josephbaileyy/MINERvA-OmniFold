@@ -261,6 +261,205 @@ class Revisions(Fixture):
         self.assertIn("FAIL %s/login.sh: STALE lib/a/x.py" % PKG, out.getvalue())
 
 
+FPKG = "pkg/launch-f"
+
+
+class FilesMode(Fixture):
+    """ACTIVE-FILES (the director, 2026-12-17): a connect with no login whose FILES_SHA block pins three blobs (two
+    share a basename); the list pins the connect's own sha256."""
+
+    def setUp(self):
+        super().setUp()
+        self.frows = ["lib/a/x.py", "lib/b/x.py", "lib/run.py"]
+        self.put_files()
+        self.commit()
+
+    def fconnect(self, rows=None, lines=None, extra=b""):
+        lines = lines if lines is not None else ["%s %s" % (sha(self.files[p]), p) for p in (rows or self.frows)]
+        body = "\n".join(lines)
+        return ('#!/bin/bash\nR=$(git rev-parse --show-toplevel)\nFILES_SHA="%s"\nHOST=h\n' % body).encode() + extra
+
+    def put_files(self, connect=None, pin=None):
+        """Write the FILES connect and the list, pinning the connect's sha256 (or the one given)."""
+        self.edit(FPKG + "/connect.sh", connect if connect is not None else self.fconnect())
+        self.list_lines = ["ACTIVE %s/connect.sh" % PKG, "FROZEN old/ history",
+                           "ACTIVE-FILES %s/connect.sh %s" % (FPKG, pin or sha(self.files[FPKG + "/connect.sh"]))]
+        self.write_all()
+
+    def test_the_clean_files_fixture_passes(self):
+        fails, report = self.check()
+        self.assertEqual(fails, [])
+        self.assertEqual(report[-1], "ACTIVE-FILES %s/connect.sh: connect %s, 3 FILES_SHA pins"
+                         % (FPKG, sha(self.files[FPKG + "/connect.sh"])[:12]))
+
+    def test_every_row_is_checked_by_its_exact_path(self):
+        for p in self.frows:
+            self.edit(p, self.files[p] + b"# moved\n")
+        self.write_all(login=self.login())                       # the SL package re-pinned: only FILES rows fail
+        self.commit()
+        fails, _ = self.check()
+        for p in self.frows:
+            self.assertTrue(any(f.startswith("%s/connect.sh: STALE %s in FILES_SHA " % (FPKG, p)) for f in fails),
+                            (p, fails))
+        self.assertEqual(sum("in FILES_SHA" in f for f in fails), 3, fails)
+
+    def test_a_moved_blob_fails_naming_only_its_exact_path(self):
+        self.edit("lib/b/x.py", b"print('b moved')\n")
+        self.write_all(login=self.login())
+        self.commit()
+        fails = self.assertFails("%s/connect.sh: STALE lib/b/x.py in FILES_SHA" % FPKG)
+        self.assertFalse(any("lib/a/x.py in FILES_SHA" in f for f in fails), fails)
+
+    def test_a_wrong_sha_in_a_row_fails(self):
+        lines = ["%s %s" % (sha(self.files[p]), p) for p in self.frows]
+        lines[1] = "%s lib/b/x.py" % sha(self.files["lib/a/x.py"])
+        self.put_files(self.fconnect(lines=lines))
+        self.commit()
+        self.assertFails("STALE lib/b/x.py in FILES_SHA")
+
+    def test_a_moved_connect_fails_until_re_pinned(self):
+        old = sha(self.files[FPKG + "/connect.sh"])
+        self.put_files(self.fconnect(extra=b"# edited\n"), pin=old)
+        self.commit()
+        self.assertFails("%s/connect.sh: STALE connect, login-pins.txt pins %s" % (FPKG, old[:12]))
+        self.put_files(self.fconnect(extra=b"# edited\n"))
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_a_row_of_an_absent_path_or_a_symlink_fails(self):
+        os.symlink("run.py", self.root / "lib/link.py")
+        self.put_files(self.fconnect(lines=["%s lib/none.py" % ("2" * 64), "%s lib/link.py" % sha(b"run.py")]))
+        self.commit()
+        self.assertFails("FILES_SHA pins lib/none.py, which is not a blob")
+        self.assertFails("FILES_SHA pins lib/link.py, which is not a blob")
+
+    def test_a_malformed_row_fails(self):
+        for bad in ("%s  lib/run.py", "%s lib/run.py extra", "%s"):
+            self.put_files(self.fconnect(lines=[bad % sha(self.files["lib/run.py"])]))
+            self.commit()
+            self.assertFails("not a FILES_SHA row")
+
+    def test_a_path_in_the_block_twice_fails(self):
+        line = "%s lib/run.py" % sha(self.files["lib/run.py"])
+        self.put_files(self.fconnect(lines=[line, line]))
+        self.commit()
+        self.assertFails("lib/run.py is in FILES_SHA twice")
+
+    def test_an_empty_unclosed_unquoted_or_doubled_block_fails(self):
+        cases = [(b'FILES_SHA=""\n', "an empty FILES_SHA block"),
+                 (b'FILES_SHA="' + b"1" * 64 + b" lib/run.py\nHOST=h\n", "never closed"),
+                 (b"FILES_SHA=$(cat pins)\n", "not opened by a double quote"),
+                 (self.fconnect() + self.fconnect(), "needs exactly one FILES_SHA= assignment (found 2)")]
+        for text, needle in cases:
+            self.put_files(text)
+            self.commit()
+            self.assertFails(needle)
+
+    def test_a_second_assignment_in_any_form_fails(self):
+        for extra in (b'  FILES_SHA="$FILES_SHA' + b"6" * 64 + b' lib/run.py"\n',
+                      b'FILES_SHA+=" ' + b"7" * 64 + b' lib/run.py"\n', b"readonly FILES_SHA=x\n"):
+            self.put_files(self.fconnect(extra=extra))
+            self.commit()
+            self.assertFails("needs exactly one FILES_SHA= assignment (found 2)")
+
+    def test_the_name_outside_a_dollar_expansion_fails(self):
+        for extra in (b"unset FILES_SHA\n", b"read -r FILES_SHA < f\n", b"export FILES_SHA\n", b"declare -r FILES_SHA\n"):
+            self.put_files(self.fconnect(extra=extra))
+            self.commit()
+            self.assertFails("FILES_SHA is named outside its assignment other than as a $-expansion (line 7)")
+
+    def test_dollar_expansions_of_the_block_pass(self):
+        self.put_files(self.fconnect(extra=b'while read -r w r; do :; done <<< "$FILES_SHA"\n'
+                                           b'echo "${FILES_SHA%%x}" ${#FILES_SHA} $FILES_SHA\n'))
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_unlisted_export_indented_or_appended_forms_are_covered(self):
+        for n, text in enumerate((b'export FILES_SHA="x"\n', b'f() {\n  FILES_SHA="x"\n}\n', b'FILES_SHA+="x"\n')):
+            self.edit("pkg/launch-h%d/connect.sh" % n, text)
+        self.commit()
+        for n in range(3):
+            self.assertFails("pkg/launch-h%d/connect.sh: a FILES_SHA connect that login-pins.txt does not list" % n)
+
+    def test_a_row_path_with_shell_syntax_fails(self):
+        # read 1 #3: bash would expand or unquote these before the gate reads them; CI hashes the literal spelling
+        for path in ("lib/$X.py", "lib/`id`.py", "lib/'q'.py", 'lib/"q".py', "lib/\\n.py", "lib/*.py", "lib/~a.py"):
+            self.put_files(self.fconnect(lines=["%s %s" % ("8" * 64, path)]))
+            self.commit()
+            self.assertFails("not a FILES_SHA row")
+
+    def test_a_carriage_return_in_the_block_fails(self):
+        lines = ["%s %s" % (sha(self.files[p]), p) for p in self.frows]
+        lines[0] += "\r"
+        self.put_files(self.fconnect(lines=lines))
+        self.commit()
+        self.assertFails("a carriage return in the FILES_SHA block")
+
+    def test_an_assigning_expansion_fails(self):
+        for extra, needle in ((b': "${FILES_SHA:=x}"\n', "an assigning expansion"),
+                              (b'echo ${FILES_SHA=x}\n', "needs exactly one FILES_SHA= assignment (found 2)")):
+            self.put_files(self.fconnect(extra=extra))
+            self.commit()
+            self.assertFails(needle)
+
+    def test_a_here_document_before_the_block_fails_a_here_string_does_not(self):
+        body = self.fconnect().split(b"\n", 2)[2]               # from the FILES_SHA= line on
+        self.put_files(b"#!/bin/bash\ncat > /dev/null <<'X'\n" + body + b"X\n")
+        self.commit()
+        self.assertFails("a here-document opener comes before the FILES_SHA assignment")
+        self.put_files(b'#!/bin/bash\nread -r a <<< "b"\n' + body)
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_a_longer_name_ending_in_files_sha_is_not_coverage(self):
+        self.edit("pkg/launch-i/connect.sh", b'MY_FILES_SHA="x"\n')
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_the_same_path_as_active_and_active_files_fails_in_either_order(self):
+        a = "ACTIVE %s/connect.sh" % FPKG
+        f = [l for l in self.list_lines if l.startswith("ACTIVE-FILES")][0]
+        base = [l for l in self.list_lines if not l.startswith("ACTIVE-FILES")]
+        for order in ([a, f], [f, a]):
+            self.list_lines = base + order
+            self.write_all()
+            self.commit()
+            self.assertFails("%s/connect.sh is listed twice" % FPKG)
+
+    def test_an_unlisted_files_connect_fails_and_frozen_covers_it(self):
+        self.edit("pkg/launch-g/connect.sh", self.fconnect())
+        self.commit()
+        self.assertFails("pkg/launch-g/connect.sh: a FILES_SHA connect that login-pins.txt does not list")
+        self.list_lines.append("FROZEN pkg/launch-g/ history")
+        self.write_all()
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_a_listed_files_connect_is_not_reported_unlisted(self):
+        fails, _ = self.check()
+        self.assertFalse(any("does not list" in f for f in fails), fails)
+
+    def test_malformed_or_absent_files_entries_fail(self):
+        for line, needle in (("ACTIVE-FILES pkg/none/connect.sh " + "4" * 64, "ACTIVE-FILES pkg/none/connect.sh is not"),
+                             ("ACTIVE-FILES %s/c2.sh" % FPKG, "or 'ACTIVE-FILES <connect> <sha256>'"),
+                             ("ACTIVE-FILES %s/c3.sh %s" % (FPKG, "5" * 63), "or 'ACTIVE-FILES <connect> <sha256>'")):
+            keep = list(self.list_lines)
+            self.list_lines.append(line)
+            self.write_all()
+            self.commit()
+            self.assertFails(needle)
+            self.list_lines = keep
+
+    def test_main_exits_1_on_a_files_defect(self):
+        self.edit("lib/run.py", b"print('moved')\n")
+        self.write_all(login=self.login())
+        self.commit()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(clp.main(["--root", str(self.root), "--list", LIST]), 1)
+        self.assertIn("FAIL %s/connect.sh: STALE lib/run.py in FILES_SHA" % FPKG, out.getvalue())
+
+
 @unittest.skipUnless((REPO / LIST).exists(), "not in the repository")
 class RealRepository(unittest.TestCase):
     def test_every_active_package_is_current_at_head(self):
@@ -270,7 +469,7 @@ class RealRepository(unittest.TestCase):
         # fixed count broke when pilot-c moved to FROZEN, 2026-12-10)
         text = subprocess.run(["git", "-C", str(REPO), "show", "HEAD:" + str(LIST)], capture_output=True, text=True,
                               check=True).stdout
-        n_active = sum(1 for line in text.splitlines() if line.startswith("ACTIVE "))
+        n_active = sum(1 for line in text.splitlines() if line.split()[:1] in (["ACTIVE"], ["ACTIVE-FILES"]))
         self.assertGreaterEqual(n_active, 1)
         self.assertEqual(len(report), n_active)
 
@@ -280,20 +479,25 @@ class RealRepository(unittest.TestCase):
         repo = clp.Repo(REPO, "HEAD")
         self.addCleanup(repo.close)
         fails = []
-        active, _frozen = clp.read_list(repo, LIST, fails)
+        active, _frozen, files = clp.read_list(repo, LIST, fails)
         self.assertEqual(fails, [])
-        targets = []
+        targets, ftargets = [], []
         for connect in active:
             text = repo.blob(connect).decode()
             login = os.path.join(os.path.dirname(connect), clp.assigned(text, "SL")[0][len("$HERE/"):])
             first = clp.sums_blocks(repo.blob(login).decode())[0][0]
             targets.append((login, first.split("  ", 1)[1]))
+        for connect, _sha in files:                       # ACTIVE-FILES: the first FILES_SHA row of each connect
+            rows, why = clp.files_block(repo.blob(connect).decode())
+            self.assertIsNone(why, connect)
+            ftargets.append((connect, rows[0].split(" ", 1)[1]))
+        moved = sorted({p for _, p in targets + ftargets})
         with tempfile.TemporaryDirectory(prefix="lpi-") as d:
             env = dict(os.environ, GIT_INDEX_FILE=os.path.join(d, "index"))
             run = lambda *a, inp=None: subprocess.run(["git", "-C", str(REPO), *a], env=env, input=inp,  # noqa: E731
                                                       capture_output=True, check=True).stdout.decode().strip()
             run("read-tree", "HEAD")
-            for _, path in targets:
+            for path in moved:
                 oid = run("hash-object", "-w", "--stdin", inp=repo.blob(path) + b"\n# moved\n")
                 run("update-index", "--cacheinfo", "100644,%s,%s" % (oid, path))
             tree = run("write-tree")
@@ -301,6 +505,23 @@ class RealRepository(unittest.TestCase):
         fails, _ = clp.run(REPO, rev, LIST)
         for login, path in targets:
             self.assertTrue(any(f.startswith("%s: STALE %s " % (login, path)) for f in fails), (login, path, fails))
+        for connect, path in ftargets:
+            self.assertTrue(any(f.startswith("%s: STALE %s in FILES_SHA " % (connect, path)) for f in fails),
+                            (connect, path, fails))
+
+    def test_the_retired_eav139_connects_are_frozen(self):
+        """Pinned in FILES mode on the director's ask of 2026-12-17; retired and frozen on 2026-12-23 (STOP-FILE-1223)."""
+        repo = clp.Repo(REPO, "HEAD")
+        self.addCleanup(repo.close)
+        fails = []
+        active, frozen, files = clp.read_list(repo, LIST, fails)
+        self.assertEqual(fails, [])
+        base = "docs/orchestration/state/v2-20261130/eavail139/"
+        for name in ("binding-order3/eav139_order3_connect.sh", "binding-order3/eav139_order3_stage_connect.sh",
+                     "binding-2k/eav139_2k_prep_connect.sh"):
+            self.assertIn(base + name, [f[0] if isinstance(f, (tuple, list)) else f for f in frozen])
+            self.assertNotIn(base + name, {c for c, _ in files})
+            self.assertNotIn(base + name, [x[0] if isinstance(x, (tuple, list)) else x for x in active])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+read: 2 (setA139, the second and LAST read of the class under E06, HIGH effort; PR #2202 at head c83de7bd)
+account: codex-school
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high; the err header reads "model: gpt-6.2-sol" and "reasoning effort: high")
+argv: CODEX_HOME=$HOME/.codex-school command codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <R>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+rc=0 start=2026-12-15T07:23:04Z end=2026-12-15T07:27:59Z; report 14620 bytes (last.md); no limit error in codex.err
+packet: the package and nd-unfolding/ensemble at c83de7bd (git archive), fixes.diff (read 1's fixes over d9e28774), the
+  P'' and M' code sets (codeset-P2, codeset-MP), inputs-139, RELEASE-MANIFEST and s2-num-tasks.tsv. Not committed
+  (copies of tracked files).
+outcome: NOT GO-READY (0 BLOCKER, 4 MAJOR, 3 MINOR, 1 NIT); response in response.txt. The director ruled no third read
+  (E06): each fix carries a test, a mutant and a refusal-reason check, and the director added D01 (sweep every parser
+  for evidence chosen from log text) and an M3 condition (python -I, env -i with an explicit PATH, a temp cwd, and a
+  test that the child refuses bytes that are not --commit's blobs).

@@ -9,6 +9,8 @@
   refusals; the dump pass and tests (i)-(iii) (C-INPUT refuses before the dumper runs; (ii) measured, both ways);
   the main pass and test (iv) (only the lateral pins may change, each to the measured digest); the repeat pass and
   C-REPEAT (another node; check_rerun on the product; every other file bit for bit);
+- the GPU step launcher: its default carries --gres=none, parse() refuses one without it, and every main and repeat
+  step runs under it (job 62951480 ran its steps one at a time without it); check_packing.py on synthetic sacct blocks;
 - sbatch_latredump.sh, latredump_login.sh and connect_latredump.sh with fake git, squeue, sacct, iris, lfs, sbatch,
   scontrol, ssh, pmset and ssh-keygen.
 """
@@ -32,6 +34,7 @@ sys.path[:0] = [str(HERE)]
 import fill_pins  # noqa: E402
 import make_latredump_tables as mlt  # noqa: E402
 import run_latredump as rl  # noqa: E402
+import check_packing as cp  # noqa: E402
 
 TABLE_PATH = HERE / "tables/latredump.json"
 TABLE = json.loads(TABLE_PATH.read_text())
@@ -343,6 +346,16 @@ subprocess.run(a)
 sys.exit(0)
 '''
 
+#: an srun that logs its argv (one JSON line to FAKE_SRUN_LOG), drops its own options up to --job-name NAME and runs
+#: the rest, exiting with the step's code
+FAKE_SRUN_LOG = r'''import json, os, subprocess, sys
+a = sys.argv[1:]
+with open(os.environ["FAKE_SRUN_LOG"], "a") as fh:
+    fh.write(json.dumps(a) + "\n")
+a = a[a.index("--job-name") + 2:]
+sys.exit(subprocess.run(a).returncode)
+'''
+
 
 class World:
     """A temporary wrapper checkout, producer clone, CFS directory and staged npz, with a table naming them."""
@@ -400,10 +413,10 @@ class World:
         self.tpath.write_bytes(raw)
         self.spec = f"{self.tpath}:{sha(raw)}"
 
-    def run(self, *args, node="nid001", job="101", srun_dump="[]", **env):
+    def run(self, *args, node="nid001", job="101", srun_dump="[]", srun_gpu="[]", **env):
         e = dict(os.environ, SLURMD_NODENAME=node, SLURM_JOB_ID=job, **env)
         argv = [sys.executable, "-I", "-B", str(HERE / "run_latredump.py"), *args, "--wrapper", str(self.W),
-                "--producer", str(self.P), "--table", self.spec, "--srun-dump-json", srun_dump, "--srun-gpu-json", "[]"]
+                "--producer", str(self.P), "--table", self.spec, "--srun-dump-json", srun_dump, "--srun-gpu-json", srun_gpu]
         return subprocess.run(argv, capture_output=True, text=True, env=e, timeout=300)
 
     def dump(self, **env):
@@ -1116,6 +1129,221 @@ class RealWrapperRoots(unittest.TestCase):
                     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
 
 
+class GpuSteps(unittest.TestCase):
+    """Run 2's main pass (job 62951480, 2026-12-10) ran its steps one at a time: an srun step with no GRES option took
+    all four of the job's GPUs (sacct AllocTRES gres/gpu=4), so each step waited for the one before. The GPU step
+    launcher must carry --gres=none: by default, by refusal, and on every step the main and repeat passes launch."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="latredump-")).resolve()
+        self.w = World(self.d)
+        self.srun = self.d / "srun_log.py"
+        self.srun.write_text(FAKE_SRUN_LOG)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def args(self, gpu=None):
+        extra = [] if gpu is None else ["--srun-gpu-json", json.dumps(gpu)]
+        return ["--pass", "preflight", "--wrapper", str(self.w.W), "--producer", str(self.w.P), "--table", self.w.spec,
+                *extra]
+
+    def test_the_default_gpu_launcher_is_the_packing_with_gres_none(self):
+        self.assertEqual(rl.SRUN_GPU, ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", "--gres=none"])
+        self.assertEqual(rl.parse(self.args()).srun_gpu, rl.SRUN_GPU)
+
+    def test_a_gpu_launcher_without_gres_none_is_refused(self):
+        for gpu in (["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"], ["srun", "--gres=gpu:1"],
+                    [sys.executable, str(self.srun)]):
+            with self.subTest(gpu=gpu), open(os.devnull, "w") as null, contextlib.redirect_stderr(null):
+                with self.assertRaises(SystemExit) as cm:
+                    rl.parse(self.args(gpu))
+                self.assertEqual(cm.exception.code, 2)
+        self.assertEqual(rl.parse(self.args([])).srun_gpu, [])        # the tests' no-op launcher
+        r = self.w.main(srun_gpu=json.dumps([sys.executable, str(self.srun)]))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("lacks --gres=none", r.stderr)
+        self.assertFalse((self.d / "main").exists())
+
+    def test_the_job_script_runs_the_driver_with_its_default_launchers(self):
+        """Copilot's read (2026-12-10), MAJOR 1: an empty --srun-gpu-json (the tests' no-op launcher) passes parse().
+        The node never gets one: the bound job script calls the driver three times, once per pass, with no launcher
+        option, so every pass runs with SRUN_DUMP or SRUN_GPU."""
+        src = (HERE / "sbatch_latredump.sh").read_text()
+        calls = re.findall(r'python3 -I -B "\$W/\$RUN" --pass (\w+)((?:[^\n]|\\\n)*)', src)
+        self.assertEqual([c[0] for c in calls], ["dump", "main", "repeat"])
+        self.assertNotIn("--srun", src)
+        self.assertNotIn("srun", "".join(c[1] for c in calls))
+
+    def test_every_main_and_repeat_step_runs_under_gres_none(self):
+        self.assertEqual(self.w.dump().returncode, 0)
+        gpu = json.dumps([sys.executable, str(self.srun), "--exact", "--gres=none"])
+        logs = {}
+        for name, step in (("main", self.w.main), ("repeat", self.w.repeat)):
+            logs[name] = self.d / f"srun-{name}.jsonl"
+            r = step(srun_gpu=gpu, FAKE_SRUN_LOG=str(logs[name]))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for name, want in (("main", 20), ("repeat", 10)):
+            argvs = [json.loads(line) for line in logs[name].read_text().splitlines()]
+            self.assertEqual(len(argvs), want, name)
+            for a in argvs:
+                self.assertEqual(a[:2], ["--exact", "--gres=none"], a)
+                self.assertEqual(a[2], "--job-name")
+            rec = json.loads((self.d / name / f"{name}-run.json").read_text())
+            for e in rl.ENDPOINTS:
+                self.assertEqual(rec["endpoints"][e]["step"]["argv"][:4],
+                                 [sys.executable, str(self.srun), "--exact", "--gres=none"])
+
+
+SACCT_HEAD = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
+
+
+def sacct(jobs):
+    """jobs: [(id, name, state, [(step name, start, tres[, elapsed s])])] -> a fetch's '== sacct' block (a step's
+    ElapsedRaw is 600 unless given)."""
+    out = ["== sacct x", SACCT_HEAD]
+    for jid, name, state, steps in jobs:
+        out.append(f"{jid}|{name}|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
+        out.append(f"{jid}.batch|batch|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
+        for k, (step, start, tres, *elapsed) in enumerate(steps):
+            out.append(f"{jid}.{k}|{step}|{state}|0:0|{start}|Unknown|{elapsed[0] if elapsed else 600}|nid1||{tres}")
+    return "\n".join(out) + "\n== FILE x\n"
+
+
+def packed(prefixes, base=0, skew=0):
+    """Steps of a well-packed pass: wave w of each prefix starts at base + 1000*w (+skew on the last lane)."""
+    rows, t = [], base
+    for prefix in prefixes:
+        for i in range(0, len(rl.ENDPOINTS), rl.LANES):
+            for j, e in enumerate(rl.ENDPOINTS[i:i + rl.LANES]):
+                s = t + (skew if j == rl.LANES - 1 else 0)
+                rows.append((f"{prefix}{e}", time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(1797000000 + s)),
+                             "cpu=32,mem=56G,node=1"))
+            t += 1000
+    return rows
+
+
+class Packing(unittest.TestCase):
+    """check_packing.py: the director's fetch check (2026-12-10): no member step holds gres/gpu, and the steps of one
+    wave start within 5 s of one another."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="latredump-pack-")).resolve()
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def check(self, jobs):
+        f = self.d / "s.out"
+        f.write_text(jobs if isinstance(jobs, str) else sacct(jobs))
+        out = self.d / "stdout"
+        with open(out, "w") as fh, contextlib.redirect_stdout(fh):
+            rc = cp.main([str(f), str(TABLE_PATH)])
+        return rc, out.read_text()
+
+    def whole(self, main_steps=None, repeat_state="COMPLETED"):
+        return [("1", "enslat_dump", "COMPLETED", packed([""])),
+                ("2", "enslat_main", "COMPLETED", packed(["table-", ""]) if main_steps is None else main_steps),
+                ("3", "enslat_repeat", repeat_state, packed([""]) if repeat_state != "PENDING" else [])]
+
+    def test_binds_to_the_driver(self):
+        self.assertEqual(cp.LANES, rl.LANES)
+        self.assertEqual(cp.endpoints(TABLE_PATH), list(rl.ENDPOINTS))
+
+    def test_a_packed_run_passes(self):
+        rc, out = self.check(self.whole())
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.count("ok   "), 3 + 6 + 3, out)
+        self.assertTrue(out.rstrip().endswith("PACKING PASS"))
+
+    def test_a_step_holding_gpus_fails(self):
+        steps = packed(["table-", ""])
+        steps[13] = (steps[13][0], steps[13][1], "cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1")
+        rc, out = self.check(self.whole(steps))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("holds GPUs", out)
+
+    def test_a_gpu_step_in_a_running_job_fails(self):
+        steps = packed([""])[:1]
+        steps[0] = (steps[0][0], steps[0][1], "cpu=32,gres/gpu=4")
+        rc, out = self.check([("1", "enslat_dump", "COMPLETED", packed([""])), ("3", "enslat_repeat", "RUNNING", steps)])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("holds GPUs", out)
+
+    def test_the_tolerance_is_five_seconds(self):
+        for skew, want in ((5, 0), (6, 1)):
+            with self.subTest(skew=skew):
+                steps = packed(["table-"]) + packed([""], base=3000, skew=skew)
+                rc, out = self.check(self.whole(steps))
+                self.assertEqual(rc, want, out)
+
+    def test_a_partial_wave_fails(self):
+        steps = [s for s in packed(["table-", ""]) if s[0] != "BeamAngleY_1"]
+        rc, out = self.check(self.whole(steps))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("only ", out)
+
+    def test_the_serialized_run_2_fails(self):
+        """The shape of fetch 5481c4bf: tables 17 s apart, one member running alone."""
+        steps = [(f"table-{e}", f"2026-12-10T03:{19 + k // 4:02d}:{(k * 17) % 60:02d}", "cpu=32,gres/gpu=4")
+                 for k, e in enumerate(rl.ENDPOINTS)] + [("BeamAngleX_0", "2026-12-10T03:22:06", "cpu=32,gres/gpu=4", 542)]
+        rc, out = self.check([("1", "enslat_dump", "COMPLETED", packed([""])), ("2", "enslat_main", "RUNNING", steps)])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("holds GPUs", out)
+        self.assertIn("FAIL enslat_main wave 1: only BeamAngleX_0", out)
+
+    def test_a_missing_wave_fails_in_every_ended_job(self):
+        """Copilot's read (2026-12-10), MAJOR 2: a FAILED or CANCELLED pass with one packed wave printed PASS."""
+        steps = packed(["table-", ""])[:-2]                       # member wave 3 never ran
+        for state in ("COMPLETED", "FAILED", "CANCELLED by 112498", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL"):
+            with self.subTest(state=state):
+                rc, out = self.check([("2", "enslat_main", state, steps)])
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"no step in a job that ended {state.split()[0]}", out)
+        for state in ("RUNNING", "COMPLETING"):
+            with self.subTest(state=state):
+                rc, out = self.check([("2", "enslat_main", state, steps)])
+                self.assertEqual(rc, 0, out)
+                self.assertIn(f"not reached ({state})", out)
+
+    def test_a_wave_caught_starting_checks_nothing(self):
+        """Copilot's read, MINOR 3: waves() starts its lanes one after another, so a fetch can land between them."""
+        rows = packed(["table-", ""])
+        first = rows[:11]                                         # the three table waves (10) and member wave 1's first step
+        for elapsed, state, want in ((0, "RUNNING", 0), (5, "RUNNING", 0), (6, "RUNNING", 1), (3, "FAILED", 1),
+                                     ("", "RUNNING", 1)):
+            with self.subTest(elapsed=elapsed, state=state):
+                steps = first[:-1] + [(*first[-1][:3], elapsed)]
+                rc, out = self.check([("2", "enslat_main", state, steps)])
+                self.assertEqual(rc, want, out)
+                if want == 0:
+                    self.assertIn("enslat_main wave 1: starting (BeamAngleX_0 of", out)
+        # an ended job: a young partial wave is a FAIL even when it is the only fault (every other wave complete)
+        last = [r for r in rows if r[0] != "Muon_Energy_MINOS_1"]
+        last[-1] = (*last[-1][:3], 3)
+        for state in ("COMPLETED", "FAILED", "CANCELLED by 112498"):
+            with self.subTest(ended=state):
+                rc, out = self.check([("2", "enslat_main", state, last)])
+                self.assertEqual(rc, 1, out)
+                self.assertIn("FAIL enslat_main wave 3: only Muon_Energy_MINOS_0 of", out)
+        rc, out = self.check([("2", "enslat_main", "RUNNING", last)])
+        self.assertEqual(rc, 0, out)
+
+    def test_a_foreign_step_fails(self):
+        steps = packed([""]) + [("table-BeamAngleX_0", "2026-12-10T03:00:00", "cpu=32")]
+        rc, out = self.check([("3", "enslat_repeat", "COMPLETED", steps)])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("is no step of this pass", out)
+
+    def test_nothing_to_check_is_not_a_pass(self):
+        for jobs in ([("2", "enslat_main", "PENDING", [])], [("9", "other_job", "COMPLETED", packed([""]))],
+                     "== FILE x\n", f"== sacct x\n{SACCT_HEAD}\n"):
+            with self.subTest(jobs=str(jobs)[:40]):
+                rc, out = self.check(jobs)
+                self.assertNotEqual(rc, 0, out)
+                self.assertNotIn("PACKING PASS", out)
+
+
 class Login(unittest.TestCase):
     M = "c" * 40
 
@@ -1158,7 +1386,7 @@ if [ "$1" = show ]; then case "$3" in 100) tl=${{T_TLD:-01:15:00}};; *) tl=${{T_
 esac
 exec {sys.executable} "$@"''')
         self.log = log
-        self.pw = self.d / "ps/ensemble-latredump-20261210"
+        self.pw = self.d / "ps/ensemble-latredump-20261210b"
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -1188,7 +1416,7 @@ exec {sys.executable} "$@"''')
         self.assertLess(calls.index("preflight"), calls.index("sbatch"))
         self.assertIn(f"producer-{PRODUCER}", calls)
         self.assertIn("scontrol release 100", calls)
-        self.assertIn("ensemble-latredump-20261210/job/sbatch_latredump.sh", sb[0])
+        self.assertIn("ensemble-latredump-20261210b/job/sbatch_latredump.sh", sb[0])
 
     def test_gates(self):
         self.assertEqual(self.go("abc", "submit").returncode, 2)
@@ -1489,7 +1717,7 @@ class Shell(unittest.TestCase):
                 (pw / "logs/a.out").write_text("a\n")
                 (pw / "logs/b.log").write_text("b\n")
                 src = (HERE / "latredump_fetch.sh").read_text()
-                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n",
+                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b\n",
                                                         f"PW={pw}\n"))
                 fake_bin(d, name, body)
                 if name != "sha256sum":
@@ -1515,8 +1743,8 @@ class Shell(unittest.TestCase):
             (pw / "logs/a.out").write_text("a\n")
             (pw / "logs/b.log").write_text("b\n")
             src = (HERE / "latredump_fetch.sh").read_text()
-            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n") == 1
-            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n",
+            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b\n") == 1
+            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b\n",
                                                     f"PW={pw}\n"))
             fake_bin(d, "sha256sum", 'case "$1" in *a.out) exit 1;; esac; exec shasum -a 256 "$@"')
             fake_bin(d, "stat", 'echo 2')

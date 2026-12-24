@@ -1,0 +1,12 @@
+CHAIN start 2026-12-16T08:37:27Z pid=2764732
+START gates head=b86dc07992b6294debe04dd61fd0f73e0a229827 2026-12-16T08:37:27Z nice=19 BLAS=1 stop=900s
+END gates head=b86dc07992b6294debe04dd61fd0f73e0a229827 2026-12-16T08:37:49Z rc=0 last=[MUTANTS killed=1/1 survivors=-]
+START launch head=b86dc07992b6294debe04dd61fd0f73e0a229827 2026-12-16T08:37:49Z nice=19 BLAS=1 stop=1800s
+END launch head=b86dc07992b6294debe04dd61fd0f73e0a229827 2026-12-16T08:48:24Z rc=0 last=[MUTANTS killed=2/2 survivors=-]
+START connect head=b86dc07992b6294debe04dd61fd0f73e0a229827 2026-12-16T08:48:24Z nice=19 BLAS=1 stop=900s
+END connect head=b86dc07992b6294debe04dd61fd0f73e0a229827 2026-12-16T08:49:27Z rc=0 last=[MUTANTS killed=0/0 survivors=-]
+TREE clean at b86dc07992b6294debe04dd61fd0f73e0a229827 after the run
+CHAIN done 2026-12-16T08:49:27Z
+CENSUS gates 2026-12-16T08:37:27Z: [only the launching shell: its own command line matched the pattern; no runner]
+CENSUS launch 2026-12-16T08:37:49Z: [only the launching shell: its own command line matched the pattern; no runner]
+CENSUS connect 2026-12-16T08:48:24Z: [only the launching shell: its own command line matched the pattern; no runner]

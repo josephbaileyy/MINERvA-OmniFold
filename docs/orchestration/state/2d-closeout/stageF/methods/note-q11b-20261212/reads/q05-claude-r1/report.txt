@@ -1,0 +1,56 @@
+VERDICT: NOT-READY
+
+I found one problem I'd treat as a blocker: for Figs. 4 and 5 the driver never shows that the arm-1 capture is the redrawn figure. Adding one assertion fixes it. The other points I checked mostly hold up:
+
+- **Text size (1):** enforced in code (`redraw.font_floor`, `WIDE_*_PT`) and measured on the very PDFs that get copied to `figs/`. `check_q11b caps` exits 1 if any span is under 2.0 mm, and `set -euo pipefail` makes the run fail.
+- **fig2() unchanged (3):** confirmed. `joint_data()` and `joint_cell_text()` repeat the old expressions token for token, and the default code path is the same. The test byte-compares against the baseline *code* (f67ff013) on synthetic data, not against the release PDF. On real data, arm 0 runs the edited `make_figs.py` and compares it to the installed 2d599dea with the date masked. That is the stronger check.
+- **Input sha256 (5):** checked and fails closed. Every `pinned` mismatch ends in `exit 2`, and nothing only warns.
+- **Path safety (6):** no `rm`, no network, no ssh. There is one environment leak, listed below.
+
+## BLOCKER
+
+**B1. The arm-1 identity and overlap checks for Figs. 4 and 5 could pass on the unedited figure** (`check_q11b.py` ~l.206–215; `redraw.py` ~l.378–403)
+- `run_installed` saves each figure twice: once inside the r5/r3 recipe (unedited, through `remember` → `save`, which is the capture_palette hook), and again after `resize`.
+- Whether the arm-1 `.npz`, `.json` and `.texts` records hold the second save depends on how `capture_palette.py` handles a second save to the same filename. Overwrite, keep the first, and add a suffix all give different results, and the diff doesn't show which one happens.
+- `compare()` only *prints* the added and removed text. It never asserts that the added text is exactly `{"(a)"}`, `{"(b)"}` or `{"(a)","(b)"}`.
+- **Failure scenario:** capture_palette keeps the first record. Arm 1 then compares r5 against r5, so arrays and index are trivially equal and there are no new overlaps. The caps check still passes because it reads the overwritten PDF. The panel letter is then never put through capture_palette's text-overlap check, and the identity proof is vacuous.
+- **Fix:** assert `bb - aa` equals the expected letters and `aa - bb` is empty (or matches an explicit allow-list) for every non-joint figure.
+
+## MAJOR
+
+**M1. Fig. 5's (b) letter goes to `fig.axes[1]` without checking that this is the histogram** (`compose_fig3_r4.py` ~l.297; `redraw.py` ~l.398)
+- If r3 builds the colour-bar axes before the histogram (for example a 3-column gridspec), `axes[1]` is the colour bar.
+- (b) would then sit on the colour bar. That passes the axes-bbox check, the overlap check and the text diff (which shows "(b)" added either way).
+- **Fix:** assert that the target axes contain the expected artist type (QuadMesh for the map, bar patches for the histogram) and are not a colour bar.
+
+**M2. The cap-height check silently uses 0.7 when a span's cap ratio is missing** (`check_q11b.py` ~l.235, `s["cap"] or 0.7`)
+- Computer Modern's real ratio is 0.683. A CM span printed between 8.10 and 8.36 pt would therefore report PASS while actually being under 2 mm.
+- This matters because `font_floor` assumes any non-math text is DejaVu at 8.2 pt (~l.323–327). If any recipe sets plain text in cmr10, that text measures 1.98 mm.
+- **Fix:** fail on a missing or zero cap ratio instead of falling back.
+
+**M3. The letter-placement checks cover only part of what the spec forbids** (`redraw.py` ~l.366–368; `make_figs.py` ~l.889–890)
+- `resize` only tests each letter against `ax.bbox`. Tick marks sticking out past the spine, and markers or error bars drawn with clipping off, are not covered.
+- `fig2_wide` has no runtime letter check at all. Only the synthetic unit test checks it.
+- On the real RC7 input, Fig. 7's letters are covered only by capture_palette's text-vs-text overlap diff against the stacked layout.
+- **Fix:** add the same axes-bbox check inside `fig2_wide` (or the driver), and include tick-mark extents.
+
+## MINOR
+
+- **`compare_arrays` passes when both captures are empty** (~l.187–193). It prints "0 array members match". Require more than 0.
+- **The legend's overlap record is hard-coded empty** (`capture_q11b.py` ~l.141, `"text_overlaps": []`). The legend overlap check is vacuous in both arms. This is harmless only because the legend is also date-masked equal between the two arms (~l.562).
+- **`run_q11b.sh` relies on the exit status of `equal_mod_date.py` and `measure_caps.py`** (~l.557, l.559). Neither is sha-pinned, and the diff doesn't show that either exits non-zero on a mismatch.
+- **Only HEAD is recorded** (~l.493). Nothing checks for a clean working tree, so unpinned repo tools (`capture_palette`, `remap_anc`, `palette_run`, `compare_to_paper_fullcov`, `make_figs`) could be dirty.
+- **Path safety: the proj step runs without `env -i`** (`run_q11b.sh` ~l.515–520), unlike the pull and joint steps.
+  - It inherits the operator's HOME, MPLCONFIGDIR and PYTHONPATH.
+  - The matplotlib font cache (and possibly ROOT state) can be written outside `$FR`.
+  - PYTHONPATH can change which modules get imported in both arms.
+- **The run directory is created before preflight** (~l.489–494). On a sha mismatch the driver still refuses before any producer runs, but leaves `$FR/runs/CHECKS.txt` behind. The non-dry refusal path has no test; only dry mode is tested (~l.786–796).
+- **Implicit inputs aren't listed in CHECKS.txt** (README ~l.24, driver ~l.460). The README says r5 "additionally checks old-grid, Q … inputs", but the driver passes and lists none of them. Their paths are hidden inside the recipes.
+- **The Fig. 7 cell-string check matches on font size** (`check_q11b.py` ~l.219–220). The literals 6.3 and 8.3 duplicate `WIDE_CELL_PT`. If they drift, the check fails closed, but the cause won't be obvious.
+- **`FontFloors.test_plain_text_at_each_print_width` is a tautology** (`test_q11b.py` ~l.747–752). `natural/printed` cancels out, so it only checks pt × 0.729 ≥ 2 mm. The expected value comes from the same arithmetic.
+- **The tests write temp directories into the source tree** (`TOOLS`, ~l.598, 641, 774). An interrupted run leaves files behind.
+- **The README has a personal absolute interpreter path** (`/Users/…/miniconda3/bin/python3`, ~l.33).
+- **The README conflicts with the spec on Fig. 7 letters** (~l.26). The README says Fig. 7 takes one include "with its two letters already drawn". The spec says the note uses `\paneltag{a}/\paneltag{b}`. Following both would print the letters twice. director-note needs to decide, and check_sec4's binding depends on it.
+- **The Fig. 4 caption proposal is ambiguous** (~l.46). "…(b) is longitudinal, with a logarithmic horizontal axis" could be read as applying to both panels.
+- **Fig. 7 label sizes are uneven** (`make_figs.py` ~l.885–886). The y label and the colour-bar (b) label are 12.4 pt (needed for the subscripts), while the x label is 8.7 pt. This is cosmetic.
+- **The spec's "What comes back" deliverables are not in this diff:** commented `install_current_fig` lines, the `make_figures.sh` sha256 values, the record README, and the run outputs. They are expected after the laptop run.

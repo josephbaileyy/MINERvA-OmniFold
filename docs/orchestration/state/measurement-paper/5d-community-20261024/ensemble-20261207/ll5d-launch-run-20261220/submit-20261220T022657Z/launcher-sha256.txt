@@ -1,0 +1,1 @@
+b7c50dfcdb5d4afaa1ed8e2644967c1454dfdfcc2cb0e59d8c696d5f54f00b3a  /tmp/claude-1000/s/361158405982/scratchpad/supp-refresh-tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh

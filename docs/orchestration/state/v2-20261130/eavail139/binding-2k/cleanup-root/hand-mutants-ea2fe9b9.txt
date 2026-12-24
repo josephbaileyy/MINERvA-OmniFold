@@ -1,0 +1,8 @@
+sacct      KILLED remote FAILs=8  e.g. sacct-completed (dry): rc 7, REMOTE-REFUSED, nothing removed  :: 
+deployhead KILLED remote FAILs=3  e.g. the deploy pin is #2250's M e32cf894 (once)  :: 
+listing    KILLED remote FAILs=6  e.g. out-extra-file (dry): rc 7, REMOTE-REFUSED, nothing removed  :: s
+toplevel   KILLED remote FAILs=2  e.g. top-level-extra-entry (dry): rc 7, REMOTE-REFUSED, nothing remove
+squeue     KILLED remote FAILs=2  e.g. squeue-eav139-running (dry): rc 7, REMOTE-REFUSED, nothing remove
+rootlink   KILLED remote FAILs=2  e.g. root-symlink (dry): rc 7, REMOTE-REFUSED, nothing removed  :: squ
+sublink    KILLED remote FAILs=4  e.g. deploy-symlink (dry): rc 7, REMOTE-REFUSED, nothing removed  :: s
+drynoexit  KILLED remote FAILs=1  e.g. dry: rc 0, DRY OK, WOULD REMOVE the root, nothing removed  :: squ

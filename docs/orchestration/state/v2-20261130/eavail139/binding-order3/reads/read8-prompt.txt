@@ -1,0 +1,17 @@
+You are an adversarial second reader (HIGH), doing a DELTA re-read. Your previous read (read 7, included below as
+reads/read7-codex-school2.txt inside the diff) returned VERDICT: FAIL with 9 items on a change that ports bash NERSC
+launchers ("connects") to a Linux fleet host. The author has now changed ONLY the test harness (test_connect_order3.py)
+and added records: the read-7 report, its run record and prompt manifest, and ORDER3-BINDING.md section 17, whose
+"Read 7" list holds a disposition for each item. The launcher bytes did not change. delta8.diff below is the complete
+diff 86167362..10b46103 of that directory.
+CHECK: (a) for each item marked FIXED, does the new code really close it? Look for vacuous passes, ERROR-instead-of-
+FAIL paths, a trace parser that can miss an execve, a negative test that could pass for the wrong reason, or a control
+that does not prove detection. (b) For each item marked NO CHANGE (3, 5, 7, 8), is the stated reason true from what you
+can see, and acceptable for a launch? Say plainly if not. (c) Is there any new defect the fixes introduced?
+OUTPUT: a numbered list. Each item: severity (BLOCKER/MAJOR/MINOR/NOTE), the read-7 item it concerns (or NEW), a quote
+from the diff, the failure scenario, and a fix. End with exactly one line: VERDICT: GO or VERDICT: FAIL.
+
+----- PACKET: delta8.diff = git diff 86167362e4555d64683c173aa828b9f8fdf5d54e 10b46103fcb5ff431dda616e3fff8b8fdc8067b7 -- docs/orchestration/state/v2-20261130/eavail139/binding-order3 (inlined on stdin after the line '===== FILE: delta8.diff'). sha256 as read:
+10bfabd6c8919495faab3c4d6a3045628184affb900bf34feea94563dd5c52a3  PROMPT.md
+1f0c5dceeddbfbf5a05a382eda9c731240f942963a0f92892d71958b73f988ee  delta8.diff
+31b6fce8163bfc7296b7db5d9c9682c59991e7094fa51ffb4e0420a8e03b9d1b  PROMPT-inlined.md

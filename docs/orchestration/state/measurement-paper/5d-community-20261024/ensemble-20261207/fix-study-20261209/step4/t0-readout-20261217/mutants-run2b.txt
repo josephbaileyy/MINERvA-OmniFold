@@ -1,0 +1,17 @@
+Mutant run 2b of the T0 readout driver (#2254): the run-2 survivor R08a, re-targeted, at 62f9d0502b325e55f689fd4f085a049c15dce9a7, on the hub VM
+GO: ops 2026-12-17 05:2xZ, an FC2 survivor re-run inside the run-2 GO; the D17 dry still stands. Launched from omni-fleet at 05:21:03Z with
+  bash ~/director-tools/hub/vm_campaign_fleet.sh run 62f9d0502b325e55f689fd4f085a049c15dce9a7 fs4-t0readout-r2b 'cd docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-readout-20261217 && python3 -I -B mutants_t0_readout.py --only R08a'
+  launcher rc 0, "STARTED pid=426247 dir=/home/agent/campaigns/fs4-t0readout-r2b". Fresh detached worktree at that sha, nice 19, BLAS 1, private TMPDIR.
+rc (measured, the VM's rc file): rc=0.
+Result: BASELINE PASS; R08a KILLED (test_a_missing_job_log_sums_or_truth_control_refuses); 236 s (05:21:03Z-05:24:59Z).
+Together with run 2 (mutants-run2.txt, 43d83f76, 46 killed): all 47 mutants are killed. t0_readout.py and test_t0_readout.py are
+  byte-identical between the two heads (snapshot t0_readout.py=d7c4739d3080, test_t0_readout.py=16a9ed2248dc in both).
+  Only mutants_t0_readout.py changed: R08a's re-target.
+Below: the VM's out.txt, verbatim (fetched by ssh cat from campaigns/fs4-t0readout-r2b/out.txt; 516 bytes).
+----
+start=2026-12-17T05:21:03Z host=omnifold-hub sha=62f9d0502b325e55f689fd4f085a049c15dce9a7
+snapshot README.md=2350a4a6e07d mutants_t0_readout.py=ea018e8c87d2 t0_readout.py=d7c4739d3080 test_t0_readout.py=16a9ed2248dc
+BASELINE PASS
+KILLED   R08a the job log is not required  FAIL: test_a_missing_job_log_sums_or_truth_control_refuses (__main__.T0Readout.test_a_missing_job_log_sums_or_truth_control_refuses) (m='fs4_t0_smoke_987654.out
+mutants: 1 run of 47 defined, 0 not killed
+end=2026-12-17T05:24:59Z secs=236 rc=0

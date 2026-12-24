@@ -1,0 +1,17 @@
+# PR #2247 test items: VM omnifold-hub, hub/vm_campaign_fleet.sh run, label ensbuild-ti-mut, at d4f60fff4aff4586b58a28ab71d2c09f78785ecb (ops GO 12-16 22:2xZ).
+# cmd sha256 0bd25a23db47f479c274bed1dd89e76a3f497999582b63926d1413f01388d628: the changed Login test, then mutants_scripts.py L2-pipe-no-redirect L2-pipe-no-flush.
+# The Login class runs on the VM with no power skips (the VM's skips are Launcher-only). Result: 2/2 KILLED, rc 0.
+
+#################### VM out.txt (verbatim)
+start=2026-12-16T22:24:44Z host=omnifold-hub sha=d4f60fff4aff4586b58a28ab71d2c09f78785ecb
+Ran 1 test in 10.002s
+
+OK
+BASELINE PASS
+KILLED L2-pipe-no-redirect [ll5d_login.sh, Login]: FAIL: test_a_dead_log_before_SUBMITTED_cancels_everything (__main__.Login.test_a_dead_log_before_SUBMITTED_cancels_everything)
+KILLED L2-pipe-no-flush [ll5d_login.sh, Login]: FAIL: test_a_dead_log_before_SUBMITTED_cancels_everything (__main__.Login.test_a_dead_log_before_SUBMITTED_cancels_everything)
+killed 2 of 2
+end=2026-12-16T22:26:50Z secs=126 rc=0
+
+# rc file:
+rc=0

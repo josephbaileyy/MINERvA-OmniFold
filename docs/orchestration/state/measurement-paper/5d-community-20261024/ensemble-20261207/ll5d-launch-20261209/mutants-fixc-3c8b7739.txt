@@ -1,0 +1,33 @@
+# mutants_fixc.py receipt (DIR-RULING-SETNEW-FIX-C-1218 (2)); ens-build 2026-12-18, omni-fleet, Python 3.12.16, git version 2.43.0
+# run 2 (THE receipt): detached checkout of 3c8b773949b5650fb0bd2cda3d6d8d2fc0549041, clean
+mutants_fixc at 3c8b773949b5650fb0bd2cda3d6d8d2fc0549041 in /tmp/claude-1000/s/361158405982/scratchpad/setnew/fixc/mut/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+BASELINE PASS rc=0 :: test_ll5d_sparse.NotDeployed test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-negation-removed: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-negation-mistyped: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-reincluded-by-the-wrapper-list: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-bound-filter-dropped: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper
+FC-check-not-deployed-uncalled: KILLED rc=1 :: test_ll5d_sparse.NotDeployed
+FC-check-not-deployed-inverted: KILLED rc=1 :: test_ll5d_sparse.NotDeployed test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper
+FC-not-deployed-emptied: KILLED rc=1 :: test_ll5d_sparse.NotDeployed test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper
+FC-map-value-flip: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations (one recorded digest flipped)
+MUTANTS-FIXC: 8 of 8 killed
+
+# run 1 at f67550214bdcd7321512df47e6d0a09e25d65a8a (before the equivalent mutant was retired):
+mutants_fixc at f67550214bdcd7321512df47e6d0a09e25d65a8a in /tmp/claude-1000/s/361158405982/scratchpad/setnew/fixc/mut/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+BASELINE PASS rc=0 :: test_ll5d_sparse.NotDeployed test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-negation-removed: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-negation-mistyped: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-negation-before-the-dir: SURVIVED rc=0 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-reincluded-by-the-wrapper-list: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations
+FC-bound-filter-dropped: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper
+FC-check-not-deployed-uncalled: KILLED rc=1 :: test_ll5d_sparse.NotDeployed
+FC-check-not-deployed-inverted: KILLED rc=1 :: test_ll5d_sparse.NotDeployed test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper
+FC-not-deployed-emptied: KILLED rc=1 :: test_ll5d_sparse.NotDeployed test_ll5d_sparse.SparseCoverage.test_every_bound_file_is_in_the_wrapper
+FC-map-value-flip: KILLED rc=1 :: test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations (one recorded digest flipped)
+MUTANTS-FIXC: 8 of 9 killed
+
+# EQUIVALENCE of FC-negation-before-the-dir: a real sparse checkout of f6755021 with the committed set and with the
+# negation MOVED above /nd-unfolding/ensemble/ (clone --shared, sparse-checkout set --no-cone --stdin, checkout):
+committed: 987 files, ens_data_fix.py present: 0
+moved:     987 files, ens_data_fix.py present: 0
+file lists byte-identical: yes (sha256 e592aaa3ad0f17e649352a39c7db1aad929288728eebbed5a0baa60464510efb)

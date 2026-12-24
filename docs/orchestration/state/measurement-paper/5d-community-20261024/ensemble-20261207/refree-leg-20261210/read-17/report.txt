@@ -1,0 +1,31 @@
+# codex-school2 (CODEX_HOME ~/.codex-school2), packet from git archive at c57ae340aa62a11197068d6a5bebc260edc31a4b; effort MEDIUM (the director's gap-closure floor).
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-19
+# model: gpt-6.2-sol
+# provider: openai
+# approval: never
+# sandbox: read-only
+# reasoning effort: medium
+# reasoning summaries: none
+# session id: 01a263f2-2283-7411-b4ea-9a44360f7637
+# --------
+# tokens used: 110,853
+
+At `c57ae340`, the literal `/` case and VG’s witness are closed. The `PYTHONPATH` root check is partly closed, and it introduces a false refusal for an explicitly empty variable.
+
+| Read-16 item | Disposition |
+|---|---|
+| **BLOCKING · `/` in the ancestor check** | **CLOSED.** `holds()` handles `/`, and the walk refuses a link to it before descending. The test exercises both the helper and the walk. `run_refree.py:300–304,345–359`, `test_refree_leg.py:966–970`, `mutants_refree_leg.py:331–332` |
+| **BLOCKING · Undeclared `PYTHONPATH` files** | **PARTLY CLOSED.** VJ and VK cover ordinary off-root entries and link targets, but the guard resolves the raw spelling while CPython 3.11 normalizes it first. An entry through a stable wrapper link to a directory four levels deep, followed by four `..` components and a directory name, can pass as a wrapper path while the child searches the same-named directory outside the launch tree and the receipt records the wrong target. `run_refree.py:330–368,599–606`, `test_refree_leg.py:972–980`, `mutants_refree_leg.py:333–336` |
+| **SHOULD · VG’s witness** | **CLOSED.** The fake clone now rejects inherited `GIT_DIR`, so removing the unset loop stops the login at clone independently of the exact-text assertion. `login_refree.sh:83–86`, `test_refree_leg.py:1404–1405,1434–1446`, `mutants_refree_leg.py:326–327` |
+
+**BLOCKING · New false refusal.** With `PYTHONPATH` exported as the empty string, CPython 3.11 adds no environment search path. The runner instead substitutes its working directory. The real login runs preflight from `<PW>`, outside the wrapper and interpreter prefixes, so either mode stops before `sbatch`. The existing test covers a trailing empty component in a nonempty value. `run_refree.py:330–338`, `login_refree.sh:138–139`, `test_refree_leg.py:924–931`
+
+The login SSH-shell `BASH_ENV` remains **PUT TO THE DIRECTOR**. The installed `.pth` case is a **RULED RESIDUAL** under the supplied scope. Read 13’s login Git item remains **CLOSED** for the standard HTTPS clone and detached-worktree layout, whose metadata fits the batch checks. D1’s implicit-read rationale holds because the resolved wrapper and link inventory identify the H2 grid and 135 roster, and `pinned_bytes` binds both at use. `read-16/DISPOSITIONS.txt:33–38`, `login_refree.sh:77–86,132–136`, `sbatch_refree.sh:37–68`, `README.md:84–90`, `ensemble_data.py:672,967`
+
+All six launch argument sets parsed with the committed tables, their pins matched, and all 122 mutant anchors matched once. `RESOLVED` and `_HASHED` clear at pass entry and retain observations across attempts in that pass. The extract omits `setup_salloc_env.sh`, so its actual exports and Perlmutter’s live Git and environment remain unverified. I did not rerun the fixture-writing suite or mutant campaign. `run_refree.py:242–248,371–391`, `sbatch_refree.sh:79–91`
+
+`capgate.py --check` passed. Code, JSON, and README agree on **182.31 s** for three extra repeat hashes and **121.54 s** for two extra main hashes. Bounded main/repeat projections are **1499.5 / 1525.3 s**, central projections are **1101.5 / 1127.3 s**, and bounded margins are **1.77 submit** and **1.18 smoke**. `capgate.py:44–47,117–137`, `capgate.json:2–10,46–72`, `README.md:213–222`
+
+**NOT READY — BLOCKING items are the `PYTHONPATH` normalization mismatch, the false refusal for an explicitly empty `PYTHONPATH`, and the pending director ruling on login SSH-shell `BASH_ENV`.**

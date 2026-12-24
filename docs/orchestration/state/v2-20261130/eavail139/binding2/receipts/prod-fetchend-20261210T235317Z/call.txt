@@ -1,0 +1,16 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-prodgo/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: phase prod, 32 binding files at their shas, M 12476abf19186771567a5e7d209942b149ddd8d9, ack ACK-COV2D-EAV139B2PRDFETCH-20261210T235240Z, GO DIR-GO-EAV139B2PRD-FETCH-20261210
+power: AC
+cert: 57722 s left
+=== [STOP] lines for cov2d and the director, verbatim ===
+[STOP] cexact-Muon_Energy_MINOS_0: the tool exited 3: {"verdict": "DIFFER", "out": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/cexact-Muon_Energy_MINOS_0.json", "atime_changed": [], "cv_digest": {"mc_signal_reco": {"rows": 32849103, "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"}, "mc_truth_denom": {"rows": 32849103, "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"}}, "lateral_digest": {"mc_signal_reco": {"rows": 32849103, "sha256": "f362f8edb5319f3e24f578e1bef9fdf0488fa5ff3501f9eb4a5d39291f8b06ab"}, "mc_truth_denom": {"rows": 32849103, "sha256": "f362f8edb5319f3e24f578e1bef9fdf0488fa5ff3501f9eb4a5d39291f8b06ab"}}}  <config-prod-Muon_Energy_MINOS_0>
+[STOP] cexact-Muon_Energy_MINOS_1: the tool exited 3: {"verdict": "DIFFER", "out": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/cexact-Muon_Energy_MINOS_1.json", "atime_changed": [], "cv_digest": {"mc_signal_reco": {"rows": 32849103, "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"}, "mc_truth_denom": {"rows": 32849103, "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"}}, "lateral_digest": {"mc_signal_reco": {"rows": 32849103, "sha256": "5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e"}, "mc_truth_denom": {"rows": 32849103, "sha256": "5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e"}}}  <config-prod-Muon_Energy_MINOS_1>
+REFUSED: the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC
+call-start 20261210T235317Z
+call-end 2026-12-10T23:53:36Z
+rc=8

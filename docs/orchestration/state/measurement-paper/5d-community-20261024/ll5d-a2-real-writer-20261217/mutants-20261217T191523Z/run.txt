@@ -1,0 +1,20 @@
+START 2026-12-17T19:15:23Z head=9cd8f3f95c8cc768c136a6d8925402d544c1fe8e
+baseline rc=0 1.59s OK
+M01 KILLED rc=1 behavioural=12 restore dropped
+M02 KILLED rc=1 behavioural=9 restored to an equal copy, not the object
+M03 KILLED rc=1 behavioural=4 ids 1..2,001
+M04 KILLED rc=1 behavioural=5 ids 1..1,999
+M05 KILLED rc=1 behavioural=3 plan ignores the role
+M06 KILLED rc=1 behavioural=1 plan ignores the truth
+M07 KILLED rc=1 behavioural=2 plan ignores the id range
+M08 KILLED rc=1 behavioural=3 override from id 50
+M09 KILLED rc=1 behavioural=1 no set-A check before the override
+M10 KILLED rc=1 behavioural=5 override not applied
+M11 KILLED rc=1 behavioural=2 override applied whatever the plan
+M12 KILLED rc=1 behavioural=3 writer's id check removed
+M13 KILLED rc=1 behavioural=5 writer reads fd_1b_mc's constant, not its own
+M14 KILLED rc=1 behavioural=3 stat writes a truth operand
+M15 KILLED rc=1 behavioural=1 bootstrap id shifted
+M16 KILLED rc=1 behavioural=1 call_writer installs the capture before the override (ExitStack order)
+M17 KILLED rc=1 behavioural=2 run does not pass the override to call_writer
+END 2026-12-17T19:15:54Z killed=17/17 baseline=True pass=True

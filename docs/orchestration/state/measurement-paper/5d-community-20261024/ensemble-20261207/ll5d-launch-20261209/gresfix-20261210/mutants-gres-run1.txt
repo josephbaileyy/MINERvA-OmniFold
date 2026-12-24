@@ -1,0 +1,24 @@
+# mutants_debug.py on a copy (ll5d-launch-20261209 beside pilot-20261208), base HEAD 5bc3da23440fb50b9ee6b6e50deaa6643f93bcab plus this PR's working tree, 2026-12-10T15:54:24Z; --jobs n/a, nice 19, BLAS 1; GN1-6 and PK1-15 only
+BASELINE PASS
+KILLED GN1-default-lacks-gres-none [run_ll5d_launch.py]: ERROR: test_a_dry_run_that_reached_the_estimator_and_wrote_nothing_passes (__main__.DebugPass.test_a_dry_run_that_reached_the_estimator_and_wrote_nothing_passes)
+KILLED GN2-launch-no-refusal [run_ll5d_launch.py]: ERROR: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+KILLED GN3-parse-no-refusal [run_ll5d_launch.py]: FAIL: test_parse_refuses_a_launcher_without_gres_none (__main__.GresNone.test_parse_refuses_a_launcher_without_gres_none) (srun=[])
+KILLED GN4-members-bypass-launch [run_ll5d_launch.py]: FAIL: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+KILLED GN5-debug-bypasses-launch [run_ll5d_launch.py]: FAIL: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+KILLED GN6-job-script-empties-the-launcher [sbatch_ll5d.sh]: FAIL: test_the_job_script_passes_no_launcher (__main__.GresNone.test_the_job_script_passes_no_launcher)
+KILLED PK1-gpu-step-passes [check_packing.py]: FAIL: test_a_step_holding_gpus_fails (__main__.Packing.test_a_step_holding_gpus_fails)
+KILLED PK2-tolerance-6 [check_packing.py]: FAIL: test_the_tolerance_is_five_seconds (__main__.Packing.test_the_tolerance_is_five_seconds) (skew=6)
+KILLED PK3-spread-strict [check_packing.py]: FAIL: test_the_tolerance_is_five_seconds (__main__.Packing.test_the_tolerance_is_five_seconds) (skew=5)
+KILLED PK4-partial-wave-passes [check_packing.py]: FAIL: test_a_serialized_live_task_fails_from_the_preflight_count (__main__.Packing.test_a_serialized_live_task_fails_from_the_preflight_count)
+KILLED PK5-ended-missing-wave-passes [check_packing.py]: FAIL: test_an_ended_job_needs_its_record_and_every_wave (__main__.Packing.test_an_ended_job_needs_its_record_and_every_wave)
+KILLED PK6-no-record-needed [check_packing.py]: FAIL: test_a_live_debug_job_without_its_record_leaves_its_short_wave_open (__main__.Packing.test_a_live_debug_job_without_its_record_leaves_its_short_wave_open)
+KILLED PK7-record-names-unchecked [check_packing.py]: FAIL: test_steps_must_be_the_records_waves (__main__.Packing.test_steps_must_be_the_records_waves)
+KILLED PK8-extra-steps-pass [check_packing.py]: FAIL: test_more_steps_than_members_fails (__main__.Packing.test_more_steps_than_members_fails)
+KILLED PK9-every-step-young [check_packing.py]: FAIL: test_a_serialized_live_task_fails_from_the_preflight_count (__main__.Packing.test_a_serialized_live_task_fails_from_the_preflight_count)
+KILLED PK10-failed-is-live [check_packing.py]: FAIL: test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job (__main__.Packing.test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job)
+KILLED PK11-nothing-checked-passes [check_packing.py]: FAIL: test_nothing_to_check_is_not_a_pass (__main__.Packing.test_nothing_to_check_is_not_a_pass) (text='== sacct x\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw')
+KILLED PK12-lanes-5 [check_packing.py]: FAIL: test_a_live_debug_job_without_its_record_leaves_its_short_wave_open (__main__.Packing.test_a_live_debug_job_without_its_record_leaves_its_short_wave_open)
+SURVIVED PK13-repeat-counts-as-main [check_packing.py]: tests passed
+KILLED PK14-record-waves-unchecked [check_packing.py]: FAIL: test_steps_must_be_the_records_waves (__main__.Packing.test_steps_must_be_the_records_waves)
+KILLED PK15-young-in-ended-job [check_packing.py]: FAIL: test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job (__main__.Packing.test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job)
+killed 20 of 21

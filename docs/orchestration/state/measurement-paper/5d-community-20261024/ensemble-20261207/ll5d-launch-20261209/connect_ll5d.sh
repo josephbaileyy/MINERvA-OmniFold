@@ -3,12 +3,14 @@
 # repilot-lr-20261209/connect_repilot.sh (whose gates, snapshot and step it carries unchanged): only the modes, the
 # scripts sent and their pins, the OUT root, the blinding scan's rows and the cert reads differ (test_ll5d_scripts.Pins
 # checks the whole file against the committed launcher-vs-repilot.diff).
-#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new> [--check-only]
-#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new> <receipt> [--check-only]
+#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new|validation> [--check-only]
+#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new|validation> <receipt> [tasks=K,...] [--check-only]
 #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
 # debug sends ll5d_login.sh as `bash -s <M> debug <set>` (the debug-QOS smoke in a fresh debug PW); submit sends it as
 # `bash -s <M> submit <set> <receipt>` (receipt = <debug PW>/debug/debug-run.json:<sha256>, the smoke's, named in the
-# submit GO after its OUT is committed on main); fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
+# submit GO after its OUT is committed on main), with tasks=K,... appended when given (1 to 8 task numbers; the login
+# STOPs unless they are strictly increasing and below the plan's n_tasks: the director's ruling (A), 2026-12-16);
+# fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
 # records, logs, sacct, a manifest; no npz). Each script goes on stdin as the private snapshot whose bytes were hashed
 # against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO
 # for THIS file's sha and that mode (and its M, set and receipt), inside cov2d's held window.
@@ -39,30 +41,102 @@ SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../../..
 # --- end of the block
+# >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
+# portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
+# render_portable.py renders it into a launcher right after its "# --- end of the block" line: after the
+# environment-bound constants, before their first use. The launcher's `date -j` and `stat -f` call sites become
+# pf_epoch and pf_stat_mp / pf_stat_lp.
+# Darwin: the constants stay as written, and each pf_ function runs the exact BSD command it replaced.
+# Linux (the fleet VM): the laptop's literal LOCK, CAFF and SNAPROOT become the fleet's, and the pf_ functions use
+# GNU date and stat with the same output. A constant that is not the laptop's literal (a test or receipt fixture
+# rewrote it) is left as it is. Any other OS: REFUSED, exit 3.
+# Edit only here: render_portable.py pins this file's sha256, and each package's generator --check catches drift.
+# umask 077 on every OS (the director, 2026-12-14, after fs4's measurement): an inherited umask such as the fleet's
+# 0002 must not make OUT dirs and files 0775/0664. This block runs before the launcher's first mkdir or file write.
+umask 077
+pf_os=$(/usr/bin/uname -s) || pf_os=
+case "$pf_os" in
+Darwin)
+pf_epoch() { TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$1" +%s; }
+pf_stat_mp() { "$STAT" -f '%u %Mp%Lp' "$1"; }
+pf_stat_lp() { "$STAT" -f '%u %Lp' "$1"; }
+;;
+Linux)
+# d. LOCK: where cov2d's guard keeps window.lock on the fleet (its D=$HOME/.cov2d). PROVISIONAL (the director,
+# 2026-12-14): cov2d confirms this path before any GO. A missing lock refuses at the launcher's own lock gate.
+[ "$LOCK" = /Users/josephbailey/.cov2d/window.lock ] && LOCK=/home/agent/.cov2d/window.lock
+# b. CAFF: Linux has no caffeinate, and the fleet VM does not sleep. /usr/bin/env runs the command it is given,
+# unchanged: a literal no-op wrapper. It is never ':' (that would skip the ssh and report success). The launcher
+# reaches CAFF only inside step(), which runs after the power predicate has PASSED.
+[ "$CAFF" = "/usr/bin/caffeinate -is" ] && CAFF=/usr/bin/env
+# c. SNAPROOT: a directory in the private 0700 directory /home/agent/.fleet-snap. Each is created 0700 if absent.
+# REFUSED unless each is a plain directory (not a link) owned by this user with mode exactly 700. The launcher's
+# own safe_dir walk then checks the path again.
+case "$SNAPROOT" in
+/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/*)
+  SNAPROOT=/home/agent/.fleet-snap/${SNAPROOT##*/}
+  pf_me=$(/usr/bin/id -u) || { echo "REFUSED: portability: id -u"; exit 3; }
+  for pf_d in /home/agent/.fleet-snap "$SNAPROOT"; do
+    [ -e "$pf_d" ] || [ -L "$pf_d" ] || /bin/mkdir -m 0700 "$pf_d" || { echo "REFUSED: portability: cannot create $pf_d"; exit 3; }
+    [ -d "$pf_d" ] && [ ! -L "$pf_d" ] || { echo "REFUSED: portability: $pf_d is not a plain directory"; exit 3; }
+    pf_st=$(/usr/bin/stat -c '%u %a' -- "$pf_d") || { echo "REFUSED: portability: cannot stat $pf_d"; exit 3; }
+    [ "$pf_st" = "$pf_me 700" ] || { echo "REFUSED: portability: $pf_d is owner and mode $pf_st, not $pf_me 700"; exit 3; }
+  done ;;
+esac
+# a. pf_epoch <YYYY-MM-DDTHH:MM:SS>, a UTC time: its epoch seconds by GNU date (looked up on PATH, like the Darwin arm
+# and certleft's own `date -u +%s`). On any other input, or if date fails or prints anything but an integer, it prints
+# nothing and returns 1. certleft's arithmetic then goes negative, or its integer test fails, so the launcher still exits 4.
+pf_epoch() {
+  local e
+  [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || return 1
+  e=$(TZ=UTC date -u -d "${1%T*} ${1#*T} UTC" +%s) || return 1
+  [[ $e =~ ^[0-9]+$ ]] || return 1
+  echo "$e"
+}
+# e. stat: BSD `-f '%u %Mp%Lp'` is the owner and the octal mode, special bits included: GNU `-c '%u %a'`. BSD
+# `-f '%u %Lp'` is the owner and the permission bits only: the same, masked to 0777.
+pf_stat_mp() { "$STAT" -c '%u %a' -- "$1"; }
+pf_stat_lp() {
+  local s
+  s=$("$STAT" -c '%u %a' -- "$1") || return 1
+  [[ $s =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || return 1
+  printf '%s %o\n' "${BASH_REMATCH[1]}" $(( 8#${BASH_REMATCH[2]} & 8#777 ))
+}
+;;
+*) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+esac
+# <<< fleet portability
 SL=$HERE/ll5d_login.sh
 SF=$HERE/ll5d_fetch.sh
-SL_SHA=6b67518abe4d9bdbf7b97ce832d082983e8284bdab206f47281d6e52f82122bd
-SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
+SL_SHA=f09aeccd66492fd45b0da1f1518610d6081b817a99ce144b4332888376904292
+SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
   debug)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> debug <M> <set> [--check-only]"; exit 2; }
           M=$4; SET=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
-          [[ "$SET" =~ ^(rerun|new)$ ]] || { echo "REFUSED: set must be rerun or new"; exit 2; }
+          [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET" ;;
-  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [--check-only]"; exit 2; }
-          M=$4; SET=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+  submit) TASKS=; FLAG=
+          if [ "$#" -eq 6 ]; then :
+          elif [ "$#" -eq 7 ] && [ "$7" = --check-only ]; then FLAG=$7
+          elif [ "$#" -eq 7 ] && [[ "$7" == tasks=* ]]; then TASKS=$7
+          elif [ "$#" -eq 8 ] && [[ "$7" == tasks=* ]] && [ "$8" = --check-only ]; then TASKS=$7; FLAG=$8
+          else echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [tasks=K,...] [--check-only]"; exit 2; fi
+          [ -z "$TASKS" ] || [[ "$TASKS" =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]] \
+            || { echo "REFUSED: $TASKS is not tasks= with 1 to 8 comma-separated task numbers"; exit 2; }
+          M=$4; SET=$5; REC=$6; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
-          [[ "$SET" =~ ^(rerun|new)$ ]] || { echo "REFUSED: set must be rerun or new"; exit 2; }
+          [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
           [[ "$REC" =~ ^$PS/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
             || { echo "REFUSED: the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; }
-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC" ;;
+          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC${TASKS:+ $TASKS}" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
+          [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
-  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> [tasks=K,...] | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
@@ -80,7 +154,7 @@ safe_dir() {   # safe_dir <absolute path>: prints the first component that fails
     case "$part" in .|..) echo "$p"; return 1 ;; esac
     [ -n "$part" ] && cur=${cur%/}/$part
     [ -d "$cur" ] && [ ! -L "$cur" ] || { echo "$cur"; return 1; }
-    st=$("$STAT" -f '%u %Mp%Lp' "$cur") || { echo "$cur"; return 1; }
+    st=$(pf_stat_mp "$cur") || { echo "$cur"; return 1; }
     [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || { echo "$cur"; return 1; }
     { [ "${BASH_REMATCH[1]}" = 0 ] || [ "${BASH_REMATCH[1]}" = "$ME" ]; } || { echo "$cur"; return 1; }
     [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }
@@ -99,8 +173,51 @@ snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes
 }
 snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+# >>> fleet power predicate: rendered from docs/orchestration/fleet-power/power_linux.sh sha256 80966cfabac077300511384c3e11ea66407fcdbf87aab46c83560d7337c3c1e4; do not hand-edit
+pp_os=$(/usr/bin/uname -s) || pp_os=
+case "$pp_os" in
+Darwin)
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
 case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+;;
+Linux)
+PP_REPO=$HERE
+# power_linux.sh: the Linux arm of the fleet power predicate (the director's ruling, 2026-12-13).
+# PASS only if /etc/machine-id holds one machine-id that is listed exactly once in the COMMITTED allowlist
+# docs/orchestration/fleet-hosts.txt (read from HEAD's blob, never the working file) AND /sys/class/power_supply
+# is a readable directory with no BAT* entry. Anything else, including an unreadable, missing or empty file: REFUSED, exit 3.
+# Sourced or rendered at the top level of a launcher that has `set -u`; the caller sets PP_REPO (a directory inside
+# the checkout whose HEAD holds the allowlist; git runs with an empty environment, so an inherited GIT_DIR cannot
+# redirect it). Shell options (noglob, nullglob, failglob) cannot hide a battery: find lists it. On PASS it sets power="fleet <host>". Edit only here; render_power.py
+# pins this file's sha256 and renders it into every launcher, and each package's generator --check catches drift.
+PP_MID=/etc/machine-id
+PP_PSU=/sys/class/power_supply
+PP_GIT=/usr/bin/git
+PP_FIND=/usr/bin/find
+PP_HOSTS=docs/orchestration/fleet-hosts.txt
+[ -n "${PP_REPO:-}" ] && [ -d "$PP_REPO" ] || { echo "REFUSED: power: no checkout to read $PP_HOSTS from"; exit 3; }
+[ -f "$PP_MID" ] && [ -r "$PP_MID" ] && [ -s "$PP_MID" ] || { echo "REFUSED: power: $PP_MID is missing, unreadable or empty"; exit 3; }
+pp_mid=$(< "$PP_MID") || { echo "REFUSED: power: cannot read $PP_MID"; exit 3; }
+[[ $pp_mid =~ ^[0-9a-f]{32}$ ]] || { echo "REFUSED: power: $PP_MID is not one 32-hex machine-id"; exit 3; }
+pp_list=$(/usr/bin/env -i PATH=/usr/bin:/bin "$PP_GIT" --no-replace-objects -C "$PP_REPO" show "HEAD:$PP_HOSTS" 2>/dev/null) || { echo "REFUSED: power: no committed $PP_HOSTS at HEAD"; exit 3; }
+[ -n "$pp_list" ] || { echo "REFUSED: power: $PP_HOSTS is empty"; exit 3; }
+pp_re=$'^[0-9a-f]{32}\t([^\t]+)\t([^\t]+)\t([^\t]+)$'
+pp_n=0; pp_host=
+while IFS= read -r pp_row; do
+  case "$pp_row" in ''|'#'*) continue ;; esac
+  [ "${pp_row%%$'\t'*}" = "$pp_mid" ] || continue
+  [[ $pp_row =~ $pp_re ]] || { echo "REFUSED: power: $PP_HOSTS row for this machine is not 4 tab-separated columns"; exit 3; }
+  pp_n=$((pp_n + 1)); pp_host=${BASH_REMATCH[1]}
+done <<< "$pp_list"
+[ "$pp_n" -eq 1 ] || { echo "REFUSED: power: machine-id $pp_mid is listed $pp_n times in $PP_HOSTS, not once"; exit 3; }
+[ -d "$PP_PSU" ] && [ -r "$PP_PSU" ] && [ -x "$PP_PSU" ] || { echo "REFUSED: power: $PP_PSU is missing or unreadable"; exit 3; }
+pp_b=$("$PP_FIND" "$PP_PSU" -mindepth 1 -maxdepth 1 -name 'BAT*' -print -quit 2>/dev/null) || { echo "REFUSED: power: cannot list $PP_PSU"; exit 3; }
+[ -z "$pp_b" ] || { echo "REFUSED: power: battery $pp_b present"; exit 3; }
+power="fleet $pp_host"
+;;
+*) echo "REFUSED: power: unsupported OS"; exit 3 ;;
+esac
+# <<< fleet power predicate
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
@@ -109,7 +226,7 @@ certleft() {   # seconds left on CERT, or -1: every command it reads must succee
   out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
   end=$(sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p' <<< "$out") || { echo -1; return; }
   [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
-  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) && now=$(date -u +%s) || { echo -1; return; }
+  e=$(pf_epoch "$end") && now=$(date -u +%s) || { echo -1; return; }
   [[ "$e" =~ ^[0-9]+$ && "$now" =~ ^[0-9]+$ ]] || { echo -1; return; }
   echo $(( e - now ))
 }

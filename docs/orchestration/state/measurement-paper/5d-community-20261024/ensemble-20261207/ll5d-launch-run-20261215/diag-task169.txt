@@ -1,0 +1,63 @@
+LL5D rerun diagnostic read of the zero-reserve fetch fetch-20261215T213339Z (DIR-GO-LL5D-RERUN-DIAG-FETCH-20261215)
+Read by: ens-build lane (Claude), 2026-12-15, after commit ccc149313b016c3b4826e641f9e625c6c59d2e62.
+Source: fetch-20261215T213339Z/s.out sha256 3e88227a4f02e4ea2c7261630815c81d7693ca91a630b08bb6ddeda8323327bf
+Member names below are by position (member 1..4 in step order of task 169's wave line); seeds are not written here.
+
+(1) check_packing.py (package ll5d-launch-20261209 at M 7301ac57), first production fetch:
+  argv: python3 -I -B <pkg>/check_packing.py fetch-20261215T213339Z/s.out   (nice 19, BLAS=1, rc 0, wall 1.67 s)
+  output sha256 6eb2b6975e25e1b82e1e85d8732bd5a8aff88964234cb82ea3bd597fa65c5afd, 405 lines, 403 'ok' lines (219 main, 1 first, rest repeat)
+  RESULT: PACKING PASS
+  task 169 wave 1: 4 starts at 10:37:17 PT, spread 0 s.
+
+(2) Task 169 = main/task-169/launch-run.json (FILE block sha256 154af979b65daa6334b8d11d664aaaa2a7fa0c7268a0cbc7ec55c488094578a1, verified against the block header):
+  slurm_job 63265806 node nid002520, start 18:37:17Z end 18:55:21Z; pass main, set rerun.
+  deploy_commit        7301ac57cea3cf137440b334c83d7453fadbb839
+  deploy_commit_after  7301ac57cea3cf137440b334c83d7453fadbb839   -> deploy_unchanged HELD
+  relocation_verdict PASS; wrapper head 7301ac57 porcelain=[]; producer a4fde1d9 porcelain=[].
+  pass_all false. Per member (attempts):
+    member 2 (srun step 169.1): rc 129, verdict STOP, stdout_verdict PASS, error null, 1054.4 s
+      checks: exact_products true, zip_members true, side_controls pass (failed_or_missing []),
+              rerun pass (n_checked 1, rc 0), checks.pass true.
+    members 1, 3, 4: rc 0, verdict PASS, every check true.
+  So the ONLY failing item is member 2's process exit status 129. No content check failed: its products,
+  .done and SHA256SUMS exist and its rerun/fixval check is PASS.
+
+(3) sacct (s.out '== sacct' section):
+  63256802_169        FAILED    3:0   10:33:19-10:55:21 PT  nid002520
+  63256802_169.1      FAILED  129:0   10:37:17-10:54:51 PT  MaxRSS 30917548K (step mem 56G; not OUT_OF_MEMORY)
+  63256802_169.0/.2/.3 COMPLETED 0:0, MaxRSS 28989668K / 25673188K / 26233024K
+  The ExitCode signal field is 0; 129 = 128+1 is the shell convention for SIGHUP, but the fetch cannot show
+  whether a signal was delivered.
+
+(4) Member stderr (file listing only; the fetch does not carry member logs):
+  875 member .err files across main tasks are byte-identical: sha256 abf3cdc7..., 3611 bytes.
+  The ONLY other one is task 169 member 2: sha256 be4d0dc386708ecf421bf9ac900585fb9bb562ad2338e8a552918945668fecac,
+  156563 bytes (43x). Its content is the evidence for the 129 and is not in this fetch.
+
+(5) Stall facts (sacct at fetch time, 21:33-21:37Z):
+  main: 218 COMPLETED + 1 FAILED (169) = tasks 0-218; row 63256802_[219-414%64] PENDING; 0 RUNNING.
+  last main starts: 217 and 218 at 10:57:37 PT (18:57:37Z), 2 min 16 s after 169 FAILED (10:55:21 PT).
+  last main ends: 218 at 11:19:34 PT. No main task has started since 18:57:37Z.
+  repeat: 180 COMPLETED + 4 RUNNING (176, 180, 183, 184; 183/184 started 13:29:30-31 PT), no row for 169;
+  no repeat task has a row whose main task is not COMPLETED (STOP trigger not met).
+  cov2d status read 21:34Z (status rev b14e0abe --array, window ACK-COV2D-STATUS-20261215T213438Z):
+  squeue -r -j 63256802: 196 rows 219-414, all PENDING|JobArrayTaskLimit, START_TIME = read time.
+  What is NOT known: the job's current ArrayTaskThrottle (needs scontrol show job; not fenced; director GO).
+
+No cancel, no resubmit, no requeue was made.
+
+CORRECTION (ens-build, 2026-12-15T22:2xZ): item (4) above is WRONG where it says the member's .err content "is not in
+this fetch". ll5d_fetch.sh already prints a 60-line tail of the .out and .err of every production member whose verdict
+is not PASS, and this fetch holds them: s.out lines 387621-387685 ("== TAIL main/task-169/logs/<member 2>.out|.err").
+What they show:
+  .out tail: the cv step pass true; the unfold wrote the member npz (seconds_unfold 918.08); then
+    {"ens_ll5d_b": "PASS", "writer_rc": 0, "atime_moved": false, "complete": "1/1", "refused": null}
+  .err tail: the bottom of a native (gdb-style) backtrace of the python 3.11.14 main thread, frames #25-#65:
+    _start -> Py_RunMain -> ... handle_system_exit -> Py_Exit(sts=0) -> Py_FinalizeEx -> _PyAtExit_Call ->
+    atexit_callfuncs -> a bound method -> PyObject_GetAttr on a module (slot_tp_getattr_hook / module_getattro ->
+    property_descr_get) -> ...; then a "====" banner and
+    "srun: error: nid002520: task 0: Exited with exit code 129" / "srun: Terminating StepId=63265806.1".
+  So the member finished its work and wrote its products, then exited normally with status 0 and crashed inside an
+  atexit callback during interpreter shutdown; the process's exit code became 129. The tail starts mid-backtrace:
+  what raised the fault (signal, the handler that printed the trace, the atexit callback's owner) is in the first
+  ~150 KB of the .err, which no fetch carries.

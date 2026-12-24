@@ -1,0 +1,39 @@
+{
+ "bank_bytes": 71581937610,
+ "commit": "acb34a82b38adb32594914d9f09914084a73e37d",
+ "counts": {
+  "bank": 701,
+  "bank_detector": 24,
+  "f0_direct_inputs_abs": 760,
+  "f0b_references": 222,
+  "inplace": 33,
+  "inputs": 2,
+  "protected": 727,
+  "repo": 16
+ },
+ "root": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
+ "schema": "f0-stage-index/1",
+ "sha256": {
+  "f0-bank.json": "65e2641ecdc775bc13fbbddedc41cffd0880bf563c0bee47895fb6c821887454",
+  "f0-inplace.tsv": "458964d534fc6b691454eea36c9e386f0a2af4f947fe0addaaf57e072a96f69f",
+  "f0-read-set.tsv": "dbb40aec9db4428645f8bdb682d6e86038010d97318aab6f63197a84047e4ff4",
+  "f0-references.tsv": "c1c2b3ec07ce3953ee238ea0fad4296ff984b0aaeeb1be4cf25ff1c7f322973e",
+  "f0-stage-table.json": "fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703"
+ },
+ "sources": {
+  "bprime_out": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/protected-stream-20261206T181015Z/hpss-stdout.txt",
+  "c_out": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out",
+  "declaration": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md",
+  "f0b_archive": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/archive.log.txt",
+  "f0b_htar": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-f0b.log.txt",
+  "f0b_md5": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hashcreate-f0b.log.txt",
+  "f0b_sums": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b",
+  "inputs": "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv",
+  "pins": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/stage2/pins.json",
+  "prot": "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt",
+  "sf1": "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt",
+  "shared_ls": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hsi-ls-after.txt",
+  "shared_md5": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hashcreate-shared_inputs.log.txt",
+  "stage_table": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/tables/stage-tables.json"
+ }
+}

@@ -1,0 +1,24 @@
+ok    window: lower edge in, upper edge out
+ok    window: as a loop
+ok    signed: measured first at +1, background at -w, no zero weights
+ok    clean: |w| max(2g - 1, 0), event by event
+ok    clean: label 1 for measured, 0 for background; weight |w|
+ok    clean: the central run's settings
+ok    sums: as a loop, muon bins, boxes, N and B
+ok    sums: the record: rows, cleaned weight on background rows and in total, rows set to zero
+ok    sums: one training, with all five variables
+ok    real classifier: cleaned counts equal measured - background within 1%
+ok    real classifier: the same twice
+ok    the two literal paths and sums are those of T1h's program
+ok    load: returns the arrays
+ok    load: refuses events with another sha256
+ok    load: refuses background with another sha256
+ok    load: refuses a background weight below zero
+ok    load: refuses a weight that isn't finite
+ok    load: refuses four observables
+ok    main: refuses a path
+ok    main: writes four sums and the record, nothing per event
+ok    main: prints the record only
+ok    main: refuses an output that exists
+ok    main: refuses another LightGBM
+23 of 23 ok

@@ -1,0 +1,6 @@
+e-witness-20261215/status.json
+e-witness-20261215/pre.json
+e-witness-20261215/node.txt
+e-witness-20261215/logs/pre.log
+e-witness-20261215-stage/slurm-63414737.out
+e-witness-20261215-stage/slurm-63414737.err

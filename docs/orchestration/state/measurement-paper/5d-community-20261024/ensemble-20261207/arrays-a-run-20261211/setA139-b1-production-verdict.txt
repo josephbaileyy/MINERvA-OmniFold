@@ -1,0 +1,26 @@
+setA139 batch 1 (b1-b50) PRODUCTION at M 8f1d2a6b48f0ab10083a4d5a9cfa97ca2d952d6c: VERDICT by the stated rule (ibu-chi, 2026-12-22).
+The director accepted it on 2026-12-22, after going through s.out separately. Under GO-SETA139-B1-SUBMIT-1222 and
+GO-SETA139-B1-FETCH-1222.
+
+Inputs, all committed unread before they were read:
+- the submit OUT  setA139-submit-20261222T091018Z/  (commit ea6e0480, s.out.txt 72b873c8): first 63672838, main 63672839_0-3,
+  repeat 63672840_0-3, PW /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z, 7.25 node-h held
+- the end-fetch OUT  setA139-fetch-20261222T104103Z/  (commit dccdd2e1, s.out 2c9ea6aa, last line
+  "end=2026-12-22T10:41:12Z rc=0"; token ACK-COV2D-B1FETCH-20261222T103712Z; prot CLEAN)
+
+Checks:
+1. Jobs, from cov2d's committed status read (26e5a8f4, 10:33:43Z): 9 of 9 COMPLETED 0:0. first 1:02; main 51:38, 52:44,
+   53:00, 12:58 (limit 1:15:00); repeat 12:44, 12:57, 12:51, 12:43 (limit 30:00).
+2. check_packing_arrays_a.py (at M) on the fetch's s.out: rc 0, "PACKING PASS" (setA139-fetch-20261222T104103Z-check-packing.txt).
+3. Every printed file, 31 of 31, is at its printed sha256. Every record has class setA139, deploy_commit 8f1d2a6b,
+   producer_commit 1a087925, table 560eba11 and pass_all true.
+4. Main members: 50 of 50 rc 0, verdict PASS, all ten checks true, 740.1-796.2 s. They are exactly data_b1_j101 to
+   data_b50_j150, each once.
+5. C-REPEAT, one witness a task, each on another node than its main run: data_b1_j101, data_b17_j117, data_b33_j133,
+   data_b49_j149. Column and union files bitwise equal, product comparison PASS.
+6. The launch commit's ten mutants: 10 of 10 killed (setA139-b1-mutants-20261222/).
+
+Checks 3-5 were made by fetch-20261221T172333Z-summarize.py (unchanged); its output is setA139-fetch-20261222T104103Z-summary.txt.
+
+VERDICT by the rule: PASS (50 members + 4 repeat witnesses). Class verification is NOT claimed here: it runs under its own GO,
+and the assembly may use the batch only after it passes.

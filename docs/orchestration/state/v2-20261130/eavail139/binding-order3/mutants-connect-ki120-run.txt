@@ -1,0 +1,25 @@
+# nice -n 19 env OMP/OPENBLAS/MKL_NUM_THREADS=1 /Users/josephbailey/miniconda3/bin/python3 -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py --only connect --names FENCE_EXACT_ONLY,FENCE_NAME_IGNORED,FENCE_ANY_SUFFIX,FENCE_BRACKET_ANY,GRAMMAR_TASK_OK,GRAMMAR_NAME_EMPTY on the laptop (ops self-gated slot), head 8e1dc17da0638930c8d8f190c63db3e9bb8fbd32 (clean tree), start=2026-12-13T20:32:54Z
+Python 3.12.2
+control test_connect_order3.py: rc=0 tests=67 not_ok=[]
+jobc:FENCE_EXACT_ONLY: killed (test_fence_exempts_a_pending_array_by_its_base_id FAIL (+1 more))
+jobc:FENCE_NAME_IGNORED: killed (test_fence_base_id_refusals FAIL)
+jobc:FENCE_ANY_SUFFIX: killed (test_fence_base_id_refusals FAIL)
+jobc:FENCE_BRACKET_ANY: killed (test_fence_base_id_refusals FAIL)
+jobc:GRAMMAR_TASK_OK: killed (test_exempt_grammar_is_base_id_only FAIL)
+jobc:GRAMMAR_NAME_EMPTY: killed (test_exempt_grammar_is_base_id_only FAIL)
+mutants: 6/6 killed; clone clean after: True
+rc=0 end=2026-12-13T20:48:04Z
+
+# gate log (scratchpad ki120-mutgate.sh, sha256 6e5547225173c41d02baadbe36f8f93170885390b6e454aa312f86904748ab39; ops SELF-GATED GO 2026-12-13):
+2026-12-13T20:07:26Z GATE armed pid 87918 head_want 8e1dc17da0638930c8d8f190c63db3e9bb8fbd32 wait_pids [14214 49131] start_by 1797200100 stop_at 1797201000
+2026-12-13T20:07:26Z waiting: pid14214-alive pid49131-alive tier3-not-yet-seen busy
+2026-12-13T20:11:27Z waiting: pid14214-alive tier3-not-yet-seen busy
+2026-12-13T20:32:13Z tier3 runner SEEN
+2026-12-13T20:32:13Z waiting: pid14214-alive tier3-running busy
+2026-12-13T20:32:33Z waiting: busy
+2026-12-13T20:32:54Z START 8e1dc17da0638930c8d8f190c63db3e9bb8fbd32 (tier3 seen=1) Python 3.12.2
+2026-12-13T20:32:54Z run pid 71943 (its own process group)
+2026-12-13T20:48:06Z END 8e1dc17da0638930c8d8f190c63db3e9bb8fbd32 rc=0 stopped=0
+
+# OVERLAP (ops, 2026-12-13): this run and fs4's tapestage mutants (57, --jobs 3) both started at 20:32:54Z on the same release event (ens-build's runner ended 20:32:20Z); laptop load ~12-14 on 10 cores. ops' rule: a kill by a timeout or timing assert, or a survivor, is rerun alone before it is cited; all 6 kills here are assertion FAILs of the named test, so none is rerun.
+# The gate's tier3 SEEN (20:32:13Z) lasted under 40 s (gone by 20:32:33Z); it may not have been tier3's follow-up runner.

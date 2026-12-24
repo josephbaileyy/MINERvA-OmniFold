@@ -2,7 +2,7 @@
  "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged",
  "code": {
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
-  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
   "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
@@ -164,6 +164,10 @@
     "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1.npz": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f"
    },
    "pins_file": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/pins-patch-Muon_Energy_MINERvA_1.json",
+   "probe_imports": [
+    "numpy",
+    "ROOT"
+   ],
    "receipt": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz.eavail139.json",
    "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail139_patch.py",
    "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding"
@@ -185,6 +189,12 @@
    ],
    "kind": "tool",
    "name": "cexact-Muon_Energy_MINERvA_1",
+   "probe_imports": [
+    "numpy",
+    "uproot"
+   ],
+   "python": "/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python",
+   "python_env_prefix": "/global/homes/j/josephrb/.conda/envs/omnifold_py310",
    "receipt": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/cexact-Muon_Energy_MINERvA_1.json",
    "require_verdict": "EQUAL",
    "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py",
@@ -218,6 +228,10 @@
     }
    },
    "pins_file": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/pins-check.json",
+   "probe_imports": [
+    "numpy",
+    "ROOT"
+   ],
    "tool": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding/eavail139_patch.py",
    "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-prod/deploy/nd-unfolding"
   }

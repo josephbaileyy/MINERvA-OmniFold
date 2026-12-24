@@ -1,0 +1,59 @@
+You are a second reader for a code change in a physics analysis pipeline. Read ONLY the files in this directory (src/).
+Do not run anything that writes. Report in plain text: a verdict line (ACCEPT | ACCEPT WITH MINOR | REVISE), then
+numbered findings, each tagged BLOCKER / MAJOR / MINOR, with file:line and a concrete failure scenario (inputs ->
+wrong outcome). No style nits.
+
+## Context
+
+`ensemble_data.py` (src/, FROZEN: byte-identical, its sha256 is what every existing validation binds) reruns a producer
+writer (`s5p_numerics`, one data bootstrap/jitter pair `--pairs b:j` per member) from a pinned producer checkout and
+binds each remade product to a saved v1 reference (C-BIND), with C-GRID / C-SELF / C-FLOW / C-SAMECODE controls.
+
+A producer fix (KNOWN_ISSUES 113, PR #2116, merged at M' a4fde1d9) makes an MC-bootstrap replica divide by the
+CENTRAL's completeness, which the fixed `s5c_unfold.unfold` keeps under `COMP_KEY` (src/s5c_unfold.py). The frozen
+ensemble_data recomputes completeness from the replica's resampled `w_truth` (`row_operands`, then the driver maps), so
+its C-GRID refuses a fixed bootstrap member (measured: max rel 3.4%).
+
+The new module src/ens_data_fix.py runs ensemble_data unchanged in-process with six recorded runtime swaps (its
+docstring lists them). src/fixval_core.py is the shared core (already merged; this branch moves `forwarding` into it and
+splits `fixval_compare` out of `fixval_row`, see src/branch-diff.txt). The arrays-a launch package
+(src/branch-diff.txt: run_arrays_a.py, make_arrays_a_tables.py, fill_arrays_a_pins.py, login_arrays_a.sh, tests) routes
+its `seeds` class (80 MC-bootstrap members, DEF 135) through `ens_data_fix.py --fix-validation`; each member binds to
+its stored S1 reference. src/fix-files-ki113.json is the fix record; src/arrays-a-seeds.excerpt.json shows the
+regenerated table (two members). src/test_ens_data_fix.py tests the module; the mutants are in branch-diff.txt
+(mutants_fixval.py EDF-*), and src/edf-r5-tail.txt is the last VM run (its 3 survivors have tests since).
+
+## The director's binding conditions (check each one against the code)
+
+1. Without COMP_KEY, bit-identical to the original ensemble_data behaviour.
+2. Refuse if ensemble_data's sha256 is not the pin, or if any swap target is not the pinned file's own function.
+3. Red/green: C-GRID, C-SELF and C-FLOW PASS through the module on a fixed bootstrap member; plain ensemble_data
+   FAILS or REFUSES the same member.
+4. run.json records the module's digest (wrapper_code_sha256), and C-SAMECODE requires it: a reference-free member
+   binds only to a validation that ran through this module, at the M' code set.
+5. run_arrays_a / login_arrays_a route the bootstrap class (seeds) through the module; plain ensemble_data on a seeds
+   member is refused.
+6. (this read)
+7. A planted test that the run's output directory is fresh (refused if reused) before anything runs.
+Later rulings: the completeness check (swap 5) recomputes c and c_b on CPU from the member's own MC (the pinned --npz,
+jittered at j; the producer's MC stream at b) and they must agree exactly with the captured ones.
+
+## Questions (spend your effort here)
+
+A. Can a member pass through ens_data_fix while the fix did NOT run correctly, or while it ran on something other than
+   the member's own inputs? Think about: a captured input from another member or an earlier call (capture_unfold keeps
+   which call?), COMP_KEY present but not the unresampled w_truth, a mask that is not the member's, the jitter at j or
+   the bootstrap stream at b recomputed differently than the producer did, float dtype differences, a member with no
+   bootstrap seed, ensemble_data calling a swapped function more than once or in another order.
+B. Does any swap change ensemble_data's behaviour for an input WITHOUT COMP_KEY, or for a writer / mode the swap should
+   not touch (relocation, lateral, other writers, --reference-free vs --fix-validation)? Are swaps restored on every
+   exit path (exception, SystemExit)?
+C. Swap 6 / C-SAMECODE: can a reference-free member cite a validation of a different fix, a validation that did not run
+   through this module, or bind at a code set other than M'? Is the M' set computed only from committed records?
+D. The arrays-a routing: can a seeds member reach plain ensemble_data (or another wrapper) through the launcher, the
+   table or the login? Does the table bind the fix record (sha256) and the M' producer? Is anything else in the package
+   (universes, universes139) changed in behaviour?
+E. The fixval_core refactor: is `fixval_compare` + the new `fixval_row` exactly the old `fixval_row` (same checks, same
+   row fields), and is `forwarding` unchanged? ens_ll5d_fix (merged) now imports both from fixval_core.
+F. Do the tests and mutants prove the conditions (a planted test that would fail without the code; a mutant per
+   refusal that the suite kills)? Name any refusal with no killing test, and any test that passes for the wrong reason.

@@ -1,0 +1,2 @@
+second reader: FAIL 4 of 5 members (4 re-derived from rows, 0 side-only: 16 cells re-derived, C-UNION(b) attested by writer, not re-derived) failed ['m1-float64']
+rc=1

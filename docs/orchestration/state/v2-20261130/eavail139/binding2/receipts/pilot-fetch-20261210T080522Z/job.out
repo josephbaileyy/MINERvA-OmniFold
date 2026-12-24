@@ -1,0 +1,5 @@
+[b2] python 3.11.14
+[b2] config-pilot-BeamAngleX_1.json exit 13
+[b2] early: [STOP] cexact-BeamAngleX_1: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json
+[STOP] cexact-BeamAngleX_1: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json  <config-pilot-BeamAngleX_1>
+[b2] all drivers done, exit 11

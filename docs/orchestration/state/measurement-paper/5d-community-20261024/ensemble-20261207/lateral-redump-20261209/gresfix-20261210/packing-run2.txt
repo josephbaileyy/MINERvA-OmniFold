@@ -1,0 +1,33 @@
+# check_packing.py on run 2's fetches (from origin/run/latredump2-submit-041f54df), 2026-12-10T12:12:36Z
+## run2-fetch-20261210T110251Z/s.out at 5481c4bf4baa677bfe539008d7468181f9d4c4a5
+ok   enslat_dump wave 1: starts spread 0 s (tolerance 5 s): BeamAngleX_0 2026-12-10T01:50:17, BeamAngleX_1 2026-12-10T01:50:17, BeamAngleY_0 2026-12-10T01:50:17, BeamAngleY_1 2026-12-10T01:50:17
+ok   enslat_dump wave 2: starts spread 0 s (tolerance 5 s): MuonResolution_0 2026-12-10T02:04:01, MuonResolution_1 2026-12-10T02:04:01, Muon_Energy_MINERvA_0 2026-12-10T02:04:01, Muon_Energy_MINERvA_1 2026-12-10T02:04:01
+ok   enslat_dump wave 3: starts spread 0 s (tolerance 5 s): Muon_Energy_MINOS_0 2026-12-10T02:18:48, Muon_Energy_MINOS_1 2026-12-10T02:18:48
+--   enslat_main 62951480: PENDING, no step yet
+--   enslat_repeat 62951483: PENDING, no step yet
+PACKING PASS
+# rc=0
+## run2-fetch-20261210T113106Z/s.out at 5481c4bf4baa677bfe539008d7468181f9d4c4a5
+ok   enslat_dump wave 1: starts spread 0 s (tolerance 5 s): BeamAngleX_0 2026-12-10T01:50:17, BeamAngleX_1 2026-12-10T01:50:17, BeamAngleY_0 2026-12-10T01:50:17, BeamAngleY_1 2026-12-10T01:50:17
+ok   enslat_dump wave 2: starts spread 0 s (tolerance 5 s): MuonResolution_0 2026-12-10T02:04:01, MuonResolution_1 2026-12-10T02:04:01, Muon_Energy_MINERvA_0 2026-12-10T02:04:01, Muon_Energy_MINERvA_1 2026-12-10T02:04:01
+ok   enslat_dump wave 3: starts spread 0 s (tolerance 5 s): Muon_Energy_MINOS_0 2026-12-10T02:18:48, Muon_Energy_MINOS_1 2026-12-10T02:18:48
+FAIL enslat_main step 62951480.0 (table-BeamAngleY_0) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.1 (table-BeamAngleX_0) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.2 (table-BeamAngleX_1) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.3 (table-BeamAngleY_1) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.4 (table-MuonResolution_1) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.5 (table-Muon_Energy_MINERvA_0) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.6 (table-MuonResolution_0) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.7 (table-Muon_Energy_MINERvA_1) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.8 (table-Muon_Energy_MINOS_0) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.9 (table-Muon_Energy_MINOS_1) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main step 62951480.10 (BeamAngleX_0) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enslat_main table wave 1: starts spread 51 s (tolerance 5 s): table-BeamAngleX_0 2026-12-10T03:19:27, table-BeamAngleX_1 2026-12-10T03:19:44, table-BeamAngleY_0 2026-12-10T03:19:10, table-BeamAngleY_1 2026-12-10T03:20:01
+FAIL enslat_main table wave 2: starts spread 50 s (tolerance 5 s): table-MuonResolution_0 2026-12-10T03:20:50, table-MuonResolution_1 2026-12-10T03:20:17, table-Muon_Energy_MINERvA_0 2026-12-10T03:20:34, table-Muon_Energy_MINERvA_1 2026-12-10T03:21:07
+FAIL enslat_main table wave 3: starts spread 17 s (tolerance 5 s): table-Muon_Energy_MINOS_0 2026-12-10T03:21:24, table-Muon_Energy_MINOS_1 2026-12-10T03:21:41
+FAIL enslat_main wave 1: only BeamAngleX_0 of BeamAngleX_0, BeamAngleX_1, BeamAngleY_0, BeamAngleY_1 started
+--   enslat_main wave 2: not reached (RUNNING)
+--   enslat_main wave 3: not reached (RUNNING)
+--   enslat_repeat 62951483: PENDING, no step yet
+PACKING FAIL
+# rc=1

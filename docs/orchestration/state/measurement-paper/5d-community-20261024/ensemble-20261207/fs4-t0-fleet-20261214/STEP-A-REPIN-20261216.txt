@@ -1,0 +1,13 @@
+Step-A re-pin record for DIR-RULING-T0-FULL-PRICING-20261216 (PR #2251): NO re-pin, because no bound file changes.
+
+- Step-A M stays c235a9d139955c2219603e7d44bb41c2f09b901a (make_t0_fleet.STEP_A_M). make_t0_fleet.py --check at the PR
+  head: "OK (34 bound files)". The 34 bound files are read at M, never at HEAD, and the PR touches none of them.
+- login_t0.sh is unchanged: f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4 (its SUMS block, the
+  deploy's blobs at M, is unchanged). fetch_t0.sh is unchanged: 7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc.
+  The job script at M is unchanged: nd-unfolding/sbatch_fs4_t0.sh b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e.
+- Only the launcher changes (its full-mode gate runs on the fleet, before any contact):
+  connect_fs4_t0.sh 336b9f705338a4470218341831ba9902419d545e851964a527c76d1c1a121609 -> c847330a9caee564e89632c8d84331e615e780ca86ec25e48c11e91b45e7bb66.
+  Its SL_SHA/SF_SHA (the login and fetch digests) are unchanged.
+- Consequences: the GO for modes a-d (DIR-GO-T0-SMOKE-20261216) names the old launcher sha, so it needs the new sha
+  from the director, and cov2d's T0 fence (which checks the connect sha at window-time main) needs the new sha too.
+  The smoke itself does not read full-go.txt: only full mode does.

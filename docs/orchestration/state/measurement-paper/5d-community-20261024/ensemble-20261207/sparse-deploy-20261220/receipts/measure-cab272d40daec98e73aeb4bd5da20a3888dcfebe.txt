@@ -1,0 +1,7 @@
+rev=cab272d40daec98e73aeb4bd5da20a3888dcfebe git=git version 2.43.0
+verify deploy=8661 wrapper=8660 cap=12000
+arrays-a producer=1a08792570e688c0ff428a5d0c57848559b49531 deploy=18095 wrapper=16840 producer=1254 cap=30000
+arrays-a producer=2c96065956d59b29a1ec0e7c611d52536f92a785 deploy=23695 wrapper=16840 producer=6854 cap=30000
+arrays-a producer=4231b14de5ea693e92cb31b1358a816b5c2f6625 deploy=23842 wrapper=16840 producer=7001 cap=30000
+arrays-a producer=a4fde1d9cae498d39161dd0478de95258db36c69 deploy=24086 wrapper=16840 producer=7245 cap=30000
+arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=18111 wrapper=16840 producer=1270 cap=30000

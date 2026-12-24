@@ -1,0 +1,16 @@
+OUTSIDE-PACKET PASS
+P01-RECEIVER: lane=none class=strict lanes_sha256=none
+P01-FILTER: PASS filter_sha256=ad63ce08d9bfd73f16d7f3d4302b7be9bb05aa18720ddba579eba802d28b6cc1 packet_manifest_sha256=630361e9e489b40f26ad2ee3a41a6f80c3e353c429900cc28130eb0160687532 utc=2026-12-19T19:19:33Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/739952492725/scratchpad/pm/lit1/packet (manifest 630361e9e489b40f26ad2ee3a41a6f80c3e353c429900cc28130eb0160687532) via: env CODEX_HOME=/home/agent/.codex-school2 codex --search exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C /tmp/claude-1000/s/739952492725/scratchpad/pm/lit1/packet --skip-git-repo-check --output-last-message /tmp/claude-1000/s/739952492725/scratchpad/pm/lit1/last.md Literature survey (read-only; web search allowed). No files in this directory need to be read except this prompt.
+
+Context: a published-style analysis of the MINERvA medium-energy (NuMI ME, <E_nu> ~ 6 GeV) nu_mu charged-current inclusive sample on hydrocarbon (CH), unfolded with OmniFold (unbinned, classifier-based) in muon p_T, p_parallel, available energy E_avail, q_3 and W. We are scoping a NEW observable for a later version: the final-state PROTON MULTIPLICITY (number of protons above a kinetic-energy threshold), possibly jointly with the muon kinematics or E_avail.
+
+Answer, with a citation (arXiv id AND journal reference/DOI where it exists) for EVERY factual claim. If you are not sure a paper exists or what it reports, say "UNVERIFIED" rather than guess. Do not invent arXiv ids.
+
+1. Published MEASUREMENTS of proton multiplicity (or N-proton topology cross sections, e.g. 0p/1p/2p+) in nu_mu CC on hydrocarbon or carbon: MINERvA (LE and ME), T2K ND280 (CC0pi with protons), and others. For each: target, flux/energy, signal definition, proton kinetic-energy (or momentum) threshold, which variable is unfolded, unfolding method, and the main conclusion about generators (GENIE, NuWro, GiBUU, NEUT).
+2. Argon measurements for comparison (MicroBooNE, ArgoNeuT): proton thresholds and multiplicity results, briefly.
+3. MINERvA's proton reconstruction: tracking threshold in kinetic energy, how protons are identified (dE/dx), and known efficiency limits at low KE; any MINERvA paper that quotes these.
+4. Known generator physics that drives proton multiplicity (FSI models, 2p2h/MEC, nucleon-nucleon correlations, binding/removal energy), and any paper showing large generator spread in proton multiplicity at these energies.
+5. Any work unfolding a particle multiplicity (any experiment, incl. collider jet/charged-particle multiplicity) with OmniFold or another unbinned ML method, and what closure/validation they used.
+
+Format: a numbered list per question, then a final table: paper | arXiv | journal/DOI | target | threshold | what it measured. Keep it under ~1200 words.

@@ -1,0 +1,59 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "892e764ff1b1275b8ac8c43475821618871aee00",
+ "names": [
+  "RECEIPT_SCHEMA_OFF",
+  "RECEIPT_ROW_OFF",
+  "INPUTS_SHA_OFF"
+ ],
+ "harness_sha256": "d0a1a85ce7cec5257ee986c334cb5469543143733daf386b2949cb6af99251bb",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "71a279ca529fcb91a4390d4cda0e63b7b1e2fd286c41d1204628938b7b4bf3ea",
+  "test_connect_order3.py": "7d3620923f7da126130517cdb614382d14af318c92b7530cfa6493c126167ebf",
+  "eav139_order3_connect.sh": "271aae5400e1208134e29d4b7283ba1bb084c86a903ba213890e2786f068dcda"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 62,
+   "not_ok": [],
+   "tail": [
+    "Ran 64 tests in 204.193s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "jobc",
+   "name": "RECEIPT_SCHEMA_OFF",
+   "test": "test_receipt_schema_tree_and_rows",
+   "verdict": "killed",
+   "why": "test_receipt_schema_tree_and_rows FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "RECEIPT_ROW_OFF",
+   "test": "test_receipt_schema_tree_and_rows",
+   "verdict": "killed",
+   "why": "test_receipt_schema_tree_and_rows FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "INPUTS_SHA_OFF",
+   "test": "test_remote_digest_mismatch",
+   "verdict": "INVALID",
+   "why": "test_remote_digest_mismatch is 'ok', not FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 3,
+  "killed": 2
+ }
+}

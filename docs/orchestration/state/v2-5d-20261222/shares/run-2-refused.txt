@@ -1,0 +1,21 @@
+start 2026-12-23T10:25:37Z
+program d99aea7d1d5aa22aa80c246f7ae4ac1fdf9eaa0ecdaf433dc6259730f540c92a at 208c7f4a61e9083db2910961f0546d8b02b3f4df
+Traceback (most recent call last):
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 157, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 142, in main
+    result = compute(*load(root / RECORD))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 114, in compute
+    checks = {v: check_view(v, arrays[v], js["views"][v], total) for v in VIEWS}
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 79, in check_view
+    need(all(near(a[k], j[q], 1e-12) for k, q in (("f", "f_B"), ("g", "g_B"), ("prior", "prior_tune_v1"))), f"{name}: arrays and JSON differ")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 79, in <genexpr>
+    need(all(near(a[k], j[q], 1e-12) for k, q in (("f", "f_B"), ("g", "g_B"), ("prior", "prior_tune_v1"))), f"{name}: arrays and JSON differ")
+                        ~^^^
+KeyError: 'g_B'
+exit 1
+end 2026-12-23T10:25:37Z

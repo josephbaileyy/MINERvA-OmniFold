@@ -100,3 +100,5 @@ should take about a minute. The local wall is 3900 s and the remote timeout 3600
 - `report-agy.txt`: the confirm read of rev 2 (agy, gemini-4-hydrogen-high, 2026-12-08T04:13:57Z to 04:17:21Z;
   `VERDICT: ACCEPT WITH MINOR`). Its five MINORs are answered in `dispositions-agy.md`; none changes a byte.
 - `protected-sets.txt`: the 36 against the union (asked by the director).
+
+CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.

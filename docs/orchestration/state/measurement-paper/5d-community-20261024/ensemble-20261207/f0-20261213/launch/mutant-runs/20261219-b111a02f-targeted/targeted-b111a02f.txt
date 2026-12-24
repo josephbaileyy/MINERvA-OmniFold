@@ -1,0 +1,7 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=0 ['OK'] skips=0 by reason {}
+F10-rr-read-cap-short KILLED rc=1 ['FAILED (failures=1)']
+F31-rr-read-status-base64s KILLED rc=1 ['FAILED (failures=1)']
+F32-rr-emission-unchecked KILLED rc=1 ['FAILED (failures=1)']
+F33-rr-odd-name-silent KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=4/4 survivors=-

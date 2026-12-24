@@ -1,0 +1,157 @@
+SKIP drop stderr merge: dead at rev 11.1 (target string absent there too)
+SKIP exempt count line dropped: dead at rev 11.1 (target string absent there too)
+SKIP ignore sacct rc: dead at rev 11.1 (target string absent there too)
+SKIP exempt by JobID only (any name): superseded by its 'r12 retarget:' entry
+SKIP exempt by name only (any JobID): superseded by its 'r12 retarget:' entry
+SKIP exempt row not counted: superseded by its 'r12 retarget:' entry
+SKIP exempt row resets bad: superseded by its 'r12 retarget:' entry
+SKIP only RUNNING refuses: superseded by its 'r12 retarget:' entry
+SKIP several rows per pair allowed: superseded by its 'r12 retarget:' entry
+SKIP state not first word: superseded by its 'r12 retarget:' entry
+KILLED drop family rdx
+KILLED drop family geanttw
+KILLED drop family oofvc
+KILLED drop family ptmc
+KILLED drop family precharge
+KILLED drop family ibuchi
+KILLED drop family covfix
+KILLED drop family center2d
+KILLED drop family ibucovf
+KILLED drop family c2dnoise
+KILLED drop family eav139
+KILLED names with spaces skipped
+KILLED heterogeneous ids skipped
+KILLED array ids skipped
+KILLED prefix fallback restored
+KILLED unended rows printed but not refused
+KILLED empty JobName skipped
+KILLED unknown names skipped (cw names only)
+KILLED drop NF check
+KILLED drop jobid check
+KILLED loose jobid
+KILLED add COMPLETING terminal
+KILLED add RUNNING terminal
+KILLED add PENDING terminal
+KILLED drop TIMEOUT terminal
+KILLED blank line not skipped
+KILLED ignore awk rc
+KILLED refusal exits 0
+KILLED ignore date rc
+KILLED no date regex
+KILLED ignore id rc
+KILLED no empty user check
+KILLED 1 day window
+KILLED 60 day window
+KILLED 15 day window
+KILLED no -E
+KILLED no -u
+KILLED no self delete
+KILLED drop -ef check
+KILLED drop /dev/shm prefix check
+KILLED drop .. rule
+KILLED delete any $1
+KILLED not-removed message dropped
+KILLED cleanup changes exit code
+KILLED empty-JobID rows admitted
+KILLED numeric JobID compare
+KILLED JobID prefix match
+KILLED case-insensitive exempt name
+KILLED exempt name as prefix
+KILLED exempt row also state-checked
+KILLED exempt row not printed
+KILLED one exempt row in all (not per pair)
+KILLED only the first pair matched
+KILLED only the last pair matched
+KILLED match flag not reset per row
+KILLED pair split on _
+KILLED pairs not passed
+KILLED pairs passed as names
+KILLED drop pin validation
+KILLED unanchored list regex
+KILLED names lose digits (rev 7 class)
+KILLED ids not digits-only
+KILLED several spaces allowed
+KILLED regex result ignored
+KILLED closed-set check dropped
+KILLED closed-set check by substring
+KILLED repeated id allowed
+KILLED repeated name allowed
+KILLED malformed pins exit 0
+KILLED closed set widened
+KILLED closed set narrowed
+KILLED closed set loses eav139_b3p
+KILLED closed set loses ibucovf_gpu_bulk_2
+KILLED committed list keeps bulk pair 1
+KILLED committed list keeps all four bulk pairs
+KILLED committed list keeps the spent U-A pair
+KILLED committed list set to the test id
+KILLED committed list keeps the spent U-C pair
+KILLED committed list keeps the U-C name with another id
+KILLED closed set loses eav139_u1c
+KILLED registry pairs ignored
+KILLED registry pairs replace the pins
+KILLED registry validation dropped
+KILLED registry names held to the closed set
+KILLED uniqueness not shared across lists
+KILLED registry read from argument 3
+KILLED pair grammar loosened (name class)
+KILLED iris failure ignored
+KILLED showquota failure ignored
+KILLED cfsquota failure ignored
+KILLED balance parse failure ignored
+KILLED iris: project remainder only
+KILLED iris: user remainder only
+KILLED iris: gpu row not required
+KILLED iris: cpu row not required
+KILLED iris: repeated row allowed
+KILLED iris: non-numeric allowed
+KILLED iris: field count not checked
+KILLED showquota: TiB as 1000 GiB
+KILLED showquota: repeated pscratch allowed
+KILLED showquota: field count not checked
+KILLED showquota: percent column not checked
+KILLED showquota: bad unit allowed
+KILLED showquota: pscratch not required
+KILLED cfsquota: used taken as free
+KILLED cfsquota: repeated row allowed
+KILLED cfsquota: field count not checked
+KILLED registry: a pair with no sacct row passes
+KILLED registry: exempt count off by all (pins treated as registry)
+KILLED registry: ids may repeat
+KILLED registry: names may not repeat
+KILLED r11.1: the -j query is skipped
+KILLED r11.1: -j rows are never merged
+KILLED r11.1: a -j failure is ignored
+KILLED r11.1: a -j row already in the window listing is counted twice
+KILLED r11.1: a -j row that differs from the window row is ignored
+KILLED r11.1: a pair absent from both queries passes (treated non-terminal)
+KILLED r11.1: -j rows skip classification (all exempt)
+KILLED r11.1: -j called without a registry
+KILLED r12 REQUIRED: the id match unanchored (any row containing the id)
+KILLED r12 REQUIRED: the NAME check dropped
+KILLED r12 REQUIRED: any-terminal (one terminal row makes the pair terminal)
+KILLED r12 REQUIRED: no row at all accepted
+KILLED r12 REQUIRED: the pending bracket form read as terminal
+KILLED r12: the task suffix unanchored
+SURVIVED r12: the id prefix unanchored
+KILLED r12: the id prefix check dropped (the suffix alone)
+KILLED r12: the underscore separator dropped
+KILLED r12: a task row twice passes
+KILLED r12: committed pins match task rows too
+KILLED r12: a failed pair reads COMPLETED
+KILLED r12: the live state is the last row's, not the first's
+KILLED r12: the per-pair exempt line is never printed
+KILLED r12: the exempt line printed per member row too
+KILLED r12 retarget: exempt row resets bad
+KILLED r12 retarget: exempt row resets bad (registry branch)
+KILLED r12 retarget: only RUNNING refuses
+KILLED r12 retarget: state not first word
+KILLED r12 retarget: exempt by name only (any JobID)
+KILLED r12 retarget: exempt by JobID only (any name)
+KILLED r12 retarget: exempt row not counted
+KILLED r12 retarget: exempt row not counted (registry branch)
+KILLED r12 retarget: several rows per pair allowed
+KILLED resource line not printed
+KILLED balances read before the sacct verdict
+total 145 killed 144
+rc=1

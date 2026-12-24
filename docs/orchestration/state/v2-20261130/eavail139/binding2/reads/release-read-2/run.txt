@@ -1,0 +1,11 @@
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: bash -c "cd $SCRATCH/relread2/pkt && CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $SCRATCH/relread2/pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message $SCRATCH/relread2/last.md \"$(cat $SCRATCH/relread2/prompt.txt)\" </dev/null > $SCRATCH/relread2/codex.out 2> $SCRATCH/relread2/codex.err"
+argv-note: $SCRATCH = the eav139 session scratchpad; prompt.txt there is this directory's prompt.txt; fields added 2026-12-11 for ops-director's read-record rule (E04/Q05)
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex exec v0.172.0
+model: gpt-6.2-sol   reasoning effort: medium   (MEDIUM: a follow-up round, ops-director policy 12-11)
+sandbox: read-only, -C the packet (git archive of 050744cc0d39d93a30154707d696dc8cf9d8b94e, 19 files + FIXES-0a42d8f1-to-head.diff; SHA256SUMS-packet.txt)
+note: the packet's run.txt (the rev line) was copied in after SHA256SUMS-packet.txt was written, so it is not listed there
+start: 2026-12-11T07:37:52Z   end: 2026-12-11T07:41:02Z   rc: 0
+verdict: VERDICT: REVISE

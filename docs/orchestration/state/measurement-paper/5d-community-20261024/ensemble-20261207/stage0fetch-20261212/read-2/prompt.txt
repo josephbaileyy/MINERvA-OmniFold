@@ -1,0 +1,39 @@
+You are the scoped HIGH DELTA reader of a launch package. Read-only. Do not run anything that writes outside this
+directory.
+
+## Context
+
+The package is at `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/`
+(git archive at e44c32bb). Read its README.md first.
+
+It had ONE earlier read, at 053b9903. That read is in `read-1/report.txt`: NOT-READY, 2 BLOCKER, 8 MAJOR, 2 MINOR.
+`read-1/DISPOSITIONS.txt` says how each finding was handled.
+
+`delta.diff` is every change to the package from 053b9903 to e44c32bb, excluding read-1/. It holds:
+- the fixes for the read's findings;
+- after the read: A3_DIR must resolve under A3_ROOT = /pscratch/sd/j/josephrb/, and the receipt records a3_dir_real;
+- a test-fixture fix (subtests that reset their fixture now rebuild their files);
+- mutants S68-S70;
+- a scope add: INVENTORY line 425, bkg_dump.npz, joins group s0 (53 rows). Its bytes are joined from an htar verify
+  log and a SHA256SUMS by path.
+
+## Questions (answer only these)
+
+1. BLOCKER 1 (`read-1/report.txt` row 1: a destination parent swapped for a link between the launcher's check and the
+   receiver's writes). Does the fix in connect_tapestage.sh (fetch gates) and recv_stage0.py (check_dest, receive)
+   close it, up to the residual that DISPOSITIONS.txt item 1 names? Give a concrete scenario if not.
+2. BLOCKER 2 (`TAR_OPTIONS` in the remote environment). Does send_stage0.sh's fix close it? Is there an equivalent
+   environment path in the new send_stage0.sh that writes outside TOP, sends bytes other than the listed files, or
+   sends a file without the checks? Give a concrete scenario if so.
+3. Does the delta ADD any defect? Read stage_tape.py, send_stage0.sh, recv_stage0.py, connect_tapestage.sh and
+   make_tapestage.py changes. A defect is:
+   - wrong or unchecked bytes reaching a destination as verified;
+   - a write outside the run's directories;
+   - a fail-open gate;
+   - a PASS or PARTIAL verdict that is wrong;
+   - a table row whose pin or bytes do not come from the named committed record.
+   Do not re-report the read's MAJOR or MINOR findings unless their fix is itself wrong.
+
+For each finding give: severity (BLOCKER / MAJOR / MINOR, as in read 1), file and line, and a CONCRETE failure
+scenario. Test gaps are MINOR unless they hide a real fail-open. No style comments. Finish with READY or NOT-READY
+and one line why.

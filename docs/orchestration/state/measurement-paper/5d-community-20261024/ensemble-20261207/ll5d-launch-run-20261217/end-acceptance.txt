@@ -1,0 +1,29 @@
+LL5D rerun set END acceptance with the subset supplement (tasks 169, 224), DIR-GO-LL5D-RERUN-SUBMIT-20261217.
+Read by: ens-build lane (Claude), 2026-12-17, after the fetch OUT commit 2d1e4b6d7fb6838923e56cfd6b7b791b828dea20.
+Members are named by position; seed-bearing names are not written here (test_ll5d Seeds).
+
+(1) Submit: OUT submit-20261217T142201Z (commit 2774c9645f18a0d307ecf376d400fcbf83003f04, s.out:70-74), M' e42d6a43,
+    PW /pscratch/sd/j/josephrb/ensemble-ll5d-rerun-20261217T142204Z. first 63363137, main 63363138 and repeat
+    63363139 (arrays 169,224%64).
+
+(2) END fetch fetch-20261217T182611Z/s.out sha256 a6a5d9a95865d1d72e819d3792e7c3c81cb9fc5fe521c06df2ee78062af597f1
+    (rc=0, 0 FETCH-ERROR). Its '== sacct': 63363137 COMPLETED 0:0 (260 s); 63363138_169 COMPLETED 0:0 (1285 s),
+    63363138_224 COMPLETED 0:0 (1201 s); 63363139_169 COMPLETED 0:0 (1244 s), 63363139_224 COMPLETED 0:0 (1150 s).
+    All 8 main member srun steps (169.0-3, 224.0-3) and both repeat steps (169.0, 224.0) are COMPLETED 0:0.
+    That includes task 169 member 2 and task 224 member 1, which on 12-15 ended rc 129 at Python shutdown (KI 132).
+    Elapsed total 5140 node-s = 1.43 node-h (1 node each), against a 4.0 node-h cap.
+
+(3) verify_ll5d_class.py --set rerun (sha256 8e55b3fc..., identical at M' and main), nice 19, rc 0, wall 0.76 s:
+      --fetch    ll5d-launch-run-20261215/fetch-20261216T034144Z/s.out:eab1bbf086be210a3cae6bf32d09233882ebf52962e03ee9a3b425ed170c3394
+      --table    ll5d-launch.json:2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0 (regenerated 12-16 at
+                 COMMIT e77865b4 / PRODUCER a4fde1d9; the same sha the 12-17 submit login printed)
+      --plan     plan.json:7620d6e834b24f8b13d34c19e3b98187f60dcba37e34595fac6364c982265d54
+      --supplement ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out:a6a5d9a95865d1d72e819d3792e7c3c81cb9fc5fe521c06df2ee78062af597f1
+      --supplement-tasks 169,224
+    Output: {"verdict": "PASS", "failed": 0}
+    verdict.json sha256 a2bfeb1f48ae477cf97cf3a07a596228715f6d82bd1300b6481d22b1b7867762 (not committed: it names members).
+    verdict.json: n_tasks 415, n_members 1657, supplement.tasks [169, 224], supplement.main_failed = the 8 FAIL lines
+    of end-acceptance 12-16 (3) verbatim, which the supplement replaces; failed [].
+
+Result: the LL5D rerun class (1657 members, 415 tasks) verifies PASS with tasks 169 and 224 supplied by the 12-17 rerun.
+No cancel, no resubmit, no requeue.

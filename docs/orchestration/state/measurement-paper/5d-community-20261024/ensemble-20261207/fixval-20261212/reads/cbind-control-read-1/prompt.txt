@@ -1,0 +1,34 @@
+You are a second reader. This is a NARROW delta read: ONE change only. Work read-only from the files in this directory.
+Do not run anything that writes files.
+
+The change: ens_ll5d_cbind.py (C-BIND across a fixed code delta for the ll5d_b ensemble) refused the whole role
+"control" because it tested `role in lf.FIX_ROLES` (FIX_ROLES = toy, stat, control). The fix reaches control on ONE
+item only, setA_b1. The controls MaRES_0, Flux_0 and GEANT_Pion_0 are on route cbind and must be admitted. Toy, stat
+and control setA_b1 must still be refused everywhere. The change adds FIX_ITEMS and fix_reaches(role, item), and uses
+them in four places: CBindMode._guard (the writer's --items and every expected product name), cbind_row,
+run_evidence (the run's writer role must equal the record's role, and none of its items may be reached) and
+cbind_check_dir.
+
+Files:
+- src/change.diff: the commit's diff (code, tests, mutants, README).
+- src/ens_ll5d_cbind.py: the whole file after the change.
+- src/split_sets.excerpt.py: the authority for which (role, item) the fix reaches (`affected`).
+- src/member-sets.control-rows.tsv: the committed split's control rows. The full file has 5,562 rows, 361 of them cbind.
+- src/test_ens_ll5d_cbind.py: the whole test file after the change.
+- src/mutants_cbind.py: the mutants after the change.
+
+Questions:
+1. Can any (role, item) that the fix reaches (toy or stat on any item; control setA_b1) pass run, cbind_row,
+   run_evidence or cbind-check? Consider:
+   - a writer argv with several items;
+   - an expected product that differs from the argv's items;
+   - names that PRODUCT parses ambiguously (underscores in the item);
+   - a record role that differs from the argv role;
+   - case or alias tricks.
+2. Is each of the three cbind controls admitted on every path that a real cbind run and cbind-check take?
+3. Do the tests fail on the old code, and would they catch a regression to role-only checks? Does each new or
+   re-anchored mutant have a killing test?
+4. Anything the change breaks for the roles that were already on cbind (central, seed, block, clipmean)?
+
+Report: a verdict line (PASS / PASS WITH NITS / REVISE), then findings ranked BLOCKER / MAJOR / MINOR. Give each one
+file:line and a concrete failure scenario. Say "none" when a severity has none. Be brief.

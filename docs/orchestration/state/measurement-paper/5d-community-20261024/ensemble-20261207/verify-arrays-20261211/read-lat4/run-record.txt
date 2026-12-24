@@ -1,0 +1,11 @@
+latredump read 4 (final scoped closure of read 3)
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2)
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high)
+argv: codex exec --skip-git-repo-check -C <packet dir> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet dir>/last.md "<prompt.txt>" </dev/null
+rc: 0
+response bytes: 3403
+tokens: 55,973
+head read: 6fb1e9c8 (fix3.diff vs 7ef4189c), the hook, guard and copy list at 6fb1e9c8, the copy list at e08ea6ad and its whole delta, run 3's records and 60 endpoint files
+packet: excerpts only; not committed
+verdict: NOT GO-READY on two MINORs (descriptor slot on MemoryError; O_RDONLY ancestor walk needs read permission). Ancestor race CLOSED; read-1 #5 PRE-EXISTING ACCEPTED. Dispositions in ../README.md, "latredump read 4"

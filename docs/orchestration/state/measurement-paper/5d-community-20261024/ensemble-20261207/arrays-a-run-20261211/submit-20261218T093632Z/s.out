@@ -1,0 +1,48 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login25 start=2026-12-18T09:36:34Z M=68273e627981993d03c901b6ed918719edbe2532 mode=submit class=laterals139 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T093634Z
+squeue: []
+host=login25 start=2026-12-18T09:36:35Z M=68273e627981993d03c901b6ed918719edbe2532 mode=submit class=laterals139 pid=9865
+wrapper porcelain=[] head=68273e627981993d03c901b6ed918719edbe2532
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+arrays-a-laterals139.json: OK
+table /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T093634Z/tables/arrays-a-laterals139.json:d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69
+plan /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T093634Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json:35134f702210c60aa1cbda698a21f9819b644ebd2e94f7d2a321e31b1059c547
+STOP: debug_run.laterals139: the receipt is not a PASS on this class, table, producer and code (['code', 'deploy'])
+
+STOP the preflight
+end=2026-12-18T09:38:36Z

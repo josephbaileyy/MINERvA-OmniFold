@@ -1,0 +1,22 @@
+reader: codex (headless exec), via ~/director-tools/hub/outside_read.sh (P01)
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (-c model_reasoning_effort=high)
+argv: bash ~/director-tools/hub/outside_read.sh <pkt2> <rec2> -- env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt2> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <out2>/last.md "<prompt: verbatim in p01-filter.txt's OUTSIDE-READ line>"
+window: 2026-12-16T03:17:49Z .. 2026-12-16T03:19:35Z, rc 0, report 3825 B, no limit error in stderr
+packet: excerpts at e58d5549dda1da96c683b0d98195856040b5146c (refill-code.diff = git diff c235a9d1..e58d5549 of login/test/mutants/make; login_t0 header + submit()..esac; sbatch_fs4_t0.sh 1-70; login_arrays_a.sh 273-290; test setUp excerpt), all from git (git diff / git show), because the whole package trips P01: a first packet (git archive of the package files, login-pins.txt, the arrays-a login and the job script at e58d5549) was REFUSED by the filter at 03:17:21Z on cov2d-protected markers, protected data paths, credential-assignment patterns and an email address, and nothing was sent; its REFUSED record is not committed (check_outside_reads refuses a committed REFUSED line)
+verdict: FAIL. Dispositions, fixed in 52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05:
+- MAJOR scontrol/Features: Features=gpu now REQUIRED (Features=cpu and a missing field cancel); scontrol rc itself still unchecked (the parsed values gate it; pre-existing, siblings alike) - disclosed
+- MAJOR scancel failure reported as cancelled: fixed (stops with "scancel exited N: the job may still be queued"; test + mutant scancelrc)
+- MAJOR test env capture: the sbatch env is asserted exactly HOME/PATH/T0_LANES (+PWD/SHLVL/_)
+- MAJOR full wrong-QOS tests do not check scancel: fixed (scancel argv asserted)
+- MINOR Features hard-coded in the fixture: fixed (feat parameter, cpu/missing cases); full receipt asserted whole
+- MINOR wording: -q (not SB) overrides --qos; sibling line is 279 at c235a9d1: fixed. smokeqos description: fixed
+Not changed, disclosed to the director:
+- BLOCKER claim --export=ALL,HOME=... re-loading the login environment in the batch job: the job script's header (sbatch_fs4_t0.sh:9, merged in #2225 under "no other byte changes") and the sibling launchers carry the same line; the job sources setup_salloc_env.sh and the smoke records env.log. Out of the refill's scope (job script).
+  DIRECTOR RULING 2026-12-16 (on #2228): DISMISSED as not a blocker. login_t0.sh:131 runs sbatch under
+  `/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES"`, so --export=ALL exports only that minimal
+  environment, not the login shell's (no PYTHONPATH=/opt/nersc/pymon). The other three non-changes below are accepted
+  as disclosed.
+- MAJOR SLURM_CLUSTERS: the login runs in the NERSC login shell; pre-existing, siblings alike.
+- MAJOR the job's QOS case accepts debug_* / gpu_regular_*: the job script's case, ruled by the director in #2225; the login readback is the exact gate.

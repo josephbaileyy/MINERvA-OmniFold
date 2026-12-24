@@ -1,0 +1,4 @@
+# mutants_sparse.py --rev a7e81c04c62e9315c8ee12ad9e3c4a87a4e11f00
+name	family	verdict	killed_by
+t1-gitobj-anchors-unchecked	t1-gitobj	KILLED	test_a_git_object_read_is_exempt_only_while_its_reading_code_holds
+t1-joined-literals-wrapper-dropped	t1-gitobj	KILLED	test_without_the_exemption_the_wrapper_requires_the_git_object_read

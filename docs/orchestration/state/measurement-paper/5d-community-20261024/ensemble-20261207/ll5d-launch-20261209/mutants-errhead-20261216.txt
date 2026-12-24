@@ -1,0 +1,19 @@
+# PR #2223 (.err head in ll5d_fetch.sh) check run (ens-build, ops GO slot 2, omni-fleet Linux): one serial driver,
+# nice 19 per child, BLAS=1, miniconda python3. Live-tree suites at the head (read-only), then mutants_scripts.py on a
+# temporary detached worktree at the head (removed after), timeout -k 30 900. argv: mutants_scripts.py <copy>
+# F-no-err-head F-err-head-on-pass. No skip lines in any suite log (0 skips).
+START 2026-12-16T02:42:35Z head=3c883cd1c40a05b2e66b52359f58d6d3d6a85c0a pid=971065
+scripts rc=0 wall=24s :: Ran 53 tests in 23.699s OK 
+launch rc=0 wall=14s :: Ran 134 tests in 14.451s OK 
+verify rc=0 wall=14s :: Ran 9 tests in 13.468s OK 
+pins rc=0 wall=0s :: fill_ll5d_pins --check: OK 
+arraysa rc=0 wall=65s :: Ran 81 tests in 64.602s OK 
+loginpins rc=0 wall=0s :: LOGIN-PINS: OK (14 active package(s)) 
+mutants rc=0 wall=27s
+BASELINE PASS
+KILLED F-no-err-head [ll5d_fetch.sh, Fetch]: FAIL: test_a_non_pass_member_gets_the_head_of_its_stderr (__main__.Fetch.test_a_non_pass_member_gets_the_head_of_its_stderr)
+KILLED F-err-head-on-pass [ll5d_fetch.sh, Fetch]: FAIL: test_a_non_pass_member_gets_the_head_of_its_stderr (__main__.Fetch.test_a_non_pass_member_gets_the_head_of_its_stderr)
+killed 2 of 2
+worktree removed
+END 2026-12-16T02:45:05Z head=3c883cd1c40a05b2e66b52359f58d6d3d6a85c0a rc=0
+

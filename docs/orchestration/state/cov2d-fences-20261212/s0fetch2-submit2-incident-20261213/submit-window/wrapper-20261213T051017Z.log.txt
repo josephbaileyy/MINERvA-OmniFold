@@ -1,0 +1,22 @@
+lock block written 2026-12-13T05:10:17Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-S0FETCH2SUBMIT-20261213T051017Z-89147
+  lane=fs4-readout
+  issued_utc=2026-12-13T05:10:17Z
+  launch_by_utc=2026-12-13T06:10:17Z
+  reserve=cpu=0.05 gpu=0 pscratch=6 cfs=0
+  fence=4c445c1c9c336abd47948cafaf0de5893fa9f559b32160320509f5a58b2b8534
+  families=enss0_fetch
+busy marker: absent
+registry pairs: none
+local start 2026-12-13T05:10:17Z
+guard host=login38 utc=2026-12-13T05:10:22Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-11-28T21:10:22 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 110
+sacct exempt rows: 0
+sacct rows from the -j query only: 0
+resource cpu=26.5 gpu=15550.6 pscratch_gib=2345.0 cfs_gib=8208.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-13T05:10:23Z
+family-pair exclusions: no conflict for enss0_fetch
+sum cpu=0.05 gpu=0.00 pscratch=6.00 cfs=0.00 (held 0, registry 0) vs balance cpu=26.5 gpu=15550.6 pscratch=2345.0 cfs=8208.0
+WINDOW HELD: token ACK-COV2D-S0FETCH2SUBMIT-20261213T051017Z lane fs4-readout launch_by 2026-12-13T06:10:22Z reserve 'cpu=0.05 gpu=0 pscratch=6 cfs=0' fence 4c445c1c9c336abd47948cafaf0de5893fa9f559b32160320509f5a58b2b8534; release at END: cov2d-window-release.sh ACK-COV2D-S0FETCH2SUBMIT-20261213T051017Z

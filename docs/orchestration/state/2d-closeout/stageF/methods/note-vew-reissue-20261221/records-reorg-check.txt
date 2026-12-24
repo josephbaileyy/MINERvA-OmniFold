@@ -1,0 +1,108 @@
+$ python3 docs/analysis-note/records_reorg.py --self-test
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 7 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 0
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 6 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 0
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 8 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 2
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 8 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 1
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 7 / 12; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 0
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 6 / 14; not printed: 0 dropped or demoted, 2 lead-ins, 0 cut sentences; removed 0; added 0
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 8 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 1
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 7 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 0
+RECORDS-REORG check (phase D) :: base 8 printed / 5 comment lines; new 7 / 13; not printed: 0 dropped or demoted, 1 lead-ins, 0 cut sentences; removed 0; added 0
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 7 printed paragraphs, 1 -> 1 comment lines; 1 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 7 printed paragraphs, 1 -> 1 comment lines; 1 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 0 comment lines; 1 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 1 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 1 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 0 comment lines; 1 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG F1 :: values_fived16.tex left out of the post-reflow gates: make_values_fived16.py --check passed
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 5 -> 5 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 5 -> 5 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 2 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 2 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 6 -> 6 printed paragraphs, 1 -> 2 comment lines; 2 changed line(s)
+RECORDS-REORG F1 :: values_fived16.tex left out of the post-reflow gates: make_values_fived16.py --check passed
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->8481b965291c :: 5 -> 5 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 8481b965291c->working tree :: 5 -> 5 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->160172bdc77d :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 160172bdc77d->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->160172bdc77d :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 160172bdc77d->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->160172bdc77d :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 160172bdc77d->working tree :: 6 -> 6 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 8 -> 9 printed paragraphs, 1 -> 1 comment lines; 1 changed line(s)
+RECORDS-REORG F1 :: values_fived16.tex left out of the post-reflow gates: make_values_fived16.py --check passed
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 5 -> 7 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 7 -> 7 printed paragraphs, 1 -> 1 comment lines; 2 changed line(s)
+RECORDS-REORG F1 :: values_fived16.tex left out of the post-reflow gates: make_values_fived16.py --check passed
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->52a81ff85013 :: 5 -> 7 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 52a81ff85013->working tree :: 7 -> 7 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG post-reflow gate CHAIN 5062b9836831->1d92780d8098 :: 6 -> 8 printed paragraphs, 1 -> 1 comment lines; 4 changed line(s)
+RECORDS-REORG post-reflow gate SINCE 1d92780d8098->working tree :: 8 -> 8 printed paragraphs, 1 -> 1 comment lines; 0 changed line(s)
+RECORDS-REORG self-test :: PASS (8 reorganization and 42 post-reflow planted cases)
+rc=0
+$ python3 docs/analysis-note/records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD
+RECORDS-REORG check (phase D) :: base 6122 printed / 1253 comment lines; new 5958 / 1990; not printed: 11 dropped or demoted, 160 lead-ins, 14 cut sentences; removed 14; added 21
+RECORDS-REORG F1 :: values_fived16.tex left out of the post-reflow gates: make_values_fived16.py --check passed
+RECORDS-REORG F1 :: values_landed.tex left out of the post-reflow gates: make_values_landed.py --check passed
+RECORDS-REORG post-reflow gate CHAIN 666d71fdd->HEAD :: 1591 -> 2351 printed paragraphs, 1851 -> 2006 comment lines; 946 changed line(s)
+RECORDS-REORG post-reflow gate SINCE HEAD->working tree :: 2351 -> 2351 printed paragraphs, 2006 -> 2006 comment lines; 0 changed line(s)
+RECORDS-REORG check :: PASS (0 failures)
+rc=0

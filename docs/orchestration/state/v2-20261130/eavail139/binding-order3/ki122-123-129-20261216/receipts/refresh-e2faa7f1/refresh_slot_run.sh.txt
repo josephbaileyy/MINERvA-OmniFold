@@ -1,0 +1,69 @@
+#!/bin/bash
+# #2250 refresh (KI 122/123/129 merged with order3 rev 11): the ops-slot run.
+# Usage: refresh_slot_run.sh <40-hex head> <tests|mutants> <out dir (new)>
+# Fail closed: the tree must be clean at exactly <head>; the out dir must be new. nice 19, BLAS threads 1, no NERSC.
+# Scope (the merge's two sides touch disjoint code; main's side changed the connect only in its FILES_SHA pins):
+#   tests:   every suite of both packages (order3 build, stage, connect; 2k binding, connect)
+#   mutants: order3 build+label+sbatch (all rows, as at ed21bd67); order3 connect, the 46 named rows of the KI slot run
+#            (names read from the committed receipt mutants-order3-965ed64c.json); 2k, the 9 named rows
+#            (mutants-2k-965ed64c.json)
+set -u
+H=${1:?head}; PART=${2:?part}; O=${3:?out dir}
+W=/home/agent/lr-ki
+PY=/Users/josephbailey/miniconda3/bin/python3
+E=docs/orchestration/state/v2-20261130/eavail139
+KR=$E/binding-order3/ki122-123-129-20261216/receipts
+[[ "$H" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: head is not 40-hex"; exit 2; }
+[ "$PART" = tests ] || [ "$PART" = mutants ] || { echo "REFUSED: part is tests or mutants"; exit 2; }
+mkdir "$O" || { echo "REFUSED: out dir exists"; exit 2; }
+cd "$W" || exit 2
+[ "$(git rev-parse HEAD)" = "$H" ] || { echo "REFUSED: HEAD $(git rev-parse HEAD) is not $H"; exit 2; }
+[ -z "$(git status --porcelain --ignored -- "$E")" ] || { echo "REFUSED: the tree is not clean under $E"; exit 2; }
+names() {   # the committed receipt's names list, comma-joined; refuses an empty or missing list
+  "$PY" -I -c 'import json,sys; n=json.load(open(sys.argv[1]))["names"]; assert n and all(isinstance(x,str) and x for x in n); print(",".join(n))' "$1"
+}
+if [ "$PART" = mutants ]; then
+  N3=$(names "$KR/mutants-order3-965ed64c.json") || { echo "REFUSED: order3 names unreadable"; exit 2; }
+  N2=$(names "$KR/mutants-2k-965ed64c.json") || { echo "REFUSED: 2k names unreadable"; exit 2; }
+  [ "$(echo "$N3" | tr ',' '\n' | wc -l)" -eq 46 ] || { echo "REFUSED: order3 names are not 46"; exit 2; }
+  [ "$(echo "$N2" | tr ',' '\n' | wc -l)" -eq 9 ] || { echo "REFUSED: 2k names are not 9"; exit 2; }
+fi
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+sample() {   # the measured peak: descendants of this script, every 2 s
+  while kill -0 $$ 2>/dev/null; do
+    n=$(ps -e -o pid=,ppid= | awk -v r=$$ '{p[$1]=$2} END {for (k in p) {x=k; while (x in p && x != r && x != 1 && x != 0) x=p[x]; if (x == r) c++} print c+0}')
+    [ "$n" -gt "$(cat "$O/peak.txt" 2>/dev/null || echo 0)" ] && echo "$n" >| "$O/peak.txt"
+    sleep 2
+  done
+}
+echo 0 > "$O/peak.txt"
+sample & SP=$!
+echo "START $H part=$PART pid=$$ lstart=$(ps -o lstart= -p $$ | tr -s ' ') utc=$(date -u +%FT%TZ) host=$(hostname)" | tee "$O/run.txt"
+rcall=0
+if [ "$PART" = tests ]; then
+  for t in binding-order3/test_eav139_order3_build.py binding-order3/test_eav139_order3_stage.py \
+           binding-order3/test_connect_order3.py binding-2k/test_connect_2k.py binding-2k/test_binding_2k.py; do
+    b=$(basename "$t" .py)
+    (cd "$E/$(dirname "$t")" && nice -n 19 "$PY" -B "$(basename "$t")" -v) > "$O/$b.out" 2>&1; rc=$?
+    echo "$t rc=$rc $(tail -3 "$O/$b.out" | tr '\n' ' ')" | tee -a "$O/run.txt"
+    [ "$rc" -eq 0 ] || rcall=1
+  done
+  nice -n 19 "$PY" -I -B "$E/binding-order3/make_connect_order3.py" --check > "$O/gen-check.out" 2>&1; rc=$?
+  echo "make_connect_order3 --check rc=$rc" | tee -a "$O/run.txt"; [ "$rc" -eq 0 ] || rcall=1
+  nice -n 19 "$PY" -I -B docs/orchestration/check_login_pins.py > "$O/login-pins.out" 2>&1; rc=$?
+  echo "check_login_pins rc=$rc" | tee -a "$O/run.txt"; [ "$rc" -eq 0 ] || rcall=1
+else
+  nice -n 19 "$PY" -B "$E/binding-order3/mutants_order3.py" --only build,sbatch "$O/mutants-order3-build-sbatch.json" \
+      > "$O/mutants-order3-build-sbatch.out" 2>&1; rc=$?
+  echo "mutants_order3 build,sbatch rc=$rc" | tee -a "$O/run.txt"; [ "$rc" -eq 0 ] || rcall=1
+  nice -n 19 "$PY" -B "$E/binding-order3/mutants_order3.py" --only connect --names "$N3" "$O/mutants-order3-connect.json" \
+      > "$O/mutants-order3-connect.out" 2>&1; rc=$?
+  echo "mutants_order3 connect (46 named) rc=$rc" | tee -a "$O/run.txt"; [ "$rc" -eq 0 ] || rcall=1
+  nice -n 19 "$PY" -B "$E/binding-2k/mutants_2k.py" --names "$N2" "$O/mutants-2k.json" \
+      > "$O/mutants-2k.out" 2>&1; rc=$?
+  echo "mutants_2k (9 named) rc=$rc" | tee -a "$O/run.txt"; [ "$rc" -eq 0 ] || rcall=1
+fi
+kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null
+clean=yes; [ -z "$(git status --porcelain --ignored -- "$E")" ] || clean=no
+echo "END $H part=$PART rc=$rcall clean=$clean peak_descendants=$(cat "$O/peak.txt") utc=$(date -u +%FT%TZ)" | tee -a "$O/run.txt"
+exit "$rcall"

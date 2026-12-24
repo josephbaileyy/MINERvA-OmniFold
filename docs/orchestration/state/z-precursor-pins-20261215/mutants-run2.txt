@@ -1,0 +1,16 @@
+baseline head=5cf12f8657f5a519f147fb342f164ed6f7334928 rc=0 tests=125 failed=[]
+baseline census: clone (125, []), live (125, [])
+BASELINE PASS
+rnohash	KILLED	rc=1 by=test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing	RECEIPT: the last stage need not be a sha256sum
+rmid	KILLED	rc=1 by=test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing	RECEIPT: any middle stage accepted
+rtarget	KILLED	rc=1 by=test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing	RECEIPT: any redirect target accepted
+rsubst	KILLED	rc=1 by=test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing	RECEIPT: substitutions and second commands accepted
+rexec	KILLED	rc=1 by=test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing	RECEIPT: find -exec accepted
+rfind	KILLED	rc=1 by=test_the_RECEIPT_class_accepts_ONLY_a_checksum_listing	RECEIPT: the first stage need not be a find
+iimport	KILLED	rc=1 by=test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer	idiom: an import of a temp-writer is not contact
+ifrom	KILLED	rc=1 by=test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer	idiom: a from-import of a temp-writer is not contact
+islab	KILLED	rc=1 by=test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer	idiom: a slab stem in a string is not contact
+iwriter	KILLED	rc=1 by=test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer	idiom: a temp-writer's own listing is not contact
+iderive	KILLED	rc=1 by=test_the_INVISIBILITY_claim_is_SCOPED_to_the_idioms_it_covers,test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer	idiom: the temp-writer derivation finds nothing
+iidioms	KILLED	rc=1 by=test_the_INVISIBILITY_claim_is_SCOPED_to_the_idioms_it_covers,test_the_NARROWED_idiom_check_still_FAILS_a_slab_consumer	idiom: rglob no longer counts as an idiom that sees temps
+mutants: 12 killed, 0 survived, 0 invalid, of 12

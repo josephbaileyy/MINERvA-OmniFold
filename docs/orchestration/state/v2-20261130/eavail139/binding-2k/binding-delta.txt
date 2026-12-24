@@ -1,0 +1,25 @@
+verify_hash_bindings.py receipt-binding inventory: 513 -> 516 (2026-12-17, binding-2k's config-139.json). PENDING the
+director at PR:head, as the earlier bumps were.
+
+Measured on lane/ki122-123-129-20261216 after merging origin/main 558099f8f27c7bb3dfa1bdda580d51e8ace445db (merge cb4690f6), with config-139.json staged, by
+measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/binding_delta.py, unchanged:
+receipt_inventory() over every live receipt, with and without the package's JSON (binding-2k/).
+  without 513 fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461
+  with    516 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355
+  constant 513 fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461
+  added 3 removed 0 repointed 0
+    ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv  b8c2a75d  OK
+    ADDED  docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt  51bd9dcd  OK
+    ADDED  docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt  b4c08b1e  OK
+  mismatches 0
+The three ADDED rows are sources that make_pvl_config139.py records and no other receipt held:
+- refree-leg-20261210/rosters/anchor-139.tsv: the nc.e central's authority;
+- binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt: the U-A npz manifest the central is cross-checked against;
+- binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt: order 3's rev-11 receipt (#2271).
+Nothing was removed or repointed. The inventory without binding-2k/'s JSON equals main's constant (513 fa787a8d).
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, run with binding-2k/
+as its package. It flips the last hex digit of every 64-hex string in the package's JSON, then runs verify_hash_bindings.main().
+  rc=1 pinned_tracked=5 mismatch_from_package=5 missed=0 extra=0 mismatch_from_elsewhere=0
+The five tracked paths are the three ADDED rows plus the 135 base config (nd-unfolding/pv-ladder/config.json) and
+inputs-139.json, which other receipts already pin.

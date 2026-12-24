@@ -1,0 +1,58 @@
+You are the HIGH second reader of a NEW launch package: the POT_Total discriminating read (eav139, 2026-12-14), at
+commit af90adecf4ba0064411633606dbf44611584614f. Read only the files in this directory (a packet, not a repository).
+Review it adversarially, as code that will run under the account's NERSC allocation. You run read-only: change
+nothing and run nothing that writes.
+
+WHAT IT IS
+- docs/orchestration/state/v2-20261130/eavail139/potread-20261214/ is the package. README.md describes it.
+- POT-TOTAL-SPEC.txt is the APPROVED spec (sha256 d8182039…). Its verdict rule is FROZEN.
+- The director later ruled route R2 (DIR-RULING-POTREAD-ROUTE-20261214): a direct ROOT open on compute, because no
+  input is cov2d-protected; job_fence_check binding at build and again on the login just before sbatch; the new job
+  family eav139_potread; 1 CPU debug node, at most 0.5 node-h.
+- f0-originals-9bc2b0fe/ holds the F0 package's login, launcher and fetch. Twice reviewed, these are what the new
+  scripts were built from. The README claims some blocks are carried unchanged: verify that claim, and judge each
+  difference.
+- The supporting files the package binds or cites are included: job_fence_check.py and make_readset.py (the A0-N
+  fence), probe.py (the summing loop reused), potcheck.json (the self-check source), MEFHC_Data.txt (the file set),
+  setup_salloc_env.sh and login-pins.txt.
+
+WHAT TO CHECK (find defects; do not summarize the code back)
+1. pot_meta_sum.py against the spec's frozen rule. Check:
+   - the order STOP > UNDETERMINED > SUPPORTED/REFUTED;
+   - "no T is reported" on STOP;
+   - the 1e-12 relative and 5e17 absolute boundaries;
+   - the per-file loop against probe.py;
+   - error handling (an unreadable entry, a missing branch, a zombie file);
+   - the readset and expected-table refusals;
+   - the out-dir handling;
+   - multiprocessing ordering, and whether a worker exception could produce a wrong verdict rather than a failure.
+   Is anything reported that the rule says must not be? Could a STOP or UNDETERMINED become SUPPORTED?
+2. fill_potread_pins.py. Check that the generated files are exactly derived (the readset from the manifest, the
+   expected table from potcheck.json), that --check detects drift, and that the BOUND list is complete for what the
+   job and the login actually execute or read.
+3. login_potread.sh. Check:
+   - every gate fails closed, and every command whose output a gate reads has its status checked;
+   - the fence binding: does the login's job_fence_check run see the same readset the job will read, and is the JSON
+     check strict enough?
+   - the sbatch argv against the read-back;
+   - the cancel paths;
+   - the lock;
+   - the PYTHONPATH handling (the NERSC login sets PYTHONPATH=/opt/nersc/pymon);
+   - anything that could submit twice, submit a different job, or leave a job queued while reporting failure.
+4. sbatch_potread.sh. Check the environment hardening and the BOUND re-check, and what happens if the job is
+   re-run or requeued.
+5. connect_potread.sh and fetch_potread.sh. Check the differences from the F0 originals; the blinding rows; the mode,
+   name and EXEMPT handling; and that fetch prints only the intended files.
+6. The tests and mutants (tests/). Name each guard that no test exercises; a mutant that would survive the current
+   tests; and any test that asserts log wording or computes its expected value from the code under test.
+7. Anything the README or comments claim that the code does not do.
+
+OUTPUT
+For each finding:
+- a severity: BLOCKER, MAJOR, MINOR or NIT;
+- file:line;
+- the concrete failure scenario (inputs or state, then the wrong outcome);
+- the smallest fix.
+
+Then list what you checked and found sound, briefly. End with exactly one last line, either `VERDICT: SIGN-OFF` or
+`VERDICT: NO SIGN-OFF`. NO SIGN-OFF is required if any BLOCKER or MAJOR remains.

@@ -1,0 +1,5 @@
+exempt by the cov2d ack: 62943843|enslat_main|PENDING
+exempt by the cov2d ack: 62947820|enspilotc_main|PENDING
+exempt by the cov2d ack: 62947821|enspilotc_repeat|PENDING
+exempt by the cov2d ack: 62943844|enslat_repeat|PENDING
+exempt by the cov2d ack: 62947303|pfbs_run|RUNNING

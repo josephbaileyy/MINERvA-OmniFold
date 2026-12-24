@@ -1,0 +1,11 @@
+CRITICAL delta read (the second read's one delta; cap 1 full + <=1 delta) of the F0 pre-verdict gate rev 2 and fetch_f0.sh rev 2,
+at lane head 2189f8707856cf2f08c90063dc06094b4ef2ba7a (the code is as at 5b7d3913eb9b47c48f402ba6c7346903512c35c8; after it only mutant receipts).
+Account: codex-school (CODEX_HOME=/home/agent/.codex-school). Reader header from codex.err: model: gpt-6.2-sol;approval: on-request;sandbox: read-only;reasoning effort: high;
+Route: P01, hub/outside_read.sh (STRICT filter), filter sha256 ad63ce08 (hub/outside_packet_filter.py).
+argv: CODEX_HOME=/home/agent/.codex-school bash ~/director-tools/hub/outside_read.sh <pkt> <rec> -- /home/agent/.npm-global/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C <pkt> --skip-git-repo-check -o <a1>/last.md "Read PROMPT.md in the current directory and carry out the review it describes. Your final message is the full report."
+start 2026-12-19T05:49:49Z; rc=0 end=2026-12-19T05:53:24Z. report.txt = last.md verbatim (17134 B); committed before it was read.
+Packet: /home/agent/lr-runs/read-f0preverdict-delta/pkt, 33 files: git archive 2189f870 of read 1's 20 paths plus the rev-2 files (gates/README.md, the
+DISPOSITIONS, launch/README.md, connect_f0.sh, the three new mutant-run receipt dirs); read1-report.txt (read 1's report.txt);
+delta-34aa201e-to-HEAD.diff (git diff 34aa201e..2189f870, minus read 1's record files other than DISPOSITIONS and report); PROMPT.md.
+Omissions (DIR-RULING-P01-OMIT-MARKED-20261215): 546 lines by omit2.py (omit2.py.txt): see omissions.txt (file:line, kind, sha256; never the text).
+packet-manifest.txt sha256 of the excerpted packet: 3cddbc8f87c1e682523d9777aa33803317ef702dc18b2d5451251e00629b422e. One attempt; nothing was refused.

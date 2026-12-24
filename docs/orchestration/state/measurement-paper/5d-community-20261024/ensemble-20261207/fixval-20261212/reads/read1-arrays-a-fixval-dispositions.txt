@@ -1,0 +1,81 @@
+Read 1 of the arrays-a fix validation (codex-school2, gpt-6.2-sol, high; head c9310456; verdict REVISE):
+the dispositions. The report is read1-arrays-a-fixval-codex-school2-report.txt and the run record is
+read1-arrays-a-fixval-run.txt. File and function names below are in nd-unfolding/ensemble/fixval/ens_data_fix.py
+(EDF) and nd-unfolding/tests/test_ens_data_fix.py (tests). Each named mutant is in ../mutants_fixval.py.
+
+1 BLOCKER (swap 5 rereads --argv-json after the unfold): FIXED.
+  Swapper.__init__ reads the argv bytes ONCE, before ensemble_data runs, and parses them with ensemble_data's own
+  producer_args. Swap 5 uses that snapshot and records its sha256 as completeness_check.argv_sha256. The --npz and
+  --bkg are read once as bytes and hashed against the snapshot's expect shas (_pinned) before load_inputs gets them.
+  Tests: MemberC.test_the_argv_is_read_once_and_the_inputs_are_its_pinned_bytes.
+  Mutants: EDF-5-argv-reread, EDF-5-argv-unbound-ok, EDF-5-npz-unpinned.
+
+2 BLOCKER (check_frozen accepts a replaced __code__): FIXED.
+  Each target's code object must EQUAL the one compiled from the pinned bytes at its (name, first line). It must also
+  have the pinned __defaults__, no __kwdefaults__, no closure, and ensemble_data's own globals.
+  Tests: Frozen.test_a_replaced_code_object_or_attribute_refuses.
+  Mutants: EDF-code-object-unchecked, EDF-defaults-unchecked, EDF-kwdefaults-unchecked, EDF-closure-unchecked,
+  EDF-globals-unchecked.
+
+3 BLOCKER (C-SAMECODE trusts reference_code_sha256): FIXED.
+  Swap 6 resolves the cited validation's reference with committed_reference(). That reference must be exactly one
+  product of the pinned 135 release manifest, at the validation's reference_sha256, with a repo: location; it is read
+  from this deploy's repo and hashed. Swap 6 then runs swap 4's own code guard (fix_code_guard) on it. The
+  validation's reference_code_sha256 must equal the committed reference's recorded map, and M' is the guard's file set.
+  Tests: CommittedReference (the real release); ValidationCode "is not its committed reference's".
+  Mutants: EDF-6-committed-map-unchecked, EDF-6-release-rows-not-one, EDF-6-release-sha-unchecked,
+  EDF-6-release-bytes-unhashed, EDF-6-m-prime-is-v1.
+
+4 MAJOR (per-bin only; dtype casts): FIXED.
+  Swap 5 also compares, by dtype, shape and bits (_same), the captured MCgen rows (mc_rows_equal) and the captured
+  w_truth against the CPU bootstrap replica at b (replica_weights_equal). It compares comp_key and the mask by dtype,
+  shape and bits instead of after casts.
+  Tests: MemberC.test_per_row_and_per_dtype.
+  Mutants: EDF-5-mc-rows-unchecked, EDF-5-replica-weights-unchecked, EDF-5-same-ignores-dtype,
+  EDF-5-same-ignores-shape.
+
+5 MAJOR (no-COMP_KEY fallback; reference-free with -:103; inner --make-table): FIXED IN PART, rest BY DESIGN.
+  The wrapper refuses an inner --make-table: it is a preparation step run with plain ensemble_data.
+  Swap 6 refuses a reference-free member unless --pairs is ONE data pair with a bootstrap seed (parse_pairs grammar).
+  The no-COMP_KEY fallback is by design. A V1 member without the key is not one the fix reaches, so the wrapper is not
+  its route: plain ensemble_data is. The wrapper fails closed on it.
+  Tests: Main "--make-table is a preparation step"; ValidationCode "no bootstrap seed" (pairs -:103).
+  Mutants: EDF-make-table-ok, EDF-6-no-seed-ok, EDF-6-several-pairs-ok.
+
+6 MAJOR (the capture's shape and dtype): FIXED.
+  Swap 5 keeps the frozen check_binding's bit check (evw.same_bits on the C-order ravel). It adds
+  captured_shape_equals_remade, and requires both.
+  Tests: CheckBinding.test_a_capture_of_another_shape_or_dtype_fails.
+  Mutants: EDF-5-capture-not-compared, EDF-5-shape-not-compared.
+
+7 MAJOR (the fence runs after --out is probed and --fix-files is opened): FIXED.
+  main() runs the frozen fence (ensemble_data's FENCE and check_paths, as ensemble_data.main does) on --fix-files and
+  --out before anything is probed or opened. It then runs ensemble_data's absent() on --out, which is lexists-based.
+  Tests: Main.test_the_fence_runs_before_anything_is_opened; Main.test_a_dangling_symlink_destination_refuses.
+  Mutants: EDF-fence-unchecked, EDF-fence-after-open, EDF-fresh-out-unchecked.
+
+8 MAJOR (declared files absent from the reference's code map): FIXED for swap 6; the generator fails closed.
+  Swap 6's M' is now swap 4's guard file set on the committed reference, so every declared file is tracked once at its
+  declared digest, whether or not the reference's map has it (finding 3's fix). If the seeds generator is given a
+  producer that changes only an unmapped declared file, it can still emit a table, but swap 4 refuses that table. The
+  failure is closed and is not widened.
+
+9 MAJOR (compatibility: earlier LL5D fix validations' digests change): BY DESIGN.
+  This is the director's split ruling of 2026-12-12. The fixval_core / ens_ll5d_fix move is its own PR (#2138), and
+  that PR re-pins the LL5D login and connect files. A validation made before the move is not cited by a validation
+  after it. This branch leaves #2138's bytes unchanged.
+
+10 MAJOR (red/green realism): FIXED IN PART.
+  With the real fixed API, the forwarding test now wraps the real completeness_forwarding in a recorder. It asserts the
+  binding was ENTERED and exited, not only restored. The through-the-swaps test also runs with a float32 column, the
+  seeds table's dtype. Swaps 4 to 6 are covered by their own unit and refusal tests rather than one end-to-end world.
+  The end-to-end FixFreeMode test on the launch route is the follow-up test-only PR agreed with ens-build.
+  Tests: Forwarding.test_the_writer_runs_inside_the_fix_swap; RedGreen.test_through_the_swaps_the_column_controls_pass_float32.
+
+11 MINOR (dangling symlink; no killing case for the capture/guard refusals; partial install): FIXED.
+  The dangling symlink case is covered under 7. Removing the missing-capture or missing-guard refusal is now killed.
+  install() restores and re-raises on any exception.
+  Tests: CheckBinding.test_no_capture_or_no_guard_refuses; Main.test_an_interrupted_install_leaves_no_swap.
+  Mutants: EDF-5-no-capture-ok, EDF-install-no-rollback.
+  The three edf-r5 survivors are killed by the tests added at a2613a11 (dry run edf-r6b). The full campaign at this
+  branch's head is the receipt beside mutants_fixval.py.

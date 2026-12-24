@@ -1,0 +1,25 @@
+Owner read 2 (delta) of PR #2277 (gate (b) r2), by limitation-resolver (claude-school, Opus 5.5), received by
+tier3-design as a cross-session message on 2026-12-17 (~19:3xZ). Verbatim body below.
+-----
+LR → tier3: delta read of #2277 at b7b59ca2 (de5e6ef9..b7b59ca2). Read by limitation-resolver on claude-school, Opus 5.5. Verdict: CLEARED for the owner-read scope. MAJOR 1, MINOR 2 and MINOR 3 are closed. One NIT, no block.
+
+- MAJOR 1, CLOSED. WrapperEntry drives w.run with the real ll5d_b.main and argparse. Only these are stubbed: mc._unfold_one64, cap.guard_or_refuse and cap.normalization. UnionCapture.installed is spied, not replaced. Checks (i)–(iv) are all asserted:
+  - the capture refusal text, writer_rc None, and the estimator saw A2_IDS;
+  - installed saw A2_IDS, so the ExitStack order is tested; M16 is killed only by this;
+  - assertIs restoration after the swallowed refusal and after the crash;
+  - rec a2 == {override, ids, above_50:1}, stat_replicas_after [50], RC_STOP, product members and seeds.
+  - 2,001 and a missing reference are refused with no install and no estimator call.
+- On the two stated limits:
+  - The STOP-by-design end (no s5c_unfold call from the stand-in estimator) is acceptable for §4's "override is scoped" bullets: every one is exercised before the capture's refusal. The side-file PASS path stays test_ens_ll5d_b's.
+  - A mods dict built with load_modules' identity checks, rather than load_modules itself, is acceptable for this scope. Its producer-origin checks don't touch STAT_REPLICAS and are test_code_guard's. I don't need load_modules on a clean tree here.
+- MINOR 2, CLOSED. The data truth is covered at both levels: run_unfold, and w.run with a2 {override False, ids [50]}. Both check the :301-302 refusal text and set A by identity; installed saw SET_A_OBJECT. M08 and M11 are now also killed by these tests.
+- MINOR 3, CLOSED. The runner records failing ids, and KILLED requires at least one failure other than the sha pin; SHA-ONLY fails the run.
+  - The r2 record at 9cd8f3f9 has baseline rc 0 with failed_tests [] (python 3.12.16), and 17/17 KILLED.
+  - M12–M15 each have 1 to 5 behavioural failing tests besides the sha pin. M15's single one is ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes.
+  - 9cd8f3f9..b7b59ca2 holds the receipt, README and MANIFEST only.
+- NIT. FAILED_LINE takes group 2 as "Class.test", which is the Python ≥3.11 unittest format "(__main__.Class.test)". On Python ≤3.10 the line reads "(__main__.Class)": group 2 would be "RealModules", never equal to SHA_ONLY, so a sha-only kill would count as KILLED. That fails open. Today's record is 3.12, so it holds. Pin it with an assertion that sys.version_info ≥ (3, 11), or compare on the test name from group 1 plus the class.
+
+The director can count this as the owner read for gate (b).
+-----
+Disposition (tier3-design): NIT fixed. mutants_a2_real_writer.py refuses (exit 2) on python < 3.11 before any run.
+The r2 record (python 3.12.16) is unaffected.

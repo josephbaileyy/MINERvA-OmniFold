@@ -1,0 +1,42 @@
+eavail139 binding 2 AMENDMENT 2: the real chain on the driver after read b2-a2-r2 (the final driver of this package).
+M (the run's REPO HEAD, from git rev-parse): 62ba35d4eb4f9125b65720a72d74cf0bd45d2062
+verdict: PASS {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": true}
+
+command (from ~/wt-eav139-b2fix, clean at M):
+  bash docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.sh ~/eav139-chain-venv ~/eav139-cx-venv ~/wt-eav139-b2fix <RECEIPT_DIR>
+
+Both venvs as in realchain-a2-20261210/PROVENANCE.txt (sha256 of each pip freeze, now = at realchain-a2b):
+  chain venv 283c1c58d29363a460327a1d2834750fd08b628781665354ac4bf7a4b026db21 = 283c1c58d29363a460327a1d2834750fd08b628781665354ac4bf7a4b026db21
+  cx venv    03d7247959e717112f8565dc554498be9b16ab8d98e16bf0d37d4b1bdedf1eff = 03d7247959e717112f8565dc554498be9b16ab8d98e16bf0d37d4b1bdedf1eff
+
+The driver's P11 lines:
+  [b2] P11 /Users/josephbailey/eav139-chain-venv/bin/python3 (python 3.13.7) imports numpy 2.4.4, ROOT 6.36.000 for patch-BeamAngleX_1, check
+  [b2] P11 /Users/josephbailey/eav139-cx-venv/bin/python (python 3.13.7) imports numpy 2.2.6, uproot 5.6.9 for cexact-BeamAngleX_1
+
+COMPARE-uproot.txt: verdicts and both tuple digests identical to realchain-20261209.
+
+files:
+  c60005bd31e5ecf608b406cfbec5a2478445817715c9172af331e9ab389a0c86  cexact-control.json
+  885088918161a7ab8939d1bf28e5046247f34f8996d8ed767c6fb8633c500f3a  COMPARE-uproot.txt
+  4df37f811bf06575306c512efb146fac559155e160918f766889eba4dd7f4519  config-pilot-local.json
+  6e91cac88507e33c760b7d4b5ba997074db10e67afb2f1ede7ad381ddc9d3d13  driver-stdout.txt
+  d475918ef02062af64f253b1d5d0a1dafda51d3be4af058fa67c97780ae9699c  out/cexact-BeamAngleX_1.json
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  out/cexact-BeamAngleX_1.stderr.txt
+  2c94dfa8888afa66ff21a7a8480caa5da2b3307938067ad87f2875af1b0e62c7  out/cexact-BeamAngleX_1.stdout.txt
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  out/check.stderr.txt
+  3b78001a6692451c43caede96384809a1f860b0121d21b39cdbf965a4cc5b2aa  out/check.stdout.txt
+  48513ac080f02cff3c86f71236b2e7686936d32ad4717df6622742f2878da496  out/lat_BeamAngleX_1_bkg.arrays.json
+  0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29  out/lat_BeamAngleX_1_bkg.npz
+  2b1b0f487dee18c9fa13cc5abcebf0bb8d162061cab58a000758a9f62924fe5d  out/lat_BeamAngleX_1_v2.npz
+  a48b78689c9605c8e9eb649b96181bba897f6d28aff09ab0707e4effb7585d42  out/lat_BeamAngleX_1_v2.npz.eavail139.json
+  08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0  out/lat_BeamAngleX_1.npz
+  d2976d59973e73ab950bd5e4e99bae6f9ab8a2fb8d43d03e2ebe7f1b9df1ff37  out/patch-BeamAngleX_1.stderr.txt
+  d232ea9a8289cc0144b585eff1785afb17ab1cebadfac01ba3165da359647204  out/patch-BeamAngleX_1.stdout.txt
+  ae4ffb550f5913586573c4be08273f430eb0b965a7eab1ee48f60549b0aa4cca  out/pins-check.json
+  71d3da16a5ad989cc7d527d8a74bd8d4c51d35aeee27abe74a34ce86a22aa1fe  out/pins-patch-BeamAngleX_1.json
+  b9afb1d6f869513e76f2b38ac707cb807585f69b29204adb0f6cfcdcdcc8b0c2  out/preflight.json
+  21be49130484968f2cf99f6c4e3342d235316f250f73d32ffdac0e4f8ef55901  out/protected-end.json
+  f47cd1bcd7dc26ae1105fba27f1197ca02aaf6027251879e1c75ebb98b1434ea  out/SHA256SUMS
+  2aff09234cb2981237cc7035dced30ba7f6877e8605118b87d7a66dbb3d773f7  out/steps.json
+  f33396a75aa000832fc0f390a8323c41805b350915e175490b23243ef452bc76  RESULT.json
+  9a0e2572fc752e70b7696a895ef9b26585436c8f5a615709ac3774dc519d200f  run.txt

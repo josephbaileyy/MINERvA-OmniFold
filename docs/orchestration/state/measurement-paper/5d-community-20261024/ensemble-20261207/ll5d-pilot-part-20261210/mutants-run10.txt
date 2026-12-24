@@ -1,0 +1,28 @@
+mutants run 10 (ens-build): the 17 fetch mutants on FETCH_BODY, against FetchTails (--tests FetchTails)
+started 2026-12-11T08:54:56Z; clone git clone --shared; nice 19; BLAS=1; ops-director slot 'SLOT GO ens-build' 08:13Z
+cmd: python3 -I -B mutants_pilot_part.py --clone <scratch>/mut-clone --head 2eb0539144ae9692c8a2f8e0e4b4ff7d2841cd1a --tests FetchTails --only fetchpwlink,fetchjobid,fetchjobnum,fetchone,fetchlink,fetchscan,fetchhard,fetchcntrl,fetchnotdir,fetchshowtype,fetchshowhash,fetchtlfail,fetchtail,fetchdup,fetchmanhard,fetchmantab,fetchmanstatus
+baseline head=2eb0539144ae9692c8a2f8e0e4b4ff7d2841cd1a tests=FetchTails rc=0 failed=[] seconds=32.6
+fetchpwlink	KILLED	rc=1 by=test_a_linked_pw_is_a_stop_and_nothing_is_read seconds=26.4	the fetch: a linked PW read through (read 5)
+fetchjobid	KILLED	rc=1 by=test_a_job_id_is_read_only_from_one_regular_name_holding_one_id seconds=22.4	the fetch: a job id read from a link, a second name or a non-file (reads 5-6)
+fetchjobnum	KILLED	rc=1 by=test_a_job_id_is_read_only_from_one_regular_name_holding_one_id seconds=20.5	the fetch: a job id that is not one id passed on (read 6)
+fetchone	KILLED	rc=1 by=test_a_job_id_is_read_only_from_one_regular_name_holding_one_id seconds=18.4	the fetch: one() does not require one name (read 6)
+fetchlink	KILLED	rc=1 by=test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader,test_every_failed_read_is_a_fetch_error seconds=17.6	the fetch: the gate's refusal skipped (reads 3-6)
+fetchscan	KILLED	rc=1 by=test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader seconds=17.9	the fetch: links inside the read set not scanned (read 4)
+fetchhard	KILLED	rc=1 by=test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader seconds=16.8	the fetch: a second name in the read set not scanned (read 6)
+fetchcntrl	KILLED	rc=1 by=test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader,test_every_failed_read_is_a_fetch_error seconds=20.9	the fetch: a control-character name in the read set not scanned (read 6)
+fetchnotdir	KILLED	rc=1 by=test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader seconds=18.8	the fetch: a file where a pass's logs directory must be (read 6)
+fetchshowtype	KILLED	rc=1 by=test_a_present_file_of_the_wrong_type_is_a_fetch_error seconds=20.7	the fetch: show reads a non-regular present file (read 6)
+fetchshowhash	KILLED	rc=1 by=test_every_failed_read_is_a_fetch_error seconds=19.3	the fetch: show's failed hash ignored (read 6)
+fetchtlfail	KILLED	rc=1 by=test_every_failed_read_is_a_fetch_error seconds=18.6	the fetch: a failed tail ignored (reads 3, 6)
+fetchtail	KILLED	rc=1 by=test_a_clean_tree_reads_every_reader_and_exits_0,test_a_present_file_of_the_wrong_type_is_a_fetch_error,test_an_err_without_an_attempt_directory_is_tailed,test_every_failed_read_is_a_fetch_error seconds=18.4	the fetch: an err without an attempt directory not tailed (smoke 1, (c))
+fetchdup	KILLED	rc=1 by=test_an_err_without_an_attempt_directory_is_tailed seconds=19.1	the fetch: an attempt's err tailed twice
+fetchmanhard	KILLED	rc=1 by=test_a_job_id_is_read_only_from_one_regular_name_holding_one_id,test_a_link_another_name_or_an_odd_entry_in_the_read_set_stops_every_reader,test_the_manifest_lists_a_file_with_another_name_unhashed_and_refuses_odd_names seconds=18.7	the manifest: a file with another name hashed (read 6)
+fetchmantab	KILLED	rc=1 by=test_the_manifest_lists_a_file_with_another_name_unhashed_and_refuses_odd_names seconds=22.4	the manifest: a control-character name hashed (read 5)
+fetchmanstatus	KILLED	rc=1 by=test_every_failed_read_is_a_fetch_error,test_the_manifest_lists_a_file_with_another_name_unhashed_and_refuses_odd_names seconds=18.7	the manifest: its status read from its text (read 6)
+mutants: 17 killed, 0 survived, 0 invalid, of 17
+rc=0
+2026-12-11T09:03:15Z
+
+Superseded partial runs in the same slot (each STOPPED when a read replaced the fetch it tested; none survived):
+  run 8 at 897de5ab: 2 killed, 0 survived (fetchtail fetchlink )
+  run 9 at a0392cfd: 3 killed, 0 survived (fetchtail fetchlink fetchscan )

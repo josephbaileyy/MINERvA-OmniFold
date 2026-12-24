@@ -1,0 +1,8 @@
+read: 1 (laterals139 stage 1, the first read of the package, HIGH; head 7ef8a342d2cbfc7a58abe4d637de4441297bdbe9)
+account: codex-school
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high; the err header reads "model: gpt-6.2-sol" and "reasoning effort: high")
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- env CODEX_HOME=$HOME/.codex-school codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <R>/last2.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+rc=0 start=2026-12-15T21:58:05Z end=2026-12-15T22:02:09Z; report 8877 bytes (last2.md, committed verbatim as report.txt); no limit error in codex.err (sha256 147e272d9827ca8381a4a4fb48acb53c547b92e820d2f2711d711c3b8096f0fb, not committed: it carries the reader's tool output)
+P01: attempt 1 (packet = git archive 7ef8a342 of the package, binding 2's four receipt directories, the U-B configs and the fence) was REFUSED by the filter; nothing was sent. Attempt 2 (this record): the packet holds only the receipt files make_rebind_table.py reads, no fence, no U-B configs, no EAVAIL139-BINDING-2.md, no out.tar, and 9 lines replaced by marked omissions under DIR-RULING-P01-OMIT-MARKED-20261215 (omit.py: eav139's, its LOGIC table replaced; omissions.txt: file:line, kind, sha256 of the original line). p01-filter.txt holds the PASS line; packet-manifest.txt is the listing its manifest sha covers. The packet itself is not committed (copies of tracked files; packet-manifest.txt names each by sha256).
+outcome: NOT GO-READY (1 BLOCKER, 7 MAJOR, 12 MINOR); dispositions in response.txt.

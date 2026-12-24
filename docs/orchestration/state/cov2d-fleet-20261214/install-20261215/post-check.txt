@@ -1,0 +1,17 @@
+# post-install state check 2026-12-15T06:34:55Z (read-only; the guard has no --check-only mode)
+ae5789badc2585f643d58809ff4c2282ca01ac9f2d5501897bdcb1e836851c3c  /home/agent/cov2d-ops/rev11-installed/cov2d-window-guard.sh
+805003e2bb59caae450f5a0b3f4bee27af5d1b87ebb19ceb433f9362bea8ff47  /home/agent/cov2d-ops/rev11-installed/cov2d-window-release.sh
+ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b  /home/agent/cov2d-ops/rev11-installed/guard-main.sh
+cdb6859899c8617195b191f26eab19d55823f94093b50f099d3fafddf3cb3acb  /home/agent/cov2d-ops/rev11-installed/cov2d_overlap_set.py
+e106856f34a621e481e752d50a3b032cdbe53759568c8d395d61176dc264ae42  /home/agent/.cov2d/window-ledger.tsv
+sha256sum: /home/agent/.cov2d/fenced-jobs.tsv: No such file or directory
+e7fc19e687eefda10b7abea2d77313bb869e1b1bbff8b0a9f24ed215bc050758  /home/agent/cov2d-ops/install-revert-20261215T063433Z.sh
+ledger rows: 1
+2026-12-15T06:34:33Z	GENESIS	-	census=88a114702567a2e3ff03e4898c3c22fc3319e2ebcb75aff89facd25e67cef4ab receipt=cd83058ae804bc7f159c646047bcf3852ff79126:docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt
+total 12
+drwx------  2 agent agent 4096 Dec 15 06:34 .
+drwxr-x--- 55 agent agent 4096 Dec 15 06:32 ..
+-rw-------  1 agent agent  233 Dec 15 06:34 window-ledger.tsv
+absent /home/agent/.cov2d/window.lock
+absent /home/agent/.cov2d/window.mutex
+overlap_set: overlap 2000-01-01T00:00:00Z..2099-01-01T00:00:00Z: 0 item(s) rc=0

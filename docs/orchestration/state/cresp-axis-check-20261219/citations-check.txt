@@ -1,0 +1,19 @@
+OK   docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md:34
+OK   docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md:36
+OK   docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md:45
+OK   docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md:65
+OK   docs/analysis-note/sec3_strategy.tex:23
+OK   docs/analysis-note/sec3_strategy.tex:127
+OK   docs/analysis-note/appD_reproducibility.tex:22
+OK   docs/analysis-note/sec5_xsec.tex:70
+OK   docs/analysis-note/records_noteapp_statmethods.tex:199
+OK   docs/analysis-note/records_noteapp_statmethods.tex:263
+OK   docs/analysis-note/records_r05_sixteen.tex:32
+OK   docs/analysis-note/records_r05_sixteen.tex:166
+OK   docs/EAVAIL_DEFINITION.md:126
+OK   docs/orchestration/state/v2-20261130/README.md:18
+OK   docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md:58
+OK   docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md:60
+OK   docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:225
+OK   docs/orchestration/state/release-zenodo-20261127/rc12/src/package-README.md:41
+CITATIONS 18/18 hold at 71eba89ffb0c8afafc0d1a9efee187ea59c84239

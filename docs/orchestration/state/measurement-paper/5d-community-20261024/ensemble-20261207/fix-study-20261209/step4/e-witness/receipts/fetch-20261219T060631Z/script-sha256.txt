@@ -1,0 +1,1 @@
+f50d96cfa1ab61a53aecb910451279e3cc2f6bb34fccbe54ea7a374685451f5a  /home/agent/t3-fleet-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/fetch_e_witness.sh (sent as its verified snapshot)

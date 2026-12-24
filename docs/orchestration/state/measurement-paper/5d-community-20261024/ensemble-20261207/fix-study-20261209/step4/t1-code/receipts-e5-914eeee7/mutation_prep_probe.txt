@@ -1,0 +1,53 @@
+# HEAD 914eeee77b70a7a88212f558dcd6ec99f0ad030c
+# dev worktree on omni-fleet (Linux 7.0.0-1013-oracle), clean, Python 3.12.16, numpy 1.26.4, no lightgbm (/home/agent/miniconda3/bin/python3), nice 19, BLAS threads 1, 2026-12-16T13:30:53Z
+# 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  fs4_t1_entry.py
+# 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  fs4_t1_members.py
+# b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
+# 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  fs4_t1_queue.sha256
+# 08a02491925516fb6df6ff3e4d2de225a3c02893b8d8e864e45dc3d019cc2bb6  fs4_t1_prep_probe.py
+# fe52f4de09f14e14f79c673778d0c1f3a608da8aea148b741e6844310616709d  sbatch_fs4_t1.sh
+# b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  sbatch_fs4_t0.sh
+# ea55887f9594d7073251ca0023531dd6e5050fef1d209d04f03264d88d0e685d  tests/fs4_t1_derived.py
+# d27d48d95366642c68b7cb543eb5e10e81f71dd1c8edc51868b70fea627f4cfe  tests/test_fs4_t1_entry.py
+# f333fc4f9891ed2af8e5eb6b10c86a33588e74cf9a9682aee63bcde11fac4d2d  tests/fs4_t1_entry_mutation.py
+# e2ef0e46432ad085b91628eddd31490e8f68407f3c567fc5e0129f8731b44b85  tests/test_fs4_t1_members.py
+# 8f3bacea21b2cfb1a4402ff621c8471873dc785c2e42e2a084de1b92b960805e  tests/fs4_t1_members_mutation.py
+# de5e37a8267122d9909ef6b7a295a371071aef9edad3eee480e452487dc7f3c1  tests/test_fs4_t1_runner.py
+# a873bc9623f7657afe1a85c7e10b4eb34ee66bd8039bcd524179e30d666e20d7  tests/fs4_t1_runner_mutation.py
+# 27ce86b2de0c9631912c43ed83adcd702ff3ebe131fd6ea43dbe5c9e8f0e0662  tests/test_fs4_t1_prep_probe.py
+# 64b548e4d8145556d4dc46895b934cc05b35347ba3c2c39d9813a620fd99b254  tests/fs4_t1_prep_probe_mutation.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_prep_probe_mutation.py 
+KILLED    the build is not restricted to E1                by test_the_e1_only_build_equals_the_full_builds_e1_files_and_compare_says_so
+KILLED    compare reads only the INDEX's own sha           by test_compare_flags_a_changed_role_file
+KILLED    placements are not timed                         by test_every_e1_role_and_feature_is_timed_once_and_the_build_and_matrices_are_timed
+KILLED    a rebinding is not restored                      by test_the_rebindings_are_restored
+KILLED    the copies run one after another                 by test_n_copies_run_at_once_and_the_summary_holds_each
+KILLED    a failed copy passes                             by test_a_failed_copy_fails_the_run
+KILLED    an existing root is reused                       by test_an_existing_root_and_zero_copies_refuse
+KILLED    a copy that compared unequal passes              by test_a_copy_whose_files_differ_from_the_reference_fails_the_run
+KILLED    compare takes any reference INDEX                by test_compare_refuses_a_reference_index_not_at_its_pin
+KILLED    the digests are not timed                        by test_the_digest_load_and_construction_are_timed
+KILLED    the construction is not timed                    by test_the_digest_load_and_construction_are_timed
+KILLED    the load is not timed                            by test_the_digest_load_and_construction_are_timed
+KILLED    the job ignores untracked files                  by test_an_untracked_file_in_the_deploy
+KILLED    the job reads another background input           by test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin
+KILLED    the copies are not told the pinned INDEX sha     by test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin
+KILLED    the job runs outside Slurm                       by test_outside_slurm
+KILLED    the job takes any QOS                            by test_a_qos_other_than_debug
+KILLED    the job takes debug only, not debug_*            by test_debug_preempt_passes_the_qos_check
+KILLED    the job takes any TimeLimit                      by test_a_timelimit_other_than_0_30
+KILLED    the job takes any pin                            by test_another_pin
+KILLED    the job ignores a modified deploy                by test_a_modified_tracked_file
+EXEMPT    a failed git status reads clean                  a failed `git status` needs a deploy whose git fails after rev-parse passes; the line is the T0 job's fail-closed form (#1975 B6), read by the binding read
+KILLED    the job reuses an existing root                  by test_an_existing_root
+KILLED    the job takes any reference INDEX                by test_the_reference_index_not_at_its_sha
+KILLED    the job reads an original input                  by test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin
+KILLED    the setup is sourced under set -u                by test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back
+KILLED    set +u becomes set -u before the source          by test_the_real_setup_bytes_get_past_the_source
+KILLED    set -u is not restored after the source          by test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back
+KILLED    the set -u source check is not run               by test_the_real_setup_bytes_get_past_the_source
+KILLED    the setup's stderr is discarded                  by test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back
+KILLED    a failed setup is not refused                    by test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back
+MUTATION CHECK :: PASS (31 mutations)
+# exit 0
+# end 2026-12-16T13:31:05Z

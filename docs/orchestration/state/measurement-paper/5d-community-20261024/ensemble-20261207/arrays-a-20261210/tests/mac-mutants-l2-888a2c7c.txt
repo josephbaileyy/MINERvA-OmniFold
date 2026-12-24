@@ -1,0 +1,31 @@
+2026-12-13T19:53:14Z
+Python 3.12.2
+rev 888a2c7c9101ee07e81d79b095ee61459fce9a18
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CN-debug-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-submit-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-fetch-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED FT-seeds-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+SURVIVED L2-ft-setA-dropped [fetch_arrays_a.sh]: no new failure
+SURVIVED L2-cn-debug-setA-dropped [connect_arrays_a.sh]: no new failure
+SURVIVED L2-cn-submit-setA-dropped [connect_arrays_a.sh]: no new failure
+SURVIVED L2-cn-fetch-setA-dropped [connect_arrays_a.sh]: no new failure
+KILLED FT-u39-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+KILLED CR-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp135_pw_is_fetched (__main__.Fetch.test_a_cresp135_pw_is_fetched)
+KILLED CR-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+controls survived 3 of 3; killed 9 of 13; expected survivors 0
+rc=1
+2026-12-13T20:02:12Z

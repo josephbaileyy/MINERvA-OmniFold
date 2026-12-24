@@ -1,0 +1,8 @@
+e-witness login: mode=submit M=93b0d63fc7c6c56dc17b55ef7763aac5897304db host=login05 start=2026-12-18T09:44:57Z
+bound: the 5 bound files in the deploy are their bytes at M
+reference deploy: /pscratch/sd/j/josephrb/fs4-20261210-deploy at ce85acbeb54ba9b50c19e9befcc021a39101cbaf, clean
+reference deploy: /pscratch/sd/j/josephrb/pfbs-20261209-deploy at 2741a8b0556c94ae7ce159655cc903d6acb58ae1, clean
+sbatch: error: Job request does not match any supported policy.
+sbatch: error: Batch job submission failed: Unspecified error
+sbatch_rc=1
+STOP: no job id from sbatch (rc 1)

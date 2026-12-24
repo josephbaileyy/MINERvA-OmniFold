@@ -1,0 +1,8 @@
+2026-12-15T16:44:59Z armed pid=3812088 head=a147a680c74be87f1dec2e45b5990296f95ac6d9 deadline=2026-12-15T18:30:00Z
+2026-12-15T16:44:59Z origin lane/z-precursor-pins-20261215 = a147a680c74be87f1dec2e45b5990296f95ac6d9 (arm)
+2026-12-15T16:44:59Z gate 3549316 [Tue Dec 15 16:37:13 2026]: alive at arm, waiting
+2026-12-15T16:56:30Z gate 3549316 gone
+2026-12-15T16:56:30Z origin lane/z-precursor-pins-20261215 = a147a680c74be87f1dec2e45b5990296f95ac6d9 (start)
+2026-12-15T16:56:30Z START head=a147a680c74be87f1dec2e45b5990296f95ac6d9 (12 mutants; the runner's own baseline + census first)
+2026-12-15T16:56:50Z +20s timeout pid 4188827; pgrep -P 4188827: [4188829 ]; their children: [4189763 ]
+2026-12-15T17:03:49Z END rc=3 head=a147a680c74be87f1dec2e45b5990296f95ac6d9 (leftover clone dirs: 0)

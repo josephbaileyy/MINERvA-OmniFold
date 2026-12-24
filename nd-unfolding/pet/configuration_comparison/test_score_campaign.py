@@ -306,10 +306,6 @@ class TestCampaign(unittest.TestCase):
         self.assertTrue(report["pilot_excluded"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestTheirsBetweenTheTwoThresholds(unittest.TestCase):
     """His arm ahead by more than delta but less than the switching threshold."""
 
@@ -496,3 +492,7 @@ class ThePushSpansAllOfHalfBButTheEndpointScoresLess(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "prior events"):
             sc.score_run(sc.Run("ours", "final", 127, np.ones(keep.size + 5)),
                          ep, scoreable_regions=["good"])
+
+
+if __name__ == "__main__":
+    unittest.main()

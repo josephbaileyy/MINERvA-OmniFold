@@ -1,0 +1,15 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=1109a7ee6b7910f78606f71ef3394981e187f35f6c760525372c45fea86cf5c1 utc=2026-12-17T13:40:22Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/353305178026/scratchpad/t0full/read4pkt (manifest 1109a7ee6b7910f78606f71ef3394981e187f35f6c760525372c45fea86cf5c1) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/353305178026/scratchpad/t0full/read4pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/reads/read4-codex-school-a2-20261217/last.md You are reviewing a small change to a bash login script that a launcher sends to a NERSC (Perlmutter) login node.
+Files in this directory are excerpts (diffs and slices); the change is "A2":
+1. Slurm readback: Features must match ^gpu(&a100)?$ (Perlmutter printed "Features=gpu&a100"; see real_readback_a1_smoke.txt).
+2. A new pscratch quota gate quota_ok <need bytes> <need inodes>, run before the smoke and full sbatch: it runs showquota,
+   takes the single pscratch row, and requires used + NEED <= 90% of quota for BOTH space and inodes, counting the used
+   figure one display unit higher and the quota one display unit lower (printed figures may be rounded). It must FAIL
+   CLOSED (STOP, nonzero) on anything it cannot read. real_showquota_eav139_20261212.txt is a real committed showquota.
+Review for correctness and fail-closed behaviour: awk parsing (mawk and gawk), units (TiB/GiB/..., K/M/G inodes),
+rounding/display-unit logic, the 90% comparison, rows matching, error paths and exit codes, bash quoting, whether a
+failing showquota or an awk error can be read as a pass, whether the gate runs before ANY sbatch in both modes, and
+whether the tests (test_t0_fleet.diff.txt) and mutants (mutants_t0_fleet.diff.txt) would catch the defects you find.
+Report findings as BLOCKER / MAJOR / MINOR, each with file:line, a concrete failing input, and a fix. End with a one-line
+verdict: SAFE or UNSAFE.

@@ -1,0 +1,111 @@
+# The fetch tests on the hub VM with the real GNU tools (FETCH_TEST_REQUIRE_GNU=1: a wrapper that finds no GNU tool exits 98, so no emulation ran).
+# Run by: bash ~/director-tools/hub/vm_campaign.sh dry <sha> <label> '<cmd>' (fresh detached worktree at the sha, user agent, venv-parity python3).
+# vm_campaign dry prints only the last 15 lines of the run; run 2 puts FetchFailClosed's summary and the tool versions there.
+
+## run 1: label fetchf-gnu, sha 1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783
+# cmd: bash --version | head -1; find --version | head -1; stat --version | head -1; sha256sum --version | head -1; sort --version | head -1; FETCH_TEST_REQUIRE_GNU=1 python3 -I -B <pkg>/test_final_c.py -v FetchFailClosed FetchTails DerivedDiffs
+test_an_err_without_an_attempt_directory_is_tailed_once (__main__.FetchTails.test_an_err_without_an_attempt_directory_is_tailed_once) ... ok
+test_the_new_tails_parse_in_a_smoke_receipt (__main__.FetchTails.test_the_new_tails_parse_in_a_smoke_receipt)
+The smoke gate's parser (check_smoke_receipt_f.py) accepts a receipt carrying these TAIL sections, as the ... ok
+test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
+test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
+test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
+test_launcher_pins_the_login_and_fetch (__main__.DerivedDiffs.test_launcher_pins_the_login_and_fetch) ... ok
+test_node_code_is_pilot_cs (__main__.DerivedDiffs.test_node_code_is_pilot_cs) ... ok
+test_only_allowlisted_lines_differ (__main__.DerivedDiffs.test_only_allowlisted_lines_differ) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 19.908s
+
+OK
+end=2026-12-11T11:07:44Z secs=20 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu at 1ce482a8a1c9): the campaign runs on the VM
+
+## run 2: label fetchf-gnu2, sha 1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783
+# cmd: FETCH_TEST_REQUIRE_GNU=1 python3 -I -B <pkg>/test_final_c.py -v FetchFailClosed > "$TMPDIR/ffc.txt" 2>&1; r=$?; echo "FetchFailClosed ok lines: $(grep -c '\.\.\. ok$' "$TMPDIR/ffc.txt")"; grep -E '^Ran |^OK|^FAILED|shim:' "$TMPDIR/ffc.txt"; bash --version | head -1; find --version | head -1; stat --version | head -1; sha256sum --version | head -1; sort --version | head -1; exit $r
+start=2026-12-11T11:08:23Z host=omnifold-hub sha=1ce482a8a1c926adfb1e6a2e943c78ed5f7dc783
+FetchFailClosed ok lines: 9
+Ran 9 tests in 21.849s
+OK
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+find (GNU findutils) 4.9.0
+stat (GNU coreutils) 9.1
+sha256sum (GNU coreutils) 9.1
+sort (GNU coreutils) 9.1
+end=2026-12-11T11:08:45Z secs=22 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu2 at 1ce482a8a1c9): the campaign runs on the VM
+
+## run 3 (rev 3): label fetchf-gnu5, sha 8386cae54278c677739ce030e90b006ea61b2ac0
+# cmd: FETCH_TEST_REQUIRE_GNU=1 python3 -I -B <pkg>/test_final_c.py -v FetchFailClosed FetchRealPLayout FetchTails DerivedDiffs > "$TMPDIR/ffc.txt" 2>&1; r=$?; grep -E '^(FAIL|ERROR):' "$TMPDIR/ffc.txt"; bash --version | head -n 1; find --version | head -n 1; stat --version | head -n 1; sha256sum --version | head -n 1; sort --version | head -n 1; tail --version | head -n 1; od --version | head -n 1; echo "ok lines: $(grep -c '\.\.\. ok$' "$TMPDIR/ffc.txt") skipped: $(grep -c 'skipped' "$TMPDIR/ffc.txt")"; tail -n 3 "$TMPDIR/ffc.txt"; exit $r
+# fetch_f.sh calls no awk (grep -c awk: 0), so the VM's mawk does not bear on it.
+start=2026-12-11T12:27:41Z host=omnifold-hub sha=8386cae54278c677739ce030e90b006ea61b2ac0
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+find (GNU findutils) 4.9.0
+stat (GNU coreutils) 9.1
+sha256sum (GNU coreutils) 9.1
+sort (GNU coreutils) 9.1
+tail (GNU coreutils) 9.1
+od (GNU coreutils) 9.1
+ok lines: 29 skipped: 0
+Ran 29 tests in 58.603s
+
+OK
+end=2026-12-11T12:28:40Z secs=59 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu5 at 8386cae54278): the campaign runs on the VM
+
+## run 4 (rev 4): label fetchf-gnu6, sha 74b04343330fc2af0d0404b942247f449eae0a7b
+# cmd: the same as run 3. The sed and cat wrappers (rev 5) require GNU sed and GNU coreutils under FETCH_TEST_REQUIRE_GNU=1, as the others do; the case-sensitive membership test runs here (0 skipped).
+start=2026-12-11T12:50:01Z host=omnifold-hub sha=74b04343330fc2af0d0404b942247f449eae0a7b
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+find (GNU findutils) 4.9.0
+stat (GNU coreutils) 9.1
+sha256sum (GNU coreutils) 9.1
+sort (GNU coreutils) 9.1
+tail (GNU coreutils) 9.1
+od (GNU coreutils) 9.1
+ok lines: 34 skipped: 0
+Ran 34 tests in 110.972s
+
+OK
+end=2026-12-11T12:51:52Z secs=111 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu6 at 74b04343330f): the campaign runs on the VM
+
+## run 5 (rev 5): label fetchf-gnu7, sha f8fc138ace29b9cd046dee1a140a9dfaa8f62030
+# cmd: the same as run 3. The sed and cat wrappers (rev 5) require GNU sed and GNU coreutils under FETCH_TEST_REQUIRE_GNU=1, as the others do; the case-sensitive membership test runs here (0 skipped).
+start=2026-12-11T13:14:28Z host=omnifold-hub sha=f8fc138ace29b9cd046dee1a140a9dfaa8f62030
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+find (GNU findutils) 4.9.0
+stat (GNU coreutils) 9.1
+sha256sum (GNU coreutils) 9.1
+sort (GNU coreutils) 9.1
+tail (GNU coreutils) 9.1
+od (GNU coreutils) 9.1
+ok lines: 43 skipped: 0
+Ran 43 tests in 99.075s
+
+OK
+end=2026-12-11T13:16:08Z secs=100 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu7 at f8fc138ace29): the campaign runs on the VM
+
+## run 6 (rev 6): label fetchf-gnu8, sha 6b7f6a6d0d0d39e27ebb5c7b59719808f390ae82
+# cmd: the same as run 3. The sed and cat wrappers require GNU sed and GNU coreutils under FETCH_TEST_REQUIRE_GNU=1, as the others do; the case-sensitive membership test runs here (0 skipped).
+start=2026-12-11T13:37:20Z host=omnifold-hub sha=6b7f6a6d0d0d39e27ebb5c7b59719808f390ae82
+GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
+find (GNU findutils) 4.9.0
+stat (GNU coreutils) 9.1
+sha256sum (GNU coreutils) 9.1
+sort (GNU coreutils) 9.1
+tail (GNU coreutils) 9.1
+od (GNU coreutils) 9.1
+ok lines: 44 skipped: 0
+Ran 44 tests in 106.571s
+
+OK
+end=2026-12-11T13:39:07Z secs=107 rc=0
+CMDRC=0
+VM-CAMPAIGN DRY PASS (fetchf-gnu8 at 6b7f6a6d0d0d): the campaign runs on the VM

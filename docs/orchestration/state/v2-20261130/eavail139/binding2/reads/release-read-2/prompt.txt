@@ -1,0 +1,27 @@
+You are the second-round (follow-up) reader of a launch package for a read-only NERSC Slurm job. The package is the
+"release" phase of EAVAIL139 binding 2: per WITHHELD band (Muon_Energy_MINOS_0 and _1), it verifies the band's CFS
+lateral, runs step 9 (eavail139_patch.py check at 139.57 MeV) on prod's kept v2 npz, and runs
+eavail139_release_ratio.py: a reproduction gate (four C-EXACT digests), row alignment, w_truth counts, a per-row
+lateral/CV ratio in [0.90, 1.10] with the diag's 5-decimal extremes, and the npz's w_truth all finite and positive.
+Exit 3 means STOP (no release).
+
+Everything is in the current directory, a git archive of the package at the head named in run.txt. Read-only: do
+not modify any file. Your first-round report is docs/orchestration/state/v2-20261130/eavail139/binding2/reads/
+release-read-1/report.txt (verdict REVISE: 1 BLOCKER, 2 MAJOR, 2 MINOR). FIXES-0a42d8f1-to-head.diff is the
+binding directory's diff from the head you read to this head.
+
+Questions:
+A. For each of your five round-1 findings: is it fixed at this head? Cite file:line. Re-run the in-memory checks
+   you used in round 1 where you can (wrong job id in both receipts; .batch removed with .extern given a MaxRSS;
+   ok_rc [0, 3] in a release config; pins_file outside out/; complex w_truth; a digest pin that fails the gate;
+   a misaligned tree; a diag report with another cv / cv_sha256).
+B. Did any fix introduce a regression: something the shipped configs or connect now refuse that they should
+   accept, a check that can be satisfied by a config the generator would not write, or a change to what the job
+   writes or where?
+C. The configs and the connect were regenerated (the ratio tool's sha changed). Are the configs' "code" pin and the
+   connect's FILES_SHA pin for eavail139_release_ratio.py consistent with that file's bytes in this packet?
+D. Anything else that would stop this job from being submitted.
+
+Output: first line "VERDICT: GO / GO WITH NITS / REVISE". Then findings, each labelled BLOCKER/MAJOR/MINOR/NIT,
+with file:line and the concrete input that fails. Then a table for A (finding / fixed? / evidence). Say what you
+could not check.

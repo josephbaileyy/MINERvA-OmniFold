@@ -1,0 +1,10 @@
+# Linux (vm_campaign.sh run e73d3c23a60646a51b7a723c33a0d40bc2df9ce3 lr-l5plat-e73d; omnifold-hub, venv-parity python3). out.txt verbatim:
+start=2026-12-11T17:47:12Z host=omnifold-hub sha=e73d3c23a60646a51b7a723c33a0d40bc2df9ce3
+# rev e73d3c23a60646a51b7a723c33a0d40bc2df9ce3; 4 mutants; killed 3; expected survivors 1; gaps 0 []
+name	verdict	rc	seconds	note
+refused-event-dropped:os.setxattr	KILLED	1	13.8	FAIL: test_an_xattr_change_is_blocked (__main__.Sandbox.test_an_xattr_change_is_blocked)
+refused-event-dropped:os.removexattr	KILLED	1	14.0	FAIL: test_an_xattr_removal_is_blocked (__main__.Sandbox.test_an_xattr_removal_is_blocked)
+refused-event-dropped:os.chflags	SURVIVED-EXPECTED	0	36.0	this os has no chflags (its test skips here; it runs on macOS)
+close-inherited-bounded	KILLED	1	12.6	FAIL: test_an_inherited_descriptor_above_65535_is_closed (__main__.Sandbox.test_an_inherited_descriptor_above_65535_is_closed)
+PLAT rc=0
+end=2026-12-11T17:49:46Z secs=154 rc=0

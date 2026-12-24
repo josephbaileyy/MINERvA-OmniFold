@@ -1,0 +1,57 @@
+# receipt 02-ll5d: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T05:43:48Z
+# tree: a shared clone of the lane branch at 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 71cdd4b5a56b13296cda178402be42db31131c8fbf84dafa88ccb0da8998c24d
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh 71cdd4b5a56b13296cda178402be42db31131c8fbf84dafa88ccb0da8998c24d ACK-COV2D-RECEIPT-20261214 debug 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb rerun --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 e81ffb72edf948c1ae5ba7e2a78206dedd0017c2a673da92770992e1719972a5), differing from A only in these constants:
+28c28
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+30,32c30,32
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+34c34
+< OUTROOT=/Users/josephbailey/lr-data/ensemble-ll5d
+---
+> OUTROOT=$R/fx/out-02-ll5d
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.receipt-copy.sh e81ffb72edf948c1ae5ba7e2a78206dedd0017c2a673da92770992e1719972a5 ACK-COV2D-RECEIPT-20261214 debug 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb rerun
+blinding: 14 bound package files and the login snapshot name no .tape path
+gates passed: launcher e81ffb72edf948c1ae5ba7e2a78206dedd0017c2a673da92770992e1719972a5, mode debug, script 56dad79578d381222ef15ca4a4f1a59ead56a25eafef80b6b99e1de345f816ff, token ACK-COV2D-RECEIPT-20261214, AC, cert 154360s
+OUT=$R/fx/out-02-ll5d/debug-20261214T054348Z
+step s ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d debug-20261214T054348Z
+600 f debug-20261214T054348Z/launcher-sha256.txt
+600 f debug-20261214T054348Z/remote-commands.txt
+600 f debug-20261214T054348Z/s-rc.txt
+600 f debug-20261214T054348Z/s.err
+600 f debug-20261214T054348Z/s.out
+600 f debug-20261214T054348Z/script-sha256.txt
+600 f debug-20261214T054348Z/utc.txt
+600 f debug-20261214T054348Z/window.txt
+--- OUT debug-20261214T054348Z/launcher-sha256.txt
+e81ffb72edf948c1ae5ba7e2a78206dedd0017c2a673da92770992e1719972a5  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.receipt-copy.sh
+--- OUT debug-20261214T054348Z/remote-commands.txt
+s saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb debug rerun
+--- OUT debug-20261214T054348Z/s-rc.txt
+255
+--- OUT debug-20261214T054348Z/s.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb debug rerun
+--- OUT debug-20261214T054348Z/s.out
+--- OUT debug-20261214T054348Z/script-sha256.txt
+56dad79578d381222ef15ca4a4f1a59ead56a25eafef80b6b99e1de345f816ff  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh (sent as its verified snapshot)
+--- OUT debug-20261214T054348Z/utc.txt
+start 2026-12-14T05:43:48Z
+s start 2026-12-14T05:43:48Z
+s end 2026-12-14T05:43:48Z rc=255
+--- OUT debug-20261214T054348Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

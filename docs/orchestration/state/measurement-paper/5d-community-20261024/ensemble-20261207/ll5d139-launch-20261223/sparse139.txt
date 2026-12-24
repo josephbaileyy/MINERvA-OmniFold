@@ -1,0 +1,14 @@
+# LL5D-139: what the deploy holds besides the 135 package's three lists (../ll5d-launch-20261209/sparse-*.txt), one repository path per line. The three files
+# that world139.json names (pins, manifest, inputs) are added here in the commit that fills them; test_scripts139.py fails if one is missing.
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/job139.sh
+# the input files at 139 (make_inputs139.py), and the committed records of their digests that the 135 lists don't hold
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/inputs139.json
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/SHA256SUMS139.txt
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261221T172333Z/s.out.txt
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/SHA256SUMS.txt
+# the logs of the two gates: the records of the clip files' digests
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/receipts/fetch-20261223T233739Z/s.out.txt
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/receipts/fetch-20261223T234009Z/s.out.txt

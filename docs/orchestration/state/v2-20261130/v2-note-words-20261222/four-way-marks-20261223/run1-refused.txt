@@ -1,0 +1,1 @@
+REFUSE: the PDF's page changed in more than text: ['-', '-[ (F) 71.875 (ive-) -17.1875 (observable r) 21.875 (esult, pr) 21.875', '-(ojected) ]', '-TJ'], page size [b'/MediaBox [ 0 0 667.8 567.504 ]'] -> [b'/MediaBox [ 0 0 667.8 567.504 ]']

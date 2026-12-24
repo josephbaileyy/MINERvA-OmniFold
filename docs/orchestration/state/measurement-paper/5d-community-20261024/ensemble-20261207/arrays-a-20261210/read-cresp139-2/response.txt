@@ -1,0 +1,10 @@
+cresp139 read 2 (agy gemini-4-hydrogen-high, at 4415dc045cee1f10a97b6d2b98ee6f00e23ee62e): GO-READY. Response.
+
+MINOR 1, CR139-hook-pm-symlink-ok survives because Cresp139Hook's "a table a symlink" target is dangling: FIXED.
+  tests/test_class_manifest_arrays_a.py test_the_per_member_tables_are_each_re_hashed: the symlink now points at a file
+  holding the table's own bytes (symlink_same_bytes), so is_file() and the digest pass and only is_symlink() can refuse.
+  The mutant run at 4415dc04 (before the fix) scores this mutant; the fix's kill is confirmed by a run at the new head
+  (see the mutant receipt).
+NIT, README "CR139 (86)": FIXED, now 91 (81 in CR139_MUTANTS + 10 in CR139_SCRIPT_MUTANTS, counted from the module).
+
+Under register E06 this was the last read; no further read follows.

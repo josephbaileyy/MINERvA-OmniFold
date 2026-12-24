@@ -1,0 +1,19 @@
+CRITICAL second read 1 of the F0 pre-verdict gate (D02) and the fetch (B) run-record block, at PR #2344 head
+34aa201ec79a0ec4617e2ead14aac11d00fd4bc3 (the code is as at dce417ff3a24914960d55313b3f4e2d54d464019; after it only receipts, the main merge and MANIFEST).
+Order: critical_read_order.py step 1, codex-school (no real limit on it).
+Account: codex-school (CODEX_HOME=/home/agent/.codex-school). Model gpt-6.2-sol, reasoning effort high, sandbox read-only,
+approval_policy never (all four read back from the reader's own header in codex.err).
+Route: P01, hub/outside_read.sh (STRICT filter; eav139 is not in outside-read-lanes.tsv), filter sha256 e315c08a (hub/outside_packet_filter.py).
+argv: CODEX_HOME=/home/agent/.codex-school bash ~/director-tools/hub/outside_read.sh <pkt2> <rec-a3> -- /home/agent/.npm-global/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C <pkt2> --skip-git-repo-check -o <a3>/last.md "Read PROMPT.md in the current directory and carry out the review it describes. Your final message is the full report." </dev/null
+start 2026-12-19T01:56:16Z; rc=0 end=2026-12-19T01:59:24Z. report.txt = last.md verbatim (15283 B); committed before it was read.
+Packet: /home/agent/lr-runs/read-f0preverdict-34aa201e/pkt2 = git archive 34aa201e of 20 files (gates: f0_preverdict.py, test_f0_preverdict.py, mutants_f0_preverdict.py,
+README.md, tables/f0-members.json; stage/tables/f0-references.tsv; launch: fetch_f0.sh, tests/test_f0_connect.py,
+tests/mutants_f0_connect.py; the fetch and submit receipts s.out; the two 20261219-dce417ff mutant-run receipt dirs;
+nd-unfolding/ensemble: ensemble_common.py, ens_capture.py, ens_pvl_unfold.py, ens_s5p_nullexp.py, ens_s5n_pseudo.py) plus
+git diff 85edb5b4..dce417ff of gates/ and launch/, the D02 red test (eav139-notes, sha256 a65ed7de) and PROMPT.md. No repo copy.
+Omissions (DIR-RULING-P01-OMIT-MARKED-20261215): 542 lines, each replaced by one "[line omitted: <kind>]" line by omit2.py
+(omit2.py.txt here; it uses the current filter's prot_hit() and RULES): 540 protected-list path values in f0-members.json,
+1 token fixture and 1 protected-lane marker in test_f0_connect.py. omissions.txt: file:line, kind, sha256; never the text.
+packet-manifest.txt sha256 of the excerpted packet: b3db32dcc2ce929359f7562f1ca5ed5a69f476fb0c7aa4724e711efe2b78dcde.
+Earlier attempts a1 and a2 were REFUSED by the filter; NOTHING was sent: a1 = the unexcerpted packet; a2 = the old omit.py
+missed the protected-list check, and my kind label "cov2d-protected marker" re-tripped the marker rule (now "protected-lane marker").

@@ -1,0 +1,99 @@
+--- ll5d-launch-run-20261215/throttle-20261215/connect_throttle.sh
++++ ll5d-throttle-setnew-20261218/connect_throttle_setnew.sh
+@@ -1,18 +1,24 @@
+ #!/bin/bash
+-# connect_throttle.sh: the laptop/fleet half of DIR-GO-LL5D-THROTTLE-128-20261215 (the director, 2026-12-15): ONE
+-# attached connect to saul that sends ll5d_throttle.sh (beside it, pinned below) as `bash -s 63256802 <N>`. That
+-# script runs ONE `scontrol update JobId=63256802 ArrayTaskThrottle=<N>` on our own LL5D rerun main array, with
+-# read-backs before and after. N is 128 (the GO) or 64 (the revert, only on the director's word).
+-#   connect_throttle.sh <sha256 of this file named in the GO> <cov2d window token> throttle 63256802 <128|64> [--check-only]
+-# Derived from ll5d-launch-20261209/connect_ll5d.sh at M 7301ac57 (launcher 4a9dcb66): its environment block, fleet
+-# portability and power blocks, GO-sha, token, window-lock and cert gates, private snapshot and step() are carried
+-# byte-for-byte. Only these differ: this header; one mode (throttle) whose arguments refuse any job id other than
+-# 63256802 and any N other than 128 or 64 (exit 2); the one script sent and its pin (SR_SHA); and no blinding block,
+-# because nothing here runs job code or reads a staged root (the remote script calls only scontrol and squeue).
+-# Nothing touches the repeat array. Runs only on the director's GO for THIS file's sha, inside cov2d's held window
+-# (zero reserve, FAMILIES '-', after cov2d's fence line for this invocation).
++# connect_throttle_setnew.sh: the laptop/fleet half of the set-new throttle one-off (ens-build, 2026-12-18; the
++# director asked for a job-id parameter checked against the committed set-new submit OUT, 2026-12-18). ONE attached
++# connect to saul that sends ll5d_throttle_setnew.sh (beside it, pinned below) as `bash -s <JOB> <N> <main|repeat>`.
++# That script runs ONE `scontrol update JobId=<JOB> ArrayTaskThrottle=<N>` on our own set-new main or repeat array,
++# with read-backs before and after. N is 128 or 64 (the revert, only on the director's word).
++#   connect_throttle_setnew.sh <sha256 of this file named in the GO> <cov2d window token> throttle <JOB> <128|64> <OUTREF> [--check-only]
++# OUTREF is <repo path>:<sha256> of the set-new submit's s.out as COMMITTED at this checkout's HEAD
++# (docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-<date>/submit-<UTC>/s.out).
++# The launcher reads that blob from HEAD (never the working file), refuses unless it re-hashes to the sha256 and holds
++# exactly one SUBMITTED line of a set-new submit (PW .../ensemble-ll5d-new-<UTC>), and takes JOB only when that line
++# names it as main= or repeat=; that role goes to the remote script, which checks JobName=ensll5d_new_<role>.
++# Derived from ll5d-launch-run-20261215/throttle-20261215/connect_throttle.sh (launcher 0f497b75, run once under
++# DIR-GO-LL5D-THROTTLE-128-20261215), itself from connect_ll5d.sh: the environment block, fleet portability and power
++# blocks, GO-sha, token, window-lock and cert gates, private snapshot and step() are carried byte-for-byte. Only these
++# differ: this header; the throttle mode's arguments (JOB, N, OUTREF) and the OUTREF check (all exit 2, before any
++# gate); the one script sent and its pin (SR, SR_SHA); the remote command's role argument; and one more OUT record,
++# submit-out.txt. Runs only on the director's GO for THIS file's sha, inside cov2d's held window (zero reserve,
++# FAMILIES '-', after cov2d's fence line for this invocation).
+ # OUT=$OUTROOT/throttle-<UTC>/ gets s.out, s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+-# remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
++# remote-commands.txt, submit-out.txt, window.txt, utc.txt. The OUT is committed before it is read.
+ set -u
+ set -o noclobber
+ HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+@@ -97,16 +103,34 @@
+ *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+ esac
+ # <<< fleet portability
+-SR=$HERE/ll5d_throttle.sh
+-SR_SHA=d20e7f174e77fe769fd911643252399be9d6179f1ae44269051c8b4396f0fc71
++SR=$HERE/ll5d_throttle_setnew.sh
++SR_SHA=d1b6c6001a4df9b6b7004324f040b709df9da3820f69413145e29613d99229f9
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
++USAGE="REFUSED: usage: <sha> <token> throttle <job id> <128|64> <submit s.out repo path>:<sha256> [--check-only]"
++OUTRE='^docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-[0-9]{8}/submit-[0-9]{8}T[0-9]{6}Z/s\.out$'
++SUBRE='^SUBMITTED first=([0-9]{8,9}) main=([0-9]{8,9}) repeat=([0-9]{8,9}) array=[0-9,-]+%[0-9]+ PW=/pscratch/sd/j/josephrb/ensemble-ll5d-new-[0-9]{8}T[0-9]{6}Z$'
+ case "$MODE" in
+-  throttle) [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> throttle 63256802 <128|64> [--check-only]"; exit 2; }
+-          JOB=$4; N=$5; FLAG=${6:-}; SCRIPT=$SR; PIN=$SR_SHA; WALL=300
+-          [ "$JOB" = 63256802 ] || { echo "REFUSED: job id $JOB is not 63256802"; exit 2; }
++  throttle) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "$USAGE"; exit 2; }
++          JOB=$4; N=$5; OUTREF=$6; FLAG=${7:-}; SCRIPT=$SR; PIN=$SR_SHA; WALL=300
++          [[ "$JOB" =~ ^[0-9]{8,9}$ ]] || { echo "REFUSED: job id $JOB is not 8 or 9 digits"; exit 2; }
+           case "$N" in 128|64) ;; *) echo "REFUSED: N=$N is not 128 or 64"; exit 2 ;; esac
+-          RCMD="exec timeout -k 10 180 nice -n 19 bash -s $JOB $N" ;;
+-  *) echo "REFUSED: usage: <sha> <token> throttle 63256802 <128|64> [--check-only]"; exit 2 ;;
++          OUTP=${OUTREF%:*}; OUTSHA=${OUTREF##*:}
++          [ "$OUTP:$OUTSHA" = "$OUTREF" ] && [[ "$OUTSHA" =~ ^[0-9a-f]{64}$ ]] && [[ "$OUTP" =~ $OUTRE ]] \
++            || { echo "REFUSED: OUTREF $OUTREF is not <a set-new submit s.out repo path>:<sha256>"; exit 2; }
++          og() { /usr/bin/env -i PATH=/usr/bin:/bin git --no-replace-objects -C "$REPOROOT" cat-file blob "HEAD:$OUTP"; }
++          ot=$(/usr/bin/env -i PATH=/usr/bin:/bin git --no-replace-objects -C "$REPOROOT" cat-file -t "HEAD:$OUTP" 2>/dev/null) || ot=
++          [ "$ot" = blob ] || { echo "REFUSED: HEAD:$OUTP is not a committed file"; exit 2; }
++          os=$(set -o pipefail; og | shasum -a 256) || os=; os=${os%% *}
++          [ "$os" = "$OUTSHA" ] || { echo "REFUSED: HEAD:$OUTP is not committed with sha256 $OUTSHA (got ${os:-nothing})"; exit 2; }
++          # every SUBMITTED line, then ONE anchored match over all of them: ^...$ bind the whole text and no class in
++          # SUBRE matches a newline, so two such lines (or none) cannot match
++          subs=$(set -o pipefail; og | /usr/bin/grep -E '^SUBMITTED ') || subs=
++          [[ "$subs" =~ $SUBRE ]] || { echo "REFUSED: HEAD:$OUTP does not hold exactly one SUBMITTED line of a set-new submit"; exit 2; }
++          if [ "$JOB" = "${BASH_REMATCH[2]}" ]; then ROLE=main
++          elif [ "$JOB" = "${BASH_REMATCH[3]}" ]; then ROLE=repeat
++          else echo "REFUSED: job id $JOB is not the set-new main ${BASH_REMATCH[2]} or repeat ${BASH_REMATCH[3]} in HEAD:$OUTP"; exit 2; fi
++          RCMD="exec timeout -k 10 180 nice -n 19 bash -s $JOB $N $ROLE" ;;
++  *) echo "$USAGE"; exit 2 ;;
+ esac
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+ [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+@@ -202,7 +226,7 @@
+ }
+ left=$(certleft)
+ [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
+-echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
++echo "gates passed: launcher $GOSHA, mode $MODE, job $JOB ($ROLE, in HEAD:$OUTP), script $PIN, token $TOKEN, AC, cert ${left}s"
+ [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+ TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
+ mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
+@@ -210,6 +234,7 @@
+ printf 's %s %s\n' "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt"
+ printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt"
+ printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
++printf '%s  %s (HEAD) role=%s job=%s\n' "$OUTSHA" "$OUTP" "$ROLE" "$JOB" > "$OUT/submit-out.txt"
+ echo "token $TOKEN" > "$OUT/window.txt"
+ echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
+ step() {   # step <x> <host> <remote command> <script> <local wall s>

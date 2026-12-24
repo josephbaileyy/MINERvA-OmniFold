@@ -116,5 +116,77 @@ class CodeListGate(unittest.TestCase):
         self.assertIn("not regular files in M", out)
 
 
+LL_OPEN = "  # >>> log-line receipt"
+LL_END = "  # <<< log-line receipt"
+
+
+def log_line_block():
+    lines = (HERE / "eavail139_b2_connect.template.sh").read_text().splitlines()
+    i, = [k for k, l in enumerate(lines) if l.startswith(LL_OPEN)]    # exactly one of each marker
+    j, = [k for k, l in enumerate(lines) if l == LL_END]
+    return "\n".join(lines[i:j + 1])
+
+
+class LogLineReceipt(unittest.TestCase):
+    """cov2d's release (2026-12-10) registers a job only from ONE committed line naming its id and name. The submit
+    writes OUT/eav139-log-line.txt right after the log append: the log's path, the exact command, and the one line the
+    command copied from the log (byte-equal to it); anything but exactly one whole-line match refuses (rc 7)."""
+
+    def setUp(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        self.t = Path(td.name)
+        self.out = self.t / "OUT"
+        self.out.mkdir()
+        self.log = self.t / "EAV139_LOG"
+
+    def run_block(self, log_text):
+        self.log.write_text(log_text)
+        script = ('refuse() { echo "REFUSED: $2"; exit "$1"; }\n'
+                  'jid=12345 LIMIT_S=7200 NAME=eav139_b2pil LOG="$1" OUT="$2"\n' + log_line_block() + '\necho DONE\n')
+        p = subprocess.run(["bash", "-c", script, "x", str(self.log), str(self.out)], capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr
+
+    def test_the_receipt_holds_the_logs_one_line_with_its_source_and_command(self):
+        rc, out = self.run_block("62897721 1200 eav139_asc\n912345 7200 eav139_b2pil\n12345 7200 eav139_b2pil\n")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((self.out / "eav139-log-line.txt").is_file(), out)
+        got = (self.out / "eav139-log-line.txt").read_text().splitlines()
+        self.assertEqual(got, [f"source: {self.log}",
+                               f"command: grep -x -F -- '12345 7200 eav139_b2pil' {self.log}",
+                               "12345 7200 eav139_b2pil"])
+        self.assertIn(got[2] + "\n", self.log.read_text().splitlines(keepends=True))
+
+    def test_a_line_missing_from_the_log_or_there_twice_refuses(self):
+        for text in ("12345 7200 eav139_b2pi\n", "12345 7200 eav139_b2pil\n12345 7200 eav139_b2pil\n", ""):
+            rc, out = self.run_block(text)
+            self.assertEqual(rc, 7, (text, out))
+            self.assertNotIn("DONE", out, text)
+            self.assertFalse((self.out / "eav139-log-line.txt").exists(), text)
+
+
+class LogLineReplay(unittest.TestCase):
+    """read b2-a2-r1 (MINOR): the recorded command replays as printed, also for a log path with a space."""
+
+    def test_the_recorded_command_replays_for_a_log_path_with_a_space(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        t = Path(td.name)
+        (t / "OUT").mkdir()
+        log = t / "EAV 139 LOG"
+        log.write_text("912345 7200 eav139_b2pil\n12345 7200 eav139_b2pil\n")
+        script = ('refuse() { echo "REFUSED: $2"; exit "$1"; }\n'
+                  'jid=12345 LIMIT_S=7200 NAME=eav139_b2pil LOG="$1" OUT="$2"\n' + log_line_block() + '\necho DONE\n')
+        p = subprocess.run(["bash", "-c", script, "x", str(log), str(t / "OUT")], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        rec = t / "OUT" / "eav139-log-line.txt"
+        self.assertTrue(rec.is_file(), p.stdout)
+        src, cmd, line = rec.read_text().splitlines()
+        self.assertEqual((src, line), (f"source: {log}", "12345 7200 eav139_b2pil"))
+        self.assertTrue(cmd.startswith("command: "), cmd)
+        q = subprocess.run(["bash", "-c", cmd[len("command: "):]], capture_output=True, text=True)
+        self.assertEqual((q.returncode, q.stdout), (0, line + "\n"), q.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

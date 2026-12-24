@@ -1,0 +1,12 @@
+read: 4 (closure read of the tape-stage launch package after read 3's fixes)
+reader: codex-school2
+started=2026-12-11T22:35:41Z  rc=0; ended=2026-12-11T22:38:47Z; report non-empty (7062 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: medium
+packet: the package at 9bc0b70e (git archive of tapestage-20261212/, read-1/ to read-3/ included), the diff since
+dd4e9c5a, and the record excerpts of read 2. Not committed (scratchpad). The report's file links point into that
+packet.
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-tape4 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message $SCRATCH/read-tape4/last.md "$(cat $SCRATCH/read-tape4/PROMPT.md)" </dev/null > $SCRATCH/read-tape4/codex.out 2> $SCRATCH/read-tape4/codex.err
+($SCRATCH = the lane's scratchpad)

@@ -8,7 +8,10 @@ Records read here:
 - cov2d's 36 protected paths: d2s0e1-20261127/production-config.ready.json (as bindings 1 and 2);
 - every reused dump and omnifile, with sha256 and size: the EAVAIL139 inventory, run-20261201/inventory.jsonl;
 - binding 1 run2's A1 (the 5D CV unit's patched member): fetch-run2-20261203/manifest.txt;
-- F0 (runEventLoopMC_MEFHC.root, the re-dumps' --mcfile, route (A)): stageB flux_files.json = re1_env.sh FLUX_SHA;
+- F0 (runEventLoopMC_MEFHC.root, the CV and MP-1 re-dumps' --mcfile, route (A)): stageB flux_files.json = re1_env.sh
+  FLUX_SHA;
+- the 5B unit's re-dump --mcfile (P rev 3): the period MC file the historical 5B dumps used, read from 5B's step table
+  (5b-inputs-steps.tsv: its nn_dump and lateral rows must agree), pinned by the inventory and verified in-job;
 - code shas: the files in REPO, and the import closure by an AST walk (binding 2's make_config_b2.closure).
 
 Each family's chain: verify its reused inputs (condition (b)) -> copy F0 (route (A)) -> the equivalence unit (patch the
@@ -26,7 +29,7 @@ import re
 import subprocess
 
 P = "/pscratch/sd/j/josephrb"
-ROOT = f"{P}/eav139-b3-p2"                       # P rev 2: a new root; rev 1's eav139-b3-p is left as it is
+ROOT = f"{P}/eav139-b3-p3"                       # P rev 3: a new root; rev 1's eav139-b3-p and rev 2's -p2 are left as they are
 INV = "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl"
 B1MAN = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt"
 BINDING = "docs/orchestration/state/v2-20261130/eavail139/binding3"
@@ -40,6 +43,7 @@ MP1_VARIANTS = ["em_p1", "zero", "proton_m1", "proton_p1", "meson_m1", "meson_p1
 # ALL too, against its OWN merge (the director, 2026-12-04): the 5B ALL merge and MP-1's zero merge are different
 # bytes, so MP-1 zero's patch is not ALL's; 2f then compares the two independent patches (binding 3 section 3)
 B5_PERIODS = ["PA", "PB", "PC", "ALL"]
+B5_STEPS = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/5b-inputs-steps.tsv"
 ROOTS_M = ["nd-unfolding/eavail139_patch.py", "nd-unfolding/nn_dump_inputs.py", f"{BINDING}/eavail139_equiv.py",
            f"{BINDING}/eavail139_b3_job.py"]
 
@@ -159,8 +163,34 @@ def a1_pin(repo):
     return hits[0]
 
 
+def hist_mcfile_5b(repo, period, omni):
+    """P rev 3: the --mcfile 5B's historical dumps of `period` used, from its step table. The member the unit patches
+    (lat_<X>.npz) is the lateral row's output and its CV npz is the nn_dump row's, so both rows must name the same
+    omnifile and the same --mcfile; refuse otherwise."""
+    rows = {}
+    for line in open(os.path.join(repo, B5_STEPS)):
+        if line.startswith("#") or not line.strip():
+            continue
+        f = line.rstrip("\n").split("\t")
+        rows.setdefault(f[1], []).append(f[2:])
+    got = set()
+    for name in (f"ct5b_nndump_{period}", f"ct5b_lateral_{period}"):
+        if len(rows.get(name, [])) != 1:
+            sys.exit(f"REFUSED: {B5_STEPS} has {len(rows.get(name, []))} rows named {name}, not 1")
+        a = rows[name][0]
+        flag = lambda k: a[a.index(k) + 1] if a.count(k) == 1 and a.index(k) + 1 < len(a) else None
+        if flag("--omnifile") != omni:
+            sys.exit(f"REFUSED: {name}'s --omnifile is {flag('--omnifile')}, not the unit's {omni}")
+        got.add(flag("--mcfile"))
+    if len(got) != 1 or None in got:
+        sys.exit(f"REFUSED: 5B's {period} rows name the --mcfiles {sorted(map(str, got))}, not one")
+    return got.pop()
+
+
 def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
-    """units: [(member, dump_or_A1, omnifile, axes, rows_or_None, align)] ; patches: [(member, dump, omnifile, rows)]."""
+    """units: [(member, dump_or_A1, omnifile, axes, rows_or_None, align, mcfile_or_None)] ; patches: [(member, dump,
+    omnifile, rows)]. A unit's mcfile None is the staged MEFHC copy (copy-mc, written only when some unit reads it);
+    otherwise it is a reused input verified in-job (P rev 3: 5B's period MC file)."""
     out, stage = f"{ns}/out", f"{ns}/stage"
     tool = f"{deploy}/nd-unfolding/eavail139_patch.py"
     steps = []
@@ -169,10 +199,15 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
         steps.append({"name": f"verify-{i:02d}", "kind": "verify", "path": p_, "sha256": sha})
     mcdst = f"{stage}/runEventLoopMC_MEFHC.root"
     mcsrc = f"{P}/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root"
-    steps.append({"name": "copy-mc", "kind": "tool", "tool": tool, "tool_cwd": f"{deploy}/nd-unfolding",
-                  "argv": ["copy", "--src", mcsrc, "--dst", mcdst, "--sha256", mc_sha, "--protected-list", pl],
-                  "inputs": [mcsrc], "outputs": [mcdst], "receipt": f"{mcdst}.eavail139.json", "out_field": "sha256",
-                  "protected_reads": [mcsrc]})
+    shas = dict(reused)
+    for u in units:
+        if u[6] is not None and u[6] not in shas:
+            sys.exit(f"REFUSED: {name}'s unit {u[0]} reads the --mcfile {u[6]}, which no verify step pins")
+    if any(u[6] is None for u in units):
+        steps.append({"name": "copy-mc", "kind": "tool", "tool": tool, "tool_cwd": f"{deploy}/nd-unfolding",
+                      "argv": ["copy", "--src", mcsrc, "--dst", mcdst, "--sha256", mc_sha, "--protected-list", pl],
+                      "inputs": [mcsrc], "outputs": [mcdst], "receipt": f"{mcdst}.eavail139.json",
+                      "out_field": "sha256", "protected_reads": [mcsrc]})
     v2s = []
 
     def patch_step(member, dump, omni, rows, dump_sha):
@@ -185,8 +220,7 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
                 "inputs": [dump, omni], "outputs": [v2], "receipt": f"{v2}.eavail139.json", "out_field": "out_sha256",
                 "exempt_root_inputs": [omni]}
 
-    shas = dict(reused)
-    for member, src, omni, axes, rows, align in units:
+    for member, src, omni, axes, rows, align, mcfile in units:
         if rows is not None:                                  # patch the unit's member first
             steps.append(patch_step(member, src, omni, rows, shas[src]))
             patched = f"{out}/{member}_v2.npz"
@@ -197,7 +231,7 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
         red = f"{out}/{member}_redump139.npz"
         steps.append({"name": f"redump-{member}", "kind": "redump", "tool": f"{deploy}/nd-unfolding/nn_dump_inputs.py",
                       "tool_cwd": f"{deploy}/nd-unfolding",
-                      "argv": ["--omnifile", omni, "--mcfile", mcdst, "--axes", axes, "--out", red,
+                      "argv": ["--omnifile", omni, "--mcfile", mcdst if mcfile is None else mcfile, "--axes", axes, "--out", red,
                                "--eavail-pion-mass-mev", "139.57"]})
         argv = ["--patched", patched, "--patched-sha256", "__PATCHED_SHA__", "--redump", red,
                 "--redump-sha256", "__REDUMP_SHA__", "--omnifile", omni, "--out", f"{out}/equiv-{member}.json",
@@ -220,6 +254,40 @@ def family(name, ns, deploy, pl, opener, units, patches, mc_sha, reused):
     return steps
 
 
+def families(repo, inv, a1):
+    """{family: (reused [(path, sha)], units, patches)} for the three families, from committed records only."""
+    fams = {}
+    # 1. the 5D CV unit (binding 1's family): A1 against a fresh D4 re-dump of the CV omnifile (staged MEFHC --mcfile)
+    reused = [(A1, a1), (CVOMNI, pin(inv, CVOMNI))]
+    fams["cv"] = (reused, [("cv5d", A1, CVOMNI, "eavail,q3,W", None, True, None)], [])
+    # 2. MP-1 lateral: unit em_p1, then the other ten (its dumps took s5p_input_dumps.py's MEFHC --mcfile default)
+    reused = []
+    for v in MP1_VARIANTS:
+        for p_ in (f"{MP1}/lateral/lat_{v}.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_{v}.root"):
+            reused.append((p_, pin(inv, p_)))
+    unit = [("mp1_em_p1", f"{MP1}/lateral/lat_em_p1.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+             "eavail,q3,W", "current", False, None)]
+    rest = [(f"mp1_{v}", f"{MP1}/lateral/lat_{v}.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_{v}.root", "current")
+            for v in MP1_VARIANTS[1:]]
+    fams["mp1"] = (reused, unit, rest)
+    # 3. 5B periods: unit PA, then PB, PC and ALL. P rev 3: the unit re-dumps with the period MC file 5B's own dumps
+    # used (job 63033192's equiv-b5_PA FAIL was E2 `flux`: rev 2 gave it the MEFHC copy), verified like any reused input
+    reused = []
+    for x in B5_PERIODS:
+        for p_ in (f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root"):
+            reused.append((p_, pin(inv, p_)))
+    omni_pa = f"{B5}/merged/runEventLoopOmniFold_5D_PA_zero.root"
+    mc_pa = hist_mcfile_5b(repo, "PA", omni_pa)
+    reused.append((mc_pa, pin(inv, mc_pa)))
+    unit = [("b5_PA", f"{B5}/dumps/lat_PA.npz", omni_pa, "eavail,q3,W", "current", False, mc_pa)]
+    rest = [(f"b5_{x}", f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root", "current")
+            for x in B5_PERIODS[1:]]
+    fams["b5"] = (reused, unit, rest)
+    # RE-1 is DROPPED in P rev 2 (OI-210): its 3D/4D omnifiles predate MC_npip, so the patch tool cannot re-express
+    # them (job 62727334's re1 STOP, exit 1). An RE-1 replacement route is a separate package.
+    return fams
+
+
 def main(argv):
     if len(argv) != 2:
         sys.exit(__doc__)
@@ -237,32 +305,7 @@ def main(argv):
     deploy = f"{ROOT}/deploy"
     pl = f"{deploy}/{BINDING}/protected-list.txt"
     opener = root_opener(repo)
-    fams = {}
-    # 1. the 5D CV unit (binding 1's family): A1 against a fresh D4 re-dump of the CV omnifile
-    reused = [(A1, a1), (CVOMNI, pin(inv, CVOMNI))]
-    fams["cv"] = (reused, [("cv5d", A1, CVOMNI, "eavail,q3,W", None, True)], [])
-    # 2. MP-1 lateral: unit em_p1, then the other ten
-    reused = []
-    for v in MP1_VARIANTS:
-        for p_ in (f"{MP1}/lateral/lat_{v}.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_{v}.root"):
-            reused.append((p_, pin(inv, p_)))
-    unit = [("mp1_em_p1", f"{MP1}/lateral/lat_em_p1.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
-             "eavail,q3,W", "current", False)]
-    rest = [(f"mp1_{v}", f"{MP1}/lateral/lat_{v}.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_{v}.root", "current")
-            for v in MP1_VARIANTS[1:]]
-    fams["mp1"] = (reused, unit, rest)
-    # 3. 5B periods: unit PA, then PB, PC and ALL
-    reused = []
-    for x in B5_PERIODS:
-        for p_ in (f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root"):
-            reused.append((p_, pin(inv, p_)))
-    unit = [("b5_PA", f"{B5}/dumps/lat_PA.npz", f"{B5}/merged/runEventLoopOmniFold_5D_PA_zero.root", "eavail,q3,W",
-             "current", False)]
-    rest = [(f"b5_{x}", f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root", "current")
-            for x in B5_PERIODS[1:]]
-    fams["b5"] = (reused, unit, rest)
-    # RE-1 is DROPPED in P rev 2 (OI-210): its 3D/4D omnifiles predate MC_npip, so the patch tool cannot re-express
-    # them (job 62727334's re1 STOP, exit 1). An RE-1 replacement route is a separate package.
+    fams = families(repo, inv, a1)
 
     code = {f"{deploy}/{r}": sha256(os.path.join(repo, r)) for r in closure(repo, ROOTS_M)}
     os.makedirs(outdir)
@@ -285,7 +328,7 @@ def main(argv):
                "reused_unprotected": [q for q, _ in reused], "code": code, "steps": steps,
                "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
                        "PYTHONDONTWRITEBYTECODE": "1", "EAV139_ND": f"{deploy}/nd-unfolding"},
-               "records": {"inventory": INV, "a1": B1MAN, "mcfile": [FLUXJ, RE1ENV]}}
+               "records": {"inventory": INV, "a1": B1MAN, "mcfile": [FLUXJ, RE1ENV], "mcfile_5b": B5_STEPS}}
         name = f"config-p-{fam}.json"
         with open(os.path.join(outdir, name), "w") as f:
             json.dump(cfg, f, indent=1, sort_keys=True)

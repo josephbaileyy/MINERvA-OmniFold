@@ -1,0 +1,3 @@
+START 2026-12-17T18:56:41Z head=8312c0a150feb8d4dd168acee522f91cc9e1f15f
+baseline rc=1 0.22s FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/865803049729/scratchpad/tmpc6/a2mut-9bt_wgr_/m-wvon8s4l/2d-unfolding/uq/coverage_fixed_truth/score_coverage.py'
+END 2026-12-17T18:56:43Z killed=0/15 baseline=False pass=False

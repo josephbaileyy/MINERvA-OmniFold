@@ -4,6 +4,8 @@ Accepted by the director on 2026-12-06. Step (1), the stat-only atime listing, r
 the purge risk (the director, 2026-12-06). Steps (2)-(5) are v2 work, after #1771 and the P fix.
 
 The director, DECISION-20261206 ruling 3: order 3 is unbound, ibu-chi owns it, and the note is due by 2026-12-07T06:00Z.
+**Owner since 2026-12-11: the limitation-resolver lane (LR).** The director moved order 3 and STEP 2k from ibu-chi to LR on
+2026-12-11; see `ORDER3-PREMISES-20261211.md` for the premises receipt.
 Under ruling 1 it is v2 work, rebuilt together with the core chain.
 
 ## What order 3 is

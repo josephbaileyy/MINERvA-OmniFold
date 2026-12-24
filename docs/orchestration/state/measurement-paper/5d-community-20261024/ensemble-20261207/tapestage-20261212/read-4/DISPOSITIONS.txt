@@ -1,0 +1,37 @@
+Read 4 (codex-school2, gpt-6.2-sol, medium) of the package at 9bc0b70e: VERDICT NOT-READY.
+CLOSED: read 3's BLOCKER (items 7, B2), the promotion-lstat MAJOR (M3), the job.jobid MAJOR (item 8), the squeue
+MAJOR (item 9). OPEN: the post-PASS stdout MINOR, items 3, 6, M6. Dispositions 5, 6 and 12: accurate, with two
+README wording corrections. New: 1 MAJOR, 3 MINOR.
+FIXED = changed in this PR, with the test that now fails on the defect.
+
+MAJOR (StdOut/StdErr prefix accepts work/logs/../ and the bare directory)  [also item 3]
+  FIXED. Each must equal, as a whole token, one of the two forms the submission can print:
+  work/logs/%x_%j.<out|err> (unexpanded) or work/logs/enstape_stage_<id>.<out|err> (expanded).
+  Tests: test_a_job_record_that_is_not_the_request_is_cancelled (logs/../, the bare logs/ directory, elsewhere, a
+  second StdOut); test_the_unexpanded_stdio_form_is_accepted. Mutant L32.
+
+MINOR (a free-text "QOS=xfer" makes a valid record refuse)  [and M6: a name with a space]
+  ACCEPTED. The submission sets no comment or other free text: no --comment, and every SBATCH_* variable is cleared.
+  The name is set by -J enstape_stage. A false refusal cancels the held job and costs the connect, never a wrong
+  release. The name case needs Slurm to report a name the login did not submit.
+
+MINOR (an empty or short trailer reads as a zero end marker)  [item 6]
+  FIXED. The receipt also records trailer_bytes. trailer_zero is true only if the trailer is all zero AND at least
+  1024 bytes, the two 512-byte end blocks. Both stay informational.
+  Test: test_the_trailer_after_the_end_marker_is_recorded (a stream cut at the last member's end records
+  trailer_bytes 0 and trailer_zero false). Mutant S42.
+
+MINOR (a STOP receipt's .tmp cleanup note is dropped)
+  FIXED. It goes to stderr, as does a STOP receipt that could not be written.
+  Test: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported. Mutant S43.
+
+MINOR (post-PASS stdout: CPython's flush at shutdown exits 120)
+  FIXED. The job runs the stager with -u, so the PASS line is written unbuffered inside its guard.
+  Test: test_runs_the_stager_once (the call carries -u). Mutant J12.
+
+README corrections (dispositions 5 and 6)
+  FIXED. "writes nothing" now reads "promotes nothing; the top keeps its logs, the STOP receipt and .REFUSED files".
+  "No member anywhere" now reads "no member header tarfile reads (up to the end-of-archive marker)".
+
+Disposition 12: read 4 confirms it as the director's check at GO. The connect matches the token in the window
+lock only; it does not check FAMILIES, the GO's launcher sha, mode or commit. The README and PR say so.

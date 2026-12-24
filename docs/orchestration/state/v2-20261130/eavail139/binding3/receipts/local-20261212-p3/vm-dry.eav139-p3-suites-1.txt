@@ -1,0 +1,61 @@
+start=2026-12-12T00:02:35Z host=omnifold-hub sha=fcb73d21f5fc2797da3b4a46f23bd2124fced463
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py::TestFetch::test_regular_2_refused
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py::TestFetch::test_stop_lines_exit_8
+37 failed, 24 passed in 206.79s (0:03:26)
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_duplicate_bkg_members_refuse
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_n4_a_multi_element_meta_is_a_stop_not_a_crash
+14 failed, 82 passed in 10.68s
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_equiv.py
+..............................................                           [100%]
+46 passed in 1.75s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_equiv.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py
+..                                                                       [100%]
+2 passed in 1.27s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_fd_ct_check_v2.py
+...................................................................      [100%]
+67 passed in 6.28s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_fd_ct_check_v2.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_make_config_b3.py
+........                                                                 [100%]
+8 passed in 0.24s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_make_config_b3.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py
+.......                                                                  [100%]
+7 passed in 22.42s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py::TestExemptP::test_the_log_is_rechecked_before_the_second_fence
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py::TestExemptP::test_the_p_pair_passes_with_the_logged_row_and_the_ack_text
+15 failed, 9 passed in 70.29s (0:01:10)
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py::TestAckFieldsAndFence::test_the_fence_refuses_wrong_field_counts_and_takes_any_log_whitespace
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py::TestAckFieldsAndFence::test_the_real_ack_formats_pass
+13 failed, 16 passed in 75.89s (0:01:15)
+RC 1 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_bkg_rebind.py
+............                                                             [100%]
+12 passed in 0.39s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_bkg_rebind.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_u1_job.py
+..............................                                           [100%]
+30 passed in 2.28s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_u1_job.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py
+.......                                                                  [100%]
+7 passed in 74.68s (0:01:14)
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py
+=== docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1c.py
+..................                                                       [100%]
+18 passed in 26.72s
+RC 0 docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1c.py
+SUITES bad=1
+end=2026-12-12T00:11:00Z secs=505 rc=1
+---
+rc=1

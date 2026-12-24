@@ -1,0 +1,52 @@
+READ-ONLY: never create, edit or delete any file anywhere; you may run read-only commands (cat, grep, sed, python3 -B on
+packet files that only read) inside this directory only. Write your whole report as your final message.
+
+You are the adversarial second reader, round 2, of the class `setA139` in the (A) arrays launch package
+(docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/, PR #2202,
+head c83de7bd). This is a SCOPED HIGH re-read, and the LAST read of this class (register E06). Round 1 (head
+d9e28774) found 1 BLOCKER, 4 MAJOR, 3 MINOR and 1 NIT. Its report, the author's dispositions and its prompt are in
+docs/.../arrays-a-20261210/read-setA139-1/ (report.txt, response.txt, prompt.txt). The class: set A's DEF 139
+production, the 50 C_stat set A bootstrap rows data_b{b}_j{100+b}, each run through
+nd-unfolding/ensemble/fixval/ens_data_fix.py --reference-free on the KI-113 fix record and then the frozen
+ensemble_data.py at --definition 139 --reference-free, on P'' 1a087925, with C-SAMECODE against the ONE setA fix
+validation (class `setA`, member data_b1_j101, DEF 135). That validation has not run, so the real table is not built
+and the class is PENDING.
+
+In this directory:
+- fixes.diff: everything round 1's fixes changed (d9e28774..c83de7bd, the package and verify-arrays; the regenerated
+  scripts-vs-ll5d.diff is left out).
+- The full package at c83de7bd under docs/.../arrays-a-20261210/, and the frozen wrapper under nd-unfolding/ensemble/
+  (ensemble_data.py, ensemble_common.py, fixval/).
+- codeset-P2/ and codeset-MP/: the s5p_numerics import closure at P'' (1a087925) and at M' (a4fde1d9), for the
+  DECLARED CODE-SET DIFFERENCE row.
+
+Scope: (a) is each round-1 finding really fixed, and (b) did the fixes add a defect. Do not re-review unchanged code
+except where a fix depends on it. With file:line evidence:
+1. BLOCKER: run fetch_arrays_a.sh's logic in your head (or read it closely) on a real setA production PW: does it now
+   dump main/task-<k>/<member>/{ensemble_data.done,SHA256SUMS,run.json} with PW-relative headers that
+   make_arrays_a_tables.fetch_blocks / setA_validation read? Is the selection right (setA production PW only, not a
+   smoke, not other classes)? Does tests/test_setA139.py really run the REAL fetch script for its fixtures?
+2. MAJOR 2: compare setA_validation with the runtime checks key by key: ensemble_common.done_chain and parse_sums,
+   ens_data_fix swap 6 (validation_code, committed_reference, the guard), fixval_core, ensemble_data.code_pins
+   (ensemble_data.py:534-547) and validation_code. Is the executed set exactly what the writer records (11 files,
+   including s5p_stage1_inspect.py)? Is the reference-code comparison the one the run makes? Is fixval_digests the
+   wrapper_code_digests the writer records?
+3. MAJOR 3: can a fetch from a different attempt, PW, table or argv still pass? Check the byte-exact parser
+   (lengths, repeated paths, a forged header inside a dumped log), strict_json, the PW line, and the task-record
+   binding (schema, pass, class, task, table {path, sha256}, producer, pass_all, plan, attempts, c_repeat) against what
+   run_arrays_a actually writes in arrays-run.json (its main and repeat passes).
+4. MAJOR 4: run_arrays_a.check_setA139. Can a tampered setA139 table still pass check_table (each of round 1's
+   reproductions, and coherent substitutions of several values at once)? Does the committed_sums refactor keep
+   committed_table's old behaviour for every class? Is universes139 unaffected?
+5. MAJOR 5: README "DECLARED CODE-SET DIFFERENCE": are the corrected live calls, the closure wording, the line
+   citations (P'' and M') and the provenance note right against codeset-P2/ and codeset-MP/?
+6. MINORs and NIT: plan throttle 4 and its test; the targeted tests; the mutant counts, the retargets, the three
+   scoped mutants and the three retired ones (tests/mutants_arrays_a.py SA139_MUTANTS, SA139R1_MUTANTS,
+   SA139R1_SCRIPT_MUTANTS). Does each new mutant name a behaviour a test really kills?
+7. Anything in the changed code that would let a wrong result pass or a correct run fail.
+
+Report BLOCKER / MAJOR / MINOR / NIT, each with file:line, scenario and fix. You may run tests only if the sandbox
+allows (temp-file creation may fail read-only; say so rather than guess). End with GO-READY or NOT GO-READY.
+
+Also here: inputs-139-20261211/ (the input manifest), release-finegrid-20261207/RELEASE-MANIFEST.tsv (the frozen
+roster) and docs/orchestration/state/s5p/s2-num-tasks.tsv (lines 6-15 are set A's task lines).

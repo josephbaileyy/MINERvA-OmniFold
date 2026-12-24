@@ -1,0 +1,6 @@
+baseline	rc=0	11.5s	
+BASELINE CENSUS test_verify_guard_second_reader.py: Ran 43 = loader, 0 skip(s), mirror = live dir
+BASELINE PASS
+verify-mode-accepts-sr-args	KILLED	1	11.4	FAIL: test_verify_mode_refuses_any_single_second_reader_argument (__main__.SecondReader.test_verify_mode_refuses_any_single_second_reader_argument) (k='--manifest')
+baseline-after	rc=0	11.6s	
+# rev 947256dac03966448373121473670e8ea214906d; 1 mutants; killed 1; expected survivors 0; gaps 0 []

@@ -1,0 +1,34 @@
+ibu-chi lane, 2026-12-18: dispositions of read-seeds139-1 (report.txt) at 245754e3. Every fix lands in the commit that adds this file.
+
+1 BLOCKER (driver bypasses the class gate). FIXED. One gate, check_packing_arrays_a.seeds_class_gate, now runs in the generator AND in run_arrays_a.check_seeds139, which re-runs it on the committed fetch (plain_committed at the table's fetch sha) and requires gate["pw"] to be the table's PW. A fetch missing any element, member or record refuses. Tests: test_seeds139 Driver gate_fails. Mutant: SD139-chk-gate-dropped.
+
+2 BLOCKER (uncorroborated summaries, repeats' bitwise). FIXED in the gate:
+  - preflight/preflight.json and first/arrays-run.json must be fetched PASSes; every element carries that preflight (by sha256) and first's kinematics table;
+  - the elements are exactly main and repeat task-0..n-1, each in a numeric Slurm job;
+  - every main member's done chain and run.json are checked (member_chain), not only the cited one;
+  - every repeat needs C-REPEAT PASS, two distinct nodes and two distinct jobs, plus at least one ensemble-columns AND one ensemble-union bitwise pair, each at the member's own SHA256SUMS digest.
+  Tests: test_seeds139 Builder cases. Mutants: SD139-gate-*.
+
+3 MAJOR (deploy plan per; deploy table). FIXED. The deploy's plan.json must be the one the records name (sha256) with the same classes.seeds.members_per_task as the plan at the build commit, and the deploy's tables/arrays-a-seeds.json must be the committed seeds table. Mutants: SD139-gen-deploy-plan-any, SD139-gen-deploy-table-any.
+
+4 MAJOR (run.json vs its evidence; wrapper at deploy). FIXED for seeds. member_chain checks:
+  - table path AND table_sha256;
+  - the member's own stem;
+  - EVERY control PASS;
+  - both products listed in SHA256SUMS.
+  The cited member's wrapper digests are read at the deploy. Mutant: SD139-gen-wrapper-build-commit. The same gaps in setA_validation (setA139's builder) are KNOWN_ISSUES row 155, owner ibu-chi, to fix before setA139's table is built.
+
+5 MAJOR (table-step argv unpinned; --dtype). FIXED. The driver now requires each member's cmd to equal the class's exact command: the canonical argv path {W}/attempts/<name>/argv.json, --dtype float32 and every pin. The canonical argv is the one the template check verifies, and the table step reads that same path. Tests: Driver argv copy, dtype64. Mutant: SD139-chk-exact-cmd-any.
+
+6 MAJOR (the 11 executed files not rehashed at the producer). FIXED for seeds. seeds_validation rehashes all 11 canonical producer paths at M' and requires them to equal the guard's pins (exactly 11). Test: test_the_executed_set_is_rehashed_at_the_producer. Mutant: SD139-gen-rehash-any. setA's copy is KNOWN_ISSUES row 155.
+
+7 MINOR (log-tail manifest; production-named debug PW). FIXED.
+  - fetch_complete requires the LAST manifest header to be followed only by manifest rows and the end=... rc=0 footer, and every dumped block to be listed at its sha256.
+  - fetch_arrays_a.sh dumps no member records for a PW holding ENS-DEBUG-PW.json, and the gate refuses one.
+  Tests: test_the_fetch_must_end_with_a_manifest_of_its_evidence; the Fetch dumps case seeds-20261210T130000Z with the marker. Mutant: SD139-ft-debug-marker-dropped.
+
+8 MINOR (three expected mutant survivors). FIXED.
+  - The validation-other-member fixture keeps task-0 and names another task-0 member.
+  - A seed-48 template with seed 45's pair is now a Driver case.
+  - SD139-sb-class-dropped now runs test_the_seeds139_class_runs_every_pass.
+  The full mutant run at the final head is the receipt.

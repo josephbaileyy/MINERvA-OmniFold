@@ -1,0 +1,8 @@
+host=login13 start=2026-12-22T07:35:39Z PW=/pscratch/sd/j/josephrb/gencmpN139-20261222T073539Z
+squeue: [;]
+m3246_g             2168.8            90000.0    169960.1     180000.0
+pinned inputs: 33 listed, 0 missing
+native files: 284 listed, 0 missing or changed
+63666823|gencmpn139|PENDING
+SUBMITTED job=63666823 PW=/pscratch/sd/j/josephrb/gencmpN139-20261222T073539Z
+end=2026-12-22T07:35:46Z rc=0

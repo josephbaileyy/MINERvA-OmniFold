@@ -1,0 +1,11 @@
+156a0e94456d3fb08bf436083881259f409f912c878621bd507885e0e7015a31  ./G-mutants.txt
+83b31978c0b78ea233fd6a894328351385aea87825f82063c3b0b1fd0b7a9d2c  ./PROMPT.md
+3215fcf0537ca1f0f1152b9eae2429330462d62ef4423eaa1c6904de7e57db86  ./README-f0.md
+86b966524b929df58ec32c4c2e72f853c32e9c5e8cece903b06f9ae63cb2d99e  ./class_verify_f0.py
+01b32ef23229f954eafe8da0a0aef151e10b104ed84b1ea4beb9d447f81528bc  ./ensemble_class_verify.py
+ef34a3d79ee1165547142e74aab85d3fd58b41d47d76b4f591eac0f9db114c64  ./mutants-class-verify-run16.txt
+6918eb7bdd793fbec4ad8ecae856435e636ef85969c84ae353d2de0d83bb860f  ./ref/ensemble_copy_list-check_report-L178-203.py.txt
+94b663dfda1169a8021473a15190e09dc8b18afc37bed1cd02ef876d21642f47  ./ref/f0_preverdict-bind-emission-L1000-1040.py.txt
+71118a0b134539f8356cfe3348169182a362ad1999cb61607d44b1751a38a6f9  ./ref/f0_preverdict-docstring-L1-80.py.txt
+6298feeaea55053b3bf361df218dd1a4cb7bd985d99d1ca900880f72c9807a12  ./ref/f0_preverdict-member-paths-L600-630.py.txt
+ae5480c8271836abf05de451f40e5eae6fa3eecd7f0beaba7de40e67543be5b0  ./ref/verify_guard-verdict-L1040-1080.py.txt

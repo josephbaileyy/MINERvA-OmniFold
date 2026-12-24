@@ -1,0 +1,11 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex-cli v0.172.0
+account: codex-school2 (codex-school at its weekly limit)
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: high (ops E06: after read 2's real fixes, a scoped HIGH read, the LAST for this PR)
+argv: bash -c 'CODEX_HOME=~/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C /Users/josephbailey/second-reads/ll5d-rerun-r3-20261211 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /Users/josephbailey/second-reads/ll5d-rerun-r3-20261211/last.md "$(cat PROMPT.txt)" </dev/null'
+packet: git archive of 3432ea2ac102d5b052cacff37120d7425c22d368 (as read 2's, plus pilot-20261208/run_pilot.py) + read2-report.md (read 2 verbatim) + delta.diff (3e2ebd0f..3432ea2a, *.tsv and read-l5r2 excluded)
+read: 3 (scoped to the read-2 revision; the last read for this PR)
+rc: 0; last.md 9006 bytes; no limit error in codex.err's tail
+verdict: GO-READY (1 MINOR: a symlinked --pw leaf in the standalone CLI; fixed with a test and a mutant, no new read); dispositions in ../README.md 'll5d-rerun read 3'
+report.txt: verbatim last.md; prompt.txt: verbatim PROMPT.txt

@@ -79,8 +79,8 @@
       "sha256": "6773530647f66103f5788e70a60c02e2bc4d3402d48423d607e4a1233c45e702"
     },
     "covariance_eavailW.npz": {
-      "bytes": 10079,
-      "sha256": "94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8"
+      "bytes": 10081,
+      "sha256": "9921a88aa5ed72107455d931220b622c5806c6bb0c38ec34e3de88c5b94996b0"
     },
     "masks_5d.npz": {
       "bytes": 22372,
@@ -91,9 +91,9 @@
       "sha256": "3b81f42bdc75613f790f28a286e2e0336a0436d3b8abcf9a38c83ea2e0eb4b3b"
     }
   },
-  "lambda_max": 1.4882151297784383e-77,
-  "lambda_min": 4.359103608788691e-92,
-  "lambda_min_over_max": 2.9290816371673787e-15,
+  "lambda_max": 1.4881977579551578e-77,
+  "lambda_min": 2.6533606249440124e-91,
+  "lambda_min_over_max": 1.7829355075697964e-14,
   "lambda_min_positive": true,
   "n_dst": 42,
   "proj_sha256": "835828bf3e25bbd9f279088e5cc89b8b325d727446fec9fabbbc92fd7e71a54e",
@@ -101,7 +101,7 @@
   "row_index_equals_receiving_cells": true,
   "row_index_sha256_readback": "9eb9d21600526db7daaff8e22251b571faa3eb4c2515d5f45afba0e9fe77c14d",
   "run_class": "publication-under-exception",
-  "sqrt_trace_C_EW": 4.4551809735306645e-39,
+  "sqrt_trace_C_EW": 4.4552722751670294e-39,
   "src_cells_dropped": 0,
   "src_cov_sha256": "3d7465f66fbe66b0dfcf09b6fc51249f227fb33e97ae40bc78dda90275e918c5",
   "src_dense": 65856,
@@ -112,5 +112,26 @@
   "src_reported": 10694,
   "symmetry_max_abs": 0.0,
   "y_C_vs_F_max_rel_disagreement": 781650.690222893,
-  "y_vs_hCV_marginal_max_abs": 0.0
+  "y_vs_hCV_marginal_max_abs": 0.0,
+  "reissue_20261221": {
+    "measured_on": "omni-fleet (Linux x86_64, numpy 1.26.4) for the 2026-12-21 reissue (KNOWN_ISSUES 113 item (4), Joseph's decision of 2026-12-21)",
+    "fields_updated": [
+      "files.covariance_eavailW.npz",
+      "lambda_min",
+      "lambda_max",
+      "lambda_min_over_max",
+      "sqrt_trace_C_EW"
+    ],
+    "previous_2026_09_22_build": {
+      "lambda_min": 4.359103608788691e-92,
+      "lambda_max": 1.4882151297784383e-77,
+      "lambda_min_over_max": 2.9290816371673787e-15,
+      "sqrt_trace_C_EW": 4.4551809735306645e-39,
+      "files.covariance_eavailW.npz": {
+        "bytes": 10079,
+        "sha256": "94679d6dcdf1ff25af739354a12b69b95f8bf110bda1eb0c60ffffde983009e8"
+      }
+    },
+    "unchanged_note": "every other field describes the 2026-09-22 build, which the reissue keeps except for C_EW's statistical block (README section 7)"
+  }
 }

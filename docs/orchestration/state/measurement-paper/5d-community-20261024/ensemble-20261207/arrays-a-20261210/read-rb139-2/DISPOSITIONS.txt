@@ -1,0 +1,51 @@
+Read 2 (delta read) of the rebind classes (laterals139, periods139): dispositions (ibu-chi lane, 2026-12-16)
+
+Reader: agy gemini-4-hydrogen-high, via hub/outside_read.sh, P01 PASS (see RECORD.txt). Verdict: NOT READY.
+Every MAJOR and MINOR finding is FIXED in the commit that adds this file. The NIT needs no change. None is declined.
+The reader confirmed that the read-1 fixes for BLOCKER 1, BLOCKER 3 and MAJOR Rule 2 close those findings, that
+evidence_block has no forgery or false-refusal path, that both argv template digests are recomputed independently
+(it recomputed 0d7c5b82... for periods139 itself), and that the 67 re-anchored mutants are sound.
+
+MAJOR (A: producer_argv of members and the anchor, and the anchor's read_pins, were never checked): FIXED.
+  The census and the runs read producer_argv and read_pins from the table, not argv.json. check_rebind139 now refuses
+  a member whose producer_argv differs from its committed argv.json or that carries read_pins; check_rebind_anchor does
+  the same for the anchor.
+  Tests: Driver.test_each_member_is_its_endpoints_pair_and_the_template (edited, missing producer_argv, read_pins
+  cases), Driver.test_the_periods_anchor (edited producer_argv, read_pins).
+  Mutants: RB139-mem-producer-argv-any, RB139-mem-read-pins-ok, RB139-anchor-producer-argv-any,
+  RB139-anchor-read-pins-ok.
+
+MAJOR (C: TABLE_STEPS had no l39/p39 entry, so packing failed their multi-table debug and first fetches): FIXED.
+  check_packing_arrays_a.TABLE_STEPS gains "l39": {"debug": 2} and "p39": {"debug": 3, "first": 4}. laterals139 has
+  no first job (no anchors), so l39 has no first entry.
+  Tests: test_check_packing_arrays_a.RebindSmokes.test_the_rebind_smokes (fails with TABLE_STEPS={}),
+  RebindSmokes.test_periods139s_first_job_builds_its_four_dump_tables.
+  Mutants: RB139-ck-table-steps-l39-dropped, RB139-ck-table-steps-p39-first-dropped.
+
+MINOR (A: the reference_code_sha256 check did not require every code_pins module): FIXED.
+  REF_CODE_REQUIRED (the six code_pins modules other than the writer) must all be among the record's .py keys, in the
+  driver (check_rebind139) and in the generator (class_validation), and each must equal its executed digest.
+  Tests: Periods.test_each_wrong_validation_field_refuses (s5e_trace.py dropped),
+  Driver.test_each_wrong_validation_record_field_refuses (xsec_nd.py dropped).
+  Mutants: RB139-chk-refcode-empty-ok, RB139-gen-cv-refcode-any (both updated).
+
+MINOR (C: rebind_pairs and class_validation raised uncaught exceptions and followed symlinks): FIXED.
+  rebind_pairs reads the manifest and each receipt through regular_bytes (relative path, no "..", no symlink on the
+  path, a regular file), parses the manifest with a hook that refuses repeated keys, and turns OSError/ValueError into
+  Refused. class_validation turns cp.Unreadable and ValueError (malformed run.json) into Refused.
+  Tests: Driver.test_the_rebind_manifest_and_its_pins (missing, directory and symlink receipts, repeated keys,
+  non-JSON), Periods.test_each_wrong_validation_field_refuses (malformed run.json).
+  Mutants: RB139-regular-symlink-ok, RB139-regular-file-ok, RB139-pairs-unique-keys-off, RB139-pairs-errors-escape,
+  RB139-gen-cv-valueerror-escapes, RB139-pairs-receipt-any (updated).
+
+MINOR (C: the Periods "swallowed" case hit the line-anchored count, not the top-level walk): FIXED.
+  The case now holds ONE copy of the block inside a fake body and expects "top-level blocks".
+  Test: Periods.test_a_fetch_that_failed_or_prints_a_header_twice_refuses.
+
+E notes (DISPOSITIONS read 1, the swallow claim and the producer_argv omission): closed by the two fixes above. The
+read-1 file is left as it was committed; this file supersedes those two claims.
+
+NIT (shas and repo-wide checks cannot be verified from the packet alone): no change. They are recomputed at the head
+by the pin --check, test_arrays_a_scripts, make_dc.py --check and test_dc (see the commit message).
+
+Mutant list for the one VM run: tests/rb139-fix1-mutant-names.txt (142 names: RB139_MUTANTS 75 + 67 re-anchored).

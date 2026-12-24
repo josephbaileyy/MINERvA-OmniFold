@@ -1,0 +1,91 @@
+ledger: ack OPEN, lane=limitation-resolver; no RS5 window open
+staged-fingerprint-before d0e23e374bae8c62ecf2f26d29ae9b4b49130f43f5b63be821c76f3ba74d6e4c
+inventory-sha256 bb51772a026419a67da5b585f840e29aba61683b8d0ac1d94c482aa9d4f6f0df
+deploy-status-lines 0
+listing-before:
+total 268
+drwx------  12 josephrb josephrb  4096 Dec 17 09:35 .
+drwx------ 534 josephrb josephrb 81920 Dec 17 13:27 ..
+-rw-------   1 josephrb josephrb    11 Dec 13 19:35 STAGE-PASS.txt
+-rw-rw----   1 josephrb josephrb  1925 Dec 17 09:26 binding-files.sha256
+drwx------   2 josephrb josephrb  4096 Dec 17 09:29 cnull
+drwx------   3 josephrb josephrb  4096 Dec 17 09:28 code
+drwxrwx---  19 josephrb josephrb  4096 Dec 17 09:26 deploy
+-rw-rw----   1 josephrb josephrb 14337 Dec 17 09:26 eav139_order3.sbatch
+drwx------   5 josephrb josephrb  4096 Dec 17 09:28 env
+drwx------   3 josephrb josephrb  4096 Dec 17 09:28 gen5d
+drwx------   3 josephrb josephrb  4096 Dec 17 09:28 gen5d_fluxfix
+-rw-rw----   1 josephrb josephrb 51140 Dec 17 09:27 inputs.json
+-rw-rw----   1 josephrb josephrb     0 Dec 17 09:27 job-63352965.err
+-rw-rw----   1 josephrb josephrb   804 Dec 17 09:29 job-63352965.out
+drwx------   2 josephrb josephrb  4096 Dec 13 19:35 stage
+drwx------   2 josephrb josephrb  4096 Dec 13 19:34 stage-in
+drwx------   4 josephrb josephrb  4096 Dec 13 19:35 staged
+drwx------   2 josephrb josephrb  4096 Dec 17 09:29 tmp
+-rw-------   1 josephrb josephrb 58481 Dec 17 09:29 verify-before.json
+deploy: 57381 entries
+targets except deploy (type size path):
+f 1925 /pscratch/sd/j/josephrb/eav139-order3-20261215/binding-files.sha256
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull
+f 284 /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/cnull_p1.log
+f 15594627 /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/cnull_p1.root
+f 278 /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/cnull_supp.log
+f 6147350 /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/cnull_supp.root
+f 130 /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/refs.txt
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/code
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/code/135
+f 4196 /pscratch/sd/j/josephrb/eav139-order3-20261215/code/135/nuwro_to_flat_5d.C
+f 14337 /pscratch/sd/j/josephrb/eav139-order3-20261215/eav139_order3.sbatch
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat
+l 100 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libcrypto.so.10
+l 89 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libpcre.so.0
+l 93 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libpcre.so.0.0.1
+l 98 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libpcreposix.so.0
+l 102 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libpcreposix.so.0.0.0
+l 97 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libssl.so.10
+l 65 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/genie_compat/libxxhash.so.0
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro/nuwro_home_dbg
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro/nuwro_home_dbg/bin
+l 99 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro/nuwro_home_dbg/bin/nuwro
+l 114 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro/nuwro_home_dbg/data
+f 219 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro/setup.log
+f 2680 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/nuwro/setup_nuwro.sh
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/nuwro_home_dbg
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/nuwro_home_dbg/bin
+l 99 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/nuwro_home_dbg/bin/nuwro
+l 114 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/nuwro_home_dbg/data
+f 95 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/probe.log
+f 219 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/setup.log
+f 2680 /pscratch/sd/j/josephrb/eav139-order3-20261215/env/probe/setup_nuwro.sh
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro
+f 51140 /pscratch/sd/j/josephrb/eav139-order3-20261215/inputs.json
+d 4096 /pscratch/sd/j/josephrb/eav139-order3-20261215/tmp
+f 191 /pscratch/sd/j/josephrb/eav139-order3-20261215/tmp/probe_ttree.C
+f 58481 /pscratch/sd/j/josephrb/eav139-order3-20261215/verify-before.json
+target-bytes-apparent 2385598177
+target-bytes-allocated 2504282112
+kept-cnull-bytes-apparent 21746765
+REMOVING
+kept /pscratch/sd/j/josephrb/eav139-order3-r7-cnull-20261217/cnull (cnull_p1.root 8d1c9f78d2f3d49f455d0c47cf9a58fc18b8a3d0828a0c9fa1fbceb377a56454)
+staged-fingerprint-after d0e23e374bae8c62ecf2f26d29ae9b4b49130f43f5b63be821c76f3ba74d6e4c
+freed-bytes-apparent 2385598177
+freed-bytes-allocated 2504282112
+listing-after:
+total 108
+drwx------   5 josephrb josephrb  4096 Dec 17 13:30 .
+drwx------ 535 josephrb josephrb 81920 Dec 17 13:29 ..
+-rw-------   1 josephrb josephrb    11 Dec 13 19:35 STAGE-PASS.txt
+-rw-rw----   1 josephrb josephrb     0 Dec 17 09:27 job-63352965.err
+-rw-rw----   1 josephrb josephrb   804 Dec 17 09:29 job-63352965.out
+drwx------   2 josephrb josephrb  4096 Dec 13 19:35 stage
+drwx------   2 josephrb josephrb  4096 Dec 13 19:34 stage-in
+drwx------   4 josephrb josephrb  4096 Dec 13 19:35 staged
+RUN OK
+remote rc=0 end=2026-12-17T13:30:07Z

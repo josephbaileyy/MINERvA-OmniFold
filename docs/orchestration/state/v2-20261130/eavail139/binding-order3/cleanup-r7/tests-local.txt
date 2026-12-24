@@ -1,0 +1,8 @@
+local gate tests of o3r7-cleanup.sh cd0bd43bcfbb136aa6300f6e7fa0a5a4e4e94b131e1b12f72194e8892cc6f625, copy with LEDGER=fake and SSH=(false), 2026-12-13T19:55:10Z
+no-go rc=3 :: REFUSED: CLEANUP_GO is not DIR-GO-ORDER3CLEAN-YYYYMMDD 
+short-go rc=3 :: REFUSED: CLEANUP_GO is not DIR-GO-ORDER3CLEAN-YYYYMMDD 
+rs5-open rc=3 :: an RS5 window is OPEN: ['ACK-COV2D-RS5X-20261214T100100Z'] REFUSED: the cov2d ledger gate 
+ack-released rc=3 :: the ack ACK-COV2D-ORDER3CLEAN-20261214T100000Z is not OPEN in the ledger REFUSED: the cov2d ledger gate 
+other-lane rc=3 :: the ack is not the limitation-resolver lane REFUSED: the cov2d ledger gate 
+rs5-released-reaches-ssh-stub rc=6 :: ledger: ack OPEN, lane=limitation-resolver; no RS5 window open REFUSED: squeue failed; see squeue.err 
+clean-reaches-ssh-stub rc=6 :: ledger: ack OPEN, lane=limitation-resolver; no RS5 window open REFUSED: squeue failed; see squeue.err 

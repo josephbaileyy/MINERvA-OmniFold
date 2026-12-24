@@ -1,0 +1,18 @@
+# python3 -I -B mutants_throttle_setnew.py, 2026-12-18 (fleet VM, nice 19; launcher 3b80e460, remote d1b6c600); rc=0
+BASELINE PASS :: THROTTLE-SETNEW TESTS: 61 passed, 0 failed
+KILLED   L: skip the OUT sha check :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: read the working file, not HEAD :: FAIL :: THROTTLE-SETNEW TESTS: 59 passed, 2 failed
+KILLED   L: skip the committed-file check :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: any path for OUTREF :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: any set's PW :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: unanchored SUBMITTED match (two lines pass) :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: SUBMITTED match not anchored at the end :: FAIL :: THROTTLE-SETNEW TESTS: 59 passed, 2 failed
+KILLED   L: accept the first job as main :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: swap the roles :: FAIL :: THROTTLE-SETNEW TESTS: 59 passed, 2 failed
+KILLED   L: drop the role from the remote command :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   L: no submit-out.txt :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   R: any job id :: FAIL :: THROTTLE-SETNEW TESTS: 57 passed, 4 failed
+KILLED   R: any role :: FAIL :: THROTTLE-SETNEW TESTS: 55 passed, 6 failed
+KILLED   R: owner check always for main :: FAIL :: THROTTLE-SETNEW TESTS: 60 passed, 1 failed
+KILLED   R: owner check skipped :: FAIL :: THROTTLE-SETNEW TESTS: 57 passed, 4 failed
+MUTANTS: 15 killed, 0 survived

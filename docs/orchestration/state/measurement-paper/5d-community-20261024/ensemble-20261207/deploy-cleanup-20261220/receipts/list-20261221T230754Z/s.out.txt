@@ -1,0 +1,18 @@
+host=login10 start=2026-12-21T23:07:56Z
+DD /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T151220Z/deploy
+CHILD producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 dir file-.git
+COUNT producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 6688 313
+DIRTY producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 14297 1668
+DIRTY wrapper 0
+HEAD 84e664d7ce24fec6d3d911c1fbacb9d04baea828
+DD /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes139-20261220T215451Z/deploy
+CHILD producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 dir file-.git
+COUNT producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 6688 313
+DIRTY producer-4231b14de5ea693e92cb31b1358a816b5c2f6625 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 15063 1789
+DIRTY wrapper 0
+HEAD 976bc4dcf240f4050921d8a87eb3a6651f03862c
+end=2026-12-21T23:08:07Z rc=0

@@ -1,0 +1,140 @@
+baseline head=a8b1669ef7413cdc174574787f4fcbfd2386d87f rc=0 failed=[] seconds=45.0
+baseline census: clone (74, []), live (74, [])
+BASELINE PASS
+tokfam	KILLED	rc=1 by=test_each_mode_accepts_only_its_own_token_family seconds=45.1	connect_fs4_t0.sh: a token of another mode's family accepted
+gosha	KILLED	rc=1 by=test_the_go_sha_must_be_this_file seconds=43.4	connect_fs4_t0.sh: a GO sha other than the launcher's accepted
+snap	KILLED	rc=1 by=test_a_changed_fetch_is_refused_at_the_snapshot,test_a_changed_login_is_refused_at_the_snapshot seconds=43.3	connect_fs4_t0.sh: a login or fetch off its pin sent
+linklock	KILLED	rc=1 by=test_a_linked_lock_is_refused seconds=42.7	connect_fs4_t0.sh: a symlinked window.lock read
+oneblock	KILLED	rc=1 by=test_window_refusals seconds=42.7	connect_fs4_t0.sh: two blocks with the token accepted
+firstline	KILLED	rc=1 by=test_window_refusals seconds=42.8	connect_fs4_t0.sh: the token found on a line other than the block's first
+famanchor	KILLED	rc=1 by=test_window_refusals seconds=43.8	connect_fs4_t0.sh: a families= line with trailing junk accepted
+launchby	KILLED	rc=1 by=test_window_refusals seconds=43.2	connect_fs4_t0.sh: a window past its launch_by_utc accepted
+famdash	KILLED	rc=1 by=test_a_mode_that_submits_nothing_needs_families_dash seconds=43.0	connect_fs4_t0.sh: a mode that submits nothing accepts a window with families
+famname	KILLED	rc=1 by=test_window_refusals seconds=43.6	connect_fs4_t0.sh: a window whose families do not name the job accepted
+certpipe	KILLED	rc=1 by=test_cert_refusals seconds=42.4	connect_fs4_t0.sh: ssh-keygen piped, so its rc no longer gates
+certtwice	KILLED	rc=1 by=test_cert_refusals seconds=42.3	connect_fs4_t0.sh: two Valid: lines accepted
+certshape	KILLED	rc=1 by=test_cert_refusals seconds=42.3	connect_fs4_t0.sh: a Valid: line of another shape accepted
+certmargin	KILLED	rc=1 by=test_cert_refusals seconds=42.3	connect_fs4_t0.sh: a cert with less than WALL+900 s left accepted
+tape	KILLED	rc=1 by=test_a_tape_path_in_the_snapshot_is_refused seconds=43.3	connect_fs4_t0.sh: a .tape path in the snapshot accepted
+pinsblob	KILLED	rc=1 by=test_pins_refusals seconds=44.7	connect_fs4_t0.sh: a bound file off its blob at M accepted
+pinscommit	KILLED	rc=1 by=test_pins_refusals seconds=42.1	connect_fs4_t0.sh: an M that is not a commit accepted
+godirty	KILLED	rc=1 by=test_full_go_must_be_committed_and_clean seconds=41.3	connect_fs4_t0.sh: a full-go.txt with an uncommitted change accepted
+gom	KILLED	rc=1 by=test_full_go_refusals seconds=42.3	connect_fs4_t0.sh: a full-go.txt for another M accepted
+gototal	KILLED	rc=1 by=test_full_go_refusals,test_the_total_gate_stops_at_5_6_and_passes_at_5_4 seconds=42.4	connect_fs4_t0.sh: the repricing gate drops 1.4 x total <= 5.5
+gonode	KILLED	rc=1 by=test_full_go_refusals seconds=42.2	connect_fs4_t0.sh: the repricing gate drops per node <= 0.5
+gocap	KILLED	rc=1 by=test_full_go_refusals,test_the_total_gate_stops_at_5_6_and_passes_at_5_4 seconds=42.1	connect_fs4_t0.sh: the repricing gate's bound moved off 5.5 (DIR-RULING-T0-FULL-PRICING-20261216)
+gocapold	KILLED	rc=1 by=test_the_gate_edges,test_the_total_gate_stops_at_5_6_and_passes_at_5_4 seconds=42.0	connect_fs4_t0.sh: the repricing gate back at the superseded 4.0
+gonodestop	KILLED	rc=1 by=test_full_go_refusals seconds=41.9	connect_fs4_t0.sh: a STOP/FAILED under log-smoke/ (a node's, or deeper) accepted (read2 BLOCKER)
+gorecord	KILLED	rc=1 by=test_full_go_refusals seconds=42.2	connect_fs4_t0.sh: a full-go.txt with no reprice record accepted (read2 BLOCKER)
+goblob	KILLED	rc=1 by=test_full_go_refusals seconds=42.5	connect_fs4_t0.sh: a reprice record of another full-go.txt accepted (read2 BLOCKER)
+gorecpass	KILLED	rc=1 by=test_full_go_refusals seconds=43.1	connect_fs4_t0.sh: a failing reprice record accepted
+gostamps	KILLED	rc=1 by=test_full_go_refusals seconds=42.0	connect_fs4_t0.sh: a receipt without its 16 stamp pairs accepted (read3 BLOCKER)
+gonodedir	KILLED	rc=1 by=test_full_go_refusals seconds=42.2	connect_fs4_t0.sh: a node directory other than node-0/node-1 accepted (read3)
+goline6	KILLED	rc=1 by=test_full_go_refusals seconds=41.8	connect_fs4_t0.sh: a full-go.txt without the lanes-only gate line accepted
+gopass	KILLED	rc=1 by=test_full_go_refusals seconds=41.8	connect_fs4_t0.sh: a smoke fetch whose count disagrees accepted
+goreadout	KILLED	rc=1 by=test_full_go_refusals seconds=41.8	connect_fs4_t0.sh: a smoke with READOUT other than 0 accepted
+godone	KILLED	rc=1 by=test_full_go_refusals seconds=41.9	connect_fs4_t0.sh: a smoke DONE of another job or count accepted
+gostop	KILLED	rc=1 by=test_full_go_refusals seconds=41.7	connect_fs4_t0.sh: a smoke that left STOP or FAILED accepted
+godotdot	KILLED	rc=1 by=test_full_go_refusals seconds=41.8	connect_fs4_t0.sh: a receipt= path with .. accepted
+checkonly	KILLED	rc=1 by=test_check_only_passes_in_every_mode seconds=42.0	connect_fs4_t0.sh: --check-only connects
+stepcert	KILLED	rc=1 by=test_the_step_rechecks_the_cert seconds=41.8	connect_fs4_t0.sh: the step does not recheck the cert
+steprc	KILLED	rc=1 by=test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=42.1	connect_fs4_t0.sh: a failed step exits 0
+fsshrc	KILLED	rc=1 by=test_a_failed_fetch_ssh_is_a_fail seconds=42.5	connect_fs4_t0.sh: a fetch whose ssh failed passes
+ftarrc	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=42.1	connect_fs4_t0.sh: a fetch with two tar_rc= lines passes
+fcount	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=42.0	connect_fs4_t0.sh: a fetch whose count disagrees with the tar passes
+fmember	KILLED	rc=1 by=test_fetch_member_refusals seconds=41.9	connect_fs4_t0.sh: a tar member off the fixed list unpacked
+fdotdot	KILLED	rc=1 by=test_fetch_member_refusals seconds=41.8	connect_fs4_t0.sh: a tar member with .. unpacked
+fregular	KILLED	rc=1 by=test_fetch_member_refusals seconds=41.7	connect_fs4_t0.sh: a tar member that is not a regular file unpacked
+preflight	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out seconds=41.7	connect_fs4_t0.sh: the gates line not written to preflight.txt
+tarname	KILLED	rc=1 by=test_a_fetch_that_passes_is_unpacked,test_a_member_named_like_a_log_gets_txt_and_a_clash_fails,test_fetch_pass_check_failures seconds=41.6	connect_fs4_t0.sh: the fetch's tar written under a name git carries
+renames	KILLED	rc=1 by=test_a_fetch_that_passes_is_unpacked,test_a_member_named_like_a_log_gets_txt_and_a_clash_fails seconds=41.8	connect_fs4_t0.sh: root/ members named *.out|*.err|*.log left as names git drops
+clash	KILLED	rc=1 by=test_a_member_named_like_a_log_gets_txt_and_a_clash_fails seconds=41.8	connect_fs4_t0.sh: a renamed member overwrites a member of that name
+bhead	KILLED	rc=1 by=test_a_deploy_moved_off_m_is_refused seconds=42.1	login_t0.sh: a deploy not at M accepted
+bclean	KILLED	rc=1 by=test_a_dirty_deploy_is_refused_in_every_later_mode seconds=41.9	login_t0.sh: a dirty deploy accepted
+bsums	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=41.8	login_t0.sh: the bound files' sums not checked
+qcount	KILLED	rc=1 by=test_a_queue_sums_file_of_another_length_is_refused seconds=41.7	login_t0.sh: a queue sums file of another length accepted
+qsums	KILLED	rc=1 by=test_queue_refusals seconds=41.8	login_t0.sh: the queue's sums not checked
+qrc	KILLED	rc=1 by=test_queue_refusals seconds=41.9	login_t0.sh: a failed fs4_t0_queue.py accepted
+inpins	KILLED	rc=1 by=test_queue_refusals seconds=41.8	login_t0.sh: an input off its pin accepted
+ancestor	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=41.7	login_t0.sh: an M not on origin/main deployed
+dexists	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct,test_deploy_refuses_an_existing_root_or_deploy seconds=41.9	login_t0.sh: deploy over an existing root or deploy
+qexists	KILLED	rc=1 by=test_queue_refusals seconds=41.6	login_t0.sh: queue over an existing root
+injob	KILLED	rc=1 by=test_usage_and_inside_a_job seconds=41.8	login_t0.sh: the login runs inside a job
+cvstop	KILLED	rc=1 by=test_an_unended_cov2d_job_stops_every_mode_before_anything_is_written,test_cov2d_states_names_and_a_failed_sacct seconds=42.0	login_t0.sh: an unended cov2d job not refused
+cvfail	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=41.8	login_t0.sh: a failed sacct read as no cov2d job
+cvanchor	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=41.7	login_t0.sh: a job named with cov2d inside, not first, refused
+cvfield	KILLED	rc=1 by=test_an_unended_cov2d_job_stops_every_mode_before_anything_is_written,test_cov2d_states_names_and_a_failed_sacct seconds=42.0	login_t0.sh: the cov2d name matched on the JobID field
+cvstate	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=43.3	login_t0.sh: DEADLINE not counted as ended
+cvwindow	KILLED	rc=1 by=test_sacct_is_asked_for_14_days_of_our_jobs seconds=43.3	login_t0.sh: sacct asked for 1 day, not 14
+queued	KILLED	rc=1 by=test_smoke_refusals seconds=41.6	login_t0.sh: a second fs4_t0_ job submitted while one is queued
+rbname	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=41.7	login_t0.sh: a readback with another job name kept
+rbqos	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled,test_full_submits_gpu_regular_8_nodes,test_smoke_readback_mismatches_cancel seconds=43.3	login_t0.sh: a readback with another QOS kept
+rbnodes	KILLED	rc=1 by=test_full_refusals,test_smoke_readback_mismatches_cancel seconds=41.9	login_t0.sh: a readback with another node count kept
+rbtime	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=41.8	login_t0.sh: a readback with another time limit kept
+rbacct	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=41.7	login_t0.sh: a readback on another account kept
+smokeqos	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled,test_smoke_readback_mismatches_cancel seconds=41.6	login_t0.sh: the smoke also reads back debug and gpu_debug_<letters>
+fullqos	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=42.3	login_t0.sh: the full run reads back regular too
+sbcpu	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes,test_smoke_submits_the_header_job_and_reads_it_back seconds=41.4	login_t0.sh: the bind asks for CPU nodes
+sbacct	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes,test_smoke_submits_the_header_job_and_reads_it_back seconds=41.6	login_t0.sh: the bind charges the CPU account
+sbgpus	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes,test_smoke_submits_the_header_job_and_reads_it_back seconds=41.3	login_t0.sh: the bind asks for no GPUs
+smokesb	KILLED	rc=1 by=test_smoke_submits_the_header_job_and_reads_it_back seconds=41.5	login_t0.sh: the smoke is submitted without the bind
+fullsb	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=41.3	login_t0.sh: the full run is submitted without the bind
+lanesenv	KILLED	rc=1 by=test_smoke_submits_the_header_job_and_reads_it_back seconds=41.6	login_t0.sh: T0_LANES not passed through env -i
+fullwant	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=41.3	login_t0.sh: the full job told the GO is regular
+scancel	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled,test_an_inherited_nocasematch_cannot_make_the_readback_case_blind,test_full_submits_gpu_regular_8_nodes,test_smoke_readback_mismatches_cancel,test_the_readback_needs_scontrols_rc_0_and_one_of_each_field,test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5 seconds=41.5	login_t0.sh: a mismatched job not cancelled
+scancelrc	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled,test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5 seconds=41.6	login_t0.sh: a failed scancel reported as cancelled
+rbfeat	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=41.6	login_t0.sh: a readback with any Features kept
+rbfeatgpu	KILLED	rc=1 by=test_smoke_accepts_perlmutters_real_readback,test_the_readback_needs_scontrols_rc_0_and_one_of_each_field seconds=41.7	login_t0.sh: A2 reverted: Features must be exactly gpu (Perlmutter prints gpu&a100)
+rbfeatre	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=41.6	login_t0.sh: the Features pattern unanchored at the end
+qsmoke	KILLED	rc=1 by=test_a_parser_that_prints_ok_and_fails_stops,test_full_gates_the_full_runs_need,test_full_stops_on_inodes_the_smoke_passes,test_the_quota_gate_edge_is_one_display_unit_under_90_percent,test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over,test_the_quota_gate_passes_on_the_real_showquota_with_each_modes_need,test_the_quota_gate_reads_the_table_from_either_stream_never_merged,test_the_quota_gate_refuses_before_any_sbatch,test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5 seconds=40.6	login_t0.sh: the smoke submits without the quota gate
+qfull	KILLED	rc=1 by=test_full_gates_the_full_runs_need,test_full_stops_on_inodes_the_smoke_passes,test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over seconds=41.5	login_t0.sh: the full run submits without the quota gate
+qpct	KILLED	rc=1 by=test_full_stops_on_inodes_the_smoke_passes,test_the_quota_gate_edge_is_one_display_unit_under_90_percent,test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over,test_the_quota_gate_passes_on_the_real_showquota_with_each_modes_need,test_the_quota_gate_reads_the_table_from_either_stream_never_merged,test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: the quota limit 90% raised to 100%
+qinode	KILLED	rc=1 by=test_full_stops_on_inodes_the_smoke_passes,test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over,test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: the inode half of the quota gate dropped
+qulp	KILLED	rc=1 by=test_the_quota_gate_edge_is_one_display_unit_under_90_percent,test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over,test_the_quota_gate_passes_on_the_real_showquota_with_each_modes_need,test_the_quota_gate_reads_the_table_from_either_stream_never_merged,test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: used counted without its display unit
+qrows	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: two pscratch rows read as one
+qsrc	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch,test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5 seconds=41.8	login_t0.sh: a failed showquota read as a pass
+qunit	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: an unknown byte unit read as bytes (read5: runnable, the map falls back to 1)
+qstrict	KILLED	rc=1 by=test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over seconds=41.5	login_t0.sh: read4: an inclusive 90% made strict (equality over)
+qstderr	KILLED	rc=1 by=test_the_quota_gate_reads_the_table_from_either_stream_never_merged seconds=41.6	login_t0.sh: director 12-17: showquota's stderr never read (a table on stderr alone refused)
+qmerge	KILLED	rc=1 by=test_the_quota_gate_reads_the_table_from_either_stream_never_merged seconds=41.6	login_t0.sh: read6: showquota captured 2>&1 (a stderr write can splice into a stdout cell)
+qboth	KILLED	rc=1 by=test_the_quota_gate_reads_the_table_from_either_stream_never_merged seconds=41.6	login_t0.sh: read6: a table on both streams accepted (stderr's taken)
+qindent	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.9	login_t0.sh: read6: an indented table line outside the table not seen
+nocase	KILLED	rc=1 by=test_an_inherited_nocasematch_cannot_make_the_readback_case_blind seconds=42.4	login_t0.sh: read6: an inherited BASHOPTS=nocasematch left on
+qbytes	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=42.0	login_t0.sh: read4: bytes outside printable ASCII accepted in showquota
+qhead	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=42.8	login_t0.sh: read4: two header lines accepted (the first taken)
+qcells	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=42.3	login_t0.sh: read4: a row may run past its last cell (end anchor dropped, groups kept)
+qrange	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.9	login_t0.sh: read4: figures of any length accepted
+qagree	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.8	login_t0.sh: read4: percents not checked against their figures
+qpyrc	KILLED	rc=1 by=test_a_parser_that_prints_ok_and_fails_stops,test_full_stops_on_inodes_the_smoke_passes,test_the_quota_gate_edge_is_one_display_unit_under_90_percent,test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over,test_the_quota_gate_reads_the_table_from_either_stream_never_merged,test_the_quota_gate_refuses_before_any_sbatch seconds=42.7	login_t0.sh: read4: the parser's exit not the gate (read5: a valid if)
+qbig	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: read4: showquota output of any size read
+qoutside	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.6	login_t0.sh: read5: a table line outside the one table accepted
+qclose	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.5	login_t0.sh: read5: no closing border required
+qborder	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.5	login_t0.sh: read5: no border line above the header required
+rbscrc	KILLED	rc=1 by=test_the_readback_needs_scontrols_rc_0_and_one_of_each_field seconds=41.5	login_t0.sh: read4: scontrol's exit not checked
+rbone	KILLED	rc=1 by=test_the_readback_needs_scontrols_rc_0_and_one_of_each_field seconds=41.6	login_t0.sh: read4: a doubled readback key accepted (the first copy taken)
+rbstdout	KILLED	rc=1 by=test_the_readback_needs_scontrols_rc_0_and_one_of_each_field seconds=41.6	login_t0.sh: read5: scontrol's stderr parsed with its stdout
+rbbytes	KILLED	rc=1 by=test_the_readback_needs_scontrols_rc_0_and_one_of_each_field seconds=41.7	login_t0.sh: read5: bytes outside printable ASCII accepted in the readback
+rbscancele	KILLED	rc=1 by=test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5 seconds=41.5	login_t0.sh: read5: scancel's status taken outside an if (bash -e exits before STOP 5)
+smokecap	KILLED	rc=1 by=test_smoke_submits_the_header_job_and_reads_it_back seconds=41.6	login_t0.sh: the smoke's CAP moved
+smokelog	KILLED	rc=1 by=test_smoke_refusals seconds=41.4	login_t0.sh: a smoke over an existing log-smoke or log-full
+fullnodes	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=41.2	login_t0.sh: the full run's sbatch asks for 9 nodes
+fullcap	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=41.3	login_t0.sh: the full run's CAP moved
+fullread	KILLED	rc=1 by=test_full_refusals seconds=41.3	login_t0.sh: a full run after a smoke with READOUT other than 0
+fulldone	KILLED	rc=1 by=test_full_refusals seconds=41.6	login_t0.sh: a full run after a smoke that did not end 16 of 16
+fullstop	KILLED	rc=1 by=test_full_refusals seconds=41.6	login_t0.sh: a full run after a smoke that left STOP or FAILED
+nobrace	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script seconds=41.5	login_t0.sh: the body not one { ...; exit; } group: a child that reads stdin eats the script
+frecords	KILLED	rc=1 by=test_refusals_before_the_tar seconds=41.5	fetch_t0.sh: sacct with other than one record accepted
+fjobname	KILLED	rc=1 by=test_refusals_before_the_tar seconds=41.5	fetch_t0.sh: a job of another name fetched
+fjobid	KILLED	rc=1 by=test_refusals_before_the_tar seconds=41.6	fetch_t0.sh: a record of another job id fetched
+fended	KILLED	rc=1 by=test_refusals_before_the_tar seconds=41.5	fetch_t0.sh: a running job fetched
+flink	KILLED	rc=1 by=test_a_linked_file_is_left_out seconds=41.5	fetch_t0.sh: a linked file tarred
+ftarrcline	KILLED	rc=1 by=test_tar_rc_is_tars_own seconds=41.5	fetch_t0.sh: tar_rc=0 printed whatever tar returned
+fsaid	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=41.5	fetch_t0.sh: the fetch count off by one
+fnames	KILLED	rc=1 by=test_a_linked_file_is_left_out,test_the_fixed_list_is_tarred_and_counted seconds=41.6	fetch_t0.sh: the file names written to stdout, into the tar stream
+finjob	KILLED	rc=1 by=test_inside_a_job seconds=41.6	fetch_t0.sh: the fetch runs inside a job
+gclosure	KILLED	rc=1 by=test_check_is_ok_at_head,test_check_only_passes_in_every_mode,test_deploy,test_the_bound_list_covers_the_t0_import_closure seconds=40.9	make_t0_fleet.py: a closure module left unbound
+gtier3	KILLED	rc=1 by=test_check_is_ok_at_head,test_check_only_passes_in_every_mode,test_deploy,test_tier3s_table_comes_first_and_whole seconds=40.8	make_t0_fleet.py: tier3's ratio-relocation.json left unbound
+grender	KILLED	rc=1 by=test_drift_is_refused seconds=41.6	make_t0_fleet.py: the launcher left unrendered
+gfromhead	KILLED	rc=1 by=test_the_generator_reads_m_not_head seconds=41.6	make_t0_fleet.py: the pins taken from HEAD, not step-A's M
+gcheck	KILLED	rc=1 by=test_drift_is_refused seconds=41.5	make_t0_fleet.py: --check passes on drift
+mutants: 136 killed, 0 survived, 0 invalid, 0 undone, of 136

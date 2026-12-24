@@ -1,0 +1,92 @@
+# Copilot CLI read (targeted: check_resolved), packet at 32116607a129dd69b85aa9e76b9a0904419a124a
+# copilot GitHub Copilot CLI 1.0.124.; --model auto; model from usage.json: mai-code-2-flash; stderr summary:
+#   AI Credits 0.92 (1m 23s)
+#   Tokens     ↑ 220.2k (176.1k cached) • ↓ 6.1k (4.4k reasoning)
+#   Resume     copilot --resume=465b744b-6a80-404f-bf34-3f56db5a1ef5
+
+ $ Shell Read committed table rows output too large to show (20.8 KB)…
+   cat refree-members.json
+
+ $ Shell Read README input rule 41 lines…
+   grep -n -A35 -B5 'Inputs read in place' README.md
+
+ $ Shell Read checker diff 96 lines…
+   sed -n '1,180p' check_roots_refree.py.diff
+
+ $ Shell Read pilot diff 223 lines…
+   sed -n '1,240p' run_refree.py.diff
+
+ $ Shell Read static checker 173 lines…
+   sed -n '1,220p' check_roots_refree.py
+
+ $ Shell Read run_refree implementation 260 lines…
+   sed -n '1,260p' run_refree.py
+
+ ✗ Finding files  "pattern": Required
+
+ $ Shell Read preflight and launch call 81 lines…
+   sed -n '440,520p' run_refree.py
+
+ $ Shell Read check functions and preflight 111 lines…
+   sed -n '220,330p' run_refree.py
+
+ / Search "check_resolved|reads_receipted|reads_hashed|def run_waves|def fenced|atte… 68 lines found
+
+ / Search ""(npz|bkg|reference|validation|roster|input-manifest|definition|table|rea… 92 lines found
+
+ / Search "**/*" 10 files found
+
+ $ Shell Read per-attempt launcher loop 60 lines…
+   sed -n '341,400p' run_refree.py
+
+ $ Shell Locate command rows 6 lines…
+   grep -n '"cmd"' refree-members.json
+
+ $ Shell Read commit reference 1 line…
+   sed -n '1,80p' HEAD.txt
+
+ $ Shell Read table definitions 64 lines…
+   sed -n '450,520p' refree-members.json
+
+ $ Shell Read r1 attempt row 108 lines…
+   sed -n '1,108p' refree-members.json
+
+ $ Shell Read r2 attempt row 108 lines…
+   sed -n '106,213p' refree-members.json
+
+ $ Shell Read r4 attempt row 128 lines…
+   sed -n '321,448p' refree-members.json
+
+ $ Shell Read r3 attempt row 108 lines…
+   sed -n '212,319p' refree-members.json
+
+[BLOCKING] run_refree.py:248 — `check_resolved` does not cover all files a member or table step reads.
+Scenario: `--roster`, `--input-manifest`, `--argv-json`, table files, `--producer-repo`, and wrapper files are absent from `filled` plus `reads_hashed`; producer `--npz`, `--bkg`, `--reference`, and `--validation` are covered only where duplicated in `reads_hashed` or `reads_receipted`. `--npz`/`--bkg` for r4 are receipt-covered, but their command/producer-argv values are not independently checked.
+Fix: Build one complete resolved-read set from the cmd, committed JSON fields, table placeholders, wrapper inputs, producer checkout, roster, manifest, and all `reads_*`, then run one resolved/fenced/hash check before any read or metadata operation.
+
+[BLOCKING] run_refree.py:277 — receipted inputs are lstat-checked before `check_resolved`.
+Scenario: A symlinked, out-of-root, or protected-path `reads_receipted` entry is passed through `os.lstat(filled[path])` at line 284 before the realpath and fence checks at lines 248–252. This can touch or inspect a protected path before refusal.
+Fix: Resolve and fence every written and resolved path, then validate the complete set, and only afterward run `lstat` or hash operations.
+
+[BLOCKING] run_refree.py:277 — receipted files’ `sha256` pins are never checked.
+Scenario: r4’s `reads_receipted` entries contain both size/mtime and SHA-256 fields, but only size and mtime are verified. A byte-changed file with identical metadata passes.
+Fix: Extend `check_resolved` to hash `reads_receipted` against its row’s `sha256`, or merge those rows into `reads_hashed`.
+
+[BLOCKING] run_refree.py:455 — neither table step is checked with `check_resolved`.
+Scenario: The 135 and 139 `{TABLE}` steps invoke `ensemble_data.py` and read argv JSON, producer checkout, and data inputs, but preflight only calls `check_blinding` for them. It never resolves their declared roots or checks the table-step inputs/fence.
+Fix: Run `check_resolved` for table specs too, using their filled cmd and declared roots, before launching either table step.
+
+[SHOULD] check_roots_refree.py:46 — the static checker performs lexical normalization, not symlink resolution.
+Scenario: Static `inside()` can accept a textual path under a root while `realpath` at runtime resolves it outside. Runtime additionally misses producer argv and several wrapper/table files, so the static/runtime checks do not close the same set.
+Fix: Apply `realpath` to roots and candidate paths in the static checker as far as filesystem visibility permits, and keep its required path set identical to runtime `check_resolved`.
+
+[NIT] run_refree.py:245 — symlinked declared roots and equal-root paths are allowed as written.
+Scenario: A declared root that is itself a link is realpathed and substituted as the resolved root, so a path under that resolved target passes. Prefix collisions are protected by `r + "/"`, `..` escapes are detected after `realpath`, and a path exactly equal to a resolved root passes. Symlinks that resolve to protected targets are refused; a fence entry that is itself a link is included both as written and resolved.
+Fix: No change is needed for equal roots or prefix boundaries, but explicitly validate that each declared root is contained as intended and reject a root link whose resolved target is outside the declaration’s lexical base.
+
+[BLOCKING] run_refree.py:248 — the diff weakens pilot-c coverage by separating table steps and member checks.
+Scenario: The pilot-c table entry became two `{TABLE}`/`{TABLE139}` steps, but only the member loop calls `check_resolved`; the table specs receive no resolved/read-hash validation. This weakens the old pilot-c-style completeness even though the static checker now requires exact 135/139 roots.
+Fix: Include table specs in the same resolved-read and fence validation pass as attempts.
+
+VERDICT: 5 BLOCKING, 1 SHOULD, 1 NIT
+

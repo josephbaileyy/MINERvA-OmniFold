@@ -1,0 +1,86 @@
+# HIGH delta read: the read-3 fixes of F0 step 4 (packed production, held submit, fetch binding)
+
+You are the second reader of a launch package for NERSC Perlmutter. This is a read-only review: do not run anything
+that writes, and do not connect anywhere. Everything you need is in this directory.
+
+## What the directory holds
+
+- A `git archive` of lane head c897a5d5bc7234f3148f622d291eb6957de33674.
+- `step4-diff-c4d0a6d6-to-c897a5d5.diff`: the change since the head the previous read reviewed.
+- That previous read's report (`.../launch/reads/read3-c4d0a6d6-codex-school/report.txt`: NO SIGN-OFF, 14 findings).
+- The author's dispositions of those findings (`.../DISPOSITIONS.md`, next to the report).
+- The committed receipts the dispositions cite: `docs/orchestration/state/gpu-timing-20261023/`, the
+  `RECEIPT-20260822-…json`, and two `s.out` files under `ensemble-20261207/`.
+
+**Omitted lines.** Some lines are replaced by one line `[line omitted: <kind>]`, with indent and diff marker kept.
+The kind is "protected path fixture", "token fixture", or a neutral description of what the line does. A policy
+filter requires this for any text that leaves the project; nothing else was changed. If a finding depends on an
+omitted line, say so and describe what you would need to see. Do not guess its text.
+
+## What changed (the author's claims; verify them, do not trust them)
+
+1. **Packed-smoke verdict.** Params are `f0-step4-params/2`, and the wall is no longer declared.
+   - `f0_gates.load_params` opens the committed verdict `f0-packsmoke-verdict/1`, pinned by sha256 in the params.
+   - The verdict must be PASS, on the params' pool, with that pool's full pack by name.
+   - It must carry one positive finite wall per member, and the wall bound is derived from those walls.
+   - The time limit must be whole minutes and at least 1.5 × the largest wall.
+2. **Held submit.** Every line carries `--hold`. The login reads each job back before one `scontrol release`. The
+   read-back requires:
+   - the JobId to be exactly the id;
+   - PENDING and held;
+   - the pool's QOS form;
+   - the time limit, one node, and not an array.
+3. **Exact node-h.** Production prints `node_h_exact` as `<job-seconds>/3600`. The login recomputes it and gives the
+   iris half-balance gate that exact fraction.
+4. **Bounded cancel and no repeat.**
+   - Cancel is one `squeue` by the run's names, one `scancel`, and one read-back.
+   - A submit journal records each submission.
+   - Submit refuses if an earlier step-4 PW exists, or if sacct shows a step-4 job in 14 days.
+5. **Argv and permissions.** The argv submitted is the checked argv, kept in memory. The login runs under umask 077.
+6. **Pack check.** Production refuses duplicate names. `sbatch_f0_pack.sh` runs `f0_gates.py packcheck` (one class,
+   its producer commit, distinct names) before any child.
+7. **Pack status.** Each member writes its rc file as it exits. The pack aggregates from those files. Real-script
+   tests run under stubs.
+8. **Member in its step.** The whole member gate runs inside its own `srun` step (`--in-step`). Aggregate memory is
+   left unchanged, on the measured timing-study receipts.
+9. **Fence parsing.** squeue rows are `<id>|<state>|<name>|`. The name is everything up to the end mark, and the id
+   is validated.
+10. **Fetch binding.** Fetch binds each id/name pair to its PW. One `sacct -X` row per id must carry exactly its name
+    and a SubmitLine running `<PW>/job/sbatch_f0_*`. Logs are taken by explicit name.
+11. **Ledger read.** Fetch reads `jobids.txt` once through descriptors checked against the path. An invalid ledger
+    gets a diagnostic only.
+12. **Quota.** The quota parse requires exactly one nine-field `/pscratch` row. The smoke modes need
+    10 GiB × (1 + members).
+13. **Blobs of M.** PARAMS, the smoke verdict and the bank verdict are read as blobs of M (`git ls-tree` +
+    `git cat-file`), not as checkout files.
+14. **Mutant fixtures.** New fixtures for the previous mutant survivors (P5, P7, P8, P11). New mutants exist for every
+    fix; none has run yet.
+
+## What to look for (severity: BLOCKER / MAJOR / MINOR / NIT)
+
+1. **Each previous finding.** Is it actually fixed? Did the fix open a new hole? Is an ACCEPTED or MEASURED
+   disposition sound, and does the cited receipt say what the disposition claims?
+2. **The held/release path.** Can any job start before every read-back passes? Can a held job be left behind after a
+   STOP? Is the release one call over exactly the verified ids?
+3. **The cancel path.** Can it miss a job of this run (a lost reply included)? Can it cancel another lane's job? Does
+   it stay inside connect's 150 s?
+4. **The blob reads.** Can a path that is not a regular file in M's tree pass? Is the hash checked on the bytes that
+   are used?
+5. **Fetch.** Can it print accounting or logs of a job that is not this PW's? Can it read `jobids.txt` from anywhere
+   other than the checked file?
+6. **Fail-open paths in the new code.** Look for:
+   - a check that passes on empty input;
+   - an unquoted expansion;
+   - an `eval` that could run something other than the checked words;
+   - a status hidden by a pipe or a `!`;
+   - a parse that accepts a malformed row.
+7. **Tests and mutants.** Look for a fix with no test, a test that would pass against the broken version, or a mutant
+   whose anchor does not test what its name says.
+
+Report each finding with:
+
+- file:line;
+- a concrete failure scenario;
+- a fix.
+
+Do not report style. End with exactly one line: `VERDICT: SIGN-OFF` or `VERDICT: NO SIGN-OFF`.

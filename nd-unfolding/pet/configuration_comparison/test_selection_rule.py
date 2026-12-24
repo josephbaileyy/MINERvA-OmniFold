@@ -308,10 +308,6 @@ class Boundaries(unittest.TestCase):
             self.assertIsInstance(outcome.verdict, Verdict)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RegionalSafeguard(unittest.TestCase):
     """The gate that a marginal cannot see, and what failing it costs."""
 
@@ -429,3 +425,7 @@ class RegionalSafeguard(unittest.TestCase):
                                  regional=self._gate())
         self.assertEqual(without.verdict, with_passing.verdict)
         self.assertEqual(without.recommendation, with_passing.recommendation)
+
+
+if __name__ == "__main__":
+    unittest.main()

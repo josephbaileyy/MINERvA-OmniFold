@@ -1,0 +1,618 @@
+You are a second reader of a small code change. Read only the material below (no tools needed). Report findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line from the diff and a concrete failure scenario, then a one-line verdict READY or NOT READY. Do not praise; if you find nothing, say so.
+
+CONTEXT. A Slurm job on one 4-GPU node (sbatch --gpus-per-node=4 --exclusive, 128 CPUs) runs ten CPU-only work items as `srun --exact -n1 -c 32 --mem 56G` steps, four at a time (LANES=4), in "waves": waves() launches up to 4 Popen children, then waits for all of them. In run 2 (job 62951480) every step's sacct AllocTRES showed gres/gpu=4, so the steps ran one at a time: a step with no GRES option takes all of the job's GPUs. The fix adds --gres=none to the GPU-node launcher and a refusal in parse(); the CPU-node dump launcher (a CPU-only job, no GRES) is unchanged. check_packing.py is a new post-run check over a fetched sacct block: no step holds gres/gpu, each wave is absent or complete, and a complete wave's Start times lie within 5 s.
+
+QUESTIONS:
+1. Does the run_latredump.py change guarantee that every step on the GPU node (the kinematics-table steps AND the member steps, in both the main and repeat passes) carries --gres=none? Can any path launch a GPU-node step without it (e.g. an empty srun list, an override)?
+2. Is check_packing.py correct and fail-closed on real sacct output? Consider: sacct times in the cluster's local time without a zone; step names table-<endpoint> and <endpoint>; the batch/extern rows; a job CANCELLED or FAILED; a fetch taken while a wave is starting; a step that never started (Start=Unknown); duplicate names; a RUNNING job whose next wave has not begun; the wave grouping matching waves() exactly (the table's endpoint order, LANES at a time).
+3. Do the tests and mutants actually pin the behaviour (would a plausible regression survive)?
+4. Anything that would make the rerun fail on the node that the local tests cannot show?
+
+=== excerpt: run_latredump.py waves() and launch() (unchanged) ===
+    except (Refused, OSError, ValueError, KeyError) as exc:
+        rec.update(verdict="STOP", error=str(exc))
+    rec["end_utc"] = now()
+    write_x(record, rec)
+    print(json.dumps({"endpoint": a.endpoint, "verdict": rec["verdict"]}), flush=True)
+    return 0 if rec["verdict"] == "PASS" else 3
+
+
+def launch(argv, log):
+    out = open(log.with_suffix(".out"), "x")
+    err = open(log.with_suffix(".err"), "x")
+    return subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err), (out, err)
+
+
+def waves(jobs, srun, logs):
+    """jobs: [(name, argv)]; runs them LANES at a time; returns {name: (rc, seconds, start, end, argv)}."""
+    done = {}
+    for i in range(0, len(jobs), LANES):
+        running = []
+        for name, argv in jobs[i:i + LANES]:
+            full = [*srun, *(["--job-name", name] if srun else []), *argv]
+            proc, files = launch(full, logs / name)
+            running.append((name, full, proc, files, time.monotonic(), now()))
+        for name, full, proc, files, started, start_utc in running:
+            rc = proc.wait()
+            for fh in files:
+                fh.close()
+            done[name] = {"rc": rc, "seconds": round(time.monotonic() - started, 3), "start_utc": start_utc,
+                          "end_utc": now(), "argv": full}
+        print(f"wave {i // LANES + 1}: " + " ".join(f"{n}=rc{done[n]['rc']}" for n, *_ in running), flush=True)
+    return done
+
+=== excerpt: the real sacct block of run 2's fetch #3 (the defect) ===
+== sacct 62951478,62951480,62951483
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62951478|enslat_dump|COMPLETED|0:0|2026-12-10T01:50:00|2026-12-10T02:43:37|3217|nid004179||billing=256,cpu=256,energy=985932,mem=487802M,node=1
+62951478.batch|batch|COMPLETED|0:0|2026-12-10T01:50:00|2026-12-10T02:43:37|3217|nid004179|1779652K|cpu=256,mem=487802M,node=1
+62951478.extern|extern|COMPLETED|0:0|2026-12-10T01:50:00|2026-12-10T02:43:40|3220|nid004179||billing=256,cpu=256,mem=487802M,node=1
+62951478.0|BeamAngleX_0|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:04:01|824|nid004179|17943156K|cpu=64,mem=110G,node=1
+62951478.1|BeamAngleY_0|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:03:29|792|nid004179|17955240K|cpu=64,mem=110G,node=1
+62951478.2|BeamAngleY_1|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:03:47|810|nid004179|17964832K|cpu=64,mem=110G,node=1
+62951478.3|BeamAngleX_1|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:03:15|778|nid004179|19330528K|cpu=64,mem=110G,node=1
+62951478.4|MuonResolution_1|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:18:47|886|nid004179|17950448K|cpu=64,mem=110G,node=1
+62951478.5|MuonResolution_0|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:17:57|836|nid004179|17952508K|cpu=64,mem=110G,node=1
+62951478.6|Muon_Energy_MINERvA_0|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:18:33|872|nid004179|17946004K|cpu=64,mem=110G,node=1
+62951478.7|Muon_Energy_MINERvA_1|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:18:18|857|nid004179|17944780K|cpu=64,mem=110G,node=1
+62951478.8|Muon_Energy_MINOS_0|COMPLETED|0:0|2026-12-10T02:18:48|2026-12-10T02:34:50|962|nid004179|19296212K|cpu=64,mem=110G,node=1
+62951478.9|Muon_Energy_MINOS_1|COMPLETED|0:0|2026-12-10T02:18:48|2026-12-10T02:42:40|1432|nid004179|17955024K|cpu=64,mem=110G,node=1
+62951480|enslat_main|RUNNING|0:0|2026-12-10T03:18:30|Unknown|758|nid001221||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62951480.batch|batch|RUNNING|0:0|2026-12-10T03:18:30|Unknown|758|nid001221||cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62951480.extern|extern|RUNNING|0:0|2026-12-10T03:18:30|Unknown|758|nid001221||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62951480.0|table-BeamAngleY_0|COMPLETED|0:0|2026-12-10T03:19:10|2026-12-10T03:19:27|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.1|table-BeamAngleX_0|COMPLETED|0:0|2026-12-10T03:19:27|2026-12-10T03:19:44|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.2|table-BeamAngleX_1|COMPLETED|0:0|2026-12-10T03:19:44|2026-12-10T03:20:01|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.3|table-BeamAngleY_1|COMPLETED|0:0|2026-12-10T03:20:01|2026-12-10T03:20:17|16|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.4|table-MuonResolution_1|COMPLETED|0:0|2026-12-10T03:20:17|2026-12-10T03:20:34|17|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.5|table-Muon_Energy_MINERvA_0|COMPLETED|0:0|2026-12-10T03:20:34|2026-12-10T03:20:50|16|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.6|table-MuonResolution_0|COMPLETED|0:0|2026-12-10T03:20:50|2026-12-10T03:21:07|17|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.7|table-Muon_Energy_MINERvA_1|COMPLETED|0:0|2026-12-10T03:21:07|2026-12-10T03:21:24|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.8|table-Muon_Energy_MINOS_0|COMPLETED|0:0|2026-12-10T03:21:24|2026-12-10T03:21:41|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.9|table-Muon_Energy_MINOS_1|COMPLETED|0:0|2026-12-10T03:21:41|2026-12-10T03:21:57|16|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.10|BeamAngleX_0|RUNNING|0:0|2026-12-10T03:22:06|Unknown|542|nid001221||cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951483|enslat_repeat|PENDING|0:0|Unknown|Unknown|0|None assigned||
+
+=== the diff (merge-base..HEAD b058bc9e1535cdd242195cf10a97b12e01a282ba) ===
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py
+new file mode 100644
+index 000000000..82d7adc09
+--- /dev/null
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py
+@@ -0,0 +1,140 @@
++"""The packing check of a §8 lateral re-dump fetch (the director, 2026-12-10): the steps of one wave start together.
++
++Run 2's main pass (job 62951480) ran its steps one after another: each step took the job's four GPUs (sacct AllocTRES
++gres/gpu=4), so srun held the next step until the previous one ended (pilot-c's smoke 62927881 had the same defect;
++its check_packing.py is the model for this one). run_latredump.py's GPU steps now carry --gres=none. This check reads
++a fetch's sacct block and the table, and in every §8 job (JobName enslat_dump, enslat_main or enslat_repeat):
++
++* no numbered step's AllocTRES names a GPU (gres/gpu);
++* the steps are grouped as run_latredump.py launches them: the table's endpoints in order, LANES at a time, as the
++  dump steps (enslat_dump), the kinematics-table steps ``table-<endpoint>`` and then the member steps (enslat_main),
++  or the member steps (enslat_repeat);
++* a wave is either absent or complete: a wave with only some of its steps is a FAIL, and a wave no step of which
++  exists is a FAIL in a job that COMPLETED (in a running or failed job it is reported as not reached);
++* the Start times of one complete wave's steps lie within TOL_S seconds of one another.
++
++    python3 -I -B check_packing.py FETCH_S_OUT TABLE.json
++
++Prints a line per job and wave, then PACKING PASS or PACKING FAIL. Exit 0 on PASS, 1 on FAIL, 2 on an unreadable input
++or when no wave could be checked (fail closed: an empty sacct block never passes).
++"""
++import json
++import re
++import sys
++from datetime import datetime
++from pathlib import Path
++
++TOL_S = 5
++LANES = 4                                   # run_latredump.LANES (the test binds the two)
++JOBS = {"enslat_dump": ("",), "enslat_main": ("table-", ""), "enslat_repeat": ("",)}
++PENDING = ("PENDING",)
++
++
++class Unreadable(Exception):
++    pass
++
++
++def sacct_rows(text):
++    m = re.search(r"^== sacct [^\n]*\n(JobID\|[^\n]*)\n(.*?)(?=^== |\Z)", text, re.S | re.M)
++    if not m:
++        raise Unreadable("no '== sacct' block with a JobID| header")
++    head = m[1].split("|")
++    for col in ("JobID", "JobName", "State", "Start", "AllocTRES"):
++        if col not in head:
++            raise Unreadable(f"the sacct header has no {col} column")
++    rows = []
++    for line in m[2].splitlines():
++        if not line.strip():
++            continue
++        cells = line.split("|")
++        if len(cells) != len(head):
++            raise Unreadable(f"a sacct row has {len(cells)} cells, the header {len(head)}: {line}")
++        rows.append(dict(zip(head, cells)))
++    if not rows:
++        raise Unreadable("the sacct block has no rows")
++    return rows
++
++
++def endpoints(table):
++    names = [e["endpoint"] for e in json.loads(Path(table).read_text())["endpoints"]]
++    if not names or len(set(names)) != len(names):
++        raise Unreadable("the table names no endpoint, or one twice")
++    return names
++
++
++def check(text, names):
++    rows = sacct_rows(text)
++    jobs = {r["JobID"]: r for r in rows if re.fullmatch(r"\d+", r["JobID"]) and r["JobName"] in JOBS}
++    lines, ok, checked = [], True, 0
++    if not jobs:
++        return False, ["FAIL: no §8 job (enslat_dump, enslat_main, enslat_repeat) in the sacct block"], 0
++    for job, row in sorted(jobs.items()):
++        name, state = row["JobName"], row["State"].split()[0] if row["State"].split() else ""
++        steps = {}
++        for r in rows:
++            if re.fullmatch(rf"{job}\.\d+", r["JobID"]):
++                if r["JobName"] in steps:
++                    raise Unreadable(f"{name} has two steps named {r['JobName']}")
++                steps[r["JobName"]] = r
++        if state in PENDING:
++            lines.append(f"--   {name} {job}: {state}, no step yet")
++            continue
++        for r in steps.values():
++            if "gres/gpu" in r["AllocTRES"]:
++                ok = False
++                lines.append(f"FAIL {name} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
++        expected = {f"{p}{e}" for p in JOBS[name] for e in names}
++        for extra in sorted(set(steps) - expected):
++            ok = False
++            lines.append(f"FAIL {name}: step {steps[extra]['JobID']} ({extra}) is no step of this pass")
++        for prefix in JOBS[name]:
++            for w, i in enumerate(range(0, len(names), LANES), 1):
++                members = [f"{prefix}{e}" for e in names[i:i + LANES]]
++                label = f"{name} {'table ' if prefix else ''}wave {w}"
++                present = [m for m in members if m in steps]
++                if not present:
++                    if state == "COMPLETED":
++                        ok = False
++                        lines.append(f"FAIL {label}: no step in a COMPLETED job")
++                    else:
++                        lines.append(f"--   {label}: not reached ({state})")
++                    continue
++                if len(present) != len(members):
++                    ok = False
++                    lines.append(f"FAIL {label}: only {', '.join(present)} of {', '.join(members)} started")
++                    continue
++                try:
++                    starts = {m: datetime.fromisoformat(steps[m]["Start"]) for m in members}
++                except ValueError:
++                    ok = False
++                    lines.append(f"FAIL {label}: a step never started ({', '.join(steps[m]['Start'] for m in members)})")
++                    continue
++                spread = (max(starts.values()) - min(starts.values())).total_seconds()
++                good = spread <= TOL_S
++                ok &= good
++                checked += 1
++                lines.append(f"{'ok  ' if good else 'FAIL'} {label}: starts spread {spread:.0f} s (tolerance {TOL_S} s): "
++                             + ", ".join(f"{m} {steps[m]['Start']}" for m in members))
++    return ok, lines, checked
++
++
++def main(argv=None):
++    argv = sys.argv[1:] if argv is None else argv
++    if len(argv) != 2:
++        print("usage: check_packing.py FETCH_S_OUT TABLE.json", file=sys.stderr)
++        return 2
++    try:
++        ok, lines, checked = check(Path(argv[0]).read_text(), endpoints(argv[1]))
++    except (Unreadable, OSError, ValueError, KeyError) as exc:
++        print(f"UNREADABLE: {exc}")
++        return 2
++    print("\n".join(lines))
++    if ok and not checked:
++        print("PACKING NOT CHECKED: no complete wave in the fetch")
++        return 2
++    print(f"PACKING {'PASS' if ok else 'FAIL'}")
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh
+index beb7a40d1..5a2d6b561 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh
+@@ -36,8 +36,8 @@ REPOROOT=$HERE/../../../../../../..
+ # --- end of the block
+ SL=$HERE/latredump_login.sh
+ SF=$HERE/latredump_fetch.sh
+-SL_SHA=ddddabe772c550c158d150bb65538baed679e88398e83703fa29b5f49af5233c
+-SF_SHA=1d93971b2e527a6a63087d0b10c7688db26fa2c013837a7f6c2cc7f67c0aa876
++SL_SHA=55e1e5f8650201bc250fa054d61cdee063348a1a4275fbb7248376fd033c7cd0
++SF_SHA=f44cca9d00a23942cc3ae4ada26a00729aaf8071e3d41909fe33886e1df4f7fb
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+ case "$MODE" in
+   submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> [--check-only]"; exit 2; }
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_fetch.sh b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_fetch.sh
+index 12310c8b5..9d5222eb0 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_fetch.sh
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_fetch.sh
+@@ -5,7 +5,7 @@
+ # reported as such), the job logs, login.log, dump-run.json and each endpoint's dump record, main-run.json,
+ # repeat-run.json, c-repeat.json, and per endpoint and pass run.json or STOP.json, ensemble_data.done, SHA256SUMS and
+ # the last 80 lines of its stderr. Not under set -u.
+-PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210
++PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b
+ [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
+ [ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
+ echo "host=$(hostname) start=$(date -u +%FT%TZ)"
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_login.sh b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_login.sh
+index 66c2261b2..8af8b7fc1 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_login.sh
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_login.sh
+@@ -19,7 +19,7 @@
+ M=$1; MODE=$2
+ J=enslat
+ P=/pscratch/sd/j/josephrb
+-PW=$P/ensemble-latredump-20261210
++PW=$P/ensemble-latredump-20261210b
+ DD=$PW/deploy; W=$DD/wrapper
+ URL=https://github.com/josephbaileyy/MINERvA-OmniFold
+ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209
+@@ -81,7 +81,7 @@ st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-p
+ echo "wrapper porcelain=[$st] head=$h"
+ [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+ cat > "$PW/bound.sha256" <<'SUMS'
+-03bf2a2947d7eade7d7926ef183f5e959f11b1f563b468c51492679219fd97c0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
++b6759e506f4463542cd0994f913283288ed575f89713d7cc4cdeb8138eed9fc3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+ dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh
+ 1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
+ fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py
+index c7708b0ab..0cb06e424 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py
+@@ -26,6 +26,7 @@ REPO = HERE.parents[6]
+ REL = HERE.relative_to(REPO)
+ RUN, GEN, LOGIN, JOB, CONN, FETCH = ("run_latredump.py", "make_latredump_tables.py", "latredump_login.sh",
+                                      "sbatch_latredump.sh", "connect_latredump.sh", "latredump_fetch.sh")
++CHK = "check_packing.py"
+ 
+ MUTANTS = [
+     # --- the driver
+@@ -151,6 +152,23 @@ MUTANTS = [
+      '"--table", str(table_path)]'),
+     ("IR4 the repeat's input root names another directory", RUN,
+      'roots.append(Path(a.main_root).resolve() / "inputs")', 'roots.append(Path(a.main_root).resolve() / "nonesuch")'),
++    # --- the GPU step launcher (job 62951480: steps without --gres=none took all four GPUs and ran one at a time)
++    ("P1 the default GPU launcher lacks --gres=none", RUN,
++     'SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]',
++     'SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]'),
++    ("P2 parse accepts a GPU launcher without --gres=none", RUN,
++     "    if a.srun_gpu and GRES_NONE not in a.srun_gpu:", "    if False:"),
++    # --- the fetch's packing check
++    ("K1 a step holding GPUs passes", CHK, 'if "gres/gpu" in r["AllocTRES"]:', "if False:"),
++    ("K2 tolerance 6 s", CHK, "TOL_S = 5", "TOL_S = 6"),
++    ("K3 a partial wave passes", CHK, "if len(present) != len(members):", "if False:"),
++    ("K4 a missing wave passes in a COMPLETED job", CHK, 'if state == "COMPLETED":', "if False:"),
++    ("K5 nothing checked is a pass", CHK, "if ok and not checked:", "if False:"),
++    ("K6 a foreign step passes", CHK, "for extra in sorted(set(steps) - expected):", "for extra in []:"),
++    ("K7 lane count 5", CHK, "LANES = 4  ", "LANES = 5  "),
++    ("K8 a spread equal to the tolerance fails", CHK, "good = spread <= TOL_S", "good = spread < TOL_S"),
++    ("K9 a running job is skipped", CHK, 'PENDING = ("PENDING",)', 'PENDING = ("PENDING", "RUNNING")'),
++    ("K10 the table steps are not checked", CHK, '"enslat_main": ("table-", "")', '"enslat_main": ("",)'),
+     # --- the generator
+     ("G1 no fence check", GEN, '            if path.startswith("/") and fenced(path, roots):', "            if False:"),
+     ("G2 fence digest not checked", GEN, "if hashlib.sha256(raw).hexdigest() != FENCE_SHA:", "if False:"),
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+index f9c604c06..77fdb10ad 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+@@ -48,7 +48,10 @@ endpoint's step rc 0 and (iv) PASS) before any GPU work (codex read 1, MAJOR 4);
+ re-hashed against its record; the ten re-unfolds run again; each pair passes ensemble_common.check_rerun and every column and side file is
+ equal bit for bit.
+ 
+-Steps run in waves of LANES as `srun --exact` steps. A failed endpoint is reported, never repaired or retried. Exit 0
++Steps run in waves of LANES as `srun --exact` steps. Every GPU-node step (the main and repeat passes) carries
++--gres=none, and parse() refuses a GPU step launcher without it: a step with no GRES option takes all the job's four
++GPUs (sacct AllocTRES gres/gpu=4), so srun ran run 2's main-pass steps one at a time (job 62951480, 2026-12-10; the
++same defect as pilot-c's smoke 62927881). No step uses a GPU. check_packing.py checks a fetch for it. A failed endpoint is reported, never repaired or retried. Exit 0
+ only if every endpoint passed; 2 on a refusal before work; 3 on a failed endpoint.
+ """
+ from __future__ import annotations
+@@ -71,8 +74,10 @@ ENDPOINTS = ("BeamAngleX_0", "BeamAngleX_1", "BeamAngleY_0", "BeamAngleY_1", "Mu
+ LANES = 4
+ #: the original lateral dumps ran with 16 CPUs and 110G (s5p/queues/s3-cpu.q:2); four lanes fit one CPU node
+ SRUN_DUMP = ["srun", "--exact", "-n1", "-c", "64", "--mem", "110G"]
+-#: the pilot's production packing, 4 lanes x 32 CPUs on one GPU node (declaration §6)
+-SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]
++GRES_NONE = "--gres=none"
++#: the pilot's production packing, 4 lanes x 32 CPUs on one GPU node (declaration §6); --gres=none, or each step takes
++#: the job's four GPUs and the lanes run one at a time (62951480)
++SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]
+ HEX40 = re.compile(r"[0-9a-f]{40}")
+ HEX64 = re.compile(r"[0-9a-f]{64}")
+ PLACEHOLDER = re.compile(r"\{[A-Z_]+\}")
+@@ -761,6 +766,8 @@ def parse(argv):
+     for s in (a.srun_dump, a.srun_gpu):
+         if not isinstance(s, list) or not all(isinstance(t, str) for t in s):
+             ap.error("--srun-*-json must be a JSON list of strings")
++    if a.srun_gpu and GRES_NONE not in a.srun_gpu:
++        ap.error(f"--srun-gpu-json {a.srun_gpu} lacks {GRES_NONE}: each step would take all the job's GPUs (62951480)")
+     need = {"preflight": set(), "dump": {"root"}, "dump-one": {"root", "endpoint"}, "main": {"root", "dumps"},
+             "repeat": {"root", "dumps", "main_root"}}[a.which]
+     for key in ("root", "dumps", "main_root", "endpoint"):
+diff --git a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py
+index d73f117e8..02127ea7d 100644
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py
+@@ -9,6 +9,8 @@
+   refusals; the dump pass and tests (i)-(iii) (C-INPUT refuses before the dumper runs; (ii) measured, both ways);
+   the main pass and test (iv) (only the lateral pins may change, each to the measured digest); the repeat pass and
+   C-REPEAT (another node; check_rerun on the product; every other file bit for bit);
++- the GPU step launcher: its default carries --gres=none, parse() refuses one without it, and every main and repeat
++  step runs under it (job 62951480 ran its steps one at a time without it); check_packing.py on synthetic sacct blocks;
+ - sbatch_latredump.sh, latredump_login.sh and connect_latredump.sh with fake git, squeue, sacct, iris, lfs, sbatch,
+   scontrol, ssh, pmset and ssh-keygen.
+ """
+@@ -32,6 +34,7 @@ sys.path[:0] = [str(HERE)]
+ import fill_pins  # noqa: E402
+ import make_latredump_tables as mlt  # noqa: E402
+ import run_latredump as rl  # noqa: E402
++import check_packing as cp  # noqa: E402
+ 
+ TABLE_PATH = HERE / "tables/latredump.json"
+ TABLE = json.loads(TABLE_PATH.read_text())
+@@ -343,6 +346,16 @@ subprocess.run(a)
+ sys.exit(0)
+ '''
+ 
++#: an srun that logs its argv (one JSON line to FAKE_SRUN_LOG), drops its own options up to --job-name NAME and runs
++#: the rest, exiting with the step's code
++FAKE_SRUN_LOG = r'''import json, os, subprocess, sys
++a = sys.argv[1:]
++with open(os.environ["FAKE_SRUN_LOG"], "a") as fh:
++    fh.write(json.dumps(a) + "\n")
++a = a[a.index("--job-name") + 2:]
++sys.exit(subprocess.run(a).returncode)
++'''
++
+ 
+ class World:
+     """A temporary wrapper checkout, producer clone, CFS directory and staged npz, with a table naming them."""
+@@ -400,10 +413,10 @@ class World:
+         self.tpath.write_bytes(raw)
+         self.spec = f"{self.tpath}:{sha(raw)}"
+ 
+-    def run(self, *args, node="nid001", job="101", srun_dump="[]", **env):
++    def run(self, *args, node="nid001", job="101", srun_dump="[]", srun_gpu="[]", **env):
+         e = dict(os.environ, SLURMD_NODENAME=node, SLURM_JOB_ID=job, **env)
+         argv = [sys.executable, "-I", "-B", str(HERE / "run_latredump.py"), *args, "--wrapper", str(self.W),
+-                "--producer", str(self.P), "--table", self.spec, "--srun-dump-json", srun_dump, "--srun-gpu-json", "[]"]
++                "--producer", str(self.P), "--table", self.spec, "--srun-dump-json", srun_dump, "--srun-gpu-json", srun_gpu]
+         return subprocess.run(argv, capture_output=True, text=True, env=e, timeout=300)
+ 
+     def dump(self, **env):
+@@ -1116,6 +1129,182 @@ class RealWrapperRoots(unittest.TestCase):
+                     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
+ 
+ 
++class GpuSteps(unittest.TestCase):
++    """Run 2's main pass (job 62951480, 2026-12-10) ran its steps one at a time: an srun step with no GRES option took
++    all four of the job's GPUs (sacct AllocTRES gres/gpu=4), so each step waited for the one before. The GPU step
++    launcher must carry --gres=none: by default, by refusal, and on every step the main and repeat passes launch."""
++
++    def setUp(self):
++        self.d = Path(tempfile.mkdtemp(prefix="latredump-")).resolve()
++        self.w = World(self.d)
++        self.srun = self.d / "srun_log.py"
++        self.srun.write_text(FAKE_SRUN_LOG)
++
++    def tearDown(self):
++        shutil.rmtree(self.d)
++
++    def args(self, gpu=None):
++        extra = [] if gpu is None else ["--srun-gpu-json", json.dumps(gpu)]
++        return ["--pass", "preflight", "--wrapper", str(self.w.W), "--producer", str(self.w.P), "--table", self.w.spec,
++                *extra]
++
++    def test_the_default_gpu_launcher_is_the_packing_with_gres_none(self):
++        self.assertEqual(rl.SRUN_GPU, ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", "--gres=none"])
++        self.assertEqual(rl.parse(self.args()).srun_gpu, rl.SRUN_GPU)
++
++    def test_a_gpu_launcher_without_gres_none_is_refused(self):
++        for gpu in (["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"], ["srun", "--gres=gpu:1"],
++                    [sys.executable, str(self.srun)]):
++            with self.subTest(gpu=gpu), open(os.devnull, "w") as null, contextlib.redirect_stderr(null):
++                with self.assertRaises(SystemExit) as cm:
++                    rl.parse(self.args(gpu))
++                self.assertEqual(cm.exception.code, 2)
++        self.assertEqual(rl.parse(self.args([])).srun_gpu, [])        # the tests' no-op launcher
++        r = self.w.main(srun_gpu=json.dumps([sys.executable, str(self.srun)]))
++        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
++        self.assertIn("lacks --gres=none", r.stderr)
++        self.assertFalse((self.d / "main").exists())
++
++    def test_every_main_and_repeat_step_runs_under_gres_none(self):
++        self.assertEqual(self.w.dump().returncode, 0)
++        gpu = json.dumps([sys.executable, str(self.srun), "--exact", "--gres=none"])
++        logs = {}
++        for name, step in (("main", self.w.main), ("repeat", self.w.repeat)):
++            logs[name] = self.d / f"srun-{name}.jsonl"
++            r = step(srun_gpu=gpu, FAKE_SRUN_LOG=str(logs[name]))
++            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
++        for name, want in (("main", 20), ("repeat", 10)):
++            argvs = [json.loads(line) for line in logs[name].read_text().splitlines()]
++            self.assertEqual(len(argvs), want, name)
++            for a in argvs:
++                self.assertEqual(a[:2], ["--exact", "--gres=none"], a)
++                self.assertEqual(a[2], "--job-name")
++            rec = json.loads((self.d / name / f"{name}-run.json").read_text())
++            for e in rl.ENDPOINTS:
++                self.assertEqual(rec["endpoints"][e]["step"]["argv"][:4],
++                                 [sys.executable, str(self.srun), "--exact", "--gres=none"])
++
++
++SACCT_HEAD = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
++
++
++def sacct(jobs):
++    """jobs: [(id, name, state, [(step name, start, tres)])] -> a fetch's '== sacct' block."""
++    out = ["== sacct x", SACCT_HEAD]
++    for jid, name, state, steps in jobs:
++        out.append(f"{jid}|{name}|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
++        out.append(f"{jid}.batch|batch|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
++        for k, (step, start, tres) in enumerate(steps):
++            out.append(f"{jid}.{k}|{step}|{state}|0:0|{start}|Unknown|1|nid1||{tres}")
++    return "\n".join(out) + "\n== FILE x\n"
++
++
++def packed(prefixes, base=0, skew=0):
++    """Steps of a well-packed pass: wave w of each prefix starts at base + 1000*w (+skew on the last lane)."""
++    rows, t = [], base
++    for prefix in prefixes:
++        for i in range(0, len(rl.ENDPOINTS), rl.LANES):
++            for j, e in enumerate(rl.ENDPOINTS[i:i + rl.LANES]):
++                s = t + (skew if j == rl.LANES - 1 else 0)
++                rows.append((f"{prefix}{e}", time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(1797000000 + s)),
++                             "cpu=32,mem=56G,node=1"))
++            t += 1000
++    return rows
++
++
++class Packing(unittest.TestCase):
++    """check_packing.py: the director's fetch check (2026-12-10): no member step holds gres/gpu, and the steps of one
++    wave start within 5 s of one another."""
++
++    def setUp(self):
++        self.d = Path(tempfile.mkdtemp(prefix="latredump-pack-")).resolve()
++
++    def tearDown(self):
++        shutil.rmtree(self.d)
++
++    def check(self, jobs):
++        f = self.d / "s.out"
++        f.write_text(jobs if isinstance(jobs, str) else sacct(jobs))
++        out = self.d / "stdout"
++        with open(out, "w") as fh, contextlib.redirect_stdout(fh):
++            rc = cp.main([str(f), str(TABLE_PATH)])
++        return rc, out.read_text()
++
++    def whole(self, main_steps=None, repeat_state="COMPLETED"):
++        return [("1", "enslat_dump", "COMPLETED", packed([""])),
++                ("2", "enslat_main", "COMPLETED", packed(["table-", ""]) if main_steps is None else main_steps),
++                ("3", "enslat_repeat", repeat_state, packed([""]) if repeat_state != "PENDING" else [])]
++
++    def test_binds_to_the_driver(self):
++        self.assertEqual(cp.LANES, rl.LANES)
++        self.assertEqual(cp.endpoints(TABLE_PATH), list(rl.ENDPOINTS))
++
++    def test_a_packed_run_passes(self):
++        rc, out = self.check(self.whole())
++        self.assertEqual(rc, 0, out)
++        self.assertEqual(out.count("ok   "), 3 + 6 + 3, out)
++        self.assertTrue(out.rstrip().endswith("PACKING PASS"))
++
++    def test_a_step_holding_gpus_fails(self):
++        steps = packed(["table-", ""])
++        steps[13] = (steps[13][0], steps[13][1], "cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1")
++        rc, out = self.check(self.whole(steps))
++        self.assertEqual(rc, 1, out)
++        self.assertIn("holds GPUs", out)
++
++    def test_a_gpu_step_in_a_running_job_fails(self):
++        steps = packed([""])[:1]
++        steps[0] = (steps[0][0], steps[0][1], "cpu=32,gres/gpu=4")
++        rc, out = self.check([("1", "enslat_dump", "COMPLETED", packed([""])), ("3", "enslat_repeat", "RUNNING", steps)])
++        self.assertEqual(rc, 1, out)
++        self.assertIn("holds GPUs", out)
++
++    def test_the_tolerance_is_five_seconds(self):
++        for skew, want in ((5, 0), (6, 1)):
++            with self.subTest(skew=skew):
++                steps = packed(["table-"]) + packed([""], base=3000, skew=skew)
++                rc, out = self.check(self.whole(steps))
++                self.assertEqual(rc, want, out)
++
++    def test_a_partial_wave_fails(self):
++        steps = [s for s in packed(["table-", ""]) if s[0] != "BeamAngleY_1"]
++        rc, out = self.check(self.whole(steps))
++        self.assertEqual(rc, 1, out)
++        self.assertIn("only ", out)
++
++    def test_the_serialized_run_2_fails(self):
++        """The shape of fetch 5481c4bf: tables 17 s apart, one member running alone."""
++        steps = [(f"table-{e}", f"2026-12-10T03:{19 + k // 4:02d}:{(k * 17) % 60:02d}", "cpu=32,gres/gpu=4")
++                 for k, e in enumerate(rl.ENDPOINTS)] + [("BeamAngleX_0", "2026-12-10T03:22:06", "cpu=32,gres/gpu=4")]
++        rc, out = self.check([("1", "enslat_dump", "COMPLETED", packed([""])), ("2", "enslat_main", "RUNNING", steps)])
++        self.assertEqual(rc, 1, out)
++        self.assertIn("holds GPUs", out)
++        self.assertIn("FAIL enslat_main wave 1: only BeamAngleX_0", out)
++
++    def test_a_missing_wave_fails_only_in_a_completed_job(self):
++        steps = packed(["table-", ""])[:-2]                       # member wave 3 never ran
++        rc, out = self.check(self.whole(steps))
++        self.assertEqual(rc, 1, out)
++        self.assertIn("no step in a COMPLETED job", out)
++        rc, out = self.check([("2", "enslat_main", "RUNNING", steps)])
++        self.assertEqual(rc, 0, out)
++        self.assertIn("not reached (RUNNING)", out)
++
++    def test_a_foreign_step_fails(self):
++        steps = packed([""]) + [("table-BeamAngleX_0", "2026-12-10T03:00:00", "cpu=32")]
++        rc, out = self.check([("3", "enslat_repeat", "COMPLETED", steps)])
++        self.assertEqual(rc, 1, out)
++        self.assertIn("is no step of this pass", out)
++
++    def test_nothing_to_check_is_not_a_pass(self):
++        for jobs in ([("2", "enslat_main", "PENDING", [])], [("9", "other_job", "COMPLETED", packed([""]))],
++                     "== FILE x\n", f"== sacct x\n{SACCT_HEAD}\n"):
++            with self.subTest(jobs=str(jobs)[:40]):
++                rc, out = self.check(jobs)
++                self.assertNotEqual(rc, 0, out)
++                self.assertNotIn("PACKING PASS", out)
++
++
+ class Login(unittest.TestCase):
+     M = "c" * 40
+ 
+@@ -1158,7 +1347,7 @@ if [ "$1" = show ]; then case "$3" in 100) tl=${{T_TLD:-01:15:00}};; *) tl=${{T_
+ esac
+ exec {sys.executable} "$@"''')
+         self.log = log
+-        self.pw = self.d / "ps/ensemble-latredump-20261210"
++        self.pw = self.d / "ps/ensemble-latredump-20261210b"
+ 
+     def tearDown(self):
+         shutil.rmtree(self.d)
+@@ -1188,7 +1377,7 @@ exec {sys.executable} "$@"''')
+         self.assertLess(calls.index("preflight"), calls.index("sbatch"))
+         self.assertIn(f"producer-{PRODUCER}", calls)
+         self.assertIn("scontrol release 100", calls)
+-        self.assertIn("ensemble-latredump-20261210/job/sbatch_latredump.sh", sb[0])
++        self.assertIn("ensemble-latredump-20261210b/job/sbatch_latredump.sh", sb[0])
+ 
+     def test_gates(self):
+         self.assertEqual(self.go("abc", "submit").returncode, 2)
+@@ -1489,7 +1678,7 @@ class Shell(unittest.TestCase):
+                 (pw / "logs/a.out").write_text("a\n")
+                 (pw / "logs/b.log").write_text("b\n")
+                 src = (HERE / "latredump_fetch.sh").read_text()
+-                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n",
++                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b\n",
+                                                         f"PW={pw}\n"))
+                 fake_bin(d, name, body)
+                 if name != "sha256sum":
+@@ -1515,8 +1704,8 @@ class Shell(unittest.TestCase):
+             (pw / "logs/a.out").write_text("a\n")
+             (pw / "logs/b.log").write_text("b\n")
+             src = (HERE / "latredump_fetch.sh").read_text()
+-            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n") == 1
+-            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n",
++            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b\n") == 1
++            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b\n",
+                                                     f"PW={pw}\n"))
+             fake_bin(d, "sha256sum", 'case "$1" in *a.out) exit 1;; esac; exec shasum -a 256 "$@"')
+             fake_bin(d, "stat", 'echo 2')

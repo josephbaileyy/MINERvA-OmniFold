@@ -1,0 +1,11 @@
+fleet-baseline-38bfc2f9.txt is SUSPECT for the Launcher selection (connect_arrays_a.sh), per DIR-RULING-POWER-SKIP-20261214.
+
+Its PASS counted skips as OK. The copy then had an index but no commit, so fleet_test_support could not read
+docs/orchestration/fleet-hosts.txt at HEAD, and on Linux all 6 Launcher tests skipped ("the launcher's power predicate
+refuses on this Linux host ..."). The live tree skips none of them. A census at 56570f9e, which has the same runner
+and mirror recipe: copy skipped 7 (6 power plus 1 by design), live skipped 1.
+
+The other 8 selections had the same skips as the live tree. The fix is the committed mirror plus the skip gate at
+368f2175: fleet-skipgate-368f2175.txt (OK: copy 1, live 1) and fleet-skipgate-plant-368f2175.txt (an uncommitted
+mirror: BAD, exit 3, no mutant). No fleet mutant receipt was made from the uncommitted mirror: the CN/FT run at
+56570f9e was stopped after its baseline, with 0 mutants run.

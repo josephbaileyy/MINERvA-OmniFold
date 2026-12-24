@@ -1,0 +1,160 @@
+[
+ {
+  "step": "verify-BeamAngleX_1",
+  "kind": "verify",
+  "start": "2026-12-10T15:53:09Z",
+  "source": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+  "source_lstat": {
+   "before": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 759636417,
+    "size": 53844600453,
+    "mtime_ns": 1784361872000000000,
+    "atime_ns": 1796876087363264206,
+    "ctime_ns": 1791821803719148446,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 759636417,
+    "size": 53844600453,
+    "mtime_ns": 1784361872000000000,
+    "atime_ns": 1796876087363264206,
+    "ctime_ns": 1791821803719148446,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 53844600453,
+  "sha256": "0e0491a624c2d64c6fa3fde271940f0cfa9acb2d08b72cdf1e21e1c15903c3f2",
+  "hash_seconds": 75.4,
+  "seconds": 75.4,
+  "end": "2026-12-10T15:54:24Z"
+ },
+ {
+  "step": "consume-npz-BeamAngleX_1",
+  "kind": "consume",
+  "start": "2026-12-10T15:54:24Z",
+  "source": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459328,
+    "size": 1548304868,
+    "mtime_ns": 1796876875000000000,
+    "atime_ns": 1796891017000000000,
+    "ctime_ns": 1796876875000000000,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459328,
+    "size": 1548304868,
+    "mtime_ns": 1796876875000000000,
+    "atime_ns": 1796918067000000000,
+    "ctime_ns": 1796876875000000000,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": true,
+  "bytes": 1548304868,
+  "sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "readback_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "readback_is_ours": true,
+  "copy_seconds": 4.5,
+  "seconds": 4.5,
+  "end": "2026-12-10T15:54:28Z"
+ },
+ {
+  "step": "consume-bkg-BeamAngleX_1",
+  "kind": "consume",
+  "start": "2026-12-10T15:54:28Z",
+  "source": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1_bkg.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459332,
+    "size": 28481277,
+    "mtime_ns": 1796876877000000000,
+    "atime_ns": 1796891017000000000,
+    "ctime_ns": 1796876877000000000,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459332,
+    "size": 28481277,
+    "mtime_ns": 1796876877000000000,
+    "atime_ns": 1796918069000000000,
+    "ctime_ns": 1796876877000000000,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": true,
+  "bytes": 28481277,
+  "sha256": "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754",
+  "readback_sha256": "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754",
+  "readback_is_ours": true,
+  "copy_seconds": 0.1,
+  "seconds": 0.1,
+  "end": "2026-12-10T15:54:29Z"
+ },
+ {
+  "step": "cnull-BeamAngleX_1",
+  "kind": "cnull",
+  "start": "2026-12-10T15:54:29Z",
+  "sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "expect": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "seconds": 1.1,
+  "end": "2026-12-10T15:54:30Z"
+ },
+ {
+  "step": "bkg-BeamAngleX_1",
+  "kind": "bkgrec",
+  "start": "2026-12-10T15:54:30Z",
+  "seconds": 1.2,
+  "end": "2026-12-10T15:54:31Z"
+ },
+ {
+  "step": "patch-BeamAngleX_1",
+  "kind": "tool",
+  "start": "2026-12-10T15:54:31Z",
+  "rc": 0,
+  "seconds": 666.0,
+  "end": "2026-12-10T16:05:37Z"
+ },
+ {
+  "step": "cexact-BeamAngleX_1",
+  "kind": "tool",
+  "start": "2026-12-10T16:05:37Z",
+  "rc": 0,
+  "seconds": 415.1,
+  "end": "2026-12-10T16:12:32Z"
+ },
+ {
+  "step": "check",
+  "kind": "tool",
+  "start": "2026-12-10T16:12:32Z",
+  "rc": 0,
+  "seconds": 2.3,
+  "end": "2026-12-10T16:12:34Z"
+ }
+]

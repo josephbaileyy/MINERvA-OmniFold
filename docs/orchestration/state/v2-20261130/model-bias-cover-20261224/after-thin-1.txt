@@ -1,0 +1,12 @@
+nominal         0  0 of 31, largest 0.03, reading with the declared limits covered, limits for 31 bins: 9, 1
+W1              2  1 of 31, largest 2.03, reading with the declared limits normal, limits for 31 bins: 9, 1
+W2              0  0 of 31, largest 0.11, reading with the declared limits covered, limits for 31 bins: 9, 1
+W3              5  0 of 31, largest 1.45, reading with the declared limits normal, limits for 31 bins: 9, 1
+q3              8  3 of 31, largest 3.50, reading with the declared limits NOT, limits for 31 bins: 9, 1
+stage0c_gibuu   7  3 of 31, largest 2.86, reading with the declared limits NOT, limits for 31 bins: 9, 1
+A7_genie_cv     6  0 of 31, largest 1.83, reading with the declared limits normal, limits for 31 bins: 9, 1
+A7_genie_mec    4  0 of 31, largest 1.54, reading with the declared limits normal, limits for 31 bins: 9, 1
+A7_nuwro       12  2 of 31, largest 2.80, reading with the declared limits NOT, limits for 31 bins: 9, 1
+A7_gibuu       14  5 of 31, largest 6.17, reading with the declared limits NOT, limits for 31 bins: 9, 1
+A7_mnvtune      0  0 of 31, largest 0.01, reading with the declared limits covered, limits for 31 bins: 9, 1
+closure_nuwro   3  0 of 31, largest 1.13, reading with the declared limits normal, limits for 31 bins: 9, 1

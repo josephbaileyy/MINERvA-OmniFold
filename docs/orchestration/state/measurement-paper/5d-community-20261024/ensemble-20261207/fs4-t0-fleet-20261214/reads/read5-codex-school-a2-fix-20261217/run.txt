@@ -1,0 +1,8 @@
+reader: codex (headless exec), via ~/director-tools/hub/outside_read.sh (P01)
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (the HIGH floor for a critical-path launch read; stderr header "reasoning effort: high")
+argv: as read 4 (codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <this dir>/last.md "<PROMPT.txt>"; last.md renamed report.txt here), with a delta prompt: each read-4 finding CLOSED/OPEN, then new defects in the fix
+filter: PASS (utc=2026-12-17T13:53:33Z, filter 8690e4d5); finished 2026-12-17T13:57:24Z, rc 0, report 9194 B, no limit error in stderr
+packet: at 35d44426 (the read-4 fix): login slices (constants, submit+quota_ok, smoke/full), the 46ddcb55..35d44426 diffs of login/tests/mutants, read 4's report and dispositions, the A1 smoke's real readback, eav139's real showquota, PROMPT.txt (manifest packet-manifest.txt)
+verdict: UNSAFE (read-4 items: 3 CLOSED, 3 OPEN; new: 2 BLOCKER, 1 MAJOR, 3 MINOR). Fixed in the commit after 35d44426, with the director's 2>&1 change; DISPOSITIONS.txt, section "Read 5".

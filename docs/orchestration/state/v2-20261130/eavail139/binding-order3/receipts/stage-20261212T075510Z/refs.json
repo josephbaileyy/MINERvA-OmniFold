@@ -1,0 +1,135 @@
+{
+ "schema": "eav139-order3-refs/1",
+ "utc": "2026-12-12T07:55:44Z",
+ "retention_gap": "these 8 files have no HPSS or CFS copy (sha grep of origin/main, LR 2026-12-12)",
+ "refs": [
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root",
+   "want": "13249535e95581ef16462617b776652356d09ae4042f651958b3d644f3fbdfbe",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root",
+     "size": 17220,
+     "atime": 1791278955,
+     "mtime": 1780192066,
+     "atime_age_days": 66.94,
+     "sha256": "13249535e95581ef16462617b776652356d09ae4042f651958b3d644f3fbdfbe",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec3d.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root",
+   "want": "2461bdfdd522d207d9b73804a98cd07b263324bbce07b655c02e0a3088522856",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root",
+     "size": 5631,
+     "atime": 1794781552,
+     "mtime": 1781027269,
+     "atime_age_days": 26.4,
+     "sha256": "2461bdfdd522d207d9b73804a98cd07b263324bbce07b655c02e0a3088522856",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec_eavailW.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root",
+   "want": "4787e0b2aa34d5db7e2ed4a1ad9a6617608a4a06836b07c1266a8e49ac310569",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root",
+     "size": 18120,
+     "atime": 1791278955,
+     "mtime": 1780490265,
+     "atime_age_days": 66.94,
+     "sha256": "4787e0b2aa34d5db7e2ed4a1ad9a6617608a4a06836b07c1266a8e49ac310569",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_cv_xsec3d.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root",
+   "want": "86b3da58c2f346dd0899ca80e61a177e60c36ed48db8eb3fded91e990c4f2c50",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root",
+     "size": 6018,
+     "atime": 1794781552,
+     "mtime": 1780949064,
+     "atime_age_days": 26.4,
+     "sha256": "86b3da58c2f346dd0899ca80e61a177e60c36ed48db8eb3fded91e990c4f2c50",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec_eavailW.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root",
+   "want": "99a3ec767a4607d27f9c8d9f8dc282cce78c3b44e8fe98707c6fbbf054533961",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root",
+     "size": 5665,
+     "atime": 1794781552,
+     "mtime": 1780949049,
+     "atime_age_days": 26.4,
+     "sha256": "99a3ec767a4607d27f9c8d9f8dc282cce78c3b44e8fe98707c6fbbf054533961",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_mec_xsec_eavailW.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root",
+   "want": "b01613297e9a7759b50ac7cce0bfa142dfb14f9467c5365383e2d595ec328a10",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root",
+     "size": 5656,
+     "atime": 1794781552,
+     "mtime": 1780948254,
+     "atime_age_days": 26.4,
+     "sha256": "b01613297e9a7759b50ac7cce0bfa142dfb14f9467c5365383e2d595ec328a10",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/genie_cv_xsec_eavailW.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root",
+   "want": "b9e4b801365467c7a38e2c0a18f83898dfe70d49060bcc98ddd4d2a72dd34451",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root",
+     "size": 31202,
+     "atime": 1791278969,
+     "mtime": 1780204791,
+     "atime_age_days": 66.93,
+     "sha256": "b9e4b801365467c7a38e2c0a18f83898dfe70d49060bcc98ddd4d2a72dd34451",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/nuwro_cv_xsec3d.root"
+  },
+  {
+   "at": "staged/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root",
+   "want": "e6b9d02f87113a41fdd96221ad09964863ff111263e1e2fda64ca3d8032bc8d6",
+   "tried": [
+    {
+     "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root",
+     "size": 29486,
+     "atime": 1791278969,
+     "mtime": 1780487402,
+     "atime_age_days": 66.93,
+     "sha256": "e6b9d02f87113a41fdd96221ad09964863ff111263e1e2fda64ca3d8032bc8d6",
+     "result": "copied"
+    }
+   ],
+   "copied_from": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gibuu_cv_xsec3d.root"
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+# command: python3 -I -B analyze_diag.py.txt <binding2 dir>   (miniconda Python 3.12.2); run 2026-12-11T04:48:51Z at HEAD 7e917106fccefc4f23800cb8b744a7f64c336a19
+# 1. Reproduction gate (production digests from prod-fetchend STOP-LINES.txt)
+Muon_Energy_MINOS_0 mc_signal_reco: cv 79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21 rows 32849103 | lateral f362f8edb5319f3e24f578e1bef9fdf0488fa5ff3501f9eb4a5d39291f8b06ab rows 32849103 | equals production: True
+Muon_Energy_MINOS_0 mc_truth_denom: cv 79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21 rows 32849103 | lateral f362f8edb5319f3e24f578e1bef9fdf0488fa5ff3501f9eb4a5d39291f8b06ab rows 32849103 | equals production: True
+Muon_Energy_MINOS_1 mc_signal_reco: cv 79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21 rows 32849103 | lateral 5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e rows 32849103 | equals production: True
+Muon_Energy_MINOS_1 mc_truth_denom: cv 79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21 rows 32849103 | lateral 5ba0824a2fe9d699ec6387c585dbdbc16a3139b6807152b96398be2717b2c90e rows 32849103 | equals production: True
+GATE PASS
+
+# 2. Per-column findings (diag reports)
+Muon_Energy_MINOS_0: reader 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 | cv sha b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a | atime_changed []
+  mc_signal_reco: rows 32849103; columns differing ['w_truth'] (multiset ['w_truth']); rows equal in all of ['MC', 'MC_pz', 'MC_eavail', 'MC_q3', 'MC_W', 'MC_npip']: 32849103
+    MC: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_W: positional rows differ 0, multiset equal True, NaN rows cv/lat 1474/1474
+    MC_eavail: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_npip: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_pz: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_q3: positional rows differ 0, multiset equal True, NaN rows cv/lat 1327/1327
+    w_truth: rows differ 30245258 = 92.0733%; NaN cv/lat 0/0; max |delta| 0.6401; max rel 0.0587
+    ratio lateral/CV quantiles: q0.0 0.94131, q0.001 0.94144, q0.01 0.94273, q0.1 0.95047, q0.5 0.99270, q0.9 1.01853, q0.99 1.03713, q0.999 1.04804, q1.0 1.04851
+    delta quantiles: q0.0 -0.64010, q0.001 -0.07782, q0.01 -0.05357, q0.1 -0.04301, q0.5 -0.00541, q0.9 +0.01397, q0.99 +0.02918, q0.999 +0.07464, q1.0 +0.44030
+  mc_truth_denom: rows 32849103; columns differing ['w_truth'] (multiset ['w_truth']); rows equal in all of ['MC', 'MC_pz', 'MC_eavail', 'MC_q3', 'MC_W', 'MC_npip']: 32849103
+    MC: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_W: positional rows differ 0, multiset equal True, NaN rows cv/lat 1474/1474
+    MC_eavail: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_npip: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_pz: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_q3: positional rows differ 0, multiset equal True, NaN rows cv/lat 1327/1327
+    w_truth: rows differ 30245258 = 92.0733%; NaN cv/lat 0/0; max |delta| 0.6401; max rel 0.0587
+    ratio lateral/CV quantiles: q0.0 0.94131, q0.001 0.94144, q0.01 0.94273, q0.1 0.95047, q0.5 0.99270, q0.9 1.01853, q0.99 1.03713, q0.999 1.04804, q1.0 1.04851
+    delta quantiles: q0.0 -0.64010, q0.001 -0.07782, q0.01 -0.05357, q0.1 -0.04301, q0.5 -0.00541, q0.9 +0.01397, q0.99 +0.02918, q0.999 +0.07464, q1.0 +0.44030
+  the two trees' w_truth summaries differ only in: ['examples'] (examples are the first rows by position, and cv_within says the trees are not positionally identical)
+Muon_Energy_MINOS_1: reader 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 | cv sha b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a | atime_changed []
+  mc_signal_reco: rows 32849103; columns differing ['w_truth'] (multiset ['w_truth']); rows equal in all of ['MC', 'MC_pz', 'MC_eavail', 'MC_q3', 'MC_W', 'MC_npip']: 32849103
+    MC: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_W: positional rows differ 0, multiset equal True, NaN rows cv/lat 1474/1474
+    MC_eavail: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_npip: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_pz: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_q3: positional rows differ 0, multiset equal True, NaN rows cv/lat 1327/1327
+    w_truth: rows differ 30245258 = 92.0733%; NaN cv/lat 0/0; max |delta| 0.2394; max rel 0.0221
+    ratio lateral/CV quantiles: q0.0 0.98190, q0.001 0.98204, q0.01 0.98384, q0.1 0.98711, q0.5 0.99670, q0.9 1.01859, q0.99 1.02150, q0.999 1.02207, q1.0 1.02213
+    delta quantiles: q0.0 -0.16516, q0.001 -0.05345, q0.01 -0.01310, q0.1 -0.01006, q0.5 -0.00236, q0.9 +0.01610, q0.99 +0.01991, q0.999 +0.02293, q1.0 +0.23935
+  mc_truth_denom: rows 32849103; columns differing ['w_truth'] (multiset ['w_truth']); rows equal in all of ['MC', 'MC_pz', 'MC_eavail', 'MC_q3', 'MC_W', 'MC_npip']: 32849103
+    MC: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_W: positional rows differ 0, multiset equal True, NaN rows cv/lat 1474/1474
+    MC_eavail: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_npip: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_pz: positional rows differ 0, multiset equal True, NaN rows cv/lat 0/0
+    MC_q3: positional rows differ 0, multiset equal True, NaN rows cv/lat 1327/1327
+    w_truth: rows differ 30245258 = 92.0733%; NaN cv/lat 0/0; max |delta| 0.2394; max rel 0.0221
+    ratio lateral/CV quantiles: q0.0 0.98190, q0.001 0.98204, q0.01 0.98384, q0.1 0.98711, q0.5 0.99670, q0.9 1.01859, q0.99 1.02150, q0.999 1.02207, q1.0 1.02213
+    delta quantiles: q0.0 -0.16516, q0.001 -0.05345, q0.01 -0.01310, q0.1 -0.01006, q0.5 -0.00236, q0.9 +0.01610, q0.99 +0.01991, q0.999 +0.02293, q1.0 +0.23935
+  the two trees' w_truth summaries differ only in: ['examples'] (examples are the first rows by position, and cv_within says the trees are not positionally identical)
+
+# 3. Timings (steps.json seconds; sacct ElapsedRaw)
+pilot 2 (PAR 1) steps: {'verify-BeamAngleX_1': 75.4, 'consume-npz-BeamAngleX_1': 4.5, 'consume-bkg-BeamAngleX_1': 0.1, 'cnull-BeamAngleX_1': 1.1, 'bkg-BeamAngleX_1': 1.2, 'patch-BeamAngleX_1': 666.0, 'cexact-BeamAngleX_1': 415.1, 'check': 2.3}; sum 1165.7; ElapsedRaw 1202
+prod (PAR 9) Muon_Energy_MINOS_0: {'verify-Muon_Energy_MINOS_0': 132.3, 'consume-npz-Muon_Energy_MINOS_0': 4.7, 'consume-bkg-Muon_Energy_MINOS_0': 0.1, 'cnull-Muon_Energy_MINOS_0': 1.2, 'bkg-Muon_Energy_MINOS_0': 1.6, 'patch-Muon_Energy_MINOS_0': 836.0, 'cexact-Muon_Energy_MINOS_0': None}
+prod (PAR 9) Muon_Energy_MINOS_1: {'verify-Muon_Energy_MINOS_1': 129.4, 'consume-npz-Muon_Energy_MINOS_1': 4.7, 'consume-bkg-Muon_Energy_MINOS_1': 0.1, 'cnull-Muon_Energy_MINOS_1': 1.2, 'bkg-Muon_Energy_MINOS_1': 1.6, 'patch-Muon_Energy_MINOS_1': 853.4, 'cexact-Muon_Energy_MINOS_1': None}
+prod (PAR 9) BeamAngleX_0: {'verify-BeamAngleX_0': 127.9, 'consume-npz-BeamAngleX_0': 4.7, 'consume-bkg-BeamAngleX_0': 0.1, 'cnull-BeamAngleX_0': 1.2, 'bkg-BeamAngleX_0': 1.6, 'patch-BeamAngleX_0': 865.9, 'cexact-BeamAngleX_0': 632.6, 'check': 9.2}
+diag (PAR 1, serial): {'Muon_Energy_MINOS_0': {'verify-Muon_Energy_MINOS_0': 94.0, 'diag-Muon_Energy_MINOS_0': 616.9}, 'Muon_Energy_MINOS_1': {'verify-Muon_Energy_MINOS_1': 98.3, 'diag-Muon_Energy_MINOS_1': 624.1}}; sum 1433.3; ElapsedRaw 1483; overhead 49.7
+
+SPENT {'pilot 1': 759, 'pilot 2': 1202, 'prod': 1901, 'diag': 1483} = 5345 node-s; cap 7848; left 2503
+
+# 4. A MINOS_0/1-only production rerun (prod configs for the 2 endpoints, PAR 2, one wave)
+low  (pilot 2's PAR-1 driver + its overhead): 1202 s
+high (slowest MINOS driver at PAR-9 contention, C-EXACT/check as BeamAngleX_0 at PAR 9, + diag overhead): 1682 s
+production's whole PAR-9 job: 1901 s
+LIMIT 30 min = 1800 s: 5345 + 1800 = 7145 <= 7848: True; left 703
+LIMIT 35 min = 2100 s: 5345 + 2100 = 7445 <= 7848: True; left 403
+LIMIT 40 min = 2400 s: 5345 + 2400 = 7745 <= 7848: True; left 103
+rc=0

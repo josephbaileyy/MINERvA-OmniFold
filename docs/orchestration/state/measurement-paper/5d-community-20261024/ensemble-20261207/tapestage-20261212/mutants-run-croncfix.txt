@@ -1,0 +1,7 @@
+# tapestage -C cron fix: mutant L37 (the token dropped). VM-exempt (ops-director laptop slot GO, 2026-12-13): the connect tests' safe_dir uses BSD stat -f, so the VM baseline fails at main too (vm_campaign dry xcc-tdry-afe7630d / xcc-cdry-afe7630d: 'REFUSED: / is not a plain directory of root or ours'). Run on the laptop, nice 19, BLAS=1, at 6e789482.
+start=2026-12-13T10:32:35Z head=6e78948214a1b40605f55fd659f393d645a7a4c3
+snapshot README.md=ee371a026935 connect_tapestage.sh=4206c4f3db50 fetch_tapestage.sh=7f81daef9ce2 login_tapestage.sh=99aa60f18499 make_tapestage.py=a4a0274d3901 mutants_tapestage.py=2c36b60010fe sbatch_tapestage.sh=4f0dcaa54a45 stage_tape.py=bb05287988c3 test_tapestage.py=f7a379f0dd6c
+BASELINE PASS
+KILLED   L37 the xfer job names no constraint  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enstape_stage
+mutants: 1 run of 107 defined, 0 not killed
+end=2026-12-13T10:33:27Z rc=0

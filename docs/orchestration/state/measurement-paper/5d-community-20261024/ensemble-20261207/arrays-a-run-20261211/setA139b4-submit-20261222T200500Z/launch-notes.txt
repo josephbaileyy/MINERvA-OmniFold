@@ -1,0 +1,8 @@
+setA139b4 SUBMIT (b1331-b2000). Written 2026-12-22T20:04:58Z, just before launch.
+GO-SETA139B4-SUBMIT-1222, form setA139b4-submit-final.md sha256 d276547f2ce7f23c78aeecdaebf8b540ee0d0ab03d15b77c11d9629c3498ecf1.
+Debug: job 63704021 PASS (verdict 93a20810a9803d8589aaceefa80949a88b0af82e); its folder is on ops' keep-list.
+Quota read by cov2d at 2026-12-22T19:50:09Z, committed at 97ddf0b65eee9d2a95f7c0dd86fad5e3d81e2ed1, NERSC's own display
+9.12M files and 18.13 TiB; good for a launch until 20:20Z:
+  files: used (upper bound of the rounding) 9,125,000 + reserved 0 + batch 4 29,796 + margin 30,000 = 9,184,796 <= 9,200,000
+  space: used (upper bound of the rounding) 18.135 TiB + reserved 0 + 116 GiB = 18.249 TiB <= 18.4 TiB
+Fence: row arrays-a4410 CLEAR, output d355d6dc.

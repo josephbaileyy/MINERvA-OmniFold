@@ -1,0 +1,10 @@
+You are a second reader of a small measurement probe for a physics analysis pipeline. Read ONLY the files in ./in (read-only; do not run anything, do not write files). Report defects, ranked BLOCKER / MAJOR / MINOR, each with file:line and a concrete failure scenario. No praise, no summary of what the code does.
+
+Context: fs4_t1_prep_probe.py runs N concurrent copies of a bound "prep" step (fb_pilot_s.main prep -> fb_pilot_probe.main -> estimator_stability_probe -> s5p_numerics.main -> fb_pilot_probe's prep unfold_one -> fb_pilot_s build_edges), restricting the edge build to set E1 and timing each phase by rebinding module attributes (no bound file edited). sbatch_fs4_t1_prep_probe.sh runs it on one debug Slurm node. The measurement's purpose: per-phase and per-(role, feature) wall/CPU seconds, CPU/wall (threading), peak RSS, and per-node wall at 8 concurrent preps; and a bitwise check that the E1 files equal a reference set.
+
+Look specifically for:
+1. A rebinding that the bound code does NOT resolve at call time (so a phase is untimed, mis-timed, or the E1 restriction is not applied), or that is applied in the wrong order relative to fb_pilot_s.make_install's captures (rm0, prep_rebindings).
+2. Timing that double-counts (nested timed calls) or measures the wrong process (parent vs child; RUSAGE_SELF vs children).
+3. Ways the job could fail OPEN: run on a non-debug QOS, a wrong TimeLimit, a modified deploy, an existing root, an unpinned reference INDEX, or read a path other than the staged inputs.
+4. Ways the probe reports pass when a copy failed, or writes outside its root.
+5. Test or mutant gaps: a check whose mutant would survive the named test.

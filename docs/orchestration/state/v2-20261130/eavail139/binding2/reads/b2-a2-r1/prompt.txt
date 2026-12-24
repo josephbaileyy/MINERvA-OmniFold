@@ -1,0 +1,35 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY review. Do not modify,
+create or delete any file. Read only files under ./inputs (copies made for you). Your final message is the report.
+
+CONTEXT. Binding 2's first NERSC pilot (job 62948219) stopped in its C-EXACT step: the job's conda env (root_6_28) has
+no uproot (inputs/evidence/pilot1_*). The director ruled a fix (inputs/evidence/director-ruling.txt). This delta
+implements it: inputs/delta.diff = git diff <pilot 1's commit M> <this head> over the binding directory (receipts
+excluded; evidence/prior-read-head.txt, evidence/head.txt). It also carries an earlier small change (the connect
+writes OUT/eav139-log-line.txt) that has had no second read. Full copies at this head are in inputs/copies/
+(binding2_<name>). The design text is binding2_EAVAIL139-BINDING-2.md section 9 (AMENDMENT 2). The local real-chain
+receipt with C-EXACT on uproot 5.6.9 is evidence/realchain-a2_*. Test and mutant results at this head:
+evidence/test-summaries.txt and evidence/mutants-summary.txt.
+
+QUESTIONS.
+(1) Per-step interpreter (eavail139_b2_job.py: tool_python, tool_env, foreign_prefixes, env_sha, load_config):
+    can a config make C-EXACT (or any tool) run under an interpreter other than the one P11 probed, or with a
+    PYTHONPATH / PYTHON* variable that reaches the foreign env? Can a foreign python outside its prefix, or a prefix
+    without conda-meta, pass? Does the env sha bind the foreign env's package set for production (ENV_SHA match)?
+    Is a config with no foreign step hashed byte-identically to before?
+(2) P11 (probe_tools, PROBE, MODNAME): can it pass while the real step would fail to import (a module imported
+    lazily that is not in probe_imports; a different cwd/sys.path than the step's; the -c probe vs the step's script
+    path)? Is the executable/realpath comparison sound? Does test_fill_b2 TestProbeImports really cover each tool's
+    third-party imports, including its import closure? Is anything about P11 run on the login node?
+(3) The cap: fill_connect_b2.spent_s / pilot_par / build -- is pilot 1 charged exactly once, from its committed row,
+    with the right units (node-seconds vs node-hours), and can the pilot or prod limit exceed the remaining cap?
+    Do the 01:00:00 pilot limit and its pins (test_connect_b2 cpu-balance boundary) agree?
+(4) The fresh root (make_config_b2.ROOT_NAMES, fill anchors, the filled pilot connect): does every path the pilot
+    writes or reads under pscratch use eav139-b2-pilot2? Could anything still name the first root?
+(5) Tests and mutants added by the delta: does any pass vacuously, patch the code it should exercise, or fail to
+    isolate the control its mutant removes?
+(6) The uproot-version receipt: does COMPARE-uproot.txt support "C-EXACT's digests are unchanged across uproot
+    5.6.2 -> 5.6.9"? Does any statement in section 9 or the ruling evidence contradict the inputs?
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR, no BLOCKER), or VERDICT: NOT READY
+(any BLOCKER). Then each finding tagged BLOCKER, MAJOR or MINOR, with file, quoted code and a concrete failure
+scenario. Say what you checked and found sound. Do not invent line numbers.

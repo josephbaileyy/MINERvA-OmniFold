@@ -1,0 +1,40 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "4101e101d794ad2ff077c22a5af62872cd8a99ca",
+ "names": null,
+ "harness_sha256": "5335f3d988b8d9468cbfd31844063c5b318df57d3df6762522999f44d734398e",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "c411030aab886bd530861c7ba6ae307dcec33be607e8919c61255162e829dcbe",
+  "test_connect_order3.py": "40484fa539eb38a0a3188320c20a15a0015fbb11fbcb3fe242e2df64b1ac1953",
+  "eav139_order3_connect.sh": "7afb77b66be0adc2bf26f936c9aff976b476f23c311bea60b2f84e2351ee7b2c"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 1,
+   "tests": 79,
+   "not_ok": [
+    "test_awake_span_is_one_and_the_same_in_both_connects",
+    "test_blocks_are_the_pinned_list",
+    "test_check_reports_ok",
+    "test_darwin_run_holds_caffeinate",
+    "test_kept_lines_byte_for_byte_in_order",
+    "test_shared_gates_are_the_templates",
+    "test_spans_and_template_digests_are_pinned",
+    "test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal",
+    "test_the_generator_holds_the_same_span_table",
+    "test_the_stage_quota_block_is_verbatim"
+   ],
+   "skipped_no_root": [],
+   "tail": [
+    "Ran 81 tests in 378.475s",
+    "",
+    "FAILED (errors=9, skipped=1)"
+   ]
+  }
+ },
+ "mutants": []
+}

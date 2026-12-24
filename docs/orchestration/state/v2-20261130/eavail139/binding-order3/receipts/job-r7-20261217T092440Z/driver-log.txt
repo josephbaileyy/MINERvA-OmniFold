@@ -1,0 +1,18 @@
+# order3 r7 JOB submit, DIR-GO-ORDER3-R7-JOB-20261216 (window 3), cov2d token ACK-COV2D-ORDER3JOB-20261217T092414Z, EAV139_EXEMPT_JOBS="" (FENCE_OUT fence-out-order3-57fc46c0-20261217T092401Z.txt sha 1521e26f..., CLEAR, at main 68d5cca0)
+# launch tree /home/agent/lr-o3run at M 57fc46c0c5b530572b453ddfb9e14fd30b67b788 (clean incl. ignored); connect sha256 521422ec07052c6a4b64095e4613284450594e2a5ab8410915be3c8e256d07d9; driver submit.sh sha256 9185c76f96246a3bcdbc2c7424a1817800bab89ad953c76172bcd8d839e3844d
+# check-only.txt = submit-check-20261217T092439Z.stdout; console.txt = the submit's stdout; driver log:
+CHECK-ONLY rc=0
+local gates passed: order 3 job, 17 pinned files at their shas, M 57fc46c0c5b530572b453ddfb9e14fd30b67b788, ack ACK-COV2D-ORDER3JOB-20261217T092414Z, GO DIR-GO-ORDER3-R7-JOB-20261216
+power: fleet omni-fleet
+cert: 31835 s left
+check-only: every local gate passed; no connect made
+SUBMIT rc=0 OUT=/home/agent/o3-gpu/submit-20261217T092440Z
+local gates passed: order 3 job, 17 pinned files at their shas, M 57fc46c0c5b530572b453ddfb9e14fd30b67b788, ack ACK-COV2D-ORDER3JOB-20261217T092414Z, GO DIR-GO-ORDER3-R7-JOB-20261216
+power: fleet omni-fleet
+cert: 31834 s left
+fence clear at 09:24:48Z
+pscratch used 89.1%; after the P job (+2893669273 bytes and one display unit): 89.2%
+m3246_g GPU: allocated 180000.0, charged 167870.1, remaining 12129.9 node-h; this job holds 0.50 (limit x 1 node(s)); at most half
+submitted job 63352965
+registered row: 63352965|eav139_order3|PENDING
+eav139_order3 submit OK: 2026-12-17T09:24:41Z to 2026-12-17T09:27:21Z

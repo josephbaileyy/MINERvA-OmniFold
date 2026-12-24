@@ -1,0 +1,7 @@
+GATE ls-remote: d21eb01423bf85cddbebe06b485e3d3ec030884f	refs/heads/lane/gen5d-valrefs-cfs-20261215
+  baseline test_gen5d_refs.py: rc=0 tests=51 not_ok=[]
+  mutants: 0/0 killed; clone clean after: True
+GATE baseline-only rc=0
+GATE CENSUS Ran clone=51 live=52; clone rc=0 not_ok=[]; live rc=['0'] skipped=0 by_reason={} power=0 -> STOP
+STOP 2026-12-15T06:45:15Z census rc=1
+END 2026-12-15T06:45:15Z rc=4 head d21eb01423bf85cddbebe06b485e3d3ec030884f

@@ -1,0 +1,4 @@
+a dtn01.nersc.gov exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -
+b1 saul.nersc.gov exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -
+c saul.nersc.gov exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -
+b2 saul.nersc.gov exec timeout -k 10 5400 nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S - --table /pscratch/sd/j/josephrb/eav139-f0-stage-20261213/f0-stage-table.json:fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703 --groups inputs,f0b,bank_detector --dest-top /pscratch/sd/j/josephrb/eav139-f0-stage-20261213

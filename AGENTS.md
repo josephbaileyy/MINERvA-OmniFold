@@ -3,6 +3,20 @@
 This is the shared orientation surface for Codex and Claude. It summarizes the current scientific picture but is **not evidence or authorization**. Before quoting a result,
 changing code, launching compute, or deciding a gate, open the routed canonical artifact and re-measure any volatile state.
 
+**What nobody opens.** Four rules for every assistant; the rest is in [`READING-RULES.md`](docs/orchestration/READING-RULES.md).
+1. **Never open, list or search a folder marked as closed:** one that the private list you got at the start names, or that the safe search refuses or leaves out; don't open it directly either. Search this repository only with `bash ~/director-tools/hub/repo_grep_safe.sh -n -e PATTERN -- FOLDER`, never `git grep`, `rg`, `grep -r` or `find`. With neither list nor script, ask first.
+2. **Use the NERSC key only in a step with a signed GO, and only through that step's launcher.** The launcher uses the key; never open, copy or pass on the file yourself.
+3. **If you meet something closed by accident,** stop reading, don't repeat what you saw, and say in your report that it happened. Give the path only to the director.
+4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money unless Joseph has allowed it. Check this yourself before anything goes out: no saved login, key or personal data in a prompt, message, search or pull request, and no closed result in a title, commit message or shared page. If no check has run, the record says "NOT CHECKED", not "PASS". Never contact mathjobs.com, not even in a test.
+
+**Prompts to other models and new lanes.**
+- Ask a neutral question instead of giving an order.
+- Don't show your own answer, draft, opinion or the result you expect. Compare afterwards.
+- Don't add constraints. Standing rules belong in this file, and the answer is checked when it comes back.
+- Use as few words as possible.
+- **When exact conditions are needed** (code to a specification, a review with fixed acceptance rules, limits on what may be opened): put them in a file and let the prompt point to it. The conditions say what must hold, not what you think the answer is.
+- **Not affected:** prompts and templates already approved by sha256. They change only with a new approval.
+
 ## Before any campaign work: read the session and campaign review
 
 **Required reading before designing, starting, resuming, coordinating, or reviewing a campaign:** [`CAMPAIGN-REVIEW-20260929.md`](docs/orchestration/CAMPAIGN-REVIEW-20260929.md).
@@ -89,37 +103,26 @@ s5p (terminal 2026-10-06) leaves this unchanged: it adds no reportable uncertain
 
 ## Next-action discipline
 
-There is no standing authorization here for a new scientific analysis. Read `docs/CURRENT_WORK.md` for the exact authorized action and terminal-event posture, then the governing
-`OI-*` record; `LIVE-STATE.md` is a measurement and route-health view and carries no authored action. In particular:
+There is no standing authorization here for a new scientific analysis. Read `docs/CURRENT_WORK.md` for the exact authorized action and terminal-event posture, then the governing `OI-*` record; `LIVE-STATE.md` is a measurement and route-health view and carries no authored action. In particular:
 
-1. Do not repeat the completed `OI-126` containment, tail-geometry, target-factor, extraction, or
-   signal-MC occupancy probes; their surviving conclusions and retractions are already recorded.
-2. Treat independent verification of the existing `C_stat` construction as distinct from scientific
-   adoption or pairing, and perform it only under the exact current authorization.
-3. Launch new compute only after Joseph authorizes the named decision and the run states both the
-   quantity it measures and what a terminal result cannot authorize.
+1. Do not repeat the completed `OI-126` containment, tail-geometry, target-factor, extraction, or signal-MC occupancy probes; their surviving conclusions and retractions are already recorded.
+2. Treat independent verification of the existing `C_stat` construction as distinct from scientific adoption or pairing, and perform it only under the exact current authorization.
+3. Launch new compute only on the compute-director's go for the named decision ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md) items 1, 4, 6), and only if the run states both the quantity it measures and what a terminal result cannot authorize.
 
 ## Decisions reserved for Joseph
 
-- The `OI-126` scientific interpretation and resulting central/statistical pairing.
-- Any publication adoption or replacement that changes the central estimator, uncertainty model, or
-  claims in the note.
-- Construction of `C_ML`, changed Gate-6 compute beyond existing authorization, and material resource
-  commitments not already covered by a standing grant.
+- Four acts come to Joseph at least once before they happen ([DECISION-20261130c](docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md) and Joseph's grant of 2026-12-12): publishing or posting under Joseph's name (arXiv, the Zenodo publish, journal submission, public pages); contact with anyone outside the agent lanes (coauthors, MINERvA, NERSC or NCSA staff, any email, ticket or message to a person); spending money; and NERSC requests (quota, allocation, tickets).
+- Everything else, including the `OI-126` pairing, publication adoptions, `C_ML`, Gate-6 compute and resource commitments, is decided by the directors and lanes, each with a DECISION record; Joseph can veto or revert any.
+- Compute, NERSC and launch decisions are the compute-director's ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md)); a disagreement between directors about science, claims or wording goes to Joseph via desk (its item 3).
 
 ## Minimal integrity rules
 
 - This front door and generated state are views, never evidence or authorization.
-- A result is live only after its evidence and required ledger/RUN_LOG/STATUS records land
-  in a commit. Uncommitted or merely relayed results are not quotable.
-- Worker agreement is not independence. Trace agreeing statements to their first measurement and count
-  shared origins once.
-- Generated state is a view, not truth. Run its freshness check, then observe the governing source or
-  scheduler before acting.
-- Audit and review work is read-only. Use isolated worktrees, inspect status afterward, and never freeze
-  an auditor's silent edit into a receipt.
-- Pre-freeze provenance may leave `main` only through the pushed evidence tag, tested recovery, an
-  exact removal-family authorization, and a surviving discovery route.
+- A result is live only after its evidence and required ledger/RUN_LOG/STATUS records land in a commit. Uncommitted or merely relayed results are not quotable.
+- Worker agreement is not independence. Trace agreeing statements to their first measurement and count shared origins once.
+- Generated state is a view, not truth. Run its freshness check, then observe the governing source or scheduler before acting.
+- Audit and review work is read-only. Use isolated worktrees, inspect status afterward, and never freeze an auditor's silent edit into a receipt.
+- Pre-freeze provenance may leave `main` only through the pushed evidence tag, tested recovery, an exact removal-family authorization, and a surviving discovery route.
 - Domain-specific contracts live behind task routes. Do not reconstruct a pipeline from this summary.
 
 ## Evidence routes
@@ -144,5 +147,4 @@ There is no standing authorization here for a new scientific analysis. Read `doc
 
 ## Deliverable synchronization
 
-A change under `docs/analysis-note/` is incomplete until the corresponding source files are also committed and pushed to the standalone `MINERvA-OmniFold-Analysis-Note` repository.
-Build and verify the standalone checkout before declaring the note work complete, and record both remote heads.
+A change under `docs/analysis-note/` is incomplete until the corresponding source files are also committed and pushed to the standalone `MINERvA-OmniFold-Analysis-Note` repository. Build and verify the standalone checkout before declaring the note work complete, and record both remote heads.

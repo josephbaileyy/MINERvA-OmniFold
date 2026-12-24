@@ -1,0 +1,18 @@
+host=login31 start=2026-12-23T09:19:12Z M=4991e0167ffb23c1dda016a76985ed867129da47 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z node_h_at_most=5
+squeue: [63747484 c2dev_smoke PENDING;]
+m5425                  1.8            10100.0       423.3      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.23TiB |    20.00TiB |          91.2% |      9.11M |      10.00M |          91.1% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.245 of 18.400 TiB, inodes 9153500 of 9200000: ok
+M=4991e0167ffb23c1dda016a76985ed867129da47 mode=step PW=/pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z
+/pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z/deploy/wrapper head=4991e0167ffb23c1dda016a76985ed867129da47 changed=0
+/pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z: 2281 (files and folders, before the jobs)
+job 63749249 ll5d139_calib regular 05:00:00 array=- -
+files of /pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z: 2283 (files and folders, at the end of this call)
+SUBMITTED mode=step jobs=63749249 PW=/pscratch/sd/j/josephrb/ll5d139-calib-20261223T091912Z
+end=2026-12-23T09:19:30Z rc=0

@@ -1,0 +1,100 @@
+last line: end=2026-12-20T02:09:29Z rc=0
+rec  preflight/preflight.json sha a750aa04 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=None job=None pass=preflight
+rec  first/arrays-run.json sha 5ea5ca86 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid008304 job=63503187 pass=first
+rec  main/task-0/arrays-run.json sha ffcb4903 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid003936 job=63504135 pass=main
+     ok  S1seed45_b10_j110 node=nid003936 rc=0 verdict=PASS s=776.367
+     ok  S1seed45_b11_j111 node=nid003936 rc=0 verdict=PASS s=767.352
+     ok  S1seed45_b12_j112 node=nid003936 rc=0 verdict=PASS s=770.333
+     ok  S1seed45_b13_j113 node=nid003936 rc=0 verdict=PASS s=784.232
+     ok  S1seed45_b14_j114 node=nid003936 rc=0 verdict=PASS s=764.207
+     ok  S1seed45_b15_j115 node=nid003936 rc=0 verdict=PASS s=765.2
+     ok  S1seed45_b16_j116 node=nid003936 rc=0 verdict=PASS s=761.187
+     ok  S1seed45_b1_j101 node=nid003936 rc=0 verdict=PASS s=791.517
+     ok  S1seed45_b2_j102 node=nid003936 rc=0 verdict=PASS s=789.368
+     ok  S1seed45_b3_j103 node=nid003936 rc=0 verdict=PASS s=803.285
+     ok  S1seed45_b4_j104 node=nid003936 rc=0 verdict=PASS s=780.235
+     ok  S1seed45_b5_j105 node=nid003936 rc=0 verdict=PASS s=769.218
+     ok  S1seed45_b6_j106 node=nid003936 rc=0 verdict=PASS s=767.199
+     ok  S1seed45_b7_j107 node=nid003936 rc=0 verdict=PASS s=762.191
+     ok  S1seed45_b8_j108 node=nid003936 rc=0 verdict=PASS s=789.188
+     ok  S1seed45_b9_j109 node=nid003936 rc=0 verdict=PASS s=789.429
+rec  main/task-1/arrays-run.json sha af7a23e5 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid003065 job=63504136 pass=main
+     ok  S1seed45_b17_j117 node=nid003065 rc=0 verdict=PASS s=768.273
+     ok  S1seed45_b18_j118 node=nid003065 rc=0 verdict=PASS s=759.226
+     ok  S1seed45_b19_j119 node=nid003065 rc=0 verdict=PASS s=786.211
+     ok  S1seed45_b20_j120 node=nid003065 rc=0 verdict=PASS s=772.198
+     ok  S1seed48_b10_j110 node=nid003065 rc=0 verdict=PASS s=777.199
+     ok  S1seed48_b11_j111 node=nid003065 rc=0 verdict=PASS s=784.192
+     ok  S1seed48_b12_j112 node=nid003065 rc=0 verdict=PASS s=760.177
+     ok  S1seed48_b1_j101 node=nid003065 rc=0 verdict=PASS s=776.262
+     ok  S1seed48_b2_j102 node=nid003065 rc=0 verdict=PASS s=754.202
+     ok  S1seed48_b3_j103 node=nid003065 rc=0 verdict=PASS s=758.196
+     ok  S1seed48_b4_j104 node=nid003065 rc=0 verdict=PASS s=765.182
+     ok  S1seed48_b5_j105 node=nid003065 rc=0 verdict=PASS s=765.247
+     ok  S1seed48_b6_j106 node=nid003065 rc=0 verdict=PASS s=773.212
+     ok  S1seed48_b7_j107 node=nid003065 rc=0 verdict=PASS s=757.202
+     ok  S1seed48_b8_j108 node=nid003065 rc=0 verdict=PASS s=766.194
+     ok  S1seed48_b9_j109 node=nid003065 rc=0 verdict=PASS s=767.232
+rec  main/task-2/arrays-run.json sha 8f31800c class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid003085 job=63505182 pass=main
+     ok  S1seed48_b13_j113 node=nid003085 rc=0 verdict=PASS s=773.263
+     ok  S1seed48_b14_j114 node=nid003085 rc=0 verdict=PASS s=764.225
+     ok  S1seed48_b15_j115 node=nid003085 rc=0 verdict=PASS s=783.21
+     ok  S1seed48_b16_j116 node=nid003085 rc=0 verdict=PASS s=761.2
+     ok  S1seed48_b17_j117 node=nid003085 rc=0 verdict=PASS s=762.262
+     ok  S1seed48_b18_j118 node=nid003085 rc=0 verdict=PASS s=771.227
+     ok  S1seed48_b19_j119 node=nid003085 rc=0 verdict=PASS s=765.211
+     ok  S1seed48_b20_j120 node=nid003085 rc=0 verdict=PASS s=782.206
+     ok  S1seed51_b1_j101 node=nid003085 rc=0 verdict=PASS s=780.224
+     ok  S1seed51_b2_j102 node=nid003085 rc=0 verdict=PASS s=761.202
+     ok  S1seed51_b3_j103 node=nid003085 rc=0 verdict=PASS s=757.194
+     ok  S1seed51_b4_j104 node=nid003085 rc=0 verdict=PASS s=764.188
+     ok  S1seed51_b5_j105 node=nid003085 rc=0 verdict=PASS s=764.261
+     ok  S1seed51_b6_j106 node=nid003085 rc=0 verdict=PASS s=750.237
+     ok  S1seed51_b7_j107 node=nid003085 rc=0 verdict=PASS s=780.225
+     ok  S1seed51_b8_j108 node=nid003085 rc=0 verdict=PASS s=758.196
+rec  main/task-3/arrays-run.json sha 318231c4 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid003805 job=63505229 pass=main
+     ok  S1seed51_b10_j110 node=nid003805 rc=0 verdict=PASS s=759.207
+     ok  S1seed51_b11_j111 node=nid003805 rc=0 verdict=PASS s=748.199
+     ok  S1seed51_b12_j112 node=nid003805 rc=0 verdict=PASS s=756.192
+     ok  S1seed51_b13_j113 node=nid003805 rc=0 verdict=PASS s=753.247
+     ok  S1seed51_b14_j114 node=nid003805 rc=0 verdict=PASS s=770.216
+     ok  S1seed51_b15_j115 node=nid003805 rc=0 verdict=PASS s=771.209
+     ok  S1seed51_b16_j116 node=nid003805 rc=0 verdict=PASS s=753.199
+     ok  S1seed51_b17_j117 node=nid003805 rc=0 verdict=PASS s=763.223
+     ok  S1seed51_b18_j118 node=nid003805 rc=0 verdict=PASS s=778.209
+     ok  S1seed51_b19_j119 node=nid003805 rc=0 verdict=PASS s=776.202
+     ok  S1seed51_b20_j120 node=nid003805 rc=0 verdict=PASS s=755.192
+     ok  S1seed51_b9_j109 node=nid003805 rc=0 verdict=PASS s=773.229
+     ok  S1seed54_b1_j101 node=nid003805 rc=0 verdict=PASS s=771.015
+     ok  S1seed54_b2_j102 node=nid003805 rc=0 verdict=PASS s=746.983
+     ok  S1seed54_b3_j103 node=nid003805 rc=0 verdict=PASS s=764.975
+     ok  S1seed54_b4_j104 node=nid003805 rc=0 verdict=PASS s=751.965
+rec  main/task-4/arrays-run.json sha a85f6a69 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid003000 job=63503188 pass=main
+     ok  S1seed54_b10_j110 node=nid003000 rc=0 verdict=PASS s=774.198
+     ok  S1seed54_b11_j111 node=nid003000 rc=0 verdict=PASS s=791.193
+     ok  S1seed54_b12_j112 node=nid003000 rc=0 verdict=PASS s=771.182
+     ok  S1seed54_b13_j113 node=nid003000 rc=0 verdict=PASS s=768.247
+     ok  S1seed54_b14_j114 node=nid003000 rc=0 verdict=PASS s=749.227
+     ok  S1seed54_b15_j115 node=nid003000 rc=0 verdict=PASS s=765.218
+     ok  S1seed54_b16_j116 node=nid003000 rc=0 verdict=PASS s=766.206
+     ok  S1seed54_b17_j117 node=nid003000 rc=0 verdict=PASS s=771.214
+     ok  S1seed54_b18_j118 node=nid003000 rc=0 verdict=PASS s=756.191
+     ok  S1seed54_b19_j119 node=nid003000 rc=0 verdict=PASS s=776.187
+     ok  S1seed54_b20_j120 node=nid003000 rc=0 verdict=PASS s=763.178
+     ok  S1seed54_b5_j105 node=nid003000 rc=0 verdict=PASS s=779.234
+     ok  S1seed54_b6_j106 node=nid003000 rc=0 verdict=PASS s=775.214
+     ok  S1seed54_b7_j107 node=nid003000 rc=0 verdict=PASS s=766.205
+     ok  S1seed54_b8_j108 node=nid003000 rc=0 verdict=PASS s=791.201
+     ok  S1seed54_b9_j109 node=nid003000 rc=0 verdict=PASS s=760.22
+rec  repeat/task-0/arrays-run.json sha cf994678 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid008628 job=63503191 pass=repeat
+     ok  C-REPEAT S1seed45_b1_j101 jobs=['63504135', '63503191'] nodes=['nid003936', 'nid008628'] bitwise_pairs=2 equal=True pass=True
+rec  repeat/task-1/arrays-run.json sha 67af7cab class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid008541 job=63503192 pass=repeat
+     ok  C-REPEAT S1seed45_b17_j117 jobs=['63504136', '63503192'] nodes=['nid003065', 'nid008541'] bitwise_pairs=2 equal=True pass=True
+rec  repeat/task-2/arrays-run.json sha 47442a3b class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid008413 job=63503193 pass=repeat
+     ok  C-REPEAT S1seed48_b13_j113 jobs=['63505182', '63503193'] nodes=['nid003085', 'nid008413'] bitwise_pairs=2 equal=True pass=True
+rec  repeat/task-3/arrays-run.json sha ce484568 class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid008313 job=63503194 pass=repeat
+     ok  C-REPEAT S1seed51_b9_j109 jobs=['63505229', '63503194'] nodes=['nid003805', 'nid008313'] bitwise_pairs=2 equal=True pass=True
+rec  repeat/task-4/arrays-run.json sha 07d55b4e class=seeds139 deploy=543495ad producer=a4fde1d9 pass_all=True node=nid008664 job=63503189 pass=repeat
+     ok  C-REPEAT S1seed54_b5_j105 jobs=['63503188', '63503189'] nodes=['nid003000', 'nid008664'] bitwise_pairs=2 equal=True pass=True
+records read: 12
+SUMMARY PASS

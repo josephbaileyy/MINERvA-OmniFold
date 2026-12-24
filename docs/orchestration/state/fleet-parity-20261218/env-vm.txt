@@ -1,0 +1,5 @@
+host=omnifold-hub sha=2b12b4e2125be13f8ab3e5deb6b7f28f6c983efd start=2026-12-18T17:07:04Z
+Linux 6.1.0-56-cloud-amd64
+Python 3.12.16
+pdfinfo version 22.12.0
+biber version: 2.20

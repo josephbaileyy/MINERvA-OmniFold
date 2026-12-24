@@ -1,0 +1,26 @@
+ok   ensarra_main_s39 63503188_0 wave 1: starts spread 0 s (tolerance 5 s): S1seed45_b1_j101 2026-12-19T15:40:59, S1seed45_b2_j102 2026-12-19T15:40:59, S1seed45_b3_j103 2026-12-19T15:40:59, S1seed45_b4_j104 2026-12-19T15:40:59
+ok   ensarra_main_s39 63503188_0 wave 2: starts spread 0 s (tolerance 5 s): S1seed45_b6_j106 2026-12-19T15:54:23, S1seed45_b7_j107 2026-12-19T15:54:23, S1seed45_b8_j108 2026-12-19T15:54:23, S1seed45_b5_j105 2026-12-19T15:54:23
+ok   ensarra_main_s39 63503188_0 wave 3: starts spread 0 s (tolerance 5 s): S1seed45_b9_j109 2026-12-19T16:07:32, S1seed45_b11_j111 2026-12-19T16:07:32, S1seed45_b10_j110 2026-12-19T16:07:32, S1seed45_b12_j112 2026-12-19T16:07:32
+ok   ensarra_main_s39 63503188_0 wave 4: starts spread 0 s (tolerance 5 s): S1seed45_b13_j113 2026-12-19T16:20:42, S1seed45_b14_j114 2026-12-19T16:20:42, S1seed45_b15_j115 2026-12-19T16:20:42, S1seed45_b16_j116 2026-12-19T16:20:42
+ok   ensarra_main_s39 63503188_1 wave 1: starts spread 0 s (tolerance 5 s): S1seed45_b17_j117 2026-12-19T15:42:19, S1seed45_b18_j118 2026-12-19T15:42:19, S1seed45_b19_j119 2026-12-19T15:42:19, S1seed45_b20_j120 2026-12-19T15:42:19
+ok   ensarra_main_s39 63503188_1 wave 2: starts spread 0 s (tolerance 5 s): S1seed48_b3_j103 2026-12-19T15:55:26, S1seed48_b2_j102 2026-12-19T15:55:26, S1seed48_b1_j101 2026-12-19T15:55:26, S1seed48_b4_j104 2026-12-19T15:55:26
+ok   ensarra_main_s39 63503188_1 wave 3: starts spread 0 s (tolerance 5 s): S1seed48_b6_j106 2026-12-19T16:08:23, S1seed48_b7_j107 2026-12-19T16:08:23, S1seed48_b8_j108 2026-12-19T16:08:23, S1seed48_b5_j105 2026-12-19T16:08:23
+ok   ensarra_main_s39 63503188_1 wave 4: starts spread 0 s (tolerance 5 s): S1seed48_b10_j110 2026-12-19T16:21:16, S1seed48_b9_j109 2026-12-19T16:21:16, S1seed48_b12_j112 2026-12-19T16:21:16, S1seed48_b11_j111 2026-12-19T16:21:16
+ok   ensarra_main_s39 63503188_2 wave 1: starts spread 0 s (tolerance 5 s): S1seed48_b14_j114 2026-12-19T16:09:45, S1seed48_b16_j116 2026-12-19T16:09:45, S1seed48_b13_j113 2026-12-19T16:09:45, S1seed48_b15_j115 2026-12-19T16:09:45
+ok   ensarra_main_s39 63503188_2 wave 2: starts spread 0 s (tolerance 5 s): S1seed48_b17_j117 2026-12-19T16:22:49, S1seed48_b19_j119 2026-12-19T16:22:49, S1seed48_b18_j118 2026-12-19T16:22:49, S1seed48_b20_j120 2026-12-19T16:22:49
+ok   ensarra_main_s39 63503188_2 wave 3: starts spread 1 s (tolerance 5 s): S1seed51_b3_j103 2026-12-19T16:35:51, S1seed51_b2_j102 2026-12-19T16:35:51, S1seed51_b1_j101 2026-12-19T16:35:52, S1seed51_b4_j104 2026-12-19T16:35:52
+ok   ensarra_main_s39 63503188_2 wave 4: starts spread 0 s (tolerance 5 s): S1seed51_b5_j105 2026-12-19T16:48:52, S1seed51_b6_j106 2026-12-19T16:48:52, S1seed51_b7_j107 2026-12-19T16:48:52, S1seed51_b8_j108 2026-12-19T16:48:52
+ok   ensarra_main_s39 63503188_3 wave 1: starts spread 0 s (tolerance 5 s): S1seed51_b11_j111 2026-12-19T16:09:42, S1seed51_b12_j112 2026-12-19T16:09:42, S1seed51_b10_j110 2026-12-19T16:09:42, S1seed51_b9_j109 2026-12-19T16:09:42
+ok   ensarra_main_s39 63503188_3 wave 2: starts spread 0 s (tolerance 5 s): S1seed51_b15_j115 2026-12-19T16:22:35, S1seed51_b14_j114 2026-12-19T16:22:35, S1seed51_b13_j113 2026-12-19T16:22:35, S1seed51_b16_j116 2026-12-19T16:22:35
+ok   ensarra_main_s39 63503188_3 wave 3: starts spread 0 s (tolerance 5 s): S1seed51_b18_j118 2026-12-19T16:35:27, S1seed51_b19_j119 2026-12-19T16:35:27, S1seed51_b17_j117 2026-12-19T16:35:27, S1seed51_b20_j120 2026-12-19T16:35:27
+ok   ensarra_main_s39 63503188_3 wave 4: starts spread 0 s (tolerance 5 s): S1seed54_b1_j101 2026-12-19T16:48:26, S1seed54_b4_j104 2026-12-19T16:48:26, S1seed54_b3_j103 2026-12-19T16:48:26, S1seed54_b2_j102 2026-12-19T16:48:26
+ok   ensarra_main_s39 63503188_4 wave 1: starts spread 0 s (tolerance 5 s): S1seed54_b8_j108 2026-12-19T16:30:13, S1seed54_b7_j107 2026-12-19T16:30:13, S1seed54_b6_j106 2026-12-19T16:30:13, S1seed54_b5_j105 2026-12-19T16:30:13
+ok   ensarra_main_s39 63503188_4 wave 2: starts spread 0 s (tolerance 5 s): S1seed54_b12_j112 2026-12-19T16:43:24, S1seed54_b9_j109 2026-12-19T16:43:24, S1seed54_b10_j110 2026-12-19T16:43:24, S1seed54_b11_j111 2026-12-19T16:43:24
+ok   ensarra_main_s39 63503188_4 wave 3: starts spread 0 s (tolerance 5 s): S1seed54_b13_j113 2026-12-19T16:56:36, S1seed54_b14_j114 2026-12-19T16:56:36, S1seed54_b15_j115 2026-12-19T16:56:36, S1seed54_b16_j116 2026-12-19T16:56:36
+ok   ensarra_main_s39 63503188_4 wave 4: starts spread 1 s (tolerance 5 s): S1seed54_b19_j119 2026-12-19T17:09:24, S1seed54_b20_j120 2026-12-19T17:09:24, S1seed54_b17_j117 2026-12-19T17:09:25, S1seed54_b18_j118 2026-12-19T17:09:25
+ok   ensarra_rep_s39 63503189_0 wave 1: starts spread 0 s (tolerance 5 s): S1seed45_b1_j101 2026-12-19T16:46:48
+ok   ensarra_rep_s39 63503189_1 wave 1: starts spread 0 s (tolerance 5 s): S1seed45_b17_j117 2026-12-19T16:48:13
+ok   ensarra_rep_s39 63503189_2 wave 1: starts spread 0 s (tolerance 5 s): S1seed48_b13_j113 2026-12-19T17:29:20
+ok   ensarra_rep_s39 63503189_3 wave 1: starts spread 0 s (tolerance 5 s): S1seed51_b9_j109 2026-12-19T17:31:02
+ok   ensarra_rep_s39 63503189_4 wave 1: starts spread 0 s (tolerance 5 s): S1seed54_b5_j105 2026-12-19T17:53:12
+PACKING PASS

@@ -1,0 +1,42 @@
+You are an independent reader for a NERSC launch package. Read ONLY files under this directory (the packet); no network.
+This is READ 2, the LAST read of this package. It is a SCOPED read: verify the fixes for read 1's findings and look for
+defects those fixes introduced. Report findings only; apply no fixes.
+
+PACKAGE: "step 2k at DEF 139", stages 1 + 2, at commit 0cfc7646 (files under
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/; its README.md describes the package and has a "Read 1 of
+stages 1+2: dispositions" table at the end). The package prepares ONE Slurm debug job (1 node, 0:20) running
+nd-unfolding/pv-ladder/pvl_ratios.py for rung L-5D-PV, plus the login-side connect that submits and fetches it.
+
+Inputs for this read:
+- generated/read1-report.md: read 1's findings, at commit 3a577d35.
+- generated/fixes-since-read1.diff: every change to the package since then.
+- generated/eav139_2k_prep_connect.FIXTURE.sh: the connect make_connect_2k.py now generates, on a FIXTURE config
+  (generated/config-139.FIXTURE.json, from generated/order3-receipt.FIXTURE.json). generated/parent-to-derived.diff
+  is its diff from the approved parent binding-order3/eav139_order3_connect.sh.
+- generated/launcher-parent-to-derived.diff: sbatch_pvl_prep139.sh vs its parent (edits E1-E8).
+- tests.txt / tests-connect.txt: both suites at 8dba6ff7 (the tests did not change after it). mutants_2k.py: the
+  mutant list (62); it is running now, its result is not in the packet.
+
+Questions (answer each, cite file:line in the packet):
+1. For EACH read-1 finding (the dispositions table): is the fix real and complete? Can you still construct the failure
+   scenario read 1 gave, or a close variant? For the ones marked MITIGATED or INHERITED, is the stated residual exact?
+2. New fail-opens. Can FETCH now report "EVIDENCE OK" / exit 0 for a job that did not write exactly the expected,
+   usable ratio files at the config's pins? Focus on the EVIDENCE python block (listing parse, the stdout+stderr line
+   rules, usable(), the ratios.json checks) and on the FINAL_ECHO input re-hash. Can SUBMIT now proceed when it should
+   refuse (the canonical loop with test -f, config_is_derived in make_connect_2k.py)?
+3. Quoting levels in the NEW remote strings: the listing (find -printf '%y|%s|%P\\\\n'), the tar find with \\\\( \\\\)
+   and -size -64M, the canonical loop, and the remote sha256sum of the inputs. Does what runs remotely equal the
+   intent? (The test harness runs the listing, tar and canonical commands for real on a local mirror, see the stub in
+   test_connect_2k.py, but a NERSC login shell may differ.)
+4. E7/E8 in sbatch_pvl_prep139.sh: under `#SBATCH --export=ALL,HOME=...` with `set -o pipefail` and no `set -u`, does
+   the activation block refuse on every failure and accept a correct activation (compare eav139_u1a.sbatch:18-19 and
+   eav139_order3.sbatch:114-125)? Can E8 still count a failing deploy as clean?
+5. Would the REAL order 3 receipt (eav139_order3_build.py's receipt writer) and the real pvl_ratios.py output pass
+   the new checks? Any false REFUSAL that would waste the one job (for example the inventory requirement versus
+   generated/mnv_guarded_run-inventory-excerpt-L300-330.txt, prep/cells left empty, logs/ contents, tmp/ contents)?
+6. Tests and mutants: name any new check that no test would notice if broken, or any test whose expected value is
+   computed by the code under test.
+
+Rules: be concrete. A finding without a scenario is a NOTE. Do not repeat read-1 findings that are fixed.
+Format: a list, each "SEVERITY (BLOCKER/MAJOR/MINOR/NOTE) — title", then evidence (file:line) and a concrete failure
+scenario. End with one line: GO-READY / NOT GO-READY (with the blocking findings).

@@ -1,0 +1,82 @@
+#!/bin/bash
+# Gated KI-153 (5) run 2: mutants_2k.py --names <the mutants run 1 did not reach> (+ 2 baselines, serial), in the SAME
+# fleet slot right after run 1 (pid 4046591, timeout 12600 s, ~20:52Z) ends. Fails closed: exits 1 without running on any
+# gate miss, and refuses unless every verdict run 1 printed is "killed". Usage: gated_ki153_run2.sh <DIR-OK id>
+H=35c5ded923decea5cc4fd3f168fcf7c2968c53ec
+DSHA=5139a92e71efe98a9baef36696431c647c0b19e14349737318a84b35c0ba6921
+TSHA=51f13687bce887c4a4b489f20f7ce36cba30bea0ee706ffb92f5d35241e1cad6
+WT=/home/agent/lr-ki
+BR=lane/ki153-5-20261218
+K=docs/orchestration/state/v2-20261130/eavail139/binding-2k
+RUN1=/tmp/claude-1000/s/091043628837/scratchpad/ki153/run1
+P1=4046591
+OUTD=/tmp/claude-1000/s/091043628837/scratchpad/ki153/run2
+SLOTS=/home/agent/director-tools/hub/mutant-slots.txt
+LAST_START=2026-12-18T21:30:00Z     # no START after this
+HARD_STOP=2026-12-19T03:30:00Z      # director 19:3xZ: MS window days away; STOPPED by this, before the 06-07Z school move
+now() { date -u +%s; }
+utc() { date -u +%FT%TZ; }
+[ "$#" -eq 1 ] || { echo "usage: gated_ki153_run2.sh <DIR-OK id>"; exit 2; }
+OK=$1
+[[ $OK =~ ^DIR-OK-[A-Z0-9-]+$ ]] || { echo "GATE: bad OK id $OK"; exit 2; }
+LS_T=$(date -u -d "$LAST_START" +%s) || exit 1
+HS_T=$(date -u -d "$HARD_STOP" +%s) || exit 1
+mkdir "$OUTD" || { echo "GATE: $OUTD exists"; exit 1; }
+BASE=$(wc -l < "$SLOTS") || exit 1
+echo "ARMED $(utc) slots rows=$BASE ok=$OK after=run1 pid $P1"
+# run 1 is over only when its pid is gone AND its gate wrote run 1's END row
+until ! kill -0 "$P1" 2>/dev/null && grep -qF "KI-153 (5) full 2k mutants at $H (pid $P1): END" "$SLOTS"; do
+  [ "$(now)" -lt "$LS_T" ] || { echo "GATE: run 1 not ended by $LAST_START; not running"; exit 1; }
+  sleep 15
+done
+echo "GATE run 1 ended; seen at $(utc)"
+n=$(tail -n +"$((BASE + 1))" "$SLOTS" | awk -F'\t' '$1 == "START" && $2 != "limitation-resolver"' | wc -l)
+[ "$n" -eq 0 ] || { echo "GATE: $n START row(s) after arming; not running"; exit 1; }
+cd "$WT" || exit 1
+[ "$(git rev-parse HEAD)" = "$H" ] || { echo "GATE: HEAD is not $H"; exit 1; }
+R=$(git ls-remote origin "$BR") || { echo "GATE: ls-remote failed"; exit 1; }
+[ "${R%%[[:space:]]*}" = "$H" ] || { echo "GATE: ls-remote $R is not $H"; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "GATE: tree not clean"; exit 1; }
+[ "$(sha256sum "$K/mutants_2k.py" | cut -d' ' -f1)" = "$DSHA" ] || { echo "GATE: driver sha"; exit 1; }
+[ "$(sha256sum "$K/test_connect_2k.py" | cut -d' ' -f1)" = "$TSHA" ] || { echo "GATE: harness sha"; exit 1; }
+# the names run 1 did not reach, in the runner's own order; refuse on any run-1 verdict but "killed"
+/home/agent/miniconda3/bin/python3 -I -B - "$WT/$K" "$RUN1/run.log" "$OUTD/names.txt" <<'PY' || { echo "GATE: names"; exit 1; }
+import re, sys
+sys.path.insert(0, sys.argv[1])
+import mutants_2k as m
+allnames = [x[1] for x in m.M]
+done, bad = [], []
+for line in open(sys.argv[2]):
+    g = re.match(r"([a-z_]+):([A-Z0-9_]+): (\S+) \(", line)
+    if g:
+        done.append(g.group(2))
+        if g.group(3) != "killed":
+            bad.append(line.strip())
+rest = [n for n in allnames if n not in done]
+if bad or len(set(done)) != len(done) or not set(done) <= set(allnames) or not rest \
+        or len(done) + len(rest) != len(allnames) or allnames[:len(done)] != done:
+    print(f"run 1: done={len(done)} rest={len(rest)} bad={bad}", file=sys.stderr)
+    sys.exit(1)
+open(sys.argv[3], "w").write(",".join(rest) + "\n")
+print(f"run 1 killed {len(done)}/{len(done)}; run 2 runs {len(rest)} of {len(allnames)}")
+PY
+NAMES=$(cat "$OUTD/names.txt") || exit 1
+T0=$(now)
+[ "$T0" -lt "$LS_T" ] || { echo "GATE: past $LAST_START"; exit 1; }
+TMO=$(( HS_T - T0 - 120 ))
+[ "$TMO" -gt 600 ] || { echo "GATE: timeout $TMO s too short"; exit 1; }
+cd "$K" || exit 1
+nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 /usr/bin/time -f "PEAK_RSS_KB=%M" -o "$OUTD/time.txt" \
+  timeout -k 30 "$TMO" /home/agent/miniconda3/bin/python3 -I -B mutants_2k.py --names "$NAMES" "$OUTD/mutants-2k.json" > "$OUTD/run.log" 2>&1 &
+P=$!
+LS=$(ps -o lstart= -p $P)
+echo "START head=$H pid=$P lstart=$LS utc=$(utc) timeout=${TMO}s"
+printf 'START\tlimitation-resolver\tFLEET slot1 KI-153 (5) run 2: the 2k mutants run 1 did not reach (+ 2 baselines, serial) at %s, driver %s, harness %s (%s). pid %s (time wrapper; python under timeout %ss, STOP by %s), nice 19, BLAS 1, lstart %s, START %s. Gate on run 1 END row.\n' \
+  "$H" "${DSHA:0:8}" "${TSHA:0:8}" "$OK" "$P" "$TMO" "$HARD_STOP" "$LS" "$(utc)" >> "$SLOTS"
+wait $P; RC=$?
+PK=$(tail -1 "$OUTD/time.txt")
+SUM=$(tail -1 "$OUTD/run.log")
+echo "END head=$H pid=$P rc=$RC $PK utc=$(utc) summary=$SUM"
+printf 'END\tlimitation-resolver\tFLEET slot1 KI-153 (5) run 2 at %s (pid %s): END %s rc %s %s; %s\n' "$H" "$P" "$(utc)" "$RC" "$PK" "$SUM" >> "$SLOTS"
+cd "$WT" && echo "tree after: $(git status --porcelain | wc -l) changes"
+exit $RC

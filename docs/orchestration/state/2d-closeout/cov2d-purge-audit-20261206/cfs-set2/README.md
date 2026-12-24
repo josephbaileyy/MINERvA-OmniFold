@@ -178,3 +178,5 @@ SHA256SUMS lists the copied files, which are byte-identical to the OUT. The OUT'
 - **W-B:** one `resume-skip`, with the CFS final re-hashed against its record and equal to the pin. There is no
   `copied` line. The source key is unchanged, and atime_moved is 0.
 - **Release of the stage copy:** the director tells tier3-design. It needs its own decision.
+
+CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.

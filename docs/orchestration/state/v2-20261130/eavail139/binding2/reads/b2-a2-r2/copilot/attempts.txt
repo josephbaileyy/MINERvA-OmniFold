@@ -1,0 +1,5 @@
+Two attempts before this run wrote no report (0 AI credits each):
+- --model gpt-6.1-sol: Execution failed: Model "gpt-6.1-sol" is not available. (2026-12-10T10:36:17Z)
+- --model auto --reasoning-effort high: Error: Model "auto" does not support reasoning effort configuration (requested: "high"). (2026-12-10T10:37:36Z)
+Probes between 2026-12-10T10:36:21Z and 2026-12-10T10:37:36Z (the two attempts' recorded times): gpt-6-sol, gpt-5.6-sol, gpt-6-astra, gpt-6-luna, gpt-5.3-codex and gemini-4-argon were each 'not available' by name; auto ran.
+This run: --model auto; usage.json modelMetrics names ['gpt-6-luna'], totalNanoAiu 3240320000, premium requests 1.

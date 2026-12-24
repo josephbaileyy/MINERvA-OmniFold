@@ -1,0 +1,85 @@
+# HIGH read 1 of the F0 ratio139 package (verbatim reader output below the disposition)
+account: codex-school2   model: gpt-6.2-sol   reasoning effort: high   sandbox: read-only
+start=2026-12-13T14:57:22Z account=codex-school2 model=gpt-6.2-sol effort=high
+rc=0 end=2026-12-13T15:01:54Z
+packet: the binding-f0-ratios dir at a745000543e6b8b99acf896d066c592ae929e1ed (git archive), the scope
+F0-RATIO139-SCOPE.md at the same sha, and line excerpts of nd-unfolding/{s5n_pseudo,s5e_deform,s5e_candidate}.py.
+last.md: 12239 bytes, sha256 f455d36e60187c66952495c354db298923e674dd1947f8bb6f9b71bff93fe7db
+prompt sha256: 26ab30833afb6cfe2bf39b28651e3e2819d6ef7ca50a31e90aebac10e6b221b5
+verdict: FAIL
+
+## Disposition (LR; triage accepted by the director)
+A1 BLOCKER install order ............ FIXED: install refuses unless install_ratio_truth is in place; the guard sets
+                                      _s5e_ratio_nd=True so a later dispatch install leaves it outermost.
+                                      test_the_guard_refuses_to_install_before_the_dispatch,
+                                      test_a_dispatch_reinstalled_after_the_guard_leaves_it_outermost;
+                                      mutants G_INSTALL_ORDER_OFF, G_ND_FLAG_FALSE.
+A2 BLOCKER arbitrary receipt digest . TYPE FIXED (a 64-hex string; no str() coercion): G_DIGEST_COERCED, G_DIGEST_LOOSE.
+                                      The pin of order 3's receipt is a documented gap (README D02): it closes in the
+                                      F0 rows 1-2 producer PR (test_the_139_run_pins_order3_receipt_and_ratio_digests).
+A3 BLOCKER unwired ensemble ......... ALREADY DOCUMENTED (README condition 4); README now also names a legacy entry
+                                      on 139 inputs with a 135 ratio.
+A4 receipt stale product ............ FIXED: two products under one name STOP (B_DUP_NAME_OFF).
+A5 hash vs load bytes ............... FIXED: predictions, grid and receipt parsed from the hashed bytes
+                                      (test_inputs_are_parsed_from_the_bytes_that_are_hashed; B_PRED_FROM_PATH,
+                                      B_GRID_FROM_PATH).
+A6 label ambiguity .................. FIXED: one parser (ratio_guard139.label_masses: every charged-pion clause must
+                                      parse) and string equality in both (G_CLAUSE_COUNT_OFF, builder test).
+A7 135 accepts unknown schemas ...... FIXED: 135 allowlists the two /1 schemas (G_135_SCHEMA1_OFF; G_135_KEY2_OFF).
+B1 non-finite ratio ................. FIXED: marginal and 1D ratio finiteness STOPs, allow_nan=False
+                                      (B_MARGINAL_FINITE_OFF, B_RATIO_FINITE_OFF, B_ALLOW_NAN).
+B2 C-135 without rebuild evidence ... FIXED: the built file's input shas must be the in135 records, no receipt
+                                      (B_CTL_IN135_OFF, B_CTL_RECEIPT_OFF).
+B3 W3 chi2 and C-DIFF missing ....... FIXED: shape_ratio_rel_err_stat from sumw2, W3 chi2_stat (report only), cdiff
+                                      mode (B_RELERR_DEN_DROPPED, B_CHI2_ABS, B_CDIFF_*).
+C1 install reinstall untested ....... FIXED with A1.
+C2 schema/receipt checks untested ... FIXED: a /1 file with the DEF 139 key; non-hex, short and integer digests.
+C3 weak tests ....................... FIXED: the legacy dict is unchanged and returned as-is (G_135_COPIES); exact D1
+                                      paths; a numerator-only zero bin (B_NUM_ZERO_UNCHECKED).
+D1 trial-merge revision (NIT) ....... FIXED: the README names the code head the receipt records.
+D2 merge-base baseline (NIT) ........ FIXED: the README states the baseline.
+
+## Reader output (verbatim)
+The main blocker is an installation order that lets a legacy `/1` nD ratio produce weights under DEF 139. I reproduced it in memory with the pinned dispatcher. The documented entry installs in the correct order on a fresh process. All five Python file hashes match the receipt for the 41-test, 32/32-mutant run. The packet lacks the full checkout and committed fixtures needed to rerun that suite.
+
+## A. Definition isolation and provenance
+
+- **BLOCKER — Installing the guard first lets nD ratios bypass it.** Call `ratio_guard139.install(sp, "139")` before `s5e_deform.install_ratio_truth(sp)`. The dispatcher wraps the guard and handles `ratio_nd` itself. A legacy W2 `/1` ratio then produces weights in DEF 139. A subsequent `ratio_guard139.install(sp, "135")` also succeeds because it sees only the outer dispatcher. Make guard installation fail if the nD dispatcher has yet to be installed. [ratio_guard139.py:68](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py:68) · [Pinned s5e_deform.py:74](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/pinned-excerpts/s5e_deform.py.txt:75)
+
+- **BLOCKER — The DEF 139 guard accepts an arbitrary receipt digest.** Take a legacy W1 ratio, rename its schema and ratio key to `/2` and `shape_ratio_def139`, add the DEF 139 declaration and two matching labels, and set `order3_receipt.sha256` to 64 zeros. The guard translates the legacy values and the consumer uses them. A 64-digit JSON integer also passes because the check coerces it to a string. Check a string digest against an independently pinned order-3 receipt digest. The standalone entry currently supplies only the definition. [ratio_guard139.py:47](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py:47) · [s5e_candidate139.py:26](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/s5e_candidate139.py:26)
+
+- **BLOCKER for production use — The unwired ensemble can still use a legacy ratio at 139.** This is the gap already documented in the README. Run the legacy ensemble entry on DEF 139 inputs with matching grid edges and a committed W1 `/1` ratio. The 1D consumer checks the edges and produces weights from the DEF 135 values. The producer binding needs to enforce both the guarded entry and the four new ratio digests. [README.md:55](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/README.md:55) · [Pinned s5n_pseudo.py:67](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/pinned-excerpts/s5n_pseudo.py.txt:68)
+
+- **SHOULD-FIX — Receipt matching can select a stale product.** A receipt containing `/scratch/OLD/gen5d/nuwro_cv_xsec5d.npz` and `/scratch/NEW/gen5d/nuwro_cv_xsec5d.npz` with different digests accepts either as W1’s numerator. Both collapse to the same relative name, and only duplicate digests are rejected. Reject duplicate product names relative to the authorized output root and check that receipt entries belong to that root. Local copies can still be matched by digest. [f0_ratio139.py:142](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:142)
+
+- **SHOULD-FIX — The builder can validate a digest for different bytes than it used.** If a prediction path is replaced after `np.load` opens it and before `sha256` reopens it, the ratio uses the first file’s cross sections and records the replacement’s digest. I reproduced acceptance with the replacement’s genuine receipt digest and a different ratio from the first file. The receipt itself is also parsed and hashed in separate reads. Hash and parse the same bytes in both cases. [f0_ratio139.py:120](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:120) · [f0_ratio139.py:230](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:230)
+
+- **SHOULD-FIX — Label validation accepts ambiguity and can reject the builder’s own output.** Both readers accept `pi+- +E-0.13957, or pi+- +E-0.135` because the second clause lacks a trailing comma. Conversely, the builder accepts `pi+- +E-0.139570,` through numeric equality, then the guard rejects the emitted label through string equality. Use one parser that rejects extra or malformed charged-pion clauses and applies the same mass comparison in both places. [f0_ratio139.py:134](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:134) · [ratio_guard139.py:53](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py:53)
+
+- **SHOULD-FIX — The guarded DEF 135 branch accepts unknown schemas.** Give it a W1-shaped dict with `schema: "s5n-eavail-ratio/3"`, `shape_ratio`, and no definition declaration. The guard passes it through and the 1D consumer uses its values because it reads the key without checking the schema. Allowlist the two legacy `/1` schemas in the guarded branch. A canonical `/2` and an intact translation are both refused when fed back through the guard. The pinned direct 1D reader accepts a hybrid `/2` carrying `shape_ratio`, so the README’s legacy-refusal claim should specify the canonical `/2` format. [ratio_guard139.py:37](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py:37) · [Pinned s5n_pseudo.py:73](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/pinned-excerpts/s5n_pseudo.py.txt:74)
+
+## B. Physics and numerics
+
+- **SHOULD-FIX — Finite inputs can produce a non-finite ratio that reaches the consumer.** In a toy W1 grid with an integrated-axis width of 2, numerator densities of `1e308` overflow during volume weighting. The positivity check lets `+inf` through, normalization yields `NaN`, and the CLI can serialize `[NaN, NaN]`. The guard and pinned consumer accept those values, yielding NaN weights. Check marginal contents, normalization totals and final ratios for finiteness before writing. [f0_ratio139.py:178](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:178) · [f0_ratio139.py:209](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:209)
+
+- **SHOULD-FIX — C-135 can report a pass without evidence of a rebuild.** Copy the committed W1 reference, add `row: "W1"` and `eavail_definition: {"name": "135"}`, and supply it as `--built`. The control reports a pass with zero deviation. It checks the reference digest but requires no provenance from the candidate build. Require a rebuild from pinned DEF 135 inputs or a trusted receipt binding the built file to those inputs. [f0_ratio139.py:240](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:240)
+
+- **SHOULD-FIX — The reports omit two scoped comparisons.** A W3 control reports maximum relative deviation and counts, with no `sumw2_flat`-based agreement statistic. Once both definitions exist, the CLI also has no per-cell 139/135 comparison for C-DIFF. Add those report fields and keep W3 report-only as declared. [f0_ratio139.py:260](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py:260) · [F0-RATIO139-SCOPE.md:88](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/scoping-f0-ratios/F0-RATIO139-SCOPE.md:88)
+
+For valid inputs, the retained axes, cell-volume weighting, normalized 1D fractions, densities passed to `ratio_from_contents`, and GiBUU’s flux-repaired denominator match the scope. The declared thresholds match the README. With the documented install order, both ratio-dependent truths reject `r=None`, and the ratio-free nominal path remains usable.
+
+## C. Tests and mutants
+
+- **SHOULD-FIX — The install test misses dispatcher reinstallation.** Delete the `_s5e_ratio_nd` copy on the guard wrapper and the idempotence test still passes. Reinstalling the candidate can then put the legacy dispatcher outside the guard. Test candidate reinstallation and guard-first ordering, and assert that a legacy nD ratio still fails. [test_f0_ratio139.py:600](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:600)
+
+- **SHOULD-FIX — The tests miss independent schema and receipt checks.** Removing just `KEY2 in ratio` from the 135 branch leaves the tests green because their `/2` fixtures still trip the schema check. Weakening the receipt digest regex to a nonempty check also survives because the fixtures exercise missing digests. Add a `/1` file carrying the reserved DEF 139 key and a present but invalid receipt digest. [test_f0_ratio139.py:555](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:555) · [test_f0_ratio139.py:584](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:584)
+
+- **SHOULD-FIX — Several tests can pass while the behavior named in the test is broken.** The byte-identity test compares weight bytes, so the guard could mutate legacy metadata without detection. The D1 test permits swapping W2’s MEC and CV inputs because it checks only the directory prefix for W1–W3. The 1D STOP test can pass with a denominator-only check because it zeros only the denominator. Assert the original legacy dict is unchanged, the exact ordered generator paths, and a STOP for a numerator-only zero bin. [test_f0_ratio139.py:520](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:520) · [test_f0_ratio139.py:439](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:439) · [test_f0_ratio139.py:163](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:163)
+
+## D. README and receipts
+
+- **NIT — The trial-merge claim names the wrong revision.** The README calls this a merge of the lane head, but the receipt records `70afc7a6`, while this review is for `a7450005`. The pin and manifest results apply to the recorded trial merge. Name its revision explicitly. [README.md:20](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/README.md:20) · [receipts/trial-merge.txt:1](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/receipts/trial-merge.txt:1)
+
+- **NIT — The pinned-module claim is broader than its test.** If `origin/main` changes a pinned module after the branch point, `test_no_pinned_module_is_edited` can still pass while the lane’s file differs from `origin/main`. The test compares with the merge base. State that baseline in the README. [README.md:43](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/README.md:43) · [test_f0_ratio139.py:654](/private/tmp/claude-501/s/748252580527/scratchpad/f0read/inputs/docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/test_f0_ratio139.py:654)
+
+FAIL

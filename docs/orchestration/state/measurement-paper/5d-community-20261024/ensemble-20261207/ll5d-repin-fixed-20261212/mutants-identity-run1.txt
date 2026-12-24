@@ -1,0 +1,15 @@
+module sha256 29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7
+test sha256 7dde5b13c33fca8004079a4a19b9427790ad91698e9d9833ee87e45f70e87921
+run 2026-12-12T05:54:25Z, python3 -B mutants_identity_check.py (also run under PYTHONHASHSEED=1,2,3: 11 killed each)
+BASELINE PASS []
+killed I1 rtol loosened to 1e-9 ['test_a_training_change_of_one_part_in_1e10_fails', 'test_the_real_arithmetic_passes_with_every_class_present', 'test_the_tolerance_table_is_the_declared_one']
+killed I2 unknown dtype gets a default ['test_refusals']
+killed I3 class (b) not checked ['test_a_nonzero_where_c_b_is_zero_fails_exactly']
+killed I4 class (c) not checked ['test_a_nonzero_where_c_is_zero_fails_exactly']
+killed I5 c_b>0==c accepted ['test_refusals']
+killed I6 finiteness not checked ['test_refusals']
+killed I7 the ratio inverted ['test_a_training_change_of_one_part_in_1e10_fails', 'test_the_real_arithmetic_passes_with_every_class_present']
+killed I8 the ref not scaled (old == new accepted) ['test_a_training_change_of_one_part_in_1e10_fails', 'test_the_real_arithmetic_passes_with_every_class_present', 'test_the_unfixed_member_fails']
+killed I9 negative completeness accepted ['test_refusals']
+killed I10 shape check dropped ['test_refusals']
+killed I11 mixed dtypes accepted ['test_refusals']

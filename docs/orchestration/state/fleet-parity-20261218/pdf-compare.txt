@@ -1,0 +1,27 @@
+== main_note (vm vs fleet)
+d55800824630c92753ac19abfdca2a31dfc5ee0813419d40a84d35a21b938fbd  vm/main_note.pdf
+3a88f6ebb79a299f492a4205b610b6a9733d93f99038569e6dc0895d4b8e4d63  fleet/main_note.pdf
+pages 30 30
+content-stream-diff pages 0 []
+streams 293 293 multiset-equal True only-a 0 only-b 0
+docinfo a {'/CreationDate': 'D:20261218170742Z', '/ModDate': 'D:20261218170742Z', '/Producer': 'pdfTeX-1.40.26'}
+docinfo b {'/CreationDate': 'D:20261218175105Z', '/ModDate': 'D:20261218175105Z', '/Producer': 'pdfTeX-1.40.26'}
+ID equal False
+== main_primer (vm vs fleet)
+fce182291e9cc46f6dd86293f12cb58beae7265c747a7606c2623d266bb5503a  vm/main_primer.pdf
+3fbee11834bbd06ed9629627a2a052aa6c985ca73ab3d04e4866cc8e1ae9e228  fleet/main_primer.pdf
+pages 16 16
+content-stream-diff pages 0 []
+streams 616 616 multiset-equal True only-a 0 only-b 0
+docinfo a {'/CreationDate': 'D:20261218170755Z', '/ModDate': 'D:20261218170755Z', '/Producer': 'pdfTeX-1.40.26'}
+docinfo b {'/CreationDate': 'D:20261218175111Z', '/ModDate': 'D:20261218175111Z', '/Producer': 'pdfTeX-1.40.26'}
+ID equal False
+== main_records (vm vs fleet)
+de792b6a5aff8ca4ef7970d951a9b235a9adb20158bd9777fc439b7d494b0218  vm/main_records.pdf
+6815f74741bec4b21f49528a624fe9ed2efc3ec79babaed57d122acbd3c3328b  fleet/main_records.pdf
+pages 204 204
+content-stream-diff pages 0 []
+streams 900 900 multiset-equal True only-a 0 only-b 0
+docinfo a {'/CreationDate': 'D:20261218170849Z', '/ModDate': 'D:20261218170849Z', '/Producer': 'pdfTeX-1.40.26'}
+docinfo b {'/CreationDate': 'D:20261218175142Z', '/ModDate': 'D:20261218175142Z', '/Producer': 'pdfTeX-1.40.26'}
+ID equal False

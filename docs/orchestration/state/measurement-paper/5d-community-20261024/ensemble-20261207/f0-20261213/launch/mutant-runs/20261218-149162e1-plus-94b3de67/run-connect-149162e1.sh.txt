@@ -1,0 +1,22 @@
+#!/bin/bash
+# Connect-only mutant run at 149162e1 (59 mutants), in parallel with chain 4077335 (DIR 18T: connect's bytes are the
+# same at H and H2). Needs an ops slot GO. Mirror via the runner (mkdtemp under TMPDIR); nice 19; BLAS=1; one runner.
+set -u
+H=149162e1d22167abead86b1baa9f1ddcbe1d7b10
+O=/home/agent/eav139-notes/mut/149162e1-connect; LOG=$O/slot.log
+F0=/home/agent/wt-eav139/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213
+PY=/home/agent/miniconda3/bin/python3; T=7200
+echo "RUN start $(date -u +%FT%TZ) pid=$$" >> "$LOG"
+cd "$F0/launch" || { echo "ABORT connect: no dir" >> "$LOG"; exit 2; }
+[ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --porcelain)" ] \
+  || { echo "ABORT connect: HEAD is not $H or the tree is dirty $(date -u +%FT%TZ)" >> "$LOG"; exit 2; }
+echo "CENSUS connect $(date -u +%FT%TZ): [$(pgrep -fa '[m]utants_f0_|[t]est_f0_' | grep -v "^$$ " | cut -c1-160 | tr '\n' ';')]" >> "$LOG"
+echo "START connect head=$H $(date -u +%FT%TZ) nice=19 BLAS=1 stop=${T}s" >> "$LOG"
+TMPDIR=/home/agent/.t-eav139 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  timeout "$T" nice -n 19 "$PY" -I tests/mutants_f0_connect.py > "$O/connect-full-run.txt" 2>&1
+rc=$?
+echo "END connect head=$H $(date -u +%FT%TZ) rc=$rc last=[$(tail -n 1 "$O/connect-full-run.txt")]" >> "$LOG"
+[ "$(git -C "$F0" rev-parse HEAD)" = "$H" ] && [ -z "$(git -C "$F0" status --porcelain)" ] \
+  && echo "TREE clean at $H after the run" >> "$LOG" || echo "TREE CHANGED during the run" >> "$LOG"
+echo "RUN done $(date -u +%FT%TZ) rc=$rc" >> "$LOG"
+exit $rc

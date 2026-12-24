@@ -1,0 +1,13 @@
+start=2026-12-15T16:49:35Z host=omni-fleet sha=f98dcb27681813b4ab928cf834d308a6a6f8c116 pid=3919980
+selected/defined (pre-check, runner filter): 2 330
+cmd: nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only S11  --only S55 
+snapshot README.md=00a39ba1f947 connect_tapestage.sh=9e6e919c8b5f fetch_tapestage.sh=9061f7c2829a login_tapestage.sh=402c4f36e216 make_tapestage.py=f67a3ee750f6 mutants_tapestage.py=2cff3953ae25 recv_stage0.py=4f9473793e8a sbatch_tapestage.sh=ea806cac1d40 send_stage0.sh=5b3af52175fb stage_tape.py=3620e6c4e48f test_tapestage.py=f8b0c2fdcc9a
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+KILLED   S11 only the write-time hash is checked  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='of_inputs_5d.
+KILLED   S55 the a3 copy is not re-read  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='boot_b2.npz.p
+mutants: 2 run of 330 defined, 0 not killed
+runner end=2026-12-15T16:53:22Z secs=227 rc=0
+end=2026-12-15T16:53:22Z secs=227 rc=0
+tree clean after

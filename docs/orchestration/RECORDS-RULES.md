@@ -52,6 +52,10 @@ the merge. Each check is its own named step, and every step runs even when an ea
 - the note checkers' tests: `pytest` on `docs/analysis-note/test_check_sec4_receipts.py` (one pinned package,
   `pytest==8.3.4`, is installed for it), and `check_note_records.py --self-test` (on `records-inventory-base.json`)
   and `--self-test-pin`. `build_all.sh` runs the checkers themselves locally, not these tests;
+- the citation ledger (since 2026-12-20, DIR-OK-CITATION-LEDGER-1220): `docs/analysis-note/check_citation_ledger.py`
+  (every cited bib entry agrees with `citation_ledger.tsv`, the INSPIRE ledger) and `pytest` on
+  `test_check_citation_ledger.py`. Both are offline; `fetch_citation_ledger.py`, the one networked step that
+  rewrites the ledger, is run by hand and never in CI;
 - `build_all.sh`'s own harness, `pytest` on `docs/analysis-note/test_build_all.py` (since 2026-11-01): the real script
   in a sandbox with a fake `latexmk` and `pdftotext` and stubbed checkers and generators, in both directions. It
   needs no LaTeX;
@@ -69,8 +73,36 @@ the merge. Each check is its own named step, and every step runs even when an ea
   numerical suite, one of whose preconditions is platform-dependent), `tests/test_mnv_guarded_run.py`
   and `tests/test_uq_remediation.py`. Each holds a closed set of the tree exact, and five of them sat red on main
   because nothing ran them. One step installs `numpy==1.26.4`, `scipy==1.15.2` and `scikit-learn==1.6.1` for them;
+- the class verifier's `ensemble-20261207/class-verifier-20261209/test_class_verify_f0.py` (since 2026-12-24, the director), in the
+  same job: it holds the list of programs that read a class verifier's report exact, and sat red on main from 2026-12-22 on;
 - `docs/orchestration/test_verify_receipt_artifacts.py` (since 2026-12-02): its pinned-exemption tests hold
   `EXEMPT_BARE` equal to the director's rulings, so a new pin needs its test row in the same change;
+- the launch packages' own test suites (since 2026-12-14, the director, after #2167 merged with arrays-a's
+  `test_arrays_a_scripts.py` red): `docs/orchestration/launch_suites.py --self-test`, then `launch_suites.py`, which
+  runs every tracked `test_*.py` under the directory of each `ACTIVE` row of `docs/orchestration/login-pins.txt`, plus
+  the packages in its `EXTRA_PACKAGES` (F0, order3). It fails closed on an ACTIVE package with no tests, a stale
+  `EXCLUDED` entry, an `EXCLUDED` entry without a reason, an owner and a date (rule D02), a discovered suite that is
+  neither run nor excluded, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite
+  that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date.
+  Since 2026-12-21 (the director, after #2465 filled the runner's disk twice) it also samples each suite's private
+  TMPDIR, prints one `DISK` line per suite (TMPDIR peak and leftover, free disk before, after and lowest), and kills
+  and fails a suite whose TMPDIR passes `DISK_BUDGET_MB`, naming the suite and its peak. Since 2026-12-24 (the director)
+  two jobs, `launch-packages-1` and `-2`, each run one half (`--part 1/2`, `--part 2/2`); a failed suite is printed at
+  once. Each half reports the files it ran, and the last job fails unless every planned file ran in exactly one half;
+- the workflow's own rules (since 2026-12-24): `docs/orchestration/test_record_checks_workflow.py` fails when a job is
+  missing from `needs:` of `record-checks`, when another job's name could be taken for it, or when the last job's program
+  would pass a failed job, a suite that neither half ran, or one that both ran;
+- the tests of four code folders (since 2026-12-24, the director, after `test_freeze139.py` sat red on main):
+  `launch_suites.py --folder nd-unfolding/joint139 --folder nd-unfolding/closure139
+  --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit` runs every tracked `test_*.py` in them under the
+  same rules, in the job `code-folders`. A step before it installs `lightgbm==4.6.0` and `strace`, without which two of
+  these files skip tests;
+- the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
+  --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
+  Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or
+  `comment-fixes.tsv` naming its commit, one `records-reorg/post-files.tsv` row for a records file added after the
+  reflow (it covers that file's text at its add commit only), or, for `values_fived16.tex` and `values_landed.tex`,
+  the producer's own `--check` passing in the same run (a SKIP is no pass);
 - a last step that fails if any check modified the checkout.
 
 **Why `--base`.** In CI nothing is staged and HEAD already contains the change, so the two checks that compare a
@@ -95,7 +127,27 @@ regenerate.
 - the loop-ledger advisory (`probes/probe-20260922-ledger-reconciles.py`): it warns and never blocks, it runs only
   when its report is staged, and it needs `markdown-it-py`;
 - the checks the hook header declines (`generate_live_state.py --check-freshness`, `merge_guard.sh`,
-  `nd-unfolding/pet/check_canonical_designation.py`), for the reasons given there.
+  `nd-unfolding/pet/check_canonical_designation.py`), for the reasons given there;
+- the MANIFEST gate, `MANIFEST current (staged tree)` (since 2026-12-20, `DIR-OK-MANIFEST-HOOK-DESIGN-1220`). It runs
+  only when the commit stages an Add, Delete or Rename, or changes `MANIFEST-overrides.tsv` or `generate_manifest.py`,
+  and it judges the index through a throwaway commit object (`generate_manifest.py --check --at-sha <object>`). CI
+  needs no copy of it, because CI already runs the whole-tree `generate_manifest.py --check --at-sha HEAD`, which this
+  gate moves to commit time. Its tests, `docs/orchestration/test_precommit_manifest_gate.py` (the hook's own `run()`
+  and gate block in a scratch repository) and `mutants_precommit_manifest_gate.py`, are run by hand; wiring them into
+  the workflow is a `.github` change, which is the director's to make.
+  **In a sparse clone** (`DIR-RULING-SPARSE-TEMP-CLONES-1220`) the gate works as everywhere, because it reads objects
+  only. The plain regeneration, `python3 docs/orchestration/generate_manifest.py`, reads the working tree: in the
+  sparse clone measured it FAILED CLOSED (rc 2, `lib/tree_state.py` outside the sparse set; it wrote nothing). Only
+  the objects path below was measured against a full-clone regeneration, so in a sparse clone regenerate from objects,
+  after staging your adds, deletes and renames:
+
+      git add <new files>
+      python3 docs/orchestration/generate_manifest.py --at-sha "$(git commit-tree "$(git write-tree)" -p HEAD -m regen)" > docs/orchestration/MANIFEST.tsv
+      git add docs/orchestration/MANIFEST.tsv
+
+  `--at-sha` prints exactly the file's bytes (at `eb3d156c`, `cmp` against the committed `MANIFEST.tsv`: identical),
+  and after a probe add this gave the same `MANIFEST.tsv` as a full-clone regeneration (sha256 `0f3834bf…` both
+  ways). Measured 2026-12-20 by infra-247 in a non-cone sparse clone with five files checked out.
 
 **At commit time, in worktrees, the checks still do not run.** This clone's `core.hooksPath` is the absolute path
 `/Users/josephbailey/local-research/MINERvA-OmniFold/.githooks`, the shared checkout's hook directory, and its

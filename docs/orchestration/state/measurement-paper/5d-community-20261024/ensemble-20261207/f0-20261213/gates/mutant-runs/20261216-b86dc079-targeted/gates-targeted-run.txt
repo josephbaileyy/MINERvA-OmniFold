@@ -1,0 +1,3 @@
+BASELINE rc=0 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+P1-pack-unbounded KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+MUTANTS killed=1/1 survivors=-

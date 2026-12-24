@@ -1,0 +1,9 @@
+04:49:59.554 FULL PLANT RUN (--run): 537 plants
+04:49:59.559 JOBS-SNAPSHOT /Users/josephbailey/cov2d-ops/scratchpad-20261212/status-passes/status-20261212T224804Z/status.txt sha256 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured ['2026-12-12T22:48:16Z'] (the live-job list of EVERY fence run below)
+04:50:31.236 baseline rc=0 ['RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z CLEAR']
+04:51:01.341 OK   fail-closed: prot with 35 lines              rc=1
+04:51:01.342 TARGETED RERUN of 1 plant(s): ['R5 --all dropped from sqall (behaviour)']
+04:51:32.000 MISS R5 --all dropped from sqall (behaviour)      rc=1 gates=2 | want 'R4/R5 login probe submit2: live job in a hidden partition'
+04:51:32.001      docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh is 0ca1a4a354585fb6, not the stated b68c7978ccdd7c4b | connect SL_SHA b68c7978ccdd7c4bc79df4904cc1f4d61cb11ab06f5b184ea296f8c82008b5f2 is not the blob of login_tapestage.sh 0ca1a4a354585fb6 || RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z STOP (2 gates)
+04:51:32.001 plants: 1 (+1 fail-closed) | misses+baseline failures: 1
+04:51:32.001 RESULT: MISSES

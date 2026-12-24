@@ -1,0 +1,406 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "965ed64ce10b673d0a04c107943535666a5c2a5e",
+ "names": [
+  "SSH_WATCH_NO_KILL",
+  "SSH_WATCH_NO_KILL_STAGE",
+  "SSH_WATCH_NO_CONT",
+  "SSH_NO_POSTCHECK",
+  "SSH_NO_PRECHECK",
+  "SSH_PRECHECK_KILL0",
+  "SSH_STDIN_LOST",
+  "SSH_RC_LOST",
+  "SSH_WATCH_KILLS_ALWAYS",
+  "SSH_WATCH_IGNORES_LAUNCHER",
+  "SSH_WATCH_ZOMBIE_LAUNCHER",
+  "ALIVE_ZOMBIE_OK",
+  "SUBMIT_ID_NOT_LOGGED",
+  "SUBMIT_ERREXIT_UNSAFE",
+  "SUBMIT_FAILURE_PASSES",
+  "REC_STATUS_IGNORED",
+  "REC_LINKS_ANYWAY",
+  "REC_TEMP_LEFT",
+  "REC_NO_EXACT_DEST",
+  "REC_NESTED_LEFT",
+  "REC_RM_OTHERS",
+  "REC_UNSET_ARG",
+  "START_UNCHECKED",
+  "START_UNCHECKED_STAGE",
+  "CODE_DIRECT",
+  "RECFAIL_IGNORED",
+  "END_FAIL_NOT_COUNTED",
+  "JOBID_FAIL_NOT_COUNTED",
+  "STOP_STDOUT_ONLY",
+  "STOP_ERREXIT_UNSAFE",
+  "STOP_ERREXIT_UNSAFE_STAGE",
+  "STAGE_STOP_PRINTED_LATE",
+  "STOP_DECISION_FROM_FILE_STAGE",
+  "STOP_NOT_BINARY",
+  "STOP_NOT_BINARY_STAGE",
+  "STOP_GREP2_IGNORED",
+  "STOP_GREP2_IGNORED_STAGE",
+  "STOP_NO_MATCH_IS_STOP",
+  "STOP_NO_MATCH_IS_STOP_STAGE",
+  "STOP_REC_FAIL_NOT_COUNTED",
+  "STOP_PRECEDENCE_OFF",
+  "STAGE_RC_FROM_RECEIPT",
+  "STAGE_GRC_NOT_KEPT",
+  "STAGE_RC_FAIL_NOT_COUNTED",
+  "STAGE_RC_IGNORED",
+  "RECORDS_OPTIONAL"
+ ],
+ "harness_sha256": "2004cbdb616770c3789548011e3784a072744488e6d2039a7c910b15ca53bdd2",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "995287c4d88a1249b9ed430635badf79e6ea62e691bec0b163a41393df1373f2",
+  "test_connect_order3.py": "fd18144d8c391da82e281e9b918ceba6f6dad8e56c8513d8e080eab2e6851baa",
+  "eav139_order3_connect.sh": "d73632b02cc21fdc79be8f873931ed8f2340e681692f0a08b3925292dbbbf4c7"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 123,
+   "not_ok": [],
+   "skipped_no_root": [
+    "test_darwin_run_holds_caffeinate"
+   ],
+   "tail": [
+    "Ran 126 tests in 906.015s",
+    "",
+    "OK (skipped=1)"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "stagec",
+   "name": "STAGE_RC_IGNORED",
+   "test": "test_stage_nonzero_without_stop_line",
+   "verdict": "killed",
+   "why": "test_stage_nonzero_without_stop_line FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "RECORDS_OPTIONAL",
+   "test": "test_pass_needs_both_records",
+   "verdict": "killed",
+   "why": "test_pass_needs_both_records FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_WATCH_NO_KILL",
+   "test": "test_launcher_killed_mid_call_kills_the_child",
+   "verdict": "killed",
+   "why": "test_launcher_killed_mid_call_kills_the_child FAIL (+5 more)"
+  },
+  {
+   "target": "stagec",
+   "name": "SSH_WATCH_NO_KILL_STAGE",
+   "test": "test_caf_dying_mid_call_kills_the_child_and_refuses",
+   "verdict": "killed",
+   "why": "test_caf_dying_mid_call_kills_the_child_and_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_WATCH_NO_CONT",
+   "test": "test_a_stopped_child_is_still_ended",
+   "verdict": "killed",
+   "why": "test_a_stopped_child_is_still_ended FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_NO_POSTCHECK",
+   "test": "test_caf_dying_mid_call_kills_the_child_and_refuses",
+   "verdict": "killed",
+   "why": "test_caf_dying_mid_call_kills_the_child_and_refuses FAIL (+2 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_NO_PRECHECK",
+   "test": "test_dead_caf_before_the_call_starts_no_ssh",
+   "verdict": "killed",
+   "why": "test_dead_caf_before_the_call_starts_no_ssh FAIL (+2 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_PRECHECK_KILL0",
+   "test": "test_a_zombie_caf_starts_no_ssh",
+   "verdict": "killed",
+   "why": "test_a_zombie_caf_starts_no_ssh FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_STDIN_LOST",
+   "test": "test_stdin_and_status_pass_through",
+   "verdict": "killed",
+   "why": "test_stdin_and_status_pass_through FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_RC_LOST",
+   "test": "test_stdin_and_status_pass_through",
+   "verdict": "killed",
+   "why": "test_stdin_and_status_pass_through FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_WATCH_KILLS_ALWAYS",
+   "test": "test_a_live_caf_lets_a_long_call_finish",
+   "verdict": "killed",
+   "why": "test_a_live_caf_lets_a_long_call_finish FAIL (+3 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_WATCH_IGNORES_LAUNCHER",
+   "test": "test_launcher_killed_with_caf_alive_kills_the_child",
+   "verdict": "killed",
+   "why": "test_launcher_killed_with_caf_alive_kills_the_child FAIL (+2 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SSH_WATCH_ZOMBIE_LAUNCHER",
+   "test": "test_launcher_killed_and_unreaped_kills_the_child",
+   "verdict": "killed",
+   "why": "test_launcher_killed_and_unreaped_kills_the_child FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "ALIVE_ZOMBIE_OK",
+   "test": "test_alive_is_false_for_a_zombie",
+   "verdict": "killed",
+   "why": "test_alive_is_false_for_a_zombie FAIL (+3 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SUBMIT_ID_NOT_LOGGED",
+   "test": "test_a_printed_id_from_a_failed_call_is_logged",
+   "verdict": "killed",
+   "why": "test_a_printed_id_from_a_failed_call_is_logged FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "SUBMIT_ERREXIT_UNSAFE",
+   "test": "test_a_printed_id_is_logged_under_errexit",
+   "verdict": "killed",
+   "why": "test_a_printed_id_is_logged_under_errexit FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "SUBMIT_FAILURE_PASSES",
+   "test": "test_a_failed_call_with_no_id_is_the_plain_refusal",
+   "verdict": "killed",
+   "why": "test_a_failed_call_with_no_id_is_the_plain_refusal FAIL (+2 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_STATUS_IGNORED",
+   "test": "test_a_failing_command_leaves_no_file",
+   "verdict": "killed",
+   "why": "test_a_failing_command_leaves_no_file FAIL (+3 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_LINKS_ANYWAY",
+   "test": "test_a_failing_middle_of_a_group_leaves_no_file",
+   "verdict": "killed",
+   "why": "test_a_failing_middle_of_a_group_leaves_no_file FAIL (+3 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_TEMP_LEFT",
+   "test": "test_a_good_record",
+   "verdict": "killed",
+   "why": "test_a_good_record FAIL (+2 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_NO_EXACT_DEST",
+   "test": "test_a_directory_appearing_at_file_is_not_a_record",
+   "verdict": "killed",
+   "why": "test_a_directory_appearing_at_file_is_not_a_record FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_NESTED_LEFT",
+   "test": "test_a_directory_appearing_at_file_is_not_a_record",
+   "verdict": "killed",
+   "why": "test_a_directory_appearing_at_file_is_not_a_record FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_RM_OTHERS",
+   "test": "test_rec_removes_only_its_own_temp",
+   "verdict": "killed",
+   "why": "test_rec_removes_only_its_own_temp FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "REC_UNSET_ARG",
+   "test": "test_usage",
+   "verdict": "killed",
+   "why": "test_usage FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "START_UNCHECKED",
+   "test": "test_every_record_write_in_both_connects_is_checked",
+   "verdict": "killed",
+   "why": "test_every_record_write_in_both_connects_is_checked FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "START_UNCHECKED_STAGE",
+   "test": "test_every_record_write_in_both_connects_is_checked",
+   "verdict": "killed",
+   "why": "test_every_record_write_in_both_connects_is_checked FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "CODE_DIRECT",
+   "test": "test_every_record_write_in_both_connects_is_checked",
+   "verdict": "killed",
+   "why": "test_every_record_write_in_both_connects_is_checked FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "RECFAIL_IGNORED",
+   "test": "test_an_earlier_failed_record_ends_in_7",
+   "verdict": "killed",
+   "why": "test_an_earlier_failed_record_ends_in_7 FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "END_FAIL_NOT_COUNTED",
+   "test": "test_a_failed_end_record_ends_in_7",
+   "verdict": "killed",
+   "why": "test_a_failed_end_record_ends_in_7 FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "JOBID_FAIL_NOT_COUNTED",
+   "test": "test_a_failed_jobid_record_is_named_and_the_run_goes_on",
+   "verdict": "killed",
+   "why": "test_a_failed_jobid_record_is_named_and_the_run_goes_on FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_STDOUT_ONLY",
+   "test": "test_stop_line_on_stderr_is_a_stop",
+   "verdict": "killed",
+   "why": "test_stop_line_on_stderr_is_a_stop FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_ERREXIT_UNSAFE",
+   "test": "test_the_scan_is_safe_under_errexit",
+   "verdict": "killed",
+   "why": "test_the_scan_is_safe_under_errexit FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STOP_ERREXIT_UNSAFE_STAGE",
+   "test": "test_the_scan_is_safe_under_errexit",
+   "verdict": "killed",
+   "why": "test_the_scan_is_safe_under_errexit FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_STOP_PRINTED_LATE",
+   "test": "test_stage_prints_a_stop_before_its_downloads",
+   "verdict": "killed",
+   "why": "test_stage_prints_a_stop_before_its_downloads FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STOP_DECISION_FROM_FILE_STAGE",
+   "test": "test_stage_stop_branch_uses_the_scan_not_the_receipt",
+   "verdict": "killed",
+   "why": "test_stage_stop_branch_uses_the_scan_not_the_receipt FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_NOT_BINARY",
+   "test": "test_a_stop_after_binary_bytes_is_found",
+   "verdict": "killed",
+   "why": "test_a_stop_after_binary_bytes_is_found FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STOP_NOT_BINARY_STAGE",
+   "test": "test_a_stop_after_binary_bytes_is_found",
+   "verdict": "killed",
+   "why": "test_a_stop_after_binary_bytes_is_found FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_GREP2_IGNORED",
+   "test": "test_an_unreadable_log_counts_as_a_stop",
+   "verdict": "killed",
+   "why": "test_an_unreadable_log_counts_as_a_stop FAIL (+1 more)"
+  },
+  {
+   "target": "stagec",
+   "name": "STOP_GREP2_IGNORED_STAGE",
+   "test": "test_an_unreadable_log_counts_as_a_stop",
+   "verdict": "killed",
+   "why": "test_an_unreadable_log_counts_as_a_stop FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_NO_MATCH_IS_STOP",
+   "test": "test_no_stop_is_an_empty_record",
+   "verdict": "killed",
+   "why": "test_no_stop_is_an_empty_record FAIL (+2 more)"
+  },
+  {
+   "target": "stagec",
+   "name": "STOP_NO_MATCH_IS_STOP_STAGE",
+   "test": "test_good_stage",
+   "verdict": "killed",
+   "why": "test_good_stage FAIL (+6 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_REC_FAIL_NOT_COUNTED",
+   "test": "test_an_unwritable_receipt_keeps_the_stop",
+   "verdict": "killed",
+   "why": "test_an_unwritable_receipt_keeps_the_stop FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STOP_PRECEDENCE_OFF",
+   "test": "test_after_a_stop_every_refusal_of_the_fetch_exits_8",
+   "verdict": "killed",
+   "why": "test_after_a_stop_every_refusal_of_the_fetch_exits_8 FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_RC_FROM_RECEIPT",
+   "test": "test_a_failed_rc_receipt_does_not_stop_the_pass_checks",
+   "verdict": "killed",
+   "why": "test_a_failed_rc_receipt_does_not_stop_the_pass_checks FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_GRC_NOT_KEPT",
+   "test": "test_a_failed_download_still_refuses",
+   "verdict": "killed",
+   "why": "test_a_failed_download_still_refuses FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_RC_FAIL_NOT_COUNTED",
+   "test": "test_a_failed_rc_receipt_does_not_stop_the_pass_checks",
+   "verdict": "killed",
+   "why": "test_a_failed_rc_receipt_does_not_stop_the_pass_checks FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 46,
+  "killed": 46
+ }
+}

@@ -1,0 +1,34 @@
+You are a second reader. This is READ-ONLY work: never write, move or delete any file except your one report. Write your report to stdout only.
+
+## Context
+This packet holds a change set for an HPC physics analysis pipeline: the diff `branch.diff`, plus full copies of the files it touches and their context. HEAD.txt gives the commit.
+
+The change adds two "classes" of production jobs, `laterals139` and `periods139`, to an array driver:
+- `run_arrays_a.py`: the driver. See CLASSES, `check_table_139`, `check_rebind139`, `fetch_block_once` and `dump_tables_139`.
+- `make_arrays_a_tables.py`: the table generator. See `build_laterals139`, `build_periods139`, `class_validation`, `rebind_inputs`, `period_children` and `rebind_member`.
+- `inputs-139-rebind-20261216/`: an input manifest builder and its tests.
+- `tests/test_rebind139_classes.py`: the new tests.
+- A one-item declaration addition, plus a hand re-pin in an inactive package (`ll5d-pilot-part-20261210/README.md` explains it).
+
+## Intended rules
+1. Each member job re-runs a committed 135-definition command, with ONLY `--npz`, `--bkg`, their `--expect-*-sha256` and `--out` re-pointed to entries of the new manifest. Every other argv token must be unchanged.
+2. The manifest is built only from committed receipts, and every entry's receipt must hold its sha256. `inputs-139.json` must stay byte-identical.
+3. Each class's validation (a "done marker") must be EXACTLY the block its COMMITTED fetch file dumps at that absolute path.
+   - The fetch is read at a pinned sha256.
+   - The fetch must end `end=... rc=0` with no FETCH-ERROR line.
+   - A header forged inside a log tail must never select evidence. lateral-redump's fetcher (`latredump_fetch.sh`) does NOT escape tails; `fetch_f.sh` does.
+4. The member code set equals the validation's executed code set, re-hashed at the class's producer commit.
+5. periods139 has ONE anchor (5b_ALL), reproduced against U-B lane 0's product. It is a gate, not a member.
+6. Tests must compute expected values independently of the code under test, and must not pass vacuously.
+
+## Questions
+A. Correctness. Find any way a table or input could pass the driver's checks (`check_table` → `check_table_139` → `check_rebind139` / `dump_tables_139`) while violating rules 1–5. Examples: a substituted fetch, a forged header, a wrong producer, a member argv differing in a non-re-pointed token, a roster or manifest mismatch, a validation of the wrong class. Name the exact code path.
+B. `fetch_block_once`. Is the once-only rule sufficient against forgery for BOTH fetch formats? Is there a format where a legitimate fetch prints the done path twice, which would cause a false refusal?
+C. Tests. Do any tests pass for the wrong reason (for example, a refusal raised by an earlier check than the one named)? Do any expected values come from the code under test?
+D. The declaration item and the re-pin README. Is anything stated there that the diff does not support?
+
+## Report format
+Label each finding BLOCKER, MAJOR, MINOR or NIT. For each, give file:line, the concrete failure scenario, and a suggested fix. End with exactly one line: `VERDICT: READY` or `VERDICT: NOT READY`.
+
+## Redaction note
+The packet filter refuses any line naming the protected-path fence (and a few filtered words). Those lines are replaced by a `# [REDACTED ...]` comment, in the copies only. Treat the redacted lines as correct fence and path plumbing that is out of scope. Do not report a redaction as a defect.

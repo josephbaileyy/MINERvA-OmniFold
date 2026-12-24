@@ -1,0 +1,11 @@
+# ll5d_debug_gate.py (sha256 cbca183326fa6af5ed4ea3add60502c023e38c5c4894a0ba848b10e2ebf4e88d, hub/resume/ens-build-files) on the
+# fetch s.out at 4ba1f7be, launch tree /home/agent/ens-ll5d-run detached at M 7301ac57 (clean), miniconda python3, nice 19.
+# DIR-GO-LL5D-DEBUG-FETCH-COND-20261215: record PASS/STOP/REFUSED verbatim. Console follows (workdir path is scratch).
+$ env -u PYTHONPATH ~/miniconda3/bin/python3 -B ~/director-tools/hub/resume/ens-build-files/ll5d_debug_gate.py /home/agent/ens-ll5d-run <fetch s.out @4ba1f7be> ensemble-debug-ll5d-rerun-20261215T112720Z <workdir> rerun
+2026-12-15T11:52:27Z
+extracted ENS-DEBUG-PW.json sha256=d4b6695d31314b26a45fce3e571d23b95e1484748de090968d9cb2f610cd5fef bytes=159
+extracted debug/debug-run.json sha256=f0d37620ad0265a1ae33280230cc335665338f9d4dc986242a26a944f05446b6 bytes=29424
+tables PASS against tables/SHA256SUMS (5 files; COMMIT e77865b43cd7e83240116ea1078e79eaa4c8567a, PRODUCER a4fde1d9cae498d39161dd0478de95258db36c69)
+DEBUG_GATE PASS {"pass": true, "path": "/tmp/claude-1000/s/361158405982/scratchpad/rd/gate-rerun.2B9T/ensemble-debug-ll5d-rerun-20261215T112720Z/debug/debug-run.json", "sha256": "f0d37620ad0265a1ae33280230cc335665338f9d4dc986242a26a944f05446b6"}
+RECEIPT-ARG <P>/ensemble-debug-ll5d-rerun-20261215T112720Z/debug/debug-run.json:f0d37620ad0265a1ae33280230cc335665338f9d4dc986242a26a944f05446b6   (the submit's 4th login arg; <P> = the login's pscratch root)
+rc=0

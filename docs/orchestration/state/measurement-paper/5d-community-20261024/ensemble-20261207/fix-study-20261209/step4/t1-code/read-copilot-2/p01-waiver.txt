@@ -1,0 +1,12 @@
+DIR-WAIVER-P01-PREGATE-20261215
+# Copilot read sent 2026-12-10, before the P01 gate (2026-12-15); the after-the-fact verdict below is
+# hub/outside_packet_filter.py run on the packet rebuilt byte for byte (every file sha256 equals run.txt's list).
+# packet ~/second-reads/fs4-t1-guard-20261210/in, sent 2026-12-10T16:06:40Z; rebuilt from git: nd-unfolding files at 02f8676c4a0dfcea14fa67e842feb073370397f8, guard.diff = git diff 02f8676c~1 02f8676c -- nd-unfolding docs, prompt.txt = the committed copy here
+# filter output: OUTSIDE-PACKET PASS  (rc 0); run by limitation-resolver lane 2026-12-16T17:26:44Z
+# rebuilt packet listing (outside_read.sh listing()):
+#   275a11ebb2ced8c0ceb0dd532b3c1468f7eca38395757e4e0169e1905dcd92d8  ./fs4_t1_runner_mutation.py
+#   39ca6af3a0ba2cf6d9131d6fbe5e22d5abfee2e952d2a6597dfb93410c84f10c  ./guard.diff
+#   6d1f117d1f798834277e9a64c6d6f7449514e4b1c3d03d393dc33b395e93cc0e  ./prompt.txt
+#   487608dc17183e6cc7e362a67e40f10a59416cb61dea06ed9dda02b35ad2ee33  ./sbatch_fs4_t1.sh
+#   c85f5c1e9a81510ec897ca7691dabd9c31a1e838d519207bab483a2a432a8525  ./test_fs4_t1_runner.py
+P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=05b0c87d1e949c99bac9c0b5cad62e901415135dc0adbc0bda4bef9d77054c54 utc=2026-12-16T17:26:44Z

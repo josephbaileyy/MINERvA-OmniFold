@@ -1,0 +1,28 @@
+local start 2026-12-21T17:50:14Z token=ACK-COV2D-STATUS-20261221T175008Z ids=63622415,63622416,63622417,63622418,63622419,63622420 qos=0
+status host=login33 utc=2026-12-21T17:50:17Z ids=63622415,63622416,63622417,63622418,63622419,63622420 qos=0
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63622415|fs4t1_prep|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-21T09:34:24|2026-12-21T09:34:46|2026-12-21T09:41:23|00:06:37|00:30:00|None
+63622416|fs4t1_run_0|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-21T09:34:24|2026-12-21T09:42:06|Unknown|00:08:11|00:45:00|Dependency
+63622417|fs4t1_run_1|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-21T09:34:25|Unknown|Unknown|00:00:00|00:45:00|None
+63622418|fs4t1_run_2|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-21T09:34:25|Unknown|Unknown|00:00:00|00:45:00|None
+63622419|fs4t1_run_3|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-21T09:34:25|Unknown|Unknown|00:00:00|00:45:00|None
+63622420|fs4t1_readout_main|gpu_ss11|gpu_debug|PENDING|0:0|2026-12-21T09:34:25|Unknown|Unknown|00:00:00|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63622420|fs4t1_readout_main|gpu_ss11|gpu_debug|PENDING|Dependency|N/A|0:00|30:00
+63622419|fs4t1_run_3|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|45:00
+63622418|fs4t1_run_2|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|45:00
+63622417|fs4t1_run_1|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|45:00
+63622416|fs4t1_run_0|gpu_ss11|gpu_regular|RUNNING|None|2026-12-21T09:42:06|8:11|45:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63622417|fs4t1_run_1|PENDING|Dependency|N/A
+63622418|fs4t1_run_2|PENDING|Dependency|N/A
+63622419|fs4t1_run_3|PENDING|Dependency|N/A
+63622420|fs4t1_readout_main|PENDING|Dependency|N/A
+== rc 0
+== end
+connect rc 0; local end 2026-12-21T17:50:17Z

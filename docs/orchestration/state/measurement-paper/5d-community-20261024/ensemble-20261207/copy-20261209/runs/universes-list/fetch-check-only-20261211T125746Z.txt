@@ -1,0 +1,3 @@
+gates passed: launcher cf92525841f5b0f5ecf173fdd49af38d66c9e6a096bea5c306abb61aa2de6ea8, fetch universes list, script 9faf8f9d6b061761645d92a6d2ef97f09070e1b36330ed4941ca7bc813bda467, token ACK-COV2D-COPYLISTFETCH-20261211T125734Z, AC, cert 54647s
+check-only: no connect made
+rc=0

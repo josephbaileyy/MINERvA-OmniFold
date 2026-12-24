@@ -1,0 +1,11 @@
+periodsfix DEBUG: launch notes (ibu-chi, 2026-12-22), written before the launch
+
+GO: GO-PERIODSFIX-DEBUG-1222 (the director), form periodsfix-debug.md sha256 c0c9caad8ea0dd342257917b6d06e0937d9540420232d3dff373b0e5123e2817
+M: 594de24e322fa566eb28fae300f04eddf99b863d; fresh clone, porcelain 0; the form's seven file pins re-hashed there, all equal
+Token: ACK-COV2D-PFXDEBUG-20261222T125649Z, launch by 2026-12-22T13:56:49Z
+Fence: arrays r4.4.7, periodsfix only, 37603992dcea9f6c7943774a19ae5e2148dc35ff1722a473f01a0581f472d483, CLEAR at M, 18 of 18 planted tests
+Guard: rev 17 (b7a790fa), installed since 2026-12-22T10:51:46Z
+Inodes used (cov2d's own quota read, begun 2026-12-22T12:55:54Z): 9.03M of 10.00M, rounded up to 9,035,000
+This run's need: 26,406 = the deploy measured at M, 25,906 (test_sparse_deploy.py BUDGET), + 500. The form has 25,008 + 500,
+  measured at 74beabe1; main grew before the merge. The director was told before the launch.
+Launch condition: 9,035,000 + 26,406 + 30,000 = 9,091,406 <= 9,200,000: holds

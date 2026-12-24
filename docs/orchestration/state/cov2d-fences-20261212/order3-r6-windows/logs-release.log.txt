@@ -1,0 +1,8 @@
+token=ACK-COV2D-ORDER3LOGS-R6-20261213T004405Z
+lane=limitation-resolver
+issued_utc=2026-12-13T00:44:05Z
+launch_by_utc=2026-12-13T01:44:09Z
+reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+fence=a0bec4902bead6d58b6eabbf76f23139f52e6fa4be8e3279b51a81984c33720f
+families=-
+RELEASED 2026-12-13T00:49:11Z: token ACK-COV2D-ORDER3LOGS-R6-20261213T004405Z

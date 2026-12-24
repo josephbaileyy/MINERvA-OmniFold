@@ -1,0 +1,18 @@
+ARMED 2026-12-15T21:33:29Z gate pid 148521 waits on 95250 [Tue Dec 15 21:26:39 2026]; gate deadline 2026-12-16T02:40:00Z
+GATE 2026-12-15T21:47:17Z pid 95250 gone
+GATE ls-remote: 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c	refs/heads/lane/gpu-rebind-o3-2k-20261215
+GATE inner pid 333470 (Tue Dec 15 21:47:16 2026); parent 333469; children now: 333531 
+  base-o3-connect: control test_connect_order3.py: rc=0 tests=83 not_ok=[]
+  base-o3-connect: mutants: 0/0 killed; clone clean after: True
+  base-o3-sbatch: control test_eav139_order3_build.py: rc=0 tests=73 not_ok=[]
+  base-o3-sbatch: mutants: 0/0 killed; clone clean after: True
+  base-2k: baseline test_binding_2k.py: rc=0 tests=22 not_ok=[]
+  base-2k: baseline test_connect_2k.py: rc=0 tests=58 not_ok=[]
+  base-2k: mutants: 0/0 killed; clone clean after: True
+GATE baseline-only rc=0/0/0
+GATE CENSUS o3-connect: Ran clone=83 live=85; clone rc=0 not_ok=[]; live rc=['0'] skipped=1 by_reason={'the Darwin keep-awake (macOS only)': 1} power=0 -> STOP
+GATE CENSUS o3-build: Ran clone=73 live=73; clone rc=0 not_ok=[]; live rc=['0'] skipped=2 by_reason={'no ROOT on PATH': 2} power=0 -> OK
+GATE CENSUS 2k-binding: Ran clone=22 live=22; clone rc=0 not_ok=[]; live rc=['0'] skipped=0 by_reason={} power=0 -> OK
+GATE CENSUS 2k-connect: Ran clone=58 live=58; clone rc=0 not_ok=[]; live rc=['0'] skipped=1 by_reason={'config-139.json not committed yet: the fixture connect is generated in setUpModule': 1} power=0 -> OK
+STOP 2026-12-15T22:01:00Z census rc=1
+END 2026-12-15T22:01:00Z rc=4 head 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c

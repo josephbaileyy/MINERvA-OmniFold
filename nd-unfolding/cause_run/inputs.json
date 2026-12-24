@@ -1,0 +1,331 @@
+{
+ "schema": "cause-run-inputs/1",
+ "records": [
+  "docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/fetch-20261212-p3/out/mp1/out/SHA256SUMS",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261222T065228Z/s.out.txt",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/preserve/INVENTORY.sha256",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/preserve/ret7.out"
+ ],
+ "files": [
+  {
+   "role": "npz_zero",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz"
+   ],
+   "sha256": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad",
+   "definition": "139.57",
+   "name": "npz_zero.npz"
+  },
+  {
+   "role": "bkg_zero",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_zero/lat_zero_bkg.npz"
+   ],
+   "sha256": "eab253b750f547e5ed95e9083cddc80e3e1ba5bed6f4708f2f5a354628749179",
+   "definition": "139.57",
+   "name": "bkg_zero.npz"
+  },
+  {
+   "role": "weights_zero",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/ensemble-columns/mp1s1_zero_b-_j-.w.npz"
+   ],
+   "sha256": "5ef2c45d26b73ead0b938408818d3a87ebc31f05f098824341dbf18e32bcf231",
+   "definition": "139.57",
+   "name": "weights_zero.npz"
+  },
+  {
+   "role": "npz_proton_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_m1_v2.npz"
+   ],
+   "sha256": "8910f6b8ca8acc7c291bf0774aa3c7cb0b4af00acef6a05c35d6daae4f75cfce",
+   "definition": "139.57",
+   "name": "npz_proton_m1.npz"
+  },
+  {
+   "role": "bkg_proton_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_proton_m1/lat_proton_m1_bkg.npz"
+   ],
+   "sha256": "ca897eb57c8cda1a1fb354d93cc2c802d222579f0fc6368a6cc11f16f311b301",
+   "definition": "139.57",
+   "name": "bkg_proton_m1.npz"
+  },
+  {
+   "role": "weights_proton_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-columns/mp1s1_proton_m1_b-_j-.w.npz"
+   ],
+   "sha256": "4e8dadbde6ab175223cbcf536f0ad32a4fc9d2c746045cf66c259df244ec64b6",
+   "definition": "139.57",
+   "name": "weights_proton_m1.npz"
+  },
+  {
+   "role": "npz_proton_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_p1_v2.npz"
+   ],
+   "sha256": "abbc3bbd1c2ce8b2b4d0df531243c83eb8d1ec6a3c831813e0cda8a992cf32a6",
+   "definition": "139.57",
+   "name": "npz_proton_p1.npz"
+  },
+  {
+   "role": "bkg_proton_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1/lat_proton_p1_bkg.npz"
+   ],
+   "sha256": "7959a99fb86abd32834c218f40b6e89838fa14683984c5f3f34fb2563f5703a5",
+   "definition": "139.57",
+   "name": "bkg_proton_p1.npz"
+  },
+  {
+   "role": "weights_proton_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-columns/mp1s1_proton_p1_b-_j-.w.npz"
+   ],
+   "sha256": "3ec0c7c44cb8b30253d05a3ca289d6e3a4917cb0f651841c40948877d82daf75",
+   "definition": "139.57",
+   "name": "weights_proton_p1.npz"
+  },
+  {
+   "role": "npz_meson_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_m1_v2.npz"
+   ],
+   "sha256": "3615ac6930cd879eb90135ba529d14dce6301b61c2f150e6c178ea1913db989b",
+   "definition": "139.57",
+   "name": "npz_meson_m1.npz"
+  },
+  {
+   "role": "bkg_meson_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1/lat_meson_m1_bkg.npz"
+   ],
+   "sha256": "460de921974c7b8f2f714827c6d9302aeb4cd1a0422fd196233262640775a122",
+   "definition": "139.57",
+   "name": "bkg_meson_m1.npz"
+  },
+  {
+   "role": "weights_meson_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-columns/mp1s1_meson_m1_b-_j-.w.npz"
+   ],
+   "sha256": "7df15caca5510e5e46433ba2391755a039ca1c41e80ef3dc5a11cb100dd3cbb6",
+   "definition": "139.57",
+   "name": "weights_meson_m1.npz"
+  },
+  {
+   "role": "npz_meson_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_p1_v2.npz"
+   ],
+   "sha256": "2b0ebf0ebe2284400435b2397b1f12944b8736ab9642cc13418b25cd712ba51b",
+   "definition": "139.57",
+   "name": "npz_meson_p1.npz"
+  },
+  {
+   "role": "bkg_meson_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1/lat_meson_p1_bkg.npz"
+   ],
+   "sha256": "d7841f1c046724752bb6b2ca4ba710aa1e3e3f0c36e8f41a7f3f2c744c16fbc4",
+   "definition": "139.57",
+   "name": "bkg_meson_p1.npz"
+  },
+  {
+   "role": "weights_meson_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-columns/mp1s1_meson_p1_b-_j-.w.npz"
+   ],
+   "sha256": "744dd088f9dc3865915f1d06c8608b97bff98eaf61e10b440b9a8fe53fb4c557",
+   "definition": "139.57",
+   "name": "weights_meson_p1.npz"
+  },
+  {
+   "role": "npz_em_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_m1_v2.npz"
+   ],
+   "sha256": "6076dfacd4aac5e671097cc3d0fc1c43ec4cf878eff03e6d42dd3f35e81be104",
+   "definition": "139.57",
+   "name": "npz_em_m1.npz"
+  },
+  {
+   "role": "bkg_em_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1/lat_em_m1_bkg.npz"
+   ],
+   "sha256": "cc47768e38e1d587db27b3b2d9474379d418936ae70eb1ebffb981f565f21b2c",
+   "definition": "139.57",
+   "name": "bkg_em_m1.npz"
+  },
+  {
+   "role": "weights_em_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz"
+   ],
+   "sha256": "dd1a73bc736d3a3594e289a1f72c372a6b6a7fc4b7d86e253172d094e1f39bb3",
+   "definition": "139.57",
+   "name": "weights_em_m1.npz"
+  },
+  {
+   "role": "npz_em_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_p1_v2.npz"
+   ],
+   "sha256": "76f1f97d5acbdf301bd78c5ce8cddccafd09cc83608b692e6d32c12638574e45",
+   "definition": "139.57",
+   "name": "npz_em_p1.npz"
+  },
+  {
+   "role": "bkg_em_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1/lat_em_p1_bkg.npz"
+   ],
+   "sha256": "09d7d503fe6d3a46000bbbae793225179ae6b27da9df6bf853414a6d6df8e707",
+   "definition": "139.57",
+   "name": "bkg_em_p1.npz"
+  },
+  {
+   "role": "weights_em_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-columns/mp1s1_em_p1_b-_j-.w.npz"
+   ],
+   "sha256": "9244bb137a5df912ca66aa839ac7dd57cb1f10ba32436663f96ffcf823f0218e",
+   "definition": "139.57",
+   "name": "weights_em_p1.npz"
+  },
+  {
+   "role": "npz_other_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_m1_v2.npz"
+   ],
+   "sha256": "1b71c6c4181954960e52c796ba1fa78268e6dac92517826cc0cde229e96c7d16",
+   "definition": "139.57",
+   "name": "npz_other_m1.npz"
+  },
+  {
+   "role": "bkg_other_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1/lat_other_m1_bkg.npz"
+   ],
+   "sha256": "d4b03e5dec0d52f6bb717a4af607c9c67a5abfe8717743b2f02d2297e231b7d4",
+   "definition": "139.57",
+   "name": "bkg_other_m1.npz"
+  },
+  {
+   "role": "weights_other_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz"
+   ],
+   "sha256": "2f0c6fd05febd896cfa61de4873905853187a572eb4f85eb08cfbce4949906f2",
+   "definition": "139.57",
+   "name": "weights_other_m1.npz"
+  },
+  {
+   "role": "npz_other_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_p1_v2.npz"
+   ],
+   "sha256": "8f9cfdbf144bef9d7f54a1d3b8ce8bc53e932495a6b140e6eb7e67ba9cf7a517",
+   "definition": "139.57",
+   "name": "npz_other_p1.npz"
+  },
+  {
+   "role": "bkg_other_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1/lat_other_p1_bkg.npz"
+   ],
+   "sha256": "e9a1261274754af2ede80005b316fc52b383746428ab35f823b9a0be8d2d5c30",
+   "definition": "139.57",
+   "name": "bkg_other_p1.npz"
+  },
+  {
+   "role": "weights_other_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-columns/mp1s1_other_p1_b-_j-.w.npz"
+   ],
+   "sha256": "4288e6d40fc83015940f30a8bce3387beadb9862373d83217448255e9324329e",
+   "definition": "139.57",
+   "name": "weights_other_p1.npz"
+  },
+  {
+   "role": "npz_xtalk_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_m1_v2.npz"
+   ],
+   "sha256": "1118340caa3ed045736ac3c776f4b3e1b40d016bfd292b32fff719a321b8c3d7",
+   "definition": "139.57",
+   "name": "npz_xtalk_m1.npz"
+  },
+  {
+   "role": "bkg_xtalk_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1/lat_xtalk_m1_bkg.npz"
+   ],
+   "sha256": "1dd1ecd35c8b89e8e945e9ee7574dd1f69f9840072170e2bfc03fe086fac5e78",
+   "definition": "139.57",
+   "name": "bkg_xtalk_m1.npz"
+  },
+  {
+   "role": "weights_xtalk_m1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz"
+   ],
+   "sha256": "e63a044d428775527037192f2b7a15cdd65797132489d59dd3e4eb48f6e8968e",
+   "definition": "139.57",
+   "name": "weights_xtalk_m1.npz"
+  },
+  {
+   "role": "npz_xtalk_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_p1_v2.npz"
+   ],
+   "sha256": "7b1fd3305f81cff52978e22859e7b5e21b1d38f25a8ac559fef01b03542a8f9d",
+   "definition": "139.57",
+   "name": "npz_xtalk_p1.npz"
+  },
+  {
+   "role": "bkg_xtalk_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1/lat_xtalk_p1_bkg.npz"
+   ],
+   "sha256": "26731745bb86597432b3786dacc234aae274f5445ba12eef0b1f303bf3ef3904",
+   "definition": "139.57",
+   "name": "bkg_xtalk_p1.npz"
+  },
+  {
+   "role": "weights_xtalk_p1",
+   "places": [
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-columns/mp1s1_xtalk_p1_b-_j-.w.npz"
+   ],
+   "sha256": "56f6fe1f64359c9acbe91094d64c3f33e16f9179f18563853476854e8744f1a1",
+   "definition": "139.57",
+   "name": "weights_xtalk_p1.npz"
+  },
+  {
+   "role": "npz_recoil_m4",
+   "places": [
+    "/pscratch/sd/j/josephrb/w2-recoil-20261006/w2b/lateral/lat_w2b_rr0.npz",
+    "/global/cfs/cdirs/m3246/josephrb/prd-release-preservation-20261008/pscratch/sd/j/josephrb/w2-recoil-20261006/w2b/lateral/lat_w2b_rr0.npz"
+   ],
+   "sha256": "45de5c7f54588bf82907a0490302500aa2668c81ac896844b7508854b7a55641",
+   "definition": "135",
+   "optional": true,
+   "name": "npz_recoil_m4.npz"
+  },
+  {
+   "role": "npz_recoil_p4",
+   "places": [
+    "/pscratch/sd/j/josephrb/w2-recoil-20261006/w2b/lateral/lat_w2b_rr1.npz",
+    "/global/cfs/cdirs/m3246/josephrb/prd-release-preservation-20261008/pscratch/sd/j/josephrb/w2-recoil-20261006/w2b/lateral/lat_w2b_rr1.npz"
+   ],
+   "sha256": "4c98d8cbc087e3b32f600b7301673c96e60ab6830b81baa71921934cc6131a0e",
+   "definition": "135",
+   "optional": true,
+   "name": "npz_recoil_p4.npz"
+  }
+ ]
+}

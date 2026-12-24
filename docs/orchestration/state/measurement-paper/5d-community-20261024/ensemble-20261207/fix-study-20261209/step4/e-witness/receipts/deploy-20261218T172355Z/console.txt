@@ -1,0 +1,4 @@
+pins: the 5 bound files are their blobs at M
+gates passed: launcher c270157797d17cb58a5162f28d8abe1b5dbc716facaf3f3c1f452965688a4a04, mode deploy, script 254eeb02ccdce472ba198b1e1b2db5c1bf30b436f02e1a5933ac9c16936c94bd, token ACK-COV2D-EWDEPLOY-20261218T172325Z, window to 2026-12-18T18:05:00Z, fleet omni-fleet, cert 33114s
+OUT=/Users/josephbailey/e-witness-fleet/deploy-20261218T172355Z
+step s ssh_rc=0 (output not shown: commit OUT first)

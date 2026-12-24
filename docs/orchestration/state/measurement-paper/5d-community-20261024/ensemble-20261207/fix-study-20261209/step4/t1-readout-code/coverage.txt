@@ -1,0 +1,34 @@
+# HEAD 993c33fd6552b11dfb1397b1b37ad9c607dbb531
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, coverage Coverage.py, version 7.15.4 with C extension, 2026-12-10T15:47:45Z
+# 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  fs4t1_manifest.py
+# 4e6cd557be1035dd0613558ef0844fa1d673ae106868e17630eb137af5368131  fs4t1_readout.py
+# 7183db44013ccea85763e20df1113b27a0c658644cf92c361d8c94449aa513ce  tests/test_fs4t1_readout.py
+# 723617355d835c4a187d39545dc3ea58ab117de135fb1d79bf7c2f4643ea43f1  tests/fs4t1_readout_mutation.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
+# 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
+# 72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  fb_pilot_s.py
+# 478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  fb_pilot_probe.py
+# 439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  fb_pilot_edges.py
+# b55ea40d3691521248813b1702d7c3442aa7564e9956d1a8d211a1522371cd09  fb_pilot_gates.py
+# cc00829eb7baf2e64cbeb9165fd89a3ef232c54fdb7d354c3688542d6e73514a  s5e_analyze_candidate.py
+# 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
+# 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
+# bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+# 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  s5n_pseudo.py
+# 7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  s5p_numerics.py
+# 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+# e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
+# command: python3 -B -W ignore -m coverage run --branch --include=<the two modules> -m unittest nd-unfolding/tests/test_fs4t1_readout.py; coverage report -m
+----------------------------------------------------------------------
+Ran 97 tests in 139.511s
+
+OK
+# exit 0
+Name                             Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------
+nd-unfolding/fs4t1_manifest.py     451      7    196      3    98%   70, 496, 531-532, 630-631, 644
+nd-unfolding/fs4t1_readout.py      365     22    142      7    94%   63, 209-210, 271, 281, 313-314, 358, 500-501, 514-524, 553
+----------------------------------------------------------------------------
+TOTAL                              816     29    338     10    97%
+# exit 0

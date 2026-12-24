@@ -1,0 +1,57 @@
+# RED: test_ll5d_launch.py GresNone (this PR's tests) against run_ll5d_launch.py at origin/main 5bc3da23440fb50b9ee6b6e50deaa6643f93bcab (pre-fix), 2026-12-10T15:54:38Z
+# run_ll5d_launch.py sha256 424abefbbb01fbe6149fd24d68010f16d98fd1576903d7b8a3ed565af33a4c60
+FEEEFFFE.
+======================================================================
+ERROR: test_launch_refuses_a_launcher_without_gres_none_before_any_step (__main__.GresNone.test_launch_refuses_a_launcher_without_gres_none_before_any_step) (srun=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AttributeError: module 'run_ll5d_launch' has no attribute 'launch'
+
+======================================================================
+ERROR: test_launch_refuses_a_launcher_without_gres_none_before_any_step (__main__.GresNone.test_launch_refuses_a_launcher_without_gres_none_before_any_step) (srun=['srun', '--exact', '-n1', '-c', '32', '--mem', '56G'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AttributeError: module 'run_ll5d_launch' has no attribute 'launch'
+
+======================================================================
+ERROR: test_launch_refuses_a_launcher_without_gres_none_before_any_step (__main__.GresNone.test_launch_refuses_a_launcher_without_gres_none_before_any_step)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AttributeError: module 'run_ll5d_launch' has no attribute 'launch'
+
+======================================================================
+ERROR: test_the_default_launcher_is_the_pilots_packing_plus_gres_none (__main__.GresNone.test_the_default_launcher_is_the_pilots_packing_plus_gres_none)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AttributeError: module 'run_ll5d_launch' has no attribute 'SRUN'
+
+======================================================================
+FAIL: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+run_members and run_debug: a launcher without --gres=none refuses before rp.launch is reached.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_parse_refuses_a_launcher_without_gres_none (__main__.GresNone.test_parse_refuses_a_launcher_without_gres_none) (srun=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_parse_refuses_a_launcher_without_gres_none (__main__.GresNone.test_parse_refuses_a_launcher_without_gres_none) (srun=['srun', '--exact', '-n1', '-c', '32', '--mem', '56G'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_parse_refuses_a_launcher_without_gres_none (__main__.GresNone.test_parse_refuses_a_launcher_without_gres_none) (srun=['srun', '--gres=gpu:1'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.004s
+
+FAILED (failures=4, errors=4)
+# rc=1

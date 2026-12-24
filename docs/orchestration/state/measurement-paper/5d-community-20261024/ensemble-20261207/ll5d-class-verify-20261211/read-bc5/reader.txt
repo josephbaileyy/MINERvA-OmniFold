@@ -1,0 +1,12 @@
+route: bash ~/director-tools/hub/outside_read.sh <pkt-bc5> <rec-bc5> -- <reader argv> (rc 0); p01-filter.txt + packet-manifest.txt are that run's record, unchanged
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+cli: OpenAI Codex v0.177.3
+model: gpt-6.2-sol
+effort: high
+sandbox: read-only
+packet: git archive of 0e5174e440a26bc0cb547619f0eac4b53aaa81e4 excerpts (files/) + git diff 90161fb8..0aeffd90 + lines 70-74 of ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out + PROMPT.txt; 13 files, listed in packet-manifest.txt
+reader argv: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt-bc5> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <out>/last.md "$(cat <pkt-bc5>/PROMPT.txt)" </dev/null
+start: 2026-12-18T21:53:37Z
+end: 2026-12-18T21:54:53Z
+tokens used: 67,486
+report: report.txt = last.md verbatim (2107 bytes)

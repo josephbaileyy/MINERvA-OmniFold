@@ -1,0 +1,4 @@
+local gates passed: order 3 job, 17 pinned files at their shas, M 94fec68b5afd497c4df86fd8e7fb5f9334ffdb3c, ack ACK-COV2D-ORDER3FETCH-20261217T182425Z, GO DIR-GO-ORDER3-R11-JOB-20261217
+power: fleet omni-fleet
+cert: 55947 s left
+check-only: every local gate passed; no connect made

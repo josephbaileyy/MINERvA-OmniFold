@@ -1,0 +1,17 @@
+# check_real_input_1217.py (this directory, at the commit that adds it) run with VERIFY pointed at main 11feec92's
+# verify_ll5d_class.py (a git-archive copy of 11feec92), via runpy, on the fleet VM 2026-12-18. Exit 1: every real member fails C-RERUN
+# on the schema pin (KI 157). The same check at this commit's tool: real-input-1217.txt, exit 0.
+# rc=1
+source ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out sha256 a6a5d9a95865d1d72e819d3792e7c3c81cb9fc5fe521c06df2ee78062af597f1
+verifier verify_ll5d_class.py sha256 1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647
+rerun-check results: 8 distinct
+task 169 class toys schema ensemble-fixval/1: findings ['not a passing ensemble-rerun/1 of one product'], digest 695166dfb12b == file 695166dfb12b, mutants caught [True, True, True] -> UNEXPECTED
+task 169 class toys schema ensemble-fixval/1: findings ['not a passing ensemble-rerun/1 of one product'], digest 12b3dffa35d9 == file 12b3dffa35d9, mutants caught [True, True, True] -> UNEXPECTED
+task 169 class toys schema ensemble-fixval/1: findings ['not a passing ensemble-rerun/1 of one product'], digest 2ee6311e4dd3 == file 2ee6311e4dd3, mutants caught [True, True, True] -> UNEXPECTED
+task 169 class toys schema ensemble-fixval/1: findings ['not a passing ensemble-rerun/1 of one product'], digest a38313f1338d == file a38313f1338d, mutants caught [True, True, True] -> UNEXPECTED
+task 224 class null-roles schema ensemble-cbind/1: findings ['not a passing ensemble-rerun/1 of one product'], digest c34c7d00537e == file c34c7d00537e, mutants caught [True, True, True] -> UNEXPECTED
+task 224 class null-roles schema ensemble-cbind/1: findings ['not a passing ensemble-rerun/1 of one product'], digest d73034d51e8c == file d73034d51e8c, mutants caught [True, True, True] -> UNEXPECTED
+task 224 class null-roles schema ensemble-cbind/1: findings ['not a passing ensemble-rerun/1 of one product'], digest 44f918475258 == file 44f918475258, mutants caught [True, True, True] -> UNEXPECTED
+task 224 class null-roles schema ensemble-cbind/1: findings ['not a passing ensemble-rerun/1 of one product'], digest 0e42196b55a7 == file 0e42196b55a7, mutants caught [True, True, True] -> UNEXPECTED
+schemas ['ensemble-cbind/1', 'ensemble-fixval/1']: both LL5D checker schemas present -> OK
+RESULT: an expectation FAILED

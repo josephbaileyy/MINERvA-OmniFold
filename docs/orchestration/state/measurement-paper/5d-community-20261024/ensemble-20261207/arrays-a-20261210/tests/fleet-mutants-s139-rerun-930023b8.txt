@@ -1,0 +1,33 @@
+# seeds139 re-run of SD139-gate-complete-footer-any (DIR OK; ops slot)
+start=2026-12-18T12:10:42Z host=omni-fleet rev=930023b83d82f0b390bd287451b0c603ab77766f
+runner bfd4ee95cde110896003bc3c7bf607311b39855dd957e350e966c28b1fb91879  tests/mutants_arrays_a.py
+test 5f444b7017f49a72ada13c5ea2cd24eed0186cef2a2a506580b9686ca285a4e1  tests/test_seeds139.py
+argv: nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 timeout -k 30 60m python3 -u -B tests/mutants_arrays_a.py --rev 930023b83d82f0b390bd287451b0c603ab77766f SD139-gate-complete-footer-any
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 930023b83d82f0b390bd287451b0c603ab77766f :: mirror committed :: copy skips 1 :: live skips 1
+rev 930023b83d82f0b390bd287451b0c603ab77766f
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED SD139-gate-complete-footer-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence) (what="a failed fetch's footer (rc=1), every row intact")
+controls survived 3 of 3; killed 1 of 1; expected survivors 0
+wrapper-end=2026-12-18T12:58:59Z rc=0

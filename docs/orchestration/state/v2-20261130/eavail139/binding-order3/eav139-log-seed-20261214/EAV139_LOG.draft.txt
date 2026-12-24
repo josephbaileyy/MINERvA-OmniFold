@@ -1,0 +1,18 @@
+# FLEET LOG, seeded 2026-12-14T01:30:45Z from committed receipts; laptop log pending reconciliation
+62433042 21600 eav139_b1
+62487548 21600 eav139_b1
+62727334 14400 eav139_b3p
+62732369 9000 eav139_u1a SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/eav139_u1a.sbatch:8@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+62880831 43200 eav139_u1c SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/binding-u1/fill_connect_u1.py:46@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+62897721 1200 eav139_asc SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc.sbatch:6@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+62948219 7200 eav139_b2pil
+62962198 3600 eav139_b2pil
+62979872 5880 eav139_b2prd
+62991871 2100 eav139_b2dg
+63009841 1200 eav139_b2rl
+63020253 3000 eav139_b2r0
+63033192 14400 eav139_b3p SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261211-p2/eav139_b3p.sbatch:8@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+63052658 14400 eav139_b3p SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261212-p3/eav139_b3p.sbatch:8@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+63062532 1800 eav139_order3 SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-20261212T081402Z/eav139_order3.sbatch:6@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+63090886 5400 eav139_u1b SEED-GAP src=docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/jobs-snapshot-status-20261212T224804Z.txt:5@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+63095589 1800 eav139_order3 SEED-GAP src=docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r6-20261213T002906Z/eav139_order3.sbatch:6@e524b546d7524cca19f3adc207da67c0fd1a4253

@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+ "--expect-npz-sha256",
+ "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b",
+ "--expect-bkg-sha256",
+ "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=-:-",
+ "--tag",
+ "lat_MuonResolution_0",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

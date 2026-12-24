@@ -1,0 +1,47 @@
+--- mutate.r111.py	2026-12-10 19:48:19
++++ mutate_cov2d_condb_guard.py	2026-12-10 20:25:00
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Mutation driver for cov2d_condb_guard.sh rev 11.1 (rev 11 + the -j registry query).
++"""Mutation driver for cov2d_condb_guard.sh rev 12 (rev 11.1 + job-array registry rows).
+ 
+ Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
+ The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero AND its last line
+@@ -160,6 +160,37 @@
+     ("r11.1: a pair absent from both queries passes (treated non-terminal)", '        for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k]; bad = 1 }\n', '        for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k] }\n'),
+     ("r11.1: -j rows skip classification (all exempt)", '  NR > nw { j++; print "from -j: " $0 }\n', '  NR > nw { j++; print "from -j: " $0; print "exempt: " $0; x++; next }\n'),
+     ("r11.1: -j called without a registry", 'if [ -n "$REG" ]; then   # rev 11.1', 'if true; then   # rev 11.1'),
++    # Rev 12 (the director, 2026-12-11): job arrays. The five the director required come first.
++    ("r12 REQUIRED: the id match unanchored (any row containing the id)", 'index(j, id "_") == 1 && substr(j, length(id) + 2) ~ /^([0-9]+|\\[[0-9%,-]+\\])$/', 'index(j, id) > 0'),
++    ("r12 REQUIRED: the NAME check dropped", '($2 "") == (xname[k] "") && (($1 "")', '(($1 "")'),
++    ("r12 REQUIRED: any-terminal (one terminal row makes the pair terminal)",
++     '             if (!(w[1] in term)) { if (!(e in live)) live[e] = w[1] }\n             else if (w[1] != "COMPLETED" && !(e in tbad)) tbad[e] = w[1]\n',
++     '             if (!(w[1] in term)) { if (!(e in live) && !(e in anyt)) live[e] = w[1] }\n             else { anyt[e] = 1; delete live[e]; if (w[1] != "COMPLETED" && !(e in tbad)) tbad[e] = w[1] }\n'),
++    ("r12 REQUIRED: no row at all accepted",
++     'if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k]; bad = 1 }\n          else print',
++     'if (0) { }\n          else if (hit[k]) print'),
++    ("r12 REQUIRED: the pending bracket form read as terminal",
++     '             split($3, w, " ")\n             if (!(w[1] in term)) { if',
++     '             split($3, w, " "); if ($1 ~ /\\[/) w[1] = "COMPLETED"\n             if (!(w[1] in term)) { if'),
++    ("r12: the task suffix unanchored", '/^([0-9]+|\\[[0-9%,-]+\\])$/', '/([0-9]+|\\[[0-9%,-]+\\])/'),
++    ("r12: the id prefix unanchored", 'index(j, id "_") == 1', 'index(j, id "_") >= 1'),
++    ("r12: the id prefix check dropped (the suffix alone)", 'index(j, id "_") == 1 && substr', 'substr'),
++    ("r12: the underscore separator dropped", 'index(j, id "_") == 1 && substr(j, length(id) + 2)', 'index(j, id) == 1 && substr(j, length(id) + 1)'),
++    ("r12: a task row twice passes", 'xname[e] ": " $1; bad = 1 }', 'xname[e] ": " $1 }'),
++    ("r12: committed pins match task rows too", '(k > ne && arr($1, xid[k]))', '(arr($1, xid[k]))'),
++    ("r12: a failed pair reads COMPLETED", '(k in tbad) ? tbad[k] : "COMPLETED")', '"COMPLETED")'),
++    ("r12: the live state is the last row's, not the first's", 'if (!(e in live)) live[e] = w[1]', 'live[e] = w[1]'),
++    ("r12: the per-pair exempt line is never printed", '          else print "exempt: " xid[k]', '          else printf "" "exempt: " xid[k]'),
++    ("r12: the exempt line printed per member row too", 'print "member: " $0', 'print "member: " $0; print "exempt: " $0'),
++    ('r12 retarget: exempt row resets bad', 'if (e && e <= ne) { x++;', 'if (e && e <= ne) { bad = 0; x++;'),
++    ('r12 retarget: exempt row resets bad (registry branch)', 'if (e) { x++; hit[e]++; print "member: "', 'if (e) { bad = 0; x++; hit[e]++; print "member: "'),
++    ('r12 retarget: only RUNNING refuses', 'split($3, w, " "); if (!(w[1] in term)) { print "unended: "', 'split($3, w, " "); if (w[1] == "RUNNING") { print "unended: "'),
++    ('r12 retarget: state not first word', 'split($3, w, " "); if (!(w[1] in term)) { print "unended: "', 'split($3, w, " "); if (!($3 in term)) { print "unended: "'),
++    ('r12 retarget: exempt by name only (any JobID)', 'xid[k] != "" && ($2 "") == (xname[k] "") && (($1 "") == (xid[k] "") || (k > ne && arr($1, xid[k])))', '($2 "") == (xname[k] "")'),
++    ('r12 retarget: exempt by JobID only (any name)', 'xid[k] != "" && ($2 "") == (xname[k] "") && (($1 "") == (xid[k] "") || (k > ne && arr($1, xid[k])))', 'xid[k] != "" && (($1 "") == (xid[k] "") || (k > ne && arr($1, xid[k])))'),
++    ('r12 retarget: exempt row not counted', '{ x++; hit[e]++; print "exempt: "', '{ n--; x++; hit[e]++; print "exempt: "'),
++    ('r12 retarget: exempt row not counted (registry branch)', '{ x++; hit[e]++; print "member: "', '{ n--; x++; hit[e]++; print "member: "'),
++    ('r12 retarget: several rows per pair allowed', '        for (k = 1; k <= ne; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }\n', ''),
+     ("resource line not printed", 'echo "$res"\necho "GUARD CLEAR"', 'echo "GUARD CLEAR"'),
+     ("balances read before the sacct verdict", '# Rev 11: the balances, read-only; every one must parse or the guard refuses.\nir=$(timeout 60 iris 2>&1)',
+      '# Rev 11: the balances, read-only; every one must parse or the guard refuses.\nir=$(timeout 60 iris 2>&1); timeout 60 iris >/dev/null; ir=$(timeout 60 iris 2>&1)'),

@@ -1,0 +1,13 @@
+# sha256 of the packet as the reader got it (files/ = git archive of 0c695ef6's package files; paths relative to files/)
+dccfc20d2303f64a322b4ab1bd52bdb066afec3766781160e4e4d6648afb3eda  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/README.md
+20a026591f06f686b05cd7e08b3faf69c7a68b5587fac32d1de50c3dc8319c97  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+9f9bdcac7683df4d0eb4ff7dcf6a953e50a7050c85e07ef3dec0200f4655db99  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+5b4cf75fe1c2988766885ce30872ba71cdad7fe34eef0def0d43e4f6caf14daa  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/mutants_ensemble_copy.py
+78ad1cf45e58f0b9531691cde22dcf05266526c3274d5186a9f88f1175a8cc32  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+77b1b1325f7276fc3c51698c76d8ad79fd63956a6113f70fa52b4478a70cfbf5  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py
+34dd16c323a231f18308654d5d69d986d057341dea903601c0cca7b31b170483  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py
+# side inputs in the packet dir
+62a224a340293becd47f1f8cbe991fd624ab1ea92554dbee08574290756a02e8  delta-0feb44aa-9b74a59f.diff
+42c938e483b8dd74b1dc579f9753bdd274af00a3e7f26d5b2cc184a22c4d1f66  read2-findings-and-plan.txt
+819d79be020aa06929f24ce4635256cb82a2339695b441d75d91165d8680fc10  baseline-0c695ef6.txt
+dfc8eca9ded0c8b5019dd2ed1fcf2e7dbe124370813a41ea0254013c9f7e5d41  PROMPT.txt

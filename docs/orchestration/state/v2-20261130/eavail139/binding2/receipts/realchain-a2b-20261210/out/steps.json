@@ -1,0 +1,160 @@
+[
+ {
+  "step": "verify-BeamAngleX_1",
+  "kind": "verify",
+  "start": "2026-12-10T09:50:12Z",
+  "source": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+  "source_lstat": {
+   "before": {
+    "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "exists": true,
+    "type": "file",
+    "dev": 16777239,
+    "ino": 29,
+    "size": 81013,
+    "mtime_ns": 1793404800000000000,
+    "atime_ns": 1793404800000000000,
+    "ctime_ns": 1796896209277644827,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "exists": true,
+    "type": "file",
+    "dev": 16777239,
+    "ino": 29,
+    "size": 81013,
+    "mtime_ns": 1793404800000000000,
+    "atime_ns": 1793404800000000000,
+    "ctime_ns": 1796896209277644827,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 81013,
+  "sha256": "63c5764da665f38df43a384068fad82facffb44c87ffca0ec97317fc03693f1a",
+  "hash_seconds": 0.0,
+  "seconds": 0.0,
+  "end": "2026-12-10T09:50:12Z"
+ },
+ {
+  "step": "consume-npz-BeamAngleX_1",
+  "kind": "consume",
+  "start": "2026-12-10T09:50:12Z",
+  "source": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 16777239,
+    "ino": 32,
+    "size": 24883,
+    "mtime_ns": 1796896210643949753,
+    "atime_ns": 1796896210641249152,
+    "ctime_ns": 1796896210643949753,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 16777239,
+    "ino": 32,
+    "size": 24883,
+    "mtime_ns": 1796896210643949753,
+    "atime_ns": 1796896210641249152,
+    "ctime_ns": 1796896210643949753,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 24883,
+  "sha256": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+  "readback_sha256": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+  "readback_is_ours": true,
+  "copy_seconds": 0.0,
+  "seconds": 0.0,
+  "end": "2026-12-10T09:50:12Z"
+ },
+ {
+  "step": "consume-bkg-BeamAngleX_1",
+  "kind": "consume",
+  "start": "2026-12-10T09:50:12Z",
+  "source": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1_bkg.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 16777239,
+    "ino": 33,
+    "size": 1864,
+    "mtime_ns": 1796896210646168183,
+    "atime_ns": 1796896210644516715,
+    "ctime_ns": 1796896210646168183,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 16777239,
+    "ino": 33,
+    "size": 1864,
+    "mtime_ns": 1796896210646168183,
+    "atime_ns": 1796896210644516715,
+    "ctime_ns": 1796896210646168183,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 1864,
+  "sha256": "0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29",
+  "readback_sha256": "0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29",
+  "readback_is_ours": true,
+  "copy_seconds": 0.0,
+  "seconds": 0.0,
+  "end": "2026-12-10T09:50:12Z"
+ },
+ {
+  "step": "cnull-BeamAngleX_1",
+  "kind": "cnull",
+  "start": "2026-12-10T09:50:12Z",
+  "sha256": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+  "expect": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+  "seconds": 0.0,
+  "end": "2026-12-10T09:50:12Z"
+ },
+ {
+  "step": "bkg-BeamAngleX_1",
+  "kind": "bkgrec",
+  "start": "2026-12-10T09:50:12Z",
+  "seconds": 0.0,
+  "end": "2026-12-10T09:50:12Z"
+ },
+ {
+  "step": "patch-BeamAngleX_1",
+  "kind": "tool",
+  "start": "2026-12-10T09:50:12Z",
+  "rc": 0,
+  "seconds": 0.7,
+  "end": "2026-12-10T09:50:13Z"
+ },
+ {
+  "step": "cexact-BeamAngleX_1",
+  "kind": "tool",
+  "start": "2026-12-10T09:50:13Z",
+  "rc": 0,
+  "seconds": 0.2,
+  "end": "2026-12-10T09:50:13Z"
+ },
+ {
+  "step": "check",
+  "kind": "tool",
+  "start": "2026-12-10T09:50:13Z",
+  "rc": 0,
+  "seconds": 0.1,
+  "end": "2026-12-10T09:50:13Z"
+ }
+]

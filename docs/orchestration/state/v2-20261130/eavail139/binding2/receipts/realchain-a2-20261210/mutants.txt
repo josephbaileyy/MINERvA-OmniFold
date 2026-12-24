@@ -1,0 +1,12 @@
+eavail139 binding 2 AMENDMENT 2: a mutant of realchain_b2.py, a one-replacement copy outside the repo, run through
+realchain_b2.sh with REALCHAIN_RUNNER at M = 76b0688f8aec4177e5f31d94f8624cbb6d1872e7. KILLED when the verdict is FAIL with its targeted check false.
+(M1-M3 are in realchain-20261209/mutants.txt; this run adds the amendment's mapping.)
+
+M4_CX_NOT_MAPPED_BACK: C-EXACT's local python and env prefix are not mapped back: the config comparison must show them
+  old:             (cx_py, m_const("CX_PYTHON", repo)), (cx_envp, m_const("CX_ENV_PREFIX", repo)),
+  new: (line removed)
+  realchain_b2.py rc=1; verdict FAIL {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": false}
+  undeclared differences: ['/steps[6]/python = "/Users/josephbailey/eav139-cx-venv/bin/python"', '/steps[6]/python = "/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python"', '/steps[6]/python_env_prefix = "/Users/josephbailey/eav139-cx-venv"', '/steps[6]/python_env_prefix = "/global/homes/j/josephrb/.conda/envs/omnifold_py310"']
+  targeted check config_equals_production_but_declared_fields: False -> KILLED
+
+1 of 1 killed

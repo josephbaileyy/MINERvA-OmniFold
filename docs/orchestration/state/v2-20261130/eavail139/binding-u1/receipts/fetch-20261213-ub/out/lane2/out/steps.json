@@ -1,0 +1,112 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:22Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_m1_v2.npz",
+  "sha256": "3615ac6930cd879eb90135ba529d14dce6301b61c2f150e6c178ea1913db989b",
+  "expect": "3615ac6930cd879eb90135ba529d14dce6301b61c2f150e6c178ea1913db989b",
+  "size": 1548313485,
+  "seconds": 2.2,
+  "end": "2026-12-12T22:22:25Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:25Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_p1_v2.npz",
+  "sha256": "abbc3bbd1c2ce8b2b4d0df531243c83eb8d1ec6a3c831813e0cda8a992cf32a6",
+  "expect": "abbc3bbd1c2ce8b2b4d0df531243c83eb8d1ec6a3c831813e0cda8a992cf32a6",
+  "size": 1548301812,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:27Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1.npz",
+  "sha256": "eb2eaf7ed4fae35a36bc82e05e22b5d1c136e10ccd56493c0b1b3295e3da3ffc",
+  "expect": "eb2eaf7ed4fae35a36bc82e05e22b5d1c136e10ccd56493c0b1b3295e3da3ffc",
+  "size": 1548292377,
+  "seconds": 1.9,
+  "end": "2026-12-12T22:22:29Z"
+ },
+ {
+  "step": "verify-03",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:29Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_meson_m1_bkg.npz",
+  "sha256": "d661f59d97528066a9b58b04413f4056101308e350a3a6bddae2b8b835b0f080",
+  "expect": "d661f59d97528066a9b58b04413f4056101308e350a3a6bddae2b8b835b0f080",
+  "size": 28493463,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:29Z"
+ },
+ {
+  "step": "verify-04",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:29Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1.npz",
+  "sha256": "38c382d9ad34b1da181130a088fabd8785efb995eab5ab0317c74a91f274c73a",
+  "expect": "38c382d9ad34b1da181130a088fabd8785efb995eab5ab0317c74a91f274c73a",
+  "size": 1548280707,
+  "seconds": 1.9,
+  "end": "2026-12-12T22:22:31Z"
+ },
+ {
+  "step": "verify-05",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:31Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_proton_p1_bkg.npz",
+  "sha256": "1073c6e1cbec9f2c1217bd9262a51e36261df167c7a96f9fa7772598c895ba79",
+  "expect": "1073c6e1cbec9f2c1217bd9262a51e36261df167c7a96f9fa7772598c895ba79",
+  "size": 28494540,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:31Z"
+ },
+ {
+  "step": "rerun-bkg_proton_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:31Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1/lat_proton_p1_bkg.npz": "7959a99fb86abd32834c218f40b6e89838fa14683984c5f3f34fb2563f5703a5"
+  },
+  "seconds": 8.5,
+  "end": "2026-12-12T22:22:39Z"
+ },
+ {
+  "step": "rerun-mp1s1_proton_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:39Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_proton_p1/mp1s1_proton_p1_b-_j-.npz": "fadcfb0628af246e9ecc6a0b7fdab9d299706bc7f1e1e9124922bcda48ec6afa"
+  },
+  "seconds": 837.1,
+  "end": "2026-12-12T22:36:36Z"
+ },
+ {
+  "step": "rerun-bkg_meson_m1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:36:36Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1/lat_meson_m1_bkg.npz": "460de921974c7b8f2f714827c6d9302aeb4cd1a0422fd196233262640775a122"
+  },
+  "seconds": 8.1,
+  "end": "2026-12-12T22:36:44Z"
+ },
+ {
+  "step": "rerun-mp1s1_meson_m1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:36:44Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_meson_m1/mp1s1_meson_m1_b-_j-.npz": "f6c49c2853394edd0c6300ee523caa0c1a65cee91d0799ee652d6efa0f34a92e"
+  },
+  "seconds": 826.1,
+  "end": "2026-12-12T22:50:30Z"
+ }
+]

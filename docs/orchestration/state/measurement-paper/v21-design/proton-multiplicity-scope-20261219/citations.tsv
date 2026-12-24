@@ -1,0 +1,22 @@
+# path	line	needle (must occur in that line at the pinned sha)
+nd-unfolding/pet/final_design/PROTOCOL-20260925.md	81	R = 1 − L1(unfolded − target)/L1(prior − target)
+nd-unfolding/pet/final_design/PROTOCOL-20260925.md	90	| E4 | topology: proton multiplicity ×1.3 (D4c up), joint `E_avail` × truncated-cloud proton class (0/1/2/3+) | 28 bins
+nd-unfolding/pet/final_design/PROTOCOL-20260925.md	157	| U4 | mean `R_E4` ≥ 0.25 and LB > 0.10
+nd-unfolding/pet/final_design/PROTOCOL-20260925.md	157	this is the minimal topology content
+nd-unfolding/pet/final_design/REPORT-20260926.md	109	| E4 proton topology, D4c up (U4) | 0.391 (LB 0.368) | 0.348 (LB 0.326)
+nd-unfolding/pet/final_design/REPORT-20260926.md	106	E0 aggregate (U1; floor 0.556)
+nd-unfolding/pet/final_design/DIAGNOSTICS-20260925.md	60	(1.55, 1.21, 0.95, 0.55) for 0/1/2/3+ protons
+nd-unfolding/pet/improvement_campaign/PROTOCOL-20260922.md	56	0.8 × 0.6949731569 = 0.5559785255
+nd-unfolding/pet/improvement_campaign/PROTOCOL-20260922.md	206	The historical floors (0.5559785255 aggregate;
+nd-unfolding/pet/improvement_campaign/PROTOCOL-20260922.md	211	≈ 6 disjoint replicates at the historical size
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	67	27.40 % of events have an empty cloud
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	114	v2.1 cannot use the feature in a primary result
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	125	the `MC_nproton`-threshold variant as a secondary
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	132	no moves-away (R ≤ 0) on any D4c replicate
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	169	~2.5 GPU node-h on m3246_g + < 0.5 Delta node-h, plus 1b's ~7.8 GPU if needed; 0 m3246 CPU
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	169	~36 lane-h
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md	16	The scalar estimators barely move the proton composition.
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md	32	Reported as N_p class × the seven E_avail bins** (28 cells
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md	73	~75–90 GPU node-h** | **~85 lane-h ≈ 3–5 calendar weeks
+docs/orchestration/state/ben-b-20261124/blocks5d-20261124/RECEIPT.md	53	C_b is fit to its four members
+docs/orchestration/state/ben-b-20261124/blocks5d-20261124/RECEIPT.md	54	lie far outside it

@@ -1,0 +1,57 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:22Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_p1_v2.npz",
+  "sha256": "7b1fd3305f81cff52978e22859e7b5e21b1d38f25a8ac559fef01b03542a8f9d",
+  "expect": "7b1fd3305f81cff52978e22859e7b5e21b1d38f25a8ac559fef01b03542a8f9d",
+  "size": 1548318580,
+  "seconds": 2.2,
+  "end": "2026-12-12T22:22:25Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:25Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1.npz",
+  "sha256": "268f89651bf7885a99736da37dccc30d1719434f970b8b2ee4d37ea30de26021",
+  "expect": "268f89651bf7885a99736da37dccc30d1719434f970b8b2ee4d37ea30de26021",
+  "size": 1548297476,
+  "seconds": 2.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-12T22:22:27Z",
+  "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/lateral/lat_xtalk_p1_bkg.npz",
+  "sha256": "9b410d32dedf723fd6d46fbb942580805387f0cb06712b6b3793a666a5bafe2d",
+  "expect": "9b410d32dedf723fd6d46fbb942580805387f0cb06712b6b3793a666a5bafe2d",
+  "size": 28494466,
+  "seconds": 0.1,
+  "end": "2026-12-12T22:22:27Z"
+ },
+ {
+  "step": "rerun-bkg_xtalk_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:27Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1/lat_xtalk_p1_bkg.npz": "26731745bb86597432b3786dacc234aae274f5445ba12eef0b1f303bf3ef3904"
+  },
+  "seconds": 9.7,
+  "end": "2026-12-12T22:22:36Z"
+ },
+ {
+  "step": "rerun-mp1s1_xtalk_p1",
+  "kind": "rerun",
+  "start": "2026-12-12T22:22:36Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/mp1s1_xtalk_p1/mp1s1_xtalk_p1_b-_j-.npz": "725db84a4db16d9c0b4bbc0041203edb816b9341dfc4f6a3d8c971696758cf15"
+  },
+  "seconds": 1016.5,
+  "end": "2026-12-12T22:39:33Z"
+ }
+]

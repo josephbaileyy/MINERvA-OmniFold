@@ -1,0 +1,51 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=0231ec81f89b0e2d0ccce1d0050eb12ca6145c9c17932aded28c1e67bff9af3a utc=2026-12-15T21:47:07Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read1/packet (manifest 0231ec81f89b0e2d0ccce1d0050eb12ca6145c9c17932aded28c1e67bff9af3a) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read1/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read1/rec/last.md You are the HIGH reviewer of a small change to a Slurm batch script for a physics analysis job on Perlmutter (NERSC).
+Read-only: change no file. Work only from the files in this directory.
+
+## The files
+
+- `sbatch_fs4_t0.sh`: the job script after the change.
+- `sbatch_fs4_t0.at-main.sh`: the job script before the change.
+- `change.diff`: the whole change, 4 files, commit cb00ea0b5be0a3c57d1aba0a3866a34173fbf4c9 on main 4c9c0d0b.
+- `fs4_t0_derived.py`: generates the job script from a parent script plus a table of line edits (SBATCH_T0).
+- `test_fs4_t0.excerpt.py` and `fs4_t0_mutation.excerpt.py`: excerpts of the test suite and of the mutation-testing
+  list. Their headers name the omitted line ranges, which the change does not touch.
+
+## The order
+
+The job moves from CPU nodes to GPU nodes, using CPU lanes only. The change must do exactly four things:
+
+1. The smoke mode accepts the GPU debug QOS (`gpu_debug`, which Slurm's readback shows for a GPU debug job) and no
+   other new form.
+2. The lane count is `P=${T0_LANES-8}`, an integer from 1 to 8. Unset means 8; empty or anything else refuses (exit 2)
+   before any queue read or task. The author deliberately used `-` rather than `:-`, so that an empty value refuses
+   instead of quietly becoming 8.
+3. `--gres=none` on both srun lines (the per-node host check and the lane step), so that no step inherits the job's
+   GPUs.
+4. `MemTotal` from /proc/meminfo is written into env.log, along with the effective lane count.
+
+Nothing else in the job script may change.
+
+## What to report
+
+1. Does the change do exactly the four things, and nothing else? Check the regenerated job script against the
+   derivation table, and check that no other byte changed.
+2. For each of the four: a correctness problem, e.g. a QOS readback form that is wrongly accepted or refused for smoke
+   or for full; a T0_LANES value that gets through; P being used anywhere before the check; a value that does not reach
+   the lane step; a GPU node case where the host check's expected `nproc` or `--exclusive` with `--gres=none` would
+   refuse or misbehave.
+3. Tests and mutation cases: does each new test fail for the reason it states? Does each of the 5 new mutation cases
+   reach its named test, and does that test kill it for the stated reason? Known gaps, to confirm or refute:
+   - the empty-T0_LANES case is tested and mutated in smoke mode only;
+   - the MemTotal test also accepts the "unreadable" fallback.
+4. Anything that would make a smoke or full run report success on a wrong run, or refuse a correct GPU run.
+
+## Severity and verdict
+
+- BLOCKER: a run that should refuse proceeds, or a correct GPU run refuses; the change does more than the four things.
+- MAJOR: a check weaker than stated; a test or mutation case that cannot detect what it claims.
+- MINOR: anything else.
+
+Give file:line for each finding and keep the report short. End with one line: `VERDICT: PASS`,
+`VERDICT: PASS WITH MINOR`, or `VERDICT: FAIL`.

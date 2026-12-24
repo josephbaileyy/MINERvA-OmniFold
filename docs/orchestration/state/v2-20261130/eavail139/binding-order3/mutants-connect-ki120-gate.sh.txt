@@ -1,0 +1,59 @@
+#!/bin/bash
+# LR: ops SELF-GATED GO (2026-12-13) for the order3 connect control + 6 connect mutants at HEAD_WANT.
+# Starts the command only when ALL hold: (a) every pid in WAIT_PIDS is gone; (b) a process matching T3_PAT was SEEN by
+# this gate and has since exited, OR now >= T3_FORFEIT; (c) pgrep -f BUSY_PAT is empty; (d) AC power or battery >= 45%;
+# (e) now <= START_BY. The run is stopped at STOP_AT (TERM to its process group, then KILL). Every decision is logged.
+# Exit: 0 the run ended rc 0; 1 the run ended non-zero or was stopped; 2 never started (START_BY passed, or a gate error).
+set -u
+LOG=${LOG:?}; OUT=${OUT:?}; WT=${WT:?}; HEAD_WANT=${HEAD_WANT:?}
+WAIT_PIDS=${WAIT_PIDS:?}; T3_PAT=${T3_PAT:?}; BUSY_PAT=${BUSY_PAT:?}
+T3_FORFEIT=${T3_FORFEIT:?}; START_BY=${START_BY:?}; STOP_AT=${STOP_AT:?}     # epoch seconds
+POLL=${POLL:-20}
+RUN_CMD=${RUN_CMD:?}                                                         # run with bash -c inside WT
+log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+power_ok() {
+  local b; b=$(pmset -g batt) || return 1
+  case "$b" in *"Now drawing from 'AC Power'"*) return 0 ;; esac
+  local pct; pct=$(printf '%s\n' "$b" | sed -n 's/.*[[:space:]]\([0-9][0-9]*\)%;.*/\1/p' | head -1)
+  [ -n "$pct" ] && [ "$pct" -ge 45 ]
+}
+log "GATE armed pid $$ head_want $HEAD_WANT wait_pids [$WAIT_PIDS] start_by $START_BY stop_at $STOP_AT"
+seen=0; last=
+while :; do
+  now=$(date +%s)
+  if [ "$now" -gt "$START_BY" ]; then log "NOT STARTED: past START_BY ($last)"; exit 2; fi
+  why=
+  for p in $WAIT_PIDS; do kill -0 "$p" 2>/dev/null && why="$why pid$p-alive"; done
+  if pgrep -f "$T3_PAT" > /dev/null; then
+    [ "$seen" = 1 ] || log "tier3 runner SEEN"
+    seen=1; why="$why tier3-running"
+  elif [ "$seen" = 0 ] && [ "$now" -lt "$T3_FORFEIT" ]; then
+    why="$why tier3-not-yet-seen"
+  fi
+  pgrep -f "$BUSY_PAT" > /dev/null && why="$why busy"
+  power_ok || why="$why power"
+  if [ -z "$why" ]; then break; fi
+  [ "$why" = "$last" ] || log "waiting:$why"
+  last=$why
+  /bin/sleep "$POLL"
+done
+h=$(git -C "$WT" rev-parse HEAD) && st=$(git -C "$WT" status --porcelain) || { log "NOT STARTED: git failed"; exit 2; }
+[ "$h" = "$HEAD_WANT" ] && [ -z "$st" ] || { log "NOT STARTED: head $h (want $HEAD_WANT) or dirty tree [$st]"; exit 2; }
+log "START $h (tier3 seen=$seen) $(/Users/josephbailey/miniconda3/bin/python3 --version 2>&1)"
+cd "$WT" || { log "NOT STARTED: cd"; exit 2; }
+perl -e 'setpgrp(0, 0); exec @ARGV' bash -c "$RUN_CMD" > "$OUT.run.txt" 2>&1 &
+RP=$!
+log "run pid $RP (its own process group)"
+stopped=0
+while kill -0 "$RP" 2>/dev/null; do
+  if [ "$(date +%s)" -ge "$STOP_AT" ]; then
+    log "STOP_AT reached: TERM to group $RP"; kill -TERM -- "-$RP" 2>/dev/null; /bin/sleep 10
+    kill -0 "$RP" 2>/dev/null && { log "KILL to group $RP"; kill -KILL -- "-$RP" 2>/dev/null; }
+    stopped=1; break
+  fi
+  /bin/sleep 5
+done
+wait "$RP"; rc=$?
+log "END $h rc=$rc stopped=$stopped"
+[ "$rc" = 0 ] && [ "$stopped" = 0 ] && exit 0
+exit 1

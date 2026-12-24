@@ -1,0 +1,31 @@
+# run.sh (2026-12-23T08:36:16Z); checkout HEAD 2950039a1667f3196142de947cb1d65efed193fc. PRELIMINARY
+tools/make_fig2_139.py sha256 a1233d33e1752a856fe82942d706e682a50f7c6c640ffe45bf2f5c5e28d43314
+tools/check_values.py sha256 1f8408cb467a8efe09cff9d6e0715b738ff751b330ca151932163354ca15be2e
+tools/run.sh sha256 fa6b602d72faa1c6de372847e4320be9d9a484fb6da080dd19f5050484faf5f1
+== control: note-q12-fig2-20261212's program, unchanged, gives today's 135 MeV figure
+  OK   it ran
+  OK   byte for byte that record's file
+== the figure at 139.57 MeV
+  OK   first run panel letters: (a) 0.040 in from its heatmap, 2.331 in from the nearest other axes; in its column; (b) 0.040 in from its heatmap, 0.193 in from the nearest other axes; in its column
+  OK   second run
+  OK   fig2_heatmaps.pdf is the same in both runs
+  OK   fig2_heatmaps_data.json is the same in both runs
+== values
+  OK   purity: the 42 plotted values and errors are the JSON's, bit for bit
+  OK   purity: bold exactly where |t| > 3.6 (0)
+  OK   final: the 42 plotted values and errors are the JSON's, bit for bit
+  OK   final: bold exactly where |t| > 3.6 (0)
+  OK   84 numbers with two decimals in the PDF
+  OK   they lie in 7 rows of 12
+  OK   purity: the 42 printed numbers are the JSON's to two decimals; different: []
+  OK   final: the 42 printed numbers are the JSON's to two decimals; different: []
+       purity: from -4.0267 to 1.4723 %
+       final: from -0.1496 to 0.0619 %
+  OK   every printed cell is its JSON value
+== text (note-q12-fig2-20261212's checks)
+  OK   fig2_heatmaps.pdf: 117 text spans, none intersecting another (0 allowed pairs; offending: [])
+  OK   no two texts overlap
+  OK   capitals at 6.5 in: min any  2.057 mm  8.00 pt  dejavuserif  '0'
+  OK   capitals at 7.0 in: min any  2.216 mm  8.62 pt  dejavuserif  '0'
+d8fd723c21a2d23b6e1d9ab738b79789c22a2391bf3527522dd9575eb38c25b3  paper_fig_bkg_residual.pdf
+RUN :: PASS

@@ -1,0 +1,9 @@
+start=2026-12-13T19:22:08Z host=omnifold-hub sha=0c1ff18e767b51de5a1ee94ff6de25e5c60ffd37
+BASELINE rc=0 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+C5-bank-verdict-any-line KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+G15-json-nonnormal-ok KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+R4-renames-followed KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+C11-bank-total-free KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+C12-bank-sum-free KILLED rc=1 ['CHECK OK SHA256SUMS f0-members.json f0-reads.tsv']
+MUTANTS killed=5/5 survivors=-
+end=2026-12-13T19:23:52Z secs=104 rc=0

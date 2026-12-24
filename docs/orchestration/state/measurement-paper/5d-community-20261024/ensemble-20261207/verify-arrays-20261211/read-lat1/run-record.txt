@@ -1,0 +1,11 @@
+latredump read 1
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2)
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high)
+argv: codex exec --skip-git-repo-check -C <packet dir> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet dir>/last.md "<prompt.txt>" </dev/null
+rc: 0
+response bytes: 6116
+tokens: 127,552
+head read: 6e1a2bcf (the laterals commit), as laterals.diff vs e08ea6ad plus the bound files at 61080ce9 and run 3's three records
+packet: excerpts only (git archive of 14 files, the diff, the three records); not committed
+verdict: NOT GO-READY (1 BLOCKER, 5 MAJOR, 3 MINOR); dispositions in ../README.md, "latredump read 1"

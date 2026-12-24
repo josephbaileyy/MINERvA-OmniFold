@@ -46,6 +46,20 @@ The C-PUBLISH manifest edit is under the laptop director's OK of the same day.
    independent AI review session (REVIEW-20260927-s5p-round2), after the statistics, family, rules and nulls were
    fixed (contract amendment 8), and the design was frozen after they were seen (amendment 7's admission).
 
+8. **Round 3, a factual correction (not a Joseph decision).** This is the compute-director's ruling of 2026-12-10,
+   recorded in `state/sentinel-trace-20261210/README.md`, carried out by director-note. Note wording needs no Joseph
+   go since 2026-11-30c. A.1's sentence on the rows that enter no cell integral said they "lie outside the fine
+   grid's $E_{\mathrm{avail}}$, $q_3$, or $W$ range". The sentinel trace (#1974) shows they have an UNDEFINED
+   (non-finite) true $q_3$ (1,327 rows) or $W$ (1,474 rows), never both, and none on $E_{\mathrm{avail}}$. An older
+   producer stored those values as −9999, below every hadronic fine edge. The sentence now reads "Of these,
+   \num{2801} have an undefined true $q_3$ or $W$ and enter no cell integral." This was Joseph's sentence of
+   2026-11-26, and the replaced wording is kept verbatim in `records_r16_appA_2801.tex`. check_sec4's EVW5D claim
+   row now binds the new sentence to the trace's counts (`evw5d_undefined_truth`). The printed-value row's pattern
+   follows the new sentence. The self-test plants nine altered trace or report readings and two rewordings. Second read: Grok grok-4.7
+   (reads/n2801-grok-20261210T120627Z), all four sentence claims SUPPORTED; its one hole (the report matched by phrase
+   only) is closed by binding the report's "2,801 rows are affected (1,327 NaN q3, 1,474 NaN W)" line to the trace's counts. C-PUBLISH is
+   unchanged (239db3d7, 2504 sites).
+
 ## Consequences in the checks
 
 - `check_sec4_receipts.py`: the App. A rows of B4-3, B4-17, B4-18 and B5-2 are retired (comments in place), with their

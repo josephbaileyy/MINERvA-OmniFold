@@ -1,0 +1,42 @@
+§7 (A) universes DEBUG SMOKE: VERDICT by the stated rule (ibu-chi, 2026-12-11). The ruling is the director's.
+
+Inputs, all committed unread before they were read:
+- the submit OUT  debug-20261211T022918Z/  (commit 37211471): SUBMITTED debug=62989600,
+  PW /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z
+- the fetch OUT   fetch-20261211T024754Z/  (commit 6179ea49)
+- debug/debug-run.json, as the fetch prints it: 15,700 bytes, sha256
+  57a99f6a03c9580205e5aa5667ae92d4555c57544071b0d5f553c497e4797cc7 (the exact printed bytes, without the fetch's
+  separator newline, reproduce the sha in the fetch's FILE header)
+
+THE RULE (arrays-a-20261210/README.md, "The debug smoke" and "The plan"): rc 0 and every member PASS in
+debug/debug-run.json; each member's step under 999 s (799 s x 1.25); the table step ran. check_packing must PASS.
+
+1. Job: sacct 62989600 ensarradbg_uni COMPLETED 0:0, QOS gpu_debug (submit OUT), elapsed 883 s of 1,800, node
+   nid001552. Every step COMPLETED 0:0, and no numbered step's AllocTRES names a GPU.
+2. debug-run.json: schema ensemble-arrays-a-debug/1, class universes, pass "debug", pass_all true,
+   deploy_commit 87277f098637c26f3431ec92467e1909e93faef1 (M), producer_commit 4231b14d,
+   table sha256 0d4963ac, committed_plan n_tasks 11, held_node_h 19.5; members exactly
+   S1_Flux_0, S1_GEANT_Neutron_1, S1_MinosEfficiency_0, S1_2p2h_0.
+3. Table step: rc 0, 19.893 s (sacct step 0 make-table: 20 s).
+4. Members (wave 1, all started 02:33:53Z; time = the driver's clock, started before launch, an upper bound):
+
+   member                  rc  verdict  seconds   sacct s  < 999 s  checks (9/9 true)  MaxRSS
+   S1_Flux_0                0  PASS     803.255   802      yes      yes                18,045,536 K
+   S1_GEANT_Neutron_1       0  PASS     788.220   788      yes      yes                17,861,520 K
+   S1_MinosEfficiency_0     0  PASS     781.204   781      yes      yes                17,664,452 K
+   S1_2p2h_0                0  PASS     778.196   778      yes      yes                18,020,756 K
+
+   checks: done, exact_product, column, union, listing, sums, run_json, digests, pass.
+   Max 803.255 s, 195.7 s under 999 s. It is 4.3 s (0.5 %) over pilot-c's max step 799 s, the plan's basis.
+5. check_packing_arrays_a.py on the fetch s.out: rc 0, PACKING PASS. One wave of the four DEBUG_NAMES, start spread
+   0 s (tolerance 5 s) (packing-fetch-20261211T024754Z.txt).
+
+VERDICT: PASS by the stated rule. Every member rc 0 and PASS with all 9 checks true; every step under 999 s; the table
+step ran; PACKING PASS.
+
+For the submit (not part of the rule):
+- main TL 4,500 s holds 4 waves. At the measured max that is 4 x 803.3 + 19.9 = 3,233 s (72 %); the plan's own bound
+  is 4 x 999 = 3,996 s.
+- The iris and quota lines in the fetch are copied from the login log at submit time:
+  m3246_g balance 180000.0 - 162461.7 node-h = 17,538.3 node-h; pscratch 18.9 TB used of the 21.5 TB soft quota.
+  The submit's login re-reads both live (iris: cap 20.0 against half the balance).

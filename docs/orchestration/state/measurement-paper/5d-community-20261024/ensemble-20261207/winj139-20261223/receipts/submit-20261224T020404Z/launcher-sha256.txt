@@ -1,0 +1,1 @@
+0e66d732131e918cced791be80babcbb0b5e0b05d8165ec922ac6a999bfaae89  /tmp/claude-1000/s/213295055587/scratchpad/winj/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/winj139-20261223/connect_winj139.sh

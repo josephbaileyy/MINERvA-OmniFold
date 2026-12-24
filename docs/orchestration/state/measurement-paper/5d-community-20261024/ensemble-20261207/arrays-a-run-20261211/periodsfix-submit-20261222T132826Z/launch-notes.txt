@@ -1,0 +1,10 @@
+periodsfix SUBMIT: launch notes (ibu-chi, 2026-12-22), written before the launch
+
+GO: GO-PERIODSFIX-SUBMIT-1222 (the director), form periodsfix-submit.md sha256 ea9dcebc3cbe5eebb5dbf575a4188cbad058bac4a41cea0caf0a178f40407dd6
+M: 594de24e322fa566eb28fae300f04eddf99b863d; the debug's clone, porcelain 0
+Debug receipt: PASS (job 63685301), debug-run.json sha256 ccc21a5fe4cf2124ac4cb555be7d4b5714c560cb789041a6f99508d6201e3fe7
+Token: ACK-COV2D-PFXSUBMIT-20261222T132526Z, launch by 2026-12-22T14:25:26Z
+Inodes used (cov2d's own quota read, begun 2026-12-22T13:24:51Z): 9.06M of 10.00M, rounded up to 9,065,000
+This run's need: 26,478 = the debug's deploy at NERSC, 25,918, + 60 of products, logs and records + 500
+Launch condition: 9,065,000 + 26,478 + 30,000 = 9,121,478 <= 9,200,000: holds
+Fence: CLEAR for the three jobs, no job live (cov2d, with the token)

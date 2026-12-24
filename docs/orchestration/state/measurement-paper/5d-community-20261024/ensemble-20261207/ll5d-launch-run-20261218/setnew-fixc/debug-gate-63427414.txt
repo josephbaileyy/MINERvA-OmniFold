@@ -1,0 +1,15 @@
+LL5D set-new smoke rerun 63427414: debug gate at M 3a564cc6 (DIR-GO-LL5D-SETNEW-SMOKE-RERUN-20261218 step 4), ens-build 2026-12-18.
+Gate: ll5d-launch-run-20261218/debug-gate-refs/ll5d_debug_gate.py.txt sha256 c987e3ea37f2b1ae58407c4edafe3bbb8aa1a03ae501cb72f83b26ad48845d0e (run from a scratch copy at that sha).
+Fetch s.out: ll5d-launch-run-20261218/fetch-20261218T154001Z/s.out sha256 96e952fa69bb0d95c4c797c0113f5c9b527306df504432561a8960c63833cbd0 (committed unread at 2ec2cc96).
+Command (tree /home/agent/wt-ens-s73 detached at M 3a564cc69d13c41869f7bcc685fc3d1c3c41da0d, clean before and after; nice 19, BLAS=1):
+  python3 -I -B ll5d_debug_gate.py <tree at M> <fetch s.out> ensemble-debug-ll5d-new-20261218T152718Z <fresh work dir> new
+Ran 15:41:57Z - 15:42:01Z; rc=0.
+GPU evidence (DIR-RULING-LL5D-FEATURES-READBACK-1218): fetch s.out:5 sacct AllocTRES of 63427414 names gres/gpu:a100=4; submit readback debug-20261218T152715Z/s.out:55,57 QOS=gpu_debug Partition=gpu_ss11 TresPerNode=gres/gpu:4.
+--- gate output, verbatim ---
+extracted ENS-DEBUG-PW.json sha256=8d21503e668f9506b3827f743f776ef57029318fe181f0f4667acf375ecf0d83 bytes=157
+extracted refs.json sha256=2f823569b6df7fd465dab2f66bc2240976ab4f3da08d3d96ab3603e6ba9c2443 bytes=74
+extracted debug/debug-run.json sha256=1c5bab892dda7367607ad411c3c6452f97619a2112dc6c649cc4ac97729e1188 bytes=7351
+tables PASS against tables/SHA256SUMS (5 files; COMMIT e77865b43cd7e83240116ea1078e79eaa4c8567a, PRODUCER a4fde1d9cae498d39161dd0478de95258db36c69)
+refs PASS set=new n=0 (refs.json == ll5d_refs.needed on the regenerated table)
+DEBUG_GATE PASS {"pass": true, "path": "/tmp/claude-1000/s/361158405982/scratchpad/setnew/rerun2/gate/w1/ensemble-debug-ll5d-new-20261218T152718Z/debug/debug-run.json", "sha256": "1c5bab892dda7367607ad411c3c6452f97619a2112dc6c649cc4ac97729e1188"}
+RECEIPT-ARG <P>/ensemble-debug-ll5d-new-20261218T152718Z/debug/debug-run.json:1c5bab892dda7367607ad411c3c6452f97619a2112dc6c649cc4ac97729e1188   (the submit's 4th login arg; <P> = the login's pscratch root)

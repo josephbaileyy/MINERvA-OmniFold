@@ -1,0 +1,94 @@
+# agy planner allowlist at 7717cf2d04948cd345cbc2fcd93735ff2d1aad9a (DIR-OK-AGY-PLANNER-DESIGN-1220). repo: docs/analysis-note/*.tex regular blobs, minus names matching values*, *sec6*, *appA* (stricter than the ruling's prefixes). text: the frozen citation texts, pinned by their MANIFEST.sha256.
+repo	docs/analysis-note/appD_reproducibility.tex
+repo	docs/analysis-note/app_codebase_records.tex
+repo	docs/analysis-note/app_cstat.tex
+repo	docs/analysis-note/app_guide.tex
+repo	docs/analysis-note/app_history.tex
+repo	docs/analysis-note/app_history_pet.tex
+repo	docs/analysis-note/app_negweight.tex
+repo	docs/analysis-note/app_provenance.tex
+repo	docs/analysis-note/app_provenance_pet.tex
+repo	docs/analysis-note/app_release_records.tex
+repo	docs/analysis-note/app_verification.tex
+repo	docs/analysis-note/estimator_names.tex
+repo	docs/analysis-note/main_note.tex
+repo	docs/analysis-note/main_primer.tex
+repo	docs/analysis-note/main_records.tex
+repo	docs/analysis-note/pet_note.tex
+repo	docs/analysis-note/preamble.tex
+repo	docs/analysis-note/primer_body.tex
+repo	docs/analysis-note/records_earlier_labels.tex
+repo	docs/analysis-note/records_entry_numbers.tex
+repo	docs/analysis-note/records_estimators.tex
+repo	docs/analysis-note/records_noteapp_statmethods.tex
+repo	docs/analysis-note/records_noteapp_supplementary.tex
+repo	docs/analysis-note/records_r01_intro.tex
+repo	docs/analysis-note/records_r02_method.tex
+repo	docs/analysis-note/records_r03_twod.tex
+repo	docs/analysis-note/records_r04_higherdim.tex
+repo	docs/analysis-note/records_r05_sixteen.tex
+repo	docs/analysis-note/records_r06_limitations.tex
+repo	docs/analysis-note/records_r07_statistics.tex
+repo	docs/analysis-note/records_r08_negweight.tex
+repo	docs/analysis-note/records_r09_supplementary.tex
+repo	docs/analysis-note/records_r10_reproducibility.tex
+repo	docs/analysis-note/records_r11_trim.tex
+repo	docs/analysis-note/records_r12_sec4.tex
+repo	docs/analysis-note/records_r13_sec5.tex
+repo	docs/analysis-note/records_r15_captions.tex
+repo	docs/analysis-note/records_results_index.tex
+repo	docs/analysis-note/sec2_datasets.tex
+repo	docs/analysis-note/sec3_strategy.tex
+repo	docs/analysis-note/sec4_closure.tex
+repo	docs/analysis-note/sec5_xsec.tex
+repo	docs/analysis-note/sec_fps.tex
+repo	docs/analysis-note/sec_intro.tex
+repo	docs/analysis-note/sec_method.tex
+repo	docs/analysis-note/sec_pet.tex
+repo	docs/analysis-note/sec_pet_campaigns.tex
+repo	docs/analysis-note/sec_q1_limitations.tex
+repo	docs/analysis-note/sec_tension.tex
+text	/home/agent/director-tools/hub/citation-texts-20261220/0905.2517.txt	0b886147051913524fa913774d8d18eb8ef34030005da743df2348d773088ae2
+text	/home/agent/director-tools/hub/citation-texts-20261220/1102.2777.txt	e9ad52fb8ed1e937a4bd61eca21ccfb0e1ff2f0a8cfdd2a4b3cf15da0a9faebc
+text	/home/agent/director-tools/hub/citation-texts-20261220/1105.1160.txt	d6274de58c324cdd0065c464447dc262684e92048bce41b8199e4b47d5920a13
+text	/home/agent/director-tools/hub/citation-texts-20261220/1106.1344.txt	e1f93a1af1b506d2b061e05a86d7e72e6f1a69250d5b219eb59ea27b1026d557
+text	/home/agent/director-tools/hub/citation-texts-20261220/1205.6201.txt	aa11cba128b570df0605f0bc5931385106da6f1131e4a19b11740882f8cc5879
+text	/home/agent/director-tools/hub/citation-texts-20261220/1305.5199.txt	5b48b69339f82845667874d5734301cf1e2c01967e22ae1bdcffea0abaa3ae99
+text	/home/agent/director-tools/hub/citation-texts-20261220/1307.8105.txt	2c92da9a61db9a8f44fd5790f8c00d489ac4c98ed1c40abf554996a47140b47b
+text	/home/agent/director-tools/hub/citation-texts-20261220/1507.06690.txt	33ece3d32ea206856211b47bc9176c7e91e9eb304ef4a501a1535b12feab1e1d
+text	/home/agent/director-tools/hub/citation-texts-20261220/1511.05944.txt	513c90e834a8b5368dce0e14c864064fd057a9ab1d571c4c4afaa8eacc480dea
+text	/home/agent/director-tools/hub/citation-texts-20261220/1607.00704.txt	ec333c21302c9538d9e6625d38a0081580b512aba65b7f8c7984aade2696006e
+text	/home/agent/director-tools/hub/citation-texts-20261220/1805.04163.txt	145405c59e538d86581db962212a5717fba810b1ee7fe9ad5002472f906eb927
+text	/home/agent/director-tools/hub/citation-texts-20261220/1906.00111.txt	e229177b336605f7de3209e90215a9a0c7354ace8a2082994719a6d08a84f0c1
+text	/home/agent/director-tools/hub/citation-texts-20261220/1911.09107.txt	e4e744ad2f0323675fe38706fb70ed130f484860409320c2e2e4611bf57699e2
+text	/home/agent/director-tools/hub/citation-texts-20261220/2002.03005.txt	88543e4ad2a8c0ca9a5d5a68d0d178eeff73c6ff5e1c654d4a32cb93bddf116e
+text	/home/agent/director-tools/hub/citation-texts-20261220/2004.05434.txt	7fcbd4247ad53af26b98e3f787ecc443cdddaadfa02ecb6b7d4f4d3c93200f7a
+text	/home/agent/director-tools/hub/citation-texts-20261220/2105.04448.txt	285dd3940727be9483c4248792b92eadad8cd4f5b34494ac79e8a96917ba5597
+text	/home/agent/director-tools/hub/citation-texts-20261220/2106.16210.txt	1101b9f3cbb861a1346fb9ff6350f3fbd1b19b74bdbd931c328d8866e62f4905
+text	/home/agent/director-tools/hub/citation-texts-20261220/2108.08219.txt	b44128ef685eb5cb677b3e118ee427dfcb9bee25738f981ca76f1e6f0536d1e1
+text	/home/agent/director-tools/hub/citation-texts-20261220/2108.12376.txt	3b7b53cdb84214c3d8049b0f902def5f4495477bec3dfa23f4e87168fbde9cf4
+text	/home/agent/director-tools/hub/citation-texts-20261220/2109.13243.txt	03a39df0911d2c9e72347928c0e50b514c8fd155b0d84df237545ed2c831706d
+text	/home/agent/director-tools/hub/citation-texts-20261220/2110.13372.txt	9eac8d9202ee5ec8875309b0e3dc23150aa4499a7bf47b0f9e0b00e719c5fe45
+text	/home/agent/director-tools/hub/citation-texts-20261220/2110.14023.txt	556efb568670385c925ee5c2fb8ee2ac95b9abee56706761ac0c8ddf7ab81c34
+text	/home/agent/director-tools/hub/citation-texts-20261220/2208.11691.txt	064e5bc2b85267b2edded31c523f2d14d51768aa93e9ea08507fd320ad7e484a
+text	/home/agent/director-tools/hub/citation-texts-20261220/2209.05540.txt	7c01bead1f3e0b94480dc57d9018a6f0e7554a253d879427e3222ceef22a30a4
+text	/home/agent/director-tools/hub/citation-texts-20261220/2303.03222.txt	64bc50be1c128cc66d0310b612a5bcf0bb0fc28a7b162fa2df664c61e3c191e5
+text	/home/agent/director-tools/hub/citation-texts-20261220/2303.13620.txt	b474ee5307565d00c19bcba303da5135fbe9abbd35981217db11e18aa56b2894
+text	/home/agent/director-tools/hub/citation-texts-20261220/2307.07718.txt	1928a10d59daa481f8c5ebeac28defdad293f7821db53c12ea623863d5084dfd
+text	/home/agent/director-tools/hub/citation-texts-20261220/2403.13921.txt	093ce9349ffbea8212f26e8a627f877ec031762d9b270ab13699ead6f2d336f5
+text	/home/agent/director-tools/hub/citation-texts-20261220/2404.18807.txt	027ba6c2cf0ca5a924d89adf098f477149cd60bd6fa7d4a8c4935e6f58c5fb8f
+text	/home/agent/director-tools/hub/citation-texts-20261220/2405.20041.txt	612f4e9ae7939d06cbeecf95e95ba4dc146491fcaf687957d8c71a6f8edd4962
+text	/home/agent/director-tools/hub/citation-texts-20261220/2410.05526.txt	57cbca1680ebbb773583a4ae15b2e2af92742f1b298821f356ae76e3e91d79b6
+text	/home/agent/director-tools/hub/citation-texts-20261220/2412.14092.txt	321f693f214dfeb4323f43c99906d1a278811d4b413436c03d4a73f265e9a7c1
+text	/home/agent/director-tools/hub/citation-texts-20261220/2502.02062.txt	761a27f82f70e394b8f0e7a1203827b7e386c9c23e13064a784e2231e78d4c9b
+text	/home/agent/director-tools/hub/citation-texts-20261220/2503.06843.txt	7cabf85a728047123f38c0044e85a4ded5cfb649c7bde23edf974928ca52db83
+text	/home/agent/director-tools/hub/citation-texts-20261220/2504.06857.txt	fccfd8ccb4e6759fd682257c2d37f9581515f51ae7181d20496d6e4735cc1957
+text	/home/agent/director-tools/hub/citation-texts-20261220/2505.03724.txt	efd0af428ba6ae18e6eb2bab3f7b8dbb1507765840902074576a36b34c8a6cdf
+text	/home/agent/director-tools/hub/citation-texts-20261220/2505.17850.txt	34ac9f2090ba9819c9743c1c51c64461a0aa02a7c22b224e65c061f6dc2729fb
+text	/home/agent/director-tools/hub/citation-texts-20261220/2507.06291.txt	194987f5d5ae14000e2c5da328ee00aeae12ff8f87de56c727e4d696ba4e89d1
+text	/home/agent/director-tools/hub/citation-texts-20261220/2507.09582.txt	887889dec96a927c4c9f7a77a2135d7aa8729ed5477a9d6be2d5bfd63aa160c0
+text	/home/agent/director-tools/hub/citation-texts-20261220/2509.02708.txt	d9b0647e54be0b50527d255b7a6402e01fdbdc26f6cc828304d29ce37647771a
+text	/home/agent/director-tools/hub/citation-texts-20261220/2510.22038.txt	2ad52cc9d2d4972eee159a0e806b2d2a008e0c77c9ee13067cf4de289f4ab025
+text	/home/agent/director-tools/hub/citation-texts-20261220/2611.24270.txt	8c32e5c278251f59e3e510f9cfd81f6a671646fee7017eb72b21fcf653c0b224
+text	/home/agent/director-tools/hub/citation-texts-20261220/2611.26271.txt	58f3cc422f75568604e201dfc2b95a24a97bfa9713d629192b055942aae02913
+text	/home/agent/director-tools/hub/citation-texts-20261220/hep-ph_9509307.txt	a95550f6915d4a3c0cfaa21fd5b0e02f066378a2d382ce4fe531181950984dd7

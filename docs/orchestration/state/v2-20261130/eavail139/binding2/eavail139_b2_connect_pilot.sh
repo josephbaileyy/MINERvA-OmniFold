@@ -32,10 +32,10 @@ D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the scrip
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding2
 PHASE=pilot
-ROOT=/pscratch/sd/j/josephrb/eav139-b2-pilot
+ROOT=/pscratch/sd/j/josephrb/eav139-b2-pilot2
 NAME=eav139_b2pil
-LIMIT=02:00:00
-LIMIT_S=7200
+LIMIT=01:00:00
+LIMIT_S=3600
 PAR=1
 # M15: the conda package set the job must have ('none' for the pilot, which records it; the pilot's sha for prod)
 ENV_SHA=none
@@ -44,11 +44,12 @@ KEEP_BYTES=3125732408
 DEPLOY_BYTES=2001541374
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
 fb793f1a6b4f5544f278ae9a902751ce8ea1235a6f82ac0f58bcb9f6bbcda79c docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-37a159871d21d9c5deb90c4be1b3f578e77db68e123f458b585ba2d3aeedd911 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
+13d5b593acf7e0a264337ba14f407a0f68331e9d736fee0408f566a2efd4e6ac docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
+4fc1a639c1198943052f2a7d9affee63b2a1f780f2de64e7e40c9f181d0a220b docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot-fetch-20261210T080522Z/sacct-job.txt
 ebd7ab7b5ee6df799014e6f69b274974e53cdab5e6b2234761308639a396ac62 docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records/BeamAngleX_1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
@@ -333,6 +334,15 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
   echo "$jid" > "$OUT/jobid.txt"
+  # >>> log-line receipt (cov2d's release, 2026-12-10: one committed line naming the job id AND name, copied from the
+  # log, with its source and command): exactly one whole-line match, or refuse; the job is already logged above.
+  # ONE read of the log (read b2-a2-r1): the line written is the match that was counted; the printed command replays.
+  ll="$jid $LIMIT_S $NAME"
+  hit=$(grep -x -F -- "$ll" "$LOG") || refuse 7 "job $jid is logged, but '$ll' is not in the log"
+  [ "$hit" = "$ll" ] || refuse 7 "job $jid is logged, but '$ll' is in the log more than once"
+  { printf 'source: %s\n' "$LOG"; printf "command: grep -x -F -- '%s' %q\n" "$ll" "$LOG"; printf '%s\n' "$hit"; } \
+      > "$OUT/eav139-log-line.txt" || refuse 7 "job $jid is logged, but eav139-log-line.txt could not be written"
+  # <<< log-line receipt
   ;;
 fetch)
   "${SSH[@]}" "$HOST" "${RB[*]} \"sacct -X -n -P -j $JID -o JobID,JobName,State,ExitCode,ElapsedRaw,AllocTRES,QOS,Account,MaxRSS\"" \

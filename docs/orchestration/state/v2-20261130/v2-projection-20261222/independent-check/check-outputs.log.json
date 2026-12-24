@@ -1,0 +1,15 @@
+{
+ "M205 smallest/largest eigenvalue": -4.348987733608884e-17,
+ "P-pT smallest/largest eigenvalue": 0.023344344841824998,
+ "P-pz smallest/largest eigenvalue": 0.025137245668959755,
+ "TOT smallest/largest eigenvalue": 1.0,
+ "P-Eav smallest/largest eigenvalue": 8.090750082023581e-09,
+ "P-q3 smallest/largest eigenvalue": 2.9555488977457e-08,
+ "P-W smallest/largest eigenvalue": 0.1598579474401807,
+ "J-Eav-q3 smallest/largest eigenvalue": 6.462367789381152e-12,
+ "J-Eav-W smallest/largest eigenvalue": 3.0458003653454106e-11,
+ "LR smallest/largest eigenvalue": 2.589014676606092e-06,
+ "secondary_chi2 verdict": "evaluated",
+ "refused/": "REFUSED by control 1: the union histogram does not re-sum to the fine one (1.000e-06)",
+ "arrays": 206
+}

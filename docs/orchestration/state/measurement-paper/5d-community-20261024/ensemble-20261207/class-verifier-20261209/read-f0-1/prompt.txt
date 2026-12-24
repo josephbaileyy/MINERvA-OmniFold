@@ -1,0 +1,121 @@
+You are the second reader of a NEW verifier module in a physics-analysis repository, at commit e50649c6. Read-only.
+Everything you need is in the current directory. This is the ONE full read this module gets; be concrete.
+
+CONTEXT. `class_verify_f0.py` is a new class-verifier CLI, the CONSUMER of the F0 pre-verdict gate. The gate
+(another lane's `f0_preverdict.py`; excerpts in ref/) checks each of 222 members of F0 rows 1-4 from committed
+production receipts and ends its stdout with one `BIND <m> product= side= record= done= sums= rerun= tsv=` line per
+member and a last line `GATE-RESULT code= fetch= submit= bind= verdict=`. (The gate's `code=` field and the rule
+"<m> is its product's stem" are in the gate's next revision, not yet in ref/: ref/ shows the revision before them.)
+A read of the gate (finding 16) required that the class verdict CONSUME the gate result, bound by the receipt's
+digest and the per-member digests, never re-derive or ignore it. The module's docstring (G0-G4) is the
+specification; README-f0.md is the design note and records the director's rulings:
+(a) the rows-scoped mode's verdict must never read as a bare class PASS (token SCOPED_PASS, a separate report schema
+    `ensemble-class-verify-scoped/1`, key `C-COMPLETE-SCOPED`); (b) the full-class mode refuses gate receipts whose
+    BIND union is short of the release class, and overlapping receipts; (c) claims from the scoped mode say
+    "rows 1-4 (222 of 8,545)".
+It imports `ensemble_class_verify.py` (the release verifier, unchanged: check_member, bind_b, check_rejected,
+c_repeat, manifest_rows, inputs_rows) and runs its (B) checks before C-GATE.
+ref/ also holds `ensemble_copy_list.check_report` (the one downstream reader of class-verify reports) and the part of
+`verify_guard.py` that maps a verifier's exit code to a verdict (the guard is not wired to this module yet; that is a
+later change).
+G-mutants.txt lists the module's 42 mutants (OLD/NEW text of each). mutants-class-verify-run16.txt is the fleet receipt of all 42 at
+e50649c6: the BASELINE line, then one line per mutant with the tests that failed on it.
+
+ONE FILE WAS WITHHELD. The test module, test_class_verify_f0.py, is NOT in this directory: the outside-read filter
+refused it (its reader-census test names excluded paths in its pathspecs), and the director ruled that the file be
+withheld whole, not edited. Judge the tests from the description below and from the receipt; do not ask for the file.
+No real gate receipt with a PASS exists yet (today's real receipt says verdict=FAIL because the run-record bodies
+were never fetched), so the tests build members with the real finish_run layout of the release suite's fixture and
+write receipts in the gate's output form from the bytes on disk, then make one change per case. Test classes (40 tests):
+- RowsScope (8): the rows scope passes as SCOPED_PASS, never the class token; no bare PASS token in stdout or the
+  report; a BIND member missing from the manifest is SCOPED_INCOMPLETE; a manifest member outside the gate's scope is
+  refused; rows needs the members table; the table must list each member once at its release reference with an int
+  row; another class ("laterals", an (A) class, and "model spread", a (B) class) is refused with the G0 message; the
+  rows label.
+- FullScope (5): two disjoint receipts covering the class pass; a union short of the class is refused; overlapping
+  receipts are refused; full takes no members table; each receipt is checked against its own code pin.
+- GateResult (14): verdict=FAIL; another gate revision (code pin); fetch=/submit= must be the files read; the receipt
+  pin; pins must be hex; the five options repeat together; an edited BIND line breaks bind=; BIND order and repeats;
+  the BIND grammar; one BIND block just before GATE-RESULT; the last line is GATE-RESULT; nothing may follow the
+  verdict; CRLF refused; a BIND member outside the release class refused.
+- CGate (8): the consumed fields equal a tuple written out in the test; each consumed digest moved (to e*64) fails its
+  member with the C-GATE message; "-" in a consumed field fails; tsv= is not consumed; the rerun path must be the
+  gate's; the product must be in the gate's out dir; the release (B) bindings still run; a release failure is not a
+  C-GATE failure.
+- Readers (2): ensemble_copy_list.check_report refuses a scoped report, and one whose schema is renamed to the class
+  schema; a census (git grep over HEAD for the class schema string) fails if a new reader appears.
+- ReportWriter (3): the report is exclusive (an existing one is not replaced); a close failure leaves no report; the
+  writer passes verify_guard's audit hook.
+Each G mutant, the tests that killed it (mechanically extracted from mutants-class-verify-run16.txt):
+G1 (G1, a gate verdict=FAIL accepted): killed by test_a_gate_fail_is_refused
+G2 (G1, the gate code pin not compared): killed by test_each_receipt_holds_its_own_code_pin, test_another_gate_revision_is_refused
+G3 (G1, fetch= and submit= not compared with the files read): killed by test_fetch_and_submit_must_be_the_files_read
+G4 (G1, submit= not compared): killed by test_fetch_and_submit_must_be_the_files_read
+G5 (G1, bind= not recomputed): killed by test_an_edited_bind_line_breaks_bind
+G6 (G1, a repeated BIND member accepted (order checked loosely)): killed by test_bind_order_and_repeats
+G7 (G1, BIND order not checked): killed by test_bind_order_and_repeats
+G8 (G1, a BIND line with trailing fields accepted (match, not fullmatch)): killed by test_the_bind_grammar
+G9 (G1, the BIND block not checked as one block): killed by test_the_bind_block_is_one_block_before_gate_result
+G10 (G1, text after the verdict accepted (match, not fullmatch)): killed by test_nothing_may_follow_the_verdict
+G11 (G1, a carriage return accepted): killed by test_crlf_is_refused
+G12 (G1, the gate options need not repeat together): killed by test_the_options_repeat_together
+G13 (G1, a gate pin not checked as 64 hex): killed by test_pins_must_be_hex
+G14 (G2, overlapping receipts accepted): killed by test_overlapping_receipts_are_refused
+G15 (G2, a BIND member outside the release class accepted): killed by test_a_bind_member_outside_the_release_class_is_refused
+G16 (G2, --scope full with a BIND union short of the class accepted): killed by test_a_union_short_of_the_class_is_refused
+G17 (G2, --scope full takes a members table): killed by test_full_takes_no_members_table
+G18 (G2, the members table reference not compared): killed by test_the_members_table_must_list_each_member_at_its_reference
+G19 (G2, the members table product not compared): killed by test_the_members_table_must_list_each_member_at_its_reference
+G20 (G2, the members table row not checked as an int): killed by test_the_members_table_must_list_each_member_at_its_reference
+G21 (G2, a manifest member outside the scope accepted): killed by test_a_manifest_member_outside_the_gate_s_scope_is_refused
+G22 (G0, another class accepted): killed by test_another_class_is_refused
+G23 (G3, C-GATE skipped): killed by test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_the_product_must_be_in_the_gate_s_out_dir, test_the_rerun_path_must_be_the_gate_s
+G24 (G3, the product path not the gate's): killed by test_the_product_must_be_in_the_gate_s_out_dir
+G25 (G3, the rerun path not the gate's): killed by test_the_rerun_path_must_be_the_gate_s
+G26 (G3, a "-" accepted as a digest): killed by test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails
+G27 (G3, the product digest not consumed): killed by test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_the_consumed_fields
+G28 (G3, the side digest not consumed): killed by test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_the_consumed_fields
+G29 (G3, the record digest not consumed): killed by test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_the_consumed_fields
+G30 (G3, the done digest not consumed): killed by test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_the_consumed_fields
+G31 (G3, the sums digest not consumed): killed by test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_the_consumed_fields
+G32 (G3, the rerun digest not consumed): killed by test_a_dash_in_a_consumed_field_fails, test_each_moved_digest_fails_its_member, test_the_consumed_fields
+G33 (G3, sums compared with the marker's own digest): killed by test_a_dash_in_a_consumed_field_fails, test_a_release_failure_is_not_a_c_gate_failure, test_each_moved_digest_fails_its_member, test_the_release_b_bindings_still_run, test_tsv_is_not_consumed, test_each_receipt_holds_its_own_code_pin, test_two_disjoint_receipts_covering_the_class_pass, test_ensemble_copy_list_refuses_a_scoped_report, test_the_rows_scope_passes_as_scoped_never_as_the_class, test_the_scoped_output_has_no_bare_pass_token
+G34 (G3, the release (B) bindings not run): killed by test_the_release_b_bindings_still_run
+G35 (G3, C-GATE passes with members never held): killed by test_a_release_failure_is_not_a_c_gate_failure
+G36 (G4, the scoped report carries C-COMPLETE): killed by test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_dash_in_a_consumed_field_fails, test_a_release_failure_is_not_a_c_gate_failure, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_each_moved_digest_fails_its_member, test_the_product_must_be_in_the_gate_s_out_dir, test_the_release_b_bindings_still_run, test_the_rerun_path_must_be_the_gate_s, test_tsv_is_not_consumed, test_ensemble_copy_list_refuses_a_scoped_report, test_a_bind_member_missing_from_the_manifest_is_scoped_incomplete, test_the_rows_scope_passes_as_scoped_never_as_the_class, test_the_scoped_output_has_no_bare_pass_token
+G37 (G4, the scoped report has the class schema): killed by test_ensemble_copy_list_refuses_a_scoped_report, test_the_rows_scope_passes_as_scoped_never_as_the_class
+G38 (G4, the scoped token is a bare PASS): killed by test_the_rows_scope_passes_as_scoped_never_as_the_class, test_the_scoped_output_has_no_bare_pass_token
+G39 (G4, --scope full reports no release roster pin): killed by test_two_disjoint_receipts_covering_the_class_pass
+G40 (writer, an existing report replaced): killed by test_a_close_failure_leaves_no_report, test_the_writer_passes_verify_guard_s_audit_hook
+G41 (writer, the close runs outside the handler): killed by test_a_close_failure_leaves_no_report
+G42 (writer, a failed write leaves the report): killed by test_a_close_failure_leaves_no_report, test_the_writer_passes_verify_guard_s_audit_hook
+
+THREAT MODEL (agreed, do not re-raise): the verifier checks packaged records under the CALLER's pins (manifest,
+input table, gate receipt sha, gate code sha, members table sha, optional code map and repeats). It cannot
+authenticate a record regenerated with every digest recomputed. A finding must work WITHOUT forging the records or
+the caller's pins.
+
+ANSWER, citing file:line:
+1. Can a gate receipt that is not a PASS of the pinned gate revision over these fetch/submit receipts, or whose BIND
+   lines were edited, reordered, duplicated or padded, still be consumed? Can text outside the BIND block or after
+   GATE-RESULT change what is consumed?
+2. Can a member be counted with any consumed digest (product, side, record, done, sums, rerun) other than the one
+   its BIND line gives, or without a BIND line? Is the BIND <m> -> manifest member mapping (m.npz, the product path
+   out-gpu-<m>/<m>.npz, rerun-gpu-<m>.json) sound, given the release (B) check's own layout rules? Is leaving tsv=
+   unconsumed safe?
+3. Scope: can `--scope rows` print SCOPED_PASS for a set that is not exactly the gate's members, each a release
+   roster member of the class at its reference? Can `--scope full` pass while short of the release class, or with
+   one member bound by two receipts, or with a receipt under another receipt's code pin?
+4. Ruling (a): can any reader (ensemble_copy_list.check_report, or a regex over stdout) take a scoped run for a class
+   PASS? Is any printed line or report key in scoped mode a bare PASS? Is exit 0 in scoped mode used anywhere it
+   could be read as the class's?
+5. Does anything let a member the release checks fail, or one the one-run check removes, count toward C-GATE's pass
+   or the scoped/full completeness? Is C-GATE's pass rule ("every manifest member held") right?
+6. Tests and mutants (judge from the receipt, the map above and the test descriptions; the test file is withheld):
+   name any G check whose mutant the listed tests could kill for the wrong reason, any check in the module that no
+   G mutant covers, and any mutant you judge equivalent.
+7. Anything else that is wrong: crashes on malformed input (an uncaught exception type), the report writer,
+   wording that overclaims.
+
+FORMAT: a verdict line READY or NOT-READY, then findings ranked BLOCKER / MAJOR / MINOR, each with file:line, a
+concrete construction or input, and a fix. Say plainly when you find nothing for a question.

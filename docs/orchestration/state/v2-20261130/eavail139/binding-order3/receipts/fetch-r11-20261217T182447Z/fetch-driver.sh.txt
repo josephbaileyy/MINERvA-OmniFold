@@ -1,0 +1,24 @@
+#!/bin/bash
+# order3 rev 11 fetch driver. usage: fetch-r11.sh <JOBID> '<cov2d fetch-window token>' '<EAV139_EXEMPT_JOBS>'
+# check-only, then fetch. The fetch OUT is NOT printed: it is committed before it is read (the director, 12-17).
+set -u
+JID=${1:?jobid}; T=${2:?token}; X=${3-}
+[[ "$JID" =~ ^[0-9]{6,12}$ ]] || { echo "STOP: job id is not numeric"; exit 9; }
+[[ "$T" =~ ^ACK-COV2D-[A-Z0-9-]+T[0-9]{6}Z$ ]] || { echo "STOP: token is not an ACK-COV2D token"; exit 9; }
+M=94fec68b5afd497c4df86fd8e7fb5f9334ffdb3c
+C=041221ffd475dc0c554384a6fb547c6a2b842633ab8092ea75f2189a8603125a
+GO=DIR-GO-ORDER3-R11-JOB-20261217
+D=/home/agent/lr-o3run/docs/orchestration/state/v2-20261130/eavail139/binding-order3
+cd /home/agent/lr-o3run || exit 9
+[ "$(git rev-parse HEAD)" = "$M" ] && [ -z "$(git status --porcelain --ignored)" ] || { echo "STOP: launch tree not clean at M"; exit 9; }
+[ "$(sha256sum "$D/eav139_order3_connect.sh" | cut -c1-64)" = "$C" ] || { echo "STOP: connect sha mismatch"; exit 9; }
+cd "$D" || exit 9
+export EAV139_LOG=/home/agent/eav139-fleet/EAV139_LOG.txt EAV139_COV2D_ACK=$T EAV139_DIRECTOR_GO=$GO EAV139_EXEMPT_JOBS=$X
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_order3_connect.sh fetch "$JID" /home/agent/o3-gpu/fetch-check-$U "$M" --check-only > /home/agent/o3-gpu/fetch-check-$U.stdout 2>&1
+c=$?; echo "CHECK-ONLY rc=$c (stdout /home/agent/o3-gpu/fetch-check-$U.stdout)"
+[ "$c" -eq 0 ] || { echo "STOP: check-only refused"; exit 3; }
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_order3_connect.sh fetch "$JID" /home/agent/o3-gpu/fetch-$U "$M" > /home/agent/o3-gpu/fetch-$U.stdout 2>&1
+s=$?; echo "FETCH rc=$s OUT=/home/agent/o3-gpu/fetch-$U"
+exit "$s"

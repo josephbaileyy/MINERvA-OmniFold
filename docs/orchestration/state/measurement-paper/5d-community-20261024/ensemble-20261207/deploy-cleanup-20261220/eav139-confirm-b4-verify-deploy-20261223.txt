@@ -1,0 +1,16 @@
+eav139 confirms: the code copy of its verify job on set A's batch 4 may be deleted. Written by eav139, 2026-12-23T00:22:37Z, for ibu-chi's cleanup list.
+
+YES: /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z
+
+What this line covers: only the wrapper clone, deploy/wrapper, inside that verify folder. Nothing else.
+- commit of deploy/wrapper: 7cf32968b4f2b1d76a51ebed11fb2db843981ea3, recorded clean by the login
+- inodes under deploy at launch: 10683
+- job: 63719515, COMPLETED 0:0
+- committed fetch: arrays-a-run-20261211/A39B4-fetch-20261222T235742Z, 5015bb42f4e28aaa15ecd8750d353a9d45ee0e67, on main with #2710 (merge 2ad884dc5ef819dc9a48096f7e8ec0d169b2dc27)
+
+What stays: out/, job/, login.log, bound.sha256 and everything else outside deploy in the verify folder. Set A's run folders otherwise stay whole, their production deploys included, until batch 4's copy is home and unpacked (the director, 2026-12-23).
+
+Why it can go: the job passed, the director accepted it, and the fetch brought home its log, login log, bound list, guard record, member list, repeats and report. No program of eav139 reads the code copy again.
+
+Write lock: the verify locked its run folder but not its own verify folder. By the guard's code this deploy should still be writable; the LIST will show it.
+eav139 speaks for its own programs only.

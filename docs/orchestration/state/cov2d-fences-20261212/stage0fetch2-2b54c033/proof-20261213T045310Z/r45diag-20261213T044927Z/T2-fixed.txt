@@ -1,0 +1,8 @@
+04:49:59.561 FULL PLANT RUN (--run): 537 plants
+04:49:59.569 JOBS-SNAPSHOT /Users/josephbailey/cov2d-ops/scratchpad-20261212/status-passes/status-20261212T224804Z/status.txt sha256 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured ['2026-12-12T22:48:16Z'] (the live-job list of EVERY fence run below)
+04:50:31.236 baseline rc=0 ['RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z CLEAR']
+04:51:01.208 OK   fail-closed: prot with 35 lines              rc=1
+04:51:01.209 TARGETED RERUN of 1 plant(s): ['R5 --all dropped from sqall (behaviour)']
+04:51:32.000 OK   R5 --all dropped from sqall (behaviour)      rc=1 gates=3 | want 'R4/R5 login probe submit2: live job in a hidden partition'
+04:51:32.001 plants: 1 (+1 fail-closed) | misses+baseline failures: 0
+04:51:32.001 RESULT: ALL PLANTS TRIPPED

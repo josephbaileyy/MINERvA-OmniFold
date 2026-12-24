@@ -1,0 +1,6 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: medium
+packet: git archive of 2df006de364b25f7d932e91b942386a2300bc8b5 (as read 3)
+verdict: NOT GO-READY; dispositions in ../README.md, section 'Read 4'

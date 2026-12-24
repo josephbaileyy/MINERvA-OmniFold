@@ -1,0 +1,141 @@
+e-witness fetch: job=63462610 host=login34 start=2026-12-19T06:06:33Z
+== sacct
+63462610|ew_witness|COMPLETED|0:0|2026-12-18T21:32:11|2026-12-18T21:45:33|802|1
+== listing
+e-witness-20261218:
+total 160
+drwxr-xr-x   6 josephrb josephrb  4096 Dec 18 21:45 .
+drwx------ 557 josephrb josephrb 90112 Dec 18 21:32 ..
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 21:34 argv
+-rw-r--r--   1 josephrb josephrb  8389 Dec 18 21:45 compare.json
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 21:32 env
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 21:45 logs
+-rw-r--r--   1 josephrb josephrb 10253 Dec 18 21:34 node.txt
+-rw-r--r--   1 josephrb josephrb 13049 Dec 18 21:32 pre.json
+drwxr-xr-x   4 josephrb josephrb  4096 Dec 18 21:35 runs
+-rw-r--r--   1 josephrb josephrb  3340 Dec 18 21:45 SHA256SUMS
+-rw-r--r--   1 josephrb josephrb   108 Dec 18 21:45 status.json
+
+e-witness-20261218/argv:
+total 20
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 21:34 .
+drwxr-xr-x 6 josephrb josephrb 4096 Dec 18 21:45 ..
+-rw-r--r-- 1 josephrb josephrb  768 Dec 18 21:34 E1_-.argv0
+-rw-r--r-- 1 josephrb josephrb 1006 Dec 18 21:34 fs4_T0B0_B_closure_nuwro.argv0
+-rw-r--r-- 1 josephrb josephrb  554 Dec 18 21:34 fs4_T0B0_C3_s800008.argv0
+
+e-witness-20261218/env:
+total 16
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 21:32 .
+drwxr-xr-x 6 josephrb josephrb 4096 Dec 18 21:45 ..
+-rw-r--r-- 1 josephrb josephrb  325 Dec 18 21:32 e1.args0
+-rw-r--r-- 1 josephrb josephrb  118 Dec 18 21:32 t0.args0
+
+e-witness-20261218/logs:
+total 124
+drwxr-xr-x 2 josephrb josephrb  4096 Dec 18 21:45 .
+drwxr-xr-x 6 josephrb josephrb  4096 Dec 18 21:45 ..
+-rw-r--r-- 1 josephrb josephrb    12 Dec 18 21:45 compare.log
+-rw-r--r-- 1 josephrb josephrb   356 Dec 18 21:34 E1_-.env.log
+-rw-r--r-- 1 josephrb josephrb   367 Dec 18 21:34 E1_-.lane-env-pre.txt
+-rw-r--r-- 1 josephrb josephrb  8583 Dec 18 21:34 E1_-.lane-env.txt
+-rw-r--r-- 1 josephrb josephrb  3675 Dec 18 21:45 E1_-.log
+-rw-r--r-- 1 josephrb josephrb     2 Dec 18 21:45 E1_-.rc
+-rw-r--r-- 1 josephrb josephrb   293 Dec 18 21:34 E1_-.site.txt
+-rw-r--r-- 1 josephrb josephrb  1518 Dec 18 21:45 E1_-.time
+-rw-r--r-- 1 josephrb josephrb   352 Dec 18 21:34 fs4_T0B0_B_closure_nuwro.env.log
+-rw-r--r-- 1 josephrb josephrb  2548 Dec 18 21:34 fs4_T0B0_B_closure_nuwro.lane-env-pre.txt
+-rw-r--r-- 1 josephrb josephrb 10704 Dec 18 21:34 fs4_T0B0_B_closure_nuwro.lane-env.txt
+-rw-r--r-- 1 josephrb josephrb  3686 Dec 18 21:43 fs4_T0B0_B_closure_nuwro.log
+-rw-r--r-- 1 josephrb josephrb     2 Dec 18 21:43 fs4_T0B0_B_closure_nuwro.rc
+-rw-r--r-- 1 josephrb josephrb   292 Dec 18 21:34 fs4_T0B0_B_closure_nuwro.site.txt
+-rw-r--r-- 1 josephrb josephrb  1759 Dec 18 21:43 fs4_T0B0_B_closure_nuwro.time
+-rw-r--r-- 1 josephrb josephrb   352 Dec 18 21:34 fs4_T0B0_C3_s800008.env.log
+-rw-r--r-- 1 josephrb josephrb  2548 Dec 18 21:34 fs4_T0B0_C3_s800008.lane-env-pre.txt
+-rw-r--r-- 1 josephrb josephrb 10704 Dec 18 21:34 fs4_T0B0_C3_s800008.lane-env.txt
+-rw-r--r-- 1 josephrb josephrb  3767 Dec 18 21:41 fs4_T0B0_C3_s800008.log
+-rw-r--r-- 1 josephrb josephrb     2 Dec 18 21:41 fs4_T0B0_C3_s800008.rc
+-rw-r--r-- 1 josephrb josephrb   292 Dec 18 21:34 fs4_T0B0_C3_s800008.site.txt
+-rw-r--r-- 1 josephrb josephrb  1307 Dec 18 21:41 fs4_T0B0_C3_s800008.time
+-rw-r--r-- 1 josephrb josephrb     8 Dec 18 21:32 pre.log
+
+e-witness-20261218/runs:
+total 16
+drwxr-xr-x 4 josephrb josephrb 4096 Dec 18 21:35 .
+drwxr-xr-x 6 josephrb josephrb 4096 Dec 18 21:45 ..
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 21:45 E1
+drwxr-xr-x 4 josephrb josephrb 4096 Dec 18 21:35 T0B0
+
+e-witness-20261218/runs/E1:
+total 196
+drwxr-xr-x 2 josephrb josephrb   4096 Dec 18 21:45 .
+drwxr-xr-x 4 josephrb josephrb   4096 Dec 18 21:35 ..
+-rw-r--r-- 1 josephrb josephrb 185371 Dec 18 21:45 pfb_E1_b-_j-.npz
+-rw-r--r-- 1 josephrb josephrb   3873 Dec 18 21:45 pfb_E1_b-_j-.pfb.json
+
+e-witness-20261218/runs/T0B0:
+total 16
+drwxr-xr-x 4 josephrb josephrb 4096 Dec 18 21:35 .
+drwxr-xr-x 4 josephrb josephrb 4096 Dec 18 21:35 ..
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 21:41 c3
+drwxr-xr-x 3 josephrb josephrb 4096 Dec 18 21:35 closure
+
+e-witness-20261218/runs/T0B0/c3:
+total 188
+drwxr-xr-x 2 josephrb josephrb   4096 Dec 18 21:41 .
+drwxr-xr-x 4 josephrb josephrb   4096 Dec 18 21:35 ..
+-rw-r--r-- 1 josephrb josephrb 184292 Dec 18 21:41 nominal_a0_s800008.npz
+
+e-witness-20261218/runs/T0B0/closure:
+total 12
+drwxr-xr-x 3 josephrb josephrb 4096 Dec 18 21:35 .
+drwxr-xr-x 4 josephrb josephrb 4096 Dec 18 21:35 ..
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 21:43 closure_nuwro
+
+e-witness-20261218/runs/T0B0/closure/closure_nuwro:
+total 192
+drwxr-xr-x 2 josephrb josephrb   4096 Dec 18 21:43 .
+drwxr-xr-x 3 josephrb josephrb   4096 Dec 18 21:35 ..
+-rw-r--r-- 1 josephrb josephrb 185127 Dec 18 21:43 fs4_T0B0_closure_nuwro_s991000.npz
+
+e-witness-20261218-stage:
+total 100
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 21:32 .
+drwx------ 557 josephrb josephrb 90112 Dec 18 21:32 ..
+-rw-rw----   1 josephrb josephrb     0 Dec 18 21:32 slurm-63462610.err
+-rw-rw----   1 josephrb josephrb   297 Dec 18 21:45 slurm-63462610.out
+== fetch 33 files
+e-witness-20261218/status.json
+e-witness-20261218/pre.json
+e-witness-20261218/compare.json
+e-witness-20261218/node.txt
+e-witness-20261218/SHA256SUMS
+e-witness-20261218/logs/compare.log
+e-witness-20261218/logs/E1_-.env.log
+e-witness-20261218/logs/E1_-.lane-env-pre.txt
+e-witness-20261218/logs/E1_-.lane-env.txt
+e-witness-20261218/logs/E1_-.log
+e-witness-20261218/logs/E1_-.rc
+e-witness-20261218/logs/E1_-.site.txt
+e-witness-20261218/logs/E1_-.time
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.env.log
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.lane-env-pre.txt
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.lane-env.txt
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.log
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.rc
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.site.txt
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.time
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.env.log
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.lane-env-pre.txt
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.lane-env.txt
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.log
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.rc
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.site.txt
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.time
+e-witness-20261218/logs/pre.log
+e-witness-20261218/argv/E1_-.argv0
+e-witness-20261218/argv/fs4_T0B0_B_closure_nuwro.argv0
+e-witness-20261218/argv/fs4_T0B0_C3_s800008.argv0
+e-witness-20261218-stage/slurm-63462610.out
+e-witness-20261218-stage/slurm-63462610.err
+tar_rc=0

@@ -1,0 +1,623 @@
+{
+ "schema": "gen5d-fluxfix-full/v1",
+ "created_utc": "2026-12-17T15:02:16.944285+00:00",
+ "generator": "nuwro_cv",
+ "generator_label": "NuWro 21.09",
+ "quantity": "d5sigma/(dpT dp|| dEavail dq3 dW), cm^2/nucleon/(GeV/c)^2/GeV^3",
+ "axes": [
+  "pt",
+  "pz",
+  "eavail",
+  "q3",
+  "W"
+ ],
+ "shape": [
+  14,
+  16,
+  7,
+  7,
+  6
+ ],
+ "order": "C",
+ "edges": {
+  "pt": [
+   0.0,
+   0.07,
+   0.15,
+   0.25,
+   0.33,
+   0.4,
+   0.47,
+   0.55,
+   0.7,
+   0.85,
+   1.0,
+   1.25,
+   1.5,
+   2.5,
+   4.5
+  ],
+  "pz": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "eavail": [
+   0.0,
+   0.1,
+   0.2,
+   0.4,
+   0.8,
+   1.5,
+   3.0,
+   100.0
+  ],
+  "q3": [
+   0.0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.2,
+   2.0,
+   100.0
+  ],
+  "W": [
+   0.0,
+   1.1,
+   1.4,
+   1.8,
+   2.2,
+   3.0,
+   100.0
+  ]
+ },
+ "phase_space": "truth muon pT in [0,4.5], p|| in [1.5,60] GeV/c (inclusive), theta_mu < 20 deg (atan2(pT,p||)); CC only; no vertex cut (unfold_2d_omnifold_unbinned.py:51-64)",
+ "definitions": {
+  "eavail": "CVUniverse::GetEAvailableTrue (CVUniverse.h:361-374): gamma +E, pi+- +E-0.13957, pi0 +E, p +E-0.93827 GeV over final-state particles",
+  "q3": "PlotUtils Getq3True = calcq3(mc_Q2, Enu, Elep) = sqrt(Q2 + (Enu-Elep)^2) (TruthFunctions.h:45-47, BaseUniverse.cxx:81-83); Q2 = -(k-k')^2 in the lab",
+  "W": "existing-converter W (gen_to_xsec_eavailW.py:49-61): sqrt(M_n^2 + 2(Enu-Emu)M_n - 4 Enu Emu sin^2(theta/2)), M_n=0.939565, 0 if W^2<=0; CVUniverse.h:396-410 uses the struck-nucleon mass instead (see diagnostics.W_struck_nucleon_mass)"
+ },
+ "composition": "full = <50 GeV product (/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d.npz) + E_nu 50-100 GeV supplement; sumw2 and nevt add; E_nu > 100 GeV is absent (phi_t ends at 100 GeV)",
+ "supplement": {
+  "events": {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root",
+   "role": "supplement events",
+   "bytes": 6147465,
+   "sha256": "55fa7cceaa6ab99dca2f5efb8d0dc49a650d3cfdb7e72625e87be5941d33b4f3"
+  },
+  "flux": {
+   "file": {
+    "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root",
+    "role": "supplement flux (content = phi_t x width, 50-100 GeV)",
+    "bytes": 4484,
+    "sha256": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e"
+   },
+   "contents_equal_phi_t_x_width_bitwise": true,
+   "bins": [
+    [
+     50.0,
+     55.0
+    ],
+    [
+     55.0,
+     60.0
+    ],
+    [
+     60.0,
+     70.0
+    ],
+    [
+     70.0,
+     80.0
+    ],
+    [
+     80.0,
+     90.0
+    ],
+    [
+     90.0,
+     100.0
+    ]
+   ]
+  },
+  "normalisation": {
+   "convention": "sum_bin w_e r / N_total, r = int_50^100 phi_t / Phi_t (constant)",
+   "r_constant": 0.0004837530877832332,
+   "N_total": 100000,
+   "N_cc": 99900,
+   "weight_mean_cm2": 3.6709964648399154e-37,
+   "weight_unique": 1,
+   "S_50_100_nuwro_cm2": 1.7758558751076424e-40,
+   "S_50_100_genie_C12_graph_cm2": 1.888619976193984e-40
+  },
+  "n_in_grid": 90549,
+  "integrated_sigma_cm2": 1.6080197363512897e-40,
+  "stat_rel_err": 0.0033232129439831793,
+  "sampling_model": [
+   {
+    "population": "all CC events",
+    "n_events": 99900,
+    "n_outside_generation_bins": 0,
+    "mode": "proxy (GENIE graph sigma x smooth exp(poly3(log E)) factor)",
+    "E_range": [
+     50.0,
+     100.0
+    ],
+    "n_flux_bins": 6,
+    "across_bins_content_proportional": {
+     "chi2": 1.5695466489723233,
+     "ndf": 1,
+     "p": 0.2102728634787971,
+     "max_abs_pull": 0.7337470850751618,
+     "E_lo_of_max_pull": 70.0,
+     "n_bins_used": 5,
+     "n_bins_low_expectation": 1,
+     "pull_per_bin": [
+      0.13894274639970206,
+      -0.5943893962722716,
+      0.7147781491639227,
+      -0.7337470850751618,
+      0.3842528079478616,
+      -3.6477949158738617e-16
+     ]
+    },
+    "across_bins_alternative_density_x_width": {
+     "chi2": 951.4284657606288,
+     "ndf": 1,
+     "p": 6.489786591294263e-209,
+     "max_abs_pull": 19.80258352682084,
+     "E_lo_of_max_pull": 70.0,
+     "n_bins_used": 5,
+     "n_bins_low_expectation": 1
+    },
+    "within_bin_uniform_x_sigma": {
+     "chi2": 8.019800956314784,
+     "ndf": 20,
+     "p": 0.9917359493665862,
+     "max_abs_pull": 1.3847063967991289,
+     "wide_bins_chi2": 8.019800956314784,
+     "wide_bins_ndf": 20,
+     "wide_bins_p": 0.9917359493665862
+    },
+    "flux_bin_E_lo": [
+     50.0,
+     55.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0
+    ],
+    "pass_rule": "p >= 0.001 for across-bin and within-bin chi2, and no event outside the generation bins",
+    "pass": true
+   },
+   {
+    "population": "CC RES/DIS (dyn 2-5)",
+    "n_events": 98116,
+    "n_outside_generation_bins": 0,
+    "mode": "proxy (GENIE graph sigma x smooth exp(poly3(log E)) factor)",
+    "E_range": [
+     50.0,
+     100.0
+    ],
+    "n_flux_bins": 6,
+    "across_bins_content_proportional": {
+     "chi2": 1.665514828719646,
+     "ndf": 1,
+     "p": 0.19686036474360477,
+     "max_abs_pull": 0.7560143231006649,
+     "E_lo_of_max_pull": 70.0,
+     "n_bins_used": 5,
+     "n_bins_low_expectation": 1,
+     "pull_per_bin": [
+      0.14342272928995733,
+      -0.612471903629248,
+      0.7363904962914528,
+      -0.7560143231006649,
+      0.3949611334621449,
+      -3.64949569370986e-16
+     ]
+    },
+    "across_bins_alternative_density_x_width": {
+     "chi2": 933.4103456379557,
+     "ndf": 1,
+     "p": 5.357454457992822e-205,
+     "max_abs_pull": 19.617270477110022,
+     "E_lo_of_max_pull": 70.0,
+     "n_bins_used": 5,
+     "n_bins_low_expectation": 1
+    },
+    "within_bin_uniform_x_sigma": {
+     "chi2": 8.949853047486819,
+     "ndf": 20,
+     "p": 0.9834808359529104,
+     "max_abs_pull": 1.4296411069017505,
+     "wide_bins_chi2": 8.949853047486819,
+     "wide_bins_ndf": 20,
+     "wide_bins_p": 0.9834808359529104
+    },
+    "flux_bin_E_lo": [
+     50.0,
+     55.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0
+    ],
+    "pass_rule": "p >= 0.001 for across-bin and within-bin chi2, and no event outside the generation bins",
+    "pass": true
+   },
+   {
+    "population": "CC QEL/COH/MEC",
+    "n_events": 1784,
+    "n_outside_generation_bins": 0,
+    "mode": "proxy (GENIE graph sigma x smooth exp(poly3(log E)) factor)",
+    "E_range": [
+     50.0,
+     100.0
+    ],
+    "n_flux_bins": 6,
+    "across_bins_content_proportional": {
+     "chi2": 0.14216341076823272,
+     "ndf": 1,
+     "p": 0.7061396916061755,
+     "max_abs_pull": 0.21749818516568667,
+     "E_lo_of_max_pull": 70.0,
+     "n_bins_used": 5,
+     "n_bins_low_expectation": 1,
+     "pull_per_bin": [
+      -0.03707198436222933,
+      0.1749980117986528,
+      -0.21184087385986292,
+      0.21749818516568667,
+      -0.13409980694288953,
+      -2.6262149154557845e-17
+     ]
+    },
+    "across_bins_alternative_density_x_width": {
+     "chi2": 19.35476865694186,
+     "ndf": 1,
+     "p": 1.0854783782203385e-05,
+     "max_abs_pull": 2.7971164228778793,
+     "E_lo_of_max_pull": 70.0,
+     "n_bins_used": 5,
+     "n_bins_low_expectation": 1
+    },
+    "within_bin_uniform_x_sigma": {
+     "chi2": 13.72336040628394,
+     "ndf": 16,
+     "p": 0.6193143912586807,
+     "max_abs_pull": 1.6308104200065319,
+     "wide_bins_chi2": 13.72336040628394,
+     "wide_bins_ndf": 16,
+     "wide_bins_p": 0.6193143912586807
+    },
+    "flux_bin_E_lo": [
+     50.0,
+     55.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0
+    ],
+    "pass_rule": "p >= 0.001 for across-bin and within-bin chi2, and no event outside the generation bins",
+    "pass": true
+   }
+  ],
+  "extract_diagnostics": {
+   "flat_parity_vs_existing_nuwro_flat": [
+    {
+     "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root",
+     "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root",
+     "nTotal_equal": true,
+     "branches_bitwise_equal": {
+      "cc": true,
+      "pt": true,
+      "pz": true,
+      "eavail": true,
+      "W": true,
+      "weight": true
+     }
+    }
+   ],
+   "in_PS_failing_eavailW_W_mask": 0,
+   "in_PS_q3_sentinel": 0,
+   "W_struck_nucleon_mass": {
+    "n": 90549,
+    "n_W2_negative_nan_in_CVUniverse": 1,
+    "n_W_bin_changes": 12,
+    "max_abs_dW_GeV": 0.018521224059418806
+   }
+  }
+ },
+ "main_event_reconstruction_check": {
+  "aligned": true,
+  "bitwise_equal": true,
+  "max_rel_diff_nonzero": 0.0,
+  "n_zero_mismatch": 0
+ },
+ "continuity_across_50_GeV": [
+  {
+   "E_lo": 40,
+   "E_hi": 45,
+   "sample": "main",
+   "n_events": 144,
+   "sigma_contribution_cm2": 2.20111882646055e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 7.5854874793248e-39,
+   "stat_rel_err": 0.08333710860290837,
+   "cc_mean_muon_pz_over_Enu": 0.5414495477636357,
+   "cc_frac_in_ps_diagnostic": 0.9722222222222222
+  },
+  {
+   "E_lo": 45,
+   "E_hi": 50,
+   "sample": "main",
+   "n_events": 83,
+   "sigma_contribution_cm2": 1.455086364619913e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.670256081001856e-39,
+   "stat_rel_err": 0.10976918091829806,
+   "cc_mean_muon_pz_over_Enu": 0.48145803859094455,
+   "cc_frac_in_ps_diagnostic": 0.9397590361445783
+  },
+  {
+   "E_lo": 50,
+   "E_hi": 55,
+   "sample": "supp",
+   "n_events": 48902,
+   "sigma_contribution_cm2": 8.684290400451392e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.388285203251701e-39,
+   "stat_rel_err": 0.004522063841663703,
+   "cc_mean_muon_pz_over_Enu": 0.5256266163773115,
+   "cc_frac_in_ps_diagnostic": 0.9441373945795464
+  },
+  {
+   "E_lo": 55,
+   "E_hi": 60,
+   "sample": "supp",
+   "n_events": 22100,
+   "sigma_contribution_cm2": 3.9246414839878897e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.350875003424554e-39,
+   "stat_rel_err": 0.006726727939963124,
+   "cc_mean_muon_pz_over_Enu": 0.5232874007535732,
+   "cc_frac_in_ps_diagnostic": 0.9477807971014492
+  }
+ ],
+ "sigma_CC_graphs_to_100": {
+  "file": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root",
+  "S_0_100_over_Phi_t_CH_cm2": 4.201313615127409e-38,
+  "S_50_100_over_Phi_t_CH_cm2": 1.8416764017371225e-40,
+  "frac_50_100_of_0_100": 0.004383572783297854
+ },
+ "pz": {
+  "edges": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "ratio_to_mnvtune_main_lt50": [
+   1.0079557724282089,
+   0.9817538854438498,
+   0.9768573294272309,
+   0.9857901619657136,
+   0.9894753038566498,
+   0.9898169445564593,
+   0.9842966269452927,
+   0.9743479346984807,
+   0.9705221872409272,
+   0.9733845148585566,
+   0.970541865359955,
+   0.9814564056782303,
+   0.9695148446003881,
+   0.9852463512569491,
+   0.9411870801916576,
+   0.3947748164528302
+  ],
+  "ratio_to_mnvtune_full": [
+   1.0083296740005525,
+   0.9820721447122698,
+   0.9771499738798312,
+   0.9861058168077614,
+   0.9898058327852391,
+   0.9902309228890754,
+   0.9847855816487312,
+   0.9749537792120253,
+   0.9714936740011898,
+   0.9753234003863246,
+   0.9742355154510577,
+   0.9879036508710649,
+   0.9827868917237228,
+   1.0134159320815344,
+   1.0301686868013178,
+   0.9779393108269457
+  ],
+  "supplement_share_of_full": [
+   0.00037081282241763853,
+   0.0003240691329387029,
+   0.000299487755639269,
+   0.000320102403482203,
+   0.00033393309843343124,
+   0.00041806241660114667,
+   0.0004965087959755782,
+   0.0006214084467001843,
+   0.000999992883393085,
+   0.001987941155723195,
+   0.0037913318007017044,
+   0.006526188244319022,
+   0.013504501571095248,
+   0.027796662685897807,
+   0.0863757632606255,
+   0.596319718327911
+  ],
+  "supplement_stat_rel_err": [
+   0.06565321642986124,
+   0.05616559563017301,
+   0.05143444998736393,
+   0.04672693135159973,
+   0.04499212706658471,
+   0.04065578140908705,
+   0.03869116162670681,
+   0.026938622922018318,
+   0.026306682088232867,
+   0.025310373177627632,
+   0.02542464180904603,
+   0.02510218561694021,
+   0.01120910010287295,
+   0.011018322176109749,
+   0.005443310539517794,
+   0.005779960588895217
+  ],
+  "supplement_raw_events": [
+   232,
+   317,
+   378,
+   458,
+   494,
+   605,
+   668,
+   1378,
+   1445,
+   1561,
+   1547,
+   1587,
+   7959,
+   8237,
+   33750,
+   29933
+  ],
+  "full_stat_rel_err": [
+   0.004792554240033719,
+   0.003538114942041496,
+   0.0032374294389181163,
+   0.003160982618497902,
+   0.0031415432351603037,
+   0.0032097480956076612,
+   0.00349788343092554,
+   0.002882118200358316,
+   0.0042563235600302516,
+   0.0068701053416198735,
+   0.01123092347939924,
+   0.019360560555618363,
+   0.015968020875826116,
+   0.028217529810750906,
+   0.035392361349000215,
+   0.0863304579003241
+  ],
+  "affected_bins_rule": "supplement share of the full >= 1%",
+  "affected_bins": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "max_supplement_rel_err_in_affected_bins": 0.01120910010287295,
+  "ratio_to_mnvtune_40_60_full": 0.9779393108269457
+ },
+ "integrated_sigma_cm2": {
+  "main_lt50": 2.6466894664364637e-38,
+  "full": 2.662769663799976e-38,
+  "full_over_main": 1.0060755889829278,
+  "full_stat_rel_err": 0.0016909937518287557,
+  "frac_pz_ge_6_main": 0.2765786492565676,
+  "frac_pz_ge_6_full": 0.2806452027901755,
+  "mnvtune_v1": 2.705701780471725e-38,
+  "frac_pz_ge_6_mnvtune": 0.28092598501184524
+ },
+ "E_gt_20_shares_of_full": {
+  "frac_sigma_in_grid_from_E_gt_20": 0.07425830333499758,
+  "frac_sigma_pz_lt_6_from_E_gt_20": 0.010517827540619435,
+  "event_sum_over_grid_total": 0.9999999999999987
+ },
+ "inputs": [
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d.npz",
+   "role": "<50 GeV repaired product",
+   "bytes": 1694416,
+   "sha256": "b4f704b161d6968c3ad6058b001b49a309b671c9e36c7c7faccbe8d897bbedb2"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/flux_phi_t_50_100.root",
+   "role": "supplement flux (content = phi_t x width, 50-100 GeV)",
+   "bytes": 4484,
+   "sha256": "6fd4a62f9cde4bf3fbd37fd8bc60ca419b12c38237162181d1903bf123c9e03e"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root",
+   "role": "supplement events",
+   "bytes": 6147465,
+   "sha256": "55fa7cceaa6ab99dca2f5efb8d0dc49a650d3cfdb7e72625e87be5941d33b4f3"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root",
+   "role": "sigma_CC to 100 GeV",
+   "bytes": 2396177,
+   "sha256": "0b9d68ab2a769a012f9b184e060fa1bbee414537206c8b52e4b8eba568e30398"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/phi_t.npz",
+   "role": "phi_t",
+   "bytes": 21414,
+   "sha256": "bbcbade310d90e1ae487dde9d982e85cfe16fae35bba09dbde7db2dc99274ec5"
+  }
+ ],
+ "code": [
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gen5d_flux_supplement.py",
+   "sha256": "ff7a2d0e0013533a7fa6b76a7a71f2bc55dabd60b7bb43dc37402e34feceae61"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/gen5d_flux_reweight.py",
+   "sha256": "89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5"
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/run_gen5d_supplement.sh",
+   "sha256": "9c2088522b4d684b8394a733ad2b68bdcda2e3c722c7f25dd2ff78db17f304fb"
+  }
+ ],
+ "environment": {
+  "python": "3.11.14",
+  "executable": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "numpy": "1.26.4",
+  "host": "nid008440",
+  "PLOTUTILSROOT": null,
+  "cwd": "/pscratch/sd/j/josephrb/eav139-order3-20261215",
+  "ROOT": "6.28/12"
+ },
+ "argv": [
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py",
+  "build",
+  "--inputs",
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/inputs.json",
+  "--new",
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215",
+  "--tree",
+  "/pscratch/sd/j/josephrb/eav139-order3-20261215/deploy"
+ ]
+}

@@ -1,0 +1,7 @@
+workdir: /tmp/claude-1000/s/091043628837/scratchpad/read-ms139/pkt3
+model: gpt-6.2-sol
+provider: openai
+sandbox: read-only
+reasoning effort: high
+
+VERDICT: NOT YET (4 blocking)

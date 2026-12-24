@@ -1,0 +1,10 @@
+read: 1 (the ONE HIGH read of the (B) path, DIR-GO-MS139-CLASSVERIFY-B-1218)
+reader: codex-school (critical-read order Q01 step 1)
+started=2026-12-18T08:11:36Z; rc=0 ended=2026-12-18T08:14:30Z; report non-empty (12089 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: high
+route: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>; P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=9f434d20f57615818e22993734486d775d293c996fe30326632bccbc97032296 utc=2026-12-18T08:11:37Z
+packet: CHANGE.diff (aae5e029..34cfd9f3 of class-verifier-20261209/), the 4 changed files and ensemble_class_verify.py at 34cfd9f3, ref/ excerpts (ens_capture.py L1036-1060, L1101-1170, L1432-1460, L1620-1700; ens_pvl_unfold.py L90-150; ensemble_common.py L464-504) and ref/D02-proposal.md. Not committed (scratchpad); packet-manifest.txt lists it. The report's links point into that packet.
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C $PACKET --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-r139b-1/out/last.md "$(cat prompt.txt)" </dev/null

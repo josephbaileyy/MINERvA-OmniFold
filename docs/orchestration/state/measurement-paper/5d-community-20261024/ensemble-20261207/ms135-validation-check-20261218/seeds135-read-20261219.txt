@@ -1,0 +1,62 @@
+seeds135: tier3-design's science read against seeds135-read-checklist.md S1-S11 (2026-12-19). Count-only; no
+cross-section value is read or quoted.
+
+Inputs (each committed before it was read):
+- the end fetch      arrays-a-run-20261211/fetch-20261219T183911Z/s.out  commit 2d4070f8  sha256 b4684510...
+  (prints the task records but no member run.json; used only to compare record digests)
+- the re-fetch       arrays-a-run-20261211/fetch-20261219T185937Z/s.out  commit 49830ee1  sha256 e669a308...
+  (prints all 80 member run.json, done markers and SHA256SUMS; the read is made on it)
+- ibu-chi's verdict  arrays-a-run-20261211/seeds135-production-verdict.txt  commit 8f22e5c2  sha256 891b9ca0...
+- the debug verdict  arrays-a-run-20261211/seeds135-debug-63482585-verdict.txt (origin/main)
+- from origin/main 8adbfefd: release-finegrid-20261207/RELEASE-MANIFEST.tsv (c4b08f33...), arrays-a-20261210/
+  fix-files-ki113.json (47e312ba...), nd-unfolding/ensemble/{ensemble_common,ensemble_data}.py and fixval/*.py
+
+Command (read_seeds135.py, this directory; written by tier3-design, independent of ibu-chi's summarize_fetch.py):
+    python3 -I -B read_seeds135.py <re-fetch s.out> RELEASE-MANIFEST.tsv fix-files-ki113.json <rel>=<main bytes> ...
+Its output, verbatim (the MEMBERS line cut):
+  | FILES 277 sections, 0 not reproducing their header digest/bytes: []
+  | ROSTER C_seed x fine-grid unfold: 80 rows
+  | S1 PASS: run.json 80, done markers 80, done PASS 80, member set == roster True, markers binding run.json + SHA256SUMS digests 80
+  | S2 80/80 PASS []
+  | S3 80/80 PASS []
+  | S4 80/80 PASS []
+  | S5 80/80 PASS []
+  | S6 80/80 PASS []
+  | S7 80/80 PASS []
+  | S8 80/80 PASS []
+  | S8 any '"definition": "139"': 0 ; definition 135 count: 80
+  | S4 producer_commit values in s.out: {'a4fde1d9cae498d39161dd0478de95258db36c69'}
+  | S9 C-REPEAT PASS: [('S1seed45_b1_j101', True), ('S1seed45_b17_j117', True), ('S1seed48_b13_j113', True), ('S1seed51_b9_j109', True), ('S1seed54_b5_j105', True)]
+  The script fails closed on a tampered fetch: every run.json given "definition": "139" gives FILES 80 not
+  reproducing and S8 0/80 FAIL; the end fetch (no member run.json) gives S1 FAIL.
+- The end fetch and the re-fetch print identical digests for main/repeat task records, first/ and preflight/.
+
+Per item:
+- S1 PASS   80 run.json and 80 done markers, all PASS; member set == RELEASE-MANIFEST C_seed x fine-grid unfold;
+            each marker binds its run.json and SHA256SUMS digests.
+- S2 PASS   fixval/ens_data_fix.py --fix-validation around ensemble_data, writer s5p_numerics, C-BIND kind
+            fix-validation, 80/80.
+- S3 PASS   --expect-fix-files-sha256 and C-BIND.fix.sha256 equal fix-files-ki113.json's sha256 on main; pr 2116,
+            four files, ensemble-fix-files/1.
+- S4 PASS   every recorded code path under producer-a4fde1d9...; the only producer_commit printed is a4fde1d9.
+- S5 PASS   identity float64 at rtol 1e-12 with no failing cell (c_b = 0 cells included); the power check's failing
+            fraction of the OLD numbers is at least its 0.5 minimum; completeness check and every control pass.
+- S6 PASS by effect. Correction to the checklist: --fix-validation installs FIVE swaps (ens_data_fix.SWAPS; swap 6,
+            validation_code, is reference-free only), and run.json does not list them by name. Their recorded effects
+            hold 80/80: captured == remade in bits and shape, code_guard mode fix-validation PASS, code_delta PASS,
+            five fixval/*.py digests in wrapper_code_sha256.
+- S7 PASS   wrapper_code_sha256 (7 files) equals main's bytes, 80/80.
+- S8 PASS   definition 135 in 80/80 records; no "definition": "139" anywhere in the s.out.
+- S9 PASS   C-REPEAT on all 5 repeat records (bitwise-equal column and union, product compare PASS, two nodes); the
+            four debug members PASS per the debug verdict, lines 18-23.
+- S10 PASS  ibu-chi's verdict: PASS, 80 members + 5 repeat witnesses; its member set equals S1's.
+- S11 PASS  at seeds139 build commit C = 66e8ce7a (table arrays-a-seeds139.json 7ef52e5a..., PR #2379 head
+            60a57ad5): commit field == C; 80/80 members carry --reference-free with --definition 139 and cite the done
+            marker ff39c276... (S1seed45_b1_j101); validations.seeds pins the re-fetch at e669a308..., through which
+            the class gate re-checks all 80 chains (one marker cited directly by design, the other 79 bound by the
+            pinned fetch; accepted, 2026-12-19). validations.seeds.executed (11 files) == the record's code map.
+            C-SAMECODE: the 7 wrapper files at 68273e62 (seeds135 deploy) and at 66e8ce7a match the records, 0
+            mismatches.
+
+Result: nothing in seeds135 stops seeds139 from citing it. Told ibu-chi 2026-12-19; to the director in the next
+milestone message.

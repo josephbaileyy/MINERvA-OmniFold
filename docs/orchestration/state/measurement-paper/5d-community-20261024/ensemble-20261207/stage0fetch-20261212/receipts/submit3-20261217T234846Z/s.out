@@ -1,0 +1,24 @@
+cleared: none
+host=login27 start=2026-12-17T23:48:49Z M=f541b3c9ed5fc9e9ef947e26c158848ae240e00e mode=submit3 need_kib=3145728
+lock: /pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock owner: [host=login27;pid=2120959;epoch=1797551329;mode=submit3;M=f541b3c9ed5fc9e9ef947e26c158848ae240e00e;]
+squeue: [63387900 COMPLETED eav139_potread]
+== lfs quota
+      /pscratch 19147551604  21474836480 32212254720       - 8657191  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+headroom_kib=2327284876 need_kib=3145728 files_headroom=1342809
+host=login27 start=2026-12-17T23:48:49Z M=f541b3c9ed5fc9e9ef947e26c158848ae240e00e mode=submit3 pid=2120959
+PYTHONPATH removed at the login: [/opt/nersc/pymon]
+wrapper porcelain=[] head=f541b3c9ed5fc9e9ef947e26c158848ae240e00e
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json: OK
+squeue before release: [63388177 PENDING enss0_fetch;63387900 COMPLETED eav139_potread]
+lock: kept for job 63388177 (owner: [host=login27;pid=2120959;epoch=1797551329;mode=submit3;M=f541b3c9ed5fc9e9ef947e26c158848ae240e00e;jobid=63388177;]); only the unlock mode removes it, under a director GO, once sacct shows the job ended
+JobId=63388177 JobName=enss0_fetch Account=m3246 QOS=xfer JobState=PENDING Reason=None TimeLimit=01:00:00 Partition=cron NumNodes=1-1 Licenses=scratch:1,hpss:1 
+JobId=63388177 JobName=enss0_fetch UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A Priority=1 Nice=0 Account=m3246 QOS=xfer JobState=PENDING Reason=None Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:00:00 TimeMin=N/A SubmitTime=2026-12-17T15:50:26 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-17T15:50:26 Scheduler=Main Partition=cron AllocNode:Sid=login27:2120565 ReqNodeList=(null) ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=2G,node=1,billing=1 AllocTRES=(null) Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryCPU=2G MinTmpDiskNode=0 Features=cron DelayBoot=00:00:00 OverSubscribe=YES Contiguous=0 Licenses=scratch:1,hpss:1 LicensesAlloc=(null) Network=(null) Command=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/sbatch_tapestage.sh SubmitLine=sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t 01:00:00 -J enss0_fetch --chdir /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work -o /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/%x_%j.out -e /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/%x_%j.err /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/sbatch_tapestage.sh /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213 f541b3c9ed5fc9e9ef947e26c158848ae240e00e submit3 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f 3620e6c4e48f47ac4ad269aeddb17ef9b287c7fb6fe4b65bcffac96504802777 ea806cac1d40a080f102b13243a3508f0240101c9606df18af685b064b11070f WorkDir=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work StdErr=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/enss0_fetch_63388177.err StdIn=/dev/null StdOut=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/enss0_fetch_63388177.out
+SUBMITTED mode=submit3 job=63388177
+end=2026-12-17T23:50:27Z

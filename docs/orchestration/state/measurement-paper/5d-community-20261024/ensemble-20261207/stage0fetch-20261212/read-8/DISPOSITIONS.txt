@@ -1,0 +1,104 @@
+Dispositions of read 8 (report.txt: the LAST read, a scoped HIGH delta read of the read-7 fixes; codex-school
+gpt-6.2-sol high, through hub/outside_read.sh, packet git archive at ee69a0a0; run.txt, p01-filter.txt): NOT-READY,
+1 BLOCKER, 4 MAJOR, 2 MINOR.
+The director ruled (2026-12-15, answering fs4's triage of read 8):
+  "read 8: your targeted plan is ACCEPTED over the private-archive redesign. The receiver re-hashing every member
+  against the table pin, plus all-or-nothing publish, is the real guarantee. What's left is a same-owner race on its
+  own read-only tree. No read 9."
+  Conditions: "Each BLOCKER sub-case (a) directory swap, (b) trailing blank rows, (c) nested verdict gets an
+  end-to-end STOP test (stager -> sender -> receiver fixture) that fails before the fix. The receiver must refuse or
+  never publish in each case. Plus a KILLED mutant per fix." "MAJOR 3: test the tar end-marker check with both a junk
+  block and a cut right before the marker." "MAJOR 4: rollback test, failure injected after k of n publishes, leaving
+  0 final names." "Write a disposition for the residual race in the README and KNOWN_ISSUES, owner fs4, citing this
+  ruling." "Final launcher shas at PR:head. The change-only mutants run under an ops GO." "Whatever the date, the GO
+  for any run-3 connect lands after 17T06:00Z because of maintenance."
+ops FC3: read before mutants. V25-V40 (and V01-V24 from read 7) are DEFINED; their one run is the change-only run
+under an ops GO, after this commit. No V mutant is claimed KILLED here.
+
+Fail-before: on a copy tree holding HEAD c7642605's sources (the read-7 fixes) with the new test file, 30 subtests
+FAIL, every one on behaviour (the old code sends, or PASSes, or keeps final names, where the test needs a refusal).
+Tests that pass there BY DESIGN, written to kill a mutant rather than to show a new refusal:
+  the k=0 publish case (nothing linked yet), test_the_dest_opens_relative_to_its_checked_parent (V40; read 7 already
+  opened relative), the Fetch3 "work (no logs/)" case (V07) and Recv3Read7's "groups+" case (V17).
+
+BLOCKER (the sender can still transmit unpinned bytes). FIXED, targeted (the ruling).
+  (a) SHA256SUMS swapped for a directory after the checks: tar now runs --no-recursion, and RECEIPT.json and
+      SHA256SUMS must be regular files. A directory swapped in later goes out as an empty directory entry with no
+      SHA256SUMS file, and the receiver STOPs, so nothing is published.
+      Test: Chain3/Chain3H.test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_not_recursed (a sha256sum
+      wrapper makes the swap right after `sha256sum -c`; the extra file's bytes never reach the stream; the receiver
+      STOPs with nothing under a final name). Mutants: V25, V26.
+  (b) A trailing blank row in SHA256SUMS: its bytes must now be exactly the checked rows (`cmp`).
+      Test: Chain3/Chain3H.test_read8_a_trailing_blank_row_in_sums_is_not_sent. Mutant: V27.
+  (c) A nested "verdict": the verdict is now the one at bracket depth 1, found by an awk scan that tracks strings and
+      their escapes, in the stager's own line form; send, send2, send3 and send3h all use it.
+      Test: Chain3/Chain3H.test_read8_a_nested_verdict_is_not_the_receipts. Mutant: V28. X01, X10 and V03 are
+      re-anchored to the new checks; X02 and X24 (a substring verdict line) are RETIRED as equivalent: the scan's value
+      extraction refuses any line the anchored match would.
+  RESIDUAL (the ruling): a same-owner race on the account's own read-only TOP between the sender's checks and tar's
+  reads. The receiver re-hashes every member against the same table pin, refuses anything off the table, and
+  publishes all or nothing, so no unpinned byte reaches a final name. KNOWN_ISSUES 135, owner fs4-readout.
+
+MAJOR 1 (fetch still has routes outside its TOP). FIXED.
+  STOP before anything is read if any name under TOP holds a newline or a tab (`find -name $'*\n*' -o -name $'*\t*'`;
+  the name is not printed), or if job.jobid or any file whose bytes are printed (job logs, RECEIPT.json, SHA256SUMS,
+  logs-stage/*.err) has a second hard link.
+  Test: Fetch3.test_read8_a_hard_link_or_a_newline_name_stops (job.jobid hard link, log hard link, a directory name
+  forging the MANIFEST row ../run2/work/logs/s.out, a tab name). Mutants: V36, V37.
+  Not done: binding the sacct query to a submission record. job.jobid is now a regular, singly linked file at its own
+  physical path inside TOP.
+
+MAJOR 3a (a receipt naming no files). FIXED.
+  check_members (run 3): the receipt's member set (dest, sha256, bytes) must equal what was received, and a strict
+  group's receipt may list nothing unstaged.
+  Tests: Recv3Read8.test_a_receipt_that_accounts_for_other_files_stops (no members, a size off, one fewer),
+  test_an_empty_g5h_receipt_beside_all_five_stops (read 8's own case), test_a_g5h_receipt_listing_an_unstaged_file_stops.
+  Mutants: V29, V30, V31.
+
+MAJOR 3b (no tar terminator check). FIXED.
+  The receiver reads through a Tap that keeps the stream's tail. From tar's next-header offset (where tarfile stopped)
+  to EOF there must be only NUL, at least the two 512-byte zero blocks.
+  Test: Recv3Read8.test_the_end_marker_must_sit_at_the_next_header (a junk block for the marker; a junk block then
+  zeros; a cut right before the marker; one zero block; the marker alone and the marker with padding PASS).
+  Mutants: V19, V20, V32, V33.
+
+MAJOR 4 (a publish failure can leave final names). FIXED.
+  publish links every final name and keeps each .verified name. On any failure it unlinks the final names it made and
+  raises. If recv.json then cannot be written, the final names are unlinked again. The .verified names go only after
+  the record is written.
+  Tests: Recv3Read8.test_a_publish_failing_after_k_of_n_links_leaves_no_final_name (g5 and g5h, k = 0..4 of 5),
+  test_a_record_that_cannot_be_written_leaves_no_final_name, test_a_pass_keeps_no_held_name. Mutants: V23, V34, V35.
+  The sender-exit residual stands as read 7's DISPOSITIONS state it, and read 8 agreed.
+
+MINOR 1 (special bits; ancestors need read permission). FIXED / KEPT.
+  connect checks the parent with pf_stat_mp (special bits kept): 01700 refuses.
+  Test: Launcher.test_fetch_refuses_before_any_connect (01700). Mutants: V11 (re-anchored), V38.
+  KEPT: the receiver opens ancestors O_RDONLY, so a searchable but unreadable ancestor refuses. That fails closed, and
+  the laptop's destination path has no such ancestor. O_PATH/O_SEARCH are not portable to the laptop's macOS.
+
+MINOR 2 (mutant gaps). FIXED.
+  V07: the Fetch3 link test gains a work/ with job.jobid and no logs/, and asserts no sacct. V17: Recv3Read7 gains a
+  receipt with this run's g5 intact plus an extra empty rpd group ("holds groups"). New mutants: V39 (the fallback's
+  pins from the wrong table) and V40 (the dest opened by its path, not under its checked parent; test
+  test_the_dest_opens_relative_to_its_checked_parent swaps the parent for a link right after the walk).
+  Not added: a mutant on the launcher's digest of the generated sender (make_tapestage.py SS_SHA). The runner
+  regenerates before each test run, so the file on disk always equals the generated bytes there, and any such mutant
+  is equivalent under this runner. make --check and the launcher's own sender-sha gate cover the drift.
+  U13: the change-only run records which test kills it (read 8 asked that it be the coherent four-file g5h PARTIAL).
+
+MUTANT RUNS (after this read, per FC3):
+- mutants-run7-read8.txt (+ -gate.txt): the change-only run at 2b6d49f9 under an ops slot-1 GO, 02:36:45-03:31:11Z,
+  3265 s. BASELINE PASS with the census matched (live skips none; copy skips = the COPY_ONLY_SKIPS cover entry). 72 run
+  of 368 defined (V01-V40, R18, R24, X01, X06, X10, F02, U01-U26): 70 KILLED by a named test FAIL or ERROR, none by
+  timeout or generator refusal, 2 SURVIVED.
+  - V26 SURVIVED: a directory receipt/sums was already refused by the later grep/cat, but a FIFO would block the
+    sender. New test Send3.test_read8_a_fifo_receipt_or_sums_refuses_and_does_not_hang (commit 9480dff8).
+  - V18 SURVIVED: check_members refuses, later in the same receive, every receipt that check refused. RETIRED as
+    equivalent in outcome (367 mutants defined).
+  - U13 was first killed by Chain3H's whole run (the real g5h receipt has no unstaged key), as read 8 foresaw.
+- mutants-run8-v26-u13.txt: an FC1 light run at 9480dff8, 03:35:30-03:39:07Z. V26 KILLED by the FIFO test. U13
+  planted in a copy and run ONLY against Recv3Read7.test_a_coherent_g5h_partial_stops: it FAILs (the receiver
+  returns PARTIAL, not STOP), and the unmutated control passes. So U13 is killed by the coherent four-file g5h PARTIAL
+  refusal alone.
+- An ops GO race overlapped another lane's run with this one for 13 s (02:36:38-02:36:51Z). ops: "Any mutant KILLED
+  only by timeout between 02:36 and 02:42Z does not count as killed." None was killed by timeout.

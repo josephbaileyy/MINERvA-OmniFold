@@ -1,0 +1,62 @@
+# receipt 11-f0stage: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/connect_f0_stage.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:47Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 9944bf57340a62b98d33d9a796909da627cd8257e16edec09071d39abefe9014
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/connect_f0_stage.sh 9944bf57340a62b98d33d9a796909da627cd8257e16edec09071d39abefe9014 ACK-COV2D-RECEIPT-20261214  --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 6f701e1f58ed16cb2a4e9283f6be9a2bdb9e0ab47bca901fecfe441700f7d45f), differing from A only in these constants:
+26c26
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+28,30c28,30
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+32c32
+< OUTROOT=/Users/josephbailey/eavail139-draft/f0/stage
+---
+> OUTROOT=$R/fx/out-11-f0stage
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/connect_f0_stage.receipt-copy.sh 6f701e1f58ed16cb2a4e9283f6be9a2bdb9e0ab47bca901fecfe441700f7d45f ACK-COV2D-RECEIPT-20261214 
+gates passed: launcher 6f701e1f58ed16cb2a4e9283f6be9a2bdb9e0ab47bca901fecfe441700f7d45f, scripts d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900 f320956f2e13716881c8284d0c37b1429bbe572760242f40c4589243fc36bbc3 f99b0dc15e45a6e6b0ad5f7cca2707cd3b292da06b7527620f4af7bf042496aa e8c88b4e2b69f90f3c26307f513019be91ccae3265a57cf130ca2c65fba53e79, table fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703, token ACK-COV2D-RECEIPT-20261214, AC, cert 170381s
+OUT=$R/fx/out-11-f0stage/run-20261214T011647Z
+step a ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d run-20261214T011647Z
+600 f run-20261214T011647Z/a-rc.txt
+600 f run-20261214T011647Z/a.err
+600 f run-20261214T011647Z/a.out
+600 f run-20261214T011647Z/launcher-sha256.txt
+600 f run-20261214T011647Z/remote-commands.txt
+600 f run-20261214T011647Z/script-sha256.txt
+600 f run-20261214T011647Z/utc.txt
+600 f run-20261214T011647Z/window.txt
+--- OUT run-20261214T011647Z/a-rc.txt
+255
+--- OUT run-20261214T011647Z/a.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes dtn01.nersc.gov exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -
+--- OUT run-20261214T011647Z/a.out
+--- OUT run-20261214T011647Z/launcher-sha256.txt
+6f701e1f58ed16cb2a4e9283f6be9a2bdb9e0ab47bca901fecfe441700f7d45f  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/connect_f0_stage.receipt-copy.sh
+--- OUT run-20261214T011647Z/remote-commands.txt
+a dtn01.nersc.gov exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -
+b1 saul.nersc.gov exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -
+c saul.nersc.gov exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -
+b2 saul.nersc.gov exec timeout -k 10 5400 nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S - --table /pscratch/sd/j/josephrb/eav139-f0-stage-20261213/f0-stage-table.json:fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703 --groups inputs,f0b,bank_detector --dest-top /pscratch/sd/j/josephrb/eav139-f0-stage-20261213
+--- OUT run-20261214T011647Z/script-sha256.txt
+d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/stage_bank_dtn.py (sent as its verified snapshot)
+f320956f2e13716881c8284d0c37b1429bbe572760242f40c4589243fc36bbc3  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/put_table_login.py (sent as its verified snapshot)
+f99b0dc15e45a6e6b0ad5f7cca2707cd3b292da06b7527620f4af7bf042496aa  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/stage_tape_f0.py (sent as its verified snapshot)
+e8c88b4e2b69f90f3c26307f513019be91ccae3265a57cf130ca2c65fba53e79  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/lstat_inplace_login.py (sent as its verified snapshot)
+--- OUT run-20261214T011647Z/utc.txt
+start 2026-12-14T01:16:47Z
+a start 2026-12-14T01:16:47Z
+a end 2026-12-14T01:16:47Z rc=255
+--- OUT run-20261214T011647Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

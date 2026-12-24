@@ -1,0 +1,42 @@
+# VM campaign ll5d-r3-mut at 79d27ae0fe6dedad56c965df17ee0ab701bcd2d7 (dry PASS: launch suite); the r3 fixes' and ruling (B)'s changed mutants; end 2026-12-12T23:37:49Z secs=1007 rc 0
+# survivors AL-check-not-failing, R3-after-not-compared: the swap tests' rewritten module broke cbind-check itself; RunPath.test_each_cbind_sample_alone_decides_the_member drives the samples directly (re-run pending)
+BASELINE PASS
+KILLED GN4-members-bypass-launch [run_ll5d_launch.py]: ERROR: test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows (__main__.ConcurrentChecks.test_a_raising_check_is_its_members_failed_check_and_keeps_the_waves_rows) (conc=1)
+KILLED GN5-debug-bypasses-launch [run_ll5d_launch.py]: FAIL: test_both_member_loops_launch_through_the_refusing_launch (__main__.GresNone.test_both_member_loops_launch_through_the_refusing_launch)
+KILLED C-fix-uses-cbind-check [run_ll5d_launch.py]: FAIL: test_a_fix_member_is_checked_by_fixval_check (__main__.Routes.test_a_fix_member_is_checked_by_fixval_check)
+KILLED AL-module-in-code-files [run_ll5d_launch.py]: FAIL: test_the_cbind_module_is_not_a_code_files_digest (__main__.CbindAllow.test_the_cbind_module_is_not_a_code_files_digest)
+KILLED AL-gate-not-called [run_ll5d_launch.py]: ERROR: test_the_allow_list_is_checked_before_deploy_delta_imports_the_module (__main__.CbindAllow.test_the_allow_list_is_checked_before_deploy_delta_imports_the_module)
+KILLED AL-debug-uses-no-plan [run_ll5d_launch.py]: FAIL: test_gates_checks_the_bound_plan_or_on_a_debug_pass_the_committed_plan (__main__.CbindAllow.test_gates_checks_the_bound_plan_or_on_a_debug_pass_the_committed_plan)
+KILLED AL-any-digest [run_ll5d_launch.py]: FAIL: test_a_digest_not_allowed_refuses (__main__.CbindAllow.test_a_digest_not_allowed_refuses)
+KILLED AL-every-set [run_ll5d_launch.py]: ERROR: test_a_set_with_no_cbind_member_needs_no_allow_list (__main__.CbindAllow.test_a_set_with_no_cbind_member_needs_no_allow_list)
+KILLED AL-empty-ok [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [empty]
+KILLED AL-pr-bool-ok [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [pr a bool]
+KILLED AL-pr-unchecked [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [no pr]
+KILLED AL-merge-unchecked [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [short merge commit]
+KILLED AL-read-unchecked [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [no read]
+KILLED AL-duplicate-ok [run_ll5d_launch.py]: FAIL: test_a_malformed_allow_list_refuses (__main__.CbindAllow.test_a_malformed_allow_list_refuses) [a duplicate]
+KILLED AL-digest-not-recorded [run_ll5d_launch.py]: ERROR: test_a_cbind_member_records_the_module_digest_it_ran (__main__.RealCbindCheck.test_a_cbind_member_records_the_module_digest_it_ran)
+KILLED AL-recorded-from-gate [run_ll5d_launch.py]: FAIL: test_a_cbind_module_changed_after_the_gate_is_recorded_as_run (__main__.RunPath.test_a_cbind_module_changed_after_the_gate_is_recorded_as_run)
+SURVIVED AL-check-not-failing [run_ll5d_launch.py]: tests passed
+KILLED DD-not-called [run_ll5d_launch.py]: FAIL: test_a_passing_deploy_delta_is_recorded_from_the_producer (__main__.DeployDeltaParity.test_a_passing_deploy_delta_is_recorded_from_the_producer)
+KILLED DD-every-set [run_ll5d_launch.py]: ERROR: test_gates_passes_the_argument_to_check_plan (__main__.DebugPass.test_gates_passes_the_argument_to_check_plan)
+KILLED DD-rc-ignored [run_ll5d_launch.py]: FAIL: test_anything_but_a_pass_refuses (__main__.DeployDeltaParity.test_anything_but_a_pass_refuses) [exit 0 with a pass printed by hand]
+KILLED DD-pass-truthy [run_ll5d_launch.py]: FAIL: test_anything_but_a_pass_refuses (__main__.DeployDeltaParity.test_anything_but_a_pass_refuses) [pass a string]
+KILLED DD-any-dict [run_ll5d_launch.py]: FAIL: test_anything_but_a_pass_refuses (__main__.DeployDeltaParity.test_anything_but_a_pass_refuses) [pass false]
+KILLED DD-on-the-wrapper [run_ll5d_launch.py]: FAIL: test_a_passing_deploy_delta_is_recorded_from_the_producer (__main__.DeployDeltaParity.test_a_passing_deploy_delta_is_recorded_from_the_producer)
+KILLED R3-run-after-not-sampled [run_ll5d_launch.py]: FAIL: test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop (__main__.RunPath.test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop)
+SURVIVED R3-after-not-compared [run_ll5d_launch.py]: tests passed
+KILLED R3-at-check-ignored [run_ll5d_launch.py]: FAIL: test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop (__main__.RunPath.test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop)
+KILLED R3-check-not-resampled [run_ll5d_launch.py]: FAIL: test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop (__main__.RunPath.test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop)
+KILLED R3-same-any [run_ll5d_launch.py]: ERROR: test_a_cbind_module_other_than_the_gates_is_a_stop (__main__.RunPath.test_a_cbind_module_other_than_the_gates_is_a_stop) (allowed=None)
+KILLED R3-debug-after-not-compared [run_ll5d_launch.py]: FAIL: test_a_cbind_module_changed_during_a_debug_member_is_a_stop (__main__.DebugPass.test_a_cbind_module_changed_during_a_debug_member_is_a_stop)
+KILLED R3-debug-stop-skipped [run_ll5d_launch.py]: FAIL: test_a_cbind_module_changed_during_a_debug_member_is_a_stop (__main__.DebugPass.test_a_cbind_module_changed_during_a_debug_member_is_a_stop)
+KILLED R3-gate-receipt-digest-any [run_ll5d_launch.py]: FAIL: test_the_gate_binds_the_smokes_cbind_module_to_the_deploys (__main__.DebugPass.test_the_gate_binds_the_smokes_cbind_module_to_the_deploys) [another receipt digest]
+KILLED R3-gate-attempts-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_binds_the_smokes_cbind_module_to_the_deploys (__main__.DebugPass.test_the_gate_binds_the_smokes_cbind_module_to_the_deploys) [an attempt sampled another module]
+KILLED R3-gate-attempt-after-unchecked [run_ll5d_launch.py]: FAIL: test_the_gate_binds_the_smokes_cbind_module_to_the_deploys (__main__.DebugPass.test_the_gate_binds_the_smokes_cbind_module_to_the_deploys) [changed during an attempt]
+KILLED R3-gate-cbind-not-failing [run_ll5d_launch.py]: FAIL: test_the_gate_binds_the_smokes_cbind_module_to_the_deploys (__main__.DebugPass.test_the_gate_binds_the_smokes_cbind_module_to_the_deploys) [another receipt digest]
+KILLED R3-delta-before-allow [run_ll5d_launch.py]: FAIL: test_the_allow_list_is_checked_before_deploy_delta_imports_the_module (__main__.CbindAllow.test_the_allow_list_is_checked_before_deploy_delta_imports_the_module)
+KILLED R3-deploy-recheck-any [run_ll5d_launch.py]: FAIL: test_a_deploy_changed_during_the_pass_fails_it (__main__.CbindAllow.test_a_deploy_changed_during_the_pass_fails_it)
+KILLED R3-deploy-recheck-not-called-main [run_ll5d_launch.py]: FAIL: test_a_deploy_changed_during_main_or_debug_fails_the_pass (__main__.DebugPass.test_a_deploy_changed_during_main_or_debug_fails_the_pass) (pass_='main', unchanged=False)
+KILLED R3-deploy-recheck-not-called-debug [run_ll5d_launch.py]: FAIL: test_a_deploy_changed_during_main_or_debug_fails_the_pass (__main__.DebugPass.test_a_deploy_changed_during_main_or_debug_fails_the_pass) (pass_='debug', unchanged=False)
+killed 36 of 38

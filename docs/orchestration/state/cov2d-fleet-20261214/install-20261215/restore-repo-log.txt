@@ -1,0 +1,16 @@
+11a884013bd199f959ea3c78d858e5f01b3d2c79 receipts: chain R8 (19/19 + 22/22 KILLED) and the guard-only re-install (rc 0)
+b6d3c1f034f766ae0caa64399511fd13bb6bcff9 R8: per-resource floors in the guard (DIR-RULING-GUARD-FLOOR-PER-RESOURCE-20261215); guard-only re-install
+fd9989607647c38740dca36036fcb4daab51bf42 receipts: chain R7 (40/40 KILLED) and the install of 3af16c2d (rc 0)
+3af16c2de070558a7534f4c112f3e89b69165816 R7: installer rev 3 (E08 read-2 findings 1-8, 12 per DIR-RULING-E08-R6-20261215); limit check; receipts
+beb8add20f637fd14f4b708754c1a5eae9c094c1 R6: installer test S4c/S4c2 kill "S4: wrong HEAD accepted"; R5 chain receipts
+5d6b293e3c218ae14ccc05dcc75e0ed1c8a5e093 R5: installer rev 2 (E08 B1-B3, S4 + the director's revert fix), S6 X10, R4 receipts
+a937de41f30541255568fd800fc547b48ae36335 R4: E08 fixes S6/S7/S8/N10 in the guard, overlap_set and launcher, with tests and mutants
+d0bbba91555c9c3d291f5a355352253f8872179a R3b: R6h on an empty registry; mutant runners use the temp dir as cwd; remove the stray relative-out.txt
+4c2a1848db575065caee037f60e6b4068af9ae32 R3: survivors of the 06:07Z campaign: 7 new harness cases, 4 declared equivalent (test-only)
+24016d5418a9826ffadd3df2d202bd28d5d1eb96 R0b: status/cov2d_scancel_one.sh (missed by the R0 import; byte-identical to rev11-installed, 9e7ce2de) + driver copies status/ and prints FAIL lines
+808f55a1ea21c50d55fb885d1bbebb637210b410 R2c: explicit lock-absent test for the write_lock 'return $?' port (R2e)
+1601b7249655430ad3c85c00cc7e6aadfa19b479 R2b: fleet campaign launcher run-mutants-fleet.sh + shas-at-campaign.txt (test infra, not installed)
+c0f4ca05e99159b5160a6198c6b8f7e350685f62 R2: overlap_set GENESIS (line 1 only, token '-', census=<64hex> receipt=<commit>:<path>); mutant driver for the fleet
+b4ec8d318b28216e5dd999fa49e66c1ef9c862ac R1b: harness adaptation to rev 13 (test-only)
+0d352b758d6d797f4c6a91c8aba08a561393ab8f R1: GNU port of the real bytes: guard plus1h (date -d), 14-day CUT (date -d), stat -c x2, write_lock 'return $?' (bash>=4.4 EXIT-trap return status); test-only ports (status-pass test date, wl cap/R15 date stub, condb DATE_RC stub, mutate anchor, R15a rev-12 staleness)
+bc43be2fd842e476ad128f33478210ff4a2f887e R0: the REAL laptop installed bytes (rev11-installed as imported 2026-12-14 by infra-247; guard 97ef337f table 8eaf6874 release 805003e2 guard-main ff39c267 status eb301a8d), status-pass 642a6c39 + test, laptop R4 harness test_pair_excl_enscopy.sh, rev-12 suites from 6afc8305c

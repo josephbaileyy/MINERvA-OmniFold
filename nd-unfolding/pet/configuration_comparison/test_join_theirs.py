@@ -92,10 +92,6 @@ class Join(unittest.TestCase):
             jt.join(sidecar, "data", [self.dir])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RecoCoverage(unittest.TestCase):
     """The gate must ask about the population that CAN be matched."""
 
@@ -157,3 +153,7 @@ class StreamPassRecoLengths(unittest.TestCase):
         self.assertEqual(out["pass_reco_rows"], 4)
         self.assertEqual(out["pass_reco_unmatched"], 1)
         self.assertEqual(out["matched_without_reco"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

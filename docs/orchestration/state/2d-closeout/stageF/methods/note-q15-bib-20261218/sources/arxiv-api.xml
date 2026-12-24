@@ -1,0 +1,4625 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/3oFc2WGm2tMK0JZq5BraXt76W6s</id>
+  <title>arXiv Query: search_query=&amp;id_list=2509.02708,2002.03005,2611.26271,2510.22038,2412.14092,1805.04163,2307.07718&amp;start=0&amp;max_results=10</title>
+  <updated>2026-12-18T10:03:19Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2509.02708,2002.03005,2611.26271,2510.22038,2412.14092,1805.04163,2307.07718" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>7</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2002.03005v2</id>
+    <title>Deep Underground Neutrino Experiment (DUNE), Far Detector Technical Design Report, Volume II: DUNE Physics</title>
+    <updated>2020-03-25T21:04:06Z</updated>
+    <link href="https://arxiv.org/abs/2002.03005v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2002.03005v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The preponderance of matter over antimatter in the early universe, the dynamics of the supernovae that produced the heavy elements necessary for life, and whether protons eventually decay -- these mysteries at the forefront of particle physics and astrophysics are key to understanding the early evolution of our universe, its current state, and its eventual fate. DUNE is an international world-class experiment dedicated to addressing these questions as it searches for leptonic charge-parity symmetry violation, stands ready to capture supernova neutrino bursts, and seeks to observe nucleon decay as a signature of a grand unified theory underlying the standard model.
+  The DUNE far detector technical design report (TDR) describes the DUNE physics program and the technical designs of the single- and dual-phase DUNE liquid argon TPC far detector modules. Volume II of this TDR, DUNE Physics, describes the array of identified scientific opportunities and key goals. Crucially, we also report our best current understanding of the capability of DUNE to realize these goals, along with the detailed arguments and investigations on which this understanding is based.
+  This TDR volume documents the scientific basis underlying the conception and design of the LBNF/DUNE experimental configurations. As a result, the description of DUNE's experimental capabilities constitutes the bulk of the document. Key linkages between requirements for successful execution of the physics program and primary specifications of the experimental configurations are drawn and summarized.
+  This document also serves a wider purpose as a statement on the scientific potential of DUNE as a central component within a global program of frontier theoretical and experimental particle physics research. Thus, the presentation also aims to serve as a resource for the particle physics community at large.</summary>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.ins-det" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-02-07T20:21:27Z</published>
+    <arxiv:comment>357 pages, 165 figures (updated typos in Table 6.1 and corrected errors in author list)</arxiv:comment>
+    <arxiv:primary_category term="hep-ex"/>
+    <author>
+      <name>B. Abi</name>
+    </author>
+    <author>
+      <name>R. Acciarri</name>
+    </author>
+    <author>
+      <name>Mario A. Acero</name>
+    </author>
+    <author>
+      <name>G. Adamov</name>
+    </author>
+    <author>
+      <name>D. Adams</name>
+    </author>
+    <author>
+      <name>M. Adinolfi</name>
+    </author>
+    <author>
+      <name>Z. Ahmad</name>
+    </author>
+    <author>
+      <name>J. Ahmed</name>
+    </author>
+    <author>
+      <name>T. Alion</name>
+    </author>
+    <author>
+      <name>S. Alonso Monsalve</name>
+    </author>
+    <author>
+      <name>C. Alt</name>
+    </author>
+    <author>
+      <name>J. Anderson</name>
+    </author>
+    <author>
+      <name>C. Andreopoulos</name>
+    </author>
+    <author>
+      <name>M. P. Andrews</name>
+    </author>
+    <author>
+      <name>F. Andrianala</name>
+    </author>
+    <author>
+      <name>S. Andringa</name>
+    </author>
+    <author>
+      <name>A. Ankowski</name>
+    </author>
+    <author>
+      <name>J. Anthony</name>
+    </author>
+    <author>
+      <name>M. Antonova</name>
+    </author>
+    <author>
+      <name>S. Antusch</name>
+    </author>
+    <author>
+      <name>A. Aranda Fernandez</name>
+    </author>
+    <author>
+      <name>A. Ariga</name>
+    </author>
+    <author>
+      <name>L. O. Arnold</name>
+    </author>
+    <author>
+      <name>M. A. Arroyave</name>
+    </author>
+    <author>
+      <name>J. Asaadi</name>
+    </author>
+    <author>
+      <name>A. Aurisano</name>
+    </author>
+    <author>
+      <name>V. Aushev</name>
+    </author>
+    <author>
+      <name>D. Autiero</name>
+    </author>
+    <author>
+      <name>F. Azfar</name>
+    </author>
+    <author>
+      <name>H. Back</name>
+    </author>
+    <author>
+      <name>J. J. Back</name>
+    </author>
+    <author>
+      <name>C. Backhouse</name>
+    </author>
+    <author>
+      <name>P. Baesso</name>
+    </author>
+    <author>
+      <name>L. Bagby</name>
+    </author>
+    <author>
+      <name>R. Bajou</name>
+    </author>
+    <author>
+      <name>S. Balasubramanian</name>
+    </author>
+    <author>
+      <name>P. Baldi</name>
+    </author>
+    <author>
+      <name>B. Bambah</name>
+    </author>
+    <author>
+      <name>F. Barao</name>
+    </author>
+    <author>
+      <name>G. Barenboim</name>
+    </author>
+    <author>
+      <name>G. J. Barker</name>
+    </author>
+    <author>
+      <name>W. Barkhouse</name>
+    </author>
+    <author>
+      <name>C. Barnes</name>
+    </author>
+    <author>
+      <name>G. Barr</name>
+    </author>
+    <author>
+      <name>J. Barranco Monarca</name>
+    </author>
+    <author>
+      <name>N. Barros</name>
+    </author>
+    <author>
+      <name>J. L. Barrow</name>
+    </author>
+    <author>
+      <name>A. Bashyal</name>
+    </author>
+    <author>
+      <name>V. Basque</name>
+    </author>
+    <author>
+      <name>F. Bay</name>
+    </author>
+    <author>
+      <name>J. L. Bazo Alba</name>
+    </author>
+    <author>
+      <name>J. F. Beacom</name>
+    </author>
+    <author>
+      <name>E. Bechetoille</name>
+    </author>
+    <author>
+      <name>B. Behera</name>
+    </author>
+    <author>
+      <name>L. Bellantoni</name>
+    </author>
+    <author>
+      <name>G. Bellettini</name>
+    </author>
+    <author>
+      <name>V. Bellini</name>
+    </author>
+    <author>
+      <name>O. Beltramello</name>
+    </author>
+    <author>
+      <name>D. Belver</name>
+    </author>
+    <author>
+      <name>N. Benekos</name>
+    </author>
+    <author>
+      <name>F. Bento Neves</name>
+    </author>
+    <author>
+      <name>J. Berger</name>
+    </author>
+    <author>
+      <name>S. Berkman</name>
+    </author>
+    <author>
+      <name>P. Bernardini</name>
+    </author>
+    <author>
+      <name>R. M. Berner</name>
+    </author>
+    <author>
+      <name>H. Berns</name>
+    </author>
+    <author>
+      <name>S. Bertolucci</name>
+    </author>
+    <author>
+      <name>M. Betancourt</name>
+    </author>
+    <author>
+      <name>Y. Bezawada</name>
+    </author>
+    <author>
+      <name>M. Bhattacharjee</name>
+    </author>
+    <author>
+      <name>B. Bhuyan</name>
+    </author>
+    <author>
+      <name>S. Biagi</name>
+    </author>
+    <author>
+      <name>J. Bian</name>
+    </author>
+    <author>
+      <name>M. Biassoni</name>
+    </author>
+    <author>
+      <name>K. Biery</name>
+    </author>
+    <author>
+      <name>B. Bilki</name>
+    </author>
+    <author>
+      <name>M. Bishai</name>
+    </author>
+    <author>
+      <name>A. Bitadze</name>
+    </author>
+    <author>
+      <name>A. Blake</name>
+    </author>
+    <author>
+      <name>B. Blanco Siffert</name>
+    </author>
+    <author>
+      <name>F. D. M. Blaszczyk</name>
+    </author>
+    <author>
+      <name>G. C. Blazey</name>
+    </author>
+    <author>
+      <name>E. Blucher</name>
+    </author>
+    <author>
+      <name>J. Boissevain</name>
+    </author>
+    <author>
+      <name>S. Bolognesi</name>
+    </author>
+    <author>
+      <name>T. Bolton</name>
+    </author>
+    <author>
+      <name>M. Bonesini</name>
+    </author>
+    <author>
+      <name>M. Bongrand</name>
+    </author>
+    <author>
+      <name>F. Bonini</name>
+    </author>
+    <author>
+      <name>A. Booth</name>
+    </author>
+    <author>
+      <name>C. Booth</name>
+    </author>
+    <author>
+      <name>S. Bordoni</name>
+    </author>
+    <author>
+      <name>A. Borkum</name>
+    </author>
+    <author>
+      <name>T. Boschi</name>
+    </author>
+    <author>
+      <name>N. Bostan</name>
+    </author>
+    <author>
+      <name>P. Bour</name>
+    </author>
+    <author>
+      <name>S. B. Boyd</name>
+    </author>
+    <author>
+      <name>D. Boyden</name>
+    </author>
+    <author>
+      <name>J. Bracinik</name>
+    </author>
+    <author>
+      <name>D. Braga</name>
+    </author>
+    <author>
+      <name>D. Brailsford</name>
+    </author>
+    <author>
+      <name>A. Brandt</name>
+    </author>
+    <author>
+      <name>J. Bremer</name>
+    </author>
+    <author>
+      <name>C. Brew</name>
+    </author>
+    <author>
+      <name>E. Brianne</name>
+    </author>
+    <author>
+      <name>S. J. Brice</name>
+    </author>
+    <author>
+      <name>C. Brizzolari</name>
+    </author>
+    <author>
+      <name>C. Bromberg</name>
+    </author>
+    <author>
+      <name>G. Brooijmans</name>
+    </author>
+    <author>
+      <name>J. Brooke</name>
+    </author>
+    <author>
+      <name>A. Bross</name>
+    </author>
+    <author>
+      <name>G. Brunetti</name>
+    </author>
+    <author>
+      <name>N. Buchanan</name>
+    </author>
+    <author>
+      <name>H. Budd</name>
+    </author>
+    <author>
+      <name>D. Caiulo</name>
+    </author>
+    <author>
+      <name>P. Calafiura</name>
+    </author>
+    <author>
+      <name>J. Calcutt</name>
+    </author>
+    <author>
+      <name>M. Calin</name>
+    </author>
+    <author>
+      <name>S. Calvez</name>
+    </author>
+    <author>
+      <name>E. Calvo</name>
+    </author>
+    <author>
+      <name>L. Camilleri</name>
+    </author>
+    <author>
+      <name>A. Caminata</name>
+    </author>
+    <author>
+      <name>M. Campanelli</name>
+    </author>
+    <author>
+      <name>D. Caratelli</name>
+    </author>
+    <author>
+      <name>G. Carini</name>
+    </author>
+    <author>
+      <name>B. Carlus</name>
+    </author>
+    <author>
+      <name>P. Carniti</name>
+    </author>
+    <author>
+      <name>I. Caro Terrazas</name>
+    </author>
+    <author>
+      <name>H. Carranza</name>
+    </author>
+    <author>
+      <name>A. Castillo</name>
+    </author>
+    <author>
+      <name>C. Castromonte</name>
+    </author>
+    <author>
+      <name>C. Cattadori</name>
+    </author>
+    <author>
+      <name>F. Cavalier</name>
+    </author>
+    <author>
+      <name>F. Cavanna</name>
+    </author>
+    <author>
+      <name>S. Centro</name>
+    </author>
+    <author>
+      <name>G. Cerati</name>
+    </author>
+    <author>
+      <name>A. Cervelli</name>
+    </author>
+    <author>
+      <name>A. Cervera Villanueva</name>
+    </author>
+    <author>
+      <name>M. Chalifour</name>
+    </author>
+    <author>
+      <name>C. Chang</name>
+    </author>
+    <author>
+      <name>E. Chardonnet</name>
+    </author>
+    <author>
+      <name>A. Chatterjee</name>
+    </author>
+    <author>
+      <name>S. Chattopadhyay</name>
+    </author>
+    <author>
+      <name>J. Chaves</name>
+    </author>
+    <author>
+      <name>H. Chen</name>
+    </author>
+    <author>
+      <name>M. Chen</name>
+    </author>
+    <author>
+      <name>Y. Chen</name>
+    </author>
+    <author>
+      <name>D. Cherdack</name>
+    </author>
+    <author>
+      <name>C. Chi</name>
+    </author>
+    <author>
+      <name>S. Childress</name>
+    </author>
+    <author>
+      <name>A. Chiriacescu</name>
+    </author>
+    <author>
+      <name>K. Cho</name>
+    </author>
+    <author>
+      <name>S. Choubey</name>
+    </author>
+    <author>
+      <name>A. Christensen</name>
+    </author>
+    <author>
+      <name>D. Christian</name>
+    </author>
+    <author>
+      <name>G. Christodoulou</name>
+    </author>
+    <author>
+      <name>E. Church</name>
+    </author>
+    <author>
+      <name>P. Clarke</name>
+    </author>
+    <author>
+      <name>T. E. Coan</name>
+    </author>
+    <author>
+      <name>A. G. Cocco</name>
+    </author>
+    <author>
+      <name>J. A. B. Coelho</name>
+    </author>
+    <author>
+      <name>E. Conley</name>
+    </author>
+    <author>
+      <name>J. M. Conrad</name>
+    </author>
+    <author>
+      <name>M. Convery</name>
+    </author>
+    <author>
+      <name>L. Corwin</name>
+    </author>
+    <author>
+      <name>P. Cotte</name>
+    </author>
+    <author>
+      <name>L. Cremaldi</name>
+    </author>
+    <author>
+      <name>L. Cremonesi</name>
+    </author>
+    <author>
+      <name>J. I. Crespo-Anadon</name>
+    </author>
+    <author>
+      <name>E. Cristaldo</name>
+    </author>
+    <author>
+      <name>R. Cross</name>
+    </author>
+    <author>
+      <name>C. Cuesta</name>
+    </author>
+    <author>
+      <name>Y. Cui</name>
+    </author>
+    <author>
+      <name>D. Cussans</name>
+    </author>
+    <author>
+      <name>M. Dabrowski</name>
+    </author>
+    <author>
+      <name>H. da Motta</name>
+    </author>
+    <author>
+      <name>L. Da Silva Peres</name>
+    </author>
+    <author>
+      <name>Q. David</name>
+    </author>
+    <author>
+      <name>G. S. Davies</name>
+    </author>
+    <author>
+      <name>S. Davini</name>
+    </author>
+    <author>
+      <name>J. Dawson</name>
+    </author>
+    <author>
+      <name>K. De</name>
+    </author>
+    <author>
+      <name>R. M. De Almeida</name>
+    </author>
+    <author>
+      <name>P. Debbins</name>
+    </author>
+    <author>
+      <name>I. De Bonis</name>
+    </author>
+    <author>
+      <name>M. P. Decowski</name>
+    </author>
+    <author>
+      <name>A. de Gouvea</name>
+    </author>
+    <author>
+      <name>P. C. De Holanda</name>
+    </author>
+    <author>
+      <name>I. L. De Icaza Astiz</name>
+    </author>
+    <author>
+      <name>A. Deisting</name>
+    </author>
+    <author>
+      <name>P. De Jong</name>
+    </author>
+    <author>
+      <name>A. Delbart</name>
+    </author>
+    <author>
+      <name>D. Delepine</name>
+    </author>
+    <author>
+      <name>M. Delgado</name>
+    </author>
+    <author>
+      <name>A. Dell'Acqua</name>
+    </author>
+    <author>
+      <name>P. De Lurgio</name>
+    </author>
+    <author>
+      <name>J. R. T. de Mello Neto</name>
+    </author>
+    <author>
+      <name>D. M. DeMuth</name>
+    </author>
+    <author>
+      <name>S. Dennis</name>
+    </author>
+    <author>
+      <name>C. Densham</name>
+    </author>
+    <author>
+      <name>G. Deptuch</name>
+    </author>
+    <author>
+      <name>A. De Roeck</name>
+    </author>
+    <author>
+      <name>V. De Romeri</name>
+    </author>
+    <author>
+      <name>J. J. De Vries</name>
+    </author>
+    <author>
+      <name>R. Dharmapalan</name>
+    </author>
+    <author>
+      <name>F. Diaz</name>
+    </author>
+    <author>
+      <name>J. S. Diaz</name>
+    </author>
+    <author>
+      <name>S. Di Domizio</name>
+    </author>
+    <author>
+      <name>L. Di Giulio</name>
+    </author>
+    <author>
+      <name>P. Ding</name>
+    </author>
+    <author>
+      <name>L. Di Noto</name>
+    </author>
+    <author>
+      <name>C. Distefano</name>
+    </author>
+    <author>
+      <name>R. Diurba</name>
+    </author>
+    <author>
+      <name>M. Diwan</name>
+    </author>
+    <author>
+      <name>Z. Djurcic</name>
+    </author>
+    <author>
+      <name>N. Dokania</name>
+    </author>
+    <author>
+      <name>M. J. Dolinski</name>
+    </author>
+    <author>
+      <name>L. Domine</name>
+    </author>
+    <author>
+      <name>D. Douglas</name>
+    </author>
+    <author>
+      <name>F. Drielsma</name>
+    </author>
+    <author>
+      <name>D. Duchesneau</name>
+    </author>
+    <author>
+      <name>K. Duffy</name>
+    </author>
+    <author>
+      <name>P. Dunne</name>
+    </author>
+    <author>
+      <name>T. Durkin</name>
+    </author>
+    <author>
+      <name>H. Duyang</name>
+    </author>
+    <author>
+      <name>O. Dvornikov</name>
+    </author>
+    <author>
+      <name>D. A. Dwyer</name>
+    </author>
+    <author>
+      <name>A. S. Dyshkant</name>
+    </author>
+    <author>
+      <name>M. Eads</name>
+    </author>
+    <author>
+      <name>D. Edmunds</name>
+    </author>
+    <author>
+      <name>J. Eisch</name>
+    </author>
+    <author>
+      <name>S. Emery</name>
+    </author>
+    <author>
+      <name>A. Ereditato</name>
+    </author>
+    <author>
+      <name>C. O. Escobar</name>
+    </author>
+    <author>
+      <name>L. Escudero Sanchez</name>
+    </author>
+    <author>
+      <name>J. J. Evans</name>
+    </author>
+    <author>
+      <name>E. Ewart</name>
+    </author>
+    <author>
+      <name>A. C. Ezeribe</name>
+    </author>
+    <author>
+      <name>K. Fahey</name>
+    </author>
+    <author>
+      <name>A. Falcone</name>
+    </author>
+    <author>
+      <name>C. Farnese</name>
+    </author>
+    <author>
+      <name>Y. Farzan</name>
+    </author>
+    <author>
+      <name>J. Felix</name>
+    </author>
+    <author>
+      <name>E. Fernandez-Martinez</name>
+    </author>
+    <author>
+      <name>P. Fernandez Menendez</name>
+    </author>
+    <author>
+      <name>F. Ferraro</name>
+    </author>
+    <author>
+      <name>L. Fields</name>
+    </author>
+    <author>
+      <name>A. Filkins</name>
+    </author>
+    <author>
+      <name>F. Filthaut</name>
+    </author>
+    <author>
+      <name>R. S. Fitzpatrick</name>
+    </author>
+    <author>
+      <name>W. Flanagan</name>
+    </author>
+    <author>
+      <name>B. Fleming</name>
+    </author>
+    <author>
+      <name>R. Flight</name>
+    </author>
+    <author>
+      <name>J. Fowler</name>
+    </author>
+    <author>
+      <name>W. Fox</name>
+    </author>
+    <author>
+      <name>J. Franc</name>
+    </author>
+    <author>
+      <name>K. Francis</name>
+    </author>
+    <author>
+      <name>D. Franco</name>
+    </author>
+    <author>
+      <name>J. Freeman</name>
+    </author>
+    <author>
+      <name>J. Freestone</name>
+    </author>
+    <author>
+      <name>J. Fried</name>
+    </author>
+    <author>
+      <name>A. Friedland</name>
+    </author>
+    <author>
+      <name>S. Fuess</name>
+    </author>
+    <author>
+      <name>I. Furic</name>
+    </author>
+    <author>
+      <name>A. P. Furmanski</name>
+    </author>
+    <author>
+      <name>A. Gago</name>
+    </author>
+    <author>
+      <name>H. Gallagher</name>
+    </author>
+    <author>
+      <name>A. Gallego-Ros</name>
+    </author>
+    <author>
+      <name>N. Gallice</name>
+    </author>
+    <author>
+      <name>V. Galymov</name>
+    </author>
+    <author>
+      <name>E. Gamberini</name>
+    </author>
+    <author>
+      <name>T. Gamble</name>
+    </author>
+    <author>
+      <name>R. Gandhi</name>
+    </author>
+    <author>
+      <name>R. Gandrajula</name>
+    </author>
+    <author>
+      <name>S. Gao</name>
+    </author>
+    <author>
+      <name>D. Garcia-Gamez</name>
+    </author>
+    <author>
+      <name>M. Á. Garcia-Peris</name>
+    </author>
+    <author>
+      <name>S. Gardiner</name>
+    </author>
+    <author>
+      <name>D. Gastler</name>
+    </author>
+    <author>
+      <name>G. Ge</name>
+    </author>
+    <author>
+      <name>B. Gelli</name>
+    </author>
+    <author>
+      <name>A. Gendotti</name>
+    </author>
+    <author>
+      <name>S. Gent</name>
+    </author>
+    <author>
+      <name>Z. Ghorbani-Moghaddam</name>
+    </author>
+    <author>
+      <name>D. Gibin</name>
+    </author>
+    <author>
+      <name>I. Gil-Botella</name>
+    </author>
+    <author>
+      <name>C. Girerd</name>
+    </author>
+    <author>
+      <name>A. K. Giri</name>
+    </author>
+    <author>
+      <name>D. Gnani</name>
+    </author>
+    <author>
+      <name>O. Gogota</name>
+    </author>
+    <author>
+      <name>M. Gold</name>
+    </author>
+    <author>
+      <name>S. Gollapinni</name>
+    </author>
+    <author>
+      <name>K. Gollwitzer</name>
+    </author>
+    <author>
+      <name>R. A. Gomes</name>
+    </author>
+    <author>
+      <name>L. V. Gomez Bermeo</name>
+    </author>
+    <author>
+      <name>L. S. Gomez Fajardo</name>
+    </author>
+    <author>
+      <name>F. Gonnella</name>
+    </author>
+    <author>
+      <name>J. A. Gonzalez-Cuevas</name>
+    </author>
+    <author>
+      <name>M. C. Goodman</name>
+    </author>
+    <author>
+      <name>O. Goodwin</name>
+    </author>
+    <author>
+      <name>S. Goswami</name>
+    </author>
+    <author>
+      <name>C. Gotti</name>
+    </author>
+    <author>
+      <name>E. Goudzovski</name>
+    </author>
+    <author>
+      <name>C. Grace</name>
+    </author>
+    <author>
+      <name>M. Graham</name>
+    </author>
+    <author>
+      <name>E. Gramellini</name>
+    </author>
+    <author>
+      <name>R. Gran</name>
+    </author>
+    <author>
+      <name>E. Granados</name>
+    </author>
+    <author>
+      <name>A. Grant</name>
+    </author>
+    <author>
+      <name>C. Grant</name>
+    </author>
+    <author>
+      <name>D. Gratieri</name>
+    </author>
+    <author>
+      <name>P. Green</name>
+    </author>
+    <author>
+      <name>S. Green</name>
+    </author>
+    <author>
+      <name>L. Greenler</name>
+    </author>
+    <author>
+      <name>M. Greenwood</name>
+    </author>
+    <author>
+      <name>J. Greer</name>
+    </author>
+    <author>
+      <name>W. C. Griffith</name>
+    </author>
+    <author>
+      <name>M. Groh</name>
+    </author>
+    <author>
+      <name>J. Grudzinski</name>
+    </author>
+    <author>
+      <name>K. Grzelak</name>
+    </author>
+    <author>
+      <name>W. Gu</name>
+    </author>
+    <author>
+      <name>V. Guarino</name>
+    </author>
+    <author>
+      <name>R. Guenette</name>
+    </author>
+    <author>
+      <name>A. Guglielmi</name>
+    </author>
+    <author>
+      <name>B. Guo</name>
+    </author>
+    <author>
+      <name>K. K. Guthikonda</name>
+    </author>
+    <author>
+      <name>R. Gutierrez</name>
+    </author>
+    <author>
+      <name>P. Guzowski</name>
+    </author>
+    <author>
+      <name>M. M. Guzzo</name>
+    </author>
+    <author>
+      <name>S. Gwon</name>
+    </author>
+    <author>
+      <name>A. Habig</name>
+    </author>
+    <author>
+      <name>A. Hackenburg</name>
+    </author>
+    <author>
+      <name>H. Hadavand</name>
+    </author>
+    <author>
+      <name>R. Haenni</name>
+    </author>
+    <author>
+      <name>A. Hahn</name>
+    </author>
+    <author>
+      <name>J. Haigh</name>
+    </author>
+    <author>
+      <name>J. Haiston</name>
+    </author>
+    <author>
+      <name>T. Hamernik</name>
+    </author>
+    <author>
+      <name>P. Hamilton</name>
+    </author>
+    <author>
+      <name>J. Han</name>
+    </author>
+    <author>
+      <name>K. Harder</name>
+    </author>
+    <author>
+      <name>D. A. Harris</name>
+    </author>
+    <author>
+      <name>J. Hartnell</name>
+    </author>
+    <author>
+      <name>T. Hasegawa</name>
+    </author>
+    <author>
+      <name>R. Hatcher</name>
+    </author>
+    <author>
+      <name>E. Hazen</name>
+    </author>
+    <author>
+      <name>A. Heavey</name>
+    </author>
+    <author>
+      <name>K. M. Heeger</name>
+    </author>
+    <author>
+      <name>K. Hennessy</name>
+    </author>
+    <author>
+      <name>S. Henry</name>
+    </author>
+    <author>
+      <name>M. A. Hernandez Morquecho</name>
+    </author>
+    <author>
+      <name>K. Herner</name>
+    </author>
+    <author>
+      <name>L. Hertel</name>
+    </author>
+    <author>
+      <name>A. S. Hesam</name>
+    </author>
+    <author>
+      <name>V Hewes</name>
+    </author>
+    <author>
+      <name>A. Higuera</name>
+    </author>
+    <author>
+      <name>T. Hill</name>
+    </author>
+    <author>
+      <name>S. J. Hillier</name>
+    </author>
+    <author>
+      <name>A. Himmel</name>
+    </author>
+    <author>
+      <name>J. Hoff</name>
+    </author>
+    <author>
+      <name>C. Hohl</name>
+    </author>
+    <author>
+      <name>A. Holin</name>
+    </author>
+    <author>
+      <name>E. Hoppe</name>
+    </author>
+    <author>
+      <name>G. A. Horton-Smith</name>
+    </author>
+    <author>
+      <name>M. Hostert</name>
+    </author>
+    <author>
+      <name>A. Hourlier</name>
+    </author>
+    <author>
+      <name>B. Howard</name>
+    </author>
+    <author>
+      <name>R. Howell</name>
+    </author>
+    <author>
+      <name>J. Huang</name>
+    </author>
+    <author>
+      <name>J. Huang</name>
+    </author>
+    <author>
+      <name>J. Hugon</name>
+    </author>
+    <author>
+      <name>G. Iles</name>
+    </author>
+    <author>
+      <name>A. M. Iliescu</name>
+    </author>
+    <author>
+      <name>R. Illingworth</name>
+    </author>
+    <author>
+      <name>A. Ioannisian</name>
+    </author>
+    <author>
+      <name>R. Itay</name>
+    </author>
+    <author>
+      <name>A. Izmaylov</name>
+    </author>
+    <author>
+      <name>E. James</name>
+    </author>
+    <author>
+      <name>B. Jargowsky</name>
+    </author>
+    <author>
+      <name>F. Jediny</name>
+    </author>
+    <author>
+      <name>C. Jesus-Valls</name>
+    </author>
+    <author>
+      <name>X. Ji</name>
+    </author>
+    <author>
+      <name>L. Jiang</name>
+    </author>
+    <author>
+      <name>S. Jiménez</name>
+    </author>
+    <author>
+      <name>A. Jipa</name>
+    </author>
+    <author>
+      <name>A. Joglekar</name>
+    </author>
+    <author>
+      <name>C. Johnson</name>
+    </author>
+    <author>
+      <name>R. Johnson</name>
+    </author>
+    <author>
+      <name>B. Jones</name>
+    </author>
+    <author>
+      <name>S. Jones</name>
+    </author>
+    <author>
+      <name>C. K. Jung</name>
+    </author>
+    <author>
+      <name>T. Junk</name>
+    </author>
+    <author>
+      <name>Y. Jwa</name>
+    </author>
+    <author>
+      <name>M. Kabirnezhad</name>
+    </author>
+    <author>
+      <name>A. Kaboth</name>
+    </author>
+    <author>
+      <name>I. Kadenko</name>
+    </author>
+    <author>
+      <name>F. Kamiya</name>
+    </author>
+    <author>
+      <name>G. Karagiorgi</name>
+    </author>
+    <author>
+      <name>A. Karcher</name>
+    </author>
+    <author>
+      <name>M. Karolak</name>
+    </author>
+    <author>
+      <name>Y. Karyotakis</name>
+    </author>
+    <author>
+      <name>S. Kasai</name>
+    </author>
+    <author>
+      <name>S. P. Kasetti</name>
+    </author>
+    <author>
+      <name>L. Kashur</name>
+    </author>
+    <author>
+      <name>N. Kazaryan</name>
+    </author>
+    <author>
+      <name>E. Kearns</name>
+    </author>
+    <author>
+      <name>P. Keener</name>
+    </author>
+    <author>
+      <name>K. J. Kelly</name>
+    </author>
+    <author>
+      <name>E. Kemp</name>
+    </author>
+    <author>
+      <name>W. Ketchum</name>
+    </author>
+    <author>
+      <name>S. H. Kettell</name>
+    </author>
+    <author>
+      <name>M. Khabibullin</name>
+    </author>
+    <author>
+      <name>A. Khotjantsev</name>
+    </author>
+    <author>
+      <name>A. Khvedelidze</name>
+    </author>
+    <author>
+      <name>D. Kim</name>
+    </author>
+    <author>
+      <name>B. King</name>
+    </author>
+    <author>
+      <name>B. Kirby</name>
+    </author>
+    <author>
+      <name>M. Kirby</name>
+    </author>
+    <author>
+      <name>J. Klein</name>
+    </author>
+    <author>
+      <name>K. Koehler</name>
+    </author>
+    <author>
+      <name>L. W. Koerner</name>
+    </author>
+    <author>
+      <name>S. Kohn</name>
+    </author>
+    <author>
+      <name>P. P. Koller</name>
+    </author>
+    <author>
+      <name>M. Kordosky</name>
+    </author>
+    <author>
+      <name>T. Kosc</name>
+    </author>
+    <author>
+      <name>U. Kose</name>
+    </author>
+    <author>
+      <name>V. A. Kostelecky</name>
+    </author>
+    <author>
+      <name>K. Kothekar</name>
+    </author>
+    <author>
+      <name>F. Krennrich</name>
+    </author>
+    <author>
+      <name>I. Kreslo</name>
+    </author>
+    <author>
+      <name>Y. Kudenko</name>
+    </author>
+    <author>
+      <name>V. A. Kudryavtsev</name>
+    </author>
+    <author>
+      <name>S. Kulagin</name>
+    </author>
+    <author>
+      <name>J. Kumar</name>
+    </author>
+    <author>
+      <name>R. Kumar</name>
+    </author>
+    <author>
+      <name>C. Kuruppu</name>
+    </author>
+    <author>
+      <name>V. Kus</name>
+    </author>
+    <author>
+      <name>T. Kutter</name>
+    </author>
+    <author>
+      <name>A. Lambert</name>
+    </author>
+    <author>
+      <name>K. Lande</name>
+    </author>
+    <author>
+      <name>C. E. Lane</name>
+    </author>
+    <author>
+      <name>K. Lang</name>
+    </author>
+    <author>
+      <name>T. Langford</name>
+    </author>
+    <author>
+      <name>P. Lasorak</name>
+    </author>
+    <author>
+      <name>D. Last</name>
+    </author>
+    <author>
+      <name>C. Lastoria</name>
+    </author>
+    <author>
+      <name>A. Laundrie</name>
+    </author>
+    <author>
+      <name>A. Lawrence</name>
+    </author>
+    <author>
+      <name>I. Lazanu</name>
+    </author>
+    <author>
+      <name>R. LaZur</name>
+    </author>
+    <author>
+      <name>T. Le</name>
+    </author>
+    <author>
+      <name>J. Learned</name>
+    </author>
+    <author>
+      <name>P. LeBrun</name>
+    </author>
+    <author>
+      <name>G. Lehmann Miotto</name>
+    </author>
+    <author>
+      <name>R. Lehnert</name>
+    </author>
+    <author>
+      <name>M. A. Leigui de Oliveira</name>
+    </author>
+    <author>
+      <name>M. Leitner</name>
+    </author>
+    <author>
+      <name>M. Leyton</name>
+    </author>
+    <author>
+      <name>L. Li</name>
+    </author>
+    <author>
+      <name>S. Li</name>
+    </author>
+    <author>
+      <name>S. W. Li</name>
+    </author>
+    <author>
+      <name>T. Li</name>
+    </author>
+    <author>
+      <name>Y. Li</name>
+    </author>
+    <author>
+      <name>H. Liao</name>
+    </author>
+    <author>
+      <name>C. S. Lin</name>
+    </author>
+    <author>
+      <name>S. Lin</name>
+    </author>
+    <author>
+      <name>A. Lister</name>
+    </author>
+    <author>
+      <name>B. R. Littlejohn</name>
+    </author>
+    <author>
+      <name>J. Liu</name>
+    </author>
+    <author>
+      <name>S. Lockwitz</name>
+    </author>
+    <author>
+      <name>T. Loew</name>
+    </author>
+    <author>
+      <name>M. Lokajicek</name>
+    </author>
+    <author>
+      <name>I. Lomidze</name>
+    </author>
+    <author>
+      <name>K. Long</name>
+    </author>
+    <author>
+      <name>K. Loo</name>
+    </author>
+    <author>
+      <name>D. Lorca</name>
+    </author>
+    <author>
+      <name>T. Lord</name>
+    </author>
+    <author>
+      <name>J. M. LoSecco</name>
+    </author>
+    <author>
+      <name>W. C. Louis</name>
+    </author>
+    <author>
+      <name>K. B. Luk</name>
+    </author>
+    <author>
+      <name>X. Luo</name>
+    </author>
+    <author>
+      <name>N. Lurkin</name>
+    </author>
+    <author>
+      <name>T. Lux</name>
+    </author>
+    <author>
+      <name>V. P. Luzio</name>
+    </author>
+    <author>
+      <name>D. MacFarland</name>
+    </author>
+    <author>
+      <name>A. A. Machado</name>
+    </author>
+    <author>
+      <name>P. Machado</name>
+    </author>
+    <author>
+      <name>C. T. Macias</name>
+    </author>
+    <author>
+      <name>J. R. Macier</name>
+    </author>
+    <author>
+      <name>A. Maddalena</name>
+    </author>
+    <author>
+      <name>P. Madigan</name>
+    </author>
+    <author>
+      <name>S. Magill</name>
+    </author>
+    <author>
+      <name>K. Mahn</name>
+    </author>
+    <author>
+      <name>A. Maio</name>
+    </author>
+    <author>
+      <name>J. A. Maloney</name>
+    </author>
+    <author>
+      <name>G. Mandrioli</name>
+    </author>
+    <author>
+      <name>J. Maneira</name>
+    </author>
+    <author>
+      <name>L. Manenti</name>
+    </author>
+    <author>
+      <name>S. Manly</name>
+    </author>
+    <author>
+      <name>A. Mann</name>
+    </author>
+    <author>
+      <name>K. Manolopoulos</name>
+    </author>
+    <author>
+      <name>M. Manrique Plata</name>
+    </author>
+    <author>
+      <name>A. Marchionni</name>
+    </author>
+    <author>
+      <name>W. Marciano</name>
+    </author>
+    <author>
+      <name>D. Marfatia</name>
+    </author>
+    <author>
+      <name>C. Mariani</name>
+    </author>
+    <author>
+      <name>J. Maricic</name>
+    </author>
+    <author>
+      <name>F. Marinho</name>
+    </author>
+    <author>
+      <name>A. D. Marino</name>
+    </author>
+    <author>
+      <name>M. Marshak</name>
+    </author>
+    <author>
+      <name>C. Marshall</name>
+    </author>
+    <author>
+      <name>J. Marshall</name>
+    </author>
+    <author>
+      <name>J. Marteau</name>
+    </author>
+    <author>
+      <name>J. Martin-Albo</name>
+    </author>
+    <author>
+      <name>N. Martinez</name>
+    </author>
+    <author>
+      <name>D. A. Martinez Caicedo</name>
+    </author>
+    <author>
+      <name>S. Martynenko</name>
+    </author>
+    <author>
+      <name>K. Mason</name>
+    </author>
+    <author>
+      <name>A. T. Mastbaum</name>
+    </author>
+    <author>
+      <name>M. Masud</name>
+    </author>
+    <author>
+      <name>S. Matsuno</name>
+    </author>
+    <author>
+      <name>J. Matthews</name>
+    </author>
+    <author>
+      <name>C. Mauger</name>
+    </author>
+    <author>
+      <name>N. Mauri</name>
+    </author>
+    <author>
+      <name>K. Mavrokoridis</name>
+    </author>
+    <author>
+      <name>R. Mazza</name>
+    </author>
+    <author>
+      <name>A. Mazzacane</name>
+    </author>
+    <author>
+      <name>E. Mazzucato</name>
+    </author>
+    <author>
+      <name>E. McCluskey</name>
+    </author>
+    <author>
+      <name>N. McConkey</name>
+    </author>
+    <author>
+      <name>K. S. McFarland</name>
+    </author>
+    <author>
+      <name>C. McGrew</name>
+    </author>
+    <author>
+      <name>A. McNab</name>
+    </author>
+    <author>
+      <name>A. Mefodiev</name>
+    </author>
+    <author>
+      <name>P. Mehta</name>
+    </author>
+    <author>
+      <name>P. Melas</name>
+    </author>
+    <author>
+      <name>M. Mellinato</name>
+    </author>
+    <author>
+      <name>O. Mena</name>
+    </author>
+    <author>
+      <name>S. Menary</name>
+    </author>
+    <author>
+      <name>L. Mendes Santos</name>
+    </author>
+    <author>
+      <name>H. Mendez</name>
+    </author>
+    <author>
+      <name>A. Menegolli</name>
+    </author>
+    <author>
+      <name>G. Meng</name>
+    </author>
+    <author>
+      <name>M. D. Messier</name>
+    </author>
+    <author>
+      <name>W. Metcalf</name>
+    </author>
+    <author>
+      <name>M. Mewes</name>
+    </author>
+    <author>
+      <name>H. Meyer</name>
+    </author>
+    <author>
+      <name>T. Miao</name>
+    </author>
+    <author>
+      <name>G. Michna</name>
+    </author>
+    <author>
+      <name>T. Miedema</name>
+    </author>
+    <author>
+      <name>J. Migenda</name>
+    </author>
+    <author>
+      <name>R. Milincic</name>
+    </author>
+    <author>
+      <name>W. Miller</name>
+    </author>
+    <author>
+      <name>J. Mills</name>
+    </author>
+    <author>
+      <name>C. Milne</name>
+    </author>
+    <author>
+      <name>O. Mineev</name>
+    </author>
+    <author>
+      <name>O. G. Miranda</name>
+    </author>
+    <author>
+      <name>S. Miryala</name>
+    </author>
+    <author>
+      <name>C. S. Mishra</name>
+    </author>
+    <author>
+      <name>S. R. Mishra</name>
+    </author>
+    <author>
+      <name>A. Mislivec</name>
+    </author>
+    <author>
+      <name>D. Mladenov</name>
+    </author>
+    <author>
+      <name>I. Mocioiu</name>
+    </author>
+    <author>
+      <name>K. Moffat</name>
+    </author>
+    <author>
+      <name>N. Moggi</name>
+    </author>
+    <author>
+      <name>R. Mohanta</name>
+    </author>
+    <author>
+      <name>T. A. Mohayai</name>
+    </author>
+    <author>
+      <name>N. Mokhov</name>
+    </author>
+    <author>
+      <name>J. Molina</name>
+    </author>
+    <author>
+      <name>L. Molina Bueno</name>
+    </author>
+    <author>
+      <name>A. Montanari</name>
+    </author>
+    <author>
+      <name>C. Montanari</name>
+    </author>
+    <author>
+      <name>D. Montanari</name>
+    </author>
+    <author>
+      <name>L. M. Montano Zetina</name>
+    </author>
+    <author>
+      <name>J. Moon</name>
+    </author>
+    <author>
+      <name>M. Mooney</name>
+    </author>
+    <author>
+      <name>A. Moor</name>
+    </author>
+    <author>
+      <name>D. Moreno</name>
+    </author>
+    <author>
+      <name>B. Morgan</name>
+    </author>
+    <author>
+      <name>C. Morris</name>
+    </author>
+    <author>
+      <name>C. Mossey</name>
+    </author>
+    <author>
+      <name>E. Motuk</name>
+    </author>
+    <author>
+      <name>C. A. Moura</name>
+    </author>
+    <author>
+      <name>J. Mousseau</name>
+    </author>
+    <author>
+      <name>W. Mu</name>
+    </author>
+    <author>
+      <name>L. Mualem</name>
+    </author>
+    <author>
+      <name>J. Mueller</name>
+    </author>
+    <author>
+      <name>M. Muether</name>
+    </author>
+    <author>
+      <name>S. Mufson</name>
+    </author>
+    <author>
+      <name>F. Muheim</name>
+    </author>
+    <author>
+      <name>A. Muir</name>
+    </author>
+    <author>
+      <name>M. Mulhearn</name>
+    </author>
+    <author>
+      <name>H. Muramatsu</name>
+    </author>
+    <author>
+      <name>S. Murphy</name>
+    </author>
+    <author>
+      <name>J. Musser</name>
+    </author>
+    <author>
+      <name>J. Nachtman</name>
+    </author>
+    <author>
+      <name>S. Nagu</name>
+    </author>
+    <author>
+      <name>M. Nalbandyan</name>
+    </author>
+    <author>
+      <name>R. Nandakumar</name>
+    </author>
+    <author>
+      <name>D. Naples</name>
+    </author>
+    <author>
+      <name>S. Narita</name>
+    </author>
+    <author>
+      <name>D. Navas-Nicolas</name>
+    </author>
+    <author>
+      <name>N. Nayak</name>
+    </author>
+    <author>
+      <name>M. Nebot-Guinot</name>
+    </author>
+    <author>
+      <name>L. Necib</name>
+    </author>
+    <author>
+      <name>K. Negishi</name>
+    </author>
+    <author>
+      <name>J. K. Nelson</name>
+    </author>
+    <author>
+      <name>J. Nesbit</name>
+    </author>
+    <author>
+      <name>M. Nessi</name>
+    </author>
+    <author>
+      <name>D. Newbold</name>
+    </author>
+    <author>
+      <name>M. Newcomer</name>
+    </author>
+    <author>
+      <name>D. Newhart</name>
+    </author>
+    <author>
+      <name>R. Nichol</name>
+    </author>
+    <author>
+      <name>E. Niner</name>
+    </author>
+    <author>
+      <name>K. Nishimura</name>
+    </author>
+    <author>
+      <name>A. Norman</name>
+    </author>
+    <author>
+      <name>R. Northrop</name>
+    </author>
+    <author>
+      <name>P. Novella</name>
+    </author>
+    <author>
+      <name>J. A. Nowak</name>
+    </author>
+    <author>
+      <name>M. Oberling</name>
+    </author>
+    <author>
+      <name>A. Olivares Del Campo</name>
+    </author>
+    <author>
+      <name>A. Olivier</name>
+    </author>
+    <author>
+      <name>Y. Onel</name>
+    </author>
+    <author>
+      <name>Y. Onishchuk</name>
+    </author>
+    <author>
+      <name>J. Ott</name>
+    </author>
+    <author>
+      <name>L. Pagani</name>
+    </author>
+    <author>
+      <name>S. Pakvasa</name>
+    </author>
+    <author>
+      <name>O. Palamara</name>
+    </author>
+    <author>
+      <name>S. Palestini</name>
+    </author>
+    <author>
+      <name>J. M. Paley</name>
+    </author>
+    <author>
+      <name>M. Pallavicini</name>
+    </author>
+    <author>
+      <name>C. Palomares</name>
+    </author>
+    <author>
+      <name>E. Pantic</name>
+    </author>
+    <author>
+      <name>V. Paolone</name>
+    </author>
+    <author>
+      <name>V. Papadimitriou</name>
+    </author>
+    <author>
+      <name>R. Papaleo</name>
+    </author>
+    <author>
+      <name>A. Papanestis</name>
+    </author>
+    <author>
+      <name>S. Paramesvaran</name>
+    </author>
+    <author>
+      <name>S. Parke</name>
+    </author>
+    <author>
+      <name>Z. Parsa</name>
+    </author>
+    <author>
+      <name>M. Parvu</name>
+    </author>
+    <author>
+      <name>S. Pascoli</name>
+    </author>
+    <author>
+      <name>L. Pasqualini</name>
+    </author>
+    <author>
+      <name>J. Pasternak</name>
+    </author>
+    <author>
+      <name>J. Pater</name>
+    </author>
+    <author>
+      <name>C. Patrick</name>
+    </author>
+    <author>
+      <name>L. Patrizii</name>
+    </author>
+    <author>
+      <name>R. B. Patterson</name>
+    </author>
+    <author>
+      <name>S. J. Patton</name>
+    </author>
+    <author>
+      <name>T. Patzak</name>
+    </author>
+    <author>
+      <name>A. Paudel</name>
+    </author>
+    <author>
+      <name>B. Paulos</name>
+    </author>
+    <author>
+      <name>L. Paulucci</name>
+    </author>
+    <author>
+      <name>Z. Pavlovic</name>
+    </author>
+    <author>
+      <name>G. Pawloski</name>
+    </author>
+    <author>
+      <name>D. Payne</name>
+    </author>
+    <author>
+      <name>V. Pec</name>
+    </author>
+    <author>
+      <name>S. J. M. Peeters</name>
+    </author>
+    <author>
+      <name>Y. Penichot</name>
+    </author>
+    <author>
+      <name>E. Pennacchio</name>
+    </author>
+    <author>
+      <name>A. Penzo</name>
+    </author>
+    <author>
+      <name>O. L. G. Peres</name>
+    </author>
+    <author>
+      <name>J. Perry</name>
+    </author>
+    <author>
+      <name>D. Pershey</name>
+    </author>
+    <author>
+      <name>G. Pessina</name>
+    </author>
+    <author>
+      <name>G. Petrillo</name>
+    </author>
+    <author>
+      <name>C. Petta</name>
+    </author>
+    <author>
+      <name>R. Petti</name>
+    </author>
+    <author>
+      <name>F. Piastra</name>
+    </author>
+    <author>
+      <name>L. Pickering</name>
+    </author>
+    <author>
+      <name>F. Pietropaolo</name>
+    </author>
+    <author>
+      <name>J. Pillow</name>
+    </author>
+    <author>
+      <name>R. Plunkett</name>
+    </author>
+    <author>
+      <name>R. Poling</name>
+    </author>
+    <author>
+      <name>X. Pons</name>
+    </author>
+    <author>
+      <name>N. Poonthottathil</name>
+    </author>
+    <author>
+      <name>S. Pordes</name>
+    </author>
+    <author>
+      <name>M. Potekhin</name>
+    </author>
+    <author>
+      <name>R. Potenza</name>
+    </author>
+    <author>
+      <name>B. V. K. S. Potukuchi</name>
+    </author>
+    <author>
+      <name>J. Pozimski</name>
+    </author>
+    <author>
+      <name>M. Pozzato</name>
+    </author>
+    <author>
+      <name>S. Prakash</name>
+    </author>
+    <author>
+      <name>T. Prakash</name>
+    </author>
+    <author>
+      <name>S. Prince</name>
+    </author>
+    <author>
+      <name>D. Pugnere</name>
+    </author>
+    <author>
+      <name>K. Qi</name>
+    </author>
+    <author>
+      <name>X. Qian</name>
+    </author>
+    <author>
+      <name>J. L. Raaf</name>
+    </author>
+    <author>
+      <name>R. Raboanary</name>
+    </author>
+    <author>
+      <name>V. Radeka</name>
+    </author>
+    <author>
+      <name>J. Rademacker</name>
+    </author>
+    <author>
+      <name>B. Radics</name>
+    </author>
+    <author>
+      <name>A. Rafique</name>
+    </author>
+    <author>
+      <name>E. Raguzin</name>
+    </author>
+    <author>
+      <name>M. Rai</name>
+    </author>
+    <author>
+      <name>M. Rajaoalisoa</name>
+    </author>
+    <author>
+      <name>I. Rakhno</name>
+    </author>
+    <author>
+      <name>H. T. Rakotondramanana</name>
+    </author>
+    <author>
+      <name>L. Rakotondravohitra</name>
+    </author>
+    <author>
+      <name>Y. A. Ramachers</name>
+    </author>
+    <author>
+      <name>R. Rameika</name>
+    </author>
+    <author>
+      <name>M. A. Ramirez Delgado</name>
+    </author>
+    <author>
+      <name>B. Ramson</name>
+    </author>
+    <author>
+      <name>A. Rappoldi</name>
+    </author>
+    <author>
+      <name>G. Raselli</name>
+    </author>
+    <author>
+      <name>P. Ratoff</name>
+    </author>
+    <author>
+      <name>S. Ravat</name>
+    </author>
+    <author>
+      <name>H. Razafinime</name>
+    </author>
+    <author>
+      <name>J. S. Real</name>
+    </author>
+    <author>
+      <name>B. Rebel</name>
+    </author>
+    <author>
+      <name>D. Redondo</name>
+    </author>
+    <author>
+      <name>M. Reggiani-Guzzo</name>
+    </author>
+    <author>
+      <name>T. Rehak</name>
+    </author>
+    <author>
+      <name>J. Reichenbacher</name>
+    </author>
+    <author>
+      <name>S. D. Reitzner</name>
+    </author>
+    <author>
+      <name>A. Renshaw</name>
+    </author>
+    <author>
+      <name>S. Rescia</name>
+    </author>
+    <author>
+      <name>F. Resnati</name>
+    </author>
+    <author>
+      <name>A. Reynolds</name>
+    </author>
+    <author>
+      <name>G. Riccobene</name>
+    </author>
+    <author>
+      <name>L. C. J. Rice</name>
+    </author>
+    <author>
+      <name>K. Rielage</name>
+    </author>
+    <author>
+      <name>Y. Rigaut</name>
+    </author>
+    <author>
+      <name>D. Rivera</name>
+    </author>
+    <author>
+      <name>L. Rochester</name>
+    </author>
+    <author>
+      <name>M. Roda</name>
+    </author>
+    <author>
+      <name>P. Rodrigues</name>
+    </author>
+    <author>
+      <name>M. J. Rodriguez Alonso</name>
+    </author>
+    <author>
+      <name>J. Rodriguez Rondon</name>
+    </author>
+    <author>
+      <name>A. J. Roeth</name>
+    </author>
+    <author>
+      <name>H. Rogers</name>
+    </author>
+    <author>
+      <name>S. Rosauro-Alcaraz</name>
+    </author>
+    <author>
+      <name>M. Rossella</name>
+    </author>
+    <author>
+      <name>J. Rout</name>
+    </author>
+    <author>
+      <name>S. Roy</name>
+    </author>
+    <author>
+      <name>A. Rubbia</name>
+    </author>
+    <author>
+      <name>C. Rubbia</name>
+    </author>
+    <author>
+      <name>B. Russell</name>
+    </author>
+    <author>
+      <name>J. Russell</name>
+    </author>
+    <author>
+      <name>D. Ruterbories</name>
+    </author>
+    <author>
+      <name>R. Saakyan</name>
+    </author>
+    <author>
+      <name>S. Sacerdoti</name>
+    </author>
+    <author>
+      <name>T. Safford</name>
+    </author>
+    <author>
+      <name>N. Sahu</name>
+    </author>
+    <author>
+      <name>P. Sala</name>
+    </author>
+    <author>
+      <name>N. Samios</name>
+    </author>
+    <author>
+      <name>M. C. Sanchez</name>
+    </author>
+    <author>
+      <name>D. A. Sanders</name>
+    </author>
+    <author>
+      <name>D. Sankey</name>
+    </author>
+    <author>
+      <name>S. Santana</name>
+    </author>
+    <author>
+      <name>M. Santos-Maldonado</name>
+    </author>
+    <author>
+      <name>N. Saoulidou</name>
+    </author>
+    <author>
+      <name>P. Sapienza</name>
+    </author>
+    <author>
+      <name>C. Sarasty</name>
+    </author>
+    <author>
+      <name>I. Sarcevic</name>
+    </author>
+    <author>
+      <name>G. Savage</name>
+    </author>
+    <author>
+      <name>V. Savinov</name>
+    </author>
+    <author>
+      <name>A. Scaramelli</name>
+    </author>
+    <author>
+      <name>A. Scarff</name>
+    </author>
+    <author>
+      <name>A. Scarpelli</name>
+    </author>
+    <author>
+      <name>T. Schaffer</name>
+    </author>
+    <author>
+      <name>H. Schellman</name>
+    </author>
+    <author>
+      <name>P. Schlabach</name>
+    </author>
+    <author>
+      <name>D. Schmitz</name>
+    </author>
+    <author>
+      <name>K. Scholberg</name>
+    </author>
+    <author>
+      <name>A. Schukraft</name>
+    </author>
+    <author>
+      <name>E. Segreto</name>
+    </author>
+    <author>
+      <name>J. Sensenig</name>
+    </author>
+    <author>
+      <name>I. Seong</name>
+    </author>
+    <author>
+      <name>A. Sergi</name>
+    </author>
+    <author>
+      <name>F. Sergiampietri</name>
+    </author>
+    <author>
+      <name>D. Sgalaberna</name>
+    </author>
+    <author>
+      <name>M. H. Shaevitz</name>
+    </author>
+    <author>
+      <name>S. Shafaq</name>
+    </author>
+    <author>
+      <name>M. Shamma</name>
+    </author>
+    <author>
+      <name>H. R. Sharma</name>
+    </author>
+    <author>
+      <name>R. Sharma</name>
+    </author>
+    <author>
+      <name>T. Shaw</name>
+    </author>
+    <author>
+      <name>C. Shepherd-Themistocleous</name>
+    </author>
+    <author>
+      <name>S. Shin</name>
+    </author>
+    <author>
+      <name>D. Shooltz</name>
+    </author>
+    <author>
+      <name>R. Shrock</name>
+    </author>
+    <author>
+      <name>L. Simard</name>
+    </author>
+    <author>
+      <name>N. Simos</name>
+    </author>
+    <author>
+      <name>J. Sinclair</name>
+    </author>
+    <author>
+      <name>G. Sinev</name>
+    </author>
+    <author>
+      <name>J. Singh</name>
+    </author>
+    <author>
+      <name>J. Singh</name>
+    </author>
+    <author>
+      <name>R. Sipos</name>
+    </author>
+    <author>
+      <name>F. W. Sippach</name>
+    </author>
+    <author>
+      <name>G. Sirri</name>
+    </author>
+    <author>
+      <name>A. Sitraka</name>
+    </author>
+    <author>
+      <name>K. Siyeon</name>
+    </author>
+    <author>
+      <name>D. Smargianaki</name>
+    </author>
+    <author>
+      <name>A. Smith</name>
+    </author>
+    <author>
+      <name>A. Smith</name>
+    </author>
+    <author>
+      <name>E. Smith</name>
+    </author>
+    <author>
+      <name>P. Smith</name>
+    </author>
+    <author>
+      <name>J. Smolik</name>
+    </author>
+    <author>
+      <name>M. Smy</name>
+    </author>
+    <author>
+      <name>P. Snopok</name>
+    </author>
+    <author>
+      <name>M. Soares Nunes</name>
+    </author>
+    <author>
+      <name>H. Sobel</name>
+    </author>
+    <author>
+      <name>M. Soderberg</name>
+    </author>
+    <author>
+      <name>C. J. Solano Salinas</name>
+    </author>
+    <author>
+      <name>S. Soldner-Rembold</name>
+    </author>
+    <author>
+      <name>N. Solomey</name>
+    </author>
+    <author>
+      <name>V. Solovov</name>
+    </author>
+    <author>
+      <name>W. E. Sondheim</name>
+    </author>
+    <author>
+      <name>M. Sorel</name>
+    </author>
+    <author>
+      <name>J. Soto-Oton</name>
+    </author>
+    <author>
+      <name>A. Sousa</name>
+    </author>
+    <author>
+      <name>K. Soustruznik</name>
+    </author>
+    <author>
+      <name>F. Spagliardi</name>
+    </author>
+    <author>
+      <name>M. Spanu</name>
+    </author>
+    <author>
+      <name>J. Spitz</name>
+    </author>
+    <author>
+      <name>N. J. Spooner</name>
+    </author>
+    <author>
+      <name>K. Spurgeon</name>
+    </author>
+    <author>
+      <name>R. Staley</name>
+    </author>
+    <author>
+      <name>M. Stancari</name>
+    </author>
+    <author>
+      <name>L. Stanco</name>
+    </author>
+    <author>
+      <name>H. M. Steiner</name>
+    </author>
+    <author>
+      <name>J. Stewart</name>
+    </author>
+    <author>
+      <name>B. Stillwell</name>
+    </author>
+    <author>
+      <name>J. Stock</name>
+    </author>
+    <author>
+      <name>F. Stocker</name>
+    </author>
+    <author>
+      <name>T. Stokes</name>
+    </author>
+    <author>
+      <name>M. Strait</name>
+    </author>
+    <author>
+      <name>T. Strauss</name>
+    </author>
+    <author>
+      <name>S. Striganov</name>
+    </author>
+    <author>
+      <name>A. Stuart</name>
+    </author>
+    <author>
+      <name>D. Summers</name>
+    </author>
+    <author>
+      <name>A. Surdo</name>
+    </author>
+    <author>
+      <name>V. Susic</name>
+    </author>
+    <author>
+      <name>L. Suter</name>
+    </author>
+    <author>
+      <name>C. M. Sutera</name>
+    </author>
+    <author>
+      <name>R. Svoboda</name>
+    </author>
+    <author>
+      <name>B. Szczerbinska</name>
+    </author>
+    <author>
+      <name>A. Szelc</name>
+    </author>
+    <author>
+      <name>R. Talaga</name>
+    </author>
+    <author>
+      <name>H. A. Tanaka</name>
+    </author>
+    <author>
+      <name>B. Tapia Oregui</name>
+    </author>
+    <author>
+      <name>A. Tapper</name>
+    </author>
+    <author>
+      <name>S. Tariq</name>
+    </author>
+    <author>
+      <name>E. Tatar</name>
+    </author>
+    <author>
+      <name>R. Tayloe</name>
+    </author>
+    <author>
+      <name>A. M. Teklu</name>
+    </author>
+    <author>
+      <name>M. Tenti</name>
+    </author>
+    <author>
+      <name>K. Terao</name>
+    </author>
+    <author>
+      <name>C. A. Ternes</name>
+    </author>
+    <author>
+      <name>F. Terranova</name>
+    </author>
+    <author>
+      <name>G. Testera</name>
+    </author>
+    <author>
+      <name>A. Thea</name>
+    </author>
+    <author>
+      <name>J. L. Thompson</name>
+    </author>
+    <author>
+      <name>C. Thorn</name>
+    </author>
+    <author>
+      <name>S. C. Timm</name>
+    </author>
+    <author>
+      <name>A. Tonazzo</name>
+    </author>
+    <author>
+      <name>M. Torti</name>
+    </author>
+    <author>
+      <name>M. Tortola</name>
+    </author>
+    <author>
+      <name>F. Tortorici</name>
+    </author>
+    <author>
+      <name>D. Totani</name>
+    </author>
+    <author>
+      <name>M. Toups</name>
+    </author>
+    <author>
+      <name>C. Touramanis</name>
+    </author>
+    <author>
+      <name>J. Trevor</name>
+    </author>
+    <author>
+      <name>W. H. Trzaska</name>
+    </author>
+    <author>
+      <name>Y. T. Tsai</name>
+    </author>
+    <author>
+      <name>Z. Tsamalaidze</name>
+    </author>
+    <author>
+      <name>K. V. Tsang</name>
+    </author>
+    <author>
+      <name>N. Tsverava</name>
+    </author>
+    <author>
+      <name>S. Tufanli</name>
+    </author>
+    <author>
+      <name>C. Tull</name>
+    </author>
+    <author>
+      <name>E. Tyley</name>
+    </author>
+    <author>
+      <name>M. Tzanov</name>
+    </author>
+    <author>
+      <name>M. A. Uchida</name>
+    </author>
+    <author>
+      <name>J. Urheim</name>
+    </author>
+    <author>
+      <name>T. Usher</name>
+    </author>
+    <author>
+      <name>M. R. Vagins</name>
+    </author>
+    <author>
+      <name>P. Vahle</name>
+    </author>
+    <author>
+      <name>G. A. Valdiviesso</name>
+    </author>
+    <author>
+      <name>E. Valencia</name>
+    </author>
+    <author>
+      <name>Z. Vallari</name>
+    </author>
+    <author>
+      <name>J. W. F. Valle</name>
+    </author>
+    <author>
+      <name>S. Vallecorsa</name>
+    </author>
+    <author>
+      <name>R. Van Berg</name>
+    </author>
+    <author>
+      <name>R. G. Van de Water</name>
+    </author>
+    <author>
+      <name>D. Vanegas Forero</name>
+    </author>
+    <author>
+      <name>F. Varanini</name>
+    </author>
+    <author>
+      <name>D. Vargas</name>
+    </author>
+    <author>
+      <name>G. Varner</name>
+    </author>
+    <author>
+      <name>J. Vasel</name>
+    </author>
+    <author>
+      <name>G. Vasseur</name>
+    </author>
+    <author>
+      <name>K. Vaziri</name>
+    </author>
+    <author>
+      <name>S. Ventura</name>
+    </author>
+    <author>
+      <name>A. Verdugo</name>
+    </author>
+    <author>
+      <name>S. Vergani</name>
+    </author>
+    <author>
+      <name>M. A. Vermeulen</name>
+    </author>
+    <author>
+      <name>M. Verzocchi</name>
+    </author>
+    <author>
+      <name>H. Vieira de Souza</name>
+    </author>
+    <author>
+      <name>C. Vignoli</name>
+    </author>
+    <author>
+      <name>C. Vilela</name>
+    </author>
+    <author>
+      <name>B. Viren</name>
+    </author>
+    <author>
+      <name>T. Vrba</name>
+    </author>
+    <author>
+      <name>T. Wachala</name>
+    </author>
+    <author>
+      <name>A. V. Waldron</name>
+    </author>
+    <author>
+      <name>M. Wallbank</name>
+    </author>
+    <author>
+      <name>H. Wang</name>
+    </author>
+    <author>
+      <name>J. Wang</name>
+    </author>
+    <author>
+      <name>Y. Wang</name>
+    </author>
+    <author>
+      <name>Y. Wang</name>
+    </author>
+    <author>
+      <name>K. Warburton</name>
+    </author>
+    <author>
+      <name>D. Warner</name>
+    </author>
+    <author>
+      <name>M. Wascko</name>
+    </author>
+    <author>
+      <name>D. Waters</name>
+    </author>
+    <author>
+      <name>A. Watson</name>
+    </author>
+    <author>
+      <name>P. Weatherly</name>
+    </author>
+    <author>
+      <name>A. Weber</name>
+    </author>
+    <author>
+      <name>M. Weber</name>
+    </author>
+    <author>
+      <name>H. Wei</name>
+    </author>
+    <author>
+      <name>A. Weinstein</name>
+    </author>
+    <author>
+      <name>D. Wenman</name>
+    </author>
+    <author>
+      <name>M. Wetstein</name>
+    </author>
+    <author>
+      <name>M. R. While</name>
+    </author>
+    <author>
+      <name>A. White</name>
+    </author>
+    <author>
+      <name>L. H. Whitehead</name>
+    </author>
+    <author>
+      <name>D. Whittington</name>
+    </author>
+    <author>
+      <name>M. J. Wilking</name>
+    </author>
+    <author>
+      <name>C. Wilkinson</name>
+    </author>
+    <author>
+      <name>Z. Williams</name>
+    </author>
+    <author>
+      <name>F. Wilson</name>
+    </author>
+    <author>
+      <name>R. J. Wilson</name>
+    </author>
+    <author>
+      <name>J. Wolcott</name>
+    </author>
+    <author>
+      <name>T. Wongjirad</name>
+    </author>
+    <author>
+      <name>K. Wood</name>
+    </author>
+    <author>
+      <name>L. Wood</name>
+    </author>
+    <author>
+      <name>E. Worcester</name>
+    </author>
+    <author>
+      <name>M. Worcester</name>
+    </author>
+    <author>
+      <name>C. Wret</name>
+    </author>
+    <author>
+      <name>W. Wu</name>
+    </author>
+    <author>
+      <name>W. Wu</name>
+    </author>
+    <author>
+      <name>Y. Xiao</name>
+    </author>
+    <author>
+      <name>G. Yang</name>
+    </author>
+    <author>
+      <name>T. Yang</name>
+    </author>
+    <author>
+      <name>N. Yershov</name>
+    </author>
+    <author>
+      <name>K. Yonehara</name>
+    </author>
+    <author>
+      <name>T. Young</name>
+    </author>
+    <author>
+      <name>B. Yu</name>
+    </author>
+    <author>
+      <name>J. Yu</name>
+    </author>
+    <author>
+      <name>J. Zalesak</name>
+    </author>
+    <author>
+      <name>L. Zambelli</name>
+    </author>
+    <author>
+      <name>B. Zamorano</name>
+    </author>
+    <author>
+      <name>A. Zani</name>
+    </author>
+    <author>
+      <name>L. Zazueta</name>
+    </author>
+    <author>
+      <name>G. P. Zeller</name>
+    </author>
+    <author>
+      <name>J. Zennamo</name>
+    </author>
+    <author>
+      <name>K. Zeug</name>
+    </author>
+    <author>
+      <name>C. Zhang</name>
+    </author>
+    <author>
+      <name>M. Zhao</name>
+    </author>
+    <author>
+      <name>E. Zhivun</name>
+    </author>
+    <author>
+      <name>G. Zhu</name>
+    </author>
+    <author>
+      <name>E. D. Zimmerman</name>
+    </author>
+    <author>
+      <name>M. Zito</name>
+    </author>
+    <author>
+      <name>S. Zucchelli</name>
+    </author>
+    <author>
+      <name>J. Zuklin</name>
+    </author>
+    <author>
+      <name>V. Zutshi</name>
+    </author>
+    <author>
+      <name>R. Zwaska</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1805.04163v2</id>
+    <title>Hyper-Kamiokande Design Report</title>
+    <updated>2018-11-28T18:17:02Z</updated>
+    <link href="https://arxiv.org/abs/1805.04163v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1805.04163v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>On the strength of a double Nobel prize winning experiment (Super)Kamiokande and an extremely successful long baseline neutrino programme, the third generation Water Cherenkov detector, Hyper-Kamiokande, is being developed by an international collaboration as a leading worldwide experiment based in Japan. The Hyper-Kamiokande detector will be hosted in the Tochibora mine, about 295 km away from the J-PARC proton accelerator research complex in Tokai, Japan. The currently existing accelerator will be steadily upgraded to reach a MW beam by the start of the experiment. A suite of near detectors will be vital to constrain the beam for neutrino oscillation measurements. A new cavern will be excavated at the Tochibora mine to host the detector. The experiment will be the largest underground water Cherenkov detector in the world and will be instrumented with new technology photosensors, faster and with higher quantum efficiency than the ones in Super-Kamiokande. The science that will be developed will be able to shape the future theoretical framework and generations of experiments. Hyper-Kamiokande will be able to measure with the highest precision the leptonic CP violation that could explain the baryon asymmetry in the Universe. The experiment also has a demonstrated excellent capability to search for proton decay, providing a significant improvement in discovery sensitivity over current searches for the proton lifetime. The atmospheric neutrinos will allow to determine the neutrino mass ordering and, together with the beam, able to precisely test the three-flavour neutrino oscillation paradigm and search for new phenomena. A strong astrophysical programme will be carried out at the experiment that will detect supernova neutrinos and will measure precisely solar neutrino oscillation.</summary>
+    <category term="physics.ins-det" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="astro-ph.SR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2018-05-09T14:24:05Z</published>
+    <arxiv:comment>325 pages</arxiv:comment>
+    <arxiv:primary_category term="physics.ins-det"/>
+    <author>
+      <name>Hyper-Kamiokande Proto-Collaboration</name>
+    </author>
+    <author>
+      <name> :</name>
+    </author>
+    <author>
+      <name>K. Abe</name>
+    </author>
+    <author>
+      <name>Ke. Abe</name>
+    </author>
+    <author>
+      <name>H. Aihara</name>
+    </author>
+    <author>
+      <name>A. Aimi</name>
+    </author>
+    <author>
+      <name>R. Akutsu</name>
+    </author>
+    <author>
+      <name>C. Andreopoulos</name>
+    </author>
+    <author>
+      <name>I. Anghel</name>
+    </author>
+    <author>
+      <name>L. H. V. Anthony</name>
+    </author>
+    <author>
+      <name>M. Antonova</name>
+    </author>
+    <author>
+      <name>Y. Ashida</name>
+    </author>
+    <author>
+      <name>V. Aushev</name>
+    </author>
+    <author>
+      <name>M. Barbi</name>
+    </author>
+    <author>
+      <name>G. J. Barker</name>
+    </author>
+    <author>
+      <name>G. Barr</name>
+    </author>
+    <author>
+      <name>P. Beltrame</name>
+    </author>
+    <author>
+      <name>V. Berardi</name>
+    </author>
+    <author>
+      <name>M. Bergevin</name>
+    </author>
+    <author>
+      <name>S. Berkman</name>
+    </author>
+    <author>
+      <name>L. Berns</name>
+    </author>
+    <author>
+      <name>T. Berry</name>
+    </author>
+    <author>
+      <name>S. Bhadra</name>
+    </author>
+    <author>
+      <name>D. Bravo-Berguño</name>
+    </author>
+    <author>
+      <name>F. d. M. Blaszczyk</name>
+    </author>
+    <author>
+      <name>A. Blondel</name>
+    </author>
+    <author>
+      <name>S. Bolognesi</name>
+    </author>
+    <author>
+      <name>S. B. Boyd</name>
+    </author>
+    <author>
+      <name>A. Bravar</name>
+    </author>
+    <author>
+      <name>C. Bronner</name>
+    </author>
+    <author>
+      <name>M. Buizza Avanzini</name>
+    </author>
+    <author>
+      <name>F. S. Cafagna</name>
+    </author>
+    <author>
+      <name>A. Cole</name>
+    </author>
+    <author>
+      <name>R. Calland</name>
+    </author>
+    <author>
+      <name>S. Cao</name>
+    </author>
+    <author>
+      <name>S. L. Cartwright</name>
+    </author>
+    <author>
+      <name>M. G. Catanesi</name>
+    </author>
+    <author>
+      <name>C. Checchia</name>
+    </author>
+    <author>
+      <name>Z. Chen-Wishart</name>
+    </author>
+    <author>
+      <name>J. H. Choi</name>
+    </author>
+    <author>
+      <name>K. Choi</name>
+    </author>
+    <author>
+      <name>J. Coleman</name>
+    </author>
+    <author>
+      <name>G. Collazuol</name>
+    </author>
+    <author>
+      <name>G. Cowan</name>
+    </author>
+    <author>
+      <name>L. Cremonesi</name>
+    </author>
+    <author>
+      <name>T. Dealtry</name>
+    </author>
+    <author>
+      <name>G. De Rosa</name>
+    </author>
+    <author>
+      <name>C. Densham</name>
+    </author>
+    <author>
+      <name>D. Dewhurst</name>
+    </author>
+    <author>
+      <name>E. L. Drakopoulou</name>
+    </author>
+    <author>
+      <name>F. Di Lodovico</name>
+    </author>
+    <author>
+      <name>O. Drapier</name>
+    </author>
+    <author>
+      <name>J. Dumarchez</name>
+    </author>
+    <author>
+      <name>P. Dunne</name>
+    </author>
+    <author>
+      <name>M. Dziewiecki</name>
+    </author>
+    <author>
+      <name>S. Emery</name>
+    </author>
+    <author>
+      <name>A. Esmaili</name>
+    </author>
+    <author>
+      <name>A. Evangelisti</name>
+    </author>
+    <author>
+      <name>E. Fernandez-Martinez</name>
+    </author>
+    <author>
+      <name>T. Feusels</name>
+    </author>
+    <author>
+      <name>A. Finch</name>
+    </author>
+    <author>
+      <name>A. Fiorentini</name>
+    </author>
+    <author>
+      <name>G. Fiorillo</name>
+    </author>
+    <author>
+      <name>M. Fitton</name>
+    </author>
+    <author>
+      <name>K. Frankiewicz</name>
+    </author>
+    <author>
+      <name>M. Friend</name>
+    </author>
+    <author>
+      <name>Y. Fujii</name>
+    </author>
+    <author>
+      <name>Y. Fukuda</name>
+    </author>
+    <author>
+      <name>D. Fukuda</name>
+    </author>
+    <author>
+      <name>K. Ganezer</name>
+    </author>
+    <author>
+      <name>C. Giganti</name>
+    </author>
+    <author>
+      <name>M. Gonin</name>
+    </author>
+    <author>
+      <name>N. Grant</name>
+    </author>
+    <author>
+      <name>P. Gumplinger</name>
+    </author>
+    <author>
+      <name>D. R. Hadley</name>
+    </author>
+    <author>
+      <name>B. Hartfiel</name>
+    </author>
+    <author>
+      <name>M. Hartz</name>
+    </author>
+    <author>
+      <name>Y. Hayato</name>
+    </author>
+    <author>
+      <name>K. Hayrapetyan</name>
+    </author>
+    <author>
+      <name>J. Hill</name>
+    </author>
+    <author>
+      <name>S. Hirota</name>
+    </author>
+    <author>
+      <name>S. Horiuchi</name>
+    </author>
+    <author>
+      <name>A. K. Ichikawa</name>
+    </author>
+    <author>
+      <name>T. Iijima</name>
+    </author>
+    <author>
+      <name>M. Ikeda</name>
+    </author>
+    <author>
+      <name>J. Imber</name>
+    </author>
+    <author>
+      <name>K. Inoue</name>
+    </author>
+    <author>
+      <name>J. Insler</name>
+    </author>
+    <author>
+      <name>R. A. Intonti</name>
+    </author>
+    <author>
+      <name>A. Ioannisian</name>
+    </author>
+    <author>
+      <name>T. Ishida</name>
+    </author>
+    <author>
+      <name>H. Ishino</name>
+    </author>
+    <author>
+      <name>M. Ishitsuka</name>
+    </author>
+    <author>
+      <name>Y. Itow</name>
+    </author>
+    <author>
+      <name>K. Iwamoto</name>
+    </author>
+    <author>
+      <name>A. Izmaylov</name>
+    </author>
+    <author>
+      <name>B. Jamieson</name>
+    </author>
+    <author>
+      <name>H. I. Jang</name>
+    </author>
+    <author>
+      <name>J. S. Jang</name>
+    </author>
+    <author>
+      <name>S. H. Jeon</name>
+    </author>
+    <author>
+      <name>M. Jiang</name>
+    </author>
+    <author>
+      <name>P. Jonsson</name>
+    </author>
+    <author>
+      <name>K. K. Joo</name>
+    </author>
+    <author>
+      <name>A. Kaboth</name>
+    </author>
+    <author>
+      <name>C. Kachulis</name>
+    </author>
+    <author>
+      <name>T. Kajita</name>
+    </author>
+    <author>
+      <name>J. Kameda</name>
+    </author>
+    <author>
+      <name>Y. Kataoka</name>
+    </author>
+    <author>
+      <name>T. Katori</name>
+    </author>
+    <author>
+      <name>K. Kayrapetyan</name>
+    </author>
+    <author>
+      <name>E. Kearns</name>
+    </author>
+    <author>
+      <name>M. Khabibullin</name>
+    </author>
+    <author>
+      <name>A. Khotjantsev</name>
+    </author>
+    <author>
+      <name>J. H. Kim</name>
+    </author>
+    <author>
+      <name>J. Y. Kim</name>
+    </author>
+    <author>
+      <name>S. B. Kim</name>
+    </author>
+    <author>
+      <name>S. Y. Kim</name>
+    </author>
+    <author>
+      <name>S. King</name>
+    </author>
+    <author>
+      <name>Y. Kishimoto</name>
+    </author>
+    <author>
+      <name>T. Kobayashi</name>
+    </author>
+    <author>
+      <name>M. Koga</name>
+    </author>
+    <author>
+      <name>A. Konaka</name>
+    </author>
+    <author>
+      <name>L. L. Kormos</name>
+    </author>
+    <author>
+      <name>Y. Koshio</name>
+    </author>
+    <author>
+      <name>A. Korzenev</name>
+    </author>
+    <author>
+      <name>K. L. Kowalik</name>
+    </author>
+    <author>
+      <name>W. R. Kropp</name>
+    </author>
+    <author>
+      <name>Y. Kudenko</name>
+    </author>
+    <author>
+      <name>R. Kurjata</name>
+    </author>
+    <author>
+      <name>T. Kutter</name>
+    </author>
+    <author>
+      <name>M. Kuze</name>
+    </author>
+    <author>
+      <name>L. Labarga</name>
+    </author>
+    <author>
+      <name>J. Lagoda</name>
+    </author>
+    <author>
+      <name>P. J. J. Lasorak</name>
+    </author>
+    <author>
+      <name>M. Laveder</name>
+    </author>
+    <author>
+      <name>M. Lawe</name>
+    </author>
+    <author>
+      <name>J. G. Learned</name>
+    </author>
+    <author>
+      <name>I. T. Lim</name>
+    </author>
+    <author>
+      <name>T. Lindner</name>
+    </author>
+    <author>
+      <name>R. P. Litchfield</name>
+    </author>
+    <author>
+      <name>A. Longhin</name>
+    </author>
+    <author>
+      <name>P. Loverre</name>
+    </author>
+    <author>
+      <name>T. Lou</name>
+    </author>
+    <author>
+      <name>L. Ludovici</name>
+    </author>
+    <author>
+      <name>W. Ma</name>
+    </author>
+    <author>
+      <name>L. Magaletti</name>
+    </author>
+    <author>
+      <name>K. Mahn</name>
+    </author>
+    <author>
+      <name>M. Malek</name>
+    </author>
+    <author>
+      <name>L. Maret</name>
+    </author>
+    <author>
+      <name>C. Mariani</name>
+    </author>
+    <author>
+      <name>K. Martens</name>
+    </author>
+    <author>
+      <name>Ll. Marti</name>
+    </author>
+    <author>
+      <name>J. F. Martin</name>
+    </author>
+    <author>
+      <name>J. Marzec</name>
+    </author>
+    <author>
+      <name>S. Matsuno</name>
+    </author>
+    <author>
+      <name>E. Mazzucato</name>
+    </author>
+    <author>
+      <name>M. McCarthy</name>
+    </author>
+    <author>
+      <name>N. McCauley</name>
+    </author>
+    <author>
+      <name>K. S. McFarland</name>
+    </author>
+    <author>
+      <name>C. McGrew</name>
+    </author>
+    <author>
+      <name>A. Mefodiev</name>
+    </author>
+    <author>
+      <name>P. Mermod</name>
+    </author>
+    <author>
+      <name>C. Metelko</name>
+    </author>
+    <author>
+      <name>M. Mezzetto</name>
+    </author>
+    <author>
+      <name>J. Migenda</name>
+    </author>
+    <author>
+      <name>P. Mijakowski</name>
+    </author>
+    <author>
+      <name>H. Minakata</name>
+    </author>
+    <author>
+      <name>A. Minamino</name>
+    </author>
+    <author>
+      <name>S. Mine</name>
+    </author>
+    <author>
+      <name>O. Mineev</name>
+    </author>
+    <author>
+      <name>A. Mitra</name>
+    </author>
+    <author>
+      <name>M. Miura</name>
+    </author>
+    <author>
+      <name>T. Mochizuki</name>
+    </author>
+    <author>
+      <name>J. Monroe</name>
+    </author>
+    <author>
+      <name>D. H. Moon</name>
+    </author>
+    <author>
+      <name>S. Moriyama</name>
+    </author>
+    <author>
+      <name>T. Mueller</name>
+    </author>
+    <author>
+      <name>F. Muheim</name>
+    </author>
+    <author>
+      <name>K. Murase</name>
+    </author>
+    <author>
+      <name>F. Muto</name>
+    </author>
+    <author>
+      <name>M. Nakahata</name>
+    </author>
+    <author>
+      <name>Y. Nakajima</name>
+    </author>
+    <author>
+      <name>K. Nakamura</name>
+    </author>
+    <author>
+      <name>T. Nakaya</name>
+    </author>
+    <author>
+      <name>S. Nakayama</name>
+    </author>
+    <author>
+      <name>C. Nantais</name>
+    </author>
+    <author>
+      <name>M. Needham</name>
+    </author>
+    <author>
+      <name>T. Nicholls</name>
+    </author>
+    <author>
+      <name>Y. Nishimura</name>
+    </author>
+    <author>
+      <name>E. Noah</name>
+    </author>
+    <author>
+      <name>F. Nova</name>
+    </author>
+    <author>
+      <name>J. Nowak</name>
+    </author>
+    <author>
+      <name>H. Nunokawa</name>
+    </author>
+    <author>
+      <name>Y. Obayashi</name>
+    </author>
+    <author>
+      <name>H. M. O'Keeffe</name>
+    </author>
+    <author>
+      <name>Y. Okajima</name>
+    </author>
+    <author>
+      <name>K. Okumura</name>
+    </author>
+    <author>
+      <name>Yu. Onishchuk</name>
+    </author>
+    <author>
+      <name>E. O'Sullivan</name>
+    </author>
+    <author>
+      <name>L. O'Sullivan</name>
+    </author>
+    <author>
+      <name>T. Ovsiannikova</name>
+    </author>
+    <author>
+      <name>R. A. Owen</name>
+    </author>
+    <author>
+      <name>Y. Oyama</name>
+    </author>
+    <author>
+      <name>M. Y. Pac</name>
+    </author>
+    <author>
+      <name>V. Palladino</name>
+    </author>
+    <author>
+      <name>J. L. Palomino</name>
+    </author>
+    <author>
+      <name>V. Paolone</name>
+    </author>
+    <author>
+      <name>W. Parker</name>
+    </author>
+    <author>
+      <name>S. Parsa</name>
+    </author>
+    <author>
+      <name>D. Payne</name>
+    </author>
+    <author>
+      <name>J. D. Perkin</name>
+    </author>
+    <author>
+      <name>C. Pidcott</name>
+    </author>
+    <author>
+      <name>E. Pinzon Guerra</name>
+    </author>
+    <author>
+      <name>S. Playfer</name>
+    </author>
+    <author>
+      <name>B. Popov</name>
+    </author>
+    <author>
+      <name>M. Posiadala-Zezula</name>
+    </author>
+    <author>
+      <name>J. M. Poutissou</name>
+    </author>
+    <author>
+      <name>A. Pritchard</name>
+    </author>
+    <author>
+      <name>N. W. Prouse</name>
+    </author>
+    <author>
+      <name>G. Pronost</name>
+    </author>
+    <author>
+      <name>P. Przewlocki</name>
+    </author>
+    <author>
+      <name>B. Quilain</name>
+    </author>
+    <author>
+      <name>E. Radicioni</name>
+    </author>
+    <author>
+      <name>P. N. Ratoff</name>
+    </author>
+    <author>
+      <name>F. Retiere</name>
+    </author>
+    <author>
+      <name>C. Riccio</name>
+    </author>
+    <author>
+      <name>B. Richards</name>
+    </author>
+    <author>
+      <name>E. Rondio</name>
+    </author>
+    <author>
+      <name>H. J. Rose</name>
+    </author>
+    <author>
+      <name>C. Rott</name>
+    </author>
+    <author>
+      <name>S. D. Rountree</name>
+    </author>
+    <author>
+      <name>A. C. Ruggeri</name>
+    </author>
+    <author>
+      <name>A. Rychter</name>
+    </author>
+    <author>
+      <name>R. Sacco</name>
+    </author>
+    <author>
+      <name>M. Sakuda</name>
+    </author>
+    <author>
+      <name>M. C. Sanchez</name>
+    </author>
+    <author>
+      <name>E. Scantamburlo</name>
+    </author>
+    <author>
+      <name>M. Scott</name>
+    </author>
+    <author>
+      <name>S. M. Sedgwick</name>
+    </author>
+    <author>
+      <name>Y. Seiya</name>
+    </author>
+    <author>
+      <name>T. Sekiguchi</name>
+    </author>
+    <author>
+      <name>H. Sekiya</name>
+    </author>
+    <author>
+      <name>S. H. Seo</name>
+    </author>
+    <author>
+      <name>D. Sgalaberna</name>
+    </author>
+    <author>
+      <name>R. Shah</name>
+    </author>
+    <author>
+      <name>A. Shaikhiev</name>
+    </author>
+    <author>
+      <name>I. Shimizu</name>
+    </author>
+    <author>
+      <name>M. Shiozawa</name>
+    </author>
+    <author>
+      <name>Y. Shitov</name>
+    </author>
+    <author>
+      <name>S. Short</name>
+    </author>
+    <author>
+      <name>C. Simpson</name>
+    </author>
+    <author>
+      <name>G. Sinnis</name>
+    </author>
+    <author>
+      <name>M. B. Smy</name>
+    </author>
+    <author>
+      <name>S. Snow</name>
+    </author>
+    <author>
+      <name>J. Sobczyk</name>
+    </author>
+    <author>
+      <name>H. W. Sobel</name>
+    </author>
+    <author>
+      <name>Y. Sonoda</name>
+    </author>
+    <author>
+      <name>R. Spina</name>
+    </author>
+    <author>
+      <name>T. Stewart</name>
+    </author>
+    <author>
+      <name>J. L. Stone</name>
+    </author>
+    <author>
+      <name>Y. Suda</name>
+    </author>
+    <author>
+      <name>Y. Suwa</name>
+    </author>
+    <author>
+      <name>Y. Suzuki</name>
+    </author>
+    <author>
+      <name>A. T. Suzuki</name>
+    </author>
+    <author>
+      <name>R. Svoboda</name>
+    </author>
+    <author>
+      <name>M. Taani</name>
+    </author>
+    <author>
+      <name>R. Tacik</name>
+    </author>
+    <author>
+      <name>A. Takeda</name>
+    </author>
+    <author>
+      <name>A. Takenaka</name>
+    </author>
+    <author>
+      <name>A. Taketa</name>
+    </author>
+    <author>
+      <name>Y. Takeuchi</name>
+    </author>
+    <author>
+      <name>V. Takhistov</name>
+    </author>
+    <author>
+      <name>H. A. Tanaka</name>
+    </author>
+    <author>
+      <name>H. K. M. Tanaka</name>
+    </author>
+    <author>
+      <name>H. Tanaka</name>
+    </author>
+    <author>
+      <name>R. Terri</name>
+    </author>
+    <author>
+      <name>M. Thiesse</name>
+    </author>
+    <author>
+      <name>L. F. Thompson</name>
+    </author>
+    <author>
+      <name>M. Thorpe</name>
+    </author>
+    <author>
+      <name>S. Tobayama</name>
+    </author>
+    <author>
+      <name>C. Touramanis</name>
+    </author>
+    <author>
+      <name>T. Towstego</name>
+    </author>
+    <author>
+      <name>T. Tsukamoto</name>
+    </author>
+    <author>
+      <name>K. M. Tsui</name>
+    </author>
+    <author>
+      <name>M. Tzanov</name>
+    </author>
+    <author>
+      <name>Y. Uchida</name>
+    </author>
+    <author>
+      <name>M. R. Vagins</name>
+    </author>
+    <author>
+      <name>G. Vasseur</name>
+    </author>
+    <author>
+      <name>C. Vilela</name>
+    </author>
+    <author>
+      <name>R. B. Vogelaar</name>
+    </author>
+    <author>
+      <name>J. Walding</name>
+    </author>
+    <author>
+      <name>J. Walker</name>
+    </author>
+    <author>
+      <name>M. Ward</name>
+    </author>
+    <author>
+      <name>D. Wark</name>
+    </author>
+    <author>
+      <name>M. O. Wascko</name>
+    </author>
+    <author>
+      <name>A. Weber</name>
+    </author>
+    <author>
+      <name>R. Wendell</name>
+    </author>
+    <author>
+      <name>R. J. Wilkes</name>
+    </author>
+    <author>
+      <name>M. J. Wilking</name>
+    </author>
+    <author>
+      <name>J. R. Wilson</name>
+    </author>
+    <author>
+      <name>T. Xin</name>
+    </author>
+    <author>
+      <name>K. Yamamoto</name>
+    </author>
+    <author>
+      <name>C. Yanagisawa</name>
+    </author>
+    <author>
+      <name>T. Yano</name>
+    </author>
+    <author>
+      <name>S. Yen</name>
+    </author>
+    <author>
+      <name>N. Yershov</name>
+    </author>
+    <author>
+      <name>D. N. Yeum</name>
+    </author>
+    <author>
+      <name>M. Yokoyama</name>
+    </author>
+    <author>
+      <name>T. Yoshida</name>
+    </author>
+    <author>
+      <name>I. Yu</name>
+    </author>
+    <author>
+      <name>M. Yu</name>
+    </author>
+    <author>
+      <name>J. Zalipska</name>
+    </author>
+    <author>
+      <name>K. Zaremba</name>
+    </author>
+    <author>
+      <name>M. Ziembicki</name>
+    </author>
+    <author>
+      <name>M. Zito</name>
+    </author>
+    <author>
+      <name>S. Zsoldos</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.26271v1</id>
+    <title>A Surrogate Detector Model for the MINERvA Open Dataset</title>
+    <updated>2026-11-19T15:39:27Z</updated>
+    <link href="https://arxiv.org/abs/2611.26271v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.26271v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The growing availability of open neutrino data promises broader scrutiny of interaction models, but a critical barrier remains: mapping theoretical predictions into reconstructed observables, which previously required computationally intensive methods inaccessible outside the original experimental collaborations. In this work, we present a probabilistic surrogate of the MINERvA detector response, trained on an open simulation dataset to map generator-level final-state particles and interaction geometry to reconstructed observables, without relying on generator-specific interaction labels. We assess its fidelity through conditional response distributions, reconstructed observables, and classifier-based closure tests. We further demonstrate generalization beyond the limitations of conventional phase-space-dependent reweighting by withholding two-particle-two-hole interactions entirely from training and showing that the surrogate reproduces their reconstructed response within the estimated uncertainties. In an end-to-end application to MINERvA charged-current inclusive muon-neutrino data, we reproduce selection efficiencies and purities and forward-fold predictions from GENIE, NuWro, and GiBUU for direct comparison with measurements. By moving theoretical predictions into reconstructed space rather than unfolding the data, this work establishes a reusable interface between neutrino interaction models and experimental observations, expanding the scope of physics accessible through open datasets.</summary>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-19T15:39:27Z</published>
+    <arxiv:comment>13 pages, 10 figures</arxiv:comment>
+    <arxiv:primary_category term="hep-ex"/>
+    <author>
+      <name>Sparshita Dey</name>
+    </author>
+    <author>
+      <name>Alexander Himmel</name>
+    </author>
+    <author>
+      <name>David Last</name>
+    </author>
+    <author>
+      <name>Liang Liu</name>
+    </author>
+    <author>
+      <name>Pedro Machado</name>
+    </author>
+    <author>
+      <name>Vishvas Pandey</name>
+    </author>
+    <author>
+      <name>Linyan Wan</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2307.07718v2</id>
+    <title>Measurement of CollinearDrop jet mass and its correlation with SoftDrop groomed jet substructure observables in $\sqrt{s}=200$ GeV $pp$ collisions by STAR</title>
+    <updated>2023-07-18T02:07:42Z</updated>
+    <link href="https://arxiv.org/abs/2307.07718v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2307.07718v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Jet substructure variables aim to reveal details of the parton fragmentation and hadronization processes that create a jet. By removing collinear radiation while maintaining the soft radiation components, one can construct CollinearDrop jet observables, which have enhanced sensitivity to the soft phase space within jets. We present a CollinearDrop jet measurement, corrected for detector effects with a machine learning method, MultiFold, and its correlation with groomed jet observables, in $pp$ collisions at $\sqrt{s}=200$ GeV at STAR. We demonstrate that the population of jets with a large non-perturbative contribution can be significantly enhanced by selecting on higher CollinearDrop jet mass fractions. In addition, we observe an anti-correlation between the amount of grooming and the angular scale of the first hard splitting of the jet.</summary>
+    <category term="nucl-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-07-15T05:45:14Z</published>
+    <arxiv:comment>DIS2023</arxiv:comment>
+    <arxiv:primary_category term="nucl-ex"/>
+    <author>
+      <name>Youqi Song</name>
+      <arxiv:affiliation>for the STAR Collaboration</arxiv:affiliation>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2510.22038v1</id>
+    <title>Unbinned measurement of thrust in $e^+e^-$ collisions at $\sqrt{s}$ = 91.2 GeV with ALEPH archived data</title>
+    <updated>2025-10-24T21:45:48Z</updated>
+    <link href="https://arxiv.org/abs/2510.22038v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2510.22038v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The strong coupling constant ($α_{S}$) is a fundamental parameter of quantum chromodynamics (QCD), the theory of the strong force. Some of the earliest precise constraints on $α_{S}$ came from measurements of event shape observables, such as thrust ($T$), using hadronic $Z$ boson decays produced in $e^+e^-$ collisions. However, recent work has revealed discrepancies between event-shape-based extractions of $α_{S}$ and values determined using other experimental methods. This work reexamines archived $e^+e^-$ data collected at a collision energy of $\sqrt{s}=91.2$ GeV by the ALEPH detector at the Large Electron-Positron Collider. Modern machine learning techniques are used to correct for detector effects in an unbinned manner, allowing the $T$ distribution to be measured with higher granularity than previous ALEPH measurements. The new measurement reveals a small but systematic shift towards larger values of $τ=1-T$, and the potential implications of this shift for $α_{S}$ extractions are illustrated by comparing to state-of-the-art theoretical calculations. In addition, the region of $-6&lt;\logτ&lt;-2$, where poorly-understood non-perturbative effects are large, is compared to modern parton shower Monte Carlo simulations. This measurement provides unique new inputs for $α_{S}$ extractions and also improves constraints on phenomenological models of QCD dynamics such as parton fragmentation and hadronization.</summary>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-10-24T21:45:48Z</published>
+    <arxiv:primary_category term="hep-ex"/>
+    <author>
+      <name>The Electron-Positron Alliance</name>
+    </author>
+    <author>
+      <name> :</name>
+    </author>
+    <author>
+      <name>Anthony Badea</name>
+    </author>
+    <author>
+      <name>Austin Baty</name>
+    </author>
+    <author>
+      <name>Hannah Bossi</name>
+    </author>
+    <author>
+      <name>Yu-Chen Chen</name>
+    </author>
+    <author>
+      <name>Yi Chen</name>
+    </author>
+    <author>
+      <name>Jingyu Zhang</name>
+    </author>
+    <author>
+      <name>Gian Michele Innocenti</name>
+    </author>
+    <author>
+      <name>Marcello Maggi</name>
+    </author>
+    <author>
+      <name>Chris McGinn</name>
+    </author>
+    <author>
+      <name>Michael Peters</name>
+    </author>
+    <author>
+      <name>Tzu-An Sheng</name>
+    </author>
+    <author>
+      <name>Vinicius Mikuni</name>
+    </author>
+    <author>
+      <name>Matthew Avaylon</name>
+    </author>
+    <author>
+      <name>Patrick Komiske</name>
+    </author>
+    <author>
+      <name>Eric Metodiev</name>
+    </author>
+    <author>
+      <name>Jesse Thaler</name>
+    </author>
+    <author>
+      <name>Benjamin Nachman</name>
+    </author>
+    <author>
+      <name>Yen-Jie Lee</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2412.14092v2</id>
+    <title>Machine Learning-Assisted Measurement of Lepton-Jet Azimuthal Angular Asymmetries in Deep-Inelastic Scattering at HERA</title>
+    <updated>2024-12-21T22:57:55Z</updated>
+    <link href="https://arxiv.org/abs/2412.14092v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2412.14092v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In deep-inelastic positron-proton scattering, the lepton-jet azimuthal angular asymmetry is measured using data collected with the H1 detector at HERA. When the average transverse momentum of the lepton-jet system, $\lvert \vec{P}_\perp \rvert $, is much larger than the total transverse momentum of the system, $\lvert \vec{q}_\perp \rvert$, the asymmetry between parallel and antiparallel configurations, $\vec{P}_\perp$ and $\vec{q}_\perp$, is expected to be generated by initial and final state soft gluon radiation and can be predicted using perturbation theory. Quantifying the angular properties of the asymmetry therefore provides an additional test of the strong force. Studying the asymmetry is important for future measurements of intrinsic asymmetries generated by the proton's constituents through Transverse Momentum Dependent (TMD) Parton Distribution Functions (PDFs), where this asymmetry constitutes a dominant background. Moments of the azimuthal asymmetries are measured using a machine learning method for unfolding that does not require binning.</summary>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="hep-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="nucl-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-12-18T17:38:56Z</published>
+    <arxiv:comment>15 pages, 4 figures, 2 tables, updated affiliations and acknowledgements</arxiv:comment>
+    <arxiv:primary_category term="hep-ex"/>
+    <author>
+      <name> The H1 collaboration</name>
+    </author>
+    <author>
+      <name>V. Andreev</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Arratia</name>
+      <arxiv:affiliation>University of California, Riverside, CA 92521, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Baghdasaryan</name>
+      <arxiv:affiliation>Yerevan Physics Institute, Yerevan, Armenia</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Baty</name>
+      <arxiv:affiliation>University of Illinois, Chicago, IL 60607, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. Begzsuren</name>
+      <arxiv:affiliation>Institute of Physics and Technology of the Mongolian Academy of Sciences, Ulaanbaatar, Mongolia</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Bolz</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>V. Boudry</name>
+      <arxiv:affiliation>LLR, Ecole Polytechnique, CNRS/IN2P3, Palaiseau, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. Brandt</name>
+      <arxiv:affiliation>II. Physikalisches Institut, Universität Göttingen, Göttingen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Britzger</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Buniatyan</name>
+      <arxiv:affiliation>School of Physics and Astronomy, University of Birmingham, Birmingham, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>L. Bystritskaya</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. J. Campbell</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. B. Cantun Avila</name>
+      <arxiv:affiliation>Departamento de Fisica Aplicada, CINVESTAV, Mérida, Yucatán, México</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. Cerny</name>
+      <arxiv:affiliation>Joint Laboratory of Optics, Palacký University, Olomouc, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>V. Chekelian</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Z. Chen</name>
+      <arxiv:affiliation>Shandong University, Shandong, P.R.China</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. G. Contreras</name>
+      <arxiv:affiliation>Departamento de Fisica Aplicada, CINVESTAV, Mérida, Yucatán, México</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Cvach</name>
+      <arxiv:affiliation>Institute of Physics, Academy of Sciences of the Czech Republic, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. B. Dainton</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. Daum</name>
+      <arxiv:affiliation>Fachbereich C, Universität Wuppertal, Wuppertal, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Deshpande</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+      <arxiv:affiliation>Brookhaven National Laboratory, Upton, NY 11973, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Diaconu</name>
+      <arxiv:affiliation>Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Drees</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. Eckerlin</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. Egli</name>
+      <arxiv:affiliation>Paul Scherrer Institut, Villigen, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>E. Elsen</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>L. Favart</name>
+      <arxiv:affiliation>Inter-University Institute for High Energies ULB-VUB, Brussels and Universiteit Antwerpen, Antwerp, Belgium</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Fedotov</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Feltesse</name>
+      <arxiv:affiliation>IRFU, CEA, Université Paris-Saclay, Gif-sur-Yvette, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Fleischer</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Fomenko</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Gal</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Gayler</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>L. Goerlich</name>
+      <arxiv:affiliation>Institute of Nuclear Physics Polish Academy of Sciences, Krakow, Poland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>N. Gogitidze</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Gouzevitch</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Grab</name>
+      <arxiv:affiliation>Institut für Teilchenphysik, ETH, Zürich, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>T. Greenshaw</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. Grindhammer</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Haidt</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>R. C. W. Henderson</name>
+      <arxiv:affiliation>Department of Physics, University of Lancaster, Lancaster, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Hessler</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Hladký</name>
+      <arxiv:affiliation>Institute of Physics, Academy of Sciences of the Czech Republic, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Hoffmann</name>
+      <arxiv:affiliation>Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>R. Horisberger</name>
+      <arxiv:affiliation>Paul Scherrer Institut, Villigen, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>T. Hreus</name>
+      <arxiv:affiliation>Physik-Institut der Universität Zürich, Zürich, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>F. Huber</name>
+      <arxiv:affiliation>Physikalisches Institut, Universität Heidelberg, Heidelberg, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. M. Jacobs</name>
+      <arxiv:affiliation>Lawrence Berkeley National Laboratory, Berkeley, CA 94720, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Jacquet</name>
+      <arxiv:affiliation>IJCLab, Université Paris-Saclay, CNRS/IN2P3, Orsay, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>T. Janssen</name>
+      <arxiv:affiliation>Inter-University Institute for High Energies ULB-VUB, Brussels and Universiteit Antwerpen, Antwerp, Belgium</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. W. Jung</name>
+      <arxiv:affiliation>Department of Physics and Astronomy, Purdue University, West Lafayette, IN 47907, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Katzy</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Kiesling</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Klein</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Kleinwort</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>H. T. Klest</name>
+      <arxiv:affiliation>Argonne National Laboratory, Lemont, IL 60439, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>R. Kogler</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. Kostka</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Kretzschmar</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Krücker</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. Krüger</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. P. J. Landon</name>
+      <arxiv:affiliation>School of Physics and Astronomy, Queen Mary, University of London, London, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>W. Lange</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. Laycock</name>
+      <arxiv:affiliation>Brookhaven National Laboratory, Upton, NY 11973, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. H. Lee</name>
+      <arxiv:affiliation>University of Tennessee, Knoxville, TN 37996, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. Levonian</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>W. Li</name>
+      <arxiv:affiliation>Rice University, Houston, TX 77005-1827, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Lin</name>
+      <arxiv:affiliation>Rice University, Houston, TX 77005-1827, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. Lipka</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>B. List</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. List</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>B. Lobodzinski</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>O. R. Long</name>
+      <arxiv:affiliation>University of California, Riverside, CA 92521, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>E. Malinovski</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>H. -U. Martyn</name>
+      <arxiv:affiliation>I. Physikalisches Institut der RWTH, Aachen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. J. Maxfield</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Mehta</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. B. Meyer</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Meyer</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. Mikocki</name>
+      <arxiv:affiliation>Institute of Nuclear Physics Polish Academy of Sciences, Krakow, Poland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>V. M. Mikuni</name>
+      <arxiv:affiliation>Lawrence Berkeley National Laboratory, Berkeley, CA 94720, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. M. Mondal</name>
+      <arxiv:affiliation>National Institute of Science Education and Research, Jatni, Odisha, India</arxiv:affiliation>
+    </author>
+    <author>
+      <name>K. Müller</name>
+      <arxiv:affiliation>Physik-Institut der Universität Zürich, Zürich, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>B. Nachman</name>
+      <arxiv:affiliation>Lawrence Berkeley National Laboratory, Berkeley, CA 94720, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Th. Naumann</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. R. Newman</name>
+      <arxiv:affiliation>School of Physics and Astronomy, University of Birmingham, Birmingham, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Niebuhr</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. Nowak</name>
+      <arxiv:affiliation>Institute of Nuclear Physics Polish Academy of Sciences, Krakow, Poland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. E. Olsson</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Ozerov</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. Park</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Pascaud</name>
+      <arxiv:affiliation>IJCLab, Université Paris-Saclay, CNRS/IN2P3, Orsay, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. D. Patel</name>
+      <arxiv:affiliation>Department of Physics, University of Liverpool, Liverpool, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>E. Perez</name>
+      <arxiv:affiliation>CERN, Geneva, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Petrukhin</name>
+      <arxiv:affiliation>Fakultät IV - Department für Physik, Universität Siegen, Siegen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>I. Picuric</name>
+      <arxiv:affiliation>Faculty of Science, University of Montenegro, Podgorica, Montenegro</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Pitzl</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>V. Radescu</name>
+      <arxiv:affiliation>Physikalisches Institut, Universität Heidelberg, Heidelberg, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>N. Raicevic</name>
+      <arxiv:affiliation>Faculty of Science, University of Montenegro, Podgorica, Montenegro</arxiv:affiliation>
+    </author>
+    <author>
+      <name>T. Ravdandorj</name>
+      <arxiv:affiliation>Institute of Physics and Technology of the Mongolian Academy of Sciences, Ulaanbaatar, Mongolia</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Reichelt</name>
+      <arxiv:affiliation>CERN, Geneva, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. Reimer</name>
+      <arxiv:affiliation>Institute of Physics, Academy of Sciences of the Czech Republic, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>E. Rizvi</name>
+      <arxiv:affiliation>School of Physics and Astronomy, Queen Mary, University of London, London, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. Robmann</name>
+      <arxiv:affiliation>Physik-Institut der Universität Zürich, Zürich, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>R. Roosen</name>
+      <arxiv:affiliation>Inter-University Institute for High Energies ULB-VUB, Brussels and Universiteit Antwerpen, Antwerp, Belgium</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Rostovtsev</name>
+      <arxiv:affiliation>Affiliated with an institute covered by a current or former collaboration agreement with DESY</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Rotaru</name>
+      <arxiv:affiliation>Horia Hulubei National Institute for R\&amp;D in Physics and Nuclear Engineering</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. P. C. Sankey</name>
+      <arxiv:affiliation>STFC, Rutherford Appleton Laboratory, Didcot, Oxfordshire, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Sauter</name>
+      <arxiv:affiliation>Physikalisches Institut, Universität Heidelberg, Heidelberg, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>E. Sauvan</name>
+      <arxiv:affiliation>Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France</arxiv:affiliation>
+      <arxiv:affiliation>LAPP, Université de Savoie, CNRS/IN2P3, Annecy-le-Vieux, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. Schmitt</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>B. A. Schmookler</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. Schnell</name>
+      <arxiv:affiliation>Department of Physics, University of the Basque Country UPV/EHU, 48080 Bilbao, Spain</arxiv:affiliation>
+    </author>
+    <author>
+      <name>L. Schoeffel</name>
+      <arxiv:affiliation>IRFU, CEA, Université Paris-Saclay, Gif-sur-Yvette, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Schöning</name>
+      <arxiv:affiliation>Physikalisches Institut, Universität Heidelberg, Heidelberg, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>F. Sefkow</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>S. Shushkevich</name>
+      <arxiv:affiliation>Max-Planck-Institut für Physik, Garching, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Y. Soloviev</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. Sopicki</name>
+      <arxiv:affiliation>Institute of Nuclear Physics Polish Academy of Sciences, Krakow, Poland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. South</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Specka</name>
+      <arxiv:affiliation>LLR, Ecole Polytechnique, CNRS/IN2P3, Palaiseau, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>M. Steder</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>B. Stella</name>
+      <arxiv:affiliation>Dipartimento di Fisica Università di Roma Tre and INFN Roma 3, Roma, Italy</arxiv:affiliation>
+    </author>
+    <author>
+      <name>U. Straumann</name>
+      <arxiv:affiliation>Physik-Institut der Universität Zürich, Zürich, Switzerland</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Sun</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>T. Sykora</name>
+      <arxiv:affiliation>Faculty of Mathematics and Physics, Charles University, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. D. Thompson</name>
+      <arxiv:affiliation>School of Physics and Astronomy, University of Birmingham, Birmingham, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>F. Torales Acosta</name>
+      <arxiv:affiliation>Lawrence Berkeley National Laboratory, Berkeley, CA 94720, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Traynor</name>
+      <arxiv:affiliation>School of Physics and Astronomy, Queen Mary, University of London, London, United Kingdom</arxiv:affiliation>
+    </author>
+    <author>
+      <name>B. Tseepeldorj</name>
+      <arxiv:affiliation>Institute of Physics and Technology of the Mongolian Academy of Sciences, Ulaanbaatar, Mongolia</arxiv:affiliation>
+      <arxiv:affiliation>Ulaanbaatar University, Ulaanbaatar, Mongolia</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Z. Tu</name>
+      <arxiv:affiliation>Brookhaven National Laboratory, Upton, NY 11973, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>G. Tustin</name>
+      <arxiv:affiliation>Stony Brook University, Stony Brook, NY 11794, USA</arxiv:affiliation>
+    </author>
+    <author>
+      <name>A. Valkárová</name>
+      <arxiv:affiliation>Faculty of Mathematics and Physics, Charles University, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>C. Vallée</name>
+      <arxiv:affiliation>Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>P. Van Mechelen</name>
+      <arxiv:affiliation>Inter-University Institute for High Energies ULB-VUB, Brussels and Universiteit Antwerpen, Antwerp, Belgium</arxiv:affiliation>
+    </author>
+    <author>
+      <name>D. Wegener</name>
+      <arxiv:affiliation>Institut für Physik, TU Dortmund, Dortmund, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>E. Wünsch</name>
+      <arxiv:affiliation>Deutsches Elektronen-Synchrotron DESY, Hamburg and Zeuthen, Germany</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Žáček</name>
+      <arxiv:affiliation>Faculty of Mathematics and Physics, Charles University, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>J. Zhang</name>
+      <arxiv:affiliation>Shandong University, Shandong, P.R.China</arxiv:affiliation>
+    </author>
+    <author>
+      <name>Z. Zhang</name>
+      <arxiv:affiliation>IJCLab, Université Paris-Saclay, CNRS/IN2P3, Orsay, France</arxiv:affiliation>
+    </author>
+    <author>
+      <name>R. Žlebčík</name>
+      <arxiv:affiliation>Faculty of Mathematics and Physics, Charles University, Praha, Czech Republic</arxiv:affiliation>
+    </author>
+    <author>
+      <name>H. Zohrabyan</name>
+      <arxiv:affiliation>Yerevan Physics Institute, Yerevan, Armenia</arxiv:affiliation>
+    </author>
+    <author>
+      <name>F. Zomer</name>
+      <arxiv:affiliation>IJCLab, Université Paris-Saclay, CNRS/IN2P3, Orsay, France</arxiv:affiliation>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2509.02708v1</id>
+    <title>Analysis-ready Generative Unfolding</title>
+    <updated>2025-09-02T18:09:52Z</updated>
+    <link href="https://arxiv.org/abs/2509.02708v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2509.02708v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Machine Learning (ML)-based unfolding methods have enabled high-dimensional and unbinned differential cross section measurements. While a suite of such methods has been proposed, most focus exclusively on the challenge of statistically removing resolution effects. In practice, unfolding methods must also account for impurities and finite acceptance and efficiency effects. In this paper, we extend a class of unfolding methods based on generative ML to include the full suite of effects relevant for cross section measurements. Our new methods include fully generative solutions as well as generative-discriminative hybrid approaches (GenFoldG and GenFoldC). We demonstrate these new techniques in both Gaussian and simulated LHC examples. Overall, we find that both methods are able to accommodate all effects, thus adding a complementary and analysis-ready method to the unfolding toolkit.</summary>
+    <category term="hep-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="hep-ex" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-09-02T18:09:52Z</published>
+    <arxiv:primary_category term="hep-ph"/>
+    <author>
+      <name>Anja Butter</name>
+    </author>
+    <author>
+      <name>Nathan Huetsch</name>
+    </author>
+    <author>
+      <name>Vinicius Mikuni</name>
+    </author>
+    <author>
+      <name>Benjamin Nachman</name>
+    </author>
+    <author>
+      <name>Sofia Palacios Schweitzer</name>
+    </author>
+  </entry>
+</feed>

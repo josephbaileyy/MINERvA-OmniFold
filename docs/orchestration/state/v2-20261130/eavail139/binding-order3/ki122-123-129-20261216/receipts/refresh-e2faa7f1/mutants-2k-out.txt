@@ -1,0 +1,12 @@
+baseline test_binding_2k.py: rc=0 tests=30 not_ok=[]
+baseline test_connect_2k.py: rc=0 tests=62 not_ok=[]
+prep_sh:E7_PREFIX_RC_IGNORED: killed (test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused FAIL)
+prep_sh:E10_SUBSTRING: killed (test_the_version_must_be_exactly_3_11 FAIL)
+prep_sh:E10_RC_IGNORED: killed (test_the_version_must_be_exactly_3_11 FAIL)
+prep_sh:E8_HIDDEN_OFF: killed (test_assume_unchanged_or_skip_worktree_counts_as_dirty FAIL (+1 more))
+connect:PRE_HASH_OFF: killed (test_input_rehash_before_the_job FAIL)
+prep_sh:E8_NOCASE: killed (test_nocasematch_does_not_hide_an_assume_unchanged_entry FAIL)
+prep_sh:E8_LS_FILES_FAIL_CLEAN: killed (test_a_failed_ls_files_counts_as_dirty FAIL)
+connect:INPUT_ROWS_TWO_PINS_OK: killed (test_input_rows_refuse_two_pins_for_one_path FAIL)
+prep_sh:E8_FAILED_STATUS_CLEAN: killed (test_a_failed_git_status_counts_as_dirty FAIL (+1 more))
+mutants: 9/9 killed; clone clean after: True

@@ -46,7 +46,8 @@ SUFFIX = {"pt": "", "pz": "_pz", "eavail": "_eavail", "q3": "_q3", "W": "_W"}
 # 2026-07-09, "extended-range control plots"; the code that drew it was not committed). Its binning and display were
 # recovered from that PDF's own vector paths: each panel's stack-outline vertices, calibrated by its x tick labels
 # (note-figstyle-20261113 README). q3 and W are filled on finer edges than the analysis grid; E_avail, q3 and W draw the
-# wide catch bin compressed, ending at the display position below, with a "//" mark and a "100" tick. Its spectrum
+# wide catch bin compressed, ending at the display position below, with a "//" mark and a "100" tick (since 430b42db2,
+# 2026-11-27, Joseph: that tick prints the catch bin's interval with an en dash, e.g. q3's 10-100). Its spectrum
 # panels' upper y limit (EXT_YTOP times the largest drawn value) and the mark's form were recovered from the same PDF's
 # tick positions and text spans (identity try 2, 2026-11-14).
 EXT_EDGES = {"q3": [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0, 2.6, 3.2, 4.0, 5.0, 6.5, 8.0, 10.0, 100.0],
@@ -91,7 +92,8 @@ def fill(args):
     h_data, h_sig, h_bkg, h_mig = {}, {}, {}, {}
     for ax in AXES:
         e = edges_for(ax)
-        # cap the catch bin for plotting (the last edge is 100 GeV)
+        # fill on the full edges; a catch bin (last edge 100, in GeV, or GeV/c for q3) is dropped or compressed only
+        # when drawn, below
         model = ROOT.RDF.TH1DModel(f"h_{ax}", "", len(e) - 1, e)
         h_data[ax] = d_data.Histo1D(model, f"measured{SUFFIX[ax]}")
         h_sig[ax] = d_sig.Histo1D(model, f"sim{SUFFIX[ax]}", "w_reco")
@@ -192,7 +194,7 @@ def draw(arr, outdir, print_style=False, extended=False):
         A.plot(xs, y_tot, color=C_EDGE, lw=LWO)       # stack outline
         h_d = A.errorbar(ctr[:nshow], dat[:nshow], yerr=derr[:nshow],
                          fmt="o", color="k", ms=MS, elinewidth=ELW,
-                         zorder=5, label="Data")
+                         zorder=5, label="MINERvA open data")
         if handles is None:
             handles = [h_d, h_s, h_b]
         A.set_yscale("log")
@@ -202,7 +204,7 @@ def draw(arr, outdir, print_style=False, extended=False):
         A.tick_params(axis="both", which="major", labelsize=FS_TICK)
         plt.setp(A.get_xticklabels(), visible=False)
         if i % 3 == 0:
-            A.set_ylabel("Events (POT-scaled)", fontsize=FS_LAB)
+            A.set_ylabel("Events / bin", fontsize=FS_LAB)
 
         with np.errstate(divide="ignore", invalid="ignore"):
             r = np.where(mc > 0, dat / mc, np.nan)
@@ -211,7 +213,7 @@ def draw(arr, outdir, print_style=False, extended=False):
         R.fill_between(xs, np.repeat(1 - rel_mc[:nshow], 2),
                        np.repeat(1 + rel_mc[:nshow], 2),
                        color="0.85", lw=0, label="MC stat.")
-        R.axhline(1.0, color="0.45", lw=0.9)
+        R.axhline(1.0, color="0.45", lw=0.9, ls="--")
         R.errorbar(ctr[:nshow], r[:nshow], yerr=re[:nshow],
                    fmt="o", color="k", ms=MS, elinewidth=ELW, zorder=5)
         R.set_ylim(0.77, 1.30)
@@ -239,9 +241,6 @@ def draw(arr, outdir, print_style=False, extended=False):
     ax_leg.text(0.5, 0.13, r"MINERvA ME FHC, $1.06\times10^{21}$ POT",
                 transform=ax_leg.transAxes, ha="center", va="center",
                 fontsize=FS_TAG, color="0.25")
-    ax_leg.text(0.5, 0.02, "Wide final intervals are compressed" if extended else "wide catch bins not drawn",
-                transform=ax_leg.transAxes, ha="center", va="center",
-                fontsize=FS_NOTE, color="0.45")
     out1 = os.path.join(outdir, "control_plots.png")
     fig.savefig(out1, dpi=140, bbox_inches="tight")
     plt.close(fig)

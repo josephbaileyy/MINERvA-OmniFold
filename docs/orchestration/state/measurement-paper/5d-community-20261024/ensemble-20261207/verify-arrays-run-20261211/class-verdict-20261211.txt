@@ -1,0 +1,40 @@
+Universes class verification: verdict record (2026-12-11)
+
+RULED by the director (2026-12-11 ~07:5xZ): universes CLASS VERDICT = PASS.
+
+Run: GO DIR-GO-VERIFY-UNI-20261211, M' 02e258e48d7224f94d821ae1f20efb40425e7d9a, launcher connect_verify.sh
+f9bf749a094bb575741f31ff6935725a6578012141d188fd45b0a3add216da51, PW ensemble-arraysa-universes-20261211T033148Z,
+job 63000716 ensvrfy_uni (COMPLETED 0:0, sacct ElapsedRaw 167 s), VDIR verify-20261211T071438Z. Submit OUT in
+verify-20261211T071433Z/, fetch OUT in fetch-20261211T074107Z/ (GO DIR-GO-VERIFY-UNI-FETCH-20261211). Both were
+committed unread, then read.
+
+Verdict lines, verbatim from fetch-20261211T074107Z/s.out (job-63000716.out):
+  C-COMPLETE PASS: universes 175/175 verified, 0 missing, 0 failed
+  C-REPEAT PASS: 11 witness(es), 0 failed, nodes missing [], writers missing []
+  {"guard": "PASS", "exit": 0, "census_unchanged": true, "blocked": 0, "class_manifest_rc": 0, "verifier_rc": 0}
+  guard rc=0 end=2026-12-11T07:20:34Z
+
+Coverage, checked before the verdict at the director's request. The script is coverage-check-20261211.py.txt; run it
+from the repo root with python3. Its output:
+  FILE sections re-hashed: 7
+  (1) manifest rows 175 members 175 attempts 175 | roster 175 set equal True | verify members 175 set equal True | C-COMPLETE {"n_failed": 0, "n_missing": 0, "n_roster": 175, "n_verified": 175, "pass": true}
+  (2) PW manifest 1569 files 25.799 GB | attempt dirs 1050 files 23.127 GB | named 700 files 23.125 GB (columns 22.995) missing 0 digest-mismatch 0 | repeats rows 11
+  (3) guard PASS exit 0 census 81475 True | job log: ['host=nid001044 node=nid001044 job=63000716 class=universes start=2026-12-11T07:17:51Z', 'guard rc=0 end=2026-12-11T07:20:34Z']
+
+(1) Products checked vs the manifest: a DIRECT COUNT. There are 175 class-manifest rows, 175 roster rows and 175
+    verified members, and the three sets are equal.
+(2) Bytes hashed: DERIVED, NOT COUNTED. The verifier keeps no byte counter. C-COMPLETE requires every manifest-named
+    digest to match, so every byte of the 700 named files (done, product, side, column) was read: 23.125 GB, of
+    which 22.995 GB is the 175 columns. All 700 are in the production PW manifest, with 0 digest mismatches. The
+    class's 175 attempt dirs hold 1050 files, 23.127 GB (6 per attempt), and check_member hashes all 6. The rest of
+    the PW's 25.799 GB is first/ (the table) and repeat/ (the witnesses, read by C-REPEAT).
+(3) Verifier wall time: DERIVED, NOT COUNTED. The verifier records no timer. The guard ran from 07:17:51Z (job start
+    line) to 07:20:34Z, 163 s. That span also covers the lock, two censuses of 81,475 entries and class_manifest, so
+    it is an upper bound. At M' check_member hashes product, side and column twice (its first load_hashed passes no
+    cache), so reads are about 46.25 GB in 163 s, about 284 MB/s. That matches read 3's ~46 GB estimate.
+
+Post-run fix list (director, 2026-12-11; no change to the bound code now):
+  (a) the verifier counts the bytes it hashes and its own wall time;
+  (b) drop the double hash of product, side and column (pass the cache to the first load_hashed);
+  (c) eav139's finding: the guard's rc_m accepts a bool (False == 0). It is latent at M', because
+      class_manifest_arrays_a.main() returns only 0 or 2. Fix: is_int(rc_m), with a test.

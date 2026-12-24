@@ -1,0 +1,9 @@
+cov2d window token ACK-COV2D-PFBSR1-20261210T091309Z
+login34
+runner_sha256=8169301059ecfb81153645acf739ca57684fda0be107ea83429d790afa834961
+Submitted batch job 62950872
+sbatch_rc=0
+JobId=62950872 JobName=pfbs_run
+QOS=regular_1
+TimeLimit=01:15:00
+62950872|pfbs_run|PENDING|Priority|N/A|regular_1|1:15:00

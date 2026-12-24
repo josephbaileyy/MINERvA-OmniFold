@@ -1,0 +1,42 @@
+Dispositions of read-cresp-2, the LAST read (ibu-chi, 2026-12-13). Register E06: no further read. A real fail-open gets a
+fix, a test and a CR mutant the test kills; a hypothetical finding gets a KNOWN_ISSUES row (119).
+
+BLOCKER (a substituted witness passes) - FIXED. class_manifest_arrays_a.py certify() binds each attempt's run.json to its
+  member (stem), the member's reference_sha256, the product at the marker's digest (product_sha256) and the node its pass
+  record names, and requires a Slurm job and a product identity. witness_matches() requires the witness to be another
+  Slurm job on another node, with the main attempt's writer, mode and product_identity_sha256, and its side file and column
+  equal to the main attempt's bit for bit (the class verifier's check_witness, without its numerics: the hook has no numpy).
+  bound_row() ties the TSV row's digests to the certified marker. Tests: CrespHook.test_the_refusals_of_read_cresp_2
+  (17 cases, with a control). Mutants CR-hook-row-unbound, CR-hook-witness-unmatched, CR-certify-stem/reference/product/
+  node/job-any, CR-witness-job/identity/writer/bitwise-ok.
+BLOCKER (evidence chain and coverage) - FIXED. SHA256SUMS is parsed in the writer's exact form and must list exactly the
+  marker's products; no symlink on any path component from the PW down (the attempt directory included); no "." or ".."
+  key segment; the marker, SHA256SUMS, run.json and each product are read once and hashed and parsed from those bytes, and
+  certify runs before files_of re-reads the marker for the row (bound_row compares the two). VALIDATION_MEMBERS fixes
+  cresp135's member set {mp1s1_zero_b-_j-: its reference's sha256}; a table of no members, another member, another
+  reference or a repeated row refuses. Tests: the same 17 cases; test_the_validation_members_are_the_drivers (the set ==
+  run_arrays_a's roster == the committed table's member == the committed MP-1 reference's digest);
+  test_one_real_member_end_to_end (the real one-member world passes against the real set; a witness column change
+  refuses). Mutants CR-certify-sums-unchecked/-listing-any/-unsorted-ok, CR-certify-symlink-ok, CR-certify-link-file-only,
+  CR-certify-dot-ok, CR-certify-fail-marker-ok, CR-certify-file-digest-unchecked, CR-certify-run-verdict-any,
+  CR-hook-members-fixed-any/-len-any/-real-changed. Residual swap-after-read: KNOWN_ISSUES 119 (1).
+MAJOR (census binding) - FIXED. run_arrays_a.one_option counts --x and --x= together and needs exactly one with a value;
+  the argv file opens through plain_committed (a plain committed file under W at its pin, so no traversal or absolute
+  path); argv options outside the MP-1 S1 set (CENSUS_ARGV_OPTIONS) refuse; the member and table cmds must be lists of
+  strings and inputs_sha256 a map. Test: CrespTable.test_the_census_argv_refusals_of_read_2. Mutants
+  CR-census-one-option-split-only, CR-census-argv-extra-ok, CR-census-argv-outside-w-ok, CR-census-table-cmd-shape-any,
+  CR-census-argv-pin-unchecked, CR-census-argv-not-producer-ok.
+MAJOR (debug census placement) - ACCEPTED (read 2: the acceptance is sound). Unchanged.
+MAJOR (runbook) - CLOSED by read 2.
+MINOR (generator) - FIXED in part, the rest KNOWN_ISSUES 119 (2). The reference meta must have every CRESP_META key, of the
+  same type, at the generated command's values and s5p_numerics' defaults for the options it leaves out (estimator seed
+  42, capacity null, amplitude 0.0, truth nominal, and the null seeds and ratio). A receipt whose cresp members are not a
+  list of row objects refuses. Tests: BuildCresp.test_the_reference_meta_of_read_cresp_2 (8 cases),
+  test_a_receipt_row_that_is_not_an_object_refuses. Mutants CR-gen-meta-any/-type-any/-absent-ok/-seed-dropped,
+  CR-gen-receipt-row-shape-any. A dump digest of a variant that is not the member, bytes_pinned and provenance fields:
+  KNOWN_ISSUES 119 (2).
+MINOR (tests and mutants) - FIXED in part. A one-member end-to-end hook fixture (above). The gates census test now covers
+  first as well as debug, preflight, main and repeat. It still mocks the census, as a test of dispatch. census_139 (shared
+  with universes139) is tested on real local files in test_universes139.py (a file off its pin, a symlinked parent, a
+  file root); CrespTable tests cresp135's side of it (plain reads, reads == the argv inputs). No combined test: a test
+  gap, not a fail-open. CR-hook-coverage-unchecked stays an equivalent survivor: the fixed member set now refuses first.

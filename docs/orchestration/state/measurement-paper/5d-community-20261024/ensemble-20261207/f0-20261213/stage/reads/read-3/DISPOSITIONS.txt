@@ -1,0 +1,73 @@
+F0 stage package, read 3 (codex-school2, gpt-6.2-sol, high; the delta since read 2, at 4f429807): NOT-READY. One
+line per finding, in report order. The director (12-13): fail-open gates do not ship as known issues; each MAJOR fix
+gets a STOP test and a mutant that test kills; no further read.
+
+1 MAJOR (the per-step cert gate fails open on a clock error; a failed conversion can print the expiry)
+  FIXED. step() STOPs (rc 4) unless certleft's answer is an integer; the first gate also requires an integer. The
+  date conversion's stderr is discarded, and the subtraction runs in a silenced group, so a bad value prints
+  nothing. Test: test_step_cert_not_a_number_stops_before_ssh (a fake date answers "4102444800 junk" on the second
+  conversion; STOP before step a, no ssh call, "junk" nowhere in the output). Mutant C8 (the step's integer check
+  removed) is killed by it.
+2 MAJOR (the cert regex can bind a "Valid:" substring in another field)
+  FIXED. The expiry is matched only on a line that starts (after spaces) "Valid: from ... to <date>", and "Valid:"
+  must occur exactly once in the listing. Test: test_cert_validity_bound_to_one_valid_line (only inside Key ID; inside another field, unquoted;
+  inside Key ID plus a real expired line; zero; two; and a passing control). Mutants C9 (exactly-once removed: the
+  "two" case passes) and C10 (unanchored: the "inside another field, unquoted" case passes; the a7526cde run showed the quoted
+  Key ID case alone did not kill it, so that case was added) are killed by it.
+3 MAJOR (c's walk resolves pathnames afresh; a swap between lookups; a missing ancestor then a fresh leaf lookup)
+  FIXED as far as lstat-only allows (cov2d's term 3 forbids opening directories for a dir_fd walk). After the leaf,
+  each ancestor is lstat'ed again and must be the same directory (device, inode); otherwise "ancestor-changed" and
+  exit 3. A missing ancestor makes the path absent with no leaf lookup. Test: test_ancestor_swapped_during_walk_stops
+  (the ancestor swapped for a link, and for another directory, right after the leaf lstat). Mutants L5 (no re-walk)
+  and L6 (type only, no inode) are killed by it. Residual, stated: a swap and swap-back entirely between two lstats
+  of the same name cannot be seen by lstat alone; ROOT-side, the account is ours alone (read 1 #2/#3 basis).
+4 MAJOR (step a accepts an existing owned, group-writable ROOT before b1's check)
+  NOT CHANGED IN CODE, closed by a gate outside the package. stage_bank_dtn.py stays at its four namespace lines:
+  no local test can run step a (its lift check wants python 3.9.25 and the gpfs CFS mount), so a fifth line could
+  carry neither a STOP test nor a killed mutant. Step a is meant to create ROOT itself, 0750.
+  cov2d is asked to fence "ROOT absent" before step a (a fail-closed gate), and b1 refuses a root open to
+  group or others on every run (mutant P6). README states it.
+5 MINOR (launcher header still claims every step before b2 is safe to rerun)
+  FIXED: the header now matches the README's per-step list and names b2's three tars.
+6 MINOR (the listing parser keeps the directory across an unrecognized section boundary)
+  FIXED: any line that is neither a header nor an entry ends the section. Test: the blank + "elsewhere:" case in
+  test_hsi_ls_sizes_binds_directory_and_line. Mutant G9 is killed by it.
+7 MINOR (an altered manifest digest with the same line count is emitted)
+  FIXED: the generator requires sha256(SHA256SUMS.f0b) and its 8545 lines to equal archive.log.txt's "manifest f0b
+  sha256 07d248ef... lines 8545". Test: test_f0b_manifest_digest_altered. Mutant G10 is killed by it.
+8 MINOR (the declaration regex can match a later cell)
+  FIXED: the row's references cell (the third column) must start with the cited range. Test:
+  test_f0b_declaration_cell_bound. Mutant G11 is killed by it.
+9 MINOR (a c failure followed by a launcher rerun is untested)
+  ACCEPTED: the fake ssh cannot tell b1 from c (same remote command), and c is lstat-only; a c failure stops before
+  b2 (C2's order test), and its rerun is the same read-only walk.
+10-13 NOTE  VERIFIED by the reader (R1 and tape staging; all 222 f0b rows; the archive path and size; the 10 new
+  mutants' killing tests). No change.
+
+Also in this M: cov2d's fence note 1 at 4f429807 (a permission error in c was a traceback, rc 1): now "lstat-error"
+with its errno and exit 3 (test_lstat_error_is_exit_3_not_a_traceback; mutant L7).
+
+After the a7526cde mutant run (40/41; C10, the unanchored Valid regex, survived), the director ruled (12-13): fix
+now, full-line exact-shape match, STOP fixtures, a same-pattern search (D01), mutants rerun.
+- Cert line: matched only as a whole line "<spaces>Valid: from <date> to <date>", both dates of the exact
+  YYYY-MM-DDTHH:MM:SS shape, nothing after the second date. test_cert_validity_bound_to_one_valid_line now holds
+  14 refusing fixtures plus a passing control: only inside Key ID; inside Key ID plus a real expired line; inside
+  another field, unquoted (mid-line; kills C10); "Not Valid"; "invalid"; empty date; garbled date shape
+  (20990101); impossible date (2099-13-45T99:99:99, refused by the date conversion); garbled from date (kills
+  C11); trailing text; zero; two (kills C9). OUT still carries only the seconds left.
+- D01, the whole package searched for pattern matches on command or record output (grep of re.search/match/
+  findall/finditer/fullmatch, =~, grep, case and [[ == ]] over the seven code files; line numbers at this commit):
+  * connect_f0_stage.sh:59, :60, :86, :132, :149: anchored ^...$ already. :108 `case "$batt" in "Now drawing
+    from 'AC Power'"*`: a prefix match on pmset's whole output (its first line), anchored at the start; kept.
+    :109/:145 `grep -qx`: whole line. :124-125: the cert gate (above).
+  * make_f0_stage_table.py:200-202, :211, :244, :268: ^...$ with exact fields already. :205 B' read-back was
+    `^read-back: .* stream sha256 <sha> EQUAL$` (any text mid-line): FIXED to `^read-back: (\d+) of \1 members
+    equal to the manifest; stream sha256 <sha> EQUAL$` (test_bprime_readback_counts_differ; mutant G12). :248 htar
+    verify was `^HTAR: v (\S+), (\d+) bytes, ` (open end): FIXED to `..., \d+ media blocks$`; all 8547 verify
+    lines in htar-f0b.log.txt have that shape (test_htar_verify_line_matched_whole; mutant G13). :90-97 the listing
+    parser (per-line fields, read 3 #6 above). Tab-split rows (:150, :180) unpack an exact field count.
+  * stage_tape_f0.py, stage_bank_dtn.py: carried code (term 1, and step a byte-identical); their patterns are
+    fullmatch or exact-component checks (HEX64/HEX32/COMPONENT/TAR_PATH fullmatch; the namespace fullmatch).
+  * lstat_inplace_login.py, put_table_login.py: no output parsing.
+- Mutants: C11, G12, G13 added (44). The diff touches the generator as well as the cert lines, so the full set
+  reruns, per the director.

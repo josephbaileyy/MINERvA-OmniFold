@@ -1,0 +1,8 @@
+reader: codex (headless exec), via ~/director-tools/hub/outside_read.sh (P01)
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (the HIGH floor for a critical-path launch read; stderr header "reasoning effort: high")
+argv: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <this dir>/last.md "<PROMPT.txt>" (last.md renamed report.txt here)
+filter: PASS (utc=2026-12-17T13:40:22Z, filter 8690e4d5); finished 2026-12-17T13:43:58Z, rc 0, report 4996 B, no limit error in stderr
+packet: at 46ddcb55 (the A2 commit 887f4820 + the qsrc rename): login_t0.sh's diff and its constants / submit+quota_ok / smoke+full slices, the test and mutant diffs, the A1 smoke's real readback, eav139's real showquota, STEP-A-REPIN-20261217-A2.txt, PROMPT.txt (manifest packet-manifest.txt)
+verdict: UNSAFE (2 BLOCKER, 3 MAJOR, 1 MINOR). Every item is fixed in the commit after 46ddcb55; DISPOSITIONS.txt, section "Read 4".

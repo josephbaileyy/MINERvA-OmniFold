@@ -1,0 +1,29 @@
+{"bytes": 157927, "dest": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF", "files": 4, "host": "login03", "pid": 804405, "python": "3.6.15", "src": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF", "step": "start", "utc": "2026-12-10T21:06:25Z"}
+{"path": "/pscratch/sd/j/josephrb/fs4-stage-20261210", "realpath": "/pscratch/sd/j/josephrb/fs4-stage-20261210", "step": "namespace", "utc": "2026-12-10T21:06:25Z", "when": "before"}
+{"atime_ns": 1796893061000000000, "file": "rho-genie_cv-F.npz", "mtime_ns": 1790500243000000000, "size": 37568, "step": "pass1", "utc": "2026-12-10T21:06:25Z"}
+{"atime_ns": 1796623445000000000, "file": "rho-genie_mec-F.npz", "mtime_ns": 1790500244000000000, "size": 37982, "step": "pass1", "utc": "2026-12-10T21:06:25Z"}
+{"atime_ns": 1796623463000000000, "file": "rho-nuwro_cv-F.npz", "mtime_ns": 1790500245000000000, "size": 42605, "step": "pass1", "utc": "2026-12-10T21:06:25Z"}
+{"atime_ns": 1796623450000000000, "file": "rho-gibuu_cv-F.npz", "mtime_ns": 1790500245000000000, "size": 39772, "step": "pass1", "utc": "2026-12-10T21:06:25Z"}
+{"path": "/pscratch/sd/j/josephrb/fs4-stage-20261210", "step": "mkdir", "utc": "2026-12-10T21:06:25Z"}
+{"path": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios", "step": "mkdir", "utc": "2026-12-10T21:06:25Z"}
+{"path": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF", "step": "mkdir", "utc": "2026-12-10T21:06:25Z"}
+{"path": "/pscratch/sd/j/josephrb/fs4-stage-20261210/.partial", "step": "mkdir", "utc": "2026-12-10T21:06:25Z"}
+{"path": "/pscratch/sd/j/josephrb/fs4-stage-20261210", "realpath": "/pscratch/sd/j/josephrb/fs4-stage-20261210", "step": "namespace", "utc": "2026-12-10T21:06:25Z", "when": "after-mkdir"}
+STAGED	/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz	/pscratch/sd/j/josephrb/fs4-stage-20261210/.partial/rho-genie_cv-F.npz.login03.804405	124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b	37568
+{"file": "rho-genie_cv-F.npz", "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b", "step": "verified", "utc": "2026-12-10T21:06:25Z"}
+{"bytes": 37568, "file": "rho-genie_cv-F.npz", "mtime_ns": 1796936785000000000, "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b", "step": "copied", "utc": "2026-12-10T21:06:25Z"}
+STAGED	/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz	/pscratch/sd/j/josephrb/fs4-stage-20261210/.partial/rho-genie_mec-F.npz.login03.804405	2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3	37982
+{"file": "rho-genie_mec-F.npz", "sha256": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3", "step": "verified", "utc": "2026-12-10T21:06:25Z"}
+{"bytes": 37982, "file": "rho-genie_mec-F.npz", "mtime_ns": 1796936785000000000, "sha256": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3", "step": "copied", "utc": "2026-12-10T21:06:25Z"}
+STAGED	/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz	/pscratch/sd/j/josephrb/fs4-stage-20261210/.partial/rho-nuwro_cv-F.npz.login03.804405	c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd	42605
+{"file": "rho-nuwro_cv-F.npz", "sha256": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd", "step": "verified", "utc": "2026-12-10T21:06:25Z"}
+{"bytes": 42605, "file": "rho-nuwro_cv-F.npz", "mtime_ns": 1796936785000000000, "sha256": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd", "step": "copied", "utc": "2026-12-10T21:06:25Z"}
+STAGED	/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz	/pscratch/sd/j/josephrb/fs4-stage-20261210/.partial/rho-gibuu_cv-F.npz.login03.804405	d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b	39772
+{"file": "rho-gibuu_cv-F.npz", "sha256": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b", "step": "verified", "utc": "2026-12-10T21:06:25Z"}
+{"bytes": 39772, "file": "rho-gibuu_cv-F.npz", "mtime_ns": 1796936785000000000, "sha256": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b", "step": "copied", "utc": "2026-12-10T21:06:25Z"}
+{"file": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-genie_cv-F.npz", "mode": "444", "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b", "size": 37568, "src_atime_ns": 1796893061000000000, "src_mtime_ns": 1790500243000000000, "step": "receipt", "utc": "2026-12-10T21:06:25Z", "want": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b"}
+{"file": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-genie_mec-F.npz", "mode": "444", "sha256": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3", "size": 37982, "src_atime_ns": 1796623445000000000, "src_mtime_ns": 1790500244000000000, "step": "receipt", "utc": "2026-12-10T21:06:25Z", "want": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3"}
+{"file": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-nuwro_cv-F.npz", "mode": "444", "sha256": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd", "size": 42605, "src_atime_ns": 1796623463000000000, "src_mtime_ns": 1790500245000000000, "step": "receipt", "utc": "2026-12-10T21:06:25Z", "want": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd"}
+{"file": "/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-gibuu_cv-F.npz", "mode": "444", "sha256": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b", "size": 39772, "src_atime_ns": 1796623450000000000, "src_mtime_ns": 1790500245000000000, "step": "receipt", "utc": "2026-12-10T21:06:25Z", "want": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b"}
+{"names": 4, "partials": [], "partials_left": 0, "step": "end", "utc": "2026-12-10T21:06:25Z"}
+FS4-STAGE-NULLSF DONE files=4 bytes=157927 copied=4 resume_skips=0

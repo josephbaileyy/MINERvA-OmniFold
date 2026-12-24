@@ -1,0 +1,83 @@
+start=2026-12-16T02:36:45Z host=omni-fleet sha=2b6d49f9afd396acfa7b3daef62eeaa3a1637c7d pid=777429
+selected/defined (pre-check, runner filter): 72 368
+cmd: nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only R18  --only R24  --only X01  --only X06  --only X10  --only F02  --only V01  --only V02  --only V03  --only V04  --only V05  --only V06  --only V07  --only V08  --only V09  --only V10  --only V11  --only V12  --only V13  --only V14  --only V15  --only V16  --only V17  --only V18  --only V19  --only V20  --only V21  --only V22  --only V23  --only V24  --only V25  --only V26  --only V27  --only V28  --only V29  --only V30  --only V31  --only V32  --only V33  --only V34  --only V35  --only V36  --only V37  --only V38  --only V39  --only V40  --only U01  --only U02  --only U03  --only U04  --only U05  --only U06  --only U07  --only U08  --only U09  --only U10  --only U11  --only U12  --only U13  --only U14  --only U15  --only U16  --only U17  --only U18  --only U19  --only U20  --only U21  --only U22  --only U23  --only U24  --only U25  --only U26 
+snapshot README.md=0c64d5db96a4 connect_tapestage.sh=6e2f54ad7a43 fetch_tapestage.sh=28d5af36ee1d login_tapestage.sh=402c4f36e216 make_tapestage.py=3627d5c40889 mutants_tapestage.py=354b1ca88207 recv_stage0.py=cd87a1a0c2e5 sbatch_tapestage.sh=ea806cac1d40 send_stage0.sh=ec3eb8bdbf6a stage_tape.py=3620e6c4e48f test_tapestage.py=a2635c8bd26e
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+KILLED   F02 the receipt is not printed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   R18 the destination parent may admit others  FAIL: test_a_parent_with_group_or_other_access_stops (__main__.Recv.test_a_parent_with_group_or_other_access_stops)
+KILLED   R24 a work-file dest name passes  FAIL: test_a_table_dest_named_like_a_work_file_is_refused (__main__.Recv.test_a_table_dest_named_like_a_work_file_is_refused) (suffix='.partial')
+KILLED   X01 the receipt verdict is not checked  FAIL: test_read8_a_nested_verdict_is_not_the_receipts (__main__.Chain3.test_read8_a_nested_verdict_is_not_the_receipts)
+KILLED   X06 the whole trees are sent  FAIL: test_a_g5_partial_is_staged_sent_and_received_as_partial (__main__.Chain3.test_a_g5_partial_is_staged_sent_and_received_as_partial)
+KILLED   X10 an empty SHA256SUMS passes under any verdict  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   U01 run 3: a sizeless g5 file is not capped  FAIL: test_a_file_over_the_file_cap_or_the_budget_is_unstaged (__main__.Stager3.test_a_file_over_the_file_cap_or_the_budget_is_unstaged)
+KILLED   U02 run 3: a sizeless pin's sha256 is not checked  FAIL: test_an_off_pin_missing_or_linked_file_is_unstaged_and_the_run_is_partial (__main__.Stager3.test_an_off_pin_missing_or_linked_file_is_unstaged_and_the_run
+KILLED   U03 run 3: a sizeless g5 file is not charged to the budget  FAIL: test_a_file_over_the_file_cap_or_the_budget_is_unstaged (__main__.Stager3.test_a_file_over_the_file_cap_or_the_budget_is_unstaged)
+KILLED   U04 run 3: a sizeless pin passes in any group  FAIL: test_table_validation (__main__.Stager.test_table_validation) [bytes must be a positive integer]
+KILLED   U05 run 3: run 1's s0 may omit its md5  FAIL: test_md5_null_and_exact_names_hold_for_g5h_alone (__main__.Stager3H.test_md5_null_and_exact_names_hold_for_g5h_alone)
+KILLED   U06 run 3: a g5h member is not capped  FAIL: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U07 run 3: a g5h member is not charged to the budget  FAIL: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U08 run 3: g5h's exact names are not checked  FAIL: test_md5_null_and_exact_names_hold_for_g5h_alone (__main__.Stager3H.test_md5_null_and_exact_names_hold_for_g5h_alone) [exact names]
+KILLED   U09 run 3: any gen5d npz name passes  FAIL: test_table_validation (__main__.Stager3.test_table_validation) [exact names]
+KILLED   U10 run 3: the receipt's budget fields are run 2's alone  ERROR: test_pass_stages_every_file_at_its_pin_and_records_its_size (__main__.Stager3.test_pass_stages_every_file_at_its_pin_and_records_its_size)
+KILLED   U11 run 3: g5h stages a g5 dest  ERROR: test_a_member_over_the_file_cap_or_the_budget_stops_the_run (__main__.Stager3H.test_a_member_over_the_file_cap_or_the_budget_stops_the_run)
+KILLED   U12 run 3: the receiver passes a sizeless file of any sha256  FAIL: test_a_file_off_its_sha256_is_bad (__main__.Recv3.test_a_file_off_its_sha256_is_bad)
+KILLED   U13 run 3: g5h files may be missing  FAIL: test_staged_sent_and_received_whole (__main__.Chain3H.test_staged_sent_and_received_whole)
+KILLED   U14 run 3: the receiver takes a sizeless pin in any group  FAIL: test_a_table_with_null_bytes_is_refused (__main__.Recv.test_a_table_with_null_bytes_is_refused)
+KILLED   U15 run 3: the receipt/sums agreement is run 2's alone  FAIL: test_the_receipt_and_sums_must_agree_on_a_run3_stream (__main__.Recv3.test_the_receipt_and_sums_must_agree_on_a_run3_stream)
+KILLED   U16 run 3: send3 accepts g5h rows  FAIL: test_a_g5_partial_is_staged_sent_and_received_as_partial (__main__.Chain3.test_a_g5_partial_is_staged_sent_and_received_as_partial)
+KILLED   U17 run 3: send3h sends run 3's TOP  FAIL: test_a_same_group_file_off_the_table_is_never_sent (__main__.Chain3H.test_a_same_group_file_off_the_table_is_never_sent)
+KILLED   U18 run 3: fetch3h reads run 3's TOP  FAIL: test_fetch3_and_fetch3h_read_their_own_top_only (__main__.Fetch3.test_fetch3_and_fetch3h_read_their_own_top_only)
+KILLED   U19 run 3: submit3 stages g5h  FAIL: test_submit3_and_submit3h_run_the_stager_on_their_one_group (__main__.Job3.test_submit3_and_submit3h_run_the_stager_on_their_one_group) (mode='submit3')
+KILLED   U20 run 3: submit3h's TOP is not checked  FAIL: test_submit3_and_submit3h_run_the_stager_on_their_one_group (__main__.Job3.test_submit3_and_submit3h_run_the_stager_on_their_one_group) (mode='submit3h')
+KILLED   U21 run 3: submit3 uses run 2's quota need  FAIL: test_submit3_and_submit3h (__main__.Login3.test_submit3_and_submit3h) (mode='submit3')
+KILLED   U22 run 3: submit3h uses run 3's TOP  FAIL: test_submit3_and_submit3h (__main__.Login3.test_submit3_and_submit3h) (mode='submit3h')
+KILLED   U23 run 3: fetch3 checks the fallback's destination  FAIL: test_fetch3_refuses_a_nonempty_run3_destination_only (__main__.Launcher3.test_fetch3_refuses_a_nonempty_run3_destination_only)
+KILLED   U24 run 3: fetch3 runs send3h  FAIL: test_fetch3_and_fetch3h_send_into_their_one_destination (__main__.Launcher3.test_fetch3_and_fetch3h_send_into_their_one_destination) (mode='fetch3')
+KILLED   U25 run 3: the A9 member cross-check is dropped  FAIL: test_a_drifted_record_is_caught (__main__.Generator3.test_a_drifted_record_is_caught) [not its run-3 pin] (rel='docs/orchestration/state/s5p/gen5d/gen5d-b
+KILLED   U26 run 3: the A9 tar's stream/back rows are not compared  FAIL: test_a_drifted_record_is_caught (__main__.Generator3.test_a_drifted_record_is_caught) [is not the (a) line] (rel='docs/orchestration/state/v2-20261130/eav
+KILLED   V01 send3: a row off the table is sent  FAIL: test_a_same_group_file_off_the_table_is_never_sent (__main__.Chain3.test_a_same_group_file_off_the_table_is_never_sent)
+KILLED   V02 send3: a row twice is sent  FAIL: test_a_row_twice_is_not_sent (__main__.Send3.test_a_row_twice_is_not_sent)
+KILLED   V03 send3h: a PARTIAL receipt is sent  FAIL: test_send3h_needs_a_pass_receipt_and_all_five (__main__.Send3.test_send3h_needs_a_pass_receipt_and_all_five)
+KILLED   V04 send3h: a subset of the pins is sent  FAIL: test_send3h_needs_a_pass_receipt_and_all_five (__main__.Send3.test_send3h_needs_a_pass_receipt_and_all_five)
+KILLED   V05 send3: the staged bytes are not re-hashed  FAIL: test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_not_recursed (__main__.Chain3.test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_
+KILLED   V06 send3: the pins are the other run's  FAIL: test_the_shipped_pins_are_the_tables (__main__.Send3.test_the_shipped_pins_are_the_tables)
+KILLED   V07 fetch: work/ may be a link  FAIL: test_a_link_inside_top_is_not_followed (__main__.Fetch3.test_a_link_inside_top_is_not_followed) (link='work (no logs/)')
+KILLED   V08 fetch: work/logs/ may be a link  FAIL: test_a_link_inside_top_is_not_followed (__main__.Fetch3.test_a_link_inside_top_is_not_followed) (link='work/logs')
+KILLED   V09 fetch: logs-stage/ may be a link  FAIL: test_a_link_inside_top_is_not_followed (__main__.Fetch3.test_a_link_inside_top_is_not_followed) (link='logs-stage')
+KILLED   V10 fetch: job.jobid may be a link  FAIL: test_a_link_inside_top_is_not_followed (__main__.Fetch3.test_a_link_inside_top_is_not_followed) (link='work/job.jobid')
+KILLED   V11 connect: the dest parent need not be exactly 0700  ERROR: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   V12 recv: the dest parent need only be owner-only (read 7 MINOR 1)  FAIL: test_the_parent_must_be_exactly_0700 (__main__.Recv3Read7.test_the_parent_must_be_exactly_0700)
+KILLED   V13 recv: the dest path walk follows links  FAIL: test_a_link_on_the_path_refuses_even_past_the_realpath_check (__main__.Recv3Read7.test_a_link_on_the_path_refuses_even_past_the_realpath_check)
+KILLED   V14 recv: run 3 does not check the receipt is this run's  FAIL: test_another_runs_receipt_stops (__main__.Recv3Read7.test_another_runs_receipt_stops) (case='table')
+KILLED   V15 recv: the receipt's table digest is not compared  FAIL: test_another_runs_receipt_stops (__main__.Recv3Read7.test_another_runs_receipt_stops) (case='table')
+KILLED   V16 recv: the receipt's dest_top is not compared  FAIL: test_another_runs_receipt_stops (__main__.Recv3Read7.test_another_runs_receipt_stops) (case='dest_top')
+KILLED   V17 recv: the receipt's groups are not compared  FAIL: test_another_runs_receipt_stops (__main__.Recv3Read7.test_another_runs_receipt_stops) (case='groups')
+SURVIVED V18 recv: the receipt's member dests are not this table's  
+KILLED   V19 recv: the stream is not read to its end  FAIL: test_an_appended_archive_stops (__main__.Recv3Read7.test_an_appended_archive_stops)
+KILLED   V20 recv: the bytes tarfile read past the last member are dropped  FAIL: test_a_g5_partial_is_staged_sent_and_received_as_partial (__main__.Chain3.test_a_g5_partial_is_staged_sent_and_received_as_partial)
+KILLED   V21 recv: the unbuffered tail is not checked  FAIL: test_an_appended_archive_stops (__main__.Recv3Read7.test_an_appended_archive_stops)
+KILLED   V22 recv: run 3 files go to their final names at once  FAIL: test_a_truncated_transfer_stops_and_publishes_nothing (__main__.Chain3.test_a_truncated_transfer_stops_and_publishes_nothing)
+KILLED   V23 recv: run 3 held files are never published  ERROR: test_staged_sent_and_received_whole (__main__.Chain3.test_staged_sent_and_received_whole)
+KILLED   V24 recv: a table dest may end .verified  FAIL: test_a_table_dest_named_like_a_work_file_is_refused (__main__.Recv.test_a_table_dest_named_like_a_work_file_is_refused) (suffix='.verified')
+KILLED   V25 send3: tar recurses into a directory  FAIL: test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_not_recursed (__main__.Chain3.test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_
+SURVIVED V26 send: the receipt and sums need not be regular files  
+KILLED   V27 send: a blank row the shell strips is sent  FAIL: test_read8_a_trailing_blank_row_in_sums_is_not_sent (__main__.Chain3.test_read8_a_trailing_blank_row_in_sums_is_not_sent)
+KILLED   V28 send: a nested verdict counts  FAIL: test_read8_a_nested_verdict_is_not_the_receipts (__main__.Chain3.test_read8_a_nested_verdict_is_not_the_receipts)
+KILLED   V29 recv: run 3 does not check the receipt accounts for the files  FAIL: test_a_g5h_receipt_listing_an_unstaged_file_stops (__main__.Recv3Read8.test_a_g5h_receipt_listing_an_unstaged_file_stops)
+KILLED   V30 recv: the receipt's members are not compared  FAIL: test_a_receipt_that_accounts_for_other_files_stops (__main__.Recv3Read8.test_a_receipt_that_accounts_for_other_files_stops) (case='no members')
+KILLED   V31 recv: a strict group may list unstaged files  FAIL: test_a_g5h_receipt_listing_an_unstaged_file_stops (__main__.Recv3Read8.test_a_g5h_receipt_listing_an_unstaged_file_stops)
+KILLED   V32 recv: a stream may end without the end marker  FAIL: test_the_end_marker_must_sit_at_the_next_header (__main__.Recv3Read8.test_the_end_marker_must_sit_at_the_next_header) (case='cut right before the marker')
+KILLED   V33 recv: the bytes tarfile read past the last member are not checked  FAIL: test_an_appended_archive_stops (__main__.Recv3Read7.test_an_appended_archive_stops)
+KILLED   V34 recv: a failed publish keeps its final names  FAIL: test_a_publish_failing_after_k_of_n_links_leaves_no_final_name (__main__.Recv3Read8.test_a_publish_failing_after_k_of_n_links_leaves_no_final_name) (group
+KILLED   V35 recv: an unwritten record keeps the final names  FAIL: test_a_record_that_cannot_be_written_leaves_no_final_name (__main__.Recv3Read8.test_a_record_that_cannot_be_written_leaves_no_final_name) (group='g5')
+KILLED   V36 fetch: a newline or tab name passes  FAIL: test_read8_a_hard_link_or_a_newline_name_stops (__main__.Fetch3.test_read8_a_hard_link_or_a_newline_name_stops) (case='newline name')
+KILLED   V37 fetch: a hard-linked job id or log passes  FAIL: test_read8_a_hard_link_or_a_newline_name_stops (__main__.Fetch3.test_read8_a_hard_link_or_a_newline_name_stops) (case='job.jobid hard link')
+KILLED   V38 connect: the special bits are not seen  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   V39 send3h: the fallback's pins are run 3's  FAIL: test_the_shipped_pins_are_the_tables (__main__.Send3.test_the_shipped_pins_are_the_tables)
+KILLED   V40 recv: the dest is opened by its path, not under its checked parent  FAIL: test_the_dest_opens_relative_to_its_checked_parent (__main__.Recv3Read8.test_the_dest_opens_relative_to_its_checked_parent)
+mutants: 72 run of 368 defined, 2 not killed
+runner end=2026-12-16T03:31:10Z secs=3265 rc=1
+end=2026-12-16T03:31:10Z secs=3265 rc=1
+tree clean after

@@ -1,0 +1,8 @@
+reader: codex-school (account), model gpt-6.2-sol, effort high (-c model_reasoning_effort=high), sandbox read-only
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- env CODEX_HOME=$HOME/.codex-school codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <record>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+account=codex-school model=gpt-6.2-sol effort=high start=2026-12-18T21:13:44Z (P01-FILTER PASS line)
+rc=0 end=2026-12-18T21:16:34Z (outside_read.sh rc=0)
+report bytes: 13596; tokens used 132,981; codex.err has no usage-limit or rate-limit line
+p01 filter: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=8ec9f38a37c7690a9708a74e58ef31631a3feb3a14193bbbdc462deeca014c97 (p01-filter.txt)
+packet: git archive of 30594c0dc035b1e0fe59d0742d43ae9312afc29a (the guard package files incl. login/batch scripts, its tests and mutants, the hook and its tests and mutants, class_verify_roster139.py, ensemble_class_verify.py, ensemble_common.py, rounds 1-2 reports and responses), DELTA-3f76f2a2-to-30594c0d.diff (verify-arrays and arrays-a dirs, without connect-vs-arrays-a.diff and the read-r139-2 records), PROMPT.md (= prompt.txt), OMISSIONS.txt (omit.py, omissions.txt: 3 lines). Not committed (copies of tracked files).
+verdict: NOT GO-READY (no BLOCKER; 2 MAJOR, 3 MINOR, 1 NIT). The director's cap (2026-12-18): this is the LAST read on this rev; non-BLOCKER findings are fixed (cheap, tested) or filed, not re-read. Dispositions in response.txt.

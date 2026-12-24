@@ -1,0 +1,11 @@
+# The HIGH read of PR #2046 rev 4 (ops-director's policy: HIGH after the gap-closure read found new defects).
+read: 4
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat PROMPT.txt)" </dev/null
+head read: 74b04343330fc2af0d0404b942247f449eae0a7b (packet: git-show excerpts at that head; read 3 was at 8386cae54278c677739ce030e90b006ea61b2ac0)
+codex.err header: model gpt-6.2-sol, reasoning effort high, sandbox read-only, session 01a26529-a808-7a82-b43c-0ebeb6c50903; tokens used 79,586
+codex-school not tried: out of credits since 11:20Z; reader order codex-school2.
+report.txt: the reader's last message verbatim, with the absolute packet path replaced by <packet>/ (sed, nothing else changed).
+verdict: NO-GO (4 BLOCKER, 3 MAJOR); dispositions in ../README.md, 'The HIGH read of rev 4'. After it, the director's stopping rule (E06): read 5 (HIGH) is the last.

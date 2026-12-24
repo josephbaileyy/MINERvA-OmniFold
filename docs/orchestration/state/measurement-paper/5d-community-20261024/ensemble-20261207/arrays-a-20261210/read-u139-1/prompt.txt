@@ -1,0 +1,30 @@
+You are an adversarial second reader of a launch package for a physics ensemble on a Slurm cluster. The package is
+read-only to you. Everything is in this directory: package.diff (the change under review, against main 316dbc3c), the
+full files at head 9af47d80 under docs/... and nd-unfolding/ensemble/ (the data wrapper ensemble_data.py and its
+ensemble_common.py, which are FROZEN and must NOT change), and the inputs-139 manifest with its README.
+
+The change adds class `universes139` to the (A) arrays package: 175 members run by the wrapper in DEF 139
+REFERENCE-FREE production mode (`--definition 139 --reference-free --input-manifest --validation --roster`), with
+inputs read IN PLACE from pscratch and re-hashed in a preflight census, plus 7 "anchor" members run as DEF 139
+reproductions (C-BIND against stored products) in the first job after the table step, gating main via afterok. The
+generator make_arrays_a_tables.py build_universes_139 writes tables/arrays-a-universes139.json, per-member argv.json,
+and the frozen ensemble-roster/1 TSV. The driver run_arrays_a.py checks it (check_table_139, census_139,
+member_checks reads equality). check_packing_arrays_a.py now checks the first job's anchor waves.
+
+Find defects that would let a WRONG or UNVERIFIED result pass, or make a correct run fail. In particular:
+1. Does every member's cmd satisfy what ensemble_data.py's reference-free mode actually requires (read its code, do not
+   trust the README): C-SAMECODE (validation fields, wrapper digests, the code set incl. flux_universe.py for Flux),
+   C-INPUT (match_input on every pinned read, including what read_pins_by/weight_keys will pin at run time), the roster
+   row lookup? Would any member be refused by the wrapper, or pass while reading something unlisted?
+2. Anchors: are they faithful 139 reproductions of the U-A products (argv, dump pin, read-pins, reference), and does a
+   failed anchor really stop main? Could an anchor pass vacuously?
+3. Census: can a read change between preflight and a later pass without detection (lstat size/mtime only after
+   preflight)? Symlinks, path normalization, anchors' files, the census record's binding to the preflight record.
+4. check_table_139 / member_checks: any check that passes on empty, any refusal that is bypassable, any field the
+   driver trusts from the table without re-deriving.
+5. check_packing: the first-job anchor-wave logic, its skip for classes without anchors, and regressions for the old
+   classes.
+6. plan.json universes139 arithmetic (held node-h, scratch exact ceil, first_time_limit vs two anchor waves).
+7. README claims that the code does not support.
+Report each finding as BLOCKER / MAJOR / MINOR / NIT with file:line, the concrete failure scenario, and the fix. Mark
+what you verified as correct too (briefly). End with a verdict line: GO-READY or NOT GO-READY.

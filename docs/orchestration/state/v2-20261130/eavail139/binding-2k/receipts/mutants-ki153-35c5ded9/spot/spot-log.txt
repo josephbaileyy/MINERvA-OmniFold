@@ -1,0 +1,1 @@
+spot DERIVE_DROPS_A_KEPT_LINE: rc=1 target test_kept_lines_byte_for_byte_in_order='FAIL' broken=1 clone_clean=True

@@ -1,0 +1,36 @@
+cresp139 PRODUCTION (C_resp's 11 rows at DEF 139) at M 976bc4dc: VERDICT PASS by the stated rule (ibu-chi, 2026-12-22).
+The director read both outputs and accepted the class. PRELIMINARY: this certifies the runs. It quotes no result value.
+
+Inputs, each committed unread, then cleared by cov2d (PROT CLEAN) before it was read:
+- submit OUT        submit-20261222T060228Z/   first=63661371 main=63661374 repeat=63661375 array=0-2%3
+- production fetch  fetch-20261222T065228Z/    commit 1cae99e0  s.out acbe8555fa8141eca2551a7d0e5020d6294c92ee0119876f9a82437b3dc12d07
+- class hook        ../cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/
+                                               commit 9d5fd03a  s.out a9c6f1851f621b132b3a178f996dcc03687427fe21ae372c3d30d09677e96b87
+PW: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z
+
+Checks:
+1. Jobs: all 7 COMPLETED 0:0, in the fetch's sacct rows, in the hook's, and in cov2d's status read bb4dabd8.
+   first 290 s; main 837, 831, 805 s; repeat 908, 908, 909 s.
+2. check_packing_arrays_a.py at 976bc4dc on the fetch: rc 0, PACKING PASS. The fetch ends rc=0 with no FETCH-ERROR line.
+3. Every record has class cresp139, deploy commit 976bc4dc, producer c1cba7bf, the table 55e63b2a (the committed
+   tables/arrays-a-cresp139.json) and pass_all true:
+   preflight 7dd45f8f; first 85ebf3cf; main task-0 8e12a04e, task-1 6eb6fbf6, task-2 b50f1c43;
+   repeat task-0 4a86248d, task-1 f9b2be7d, task-2 a92f3f75.
+4. Main members: 11 of 11 at rc 0, verdict PASS, checks PASS, 754 to 791 s each:
+   task-0 nid001636  em_m1, em_p1, meson_m1, meson_p1
+   task-1 nid002164  other_m1, other_p1, proton_m1, proton_p1
+   task-2 nid002728  xtalk_m1, xtalk_p1, zero
+5. C-REPEAT: 3 of 3 PASS, each on another node than its main run. The column and union files are bitwise equal and the
+   product comparison passes:
+   mp1s1_em_m1     nid001636 / nid001596
+   mp1s1_other_m1  nid002164 / nid001616
+   mp1s1_xtalk_m1  nid002728 / nid001636
+6. Class hook (GO-CRESP139-HOOK-1222, one run, rc 0): "CERTIFIED: cresp139, 11 of 11 C_resp rows certified here (DEF 139
+   C-BIND against each U-B 2e product in each main attempt, C-REPEAT witnesses on other nodes, every chain re-hashed)".
+   HOOK RC 0. "PW unchanged: 255 entries".
+   class-manifest.tsv be3aaa0703255a887863f12003b4b4f57389ce53909cf9881aac9685ca407b97
+   class-repeats.tsv  b649f845934abc3fa557d39346a4873f7238b6c0cebd0ff45639ddb8700f751d
+   Both are printed whole in the hook's s.out.txt.
+
+There is no class verifier run: the hook certifies this class itself, because its references are the DEF 139 roster's and not
+the frozen 135 roster's (arrays-a-20261210/README.md, class cresp139).

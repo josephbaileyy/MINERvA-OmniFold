@@ -1,0 +1,275 @@
+# slot runner: scratchpad ki-fix/slot_run.sh (sha256 757c56c8852fa3b3760d614a593a8696f0507d7eaf371bce67f9826c3835b4bc), ops fleet slot 2 GO 2026-12-17 (CLEAR after cov2d's run ENDed 01:37:06Z)
+# each file: (cd <dir> && nice -n 19 python3 -B <file> -v), OMP/OPENBLAS/MKL_NUM_THREADS=1, clean tree at the head
+## run.txt
+START 965ed64ce10b673d0a04c107943535666a5c2a5e part=tests pid=676882 lstart=Thu Dec 17 01:37:41 2026 utc=2026-12-17T01:37:41Z host=omni-fleet
+binding-order3/test_connect_order3.py rc=0 Ran 126 tests in 902.523s  OK (skipped=1) 
+binding-2k/test_connect_2k.py rc=0  OK (skipped=1) [OK] /tmp/tmpa8j0yzbo/c.sh is the derivation of docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh @ d73632b02cc21fdc 
+binding-2k/test_binding_2k.py rc=0 Ran 30 tests in 0.298s  OK 
+END 965ed64ce10b673d0a04c107943535666a5c2a5e part=tests rc=0 clean=yes peak_descendants=14 utc=2026-12-17T02:01:00Z
+
+## test_connect_order3.py -v (full output)
+test_blocks_are_the_pinned_list (__main__.TestDerivedDiffs.test_blocks_are_the_pinned_list) ... ok
+test_check_reports_ok (__main__.TestDerivedDiffs.test_check_reports_ok) ... ok
+test_kept_lines_byte_for_byte_in_order (__main__.TestDerivedDiffs.test_kept_lines_byte_for_byte_in_order) ... ok
+test_shared_gates_are_the_templates (__main__.TestDerivedDiffs.test_shared_gates_are_the_templates)
+the local-gate, power, cert and caffeinate code of both connects is the template's own lines ... ok
+test_spans_and_template_digests_are_pinned (__main__.TestDerivedDiffs.test_spans_and_template_digests_are_pinned) ... ok
+test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal (__main__.TestDerivedDiffs.test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal) ... ok
+test_the_generator_holds_the_same_span_table (__main__.TestDerivedDiffs.test_the_generator_holds_the_same_span_table) ... ok
+test_the_stage_quota_block_is_verbatim (__main__.TestDerivedDiffs.test_the_stage_quota_block_is_verbatim) ... ok
+test_build_ok_counts_the_receipt (__main__.TestFetch.test_build_ok_counts_the_receipt) ... ok
+test_c_null_line_names_the_references (__main__.TestFetch.test_c_null_line_names_the_references) ... ok
+test_flatten_and_order3_lines_are_exact (__main__.TestFetch.test_flatten_and_order3_lines_are_exact) ... ok
+test_good_fetch (__main__.TestFetch.test_good_fetch) ... ok
+test_good_fetch_leaves_its_records_and_no_temp (__main__.TestFetch.test_good_fetch_leaves_its_records_and_no_temp) ... ok
+test_missing_product (__main__.TestFetch.test_missing_product) ... ok
+test_pass_lines_exactly_once (__main__.TestFetch.test_pass_lines_exactly_once) ... ok
+test_phi_t_digest (__main__.TestFetch.test_phi_t_digest) ... ok
+test_receipt_paths_must_be_plain (__main__.TestFetch.test_receipt_paths_must_be_plain) ... ok
+test_receipt_schema_tree_and_rows (__main__.TestFetch.test_receipt_schema_tree_and_rows) ... ok
+test_remote_rehash_must_match (__main__.TestFetch.test_remote_rehash_must_match) ... ok
+test_remote_stat_refuses_links_extra_links_and_sizes (__main__.TestFetch.test_remote_stat_refuses_links_extra_links_and_sizes) ... ok
+test_stage_pass_copy_is_bytes (__main__.TestFetch.test_stage_pass_copy_is_bytes) ... ok
+test_stop_line (__main__.TestFetch.test_stop_line) ... ok
+test_stop_line_on_stderr_is_a_stop (__main__.TestFetch.test_stop_line_on_stderr_is_a_stop) ... ok
+test_tar_members_refused (__main__.TestFetch.test_tar_members_refused) ... ok
+test_unlogged_job_makes_no_call (__main__.TestFetch.test_unlogged_job_makes_no_call) ... ok
+test_verify_not_clean (__main__.TestFetch.test_verify_not_clean) ... ok
+test_wrong_qos_or_state (__main__.TestFetch.test_wrong_qos_or_state) ... ok
+test_awake_darwin_arm_is_the_template_lines (__main__.TestPortability.test_awake_darwin_arm_is_the_template_lines) ... ok
+test_awake_dispatch_by_os_fails_closed (__main__.TestPortability.test_awake_dispatch_by_os_fails_closed) ... ok
+test_awake_span_is_one_and_the_same_in_both_connects (__main__.TestPortability.test_awake_span_is_one_and_the_same_in_both_connects) ... ok
+test_darwin_run_holds_caffeinate (__main__.TestPortability.test_darwin_run_holds_caffeinate) ... skipped 'the Darwin keep-awake (macOS only)'
+test_exec_trace_control_detects_forbidden_tools (__main__.TestPortability.test_exec_trace_control_detects_forbidden_tools) ... ok
+test_linux_arms_name_no_macos_tool (__main__.TestPortability.test_linux_arms_name_no_macos_tool) ... ok
+test_linux_awake_needs_the_fleet_predicate_pass (__main__.TestPortability.test_linux_awake_needs_the_fleet_predicate_pass) ... ok
+test_linux_awake_records_this_runs_predicate (__main__.TestPortability.test_linux_awake_records_this_runs_predicate) ... ok
+test_linux_host_not_in_the_allowlist_makes_no_call (__main__.TestPortability.test_linux_host_not_in_the_allowlist_makes_no_call) ... ok
+test_linux_runs_exec_no_macos_tool (__main__.TestPortability.test_linux_runs_exec_no_macos_tool) ... ok
+test_outputs_are_private_under_an_inherited_umask_0002 (__main__.TestPortability.test_outputs_are_private_under_an_inherited_umask_0002) ... ok
+test_umask_077_comes_before_any_mkdir (__main__.TestPortability.test_umask_077_comes_before_any_mkdir) ... ok
+test_a_directory_appearing_at_file_is_not_a_record (__main__.TestRec.test_a_directory_appearing_at_file_is_not_a_record) ... ok
+test_a_failing_command_leaves_no_file (__main__.TestRec.test_a_failing_command_leaves_no_file) ... ok
+test_a_failing_middle_of_a_group_leaves_no_file (__main__.TestRec.test_a_failing_middle_of_a_group_leaves_no_file) ... ok
+test_a_good_record (__main__.TestRec.test_a_good_record) ... ok
+test_an_existing_file_or_link_is_refused_and_kept (__main__.TestRec.test_an_existing_file_or_link_is_refused_and_kept) ... ok
+test_an_unwritable_directory_leaves_no_file (__main__.TestRec.test_an_unwritable_directory_leaves_no_file) ... ok
+test_every_record_write_in_both_connects_is_checked (__main__.TestRec.test_every_record_write_in_both_connects_is_checked) ... ok
+test_rec_removes_only_its_own_temp (__main__.TestRec.test_rec_removes_only_its_own_temp) ... ok
+test_same_function_in_both_connects (__main__.TestRec.test_same_function_in_both_connects) ... ok
+test_usage (__main__.TestRec.test_usage) ... ok
+test_a_clean_end (__main__.TestRecordEnd.test_a_clean_end) ... ok
+test_a_failed_end_record_ends_in_7 (__main__.TestRecordEnd.test_a_failed_end_record_ends_in_7) ... ok
+test_a_failed_jobid_record_is_named_and_the_run_goes_on (__main__.TestRecordEnd.test_a_failed_jobid_record_is_named_and_the_run_goes_on) ... ok
+test_an_earlier_failed_record_ends_in_7 (__main__.TestRecordEnd.test_an_earlier_failed_record_ends_in_7) ... ok
+test_a_live_caf_lets_a_long_call_finish (__main__.TestSshLiveSupervision.test_a_live_caf_lets_a_long_call_finish) ... ok
+test_a_stopped_child_is_still_ended (__main__.TestSshLiveSupervision.test_a_stopped_child_is_still_ended) ... ok
+test_a_zombie_caf_starts_no_ssh (__main__.TestSshLiveSupervision.test_a_zombie_caf_starts_no_ssh) ... ok
+test_alive_is_false_for_a_zombie (__main__.TestSshLiveSupervision.test_alive_is_false_for_a_zombie) ... ok
+test_caf_dying_mid_call_kills_the_child_and_refuses (__main__.TestSshLiveSupervision.test_caf_dying_mid_call_kills_the_child_and_refuses) ... ok
+test_dead_caf_before_the_call_starts_no_ssh (__main__.TestSshLiveSupervision.test_dead_caf_before_the_call_starts_no_ssh) ... ok
+test_launcher_killed_and_unreaped_kills_the_child (__main__.TestSshLiveSupervision.test_launcher_killed_and_unreaped_kills_the_child) ... ok
+test_launcher_killed_mid_call_kills_the_child (__main__.TestSshLiveSupervision.test_launcher_killed_mid_call_kills_the_child) ... ok
+test_launcher_killed_with_caf_alive_kills_the_child (__main__.TestSshLiveSupervision.test_launcher_killed_with_caf_alive_kills_the_child) ... ok
+test_same_function_in_both_connects (__main__.TestSshLiveSupervision.test_same_function_in_both_connects) ... ok
+test_stdin_and_status_pass_through (__main__.TestSshLiveSupervision.test_stdin_and_status_pass_through) ... ok
+test_ack_and_go_required (__main__.TestStage.test_ack_and_go_required) ... ok
+test_archive_size_or_listing_wrong (__main__.TestStage.test_archive_size_or_listing_wrong) ... ok
+test_call_order_and_environments (__main__.TestStage.test_call_order_and_environments) ... ok
+test_check_only_makes_no_call (__main__.TestStage.test_check_only_makes_no_call) ... ok
+test_exemptions_refused (__main__.TestStage.test_exemptions_refused) ... ok
+test_good_stage (__main__.TestStage.test_good_stage) ... ok
+test_mkroot_failure (__main__.TestStage.test_mkroot_failure) ... ok
+test_out_exists_refuses (__main__.TestStage.test_out_exists_refuses) ... ok
+test_pass_needs_both_records (__main__.TestStage.test_pass_needs_both_records) ... ok
+test_preflight_each_status_is_checked (__main__.TestStage.test_preflight_each_status_is_checked) ... ok
+test_preflight_lines_are_exact (__main__.TestStage.test_preflight_lines_are_exact) ... ok
+test_preflight_not_a_login_node (__main__.TestStage.test_preflight_not_a_login_node) ... ok
+test_preflight_root_and_ancestors (__main__.TestStage.test_preflight_root_and_ancestors) ... ok
+test_preflight_stderr_is_kept_apart (__main__.TestStage.test_preflight_stderr_is_kept_apart) ... ok
+test_preflight_tools (__main__.TestStage.test_preflight_tools) ... ok
+test_quota_over_refuses_before_mkroot (__main__.TestStage.test_quota_over_refuses_before_mkroot) ... ok
+test_refs_not_all_copied (__main__.TestStage.test_refs_not_all_copied) ... ok
+test_short_cert_refuses_before_any_call (__main__.TestStage.test_short_cert_refuses_before_any_call) ... ok
+test_stage_nonzero_without_stop_line (__main__.TestStage.test_stage_nonzero_without_stop_line) ... ok
+test_stage_pass_file_not_pass (__main__.TestStage.test_stage_pass_file_not_pass) ... ok
+test_stage_pass_line_count (__main__.TestStage.test_stage_pass_line_count) ... ok
+test_stage_stop (__main__.TestStage.test_stage_stop) ... ok
+test_the_archive_row_must_sit_under_its_directory (__main__.TestStage.test_the_archive_row_must_sit_under_its_directory) ... ok
+test_usage_refusals_make_no_call (__main__.TestStage.test_usage_refusals_make_no_call) ... ok
+test_a_failed_download_still_refuses (__main__.TestStageRc.test_a_failed_download_still_refuses) ... ok
+test_a_failed_rc_receipt_does_not_stop_the_pass_checks (__main__.TestStageRc.test_a_failed_rc_receipt_does_not_stop_the_pass_checks) ... ok
+test_a_stop_after_binary_bytes_is_found (__main__.TestStopScan.test_a_stop_after_binary_bytes_is_found) ... ok
+test_after_a_stop_every_refusal_of_the_fetch_exits_8 (__main__.TestStopScan.test_after_a_stop_every_refusal_of_the_fetch_exits_8) ... ok
+test_an_unreadable_log_counts_as_a_stop (__main__.TestStopScan.test_an_unreadable_log_counts_as_a_stop) ... ok
+test_an_unwritable_receipt_keeps_the_stop (__main__.TestStopScan.test_an_unwritable_receipt_keeps_the_stop) ... ok
+test_no_stop_is_an_empty_record (__main__.TestStopScan.test_no_stop_is_an_empty_record) ... ok
+test_stage_prints_a_stop_before_its_downloads (__main__.TestStopScan.test_stage_prints_a_stop_before_its_downloads) ... ok
+test_stage_stop_branch_uses_the_scan_not_the_receipt (__main__.TestStopScan.test_stage_stop_branch_uses_the_scan_not_the_receipt) ... ok
+test_the_scan_is_safe_under_errexit (__main__.TestStopScan.test_the_scan_is_safe_under_errexit) ... ok
+test_call_order_and_scope (__main__.TestSubmit.test_call_order_and_scope) ... ok
+test_canonical_refuses (__main__.TestSubmit.test_canonical_refuses) ... ok
+test_check_only_makes_no_call (__main__.TestSubmit.test_check_only_makes_no_call) ... ok
+test_deploy_check_failure (__main__.TestSubmit.test_deploy_check_failure) ... ok
+test_deploy_fragment_refuses_for_real (__main__.TestSubmit.test_deploy_fragment_refuses_for_real) ... ok
+test_exempt_grammar_is_base_id_only (__main__.TestSubmit.test_exempt_grammar_is_base_id_only)
+a task or array-range form in the ack itself refuses 3 before any call ... ok
+test_fence (__main__.TestSubmit.test_fence) ... ok
+test_fence_base_id_refusals (__main__.TestSubmit.test_fence_base_id_refusals)
+each row is listed with an ack that must NOT cover it: the second fence refuses 5 and nothing is submitted ... ok
+test_fence_exempts_a_pending_array_by_its_base_id (__main__.TestSubmit.test_fence_exempts_a_pending_array_by_its_base_id) ... ok
+test_fence_exempts_running_tasks_by_base_id (__main__.TestSubmit.test_fence_exempts_running_tasks_by_base_id) ... ok
+test_fence_sees_hidden_partition_jobs (__main__.TestSubmit.test_fence_sees_hidden_partition_jobs) ... ok
+test_good_submit (__main__.TestSubmit.test_good_submit) ... ok
+test_gpu_gate_checks_the_job_scripts_binding (__main__.TestSubmit.test_gpu_gate_checks_the_job_scripts_binding) ... ok
+test_gpu_gate_passes_and_prints_the_balance (__main__.TestSubmit.test_gpu_gate_passes_and_prints_the_balance) ... ok
+test_gpu_gate_passes_at_exactly_half (__main__.TestSubmit.test_gpu_gate_passes_at_exactly_half) ... ok
+test_gpu_gate_refuses_before_sbatch (__main__.TestSubmit.test_gpu_gate_refuses_before_sbatch) ... ok
+test_purge_listing_names_exactly_the_reused_inputs (__main__.TestSubmit.test_purge_listing_names_exactly_the_reused_inputs) ... ok
+test_purge_margin_refuses (__main__.TestSubmit.test_purge_margin_refuses) ... ok
+test_puts_refuse_existing_files (__main__.TestSubmit.test_puts_refuse_existing_files) ... ok
+test_quota_over (__main__.TestSubmit.test_quota_over) ... ok
+test_remote_digest_mismatch (__main__.TestSubmit.test_remote_digest_mismatch) ... ok
+test_remote_sha_covers_every_pinned_file (__main__.TestSubmit.test_remote_sha_covers_every_pinned_file) ... ok
+test_submitted_row_must_verify (__main__.TestSubmit.test_submitted_row_must_verify) ... ok
+test_usage_refusals_make_no_call (__main__.TestSubmit.test_usage_refusals_make_no_call) ... ok
+test_a_failed_call_with_no_id_is_the_plain_refusal (__main__.TestSubmitLog.test_a_failed_call_with_no_id_is_the_plain_refusal) ... ok
+test_a_good_call_goes_on (__main__.TestSubmitLog.test_a_good_call_goes_on) ... ok
+test_a_printed_id_from_a_failed_call_is_logged (__main__.TestSubmitLog.test_a_printed_id_from_a_failed_call_is_logged) ... ok
+test_a_printed_id_is_logged_under_errexit (__main__.TestSubmitLog.test_a_printed_id_is_logged_under_errexit) ... ok
+
+----------------------------------------------------------------------
+Ran 126 tests in 902.523s
+
+OK (skipped=1)
+
+## test_connect_2k.py -v (full output)
+test_an_anchor_that_is_not_once_refuses (__main__.TestDerivation.test_an_anchor_that_is_not_once_refuses) ... ok
+test_block_list_is_pinned (__main__.TestDerivation.test_block_list_is_pinned) ... ok
+test_check_wants_bytes_regular_file_and_exec_bit (__main__.TestDerivation.test_check_wants_bytes_regular_file_and_exec_bit) ... [DRIFT] /tmp/tmpa8j0yzbo/crlf.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmpa8j0yzbo/link.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmpa8j0yzbo/noexec.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmpa8j0yzbo/part.sh is not the derivation (bytes, a regular file, the exec bit)
+ok
+test_committed_connect_is_the_derivation (__main__.TestDerivation.test_committed_connect_is_the_derivation) ... skipped 'config-139.json not committed yet: the fixture connect is generated in setUpModule'
+test_config_must_be_the_generator_output_on_a_tracked_receipt (__main__.TestDerivation.test_config_must_be_the_generator_output_on_a_tracked_receipt) ... ok
+test_gate_binds_checks_the_launchers_long_forms (__main__.TestDerivation.test_gate_binds_checks_the_launchers_long_forms) ... ok
+test_generated_connect_names_no_order3_artifact (__main__.TestDerivation.test_generated_connect_names_no_order3_artifact) ... ok
+test_generated_connect_parses (__main__.TestDerivation.test_generated_connect_parses)
+bash -n on the generated connect: an apostrophe inside a single-quoted python block breaks it (read 2 fix). ... ok
+test_kept_lines_byte_for_byte_in_order (__main__.TestDerivation.test_kept_lines_byte_for_byte_in_order) ... ok
+test_kept_parent_lines_named_here (__main__.TestDerivation.test_kept_parent_lines_named_here)
+Test-owned literals: order 3 lines the derivation must keep verbatim (the cert, the fence, the ... ok
+test_need_bytes_from_the_deploy_receipt (__main__.TestDerivation.test_need_bytes_from_the_deploy_receipt) ... ok
+test_no_config_refuses (__main__.TestDerivation.test_no_config_refuses) ... ok
+test_no_env_script_or_placeholder (__main__.TestDerivation.test_no_env_script_or_placeholder) ... ok
+test_parent_drift_refuses (__main__.TestDerivation.test_parent_drift_refuses) ... ok
+test_parent_pin_is_the_live_parent (__main__.TestDerivation.test_parent_pin_is_the_live_parent) ... ok
+test_pinned_files_cover_the_job_imports (__main__.TestDerivation.test_pinned_files_cover_the_job_imports)
+Independently of JOB_FILES: the launcher's python targets and every repo module they import by name. ... ok
+test_render_checks_the_config (__main__.TestDerivation.test_render_checks_the_config) ... ok
+test_rung_grid_is_pvl_lib (__main__.TestDerivation.test_rung_grid_is_pvl_lib)
+The evidence's axes and edges are pvl_lib's (imported here), as JSON argv of the generated connect. ... ok
+test_a_cells_file_is_refused (__main__.TestFetch.test_a_cells_file_is_refused) ... ok
+test_a_large_output_is_not_fetched_and_refuses (__main__.TestFetch.test_a_large_output_is_not_fetched_and_refuses) ... ok
+test_good_fetch (__main__.TestFetch.test_good_fetch) ... ok
+test_input_rehash_after_the_job (__main__.TestFetch.test_input_rehash_after_the_job) ... ok
+test_input_walk_command_run_for_real (__main__.TestFetch.test_input_walk_command_run_for_real)
+The fetch's own remote input command, run here with /pscratch/sd/j/josephrb rewritten to a temp scratch: ... ok
+test_input_walk_refuses_a_link_after_the_job (__main__.TestFetch.test_input_walk_refuses_a_link_after_the_job) ... ok
+test_inventories_required (__main__.TestFetch.test_inventories_required) ... ok
+test_listed_sha_must_match (__main__.TestFetch.test_listed_sha_must_match) ... ok
+test_listing_must_equal_the_fetch (__main__.TestFetch.test_listing_must_equal_the_fetch) ... ok
+test_listing_refuses_a_link (__main__.TestFetch.test_listing_refuses_a_link) ... ok
+test_listing_sizes_equal_the_fetch (__main__.TestFetch.test_listing_sizes_equal_the_fetch)
+A canned tar; the remote log then grows: the listing's size is not the fetched size. ... ok
+test_missing_vertex_file (__main__.TestFetch.test_missing_vertex_file) ... ok
+test_prep_lines (__main__.TestFetch.test_prep_lines) ... ok
+test_ratio_numbers_follow_rho_k_and_the_pz_cut (__main__.TestFetch.test_ratio_numbers_follow_rho_k_and_the_pz_cut)
+read 2 of stages 1+2: the numbers row_weight and the (B) table use, tied to the row's rho, label, k and the ... ok
+test_ratios_inputs_and_code_must_be_the_pins (__main__.TestFetch.test_ratios_inputs_and_code_must_be_the_pins) ... ok
+test_remote_rehash_must_match (__main__.TestFetch.test_remote_rehash_must_match)
+A canned tar of the job's files; the remote copy then changes, at the SAME size: only the re-hash sees it. ... ok
+test_remote_stat_refuses_links (__main__.TestFetch.test_remote_stat_refuses_links) ... ok
+test_stop_line (__main__.TestFetch.test_stop_line) ... ok
+test_stop_line_on_stderr_is_a_stop (__main__.TestFetch.test_stop_line_on_stderr_is_a_stop) ... ok
+test_tar_link_duplicate_and_size_refused (__main__.TestFetch.test_tar_link_duplicate_and_size_refused) ... ok
+test_tar_members_refused (__main__.TestFetch.test_tar_members_refused) ... ok
+test_unlogged_job_makes_no_call (__main__.TestFetch.test_unlogged_job_makes_no_call) ... ok
+test_unusable_ratio_content (__main__.TestFetch.test_unusable_ratio_content)
+read 1 of stages 1+2: the content row_weight and the 139 table need, file by file. ... ok
+test_wrong_qos_or_state (__main__.TestFetch.test_wrong_qos_or_state) ... ok
+test_call_order (__main__.TestSubmit.test_call_order) ... ok
+test_canonical_and_purge_lists_are_the_inputs_read (__main__.TestSubmit.test_canonical_and_purge_lists_are_the_inputs_read) ... ok
+test_canonical_command_run_for_real (__main__.TestSubmit.test_canonical_command_run_for_real)
+The connect's own canonical remote command, run here with /pscratch/sd/j/josephrb rewritten to a temp ... ok
+test_canonical_refuses_before_test_only (__main__.TestSubmit.test_canonical_refuses_before_test_only) ... ok
+test_cert_too_short_refuses_before_any_call (__main__.TestSubmit.test_cert_too_short_refuses_before_any_call) ... ok
+test_check_only_makes_no_call (__main__.TestSubmit.test_check_only_makes_no_call) ... ok
+test_cpu_gate_reads_the_launcher_nodes (__main__.TestSubmit.test_cpu_gate_reads_the_launcher_nodes) ... ok
+test_deploy_requires_a_new_root (__main__.TestSubmit.test_deploy_requires_a_new_root) ... ok
+test_fence (__main__.TestSubmit.test_fence) ... ok
+test_good_submit (__main__.TestSubmit.test_good_submit) ... ok
+test_input_rehash_before_the_job (__main__.TestSubmit.test_input_rehash_before_the_job) ... ok
+test_input_rehash_before_the_job_covers_exactly_the_inputs_read (__main__.TestSubmit.test_input_rehash_before_the_job_covers_exactly_the_inputs_read) ... ok
+test_input_rows_refuse_two_pins_for_one_path (__main__.TestSubmit.test_input_rows_refuse_two_pins_for_one_path) ... ok
+test_no_registration_row_is_reported (__main__.TestSubmit.test_no_registration_row_is_reported) ... ok
+test_out_exists_refuses (__main__.TestSubmit.test_out_exists_refuses) ... ok
+test_purge_margin_refuses (__main__.TestSubmit.test_purge_margin_refuses) ... ok
+test_remote_digest_mismatch (__main__.TestSubmit.test_remote_digest_mismatch) ... ok
+test_remote_sha_covers_every_pinned_file (__main__.TestSubmit.test_remote_sha_covers_every_pinned_file) ... ok
+test_test_only_refusal (__main__.TestSubmit.test_test_only_refusal) ... ok
+test_usage_refusals_make_no_call (__main__.TestSubmit.test_usage_refusals_make_no_call) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 495.927s
+
+OK (skipped=1)
+[OK] /tmp/tmpa8j0yzbo/c.sh is the derivation of docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh @ d73632b02cc21fdc
+
+## test_binding_2k.py -v (full output)
+test_a_135_vertex_is_refused (__main__.CDef.test_a_135_vertex_is_refused) ... ok
+test_all_139_passes (__main__.CDef.test_all_139_passes) ... ok
+test_unlabeled_sha_and_definition_refusals (__main__.CDef.test_unlabeled_sha_and_definition_refusals) ... ok
+test_central_cross_check_refuses_a_mismatch (__main__.Config.test_central_cross_check_refuses_a_mismatch) ... ok
+test_consumers_find_their_keys (__main__.Config.test_consumers_find_their_keys)
+pvl_cells.py and pvl_ratios.py read rungs[rung].npz/.nc.e, ratio.stat_max, reference, vertices.*. ... ok
+test_duplicate_and_malformed_products (__main__.Config.test_duplicate_and_malformed_products) ... ok
+test_nested_products_are_not_slots (__main__.Config.test_nested_products_are_not_slots)
+read 2 of stages 1+2: order 3's FETCH accepts nested products (its writer lists both trees recursively); ... ok
+test_receipt_refusals (__main__.Config.test_receipt_refusals) ... ok
+test_reference_and_vertices_are_receipt_products (__main__.Config.test_reference_and_vertices_are_receipt_products) ... ok
+test_slots_equal_independent_records (__main__.Config.test_slots_equal_independent_records) ... ok
+test_write_then_check_then_drift (__main__.Config.test_write_then_check_then_drift) ... ok
+test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused (__main__.EnvChecks.test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused) ... ok
+test_a_wrong_prefix_is_refused (__main__.EnvChecks.test_a_wrong_prefix_is_refused) ... ok
+test_the_good_environment_passes (__main__.EnvChecks.test_the_good_environment_passes) ... ok
+test_the_version_must_be_exactly_3_11 (__main__.EnvChecks.test_the_version_must_be_exactly_3_11) ... ok
+test_a_clean_deploy_passes_e8 (__main__.LauncherRefusals.test_a_clean_deploy_passes_e8)
+The control for E8: a clean deploy at its pin is not refused by the deploy check; it reaches E7 (read 1 #16: ... ok
+test_a_failed_activation_is_refused (__main__.LauncherRefusals.test_a_failed_activation_is_refused)
+E7: a clean deploy at its pin, on a host without the conda 24.10.0 hook: the activation refuses (exit 2) ... ok
+test_a_failed_git_status_counts_as_dirty (__main__.LauncherRefusals.test_a_failed_git_status_counts_as_dirty)
+E8: a deploy whose HEAD resolves but whose status fails (a corrupt index) is refused, not counted clean. ... ok
+test_a_failed_ls_files_counts_as_dirty (__main__.LauncherRefusals.test_a_failed_ls_files_counts_as_dirty)
+E8: a git whose ls-files fails (status still works) is refused as dirty, not counted clean. ... ok
+test_a_rung_list_is_refused (__main__.LauncherRefusals.test_a_rung_list_is_refused) ... ok
+test_a_wrong_deploy_is_refused (__main__.LauncherRefusals.test_a_wrong_deploy_is_refused) ... ok
+test_assume_unchanged_or_skip_worktree_counts_as_dirty (__main__.LauncherRefusals.test_assume_unchanged_or_skip_worktree_counts_as_dirty)
+E8 (KI 129): an edit hidden behind assume-unchanged or skip-worktree is refused, though git status is empty. ... ok
+test_nocasematch_does_not_hide_an_assume_unchanged_entry (__main__.LauncherRefusals.test_nocasematch_does_not_hide_an_assume_unchanged_entry)
+E8 (read 1 #14): an inherited nocasematch (here from BASH_ENV) would read the tag h as H; the check unsets it. ... ok
+test_check_wants_bytes_regular_file_and_exec_bit (__main__.PrepDerivation.test_check_wants_bytes_regular_file_and_exec_bit) ... ok
+test_committed_launcher_is_the_derivation (__main__.PrepDerivation.test_committed_launcher_is_the_derivation) ... ok
+test_only_the_table_changes (__main__.PrepDerivation.test_only_the_table_changes) ... ok
+test_parent_drift_refuses (__main__.PrepDerivation.test_parent_drift_refuses) ... ok
+test_parent_pin_is_the_live_parent (__main__.PrepDerivation.test_parent_pin_is_the_live_parent) ... ok
+test_ratios_only (__main__.PrepDerivation.test_ratios_only)
+E6 (DIR-RULING-2K-RATIOS-ONLY-20261214): the one step loop runs ratios and never cells. ... ok
+test_the_job_is_one_m3246_g_gpu_node (__main__.PrepDerivation.test_the_job_is_one_m3246_g_gpu_node)
+E9 (the director, 2026-12-15): one m3246_g gpu node, requested as every m3246_g job here is. ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.298s
+
+OK

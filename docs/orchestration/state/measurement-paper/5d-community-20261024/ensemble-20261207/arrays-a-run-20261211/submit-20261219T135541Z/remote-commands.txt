@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 68273e627981993d03c901b6ed918719edbe2532 submit seeds /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261219T130718Z/debug/debug-run.json:26a2f92dcfb9efb9503904f7ab7696cab4f60a8daac379b301730f3b07e106f9

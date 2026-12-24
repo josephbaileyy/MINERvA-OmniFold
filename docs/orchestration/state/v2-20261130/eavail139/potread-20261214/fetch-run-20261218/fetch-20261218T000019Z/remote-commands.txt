@@ -1,0 +1,1 @@
+s saul.nersc.gov exec env -u BASH_ENV -u ENV timeout -k 10 900 nice -n 19 bash -s fetch eav139-potread-20261217T234128Z

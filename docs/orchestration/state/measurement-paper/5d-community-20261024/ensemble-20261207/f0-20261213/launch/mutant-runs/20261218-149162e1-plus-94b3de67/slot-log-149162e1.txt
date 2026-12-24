@@ -1,0 +1,9 @@
+CHAIN start 2026-12-18T01:51:40Z pid=4077335
+CENSUS gates 2026-12-18T01:51:40Z: []
+START gates head=149162e1d22167abead86b1baa9f1ddcbe1d7b10 2026-12-18T01:51:40Z nice=19 BLAS=1 stop=7200s
+END gates head=149162e1d22167abead86b1baa9f1ddcbe1d7b10 2026-12-18T02:30:11Z rc=1 last=[MUTANTS killed=159/161 survivors=C5-packsmoke-cpu,P7-count-free]
+CENSUS launch 2026-12-18T02:30:11Z: []
+START launch head=149162e1d22167abead86b1baa9f1ddcbe1d7b10 2026-12-18T02:30:11Z nice=19 BLAS=1 stop=21600s
+END launch head=149162e1d22167abead86b1baa9f1ddcbe1d7b10 2026-12-18T08:30:11Z rc=124 last=[H3-jobid-unchecked KILLED rc=1 ['FAILED (failures=1)']]
+ABORT chain after launch rc=124: not a full run 2026-12-18T08:30:11Z
+CHAIN done 2026-12-18T08:30:11Z ABORTED

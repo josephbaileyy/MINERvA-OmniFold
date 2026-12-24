@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import io
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -362,6 +365,88 @@ class Readout(unittest.TestCase):
 
     def test_pilot_run_pass_all_false(self):
         self.defect(lambda f: f.files["main/pilot-run.json"].update(pass_all=False), "pilot-run", None, None)
+
+    # --- --out is written all at once or not at all (KNOWN_ISSUES row 160)
+    def main_rc(self, out):
+        fetch, sub, _ = self.fx.write(self.d)
+        return R.main(["--fetch", str(fetch), "--submit", str(sub), "--tables", str(TABLES), "--out", str(out)])
+
+    def leftovers(self, out):
+        return sorted(x.name for x in out.parent.iterdir() if x.name.startswith(f".{out.name}."))
+
+    def test_out_is_written_whole_and_no_temp_remains(self):
+        out = self.d / "o" / "readout.json"
+        out.parent.mkdir()
+        rc = self.main_rc(out)
+        self.assertEqual(rc, 4)
+        self.assertEqual(json.loads(out.read_text())["verdict"]["pilot"], "INCOMPLETE")
+        self.assertEqual(self.leftovers(out), [])
+        self.assertEqual(sorted(x.name for x in out.parent.iterdir()), ["readout.json"])
+
+    def test_an_existing_out_is_refused_and_kept(self):
+        out = self.d / "o" / "readout.json"
+        out.parent.mkdir()
+        out.write_text("earlier\n")
+        with redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()) as so:
+            rc = self.main_rc(out)
+        self.assertEqual(rc, 2)
+        self.assertIn("REFUSED: cannot write --out", err.getvalue())
+        self.assertEqual(so.getvalue(), "")
+        self.assertEqual(out.read_text(), "earlier\n")
+        self.assertEqual(self.leftovers(out), [])
+
+    def failing(self, where):
+        out = self.d / "o" / "readout.json"
+        out.parent.mkdir()
+        real_fdopen, real_link = R.os.fdopen, R.os.link
+
+        class Half:
+            def __init__(self, fh):
+                self.fh = fh
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                self.fh.close()
+                if where == "close" and exc[0] is None:
+                    raise OSError(28, "No space left on device (test)")
+                return False
+
+            def write(self, text):
+                self.fh.write(text[: len(text) // 2])
+                self.fh.flush()
+                if where == "write":
+                    raise OSError(28, "No space left on device (test)")
+
+        def fdopen(fd, *a, **k):
+            return Half(real_fdopen(fd, *a, **k))
+
+        def link(src, dst, *a, **k):
+            if where == "link":
+                raise OSError(5, "Input/output error (test)")
+            return real_link(src, dst, *a, **k)
+
+        with mock.patch.object(R.os, "fdopen", fdopen), mock.patch.object(R.os, "link", link), \
+                redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()) as so:
+            rc = self.main_rc(out)
+        return rc, out, err.getvalue(), so.getvalue()
+
+    def test_a_failed_write_close_or_link_leaves_nothing_and_refuses(self):
+        base = self.d
+        try:
+            for where in ("write", "close", "link"):
+                with self.subTest(where=where):
+                    self.d = base / where
+                    self.d.mkdir()
+                    rc, out, err, so = self.failing(where)
+                    self.assertEqual(rc, 2)
+                    self.assertIn("REFUSED: cannot write --out", err)
+                    self.assertEqual(so, "", "the verdict lines must not print after a failed write")
+                    self.assertFalse(out.exists(), "a partial readout was left in place")
+                    self.assertEqual(self.leftovers(out), [])
+        finally:
+            self.d = base
 
 
 class RealFetchFormat(unittest.TestCase):

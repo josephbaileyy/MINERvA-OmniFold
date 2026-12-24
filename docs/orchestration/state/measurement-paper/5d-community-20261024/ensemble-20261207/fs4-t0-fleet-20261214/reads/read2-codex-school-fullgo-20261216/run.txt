@@ -1,0 +1,17 @@
+reader: codex (headless exec), via ~/director-tools/hub/outside_read.sh (P01)
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (-c model_reasoning_effort=high); the director's HIGH floor for a critical-path launch read
+argv: bash ~/director-tools/hub/outside_read.sh <pkt> <this dir> -- env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <out>/last.md "<prompt: R1, R2, the 5.5 gate, launcher/tool agreement, project() use, receipt checks, tests and mutants, reserve>"
+filter: PASS (utc=2026-12-16T22:44:29Z); finished 2026-12-16T22:47:39Z, rc 0, report 7712 B, no limit error in stderr
+packet: excerpts at cc0e24c457e40426d8e83c75642da5c4611d23bc: code-delta.diff (git diff origin/main...HEAD of connect_fs4_t0.sh, test_t0_fleet.py, mutants_t0_fleet.py), reprice_t0_full.py, test_reprice_t0_full.py, connect full-gate excerpt, estimator_stability_probe.py at M (read_queue..project), sbatch_fs4_t0.sh at M (excerpt), fs4-readout's capgate_inputs.py (012bdba2), RULING.txt. README.md left out: its diff trips the P01 marker check.
+first attempt: packet at 2ead53ee REFUSED by the filter (an email-shaped fixture identity in the test; a marker in the README diff). Nothing was sent, and that record was deleted. The test identity was changed in cc0e24c4.
+verdict: FAIL. Every item is fixed in the commit after cc0e24c4 (see its message):
+- BLOCKER, the launcher passing a receipt the tool rejects: the launcher now requires the committed reprice-<job>.txt naming full-go.txt's blob, with pass true and the schema; it refuses node-*/STOP and FAILED; reprice --check re-derives both files. Mutants gonodestop, gorecord, goblob, gorecpass.
+- MAJOR, exit 3 instead of 8 with no finished C3 row: an unfinished smoke row is NoRate, exit 8, nothing written. CLI test with --write.
+- MAJOR, rounding each node before summing: total and max are rounded up once, after summing. Test.
+- MAJOR, nan stamps: stamps must match an epoch-number pattern, be finite, and have end > start. Test (nan, inf, short, two numbers, empty).
+- MAJOR, node-00 alias: any node directory other than node-0 or node-1 refuses. Test.
+- MAJOR, READOUT/DONE whitespace: read as the launcher reads them (trailing newlines only). Test.
+- MAJOR, producer tests: a pass inside (5.4, 5.5] (875 s/unfold gives 5.4445), R1 at the CLI, the 6.0 clamp, and --check are added.
+- MINOR, readout beyond its 600 s reserve: not changed. The TimeLimit bounds the charge at 6.0 and the window hold stays 6.0 (ops); the README records it.

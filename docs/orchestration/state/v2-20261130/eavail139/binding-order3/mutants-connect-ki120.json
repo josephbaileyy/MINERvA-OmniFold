@@ -1,0 +1,84 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "8e1dc17da0638930c8d8f190c63db3e9bb8fbd32",
+ "names": [
+  "FENCE_EXACT_ONLY",
+  "FENCE_NAME_IGNORED",
+  "FENCE_ANY_SUFFIX",
+  "FENCE_BRACKET_ANY",
+  "GRAMMAR_TASK_OK",
+  "GRAMMAR_NAME_EMPTY"
+ ],
+ "harness_sha256": "4fcb27151c4496cb9b8cb505f7e0b04b344b4ff47ec8a763d6fd637e804565e2",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "8d6216aaaf334c9fa88483e24d728e6e7654c0ddfbe0cc75bd24affadf0280c4",
+  "test_connect_order3.py": "54acc72670034c3c77289dbdf5f296d7041a9e3d1cac33ce2af2fa242f649c10",
+  "eav139_order3_connect.sh": "01db69a8879984ca597106d03cbdcb4a609b410f97a6f6e2d343d24eae6cb8d9"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 67,
+   "not_ok": [],
+   "skipped_no_root": [],
+   "tail": [
+    "Ran 69 tests in 231.270s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "jobc",
+   "name": "FENCE_EXACT_ONLY",
+   "test": "test_fence_exempts_a_pending_array_by_its_base_id",
+   "verdict": "killed",
+   "why": "test_fence_exempts_a_pending_array_by_its_base_id FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "FENCE_NAME_IGNORED",
+   "test": "test_fence_base_id_refusals",
+   "verdict": "killed",
+   "why": "test_fence_base_id_refusals FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "FENCE_ANY_SUFFIX",
+   "test": "test_fence_base_id_refusals",
+   "verdict": "killed",
+   "why": "test_fence_base_id_refusals FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "FENCE_BRACKET_ANY",
+   "test": "test_fence_base_id_refusals",
+   "verdict": "killed",
+   "why": "test_fence_base_id_refusals FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "GRAMMAR_TASK_OK",
+   "test": "test_exempt_grammar_is_base_id_only",
+   "verdict": "killed",
+   "why": "test_exempt_grammar_is_base_id_only FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "GRAMMAR_NAME_EMPTY",
+   "test": "test_exempt_grammar_is_base_id_only",
+   "verdict": "killed",
+   "why": "test_exempt_grammar_is_base_id_only FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 6,
+  "killed": 6
+ }
+}

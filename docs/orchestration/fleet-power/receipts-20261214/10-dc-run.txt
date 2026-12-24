@@ -1,0 +1,31 @@
+# receipt 10-dc-run: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:44Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 30579b8f8c6ef2055e8e0441717404e3b946adcaf14407325dc7d19fcc613060
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh 30579b8f8c6ef2055e8e0441717404e3b946adcaf14407325dc7d19fcc613060 ACK-COV2D-RECEIPT-20261214 run 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+# B runs at a scratch-clone commit 524297293a9771862cdbf2eb3a3008fe52e88b03 = 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f + the receipt copy (origin/main there = it)
+## B. a receipt copy (sha256 701a5c8cd11a5e9b0d43d833fe455ba28a017eb917bac321001d1794b2567927), differing from A only in these constants:
+28c28
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+30,32c30,32
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+34c34
+< OUTROOT=/Users/josephbailey/ens-build-data/ll5d-datacentral-mprime
+---
+> OUTROOT=$R/fx/out-10-dc-run
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.receipt-copy.sh 701a5c8cd11a5e9b0d43d833fe455ba28a017eb917bac321001d1794b2567927 ACK-COV2D-RECEIPT-20261214 run 524297293a9771862cdbf2eb3a3008fe52e88b03
+REFUSED: the generator check: connect_dc.sh here is 30579b8f8c6ef2055e8e0441717404e3b946adcaf14407325dc7d19fcc613060, not its pin 701a5c8cd11a5e9b0d43d833fe455ba28a017eb917bac321001d1794b2567927
+rc=9
+## OUT modes (mode type path), the launcher run under umask 0002:
+find: ‘$R/fx/out-10-dc-run’: No such file or directory
+find: ‘$R/fx/out-10-dc-run’: No such file or directory

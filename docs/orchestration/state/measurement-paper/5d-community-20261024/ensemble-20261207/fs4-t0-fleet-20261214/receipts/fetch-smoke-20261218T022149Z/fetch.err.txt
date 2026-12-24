@@ -1,0 +1,171 @@
+fs4-t0 fetch: kind=smoke job=63392854 host=login20 start=2026-12-18T02:21:51Z
+== sacct
+63392854|fs4_t0_smoke|COMPLETED|0:0|2026-12-17T17:48:22|2026-12-17T18:14:27|1565|2
+== listing
+log-smoke:
+total 56
+drwxrwx--- 6 josephrb josephrb 4096 Dec 17 18:14 .
+drwxrwx--- 5 josephrb josephrb 4096 Dec 17 18:14 ..
+-rw-rw---- 1 josephrb josephrb   72 Dec 17 18:14 DONE
+-rw-rw---- 1 josephrb josephrb  607 Dec 17 17:50 env.log
+drwxrwx--- 3 josephrb josephrb 4096 Dec 17 18:12 node-0
+drwxrwx--- 3 josephrb josephrb 4096 Dec 17 18:14 node-1
+-rw-rw---- 1 josephrb josephrb    2 Dec 17 18:14 READOUT
+-rw-rw---- 1 josephrb josephrb  169 Dec 17 18:14 readout.log
+-rw-rw---- 1 josephrb josephrb 1800 Dec 17 18:14 SHA256SUMS
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:48 tasks
+-rw-rw---- 1 josephrb josephrb  711 Dec 17 17:51 truth-control.fs4.json
+-rw-rw---- 1 josephrb josephrb 1163 Dec 17 17:51 truth-control.json
+-rw-rw---- 1 josephrb josephrb   39 Dec 17 17:51 truth-control.log
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:50 truth-control-scratch
+
+log-smoke/node-0:
+total 80
+drwxrwx--- 3 josephrb josephrb 4096 Dec 17 18:12 .
+drwxrwx--- 6 josephrb josephrb 4096 Dec 17 18:14 ..
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:12 fs4_T0B0_B_closure_nuwro.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_B_closure_nuwro.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:11 fs4_T0B0_B_P2g.end
+-rw-rw---- 1 josephrb josephrb   18 Dec 17 17:51 fs4_T0B0_B_P2g.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:12 fs4_T0B0_B_P2r.end
+-rw-rw---- 1 josephrb josephrb   18 Dec 17 17:51 fs4_T0B0_B_P2r.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:11 fs4_T0B0_B_W2.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_B_W2.start
+-rw-rw---- 1 josephrb josephrb   18 Dec 17 18:07 fs4_T0B0_E_sig.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_E_sig.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:11 fs4_T0B0_stability_j01.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_stability_j01.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:12 fs4_T0R_w_B_nominal.end
+-rw-rw---- 1 josephrb josephrb   18 Dec 17 17:51 fs4_T0R_w_B_nominal.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:09 fs4_T0R_w_C3_s800004.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0R_w_C3_s800004.start
+-rw-rw---- 1 josephrb josephrb   29 Dec 17 17:51 STEP
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:51 tasks
+
+log-smoke/node-0/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:51 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 17 18:12 ..
+-rw-rw---- 1 josephrb josephrb 3687 Dec 17 18:12 fs4_T0B0_B_closure_nuwro.log
+-rw-rw---- 1 josephrb josephrb 1752 Dec 17 18:12 fs4_T0B0_B_closure_nuwro.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 17 18:11 fs4_T0B0_B_P2g.log
+-rw-rw---- 1 josephrb josephrb 1750 Dec 17 18:11 fs4_T0B0_B_P2g.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 17 18:12 fs4_T0B0_B_P2r.log
+-rw-rw---- 1 josephrb josephrb 1752 Dec 17 18:12 fs4_T0B0_B_P2r.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 17 18:11 fs4_T0B0_B_W2.log
+-rw-rw---- 1 josephrb josephrb 1722 Dec 17 18:11 fs4_T0B0_B_W2.time
+-rw-rw---- 1 josephrb josephrb 3451 Dec 17 18:07 fs4_T0B0_E_sig.log
+-rw-rw---- 1 josephrb josephrb 1597 Dec 17 18:07 fs4_T0B0_E_sig.time
+-rw-rw---- 1 josephrb josephrb 3678 Dec 17 18:11 fs4_T0B0_stability_j01.log
+-rw-rw---- 1 josephrb josephrb 1466 Dec 17 18:11 fs4_T0B0_stability_j01.time
+-rw-rw---- 1 josephrb josephrb 3684 Dec 17 18:12 fs4_T0R_w_B_nominal.log
+-rw-rw---- 1 josephrb josephrb 1595 Dec 17 18:12 fs4_T0R_w_B_nominal.time
+-rw-rw---- 1 josephrb josephrb 3768 Dec 17 18:09 fs4_T0R_w_C3_s800004.log
+-rw-rw---- 1 josephrb josephrb 1309 Dec 17 18:09 fs4_T0R_w_C3_s800004.time
+
+log-smoke/node-1:
+total 80
+drwxrwx--- 3 josephrb josephrb 4096 Dec 17 18:14 .
+drwxrwx--- 6 josephrb josephrb 4096 Dec 17 18:14 ..
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:14 fs4_T0B0_B_A7_genie_cv.end
+-rw-rw---- 1 josephrb josephrb   18 Dec 17 17:51 fs4_T0B0_B_A7_genie_cv.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:13 fs4_T0B0_B_P1g.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_B_P1g.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:14 fs4_T0B0_B_q3.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_B_q3.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:13 fs4_T0B0_B_W1.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0B0_B_W1.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:10 fs4_T0R_E_sig.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0R_E_sig.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:13 fs4_T0R_w_C3_s800000.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0R_w_C3_s800000.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:14 fs4_T0R_w_stability_j1.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0R_w_stability_j1.start
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 18:13 fs4_T0R_w_stability_j4.end
+-rw-rw---- 1 josephrb josephrb   19 Dec 17 17:51 fs4_T0R_w_stability_j4.start
+-rw-rw---- 1 josephrb josephrb   29 Dec 17 17:51 STEP
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:51 tasks
+
+log-smoke/node-1/tasks:
+total 72
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:51 .
+drwxrwx--- 3 josephrb josephrb 4096 Dec 17 18:14 ..
+-rw-rw---- 1 josephrb josephrb 3685 Dec 17 18:14 fs4_T0B0_B_A7_genie_cv.log
+-rw-rw---- 1 josephrb josephrb 1608 Dec 17 18:14 fs4_T0B0_B_A7_genie_cv.time
+-rw-rw---- 1 josephrb josephrb 3677 Dec 17 18:13 fs4_T0B0_B_P1g.log
+-rw-rw---- 1 josephrb josephrb 1746 Dec 17 18:13 fs4_T0B0_B_P1g.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 17 18:14 fs4_T0B0_B_q3.log
+-rw-rw---- 1 josephrb josephrb 1759 Dec 17 18:14 fs4_T0B0_B_q3.time
+-rw-rw---- 1 josephrb josephrb 3676 Dec 17 18:13 fs4_T0B0_B_W1.log
+-rw-rw---- 1 josephrb josephrb 1731 Dec 17 18:13 fs4_T0B0_B_W1.time
+-rw-rw---- 1 josephrb josephrb 3451 Dec 17 18:10 fs4_T0R_E_sig.log
+-rw-rw---- 1 josephrb josephrb 1599 Dec 17 18:10 fs4_T0R_E_sig.time
+-rw-rw---- 1 josephrb josephrb 3768 Dec 17 18:13 fs4_T0R_w_C3_s800000.log
+-rw-rw---- 1 josephrb josephrb 1310 Dec 17 18:13 fs4_T0R_w_C3_s800000.time
+-rw-rw---- 1 josephrb josephrb 3681 Dec 17 18:14 fs4_T0R_w_stability_j1.log
+-rw-rw---- 1 josephrb josephrb 1470 Dec 17 18:14 fs4_T0R_w_stability_j1.time
+-rw-rw---- 1 josephrb josephrb 3681 Dec 17 18:13 fs4_T0R_w_stability_j4.log
+-rw-rw---- 1 josephrb josephrb 1470 Dec 17 18:13 fs4_T0R_w_stability_j4.time
+
+log-smoke/tasks:
+total 8
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:48 .
+drwxrwx--- 6 josephrb josephrb 4096 Dec 17 18:14 ..
+
+log-smoke/truth-control-scratch:
+total 8
+drwxrwx--- 2 josephrb josephrb 4096 Dec 17 17:50 .
+drwxrwx--- 6 josephrb josephrb 4096 Dec 17 18:14 ..
+
+read:
+total 156
+drwxrwx--- 2 josephrb josephrb   4096 Dec 17 18:14 .
+drwxrwx--- 5 josephrb josephrb   4096 Dec 17 18:14 ..
+-rw-rw---- 1 josephrb josephrb 137227 Dec 17 18:14 fs4-manifest-smoke.json
+-rw-rw---- 1 josephrb josephrb  11946 Dec 17 18:14 fs4-readout-smoke.json
+-rw-rw---- 1 josephrb josephrb 230 Dec 17 18:14 /pscratch/sd/j/josephrb/fs4-20261210b/fs4_t0_smoke_63392854.out
+== fetch 43 files
+log-smoke/DONE
+log-smoke/READOUT
+log-smoke/SHA256SUMS
+log-smoke/env.log
+log-smoke/readout.log
+log-smoke/truth-control.json
+log-smoke/truth-control.fs4.json
+log-smoke/truth-control.log
+log-smoke/node-0/fs4_T0B0_B_closure_nuwro.start
+log-smoke/node-0/fs4_T0B0_B_P2g.start
+log-smoke/node-0/fs4_T0B0_B_P2r.start
+log-smoke/node-0/fs4_T0B0_B_W2.start
+log-smoke/node-0/fs4_T0B0_E_sig.start
+log-smoke/node-0/fs4_T0B0_stability_j01.start
+log-smoke/node-0/fs4_T0R_w_B_nominal.start
+log-smoke/node-0/fs4_T0R_w_C3_s800004.start
+log-smoke/node-1/fs4_T0B0_B_A7_genie_cv.start
+log-smoke/node-1/fs4_T0B0_B_P1g.start
+log-smoke/node-1/fs4_T0B0_B_q3.start
+log-smoke/node-1/fs4_T0B0_B_W1.start
+log-smoke/node-1/fs4_T0R_E_sig.start
+log-smoke/node-1/fs4_T0R_w_C3_s800000.start
+log-smoke/node-1/fs4_T0R_w_stability_j1.start
+log-smoke/node-1/fs4_T0R_w_stability_j4.start
+log-smoke/node-0/fs4_T0B0_B_closure_nuwro.end
+log-smoke/node-0/fs4_T0B0_B_P2g.end
+log-smoke/node-0/fs4_T0B0_B_P2r.end
+log-smoke/node-0/fs4_T0B0_B_W2.end
+log-smoke/node-0/fs4_T0B0_E_sig.end
+log-smoke/node-0/fs4_T0B0_stability_j01.end
+log-smoke/node-0/fs4_T0R_w_B_nominal.end
+log-smoke/node-0/fs4_T0R_w_C3_s800004.end
+log-smoke/node-1/fs4_T0B0_B_A7_genie_cv.end
+log-smoke/node-1/fs4_T0B0_B_P1g.end
+log-smoke/node-1/fs4_T0B0_B_q3.end
+log-smoke/node-1/fs4_T0B0_B_W1.end
+log-smoke/node-1/fs4_T0R_E_sig.end
+log-smoke/node-1/fs4_T0R_w_C3_s800000.end
+log-smoke/node-1/fs4_T0R_w_stability_j1.end
+log-smoke/node-1/fs4_T0R_w_stability_j4.end
+read/fs4-manifest-smoke.json
+read/fs4-readout-smoke.json
+fs4_t0_smoke_63392854.out
+tar_rc=0

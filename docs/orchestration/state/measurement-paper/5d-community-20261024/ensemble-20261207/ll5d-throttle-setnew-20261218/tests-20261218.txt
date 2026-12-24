@@ -1,0 +1,63 @@
+# bash test_throttle_setnew.sh, 2026-12-18 (fleet VM; launcher 3b80e460, remote d1b6c600); rc=0
+ok   the copy is the launcher, byte for byte
+ok   L 7-digit job id refused
+ok   L non-digit job id refused
+ok   L N=65 refused
+ok   L missing OUTREF refused
+ok   L bad 7th arg refused
+ok   L other mode refused
+ok   L OUTREF without sha refused
+ok   L OUTREF outside a submit dir refused
+ok   L absolute OUTREF refused
+ok   L uncommitted s.out refused
+ok   L wrong OUT sha refused
+ok   L OUT with a rerun submit refused
+ok   L OUT with two SUBMITTED lines refused
+ok   L OUT with no SUBMITTED line refused
+ok   L OUT with a malformed SUBMITTED line refused
+ok   L the first job's id refused
+ok   L a job id not in the OUT refused
+ok   L wrong GO sha refused (after the OUT check)
+ok   L main: OUT check passes, window gate refuses
+ok   L repeat: OUT check passes, window gate refuses
+ok   L working-tree edit not read (its id refused)
+ok   L working-tree edit not read (HEAD's id passes)
+ok   e2e copy rewrites exactly 6 constants
+ok   E repeat --check-only: gates pass, role repeat named
+ok   E --check-only: no connect
+ok   E main: one connect, rc 0
+ok   E main: remote command carries job, N and role main
+ok   E main: the remote script sent is ll5d_throttle_setnew.sh
+ok   E main: OUT records submit-out.txt
+ok   R refuses '6340000 128 main'
+ok   R '6340000 128 main': no scontrol or squeue call
+ok   R refuses '634000020 128 mainx'
+ok   R '634000020 128 mainx': no scontrol or squeue call
+ok   R refuses '63400002 65 main'
+ok   R '63400002 65 main': no scontrol or squeue call
+ok   R refuses '63400002 129 main'
+ok   R '63400002 129 main': no scontrol or squeue call
+ok   R refuses '63400002 128 first'
+ok   R '63400002 128 first': no scontrol or squeue call
+ok   R refuses '63400002 128 Main'
+ok   R '63400002 128 Main': no scontrol or squeue call
+ok   R refuses 'x63400002 128 main'
+ok   R 'x63400002 128 main': no scontrol or squeue call
+ok   R two arguments refused
+ok   R four arguments refused
+ok   R main asked, records are repeat: STOP
+ok   R role/name mismatch: no update
+ok   R a rerun array: STOP
+ok   R rerun array: no update
+ok   R unreadable job: STOP
+ok   R unreadable job: no update
+ok   R main 128: THROTTLE SET
+ok   R main 128: exactly one update, exact arguments
+ok   R main 128: waits 30 s before the last read-back
+ok   R main 128: owner check and before/after read-backs printed
+ok   R repeat 128: THROTTLE SET
+ok   R 64 (revert): THROTTLE SET
+ok   R update rc 1: STOP
+ok   R update rc 1: not retried
+ok   R update ignored by Slurm: STOP
+THROTTLE-SETNEW TESTS: 61 passed, 0 failed

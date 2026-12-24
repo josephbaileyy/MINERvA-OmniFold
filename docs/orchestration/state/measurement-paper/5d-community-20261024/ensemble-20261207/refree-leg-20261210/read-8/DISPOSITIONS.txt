@@ -1,0 +1,47 @@
+Read 8 of the reference-free pilot leg (the answer to read 7), at 1a7f080a (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning HIGH (the director's critical-path floor: a read deciding BLOCKERs),
+sandbox read-only, packet from git archive (report.txt; prompt.txt). The provider printed three content-filter
+notices during the run, but the run completed with a report.
+Verdict: NOT READY. Blocking: D1 only, as four read-order gaps (below). CLOSED: A4, TY and the main-pass D11. Also
+from the reader:
+  - all 94 mutant anchors match once and change their intended code;
+  - the real arguments reach preflight, main and repeat in both modes, in its in-memory model;
+  - there is no state leak;
+  - the cap gate's numbers agree across the code, the JSON and the README.
+
+Mutants at 1a7f080a: the 13 read 7's answer added or re-anchored were run first: 13 of 13 killed. The mutants at
+this answer's head are recorded in mutants-refree-leg.txt.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+D1 (a) [BLOCKING] authorize_launch still globbed the producers directory before the fence check.
+   ACCEPTED, FIXED. The producer-clone checks (a directory, not a link, at its place, noted) moved into walk_launch,
+   after check_launch_fence, together with the walks. authorize_launch now lists nothing.
+   Runner.test_no_launch_directory_lies_on_or_contains_a_protected_path spies on Path.glob. Under a fence entry
+   inside the producers directory, nothing is globbed before the refusal. The linked-producer case in
+   Runner.test_the_launch_directories_are_checked_before_any_read is now refused in walk_launch, before any input
+   is read. Mutant UK (a listing restored to authorize_launch).
+
+D1 (b) [BLOCKING] the job script's guard loop globbed "$DD"/producer-* before it checked $DD.
+   ACCEPTED, FIXED. The guard's list holds no glob. It checks $PW, $DD, $W, $W/.git, bound.sha256, repeat.jobid and
+   logs. Each producer directory is checked inside pilot-c's git loop, whose glob now runs only after $DD has been
+   checked. Shell.test_the_job_script_lists_nothing_before_its_link_guard checks this statically: no glob character
+   in the guard's list, and only argument parsing before it. Shell.test_the_job_script_follows_no_link_under_pw
+   links the deploy. Mutant UJ (the glob put back in the list).
+
+D1 (c) [BLOCKING] git could follow a producer's gitfile into another checkout before the Python fence check.
+   ACCEPTED, FIXED. Before git runs in a producer, its .git must be a regular file, not a link, whose "gitdir:"
+   resolves into the wrapper's .git/worktrees/. That is what the login's `git worktree add` writes. The test builds
+   a real clone at M with a real producer worktree, and the script passes every check up to the main pass's
+   repeat-id check. A gitfile pointing to another checkout stops the script before git runs there ("points outside").
+   A linked producer directory stops it too. Mutants UG and UH.
+
+D1 (d) [BLOCKING, inherited] the end-of-job receipt hashed $PW/<pass> even after a refusal.
+   ACCEPTED, FIXED. The job script now refuses at entry if $PW/<pass> already exists (or is a link). The runner
+   creates that directory only after every check has passed (root.mkdir after the preflight and the recheck), so
+   the receipt's find | sha256sum hashes only a directory this job's runner made. If the runner refuses earlier,
+   the directory does not exist, and find hashes nothing. The test pre-creates $PW/main. Mutant UI.
+
+Launch tests [SHOULD] the tests did not observe the early listings.
+   ACCEPTED, FIXED. These are the Path.glob spy in (a) and the static no-glob test in (b).

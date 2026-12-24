@@ -426,10 +426,6 @@ class ScrontabTest(unittest.TestCase):
         self.assertLess(dc.parse_duration(wall.split()[-1]), 86400)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
 class AlertTest(unittest.TestCase):
     def status(self, **overrides):
         base = {
@@ -706,3 +702,7 @@ class LocalNodeProbeTest(unittest.TestCase):
         self.assertTrue(dc.is_local_node("login03.nersc.gov", "login03"))
         self.assertTrue(dc.is_local_node("login03", "login03.nersc.gov"))
         self.assertFalse(dc.is_local_node("login04", "login03"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

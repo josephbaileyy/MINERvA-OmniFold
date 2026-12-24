@@ -1,0 +1,15 @@
+e-witness login: mode=submit M=93b0d63fc7c6c56dc17b55ef7763aac5897304db host=login11 start=2026-12-18T10:41:54Z
+bound: the 5 bound files in the deploy are their bytes at M
+reference deploy: /pscratch/sd/j/josephrb/fs4-20261210-deploy at ce85acbeb54ba9b50c19e9befcc021a39101cbaf, clean
+reference deploy: /pscratch/sd/j/josephrb/pfbs-20261209-deploy at 2741a8b0556c94ae7ce159655cc903d6acb58ae1, clean
+Submitted batch job 63414737
+sbatch_rc=0
+JobId=63414737
+JobName=ew_witness
+QOS=gpu_debug
+TimeLimit=00:30:00
+NumNodes=1-1
+63414737|ew_witness|PENDING|Priority|N/A|gpu_debug|30:00|1
+SUBMITTED JobId=63414737 JobName=ew_witness QOS=gpu_debug NumNodes=1-1 TimeLimit=00:30:00
+SUBMIT-OK M=93b0d63fc7c6c56dc17b55ef7763aac5897304db
+end=2026-12-18T10:42:14Z

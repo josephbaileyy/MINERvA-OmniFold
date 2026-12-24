@@ -1,0 +1,33 @@
+GATE ls-remote: 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c	refs/heads/lane/gpu-rebind-o3-2k-20261215
+GATE CENSUS o3-connect: Ran clone=85 live=85; unique names clone=83 live=83 dup=['test_check_only_makes_no_call', 'test_usage_refusals_make_no_call']; clone rc=0 not_ok=[]; live rc=['0'] skipped=1 by_reason={'the Darwin keep-awake (macOS only)': 1} power=0 -> OK
+GATE CENSUS o3-build: Ran clone=73 live=73; unique names clone=73 live=73 dup=[]; clone rc=0 not_ok=[]; live rc=['0'] skipped=2 by_reason={'no ROOT on PATH': 2} power=0 -> OK
+GATE CENSUS 2k-binding: Ran clone=22 live=22; unique names clone=22 live=22 dup=[]; clone rc=0 not_ok=[]; live rc=['0'] skipped=0 by_reason={} power=0 -> OK
+GATE CENSUS 2k-connect: Ran clone=58 live=58; unique names clone=58 live=58 dup=[]; clone rc=0 not_ok=[]; live rc=['0'] skipped=1 by_reason={'config-139.json not committed yet: the fixture connect is generated in setUpModule': 1} power=0 -> OK
+START 2026-12-16T02:25:48Z head 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c inner pid 570009 (Wed Dec 16 02:25:46 2026) | ls-remote 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c	refs/heads/lane/gpu-rebind-o3-2k-20261215 | census OK (4 suites, r1 records)
+O3-CONNECT rc=0 2026-12-16T02:39:01Z
+  control test_connect_order3.py: rc=0 tests=83 not_ok=[]
+  jobc:QOS_ANY: killed (test_wrong_qos_or_state FAIL)
+  jobc:ACCOUNT_ANY: killed (test_wrong_qos_or_state FAIL)
+  jobc:GPU_HALF_OFF: killed (test_gpu_gate_refuses_before_sbatch FAIL)
+  jobc:GPU_ROW_CPU: killed (test_gpu_gate_passes_and_prints_the_balance FAIL (+1 more))
+  jobc:GPU_BINDS_OFF: killed (test_gpu_gate_checks_the_job_scripts_binding FAIL)
+  jobc:GPU_GATE_RC: killed (test_gpu_gate_refuses_before_sbatch FAIL)
+  mutants: 6/6 killed; clone clean after: True
+O3-SBATCH rc=0 2026-12-16T02:39:12Z
+  control test_eav139_order3_build.py: rc=0 tests=73 not_ok=[]
+  sbatch:ACCOUNT_CPU: killed (test_the_job_is_one_debug_node_for_30_min FAIL)
+  sbatch:CONSTRAINT_CPU: killed (test_the_job_is_one_debug_node_for_30_min FAIL)
+  sbatch:NO_EXCLUSIVE: killed (test_the_job_is_one_debug_node_for_30_min FAIL)
+  mutants: 3/3 killed; clone clean after: True
+2K rc=0 2026-12-16T02:41:28Z
+  baseline test_binding_2k.py: rc=0 tests=22 not_ok=[]
+  baseline test_connect_2k.py: rc=0 tests=58 not_ok=[]
+  prep:E9_CPU_ACCOUNT_IN_THE_DERIVATION: killed (test_committed_launcher_is_the_derivation FAIL (+2 more))
+  prep_sh:E9_CPU_ACCOUNT: killed (test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more))
+  prep_sh:E9_CPU_CONSTRAINT: killed (test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more))
+  prep_sh:E9_NO_EXCLUSIVE: killed (test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more))
+  connect:GATE_BINDS_OFF: killed (test_gate_binds_checks_the_launchers_long_forms FAIL)
+  connect:GATE_SHORT_FORMS_OFF: killed (test_gate_binds_checks_the_launchers_long_forms FAIL)
+  mutants: 6/6 killed; clone clean after: True
+MUTANTS rc=0/0/0
+END 2026-12-16T02:41:28Z rc=0 head 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c

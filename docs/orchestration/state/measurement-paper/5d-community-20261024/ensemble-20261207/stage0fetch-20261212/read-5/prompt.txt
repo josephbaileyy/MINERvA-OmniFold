@@ -1,0 +1,47 @@
+You are a read-only reviewer. This is a NARROW read of ONE mechanism in a NERSC staging package (stage0fetch run 2):
+the submit LOCK that closes read 4's B1. Do not edit files, run anything on a cluster, or contact a network service.
+You may run the unit tests locally if you can (`python3 -I -B <pkg>/test_tapestage.py LockRead5 JobLockRead5
+LauncherUnlockRead5 LockParentRead5 LoginRead3`); many need repo records that are NOT in this packet, so a setUp error
+from a missing record is expected and is not a finding.
+
+Packet (in this directory):
+- `lock.diff`: the code delta from e13ed280 (the head read 4 reviewed) to 44e905d5 (this head) in
+  login_tapestage.sh, sbatch_tapestage.sh, connect_tapestage.sh and stage_tape.py. It holds read 4's lock and read 5's
+  changes to it. The PINS blocks are generated digests; the stage_tape.py hunk only narrows A3_ROOT_REAL to one path.
+- `tests.diff`: the test delta over the same range. It also holds a read-4 receiver test, which is out of scope.
+- `docs/.../stage0fetch-20261212/`: the full files at 44e905d5: login_tapestage.sh (the login script, sent over ssh as
+  `bash -s <M> submit|submit2|unlock ...`), sbatch_tapestage.sh (the Slurm job), connect_tapestage.sh (the laptop
+  launcher), test_tapestage.py, README.md, read-4/report.txt (read 4's findings), and read-4/DISPOSITIONS.txt.
+
+Background: submit (run 1) and submit2 (run 2) use different TOP directories. Read 4 found that the only exclusion
+between them was a squeue check that might not see every job. The fix is ONE lock, an exclusive
+`mkdir /pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock`, that both modes take before their first squeue. As
+designed now:
+- The login writes LOCK/owner (host, pid, epoch, mode, M) and appends `jobid=<id>` before `scontrol release`.
+- It then hands the lock to the job, which removes it at its exit only if the owner names its own SLURM_JOB_ID.
+- A STOP before the release removes the lock in the login, and the held job is cancelled.
+- A lock that exists refuses, printing its owner.
+- A stale lock is removed only by the `unlock` mode, under a director GO. It checks the owner epoch, that `squeue --all`
+  shows no unended enss0_* job, and that sacct shows the owner's job in a terminal state.
+- The lock's parent, links resolved, must be /pscratch/sd/j/josephrb.
+The fence owner also requires: exactly three removal sites, each `rm -f -- "$LOCK/owner" && rmdir -- "$LOCK"` on exact
+names, guarded by `[ -d LOCK ] && [ ! -L LOCK ] && [ ! -L LOCK/owner ]`; no rm -r, no glob; and every squeue uses --all.
+
+Answer the director's three questions, each with a concrete counterexample (inputs, interleaving, file state) where the
+answer is no:
+(i) Does the lock span the actual remote job lifetime, or only the submit script? If the job can outlive the lock (or
+    run without it), say what the gate still protects and whether two enss0_* jobs can ever be released or run at once.
+    Consider: the job is cancelled while pending, killed by Slurm (TIMEOUT, node failure, requeue), or runs a STOP
+    before its stager; the login dies between sbatch and release, or between the jobid append and the release; the
+    ssh drops (the remote side is under `timeout`); and a submit of the other mode starting at each of these points.
+(ii) Stale-lock recovery: a crashed run must leave the lock (fail closed). Does the lock record host, pid, jobid (if
+    any) and epoch? Is removal possible only by the documented unlock command, and can that command remove a lock that
+    is NOT stale (a live or pending job, a lock some other submit holds right now, an epoch mismatch, a jobid that
+    sacct cannot see)? Do the tests cover these?
+(iii) Can a lookalike path or a symlinked parent or lock defeat the mkdir, the owner write, the job's removal or the
+    unlock's removal? Can any removal reach outside the lock or remove another run's lock?
+Also: (iv) does the change break run 1's submit path or the fetch path, and (v) would each new test fail if its fix
+were reverted?
+
+Severity labels: BLOCKER / MAJOR / MINOR. Cite file:line at 44e905d5. Keep the report under 1,200 words. End with ONE
+line: `VERDICT: CLEAN` (no findings), `VERDICT: MINOR-ONLY`, or `VERDICT: NOT-READY`.

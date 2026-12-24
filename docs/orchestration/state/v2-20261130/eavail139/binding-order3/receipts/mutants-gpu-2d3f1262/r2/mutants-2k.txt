@@ -1,0 +1,9 @@
+baseline test_binding_2k.py: rc=0 tests=22 not_ok=[]
+baseline test_connect_2k.py: rc=0 tests=58 not_ok=[]
+prep:E9_CPU_ACCOUNT_IN_THE_DERIVATION: killed (test_committed_launcher_is_the_derivation FAIL (+2 more))
+prep_sh:E9_CPU_ACCOUNT: killed (test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more))
+prep_sh:E9_CPU_CONSTRAINT: killed (test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more))
+prep_sh:E9_NO_EXCLUSIVE: killed (test_the_job_is_one_m3246_g_gpu_node FAIL (+2 more))
+connect:GATE_BINDS_OFF: killed (test_gate_binds_checks_the_launchers_long_forms FAIL)
+connect:GATE_SHORT_FORMS_OFF: killed (test_gate_binds_checks_the_launchers_long_forms FAIL)
+mutants: 6/6 killed; clone clean after: True

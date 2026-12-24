@@ -1,0 +1,52 @@
+ / Search "**/*" in ./in 9 files found
+
+ PY Read ./in/fb_pilot_s.py too large, not read
+
+ PY Read ./in/fs4_t1_prep_probe.py 251 lines read
+
+ SH Read ./in/sbatch_fs4_t1_prep_probe.sh 55 lines read
+
+ PY Read ./in/test_fs4_t1_prep_probe.py 228 lines read
+
+ PY Read ./in/fs4_t1_prep_probe_mutation.py 131 lines read
+
+ PY Read ./in/fb_pilot_probe_main_excerpt.py 42 lines read
+
+ PY Read ./in/s5p_numerics_main_excerpt.py 16 lines read
+
+ PY Read ./in/fb_pilot_probe_install_excerpt.py 66 lines read
+
+ PY Read ./in/fb_pilot_probe_head.py 80 lines read
+
+ / Search "write_new|edges_out|workdir|def main|load_inputs|sha256_path|build_pseudo… 10 lines found
+
+ / Search "def (make_install|prep_rebindings|main|build_edges|role_matrices|place|in… 11 lines found
+
+ / Search "def (build_edges|role_matrices|place)|load_inputs|sha256_path|build_pseud… 10 lines found
+
+ / Search "EXPECTED_TESTS|test_|MUTANTS|EXEMPT|--untracked-files|compare|pass|out" … 113 lines found
+
+ PY Read ./in/fb_pilot_s.py L268:320 (52 lines read)
+
+ PY Read ./in/fb_pilot_s.py L428:485 (53 lines read)
+
+ / Search "def test_compare_flags|def test_every_e1|def test_a_modified_tracked|def t… 6 lines found
+
+ / Search "place0, build0 =|def build_edges|build0\(matrices, tmp, sets\)|with _rebou… 6 lines found
+
+ / Search "NPZ=|BKG=|IDX=|IDX_SHA256=|--npz|--bkg|expect-npz|expect-bkg|--compare-ind… 8 lines found
+
+ / Search "def timed|return build\(|return \{"place"|def compare|ref = json|referenc… 29 lines found
+
+- **MAJOR — A failed bitwise comparison can still pass.** `in/fs4_t1_prep_probe.py:177,212`: the child records `compare.equal`, but the parent’s pass condition checks only process and child return codes. If an E1 file differs—or `--compare-index` is omitted—all copies can exit zero and the job can report `pass: true`. `in/test_fs4_t1_prep_probe.py:67` tests the comparison helper, not the run-level pass decision.
+
+- **MAJOR — Untracked deploy changes bypass the pin check.** `in/sbatch_fs4_t1_prep_probe.sh:36` excludes untracked files from `git status`. An untracked `sitecustomize.py` or other startup/imported file can change execution while HEAD matches the pin and tracked files are clean. `in/test_fs4_t1_prep_probe.py:204` covers only a modified tracked file.
+
+- **MAJOR — The reference INDEX is not pinned at the time it is used.** `in/sbatch_fs4_t1_prep_probe.sh:39-40` hashes the INDEX before launching the probe; `in/fs4_t1_prep_probe.py:156` reopens it later for comparison. Replacing it between those steps can make the comparison use a different reference. The recorded checksum at `in/fs4_t1_prep_probe.py:165` is not checked against the pinned value.
+
+- **MINOR — Summing reported build and placement times double-counts work.** `in/fs4_t1_prep_probe.py:136` times the whole `build_edges` call while also timing each placement; the bound build is called at `in/fb_pilot_s.py:294` with placement rebound in the build path. Adding the build duration to its placement durations counts placement work twice.
+
+- **MINOR — Phase-timing tests leave several rebindings unprotected.** `in/test_fs4_t1_prep_probe.py:80` checks placement, edge build, and role-matrix timings, but not digest, load, or construction timings. Removing or misbinding one of those timers could survive that test; `in/fs4_t1_prep_probe_mutation.py:21-55` has no corresponding mutants.
+
+- **MINOR — The staged-input test misses the background input.** `in/test_fs4_t1_prep_probe.py:217` asserts the staged NPZ and pinned INDEX paths, but not the BKG path or its expected digest. Changing `BKG` or its digest in `in/sbatch_fs4_t1_prep_probe.sh:24,49-50` would survive that named test and its NPZ-only path mutant.
+

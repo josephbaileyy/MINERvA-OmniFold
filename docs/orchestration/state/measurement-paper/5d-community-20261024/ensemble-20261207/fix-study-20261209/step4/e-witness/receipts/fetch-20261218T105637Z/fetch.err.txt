@@ -1,0 +1,47 @@
+e-witness fetch: job=63414737 host=login35 start=2026-12-18T10:56:40Z
+== sacct
+63414737|ew_witness|FAILED|2:0|2026-12-18T02:42:56|2026-12-18T02:43:24|28|1
+== listing
+e-witness-20261215:
+total 120
+drwxr-xr-x   5 josephrb josephrb  4096 Dec 18 02:43 .
+drwx------ 546 josephrb josephrb 81920 Dec 18 02:43 ..
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 02:43 argv
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 02:43 env
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 02:43 logs
+-rw-r--r--   1 josephrb josephrb   280 Dec 18 02:43 node.txt
+-rw-r--r--   1 josephrb josephrb 11003 Dec 18 02:43 pre.json
+-rw-r--r--   1 josephrb josephrb    33 Dec 18 02:43 status.json
+
+e-witness-20261215/argv:
+total 8
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 02:43 .
+drwxr-xr-x 5 josephrb josephrb 4096 Dec 18 02:43 ..
+
+e-witness-20261215/env:
+total 16
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 02:43 .
+drwxr-xr-x 5 josephrb josephrb 4096 Dec 18 02:43 ..
+-rw-r--r-- 1 josephrb josephrb  325 Dec 18 02:43 e1.args0
+-rw-r--r-- 1 josephrb josephrb  118 Dec 18 02:43 t0.args0
+
+e-witness-20261215/logs:
+total 12
+drwxr-xr-x 2 josephrb josephrb 4096 Dec 18 02:43 .
+drwxr-xr-x 5 josephrb josephrb 4096 Dec 18 02:43 ..
+-rw-r--r-- 1 josephrb josephrb    8 Dec 18 02:43 pre.log
+
+e-witness-20261215-stage:
+total 96
+drwxr-xr-x   2 josephrb josephrb  4096 Dec 18 02:43 .
+drwx------ 546 josephrb josephrb 81920 Dec 18 02:43 ..
+-rw-rw----   1 josephrb josephrb    23 Dec 18 02:43 slurm-63414737.err
+-rw-rw----   1 josephrb josephrb   243 Dec 18 02:43 slurm-63414737.out
+== fetch 6 files
+e-witness-20261215/status.json
+e-witness-20261215/pre.json
+e-witness-20261215/node.txt
+e-witness-20261215/logs/pre.log
+e-witness-20261215-stage/slurm-63414737.out
+e-witness-20261215-stage/slurm-63414737.err
+tar_rc=0

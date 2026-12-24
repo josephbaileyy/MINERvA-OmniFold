@@ -1,0 +1,36 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c",
+ "names": null,
+ "harness_sha256": "052d2d4fe0b9908017c1006898de30ed23a96bac8b06e0df99cdd83c59acc323",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "c411030aab886bd530861c7ba6ae307dcec33be607e8919c61255162e829dcbe",
+  "test_connect_order3.py": "e05f1d9bb1adae3236a2142ed9292acf9cae96fb1c0857a87db099449d383dd9",
+  "eav139_order3_connect.sh": "521422ec07052c6a4b64095e4613284450594e2a5ab8410915be3c8e256d07d9"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 83,
+   "not_ok": [],
+   "skipped_no_root": [
+    "test_darwin_run_holds_caffeinate"
+   ],
+   "tail": [
+    "Ran 85 tests in 273.521s",
+    "",
+    "OK (skipped=1)"
+   ]
+  }
+ },
+ "mutants": [],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 0,
+  "killed": 0
+ }
+}

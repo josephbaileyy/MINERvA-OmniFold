@@ -1,0 +1,94 @@
+# fleet_test_support FLEET_HOSTS_REPO fix (DIR-RULING-POWER-SKIP-20261214): receipt at e0be119a165765f7f1687d2a3ddf3a1196746757
+# host omni-fleet, 2026-12-14T15:31:37Z, python 3.12.3, umask 0002
+
+== MUTANTS: python3 -B docs/orchestration/fleet-power/mutants_portability.py e0be119a165765f7f1687d2a3ddf3a1196746757
+mirror: git clone --shared at e0be119a165765f7f1687d2a3ddf3a1196746757; python 3.12.3; umask 0002
+COPY-CHECK OK: fleet-power/ whole in the mirror (25 files = git ls-tree e0be119a1657)
+BASELINE PASS: test_portability rc=0 :: OK
+BASELINE PASS: test_portability.FleetCheckout rc=0 :: OK :: ran ['11'] of 11 loaded, no skip
+KILLED   umask-077-removed                  portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   uname-failure-reads-as-linux       portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=1)
+KILLED   lock-not-mapped                    portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=1)
+KILLED   caff-not-mapped                    portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   snaproot-not-mapped                portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=28)
+KILLED   snaproot-mode-unchecked            portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=3)
+KILLED   snaproot-symlink-allowed           portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=1)
+KILLED   snaproot-made-0755                 portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=26)
+KILLED   epoch-input-unvalidated            portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=3)
+KILLED   epoch-output-not-integer-checked   portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=4)
+KILLED   stat-mp-symbolic-mode              portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=4)
+KILLED   stat-lp-unmasked                   portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   unknown-os-passes                  portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
+KILLED   residual-check-off                 render_portable.py test_portability           rc=1 :: FAILED (failures=5)
+KILLED   unrender-tamper-unchecked          render_portable.py test_portability           rc=1 :: FAILED (failures=4)
+KILLED   helper-drift-unchecked             render_portable.py test_portability           rc=1 :: FAILED (failures=1)
+KILLED   block-placement-unchecked          render_portable.py test_portability           rc=1 :: FAILED (failures=2)
+KILLED   constant-count-unchecked           render_portable.py test_portability           rc=1 :: FAILED (failures=1)
+KILLED   no-git-copy-skips                  fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=3)
+KILLED   env-var-relative-allowed           fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
+KILLED   enclosing-checkout-counts          fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=2)
+KILLED   own-head-ignored                   fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=2, errors=1)
+KILLED   empty-blob-accepted                fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
+KILLED   darwin-arm-removed                 fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
+KILLED   battery-ignored                    fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
+KILLED   no-machine-id-listed               fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
+KILLED   repo-is-docs-again                 fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=11)
+KILLED   mirror-not-removed                 mutants_portability.py test_portability.RunnerCleanup rc=1 :: FAILED (failures=4)
+RESULT: 28/28 killed at e0be119a165765f7f1687d2a3ddf3a1196746757
+exit=0
+
+== PLANTS: each in a git clone --shared of e0be119a165765f7f1687d2a3ddf3a1196746757, committed there; the runner run at that clone's HEAD
+-- plant: one FleetCheckout case skipped:  1 file changed, 1 insertion(+)
+BASELINE PASS: test_portability rc=0 :: OK (skipped=1)
+BASELINE FAIL: test_portability.FleetCheckout rc=0 :: OK (skipped=1) :: ran ['11'] of 11 loaded, no skip
+exit=2
+-- plant: the no-git branch back to SkipTest:  1 file changed, 1 insertion(+), 1 deletion(-)
+BASELINE FAIL: test_portability rc=1 :: FAILED (failures=3)
+exit=2
+
+== END TO END: tapestage's runner mirror (its build_tree, no .git) plus fleet-power/ whole, as #2163's runner builds it; test_tapestage.py run there
+-- at e0be119a165765f7f1687d2a3ddf3a1196746757 (this fix):
+mirror <mirror> git: False 128
+without FLEET_HOSTS_REPO: rc=1 :: ['Ran 70 tests in 7.983s'] :: FAILED (errors=4)
+    ["fleet_test_support: <mirror> is not a git checkout and $FLEET_HOSTS_REPO is unset: a copy mirror's runner must set it to the repo whose HEAD has docs/orchestration/fleet-hosts.txt (never a skip)"]
+with FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 9.489s'] :: OK
+    []
+-- at main 012d9cc6554d6af69a49a1ec621746a7c1932c31 (before):
+mirror <mirror> git: False 128
+without FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 6.577s'] :: OK (skipped=4)
+    []
+with FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 7.527s'] :: OK (skipped=4)
+    []
+
+leftover mut-pf-* in /tmp after the run: 0
+
+e2e-mirror.py sha256 782e13de930af1026f11927452f06cd9f15af2fa329dbf0e3b3488d4799cdfbf
+
+== e2e-mirror.py, verbatim (the sha256 above):
+"""Build tapestage's runner mirror (its build_tree, non-git) plus fleet-power/ whole, as #2163's runner does; run
+test_tapestage.py there without and with FLEET_HOSTS_REPO; print unittest's last lines."""
+import importlib.util, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+REPO = Path(sys.argv[1]).resolve()
+E = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212"
+sys.path.insert(0, str(E))
+s = importlib.util.spec_from_file_location("mt", E / "mutants_tapestage.py"); mt = importlib.util.module_from_spec(s)
+s.loader.exec_module(mt)
+base = Path(os.environ["XDG_RUNTIME_DIR"])
+root = Path(tempfile.mkdtemp(prefix="e2e-", dir=base))
+mt.build_tree(root)
+shutil.copytree(REPO / "docs/orchestration/fleet-power", root / "docs/orchestration/fleet-power",
+                ignore=shutil.ignore_patterns("__pycache__"))
+print("mirror", root, "git:", (root / ".git").exists(),
+      subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True).returncode)
+pkg = root / mt.REL
+for label, extra in (("without FLEET_HOSTS_REPO", {}), ("with FLEET_HOSTS_REPO", {"FLEET_HOSTS_REPO": str(REPO)})):
+    env = {k: v for k, v in os.environ.items() if k != "FLEET_HOSTS_REPO"}
+    env.update(extra, TMPDIR=str(base))
+    r = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True, text=True,
+                       env=env, timeout=900)
+    lines = r.stderr.strip().splitlines()
+    print(f"{label}: rc={r.returncode} :: {[l for l in lines if l.startswith('Ran ')]} :: {lines[-1]}")
+    errs = sorted({l.split(': ', 1)[1] for l in r.stderr.splitlines() if 'RuntimeError: fleet_test_support' in l})
+    print("   ", errs[:1])
+shutil.rmtree(root)

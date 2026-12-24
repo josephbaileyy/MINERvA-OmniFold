@@ -1,0 +1,90 @@
+# fail-before (s7.3, 2026-12-13T14:35Z): the 7 new test_b2_* tests of test_ensemble_copy.py run against ensemble_copy.py at 55b9cc33b9 (git archive copy of the package, the new test file dropped in). All 7 FAIL; 4 copied through the swap with rc 0.
+FFFFFFF
+======================================================================
+FAIL: test_b2_a_destination_directory_replaced_by_another_directory_fails (__main__.Copy.test_b2_a_destination_directory_replaced_by_another_directory_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 566, in test_b2_a_destination_directory_replaced_by_another_directory_fails
+    dest, _ = self.copy(out, 1, "changed between pass 1 and the open (the destination)", hook=hook)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 133, in copy
+    self.assertEqual(rc, expect_rc, so.text)
+AssertionError: 0 != 1 : {"bytes": 29301, "dest": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-ss9ejoy7/cfs/ens-copy-test", "files": 20, "host": "Josephs-MacBook-Pro-9.local", "list_sha256": "eccf70d2b6527e2ab85be55b088ea6feec4a868c0bb85fb45aba7fe99cbf5122", "pid": 18517, "python": "3.12.2", "stage": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-ss9ejoy7/stage", "step": "start", "utc": "2026-12-13T14:35:15Z"}
+{"bytes": 29301, "files": 20, "step": "pass1", "utc": "2026-12-13T14:35:15Z"}
+ENS-COPY DONE files=20 bytes=29301 sums_sha256=6fc5f9a2faf4e4d400d566dded5a8c600b59e25803341c36eef1c18e32d9b214 atime_moved=0
+
+
+======================================================================
+FAIL: test_b2_a_destination_directory_swapped_for_a_link_is_never_written_through (__main__.Copy.test_b2_a_destination_directory_swapped_for_a_link_is_never_written_through)
+This run's new destination directory renamed away and a symlink to elsewhere put in its place before the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 555, in test_b2_a_destination_directory_swapped_for_a_link_is_never_written_through
+    self.copy(out, 1, "(a directory replaced after pass 1 refuses; the destination)", hook=hook)
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 133, in copy
+    self.assertEqual(rc, expect_rc, so.text)
+AssertionError: 0 != 1 : {"bytes": 29301, "dest": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-boktpsig/cfs/ens-copy-test", "files": 20, "host": "Josephs-MacBook-Pro-9.local", "list_sha256": "dc7a3053ce5585ec4aa4b77f673b506aa07ebf535b0b955833549869d7ec10d5", "pid": 18517, "python": "3.12.2", "stage": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-boktpsig/stage", "step": "start", "utc": "2026-12-13T14:35:15Z"}
+{"bytes": 29301, "files": 20, "step": "pass1", "utc": "2026-12-13T14:35:15Z"}
+ENS-COPY DONE files=20 bytes=29301 sums_sha256=bc2dcb464b88961a07f9a02cc7807e9ea0be65b90bd0664f9879e7abad589ec0 atime_moved=0
+
+
+======================================================================
+FAIL: test_b2_a_source_directory_replaced_by_another_directory_fails_at_the_directory (__main__.Copy.test_b2_a_source_directory_replaced_by_another_directory_fails_at_the_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 540, in test_b2_a_source_directory_replaced_by_another_directory_fails_at_the_directory
+    self.copy(out, 1, "lat_E1_b-_j- changed between pass 1 and the open", hook=hook)
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 135, in copy
+    self.assertIn(needle, last)
+AssertionError: 'lat_E1_b-_j- changed between pass 1 and the open' not found in 'ENS-COPY FAIL /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-yjtzbih0/stage/root/lat_E1_b-_j-/run.json changed between pass 1 and the open'
+
+======================================================================
+FAIL: test_b2_a_source_directory_swapped_for_a_link_after_its_copy_fails_at_the_last_lstat (__main__.Copy.test_b2_a_source_directory_swapped_for_a_link_after_its_copy_fails_at_the_last_lstat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 577, in test_b2_a_source_directory_swapped_for_a_link_after_its_copy_fails_at_the_last_lstat
+    self.copy(out, 1, "a directory replaced after pass 1 refuses; root/lat_E0_b-_j-/", hook=hook)
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 133, in copy
+    self.assertEqual(rc, expect_rc, so.text)
+AssertionError: 0 != 1 : {"bytes": 29301, "dest": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-c0csk8f8/cfs/ens-copy-test", "files": 20, "host": "Josephs-MacBook-Pro-9.local", "list_sha256": "87a8a0dabad8f2c2f07c31a611b5774ad4f04271db5f59c50ff883fbd358d1ea", "pid": 18517, "python": "3.12.2", "stage": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-c0csk8f8/stage", "step": "start", "utc": "2026-12-13T14:35:15Z"}
+{"bytes": 29301, "files": 20, "step": "pass1", "utc": "2026-12-13T14:35:15Z"}
+ENS-COPY DONE files=20 bytes=29301 sums_sha256=e6d539abe57aab76c9e87258776cae0ed4f634f30131b1e43cae4737776fa9bc atime_moved=0
+
+
+======================================================================
+FAIL: test_b2_a_source_directory_swapped_for_a_link_is_not_followed (__main__.Copy.test_b2_a_source_directory_swapped_for_a_link_is_not_followed)
+The source's parent renamed away and a symlink to it put in its place: same file, same key, so only the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 529, in test_b2_a_source_directory_swapped_for_a_link_is_not_followed
+    self.copy(out, 1, "a directory replaced after pass 1 refuses; root/lat_E1_b-_j-/run.json", hook=hook)
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 133, in copy
+    self.assertEqual(rc, expect_rc, so.text)
+AssertionError: 0 != 1 : {"bytes": 29301, "dest": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-jtulyk05/cfs/ens-copy-test", "files": 20, "host": "Josephs-MacBook-Pro-9.local", "list_sha256": "24fba5a93a1d8a0b8c3c64e1ba52aa5dca66793e84dd9c001fa3c0af39281ef3", "pid": 18517, "python": "3.12.2", "stage": "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-jtulyk05/stage", "step": "start", "utc": "2026-12-13T14:35:15Z"}
+{"bytes": 29301, "files": 20, "step": "pass1", "utc": "2026-12-13T14:35:15Z"}
+ENS-COPY DONE files=20 bytes=29301 sums_sha256=1350a847c3053b3b189e8a7a3a2b96bf82d0fb4f81a0d803b277a436fee08c53 atime_moved=0
+
+
+======================================================================
+FAIL: test_b2_the_list_is_read_through_its_directory_without_following (__main__.Copy.test_b2_the_list_is_read_through_its_directory_without_following)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 602, in test_b2_the_list_is_read_through_its_directory_without_following
+    with self.assertRaises(ec.Stop) as cm:
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_b2_the_partial_is_verified_published_and_removed_through_its_directory (__main__.Copy.test_b2_the_partial_is_verified_published_and_removed_through_its_directory)
+The destination directory swapped, before the verify, for a link to a directory holding an altered
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 593, in test_b2_the_partial_is_verified_published_and_removed_through_its_directory
+    self.copy(out, 1, "(a directory replaced after pass 1 refuses; the destination)", hook=hook)
+  File "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/fb.uwEG/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py", line 135, in copy
+    self.assertIn(needle, last)
+AssertionError: '(a directory replaced after pass 1 refuses; the destination)' not found in 'ENS-COPY FAIL /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/e/s.Rdy8/enscopy-4be_0v14/cfs/ens-copy-test/root/lat_E1_b-_j-/run.json.partial.Josephs-MacBook-Pro-9.local.18517: the CFS copy re-reads as 4aa009153649a0a7c1425387f3da9c72330ad069ea9f69ce1640abe46f92a83b (7 bytes), the source streamed a3041cf10c3b31ba7ff1671982c84a5389d049950031a388cc9b98eca193a044'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.280s
+
+FAILED (failures=7)

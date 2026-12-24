@@ -1,0 +1,47 @@
+# RED: test_latredump.py GpuSteps Packing (this PR's tests) against run_latredump.py at origin/main ce85acbeb54ba9b50c19e9befcc021a39101cbaf (pre-fix), 2026-12-10T11:45:23Z
+# run_latredump.py sha256 03bf2a2947d7eade7d7926ef183f5e959f11b1f563b468c51492679219fd97c0
+FFFF.F..........
+======================================================================
+FAIL: test_a_gpu_launcher_without_gres_none_is_refused (__main__.GpuSteps.test_a_gpu_launcher_without_gres_none_is_refused) (gpu=['srun', '--exact', '-n1', '-c', '32', '--mem', '56G'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_a_gpu_launcher_without_gres_none_is_refused (__main__.GpuSteps.test_a_gpu_launcher_without_gres_none_is_refused) (gpu=['srun', '--gres=gpu:1'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_a_gpu_launcher_without_gres_none_is_refused (__main__.GpuSteps.test_a_gpu_launcher_without_gres_none_is_refused) (gpu=['/Users/josephbailey/miniconda3/bin/python3', '/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-lvwpe4bq/srun_log.py'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_a_gpu_launcher_without_gres_none_is_refused (__main__.GpuSteps.test_a_gpu_launcher_without_gres_none_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: 'lacks --gres=none' not found in 'STOP: dump-run.json: no /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-lvwpe4bq/dump/dump-run.json\n'
+
+======================================================================
+FAIL: test_the_default_gpu_launcher_is_the_packing_with_gres_none (__main__.GpuSteps.test_the_default_gpu_launcher_is_the_packing_with_gres_none)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+AssertionError: Lists differ: ['srun', '--exact', '-n1', '-c', '32', '--mem', '56G'] != ['srun', '--exact', '-n1', '-c', '32', '--mem', '56G', '--gres=none']
+
+Second list contains 1 additional elements.
+First extra element 7:
+'--gres=none'
+
+- ['srun', '--exact', '-n1', '-c', '32', '--mem', '56G']
++ ['srun', '--exact', '-n1', '-c', '32', '--mem', '56G', '--gres=none']
+?                                                      +++++++++++++++
+
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.035s
+
+FAILED (failures=5)
+# rc=1

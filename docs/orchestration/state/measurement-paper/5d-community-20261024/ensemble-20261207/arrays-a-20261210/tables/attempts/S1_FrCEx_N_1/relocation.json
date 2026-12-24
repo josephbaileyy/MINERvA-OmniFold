@@ -1,0 +1,8 @@
+{
+ "bank": {
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank"
+ },
+ "flux_universe_file": {
+  "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root"
+ }
+}

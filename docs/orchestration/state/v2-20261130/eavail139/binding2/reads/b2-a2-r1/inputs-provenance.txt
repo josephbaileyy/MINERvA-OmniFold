@@ -1,0 +1,9 @@
+Read b2-a2-r1 packet (the second-family read of binding 2 AMENDMENT 2), a scratch directory of COPIES (not committed
+here). Head 533852acbb06b6d22ca0f1e9750f2d2f6a0f1abe; prior head (pilot 1's M) 2e859a6b6eaec33c666f53d3918f40d0272e6572.
+- inputs/delta.diff = git diff <prior> <head> -- binding2 ':(exclude)*/receipts/*';
+- inputs/copies/binding2_*: the changed files at <head>, plus the pilot config, eavail139_cexact.py and the sbatch template;
+- inputs/evidence/: director-ruling.txt (verbatim, with the routing note and the lane's additions), pilot1_* (pilot 1's
+  committed fetch receipt files), realchain-a2_* (the uproot 5.6.9 real-chain receipt), the omnifold_py310 login
+  receipt environment.txt, test-summaries.txt and mutants-summary.txt (the receipt run at 42e6f668 and the one later
+  commit), diffstat.txt, head.txt, prior-read-head.txt.
+inputs-sha256.txt lists every packet file's sha256.

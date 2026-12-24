@@ -1,0 +1,23 @@
+cov2d PERIOD STAGE (GO DIR-GO-PERIODSTAGE-20261210; LR PERIOD-STAGE-SPEC.md 44ac9a21 @ lane/final-members-20261210 675893f2)
+DEST (NEW, os.mkdir, never reused): D=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods -> exactly 3 names, 0444.
+READS (exact names; no listing):
+  /pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL.npz      1548311762 6ca02c3d..  (check_ALL.json files.lat_npz; INPUTS.tsv:1155)
+  /pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_ALL_bkg.npz    28494515 a52b8069..  (files.lat_bkg; INPUTS.tsv:1156)
+  HPSS /home/j/josephrb/mnv-at-risk-20261111/cpl.tar (3934720 B, md5 51e7492b..; archive.log/hashcreate-cpl) member
+    pscratch/sd/j/josephrb/fd-ct-5b-20261030/unf/ALL/5b_ALL_b-_j-.npz 95555 573effcb.. (RELEASE-MANIFEST.tsv:334)
+  None of these, nor D, nor $S is EQUAL/UNDER/ABOVE any of the 36 (prot.txt 9de02274). Not lat_zero.npz (MP-1): not read.
+WRITES: $S=/pscratch/sd/j/josephrb/period-stage-20261210/.partial (partials + the local tar copy, which stays); D.
+HOW: (1) ONE attached ssh, login, `exec timeout -k 10 900 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -`
+  < stage_periods_login.py: tape first (ONE `hsi -q "get <S/.partial/cpl.tar.TAG> : <tar>"`, stdin /dev/null, env PATH/LC_ALL/
+  HOME/USER; size+md5 vs record; tarfile member -> O_EXCL partial, sha checked, 0444), then files 1-2 by remote.py's stage
+  (O_NOATIME|O_NOFOLLOW, O_EXCL partial, sha + source-atime checked, 0444; carried byte-identical from stage_nullsF_login.py
+  46583f54), all 3 partials re-hashed, THEN os.mkdir(D), os.link x3 (inode-checked), partial names unlinked (inode-guarded).
+  D listed = exactly 3; RECEIPT<TAB>path<TAB>bytes<TAB>mtime_ns(os.stat after chmod)<TAB>sha256(re-hashed from D) x3.
+  (2) ONLY on PASS: ssh `... /bin/bash -s` < meta_ls.sh: ls -la --time-style=full-iso D; the spec's META python line
+  (omnifold_py310 python -I). Driver assembles OUTDIR/RECEIPT.txt = 3 RECEIPT + META<TAB>json + ls block.
+PASS: ssh 0 + last line 'PERIOD-STAGE DONE files=3 bytes=1576901832', then meta ssh 0, ls rc 0, meta rc 0, 1 meta line,
+  3 RECEIPT lines. Else exit 6 (stage) / 7 (meta) / ssh rc = STOP to the director, no retry, nothing deleted.
+WINDOW: lane limitation-resolver, token ACK-COV2D-PERIODSTAGE-<UTC>, reserve 'cpu=0 gpu=0 pscratch=4 cfs=0'
+  (1.58 GB finals + 1.58 GB partials transiently + 4 MB tar), FENCE_OUT fence-out-period-675893f2.txt (fence_period.py at the
+  spec commit; plants-period-675893f2.txt ALL TRIPPED).
+RECEIPTS: OUTDIR committed unread on a cov2d run branch; RECEIPT.txt sha -> director; LR commits it into its PR.

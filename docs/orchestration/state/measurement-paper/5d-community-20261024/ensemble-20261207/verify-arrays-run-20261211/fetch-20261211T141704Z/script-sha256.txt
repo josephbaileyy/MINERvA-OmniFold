@@ -1,0 +1,1 @@
+8a813a48fbfb25b8f1f17f8d4808e9b820c5b04ec72a147a87c16d56f32638c8  /Users/josephbailey/lr-wt-verifysr/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/fetch_verify.sh (sent as its verified snapshot)

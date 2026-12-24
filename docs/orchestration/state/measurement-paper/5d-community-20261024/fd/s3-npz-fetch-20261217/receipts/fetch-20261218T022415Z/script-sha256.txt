@@ -1,0 +1,1 @@
+0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b  /home/agent/t3-fleet-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/s3_fetch.py (sent as its verified snapshot)

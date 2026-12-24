@@ -1,0 +1,53 @@
+Read 7 of the reference-free pilot leg (the answer to read 6), at fa72f532 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning HIGH (the director's critical-path floor: a read deciding BLOCKERs),
+sandbox read-only, packet from git archive (report.txt; prompt.txt). The first attempt was stopped by the provider's
+content filter, with no report. That was not a usage limit, so it stayed on codex-school. The retry used the same
+model, effort and packet, with the prompt's opening reframed as a data-provenance review.
+Verdict: NOT READY. Blocking: D1 and A4, each on a narrower gap. CLOSED: D9, the A7 TI/TP defect (the reader
+regenerated both mutants and checked that each kills only its own branch's fixture), and D11 for the repeat.
+The reader found no cross-pass or cross-attempt state leak. The fresh layout the login creates passes the new <PW>
+guard.
+
+The full mutant run at fa72f532 was stopped before it finished, because this answer supersedes that head. A quick
+run at fa72f532 of the 12 mutants read 6's answer added or re-anchored killed 12 of 12. The mutants at this answer's
+head are recorded in mutants-refree-leg.txt.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+D1 [BLOCKING] the producer walk lists directories before the fence check; the job script runs git in a producer
+   directory before any link check.
+   ACCEPTED, FIXED.
+   - The walks moved out of authorize_launch into walk_launch. preflight calls it right after it reads the pinned
+     fence and runs check_launch_fence, and before any committed input, producer code or argv JSON is read. So no
+     tree (the deploy, a producer clone) is listed before the fence check has refused a launch directory that holds
+     a protected path. The fence file itself is now read through check_inside: a regular file inside the wrapper,
+     not a link. At HEAD it is a regular file (mode 100644) and none of its directories is a link.
+     Tests:
+       - Runner.test_no_launch_directory_lies_on_or_contains_a_protected_path, with walk_links patched to fail if
+         called, sees the fence refusal first; a fence.json that is a link is refused;
+       - the deploy-link and producer-link tests now patch check_inputs (the first read after the walk) to fail.
+     Mutants UC (no walk), UD (walk before the fence check) and UF (fence read unlocated).
+   - The job script's link guard now also covers every $DD/producer-* directory, before git reads through it.
+     Shell.test_the_job_script_follows_no_link_under_pw gives it a linked producer directory. Mutant UG.
+
+A4 [BLOCKING] the walk's .git exclusion leaves a gap (product -> .git, .git/ensemble-columns -> outside).
+   ACCEPTED, FIXED. walk_links skips nothing now, .git included, for the deploy, the producer clones and the attempt
+   directories alike. A linked producer worktree's .git is a regular file. A fresh clone's .git directory holds no
+   links. Runner.test_the_repeat_globs_no_link_that_leaves_an_attempt_directory adds main/a1/.git/cols as a link
+   out of a1, which is refused. Mutant UE.
+
+TY [SHOULD] the test checks the refusal but not that no glob ran first.
+   ACCEPTED, FIXED. The same test now spies on Path.glob. When the walk refuses a1, no glob ran under main/a1, and
+   a2's glob did run. A walk moved after the glob fails the test.
+
+D11 for the main pass [SHOULD, NEW] the main pass's second table is hashed twice more than pilot-c's one table.
+   ACCEPTED, FIXED. capgate.py adds MAIN_TABLE_HASH_S = 2 x 1.2154 GB at 20 MB/s = 121.5 s to the main pass: one
+   hash by the runner after the table step, one by the job script's end-of-job receipt. That is the reader's
+   number. The bounded main pass is now 1499.5 s and the central 1101.5 s. The repeat (1525.3 s) still sets both
+   margins: 1.77 on the submit and 1.18 on the smoke. CapGate.test_the_repeat_is_budgeted_from_its_own_pass
+   re-derives the main projection. Mutant CM.
+
+Cap gate basis: the reader notes that applying the declaration's 1.2154 GB central-table bound to the 139 pilot
+   table is an assumption. Agreed; capgate.py and the README label it ASSUMPTION, and the smoke's sacct overhead
+   checks it in aggregate.

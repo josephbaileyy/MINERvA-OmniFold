@@ -1,0 +1,185 @@
+{
+ "schema": "a2-real-writer-mutants/1",
+ "head": "e2507ad00682ad8bbc70a31790126baaee049253",
+ "test": "nd-unfolding/tests/test_a2_real_writer.py",
+ "limit_s": 120,
+ "python": "3.12.16",
+ "start_utc": "2026-12-17T19:01:34Z",
+ "baseline": {
+  "rc": 0,
+  "seconds": 1.25,
+  "tail": "OK",
+  "pass": true
+ },
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "restore dropped",
+   "anchor_count": 1,
+   "old_sha256": "6a6bb54110864223",
+   "rc": 1,
+   "seconds": 1.18,
+   "tail": "FAILED (failures=4, errors=3)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M02",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "restored to an equal copy, not the object",
+   "anchor_count": 1,
+   "old_sha256": "919bee3233cc0776",
+   "rc": 1,
+   "seconds": 1.21,
+   "tail": "FAILED (failures=4)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M03",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "ids 1..2,001",
+   "anchor_count": 1,
+   "old_sha256": "2c48f7a79b9971d9",
+   "rc": 1,
+   "seconds": 1.26,
+   "tail": "FAILED (failures=3)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M04",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "ids 1..1,999",
+   "anchor_count": 1,
+   "old_sha256": "2c48f7a79b9971d9",
+   "rc": 1,
+   "seconds": 1.03,
+   "tail": "FAILED (failures=1, errors=3)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M05",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "plan ignores the role",
+   "anchor_count": 1,
+   "old_sha256": "11c1065831f1bcee",
+   "rc": 1,
+   "seconds": 1.13,
+   "tail": "FAILED (errors=3)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M06",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "plan ignores the truth",
+   "anchor_count": 1,
+   "old_sha256": "b3472b2abdf584e8",
+   "rc": 1,
+   "seconds": 1.28,
+   "tail": "FAILED (failures=1)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M07",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "plan ignores the id range",
+   "anchor_count": 1,
+   "old_sha256": "7c5bdd261e56e858",
+   "rc": 1,
+   "seconds": 1.28,
+   "tail": "FAILED (failures=1)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M08",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "override from id 50",
+   "anchor_count": 1,
+   "old_sha256": "eba15625f596d22b",
+   "rc": 1,
+   "seconds": 1.23,
+   "tail": "FAILED (failures=1)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M09",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "no set-A check before the override",
+   "anchor_count": 1,
+   "old_sha256": "87c9ded4626b9226",
+   "rc": 1,
+   "seconds": 1.28,
+   "tail": "FAILED (failures=1)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M10",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "override not applied",
+   "anchor_count": 1,
+   "old_sha256": "c85bf4b4791d22ec",
+   "rc": 1,
+   "seconds": 1.21,
+   "tail": "FAILED (failures=1, errors=2)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M11",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "override applied whatever the plan",
+   "anchor_count": 1,
+   "old_sha256": "d4fcb0a73e992512",
+   "rc": 1,
+   "seconds": 1.27,
+   "tail": "FAILED (failures=1)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M12",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "writer's id check removed",
+   "anchor_count": 1,
+   "old_sha256": "f299d51e9503f507",
+   "rc": 1,
+   "seconds": 1.16,
+   "tail": "FAILED (failures=4)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M13",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "writer reads fd_1b_mc's constant, not its own",
+   "anchor_count": 1,
+   "old_sha256": "f299d51e9503f507",
+   "rc": 1,
+   "seconds": 1.13,
+   "tail": "FAILED (failures=2, errors=2)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M14",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "stat writes a truth operand",
+   "anchor_count": 1,
+   "old_sha256": "556e5675c952f5bb",
+   "rc": 1,
+   "seconds": 1.22,
+   "tail": "FAILED (failures=3)",
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M15",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "bootstrap id shifted",
+   "anchor_count": 1,
+   "old_sha256": "2b59122e7cf181db",
+   "rc": 1,
+   "seconds": 1.25,
+   "tail": "FAILED (failures=2)",
+   "verdict": "KILLED"
+  }
+ ],
+ "end_utc": "2026-12-17T19:01:55Z",
+ "killed": 15,
+ "total": 15,
+ "pass": true
+}

@@ -1,0 +1,3 @@
+
+VM-CAMPAIGN REFUSED/UNREACHABLE (ssh rc 127; no verified marker)
+rc=2

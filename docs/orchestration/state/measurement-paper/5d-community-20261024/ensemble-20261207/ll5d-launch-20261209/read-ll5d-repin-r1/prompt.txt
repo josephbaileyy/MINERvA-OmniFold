@@ -1,0 +1,22 @@
+You are an independent second reader for a scientific-computing repository. Read-only. Everything you need is under ./pkt: files at commit 1b8c919c, DELTA.diff (the change against main for the launch package), and tier3-2118-at-81a39485/ (the fix-validation wrapper this package calls, from an open PR that merges first). Report in plain text.
+
+CONTEXT. ll5d-launch-20261209/ is a NERSC launch package. A laptop launcher (connect_ll5d.sh) sends a login script (ll5d_login.sh) that deploys a wrapper checkout and a producer checkout under a fresh PW on pscratch and submits Slurm arrays. Each job runs sbatch_ll5d.sh, then run_ll5d_launch.py --pass <preflight|first|main|repeat|debug>. That driver starts each member through ll5d_step.py, then the wrapper, then the writer, and checks each product. A bug fix (KNOWN_ISSUES 113, merged at PRODUCER a4fde1d9) changed estimator code. So this "re-pin" splits members into routes:
+- validation (RS5, 5 members, must PASS before production): 3 on tier3's ens_ll5d_fix.py --fix-validation, 2 C-BIND;
+- rerun: 1,298 "fixval" members on --fix-validation against their own v1 product, checked by `ens_ll5d_fix.py fixval-check`, and 359 "cbind" members on plain ens_ll5d_b.py, checked by rerun-check;
+- new: 3,900 members, REFUSED in this package (a later PR).
+Other parts of the change:
+- validation_pass gate: production needs RS5's PASS verdict, ensemble-ll5d-class/1 from verify_ll5d_class.py over the committed fetch, plus a purge gate at submit;
+- concurrent per-wave checks;
+- a sparse (blob-less, no-checkout) deploy, whose required-file list is sparse-required.txt (make_sparse_required.py);
+- every script now takes set "validation".
+
+KNOWN AND OUT OF SCOPE (do not report): the open PR must merge first; set new's FixFreeMode follow-up; the rerun set's plan fields are null until after RS5; some mutant runs are pending; test_ll5d_scripts.py is macOS-only.
+
+QUESTIONS (answer each, cite file:line):
+1. Routes and sets: can any member run on the wrong wrapper or mode, or with a wrong --class, or check against the wrong reference? Is the validation set enforced as exactly the five? Is set new refused on every path (driver, login, refs)?
+2. Compare step_cmd (run_ll5d_launch.py) with tier3's parser in tier3-2118-at-81a39485/.../ens_ll5d_fix.py `run --fix-validation`. Do the argv tokens, required options, `--` separator and expect-sha options match exactly? Compare member_checks' `fixval-check` call (all 17 options) with that subcommand's parser. Is the pass rule (rc 0, pass true, n_checked == 1) the right reading of its output?
+3. Concurrent checks (run_members with ThreadPoolExecutor(max_workers=LANES)): can a row be attributed to the wrong member, or a failure or exception be lost? Is there a resource risk? Each check loads the writer's inputs once (a toy writer's MaxRSS was ~35 GB), with LANES=4 at a time on a 4-GPU node.
+4. verify_ll5d_class.py plus validation_gate: is the verdict sound? Can a PASS be produced when some member failed, a repeat is missing, the C-REPEAT failed, or a record was forged by a printed log? Does the purge gate re-hash what production will actually rely on? What does RS5 need to prove that this verdict does NOT check?
+5. Sparse deploy (ll5d_login.sh, make_sparse_required.py, check_sparse): could a module or data file that the job imports or reads at NERSC fall outside the sparse checkout, so that the job fails mid-run? Is the bound-list equality check sound? Is the producer worktree also sparse and reset to the exact PRODUCER?
+6. Any other defect in DELTA.diff that would make a NERSC run fail, run the wrong thing, or pass when it should not.
+Classify each finding BLOCKER / MAJOR / MINOR / NOTE and end with one line: VERDICT: PASS, REVISE, or FAIL.

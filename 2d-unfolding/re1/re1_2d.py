@@ -381,13 +381,24 @@ def run_arm(u2d, ohf, exp: dict, arm: str, c: dict, meta: dict, iters: int) -> t
 
 def write_product(out: Path, arrays: dict, meta: dict) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_name(out.name + f".partial-{os.getpid()}.npz")
-    np.savez_compressed(tmp, **arrays, meta=json.dumps(meta, default=str, sort_keys=True))
+    tmp = _temp_name(out, os.getpid())  # KI-171: "<product>.partial-<pid>", no .npz, so no *.npz glob selects it
+    with open(tmp, "wb") as fh:  # a file handle: given a path, np.savez_compressed appends ".npz"
+        np.savez_compressed(fh, **arrays, meta=json.dumps(meta, default=str, sort_keys=True))
     if out.exists():  # another process finished first: keep the first product, never overwrite
         tmp.unlink()
         return 3
     os.replace(tmp, out)
     return 0
+
+
+def _temp_name(out: Path, pid: int) -> Path:
+    """nd-unfolding/writer_temp.temp_name (KI-117's shared spelling), loaded by file path so sys.path and
+    load_modules' import order are untouched. Defined below write_product so the lines cited above stay put."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("writer_temp", _ND / "writer_temp.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.temp_name(out, pid)
 
 
 def environment() -> dict:

@@ -1,0 +1,5 @@
+reader: GitHub Copilot CLI GitHub Copilot CLI 1.0.124., --model auto -> gpt-6-luna (usage.json modelMetrics); rc 0
+read commit 484fd3fdb44b73c0e39c809e41b9b21be0deb8ff
+start 2026-12-10T11:24:53Z end 2026-12-10T11:26:06Z
+prompt sha256 4a83752584ed4ed63c1883de1f383c1a88ab82d651e558af1033b9a292c19ea2 (47679 bytes; the question block plus README.md, imd_remote.py, connect_imd.sh, imd_verify.py at the read commit, verbatim; not committed: copies of tracked files)
+stderr bytes 175

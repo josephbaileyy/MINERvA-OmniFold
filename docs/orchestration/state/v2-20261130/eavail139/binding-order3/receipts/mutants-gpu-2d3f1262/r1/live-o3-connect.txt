@@ -1,0 +1,94 @@
+test_blocks_are_the_pinned_list (test_connect_order3.TestDerivedDiffs.test_blocks_are_the_pinned_list) ... ok
+test_check_reports_ok (test_connect_order3.TestDerivedDiffs.test_check_reports_ok) ... ok
+test_kept_lines_byte_for_byte_in_order (test_connect_order3.TestDerivedDiffs.test_kept_lines_byte_for_byte_in_order) ... ok
+test_shared_gates_are_the_templates (test_connect_order3.TestDerivedDiffs.test_shared_gates_are_the_templates)
+the local-gate, power, cert and caffeinate code of both connects is the template's own lines ... ok
+test_spans_and_template_digests_are_pinned (test_connect_order3.TestDerivedDiffs.test_spans_and_template_digests_are_pinned) ... ok
+test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal (test_connect_order3.TestDerivedDiffs.test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal) ... ok
+test_the_generator_holds_the_same_span_table (test_connect_order3.TestDerivedDiffs.test_the_generator_holds_the_same_span_table) ... ok
+test_the_stage_quota_block_is_verbatim (test_connect_order3.TestDerivedDiffs.test_the_stage_quota_block_is_verbatim) ... ok
+test_build_ok_counts_the_receipt (test_connect_order3.TestFetch.test_build_ok_counts_the_receipt) ... ok
+test_c_null_line_names_the_references (test_connect_order3.TestFetch.test_c_null_line_names_the_references) ... ok
+test_flatten_and_order3_lines_are_exact (test_connect_order3.TestFetch.test_flatten_and_order3_lines_are_exact) ... ok
+test_good_fetch (test_connect_order3.TestFetch.test_good_fetch) ... ok
+test_missing_product (test_connect_order3.TestFetch.test_missing_product) ... ok
+test_pass_lines_exactly_once (test_connect_order3.TestFetch.test_pass_lines_exactly_once) ... ok
+test_phi_t_digest (test_connect_order3.TestFetch.test_phi_t_digest) ... ok
+test_receipt_paths_must_be_plain (test_connect_order3.TestFetch.test_receipt_paths_must_be_plain) ... ok
+test_receipt_schema_tree_and_rows (test_connect_order3.TestFetch.test_receipt_schema_tree_and_rows) ... ok
+test_remote_rehash_must_match (test_connect_order3.TestFetch.test_remote_rehash_must_match) ... ok
+test_remote_stat_refuses_links_extra_links_and_sizes (test_connect_order3.TestFetch.test_remote_stat_refuses_links_extra_links_and_sizes) ... ok
+test_stage_pass_copy_is_bytes (test_connect_order3.TestFetch.test_stage_pass_copy_is_bytes) ... ok
+test_stop_line (test_connect_order3.TestFetch.test_stop_line) ... ok
+test_tar_members_refused (test_connect_order3.TestFetch.test_tar_members_refused) ... ok
+test_unlogged_job_makes_no_call (test_connect_order3.TestFetch.test_unlogged_job_makes_no_call) ... ok
+test_verify_not_clean (test_connect_order3.TestFetch.test_verify_not_clean) ... ok
+test_wrong_qos_or_state (test_connect_order3.TestFetch.test_wrong_qos_or_state) ... ok
+test_awake_darwin_arm_is_the_template_lines (test_connect_order3.TestPortability.test_awake_darwin_arm_is_the_template_lines) ... ok
+test_awake_dispatch_by_os_fails_closed (test_connect_order3.TestPortability.test_awake_dispatch_by_os_fails_closed) ... ok
+test_awake_span_is_one_and_the_same_in_both_connects (test_connect_order3.TestPortability.test_awake_span_is_one_and_the_same_in_both_connects) ... ok
+test_darwin_run_holds_caffeinate (test_connect_order3.TestPortability.test_darwin_run_holds_caffeinate) ... skipped 'the Darwin keep-awake (macOS only)'
+test_exec_trace_control_detects_forbidden_tools (test_connect_order3.TestPortability.test_exec_trace_control_detects_forbidden_tools) ... ok
+test_linux_arms_name_no_macos_tool (test_connect_order3.TestPortability.test_linux_arms_name_no_macos_tool) ... ok
+test_linux_awake_needs_the_fleet_predicate_pass (test_connect_order3.TestPortability.test_linux_awake_needs_the_fleet_predicate_pass) ... ok
+test_linux_awake_records_this_runs_predicate (test_connect_order3.TestPortability.test_linux_awake_records_this_runs_predicate) ... ok
+test_linux_host_not_in_the_allowlist_makes_no_call (test_connect_order3.TestPortability.test_linux_host_not_in_the_allowlist_makes_no_call) ... ok
+test_linux_runs_exec_no_macos_tool (test_connect_order3.TestPortability.test_linux_runs_exec_no_macos_tool) ... ok
+test_outputs_are_private_under_an_inherited_umask_0002 (test_connect_order3.TestPortability.test_outputs_are_private_under_an_inherited_umask_0002) ... ok
+test_umask_077_comes_before_any_mkdir (test_connect_order3.TestPortability.test_umask_077_comes_before_any_mkdir) ... ok
+test_ack_and_go_required (test_connect_order3.TestStage.test_ack_and_go_required) ... ok
+test_archive_size_or_listing_wrong (test_connect_order3.TestStage.test_archive_size_or_listing_wrong) ... ok
+test_call_order_and_environments (test_connect_order3.TestStage.test_call_order_and_environments) ... ok
+test_check_only_makes_no_call (test_connect_order3.TestStage.test_check_only_makes_no_call) ... ok
+test_exemptions_refused (test_connect_order3.TestStage.test_exemptions_refused) ... ok
+test_good_stage (test_connect_order3.TestStage.test_good_stage) ... ok
+test_mkroot_failure (test_connect_order3.TestStage.test_mkroot_failure) ... ok
+test_out_exists_refuses (test_connect_order3.TestStage.test_out_exists_refuses) ... ok
+test_pass_needs_both_records (test_connect_order3.TestStage.test_pass_needs_both_records) ... ok
+test_preflight_each_status_is_checked (test_connect_order3.TestStage.test_preflight_each_status_is_checked) ... ok
+test_preflight_lines_are_exact (test_connect_order3.TestStage.test_preflight_lines_are_exact) ... ok
+test_preflight_not_a_login_node (test_connect_order3.TestStage.test_preflight_not_a_login_node) ... ok
+test_preflight_root_and_ancestors (test_connect_order3.TestStage.test_preflight_root_and_ancestors) ... ok
+test_preflight_stderr_is_kept_apart (test_connect_order3.TestStage.test_preflight_stderr_is_kept_apart) ... ok
+test_preflight_tools (test_connect_order3.TestStage.test_preflight_tools) ... ok
+test_quota_over_refuses_before_mkroot (test_connect_order3.TestStage.test_quota_over_refuses_before_mkroot) ... ok
+test_refs_not_all_copied (test_connect_order3.TestStage.test_refs_not_all_copied) ... ok
+test_short_cert_refuses_before_any_call (test_connect_order3.TestStage.test_short_cert_refuses_before_any_call) ... ok
+test_stage_nonzero_without_stop_line (test_connect_order3.TestStage.test_stage_nonzero_without_stop_line) ... ok
+test_stage_pass_file_not_pass (test_connect_order3.TestStage.test_stage_pass_file_not_pass) ... ok
+test_stage_pass_line_count (test_connect_order3.TestStage.test_stage_pass_line_count) ... ok
+test_stage_stop (test_connect_order3.TestStage.test_stage_stop) ... ok
+test_the_archive_row_must_sit_under_its_directory (test_connect_order3.TestStage.test_the_archive_row_must_sit_under_its_directory) ... ok
+test_usage_refusals_make_no_call (test_connect_order3.TestStage.test_usage_refusals_make_no_call) ... ok
+test_call_order_and_scope (test_connect_order3.TestSubmit.test_call_order_and_scope) ... ok
+test_canonical_refuses (test_connect_order3.TestSubmit.test_canonical_refuses) ... ok
+test_check_only_makes_no_call (test_connect_order3.TestSubmit.test_check_only_makes_no_call) ... ok
+test_deploy_check_failure (test_connect_order3.TestSubmit.test_deploy_check_failure) ... ok
+test_deploy_fragment_refuses_for_real (test_connect_order3.TestSubmit.test_deploy_fragment_refuses_for_real) ... ok
+test_exempt_grammar_is_base_id_only (test_connect_order3.TestSubmit.test_exempt_grammar_is_base_id_only)
+a task or array-range form in the ack itself refuses 3 before any call ... ok
+test_fence (test_connect_order3.TestSubmit.test_fence) ... ok
+test_fence_base_id_refusals (test_connect_order3.TestSubmit.test_fence_base_id_refusals)
+each row is listed with an ack that must NOT cover it: the second fence refuses 5 and nothing is submitted ... ok
+test_fence_exempts_a_pending_array_by_its_base_id (test_connect_order3.TestSubmit.test_fence_exempts_a_pending_array_by_its_base_id) ... ok
+test_fence_exempts_running_tasks_by_base_id (test_connect_order3.TestSubmit.test_fence_exempts_running_tasks_by_base_id) ... ok
+test_fence_sees_hidden_partition_jobs (test_connect_order3.TestSubmit.test_fence_sees_hidden_partition_jobs) ... ok
+test_good_submit (test_connect_order3.TestSubmit.test_good_submit) ... ok
+test_gpu_gate_checks_the_job_scripts_binding (test_connect_order3.TestSubmit.test_gpu_gate_checks_the_job_scripts_binding) ... ok
+test_gpu_gate_passes_and_prints_the_balance (test_connect_order3.TestSubmit.test_gpu_gate_passes_and_prints_the_balance) ... ok
+test_gpu_gate_passes_at_exactly_half (test_connect_order3.TestSubmit.test_gpu_gate_passes_at_exactly_half) ... ok
+test_gpu_gate_refuses_before_sbatch (test_connect_order3.TestSubmit.test_gpu_gate_refuses_before_sbatch) ... ok
+test_purge_listing_names_exactly_the_reused_inputs (test_connect_order3.TestSubmit.test_purge_listing_names_exactly_the_reused_inputs) ... ok
+test_purge_margin_refuses (test_connect_order3.TestSubmit.test_purge_margin_refuses) ... ok
+test_puts_refuse_existing_files (test_connect_order3.TestSubmit.test_puts_refuse_existing_files) ... ok
+test_quota_over (test_connect_order3.TestSubmit.test_quota_over) ... ok
+test_remote_digest_mismatch (test_connect_order3.TestSubmit.test_remote_digest_mismatch) ... ok
+test_remote_sha_covers_every_pinned_file (test_connect_order3.TestSubmit.test_remote_sha_covers_every_pinned_file) ... ok
+test_submitted_row_must_verify (test_connect_order3.TestSubmit.test_submitted_row_must_verify) ... ok
+test_usage_refusals_make_no_call (test_connect_order3.TestSubmit.test_usage_refusals_make_no_call) ... ok
+
+----------------------------------------------------------------------
+Ran 85 tests in 256.740s
+
+OK (skipped=1)
+rc=0

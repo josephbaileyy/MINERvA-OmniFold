@@ -1,0 +1,11 @@
+account: codex-school2 (CODEX_HOME=~/.codex-school2; codex-school weekly 0% per openusage 2026-12-12T00:30Z, so not tried)
+model: gpt-6.2-sol
+effort: high
+argv: bash -c 'CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $HOME/second-reads/o3-r1-codex --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $HOME/second-reads/o3-r1-codex/last.md "$(cat $HOME/second-reads/o3-r1-codex/prompt.txt)" </dev/null > $HOME/second-reads/o3-r1-codex/codex.out 2> $HOME/second-reads/o3-r1-codex/codex.err'
+head under review: 96fddcd62482a104cd1a6edf406bf212ae77486f (packet: git archive of the package + the files the prompt names, 31 files)
+prompt: read1-prompt.txt
+start: 2026-12-12T00:31:26Z  end: 2026-12-12T00:36:55Z  rc: 0
+model: gpt-6.2-sol
+session id: 01a267a9-7098-7801-b858-e26c63837bcc
+report sha256: c808f113be3c9f122a6e1ee378a2d6343dc8bc6406c1a1123f698ac13876e932
+verdict: NOT-READY 9 BLOCKER 10 MAJOR 2 MINOR

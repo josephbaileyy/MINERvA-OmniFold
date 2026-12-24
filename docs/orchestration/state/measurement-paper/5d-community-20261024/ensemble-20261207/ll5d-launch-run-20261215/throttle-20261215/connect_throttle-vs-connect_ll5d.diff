@@ -1,0 +1,89 @@
+2,21c2,14
+< # The ll5d_b launch package's laptop launcher: ONE attached connect to saul per call. Derived from
+< # repilot-lr-20261209/connect_repilot.sh (whose gates, snapshot and step it carries unchanged): only the modes, the
+< # scripts sent and their pins, the OUT root, the blinding scan's rows and the cert reads differ (test_ll5d_scripts.Pins
+< # checks the whole file against the committed launcher-vs-repilot.diff).
+< #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new|validation> [--check-only]
+< #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new|validation> <receipt> [--check-only]
+< #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
+< # debug sends ll5d_login.sh as `bash -s <M> debug <set>` (the debug-QOS smoke in a fresh debug PW); submit sends it as
+< # `bash -s <M> submit <set> <receipt>` (receipt = <debug PW>/debug/debug-run.json:<sha256>, the smoke's, named in the
+< # submit GO after its OUT is committed on main); fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
+< # records, logs, sacct, a manifest; no npz). Each script goes on stdin as the private snapshot whose bytes were hashed
+< # against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO
+< # for THIS file's sha and that mode (and its M, set and receipt), inside cov2d's held window.
+< # BLINDING (the director's binding rule, 2026-12-08): no job may read anything under the staged root's .tape. Before
+< # a debug or submit connects, every file the login snapshot binds under this package (bound.sha256 rows under
+< # ll5d-launch-20261209/) is hashed against its bound digest in this checkout and scanned, with the snapshot itself,
+< # for a ".tape" path component; a hit, a digest mismatch, no bound package rows, or a scan that cannot run refuses
+< # (exit 6). The driver refuses the same at use (run_pilot.check_blinding), on the regenerated table's every command
+< # and read.
+< # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+---
+> # connect_throttle.sh: the laptop/fleet half of DIR-GO-LL5D-THROTTLE-128-20261215 (the director, 2026-12-15): ONE
+> # attached connect to saul that sends ll5d_throttle.sh (beside it, pinned below) as `bash -s 63256802 <N>`. That
+> # script runs ONE `scontrol update JobId=63256802 ArrayTaskThrottle=<N>` on our own LL5D rerun main array, with
+> # read-backs before and after. N is 128 (the GO) or 64 (the revert, only on the director's word).
+> #   connect_throttle.sh <sha256 of this file named in the GO> <cov2d window token> throttle 63256802 <128|64> [--check-only]
+> # Derived from ll5d-launch-20261209/connect_ll5d.sh at M 7301ac57 (launcher 4a9dcb66): its environment block, fleet
+> # portability and power blocks, GO-sha, token, window-lock and cert gates, private snapshot and step() are carried
+> # byte-for-byte. Only these differ: this header; one mode (throttle) whose arguments refuse any job id other than
+> # 63256802 and any N other than 128 or 64 (exit 2); the one script sent and its pin (SR_SHA); and no blinding block,
+> # because nothing here runs job code or reads a staged root (the remote script calls only scontrol and squeue).
+> # Nothing touches the repeat array. Runs only on the director's GO for THIS file's sha, inside cov2d's held window
+> # (zero reserve, FAMILIES '-', after cov2d's fence line for this invocation).
+> # OUT=$OUTROOT/throttle-<UTC>/ gets s.out, s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+107,110c100,101
+< SL=$HERE/ll5d_login.sh
+< SF=$HERE/ll5d_fetch.sh
+< SL_SHA=48283d8110a2ee0d717498f9df475bde72349e21eb6bcc7675257a90f236b0d2
+< SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
+---
+> SR=$HERE/ll5d_throttle.sh
+> SR_SHA=d20e7f174e77fe769fd911643252399be9d6179f1ae44269051c8b4396f0fc71
+112d102
+< PS=/pscratch/sd/j/josephrb
+114,130c104,109
+<   debug)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> debug <M> <set> [--check-only]"; exit 2; }
+<           M=$4; SET=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+<           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+<           [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
+<           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET" ;;
+<   submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [--check-only]"; exit 2; }
+<           M=$4; SET=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+<           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+<           [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
+<           [[ "$REC" =~ ^$PS/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
+<             || { echo "REFUSED: the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; }
+<           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC" ;;
+<   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
+<           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
+<           [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
+<           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
+<   *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
+---
+>   throttle) [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> throttle 63256802 <128|64> [--check-only]"; exit 2; }
+>           JOB=$4; N=$5; FLAG=${6:-}; SCRIPT=$SR; PIN=$SR_SHA; WALL=300
+>           [ "$JOB" = 63256802 ] || { echo "REFUSED: job id $JOB is not 63256802"; exit 2; }
+>           case "$N" in 128|64) ;; *) echo "REFUSED: N=$N is not 128 or 64"; exit 2 ;; esac
+>           RCMD="exec timeout -k 10 180 nice -n 19 bash -s $JOB $N" ;;
+>   *) echo "REFUSED: usage: <sha> <token> throttle 63256802 <128|64> [--check-only]"; exit 2 ;;
+226,243d204
+< TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
+< if [ "$MODE" != fetch ]; then
+<   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
+<   rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
+<                        on && index($2, "/ensemble-20261207/ll5d-launch-20261209/")' "$SNAP") || { echo "REFUSED: blinding: awk failed"; exit 6; }
+<   [ -n "$rows" ] || { echo "REFUSED: blinding: the login snapshot binds no package files"; exit 6; }
+<   nt=0
+<   while read -r want rel; do
+<     s=$(shasum -a 256 "$ROOT/$rel") || { echo "REFUSED: blinding: cannot hash $rel"; exit 6; }
+<     [ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding: $rel is ${s%% *}, not the bound $want"; exit 6; }
+<     hit=$(/usr/bin/grep -nE "$TAPE_RE" "$ROOT/$rel"); rc=$?
+<     [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
+<     nt=$((nt + 1))
+<   done <<< "$rows"
+<   hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
+<   [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
+<   echo "blinding: $nt bound package files and the login snapshot name no .tape path"
+< fi

@@ -1,0 +1,5 @@
+77ccd8abfc3e590763c75504d96796d7e646bf748377a630a4fd90f79348202a  /private/tmp/claude-501/s/789461435156/scratchpad/r2-fetch-62950872/fetch.tar
+renamed .log/.out/.err -> +.txt (gitignore)
+remote line template (sha256 as approved): 9788a6ca20d5644b32cfc9b03772ffe264192475a671fadd817a68e996830c4e  r2-remote-template.txt
+remote line as sent (template with <TOKEN> substituted, the only change): a8df2ec8396e5c8642b28bda27120e49c1c7bc7018038459d8d84fd685fc1863  r2-remote-sent.txt
+stdin: nd-unfolding/fb_pilot_s_rerun_read.py at e9d4bd6d, b535c9e9a8214951d1d5ce3fdf4a1cda833d3dd6aced3cd2bf4f3e1598dedfc9

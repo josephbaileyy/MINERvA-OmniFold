@@ -1,0 +1,143 @@
+host=login27 start=2026-12-23T09:16:12Z PW=/pscratch/sd/j/josephrb/met139-20261223T064712Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63742214|met_dry|m5425|regular_1|COMPLETED|0:0|2026-12-23T00:42:48|2026-12-23T00:55:33|765|nid006319|
+63742214.batch|batch|m5425||COMPLETED|0:0|2026-12-23T00:42:48|2026-12-23T00:55:33|765|nid006319|104862864K
+63742214.extern|extern|m5425||COMPLETED|0:0|2026-12-23T00:42:48|2026-12-23T00:55:37|769|nid006319|
+== FILE logs/job-63742214.out sha256=24f95ab0bb6c890ad813d3b700a4bda7b404e0112e68f7d98f102b879b50bd23 bytes=190
+[met] mode=dry job=63742214 host=nid006319 pin=703c9f778904a23216364220fce3546fd636316c lanes=8 limit=0:45:00 start=2026-12-23T08:44:13Z
+[met] queue rc=0 end=2026-12-23T08:55:27Z
+[met] done
+
+== END logs/job-63742214.out
+== FILE logs/job-63742214.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63742214.err
+== FILE sent.sha256 sha256=1ae79bd2cca7ec2b16a030fcf19160484c9a12a1472a9ed3ac891599f1d71b26 bytes=310
+e87389df58075c77fac882dcbb48d3b25cceae03e200cb3358130a7a5fc0fe01  fence.txt
+9374818e679e54b61f74b3abcbb7e213fc10d4f2ff598a290624537688354810  inputs.txt
+f7acfae67b22e375e19213e4637a3ad668e13f9acc9c5dea357cd4417864ffba  code.sha256
+43c07461205042ad278bc42db356dc631ebe1393fdaa87ae69c6e23fa6be2dec  run_tests.py
+
+== END sent.sha256
+== FILE run/log-dry/DONE sha256=b361fde96f0f3684ad66e333c2384f6cc58f01a85d1f998a89a2e8df20a55fdd bytes=158
+{"mode": "dry", "tasks": 8, "ended": 8, "rc": 0, "job": "63742214", "declaration_sha256": "1fc9f2c603d1f3e2288a26a945ada94275406154f9c177f58cb69d8eeb20ba3c"}
+
+== END run/log-dry/DONE
+== ABSENT run/log-dry/STOP
+== ABSENT run/log-dry/FAILED
+== FILE run/log-dry/env.log sha256=b79591c31cc8b29a5723b892faddc7b53c0ed7f738ac4ebbb81d017159656573 bytes=388
+/pscratch/sd/j/josephrb/met139-20261223T064712Z/code/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/met139-20261223T064712Z/code/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/met139-20261223T064712Z/code/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/met139-20261223T064712Z/code/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== END run/log-dry/env.log
+== FILE run/log-dry/stage.log sha256=c77f1e93e3990070f9e440f97cd482929e1bc0ae60c8a13bfe98a09081b89fa8 bytes=14
+{"staged": 6}
+
+== END run/log-dry/stage.log
+== FILE run/log-dry/controls.log sha256=3f0490cfa2e8a64dff8b79e720ea4ba68adb265ae30bb454a3ee08c73af59723 bytes=854
+{"control": "product", "pass": true, "checked": 8, "largest_deviation": 0.0, "failed": 0}
+{"control": "inputs-139", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0}
+{"control": "same-estimator", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0}
+{"control": "same-truth", "pass": true, "checked": 4, "largest_deviation": 0.0, "failed": 0}
+{"control": "OD", "pass": true, "checked": 2, "largest_deviation": 4.440892098500626e-16, "failed": 0}
+{"control": "CA", "pass": true, "checked": 1, "largest_deviation": 4.440892098500626e-16, "failed": 0, "missed_kept": 14614}
+{"control": "MO-OP", "pass": true, "checked": 1, "largest_deviation": 6.661338147750939e-16, "failed": 0}
+{"control": "sums", "pass": true, "checked": 7, "largest_deviation": 2.9976021664879227e-15, "failed": 0}
+{"job": "dry", "tasks": 8, "pass": true}
+
+== END run/log-dry/controls.log
+== FILE run/log-dry/SHA256SUMS sha256=9ef7b0c4733737d13fc12ebecd4ab170e38b7456131c95ed33a8c5fa50bed4b7 bytes=846
+1620319996eca01f646a2b1815d9b6d578475f54400942066bf4c1d7cfd0f64e  runs/B0/gibuu/met_B0_gibuu_s991000.npz
+121d2c6eb7b09d64072e690a9e221a91dd82e2dbaec977c40a032acb63c77390  runs/B0/gibuu/met_B0_gibuu_s994001.npz
+fac9ac7fdd50225d142657154677926fb8591aff3c6be6ad60b0c7a0a52a2dce  runs/B0/nominal/met_B0_nominal_s991000.npz
+98870d368eb43e4a1c9095be7f1f425ef1b9789e1a6049d2b49738d28302f2a6  runs/B0u/gibuu/met_B0u_gibuu_s991000.npz
+2d609c59e117aaee96d52fddd7bd8a65548c1afb14baaa3bd0c988701a0cfc58  runs/CA/gibuu/met_CA_gibuu_s991000.npz
+919d9805fcfe60bfef6b03eb0b52d76e34b7c5aebf5a5d411ccf536609dca9b3  runs/OD/gibuu/met_OD_gibuu_s991000.npz
+37a76d23c4c069e1c4b87a9cb5be9d93bac41fabde4b5a304334db79cdaff0c8  runs/OD/gibuu/met_OD_gibuu_s994001.npz
+e7644bebd8476971247d085a77837370b4bd85edafba6d11fc173a6e87baac58  runs/OP/gibuu/met_OP_gibuu_s991000.npz
+
+== END run/log-dry/SHA256SUMS
+== TASKS
+met_B0_gibuu_s991000 start=1798015457.6139605 end=1798016033.1004562 Maximum resident set size (kbytes)=13691352;Exit status=0;
+met_B0_gibuu_s994001 start=1798015457.6143813 end=1798016046.618083 Maximum resident set size (kbytes)=13711836;Exit status=0;
+met_B0_nominal_s991000 start=1798015457.6603956 end=1798016074.7909272 Maximum resident set size (kbytes)=13609808;Exit status=0;
+met_B0u_gibuu_s991000 start=1798015457.6168709 end=1798015955.8079813 Maximum resident set size (kbytes)=12003180;Exit status=0;
+met_CA_gibuu_s991000 start=1798015457.6149173 end=1798016063.5502985 Maximum resident set size (kbytes)=13802660;Exit status=0;
+met_OD_gibuu_s991000 start=1798015457.6151755 end=1798015977.6004422 Maximum resident set size (kbytes)=13716060;Exit status=0;
+met_OD_gibuu_s994001 start=1798015457.614605 end=1798016127.8101916 Maximum resident set size (kbytes)=13797912;Exit status=0;
+met_OP_gibuu_s991000 start=1798015457.61382 end=1798015756.362043 Maximum resident set size (kbytes)=13669884;Exit status=0;
+== SIZES
+4535 code.sha256
+25 fence.txt
+442 inputs.txt
+9 job.jobid
+388 logs/env-met-limit.log
+388 logs/env-met-manifest.log
+388 logs/env-met-tasks.log
+388 logs/env-test_met_partb.log
+388 logs/env-test_met_probe.log
+388 logs/env-versions.log
+0 logs/job-63742214.err
+190 logs/job-63742214.out
+4335 logs/test_met_partb.log
+9741 logs/test_met_probe.log
+25 run/fence.txt
+158 run/log-dry/DONE
+846 run/log-dry/SHA256SUMS
+1081 run/log-dry/controls.json
+854 run/log-dry/controls.log
+388 run/log-dry/env.log
+19 run/log-dry/met_B0_gibuu_s991000.end
+19 run/log-dry/met_B0_gibuu_s991000.start
+18 run/log-dry/met_B0_gibuu_s994001.end
+19 run/log-dry/met_B0_gibuu_s994001.start
+19 run/log-dry/met_B0_nominal_s991000.end
+19 run/log-dry/met_B0_nominal_s991000.start
+19 run/log-dry/met_B0u_gibuu_s991000.end
+19 run/log-dry/met_B0u_gibuu_s991000.start
+19 run/log-dry/met_CA_gibuu_s991000.end
+19 run/log-dry/met_CA_gibuu_s991000.start
+19 run/log-dry/met_OD_gibuu_s991000.end
+19 run/log-dry/met_OD_gibuu_s991000.start
+19 run/log-dry/met_OD_gibuu_s994001.end
+18 run/log-dry/met_OD_gibuu_s994001.start
+18 run/log-dry/met_OP_gibuu_s991000.end
+17 run/log-dry/met_OP_gibuu_s991000.start
+14 run/log-dry/stage.log
+3676 run/log-dry/tasks/met_B0_gibuu_s991000.log
+1889 run/log-dry/tasks/met_B0_gibuu_s991000.time
+3676 run/log-dry/tasks/met_B0_gibuu_s994001.log
+1889 run/log-dry/tasks/met_B0_gibuu_s994001.time
+3678 run/log-dry/tasks/met_B0_nominal_s991000.log
+1749 run/log-dry/tasks/met_B0_nominal_s991000.time
+3677 run/log-dry/tasks/met_B0u_gibuu_s991000.log
+1891 run/log-dry/tasks/met_B0u_gibuu_s991000.time
+3676 run/log-dry/tasks/met_CA_gibuu_s991000.log
+1891 run/log-dry/tasks/met_CA_gibuu_s991000.time
+2546 run/log-dry/tasks/met_OD_gibuu_s991000.log
+1890 run/log-dry/tasks/met_OD_gibuu_s991000.time
+2546 run/log-dry/tasks/met_OD_gibuu_s994001.log
+1889 run/log-dry/tasks/met_OD_gibuu_s994001.time
+1195 run/log-dry/tasks/met_OP_gibuu_s991000.log
+1890 run/log-dry/tasks/met_OP_gibuu_s991000.time
+1542 run/manifest.json
+9284 run/queues/dry.tsv
+93387 run/queues/main.tsv
+1635977 run/runs/B0/gibuu/met_B0_gibuu_s991000.npz
+1635717 run/runs/B0/gibuu/met_B0_gibuu_s994001.npz
+1634947 run/runs/B0/nominal/met_B0_nominal_s991000.npz
+186580 run/runs/B0u/gibuu/met_B0u_gibuu_s991000.npz
+1635984 run/runs/CA/gibuu/met_CA_gibuu_s991000.npz
+1635054 run/runs/OD/gibuu/met_OD_gibuu_s991000.npz
+1634567 run/runs/OD/gibuu/met_OD_gibuu_s994001.npz
+1027614 run/runs/OP/gibuu/met_OP_gibuu_s991000.npz
+3949 run/stage.json
+2163649648 run/stage/bank/cv.npz
+16017221 run/stage/bkg_dump.npz
+1548458731 run/stage/of_inputs_5d_v2.npz
+545333 run/stage/ratios/genie_mec.json
+526131 run/stage/ratios/gibuu.json
+548970 run/stage/ratios/nuwro.json
+2890 run_tests.py
+310 sent.sha256
+end=2026-12-23T09:16:12Z rc=0

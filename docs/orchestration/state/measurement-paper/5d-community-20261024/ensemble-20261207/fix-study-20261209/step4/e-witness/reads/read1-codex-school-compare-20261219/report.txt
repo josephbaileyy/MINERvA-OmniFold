@@ -1,0 +1,49 @@
+VERDICT: DOES NOT SUPPORT
+
+The receipt reports **3 of 3 equal under the pinned array and metadata comparator**. All three recorded witness `.npz` digests differ from their reference digests, so the receipt does not support whole-product byte identity. `W/compare.json:2`, `W/compare.json:65–67`, `W/compare.json:121–123`, `W/compare.json:176–178`, `EW/e_witness.py:250–262`
+
+`EW/` is the package path defined in `prompt.md:8`. `R/` is its `receipts/fetch-20261219T060631Z/` directory, and `W/` is `R/root/e-witness-20261218/`. `prompt.md:8–11`
+
+1. **PASS — Integrity of the files present.** I recomputed SHA-256 for all 26 supplied W files with checksum entries. All matched after applying the original-name mapping. The script expressly excludes `SHA256SUMS` and `status.json` from the manifest. `W/SHA256SUMS:4–31`, `R/root-renames.txt:1–8`, `EW/sbatch_e_witness.sh:175–181`
+
+   These are all the manifest entries with no file in the packet. The three argv files were withheld. The two environment files and four run files are absent from the fetch inventory. `prompt.md:34–39`, `R/tar-list.txt:1–33`, `R/fetch.err.txt:27–32`, `R/fetch.err.txt:69–99`
+
+   | Manifest line | Missing path under W |
+   |---|---|
+   | `W/SHA256SUMS:1` | `argv/E1_-.argv0` |
+   | `W/SHA256SUMS:2` | `argv/fs4_T0B0_B_closure_nuwro.argv0` |
+   | `W/SHA256SUMS:3` | `argv/fs4_T0B0_C3_s800008.argv0` |
+   | `W/SHA256SUMS:5` | `env/e1.args0` |
+   | `W/SHA256SUMS:6` | `env/t0.args0` |
+   | `W/SHA256SUMS:32` | `runs/E1/pfb_E1_b-_j-.npz` |
+   | `W/SHA256SUMS:33` | `runs/E1/pfb_E1_b-_j-.pfb.json` |
+   | `W/SHA256SUMS:34` | `runs/T0B0/c3/nominal_a0_s800008.npz` |
+   | `W/SHA256SUMS:35` | `runs/T0B0/closure/closure_nuwro/fs4_T0B0_closure_nuwro_s991000.npz` |
+
+2. **PASS — Withheld argv0 digests.** All three requester-supplied digest strings match their manifest entries exactly. Direct verification of the bytes is **CANNOT TELL** and requires the three `.argv0` files listed above. `prompt.md:38–46`, `W/SHA256SUMS:1–3`
+
+3. **FAIL — Outcome.** The result records agree. `status.json` says `"result": "EQUAL", "rows": 3, "rc": 0`, `compare.json` says `"equal": true`, the compare log says `OK: compare`, and Slurm stdout says `EQUAL: 3 of 3 bit-equal`. Each row has `"equal": true`, `"arrays_differ": []`, and `"meta_differ": []`. The `reference_sha256` values match the prompt’s pins and the `witness_sha256` values match W’s manifest, but the two digest fields differ on every row. `W/status.json:1`, `W/compare.json:2`, `W/compare.json:5–10`, `W/compare.json:51–67`, `W/compare.json:70–74`, `W/compare.json:107–123`, `W/compare.json:126–131`, `W/compare.json:162–178`, `W/logs/compare.log.txt:1`, `R/root/e-witness-20261218-stage/slurm-63462610.out.txt:2`, `prompt.md:26–28`, `W/SHA256SUMS:32–35`
+
+   | Row | `reference_sha256` | `witness_sha256` | Citation |
+   |---|---|---|---|
+   | `fs4_T0B0_C3_s800008` | `824b1a9448432032116ef058a77294b077e042113b2b5fcbf81275174a736561` | `a7853e0cc0d013c7c1da7fcdf644d7778d073fa82173010ba09432bc21e4f7d5` | `W/compare.json:176–178` |
+   | `fs4_T0B0_B_closure_nuwro` | `7fa64150fe29881cda7971d570010378bb57ae18c88efd5ff90a91af72241e8d` | `8d9673139644bb930e7f9d795207b834938ef258c30e1b96cf873f2594ef8baf` | `W/compare.json:121–123` |
+   | `E1_-` | `95f5a9b62a29881ab26d8f9421f8275e4cee8f90261d9f0ee76a5b936a6417d2` | `ebddd2af6833eb33643a429baa700947b312b9410e7a5f039699632e31337390` | `W/compare.json:65–67` |
+
+4. **FAIL — Rows ran clean.** All three `.rc` files read `0`, and all three timing reports say `Exit status: 0`. Each setup log reports two `No such file or directory` errors for `unbinned_unfolding/build/setup.sh` and `MINERvA101/opt/bin/setup.sh`. The launcher continues after sourcing the setup script, so a zero row exit does not cover those setup errors. All three row logs also emit scikit-learn feature-name warnings for LightGBM. The logs show no retry, explicit fallback, or demonstrated numerical effect from those warnings or errors. The site probes show all three rows importing NumPy and LightGBM from the same Conda paths. `W/logs/E1_-.rc:1`, `W/logs/fs4_T0B0_C3_s800008.rc:1`, `W/logs/fs4_T0B0_B_closure_nuwro.rc:1`, `W/logs/E1_-.time:23`, `W/logs/fs4_T0B0_C3_s800008.time:23`, `W/logs/fs4_T0B0_B_closure_nuwro.time:23`, `W/logs/E1_-.env.log.txt:1–2`, `W/logs/fs4_T0B0_C3_s800008.env.log.txt:1–2`, `W/logs/fs4_T0B0_B_closure_nuwro.env.log.txt:1–2`, `EW/sbatch_e_witness.sh:154–162`, `W/logs/E1_-.log.txt:1–33`, `W/logs/fs4_T0B0_C3_s800008.log.txt:1–33`, `W/logs/fs4_T0B0_B_closure_nuwro.log.txt:1–33`, `W/logs/E1_-.site.txt:1–3`, `W/logs/fs4_T0B0_C3_s800008.site.txt:1–3`, `W/logs/fs4_T0B0_B_closure_nuwro.site.txt:1–3`
+
+5. **CANNOT TELL — Full runtime confirmation of the node class.** The receipt supports the launch configuration. `node.txt` shows an AMD EPYC 7763 and `nproc=128`. The T0 snapshots show one `gpu_debug` node, `nid001264`, with `SLURM_CPU_BIND_TYPE=none` and one Slurm task. The script requests `--gres=none --cpu-bind=none` for that step and launches three row processes in the four-lane allocation. `SLURM_JOB_GPUS=0,1,2,3` is the job-level allocation. The receipt supplies no per-process GPU visibility or CPU affinity measurement. `W/node.txt:1–2`, `W/logs/fs4_T0B0_C3_s800008.lane-env.txt:103–124`, `W/logs/fs4_T0B0_C3_s800008.lane-env.txt:146–159`, `W/logs/fs4_T0B0_B_closure_nuwro.lane-env.txt:103–124`, `EW/sbatch_e_witness.sh:13–16`, `EW/sbatch_e_witness.sh:31–32`, `EW/sbatch_e_witness.sh:67`, `EW/sbatch_e_witness.sh:163–169`
+
+   E1 and closure explicitly pass `--threads 32`. C3 passes no thread flag and relies on the documented 32-thread default after the launcher unsets `SLURM_CPUS_PER_TASK`. The T0 environments retain `SRUN_CPUS_PER_TASK=128`. E1’s reduced environment retains the one-node count and omits the binding variables. No lane snapshot sets an OpenMP, MKL, or OpenBLAS thread override. Confirming C3’s effective thread count requires the pinned runner implementation or a runtime measurement. `W/logs/E1_-.time:1`, `W/logs/fs4_T0B0_B_closure_nuwro.time:1`, `W/logs/fs4_T0B0_C3_s800008.time:1`, `EW/sbatch_e_witness.sh:118–126`, `EW/sbatch_e_witness.sh:152–161`, `W/logs/E1_-.lane-env-pre.txt:1–18`, `W/logs/E1_-.lane-env.txt:1–91`, `W/logs/fs4_T0B0_C3_s800008.lane-env.txt:1–170`, `W/logs/fs4_T0B0_B_closure_nuwro.lane-env.txt:1–170`
+
+6. **PASS — Code held fixed for the files checked.** Preflight step 1 reports both deploys at their pins. The code records that step as successful only after matching `HEAD` and getting empty `git status --porcelain` output. Step 3 passed with all 11 E1 entries at `2741a8b0556c94ae7ce159655cc903d6acb58ae1` and all 12 closure and 10 C3 entries at `ce85acbeb54ba9b50c19e9befcc021a39101cbaf`. The recorded check hashes the deploy files named by the reference products’ code metadata. `W/pre.json:2–11`, `W/pre.json:23–80`, `W/pre.json:81–142`, `W/pre.json:143–197`, `EW/e_witness.py:71–78`, `EW/e_witness.py:195–202`, `EW/e_witness.py:211–228`
+
+7. **PASS — Method for arrays and non-excluded metadata.** I verified both supplied compare modules against the prompt’s pins. The comparator checks the union of array names by dtype, shape, and SHA-256 of contiguous array bytes, then checks the union of non-excluded parsed metadata leaves. The candidate and refinement override are checked inside `code_sha256`. All row comparisons must pass for `EQUAL`. Whole-file SHA-256 is recorded separately from that decision. `prompt.md:30–32`, `EW/e_witness.py:56–68`, `EW/e_witness.py:250–262`, `EW/e_witness.py:339–346`, `nd-unfolding/fs4_manifest.py:154–176`, `nd-unfolding/fs4_manifest.py:267–269`, `nd-unfolding/fs4t1_manifest.py:354–370`, `EW/sbatch_e_witness.sh:174–184`
+
+   The full `fs4` subtree is excluded, including fields such as `refine_fits`, `install_calls`, and `opened`. Differences in numerical diagnostics or execution details there can pass. The other exclusions cover job IDs, timing fields including `pilot_fb.gate_seconds`, and code provenance digests. These exclusions leave every named numerical data array subject to the array check. `nd-unfolding/fs4_manifest.py:90–94`, `nd-unfolding/fs4_manifest.py:300–314`, `nd-unfolding/fs4t1_manifest.py:99–100`, `nd-unfolding/fs4t1_manifest.py:354–370`
+
+8. **FAIL — Additional limits.** The packet cannot support an independent rerun of the comparison. The witness products are absent from the fetch inventory, and the reference products are represented by paths and recorded digests. The comparison covers the `.npz` pairs and leaves the E1 `.pfb.json` sidecar outside its decision. Preflight verified 13 E1 edges files, but its check for other inputs is record-only. For example, `bank/cv.npz` exceeded the hashing limit, and the bank and detector directories have stat records only. The receipt covers this job and these three rows. Acceptance of the witness remains with the compute-director. `R/tar-list.txt:1–33`, `W/SHA256SUMS:32–35`, `W/compare.json:64–67`, `W/compare.json:120–123`, `W/compare.json:175–178`, `EW/e_witness.py:250–262`, `W/pre.json:229–232`, `W/pre.json:266–293`, `W/pre.json:345–348`, `W/status.json:1`, `prompt.md:18–20`
+
+**Blocker.** Whole-product identity fails the receipt’s own digest test for all three pairs. The reported equality is for the arrays and metadata covered by the comparator. `W/compare.json:65–67`, `W/compare.json:121–123`, `W/compare.json:176–178`, `nd-unfolding/fs4t1_manifest.py:354–370`
+
+**Minor issue.** User-site loading is enabled for both T0 rows and disabled for E1. The three site probes resolve NumPy and LightGBM to identical paths. `W/logs/fs4_T0B0_C3_s800008.site.txt:1–3`, `W/logs/fs4_T0B0_B_closure_nuwro.site.txt:1–3`, `W/logs/E1_-.site.txt:1–3`

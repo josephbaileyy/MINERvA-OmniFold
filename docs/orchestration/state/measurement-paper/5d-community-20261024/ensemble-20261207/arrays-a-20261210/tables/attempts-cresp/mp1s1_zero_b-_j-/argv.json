@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral/lat_zero.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/ensemble-tapestage-20261212/cresp/lateral/lat_zero_bkg.npz",
+ "--expect-npz-sha256",
+ "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+ "--expect-bkg-sha256",
+ "f09727d04521f77ba101a51eb77f6182305baaad8a342dc59b7a3d86cf37ea66",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=-:-",
+ "--tag",
+ "mp1s1_zero",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

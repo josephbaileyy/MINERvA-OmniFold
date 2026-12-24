@@ -1,0 +1,5 @@
+self-check: {'own_indent': 'INVALID', 'own_name': 'INVALID', 'embedded_string': 'killed'} ok=True
+baseline test_binding_2k.py: rc=0 tests=57 not_ok=[]
+baseline test_connect_2k.py: rc=0 tests=63 not_ok=[]
+cdef:CDEF_OPENED_NOT_CHECKED: killed (test_a_swap_between_lstat_and_open_is_refused FAIL)
+mutants: 1/1 killed; clone clean after: True

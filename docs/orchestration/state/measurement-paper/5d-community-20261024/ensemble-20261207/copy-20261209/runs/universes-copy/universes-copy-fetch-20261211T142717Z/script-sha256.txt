@@ -1,0 +1,1 @@
+9faf8f9d6b061761645d92a6d2ef97f09070e1b36330ed4941ca7bc813bda467  /Users/josephbailey/copy-launch-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_fetch.sh (sent as its verified snapshot)

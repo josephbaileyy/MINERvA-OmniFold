@@ -1,0 +1,17 @@
+You are the DELTA reader (read 2, the last read the director allows) for erratum E5 of fs4 T1 (PR #1990). Read 1 is `read1-report.txt`: it read e9d99bce and returned FAIL. The fixes are e9d99bce..7e900f0de5c6b1c2ee437a0fbc848695062ae112 (`delta.diff`). Read-only. Every file you need is in this directory.
+
+The derived job `sbatch_fs4_t1.sh` is unchanged by the delta. Read 1 found it byte-equal to its derivation, and found all #2225 lines inherited.
+
+## Check each read-1 finding's disposition and give a verdict per item
+1. **MAJOR 1, charge write before the lane refusal.** Disposition: BY DESIGN. Under E4's charge rule (the compute-director's serial ruling), the job records `charge/<jobid>` before ANY start refusal, so a refused job is charged to the next. The README discloses this, and `test_e5_t0_lanes_is_an_integer_from_1_to_8` now asserts the refused job is in the ledger and its mode log is absent. In `sbatch_fs4_t1.sh`, is the lane refusal ordered like the other start refusals (QOS, TimeLimit, job family)? Does it write anything besides that marker before refusing? Is the new assertion correct?
+2. **MAJOR 2, GPU evidence.** `gpu_scan.py` and its output `gpu-scan.txt` cover the import closure of every Python entry the job calls. `scan-cited.excerpts.txt` has line-numbered excerpts at every location the scan and the README cite.
+   (a) Are the scan's roots complete against the Python calls in `sbatch_fs4_t1.sh`, including the queue rows' runners, the env checks and the readout?
+   (b) Does the AST scan catch every way a `device`/`device_type` LightGBM or XGBoost parameter could be set: dict literal, keyword, subscript store, `dict(device=...)`, `set_params(device=...)`, `**` of a map read from a file or argv, environment? Name any gap that matters.
+   (c) Answer THE DIRECTOR'S QUESTION: does any T1 step touch a GPU device? Answer YES, NO, or CANNOT TELL, with file:line. If NO, is `--gres=none` on T1's srun lines safe?
+3. **MINOR, gpu_debug_\*.** Check the `gpu_debug_extra` refusal and the mutant "gpu_debug_* runs" (anchor unique; killed by its named test?).
+4. **MINOR, MUT_TMPDIR.** Check the `mutation-fleet.sh` header and its 0700 check; the check must fail closed on a missing, wrong-mode or non-directory path.
+5. **The disclosed unreproduced test failure** (README E5): is the added diagnostic sufficient? Is there an obvious cause in the test or the job under `T0_LANES=4` (8 nodes, the stand-in srun, the barrier, the gate)?
+6. **Anything new** the delta breaks.
+
+## Output
+First line: `VERDICT: PASS` or `VERDICT: FAIL`. Then a verdict per item 1–6. Then findings, each with a severity (BLOCKER / MAJOR / MINOR), file:line, the concrete failure scenario, and the fix. If you could not check something, say so; do not guess.

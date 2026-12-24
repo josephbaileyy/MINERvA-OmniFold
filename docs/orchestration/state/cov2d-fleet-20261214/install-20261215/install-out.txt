@@ -1,0 +1,48 @@
+INSTALL RESTORE 2026-12-15T06:34:33Z head 3af16c2de070558a7534f4c112f3e89b69165816 home /home/agent
+B2: 66 registry job(s), all REGISTERed and TERMINAL; 840 ledger row(s), last 2026-12-13T20:39:10Z < census 2026-12-14T00:36:07Z
+before:
+  installed 600 4edce207515136426c4b52416f7b4e3292b39213b9223e9c8fb9ee9a94a9d439 ./README.md
+  installed 500 97ef337fa16cf08baa70d62291f2777047366d5bc03a7a11d5abe07d994bd344 ./cov2d-window-guard.sh
+  installed 500 805003e2bb59caae450f5a0b3f4bee27af5d1b87ebb19ceb433f9362bea8ff47 ./cov2d-window-release.sh
+  installed 600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b ./cov2d_condb_guard.sh
+  installed 400 df5a32ba0bcd5caecc0fbe846dd36d20a4de5696cd0590ab1171fa5d48e75741 ./cov2d_overlap_set.py
+  installed 400 8f72df2c0ca3f5547ff7775ba66d2721691dd6faaf5e1ae31846c2cf90ca6c4f ./cov2d_ssh_gate.py
+  installed 600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b ./guard-main.sh
+  installed 400 8eaf6874cff46c5671088d32844c1f4b8eec869717eaf099fb8eac02ad0bf719 ./pair-exclusions.tsv
+  installed 500 9e7ce2dea9846a120c9c25f3bae7c327a6a6d4437bcea28bb6f6a17d4df61185 ./status/cov2d_scancel_one.sh
+  installed 500 eb301a8da3adc127e0dc7572923adc33a551c9e8d76d229920cb053548359afb ./status/cov2d_status.sh
+  installed d 700 ./status
+  state window-ledger.tsv 1a22401c1e9fef28a21acb19f2e0c783223403c43c2255d533e99c17870551a7 mode 600
+  state fenced-jobs.tsv 501f658abefb02115419ac28e6e286d18b181bebd2565cfa7175996536a7dc06 mode 600
+after:
+  installed 600 4edce207515136426c4b52416f7b4e3292b39213b9223e9c8fb9ee9a94a9d439 ./README.md
+  installed 500 ae5789badc2585f643d58809ff4c2282ca01ac9f2d5501897bdcb1e836851c3c ./cov2d-window-guard.sh
+  installed 500 805003e2bb59caae450f5a0b3f4bee27af5d1b87ebb19ceb433f9362bea8ff47 ./cov2d-window-release.sh
+  installed 600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b ./cov2d_condb_guard.sh
+  installed 400 cdb6859899c8617195b191f26eab19d55823f94093b50f099d3fafddf3cb3acb ./cov2d_overlap_set.py
+  installed 400 8f72df2c0ca3f5547ff7775ba66d2721691dd6faaf5e1ae31846c2cf90ca6c4f ./cov2d_ssh_gate.py
+  installed 600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b ./guard-main.sh
+  installed 400 8eaf6874cff46c5671088d32844c1f4b8eec869717eaf099fb8eac02ad0bf719 ./pair-exclusions.tsv
+  installed 500 9e7ce2dea9846a120c9c25f3bae7c327a6a6d4437bcea28bb6f6a17d4df61185 ./status/cov2d_scancel_one.sh
+  installed 500 eb301a8da3adc127e0dc7572923adc33a551c9e8d76d229920cb053548359afb ./status/cov2d_status.sh
+  installed d 700 ./status
+  state window-ledger.tsv e106856f34a621e481e752d50a3b032cdbe53759568c8d395d61176dc264ae42; row 1: 2026-12-15T06:34:33Z	GENESIS	-	census=88a114702567a2e3ff03e4898c3c22fc3319e2ebcb75aff89facd25e67cef4ab receipt=cd83058ae804bc7f159c646047bcf3852ff79126:docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt
+archive:
+  400 501f658abefb02115419ac28e6e286d18b181bebd2565cfa7175996536a7dc06 ./fenced-jobs.tsv
+  600 4edce207515136426c4b52416f7b4e3292b39213b9223e9c8fb9ee9a94a9d439 ./rev11-installed-imported/README.md
+  500 97ef337fa16cf08baa70d62291f2777047366d5bc03a7a11d5abe07d994bd344 ./rev11-installed-imported/cov2d-window-guard.sh
+  500 805003e2bb59caae450f5a0b3f4bee27af5d1b87ebb19ceb433f9362bea8ff47 ./rev11-installed-imported/cov2d-window-release.sh
+  600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b ./rev11-installed-imported/cov2d_condb_guard.sh
+  400 df5a32ba0bcd5caecc0fbe846dd36d20a4de5696cd0590ab1171fa5d48e75741 ./rev11-installed-imported/cov2d_overlap_set.py
+  400 8f72df2c0ca3f5547ff7775ba66d2721691dd6faaf5e1ae31846c2cf90ca6c4f ./rev11-installed-imported/cov2d_ssh_gate.py
+  600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b ./rev11-installed-imported/guard-main.sh
+  400 8eaf6874cff46c5671088d32844c1f4b8eec869717eaf099fb8eac02ad0bf719 ./rev11-installed-imported/pair-exclusions.tsv
+  500 9e7ce2dea9846a120c9c25f3bae7c327a6a6d4437bcea28bb6f6a17d4df61185 ./rev11-installed-imported/status/cov2d_scancel_one.sh
+  500 eb301a8da3adc127e0dc7572923adc33a551c9e8d76d229920cb053548359afb ./rev11-installed-imported/status/cov2d_status.sh
+  400 1a22401c1e9fef28a21acb19f2e0c783223403c43c2255d533e99c17870551a7 ./window-ledger.tsv
+  d 500 ./rev11-installed-imported
+  d 700 ./rev11-installed-imported/status
+overlap_set: overlap 2000-01-01T00:00:00Z..2099-01-01T00:00:00Z: 0 item(s)
+revert: bash '/home/agent/cov2d-ops/install-revert-20261215T063433Z.sh'
+INSTALLED
+rc=0

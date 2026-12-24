@@ -1,0 +1,41 @@
+# FC3 read: check_login_pins.py FILES_SHA mode (PR #2255, head bda86503)
+
+You are an independent second reader. Read-only; every file you need is in this directory. Do not use the network.
+
+## What this is
+`check_login_pins.py` is a hosted CI check that fails a PR when it moves a blob that an ACTIVE launch package pins,
+without re-pinning it. Until now it only knew packages with a login script (SL=/SF= + a `<<'SUMS'` heredoc). This
+change adds a FILES mode, listed as `ACTIVE-FILES <connect> <sha256 of the connect>`, for connects with no login that
+pin their files in a bash `FILES_SHA="<sha256> <repo path>\n..."` block. The connect's own local gate reads that
+block at launch (see `order3_connect.EXCERPT-47-78.sh`). The two real entries are the order 3 job and stage connects,
+pinned at main's bytes. The ops director treats this as a launch change: the check sits in front of every launch.
+
+Files:
+- `change.diff`: the whole change vs main.
+- `check_login_pins.py`, `test_check_login_pins.py`, `mutants_check_login_pins.py`, `login-pins.txt`: the files at the head.
+  One FROZEN line of login-pins.txt was author-redacted for the outside-read filter (marked).
+- `order3_connect.EXCERPT-47-78.sh`: the real job connect's FILES_SHA block and gate loop.
+- `order3_FILES_SHA_lines.txt`: every FILES_SHA occurrence in both real connects.
+- `RUN-EVIDENCE.txt`: the check on the real repository, and on a synthetic merge with #2250 (which moves both connects).
+
+## What to look for (prioritise fail-OPEN; a fail-closed false positive is MINOR unless it breaks CI on main)
+1. Any way a PR can change what an ACTIVE-FILES connect checks or launches and still get `LOGIN-PINS: OK`. This
+   includes: moving a pinned blob; editing the connect; adding, removing or altering a FILES_SHA row; and changing the
+   block's value at run time (second assignment, unset, read, eval, source, declare -n, `${FILES_SHA:=...}`, an
+   alias or function, a here-doc).
+2. A mismatch between `files_block()` and how bash actually parses the assignment: quotes, backslashes, `$`
+   expansions or command substitutions inside the block, CRLF, tabs, trailing spaces, comments, blank lines, a row
+   with more fields. Also the gate loop `while read -r want rel` (which skips a row with an empty rel). Name any input
+   where the checker and the connect's gate disagree on the pinned set in the fail-open direction.
+3. Coverage: can a FILES_SHA connect escape listing? Consider the `git grep -F` narrowing, `*.sh` only, other file
+   names, and a FILES_SHA name in another variable.
+4. `read_list` for `ACTIVE-FILES` (arity, hex, duplicates across kinds), and that ACTIVE and ACTIVE-FILES entries
+   cannot shadow each other.
+5. The tests and mutants: does every mutant L20-L28 have a test that FAILS (not ERRORs) on it? Are the real-repository
+   tests robust (no fixed counts or shas that a legitimate re-pin would break)? Name any missing STOP test.
+6. Anything in the list text (FROZEN reasons, header) that misstates what the check does.
+
+## Output
+Number each finding: severity (BLOCKER / MAJOR / MINOR), file:line, the concrete failure scenario (input -> wrong
+result), and the smallest fix. Say "none" for a section with nothing. End with exactly one line:
+VERDICT: SAFE-AS-DRAFTED, SAFE-WITH-FIXES, or UNSAFE.

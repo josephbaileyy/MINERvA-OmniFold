@@ -1,0 +1,32 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY review. Do not modify,
+create or delete any file, and run no command that writes. Read only files under ./inputs (copies made for you).
+Your final message is the report.
+
+CONTEXT. Binding 2 runs nine jobs' worth of work ("prod") on one exclusive NERSC node within a hard 2.18 node-hour cap
+(CAP_S = 7848 node-seconds) shared with two earlier pilot jobs. Pilot 1 (job 62948219, 759 s) STOPped and is charged as
+"spent" (SPENT_RECEIPTS). Pilot 2 (job 62962198, 1202 s, 1 node) passed and is the PRICING pilot for prod: prod's
+wall LIMIT_S = floor((CAP_S - SPENT - pilot elapsed)/60)*60, here 5880 s, leaving a 7 s margin in the worst case
+(759 + 1202 + 5880 = 7841). The director's ruling is inputs/evidence/ruling.txt. inputs/delta.diff is git diff
+<base> <head> over the binding directory (receipts, generated JSON and the filled prod connect excluded;
+evidence/base.txt, head.txt). Full copies: inputs/copies/binding2_fill_connect_b2.py, binding2_test_fill_b2.py, the
+connect template and the FILLED prod connect, and the design text's sections 9.3 and 9.6. Pilot 2's committed
+receipts (sacct rows, job.out, steps.json, preflight.json) and pilot 1's sacct row are in inputs/evidence/.
+
+QUESTIONS.
+(1) cap_gate and its two call sites (pilot_par, and build before the anchors), plus the anchors() refusal of an
+    unpriced prod: can any path fill a prod connect whose LIMIT_S takes SPENT + pilot elapsed + LIMIT_S past CAP_S,
+    or fill a non-minute, zero, negative, float, string or bool LIMIT_S? Is the gate fail-closed (every unexpected
+    type or value refuses)? Is pilot 2 charged exactly once (not in SPENT and also in the pilot term, and not
+    omitted)?
+(2) Does the FILLED prod connect (copies/binding2_eavail139_b2_connect_prod.sh) agree with the receipts: PAR, LIMIT,
+    LIMIT_S, ENV_SHA (pilot 2's preflight env_sha256), the nine configs, and FILES_SHA pinning pilot 1's spent row
+    and pilot 2's evidence files? Recompute PAR and LIMIT_S from the evidence yourself.
+(3) TestCapGate and the changed tests: does any pass vacuously, or fail to isolate what its mutant removes? Is the
+    'built'/'gate_passes' change (a refusal on a success path is a FAILURE, never an ERROR) correct, and does it
+    hide any real failure? Is test_the_real_pilot_2_prices_prod_inside_the_cap's expected value computed
+    independently of the code under test?
+(4) Does section 9.3 or 9.6 contradict the inputs or the ruling (numbers, the charge rule, the conditions)?
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR), or VERDICT: NOT READY (any
+BLOCKER). Then each finding tagged BLOCKER, MAJOR or MINOR, with file, quoted code and a concrete failure scenario.
+Then say what you checked and found sound, including your own recomputation for (2). Do not invent line numbers.

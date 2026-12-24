@@ -1,0 +1,35 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev a5b159236b47fa16a5600fd3a43348148a054431 :: mirror committed :: copy skips 1 :: live skips 1
+rev a5b159236b47fa16a5600fd3a43348148a054431
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED SA139-gen-attempt-only-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what='main a second attempt')
+KILLED SA139-gen-attempt-node-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what="a number as the repeat's node (D3)")
+KILLED SA139-gen-bitwise-listed-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what="C-REPEAT's bitwise digest not the member's")
+KILLED XR2521-D1-files-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what='C-REPEAT compared no column file (D1)')
+SURVIVED XR2521-D1-hex-any [make_arrays_a_tables.py]: no new failure
+KILLED XR2521-D2-manifest-any [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_fetch_is_read_at_its_top_level (__main__.Builder.test_the_fetch_is_read_at_its_top_level) (what='a manifest header with no rows')
+KILLED XR2521-D4-attempts-crash [make_arrays_a_tables.py]: tests/test_setA139.py Builder: ERROR: test_attempts_that_are_no_object_refuse_and_do_not_crash (__main__.Builder.test_attempts_that_are_no_object_refuse_and_do_not_crash) (attempts=7)
+KILLED XR2521-D6-deploy-is-commit [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_deploys_wrapper_must_be_this_commits_with_the_fix (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_with_the_fix) (what="a deploy digest not the commit's")
+KILLED XR2521-D8-job-main-only [make_arrays_a_tables.py]: tests/test_setA139.py Builder: FAIL: test_the_chain_records_and_pw_refuse (__main__.Builder.test_the_chain_records_and_pw_refuse) (what="only the repeat's Slurm job not decimal (D8)")
+controls survived 3 of 3; killed 8 of 9; expected survivors 0

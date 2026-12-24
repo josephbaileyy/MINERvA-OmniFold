@@ -1,0 +1,22 @@
+#!/bin/bash
+# ops slot-1 GO at caea7a9a (self-gated on fs4 pid 2805736): mutants_f0_launch 53 (stop 30 min), then mutants_f0_connect 39 (stop 16 min)
+set -u
+H=caea7a9a46d7ab2dfe5b4cbb4c2cb9ec1afe04ad
+O=/home/agent/eav139-notes/mut/caea7a9a; LOG=$O/slot.log
+cd /home/agent/wt-eav139/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch || { echo "ABORT no launch dir" >> $LOG; exit 2; }
+echo "CHAIN armed $(date -u +%FT%TZ) pid=$$ gate=2805736" >> $LOG
+while kill -0 2805736 2>/dev/null; do sleep 15; done
+echo "GATE cleared $(date -u +%FT%TZ)" >> $LOG
+for which in launch connect; do
+  case $which in launch) T=1800;; connect) T=960;; esac
+  [ "$(git rev-parse HEAD)" = "$H" ] && [ -z "$(git status --porcelain)" ] || { echo "ABORT $which: HEAD is not $H or the tree is dirty $(date -u +%FT%TZ)" >> $LOG; exit 2; }
+  echo "START $which head=$H $(date -u +%FT%TZ) workers=1 (serial runner: one mirror and one unittest subprocess at a time; no parallel option) nice=19 OMP/OPENBLAS/MKL_NUM_THREADS=1 stop=${T}s" >> $LOG
+  TMPDIR=/home/agent/.t-eav139 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 timeout $T nice -n 19 /usr/bin/python3 -I tests/mutants_f0_$which.py > $O/$which-full-run.txt 2>&1 &
+  p=$!
+  sleep 20
+  r=$(pgrep -P $p | tr '\n' ' '); g=; for c in $r; do g="$g$(pgrep -P $c | tr '\n' ' ')"; done
+  echo "PGREP $which $(date -u +%FT%TZ): timeout pid $p -> runner [$r] -> its children [$g]" >> $LOG
+  wait $p; rc=$?
+  echo "END $which head=$H $(date -u +%FT%TZ) rc=$rc last=[$(tail -n 1 $O/$which-full-run.txt)]" >> $LOG
+done
+echo "CHAIN done $(date -u +%FT%TZ)" >> $LOG

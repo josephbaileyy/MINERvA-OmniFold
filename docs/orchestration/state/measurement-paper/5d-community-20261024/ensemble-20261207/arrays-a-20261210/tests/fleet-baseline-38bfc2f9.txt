@@ -1,0 +1,13 @@
+# mutants_arrays_a.py --baseline-only on omni-fleet (Linux, miniconda 3.12.16), nice 19, threads 1
+# 2026-12-14 START 10:39:32Z END 10:41:36Z rc=0 at 38bfc2f903b8fae74616dab88b8a6b2e26b65ecb (mirror WITH fleet-power/ + fleet-hosts.txt)
+rev 38bfc2f903b8fae74616dab88b8a6b2e26b65ecb
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE-ONLY :: PASS :: rev 38bfc2f903b8fae74616dab88b8a6b2e26b65ecb :: selections 9 :: FAIL/ERROR lines 0

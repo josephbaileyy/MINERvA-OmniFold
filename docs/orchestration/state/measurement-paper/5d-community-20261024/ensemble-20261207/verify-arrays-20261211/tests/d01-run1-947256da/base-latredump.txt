@@ -1,0 +1,7 @@
+baseline:guard	rc=0	15.1s	
+baseline:hook	rc=0	1.2s	
+baseline:scripts	rc=0	0.5s	
+BASELINE CENSUS test_verify_guard.py: Ran 63 = loader, 1 skip(s), mirror = live dir; skip reasons ['no os.chflags on this platform']
+BASELINE CENSUS test_class_manifest_latredump.py: Ran 26 = loader, 0 skip(s), mirror = live dir
+BASELINE CENSUS test_scripts_latredump.py: Ran 22 = loader, 0 skip(s), mirror = live dir
+BASELINE PASS

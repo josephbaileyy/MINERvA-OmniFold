@@ -1,0 +1,1 @@
+{"witness": "STOP", "compared": 29, "diffs": 36, "i": 8, "ii": 28, "OTHER": 0}

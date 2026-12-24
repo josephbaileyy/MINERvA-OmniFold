@@ -1,0 +1,188 @@
+# The driver follow-up's mutants (PR #2715) at 5eeafd49bb84a3ba3f445b455c08271cc3cbf73d, on the fleet machine, 2026-12-23.
+# 112 mutants, chosen because their fault or their tests changed: 112 killed, 0 survived. The three no-op controls survived in both processes.
+# mutants_arrays_a.py unchanged, in two processes of 56 names each. A wrapper around it saved each finished test run and waited while the disk was short.
+# So the run was stopped and restarted: 24 baselines and 3 controls per process ran once (from 04:53Z) and were reused at the same commit;
+# mutants that had finished were not run again. Ended about 09:17Z. Two earlier tries that day stopped on disk space before any mutant ran.
+# Checked afterwards in the saved output of all 112: every one reached its end; no timeout, import or syntax error, or full disk. 108 have a failing
+# test; 4 are killed by test errors alone, each an exception that the fault itself causes (P139R-rerun-old-marker, P139R-gen-files-any,
+# P139R-gen-fetch-missing-crashes, P139R-gen-ref-any).
+
+== process 0
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS make_periods_fix_table.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIPS make_setA139_rosters.py :: copy 0 :: live 0
+SKIPS make_setA139_batch_tables.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 5eeafd49bb84a3ba3f445b455c08271cc3cbf73d :: mirror committed :: copy skips 1 :: live skips 1
+rev 5eeafd49bb84a3ba3f445b455c08271cc3cbf73d
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_periods_fix_table.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_rosters.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_batch_tables.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED P139RL-sums-row-dropped [tables/SHA256SUMS]: tests/test_run_arrays_a.py: FAIL: test_each_class_table_is_its_one_line_of_SHA256SUMS (__main__.CommittedTable.test_each_class_table_is_its_one_line_of_SHA256SUMS)
+KILLED P139R-staged-unreceipted-ok [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_refusals (__main__.Driver.test_refusals) [the reference not receipted]
+KILLED P139R-validation-route-plain [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-chk-off [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps (__main__.Rerun.test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps) [one byte more]
+KILLED P139R-chk-done-form-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [a setA marker]
+KILLED P139R-chk-marker-sha-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [another marker digest]
+KILLED P139R-chk-tables-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [a renamed table step]
+KILLED P139R-rerun-old-marker [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps (__main__.Rerun.test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps)
+KILLED P139R-rerun-table-of-the-central [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-plan-reserves-more [plan.json]: tests/test_periods_fix.py: FAIL: test_the_plans_reserve_no_more_than_the_batches_code_counts (__main__.Rerun.test_the_plans_reserve_no_more_than_the_batches_code_counts)
+KILLED P139R-gen-route-unread [make_arrays_a_tables.py]: tests/test_periods_fix.py: ERROR: test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps (__main__.Rerun.test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps)
+KILLED P139R-gen-files-any [make_periods_fix_table.py]: tests/test_periods_fix.py: ERROR: test_other_records_refuse (__main__.Generator.test_other_records_refuse) [another file]
+KILLED P139R-gen-metas-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_other_records_refuse (__main__.Generator.test_other_records_refuse) [two META]
+KILLED P139R-gen-seed-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_other_records_refuse (__main__.Generator.test_other_records_refuse) [another seed]
+KILLED P139R-gen-release-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_other_records_refuse (__main__.Generator.test_other_records_refuse) [another reference]
+KILLED P139R-gen-fence-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_an_unfixed_producer_or_a_fenced_stage_refuses (__main__.Generator.test_an_unfixed_producer_or_a_fenced_stage_refuses)
+KILLED P139R-chk-fix-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [another fix record]
+KILLED P139R-chk-fetch-bytes-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps (__main__.Rerun.test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps) [one byte more]
+KILLED P139R-chk-shared-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [another fence]
+KILLED P139R-gen-deploy-route-any [make_arrays_a_tables.py]: tests/test_periods_fix.py: FAIL: test_another_pw_deploy_route_or_reference_digest_makes_no_table (__main__.Rerun.test_another_pw_deploy_route_or_reference_digest_makes_no_table)
+KILLED P139R-gen-step-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs (__main__.Rerun.test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs) [another period]
+KILLED P139R-gen-record-pins-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs (__main__.Rerun.test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs) [the record's background]
+KILLED P139R-gen-pw-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_another_pw_deploy_route_or_reference_digest_makes_no_table (__main__.Rerun.test_another_pw_deploy_route_or_reference_digest_makes_no_table)
+KILLED P139R-fill-route-unbound [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_fill_check_is_clean (__main__.Pins.test_fill_check_is_clean)
+KILLED P139R-cm-ensemble-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_roster_classes_are_the_drivers_reference_free_ones (__main__.EveryClass.test_the_roster_classes_are_the_drivers_reference_free_ones)
+KILLED P139R-route-any-class [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_no_other_class_takes_the_period_route (__main__.Driver.test_no_other_class_takes_the_period_route) [cresp135]
+KILLED P139R-cm-validation-taken [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_one_member_fix_validation_has_no_class_verifier (__main__.EveryClass.test_a_one_member_fix_validation_has_no_class_verifier) [ensemble-arraysa-periodsfix-20261211T010000Z] (marker=False)
+KILLED P139R-gen-fetch-missing-crashes [make_periods_fix_table.py]: tests/test_periods_fix.py: ERROR: test_a_commit_without_the_fetch_is_refused_not_a_traceback (__main__.Landed.test_a_commit_without_the_fetch_is_refused_not_a_traceback)
+KILLED P139R-gen-step-replicas-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_only_the_30_replicas_make_the_table (__main__.Rerun.test_only_the_30_replicas_make_the_table) [in no table step]
+KILLED P139R-cm-printed-class [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED P139R-ck-first-one-step [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_periods139s_first_job_builds_its_four_dump_tables (__main__.RebindSmokes.test_periods139s_first_job_builds_its_four_dump_tables)
+KILLED KI152-unchecked [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_every_pass_checks_the_producers_truths_module (__main__.Plan.test_every_pass_checks_the_producers_truths_module) [debug]
+KILLED KI152-extra-file-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_every_pass_checks_the_producers_truths_module (__main__.Plan.test_every_pass_checks_the_producers_truths_module) [debug]
+KILLED KI152-one-digest [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_every_class_tables_producer_has_its_truths_digest (__main__.CommittedTable.test_every_class_tables_producer_has_its_truths_digest) [c1cba7bfb214a82abde5580c72c9ef3c4704e73f]
+KILLED KI152-producer-untracked-hidden [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_an_untracked_file_in_either_clone_stops_whatever_git_is_configured_to_hide (__main__.JobScript.test_an_untracked_file_in_either_clone_stops_whatever_git_is_configured_to_hide) [producer-]
+KILLED D13-producer-dirty-ok [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted (__main__.Login.test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted) [{'T_PRODDIRTY': ' M nd-unfolding/s5p_numerics.py'}]
+KILLED P139R-gen-files-unread [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [a column the fetch would have hashed]
+KILLED P139R-gen-files-empty-ok [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [an empty repeat product]
+KILLED P139R-gen-files-main-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [another main product]
+KILLED P139R-gen-files-small-size-only [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [a column the fetch would have hashed]
+KILLED SB-dry-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs (__main__.JobScript.test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs) (v='', which='debug')
+KILLED SB-argc-debug [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_refusals (__main__.JobScript.test_refusals)
+KILLED SB-debug-pw-name-only [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_refusals (__main__.JobScript.test_refusals)
+KILLED SB-one-producer-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_deploy_gates (__main__.JobScript.test_the_deploy_gates)
+KILLED SB-array-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_main_pass_excludes_its_node_from_the_same_repeat_element (__main__.JobScript.test_the_main_pass_excludes_its_node_from_the_same_repeat_element)
+KILLED SB-python-path-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_environment_is_the_logins_interpreter_by_running_it (__main__.JobScript.test_the_environment_is_the_logins_interpreter_by_running_it)
+KILLED SB-root-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: ERROR: test_the_hook_probe_runs_first (__main__.JobScript.test_the_hook_probe_runs_first)
+KILLED SB-pyvars-kept [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_inherited_python_variables_are_cleared_before_the_setup (__main__.JobScript.test_inherited_python_variables_are_cleared_before_the_setup)
+KILLED SB-hooks-rc-ignored [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: ERROR: test_the_hook_check_finds_what_it_says (__main__.JobScript.test_the_hook_check_finds_what_it_says)
+KILLED SB-hooks-pth-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_hook_check_finds_what_it_says (__main__.JobScript.test_the_hook_check_finds_what_it_says)
+KILLED SB-pypath-empty-kept [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_empty_pythonpath_elements_are_dropped (__main__.JobScript.test_empty_pythonpath_elements_are_dropped) (setup=':/a::/b:')
+KILLED L2-sb-setA-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA_class_runs_every_pass (__main__.JobScript.test_the_setA_class_runs_every_pass)
+KILLED SB-u39-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_universes139_class_runs_every_pass (__main__.JobScript.test_the_universes139_class_runs_every_pass)
+KILLED CR-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp135_class_runs_every_pass (__main__.JobScript.test_the_cresp135_class_runs_every_pass)
+KILLED P139R-lg-producer-one-class [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted (__main__.Login.test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted) [{'T_PRODDIRTY': ' M nd-unfolding/s5p_numerics.py'}]
+KILLED P139R-lg-tag-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_job_of_the_same_class_stops_in_any_mode (__main__.Login.test_a_live_job_of_the_same_class_stops_in_any_mode) (cls='periods139r', name='ensarra_first_p39r', mode='debug')
+controls survived 3 of 3; killed 56 of 56; expected survivors 0
+
+== process 1
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS make_periods_fix_table.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIPS make_setA139_rosters.py :: copy 0 :: live 0
+SKIPS make_setA139_batch_tables.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 5eeafd49bb84a3ba3f445b455c08271cc3cbf73d :: mirror committed :: copy skips 1 :: live skips 1
+rev 5eeafd49bb84a3ba3f445b455c08271cc3cbf73d
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_periods_fix_table.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_rosters.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_batch_tables.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED P139RL-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='periods139r')
+KILLED P139RL-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED P139R-staged-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_refusals (__main__.Driver.test_refusals) [the reference elsewhere, coherently]
+KILLED P139R-rerun-route-plain [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-roster-all [run_arrays_a.py]: tests/test_periods_fix.py: ERROR: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again)
+KILLED P139R-chk-producer-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [the unfixed producer]
+KILLED P139R-chk-marker-pw-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [another PW's marker]
+KILLED P139R-chk-code-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [the unfixed code everywhere]
+KILLED P139R-chk-members-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_driver_accepts_it_and_refuses_any_other (__main__.Rerun.test_the_driver_accepts_it_and_refuses_any_other) [an option on every member]
+KILLED P139R-gen-receipt-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_other_records_refuse (__main__.Generator.test_other_records_refuse)
+KILLED P139R-gen-input-pins-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_other_records_refuse (__main__.Generator.test_other_records_refuse) [another input]
+KILLED P139R-gen-ref-any [make_periods_fix_table.py]: tests/test_periods_fix.py: ERROR: test_another_producer_reference_or_periods139_table_refuses (__main__.Rerun.test_another_producer_reference_or_periods139_table_refuses)
+KILLED P139R-gen-producer-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_another_producer_reference_or_periods139_table_refuses (__main__.Rerun.test_another_producer_reference_or_periods139_table_refuses)
+KILLED P139R-gen-source-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_another_producer_reference_or_periods139_table_refuses (__main__.Rerun.test_another_producer_reference_or_periods139_table_refuses)
+KILLED P139R-superseded-runs [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_superseded_class_never_runs_again (__main__.DebugPwIsolation.test_a_superseded_class_never_runs_again) [debug]
+KILLED P139R-chk-source-unchecked [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again) [arrays-a-periods139.json]
+KILLED P139R-chk-validation-table-unchecked [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_both_source_tables_pass_their_own_checks_again (__main__.Rerun.test_both_source_tables_pass_their_own_checks_again) [arrays-a-periodsfix.json]
+KILLED P139R-chk-fetch-path-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [a fetch at another path]
+KILLED P139R-gen-ref-digest-any [make_arrays_a_tables.py]: tests/test_periods_fix.py: FAIL: test_another_pw_deploy_route_or_reference_digest_makes_no_table (__main__.Rerun.test_another_pw_deploy_route_or_reference_digest_makes_no_table)
+KILLED P139R-gen-step-name-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs (__main__.Rerun.test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs) [another tag]
+KILLED P139R-gen-argv-pins-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs (__main__.Rerun.test_each_of_the_three_records_must_agree_on_the_step_and_its_inputs) [the argv's background pin]
+KILLED P139R-ck-table-steps-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_periods139s_first_job_builds_its_four_dump_tables (__main__.RebindSmokes.test_periods139s_first_job_builds_its_four_dump_tables)
+KILLED P139R-chk-dtype-any [run_arrays_a.py]: tests/test_periods_fix.py: FAIL: test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones (__main__.Rerun.test_the_tables_fix_fetch_and_shared_records_are_the_committed_ones) [another shared dtype]
+KILLED P139R-gen-fetch-path-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_fetch_at_another_classs_path_is_not_read (__main__.Landed.test_a_fetch_at_another_classs_path_is_not_read)
+KILLED P139R-gen-fetch-bytes-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps (__main__.Rerun.test_a_fetch_that_is_not_the_accepted_one_is_refused_whatever_it_dumps) [one byte more] (builder=True)
+KILLED P139R-gen-replicas-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_only_the_30_replicas_make_the_table (__main__.Rerun.test_only_the_30_replicas_make_the_table) [no member]
+KILLED P139R-cm-looks-first [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_one_member_fix_validation_has_no_class_verifier (__main__.EveryClass.test_a_one_member_fix_validation_has_no_class_verifier) [ensemble-arraysa-periodsfix-20261211T010000Z] (marker=True)
+KILLED P139R-cm-printed-verifier [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED KI152-producer-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_producer_clones_truths_module_is_its_commits (__main__.CommittedTable.test_the_producer_clones_truths_module_is_its_commits)
+KILLED KI152-bytes-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_producer_clones_truths_module_is_its_commits (__main__.CommittedTable.test_the_producer_clones_truths_module_is_its_commits)
+KILLED KI152-link-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_producer_clones_truths_module_is_its_commits (__main__.CommittedTable.test_the_producer_clones_truths_module_is_its_commits)
+KILLED KI152-wrapper-untracked-hidden [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_an_untracked_file_in_either_clone_stops_whatever_git_is_configured_to_hide (__main__.JobScript.test_an_untracked_file_in_either_clone_stops_whatever_git_is_configured_to_hide) [wrapper]
+KILLED D13-producer-head-any [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted (__main__.Login.test_a_producer_clone_at_another_commit_or_not_clean_is_not_submitted) [{'T_PRODHEAD': 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'}]
+KILLED P139R-gen-files-repeat-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [another repeat column]
+KILLED P139R-gen-files-kind-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [a hard-linked repeat product]
+KILLED P139R-gen-files-union-size-only [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [a union size-only]
+KILLED P139R-gen-files-column-size-any [make_periods_fix_table.py]: tests/test_periods_fix.py: FAIL: test_a_validation_whose_files_are_gone_or_changed_makes_no_table (__main__.Rerun.test_a_validation_whose_files_are_gone_or_changed_makes_no_table) [columns of two sizes]
+KILLED P139R-ck-debug-short [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_the_rebind_smokes (__main__.RebindSmokes.test_the_rebind_smokes) (cls='periods139r')
+KILLED SB-dry-after-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_refuses_ENS_DRY_RUN_set_by_the_setup_script (__main__.JobScript.test_refuses_ENS_DRY_RUN_set_by_the_setup_script)
+KILLED SB-argc-prod [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_refusals (__main__.JobScript.test_refusals)
+KILLED SB-bound-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_deploy_gates (__main__.JobScript.test_the_deploy_gates)
+KILLED SB-repeat-id-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_main_pass_excludes_its_node_from_the_same_repeat_element (__main__.JobScript.test_the_main_pass_excludes_its_node_from_the_same_repeat_element)
+KILLED SB-python-version-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_deploy_gates (__main__.JobScript.test_the_deploy_gates)
+KILLED SB-hooks-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_a_startup_hook_from_outside_the_environment_stops (__main__.JobScript.test_a_startup_hook_from_outside_the_environment_stops)
+KILLED SB-hooks-pythonpath-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_hook_check_finds_what_it_says (__main__.JobScript.test_the_hook_check_finds_what_it_says)
+KILLED SB-hooks-usersite-off [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_hook_check_finds_what_it_says (__main__.JobScript.test_the_hook_check_finds_what_it_says)
+KILLED SB-pypath-clean-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_empty_pythonpath_elements_are_dropped (__main__.JobScript.test_empty_pythonpath_elements_are_dropped) (setup=':')
+KILLED SB-pypath-exported [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_empty_pythonpath_elements_are_dropped (__main__.JobScript.test_empty_pythonpath_elements_are_dropped)
+KILLED SB-seeds-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds_class_runs_every_pass (__main__.JobScript.test_the_seeds_class_runs_every_pass)
+KILLED CR139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp139_class_runs_every_pass (__main__.JobScript.test_the_cresp139_class_runs_every_pass)
+KILLED SA139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA139_batches_run_every_pass (__main__.JobScript.test_the_setA139_batches_run_every_pass) (cls='setA139b2', which='debug')
+KILLED SD139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds139_class_runs_every_pass (__main__.JobScript.test_the_seeds139_class_runs_every_pass)
+KILLED B139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA139_batches_run_every_pass (__main__.JobScript.test_the_setA139_batches_run_every_pass) (cls='setA139b4', which='debug')
+KILLED P139R-lg-superseded-runs [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_superseded_periods139_is_never_submitted (__main__.Login.test_the_superseded_periods139_is_never_submitted) [debug]
+KILLED P139R-lg-tag-fix-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_job_of_the_same_class_stops_in_any_mode (__main__.Login.test_a_live_job_of_the_same_class_stops_in_any_mode) (cls='periodsfix', name='ensarra_first_pfx', mode='debug')
+KILLED P139R-ft-mrec-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-periodsfix-20261210T120000Z]
+controls survived 3 of 3; killed 56 of 56; expected survivors 0

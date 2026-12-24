@@ -1,0 +1,21 @@
+cov2d restore: dispositions of the E08 read-1 items that are not code fixes (director rulings 2026-12-14)
+- S5 (release --register uses the laptop checkout path): DEFERRED under a KNOWN_ISSUES row, owner cov2d, due 2026-12-20, ~1 h.
+  Registration works on the fleet today through the /Users/josephbailey bind mount; the gap is test coverage only.
+  The row is filed with the receipt PR.
+- N9 (plus1h refuses pre-epoch timestamps): DECLARED. Every timestamp the guard feeds plus1h is a 2026+ UTC time from
+  the clock or the ledger; no pre-epoch value can occur.
+- N10: FIXED in R4 (the launcher refuses a relative OUTDIR or one inside the checkout).
+- N11: the 05:51Z driver-baseline R11 347/1 stays UNKNOWN. Its output was not kept, so the failing check is unidentified.
+  Since then: 10 explicit clean R11 reruns, all 16 single-FAIL kills re-run and confirmed, and every driver baseline
+  clean (d0bbba91, a937de41). The guard-main campaign at 24016d54 had one survivor, "r12: the id prefix unanchored": a
+  documented rev-12 EQUIVALENT (origin/main .../r12/mutants-r12-targeted.out.txt:1). guard-main.sh ff39c267 and its
+  test 67b0c0c3 are byte-unchanged at a937de41, so the R4 campaign skips that driver (MUT_SKIP_GUARD_MAIN=1, director-accepted).
+- S6: a PRE-EXISTING defect the E08 read caught. The rev-13 exclusion pipeline dropped its formatter statuses; d0bbba91's
+  guard HELD a window with a rule or family dropped (pair harness X2, X3, X6).
+- R4 campaign (a937de41, 21:13:46-21:54:30Z, MUT_JOBS=6): 215/217 killed; 2 SURVIVED, both new S6 pipefail mutants.
+  Director ruling 2026-12-14: (a) family stream -> test X10 (a >64 KiB family list; an awk shim that never reads stdin,
+  prints the right line count, exits 0; printf fails with EPIPE); (b) rule stream -> DECLARED equivalent (its input is the
+  sha-pinned 4-row table, under the pipe buffer, so printf cannot fail). Targeted re-run: baseline + the family mutant.
+- R4 campaign overlaps (ops): tier3 LightGBM test 21:14:26-21:15:22Z (cores 4-7, nice 19) and a <1 s test at 21:14:03Z,
+  both during the driver's unmutated baselines (no mutant had run); power-predicate's test_t0_fleet.py / c.sh (pids
+  381260, 385769) exited by 21:16:04Z. Load 60.98 at START on 8 cores.

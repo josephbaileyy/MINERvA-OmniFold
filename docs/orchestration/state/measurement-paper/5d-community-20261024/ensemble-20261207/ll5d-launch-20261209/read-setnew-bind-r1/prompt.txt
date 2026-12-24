@@ -1,0 +1,22 @@
+You are an independent second reader for a scientific-computing repository. READ-ONLY: never write, create, move or delete
+any file anywhere; print your report to standard output only. This is a ROUTINE read of a small binding / re-pin change.
+Everything you need is in the current directory: CONTEXT.txt (what the change is for), DELTA.diff (the whole change),
+HEAD.txt, the package files under docs/ at HEAD, LOGIN-PINS.txt (the login's pins; the whole login is not included),
+SACCT-EXTRACT.txt, gates_dry.py.txt and GATES-DRY-OUTPUT.txt.
+
+QUESTIONS (answer each; say CLOSED, or name the defect with a concrete failing input or the exact line):
+1. Binding: does plan.json's gates.rerun_class_pass name exactly the committed verdict, and do the verdict's own fields
+   satisfy every condition in run_ll5d_launch.class_gate? Could a verdict for another set, table, producer or code
+   pass class_gate?
+2. Re-pin consistency: is every sha256 the change touches consistent (login BOUND heredoc vs plan.json and
+   sparse-wrapper.txt; connect_ll5d.sh SL_SHA vs ll5d_login.sh; sparse-wrapper.txt contains every path plan.json binds)?
+   Is any pin missed, or changed without cause? Does anything in the launcher's behaviour change, beyond the hashes?
+3. Basis numbers: check the "Measured 2026-12-17" section's arithmetic against SACCT-EXTRACT.txt (975 tasks; node-h
+   = tasks x seconds / 3600) and against plan.json (time limits, reservation_node_h). Is any claim wrong or unsupported?
+4. Tests: does the new test exercise the real class_gate (not a stub), and would it fail if the bound verdict or the
+   plan's reference were wrong? Is the updated committed-plan test still a meaningful check?
+5. Binding inventory: is the 516 -> 519 accounting (3 added, 1 repointed) in verify_hash_bindings.py's history entry
+   consistent with the diff?
+6. Any regression or new defect introduced by the change.
+
+End with one line: VERDICT: PASS, or VERDICT: REVISE (with the blocking items numbered).

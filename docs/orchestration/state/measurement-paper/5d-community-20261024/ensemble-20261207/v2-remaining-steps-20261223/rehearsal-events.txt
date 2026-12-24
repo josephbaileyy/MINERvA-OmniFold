@@ -1,0 +1,43 @@
+commit 8410baf5bdbb64da9b1b4ee4f3d3b38c3263d49b
+2026-12-23T02:32:10Z
+PASS v2_closed: /home/agent/ens-build-data/made-up/rehearsal-events-20261223, a clone at 8410baf5bdbb64da9b1b4ee4f3d3b38c3263d49b, branch v2-closed-run
+the made-up files are there; the steps:
+001 convert: rc 0, 0 s, output in out/001-convert.txt, sha256 b3b73f8bf1804c65495df1595b3c92f94d5ffdb898ecfff1f6590fc2b66a9144
+     e1d6ab27c53545096a3ea4c29ac4d021850ce9e42af21d83a2441505e38a2d51  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/s1_assembly.npz
+     caab059f95370c123afb3c94ea50c7eb13241a14f6e7117b6bf6c14687e06a4e  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/s1_assembly.json
+002 cresp: rc 0, 0 s, output in out/002-cresp.txt, sha256 9fc14088d8fc8470dae992e6ce85284fc2b0e251aac6fdc98420b5d2f8245d40
+     cc0620cac265a7f1ab40311370c26a6ae4f8a0f285d06c45abcf10081bae408f  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/cresp-inputs.json.txt
+     d28dbc443d27590f58dabf8e070fbaea4a36d532bcdec937fbca808d900747c6  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/cresp/CRESP-TABLE.md
+     80a31975713ed3b395cdd092d1a98ed7e6e5cf9f24e678c0ff1bca5953a10030  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/cresp/cresp.json
+     2f1082abbfd4b07141cdc3c784a0ea5fe18f6cd5e18c6849e04826afca71709a  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/cresp/cresp.npz
+     f4000ebef0e2cbc026e0c570b1267081792af3ce3b909f082d80ce9b5c1dde99  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/cresp/run.json
+003 5a: rc 0, 0 s, output in out/003-5a.txt, sha256 d8c14eb5b23ffc63ead00e1f30025fb6ad56acf3fec033b5885e52479006b79e
+004 run-periods: rc 0, 0 s, output in out/004-run-periods.txt, sha256 346cb5a8e3183389e750454721701f134414f676e2320199e854fb5de25576d3
+     c3ae800e5062345d0b1b41d3c41279d897a3ff0309411158270fc63552b69528  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/periods-inputs.json.txt
+     b1f4766864e583e6c2e1abd54c9fb56018332dc142b2a72ae5c9a3abd1ca3faf  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/run-periods.json
+005 replay: rc 0, 43 s, output in out/005-replay.txt, sha256 5081bed524dc96ff1050338da592d32aa4fbb474de1a2a8b6add9d229c56f401
+006 empty: rc 0, 66 s, output in out/006-empty.txt, sha256 6ea503f4812f8f1dbecb7a4b7225adfc6ec3506a474f6243f5c73af41c07d5a7
+committed: inputs of the projection
+007 measure: rc 0, 166 s, output in out/007-measure.txt, sha256 12d6457866b37ceab8b1cb711487667571c70464030dee22bddf14fa1bbc29e6
+committed: controls of the projection
+008 check: rc 0, 307 s, output in out/008-check.txt, sha256 5ca4b56e9496e2ea24db60f2e368c8e3500e1c06b5a28065d1fbc0d3d04d6496
+009 compare: rc 0, 18 s, output in out/009-compare.txt, sha256 69525b90254558e4d8b23fbc0b25bebb4ddad96457780c455d8fc3bcea35a399
+010 check-compare: rc 0, 19 s, output in out/010-check-compare.txt, sha256 fdd162f75f46bb26c0a47901ffa7e679ff3dfdcee0c7683b36e8d96b47eb59bb
+011 figure: rc 0, 2 s, output in out/011-figure.txt, sha256 c6bbb924c1937b6237f7339b41b6859d1a884bdafbcdb982bb29a5feb412a9be
+committed: the projection
+     5c67f24742c29e8794ddf493ce33299eb10fdb19d12dbe8407579750415c7277  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/inputs.json.txt
+     2709dee1893af376a49795b09adcf054788e4d4500df27ee244b2ef7a9e3a13a  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/check/check.json
+     f6a155db6ef90e1b851ef9bd2ecb1df336aa990e9706ad03b17024827b9aec9d  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/check/check.npz
+     80b9d27c41a1bce56efb56219232927e0950f685ba56236d1123b1a1f5e4ce13  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/comparison/agreement.json
+     fad4c58c18cf8da28fed26d607dad70563dae2dcdf86fc1eff9c9ce50721c992  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/comparison/comparison.json
+     ff04af5633dfb91e6a47ed4ca9ef5f815fee0210c89b474fc545fada238f0360  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/comparison/four-results.json
+     f5b37681aef3a058d401f4b761727898bfdd0ed0630663b6e90e9c66d83484af  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/projection/controls.json
+     c11669ba0e018dede4db194eb68f8f45011c795009a9391132a9f619fdfb3f47  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/projection/projection.json
+     7317b60ab6e20c5c23fdeddd75c3981e282c0e542d87b096d4e02b041de1ab6d  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/projection/projection.npz
+     6aed4a8fc0720b3c24b58d2e36587645dc9dd8a2404e3622016b98c96d9612f0  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/repo/docs/orchestration/state/v2-5d-20261222/projection/check-comparison.json
+     c6a847215b815d499209fca68add796d034bb87931a80fa092e069a83d12e123  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/figure/caption.txt
+     a177b389521ecddf21f24c07278f07f5f21f300964784d3d6201586f9d37622f  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/figure/muon_four_way_ratio.pdf
+     883f798ed664a6913e6fa5afa8f12d676548566ecf9f643dd07cceb275e55568  /home/agent/ens-build-data/made-up/rehearsal-events-20261223/runs/figure/muon_four_way_ratio.png
+REHEARSAL PASS: every step ended with 0, 2000 replicas, 32849103 events
+718.97s 5671976kB
+rc 0 2026-12-23T02:44:10Z

@@ -1,0 +1,16 @@
+You are a second reader for an HPC data-copy package (a Slurm job + Python copier). This is ONE narrow DELTA read: review ONLY the fix diff for three findings from your previous read (read 3). Read only the files in this directory; do not run anything that writes.
+
+Inputs:
+- read3-report.txt: read 3's report. Findings 1 (BLOCKER), 2 (MAJOR) and 3 (MAJOR) are in scope. Finding 4 (MINOR) is in scope only if its fix is wrong.
+- fix.diff: git diff 0c695ef6..cd3ded53 of the three code files, the two test files and the mutant table.
+- files/.../copy-20261209/{sbatch_ensemble_copy.sh, ensemble_copy.py, ensemble_copy_list.py}: those files at cd3ded53, for context.
+- spot-mutants.txt: the mutant runner's results on the new and re-anchored rows.
+
+For each of findings 1, 2 and 3, answer:
+(a) FIXED / PARTIAL / NOT FIXED, citing file:line.
+(b) Does each new test fail against the pre-fix code, and does it pass now? Read this from the diff.
+(c) The director requires the BLOCKER test (a replaced or appended phase log carrying a crafted DONE/ENS-COPY-LIST line must STOP while the child's stdout is genuine; trailing junk refused) to kill mutant J11, the tail-by-path revert. Does it? Is J11 a faithful revert?
+(d) Did the fix ADD a defect? For example: the child() helper's rc or pipefail handling, the noclobber fd 3, the tee/tail pipeline losing or reordering the last line, the inline Python log check (O_NONBLOCK on a regular file, its last-line read, a log ending without a newline), the record identity tuple (nlink/size/uid) or the post-read-back lstat, write_out's size check, or a changed exit code.
+Mark any NEW BLOCKER as "NEW BLOCKER" on its own line.
+Do not review code outside the diff, and do not re-open read-2 items.
+First line: VERDICT: PASS (all three FIXED, no new BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity. Be concise.

@@ -75,10 +75,6 @@ class Policy(unittest.TestCase):
         self.assertIn("not a bound", policy["reference"]["status"])
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=1)
-
-
 class TheApplicableReference(unittest.TestCase):
     """Pinned before any comparative result. One chosen after is not a reference."""
 
@@ -114,3 +110,7 @@ class TheApplicableReference(unittest.TestCase):
         import frozen_design as fd
         for name, _lo, _hi in cr.SAFEGUARD_REGIONS:
             self.assertIn(name, fd.REFERENCE["regional"], msg=name)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

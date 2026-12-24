@@ -1,0 +1,97 @@
+# run 3 (the receipt): full table after the read ll5d-repin-r1's fixes (7 new, 3 re-anchored)
+start=2026-12-12T10:31:03Z host=omnifold-hub sha=9feb82d32e64ff272ea6d02306ba3314bade4b78
+BASELINE PASS
+KILLED V-manifest-unchecked: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-block-not-rehashed: FAIL: test_a_log_cannot_forge_a_record_under_the_real_sha (__main__.Verify.test_a_log_cannot_forge_a_record_under_the_real_sha)
+KILLED V-first-manifest: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-header-anywhere: FAIL: test_refusals (__main__.Verify.test_refusals) [no header first]
+KILLED V-debug-pw-ok: FAIL: test_refusals (__main__.Verify.test_refusals) [a debug PW]
+KILLED V-end-rc-ignored: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-preflight-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [preflight not PASS]
+KILLED V-per-task-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two members a task]
+KILLED V-first-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+KILLED V-table-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another table]
+KILLED V-bound-any-table: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+KILLED V-producer-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another producer]
+KILLED V-plan-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another plan]
+KILLED V-members-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task's members]
+KILLED V-rc-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a member's rc]
+KILLED V-n-checked-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [fixval-check checked none]
+KILLED V-c-repeat-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [C-REPEAT]
+KILLED V-products-from-repeat: ERROR: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-product-absent-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a product absent]
+KILLED V-every-member-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task never read]
+KILLED V-code-maps-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two code maps]
+KILLED V-verdict-always-pass: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-rc-always-0: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-out-overwrites: FAIL: test_the_verdict_is_written_once (__main__.Verify.test_the_verdict_is_written_once)
+KILLED V-witness-row-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a witness row failed (aggregate says pass)]
+KILLED V-witness-same-node-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the witness on the same node]
+KILLED V-checker-output-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a checker output failed]
+KILLED V-remade-unbound: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the product replaced after its check]
+KILLED V-sacct-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a Slurm task failed]
+KILLED V-first-any-table: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [the first record on another table]
+killed 30 of 30
+end=2026-12-12T10:41:29Z secs=626 rc=0
+rc=0
+
+# run 2 (the receipt): after the same-sha forge test
+start=2026-12-12T09:55:05Z host=omnifold-hub sha=d28d28c2378e322891da8310f193fcd538f2747f
+BASELINE PASS
+KILLED V-manifest-unchecked: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-block-not-rehashed: FAIL: test_a_log_cannot_forge_a_record_under_the_real_sha (__main__.Verify.test_a_log_cannot_forge_a_record_under_the_real_sha)
+KILLED V-first-manifest: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-header-anywhere: FAIL: test_refusals (__main__.Verify.test_refusals) [no header first]
+KILLED V-debug-pw-ok: FAIL: test_refusals (__main__.Verify.test_refusals) [a debug PW]
+KILLED V-end-rc-ignored: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-preflight-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [preflight not PASS]
+KILLED V-per-task-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two members a task]
+KILLED V-first-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [first not PASS]
+KILLED V-table-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another table]
+KILLED V-producer-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another producer]
+KILLED V-plan-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another plan]
+KILLED V-members-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task's members]
+KILLED V-rc-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a member's rc]
+KILLED V-n-checked-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [fixval-check checked none]
+KILLED V-c-repeat-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [C-REPEAT]
+KILLED V-products-from-repeat: FAIL: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-product-absent-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a product absent]
+KILLED V-every-member-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task never read]
+KILLED V-code-maps-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two code maps]
+KILLED V-verdict-always-pass: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-rc-always-0: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-out-overwrites: FAIL: test_the_verdict_is_written_once (__main__.Verify.test_the_verdict_is_written_once)
+killed 23 of 23
+end=2026-12-12T09:59:32Z secs=267 rc=0
+
+# run 1 (superseded for the verifier; its last block is mutants_debug.py P-validation-job-unknown at 1b8c919c)
+start=2026-12-12T09:45:27Z host=omnifold-hub sha=1b8c919cc07e0181a6ec274c94be933b54c7cce4
+BASELINE PASS
+KILLED V-manifest-unchecked: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+SURVIVED V-block-not-rehashed: tests passed
+KILLED V-first-manifest: FAIL: test_a_log_cannot_forge_a_record (__main__.Verify.test_a_log_cannot_forge_a_record)
+KILLED V-header-anywhere: FAIL: test_refusals (__main__.Verify.test_refusals) [no header first]
+KILLED V-debug-pw-ok: FAIL: test_refusals (__main__.Verify.test_refusals) [a debug PW]
+KILLED V-end-rc-ignored: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-preflight-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [preflight not PASS]
+KILLED V-per-task-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two members a task]
+KILLED V-first-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [first not PASS]
+KILLED V-table-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another table]
+KILLED V-producer-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another producer]
+KILLED V-plan-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [another plan]
+KILLED V-members-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task's members]
+KILLED V-rc-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a member's rc]
+KILLED V-n-checked-any: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [fixval-check checked none]
+KILLED V-c-repeat-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [C-REPEAT]
+KILLED V-products-from-repeat: FAIL: test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check (__main__.Verify.test_a_passing_pw_gives_a_pass_the_launchers_gate_accepts_with_the_purge_check)
+KILLED V-product-absent-ok: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a product absent]
+KILLED V-every-member-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [a task never read]
+KILLED V-code-maps-unchecked: FAIL: test_each_failure_is_named (__main__.Verify.test_each_failure_is_named) [two code maps]
+KILLED V-verdict-always-pass: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-rc-always-0: FAIL: test_a_fetch_that_did_not_end_rc_0_fails (__main__.Verify.test_a_fetch_that_did_not_end_rc_0_fails)
+KILLED V-out-overwrites: FAIL: test_the_verdict_is_written_once (__main__.Verify.test_the_verdict_is_written_once)
+killed 22 of 23
+BASELINE PASS
+KILLED P-validation-job-unknown [check_packing.py]: FAIL: test_every_set_names_a_member_job (__main__.Packing.test_every_set_names_a_member_job) (name='ensll5ddbg_validation')
+killed 1 of 1
+end=2026-12-12T09:51:59Z secs=392 rc=0

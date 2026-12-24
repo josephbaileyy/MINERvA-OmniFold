@@ -376,10 +376,6 @@ class Schemas(unittest.TestCase):
             adapter.build_step_model("step3_imaginary")
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=1)
-
-
 class Float32Limit(unittest.TestCase):
     """P-2a's limit must not widen when the thing it tests gets worse."""
 
@@ -710,3 +706,7 @@ class FullyMaskedRowsMustNotPoisonTheGradient(unittest.TestCase):
         block = source.split("if key_padding_mask is not None:")[1][:2000]
         self.assertIn("NEG_INF_SURROGATE", block)
         self.assertNotIn('float("-inf")', block)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

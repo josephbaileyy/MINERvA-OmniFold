@@ -1,0 +1,1 @@
+s saul.nersc.gov exec env -u BASH_ENV -u ENV timeout -k 150 1500 nice -n 19 bash -s eaedc7c2c9144ab71cb2c23f37e70eb1a84051e8 submit -

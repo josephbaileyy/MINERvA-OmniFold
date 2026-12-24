@@ -1,0 +1,83 @@
+You are an independent checker. This is the FIRST read of a fix round for a physics-analysis launch package, the
+"LL5D pilot part", at commit a62d6e34 (PR #2034). Read only this directory (x/). Work read-only and create no files.
+Your FINAL MESSAGE is the report.
+
+Each x/*.txt file is an excerpt that prints the source file's own line numbers in its left column. Cite file:line as
+`<excerpt file>:<line number shown>`. The two .diff files are plain unified diffs; cite them as `<diff file>` plus the
+hunk's file and new-side line.
+
+Background. The package runs four attempts in one GPU job, in a main pass and then a repeat pass:
+- three LL5D members, run by the wrapper `ens_ll5d_b.py run`. After each one, the launch package's `member_checks`
+  runs `ens_ll5d_b.py rerun-check` against the member's tape reference;
+- one "data central", run by `ensemble_data.py` against its staged tape reference.
+The login script (x/C_login_part.sh) stages the tape references under `$PW/refs`, which is `{REF}` in the attempt
+rows. It then submits x/C_sbatch_part.sh, whose job runs the driver (x/E_run_pilot_part.py). The fetch script
+(x/C_fetch_part.sh) prints the logs back.
+
+The first smoke run (fetch excerpt: x/F_smoke1_fetch_s.out.txt) FAILED with exit 3 in both passes:
+1. All three LL5D members exited rc 0 with stdout PASS, but each was judged STOP. `member_checks`' rerun-check
+   returned rc 9: the row itself passed, but `member_set.missing` listed 1661 names. `member_checks` passed the WHOLE
+   class manifest (1662 rows) for a one-product directory, and `ens_capture.rerun_member_set` requires the directory
+   to hold exactly the manifest's products (x/D_ens_capture.py.txt, x/D_ens_ll5d_b.py.txt).
+2. The data central exited rc 8 (`RC_STOP`) in about 7 s, before it created its attempt directory. Its err file was
+   not fetched; only its sha256 was (F :45). The author's diagnosis is PROBABLE, not measured: the row's
+   `--reference {REF}/...` lies outside `allowed_roots` (x/D_ensemble_data.py.txt :258-:370), so `require_within`
+   raises Stop.
+3. The fetch never tailed that err file, because it tailed `logs/<attempt>.err` only for attempts that made a
+   directory.
+
+The fixes under review:
+- (a) x/A_diff_pilot_part_M_to_head.diff, make_pilot_part.py: the data central's row adds
+  `--input-root {REF}`.
+- (c) the same diff, fetch_src / fetch_part.sh: it now tails every `logs/*.err` without an attempt directory, plus
+  its `.out`.
+- (b) x/B_diff_PR2027.diff, run_ll5d_launch.py `member_checks`, written by this package's author and adopted by the
+  launch package's owner (merged as PR #2027): rerun-check now gets a one-row manifest, the class manifest's row for
+  the member's product, written to `<root>/rerun/<member>.manifest.tsv`. A row count other than 1 is that member's
+  failed rerun.
+- New tests on the REAL code (x/G_tests_pilot_part.py.txt, x/G_tests_ll5d_launch.py.txt): RealDataRoots,
+  FetchTails, RealMemberChecks and RealRerunCheck.
+
+TASK A, fix (a).
+- Given the excerpts, is the rc 8 at F :29 explained by the `{REF}` read lying outside the roots? Is any OTHER named
+  read in the data central's argv (see its row in the diff and the cli_paths list at D :249-:256) outside out-root,
+  the wrapper, the producer and the --input-roots, so that the next smoke would stop the same way? Name each such
+  read, or say none.
+- `--input-root {REF}` admits reads anywhere under `$PW/refs`, which also holds the LL5D members' references and S7's
+  staging. Does that widening let ensemble_data read or bind anything it should not? Does ensemble_data use
+  --input-root for anything besides the read guard (e.g. derived roots at D :1281, records, C-BIND, input hashing)?
+  Could it change the product or the record compared with pilot-c's m1 precedent?
+- Is there any later step in the data central's path (after the guard: C-BIND against its tape copy, create_out, its
+  side file, the `.done` record) that the excerpts show would fail on this layout? If you need lines you do not have,
+  name them.
+
+TASK B, fix (c), the fetch tail loop.
+- Under the script's shell options (see the top of x/C_fetch_part.sh), is the loop correct when the glob matches
+  nothing, when a pass directory is missing, or when a name has spaces?
+- Does it double-print anything the attempt-directory tails already print? Can it print anything from the sealed
+  path, or anything the fetch must exclude? Can it make the fetch exit non-zero or stop early?
+
+TASK C, fix (b), #2027's member_checks.
+- Does the one-row filter (split on a tab, exact match on the product) select the same row `rerun_check_dir` would
+  parse from the class manifest? Consider a header line, a blank line, CRLF, trailing whitespace and duplicate rows.
+- Does the one-row manifest WEAKEN C-RERUN for the production path (run_members in the launch package), for example
+  by losing the `extra` detection, when `exact_products` already requires exactly one npz?
+- Can `<root>/rerun/<name>.manifest.tsv` collide with the `.json` record, with another member's file, or with a
+  name that contains dots? Does writing it break anything downstream: the fetch, the packing check, or a record pin?
+- After rerun-check passes, do the remaining checks (`zip_members`, `side_controls`) pass on the REAL record shapes
+  shown in F (each member's checks block, at about :340-:400)? Or would the re-smoke now stop on a check that the
+  rerun failure masked?
+
+TASK D, the tests.
+- Would each of RealDataRoots, FetchTails, RealMemberChecks and RealRerunCheck FAIL if its fix were undone? Point at
+  the assertion that decides.
+- Does any of them still depend on a fake that could hide a real-path defect, as the old FAKE_WRAPPER did? The
+  RealMemberChecks fixture replaces only the member's own sha256 in the committed class manifest.
+
+Report format:
+- First line: `VERDICT: READY | NOT READY`, then `BLOCKERS: <count>`.
+- Then numbered findings, each with a severity of BLOCKER | MAJOR | MINOR | NOTE, the file:line, a concrete scenario
+  and a fix. A BLOCKER means the re-smoke would fail, or would pass while something is wrong.
+- State what you checked and found sound.
+- If the excerpts are not enough to decide something, say exactly which lines you would need. Do not guess.
+- Do not quote any toy product name that carries a long numeric seed. Write it as "member 8" instead.

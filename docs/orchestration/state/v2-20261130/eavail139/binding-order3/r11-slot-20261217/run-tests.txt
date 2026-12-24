@@ -1,0 +1,7 @@
+# tests part: run record — r11_slot_run.sh (sha256 5c2a70e09ad79541877cc1e5797055f0e33d4586eecf0257f490bf4dfa6b7546) at ed21bd679dba9b607de4632bc5efe7164a1cdb1e on omni-fleet (fleet slot 1, ops FC2 GO 2026-12-17), clean tree, nice 19, BLAS 1; no ROOT on the fleet (2 build tests skip)
+START ed21bd679dba9b607de4632bc5efe7164a1cdb1e part=tests pid=176479 lstart=Thu Dec 17 13:25:21 2026 utc=2026-12-17T13:25:22Z host=omni-fleet
+build rc=0 Ran 93 tests in 8.286s OK (skipped=2)  utc=2026-12-17T13:25:30Z
+connect rc=0 Ran 85 tests in 304.292s OK (skipped=1)  utc=2026-12-17T13:30:35Z
+make_connect_order3 --check rc=0 connects: OK
+check_login_pins rc=0 LOGIN-PINS: OK (17 active package(s))
+END ed21bd679dba9b607de4632bc5efe7164a1cdb1e part=tests rc=0 clean=yes peak_descendants=11 utc=2026-12-17T13:30:36Z

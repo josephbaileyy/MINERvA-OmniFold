@@ -1,0 +1,9 @@
+OK  data boot: accept (want accept)
+OK  no data flag: refuse (want refuse)
+OK  data False: refuse (want refuse)
+OK  pseudo boot: refuse (want refuse)
+OK  split only: refuse (want refuse)
+OK  permute: refuse (want refuse)
+OK  other input: refuse (want refuse)
+OK  no seed: refuse (want refuse)
+ALL OK

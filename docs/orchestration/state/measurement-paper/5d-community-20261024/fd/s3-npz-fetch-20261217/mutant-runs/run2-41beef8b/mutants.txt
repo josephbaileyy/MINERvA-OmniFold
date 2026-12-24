@@ -1,0 +1,29 @@
+{
+ "schema": "s3-npz-fetch-mutation/1",
+ "head": "41beef8bcdc391480cfc4daf5c6cba63ee4946bd",
+ "names": null,
+ "harness_sha256": "b9628a9224b68ca43e5ba5d4fa32f1030e434a1d0455999e8e92a1d9ab86993d",
+ "files": {
+  "s3_fetch.py": "0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b",
+  "test_s3_fetch.py": "f201a5591bbc15a76959aa62126bbcb8293024cd41d6e4d816430157451ccb58",
+  "s3_unpack.py": "1d5fc9ff2ae20920bb392a8c0b9d4ac18a431d8be8cd1fc502c1ed6d3f39bdd6",
+  "connect_s3_fetch.sh": "9e2d4e73a47bb9b7146049bb9cb5258380e8e9b1d7ad034335367ceaf36bc49d",
+  "make_s3_fetch.py": "93e5cca0898fbb8c32afbbaafc1d2247b2e53aab7234dc66f741b14a7a6e63b8"
+ },
+ "baseline": {
+  "test_s3_fetch.py": {
+   "rc": 1,
+   "tests": 86,
+   "not_ok": [
+    "test_the_port_diff_is_current"
+   ],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 86 tests in 13.287s",
+    "",
+    "FAILED (failures=1)"
+   ]
+  }
+ },
+ "mutants": []
+}

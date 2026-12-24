@@ -1,0 +1,3 @@
+baseline	rc=0	0.3s	
+BASELINE CENSUS test_scripts_second_reader.py: Ran 14 = loader, 0 skip(s), mirror = live dir
+BASELINE PASS

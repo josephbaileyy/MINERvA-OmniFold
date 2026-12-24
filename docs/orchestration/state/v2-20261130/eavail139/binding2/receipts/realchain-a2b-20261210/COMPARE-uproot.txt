@@ -1,0 +1,24 @@
+command: python3 compare_uproot.py receipts/realchain-20261209 receipts/realchain-a2b-20261210 (run from binding2/; the script is in realchain-a2-20261210/COMPARE-uproot.txt)
+
+pipeline verdict: SAME "EQUAL"
+pipeline lateral_digest: SAME {"mc_signal_reco": {"rows": 320, "sha256": "6b2b3b96ed8c84ad365e8bba0c7d59e86df3dd64bd2b7d350caccd3cf25b4e0f"}, "mc_truth_denom": {"rows": 284, "sha256": "f438919e23c4f1a9e5ef95d2e0fe87a9edec1a33ce639141ef454e75b9c25234"}}
+pipeline cv_digest: SAME {"mc_signal_reco": {"rows": 320, "sha256": "6b2b3b96ed8c84ad365e8bba0c7d59e86df3dd64bd2b7d350caccd3cf25b4e0f"}, "mc_truth_denom": {"rows": 284, "sha256": "f438919e23c4f1a9e5ef95d2e0fe87a9edec1a33ce639141ef454e75b9c25234"}}
+pipeline tuple: SAME ["MC", "MC_pz", "MC_eavail", "MC_q3", "MC_W", "MC_npip", "w_truth"]
+pipeline code_sha256: SAME "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1"
+pipeline cv_sha256 (the stub ROOT file's bytes): DIFF
+control verdict: SAME "DIFFER"
+control lateral_digest: SAME {"mc_signal_reco": {"rows": 320, "sha256": "81fcfd2f616ec7a18119047220995af8dd757623caab6b580d8f0549ad699dc3"}, "mc_truth_denom": {"rows": 284, "sha256": "b2ddd08fb60b3c535d5a1d276e77da94e2093995d8d134931019ac8e0fd87a7c"}}
+control cv_digest: SAME {"mc_signal_reco": {"rows": 320, "sha256": "6b2b3b96ed8c84ad365e8bba0c7d59e86df3dd64bd2b7d350caccd3cf25b4e0f"}, "mc_truth_denom": {"rows": 284, "sha256": "f438919e23c4f1a9e5ef95d2e0fe87a9edec1a33ce639141ef454e75b9c25234"}}
+control tuple: SAME ["MC", "MC_pz", "MC_eavail", "MC_q3", "MC_W", "MC_npip", "w_truth"]
+control code_sha256: SAME "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1"
+control cv_sha256 (the stub ROOT file's bytes): DIFF
+old C-EXACT interpreter (the chain venv): {'python': '/Users/josephbailey/eav139-chain-venv/bin/python3', 'version': '3.13.7', 'numpy': '2.4.4', 'uproot': '5.6.2'}
+new C-EXACT interpreter: {'python': '/Users/josephbailey/eav139-cx-venv/bin/python', 'version': '3.13.7', 'numpy': '2.2.6', 'uproot': '5.6.9', 'O_NOATIME': 0}
+input cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root: DIFF
+input nd/runEventLoopOmniFold_5D_MEFHC.root: DIFF
+input gen/omni_v2.root: DIFF
+input gen/mc.root: DIFF
+input gen/cv.npz: SAME
+input s8/lat_BeamAngleX_1.npz: SAME
+input s8/lat_BeamAngleX_1_bkg.npz: SAME
+input gen/native_v2.npz: SAME

@@ -1,0 +1,36 @@
+# check_packing.py on every §8 run-3 fetch (ens-build, 2026-12-10T20:47:30Z).
+# check_packing.py sha256 0964d56f3de8d62e2b9987a330e820689ad2a5ce8d6766194af191cfe92f2e9b; tables/latredump.json sha256 1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959
+# python3 Python 3.12.2 (/Users/josephbailey/miniconda3/bin/python3); cwd = repo root of branch receipts/latredump-runs-20261210
+
+$ python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run3-fetch-20261210T163253Z/s.out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
+# s.out sha256 9213f29e4bcc0065799b249cbdb8a0651160cca9b7e5cd7abce00408c095d5a2
+--   enslat_dump 62963094: PENDING, no step yet
+--   enslat_main 62963095: PENDING, no step yet
+--   enslat_repeat 62963096: PENDING, no step yet
+PACKING NOT CHECKED: no complete wave in the fetch
+# rc=2
+
+$ python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run3-fetch-20261210T165926Z/s.out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
+# s.out sha256 2a56ee595d0531479da276337ed11e129d0f95b89de91861002047a1721c78c3
+--   enslat_dump 62963094: PENDING, no step yet
+--   enslat_main 62963095: PENDING, no step yet
+--   enslat_repeat 62963096: PENDING, no step yet
+PACKING NOT CHECKED: no complete wave in the fetch
+# rc=2
+
+$ python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/check_packing.py docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
+# s.out sha256 daa668879b02ea9785b41ed28bd2b646dbe8f1f7ae2fe05ed99e79a347174015
+ok   enslat_dump wave 1: starts spread 0 s (tolerance 5 s): BeamAngleX_0 2026-12-10T09:06:34, BeamAngleX_1 2026-12-10T09:06:34, BeamAngleY_0 2026-12-10T09:06:34, BeamAngleY_1 2026-12-10T09:06:34
+ok   enslat_dump wave 2: starts spread 0 s (tolerance 5 s): MuonResolution_0 2026-12-10T09:21:44, MuonResolution_1 2026-12-10T09:21:44, Muon_Energy_MINERvA_0 2026-12-10T09:21:44, Muon_Energy_MINERvA_1 2026-12-10T09:21:44
+ok   enslat_dump wave 3: starts spread 0 s (tolerance 5 s): Muon_Energy_MINOS_0 2026-12-10T09:38:47, Muon_Energy_MINOS_1 2026-12-10T09:38:47
+ok   enslat_main table wave 1: starts spread 0 s (tolerance 5 s): table-BeamAngleX_0 2026-12-10T10:11:28, table-BeamAngleX_1 2026-12-10T10:11:28, table-BeamAngleY_0 2026-12-10T10:11:28, table-BeamAngleY_1 2026-12-10T10:11:28
+ok   enslat_main table wave 2: starts spread 0 s (tolerance 5 s): table-MuonResolution_0 2026-12-10T10:11:49, table-MuonResolution_1 2026-12-10T10:11:49, table-Muon_Energy_MINERvA_0 2026-12-10T10:11:49, table-Muon_Energy_MINERvA_1 2026-12-10T10:11:49
+ok   enslat_main table wave 3: starts spread 0 s (tolerance 5 s): table-Muon_Energy_MINOS_0 2026-12-10T10:12:10, table-Muon_Energy_MINOS_1 2026-12-10T10:12:10
+ok   enslat_main wave 1: starts spread 0 s (tolerance 5 s): BeamAngleX_0 2026-12-10T10:12:39, BeamAngleX_1 2026-12-10T10:12:39, BeamAngleY_0 2026-12-10T10:12:39, BeamAngleY_1 2026-12-10T10:12:39
+ok   enslat_main wave 2: starts spread 0 s (tolerance 5 s): MuonResolution_0 2026-12-10T10:26:39, MuonResolution_1 2026-12-10T10:26:39, Muon_Energy_MINERvA_0 2026-12-10T10:26:39, Muon_Energy_MINERvA_1 2026-12-10T10:26:39
+ok   enslat_main wave 3: starts spread 0 s (tolerance 5 s): Muon_Energy_MINOS_0 2026-12-10T10:40:14, Muon_Energy_MINOS_1 2026-12-10T10:40:14
+ok   enslat_repeat wave 1: starts spread 0 s (tolerance 5 s): BeamAngleX_0 2026-12-10T11:01:13, BeamAngleX_1 2026-12-10T11:01:13, BeamAngleY_0 2026-12-10T11:01:13, BeamAngleY_1 2026-12-10T11:01:13
+ok   enslat_repeat wave 2: starts spread 0 s (tolerance 5 s): MuonResolution_0 2026-12-10T11:15:01, MuonResolution_1 2026-12-10T11:15:01, Muon_Energy_MINERvA_0 2026-12-10T11:15:01, Muon_Energy_MINERvA_1 2026-12-10T11:15:01
+ok   enslat_repeat wave 3: starts spread 0 s (tolerance 5 s): Muon_Energy_MINOS_0 2026-12-10T11:28:41, Muon_Energy_MINOS_1 2026-12-10T11:28:41
+PACKING PASS
+# rc=0

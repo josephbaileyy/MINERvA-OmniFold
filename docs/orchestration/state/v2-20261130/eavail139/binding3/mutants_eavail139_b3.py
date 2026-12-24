@@ -39,8 +39,15 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
 TARGETS = {"job": ("eavail139_b3_job.py", "test_eavail139_b3_job.py"),
            "equiv": ("eavail139_equiv.py", "test_eavail139_equiv.py"),
            # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
-           "rig": ("test_eavail139_b3_job.py", "test_eavail139_b3_job.py")}
-SUPPORT = ["receipts/cvread-20261206/cvread.json"]    # P rev 2: TestCvReadFixture's fixture (the cv read's real output)
+           "rig": ("test_eavail139_b3_job.py", "test_eavail139_b3_job.py"),
+           # P rev 3: the config builder (each unit's re-dump --mcfile is its historical dump's)
+           "config": ("make_config_b3.py", "test_make_config_b3.py")}
+SUPPORT = ["receipts/cvread-20261206/cvread.json",    # P rev 2: TestCvReadFixture's fixture (the cv read's real output)
+           # P rev 3: the records test_make_config_b3.py reads, at their repository paths relative to this directory
+           "../inventory/run-20261201/inventory.jsonl",
+           "../binding1/receipts/fetch-run2-20261203/manifest.txt",
+           "../../../measurement-paper/5d-community-20261024/fd/receipts-ct/5b/5b-inputs-steps.tsv",
+           "../../../../../../nd-unfolding/s5p_input_dumps.py"]
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -56,6 +63,17 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    # P rev 3 (job 63033192's equiv-b5_PA E2 `flux` FAIL)
+    ('config', 'P3_B5_MCFILE_MEFHC_BACK', '"--mcfile", mcdst if mcfile is None else mcfile,', '"--mcfile", mcdst,', 'test_p_rev3_every_unit_redumps_with_its_historical_dumps_mcfile'),
+    ('config', 'P3_B5_MCFILE_NOT_VERIFIED', '    reused.append((mc_pa, pin(inv, mc_pa)))\n', '', 'test_p_rev3_the_5b_mcfile_is_verified_in_job_at_its_inventory_pin'),
+    ('config', 'P3_COPY_MC_ALWAYS', '    if any(u[6] is None for u in units):', '    if True:', 'test_p_rev3_copy_mc_only_where_a_unit_reads_the_staged_copy'),
+    ('config', 'P3_UNPINNED_MCFILE_OFF', '        if u[6] is not None and u[6] not in shas:', '        if False:', 'test_p_rev3_a_unit_mcfile_no_verify_step_pins_refuses'),
+    ('config', 'P3_ROOT_BACK_TO_P2', 'ROOT = f"{P}/eav139-b3-p3"', 'ROOT = f"{P}/eav139-b3-p2"', 'test_p_rev3_a_new_job_root'),
+    ('config', 'P3_HIST_ROWS_AGREE_OFF', '    if len(got) != 1 or None in got:', '    if None in got:', 'test_rows_naming_different_mcfiles_refuse'),
+    ('config', 'P3_HIST_OMNI_CHECK_OFF', '        if flag("--omnifile") != omni:', '        if False:', 'test_a_row_on_another_omnifile_refuses'),
+    ('config', 'P3_R1_REDUMP_READS_PROTECTED_SOURCE', '"--mcfile", mcdst if mcfile is None else mcfile,', '"--mcfile", mcsrc if mcfile is None else mcfile,', 'test_read_p3_r1_cv_and_mp1_redump_the_staged_copy_not_the_protected_source'),
+    ('equiv', 'P3_R1_FAIL_SUMMARY_NOT_ON_STDERR', '        print(f"[FAIL] {line}", file=sys.stderr, flush=True)\n', '', 'test_read_p3_r1_the_drivers_stop_line_names_e2_with_a_noisy_stderr'),
+    ('equiv', 'P3_STOP_LINE_E2_DROPPED', '"E1_rows_differing": e1[1], "E2_arrays_differing": e2[1],', '"E1_rows_differing": e1[1],', 'test_the_stop_line_names_the_e2_arrays_that_differ'),
     ('rig', 'RIG_TEMP_DIR_NOT_REMOVED', 'self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)\n        self.root = Path(self._td.name).resolve()', 'self.root = Path(tempfile.mkdtemp()).resolve()', 'test_one_rig_lifecycle_leaves_the_temp_dir_empty'),
     ('job', 'R4_VERIFIED_NO_RECEIPT_OFF', '    if held and not s.get("receipt"):', '    if False:', 'test_r4_a_verified_reader_without_a_receipt_refuses_before_it_runs'),
     ('job', 'R4_RECEIPT_READ_IDENT_OFF', '                if tuple(ident_r.get(k) for k in keys) != want:', '                if False:', 'test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses'),

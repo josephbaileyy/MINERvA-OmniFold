@@ -1,0 +1,79 @@
+{
+ "schema": "eav139-2k-mutation/1",
+ "head": "4e027d69dc1feaba422088a88edd03811c919f6e",
+ "names": [
+  "DERIVE_DROPS_A_KEPT_LINE"
+ ],
+ "harness_sha256": "8150acbc2d89e9ff27fc83b7b81bee5ffb2e7f8562c6d1d25a18ae4a4b48c1d6",
+ "files": {
+  "make_connect_2k.py": "63d25fc46ec3cc8385b8d52b15bde29e4b2b09dd9cbf539945a186c5d2f44e9a",
+  "test_connect_2k.py": "51f13687bce887c4a4b489f20f7ce36cba30bea0ee706ffb92f5d35241e1cad6",
+  "make_prep139.py": "c97dee65e60873efc44b09fd56ef2deab837f9b9258bac35397c875295a80ef7",
+  "test_binding_2k.py": "aca756868c692ef6d295c38dd0f7b0ae0fccb654b1c9169a5c224e281aebcf3e",
+  "sbatch_pvl_prep139.sh": "8855d61c72493122ac4d672e56dbc106f31cd77b79a4e0ff0c225f3d371b8113",
+  "make_pvl_config139.py": "744a40322f43b210ade8d5bfffbb17d96ea1d4904468ecb3afee8909d2110068",
+  "check_def139_inputs.py": "6706d70917dd582be802d2e6407ff55b34bdfbbd31c5d3aa0c6d7526d9b83209"
+ },
+ "baseline": {
+  "test_binding_2k.py": {
+   "rc": 0,
+   "tests": 56,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 56 tests in 0.476s",
+    "",
+    "OK"
+   ]
+  },
+  "test_connect_2k.py": {
+   "rc": 0,
+   "tests": 63,
+   "not_ok": [],
+   "skipped_allowed": [
+    "test_no_config_refuses"
+   ],
+   "tail": [
+    "Ran 63 tests in 490.110s",
+    "",
+    "OK (skipped=1)"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "connect",
+   "name": "DERIVE_DROPS_A_KEPT_LINE",
+   "test": "test_kept_lines_byte_for_byte_in_order",
+   "verdict": "killed",
+   "why": "test_kept_lines_byte_for_byte_in_order FAIL (+5 more)"
+  }
+ ],
+ "allowed_skips": [
+  "test_no_config_refuses"
+ ],
+ "self_check": {
+  "ok": true,
+  "verdicts": {
+   "own_indent": "INVALID",
+   "own_name": "INVALID",
+   "embedded_string": "killed"
+  },
+  "last_lines": {
+   "own_indent": [
+    "IndentationError: unexpected indent"
+   ],
+   "own_name": [
+    "NameError: name 'zz_ki153_undefined' is not defined"
+   ],
+   "embedded_string": [
+    "IndentationError: unexpected indent"
+   ]
+  }
+ },
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 1,
+  "killed": 1
+ }
+}

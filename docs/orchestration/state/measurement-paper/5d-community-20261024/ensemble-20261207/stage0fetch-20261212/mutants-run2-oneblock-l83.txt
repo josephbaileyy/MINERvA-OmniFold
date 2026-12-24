@@ -1,0 +1,6 @@
+start=2026-12-12T14:56:12Z host=omnifold-hub sha=24fa0cac2054e4d8f4e6f07935ec0b712e29d9f9
+snapshot README.md=fec872f22f4a connect_tapestage.sh=77a11071ea86 fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b68c7978ccdd make_tapestage.py=e9286421ca11 mutants_tapestage.py=e31292fe09b5 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=315010106196
+BASELINE PASS
+KILLED   L83 one block: the login pins a path twice (a second block)  FAIL: test_the_login_has_one_sums_block_and_no_path_pinned_twice (__main__.Generator.test_the_login_has_one_sums_block_and_no_path_pinned_twice)
+mutants: 1 run of 295 defined, 0 not killed
+end=2026-12-12T14:58:18Z secs=126 rc=0

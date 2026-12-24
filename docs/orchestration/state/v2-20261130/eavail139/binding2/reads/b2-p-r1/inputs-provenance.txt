@@ -1,0 +1,10 @@
+Second read packet (read b2-p-r1, the prod package), a scratch directory of COPIES (not committed here).
+Base 8f36f0aa7bce004656471583b3c35d1afab2430d (PR #1983's merge, M of pilot 2); head dc1a1505738b803a0b2a8d5eedee2cb166213cdb.
+- inputs/delta.diff = git diff <base> <head> -- binding2 ':(exclude)*/receipts/*' ':(exclude)*.json'
+  ':(exclude)*/eavail139_b2_connect_prod.sh';
+- inputs/copies/binding2_*: fill_connect_b2.py, test_fill_b2.py, the connect template and the filled prod connect at
+  <head>, and sections 9.3 and 9.6 of EAVAIL139-BINDING-2.md;
+- inputs/evidence/: ruling.txt (the director's ruling, verbatim), test-and-mutant-summary.txt, diffstat.txt, base.txt,
+  head.txt, pilot 2's committed receipt files (receipts/pilot2-fetch-20261210T161657Z: sacct-job.txt, sacct-steps.txt,
+  job.out, out/BeamAngleX_1/out/steps.json, preflight.json), pilot 1's sacct-job.txt.
+inputs-sha256.txt lists every packet file's sha256.

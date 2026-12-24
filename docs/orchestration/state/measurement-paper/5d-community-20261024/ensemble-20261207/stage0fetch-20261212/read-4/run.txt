@@ -1,0 +1,10 @@
+read: 4 (the director's narrow VERIFY read of read 3's three BLOCKER fixes, 2026-12-12; ruled 11:1xZ: HIGH, reader by ops)
+reader: codex-school2 (ops assigned it at 11:1xZ: codex-school at a real out-of-credits limit until 12-15)
+started=2026-12-12T11:16:45Z  rc=0; ended=2026-12-12T11:20:54Z; report non-empty (4760 B); no limit error in the err tail; tokens used 76,592
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only
+packet: git archive at e13ed280 of login_tapestage.sh, sbatch_tapestage.sh, recv_stage0.py, send_stage0.sh, test_tapestage.py, read-3/report.txt, read-3/DISPOSITIONS.txt; blocker-fixes.diff = git diff 1c772d5a e13ed280 of the three BLOCKER files; tests.diff = the same for test_tapestage.py. Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: /bin/bash -c 'CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C $R --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat $R/PROMPT.md)" </dev/null > $R/codex.out 2> $R/codex.err'
+($R = the lane's scratchpad read-s0f2-2/; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

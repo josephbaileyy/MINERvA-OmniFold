@@ -26,6 +26,14 @@ carried over), and stops fail-closed after any step that is not clean. Step kind
 
 No step reads a protected path (AMENDMENT 1): the pre-flight refuses any step whose paths are related to one.
 
+AMENDMENT 2 (the director, 2026-12-10, after pilot job 62948219 stopped in C-EXACT on a missing uproot): a tool step
+may name its own interpreter ("python" with its "python_env_prefix"; C-EXACT runs under omnifold_py310, the driver
+stays on root_6_28). Such a step runs without the driver's PYTHONPATH, its env's conda-meta names join P10's env sha,
+and its python's realpath must sit inside its prefix. Every tool step lists the modules its tool imports
+("probe_imports"); pre-flight P11 runs each interpreter on the compute node, before step 1, importing that list and
+printing its versions and realpath. An import that fails, a realpath that is not the configured python's, or a
+missing record refuses the job (exit 10) in seconds; the records go to preflight.json "tool_pythons".
+
 Every STOP line is printed as "[STOP] ..." on stdout and written to NS/out/STOP.txt. A clean run prints one
 "RESULT ok" line and writes SHA256SUMS of NS/out.
 
@@ -469,7 +477,7 @@ def run_proc(cfg, s, argv, cwd):
     so, se = os.path.join(out, f"{s['name']}.stdout.txt"), os.path.join(out, f"{s['name']}.stderr.txt")
     with open(os.open(so, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644), "w") as fo, \
             open(os.open(se, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644), "w") as fe:
-        rc = subprocess.run(argv, stdout=fo, stderr=fe, cwd=cwd, env=cfg_env(cfg)).returncode
+        rc = subprocess.run(argv, stdout=fo, stderr=fe, cwd=cwd, env=tool_env(cfg, s)).returncode
     with open(se) as f:
         err = f.read()
     with open(so) as f:
@@ -504,7 +512,7 @@ def step_tool(cfg, s, produced, log):
                 raise Refused(STOP, f"{s['name']}: the pin for {k} is {v!r}, not a sha256")
             pins[k] = v
         write_new(s["pins_file"], json.dumps(pins, indent=1, sort_keys=True) + "\n")
-    rc, sout, err = run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + s["argv"], s["tool_cwd"])
+    rc, sout, err = run_proc(cfg, s, [tool_python(cfg, s), "-B", s["tool"]] + s["argv"], s["tool_cwd"])
     log[-1]["rc"] = rc
     # M14 (read b2-r1): the [ATIME] lines are collected first, so no exit path can drop a copy incident
     atime = [x for x in err.splitlines() if x.startswith("[ATIME]")]
@@ -846,7 +854,8 @@ def run_step(cfg, s, produced, log):
 
 
 # B3 (read b2-r2): no startup hook, user site or foreign search path reaches a child Python
-SCRUB = ("PYTHONSTARTUP", "PYTHONHOME", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE", "PYTHONPLATLIBDIR")
+SCRUB = ("PYTHONSTARTUP", "PYTHONHOME", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE", "PYTHONPLATLIBDIR",
+         "PYTHONPYCACHEPREFIX", "PYTHONSAFEPATH")      # read b2-a2-r1: a bytecode cache elsewhere; the script-dir path
 
 
 def env_prefix(cfg):
@@ -862,6 +871,93 @@ def cfg_env(cfg):
     env.update(cfg.get("env", {}))
     env["PYTHONNOUSERSITE"] = "1"
     return env
+
+
+# AMENDMENT 2 (the director, 2026-12-10; pilot 62948219 STOPped in C-EXACT on "No module named 'uproot'", the
+# premise having been shown only in a local venv): a tool step may run under its own interpreter ("python", inside its
+# own conda env "python_env_prefix"); EVERY tool step names the modules its interpreter must import ("probe_imports"),
+# and P11 imports them on the compute node before step 1, so a missing module refuses in seconds, writing nothing.
+PROBE = r'''
+import sys
+if sys.path[:1] != [""]:
+    sys.exit("P11 probe: sys.path[0] is %r, not the -c working directory" % (sys.path[:1],))
+sys.path[0] = sys.argv[1]           # read b2-a2-r1: the tool's script directory, as script mode puts first
+import importlib, json, os, platform  # read b2-a2-r2: imported only after the path is the script's
+got = {}
+for m in sys.argv[2:]:
+    mod = importlib.import_module(m)
+    v = getattr(mod, "__version__", None)
+    if v is None and m == "ROOT":
+        v = mod.gROOT.GetVersion()
+    got[m] = str(v)
+print(json.dumps({"executable": os.path.realpath(sys.executable), "python": platform.python_version(), "modules": got}))
+'''
+MODNAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
+
+
+def tool_python(cfg, s):
+    """A foreign step runs the interpreter P11 resolved and probed (read b2-a2-r1: not its path, which may move)."""
+    if "python" in s:
+        return cfg.get("_p11_resolved", {}).get(s["name"], s["python"])
+    return cfg["python"]
+
+
+def tool_env(cfg, s):
+    """A step with its own interpreter gets no PYTHON* variable but PYTHONNOUSERSITE (read b2-a2-r1): no search path,
+    cache or startup setting of the driver's env reaches a foreign env."""
+    env = cfg_env(cfg)
+    if "python" in s:
+        env = {k: v for k, v in env.items() if not k.startswith("PYTHON") or k == "PYTHONNOUSERSITE"}
+    return env
+
+
+def foreign_prefixes(cfg):
+    return sorted({s["python_env_prefix"] for s in cfg["steps"] if s.get("kind") == "tool" and "python" in s})
+
+
+def probe_tools(cfg):
+    """P11: each tool interpreter, in each tool's cwd and env, imports the union of its steps' probe_imports and prints
+    its real executable, its python version and each module's version. A foreign interpreter must lie inside its env;
+    the driver's own is P8's. Any failure refuses (PREFLIGHT) before step 1."""
+    groups = {}
+    for s in cfg["steps"]:
+        if s.get("kind") != "tool":
+            continue
+        key = (s.get("python", cfg["python"]), s.get("python_env_prefix"), s["tool_cwd"], "python" in s,
+               os.path.dirname(os.path.realpath(s["tool"])))
+        g = groups.setdefault(key, {"steps": [], "imports": []})
+        g["steps"].append(s["name"])
+        g["imports"] += [m for m in s["probe_imports"] if m not in g["imports"]]
+    rows = []
+    resolved = {}
+    for (py, prefix, cwd, foreign, sdir), g in groups.items():
+        run_py = os.path.realpath(py) if foreign else py        # resolved ONCE: the step runs this same file
+        if foreign and not under(run_py, os.path.realpath(prefix)):
+            raise Refused(PREFLIGHT, f"P11 {g['steps']}: python {py} is not inside its env {prefix}")
+        try:
+            p = subprocess.run([run_py, "-B", "-c", PROBE, sdir] + g["imports"], cwd=cwd,
+                               env=tool_env(cfg, {"python": py} if foreign else {}), capture_output=True, text=True,
+                               timeout=300)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise Refused(PREFLIGHT, f"P11 {g['steps']}: {py} could not run the import probe: {e}") from None
+        if p.returncode != 0:
+            last = (p.stderr.strip().splitlines() or [""])[-1]
+            raise Refused(PREFLIGHT, f"P11 {g['steps']}: {py} cannot import {g['imports']} (rc {p.returncode}): {last}")
+        try:
+            got = json.loads(p.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            raise Refused(PREFLIGHT, f"P11 {g['steps']}: {py}'s import probe printed no record") from None
+        if not isinstance(got, dict) or got.get("executable") != os.path.realpath(run_py):
+            raise Refused(PREFLIGHT, f"P11 {g['steps']}: the probe ran {got.get('executable') if isinstance(got, dict) else got!r}, "
+                                     f"not {os.path.realpath(run_py)}")
+        if not isinstance(got.get("modules"), dict) or sorted(got["modules"]) != sorted(g["imports"]):
+            raise Refused(PREFLIGHT, f"P11 {g['steps']}: the probe reports {got.get('modules')!r}, not {g['imports']}")
+        rows.append({"python": py, "env_prefix": prefix, "cwd": cwd, "script_dir": sdir, "executable": run_py,
+                     "steps": g["steps"], "python_version": got.get("python"), "modules": got["modules"]})
+        if foreign:
+            resolved.update({n: run_py for n in g["steps"]})
+    cfg["_p11_resolved"] = resolved
+    return rows
 
 
 def check_pythonpath(cfg, env):
@@ -890,7 +986,16 @@ def env_sha(cfg):
     names = sorted(n for n in os.listdir(meta) if n.endswith(".json"))
     if not names:
         raise Refused(PREFLIGHT, f"P10 {meta} lists no packages")
-    return hashlib.sha256(("\n".join(names) + "\n").encode()).hexdigest(), len(names)
+    text, count = "\n".join(names) + "\n", len(names)
+    # AMENDMENT 2: each tool step's own env joins the set, under a header line (no foreign env: the same bytes as before)
+    for prefix in foreign_prefixes(cfg):
+        meta = os.path.join(prefix, "conda-meta")
+        more = sorted(n for n in os.listdir(meta) if n.endswith(".json"))
+        if not more:
+            raise Refused(PREFLIGHT, f"P10 {meta} lists no packages")
+        text += f"# {prefix}\n" + "\n".join(more) + "\n"
+        count += len(more)
+    return hashlib.sha256(text.encode()).hexdigest(), count
 
 
 def load_config(path):
@@ -911,6 +1016,16 @@ def load_config(path):
             raise ValueError(f"{s.get('kind')} step {s.get('name')}: sha256 is not 64 hex")
         if s.get("kind") == "cnull" and not is_sha(s.get("expect_sha256")):
             raise ValueError(f"cnull step {s.get('name')}: expect_sha256 is not 64 hex")
+        if s.get("kind") == "tool":                     # AMENDMENT 2
+            pi = s.get("probe_imports")
+            if not (isinstance(pi, list) and pi and all(isinstance(m, str) and MODNAME.fullmatch(m) for m in pi)
+                    and len(set(pi)) == len(pi)):
+                raise ValueError(f"tool step {s.get('name')}: probe_imports is not a non-empty list of module names")
+            if ("python" in s) != ("python_env_prefix" in s) or ("python" in s and not all(
+                    isinstance(s[k], str) and os.path.isabs(s[k]) for k in ("python", "python_env_prefix"))):
+                raise ValueError(f"tool step {s.get('name')}: python and python_env_prefix are not both absolute paths")
+        elif "python" in s or "python_env_prefix" in s or "probe_imports" in s:
+            raise ValueError(f"{s.get('kind')} step {s.get('name')}: only a tool step names an interpreter")
     return cfg
 
 
@@ -945,6 +1060,7 @@ def main(argv=None, env=None, host=None):
                                      f"takes 'none', 'match' takes a sha")
         if mode == "match" and esha != expect:
             raise Refused(PREFLIGHT, f"P10 the conda package set is {esha}, not the pilot's {expect}")
+        probes = probe_tools(cfg)
         out_ok = True
         import numpy as _np
         import zlib as _zlib
@@ -952,8 +1068,12 @@ def main(argv=None, env=None, host=None):
                    "zlib_runtime": _zlib.ZLIB_RUNTIME_VERSION, "zlib_compiled": _zlib.ZLIB_VERSION}
         write_new(os.path.join(cfg["out"], "preflight.json"), json.dumps(
             {"utc": utc(), "host": host, "job": env.get("SLURM_JOB_ID"), "runtime": runtime,
-             "env_sha256": esha, "env_packages": npkg, "python_env": pyenv, "protected_lstat": rows}, indent=1) + "\n")
+             "env_sha256": esha, "env_packages": npkg, "python_env": pyenv, "tool_pythons": probes,
+             "protected_lstat": rows}, indent=1) + "\n")
         print(f"[b2] env-sha {esha} ({npkg} conda packages)", flush=True)
+        for pr in probes:
+            print(f"[b2] P11 {pr['python']} (python {pr['python_version']}) imports "
+                  + ", ".join(f"{m} {v}" for m, v in pr["modules"].items()) + f" for {', '.join(pr['steps'])}", flush=True)
         print(f"[b2] pre-flight passed: {len(rows)} protected paths lstat'ed, none a symlink", flush=True)
         for s in cfg["steps"]:
             run_step(cfg, s, produced, log)

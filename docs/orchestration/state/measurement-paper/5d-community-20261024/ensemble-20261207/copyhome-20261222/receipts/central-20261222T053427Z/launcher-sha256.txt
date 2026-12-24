@@ -1,0 +1,1 @@
+33e50a2a36b778157ab1028b33bcd90450f02a3b653ebda3680ea1fd2d65fec1  /tmp/claude-1000/s/838737877819/scratchpad/ce50/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/connect_copyhome.sh

@@ -1,0 +1,23 @@
+baseline	rc=0	0.6s	
+BASELINE CENSUS test_scripts_roster139.py: Ran 10 = loader, 0 skip(s), mirror = live dir
+BASELINE PASS
+login139-laterals-unsupported	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-periods-unsupported	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
+login139-seeds139-unsupported	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops)
+login139-universes139-admitted	KILLED	1	0.2	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='universes139')
+login139-membership-substring	KILLED	1	0.2	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='laterals')
+login139-membership-unchecked	KILLED	1	0.2	FAIL: test_unlisted_139_classes_still_stop (__main__.LoginArgs139.test_unlisted_139_classes_still_stop) (cls='universes139')
+login139-pw-any-class	KILLED	1	0.1	FAIL: test_a_pw_of_another_class_stops (__main__.LoginArgs139.test_a_pw_of_another_class_stops)
+login139-case-dropped	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-case-before-three-letter	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-case-on-pw	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-laterals-three-letter	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-periods-three-letter	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
+login139-seeds139-three-letter	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='seeds139')
+login139-tags-l-p-swapped	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-tags-p-s-swapped	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='periods139')
+login139-case-catches-seeds	KILLED	1	0.2	FAIL: test_the_old_classes_keep_their_three_letter_tags (__main__.LoginArgs139.test_the_old_classes_keep_their_three_letter_tags) (cls='seeds')
+login139-rep-as-repeat	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+login139-main-rep-swapped	KILLED	1	0.1	FAIL: test_each_139_class_is_supported_with_its_job_tag (__main__.LoginArgs139.test_each_139_class_is_supported_with_its_job_tag) (cls='laterals139')
+baseline-after	rc=0	0.6s	
+# rev 36db5a519e6790049f07c6c526829c98cd19f417; 18 mutants; killed 18; gaps 0 []

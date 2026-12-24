@@ -1,0 +1,13 @@
+Read b2-p-r1 (Copilot CLI, --model auto; usage.json modelMetrics names mai-code-2-flash; 1 premium request,
+totalNanoAiu 1147656000): VERDICT READY, no BLOCKER, MAJOR or MINOR finding. No fix follows from it.
+
+Scope and limits, stated for the director:
+- The reader recomputed PAR (9) and LIMIT_S (5880 s, a 7 s margin) from the evidence and matched them, ENV_SHA and the
+  nine configs to the filled prod connect, and checked cap_gate's refusals, both call sites, the unpriced-prod
+  refusal, the single charge of pilot 2, TestCapGate's isolation and the independence of the real-pilot test's
+  expected values.
+- Its first reads of the four larger copies (fill, test, template, filled connect) and of delta.diff returned "too
+  large, not read"; it then read the relevant ranges (fill L96-205, test L362-435, both connects L34-47, delta.diff
+  whole in two ranges) and searched the rest. It did not read every line of those files.
+- The model was mai-code-2-flash (auto's pick at this time), not a sol-class model: the named models were refused at
+  10:36Z (copilot-cli-reader note) and were not retried here.

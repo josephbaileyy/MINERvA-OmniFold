@@ -1,0 +1,8 @@
+# VM campaign s0c-mut1 (hub/vm_campaign.sh run at 564832da; /home/agent/campaigns/s0c-mut1: cmd.sh, then ===, then out.txt verbatim). The -C cron fix's targeted run: --only L85 (the token dropped). Baseline passed; L85 KILLED.
+python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/mutants_tapestage.py --only L85 --jobs 1===
+start=2026-12-13T05:32:18Z host=omnifold-hub sha=564832dac2d96b735df5bda235fa3db0136e3196
+snapshot README.md=ff0c7f7b6f41 connect_tapestage.sh=8e44a7c2303b fetch_tapestage.sh=943b64d5555d login_tapestage.sh=b0ef0189e828 make_tapestage.py=e9286421ca11 mutants_tapestage.py=1e8c1a780a41 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=b02c026085cf send_stage0.sh=516b575c5c75 stage_tape.py=18b525b29216 test_tapestage.py=b2e6368ce43e
+BASELINE PASS
+KILLED   L85 the xfer job names no constraint  FAIL: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+mutants: 1 run of 296 defined, 0 not killed
+end=2026-12-13T05:34:32Z secs=134 rc=0

@@ -1,0 +1,26 @@
+ ✗ Search "def b_bkg|def esig_problems|def f… Search paths do not exist: nd-unfolding/fs4_readout.py
+
+## (1) FAIL-OPEN
+
+- **BLOCKER — `nd-unfolding/fs4t1_readout.py:306-310`** — “`by_name = dict(zip(names, [None if d == 0 else float(n / d) for n, d in zip(num, den)]))`”  
+  If a relevant functional produces `NaN` in both T1 cells’ `b_bkg` values—for example, finite product arrays but zero `E_sig` at that functional—the ratio is `NaN`; it is neither a zero denominator nor `> 0.2`, so G4(c) can read `PASS`. Reject non-finite numerator, denominator, and ratio values as `INVALID`.
+
+- **BLOCKER — `nd-unfolding/fs4t1_manifest.py:294-296`** — “`"z_pass": (pfs.get("z") or {}).get("pass") ...`”  
+  The manifest drops `z.missing_roles`; the readout only checks `z_pass` at `fs4t1_readout.py:163`. An E_sig product with `z.pass == True` and `missing_roles == ["ref", "clf1"]` can therefore pass the witness check, despite the erratum allowing exactly `["ref"]`. Preserve and validate the full z record, including the exact role list and required signal-only witness.
+
+- **MINOR — `nd-unfolding/fs4t1_readout.py:167`** — “`if pfs.get("o3") != o3_want:`”  
+  The callable `t1` defaults `o3_want=None` (`:336`); a direct call omitting it accepts a missing `pfb_s.o3` because `None == None`. Require a non-None expected O3 record or derive it inside `t1`.
+
+## (2) CLAIM MISMATCH
+
+- **MAJOR — `nd-unfolding/fs4t1_manifest.py:185-186`** — “`if sorted(roles) != sorted(EDGE_ROLES):`”  
+  Erratum 1 says E_sig’s set has three fitted loop roles and records `ref` as “not fitted” (erratum lines 13–19). An E_sig INDEX representing that ruling is refused because the code requires all four roles; `read_members` also requires four simulation digests at `:219-220`. Add a narrowly scoped E_sig exception that validates the three fitted roles and the exact not-fitted ref record.
+
+## (3) TESTS / MUTATION RUNNER
+
+- **MAJOR — `nd-unfolding/tests/test_fs4t1_readout.py:1329`** — “`self.assertIs(np.load, Rd.np.load)`”  
+  `Rd.np` and `np` refer to the same NumPy module, so this assertion is true even if `numpy.load` remains patched. The “numpy.load not restored” mutant (`nd-unfolding/tests/fs4t1_readout_mutation.py:302-303`, which sets `orig = load`) therefore survives, contradicting the README’s “113 of 113 killed” claim at line 201. Save the original `np.load` before entering the context and assert that the same object is restored.
+
+- **MAJOR — `nd-unfolding/tests/test_fs4t1_readout.py:122`** — “`"z": {"pass": True, "outcome": None, "missing_roles": [], "fits": []}`”  
+  The fixture always uses an empty `missing_roles` list, and the tests never vary it; thus they do not test the erratum’s exact `["ref"]` exception or its forbidden-superset mutant, despite the erratum’s promise that each part has a test and mutant (erratum lines 20–21). Add cases for exact `["ref"]`, a superset, and a missing signal-only witness, with mutants for each.
+

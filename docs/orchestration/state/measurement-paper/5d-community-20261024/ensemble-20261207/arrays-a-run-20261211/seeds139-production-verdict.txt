@@ -1,0 +1,43 @@
+seeds139 PRODUCTION (class seeds139) at M'' 543495ad: VERDICT by the stated rule (ibu-chi, 2026-12-20). The ruling is
+the director's. Under DIR-GO-SEEDS139-SUBMIT-20261219. Debug receipt: debug-run.json 08c913a3 (job 63501030,
+deploy_commit == M''; seeds139-debug-63501030-verdict.txt, accepted as DIR-RULING-SEEDS139-DEBUG-PASS-1219).
+
+Inputs, all committed unread before they were read:
+- the submit OUT  submit-20261219T223541Z/  (commit b1b21d7e, 68 lines): SUBMITTED first=63503187 main=63503188
+  repeat=63503189 array=0-4%5, PW /pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z
+- the end-fetch OUT  fetch-20261220T020920Z/  (commit 2fd908df, s.out 8e8dd292, 9656 lines, last line
+  "end=2026-12-20T02:09:29Z rc=0"; token ACK-COV2D-SEEDS139ENDFETCH-20261220T020854Z, fence 1823f027 CLEAR;
+  cov2d count-only prot check 0/0, f72 0, in all 8 files)
+
+Checks:
+1. Jobs, from the fetch sacct rows (s.out:7-122, ElapsedRaw) and cov2d STATUS (ACK-COV2D-STATUS-20261220T005808Z, ...T012108Z,
+   ...T014809Z, ...T020308Z, ...T020809Z): all 11 COMPLETED 0:0. first 63503187 60 s; main 63503188_0..4 3236/3167/3173/3136/3174 s
+   (TL 1:15 = 4500 s); repeat 63503189_0..4 778/754/769/755/781 s (TL 0:30 = 1800 s).
+2. check_packing_arrays_a.py on the fetch s.out (at M''): rc 0, "PACKING PASS", 25 wave lines ok
+   (output: fetch-20261220T020920Z-check-packing.txt).
+3. Every record (sha256 reproduced from the printed bytes) has class seeds139, deploy_commit
+   543495adca7bd27f5c187d9b810fcba5a470e872 (== M''), producer_commit a4fde1d9, pass_all true:
+   preflight a750aa04; first 5ea5ca86 (nid008304); main task-0 ffcb4903, task-1 af7a23e5, task-2 8f31800c,
+   task-3 318231c4, task-4 a85f6a69; repeat task-0 cf994678, task-1 67af7cab, task-2 47442a3b, task-3 ce484568,
+   task-4 07d55b4e.
+4. Main members, all verdict PASS, rc 0, every check true (80 of 80), 16 per task in 4 waves of 4:
+   task-0 nid003936: 16 members, 761.2-803.3 s      task-1 nid003065: 16, 754.2-786.2 s
+   task-2 nid003085: 16, 750.2-783.2 s              task-3 nid003805: 16, 747.0-778.2 s
+   task-4 nid003000: 16, 749.2-791.2 s
+   (per-member lines: fetch-20261220T020920Z-summary.txt)
+5. C-REPEAT, one witness per task, each on another node than its main run, pass true, the column and union files
+   bitwise equal (same sha256 twice), and the product comparison PASS:
+   S1seed45_b1_j101    jobs 63504135 / 63503191  nodes nid003936 / nid008628
+   S1seed45_b17_j117   jobs 63504136 / 63503192  nodes nid003065 / nid008541
+   S1seed48_b13_j113   jobs 63505182 / 63503193  nodes nid003085 / nid008413
+   S1seed51_b9_j109    jobs 63505229 / 63503194  nodes nid003805 / nid008313
+   S1seed54_b5_j105    jobs 63503188 / 63503189  nodes nid003000 / nid008664
+6. Charge: iris m3246_g row at submit (submit s.out:51) "balance_node_h=180000.0 - 169177.0 this=9.0 rc=0".
+
+Record checks 3-5 were made by summarize_fetch.py (ibu-chi; re-hashes every printed record and fails closed on a
+mismatch; rc 0, "records read: 12", "SUMMARY PASS"), with check 4's waves and check 5's witness fields read from the
+same records (every attempt's checks column, digests, done, exact_product, listing, pass, reads, run_json, sums,
+union all true).
+
+VERDICT by the rule: PASS (80 members + 5 repeat witnesses). Class admission is NOT claimed here: README step 7
+(class_manifest_arrays_a.py on NERSC + its verifier) runs under its own GO.

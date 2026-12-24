@@ -1,0 +1,90 @@
+TRIPPED lister ROOT lookalike josephrbX -> PATHS-lister.py
+TRIPPED lister HOME_PREFIX lookalike josephrbX -> PATHS-lister.py
+TRIPPED lister HOME_PREFIX /global/u2 -> PATHS-lister.py
+TRIPPED lister HOME_PREFIX no trailing slash -> HOME-CONST
+TRIPPED lister names /global/cfs -> PATHS-lister.py
+TRIPPED lister names /global/scratch -> PATHS-lister.py
+TRIPPED lister names /dvs_ro/cfs -> PATHS-lister.py
+TRIPPED lister two paths on one line (allowed + cfs) -> PATHS-lister.py
+TRIPPED lister two paths on one line (allowed + lookalike) -> PATHS-lister.py
+TRIPPED connect HOME check lookalike -> PATHS-connect
+TRIPPED connect HOME check /global/u2 -> PATHS-connect
+TRIPPED connect lister root lookalike -> PATHS-connect
+TRIPPED connect mktemp under /global/cfs -> PATHS-connect
+TRIPPED connect two paths on one line -> PATHS-connect
+TRIPPED connect /global/scratch -> PATHS-connect
+TRIPPED cfs path in a lister comment -> PATHS-lister.py
+TRIPPED cfs path in a connect comment -> PATHS-connect
+TRIPPED lookalike path in a lister docstring -> PATHS-lister.py
+TRIPPED bare cfs word in a lister comment -> NO-CFS-lister.py
+TRIPPED bare dvs_ro word in a connect comment -> NO-CFS-connect
+TRIPPED reserve string repeated in a connect comment -> NO-CFS-connect
+TRIPPED lister opens a walked file -> OPEN-SITES
+TRIPPED lister os.open -> NO-OPEN-IO
+TRIPPED lister imports subprocess -> IMPORTS
+TRIPPED lister os.stat follows links -> NO-OPEN-IO
+TRIPPED lister DirEntry.stat follows links -> STAT-NOFOLLOW
+TRIPPED lister follow_symlinks=True -> STAT-NOFOLLOW
+TRIPPED lister os.listdir -> NO-OPEN-IO
+TRIPPED scandir guard removed -> SCANDIR-GUARDED
+TRIPPED scandir guard moved after the scandir -> SCANDIR-GUARDED
+TRIPPED second scandir site -> SCANDIR-GUARDED
+TRIPPED subtree protected check removed -> SUBTREE-ORDER
+TRIPPED depth-1 protected check removed -> MAIN-PROT-ORDER
+TRIPPED depth-2 protected check removed -> MAIN-PROT-ORDER
+TRIPPED is_under loosened (prefix without /) -> IS-UNDER
+TRIPPED protected_or_under uses all() -> PROT-TEST
+TRIPPED subtree cap check removed -> SUBTREE-ORDER
+TRIPPED deadline on wall clock -> CAP
+TRIPPED cap upper bound 9999 -> CAP
+TRIPPED cap upper bound check removed -> CAP
+TRIPPED over() never true -> CAP
+TRIPPED prot count gate removed -> PROT-COUNT
+TRIPPED PROT_LINES 35 -> PROT-COUNT
+TRIPPED root gate removed -> ROOT-GATE
+TRIPPED own_path prefix check removed -> OWN-PATH
+TRIPPED out dir not own_path'd -> OUT-OWN-BEFORE-MKDIR
+TRIPPED load_list skips own_path -> OWN-PATH-FIRST
+TRIPPED hardlinks counted per name -> HARDLINK-ONCE
+TRIPPED ancestor before-atime not recorded -> ANC-SCANNED-RECORDED
+TRIPPED second ssh host -> ONE-SSH
+TRIPPED ssh host lookalike -> ONE-SSH
+TRIPPED scp added -> NO-COPY-TOOLS
+TRIPPED cert read added -> NO-CERT
+TRIPPED token regex gate removed -> TOKEN-BEFORE-SSH
+TRIPPED zero-reserve gate removed -> TOKEN-BEFORE-SSH
+TRIPPED squeue live-job gate removed -> REMOTE-ORDER
+TRIPPED squeue moved after the lister -> REMOTE-ORDER
+TRIPPED squeue refuse exits 0 -> REMOTE-EXIT-ON-REFUSE
+TRIPPED PYTHONPATH not unset -> REMOTE-ORDER
+TRIPPED host gate removed -> REMOTE-ORDER
+TRIPPED mktemp on pscratch -> REMOTE-ORDER
+TRIPPED remote cleanup trap removed -> REMOTE-ORDER
+TRIPPED second python run -> ONE-PYTHON
+TRIPPED lister cap 9999 -> LISTER-ARGS
+TRIPPED lister cap old 2700 -> LISTER-ARGS
+TRIPPED local wall left at 3000 -> WALL-FITS-CAP
+TRIPPED local wall below cap + margin -> WALL-FITS-CAP
+TRIPPED detection opens .git/HEAD -> GIT-BY-NAME
+TRIPPED follow_symlinks=True on .git -> STAT-NOFOLLOW
+TRIPPED detection by a joined path + isdir -> GIT-NO-PATHS
+TRIPPED symlinked .git accepted -> GIT-BY-NAME
+TRIPPED nested totals double-counted (root dir inode copied, not moved) -> ENTER-MOVE
+TRIPPED nested totals double-counted (inclusive sums nested twice) -> PROBE-CLONES
+TRIPPED add() counts into the owner and the loose total -> ADD-ONE-OWNER
+TRIPPED nested root never owns its subtree -> ENTER-MOVE
+TRIPPED subtree skips clone detection -> SUBTREE-ORDER
+TRIPPED protected clone listed (depth 2) -> SCANDIR-GUARDED
+TRIPPED protected clone listed (subtree) -> SCANDIR-GUARDED
+TRIPPED protected clone given counts -> CLONE-TABLES-PURE
+TRIPPED deploy-like regex narrowed -> DEPLOY-RX
+TRIPPED unfinished clone roots not marked partial -> CAP-PARTIAL
+TRIPPED totals check forced true -> TOTALS-CODE
+CLEAR    CONTROL: lister utc() local renamed t -> secs (control)
+CLEAR    CONTROL: connect no-op line (control)
+TRIPPED lister changed, not re-pinned -> PINS
+TRIPPED an ancestor dropped -> ANCESTORS-EXACT
+TRIPPED an ancestor added (a protected path) -> ANCESTORS-EXACT
+TRIPPED prot 35 lines (fail closed) -> PROT-36
+BASELINE CLEAR
+PLANTS: ALL TRIPPED, CONTROLS CLEAR

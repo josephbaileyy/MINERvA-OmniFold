@@ -1,0 +1,49 @@
+read 2 of the F0 gates package (verbatim reader output below the line)
+account: codex-school2 (CODEX_HOME=~/.codex-school2); model: gpt-6.2-sol; effort: high; sandbox: read-only
+packet: git archive 1712392cf84da0a9fe0fea0daa26c9d1a053e788 of gates/, stage/tables/, pscratch-listing-20261212/package/prot.txt, plus read 1 as FIRST-READ-FINDINGS.md
+start/end: 2026-12-13T15:22:42Z 2026-12-13T15:27:43Z ; rc=0; last.md 7126 B
+prompt:
+  You are a second reader re-checking a gate package after fixes. Read only the files in this directory tree; do not write outside it.
+  
+  Package: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/ (README.md describes it). FIRST-READ-FINDINGS.md is the previous read of an earlier version (8 blocking, 7 should-fix, 1 nit).
+  
+  1. For EACH finding in FIRST-READ-FINDINGS.md: is it FIXED in this version (cite the file:line that closes it and the test that would fail without it), PARTLY fixed (give the input that still gets through), or NOT fixed?
+  2. Did any fix introduce a new defect: a fail-open path, a gate that now refuses a correct input the package itself produces (e.g. the smoke lines, the 222 table members, the job's own argv), or a test that cannot fail? Give the concrete input.
+  3. Anything else blocking that the first read missed.
+  
+  For each item: severity (blocking / should-fix / nit), file:line, the concrete input, and what happens. Be terse. Don't pad.
+----
+The two smoke lines passed `sbatch` and `scan`. All 222 packaged members passed `member` and the expanded-argv fence with ordinary deploy paths. I ran 18 read-only tests and targeted probes. The full suite requires Git history and source files outside the packet.
+
+## First-read findings
+
+| Finding | Severity and status | Concrete input, result, and test |
+|---|---|---|
+| 1. `sbatch` and `scan` | Blocking · **PARTLY fixed** | `-N 1 -C gpu` after `-C cpu` and `"sbatch" job.sh` are refused (`f0_gates.py:274,332`, `test_f0_gates.py:357,382`). Set `SB=(-C gpu)` and scan `sbatch -A m3246 -C cpu -q debug -t 1 "${SB[@]}" job.sh`. The scan counts one valid call because it treats the array as the script. The shell expands it into a second constraint (`f0_gates.py:271,336`). |
+| 2. Credit traversal and file swap | Blocking · **FIXED** | `ROOT/bank/../inputs/of_inputs_5d.npz` is refused before the bank exemption. An opened `0644` file or a different inode is refused (`f0_gates.py:238,89`, `test_f0_gates.py:518,523`). |
+| 3. Member and generator fence | Blocking · **PARTLY fixed** | The original `{OUT}/../../cov2d-run-20261104/x.json` and `ROOT/f0b/../../…` forms are refused (`make_f0_tables.py:426`, `f0_gates.py:153,172`, `test_f0_gates.py:91,317`). `--hypothesis {OUT}-hypothesis.json` passes generation and both fences. It becomes an unrecorded sibling of the fresh output directory (`make_f0_tables.py:316`, `f0_gates.py:189,194`). |
+| 4. Postfetch dot and space paths | Blocking · **FIXED** | `…/./repo/x.npz` is blocked as `not-normal`. `…/repo/x y.npz` is collected and blocked by the deleted-root check (`f0_gates.py:372,389`, `test_f0_gates.py:650`). |
+| 5. Census and job | Blocking · **PARTLY fixed** | The four rho files are counted, restored mtime is caught by ctime, changes during rerun-check are caught, wrong HEAD is refused, and `n_checked: true` fails (`f0_gates.py:486,520,559,584`, `test_f0_gates.py:759,768,799,810,852`). Replace `rho-genie_cv-F.npz` after its preflight hash and before the second `lstat`. The census records the replacement’s stat with the original digest, and both job checks accept it (`f0_gates.py:505–509,535`). |
+| 6. Producer resolution | Blocking · **PARTLY fixed** | Bare PASS, failed rows, differing non-digest fields, and the rename counterexample are refused (`resolve_producers.py:44–57,69,105,124`, `test_f0_gates.py:909,961`). One passing `f0r1` row plus `{"postfetch":"PASS","n":1,"failed":0}` still resolves one class. Duplicate member rows also count toward the footer (`resolve_producers.py:47–59`). |
+| Credit CLI skips directories | Blocking · **FIXED** | The smoke member with `ROOT/bank` or `ROOT/bank_detector` missing now fails at `listdir`. Every listed file is credited (`f0_gates.py:472–479,637`). No test calls `credit_member`. |
+| Replaceable delete-receipt pin | Blocking · **FIXED** | A header-only receipt with its own digest cannot be substituted. The CLI uses the hardcoded pin (`f0_gates.py:375,606,640`, `test_f0_gates.py:675`). |
+| Stale rerun result | Should-fix · **PARTLY fixed** | A verdict present at job entry is refused (`f0_gates.py:569`, `test_f0_gates.py:804`). Have the first wrapper invocation write a passing rerun JSON, then have `rerun-check` return zero without writing. The job reports PASS (`f0_gates.py:574–588`). |
+| Empty code record | Should-fix · **FIXED** | `{"code_sha256":{}}` fails postfetch (`f0_gates.py:401–403,419–422`, `test_f0_gates.py:659`). |
+| Six-byte `meta.npy` | Should-fix · **FIXED** | `b"\x93NUMPY"` yields a failed row with a `.npy` diagnostic, and the scan continues (`f0_gates.py:349,423`, `test_f0_gates.py:664`). |
+| Resolver interval crosses a gap | Should-fix · **FIXED** | `foo.py` with contents X/Y/X at A/B/C reports `[A,A]`, one commit (`resolve_producers.py:111–115`, `test_f0_gates.py:968`). |
+| Generator precedence too broad | Should-fix · **PARTLY fixed** | The Genie `--iters 6` duplicate is refused (`make_f0_tables.py:260`, `test_f0_gates.py:170`). Extend `s3r-f4b:6` through seed `970004`, preserving the `--detector-dir` difference. The generator silently picks s3v for a fifth seed. The guard checks the name and differing option, with no seed or losing-source check (`make_f0_tables.py:254–261`). |
+| Vacuous shell test | Should-fix · **FIXED** | An always-zero scanner fails the two-call control (`test_f0_gates.py:396–404`). |
+| Misleading G5 kill | Should-fix · **FIXED** | G5 now retains `/pscratch/sd/j/josephrb/elsewhere/bkg_dump.npz` with an empty digest, so the expected refusal fails (`mutants_f0_gates.py:33–35`, `test_f0_gates.py:199`). |
+| Byte-identical check | Nit · **FIXED** | LF→CRLF in `f0-reads.tsv` now makes `--check` return 1. Regeneration also compares bytes (`make_f0_tables.py:475`, `test_f0_gates.py:71,76`). |
+
+## Regressions and test gaps in the fixes
+
+- **Blocking · Fence runs after the write.** Use `PW=/pscratch/sd/j/josephrb/cov2d-run-20261104` with valid job prerequisites. The job creates `out-cpu-f4_genie_cv_half_s970000` inside that protected directory, then refuses the argv (`f0_gates.py:567–572`, `prot.txt:5`).
+- **Should-fix · Several tests miss the mutated guard.** G11 removes the generator’s refusal, but the test calls `odd_paths` directly (`mutants_f0_gates.py:108`, `test_f0_gates.py:91`). F9 removes the job’s fence call, but the protected argv is tested only against the helper (`mutants_f0_gates.py:127`, `test_f0_gates.py:326`). J14 skips directory credit with no `credit_member` test (`mutants_f0_gates.py:143`). R9 still passes the X/Y/X test because B is never nominated. Add a second `foo.py` only at B while the original stays X. The mutant reports `[A,C]` (`mutants_f0_gates.py:153`, `test_f0_gates.py:968`).
+- **Should-fix · Two mutant kills still measure wording.** C8 still refuses `bank/../inputs/of.npz` at `realpath`. P10 still turns the six-byte meta into a failed row because postfetch catches `IndexError`. Both tests fail on the changed diagnostic (`f0_gates.py:240,423`, `test_f0_gates.py:518,667`).
+
+## Other blockers from the first read
+
+- **Blocking · Relative rho read goes unrecorded.** Set the smoke hypothesis JSON’s `rho_npz.path` to `../../../cov2d-run-20261104/x.npz`. From `/pscratch/sd/j/josephrb/work/deploy/wrapper` it resolves into the protected directory. The generator only discovers strings starting with `/`, so the read is absent from both the fence and census (`make_f0_tables.py:303–309,410–420`, `f0_gates.py:574`).
+- **Blocking · Credit accepts fabricated bank provenance.** With the correct staged files and tape receipt, give `credit --bank-verdict` a file containing only `ENS-STAGE-A DONE files=701 bytes=0 copied=0 resume_skips=0`. It credits the bank. The CLI reads the file without a digest, and the regex accepts those counts (`f0_gates.py:64,227,243,633–637`).
+- **Blocking · Scan misses a continued command name.** A script with `sba\` on one line and `tch job.sh` on the next scans as zero calls. The shell joins the lines and invokes `sbatch job.sh` without the required flags (`f0_gates.py:316–330`).

@@ -1,0 +1,19 @@
+s.out sha256=f9447fa6fd4d7e638d4428f5e53df0f6a7b59558e0acca49a2e3b8b636be8e33
+verify_ll5d_class.py sha256=1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647
+recovered 14 files byte-exact
+ll5d_ar23_toy_all_4761060 [LL5D toys] roster ref a6c926f94452 product f8f7295816bf
+  check 4 attested: ['rc 8', "verdict 'STOP'"] -> OK
+  check 4 same row with rc 0 / PASS: [] -> OK
+  check 3 rerun_result: [], digest 2a173167cb53 -> OK
+  mutants on the real file (wrong ref, wrong product sha, bare name): 3/3 caught
+ll5d_ar23_central_T [LL5D null roles] roster ref 118202706ce8 product 5a6341622edc
+  check 4 attested: ['rc 8', "verdict 'STOP'"] -> OK
+  check 4 same row with rc 0 / PASS: [] -> OK
+  check 3 rerun_result: [], digest 4de801880e86 -> OK
+  mutants on the real file (wrong ref, wrong product sha, bare name): 3/3 caught
+ll5d_ar23_clipmean_all [LL5D extras] roster ref c0cbf6c54cf2 product 22305d8417d7
+  check 4 attested: ['rc 8', "verdict 'STOP'"] -> OK
+  check 4 same row with rc 0 / PASS: [] -> OK
+  check 3 rerun_result: [], digest b93e76a614f5 -> OK
+  mutants on the real file (wrong ref, wrong product sha, bare name): 3/3 caught
+REAL-INPUT PASS

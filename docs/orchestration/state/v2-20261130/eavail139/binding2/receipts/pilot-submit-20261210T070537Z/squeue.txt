@@ -1,0 +1,5 @@
+62943843|enslat_main|PENDING
+62947821|enspilotc_repeat|PENDING
+62947820|enspilotc_main|PENDING
+62943844|enslat_repeat|PENDING
+62947303|pfbs_run|RUNNING

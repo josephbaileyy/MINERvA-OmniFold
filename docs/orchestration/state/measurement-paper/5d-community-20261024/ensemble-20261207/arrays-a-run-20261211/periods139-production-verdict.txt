@@ -1,0 +1,37 @@
+periods139 PRODUCTION at M 68273e62: VERDICT by the stated rule (ibu-chi, 2026-12-19). The ruling is the director's.
+Under DIR-GO-PERIODS139-SUBMIT-20261218.
+
+Inputs, all committed unread before they were read:
+- the submit OUT  submit-20261219T061730Z/  (commits c7be8a32 + f256e812, s.out 22bf674b): SUBMITTED first=63469535
+  main=63469536 repeat=63469538 array=0-2%3, PW /pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z
+- the end-fetch OUT  fetch-20261219T130251Z/  (commit 2e6657b9, s.out 801aae9d, 4609 lines, last line
+  "end=2026-12-19T13:03:27Z rc=0"; token ACK-COV2D-P139FETCH-20261219T130152Z, fence d2fc477e CLEAR)
+
+Checks:
+1. Jobs, from the fetch sacct rows (cluster-local PT; +8 h = UTC) and cov2d STATUS (ACK-COV2D-STATUS-20261219T113606Z,
+   ...123607Z, ...125607Z): all 7 COMPLETED 0:0.
+   first 63469535 917 s; main 63469536_0/1/2 1616/1053/701 s; repeat 63469538_0/1/2 549/466/252 s.
+2. check_packing_arrays_a.py on the fetch s.out (at M): rc 0, "PACKING PASS", no log tail in the fetch
+   (output: fetch-20261219T130251Z-check-packing.txt).
+3. Every record (sha256 reproduced from the printed bytes) has class periods139, deploy_commit
+   68273e627981993d03c901b6ed918719edbe2532 (== M), producer_commit 2c960659, pass_all true:
+   preflight 7fc5f4f6; first 18904f1c (node nid008480); main task-0 7dcced82, task-1 6c3ef852, task-2 5a790ecf;
+   repeat task-0 5293199d, task-1 3b968d8a, task-2 946e7151.
+4. Main members, all verdict PASS, rc 0 (33 of 33), packed in 3 waves of 4/4/3 per task:
+   task-0 nid003493: 5b_PA_b- and 5b_PA_b1001..b1010, 457.1-560.1 s
+   task-1 nid001052: 5b_PB_b- and 5b_PB_b2001..b2010, 286.2-352.1 s
+   task-2 nid001072: 5b_PC_b- and 5b_PC_b3001..b3010, 188.2-228.3 s
+   (main TL 0:52; longest task 1616 s)
+5. C-REPEAT, one witness per task, each on another node than its main run, pass true, the column and union files
+   bitwise equal (same sha256 twice), and the product comparison PASS:
+   5b_PA_b-_j-   jobs 63473450 / 63469562  nodes nid003493 / nid002324
+   5b_PB_b-_j-   jobs 63473451 / 63469563  nodes nid001052 / nid003808
+   5b_PC_b-_j-   jobs 63469536 / 63469538  nodes nid001072 / nid003177
+6. Charge: iris m3246_g row at submit (submit s.out:50) "balance_node_h=180000.0 - 168961.2 this=3.9 rc=0".
+
+Record checks 3-5 were made by summarize_fetch.py (ibu-chi; re-hashes every printed record and fails closed on a
+mismatch); its output is fetch-20261219T130251Z-summary.txt. On the committed laterals139 fetch it reproduces
+laterals139-production-verdict.txt.
+
+VERDICT by the rule: PASS (33 members + 3 repeat witnesses). Class admission is NOT claimed here: README step 7
+(class_manifest_arrays_a.py on NERSC + its verifier) runs under its own GO.
