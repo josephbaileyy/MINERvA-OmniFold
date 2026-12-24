@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Read the G5 data-rounding and A3 seed-movement clauses for a candidate."""
+"""Read the G5 data-rounding and A3 seed-movement clauses for a candidate.
+
+The report holds relative differences only, never an unfolded data value.
+"""
 
 import argparse
 from hashlib import sha256
@@ -29,6 +32,17 @@ FAMILIES = {"J": 109, "H2": 32, "EW": 42}
 EXCLUDED = ("H2_2", "H2_10", "H2_14")
 EXCLUSION_REASON = "FSD erratum 2: zero simulated truth weight"
 WITNESS_OUTCOMES = ("HOLDS", "JITTER NOT APPLIED", "PREMISE FAILED", "INVALID")
+ON_DATA = {"construction": "data", "pseudo_seed": None, "bootstrap_seed": None, "estimator_seed": 42}
+ON_PROBE = {"bkg_mode": "negweight-refined", "pseudo_seed": 800000, "truth": "nominal", "amplitude": 0.0,
+            "no_background": False, "estimator_seed": 42, "permute_seed": None}
+# What the runner itself recorded in each product.
+RAN = {"data_base": ON_DATA | {"jitter_seed": None}, "data_jit1": ON_DATA | {"jitter_seed": 1},
+       "data_jit2": ON_DATA | {"jitter_seed": 2}, "probe_base": ON_PROBE,
+       "probe_seed43": ON_PROBE | {"estimator_seed": 43}, "probe_perm1": ON_PROBE | {"permute_seed": 1},
+       "probe_perm2": ON_PROBE | {"permute_seed": 2}}
+SHARED = ("input_npz_sha256", "bkg_dump_sha256", "iters", "threads")
+EMPTY_SEED_CLAUSE = ("C1's settings draw no random numbers, so the seed clause passes by construction. "
+                     "It tests nothing about C1's stability.")
 LIMITS = ("rounding_median_max_sigma", "rounding_max_sigma", "seed_movement_max_sigma")
 
 
@@ -88,14 +102,35 @@ def read_products(inputs):
     return products
 
 
+def product_meta(content):
+    with np.load(BytesIO(content), allow_pickle=False) as archive:
+        return json.loads(str(archive["meta"]))
+
+
+def check_identity(products, candidate, report):
+    """Each product is the run its role names, by the runner's own record, and all seven share config and inputs."""
+    errors, shared = [], {}
+    for role, content in products.items():
+        meta = product_meta(content)
+        g5 = meta["g5"]
+        wrong = [key for key, value in RAN[role].items() if key not in meta or meta[key] != value]
+        wrong += [key for key, value in (("candidate", candidate), ("role", role)) if g5.get(key) != value]
+        if wrong:
+            errors.append(f"{role}: another run's product ({', '.join(wrong)})")
+        for key, value in [(key, meta.get(key)) for key in SHARED] + [("config_sha256", g5.get("config_sha256"))]:
+            if value is None or shared.setdefault(key, value) != value:
+                errors.append(f"{role}: {key} is missing or differs from the other products'")
+    if errors:
+        raise Refusal(*errors)
+    report["shared"] = shared
+
+
 def check_witnesses(products, report):
     outcomes = report["witnesses"] = {}
     errors = []
     for role, content in products.items():
         try:
-            with np.load(BytesIO(content), allow_pickle=False) as archive:
-                meta = json.loads(str(archive["meta"]))
-            outcome = meta["g5"]["witnesses"]["outcome"]
+            outcome = product_meta(content)["g5"]["witnesses"]["outcome"]
             if outcome not in WITNESS_OUTCOMES:
                 raise ValueError(f"unknown witness outcome {outcome!r}")
         except Exception as exc:
@@ -136,17 +171,21 @@ def data_layout(cells, stage1, receipt):
 
 
 def data_values(cells, products):
+    """The data stay sealed: no message here quotes an exception, which could hold a value."""
     values = []
     flat_length = len(cells.vol)
     for role in DATA:
         try:
             flat = np.asarray(load(BytesIO(products[role]))["xsec_flat"])
-            if flat.shape != (flat_length,):
-                raise ValueError(f"xsec_flat must be 1-D with length {flat_length}, got {flat.shape}")
+        except Exception as exc:
+            raise Invalid(f"{role}: unreadable product ({type(exc).__name__})") from None
+        if flat.shape != (flat_length,):
+            raise Invalid(f"{role}: xsec_flat must be 1-D with length {flat_length}, got {flat.shape}")
+        try:
             integrals = cells.of(flat)
             values.append(np.concatenate([integrals[family] for family in FAMILIES]))
         except Exception as exc:
-            raise Invalid(f"{role}: {type(exc).__name__}: {exc}") from exc
+            raise Invalid(f"{role}: the functionals failed ({type(exc).__name__})") from None
     return np.asarray(values)
 
 
@@ -163,7 +202,7 @@ def data_operands(cells, stage1, receipt, products, report):
     for name in EXCLUDED:
         measured = values[:, names.index(name)]
         excluded[name] = {"reason": EXCLUSION_REASON,
-                          "F": {role: json_number(value) for role, value in zip(DATA, measured)}}
+                          "is_zero": {role: bool(value == 0.0) for role, value in zip(DATA, measured)}}
         errors.extend(f"{name}: {role} F must be exactly 0.0" for role, value in zip(DATA, measured)
                       if value != 0.0)
 
@@ -237,12 +276,16 @@ def seed_operands(contract, assess, amendment, directory, products, report):
         except Exception as exc:
             raise Invalid(f"{role}: {type(exc).__name__}: {exc}") from exc
         values[role] = f
-    return sig, values
+    base, seed43 = (np.load(BytesIO(products[role]), allow_pickle=False)["xsec_flat"] for role in PROBES[:2])
+    return sig, values, base.dtype == seed43.dtype and base.tobytes() == seed43.tobytes()
 
 
 def measure(report, limits, data, seed):
     names, base, jit1, jit2, sigma = data
-    sig, probes = seed
+    sig, probes, same_bits = seed
+    report["seed43_same_bits_as_42"] = same_bits
+    if same_bits:
+        report["seed_clause"] = EMPTY_SEED_CLAUSE
     with np.errstate(over="ignore"):
         r1, r2 = jit1 / base - 1, jit2 / base - 1
         d = np.maximum(np.abs(r1), np.abs(r2)) / sigma
@@ -265,6 +308,7 @@ def evaluate(args, report):
     witness = check_witnesses(products, report)
     if witness != "HOLDS":
         return witness
+    check_identity(products, args.candidate, report)
 
     stage1, contract, receipt, assess, amendment = (
         pinned_json(getattr(args, key), prefix, inputs[key]) for key, prefix in PINS.items()
@@ -298,7 +342,7 @@ def main(argv=None):
         inputs[key] = {"path": path, "expected_sha256": expected}
     inputs.update({role: {"path": str(getattr(args, role))} for role in DATA + PROBES})
     inputs["s5e_sigma_dir"] = {"path": str(args.s5e_sigma_dir), "files": {}}
-    report = {"schema": "g5-readout/1", "candidate": args.candidate, "inputs": inputs,
+    report = {"schema": "g5-readout/2", "candidate": args.candidate, "inputs": inputs,
               "probe_experiment": 800000}
     try:
         report["code_sha256"] = sha256(Path(__file__).read_bytes()).hexdigest()

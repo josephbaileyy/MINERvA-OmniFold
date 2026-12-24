@@ -116,10 +116,11 @@ class ReadoutTests(unittest.TestCase):
         flat[:2] = first, second
         return flat
 
-    def product(self, role, flat, outcome="HOLDS"):
-        meta = {"role": role}
+    def product(self, role, flat, outcome="HOLDS", changes=None, block=None):
+        meta = g5.RAN[role] | dict.fromkeys(g5.SHARED, 1) | (changes or {})
         if outcome is not None:
-            meta["g5"] = {"witnesses": {"outcome": outcome}}
+            meta["g5"] = {"witnesses": {"outcome": outcome}, "candidate": "candidate-X", "role": role,
+                          "config_sha256": "c"} | (block or {})
         np.savez_compressed(self.paths[role], xsec_flat=flat, meta=json.dumps(meta))
 
     def replica(self, seed, flat):
@@ -145,7 +146,7 @@ class ReadoutTests(unittest.TestCase):
         report = json.loads(self.out.read_text())
         self.assertEqual(actual_code, code, report.get("errors"))
         self.assertEqual(report["verdict"], verdict)
-        self.assertEqual(report["schema"], "g5-readout/1")
+        self.assertEqual(report["schema"], "g5-readout/2")
         self.assertEqual(report["candidate"], "candidate-X")
         return report
 
@@ -164,7 +165,7 @@ class ReadoutTests(unittest.TestCase):
         self.assertEqual(set(report["excluded"]), set(EXCLUSIONS))
         for item in report["excluded"].values():
             self.assertEqual(item, {"reason": "FSD erratum 2: zero simulated truth weight",
-                                    "F": dict.fromkeys(g5.DATA, 0.0)})
+                                    "is_zero": dict.fromkeys(g5.DATA, True)})
         # Treating the undefined 0/0 scores as failures would change both summary statistics.
         all_scores = [cell["d"] for cell in report["graded"].values()] + [np.inf] * 3
         self.assertGreater(np.median(all_scores), report["median"])
@@ -209,8 +210,74 @@ class ReadoutTests(unittest.TestCase):
         self.product("data_jit2", self.jit2)
         report = self.run_cli(2, "INVALID")
         self.assertIn("H2_10", report["errors"][0])
-        self.assertEqual(report["excluded"]["H2_10"]["F"]["data_jit2"], 1.0)
+        self.assertEqual(report["excluded"]["H2_10"]["is_zero"],
+                         {"data_base": True, "data_jit1": True, "data_jit2": False})
         self.assert_ungraded(report)
+
+    def test_each_product_must_be_the_run_its_role_names(self):
+        self.assertEqual(self.run_cli(0, "PASS")["shared"], dict.fromkeys(g5.SHARED, 1) | {"config_sha256": "c"})
+        flats = {"data_base": self.base, "data_jit1": self.base, "data_jit2": self.jit2,
+                 "probe_seed43": self.seed_flat(2.125, 5.0), "probe_perm1": self.seed_flat(1.875, 5.0)}
+        cases = [("data_base", {"jitter_seed": 1}, {}), ("data_jit1", {"jitter_seed": None}, {}),
+                 ("data_jit2", {"jitter_seed": 1}, {}), ("data_base", {"construction": "pseudo"}, {}),
+                 ("data_base", {"bootstrap_seed": 1}, {}), ("probe_seed43", {"estimator_seed": 42}, {}),
+                 ("probe_perm1", {"permute_seed": 2}, {}), ("probe_perm1", {"pseudo_seed": 800001}, {}),
+                 ("data_base", {}, {"candidate": "candidate-Y"}), ("data_base", {}, {"role": "data_jit1"}),
+                 ("probe_perm1", {}, {"config_sha256": "d"}), ("data_jit1", {}, {"config_sha256": None})]
+        cases += [("probe_perm1", {key: 2}, {}) for key in g5.SHARED]
+        for role, changes, block in cases:
+            with self.subTest(role=role, changes=changes, block=block):
+                self.product(role, flats[role], changes=changes, block=block)
+                report = self.run_cli(3, "REFUSED")
+                self.assertTrue(all(error.startswith(role) for error in report["errors"]), report["errors"])
+                self.assertIn(next(iter(changes | block)), report["errors"][0])
+                self.assert_ungraded(report)
+                self.product(role, flats[role])
+
+    def test_the_seed_clause_is_called_empty_only_when_the_bits_agree(self):
+        report = self.run_cli(0, "PASS")
+        self.assertIs(report["seed43_same_bits_as_42"], False)
+        self.assertNotIn("seed_clause", report)
+        self.product("probe_seed43", self.seed_flat(2.0, 5.0))
+        report = self.run_cli(0, "PASS")
+        self.assertIs(report["seed43_same_bits_as_42"], True)
+        self.assertEqual(report["m_p"]["seed43"], 0.0)
+        self.assertIn("tests nothing about C1's stability", report["seed_clause"])
+
+    def test_seven_products_without_a_config_refuse(self):
+        flats = {"data_base": self.base, "data_jit1": self.base, "data_jit2": self.jit2,
+                 "probe_base": self.seed_flat(2.0, 5.0), "probe_seed43": self.seed_flat(2.125, 5.0),
+                 "probe_perm1": self.seed_flat(1.875, 5.0), "probe_perm2": self.seed_flat(2.0, 5.125)}
+        for role, flat in flats.items():
+            self.product(role, flat, block={"config_sha256": None})
+        self.assertEqual(len(self.run_cli(3, "REFUSED")["errors"]), 7)
+
+    def test_an_error_on_data_is_reported_without_its_text(self):
+        def fails(*args):
+            raise ValueError("a value: 1.1754")
+        for owner, name in ((g5, "load"), (g5.Cells, "of")):
+            with self.subTest(name=name), patch.object(owner, name, fails):
+                report = self.run_cli(2, "INVALID")
+                self.assertIn("data_base", report["errors"][0])
+                self.assertIn("ValueError", report["errors"][0])
+                self.assertNotIn("1.1754", self.out.read_text())
+
+    def test_no_data_value_reaches_the_report(self):
+        planted = 2.0 ** -126  # 1.1754943508222875e-38; a power of two keeps the ratios exact
+        everywhere = {role: np.where(flat == 0.0, 0.0, flat * planted) for role, flat in
+                      (("data_base", self.base), ("data_jit1", self.base), ("data_jit2", self.jit2))}
+        excluded = {role: flat.copy() for role, flat in everywhere.items()}
+        excluded["data_jit1"][ALL_NAMES.index("H2_2")] = planted
+        text = everywhere | {"data_jit2": np.array([str(planted) + "x"] * len(self.base))}
+        for case, flats, code, verdict in (("all numbers", everywhere, 0, "PASS"),
+                                           ("an excluded number", excluded, 2, "INVALID"),
+                                           ("text in place of numbers", text, 2, "INVALID")):
+            with self.subTest(case=case):
+                for role, flat in flats.items():
+                    self.product(role, flat)
+                self.run_cli(code, verdict)
+                self.assertNotIn("1.1754", self.out.read_text())
+                self.assertNotIn("e-38", self.out.read_text())
 
     def test_invalid_flat_shapes(self):
         for flat in (np.ones(1), self.base[None, :]):
