@@ -466,7 +466,7 @@ jobs:
       - *clean-checkout
 
   # --- Job 4: the tests of the code folders joint139 and closure139 (in `ratchets` until 2026-12-24, which was then the
-  # longest job; the same packages installed as there) ---------------------------------------------------------------------
+  # longest job) and larger_trees; the same packages installed as there -----------------------------------------------------
   code-folders:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -489,13 +489,13 @@ jobs:
 
       # The director, 2026-12-24: no step ran JOINT-139's own tests, and test_freeze139.py sat red on main from #2843 on (fixed by #2850).
       # Every tracked test_*.py in these folders runs, so a new test file needs no edit here.
-      - name: "code folders: every test of nd-unfolding/joint139 and closure139 (launch_suites.py --folder)"
+      - name: "code folders: every test of nd-unfolding/joint139, closure139 and larger_trees (launch_suites.py --folder)"
         if: ${{ !cancelled() }}
         env:
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees
 
       - *clean-checkout
 
