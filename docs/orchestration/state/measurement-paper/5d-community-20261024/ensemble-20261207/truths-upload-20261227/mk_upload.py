@@ -26,7 +26,8 @@ HEADER = """#!/bin/bash
 # BLINDING (the director's binding rule, 2026-12-08): the snapshot is scanned for a ".tape" path component before the connect; a hit, or a scan that
 # cannot run, refuses (exit 6).
 # OUT=$OUTROOT/upload-<UTC>/ gets s.out (the step's log), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt,
-# utc.txt. The step's own exit codes: 9 nothing was written, 1 stopped after the first write. Exit 5: it ended with 0 without its last line.
+# utc.txt. The step's own exit codes: 9 nothing was written, 1 stopped after the mkdir. Exit 5: it ended with 0 without its last line. With any other code
+# after the connect (124, 137, 142, 255 ...) nobody knows whether something was written: the folder is looked at in a step of its own.
 """
 MODE = """  upload) FLAG=${4:-}
           [ "$#" -le 4 ] && { [ -z "$FLAG" ] || [ "$FLAG" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> upload [--check-only]"; exit 2; }

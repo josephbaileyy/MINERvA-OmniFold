@@ -95,6 +95,7 @@ class Upload(unittest.TestCase):
         self.assertEqual({p.stat().st_mode & 0o777 for p in self.to.iterdir()}, {0o440})
         self.assertEqual(self.to.stat().st_mode & 0o777, 0o750)
         self.assertEqual(self.log()[-1], self.last)
+        self.assertEqual(self.log()[1], f"all five files arrived whole; now making {self.to}")
         self.assertEqual([x for x in self.log() if x.startswith("ok ")], [f"ok {sha(b)} {len(b)} {self.to / n}" for n, b in self.data.items()])
         self.assertEqual(self.connects(), 1)
         # what the runner commits has the checksums, and nothing of the files
@@ -166,6 +167,12 @@ class Upload(unittest.TestCase):
                 self.assertEqual(self.go().returncode, 9)
                 self.again()
                 shutil.rmtree(self.to)
+
+    def test_a_step_cut_off_at_the_mkdir_has_said_so(self):
+        self.fake("mkdir", 'case "$*" in *project/truths) kill -9 $PPID ;; *) exec /bin/mkdir "$@" ;; esac')
+        r = self.go()
+        self.assertNotIn(r.returncode, (0, 1, 5, 9))
+        self.assertIn("now making", self.log()[-1])
 
     def test_a_step_without_its_last_line_fails_at_home(self):
         self.fake("ssh", "cat > /dev/null; echo DONE files=4 bytes=1")

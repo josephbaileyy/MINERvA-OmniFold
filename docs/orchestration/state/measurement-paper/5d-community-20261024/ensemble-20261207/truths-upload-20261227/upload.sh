@@ -5,7 +5,8 @@
 #   2. one mkdir of D. Each file is created new (O_EXCL), flushed, read back from D, and its size and sha256 are compared
 # It opens nothing at NERSC but its own five files and lists no folder.
 # Exit 0: the last line is DONE. 9: stopped, nothing was written. 1: stopped after the mkdir. Then what is there stays, nobody starts it again, and it
-# goes to the director. A second start always ends with 9, because D exists.
+# goes to the director. A second start always ends with 9, because D exists. Any other code (124, 137, 142, 255 ...) means that the step was cut off, and
+# nobody knows whether something was written: the folder is looked at in a step of its own. The line before the mkdir can be lost too.
 D=/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/truths139-20261227
 FILES=(
   "4409344 1affc9c7b5ba5659ec5d938d4daaa41173e7c92cbd15bc2d654ee8cf9ef232ca s.out"
@@ -32,6 +33,7 @@ main() {
   done
   IFS= read -r got <&3 && [ "$got" = END ] || stop "the end did not arrive"
   [ ! -e "$D" ] && [ ! -L "$D" ] || stop "$D exists"
+  echo "all five files arrived whole; now making $D"
   mkdir "$D" || stop "could not make $D"
   WROTE=1
   n=0

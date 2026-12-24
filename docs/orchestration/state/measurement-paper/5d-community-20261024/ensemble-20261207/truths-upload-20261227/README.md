@@ -30,7 +30,11 @@ them here from `s.out`, a tar of histograms that a login step wrote straight to 
 It opens nothing at NERSC but its own five files, lists no folder, deletes nothing and submits no job.
 
 **If it stops halfway,** what is there stays, nobody starts it again, and it goes to the director. A second start can't write anything, because the folder
-exists. The step's exit codes: 0 done, 9 nothing written, 1 stopped after the first write.
+exists. The step's exit codes: 0 done, 9 nothing written, 1 stopped after the folder was made.
+
+**With any other exit code** (such as 124, 137, 142 or 255) the step was cut off, and nobody knows whether something was written. The folder is then looked at
+in a step of its own. The step prints `all five files arrived whole; now making ...` right before it makes the folder, but a break can lose that line too, so its
+absence proves nothing.
 
 **If the upload slips:** the inputs of these five files exist in two places, and one recorded login step (`../period-truth-union-20261222/connect_ptruth.sh`,
 step `ptruth`) with `build_ptruth.py` makes them again.

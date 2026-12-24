@@ -8,7 +8,8 @@
 # BLINDING (the director's binding rule, 2026-12-08): the snapshot is scanned for a ".tape" path component before the connect; a hit, or a scan that
 # cannot run, refuses (exit 6).
 # OUT=$OUTROOT/upload-<UTC>/ gets s.out (the step's log), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt,
-# utc.txt. The step's own exit codes: 9 nothing was written, 1 stopped after the first write. Exit 5: it ended with 0 without its last line.
+# utc.txt. The step's own exit codes: 9 nothing was written, 1 stopped after the mkdir. Exit 5: it ended with 0 without its last line. With any other code
+# after the connect (124, 137, 142, 255 ...) nobody knows whether something was written: the folder is looked at in a step of its own.
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -95,7 +96,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SL=$HERE/upload.sh
-SL_SHA=21b34e6a148df37b8bef410194408a1fc76d714509e3d4cfd556d7833f398325
+SL_SHA=ff5842b504a20dc80dd4c2b62aa1434d64a8cbf96fed26d2e3ba54c835da4797
 UP=(
   /Users/josephbailey/fs4-data/ptruth/ptruth-20261222T092229Z/s.out
   /Users/josephbailey/fs4-data/ptruth/build-20261222/truth_ALL.union.npz
