@@ -219,7 +219,7 @@ class Row:
     def write_product(self, write0):  # under fb_pilot_s's and fb_pilot_probe's, so both blocks are there
         def write_product(out, arrays, meta):
             what, gates = outcome(meta, self.role, self.reordered)
-            rc = write0(out, arrays, {**meta, "g5": {**self.g5, "member": self.digest,
+            rc = write0(out, arrays, {**meta, "g5": {**self.g5, "member": self.digest, "code_sha256": code_digests(),
                                                      "witnesses": {"outcome": what, "gates": gates}}})
             self.writes += rc == 0
             return rc
@@ -286,7 +286,7 @@ def run(a, version: str | None) -> int:
     argv, want = runner_args(a.role, config, a.npz, a.bkg, a.out)
     row = Row(a.role, want, o3, receipt["member"], {
         "schema": "c1-g5-row/1", "candidate": "C1", "role": a.role, "config_sha256": digest,
-        "edges_index_sha256": index, "code_sha256": code_digests()})
+        "edges_index_sha256": index})
     rc = row.call(argv, "run", a.edges)
     if rc == 0 and row.writes != 1:
         raise Refusal(f"a row writes one product; this one wrote {row.writes}")
@@ -294,7 +294,11 @@ def run(a, version: str | None) -> int:
 
 
 def code_digests() -> dict:
-    return C1.code_digests() | {Path(__file__).name: hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    """The sum of every Python file of this repository that the process has loaded by now, by its path in it."""
+    files = {Path(f).resolve() for f in [__file__, *(getattr(m, "__file__", None) for m in list(sys.modules.values()))] if f}
+    root = _ND.parent
+    return {f.relative_to(root).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()
+            for f in sorted(files) if f.suffix == ".py" and f.is_relative_to(root)}
 
 
 def main(argv=None, lightgbm_version: str | None = None) -> int:

@@ -14,33 +14,49 @@ from unittest.mock import patch
 
 import numpy as np
 
+import s1_assemble
 from s5p_stage2_analyze import Cells, load
 from s5c_coverage import reported_functionals
 from s5e_analyze_candidate import sigma_from, load_fn
 
 
 PINS = {
+    "config": "",
     "stage1": "def4c67cfb59f5ae",
     "s5c_contract": "",
     "s5p_receipt": "0daa7cd8a677a38a",
     "s5e_assess": "84266e309d1aae0d",
     "amendment": "f6d3791c78154e31",
+    "h2_definition": "b67907615fe2e903",
+    "data_boot_pins": "93f5f2e1c4dc8d52",
 }
 DATA = ("data_base", "data_jit1", "data_jit2")
 PROBES = ("probe_base", "probe_seed43", "probe_perm1", "probe_perm2")
+CELLS16 = [f"R{c:02d}" for c in range(16)]
+DATA_BOOTS = {f"boot_b{b}.npz": f"/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/boot/boot_b{b}.npz"
+              for b in range(1, 101)}  # the name there, and the key of its recorded sum
 FAMILIES = {"J": 109, "H2": 32, "EW": 42}
 EXCLUDED = ("H2_2", "H2_10", "H2_14")
 EXCLUSION_REASON = "FSD erratum 2: zero simulated truth weight"
 WITNESS_OUTCOMES = ("HOLDS", "JITTER NOT APPLIED", "PREMISE FAILED", "INVALID")
-ON_DATA = {"construction": "data", "pseudo_seed": None, "bootstrap_seed": None, "estimator_seed": 42}
+ON_DATA = {"construction": "data", "pseudo_seed": None, "bootstrap_seed": None, "estimator_seed": 42, "config": "R",
+           "capacity": None}
 ON_PROBE = {"bkg_mode": "negweight-refined", "pseudo_seed": 800000, "truth": "nominal", "amplitude": 0.0,
-            "no_background": False, "estimator_seed": 42, "permute_seed": None}
+            "no_background": False, "prior_matches_truth": False, "estimator_seed": 42, "permute_seed": None}
 # What the runner itself recorded in each product.
 RAN = {"data_base": ON_DATA | {"jitter_seed": None}, "data_jit1": ON_DATA | {"jitter_seed": 1},
        "data_jit2": ON_DATA | {"jitter_seed": 2}, "probe_base": ON_PROBE,
        "probe_seed43": ON_PROBE | {"estimator_seed": 43}, "probe_perm1": ON_PROBE | {"permute_seed": 1},
        "probe_perm2": ON_PROBE | {"permute_seed": 2}}
-SHARED = ("input_npz_sha256", "bkg_dump_sha256", "iters", "threads")
+# Keys that the runner writes only for another kind of run: the data, or a bootstrap replica.
+NOT_ON_PROBE = ("data", "bootstrap_seed")
+# What all seven share, and its name in the C1 config.
+SHARED = {"input_npz_sha256": "npz_sha256", "bkg_dump_sha256": "bkg_sha256", "iters": "iters", "threads": "threads"}
+SOURCES = {"data": DATA, "probe800000": PROBES}
+# The programs that every row runs through. Each product also names the other repository files it had loaded.
+CODE = {f"nd-unfolding/{name}.py" for name in (
+    "c1_g5_row", "fs4_c1_data", "fb_pilot_s", "fb_pilot_probe", "fb_pilot_edges", "fb_pilot_gates", "s5p_numerics",
+    "s5e_candidate", "s5n_pseudo", "s5c_unfold", "omnifold_nn_core")}
 EMPTY_SEED_CLAUSE = ("C1's settings draw no random numbers, so the seed clause passes by construction. "
                      "It tests nothing about C1's stability.")
 LIMITS = ("rounding_median_max_sigma", "rounding_max_sigma", "seed_movement_max_sigma")
@@ -108,21 +124,48 @@ def product_meta(content):
 
 
 def check_identity(products, candidate, report):
-    """Each product is the run its role names, by the runner's own record, and all seven share config and inputs."""
-    errors, shared = [], {}
+    """Each product is the run its role names, by the runner's own record. All seven share config, inputs and code; the
+    rows on one input share its edges."""
+    errors, shared, edges, code = [], {}, {}, {}
     for role, content in products.items():
         meta = product_meta(content)
         g5 = meta["g5"]
         wrong = [key for key, value in RAN[role].items() if key not in meta or meta[key] != value]
+        wrong += [key for key in NOT_ON_PROBE if role in PROBES and meta.get(key) is not None]
         wrong += [key for key, value in (("candidate", candidate), ("role", role)) if g5.get(key) != value]
         if wrong:
             errors.append(f"{role}: another run's product ({', '.join(wrong)})")
         for key, value in [(key, meta.get(key)) for key in SHARED] + [("config_sha256", g5.get("config_sha256"))]:
             if value is None or shared.setdefault(key, value) != value:
                 errors.append(f"{role}: {key} is missing or differs from the other products'")
+        source = next(name for name, roles in SOURCES.items() if role in roles)
+        index = g5.get("edges_index_sha256")
+        if not index or edges.setdefault(source, index) != index:
+            errors.append(f"{role}: edges_index_sha256 is missing or differs from the other {source} products'")
+        files = g5.get("code_sha256")
+        # Two rows may load different files, but a file that both loaded has one sum.
+        other = sorted(name for name, value in (files or {}).items() if code.setdefault(name, value) != value)
+        if not files or other:
+            errors.append(f"{role}: code_sha256 is missing or differs from the other products' ({', '.join(other)})")
     if errors:
         raise Refusal(*errors)
-    report["shared"] = shared
+    report.update(shared=shared, edges_index_sha256=edges, code_of_the_rows=code)
+
+
+def check_config(products, config, report):
+    """The seven ran with the config that the command line names, and each recorded the programs it ran through."""
+    errors = [f"{key}: the products have another value than the config" for key, name in SHARED.items()
+              if report["shared"][key] != config.get(name)]
+    if report["shared"]["config_sha256"] != report["inputs"]["config"]["sha256"]:
+        errors.append("config_sha256: the products were made with another config")
+    if report["edges_index_sha256"] != config.get("edges_index_sha256"):
+        errors.append("edges_index_sha256: the products have other edges than the config")
+    for role, content in products.items():
+        absent = sorted(CODE - product_meta(content)["g5"]["code_sha256"].keys())
+        if absent:
+            errors.append(f"{role}: code_sha256 lacks {', '.join(absent)}")
+    if errors:
+        raise Refusal(*errors)
 
 
 def check_witnesses(products, report):
@@ -284,7 +327,7 @@ def measure(report, limits, data, seed):
     names, base, jit1, jit2, sigma = data
     sig, probes, same_bits = seed
     report["seed43_same_bits_as_42"] = same_bits
-    if same_bits:
+    if same_bits and report["candidate"] == "C1":
         report["seed_clause"] = EMPTY_SEED_CLAUSE
     with np.errstate(over="ignore"):
         r1, r2 = jit1 / base - 1, jit2 / base - 1
@@ -302,6 +345,36 @@ def measure(report, limits, data, seed):
             and all(value <= seed_limit for value in movements.values()))
 
 
+def cells16(products, definition, boot_dir, pins, limits):
+    """V1 (A3R16-AMENDMENT-1, section 1) with the candidate's products: per reported cell, the larger of the two jitters'
+    movements over the SD of the 100 data bootstraps. Reported beside G5, not gated."""
+    matrix = s1_assemble.functional_matrix(s1_assemble.fine_map(Path(definition)))
+    boots = []
+    for name, key in DATA_BOOTS.items():
+        content = (boot_dir / name).read_bytes()
+        if sha256(content).hexdigest() != pins["inputs"][key]["sha256"]:
+            raise Refusal(f"{name} is not the recorded data bootstrap")
+        boots.append(load_fn(BytesIO(content), matrix)["f"])
+    base, *jittered = (load_fn(BytesIO(products[role]), matrix)["f"] for role in DATA)
+    d = np.max([np.abs(f - base) for f in jittered], axis=0) / np.std(boots, axis=0, ddof=1)
+    if d.shape != (len(CELLS16),) or not np.isfinite(d).all():
+        raise Refusal("not one finite number per cell")
+    median, maximum = float(np.median(d)), float(d.max())
+    return {"V1": "PASS" if median <= limits[0] and maximum <= limits[1] else "FAIL", "median": median, "max": maximum,
+            "argmax": CELLS16[int(d.argmax())], "d": dict(zip(CELLS16, d.tolist()))}
+
+
+def beside(report, *args):
+    """No verdict depends on the 16 cells, so what goes wrong here is only named. The files hold data: no other text."""
+    try:
+        report["cells16"] = cells16(*args)
+    except Refusal as exc:
+        report["cells16"] = {"error": str(exc)}
+    except (Exception, SystemExit) as exc:
+        report["cells16"] = {"error": type(exc).__name__}
+    report["cells16"]["gated"] = False
+
+
 def evaluate(args, report):
     inputs = report["inputs"]
     products = read_products(inputs)
@@ -310,9 +383,10 @@ def evaluate(args, report):
         return witness
     check_identity(products, args.candidate, report)
 
-    stage1, contract, receipt, assess, amendment = (
+    config, stage1, contract, receipt, assess, amendment, _, boot_pins = (
         pinned_json(getattr(args, key), prefix, inputs[key]) for key, prefix in PINS.items()
     )
+    check_config(products, config, report)
     criteria = amendment.get("criteria")
     if not isinstance(criteria, dict):
         raise Refusal("amendment criteria missing or malformed")
@@ -322,7 +396,9 @@ def evaluate(args, report):
     limits = [criteria[key] for key in LIMITS]
     data = data_operands(Cells(stage1, contract), stage1, receipt, products, report)
     seed = seed_operands(contract, assess, amendment, args.s5e_sigma_dir, products, report)
-    return "PASS" if measure(report, limits, data, seed) else "FAIL"
+    verdict = "PASS" if measure(report, limits, data, seed) else "FAIL"
+    beside(report, products, inputs["h2_definition"]["path"], args.data_boot_dir, boot_pins, limits)
+    return verdict
 
 
 def main(argv=None):
@@ -333,6 +409,7 @@ def main(argv=None):
     for role in DATA + PROBES:
         parser.add_argument("--" + role.replace("_", "-"), required=True, type=Path)
     parser.add_argument("--s5e-sigma-dir", required=True, type=Path)
+    parser.add_argument("--data-boot-dir", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
 

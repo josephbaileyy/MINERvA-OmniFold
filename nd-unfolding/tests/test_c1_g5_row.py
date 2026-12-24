@@ -171,7 +171,9 @@ class Rows(unittest.TestCase):
         report = {}
         self.assertEqual(g5_readout.check_witnesses(products, report), "HOLDS")
         g5_readout.check_identity(products, "C1", report)
-        self.assertEqual(report["shared"]["config_sha256"], self.spec2.rsplit(":", 1)[1])
+        digest = self.spec2.rsplit(":", 1)[1]
+        self.assertEqual(report["shared"]["config_sha256"], digest)
+        g5_readout.check_config(products, self.config2, report | {"inputs": {"config": {"sha256": digest}}})
         for a, b in (("data_jit1", "data_jit2"), ("data_base", "data_jit1"), ("probe_base", "probe_seed43"),
                      ("probe_perm1", "probe_perm2")):
             with self.subTest(swapped=(a, b)), self.assertRaises(g5_readout.Refusal):
@@ -185,6 +187,47 @@ class Rows(unittest.TestCase):
     def test_a_jitter_that_moves_nothing_is_not_applied(self):
         with um.patch.object(R.s5p_numerics.s5e_trace, "jitter_coords", lambda x, seed, edges: np.asarray(x, np.float64)):
             (rc, _, err), out = self.row("data_jit1", "still")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.product(out)[1]["g5"]["witnesses"]["outcome"], "JITTER NOT APPLIED")
+
+    def test_each_part_of_j_sees_a_jitter_that_is_not_the_declared_one(self):
+        """The runner gets seed 6's rows in place of seed 1's; the outcome alone doesn't show which part of J saw it."""
+        real, calls, seen, data_unfold = R.s5p_numerics.jittered, [], {}, R.Row.data_unfold
+
+        def jittered(inputs, bkg, seed):  # the runner calls it first, the witness second
+            calls.append(seed)
+            return real(inputs, bkg, seed + 5 if len(calls) == 1 else seed)
+
+        def spy(row, st):
+            unfold0 = row.unfold0
+
+            def unfold(exp, dtype, *args, **kw):
+                seen.update(st, run=R.P.role_matrices(exp, dtype))
+                return unfold0(exp, dtype, *args, **kw)
+            row.unfold0 = unfold
+            return data_unfold(row, st)
+        with um.patch.object(R.s5p_numerics, "jittered", jittered), um.patch.object(R.Row, "data_unfold", spy):
+            (rc, _, err), out = self.row("data_jit1", "seed6")
+        self.assertEqual((rc, calls), (0, [1, 1]), err)
+        self.assertEqual(self.product(out)[1]["g5"]["witnesses"]["outcome"], "JITTER NOT APPLIED")
+        sources = [*R.P.SOURCES, "bkg_reco"]
+        self.assertEqual([text.split(":")[0] for text in seen["j"]["j1"]], sources)
+        self.assertEqual(list(seen["j"]["j3"]), sources)
+        self.assertTrue(all(moved["moved_off_edge"] > 0 for moved in seen["j"]["j3"].values()))
+        inputs, bkg = seen["inputs"], seen["bkg"]
+        for name, want in (("base_roles", R.s5n_pseudo.build_data(inputs, bkg)),
+                           ("rebuilt_roles", R.s5n_pseudo.build_data(*real(inputs, bkg, 1)))):
+            want = R.P.role_matrices(want, seen["run"]["ref"][0].dtype)
+            for role in want:
+                with self.subTest(rows=name, role=role):
+                    got = seen[name][role][0]
+                    np.testing.assert_array_equal(got, want[role][0])
+                    self.assertFalse(np.array_equal(got, seen["run"][role][0]))
+
+    def test_j_sees_a_background_that_is_not_jittered(self):
+        real = R.s5p_numerics.jittered
+        with um.patch.object(R.s5p_numerics, "jittered", lambda inputs, bkg, seed: (real(inputs, bkg, seed)[0], bkg)):
+            (rc, _, err), out = self.row("data_jit2", "still-background")
         self.assertEqual(rc, 0, err)
         self.assertEqual(self.product(out)[1]["g5"]["witnesses"]["outcome"], "JITTER NOT APPLIED")
 
@@ -212,6 +255,8 @@ class Rows(unittest.TestCase):
         receipt = moved / R.RECEIPTS["probe800000"]
         receipt.write_text(json.dumps(json.loads(receipt.read_text()) | {"member": "0" * 64}))
         self.refused(self.row("probe_base", "r2", edges=moved), "not the input its edges were built from")
+        receipt.write_text(json.dumps(json.loads(receipt.read_text()) | {"index_sha256": "0" * 64}))
+        self.refused(self.row("probe_base", "r9", edges=moved), "not the config's probe800000 set")
         other = self.config2["edges_index_sha256"] | {"probe800000": "0" * 64}
         self.refused(self.row("probe_base", "r8", spec=self.spec("other.json", self.config2 | {"edges_index_sha256": other})),
                      "not the config's probe800000 set")
@@ -239,6 +284,16 @@ class Rows(unittest.TestCase):
             self.assertEqual(rc, 2)
             self.assertFalse(out.exists())
 
+    def test_another_lightgbm_refuses(self):
+        spec = self.spec("lgb.json", self.config2 | {"lightgbm": "4.5.0"})
+        self.refused(self.row("data_base", "r10", spec=spec), "refusing")
+
+    def test_a_row_names_every_repository_file_it_loaded(self):
+        code = self.product(self.done["probe_base"][1])[1]["g5"]["code_sha256"]
+        self.assertLessEqual(g5_readout.CODE, code.keys())
+        for name in ("nd-unfolding/xsec_nd.py", "nd-unfolding/s5n_pseudo.py"):
+            self.assertEqual(code[name], sha256((ND.parent / name).read_bytes()).hexdigest())
+
     def test_the_parsed_arguments_are_checked_against_the_role(self):
         real = R.runner_args
 
@@ -250,6 +305,27 @@ class Rows(unittest.TestCase):
                 self.assertIn(rc, (2, 5), err)
                 self.assertIn(name, err)
                 self.assertEqual(list(out.glob("*")), [])
+
+
+    def test_what_the_runner_applied_is_checked_too(self):
+        """Command line and check agree with each other, but on another row's jitter or permutation."""
+        real = R.runner_args
+        for role, other, text in (("data_base", "data_jit1", "applied jitter 1, not None"),
+                                  ("probe_base", "probe_perm1", "applied permutation 1, not None")):
+            with self.subTest(role=role), um.patch.object(R, "runner_args", lambda _, *args: real(other, *args)):
+                self.refused(self.row(role, f"r11-{role}"), text)
+        row = R.Row("data_base", {"threads": 1}, {})
+        self.assertIsNone(row.problems(um.Mock(spec=["threads"], threads=1)))
+        self.assertIn("threads", row.problems(um.Mock(spec=["threads"], threads=True)))
+
+    def test_a_runner_that_does_nothing_refuses(self):
+        with um.patch.object(R.Row, "call", lambda *args: 0):
+            self.refused(self.row("data_base", "r12"), "writes one product; this one wrote 0")
+        with um.patch.object(R.s5e_candidate, "main", lambda argv: 0):
+            rc, _, err = self.quiet(lambda: R.main(["prep-probe", "--config", self.spec("config-1.json", self.config1),
+                                                    *self.inputs, "--edges-out", str(self.d / "edges-none")], TE.LGB))
+        self.assertEqual(rc, 5, err)
+        self.assertIn("ended with 0 before its unfold", err)
 
 
 class Permutation(unittest.TestCase):
@@ -271,6 +347,11 @@ class Permutation(unittest.TestCase):
             self.assertIs(moved, True)
         with um.patch.object(R.s5c_unfold, "permute", lambda rows, seed: rows):
             self.assertIs(R.permuted_roles(exp, {"ref": (feat, None)}, masks, 1)[2], False)
+        for still in ("MCgen", "MCreco", "measured"):  # one of the three stays in place
+            def permute(rows, seed, real=R.s5c_unfold.permute):
+                return real(rows, seed) | {still: rows[still]}
+            with self.subTest(still=still), um.patch.object(R.s5c_unfold, "permute", permute):
+                self.assertIs(R.permuted_roles(exp, {"ref": (feat, None)}, masks, 1)[2], False)
         same, rng = um.Mock(permutation=lambda n: np.arange(n)), np.random.default_rng
         with um.patch.object(R.np.random, "default_rng", lambda seed: same if seed == 1 else rng(seed)):
             self.assertIs(R.permuted_roles(exp, {"ref": (feat, None)}, masks, 1)[2], False)
