@@ -1,6 +1,7 @@
 # gen5d validation references → CFS (login route)
 
-**State (2026-12-15):** package built, NOT RUN. Read 1 (codex-school HIGH) gave FAIL. Read 2, the scoped final read,
+**State: RAN on 2026-12-15** (DIR-GO-GEN5D-REFS-CFS-20261215): the copy at 21:41Z, the check of the copies at 21:47Z. Records:
+`receipts/copy-20261215T214140Z/` and `receipts/verify-20261215T214713Z/`. The rest of this paragraph is from before the run. Read 1 (codex-school HIGH) gave FAIL. Read 2, the scoped final read,
 also gave FAIL, on races in read 1's fixes. Both reads' findings are FIXED or DECLARED (`reads/read1-dispositions.txt`,
 `reads/read2-dispositions.txt`). Under the read loop's rule read 2 was the LAST read: there is no read 3. Next steps:
 PR and hosted record-checks. Mutant run 6 at 99395fc4 killed 74/74. A launch needs the director's GO (the launcher's
