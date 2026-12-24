@@ -197,8 +197,7 @@ def main(argv=None) -> int:
             raise Stop(f"{a.out} exists; a run is never repeated over its own output")
         head = {"schema": "ibu-features-139/1", "what": a.what, "compared_iterations": COMPARED, "events_sha256": F.SHA["npz"], "code_sha256": code()}
         res = run(a.npz) if a.what == "run" else compare(a.mine, a.products)
-        with open(a.out, "x") as f:
-            f.write(json.dumps(head | res, indent=1, allow_nan=False) + "\n")
+        F.write(a.out, head | res)                                               # all of the file or none
     except (Stop, F.Stop, F.winj.Stop, OSError, KeyError, ValueError, TypeError) as e:
         print(f"STOP {type(e).__name__}: {e}")
         return 3

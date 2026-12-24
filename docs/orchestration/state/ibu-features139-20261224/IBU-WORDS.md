@@ -1,4 +1,4 @@
-# Binned IBU beside OmniFold in FEATURES-139: what the note prints (draft 1)
+# Binned IBU beside OmniFold in FEATURES-139: what the note prints (draft 2)
 
 tier3-design, 24 December 2026, for ibu-chi's rules (`hub/ibu-feat139-20261224/RULES.md`, draft 2). Written before any run of FEATURES-139 or of this IBU. **It becomes part of those rules when the director binds them.** It permits no run and no change to the note.
 
@@ -17,18 +17,20 @@ So the text needs IBU-5. It needs IBU-2 only to replace one sentence of the appe
 
 ## 2. When the two are "about the same"
 Always from the unrounded numbers, and for each feature by itself.
-- **Features:** the two ratios differ by at most **0.010**. This is the limit that the W test and FEATURES-139 already use: three times √2 × 0.0023, the scatter between training seeds. A smaller difference could change sign with another seed. That scatter was measured for W only; I use it for all four.
+- **Features:** the two ratios differ by at most **0.010**. This is the limit that the W test and FEATURES-139 already use: three times √2 × 0.0023, the scatter between training seeds. A smaller difference could change sign with another seed. That scatter was measured for W only; I use it for all four. The √2 belongs to two methods with a training seed, and IBU has none; without it, the limit would be 0.007. I keep the wider one, which favours neither method.
 - **Changed resolution, A = 0.30:** the two median residuals differ by at most **0.30 percentage points**. That is about a tenth of the 3.43% of the earlier 2D test. It is a choice.
 - Otherwise the smaller number is "closer to the truth".
 
 These words describe one test on simulated data. They never become "better" or "worse", because the director wants no sentence that says which method is better. "Meets" and "fails" are not used for IBU either, because no limit was set for it.
 
 ## 3. The sentences
+**Why they say "without statistical noise":** the simulated data are the same events as the response, only with other weights. So the 65,856 fine bins cost IBU nothing in these tests, but with real counts they would.
+
 I_1 to I_4, L_I, M_I and H_I are IBU-5's numbers. The numbers are printed for every outcome, in the same place and size of type.
 
 **Features,** directly after OmniFold's sentences:
 
-"Binned IBU with fine bins, on the same simulated data and with five iterations, leaves I_1, I_2, I_3 and I_4 of these features, and at most L_I in the spectra of the other observables. We set no limit for it."
+"Binned IBU with fine bins, on the same simulated data without statistical noise and with five iterations, leaves I_1, I_2, I_3 and I_4 of these features, and at most L_I in the spectra of the other observables. We set no limit for it."
 
 Then exactly one of these:
 
@@ -43,7 +45,7 @@ Then exactly one of these:
 
 **Changed resolution,** directly after OmniFold's sentences:
 
-"For the largest change, binned IBU with fine bins differs from the truth by a median of M_I in the muon bins, and by up to H_I in a hadronic spectrum."
+"For the largest change, and again without statistical noise, binned IBU with fine bins differs from the truth by a median of M_I in the muon bins, and by up to H_I in a hadronic spectrum."
 
 Then one of: "The median is about the same as OmniFold's." / "The median is smaller than OmniFold's." / "The median is larger than OmniFold's." The comparison is with OmniFold's median residual for A = 0.30, not with its shift.
 

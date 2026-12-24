@@ -181,6 +181,14 @@ class Run(Case):
                 self.assertEqual((rc, self.mine.exists()), (3, False), said)
                 self.assertRegex(said, words)
 
+    def test_a_failed_write_leaves_no_output(self):
+        full = OSError(28, "No space left on device")
+        for words, patch in {"STOP ValueError": mock.patch.object(M, "elsewhere", lambda _: float("nan")), "STOP OSError.*No space": mock.patch.object(F.os, "fsync", side_effect=full)}.items():
+            with self.subTest(words), patch:
+                rc, said = self.run_it()
+                self.assertEqual((rc, self.mine.exists()), (3, False), said)
+                self.assertRegex(said, words)
+
     def test_the_selection_is_that_of_the_simulated_data(self):
         self.ev["w_reco"][200:260] = 0.0                                          # no weight: closure_inputs leaves them out
         self.ev["MCreco"][300, 0] = E[0][-1]                                      # on the upper edge: left out of the data as well
