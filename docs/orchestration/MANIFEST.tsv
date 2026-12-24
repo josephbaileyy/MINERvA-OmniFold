@@ -49303,6 +49303,7 @@ docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261203.t
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/stderr-seed20261204.txt	tracked	MACHINE	state-artifact	v2-20261130	20261204	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/w_redundancy.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/weights139-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/weights139-20261223/grid139.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/weights139-20261223/same-rows.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/weights139-20261223/weights139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/README.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
@@ -49354,6 +49355,7 @@ docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/ch.json	tracked	MACHIN
 docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/native.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/README.md	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/deposit/predictions-reference.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/fd_g_readout.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/nuwro_ch_values.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-20261222/fd/nuwro-ch-20261223/predictions-reference.json	tracked	MACHINE	state-artifact	v2-5d-20261222		generated		exact-path-only	yes
