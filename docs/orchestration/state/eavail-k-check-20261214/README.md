@@ -89,3 +89,41 @@ compute step, below 0.05 CPU node-h. Lane time after the GO: about 3 h (run, rec
 - **`pass_truth`** enters no number. It is compared with the readout's own true ranges, and the differences are counted (`box_check`).
 - **Before the approval,** limitation-resolver opened the file once and printed the names, types and shapes of all its arrays, the two data arrays
   included. No value was read. The program doesn't depend on it: the layout also follows from `eavail139_patch.py`.
+
+## The run on version 2's event file (2026-12-24)
+
+`k_check_v2_events.py` (`d21ab95f…`) ran once, after `review`'s written yes: exit code 0, 84 seconds. The output is
+`v2-run-20261224/k-check-v2.json.txt` (`ae35208ecf7538c6e9a8b383bdbd65240b9fae48a4311410a5e6486b3ebb43a6`), byte for byte. **PRELIMINARY, simulation only.**
+
+**The primary number, `k_sum`, is 1.672, 43% above 1.17.** With `w_reco` it is 1.673. The run used 20,401,970 of 32,849,103 rows: 12,444,811 were
+not reconstructed and 2,322 had no positive reconstructed E_avail. The true ranges agree with the file's `pass_truth` in every reconstructed row.
+
+| E_avail bin (GeV) | 0 to 0.1 | 0.1 to 0.2 | 0.2 to 0.4 | 0.4 to 0.8 | 0.8 to 1.5 | 1.5 to 3 | above 3 |
+|---|---|---|---|---|---|---|---|
+| `k_sum`, bins of reconstructed E_avail / 1.17 | 1.472 | 1.590 | 1.550 | 1.572 | 1.614 | 1.658 | 1.775 |
+| median of true / reconstructed, same bins | 1.067 | 1.154 | 1.237 | 1.349 | 1.484 | 1.541 | 1.671 |
+| `k_sum`, bins of true E_avail | 0.223 | 0.708 | 0.897 | 1.139 | 1.377 | 1.638 | 2.006 |
+
+Over all rows, the median is 1.360, the mean 1.599 and the through-origin fit 1.707. The slope of the true-bin `k_sum` below 1.5 GeV is 0.85 per GeV, with
+an intercept of 0.53.
+
+**What this says:**
+- In our simulation, 1.17 does not bring the reconstructed E_avail to the true E_avail on average. With the factor included, the sum of the true values is
+  still 1.43 times the sum of the reconstructed ones.
+- The ratio is not constant. The rise in bins of true E_avail is partly an effect of the resolution, as said above; the bins of reconstructed E_avail vary too.
+- This is no error of the unfolded result by itself. The factor is the same in data and simulation, and the unfolding takes the relation between
+  reconstructed and true E_avail from the simulation. How little the result moves when the factor changes in both was measured in
+  `docs/orchestration/RESULT-20260923-issue26-issue5.md`: a median of 0.54 to 0.67% over the fine five-dimensional bins.
+
+**What it does not say:** how 1.17 was chosen, or whether the simulated response is right. The September study does not cover a difference in response between
+data and simulation; there, a change in the data alone moved the result much more.
+
+**Where 1.17 comes from (looked up 2026-12-24):** we found no derivation.
+- MINERvA's public code sets `Eavailable_scale = 1.17` in `calculators/LowRecoilFunctions.h` and `calculators/LowRecoilPionFunctions.h`, without a comment on its
+  origin. The history of the first file starts in July 2021 with an "initial commit".
+- arXiv:2312.16631v2, Sec. IV.2: E_avail "is estimated (see Eq. 4) by summing up visible energies in the tracker and ECAL and applying a constant scale factor
+  independent of visible energy". It gives no value and no sample.
+- arXiv:1511.05944 and arXiv:2110.13372 say that the tracker and the ECAL are summed. A search of their text found no scale factor for E_avail.
+- E. Miltenberger's master's thesis (Minnesota, 2015, FERMILAB-MASTERS-2015-02, pp. 67-69) used the same two regions, "with the passive material correction
+  applied to it and a factor of 1.12 to produce an unbiased estimator". That is a similar factor with a stated purpose, in an earlier study at low momentum
+  transfer. It is not our 1.17, and we do not know that the two are related.
