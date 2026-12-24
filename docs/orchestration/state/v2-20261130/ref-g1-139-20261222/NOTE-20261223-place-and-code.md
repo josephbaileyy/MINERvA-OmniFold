@@ -1,6 +1,6 @@
 # Dated note to the declaration of REF-G1-139: where the steps run, and how the code follows it
 
-**By** ibu-chi, 2026-12-23. For `fs4-readout` to read, with the code. `tier3-design` saw this note on 2026-12-23
+**By** ibu-chi, 2026-12-23, last changed 2026-12-24. For `fs4-readout` to read, with the code. `tier3-design` saw this note on 2026-12-23
 and is not a reader, because it had seen central values. The bound text `DECLARATION.md` (sha256 bcad6b52…) is unchanged. **No version-2 input, product value or assembly was opened to write this or the code.** The products
 were hashed, and the metadata of five of them was read.
 
@@ -44,14 +44,31 @@ The units themselves run in A1's environment, as declared.
 - **Class verdicts.** The central value, set A and the universes are pinned. The model unfolds' verdict is still open (null), and
   version 2's units refuse until it is filled in.
 
-- **Tests.** 59 tests on made-up data. All 72 planted faults were caught, and the two changes that cannot alter a result were not
+- **Tests.** 68 tests on made-up data. All 96 planted faults were caught, and the two changes that cannot alter a result were not
   (`code/mutants-result.txt`).
+
+### Changes after `fs4-readout`'s review (added 2026-12-24)
+
+`fs4-readout` read the code at `bc31bdc2` and found no error in what the programs compute. These changes follow its points 1 to 7. No limit and no
+formula changed.
+
+1. **The replay's record** must name the committed `config-replay135.json` and the reader by sha256, and G-IBU1 must have been made and passed. So
+   a change to the reader after the replay also needs a new replay.
+2. **Six more tests,** one for each planted fault that the earlier tests had missed: the fixed bands in `null_t` (two places), R3's universe and model
+   blocks, a replica's reconstructed weights, and a universe's flux and denominator.
+3. **One environment.** Version 2's units run only with A1's interpreter and Python version. The limits refuse units from more than one NumPy or SciPy version.
+4. **Class verdicts.** `config.json` names the pass fields of each report, and each must be true. The three model unfolds in the listing must also have the
+   sha256 values of their class report's manifest, which is pinned when it exists.
+5. **G-pair and G-draw run in the limits step too,** before any limit is computed. The same step checks that every unit is there, also those that only the
+   read uses. Of the central value, the vertices and the closures it reads only the metadata.
+6. **The read writes `readout.json`** and accepts no other name. It never replaces that file.
+7. **A finished unit is skipped** only if this program made it with these settings and the file is the one its marker names. Otherwise it is refused.
 
 ## 3. Still open before a run
 
-1. The outside read of this code.
+1. `fs4-readout`'s yes to the changes above.
 2. The replay, under its own GO; then its record is pinned in `config.json`. Its launch checks the size and sha256 of the staged copies of
    the two 135 MeV inputs before it submits, so no separate look is needed. `config-replay135.json` names one copy
    (`ensemble-stage-20261208/inputs`). Nobody has checked yet that it is still there; if it isn't, nothing is submitted.
-3. The model unfolds' class verdict.
+3. The model unfolds' class verdict and its manifest, both pinned in `config.json`.
 4. The launch packages for the replay and the units, with their own checks. One universe unit is timed first; a projection above 5 node-hours is a stop.

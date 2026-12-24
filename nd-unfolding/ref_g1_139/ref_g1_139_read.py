@@ -13,11 +13,14 @@ and its dated note, which names the one machine and environment these commands r
         C_stat* from its exact Wishart law and re-estimates C_flux from 100 weighted vectors, draws Delta* from
         N(0, C_stat + C_univ), forms C_norm* from Delta* itself, and computes the uncorrected T*. The stat-only limit
         must match (n-1)p/(n-p) F(p, n-p) within Monte Carlo error, or nothing is written. Refuses if the read's
-        output already exists beside the bars.
+        output already exists beside the bars. Before anything is computed, it checks what doesn't need Delta: every
+        unit that this step or the read will open is there, of one origin and one environment (only the metadata of the
+        central, the vertices and the closures is read), and G-draw and G-pair pass.
   read   --run DIR --bars DIR/bars.json --bars-sha256 SHA --out DIR/readout.json --work NEWDIR
         Refuses unless the bars file has that sha256, is committed and pushed, and was made from these same products.
         Then forms Delta, reads R1 against the bars, prints what the declaration lists beside it, and applies R2, R3 and
-        the controls G-CV, G-IBU1 (the replay's), G-cells, G-pair and G-draw. Every value written is dimensionless.
+        the controls G-CV, G-IBU1 (the replay's), G-cells, G-pair and G-draw. Every value written is dimensionless. The output
+        has this one name and is never replaced.
 
 MEASURES: the declared readings on the declared products. CANNOT AUTHORIZE: a reported estimator, a systematic, a
 coverage statement or any claim.
@@ -42,6 +45,9 @@ sys.path.insert(0, str(HERE))
 import ref_g1_139 as G  # noqa: E402
 
 N_CELLS = 16
+
+
+READOUT = "readout.json"  # the one name a read writes: the limits step looks for it
 
 
 class Refused(RuntimeError):
@@ -71,9 +77,32 @@ def ibu_unit(run: Path, unit: str, cfg: dict) -> tuple[dict, dict]:
     if not p.exists():
         raise Refused(f"the IBU unit {unit} is missing from {run}")
     arrays, meta = load(p)
+    check_origin(unit, meta, cfg)
+    return arrays, meta
+
+
+def check_origin(unit: str, meta: dict, cfg: dict) -> None:
     if meta.get("unit") != unit or meta.get("origin") != G.unit_origin(cfg):
         raise Refused(f"the IBU unit {unit} is another unit, or was made by another driver or other settings")
-    return arrays, meta
+
+
+def units_environment(cfg: dict, run: Path, replicas: list[int], tags: list[str]) -> dict:
+    """Every unit of the comparison is there, of this origin, and made in one environment: the configuration's Python,
+    and one NumPy and one SciPy version. Only each unit's metadata is read."""
+    names = ["central", "universe_CV", *(f"replica_b{b}" for b in replicas), *("universe_" + t.replace(":", "_") for t in tags),
+             *(f"vertex_{v}" for v in cfg["vertices"]), *(f"closure_{c}" for c in cfg["closures"])]
+    seen = set()
+    for unit in names:
+        if not (run / f"{unit}.npz").exists():
+            raise Refused(f"the IBU unit {unit} is missing from {run}")
+        with np.load(run / f"{unit}.npz", allow_pickle=False) as z:
+            meta = json.loads(str(z["meta"]))
+        check_origin(unit, meta, cfg)
+        env = meta.get("environment") or {}
+        seen.add(tuple(env.get(k) for k in ("python_version", "numpy", "scipy")))
+    if len(seen) != 1 or None in (one := next(iter(seen))) or one[0] != cfg["unit_environment"]["python_version"]:
+        raise Refused(f"the units were not all made in the one environment: {sorted(map(str, seen))}")
+    return {"units": len(names), **dict(zip(("python_version", "numpy", "scipy"), one))}
 
 
 def ibu_cells(run: Path, unit: str, cfg: dict) -> tuple[np.ndarray, dict]:
@@ -275,13 +304,18 @@ def self_check(c_stat: np.ndarray, n_rep: int, draws: int, seed: int, batch: int
 
 
 def bars(lib, cfg: dict, run: Path, out: Path, U: np.ndarray, wflux: np.ndarray, staged: G.Staged) -> dict:
-    if (out.parent / "readout.json").exists():
+    if (out.parent / READOUT).exists():
         raise Refused("the central difference has already been read beside these bars: the bars come first")
     rd = cfg["readings"]
     b = rd["bars"]
     paired = Paired(lib, cfg, run, U, staged)
-    dR, _ = paired.replica_deltas()
-    dU, _ = paired.universe_deltas()
+    env = units_environment(cfg, run, paired.bs, paired.tags)
+    dR, rep_meta = paired.replica_deltas()
+    dU, uni_meta = paired.universe_deltas()
+    controls = {"G-draw": g_draw(rep_meta), "G-pair": g_pair(lib, cfg, paired, rep_meta, uni_meta)}
+    failed = {k: c for k, c in controls.items() if not c["pass"]}
+    if failed:  # §3.3: a failed control stops the run, here before any limit exists
+        raise Refused(f"failed controls, so no limits are set: {json.dumps(failed)}")
     n_rep = dR.shape[0]
     c_stat = np.cov(dR, rowvar=False, ddof=1)
     c_flux, c_fixed = universe_blocks(lib, dU, wflux)
@@ -297,7 +331,7 @@ def bars(lib, cfg: dict, run: Path, out: Path, U: np.ndarray, wflux: np.ndarray,
            "sensitivity_stat_only_null": [float(np.quantile(t_stat, q)) for q in b["quantiles"]],
            "draws": b["draws"], "seed": b["seed"], "n_replicas": n_rep, "flux_universes": int(wflux.size),
            "fixed_bands": sorted(k for k in dU if k != lib.s1a.FLUX), "norm_fraction": rd["norm_fraction"],
-           "self_check": sc, "products_digest": paired.digest(), "reader_sha256": G.sha256(Path(__file__).resolve()),
+           "self_check": sc, "controls": controls, "units_environment": env, "products_digest": paired.digest(), "reader_sha256": G.sha256(Path(__file__).resolve()),
            "config_sha256": G.sha256(G.CONFIG), "staged_sha256": staged.sha, "written_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rec, indent=1) + "\n")
@@ -341,6 +375,10 @@ def block_sigma(lib, central: np.ndarray, reps: np.ndarray, univ: dict[str, np.n
 
 def read(lib, cfg: dict, run: Path, bars_path: Path, bars_sha: str, out: Path, U: np.ndarray,
          wflux: np.ndarray, staged: G.Staged) -> dict:
+    if out.name != READOUT:
+        raise Refused(f"the read writes {READOUT} and nothing else: the limits step looks for that name")
+    if out.exists():
+        raise Refused(f"{out} exists: a reading is never replaced")
     if G.sha256(bars_path) != bars_sha:
         raise Refused("the bars file is not the committed one (sha256 differs)")
     bars_rec = json.loads(bars_path.read_text())
@@ -354,8 +392,7 @@ def read(lib, cfg: dict, run: Path, bars_path: Path, bars_sha: str, out: Path, U
     controls = {}
     dR, rep_meta = paired.replica_deltas()
     dU, uni_meta = paired.universe_deltas()
-    controls["G-draw"] = {"pass": all(m.get("g_draw", {}).get("pass") is True for m in rep_meta),
-                          "replicas": len(rep_meta)}
+    controls["G-draw"] = g_draw(rep_meta)
     controls["G-pair"] = g_pair(lib, cfg, paired, rep_meta, uni_meta)
     x_ibu, _ = ibu_cells(run, "central", cfg)
     x_e = e_cells(staged(central_path(cfg)), U)
@@ -424,7 +461,8 @@ def read(lib, cfg: dict, run: Path, bars_path: Path, bars_sha: str, out: Path, U
            "R3": r3, "controls": controls, "controls_pass": all(c["pass"] for c in controls.values()),
            "reader_sha256": G.sha256(Path(__file__).resolve()), "config_sha256": G.sha256(G.CONFIG),
            "staged_sha256": staged.sha, "written_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    out.write_text(json.dumps(rec, indent=1) + "\n")
+    with open(out, "x") as fh:
+        fh.write(json.dumps(rec, indent=1) + "\n")
     return rec
 
 
@@ -525,6 +563,10 @@ def g_cells(cfg: dict, x_e: np.ndarray, staged: G.Staged) -> dict:
         f = np.asarray(z["f"], float)
     rel = float(np.max(np.abs(x_e / f - 1)))
     return {"pass": bool(rel <= cfg["readings"]["gcells_rtol"]), "max_rel": rel}
+
+
+def g_draw(rep_meta: list[dict]) -> dict:
+    return {"pass": all(m.get("g_draw", {}).get("pass") is True for m in rep_meta), "replicas": len(rep_meta)}
 
 
 def g_pair(lib, cfg: dict, paired: Paired, rep_meta: list[dict], uni_meta: list[dict]) -> dict:

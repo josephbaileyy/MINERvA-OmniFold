@@ -36,7 +36,8 @@ NOATIME_SUB.start()
 
 V2, CFG135 = G.load_config(G.CONFIG), G.load_config(G.CONFIGS["replay135"])  # as committed
 # the suite's configuration: version 2's, with 50 replicas in the fixtures and the closures as after their class verdict
-CFG = {**copy.deepcopy(V2), "replicas": {**V2["replicas"], "last": 50}, "closures": V2["closures_when_verified"]}
+CFG = {**copy.deepcopy(V2), "replicas": {**V2["replicas"], "last": 50}, "closures": V2["closures_when_verified"],
+       "unit_environment": {"interpreter": sys.executable, "python_version": sys.version}}
 LIB = G.Lib(CFG)
 with mock.patch.object(G.ibu1, "Producers", lambda cfg: LIB.prod):  # IBU-1's own test module pins the modules of its day
     from test_ibu1 import synthetic_bkg, synthetic_inputs  # noqa: E402  (IBU-1's own fixture, not retyped)
@@ -217,6 +218,44 @@ class Units(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_a_finished_unit_of_another_origin_is_not_skipped(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        self.assertEqual(G.run_unit(RUN, ("central",), tmp), 0)
+        self.assertEqual(G.run_unit(RUN, ("central",), tmp), 0)
+        p, before = tmp / "central.npz", G.sha256(tmp / "central.npz")
+        other = copy.copy(RUN)
+        other.cfg = cfg_with(iterations__primary=4)
+        self.assertEqual(G.run_unit(other, ("central",), tmp), G.RC_GATE)  # other settings
+        real = G.unit_origin
+        with mock.patch.object(G, "unit_origin", lambda c: {**real(c), "driver_sha256": "0" * 64}):  # another driver
+            self.assertEqual(G.run_unit(RUN, ("central",), tmp), G.RC_GATE)
+        self.assertEqual(G.sha256(p), before)
+        arrays, meta = R.load(p)
+        p.unlink()
+        G.ibu1.write(p, {**arrays, "F_fold": arrays["F_fold"] * 2}, meta)  # not the product that the marker names
+        self.assertEqual(G.run_unit(RUN, ("central",), tmp), G.RC_GATE)
+
+    def test_version_2s_units_run_only_in_a1s_python(self):
+        self.assertEqual({k: V2["unit_environment"][k] for k in ("interpreter", "python_version")},
+                         {k: CFG135["gibu1_environment"][k] for k in ("interpreter", "python_version")})
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for k in ("interpreter", "python_version"):
+            run = copy.copy(RUN)
+            run.cfg = cfg_with(**{f"unit_environment__{k}": "other"})
+            with self.subTest(k=k):
+                self.assertEqual(G.run_unit(run, ("central",), tmp), G.RC_GATE)
+                self.assertFalse((tmp / "central.npz").exists())
+
+    def test_a_replica_is_unfolded_with_its_own_reco_weights(self):
+        rep = G.replica_experiment(LIB, INPUTS, BKG, RUN.base_cells, 7, 100)
+        self.assertFalse(np.array_equal(rep["w_reco"], INPUTS["w_reco"]))
+        got, _ = RUN.replica(7)
+        want, _ = G.unfold_experiment(RUN.gw, G.ibu1.Half(np.arange(RUN.n), rep["w_truth"], rep["w_reco"]), rep, KS)
+        for k in ("F_fold", "F_sub"):
+            np.testing.assert_array_equal(got[k], want[k])
+
     def test_the_cv_universe_is_the_central_bitwise(self):
         a, _ = RUN.central()
         b, meta = RUN.universe("CV", "-")
@@ -255,6 +294,15 @@ class Units(unittest.TestCase):
             self.assertEqual(list((tmp / "stage" / "GEANT_Pion_0").iterdir()), [])  # the unit's weight copies removed
             c, _ = RUN.central()
             self.assertFalse(np.array_equal(arrays["F_fold"], c["F_fold"]))
+            # directly: the universe's own inputs in a world built from them, so its own flux and denominator
+            ui, ub, _ = LIB.uni.universe_inputs(INPUTS, BKG, run.bank_cv(), w, "GEANT_Pion", "0", None)
+            world = copy.copy(RUN.gw)
+            world.inputs = ui
+            self.assertFalse(np.array_equal(ui["denom_nd"], INPUTS["denom_nd"]))
+            want, _ = G.unfold_experiment(world, G.ibu1.Half(np.arange(RUN.n), ui["w_truth"], ui["w_reco"]),
+                                          LIB.s5n.build_data(ui, ub), KS)
+            for k in ("F_fold", "F_sub"):
+                np.testing.assert_array_equal(arrays[k], want[k])
             run.cfg, run._bank_cv, run.staged = cfg_with(inputs__bank=str(bank)), None, G.Staged(tmp / "stage2")
             with self.assertRaises(G.GateFailure):  # another cv.npz than version 2's
                 run.bank_cv()
@@ -323,6 +371,9 @@ E_META = {"config": "R", "capacity": None, "iters": 5, "estimator_seed": 42,
           "refinement": {"classifier_params": {"n_estimators": 400, "num_leaves": 31, "random_state": 45}}}
 
 
+UNIT_ENV = {k: G.environment()[k] for k in ("python_version", "numpy", "scipy")}
+
+
 def xsec_for(cells: np.ndarray) -> np.ndarray:
     """A fine-grid cross section whose R00-R15 integrals are ``cells``: one fine cell per reporting cell."""
     x = np.zeros(U.shape[1])
@@ -334,7 +385,8 @@ def xsec_for(cells: np.ndarray) -> np.ndarray:
 
 def replay_record(**over) -> dict:
     return {"schema": "ref-g1-replay/1", "verdict": "PASS", "max_abs_difference": 1e-16, "gibu1": {"made": True, "pass": True},
-            "driver_sha256": G.sha256(Path(G.__file__).resolve()), "code_sha256": {**CFG["code_sha256"], **CFG["ibu1_code_repinned"]}, **over}
+            "driver_sha256": G.sha256(Path(G.__file__).resolve()), "code_sha256": {**CFG["code_sha256"], **CFG["ibu1_code_repinned"]},
+            "config_sha256": G.sha256(G.CONFIGS["replay135"]), "reader_sha256": G.sha256(Path(R.__file__).resolve()), **over}
 
 
 class Fixture:
@@ -360,7 +412,7 @@ class Fixture:
         def ibu_write(name, cells, meta=None, extra=None):
             F = np.tile(cells, (len(KS), 1))
             G.ibu1.write(self.run / f"{name}.npz", {"ks": np.array(KS), "F_fold": F, "F_sub": F * 1.001, **(extra or {})},
-                         {"unit": name, "origin": G.unit_origin(CFG), **(meta or {})})
+                         {"unit": name, "origin": G.unit_origin(CFG), "environment": UNIT_ENV, **(meta or {})})
 
         inp = {"input_npz_sha256": CFG["inputs"]["of_inputs_5d_sha256"], "bkg_dump_sha256": CFG["inputs"]["bkg_dump_sha256"]}
         e_write(e / "data_b-_j-.npz", self.v0, {"schema": "s5p-numerics/1", "bootstrap_seed": None, **inp}, "e_central")
@@ -417,10 +469,10 @@ class Fixture:
         with G.read_guards(self.protected, (G.REPO, self.run, self.out), root=False):
             return R.bars(LIB, self.cfg, self.run, self.out / "bars.json", U, self.wflux, self.staged())
 
-    def read(self, sha=None):
+    def read(self, sha=None, name="readout.json"):
         p = self.out / "bars.json"
         with G.read_guards(self.protected, (G.REPO, self.run, self.out), root=False):
-            return R.read(LIB, self.cfg, self.run, p, sha or G.sha256(p), self.out / "readout.json", U, self.wflux,
+            return R.read(LIB, self.cfg, self.run, p, sha or G.sha256(p), self.out / name, U, self.wflux,
                           self.staged())
 
     def close(self):
@@ -490,6 +542,7 @@ class Readings(unittest.TestCase):
             self.assertTrue(rec["controls_pass"], rec["controls"])
             with self.assertRaises(R.Refused):  # the readout exists: no new bars beside it
                 fx.bars()
+            (fx.out / "readout.json").unlink()
             with self.assertRaises(R.Refused):
                 fx.read(sha="0" * 64)
             arrays, meta = R.load(fx.run / "replica_b3.npz")
@@ -497,6 +550,89 @@ class Readings(unittest.TestCase):
             G.ibu1.write(fx.run / "replica_b3.npz", {**arrays, "F_fold": arrays["F_fold"] * 1.01}, meta)
             with self.assertRaises(R.Refused):  # the bars came from other products
                 fx.read()
+        finally:
+            fx.close()
+
+    def test_a_reading_has_one_name_and_is_never_replaced(self):
+        fx = Fixture()
+        try:
+            fx.bars()
+            with self.assertRaises(R.Refused):
+                fx.read(name="readout2.json")
+            self.assertFalse((fx.out / "readout2.json").exists())
+            fx.read()
+            before = (fx.out / "readout.json").read_bytes()
+            with self.assertRaises(R.Refused):
+                fx.read()
+            self.assertEqual((fx.out / "readout.json").read_bytes(), before)
+        finally:
+            fx.close()
+
+    def test_the_null_with_large_fixed_bands_is_the_direct_simulations(self):
+        """Every replica and flux vector drawn, numpy.cov and S1's mat_cov: no shortcut of null_t. The fixed bands are
+        large, so leaving them out of Delta* or of C* moves the quantiles by far more than the tolerance."""
+        rng = np.random.default_rng(31)
+        p, n, m = 3, 20, 20_000
+        cs = np.array([[1.0, 0.3, 0.0], [0.3, 0.8, -0.2], [0.0, -0.2, 0.5]])
+        cf, cx = 0.5 * np.eye(p) + 0.2, 4.0 * np.diag([1.0, 2.0, 0.5]) + 0.5
+        w, norm = rng.uniform(0.5, 1.5, 12), 0.05
+        rs, rf, rt = (np.linalg.cholesky(c) for c in (cs, cf, cs + cf + cx))
+        want = np.empty(m)
+        for i in range(m):
+            d = rt @ rng.standard_normal(p)
+            C = np.cov(rng.standard_normal((n, p)) @ rs.T, rowvar=False, ddof=1) + cx + norm ** 2 * np.outer(d, d)
+            C = C + LIB.s1a.mat_cov(rng.standard_normal((w.size, p)) @ rf.T, w)
+            want[i] = d @ np.linalg.solve(C, d)
+        got = R.null_t(cs, cf, w, cx, n, 200_000, 17, 4000, norm)
+        for q in (0.5, 0.95):
+            with self.subTest(q=q):
+                self.assertLess(abs(np.quantile(got, q) / np.quantile(want, q) - 1), 0.05)
+
+    def test_r3s_sigma_is_the_sum_of_its_blocks_by_hand(self):
+        rng = np.random.default_rng(8)
+        x0 = np.linspace(1, 3, 16)
+        reps = x0 + 0.02 * rng.standard_normal((30, 16))
+        univ = {LIB.s1a.FLUX: x0 * (1 + 0.03 * rng.standard_normal((100, 16))), "MaRES": x0 * (1 + 0.04 * rng.standard_normal((2, 16))),
+                "LowQ2": x0 * (1 + 0.05 * rng.standard_normal((2, 16)))}
+        wf = rng.uniform(0.5, 1.5, 100)
+        vert = x0 * (1 + 0.06 * rng.standard_normal((3, 16)))
+        blocks = [((reps - reps.mean(axis=0)) ** 2).sum(axis=0) / 29]  # statistics
+        for band, X in univ.items():
+            v = wf if band == LIB.s1a.FLUX else np.ones(len(X))
+            blocks.append((v[:, None] * (X - (v[:, None] * X).sum(axis=0) / v.sum()) ** 2).sum(axis=0) / v.sum())
+        blocks += [(0.014 * x0) ** 2, ((vert - x0) ** 2).sum(axis=0)]  # normalisation; the three model unfolds
+        got = R.block_sigma(LIB, x0, reps, univ, wf, vert, 0.014)
+        np.testing.assert_allclose(got ** 2, sum(blocks), rtol=1e-12)
+        for i, b in enumerate(blocks):  # each block is large enough to be missed
+            self.assertGreater(float(np.max(b / sum(blocks))), 1e-3, i)
+
+    def test_the_limits_need_every_unit_from_one_environment(self):
+        fx = Fixture()
+
+        def put(name, meta_over):
+            arrays, meta = R.load(fx.run / f"{name}.npz")
+            (fx.run / f"{name}.npz").unlink()
+            G.ibu1.write(fx.run / f"{name}.npz", arrays, {**meta, **meta_over})
+        try:
+            for name, k in (("replica_b7", "numpy"), ("vertex_nuwro", "scipy"), ("central", "python_version")):
+                put(name, {"environment": {**UNIT_ENV, k: "0.0"}})
+                with self.subTest(name=name, k=k), self.assertRaises(R.Refused):
+                    fx.bars()
+                put(name, {"environment": UNIT_ENV})
+            fx.cfg["unit_environment"]["python_version"] = "3.0"  # all alike, but not the declared Python
+            with self.assertRaises(R.Refused):
+                fx.bars()
+            fx.cfg["unit_environment"]["python_version"] = UNIT_ENV["python_version"]
+            put("vertex_gibuu", {"origin": {**G.unit_origin(CFG), "settings_sha256": "0" * 64}})
+            with self.assertRaises(R.Refused):  # a unit that only the read uses
+                fx.bars()
+            put("vertex_gibuu", {"origin": G.unit_origin(CFG)})
+            (fx.run / "vertex_gibuu.npz").rename(fx.run / "away.npz")
+            with self.assertRaises(R.Refused):
+                fx.bars()
+            (fx.run / "away.npz").rename(fx.run / "vertex_gibuu.npz")
+            self.assertFalse((fx.out / "bars.json").exists())
+            self.assertEqual(fx.bars()["units_environment"], {"units": 2 + 50 + 106 + 3 + 2, **UNIT_ENV})
         finally:
             fx.close()
 
@@ -584,8 +720,17 @@ class Controls(unittest.TestCase):
         path.unlink()
         G.ibu1.write(path, {**arrays, key: arrays[key] * factor}, meta)
 
+    def bars_unchecked(self, fx):
+        """Limits as if G-draw and G-pair had passed, so the read's own controls are reached."""
+        with mock.patch.object(R, "g_draw", lambda m: {"pass": True}), mock.patch.object(R, "g_pair", lambda *a: {"pass": True}):
+            fx.bars()
+
     def control(self, fx, name):
-        fx.bars()
+        if name in ("G-draw", "G-pair"):  # these two stop the limits step already
+            with self.assertRaisesRegex(R.Refused, name):
+                fx.bars()
+            self.assertFalse((fx.out / "bars.json").exists())
+        self.bars_unchecked(fx)
         rec = fx.read()
         if not rec["controls"][name]["pass"]:  # §3.3: a failed control stops the run, with no reading written
             self.assertTrue(rec.get("stopped"))
@@ -600,7 +745,7 @@ class Controls(unittest.TestCase):
             arrays, meta = R.load(fx.run / "replica_b2.npz")
             (fx.run / "replica_b2.npz").unlink()
             G.ibu1.write(fx.run / "replica_b2.npz", arrays, {**meta, "g_draw": {"pass": False}})
-            fx.bars()
+            self.bars_unchecked(fx)
             rec = fx.read()
             self.assertEqual(rec["stopped_by"], ["G-draw"])
             self.assertNotIn("R1", rec)
@@ -943,7 +1088,9 @@ class Gates(unittest.TestCase):
         self.assertEqual(G.check_replay(cfg())["sha256"], G.sha256(p))
         self.assertIsNone(G.check_replay(CFG135))
         bad_code = {**CFG["code_sha256"], **CFG["ibu1_code_repinned"], "nd-unfolding/s5c_pseudo.py": "0" * 64}
-        for over in ({"verdict": "FAIL"}, {"schema": "x"}, {"driver_sha256": "0" * 64}, {"code_sha256": bad_code}):
+        for over in ({"verdict": "FAIL"}, {"schema": "x"}, {"driver_sha256": "0" * 64}, {"code_sha256": bad_code},
+                     {"config_sha256": V2["_sha256"]}, {"config_sha256": None}, {"reader_sha256": "0" * 64},
+                     {"gibu1": {"made": False, "why": "x"}}, {"gibu1": {"made": True, "pass": False}}, {"gibu1": None}):
             with self.subTest(over=over), self.assertRaises(G.GateFailure):
                 G.check_replay(cfg(**over))
         c = cfg()
@@ -958,6 +1105,40 @@ class Gates(unittest.TestCase):
         for pin in ({**v, "sha256": None}, {**v, "sha256": "0" * 64}):
             with self.assertRaises(G.GateFailure):
                 G.check_verdicts({"class_verdicts": {"setA": pin}})
+
+    def test_a_class_report_that_says_fail_refuses(self):
+        p = self.tmp / "report.json"
+
+        def check(rec, fields):
+            p.write_text(json.dumps(rec))
+            G.check_verdicts({"class_verdicts": {"x": {"path": str(p), "sha256": G.sha256(p), "pass": fields}}})
+        both = ["C-COMPLETE.pass", "C-REPEAT.pass"]
+        check({"C-COMPLETE": {"pass": True}, "C-REPEAT": {"pass": True}}, both)
+        check({"pass": True}, ["pass"])
+        for rec, fields in (({"C-COMPLETE": {"pass": True}, "C-REPEAT": {"pass": False}}, both), ({"C-COMPLETE": {"pass": True}}, both),
+                            ({"pass": False}, ["pass"]), ({"pass": "true"}, ["pass"]), ({"pass": True}, [])):
+            with self.subTest(rec=rec, fields=fields), self.assertRaises(G.GateFailure):
+                check(rec, fields)
+
+    def test_the_model_unfolds_are_the_ones_their_class_report_judged(self):
+        self.assertEqual(V2["class_verdicts"]["model_unfolds"]["manifest"]["group"], "e_ladder_unfolds")
+        files = json.loads((G.REPO / V2["listing"]["path"]).read_text())["files"]["e_ladder_unfolds"]
+        self.assertEqual({Path(f["path"]).name for f in files}, {f"L-5D-PV_e_{v}.npz" for v in V2["vertices"]})
+        rep, man = self.tmp / "report.json", self.tmp / "class-manifest.tsv"
+        rep.write_text(json.dumps({"pass": True}))
+        rows = [(Path(f["path"]).name, "r" * 64, f["pin"]) for f in files]
+
+        def check(rows, **over):
+            man.write_text("# ensemble-class-manifest/2\n" + "".join("\t".join(r) + "\n" for r in [("member", "reference_sha256", "product_sha256"), *rows]))
+            pin = {"path": str(man), "sha256": G.sha256(man), "group": "e_ladder_unfolds", **over}
+            G.check_verdicts({"listing": V2["listing"], "class_verdicts": {"model_unfolds": {
+                "path": str(rep), "sha256": G.sha256(rep), "pass": ["pass"], "manifest": pin}}})
+        check(rows)
+        swapped = [(rows[0][0], "r" * 64, rows[1][2]), *rows[1:]]
+        for bad, over in ((swapped, {}), (rows[1:], {}), ([*rows, rows[0]], {}), (rows, {"sha256": None}), (rows, {"sha256": "0" * 64}),
+                          (rows, {"group": "none"})):
+            with self.subTest(n=len(bad), over=over), self.assertRaises(G.GateFailure):
+                check(bad, **over)
 
     def test_the_committed_configurations(self):
         """The two read the same code; each one's inputs are its own; the declared numbers are there."""

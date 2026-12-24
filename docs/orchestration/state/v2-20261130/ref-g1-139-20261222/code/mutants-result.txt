@@ -1,10 +1,10 @@
 # python3 -B nd-unfolding/ref_g1_139/ref_g1_139_mutation.py, omni-fleet, Python 3.12.16, NumPy 1.26.4, one thread
-# d4fe554cb6fee1888d1f4472b67506a107de96d9250e0ec7ef09c8730d4d121b  ref_g1_139.py
-# 513ac376218ae9ab17c073ba7d421396ee77d1c98e48001984db5d1fbe4c2fea  ref_g1_139_mutation.py
-# 5994ebc504acdab0026f48579a456506dcd6e8ad5f9893ee3759a0abc50c9678  ref_g1_139_read.py
-# 10b177ce32eba3359c14a76c97ed491e6ec7005784955ebadfb8de337730bd96  test_ref_g1_139.py
+# 0ca2a665207a9b6f31bbe33b16b014068ad6d92ec4a984407ec245b41edbd30b  ref_g1_139.py
+# 7fe2d96d2c72e6fd53db5ef14288655b8aae448fefc3c2fec3746122b32772e5  ref_g1_139_mutation.py
+# aba3da588976a2843c681863740220b79f48b1bb6024c6cbf736a7121d573aa5  ref_g1_139_read.py
+# 2b5ed7cbc1acba15f23477c0e89abf589c319206429853411e1d951c2bac7932  test_ref_g1_139.py
 # 281ce368226a0c1db6dffbd830753d5d04d1f20892c253328d53c9bcbe784a1f  config-replay135.json
-# 16b9ec9258db2b5a18f874f5d0dd3e9b8eacb1cb5bf2e90b9740d169f9cca156  config.json
+# a2f1e5ffb99fc25c2cde28b8e8a7be1469a71d95844a3391946b4e23e47d37b6  config.json
 KILLED    chi2_16 quantiles in place of the bootstrap's    by Readings.test_the_bars_are_ts_simulated_null_not_chi2
 KILLED    C*_norm from the realized Delta                  by Readings.test_the_bars_never_read_the_central_difference
 KILLED    the flux block held fixed                        by Readings.test_the_flux_block_is_resampled
@@ -77,6 +77,30 @@ KILLED    G-IBU1 reads one variant                         by Replay.test_g_ibu1
 KILLED    the replay on units of another driver or configuration by Replay.test_other_products_are_refused
 KILLED    the 135 readout unpinned                         by Replay.test_other_products_are_refused
 KILLED    the read ignores the replay's gate               by Controls.test_g_ibu1_is_the_committed_replays
+KILLED    a replay judged at other limits admitted         by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    a replay judged by another reader admitted       by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    a replay without G-IBU1 admitted                 by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    a replay with a failed G-IBU1 admitted           by Gates.test_version_2_waits_for_the_replay_made_with_this_code
+KILLED    null_t: the fixed bands left out of Delta*       by Readings.test_the_null_with_large_fixed_bands_is_the_direct_simulations
+KILLED    null_t: the fixed bands left out of C*           by Readings.test_the_null_with_large_fixed_bands_is_the_direct_simulations
+KILLED    R3 without the universe blocks                   by Readings.test_r3s_sigma_is_the_sum_of_its_blocks_by_hand
+KILLED    R3 without the model block                       by Readings.test_r3s_sigma_is_the_sum_of_its_blocks_by_hand
+KILLED    a replica unfolded with the central's reco weights by Units.test_a_replica_is_unfolded_with_its_own_reco_weights
+KILLED    a universe extracted with the central's flux and denominator by Units.test_a_detector_universe_through_the_bank_parsers
+KILLED    version 2's units in any Python                  by Units.test_version_2s_units_run_only_in_a1s_python
+KILLED    units from two environments admitted             by Readings.test_the_limits_need_every_unit_from_one_environment
+KILLED    units from another Python than the declared one admitted by Readings.test_the_limits_need_every_unit_from_one_environment
+KILLED    a missing vertex seen only by the read           by Readings.test_the_limits_need_every_unit_from_one_environment
+KILLED    a class report that says fail admitted           by Gates.test_a_class_report_that_says_fail_refuses
+KILLED    a verdict with no pass field named admitted      by Gates.test_a_class_report_that_says_fail_refuses
+KILLED    model unfolds other than the judged ones admitted by Gates.test_the_model_unfolds_are_the_ones_their_class_report_judged
+KILLED    the class manifest unpinned                      by Gates.test_the_model_unfolds_are_the_ones_their_class_report_judged
+KILLED    the limits set in spite of G-draw                by Controls.test_g_draw_fires_on_one_failed_replica
+KILLED    the limits set in spite of G-pair                by Controls.test_g_pair_fires_on_a_pin_a_swapped_replica_and_a_universe_from_other_weights
+KILLED    a readout under another name                     by Readings.test_a_reading_has_one_name_and_is_never_replaced
+KILLED    a readout read a second time                     by Readings.test_a_reading_has_one_name_and_is_never_replaced
+KILLED    a unit of another origin skipped as done         by Units.test_a_finished_unit_of_another_origin_is_not_skipped
+KILLED    a product other than its marker's skipped as done by Units.test_a_finished_unit_of_another_origin_is_not_skipped
 SURVIVED (expected; equivalent)           the jitter step skipped in g1's builder
 SURVIVED (expected; equivalent)           the IBU replica's jitter seed not (e)'s
-MUTATION CHECK :: PASS (72 mutations, 2 expected survivors)
+MUTATION CHECK :: PASS (96 mutations, 2 expected survivors)

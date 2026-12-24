@@ -41,19 +41,39 @@
  "class_verdicts": {
   "central": {
    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-verify.json.txt",
-   "sha256": "ab499e1a11b50350eb2ce667b4e727566f817a6728b2fe5e9d322c4a1bf43ebe"
+   "sha256": "ab499e1a11b50350eb2ce667b4e727566f817a6728b2fe5e9d322c4a1bf43ebe",
+   "pass": [
+    "C-COMPLETE.pass",
+    "C-REPEAT.pass"
+   ]
   },
   "setA": {
    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/setA-join-verdict.json.txt",
-   "sha256": "fbcb7349f76ea9b3abbaab92807972c9964a61d1bc3e198d494573d7a8cb0cfe"
+   "sha256": "fbcb7349f76ea9b3abbaab92807972c9964a61d1bc3e198d494573d7a8cb0cfe",
+   "pass": [
+    "pass"
+   ]
   },
   "universes": {
    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-verify.json.txt",
-   "sha256": "cdf1f1b3df6a4fc3427887d93fbdab3171249659b9f0c3ba9d165276ed464465"
+   "sha256": "cdf1f1b3df6a4fc3427887d93fbdab3171249659b9f0c3ba9d165276ed464465",
+   "pass": [
+    "C-COMPLETE.pass",
+    "C-REPEAT.pass"
+   ]
   },
   "model_unfolds": {
    "path": null,
-   "sha256": null
+   "sha256": null,
+   "pass": [
+    "C-COMPLETE.pass",
+    "C-REPEAT.pass"
+   ],
+   "manifest": {
+    "path": null,
+    "sha256": null,
+    "group": "e_ladder_unfolds"
+   }
   }
  },
  "listing": {
@@ -99,6 +119,11 @@
   "path": "/home/agent/ens-build-data/v2-assembly/real-2/assembly.npz",
   "sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88",
   "note": "closed until the director's V2-OPEN; only the read opens it"
+ },
+ "unit_environment": {
+  "interpreter": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "python_version": "3.11.14 | packaged by conda-forge | (main, Oct 22 2025, 22:46:25) [GCC 14.3.0]",
+  "source": "A1's environment, as in config-replay135.json gibu1_environment; the reader also refuses units from more than one NumPy or SciPy version"
  },
  "reader_environment": {
   "node": "omni-fleet",

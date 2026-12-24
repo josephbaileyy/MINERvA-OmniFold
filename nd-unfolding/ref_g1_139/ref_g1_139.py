@@ -64,6 +64,7 @@ REPO = HERE.parents[1]
 ND = REPO / "nd-unfolding"
 CONFIG = HERE / "config.json"
 CONFIGS = {"v2": CONFIG, "replay135": HERE / "config-replay135.json"}
+READER = HERE / "ref_g1_139_read.py"
 for _p in (ND / "ibu1", ND / "pv-ladder", ND):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
@@ -248,16 +249,46 @@ def ibu1_config(cfg: dict) -> dict:
 
 
 def check_verdicts(cfg: dict) -> None:
-    """The committed class verdicts this comparison needs, each at its pinned digest; one still open (null) refuses."""
+    """The committed class verdicts this comparison needs, each at its pinned digest and a PASS in every field that the
+    configuration names; one still open (null) refuses."""
     for name, pin in cfg.get("class_verdicts", {}).items():
         if not pin.get("sha256"):
             raise GateFailure(f"class verdict {name} is still open in config.json")
         if sha256(REPO / pin["path"]) != pin["sha256"]:
             raise GateFailure(f"class verdict {name} is not the committed one")
+        rec = json.loads((REPO / pin["path"]).read_text())
+        if not pin["pass"] or any(field(rec, k) is not True for k in pin["pass"]):
+            raise GateFailure(f"class verdict {name} is not a PASS in {pin['pass']}")
+        if "manifest" in pin:
+            check_manifest(cfg, name, pin["manifest"])
+
+
+def field(rec: dict, dotted: str):
+    """``rec["a"]["b"]`` for "a.b"; None where a step is missing."""
+    for k in dotted.split("."):
+        rec = rec.get(k) if isinstance(rec, dict) else None
+    return rec
+
+
+def check_manifest(cfg: dict, name: str, pin: dict) -> None:
+    """Every product of the listing's ``group`` has the sha256 that the class report's own manifest gives it
+    (``ensemble-class-manifest/2``: columns member and product_sha256)."""
+    if not pin.get("sha256") or sha256(REPO / pin["path"]) != pin["sha256"]:
+        raise GateFailure(f"class verdict {name}'s manifest is open or not the committed one")
+    lines = [ln.split("\t") for ln in (REPO / pin["path"]).read_text().splitlines() if ln and not ln.startswith("#")]
+    rows = [dict(zip(lines[0], ln)) for ln in lines[1:]]
+    judged = {r.get("member"): r.get("product_sha256") for r in rows}
+    files = json.loads((REPO / cfg["listing"]["path"]).read_text())["files"].get(pin["group"], [])
+    if not files or len(judged) != len(rows):
+        raise GateFailure(f"class verdict {name}: no product to compare, or a manifest that names one twice")
+    bad = [Path(f["path"]).name for f in files if judged.get(Path(f["path"]).name) != f["pin"]]
+    if bad:
+        raise GateFailure(f"class verdict {name} was given for other products than the listing's: {bad[:3]}")
 
 
 def check_replay(cfg: dict) -> dict | None:
-    """The committed replay on the 135 MeV inputs: a PASS, at its pinned digest, made with this driver and these modules.
+    """The committed replay on the 135 MeV inputs: a PASS, at its pinned digest, made with this driver and these modules,
+    judged by this reader at the limits of the committed replay configuration, with G-IBU1 made where it names IBU-1's D_N.
     The replay's own configuration needs none; version 2's refuses without it."""
     if "replay" not in cfg:
         return None
@@ -273,6 +304,12 @@ def check_replay(cfg: dict) -> dict | None:
     code = {**cfg["code_sha256"], **cfg["ibu1_code_repinned"]}
     if (rec["driver_sha256"], rec["code_sha256"]) != (sha256(Path(__file__).resolve()), code):
         raise GateFailure("the replay was made with other code")
+    judged_by = load_config(CONFIGS["replay135"])
+    if (rec.get("config_sha256"), rec.get("reader_sha256")) != (judged_by["_sha256"], sha256(READER)):
+        raise GateFailure("the replay was judged by another configuration or reader")
+    gib = rec.get("gibu1") or {}
+    if judged_by["gibu1_reference"] and not (gib.get("made") is True and gib.get("pass") is True):
+        raise GateFailure("G-IBU1 was not made, or did not pass, in the replay")
     return pin
 
 
@@ -523,6 +560,15 @@ def gibu1_environment(cfg: dict) -> tuple[bool, dict]:
     return same, env
 
 
+def unit_environment(cfg: dict) -> tuple[bool, dict]:
+    """The environment a unit may run in: IBU-1's own for the replay (gibu1_environment); for version 2's units, A1's
+    interpreter and Python version. The reader also refuses units from more than one NumPy or SciPy version."""
+    if "gibu1" in cfg["units"]:
+        return gibu1_environment(cfg)
+    env, want = environment(), cfg["unit_environment"]
+    return (env["interpreter"], env["python_version"]) == (want["interpreter"], want["python_version"]), env
+
+
 def parse_units(cfg: dict, specs: list[str]) -> list[tuple]:
     """central | gibu1 | replica:B | replicas:A-B | universe:BAND:IDX | universe:CV | universes:all | vertex:NAME |
     closure:NAME; refuses anything the configuration does not declare (its ``units`` first)."""
@@ -566,22 +612,28 @@ def unit_name(u: tuple) -> str:
 
 
 def run_unit(run: Run, u: tuple, out: Path) -> int:
-    """One unit. Its done-marker carries its control verdict; a unit is skipped only when that verdict is PASS, so a
-    product that failed G-draw is never taken as done on a rerun (it is refused, rc 6)."""
+    """One unit. Its done-marker carries its control verdict and the product's sha256. A finished unit is skipped only when
+    that verdict is PASS (a product that failed G-draw is refused, rc 6), the product is the one the marker names, and it
+    was made by this driver with these settings (``unit_origin``; otherwise rc 4)."""
     target = out / f"{unit_name(u)}.npz"
     marker = out / f"{unit_name(u)}.done"
     if target.exists():
-        verdict = json.loads(marker.read_text()).get("verdict") if marker.exists() else None
+        done = json.loads(marker.read_text()) if marker.exists() else {}
+        verdict = done.get("verdict")
         if verdict == "PASS":
-            return 0
+            with np.load(target, allow_pickle=False) as z:
+                meta = json.loads(str(z["meta"]))
+            made = (meta.get("unit"), meta.get("origin"), sha256(target))
+            if made == (unit_name(u), unit_origin(run.cfg), done.get("sha256")):
+                return 0
+            print(f"refusing: {target.name} was made by another driver or other settings: use a new folder", file=sys.stderr)
+            return RC_GATE
         print(f"refusing: {target.name} exists without a PASS done-marker (verdict {verdict})", file=sys.stderr)
         return RC_DRAW
-    env = None
-    if "gibu1" in run.cfg["units"]:  # the replay's configuration: both of its units
-        ok, env = gibu1_environment(run.cfg)
-        if not ok:
-            print(f"refusing: the replay runs only in IBU-1's environment, not {env}", file=sys.stderr)
-            return RC_GATE
+    ok, env = unit_environment(run.cfg)
+    if not ok:
+        print(f"refusing: this configuration's units run only in the environment it names, not {env}", file=sys.stderr)
+        return RC_GATE
     t0 = time.time()
     try:
         arrays, meta = getattr(run, u[0])(*u[1:])
@@ -592,7 +644,7 @@ def run_unit(run: Run, u: tuple, out: Path) -> int:
                 code_sha256=run.cfg["code_sha256"], driver_sha256=sha256(Path(__file__).resolve()),
                 config_sha256=run.cfg["_sha256"], origin=unit_origin(run.cfg), replay=run.cfg.get("replay"),
                 slurm_job=os.environ.get("SLURM_JOB_ID"),
-                environment=env or environment())
+                environment=env)
     passed = "g_draw" not in meta or meta["g_draw"]["pass"]
     ibu1.write(target, arrays, meta)
     marker.write_text(json.dumps({"unit": meta["unit"], "verdict": "PASS" if passed else "FAIL",
