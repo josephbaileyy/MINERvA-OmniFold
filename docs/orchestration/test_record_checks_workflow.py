@@ -21,11 +21,28 @@ LAST = "record-checks"
 HALVES = ["launch-packages-1", "launch-packages-2"]
 
 
+SUITES_STEP = """\
+      - name: "launch packages: this half of every ACTIVE package's test suites (launch_suites.py --part)"
+        id: suites
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --part "${PART:?}" --outputs "${GITHUB_OUTPUT:?}"
+"""
+
+
 def jobs(text):
-    """{job name: its text}, from the two-space keys below `jobs:`"""
-    body = text.split("\njobs:\n", 1)[1]
-    parts = re.split(r"(?m)^  ([A-Za-z0-9_-]+):\n", body)
-    return dict(zip(parts[1::2], parts[2::2]))
+    """{job name: its text}. Below `jobs:`, a line indented by two spaces or less is a job's name (quotes and a comment
+    are fine), a comment or empty. Anything else is an error, so that a job in another spelling can't be missed."""
+    out, name = {}, None
+    for line in text.split("\njobs:\n", 1)[1].splitlines(keepends=True):
+        if re.match(r" {0,2}[^ #\n]", line):
+            m = re.fullmatch(r"""  (["']?)([A-Za-z0-9_-]+)\1:[ ]*(?:[ ]#.*)?\n?""", line)
+            if not m or m[2] in out:
+                raise ValueError(f"not the first line of a new job: {line!r}")
+            name = m[2]
+            out[name] = ""
+        elif name:
+            out[name] += line
+    return out
 
 
 def needs(job):
@@ -43,6 +60,21 @@ def planted(plan="a b c d", ran=("a c", "b d"), result="success", **changes):
     for name, value in changes.items():
         d[name.replace("_", "-")] = value
     return d
+
+
+class Reader(unittest.TestCase):
+    TEXT = "on: x\njobs:\n  # a comment\n  one:\n    a: b\n\n"
+
+    def test_a_job_is_found_in_every_spelling(self):
+        for line in ("  extra:\n", "  extra:   # new\n", '  "extra":\n', "  'extra':  # new\n", "  extra: \n"):
+            with self.subTest(line=line):
+                self.assertEqual(jobs(self.TEXT + line + "    c: d\n"), {"one": "    a: b\n\n", "extra": "    c: d\n"})
+
+    def test_any_other_line_at_that_depth_is_an_error(self):
+        for line in ("  extra: {runs-on: x}\n", "  extra: *one\n", "  extra: &one\n", "  ? extra\n", "  <<: *more\n",
+                     "  \"extra':\n", "  one:\n", " extra:\n", "more:\n"):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                jobs(self.TEXT + line + "    c: d\n")
 
 
 class Workflow(unittest.TestCase):
@@ -67,7 +99,9 @@ class Workflow(unittest.TestCase):
         self.assertEqual([j for j in self.jobs if j.startswith("launch-packages")], HALVES)
         self.assertEqual([re.search(r'(?m)^      PART: "(.*)"$', self.jobs[j])[1] for j in HALVES], ["1/2", "2/2"])
         self.assertIn("    steps: &launch-steps\n", self.jobs[HALVES[0]])
-        self.assertIn('--part "${PART:?}" --outputs "${GITHUB_OUTPUT:?}"', self.jobs[HALVES[0]])
+        # the whole step, to the end of its last line: `|| true` or `if: false` there would hide a failed suite
+        self.assertEqual(self.jobs[HALVES[0]].count("launch_suites.py --jobs"), 1)
+        self.assertIn("\n\n" + SUITES_STEP + "\n", self.jobs[HALVES[0]])
         self.assertIn("    steps: *launch-steps\n", self.jobs[HALVES[1]])
         self.assertIn("    outputs: *launch-outputs\n", self.jobs[HALVES[1]])
 

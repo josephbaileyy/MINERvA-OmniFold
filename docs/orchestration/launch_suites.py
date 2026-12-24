@@ -160,6 +160,7 @@ SLOW = {
     _E + "arrays-a-20261210/tests/test_seeds139.py": 490,
     _E + "f0-20261213/launch/tests/test_f0_launch.py": 420,
     _E + "c3p-dev-20261223/tests/test_c3pdev.py": 390,
+    _E + "c4-dev-20261224/tests/test_c4dev.py": 300,      # comes with #2861; a guess from one run on omni-fleet
     _E + "f0-20261213/gates/test_f0_preverdict.py": 240,
     _E + "arrays-a-20261210/tests/test_arrays_a_scripts.py": 170,
     _D + "missed-event-20261222/launch/tests/test_met_launch.py": 150,
