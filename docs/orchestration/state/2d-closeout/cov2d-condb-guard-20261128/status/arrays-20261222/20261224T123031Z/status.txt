@@ -1,0 +1,61 @@
+local start 2026-12-24T12:30:39Z token=ACK-COV2D-STATUS-20261224T123031Z ids=63808121,63818823,63818824,63818825,63818826,63792596,63792608,63792611,63792614,63792615,63792618,63792622,63792624,63792625,63792626,63792627 qos=5
+status host=login27 utc=2026-12-24T12:30:43Z ids=63808121,63818823,63818824,63818825,63818826,63792596,63792608,63792611,63792614,63792615,63792618,63792622,63792624,63792625,63792626,63792627 qos=5
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63792596|j139s_pilot_1|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-23T16:16:24|2026-12-24T02:47:05|2026-12-24T03:18:48|00:31:43|02:00:00|Dependency
+63792608|j139s_pairs_4|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-23T16:16:34|2026-12-24T02:47:05|2026-12-24T03:14:12|00:27:07|02:00:00|Dependency
+63792611|j139s_pairs_5|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-23T16:16:37|2026-12-24T04:23:39|Unknown|00:07:04|02:00:00|Dependency
+63792614|j139s_fits_1|regular_milan_ss11|regular_1|RUNNING|0:0|2026-12-23T16:16:40|2026-12-24T04:23:39|Unknown|00:07:04|02:00:00|Dependency
+63792615|j139s_fits_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:43|Unknown|Unknown|00:00:00|02:00:00|Dependency
+63792618|j139s_rfits_1|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:46|Unknown|Unknown|00:00:00|02:00:00|Dependency
+63792622|j139s_rfits_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:49|Unknown|Unknown|00:00:00|02:00:00|Dependency
+63792624|j139s_pilot_2|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:51|Unknown|Unknown|00:00:00|02:00:00|None
+63792625|j139s_pilot_3|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:54|Unknown|Unknown|00:00:00|02:00:00|None
+63792626|j139s_pilot_4|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:54|Unknown|Unknown|00:00:00|02:00:00|None
+63792627|j139s_pilot_5|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-23T16:16:54|Unknown|Unknown|00:00:00|02:00:00|None
+63808121|c4dev_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-23T22:23:05|2026-12-24T01:11:26|2026-12-24T02:48:56|01:37:30|03:15:00|None
+63818823|fs4t1_run_1|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-24T02:42:31|Unknown|Unknown|00:00:00|00:45:00|None
+63818824|fs4t1_run_2|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-24T02:42:32|Unknown|Unknown|00:00:00|00:45:00|None
+63818825|fs4t1_run_3|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-24T02:42:33|Unknown|Unknown|00:00:00|00:45:00|None
+63818826|fs4t1_readout_main|gpu_ss11|gpu_debug|PENDING|0:0|2026-12-24T02:42:33|Unknown|Unknown|00:00:00|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63818826|fs4t1_readout_main|gpu_ss11|gpu_debug|PENDING|Dependency|N/A|0:00|30:00
+63818823|fs4t1_run_1|gpu_ss11|gpu_regular|PENDING|Priority|N/A|0:00|45:00
+63818825|fs4t1_run_3|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|45:00
+63818824|fs4t1_run_2|gpu_ss11|gpu_regular|PENDING|Dependency|N/A|0:00|45:00
+63792615|j139s_fits_2|regular_milan_ss11|regular_1|PENDING|None|2026-12-24T04:30:43|0:00|2:00:00
+63792618|j139s_rfits_1|regular_milan_ss11|regular_1|PENDING|None|2026-12-24T04:30:43|0:00|2:00:00
+63792627|j139s_pilot_5|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792626|j139s_pilot_4|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792625|j139s_pilot_3|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792624|j139s_pilot_2|regular_milan_ss11|regular_1|PENDING|Dependency|N/A|0:00|2:00:00
+63792622|j139s_rfits_2|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|2:00:00
+63792611|j139s_pairs_5|regular_milan_ss11|regular_1|RUNNING|None|2026-12-24T04:23:39|7:04|2:00:00
+63792614|j139s_fits_1|regular_milan_ss11|regular_1|RUNNING|None|2026-12-24T04:23:39|7:04|2:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63792615|j139s_fits_2|PENDING|None|2026-12-24T04:30:43
+63792618|j139s_rfits_1|PENDING|None|2026-12-24T04:30:43
+63792622|j139s_rfits_2|PENDING|None|N/A
+63792624|j139s_pilot_2|PENDING|Dependency|N/A
+63792625|j139s_pilot_3|PENDING|Dependency|N/A
+63792626|j139s_pilot_4|PENDING|Dependency|N/A
+63792627|j139s_pilot_5|PENDING|Dependency|N/A
+63818823|fs4t1_run_1|PENDING|Priority|N/A
+63818824|fs4t1_run_2|PENDING|Dependency|N/A
+63818825|fs4t1_run_3|PENDING|Dependency|N/A
+63818826|fs4t1_readout_main|PENDING|Dependency|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.14M |      10.00M |          91.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== end
+connect rc 0; local end 2026-12-24T12:30:43Z
