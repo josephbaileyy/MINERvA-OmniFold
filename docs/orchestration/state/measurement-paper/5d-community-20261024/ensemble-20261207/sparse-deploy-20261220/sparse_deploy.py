@@ -192,8 +192,9 @@ def entries(rev: str, which: str) -> list[str]:
 def import_closure(rev: str, start, which: str, cone_rev: str | None = None) -> tuple[set, dict, dict]:
     """Follow every import statement (module level or lazy) from the start files: a name is resolved, in sys.path
     order, against <importer dir>, DEPLOY_PATH[which], the dirs the importer names literally, and ALWAYS (as X.py or
-    X/__init__.py, by explicit path). Returns (files followed, {unresolved name: importers}, {name: (repo file found
-    OUTSIDE the cone, importer, "lazy"|"top")}). The stdlib is skipped; an unresolved name is third-party."""
+    X/__init__.py, by explicit path). Returns (files followed, {unresolved name: importers}, {name: {(repo file found
+    OUTSIDE the cone, importer, "lazy"|"top")}}, every importer kept). The stdlib is skipped; an unresolved name is
+    third-party, or a repo module in a folder this function does not search: the caller reviews both."""
     cone_dirs = cone(cone_rev or rev, which)
     seen, todo, unresolved, outside = set(), sorted(start), {}, {}
     while todo:
@@ -222,7 +223,7 @@ def import_closure(rev: str, start, which: str, cone_rev: str | None = None) -> 
                 if inc:
                     todo.append(inc[0])
                 else:
-                    outside.setdefault(m, (hit[0], f, "lazy" if ind else "top"))
+                    outside.setdefault(m, set()).add((hit[0], f, "lazy" if ind else "top"))
     return seen, unresolved, outside
 
 

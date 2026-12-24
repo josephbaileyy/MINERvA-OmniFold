@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 PKG = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PKG.parent / "sparse-deploy-20261220"))
@@ -67,6 +68,32 @@ class TheList(unittest.TestCase):
                  re.findall(rf"{re.escape(sd.APKG)}/tables/rosters/[A-Za-z0-9_.-]+",
                             sd.show(REV, f"{sd.APKG}/tables/arrays-a-{c}.json"))}
         self.assertEqual({p for p, t in sd.types(REV, named).items() if t == "blob"} - set(NEEDS), set())
+
+    def planted(self, rel, text):
+        """mk.derive at REV as if the program ``rel`` ended with ``text``."""
+        show = sd.show
+        with mock.patch.object(sd, "show", lambda rev, f: show(rev, f) + (text if f == rel else "")):
+            return mk.derive(REV)
+
+    def test_an_import_the_copy_cannot_serve_is_refused_by_name(self):
+        f = f"{E}/class-verifier-20261209/class_verify_f0.py"
+        where = 'sys.path.insert(0, str(HERE.parents[6] / "nd-unfolding/evw5d"))\n'
+        for text, *names in (
+                ("\n" + where + "import evw5d_mutation\n", "evw5d_mutation", "nd-unfolding/evw5d/evw5d_mutation.py"),
+                ("\n" + where + "import evw5d\n", "evw5d", "outside the copy"),      # reviewed for another importer only
+                ("\n" + where + "def g():\n    import evw5d\n", "evw5d", "outside the copy"),
+                ("\nimport no_such_module_here\n", "no_such_module_here", "not found")):
+            with self.subTest(names[0], text=text[-30:]), self.assertRaises(mk.Refused) as e:
+                self.planted(f, text)
+            for n in (*names, f):
+                self.assertIn(n, str(e.exception))
+        with self.assertRaises(mk.Refused):                 # the reviewed importer, but no longer inside a function
+            self.planted("nd-unfolding/ensemble/ensemble_data.py", "\nimport evw5d\n")
+
+    def test_a_file_named_beside_the_program_is_on_the_list(self):
+        d = f"{E}/f0-class-verify-20261219"
+        got = self.planted(f"{d}/verify_f0_class.py", '\nX = HERE / "README.md"\nY = HERE / "not-tracked.json"\n')
+        self.assertEqual(set(got) - set(NEEDS), {f"{d}/README.md"})
 
     def test_every_path_is_in_the_folders_copied(self):
         out = [p for p in NEEDS if not sd.in_cone(p.rstrip("/"), CONE, p.endswith("/"))]

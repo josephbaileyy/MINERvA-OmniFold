@@ -11,7 +11,8 @@ is first checked against deploy-needs.txt, as login_verify.sh checks it. Exit 0 
 
 The verify cone holds no test and no fixture, so TEST_SUPPORT adds folders, which could hide a gap. --trace (strace)
 answers that: it lists what each program OTHER than a test file (the guard, the verifiers, the logins' shell) opens in
-the copy outside the bound cone, and any such path fails the run. --drop leaves one folder out: the run must fail and
+the copy outside the bound cone, and any such path fails the run. It sees files opened by their full path; it does not
+see a relative path, a file opened through an open folder, or a mere check that a file exists. --drop leaves one folder out: the run must fail and
 name what is missing.
 """
 from __future__ import annotations

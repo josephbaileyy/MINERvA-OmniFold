@@ -1186,9 +1186,11 @@ The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else 
 `deploy-cone.txt` now names the ten folders the job reads: 2,768 files and folders at that commit. The limit is 4,000.
 
 **The list.** `deploy-needs.txt` holds every path the job reads. `../sparse-deploy-20261220/make_deploy_needs.py` derives
-it from the bound files, their imports, the guard's constants and the class tables' rosters; nobody edits it. It is a
-bound file. After the checkout and before any job, the login stops with the names of the listed paths that the copy
-lacks. In f0 mode it also looks for the gate receipt the GO names, which no list can hold.
+it from the bound files, their imports, the guard's constants, the class tables' rosters and the tracked files a program
+names beside itself; nobody edits it. The program refuses, with the name, an import that leads out of the ten folders or
+is found nowhere. So a new import of that kind also fails GitHub's checks. The list is a bound file. After the checkout and before any job, the login stops with the names of the listed paths that the copy
+lacks. In f0 mode it also looks for the gate receipt the GO names, which no list can hold. A file that isn't committed
+yet isn't on the list: `samecode-validation.json` joins it with its commit, and until then f0 refuses in the job.
 
 **After a change** to a bound file, an import or a class table: `git add` it, run `make_deploy_needs.py`, `git add` the
 list, then run `fill_verify_pins.py`. `tests/test_deploy_needs.py` runs in GitHub's checks and fails on a stale list, a
@@ -1211,8 +1213,8 @@ Three launchers carry lines copied from this login as text and make their own co
 `purity139-20261222` and in `small139-20261222`, each with its own `cone.txt`.
 
 **Evidence.** `t4_sparse_suites.py --cone verify --trace` replays 17 test files in a copy of the ten folders plus test
-fixtures and traces every program they start. A path opened outside the ten folders by anything but a test fails the
-run. With `--drop FOLDER` the same run fails and names what is missing. `tests/mutants_deploy_needs.py` plants faults in
+fixtures and traces every program they start. A file opened by its full path outside the ten folders, by anything but a
+test, fails the run. With `--drop FOLDER` the same run fails and names what is missing. `tests/mutants_deploy_needs.py` plants faults in
 the login's check, the list and the derivation. The receipts are in `../sparse-deploy-20261220/receipts/`.
 
 ## The run periods are verified in parts (PERIODS-PARTS-1222, eav139, 2026-12-22)
