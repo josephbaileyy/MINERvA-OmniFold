@@ -248,6 +248,38 @@ class Whole(World):
             self.assertIn("not positive", f["w"]["joint_not_evaluated_because"])
             self.assertNotEqual(f["q3"]["joint"], "not evaluated")
 
+    def test_the_signs_of_the_lateral_shifts_are_used(self):
+        """Each lateral band's two endpoints change places and its sign turns: nothing else may change. Without the signs every shift would turn."""
+        real = H.read
+
+        def turned(*a):
+            w = real(*a)
+            for b in M.sa.LATERAL_BANDS:
+                one, two = (f"lat_{b}_{i}_b-_j-" for i in (0, 1))
+                w["got"][one], w["got"][two] = w["got"][two], w["got"][one]
+                w["signs"][b] = -w["signs"][b]
+            return w
+        self.assertEqual(self.read("straight")[0], 0)
+        with mock.patch.object(H, "read", turned):
+            self.assertEqual(self.read("turned")[0], 0)
+        self.assertEqual(*((self.d / k / "bins.tsv").read_text() for k in ("straight", "turned")))
+
+    def test_the_largest_bias_is_the_largest_in_sigma(self):
+        real = H.measure
+
+        def other(*a):
+            r = real(*a)
+            for t in v.TUNES:
+                for x in r["tunes"][t].values():
+                    x["bias"], x["sigma"] = np.full(len(x["bias"]), 0.001), np.full(len(x["bias"]), 0.01)
+                    x["bias"][:2], x["sigma"][0] = (0.05, -0.02), 0.1                    # half a sigma, and two
+            return r
+        with mock.patch.object(H, "measure", other):
+            self.assertEqual(self.read("bias")[0], 0)
+        for f in self.result("bias")[1]["facts"].values():
+            for y in f["tunes"].values():
+                self.assertEqual((y["largest_bias"]["bias"], round(y["largest_bias"]["in_sigma"], 9)), (-0.02, -2.0))
+
     def test_a_condition_that_fails_at_one_tune_leaves_the_other(self):
         real, n = v.conditioning, []
 
@@ -269,7 +301,7 @@ class Whole(World):
 
 class Units(World):
     def test_joint_tests_targets_and_noise_are_in_units_of_sigma(self):
-        seen, real = [], {"targets": v.targets, "counts": v.counts, "noise": replica_noise.replica_noise}
+        seen, drawn, real = [], [], {"targets": v.targets, "counts": v.counts, "noise": replica_noise.replica_noise}
         unit = lambda C: bool(np.abs(np.diag(C) - 1).max() < 1e-12)  # noqa: E731
 
         def watch(name, matrix):
@@ -285,11 +317,16 @@ class Units(World):
             if len(C) != 16:
                 self.assertGreater(np.abs(E).max(), 1e-3)                              # cross-section units would be 1e-39
             return watch("counts", lambda a: a[1])(E, C, joint)
-        with mock.patch.object(v, "targets", watch("targets", lambda a: a[0]["C"])), mock.patch.object(v, "counts", errors), \
+
+        def targets(at, seed, joint, n):
+            drawn.append(n)
+            return watch("targets", lambda a: a[0]["C"])(at, seed, joint, n)
+        with mock.patch.object(v, "targets", targets), mock.patch.object(v, "counts", errors), \
                 mock.patch.object(replica_noise, "replica_noise", watch("noise", lambda a: a[0]["C"])), mock.patch.object(h, "control6", lambda x: {"pass": True}):
             rc, log = self.read("units")
         self.assertEqual(rc, 0, log)
         self.assertEqual({x: seen.count(x) for x in seen}, {("targets", True): 10, ("counts", True): 10, ("noise", True): 10, ("counts cells", False): 2})
+        self.assertEqual(drawn, [H.N_VECTORS] * 10)
 
     def test_a_very_small_bin_keeps_its_joint_test_and_every_count(self):
         real = H.read
@@ -379,6 +416,29 @@ class Ends(World):
             doc = {**json.loads((self.d / "muon-step-readout.json").read_text()), "A": A}
             (self.d / "changed-readout.json").write_text(json.dumps(doc))
             self.stops("ar23: these functions don't give the readout's counts", readout={"A": A}, muon={"readout_sha256": digest(self.d / "changed-readout.json")})
+            A = copy.deepcopy(self.A)
+            A["g18"]["grade"]["joint_count"] += 1
+            doc = {**json.loads((self.d / "muon-step-readout.json").read_text()), "A": A}
+            (self.d / "changed-readout.json").write_text(json.dumps(doc))
+            self.stops("g18: these functions don't give the readout's counts", readout={"A": A}, muon={"readout_sha256": digest(self.d / "changed-readout.json")})
+            self.stops("not the one of this class and readout", muon={"class_verdict_sha256": "0"})
+            self.stops("a member was not made from the 139 input", pins={**self.pins, "pins": {**self.pins["pins"], "input_npz": {**self.pins["pins"]["input_npz"], "sha256": "c3" * 32}}})
+            minos = f"lat_{M.sa.MINOS}_1_b-_j-"
+            for word, files in (("two lateral endpoints share an input", self.swap("lat_BeamAngleX_0_b-_j-")),
+                                ("the MINOS factors were made for another flux", self.swap(minos, meta={"input_npz_sha256": "b" * 64}, normalization={"flux_cv_sha256": "0"}))):
+                (self.d / "changed-files.json").write_text(json.dumps(files))
+                self.stops(word, **{"data-files": self.d / "changed-files.json", "expect-data-files-sha256": digest(self.d / "changed-files.json")})
+            z = dict(np.load(self.asm))
+            np.savez(self.d / "other-assembly.npz", **{**z, "U": z["U"][::-1]})
+            self.stops("the assembly has other cells", assembly=self.d / "other-assembly.npz",
+                       pins={**self.pins, "pins": {**self.pins["pins"], "assembly": {**self.pins["pins"]["assembly"], "sha256": digest(self.d / "other-assembly.npz")}}})
+            rebuilt = H.rebuilt
+
+            def wider(t, where, *a):
+                r = rebuilt(t, where, *a)
+                return {**r, "sigma": r["sigma"] * 1.001} if where == "own" else r
+            with mock.patch.object(H, "rebuilt", wider):
+                self.stops("control 4: sigma differs between the two binnings")
             with mock.patch.object(h, "check_sums", side_effect=v.Stop("the spectra's sums differ by 1")):
                 self.stops("sums differ")
         with mock.patch.object(run, "git", lambda *a: ["M x"] if a[0] == "status" else []):
