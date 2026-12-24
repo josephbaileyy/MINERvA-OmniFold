@@ -2,11 +2,11 @@
 """Write the files of C4's development launch, or check them (c4-dev-20261224). Run it on the final code.
 
     python3 -B mk_c4dev.py --private DIR smoke [--check]
-    python3 -B mk_c4dev.py --private DIR main --records FILE --nodes N --time HH:MM:00 [--used H] [--budget H] [--ruled TEXT] [--check]     FILE: the smoke's records.json, as fetched
+    python3 -B mk_c4dev.py --private DIR main --records FILE --nodes N --time HH:MM:00 [--used H] [--lanes N] [--budget H] [--ruled TEXT] [--check]     FILE: the smoke's records.json, as fetched
     python3 -B mk_c4dev.py --private DIR redo1..redo9 --records FILE --earlier FILE [FILE ..] --nodes N --time HH:MM:00 --used H [--lanes N] [--cleared TEXT]
         [--aside TEXT] [--budget H] [--ruled TEXT] [--check]
         --earlier: records.json of every stage since the smoke, for the largest peak and time; --used: node-hours of all jobs so far, from sacct;
-        --lanes: fewer than the rule gives; --cleared: who allowed a redo after a STOP, and when; --aside: who allowed that a product
+        --lanes: fewer than the rule gives, in main only with --ruled, and then --budget limits what the job can be charged, not its price; --cleared: who allowed a redo after a STOP, and when; --aside: who allowed that a product
         without its loss file is set aside and its row runs again, and when; --used: what all jobs so far were charged; in main
         only if there was more than the smoke; --ruled: the director's ruling, for a --budget other than 8 node-hours or a job in which not all rows can start
     python3 -B mk_c4dev.py --private DIR products [--check]
@@ -168,7 +168,7 @@ def generate(private: Path, stage: str, rec=None, nodes=None, tl=None, used=None
         import json
         docs = [json.loads(e) for e in earlier]
         budget = budget or records.BUDGET
-        p = records.plan(json.loads(rec), records.N_ROWS, docs, nodes, int(3600 * hours(tl)), used, budget, lanes)
+        p = records.plan(json.loads(rec), records.N_ROWS, docs, nodes, int(3600 * hours(tl)), used, float("inf") if stage == "main" and lanes else budget, lanes)
         print(json.dumps(p), file=sys.stderr)
         if [d["stage"] for d in docs] != (["main"] + [f"redo{i}" for i in range(1, int(stage[4:]))] if stage != "main" else []):
             raise SystemExit("--earlier: the records of main and of every redo so far, in order")
@@ -190,7 +190,7 @@ def generate(private: Path, stage: str, rec=None, nodes=None, tl=None, used=None
                 + "".join(f"[ \"$(sha256sum < {n}/records.json)\" = '{sha(b)}  -' ] || stop \"the records of {n} are not the ones this job was planned from\"\n"
                           for n, b in (("smoke", rec), *((d["stage"], e) for d, e in zip(docs, earlier))))
                 + (f"# after a STOP; allowed by: {' '.join(cleared.split())}\n" if cleared else "")
-                + (f"# limit {budget:g} node-hours; ruled by: {' '.join(ruled.split())}\n" if ruled else "") +
+                + (f"# limit {budget:g} node-hours{f' for what is charged, with {lanes} rows at once on a node' if stage == 'main' and lanes else ''}; ruled by: {' '.join(ruled.split())}\n" if ruled else "") +
                 f'sha256sum -c --quiet --strict sent.sha256 || stop "a sent file changed"\n'
                 f'[ ! -e "$STAGE" ] && [ ! -e "$STAGE.jobid" ] || stop "stage $STAGE was already submitted"\n'
                 '[ ! -e k1/SHA256SUMS ] || stop "K1 is already complete"\n')
@@ -213,7 +213,7 @@ def main(argv=None) -> int:
     ap.add_argument("stage")
     ap.add_argument("--records", type=Path)
     ap.add_argument("--nodes", type=int, choices=range(1, 11))
-    ap.add_argument("--time", choices=[f"{h:02}:{m:02}:00" for h in range(1, 7) for m in (0, 30)])
+    ap.add_argument("--time", choices=[f"{h:02}:{m:02}:00" for h in range(1, 7) for m in (0, 15, 30, 45)])
     ap.add_argument("--budget", type=float)
     ap.add_argument("--ruled")
     ap.add_argument("--used", type=float)
@@ -228,8 +228,8 @@ def main(argv=None) -> int:
     if not re.fullmatch(r"smoke|main|redo[1-9]|products", a.stage) or (a.records is None) == bool(re.match("main|redo", a.stage)):
         raise SystemExit("the stage is smoke, main, redo1 to redo9 or products; --records belongs to main and redo")
     redo = a.stage.startswith("redo")
-    if (a.earlier is not None) != redo or redo and a.used is None or a.used is not None and a.records is None or (a.lanes or a.cleared or a.aside) and not redo:
-        raise SystemExit("--used and --earlier belong to a redo, both, and --used also to main; --lanes, --cleared and --aside only to a redo")
+    if (a.earlier is not None) != redo or redo and a.used is None or a.used is not None and a.records is None or (a.cleared or a.aside) and not redo or a.lanes and not (redo or a.stage == "main" and a.ruled):
+        raise SystemExit("--used and --earlier belong to a redo, both, and --used also to main; --cleared and --aside only to a redo; --lanes to a redo, and to main with --ruled")
     if any((x is None) == (a.records is not None) for x in (a.nodes, a.time)) or a.budget is not None and not a.ruled or a.ruled and a.records is None:
         raise SystemExit("--nodes and --time belong to main and redo; another --budget needs the director's ruling as --ruled")
     rc = 0
