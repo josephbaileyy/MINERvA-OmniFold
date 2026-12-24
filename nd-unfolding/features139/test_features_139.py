@@ -414,13 +414,16 @@ class Processes(unittest.TestCase):
             self.skipTest("one CPU")
         M.side_by_side({"a": self.py(code), "b": self.py(code)}, self.d, 1)
         self.assertEqual([json.loads((self.d / f"{x}.log").read_text()) for x in "ab"], [[have[0]], [have[1]]])
+        self.assertEqual(sorted(os.sched_getaffinity(0)), have)                  # and this process has all of its own again
         with self.assertRaisesRegex(M.Stop, "fewer than"):
             M.side_by_side({"c": self.py(code)}, self.d, len(have) + 1)
 
     def test_a_failure_stops_after_all_have_ended(self):
+        have = os.sched_getaffinity(0)
         with self.assertRaisesRegex(M.Stop, r"failed: a \(exit 3\)$"):
             M.side_by_side({"a": self.py("raise SystemExit(3)"), "b": self.py(f"import time; time.sleep(1); open({str(self.d / 'end')!r}, 'w')")}, self.d, 1)
         self.assertTrue((self.d / "end").exists())
+        self.assertEqual(os.sched_getaffinity(0), have)
 
     def test_the_command_is_this_program(self):
         a = types.SimpleNamespace(npz="N", bkg="B", ratio="R", out="O")
