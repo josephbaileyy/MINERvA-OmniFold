@@ -35,7 +35,8 @@ repository; Joseph decides about their release. No NERSC step was needed.
   `meta` is a JSON text with the sha256 of every input and program.
 - **Where it comes from:** the events' prior weights and true variables, by moving the 17 events at a cell edge. It isn't a copy of the run's own array. `nd-unfolding/weights139/completeness_139.py` repeats the
   whole measurement and writes the file only if the result is `weights139.json` again.
-- **Checked a second time without these programs:** the weights with this array give the sixteen reported cells to 7.1e-11, and each fine cell to 5.8e-8. With completeness 1 the cells are off by up to 3.3e-6.
+- **Checked a second time without these programs:** the weights with this array give the sixteen reported cells to 7.1e-11; with completeness 1 they are off by up to 3.3e-6.
+  In a single fine cell the difference is at most 5.8e-8; that number is from `weights139.json`.
 - **Don't use the `completeness` in `constants.npz` with these weights.** That one is version 1's. It has another value in 30 fine cells, is 0 in 4 fine cells that have events here, and isn't 0 in 5 that have none.
   The edges, the volumes and the flux in `constants.npz` are the right ones.
 
