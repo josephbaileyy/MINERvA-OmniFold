@@ -27,18 +27,21 @@ repository; Joseph decides about their release. No NERSC step was needed.
   each run, such as the job number. The record is run.json `30f564ee…` in `refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out`. A repeat on a second node gave the same weights bit for bit
   (`central139-20261222/README.md`).
 
-## The completeness as a file
+## Grid, constants and completeness in one file
 
-`completeness139.npz`, sha256 `143228a86595238d0a5e84e53f6fcc6950374e24def34bee8b14075c56b7d81a`, is version 2's completeness for the released weights. PRELIMINARY, like everything here.
+`grid139.npz`, sha256 `947cdde018bfbeecd523c9a668f76d16bd066e63c42dfd349a8d5572703a8446`, holds everything that turns the released weights into cross sections. PRELIMINARY, like everything here.
+`constants.npz` (`d2aac066…`) isn't needed beside it.
 
-- **Array:** `completeness`, shape (14, 16, 7, 7, 6), `float64`. Axes: pT, p_parallel, E_avail, q3, W, with the edges `edges_0` to `edges_4` of `constants.npz` (`d2aac066…`). 0 where a fine cell has no event, as there.
-  `meta` is a JSON text with the sha256 of every input and program.
-- **Where it comes from:** the events' prior weights and true variables, by moving the 17 events at a cell edge. It isn't a copy of the run's own array. `nd-unfolding/weights139/completeness_139.py` repeats the
-  whole measurement and writes the file only if the result is `weights139.json` again.
-- **Checked a second time without these programs:** the weights with this array give the sixteen reported cells to 7.1e-11; with completeness 1 they are off by up to 3.3e-6.
+- **Copied from `constants.npz`, bit for bit:** `edges_0` to `edges_4`, `flux`, `data_pot`, `n_nucleons`, `cm2_per_m2`, `volume`, `fine_to_cell`. Each is the one that version 2 uses:
+  the edges, the flux, the exposure and the number of nucleons are those of the 139.57 MeV run, the volumes are the products of the bin widths, and `fine_to_cell` is worked out again from the sixteen cells' definition.
+- **New:** `completeness`, shape (14, 16, 7, 7, 6), `float64`. Axes: pT, p_parallel, E_avail, q3, W. 0 where a fine cell has no event.
+  It comes from the events' prior weights and true variables, by moving the 17 events at a cell edge. It isn't a copy of the run's own array.
+- **`meta`:** a JSON text with the units, the sha256 of the event file whose rows the weights belong to, and the sha256 of every input and program.
+- **How it was made:** `nd-unfolding/weights139/grid_139.py` repeats the whole measurement and writes the file only if the result is `weights139.json` again. A second run gave the same bytes.
+- **Checked a second time without these programs:** the weights, the table and this one file give the sixteen reported cells to 7.1e-11; with completeness 1 they are off by up to 3.3e-6.
   In a single fine cell the difference is at most 5.8e-8; that number is from `weights139.json`.
-- **Don't use the `completeness` in `constants.npz` with these weights.** That one is version 1's. It has another value in 30 fine cells, is 0 in 4 fine cells that have events here, and isn't 0 in 5 that have none.
-  The edges, the volumes and the flux in `constants.npz` are the right ones.
+- **Left out: version 1's arrays.** `constants.npz` also holds version 1's cross section and completeness. Its `completeness` doesn't belong to these weights: it has another value in 30 fine cells,
+  is 0 in 4 fine cells that have events here, and isn't 0 in 5 that have none.
 
 ## The same rows as the two-dimensional weights
 
