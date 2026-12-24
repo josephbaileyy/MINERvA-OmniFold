@@ -61,3 +61,31 @@ sense. Both are reported, and neither is chosen after the fact.
 
 **Cost of the real read:** about 7 columns × ~33M rows of one file. That is seconds to minutes on one dtn or
 compute step, below 0.05 CPU node-h. Lane time after the GO: about 3 h (run, receipt, read).
+
+## 2026-12-24: the same readout on version 2's event file
+
+**Decision:** the director, K117-LOCAL-1224. The readout above stays word for word: primary number, profiles, slope, exclusions, and "descriptive".
+`eavail_k_check.py` is unchanged (`386419d6…`) and does the whole analysis. Only the reading part is new: `k_check_v2_events.py`, with
+`test_k_check_v2_events.py`. **It runs once, and only after `review`'s written yes that names its sha256 and the columns.**
+
+- **File:** version 2's event file at home, sha256 `3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f`. It is the older dump of
+  `nd-unfolding/sbatch_nn_dump_5d.sh`, in which `nd-unfolding/eavail139_patch.py --rows legacy` changed the true E_avail and `denom_nd` only
+  (receipt: `v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203`). Its true E_avail uses a charged-pion mass of 139.57 MeV. The 5D
+  omnifile above uses 135 MeV.
+- **Order of the columns:** pT, p∥, E_avail, q3, W, from the dump's `--axes eavail,q3,W` (`eavail139/binding1/EAVAIL139-BINDING-1.md`, line 76).
+- **Columns read, simulation only:** true pT, true p∥ and true E_avail (columns 0 to 2 of `MCgen`), reconstructed E_avail (column 2 of `MCreco`),
+  `pass_reco`, `pass_truth`, `w_truth`, `w_reco`. q3 and W lie in the same two arrays; they pass through the unzipping buffer and are not kept.
+  Every other array is refused by name.
+- **The rows are not the same as those named above:**
+  - `pass_reco` is `sim_pass` and also asks for finite reconstructed pT and p∥ inside the reported ranges (`read_signal_legacy` in
+    `eavail139_patch.py`). Reconstructed events outside the ranges are therefore missing here.
+  - Values that are not finite are stored as -9999. A reconstructed E_avail like that is counted under `sim_eavail_sentinel`, a true one under
+    `truth_negative`, and a true pT or p∥ under `outside_truth_box`. None is used, as in the declared readout; only the names of the counts differ.
+  - The 2,801 events whose true q3 or W is not finite (KNOWN_ISSUES 76) are in the file and are used, also as in the declared readout.
+  - The file holds only events inside the true or the reconstructed ranges. The readout uses only events inside the true ranges, so this changes
+    nothing beyond the count of all rows.
+  - Both weights carry one common exposure factor, which cancels in every ratio.
+  - pT, p∥ and E_avail are stored in single precision.
+- **`pass_truth`** enters no number. It is compared with the readout's own true ranges, and the differences are counted (`box_check`).
+- **Before the approval,** limitation-resolver opened the file once and printed the names, types and shapes of all its arrays, the two data arrays
+  included. No value was read. The program doesn't depend on it: the layout also follows from `eavail139_patch.py`.
