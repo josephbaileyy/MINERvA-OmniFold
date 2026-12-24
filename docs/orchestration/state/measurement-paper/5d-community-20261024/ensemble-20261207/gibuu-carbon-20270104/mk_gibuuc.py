@@ -5,7 +5,7 @@ Built with gencmp139-20261222's own builder and scripts, which ran as reviewed o
 replacement below, so that a reader sees the whole difference.
 INPUTS-139.sha256   that package's list without the GENIE and NuWro files: only what gibuu_C12 reads, and the direction pools
 submit_remote.sh    its login step with this job's name and files, and a look for GiBUU itself before anything is submitted
-connect_gibuuc.sh   its launcher with this package's name, digests and OUT folder
+connect_gibuuc.sh   its launcher with this package's name, digests and OUT folder, and the hub's NERSC-STOP file as one gate more
 """
 import importlib.util
 import re
@@ -21,11 +21,24 @@ sha = M.sha
 OURS = ("job.sh", "cards139.py", "balance139.py", "shift139.py")
 N_PINS = 80 + 1 + 1 + 1 + 1 + 6 + 12            # event files, flux, jobcard, product, phi_t, pools, converters
 NOT_READ = re.compile(r"genie|nuwro|xsec_graphs|flux_mefhc|flux_phi_t")
-LOOK = '''# GiBUU itself, its input mirror, and the flux file: there and readable, or nothing is submitted
+LOOK = r'''# GiBUU itself, its flux file and its input folder: there, readable and whole, or nothing is submitted
 GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
 [ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || stop "GiBUU is not on CVMFS here"
 [ -d "$P/gbi/" ] && [ -r "$P/gbi/" ] || stop "the input mirror $P/gbi is missing"
+# gbi is a link to a writable copy on scratch, which removes files that nobody has read for 56 days and leaves the folders. So every file of
+# GiBUU's own input folder must be in the copy with the same size. This reads names and sizes only; more files in the copy are fine.
+sizes() { ( set -o pipefail; find -L "$1/" -type f -printf '%s %P\n' | LC_ALL=C sort ); }
+own=$(sizes "$GH/buuinput2019") && [ -n "$own" ] || stop "cannot list GiBUU's own input folder"
+copy=$(sizes "$P/gbi") || stop "cannot list the input mirror"
+lost=$(LC_ALL=C comm -23 <(printf '%s\n' "$own") <(printf '%s\n' "$copy")) || stop "cannot compare the input mirror"
+echo "input mirror: $(readlink -f "$P/gbi"), $(wc -l <<< "$copy") files; GiBUU's own folder has $(wc -l <<< "$own")"
+if [ -n "$lost" ]; then
+  echo "missing in the mirror, or there with another size: $(wc -l <<< "$lost") (at most 40 shown: size, name)"; sed -n 1,40p <<< "$lost"
+  stop "the input mirror is not whole; making it again is a step of its own"
+fi
 '''
+
+STOPGATE = '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }\n'      # feat139's
 
 
 def edit(text, pairs):
@@ -66,7 +79,10 @@ def connect(sl, sf):
     return edit(text.replace("connect_gencmp139.sh", "connect_gibuuc.sh"), [
         ("# Table IV's generator rebuild at DEF 139: the launcher (gencmp139-20261222)", "# GiBUU on carbon: the launcher (gibuu-carbon-20270104)"),
         ("# by mk_gencmp139.py from arrays-a's connect_arrays_a.sh;", "# by mk_gibuuc.py with gencmp139-20261222's builder from arrays-a's connect_arrays_a.sh;"),
-        ("OUTROOT=/Users/josephbailey/ibu-chi-data/gencmp139", "OUTROOT=/Users/josephbailey/ibu-chi-data/gibuuc"),
+        ("Its gates, snapshot and step are unchanged.", "One gate more: the hub's NERSC-STOP file."),
+        ("REPOROOT=$HERE/../../../../../../..\n", "REPOROOT=$HERE/../../../../../../..\nSTOPFILE=/home/agent/director-tools/hub/NERSC-STOP\n"),
+        ('[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]]', STOPGATE + '[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]]'),
+        ("OUTROOT=/Users/josephbailey/ibu-chi-data/gencmp139", "OUTROOT=/Users/josephbailey/lr-data/gibuuc"),
         ('"$PWN" =~ ^gencmp139-', '"$PWN" =~ ^gibuuc-'), ("not a gencmp139 PW name", "not a gibuuc PW name")]).encode()
 
 

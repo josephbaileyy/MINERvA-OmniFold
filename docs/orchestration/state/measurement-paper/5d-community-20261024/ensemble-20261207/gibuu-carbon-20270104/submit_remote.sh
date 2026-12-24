@@ -10748,10 +10748,21 @@ def main():
 if __name__ == "__main__":
     main()
 @@END-OF-SENT-FILE@@
-# GiBUU itself, its input mirror, and the flux file: there and readable, or nothing is submitted
+# GiBUU itself, its flux file and its input folder: there, readable and whole, or nothing is submitted
 GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
 [ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || stop "GiBUU is not on CVMFS here"
 [ -d "$P/gbi/" ] && [ -r "$P/gbi/" ] || stop "the input mirror $P/gbi is missing"
+# gbi is a link to a writable copy on scratch, which removes files that nobody has read for 56 days and leaves the folders. So every file of
+# GiBUU's own input folder must be in the copy with the same size. This reads names and sizes only; more files in the copy are fine.
+sizes() { ( set -o pipefail; find -L "$1/" -type f -printf '%s %P\n' | LC_ALL=C sort ); }
+own=$(sizes "$GH/buuinput2019") && [ -n "$own" ] || stop "cannot list GiBUU's own input folder"
+copy=$(sizes "$P/gbi") || stop "cannot list the input mirror"
+lost=$(LC_ALL=C comm -23 <(printf '%s\n' "$own") <(printf '%s\n' "$copy")) || stop "cannot compare the input mirror"
+echo "input mirror: $(readlink -f "$P/gbi"), $(wc -l <<< "$copy") files; GiBUU's own folder has $(wc -l <<< "$own")"
+if [ -n "$lost" ]; then
+  echo "missing in the mirror, or there with another size: $(wc -l <<< "$lost") (at most 40 shown: size, name)"; sed -n 1,40p <<< "$lost"
+  stop "the input mirror is not whole; making it again is a step of its own"
+fi
 n=0; miss=0
 while read -r _ p; do
   case "$p" in "@PW@/"*) p=$PW/${p#"@PW@/"} ;; esac

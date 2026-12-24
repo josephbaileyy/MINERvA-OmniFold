@@ -26,7 +26,7 @@ def adapted():
     src = (PKG.parent / "gencmp139-20261222/tests/test_gencmp139.py").read_text()
     for old, new, n in (("connect_gencmp139.sh", "connect_gibuuc.sh", 4), ("mk_gencmp139.py", "mk_gibuuc.py", 1), ("gencmp139-", "gibuuc-", None),
                         ("JobName=gencmp139 ", "JobName=gibuuc ", 1), ("5 gencmp139 RUNNING", "5 gibuuc RUNNING", 1), ("-n gencmp139", "-n gibuuc", 1),
-                        ("124 listed", "102 listed", 1), ("        assert tail != rest[i:]\n",
+                        ("124 listed", "102 listed", 1), ("OUTROOT=f\"{self.d}/out\"", "STOPFILE=f\"{self.d}/NERSC-STOP\", OUTROOT=f\"{self.d}/out\"", 1), ("        assert tail != rest[i:]\n",
                          f"        assert tail != rest[i:]\n        assert tail.count({GH!r}) == 1\n        tail = tail.replace({GH!r}, f'GH={{self.d}}/gh')\n", 1),
                         ('        (self.d / "flux.dat").write_text("x")\n', '        (self.d / "flux.dat").write_text("x")\n        gibuu_there(self)\n', 1)):
         if n is not None and src.count(old) != n:
@@ -45,7 +45,10 @@ def gibuu_there(case):
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("x")
     exe.chmod(0o755)
-    (case.ps / "gbi").mkdir()
+    (case.d / "gh/buuinput2019/a b.dat.bz2").write_text("three")
+    T.shutil.copytree(case.d / "gh/buuinput2019", case.ps / "tree/buuinput_local")
+    (case.ps / "tree/buuinput_local/unpacked.dat").write_text("more than GiBUU's own")
+    (case.ps / "gbi").symlink_to(case.ps / "tree/buuinput_local")
 
 
 T = adapted()
@@ -61,8 +64,29 @@ class Submit(T.Submit):
                 self.assertIn("STOP GiBUU is not on CVMFS here", r.stdout)
                 (self.d / "away").rename(gone)
                 T.shutil.rmtree(self.pw())
-        (self.ps / "gbi").rmdir()
-        self.assertIn("the input mirror", self.submit().stdout)
+        (self.ps / "gbi").unlink()
+        self.assertIn("gbi is missing", self.submit().stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_the_input_mirror_must_be_whole(self):
+        r = self.submit()                                              # whole, with one file more than GiBUU's own folder
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn(f"input mirror: {self.ps}/tree/buuinput_local, 3 files; GiBUU's own folder has 2", r.stdout)
+        self.log.unlink()
+        f = self.ps / "tree/buuinput_local/a b.dat.bz2"
+        for how, line in ((lambda: f.write_text("four"), "5 a b.dat.bz2"), (f.unlink, "5 a b.dat.bz2"),
+                          (lambda: T.shutil.rmtree(self.ps / "tree/buuinput_local/neutrino"), "1 neutrino/MINERvA_MEflux.dat")):
+            T.shutil.rmtree(self.pw())
+            how()
+            r = self.submit()
+            self.assertEqual((r.returncode, self.calls()), (2, []), r.stdout)
+            self.assertIn(f"\n{line}\n", r.stdout)
+            self.assertIn("STOP the input mirror is not whole", r.stdout)
+
+    def test_a_folder_that_cannot_be_listed_stops(self):
+        T.shutil.rmtree(self.d / "gh/buuinput2019/neutrino")
+        (self.d / "gh/buuinput2019/a b.dat.bz2").unlink()
+        self.assertEqual(self.submit(edit=(' && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ]', "")).returncode, 2)
         self.assertEqual(self.calls(), [])
 
 
@@ -71,7 +95,12 @@ class Rebuild(T.Rebuild):
 
 
 class Launcher(T.Launcher):
-    pass
+    def test_the_stop_file(self):
+        (self.d / "NERSC-STOP").write_text("")
+        for x in ("submit",), ("fetch", "gibuuc-20270104T010203Z"):
+            r = self.go(self.sha, T.TOKEN, *x)
+            self.assertEqual((r.returncode, "no new NERSC step" in r.stdout), (3, True), r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists(), "it connected")
 
 
 class Generated(unittest.TestCase):

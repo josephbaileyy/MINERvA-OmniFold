@@ -36,6 +36,12 @@ have two struck nucleons and GiBUU writes one, so their balance means nothing.
 No outcome changes the printed prediction by itself. C1 and C2 are tests, not corrected predictions. The loss is measured before
 rescattering; what rescattering does to it isn't tested. The cause of the loss isn't either.
 
+## GiBUU's input folder
+GiBUU reads its inputs from a writable copy on scratch, behind the short link `/pscratch/sd/j/josephrb/gbi`. Scratch removes files that nobody has
+read for 56 days, and the folders stay. So the login step compares the copy with GiBUU's own folder on CVMFS, every file by name and size, and submits
+nothing if one is missing or differs (`review`, 2026-12-24). `3d-unfolding/genie/sbatch_gibuu_mirror.sh` makes the copy, a plain rsync. Making it
+again is a step of its own, with its own signed line; don't use that script as it is, because it also starts 80 carbon runs.
+
 ## Commands
 ```
 python3 -I -B mk_gibuuc.py --check                       # the generated files are current
@@ -46,5 +52,5 @@ python3 -B tests/test_package.py                         # submit, whole job, fe
 ./connect_gibuuc.sh <its sha256> <cov2d token> fetch gibuuc-<UTC> [--check-only]
 python3 -B evaluate139.py <repository> balance.json shift139.npz <new file>
 ```
-The fetch prints the logs and records, and `shift139.npz` in base64. OUT is committed unread and opened after cov2d's CLEAN line.
+The fetch prints the logs and records, and `shift139.npz` in base64. OUT is `/home/agent/lr-data/gibuuc/`; it is committed unread and opened after cov2d's CLEAN line.
 A control that fails is reported. Nothing is changed and repeated without a new form.

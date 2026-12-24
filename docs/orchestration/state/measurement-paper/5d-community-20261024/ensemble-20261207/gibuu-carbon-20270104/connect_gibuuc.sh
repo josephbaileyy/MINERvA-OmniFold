@@ -1,6 +1,6 @@
 #!/bin/bash
 # GiBUU on carbon: the launcher (gibuu-carbon-20270104): ONE attached connect to saul per call. GENERATED
-# by mk_gibuuc.py with gencmp139-20261222's builder from arrays-a's connect_arrays_a.sh; do not hand-edit. Its gates, snapshot and step are unchanged.
+# by mk_gibuuc.py with gencmp139-20261222's builder from arrays-a's connect_arrays_a.sh; do not hand-edit. One gate more: the hub's NERSC-STOP file.
 #   connect_gibuuc.sh <sha256 of this file named in the GO> <cov2d window token> submit [--check-only]
 #   connect_gibuuc.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
 # submit makes one new PW, writes the package's code there and submits ONE debug job; fetch prints its logs and record. The
@@ -21,13 +21,14 @@ LOCK=/Users/josephbailey/.cov2d/window.lock
 CERT=/Users/josephbailey/.ssh/nersc-cert.pub
 KEY=/Users/josephbailey/.ssh/nersc
 NUSER=josephrb
-OUTROOT=/Users/josephbailey/ibu-chi-data/gibuuc
+OUTROOT=/Users/josephbailey/lr-data/gibuuc
 CAFF="/usr/bin/caffeinate -is"
 PERL=/usr/bin/perl
 STAT=/usr/bin/stat
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../../..
+STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
 # --- end of the block
 # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
 # portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
@@ -96,7 +97,7 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=c07ea1d8a2b637b17b7018668e5341407b116804a8d5df921d46ca66bd3f92ef
+SL_SHA=c7197717f96ce60e4948492952d076946842a89b1a68934dd4f7ed026e0dbc36
 SF_SHA=e7150903e3716de764e30df632dfe463f4d210cdc49f6a3fc3db7da017d889ae
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
@@ -111,6 +112,7 @@ case "$MODE" in
   *) echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
+[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
