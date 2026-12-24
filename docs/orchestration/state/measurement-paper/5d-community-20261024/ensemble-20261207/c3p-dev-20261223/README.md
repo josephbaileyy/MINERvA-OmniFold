@@ -1,8 +1,8 @@
 # C3′'s development runs K1: the launch (c3p-dev-20261223)
 
-**State on 24 December: the smoke has run (job 63792870), `main` is submitted (job 63797011), and the launcher that brings the results home is prepared.** estimators. In the code C3′ is called `C3P`.
+**State: K1 is complete, and no setting of C3′ passes it: the verdict is STOP (see "The result of K1"). The director has ended C3′.** estimators, 24 December. In the code C3′ is called `C3P`.
 
-**The limit is now 11.0 node-hours, not 6.8** (the director, ruling C3P-LIMIT-1224, 24 December). Where the text below says 6.8, 11.0 holds. It was decided from the smoke's exit codes, times and memory only; nobody has read a result.
+**The limit is now 11.0 node-hours, not 6.8** (the director, ruling C3P-LIMIT-1224, 24 December). Where the text below says 6.8, 11.0 holds. It was decided from the smoke's exit codes, times and memory only; nobody had read a result then.
 - **The smoke:** six rows, all with exit code 0, 0.34 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 1193, 918, 936, 817, 802 from the smallest c to the largest, and 713 for B0. Largest peak 14.9 GiB.
 - **Price at factor 3:** 10.99 node-hours with the smoke.
 - **`main`:** 3 nodes for at most 3.5 hours, 8 lanes on each. That is at most 10.5, or 10.84 with the smoke. All 114 rows can start if they take 2.5 times as long as in the smoke; at 3.5 times, 77 can.
@@ -16,6 +16,30 @@
 - No further value is added after the first row, whatever it shows.
 - B0 runs again here, as clarification 8 asks: 20 rows, about 0.8 node-hours. B0's runs for C2 aren't pooled with these.
 - Whether a fit that stops early shifts the result was tested for C2's fits only, not for C3′'s.
+
+## The result of K1
+`smooth_rest.py --candidate C3P select k1`, run on 24 December on the 120 results. **No setting passes, so its verdict is STOP.** The director ended C3′ the same day: no further value of c, no second look, no gate. (The form for the results names `smooth_select.py`. What was called is `smooth_rest.py`, which loads the pinned `smooth_select.py`.)
+
+The criterion (s5e's C3): over the 20 pseudo-experiments, none of the 153 reported numbers has a mean residual above 3.6 standard errors, and none has |mean pull| > 0.5 together with |t| > 3.
+
+| Setting | Numbers with abs(t) > 3.6, of 153 | Largest abs(t) | Median abs(mean residual), 42 EW cells | Largest, 42 EW cells | K1 |
+|---|---|---|---|---|---|
+| c 0.01 | 147 | 226.0 | 1.06% | 13.81% | fail |
+| c 0.001 | 114 | 65.0 | 0.30% | 3.11% | fail |
+| c 0.0001 | 71 | 18.0 | 0.16% | 0.55% | fail |
+| c 0.00001 | 57 | 11.9 | 0.15% | 0.56% | fail |
+| c 0.000001 | 41 | 10.1 | 0.10% | 0.49% | fail |
+| B0, for comparison | 56 | 8.6 | 0.11% | 0.28% | fail; decides nothing |
+
+- **B0 is the older refinement** (100 trees, 8 leaves), run again for comparison. It isn't today's refinement (R: 400 trees, 31 leaves), which didn't run here. B0's five numbers match `s5e/cand/dev_receipt.json`, so its committed numbers stay the reference.
+- **An independent check:** `review` recomputed pass or fail for every class with its own program and agrees on all of them.
+- **A second calculation** by `estimators` of the counts, medians and maxima gives the same values. It uses `review`'s `functionals()`, so it isn't independent of `review`'s program.
+- **No coverage of C3′:** in `table.json` all pulls, and with them `cov68`, `cov95` and their pooled values, are formed with B0's sigma, not with C3′'s own. The mean pulls serve K1's rule; the coverages decide nothing. The results index lists them as "coverage68" and "coverage95" all the same. For the same reason B0's pooled 68% value is 0.649 here and 0.613 in `s5e/cand/dev_receipt.json`, which used R's sigma.
+- **Not tested:** whether C3′'s fits had converged where they stopped. That was looked at for two of C2's fits and for none of C3′'s.
+- **The runs:** 120 of 120 rows with a result, all with exit code 0, no refusal, no redo. Smoke and `main` (job 63797011) used 6.04 of 11.0 node-hours.
+
+`k1/` holds `table.json`, `selection.json`, both job records and the sha256 of the 120 results (`SHA256SUMS.txt`). None holds a configuration value.
+Logs: `receipts/c3p-main-20261224` and `receipts/c3p-products-20261224` (branches).
 
 ## Stages
 Each stage has its own launcher, form and GO, and so has each fetch.

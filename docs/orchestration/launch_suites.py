@@ -146,6 +146,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
         "The small proton run (login route, one debug job)",
+    # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
+        "Larger generator samples, measuring job (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

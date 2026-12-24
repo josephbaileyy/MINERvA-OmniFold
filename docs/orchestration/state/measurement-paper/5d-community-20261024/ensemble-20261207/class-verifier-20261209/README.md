@@ -959,3 +959,25 @@ commit, validations and input manifest, and the 7 wrapper files batch 1 recorded
 **The mutant runner** scores any time limit NO RESULT, never killed (the director, 2026-12-22). An R mutant now runs
 its own suite only. P1 to P28 cover the binding and `--part`; J1 to J51 cover the join.
 `mutants-class-verify-run24-join.txt`: R23 and all of P and J, 80 of 80 killed at `6217181c`.
+
+## The 139 model spread's class report (`class_verify_ms139.py`, fs4-readout, 2026-12-24)
+
+The class has 6 members (job 63525711) and a repeat of each on another node (job 63525712). `class_verify_ms139.py` puts their
+60 files into one folder, writes the manifest and the table of the repeats, and calls `class_verify_roster139.py --kind B`:
+
+```
+python3 -I -B class_verify_ms139.py --copy <home copy>/unpacked/ensemble-ms139-20261218 --root NEWDIR --out NEWDIR
+```
+
+- **Files.** 36 come from the home copy, the 12 run records from the run's committed fetch, the 6 main products from
+  `../cmodel139-20261222`'s committed fetch, and 6 are the repeats' side files, which the run's fetch lists at the main runs' sha256.
+  Every file must have the sha256 and size in the run's fetch.
+- **Two validations.** `class_verify_roster139.py` takes one `--expect-validation-sha256`. This class has two by design: the
+  135 run's `ms_genie_mec` for the four data members and its `ms_closure_nuwro` for the two closure members
+  (`../model-spread-139-20261218/README.md`). Each record is checked against the pin of its own row in the table the job ran.
+  Nothing else in the verifier's checks is changed.
+- **Exit codes.** 0 PASS, 2 refused (no report), 3 a check failed (the report is written).
+
+**State.** Not yet run on the real products and side files: someone else reads the program first. The tests' `RealFiles` have
+checked the 12 real run records. Tests: `test_class_verify_ms139.py` (25). Mutants: `mutants-class-verify-ms139-run1.txt`, 34 of 34 killed.
+If a check fails on the real files, the report is committed as it is, and the director and ibu-chi are told the same hour.

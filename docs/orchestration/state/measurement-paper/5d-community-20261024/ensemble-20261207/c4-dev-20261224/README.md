@@ -1,11 +1,11 @@
 # C4's development runs K1: the launch (c4-dev-20261224)
 
-**State on 24 December: the smoke (job 63800632) and `main` (job 63808121) have run, all 140 rows have a result, and the launcher that brings the results home (`products`) is prepared.** estimators.
+**State: K1 is complete, and no network of C4 passes it: the verdict is STOP (see "The result of K1"). The director has ended C4.** estimators, 24 December. Smoke: job 63800632; `main`: job 63808121.
 
 **`main` as it ran:** 136 of 136 rows with exit code 0, no refusal, 4.87 node-hours, with the smoke 5.08 of 12.0. The rows took 0.95 times as long as in the smoke on average and 1.15 times at most. Largest peak 10.62 GiB. Until all of this was known, nobody had read a loss or a result.
 
 **The limit is now 12.0 node-hours, not 8.0** (the director, ruling C4-LIMIT-1224, 24 December, before the smoke). Where the text below says 8.0, 12.0 holds.
-- **The smoke:** four rows, all with exit code 0, 0.21 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 569 for 3 × 128, 549 for 2 × 128, 482 for 3 × 32, 427 for B0. Largest peak 10.48 GiB. torch used 32 threads without `MKL_DYNAMIC`. Nobody has read a loss or a result.
+- **The smoke:** four rows, all with exit code 0, 0.21 node-hours (`k1/records-smoke.json`, as fetched). Seconds: 569 for 3 × 128, 549 for 2 × 128, 482 for 3 × 32, 427 for B0. Largest peak 10.48 GiB. torch used 32 threads without `MKL_DYNAMIC`.
 - **`main`:** 3 nodes for at most 3 hours 15 minutes, 4 lanes on each, as in the smoke (the director, ruling C4-ROWS4-1224, 24 December). That is at most 9.75, or 9.96 with the smoke. A redo has what is left of the 12.0.
 - **Why 4 lanes and not 8:** 4 rows of 32 threads are 128 threads on a node with 128 hardware threads. With 8, C2's own rows took 2.6 times as long as with 4 (3.4 at most), so a node got less done per hour. For torch 8 aren't measured. The memory rule below would give 8.
 - **Limit and price:** the 12.0 hold for what is charged. Three times the smoke's time, the price below, comes to 14.9 with 4 lanes; that factor was made for 8 and doesn't count here.
@@ -21,6 +21,32 @@
 - I had read C2's K1 results before I wrote this package. The six networks and all settings were fixed before that (amendment 2, `../fix-study-20261209/FIX-STUDY-DECLARATION-AMENDMENT-2.md`).
 - Epochs (20) and batch size (4096) can only be changed before the first row, and only by an amendment. The timing fit led to none.
 - B0 runs again here, as clarification 8 asks: 20 rows, about 0.8 node-hours. Its runs for C2 and C3′ aren't pooled with these.
+
+## The result of K1
+`smooth_rest.py --candidate C4 select k1`, run on 24 December on the 140 results. **No network passes, so its verdict is STOP.** The director ended C4 the same day: no other setting, no second look, no K2, K3 or gate.
+
+The criterion (s5e's C3): over the 20 pseudo-experiments, none of the 153 reported numbers has a mean residual above 3.6 standard errors, and none has |mean pull| > 0.5 together with |t| > 3.
+
+| Network | Numbers with abs(t) > 3.6, of 153 | Largest abs(t) | Median abs(mean residual), 42 EW cells | Largest, 42 EW cells | K1 |
+|---|---|---|---|---|---|
+| 3 layers of 128 | 14 | 10.1 | 0.12% | 0.81% | fail |
+| 3 layers of 64 | 19 | 10.8 | 0.15% | 0.88% | fail |
+| 3 layers of 32 | 26 | 11.2 | 0.12% | 0.94% | fail |
+| 2 layers of 128 | 14 | 9.0 | 0.07% | 0.71% | fail |
+| 2 layers of 64 | 27 | 10.8 | 0.08% | 0.85% | fail |
+| 2 layers of 32 | 29 | 11.6 | 0.06% | 0.88% | fail |
+| B0, for comparison | 56 | 8.6 | 0.11% | 0.28% | fail; decides nothing |
+
+- **B0 is the older refinement** (100 trees, 8 leaves), run again for comparison. It isn't today's refinement (R: 400 trees, 31 leaves), which didn't run here. B0's five numbers match `s5e/cand/dev_receipt.json`, so its committed numbers stay the reference.
+- **An independent check:** `review` recomputed pass or fail for every class with its own program and agrees on all of them. It didn't know this verdict.
+- **A second calculation** by `estimators` of the counts, medians and maxima gives the same values. It uses `review`'s `functionals()`, so it isn't independent of `review`'s program.
+- **No coverage of C4:** in `table.json` all pulls, and with them `cov68`, `cov95` and their pooled values, are formed with B0's sigma, not with a network's own. The mean pulls serve K1's rule; the coverages decide nothing. The results index lists them as "coverage68" and "coverage95" all the same. For the same reason B0's pooled 68% value is 0.649 here and 0.613 in `s5e/cand/dev_receipt.json`, which used R's sigma.
+- **The loss per epoch** was a readout and decided nothing. It is in `table.json` under each network's `loss_per_epoch` (mean, smallest and largest of the 20 runs). Nobody had read it when the verdict was made.
+- **Two sums:** `k1_products_sha256sums` in `selection.json` (ebb6708e…) is that of the list with the 140 results only. `k1/SHA256SUMS.txt` (1f763917…) also lists the 120 loss files.
+- **The runs:** 140 of 140 rows with a result, all with exit code 0, no refusal, no redo. Smoke and `main` used 5.08 of 12.0 node-hours.
+
+`k1/` holds `table.json`, `selection.json`, both job records and the sha256 of the 140 results and 120 loss files (`SHA256SUMS.txt`). None holds a configuration value.
+Logs: `receipts/c4-smoke-20261224`, `receipts/c4-main-20261224` and `receipts/c4-products-20261224` (branches).
 
 ## Stages
 Each stage has its own launcher, form and GO, and so has each fetch.
@@ -72,6 +98,7 @@ As C3′'s and C2's (`../c2-dev-20261223/README.md`, "How a job works"), except 
 
 ## Tests
 - **`tests/test_c4dev.py`** runs all stages at the real paths in a closed box. Real there: the submit scripts, the job, `smooth_rest.py`, and in the smoke both programs, with torch if the test's Python has it. Made up: the inputs. Stand-ins: Slurm, conda, LightGBM, ROOT, the number of CPUs, the torch folder, and in `main` the two programs.
+- **`tests/test_result_sums.py`** tests `result_sums.py`, which hashed the results of C3′ and C4 again and wrote both `k1/SHA256SUMS.txt`.
 - **`tests/test_ends.py`** has the rehearsals that end badly: a failed row, a lost loss file, the end of the time, another torch, a changed file. It uses the box of `test_c4dev.py`.
 - **`tests/test_programs.py`** runs `test_smooth_rest.py`, `test_smooth_dev.py`, `test_smooth_select.py` and `test_smooth_c4_timing.py`, which no other check on GitHub names.
 - 22 faults planted by hand in the changed parts were all caught.
