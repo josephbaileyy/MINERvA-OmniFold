@@ -30,6 +30,7 @@ import numpy as np
 _ND = Path(__file__).resolve().parent
 if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
+import sigma_units as units  # noqa: E402
 import v2_covcmp as v  # noqa: E402
 import v2_covcmp_run as R  # noqa: E402
 import v2_hadronic_cov as h  # noqa: E402
@@ -41,6 +42,7 @@ _V2 = "docs/orchestration/state/v2-20261130/"
 EMPTY = _V2 + "hadronic-cov135-20261224/empty-135/empty.json"
 PINS = {
     "declaration": (_V2 + "hadronic-cov135-20261224/DECLARATION.md", "94b1cd51ac2e412de8064158b7b6336905587da4794f1dfb2d61fadbd06bdb46"),
+    "amendment": (_V2 + "hadronic-cov135-20261224/AMENDMENT-1.md", "2a5ab4c3b6b07211453741f801735b5976a3e2ca4008ba6afd2cce224d1a44bf"),
     "sixteen": (_V2 + "v2-covcmp-20261222/projection/run-20261223/readout.json", "5f63a97f0672a835ae02ee077a1f0f49be49e518035e148696c9f586cc260b2c"),
     "empty139": ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-projection-20261222/run-139/empty/empty.json",
                  "c4654203b19ca84f7caaa30021a05c1d69e078b15cb45305a1245ea9a5e15934"),
@@ -140,7 +142,7 @@ class Place(R.Place):
 
 
 def control5(got: dict, w_flux, signs: dict, want: dict) -> dict:
-    """The sixteen cells of the same files, by the same functions, against what V2-COVCMP committed."""
+    """The sixteen cells of the same files, by the same functions, against what V2-COVCMP committed. In cross-section units, as there."""
     st = v.shared_stats()
     for t in v.TUNES:
         r, c = R.one_tune(t, "cells", got, w_flux, signs), want[t]
@@ -160,12 +162,14 @@ def measure(got: dict, w_flux, signs: dict, lists: dict) -> dict:
         use[s] = bins[s]["use"]
         cut = {n: {**{k: {s: g[k][s][use[s]]} for k in ("X", "T") if k in g}, "draw": g["draw"]} for n, g in got.items()}
         ran = {t: R.one_tune(t, s, cut, w_flux, signs) for t in v.TUNES}
-        cond = {t: v.conditioning(ran[t]["at"]["C"], R.N_STAT) for t in v.TUNES}
+        cond = {t: units.conditioning(ran[t]["at"], R.N_STAT) for t in v.TUNES}
         joint = bins[s]["joint_allowed"] and all(c["holds"] for c in cond.values())
         for t, r in ran.items():
+            u = units.in_sigma(r["at"])                        # Amendment 1: coverage, target and noise in units of each bin's sigma
             T, (b, se) = r["T"].mean(axis=0), st.bias(r["raw"], r["T"])
-            res[t][s] = {"at": r["at"], "bias": b, "bias_se": se, "spread": st.spread(r["after"], r["T"]), "sigma": r["sigma"] / T, "noise_free_bias": r["noise_free"],
-                         "conditioning": cond[t], "covered": v.counts(r["after"] - r["T"], r["at"]["C"], joint), "target": v.targets(r["at"], SEEDS[t][i], joint, R.N_VECTORS)}
+            res[t][s] = {"at": u, "bias": b, "bias_se": se, "spread": st.spread(r["after"], r["T"]), "sigma": r["sigma"] / T, "noise_free_bias": r["noise_free"],
+                         "conditioning": cond[t], "covered": v.counts((r["after"] - r["T"]) / u["sigma"], u["C"], joint),
+                         "target": v.targets(u, SEEDS[t][i], joint, R.N_VECTORS)}
     says = h.verdicts({t: {s: r["covered"] for s, r in x.items()} for t, x in res.items()},
                       {t: {s: {"bins": r["target"]["bins_used"], "joint": r["target"]["joint_used"]} for s, r in x.items()} for t, x in res.items()}, use, LIMITS)
     for t in v.TUNES:
@@ -231,7 +235,8 @@ def run(a) -> dict:
         need(there(p), f"{p.name} is not there, so it cannot be read")
     code, files = R.code_record(), R.Files()                   # before anything is read, so that a problem with git cannot end the run late
     controls: dict = {"6": h.control6(LIMITS)}
-    pinned(files, "declaration")
+    for k in ("declaration", "amendment"):
+        pinned(files, k)
     for k in ("declaration", "file_list", "h2_definition", "flux_constraint"):
         files.repo(k)
     lists, want = committed_list(files), json.loads(pinned(files, "sixteen"))["sixteen_cells_from_the_reruns_no_verdict"]

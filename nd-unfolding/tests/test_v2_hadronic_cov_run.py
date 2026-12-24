@@ -101,7 +101,7 @@ class Run(World):
         self.assertFalse([x for ln in out["bins.tsv"].splitlines()[1:] for x in ln.split("\t") if "." in x and len(x) > 8 and x in log])
         rows, r, c = R.rows_of(out["bins.tsv"].encode()), json.loads(out["readout.json"]), json.loads(out["controls.json"])
         self.assertEqual({k: x["pass"] for k, x in c["controls"].items() if k != "classes"}, dict.fromkeys("123456", True))
-        for name in ("nd-unfolding/v2_hadronic_cov_run.py", "nd-unfolding/v2_hadronic_cov.py", "nd-unfolding/replica_noise.py", "nd-unfolding/v2_covcmp.py"):
+        for name in ("nd-unfolding/v2_hadronic_cov_run.py", "nd-unfolding/v2_hadronic_cov.py", "nd-unfolding/replica_noise.py", "nd-unfolding/sigma_units.py", "nd-unfolding/v2_covcmp.py"):
             self.assertEqual(c["code_sha256"][name], sha((v.REPO / name).read_bytes()))
         self.assertEqual(len(rows), 111)
         self.assertEqual([(x["spectrum"], x["bin"], x["eavail_bin"], x["q3_bin"], x["w_bin"]) for x in rows if x["state"] != "tested"], [("eavail_q3", "42", "6", "0", "-")])
@@ -177,6 +177,37 @@ class Run(World):
         self.assertEqual((rc, len(n)), (0, 10), log)
         for s, x in json.loads((self.d / "one-tune/readout.json").read_text())["spectra"].items():
             self.assertEqual((x["joint"], [x["tunes"][t]["joint"]["covered"] for t in v.TUNES]), ("not evaluated", [None, None]), s)
+
+    def test_a_very_small_bin_keeps_the_joint_test(self):
+        real = R.read_all
+
+        def small(*a):
+            got = real(*a)
+            for g in got.values():
+                for k in ("X", "T"):
+                    if k in g:
+                        g[k]["w"][2] *= 1e-7
+            return got
+        self.assertEqual(self.go("as-made")[0], 0)
+        seen = []                                              # the target and the noise get every bin in units of its own sigma
+
+        def watched(f):
+            def g(at, *a, **k):
+                seen.append((f.__name__ if hasattr(f, "__name__") else "noise", float(np.abs(np.diag(at["C"]) - 1).max()) < 1e-12))
+                return f(at, *a, **k)
+            return g
+        with mock.patch.object(R, "read_all", small), mock.patch.object(v, "targets", watched(v.targets)), mock.patch.object(N, "replica_noise", watched(N.replica_noise)):
+            rc, log = self.go("small")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(sorted(seen), [("noise", True)] * 10 + [("targets", True)] * 10)
+        a, b = (json.loads((self.d / f"{n}/readout.json").read_text())["spectra"] for n in ("as-made", "small"))
+        for t in v.TUNES:
+            x, y = a["w"]["tunes"][t], b["w"]["tunes"][t]
+            self.assertEqual([z["conditioning"]["rank_in_cross_sections"] for z in (x, y)], [6, 5])      # the earlier form would have cancelled the test
+            self.assertEqual((y["conditioning"]["rank"], y["conditioning"]["holds"]), (6, True))
+            self.assertEqual([y["joint"][k] for k in ("covered", "low")], [x["joint"][k] for k in ("covered", "low")])
+            self.assertAlmostEqual(y["joint"]["target"], x["joint"]["target"], delta=0.002)
+        self.assertEqual({s: x for s, x in a.items() if s != "w"}, {s: x for s, x in b.items() if s != "w"})
 
     def test_a_negative_central_value_at_one_place(self):
         real = R.read_all
