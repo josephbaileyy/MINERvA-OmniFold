@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 900 nice -n 19 bash -s copy joint139setup-20261224T001458Z 5607e8bd49919d490500a017af0068439bf70c9919da8a1efda73081b171d506
