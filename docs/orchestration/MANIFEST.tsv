@@ -49265,6 +49265,7 @@ docs/orchestration/state/v2-20261130/ll5d-139-20261222/AMENDMENT-1.md	tracked	MA
 docs/orchestration/state/v2-20261130/ll5d-139-20261222/COVERAGE139-PRICE.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECISIONS-20261223.md	tracked	MACHINE	state-artifact	v2-20261130	20261223	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ll5d-139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/FIVE-TRUTHS-AMENDMENT-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/RESULT-SENTENCES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/RESULT-SPECTRA.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -49276,16 +49277,23 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after-result-1.tx
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after-thin-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after_result.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after_thin.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover_second.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover_sentences.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover_spectra.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/mark-bins-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/mark_bins.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/marks.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/second-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/second-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/sentences-2.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/sentences-2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/sentences-first-run-wrong-W.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share-below08-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share_below08.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/fig2_heatmaps_data.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
