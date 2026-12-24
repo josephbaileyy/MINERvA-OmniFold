@@ -1390,41 +1390,78 @@ def a3r16_v1(*keys):
     return vals[0] if len(vals) == 1 else vals
 
 
-# Sec. 4.3's W recovery clause (E2; Joseph via desk 2026-12-19T10:25:56Z, "1 all 2 add 3 yes", relayed and verified by
-# director-note): "residual 0.180 of the injected feature, limit 0.20" is the 5D injected-W closure's primary bottom line
-# (OUTCOME-20261013-5d-injected-w-closure-pass.md; job 59719296), committed as closure_5d_w_bottom_line.json and pinned
-# here by sha256 (the OUTCOME's score JSON 5141558b...6888).
+# Sec. 4.2's sentences on the W injection test (E2; Joseph via desk 2026-12-19T10:25:56Z, "1 all 2 add 3 yes", relayed and
+# verified by director-note). Re-bound 2026-12-24 (version 2, #2872): the test repeated at 139.57 MeV, five seeds, of which seed 42
+# decides (w-injection-139-20261223/DECLARATION.md b83a50be, sections 4 and 5). The words are tier3-design's.
+WINJ_REL = "v2-20261130/w-injection-139-result-20261224/result_139.json.txt"
+WINJ_SHA = "ad376d1a7220b31aa8bd8226b1f980009a2f8bcbe6e56d0bc35cc9a8a3295757"
+WINJ_OVERRIDE = None  # the self-test plants altered record bytes here
+# The 135 MeV test (OUTCOME-20261013-5d-injected-w-closure-pass.md; job 59719296), still printed as "gave 0.180".
 WREC_REL = "wclosure-5d-20261012/closure_5d_w_bottom_line.json"
 WREC_SHA = "5141558b4541fb4d45f63a79fa4ad5073857f0101081e7b1830cd438193d6888"
-WREC_OVERRIDE = None  # the self-test plants altered record bytes here
+WREC_OVERRIDE = None  # and here
+W_LIMIT = 0.20
 
 
-def _w_recovery(s: dict[str, str]) -> bool:  # printed 0.180 and 0.20 are the pinned record's ratio and tol, a PASS
+def _winj() -> list[dict] | None:
+    """The five fits at 139.57 MeV, seed 42 first, or None. Residual and ratio are formed again from each fit's W spectrum."""
+    raw = WINJ_OVERRIDE if WINJ_OVERRIDE is not None else (STATE / WINJ_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != WINJ_SHA:
+        return None
+    d = json.loads(raw)
+    fits, top = d["fits"], d["untrained"]["injected_minus_1_W"][1]
+    good = (d["schema"] == "w-injection-139/1" and d["rule"] == "the ratio of seed 42 is below 0.2" and d["outcome"] == "meets its criterion"
+            and [f["seed"] for f in fits] == [42, 52, 62, 72, 82] and d["untrained"]["feature_bins"] == [1]
+            and all(f["feature_bins"] == [1] and len(f["unfolded_over_reference_W"]) == 6 and len(f["unfolded_over_reference_eavail_W"]) == 7
+                    and abs(f["injected"] - top) < 1e-9 and abs(f["residual"] - (1 - f["unfolded_over_reference_W"][1])) < 1e-9
+                    and abs(f["ratio"] - f["residual"] / f["injected"]) < 1e-9 for f in fits))
+    return fits if good else None
+
+
+def _wrec() -> dict | None:
+    """The 135 MeV test's record, or None."""
     raw = WREC_OVERRIDE if WREC_OVERRIDE is not None else (STATE / WREC_REL).read_bytes()
     if hashlib.sha256(raw).hexdigest() != WREC_SHA:
+        return None
+    d = json.loads(raw)
+    b = d["primary_bottom_line"]
+    return d if b["verdict"] == "PASS" and b["tol"] == W_LIMIT and abs(b["residual"] / b["injected"] - b["ratio"]) < 1e-9 else None
+
+
+def _w_recovery(s: dict[str, str]) -> bool:
+    """0.179 for seed 42, below 0.20; 0.179 to 0.180 for the five seeds; 0.180 at 135 MeV."""
+    fits, old = _winj(), _wrec()
+    if fits is None or old is None:
         return False
-    b = json.loads(raw)["primary_bottom_line"]
-    return (f"{b['ratio']:.3f}" == "0.180" and f"{b['tol']:.2f}" == "0.20" and b["ratio"] < b["tol"]
-            and b["verdict"] == "PASS" and abs(b["residual"] / b["injected"] - b["ratio"]) < 1e-9)
+    r = [f["ratio"] for f in fits]
+    return (f"{r[0]:.3f}" == "0.179" and r[0] < W_LIMIT and f"{min(r):.3f}" == "0.179" and f"{max(r):.3f}" == "0.180"
+            and f"{old['primary_bottom_line']['ratio']:.3f}" == "0.180")
+
+
+def _w_same_residual(s: dict[str, str]) -> bool:
+    """"The same residual within the spread between seeds": the 135 MeV ratio lies between the smallest and the largest of the five."""
+    fits, old = _winj(), _wrec()
+    return fits is not None and old is not None and min(f["ratio"] for f in fits) <= old["primary_bottom_line"]["ratio"] <= max(f["ratio"] for f in fits)
 
 
 W_DILUTE = "averages out in the $W$ projection"
 
 
 def _w_peak(s: dict[str, str]) -> bool:
-    """The peak bin of the injection test (tier3-design and the director, 2026-12-23): the injection raised it by 23%, the unfolded W
-    spectrum is 4.2% low there, 4.6% is allowed (the limit times the injected feature), all seven (E_avail, W) cells are low, by 2.2%
-    to 9.4%, and the record has no limit for them. The earlier claim, that the cells' shift averages out, stays out of the note."""
-    raw = WREC_OVERRIDE if WREC_OVERRIDE is not None else (STATE / WREC_REL).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != WREC_SHA:
+    """The peak bin, W from 1.1 to 1.4 GeV, with seed 42: the injection raised it by 23%, the unfolded W spectrum is 4.1% low there, 4.6% is
+    allowed (the limit times the injected feature), and its neighbors are 3.1% and 2.6% high. All seven (E_avail, W) cells are low with
+    every seed: by 2.2% to 9.2% with seed 42, by up to 9.4% with the others. The earlier claim, that the cells' shift averages out, stays
+    out of the note. The 135 MeV record gives the W edges, which this one doesn't list."""
+    fits, old = _winj(), _wrec()
+    if fits is None or old is None:
         return False
-    d = json.loads(raw)
-    b, low = d["primary_bottom_line"], 1 - d["w_marginal"]["unfolded_over_reference_per_bin"][1]
-    cells = [1 - row[1] for row in d["secondary_eavail_w"]["ratio_map"]]
-    return (d["primary_feature_bins"] == [1] and d["w_edges"][1:3] == [1.1, 1.4] and f"{100 * b['injected']:.0f}" == "23"
-            and f"{100 * low:.1f}" == "4.2" and abs(low - b["residual"]) < 1e-9 and f"{100 * b['tol'] * b['injected']:.1f}" == "4.6"
-            and low < b["tol"] * b["injected"] and len(cells) == 7 and f"{100 * min(cells):.1f}" == "2.2" and f"{100 * max(cells):.1f}" == "9.4"
-            and not {"tol", "verdict"} & set(d["secondary_eavail_w"])
+    f, w = fits[0], fits[0]["unfolded_over_reference_W"]
+    low = [[1 - row[1] for row in g["unfolded_over_reference_eavail_W"]] for g in fits]
+    return (old["w_edges"][1:3] == [1.1, 1.4] and f"{100 * f['injected']:.0f}" == "23" and f"{100 * f['residual']:.1f}" == "4.1"
+            and f"{100 * W_LIMIT * f['injected']:.1f}" == "4.6" and f["residual"] < W_LIMIT * f["injected"]
+            and f"{100 * (w[0] - 1):.1f}" == "3.1" and f"{100 * (w[2] - 1):.1f}" == "2.6"
+            and f"{100 * min(low[0]):.1f}" == "2.2" and f"{100 * max(low[0]):.1f}" == "9.2" and min(min(c) for c in low) > 0
+            and f"{100 * max(max(c) for c in low[1:]):.1f}" == "9.4"
             and not any(W_DILUTE in text(f, s) for f in ("sec3_strategy.tex", "sec4_closure.tex", "sec5_xsec.tex", "sec6_conclusions.tex")))
 
 
@@ -4159,17 +4196,23 @@ READABILITY_CLAIMS = [
      "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of the nominal closure "
      "criterion; the largest offset is 3.57.", lambda s: _closure153_meets(s)),
     # Retired 2026-12-23 (version 2): Sec. 6 (F), the quadrant sums against the separate 2D result. The sentence is gone.
-    ("Sec. 4.3 (E2): W within its recovery criterion, residual 0.180 of the injected feature against the limit 0.20 "
-     "(closure_5d_w_bottom_line.json sha256 5141558b, primary_bottom_line, PASS)", "sec4_closure.tex",
-     "For $W$ in 5D, the residual is 0.180 of the injected feature, within the limit of 0.20.", _w_recovery),
-    ("Sec. 4.2 (W peak): the peak bin, raised by 23%, is 4.2% low with 4.6% allowed, and its joint cells are 2.2% to 9.4% low "
-     "(closure_5d_w_bottom_line.json 5141558b)", "sec4_closure.tex",
-     "In the peak bin, $W$ from 1.1 to $1.4~\\mathrm{GeV}$, the injection raised the spectrum by $23\\%$. The unfolded spectrum stays $4.2\\%$ below the truth there, "
-     "with $4.6\\%$ allowed. Single joint cells can be further off. In the same $W$ bin, the $(E_{\\mathrm{avail}},W)$ cells stay $2.2\\%$ to $9.4\\%$ low. We set no limit for them.",
+    # Re-bound 2026-12-24 (version 2, #2872): the W injection test at 139.57 MeV. The labels keep their old section numbers.
+    ("Sec. 4.3 (E2): W within its recovery criterion at 139.57 MeV, residual 0.179 of the injected feature against the limit 0.20, 0.179 to "
+     "0.180 for five seeds (result_139.json.txt ad376d1a), and 0.180 at 135 MeV (closure_5d_w_bottom_line.json 5141558b)", "sec4_closure.tex",
+     "For $W$ in 5D, tested at \\SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to "
+     "0.180, and the same test at \\SI{135}{MeV} gave 0.180.", _w_recovery),
+    ("Sec. 4 (W masses): the 135 MeV residual lies within the five seeds' range at 139.57 MeV (ad376d1a, 5141558b)", "sec4_closure.tex",
+     "We have checked this only with the feature injected in $W$: at both masses, it leaves the same residual in the $W$ spectrum within the spread "
+     "between seeds.", _w_same_residual),
+    ("Sec. 4.2 (W peak): the peak bin, raised by 23%, is 4.1% low with 4.6% allowed, its neighbors are 3.1% and 2.6% high, and its joint cells "
+     "are 2.2% to 9.2% low, up to 9.4% with other seeds (result_139.json.txt ad376d1a)", "sec4_closure.tex",
+     "In the peak bin, $W$ from 1.1 to $1.4~\\mathrm{GeV}$, the injection raised the spectrum by $23\\%$. The unfolded spectrum stays $4.1\\%$ below the truth there, "
+     "with $4.6\\%$ allowed, and the bins on either side are $3.1\\%$ and $2.6\\%$ too high. Single joint cells can be further off. In the same $W$ bin, the "
+     "$(E_{\\mathrm{avail}},W)$ cells stay $2.2\\%$ to $9.2\\%$ low, and up to $9.4\\%$ with other seeds. We set no limit for them.",
      _w_peak),
-    ("Sec. 6 (W peak): the same four numbers (closure_5d_w_bottom_line.json 5141558b)", "sec6_conclusions.tex",
-     "In the five-axis $W$ injection test, run on the \\SI{135}{MeV} version of this analysis, the $W$ spectrum stayed $4.2\\%$ low in the "
-     "peak bin, within the $4.6\\%$ allowed (Sec.~\\ref{sec:higher-dimensional-closure}). The joint $(E_{\\mathrm{avail}},W)$ cells there stayed $2.2\\%$ to $9.4\\%$ low, and no limit was "
+    ("Sec. 6 (W peak): 4.1% low, 4.6% allowed, joint cells up to 9.4% low (result_139.json.txt ad376d1a)", "sec6_conclusions.tex",
+     "In the five-axis $W$ injection test, the $W$ spectrum stayed $4.1\\%$ low in the "
+     "peak bin, within the $4.6\\%$ allowed (Sec.~\\ref{sec:higher-dimensional-closure}). The joint $(E_{\\mathrm{avail}},W)$ cells there stayed up to $9.4\\%$ low, and no limit was "
      "set for them.", _w_peak),
     # Re-bound 2026-12-23 (version 2, #2768): the reported version's own nominal test. The words are tier3-design's and the
     # director's; the three printed numbers are read from the sentence and compared with the sixteen cells' record.
@@ -10526,22 +10569,26 @@ def self_test() -> int:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
         caught += 1; print("  caught      readability phrase changed")
-    # 2026-12-19 rows E2 and E3 (F left on 2026-12-23, with its sentence): each printed number reworded; the W
-    # record altered (ratio, tol, verdict) or its bytes changed (sha pin).
-    global WREC_OVERRIDE
-    i_w, i_c, i_p, i_6 = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
-                          for p in ("Sec. 4.3 (E2):", "Sec. 4.3 (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):"))
+    # 2026-12-19 rows E2 and E3 (F left on 2026-12-23, with its sentence): each printed number reworded. The two W
+    # records (139.57 and 135 MeV) altered, or their bytes changed (sha pin).
+    i_w, i_c, i_p, i_6, i_m = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
+                               for p in ("Sec. 4.3 (E2):", "Sec. 4.3 (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):", "Sec. 4 (W masses):"))
     for what, i, f, old, new in (
-            ("Sec. 4.3 (E2): residual 0.18", i_w, "sec4_closure.tex", "the residual is 0.180 of", "the residual is 0.18 of"),
+            ("Sec. 4.3 (E2): residual 0.180", i_w, "sec4_closure.tex", "the residual is 0.179 of", "the residual is 0.180 of"),
+            ("Sec. 4.3 (E2): seeds to 0.181", i_w, "sec4_closure.tex", "give 0.179 to 0.180, and", "give 0.179 to 0.181, and"),
+            ("Sec. 4.3 (E2): 0.179 at 135 MeV", i_w, "sec4_closure.tex", "\\SI{135}{MeV} gave 0.180.", "\\SI{135}{MeV} gave 0.179."),
+            ("Sec. 4 (W masses): no residual at either mass", i_m, "sec4_closure.tex", "it leaves the same residual in the $W$ spectrum", "it leaves no residual in the $W$ spectrum"),
             ("Sec. 4.3 (E2): limit 0.25", i_w, "sec4_closure.tex", "feature, within the limit of 0.20.", "feature, within the limit of 0.25."),
             ("Sec. 4.3 (E3): 3.5 standard errors", i_c, "sec4_closure.tex", "beyond 3.6 standard errors)",
              "beyond 3.5 standard errors)"),
-            ("Sec. 4.2 (W peak): 20% low", i_p, "sec4_closure.tex", "stays $4.2\\%$ below the truth", "stays $20\\%$ below the truth"),
+            ("Sec. 4.2 (W peak): 20% low", i_p, "sec4_closure.tex", "stays $4.1\\%$ below the truth", "stays $20\\%$ below the truth"),
+            ("Sec. 4.2 (W peak): the bins beside it too low", i_p, "sec4_closure.tex", "$3.1\\%$ and $2.6\\%$ too high", "$3.1\\%$ and $2.6\\%$ too low"),
+            ("Sec. 4.2 (W peak): the other seeds left out", i_p, "sec4_closure.tex", " low, and up to $9.4\\%$ with other seeds", " low"),
             ("Sec. 4.2 (W peak): 20% allowed", i_p, "sec4_closure.tex", "with $4.6\\%$ allowed", "with $20\\%$ allowed"),
             ("Sec. 4.2 (W peak): the claim that the shift averages out is back", i_p, "sec4_closure.tex",
              "We tested both with the \\estPurity{}", "The shift averages out in the $W$ projection. We tested both with the \\estPurity{}"),
             ("Sec. 6 (W peak): the cells meet a limit", i_6, "sec6_conclusions.tex", "low, and no limit was set for them", "low, within their limit"),
-            ("Sec. 6 (W peak): 4.2% read as the allowed offset", i_6, "sec6_conclusions.tex", "within the $4.6\\%$ allowed", "within the $4.2\\%$ allowed")):
+            ("Sec. 6 (W peak): 4.1% read as the allowed offset", i_6, "sec6_conclusions.tex", "within the $4.6\\%$ allowed", "within the $4.1\\%$ allowed")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   {what}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -10549,43 +10596,50 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  {what}"); ok = False
         else:
             caught += 1; print(f"  caught      {what}")
-    wraw = (STATE / WREC_REL).read_bytes()
-    wrec = json.loads(wraw)
-    for what, edit in (("a peak cell above 1", lambda d: d["secondary_eavail_w"]["ratio_map"][2].__setitem__(1, 1.022)),
-                       ("the W spectrum 2% low", lambda d: d["w_marginal"]["unfolded_over_reference_per_bin"].__setitem__(1, 0.98)),
-                       ("the limit 0.10", lambda d: d["primary_bottom_line"].__setitem__("tol", 0.10)),
-                       ("a verdict on the cells", lambda d: d["secondary_eavail_w"].__setitem__("verdict", "PASS"))):
-        d = json.loads(wraw); edit(d)
-        WREC_OVERRIDE, saved = json.dumps(d).encode(), globals()["WREC_SHA"]
-        globals()["WREC_SHA"] = hashlib.sha256(WREC_OVERRIDE).hexdigest()
+
+    def w_plant(name: str, edit, rows: tuple, what: str, pinned: bool = True) -> None:
+        """One altered record (WINJ or WREC), its sha256 pinned anew unless told otherwise: each of these rows must fail."""
+        nonlocal caught, ok
+        d = json.loads((STATE / globals()[name + "_REL"]).read_bytes()); edit(d)
+        saved, body = globals()[name + "_SHA"], json.dumps(d).encode()
+        globals()[name + "_OVERRIDE"] = body
+        if pinned:
+            globals()[name + "_SHA"] = hashlib.sha256(body).hexdigest()
         try:
             res = dict((r[0], r[1]) for r in evaluate(dict(base)))
         finally:
-            WREC_OVERRIDE = None; globals()["WREC_SHA"] = saved
-        for i in (i_p, i_6):
+            globals()[name + "_OVERRIDE"], globals()[name + "_SHA"] = None, saved
+        for i in rows:
             if res[READABILITY_CLAIMS[i][0]]:
                 print(f"  NOT CAUGHT  {READABILITY_CLAIMS[i][0][:20]} record: {what}"); ok = False
             else:
                 caught += 1; print(f"  caught      {READABILITY_CLAIMS[i][0][:20]} record: {what}")
-    for what, edit in (("ratio 0.190", lambda d: d["primary_bottom_line"].__setitem__("ratio", 0.190)),
-                       ("tol 0.25", lambda d: d["primary_bottom_line"].__setitem__("tol", 0.25)),
-                       ("verdict FAIL", lambda d: d["primary_bottom_line"].__setitem__("verdict", "FAIL"))):
-        d = json.loads(wraw); edit(d)
-        for label, plant in (("re-pinned", True), ("unpinned", False)):
-            body = json.dumps(d).encode()
-            WREC_OVERRIDE = body
-            saved = globals()["WREC_SHA"]
-            if plant:
-                globals()["WREC_SHA"] = hashlib.sha256(body).hexdigest()
-            try:
-                got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[i_w][0]]
-            finally:
-                WREC_OVERRIDE = None; globals()["WREC_SHA"] = saved
-            if got:
-                print(f"  NOT CAUGHT  Sec. 4.3 (E2) record: {what} ({label})"); ok = False
-            else:
-                caught += 1; print(f"  caught      Sec. 4.3 (E2) record: {what} ({label})")
-    assert wrec["primary_bottom_line"]["verdict"] == "PASS"
+
+    def w_fit(k: int, peak: float):
+        """Fit k with another value of its W spectrum in the peak bin, and the residual and ratio that belong to it."""
+        def edit(d):
+            f = d["fits"][k]
+            f["unfolded_over_reference_W"][1], f["residual"] = peak, 1 - peak
+            f["ratio"] = f["residual"] / f["injected"]
+        return edit
+
+    w_rows = (i_w, i_m, i_p, i_6)
+    w_cell = lambda k, j, x: lambda d: d["fits"][k]["unfolded_over_reference_eavail_W"][j].__setitem__(1, x)  # noqa: E731
+    w_plant("WINJ", lambda d: None, w_rows, "other bytes, unpinned", pinned=False)
+    w_plant("WINJ", lambda d: d.__setitem__("outcome", "fails"), w_rows, "the outcome")
+    w_plant("WINJ", lambda d: d["fits"].pop(), w_rows, "a seed is missing")
+    w_plant("WINJ", lambda d: d["fits"].reverse(), w_rows, "seed 82 first")
+    w_plant("WINJ", lambda d: d["fits"][0].__setitem__("ratio", 0.1791), w_rows, "a ratio that its spectrum doesn't give")
+    w_plant("WINJ", w_fit(0, 0.95), (i_w, i_p, i_6), "seed 42 5% low, above the limit")
+    w_plant("WINJ", w_fit(3, 0.95), (i_w,), "seed 72 5% low")
+    w_plant("WINJ", lambda d: [w_fit(k, 0.9586)(d) for k in range(1, 5)], (i_w, i_m), "all seeds below the 135 MeV value")
+    w_plant("WINJ", lambda d: d["fits"][0]["unfolded_over_reference_W"].__setitem__(2, 0.974), (i_p, i_6), "a bin beside the peak too low")
+    w_plant("WINJ", w_cell(0, 2, 1.022), (i_p, i_6), "a peak cell above 1")
+    w_plant("WINJ", w_cell(4, 0, 0.88), (i_p, i_6), "a cell of seed 82 12% low")
+    w_plant("WREC", lambda d: None, w_rows, "135 MeV: other bytes, unpinned", pinned=False)
+    w_plant("WREC", lambda d: d["primary_bottom_line"].__setitem__("verdict", "FAIL"), w_rows, "135 MeV: the verdict")
+    w_plant("WREC", lambda d: d["primary_bottom_line"].update(ratio=0.19, residual=0.19 * d["primary_bottom_line"]["injected"]), (i_w, i_m), "135 MeV: ratio 0.190")
+    w_plant("WREC", lambda d: d["primary_bottom_line"].__setitem__("tol", 0.25), w_rows, "135 MeV: limit 0.25")
     # The 3D spectrum and anchor, and the primer's corner paragraph: each planted record, and each sentence reworded,
     # must be rejected (the printed values' one-unit perturbations are in the CHECKS loop above).
     import copy as copy_3d
