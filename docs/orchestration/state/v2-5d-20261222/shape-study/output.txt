@@ -1,0 +1,87 @@
+1. Controls
+  version 2: 1135.3298, comparison.json 1135.3298; separate 2D result: 426.2085, the note's 426.2085
+2. The same statistic, 204 degrees of freedom
+  version 2, projected                                                1135.3
+  version 1, projected (its published ratios)                         1195.3
+  version 2 without the 2,801 added events                            1155.7
+  separate 2D result                                                   426.2
+  2D IBU, ten iterations                                               108.0
+  version 2, the 4 bins pT < 0.075, p|| > 10 at MINERvA's values      1152.1
+  version 1, the same 4 bins at MINERvA's values                      1203.5
+  separate 2D result, the same 4 bins at MINERvA's values              437.8
+  version 2, the 7 bins with more than 0.5 % added events at MINERvA's  1146.3
+  version 2, the hatched bin (fewer than 100 events) at MINERvA's     1137.1
+  version 2, all 56 bins with p|| > 10 at MINERvA's                    750.1
+  separate 2D result, all 56 bins with p|| > 10 at MINERvA's           287.0
+3. By pT row. share: the row's part of d'C^-1 d (the parts add up to chi2 and can be negative; they depend on the dropped bin).
+   without: chi2 with the row at MINERvA's values.   alone: chi2 with all other rows at MINERvA's values
+   pT row            bins | version 2: share without  alone | separate 2D: share without  alone
+   0.000 - 0.075        16 |             75.3  1072.4   77.2 |               22.0   420.2   34.4
+   0.075 - 0.150        16 |             35.1  1112.0   39.2 |               26.3   410.5   34.8
+   0.150 - 0.250        16 |             45.0  1132.7   94.6 |               38.6   410.3   70.0
+   0.250 - 0.325        16 |             30.2  1147.2   86.5 |                9.0   452.8   52.6
+   0.325 - 0.400        16 |             50.3  1131.7   98.1 |               16.4   432.6   50.6
+   0.400 - 0.475        16 |             48.5  1142.8   79.2 |               20.0   424.4   24.8
+   0.475 - 0.550        16 |             48.9  1145.1  124.4 |               22.5   419.0   49.2
+   0.550 - 0.700        16 |             89.3  1084.6  171.3 |               23.2   395.1   49.9
+   0.700 - 0.850        16 |            186.1  1036.7  155.4 |               38.1   408.5   56.6
+   0.850 - 1.000        15 |             86.6  1118.0  118.2 |               12.6   424.4   20.0
+   1.000 - 1.250        14 |             80.1  1075.2  254.1 |               44.1   402.5   56.4
+   1.250 - 1.500        13 |             67.5  1211.4  272.7 |               35.6   456.2   97.3
+   1.500 - 2.500        11 |            188.7  1104.1  284.4 |               83.5   410.0  121.1
+   2.500 - 4.500         8 |            103.7  1048.7   84.6 |               34.3   400.0   34.6
+   by p|| column (GeV/c)
+     1.5 -   2.0         9 |             38.6  1131.4   27.2 |                7.3   416.9    6.9
+     2.0 -   2.5        10 |             66.7  1082.4   27.0 |               23.9   403.1   19.3
+     2.5 -   3.0        11 |             67.4  1083.4   38.6 |               28.4   407.2   12.7
+     3.0 -   3.5        12 |             24.6  1049.4   85.1 |               -3.6   409.0   20.3
+     3.5 -   4.0        12 |             28.7  1073.5   90.8 |                9.5   420.3   16.1
+     4.0 -   4.5        13 |             73.7  1051.7  113.6 |               20.7   399.5   23.9
+     4.5 -   5.0        13 |             13.7  1110.1   47.5 |               12.7   397.9   34.3
+     5.0 -   6.0        13 |            110.9  1031.7   69.9 |               61.4   375.6   53.9
+     6.0 -   7.0        14 |            179.8   991.1  118.9 |               44.3   397.2   30.2
+     7.0 -   8.0        14 |             44.6  1109.2   96.5 |               14.0   418.3   40.0
+     8.0 -   9.0        14 |             16.8  1156.9   92.4 |                1.6   439.7   29.7
+     9.0 -  10.0        14 |             26.8  1119.3   42.6 |               31.1   402.6   43.3
+    10.0 -  15.0        14 |            121.8  1032.3  153.0 |               21.6   420.6   28.9
+    15.0 -  20.0        14 |             49.7  1119.1   81.2 |               18.2   425.4   29.4
+    20.0 -  40.0        14 |            240.4  1089.0  308.4 |               85.7   399.5   89.8
+    40.0 -  60.0        14 |             31.1  1101.3   43.9 |               49.4   377.3   64.4
+4. By eigenvalue of MINERvA's shape covariance in correlation form, smallest first. Each of the 204 directions would give about 1
+   directions   eigenvalues                     version 2         version 1       separate 2D  v2 - separate 2D
+     1 -   5    1.1e-03 - 1.2e-02                26.4              23.2              13.0               4.9
+     6 -  10    1.3e-02 - 1.7e-02                26.4              26.1               3.2              13.0
+    11 -  20    1.8e-02 - 2.7e-02                89.2              88.3              32.3              22.9
+    21 -  50    2.8e-02 - 5.6e-02               148.6             167.9              69.2              82.5
+    51 - 100    5.7e-02 - 1.1e-01               278.1             286.5             111.5             135.0
+   101 - 150    1.1e-01 - 3.2e-01               287.6             287.9             128.6             184.0
+   151 - 204    3.3e-01 - 1.2e+02               279.0             315.4              68.3             150.6
+   sum                                             1135.3            1195.3             426.2             592.9
+   version 2: largest single directions no. 160 (68), no. 30 (41), no. 109 (38), no. 16 (31), no. 140 (30), no. 63 (27); the 10 largest hold 29%, 91 of 204 exceed 4
+   version 1: largest single directions no. 160 (66), no. 30 (41), no. 109 (34), no. 63 (33), no. 16 (31), no. 140 (30); the 10 largest hold 28%, 95 of 204 exceed 4
+   separate 2D: largest single directions no. 109 (25), no. 30 (16), no. 128 (14), no. 126 (14), no. 16 (12), no. 97 (11); the 10 largest hold 31%, 34 of 204 exceed 4
+   v2 - separate 2D: largest single directions no. 118 (31), no. 160 (26), no. 117 (17), no. 42 (17), no. 104 (16), no. 154 (15); the 10 largest hold 29%, 46 of 204 exceed 4
+   version 2's largest direction, no. 160: the bins that weigh most in it: pT 0.25-0.325, p|| 6-7 (+0.39); pT 2.5-4.5, p|| 10-15 (+0.37); pT 0.7-0.85, p|| 10-15 (-0.29); pT 1.25-1.5, p|| 3-3.5 (-0.29); pT 0.7-0.85, p|| 1.5-2 (-0.28); pT 2.5-4.5, p|| 15-20 (+0.22)
+5. Without the least certain directions: chi2 from the directions whose eigenvalue is above a cut
+   above   0e+00: 204 directions: version 2 1135.3, version 1 1195.3, separate 2D 426.2, v2 - separate 2D 592.9
+   above   1e-04: 204 directions: version 2 1135.3, version 1 1195.3, separate 2D 426.2, v2 - separate 2D 592.9
+   above   1e-03: 204 directions: version 2 1135.3, version 1 1195.3, separate 2D 426.2, v2 - separate 2D 592.9
+   above   1e-02: 202 directions: version 2 1121.1, version 1 1184.8, separate 2D 415.4, v2 - separate 2D 592.2
+   above   1e-01: 110 directions: version 2 602.6, version 1 636.1, separate 2D 216.4, v2 - separate 2D 354.3
+6. What our own uncertainty would add on average if both results had the same true shape and were independent: trace(C^-1 S),
+   S = our covariance propagated to the shape. MINERvA's own uncertainty adds 204 on top. The results are not independent, so this is a scale, not a test
+   statistical block only        44.5
+   whole covariance            3616.2
+7. limitation-resolver's additions (their checks of 2026-12-23, computed here again)
+   directions by our variance over MINERvA's: total 1135.3 in MINERvA's units, 3220.5 in ours
+   ours is larger                  48 directions:   879.8 in MINERvA's units,   109.5 in ours,   2.3 each
+   ours is smaller                156 directions:   255.5 in MINERvA's units,  3111.0 in ours,  19.9 each
+   ours over 10 times theirs       16 directions:   534.9 in MINERvA's units,    13.8 in ours,   0.9 each
+   ours under a tenth of theirs    94 directions:    97.3 in MINERvA's units,  2523.0 in ours,  26.8 each
+   one bin put back, over all 205: at least 1082.3 is left (muon bin 164 of 0-223: pT 1-1.25, p|| 3.5-4)
+   the 8 bins whose share moved most between the versions put back: 1165.4
+   over all 205 choices of the dropped bin, the ten smallest eigenvalues hold: 37.11 to 99.59
+   over all 205 choices of the dropped bin, the ten largest contributions hold (share): 0.25 to 0.35
+   over all 205 choices of the dropped bin, directions above 4: 77.00 to 96.00
+   over all 205 choices of the dropped bin, the largest single direction: 38.90 to 78.04
+   over all 205 choices of the dropped bin, the total: 1135.33 to 1135.33

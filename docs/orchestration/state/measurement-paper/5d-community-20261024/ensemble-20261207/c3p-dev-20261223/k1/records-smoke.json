@@ -1,0 +1,68 @@
+{
+ "node_hours": 0.341,
+ "rows": {
+  "B0_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 713,
+   "started": true
+  },
+  "c0.0001_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.9,
+   "result": "product",
+   "seconds": 936,
+   "started": true
+  },
+  "c0.001_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.9,
+   "result": "product",
+   "seconds": 817,
+   "started": true
+  },
+  "c0.01_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.89,
+   "result": "product",
+   "seconds": 802,
+   "started": true
+  },
+  "c1e-05_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.9,
+   "result": "product",
+   "seconds": 918,
+   "started": true
+  },
+  "c1e-06_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.89,
+   "result": "product",
+   "seconds": 1193,
+   "started": true
+  }
+ },
+ "schema": "c3p-dev-records/1",
+ "stage": "smoke",
+ "stop": []
+}

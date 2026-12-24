@@ -810,8 +810,81 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: reissue-prepared/REISSUE.json (item4_reissue.py's own output) binds the shipped release
 #: docs/analysis-note/release-package-20260922/covariance_eavailW.npz at 94679d6d, the file its PREPARED, NOT PUBLISHED
 #: candidate replaces. Meant: a change to the release file surfaces here. Power-tested (out-20261221/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 529
-RECEIPT_BINDING_SHA256 = "ac32edb80d58e2b5be69ccc2eed96962a56a57968956dc244d7ee13231345c2e"
+#: 529 -> 531, digest ac32edb8 -> d30c3bfe (2026-12-22, ibu-chi: the setA139 landing, SETA-ACCEPT-1222). Against main's
+#: 529, 2 ADDED, OK, nothing removed or repointed, both bound by the new tables/arrays-a-setA139.json: its roster
+#: tables/rosters/setA-139.tsv (93f799d3) and its validation, the setA fix validation's production fetch
+#: arrays-a-run-20261211/fetch-20261222T052153Z/s.out (b63e5b2b). The inventory without the 52 files the landing adds is
+#: exactly main's 529 (digest ac32edb8). Power-tested: MISMATCH on each when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its setA139 section).
+#: 531 -> 538, digest d30c3bfe -> 73c25907 (2026-12-22, limitation-resolver: two label findings redone at DEF 139;
+#: re-measured at the merge of main 0801f47e, superseding this change's earlier measurement 529 -> 536 / 13527eee).
+#: Against main's 531, 7 ADDED, all OK, nothing removed or repointed, all bound by the new gencmpH139-20261222/readout/
+#: recheck139.json: the four committed 135 arrays and the two 135 records its controls reproduce, and s5c/contract.json
+#: (the cell list). The inventory without that folder is exactly main's 531 (digest d30c3bfe). Power-tested: MISMATCH on
+#: each of the 7 and on nothing else, rc 1 (gencmpH139-20261222/readout/binding-delta.txt).
+#: 538 -> 539, digest 73c25907 -> 2315bb17 (2026-12-22, ibu-chi: class periodsfix, PERIODFIX-WRAPPER-1222; re-measured
+#: at the merge of main 732d6871, superseding this change's earlier 531 -> 532 / 2931ee0f). Against main's 538, 1 ADDED,
+#: OK, nothing removed or repointed: the new tables/arrays-a-periodsfix.json binds the staging receipt
+#: p139fix-stage-20261222/receipts/stage-20261222T060818Z/s.out.txt at 3591e889, which gives its reference's and inputs'
+#: staged digests. The inventory without the files the class adds is exactly main's 538 (digest 73c25907). Power-tested:
+#: that pin flipped gives MISMATCH on that path, rc 1 (arrays-a-20261210/binding-delta.txt, last section).
+#: 539 -> 543, digest 2315bb17 -> af381536 (2026-12-22, ibu-chi: the tables of setA139b2, b3 and b4; re-measured at the
+#: merge of #2581, superseding this change's earlier 538 -> 542 / dae87b4e). Against #2581's 539, 4 ADDED, all OK, nothing
+#: removed or repointed: the three frozen rosters tables/rosters/setA-139-b2.tsv (f08c1a38), -b3.tsv (2200ed5c),
+#: -b4.tsv (e4994f14) and tables/setA-139-argv-template.json (1ced96c4). The inventory without the 3 tables is exactly
+#: 539 (digest 2315bb17). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 543 -> 544, digest af381536 -> 04b1f64e (2026-12-22, infra-247: the v2 chain's base profile; re-measured at the merge of
+#: main 9a61ac61, after #2581 and #2611). 1 ADDED, OK, nothing removed or repointed, bound by the new
+#: nd-unfolding/profiles/v1.json, which holds v1's own pins: fd/receipts-ref-g1/a1-read/readout.json (4db170d3).
+#: The inventory without that folder is exactly main's 543 (digest af381536). Power-tested: MISMATCH when its pin is
+#: flipped, rc 1 (state/v2-chain-repoint-20261222/binding-delta.txt).
+#: 544 -> 545, digest 04b1f64e -> 3aebe0d2 (2026-12-22, ibu-chi: periods139r's table; re-measured at the merge of main
+#: 10544e1d, after #2595 and #2637). 1 ADDED, OK, nothing removed or repointed: the new tables/arrays-a-periods139r.json binds
+#: periodsfix's production fetch, arrays-a-run-20261211/periodsfix-fetch-20261222T135445Z/s.out, at 2766306f. The inventory
+#: without the table is exactly main's 544 (digest 04b1f64e). Power-tested: that pin flipped gives MISMATCH on that path, rc 1
+#: (arrays-a-20261210/binding-delta.txt, last section).
+#: 545 -> 549, digest 3aebe0d2 -> 44c5c915 (2026-12-22, eav139: the run periods' class join). 4 ADDED, all OK, nothing
+#: removed or repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/periods-join-spec.json: the two
+#: parts' reports (7f1c760e, 26b3ea57) and their part files parts/periods139.json (fa82ebdc) and periods139r.json (a7dc677c).
+#: The inventory without that folder is exactly main's 545 (digest 3aebe0d2). Power-tested: MISMATCH on each of the 4 when
+#: its pin is flipped, rc 1 (that folder's binding-delta.txt).
+#: 549 -> 553, digest 44c5c915 -> 50b92308 (2026-12-23, eav139: set A's class join). 4 ADDED, all OK, nothing removed or
+#: repointed, bound by the new arrays-a-run-20261211/class-join-139-20261222/setA-join-spec.json: the four batches' reports
+#: (6deefcfa, 55b824f7, abdb2977, 130b6fc4). Its four rosters were bound before. The inventory without that spec is exactly
+#: main's 549 (digest 44c5c915). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's
+#: binding-delta.txt, last section).
+#: 553 -> 557, digest 50b92308 -> d0f49c85 (2026-12-23, infra-247: version 2's run, #2738). 4 ADDED, all OK, nothing removed or
+#: repointed: the three generator comparisons fd/gencmp/readout/ch.json (d18752ea), defs.json (80d5c5ed) and native.json
+#: (e08833f8) of v2-5d-20261222/, which the last step's own readouts bind, and v2-profile-20261222/product_notes.json
+#: (fa2437c2), which nd-unfolding/profiles/v2.json binds. The inventory without the run's 262 files is exactly main's 553
+#: (digest 50b92308). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1
+#: (state/v2-5d-20261222/binding-delta.txt).
+#: 557 -> 561, digest d0f49c85 -> b8768274 (2026-12-23, coverage-139: LL5D-139's input files and pins). 4 ADDED, all OK, nothing
+#: removed or repointed: inputs139.json (db28d2ea), manifest139.txt (2004a72b) and weights139.json (bf6942bf) of
+#: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
+#: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
+#: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
+#: 561 -> 561, digest b8768274 -> 751dd979 (2026-12-23, coverage-139: LL5D-139's two clip files). 1 REPOINTED, OK, nothing added or
+#: removed: inputs139.json of ll5d139-launch-20261223/inputs/ (db28d2ea -> 951fe3f2), which world139.json binds: it has two new
+#: entries. With the old value in that row the inventory is exactly main's (digest b8768274). Power-tested: MISMATCH on it when its
+#: pin is flipped, rc 1 (that folder's binding-delta.txt, last section).
+#: 561 -> 562, digest 751dd979 -> 9d2bf1f6 (2026-12-24, bias-plan: the uncertainties for step 1 of the larger-tree test). 1 ADDED, OK,
+#: nothing removed or repointed: version 2's projection.json (e673fd94), which nd-unfolding/larger_trees/spectra_sigma.json names as
+#: its source. The inventory without that file is exactly main's 561 (digest 751dd979). Power-tested: MISMATCH on it when its pin is
+#: flipped, rc 1.
+#: 562 -> 564, digest 9d2bf1f6 -> ac692488 (2026-12-24, review: the run list of the comparison with and without W, #2829). 2 ADDED, both
+#: OK, nothing removed or repointed: cells/L-5D-PV.json (d1486ea4) and w-study-20261223/sigma-stat-J109.json (65ffeaa0), which
+#: nd-unfolding/pv-ladder/w_study_runs.json binds as inputs. The inventory without that file is exactly main's 562 (digest 9d2bf1f6).
+#: Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
+#: 564 -> 569, digest ac692488 -> ec2ad48d (2026-12-24, ibu-chi: REF-G1-139's code). 5 ADDED, all OK, nothing removed or repointed,
+#: bound by the new nd-unfolding/ref_g1_139/config.json: the declaration (bcad6b52; config-replay135.json binds it too), the listing
+#: listing-139.json (56db62c8), and three class verdicts: the central value's (ab499e1a), set A's (fbcb7349) and the
+#: universes' (cdf1f1b3). The inventory without that folder and the listing is exactly main's 564 (digest ac692488).
+#: Power-tested: MISMATCH on each of the 5 when its pin is flipped, rc 1
+#: (state/v2-20261130/ref-g1-139-20261222/code/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 569
+RECEIPT_BINDING_SHA256 = "ec2ad48d84eaf872dd500f82fd019ce453d1b20315a48b11231a9f0bd31c3c48"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

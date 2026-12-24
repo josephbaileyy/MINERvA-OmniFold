@@ -1,0 +1,67 @@
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_setA139_rosters.py :: copy 0 :: live 0
+SKIPS make_setA139_batch_tables.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 82ebe502eff35c2e45db898815357b7faee8a324 :: mirror committed :: copy skips 1 :: live skips 1
+rev 82ebe502eff35c2e45db898815357b7faee8a324
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_rosters.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_setA139_batch_tables.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+SURVIVED PL-tag-any [run_arrays_a.py]: no new failure
+KILLED L2-cm-setA-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_hook_accepts_every_driver_class (__main__.EveryClass.test_the_hook_accepts_every_driver_class) (cls='setA')
+KILLED SA139-pack-tag-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED SA139-chk-off [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [a member's new field]
+KILLED B139-template-any [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) [another template]
+KILLED B139-tab-digest-any [make_setA139_batch_tables.py]: tests/test_setA139_batches.py Tables: FAIL: test_the_generator_refuses_another_template_a_broken_split_or_a_short_commit (__main__.Tables.test_the_generator_refuses_another_template_a_broken_split_or_a_short_commit)
+KILLED B139-tab-split-any [make_setA139_batch_tables.py]: tests/test_setA139_batches.py Tables: FAIL: test_the_generator_refuses_another_template_a_broken_split_or_a_short_commit (__main__.Tables.test_the_generator_refuses_another_template_a_broken_split_or_a_short_commit)
+KILLED B139-scan-off [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_the_derived_arguments_are_scanned_before_any_job (__main__.Driver.test_the_derived_arguments_are_scanned_before_any_job) [blinded] (name='data_b51_j151')
+KILLED B139-place-unverified [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_place_argvs_needs_a_new_directory_new_files_and_no_link (__main__.Driver.test_place_argvs_needs_a_new_directory_new_files_and_no_link)
+KILLED B139-place-first-off [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_every_pass_places_its_files_before_its_first_step (__main__.Driver.test_every_pass_places_its_files_before_its_first_step) [first]
+KILLED B139-place-debug-off [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_every_pass_places_its_files_before_its_first_step (__main__.Driver.test_every_pass_places_its_files_before_its_first_step) [debug]
+KILLED B139-twin-off [run_arrays_a.py]: tests/test_setA139_batches.py: ERROR: test_the_submit_gate_reads_the_twins_receipt (__main__.Driver.test_the_submit_gate_reads_the_twins_receipt)
+KILLED B139-shape-first-member-only [run_arrays_a.py]: tests/test_setA139_batches.py: FAIL: test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table (__main__.Driver.test_batches_3_and_4_take_batch_2s_debug_smoke_and_only_for_an_equal_table)
+KILLED B139-rost-gap-ok [make_setA139_rosters.py]: tests/test_setA139_rosters.py: FAIL: test_batches_that_skip_overlap_or_stop_short_refuse (__main__.Rosters.test_batches_that_skip_overlap_or_stop_short_refuse) [a gap]
+KILLED B139-rost-file-shared-ok [make_setA139_rosters.py]: tests/test_setA139_rosters.py: FAIL: test_batches_that_skip_overlap_or_stop_short_refuse (__main__.Rosters.test_batches_that_skip_overlap_or_stop_short_refuse) [one file for two]
+KILLED B139-rost-template-any [make_setA139_rosters.py]: tests/test_setA139_rosters.py: FAIL: test_another_template_refuses (__main__.Rosters.test_another_template_refuses) [not the one the driver binds]
+KILLED B139-ck-tag-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED LG-overlap-own-list-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='seeds139', name='ensarra_main_c39')
+KILLED LG-overlap-list-wider [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='cresp139', name='ensarra_rep_set')
+KILLED LG-ahead-tag-prefix [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class (__main__.Login.test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class) (cls='periods139', tag='p39r', mode='debug')
+KILLED LG-overlap-recheck-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: ERROR: test_the_overlap_list_is_the_directors (__main__.Login.test_the_overlap_list_is_the_directors)
+KILLED LG-overlap-recheck-after-names [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: ERROR: test_the_overlap_list_is_the_directors (__main__.Login.test_the_overlap_list_is_the_directors)
+KILLED LG-overlap-filters-kept [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_slurm_query_filters_in_the_environment_are_dropped (__main__.Login.test_slurm_query_filters_in_the_environment_are_dropped) [SACCT_FORMAT]
+KILLED LG-overlap-scontrol-kept [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_slurm_query_filters_in_the_environment_are_dropped (__main__.Login.test_slurm_query_filters_in_the_environment_are_dropped) [SCONTROL_ALL]
+KILLED LG-overlap-bitstr-kept [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_slurm_query_filters_in_the_environment_are_dropped (__main__.Login.test_slurm_query_filters_in_the_environment_are_dropped) [SLURM_BITSTR_LEN]
+KILLED LG-overlap-name-unanchored [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_live_name_that_is_not_the_packages_stops (__main__.Login.test_a_live_name_that_is_not_the_packages_stops) [ensarra_old_ensarra_main_a39]
+KILLED LG-overlap-cancel-by-prefix [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_TERM_while_the_first_job_is_held_cancels_it (__main__.Login.test_a_TERM_while_the_first_job_is_held_cancels_it)
+KILLED LG-name-re-wide [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class (__main__.Login.test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class) (cls='cresp139', tag='p39r', mode='debug')
+KILLED LG-half-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class (__main__.Login.test_a_class_of_a_later_commit_may_be_live_beside_each_listed_class) (cls='cresp139', tag='p39r', mode='debug')
+KILLED LG-half-strict [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_held_at_exactly_half_the_balance_passes (__main__.Login.test_held_at_exactly_half_the_balance_passes)
+KILLED CN-submit-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-fetch-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED L2-lg-setA-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='setA', name='ensarra_main_a39')
+KILLED L2-lg-name-re-no-set [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_class_off_the_list_overlaps_nothing (__main__.Login.test_a_class_off_the_list_overlaps_nothing) (cls='cresp139', name='ensarra_rep_set')
+KILLED L2-cn-submit-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED LG-u39-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_universes139_class_debug_then_submit (__main__.Login.test_the_universes139_class_debug_then_submit)
+KILLED CR-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cresp135_class_debug_then_submit (__main__.Login.test_the_cresp135_class_debug_then_submit)
+KILLED CR-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp135_class_runs_every_pass (__main__.JobScript.test_the_cresp135_class_runs_every_pass)
+KILLED CR139-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp139_pw_fetches_its_per_dump_table_logs (__main__.Fetch.test_a_cresp139_pw_fetches_its_per_dump_table_logs)
+SURVIVED B139-ft-class-dropped [fetch_arrays_a.sh]: no new failure
+controls survived 3 of 3; killed 38 of 40; expected survivors 0
+mutfast: 43 of 43 mutant calls (an INVALID pattern makes none); UNDECIDED none

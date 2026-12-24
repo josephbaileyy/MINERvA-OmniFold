@@ -57,12 +57,11 @@
 #      before \appendix) prints an internal-only pointer: a tracker row, repository path, file name, digest or
 #      "known-issues log" pointer. Those belong in the records document (item 7), which the body cites by tag. Its
 #      self-test runs first and shows the patterns fire on a planted body pointer and stay silent on the appendix.
-#   6. `bash build_all.sh --export-deposit DIR` additionally writes a comment-free, single-file source tree for
-#      deposit to DIR after every gate above has passed: main_note.tex flattened by `latexpand --empty-comments`
-#      (comment text removed, the line-ending `%` kept, the sources themselves untouched), the two .bib files without
-#      their comment lines, and exactly the figures the note build read (from main_note.fls). The export then proves
-#      itself: no comment text may remain in it, it must build, and its PDF must have the same page count and the
-#      same extracted text as main_note.pdf. Without the flag nothing is exported.
+#   6. `bash build_all.sh --export-deposit DIR` additionally writes a source tree for the deposit or arXiv to DIR after
+#      every gate above has passed (make_arxiv_source.py): the files the note build read, without source comments,
+#      without reviewer comments and replies, without value definitions nothing uses, and with main_note.bbl instead of
+#      the .bib files. The script then proves the copy: it must build alone, with the same text and page images as the
+#      release version, and hold no comment and no forbidden word. Without the flag nothing is exported.
 #
 # THE RECORDS DOCUMENT, ADDED 2026-10-21 (DECISION-20261021-joseph-da-and-note-records.md item 2: the analysis note
 # posted as supplementary material is not a records ledger)
@@ -97,7 +96,7 @@ if [ -n "$export_dir" ]; then
     echo "  FAIL export directory $export_dir exists and is not empty; a deposit tree must not mix with old files"
     exit 1
   fi
-  for tool in latexpand pdftotext; do
+  for tool in biber pdflatex pdftotext pdftoppm pdfinfo; do
     if ! command -v "$tool" >/dev/null 2>&1; then
       echo "  FAIL $tool not found -- the deposit export cannot be written or verified"; exit 1
     fi
@@ -168,6 +167,10 @@ python3 check_note_records.py entry-numbers --check
 echo "=== five-observable values (generated file fresh; readouts pinned) ==="
 python3 make_values_fived16.py --self-test
 python3 make_values_fived16.py --check
+# Version 2 (139.57 MeV): the note's own values, which replace those of the same names. The records keep the 135 MeV ones.
+python3 make_values_projection.py --self-test
+python3 make_values_note.py --self-test
+python3 make_values_note.py --check
 # The results that landed from 2026-11-01 on (note round 1, 2026-11-08): every number the note prints from them is a key
 # of values_landed.tex, generated from their committed readouts (pinned by sha256) or checked against their OUTCOME
 # record's line. A stale file stops the build here; in the standalone note repository the generator reports SKIP.
@@ -347,48 +350,11 @@ done
 if [ -n "$export_dir" ]; then
   echo
   echo "=== deposit export: comment-free source tree in $export_dir ==="
-  mkdir -p "$export_dir"
-  latexpand --empty-comments -o "$export_dir/main_note.tex" main_note.tex
-  for b in publication.bib technote.bib; do
-    # biber reads a line whose first non-blank character is % as a comment; drop those lines.
-    grep -v '^[[:space:]]*%' "$b" > "$export_dir/$b" || true
-  done
-  # Exactly the figures this run's note build read, at the same relative paths.
-  n_fig=0
-  while IFS= read -r f; do
-    case "$f" in /*|*../*) continue ;; esac
-    [ -f "$f" ] || continue
-    mkdir -p "$export_dir/$(dirname "$f")"
-    cp "$f" "$export_dir/$f"
-    n_fig=$((n_fig + 1))
-  done < <(awk '/^INPUT /{p = $2; sub(/^\.\//, "", p); print p}' main_note.fls | grep -E '\.(pdf|png|jpe?g|eps)$' \
-           | grep -v '^main_note\.pdf$' | sort -u)
-  # Proof 1: no comment text survives (an escaped \% is text, a bare line-ending % is kept on purpose).
-  # The grep's own status is not read through a pipe: under pipefail a SIGPIPE from `head` would turn a hit into a pass.
-  comment_hits="$(grep -nE '(^|[^\\])%.*[^[:space:]]' "$export_dir/main_note.tex" "$export_dir"/*.bib || true)"
-  if [ -n "$comment_hits" ]; then
-    echo "  FAIL comment text survives in the export; first lines:"
-    printf '%s\n' "$comment_hits" | head -n 5 | sed 's/^/       /' || true
-    exit 1
-  fi
-  # Proof 2: it builds on its own, and prints what the source build printed.
-  if ! (cd "$export_dir" && latexmk -g -pdf -interaction=nonstopmode -halt-on-error main_note.tex >/dev/null 2>&1); then
-    echo "  FAIL the exported tree does not build; see $export_dir/main_note.log"; exit 1
-  fi
-  if grep -Eq "$unresolved_re" "$export_dir/main_note.log"; then
-    echo "  FAIL the exported tree has unresolved references; see $export_dir/main_note.log"; exit 1
-  fi
-  pdftotext main_note.pdf "$export_dir/.source.txt"
-  pdftotext "$export_dir/main_note.pdf" "$export_dir/.export.txt"
-  if ! cmp -s "$export_dir/.source.txt" "$export_dir/.export.txt"; then
-    echo "  FAIL the exported tree's PDF text differs from main_note.pdf:"
-    diff "$export_dir/.source.txt" "$export_dir/.export.txt" | head -n 10 | sed 's/^/       /' || true
-    exit 1
-  fi
-  rm -f "$export_dir/.source.txt" "$export_dir/.export.txt"
-  (cd "$export_dir" && latexmk -c >/dev/null 2>&1 || true)
-  echo "  OK   deposit tree written: main_note.tex (flattened, comment-free), 2 .bib files, ${n_fig} figures;"
-  echo "       it builds alone, and its PDF text equals main_note.pdf's. Depositing it is Joseph's act."
+  # make_arxiv_source.py (2026-12-24, the director) replaced latexpand here: latexpand kept \bencomment and \jrb pieces,
+  # which don't print but are readable in the source. The script proves the copy itself, and first plants five faults.
+  # --pdf: the main_note.pdf that passed every gate above must be the release version the copy is compared with.
+  python3 make_arxiv_source.py "$export_dir" --self-test --pdf main_note.pdf
+  echo "  Depositing or posting it is Joseph's act."
   echo
   echo "=== posting readiness (the deposit/arXiv build only; a draft build may fail it) ==="
   # check_posting_ready.py (director, 2026-11-30): no reviewer marker, no active BEN-DRAFT waiver, no "draft for

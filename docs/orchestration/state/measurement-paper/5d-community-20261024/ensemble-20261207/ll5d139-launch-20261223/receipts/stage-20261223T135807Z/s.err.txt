@@ -1,0 +1,7 @@
+host=login28 start=2026-12-23T13:58:10Z D=/pscratch/sd/j/josephrb/ll5d139-staged-20261224
+ok c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1 543993 /pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json
+ok dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea 541906 /pscratch/sd/j/josephrb/tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json
+ok 2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609 119771 /pscratch/sd/j/josephrb/ll5d139-staged-20261224/s1/s1_assembly.npz
+ok aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0 12926 /pscratch/sd/j/josephrb/ll5d139-staged-20261224/cresp.npz
+COPIED up, 4 entries in /pscratch/sd/j/josephrb/ll5d139-staged-20261224
+end=2026-12-23T13:58:10Z rc=0

@@ -19,6 +19,7 @@ only (they run on NERSC).
 import hashlib
 import importlib.util
 import io
+import json
 import os
 import re
 import shutil
@@ -27,6 +28,7 @@ import subprocess
 import sys
 import tarfile
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -47,23 +49,33 @@ _mk = importlib.util.spec_from_file_location("make_t1_fleet", HERE / "make_t1_fl
 mk = importlib.util.module_from_spec(_mk)
 _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t1.sh", HERE / "login_t1.sh", HERE / "fetch_t1.sh"
+PUTBACK, PACK = HERE / "putback_t1.sh", HERE / "putback_pack.py"
 #: a fetch GO's ids: the set's SUBMITTED JobId= values in chain order (main 6, fallback 2; infra-247 2026-12-20)
-FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251"}
+FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251", "pilot": "4260", "rowlogs": "4243", "rest": "4263,4264,4265,4266"}
 #: and its <since>: the submit receipt's utc.txt start; every given id's sacct Submit must lie in [since, since + 1800 s]
 FETCH_SINCE = "2026-12-20T10:00:00Z"
 SUBMIT_AT = "2026-12-20T10:00:05"
 LINUX = sys.platform.startswith("linux")
 NBOUND = len(mk.BOUND)
 #: t1-go.txt's fixed lines (connect_fs4_t1.sh GRE; LR's ruling 1, 2026-12-20)
-CEIL_LINE = "ceiling=30 (E3, DIR-RULING-EW-WITNESS-ACCEPT-20261219)"
-GATE_LINE = "gate=DIR-RULING-T1-SHAPE-1220"
+TL_LINE = "run_tl=00:45:00"
+CEIL_LINE = "ceiling=40 (T1 erratum 8, section 5)"
+GATE_LINE = "gate=T1-ERRATUM-8"
 FAMS = {"deploy": "DEPLOY", "queue": "QUEUE", "submit": "SUBMIT", "submit-fallback": "SUBMITFB",
-        "fetch main": "FETCHMAIN", "fetch fallback": "FETCHFB"}
+        "fetch main": "FETCHMAIN", "fetch fallback": "FETCHFB", "pilot": "PILOT", "pilot-clean": "PILOTCLEAN", "putback": "PUTBACK",
+        "fetch pilot": "FETCHPILOT", "fetch rowlogs": "FETCHROWLOGS",
+        "aside": "ASIDE", "submit-rest": "SUBMITREST", "fetch rest": "FETCHREST"}
 MAIN_JOBS = ["fs4t1_prep", "fs4t1_run_0", "fs4t1_run_1", "fs4t1_run_2", "fs4t1_run_3", "fs4t1_readout_main"]
 FB_JOBS = ["fs4t1_run_fallback", "fs4t1_readout_fallback"]
-JOBN = {"submit": MAIN_JOBS, "submit-fallback": FB_JOBS}
+REST_JOBS = MAIN_JOBS[2:]
+#: the first chain at NERSC (2026-12-24): prep and run_0 done, run_1 failed
+CHAIN1 = ("63796798", "63796799", "63796800")
+JOBN = {"submit": MAIN_JOBS, "submit-rest": REST_JOBS, "submit-fallback": FB_JOBS, "pilot": ["fs4t1_pilot"]}
 TS = "20261220T120000Z"
 STEP = "21.5"
+#: a small stand-in for the at-risk copy: the receipt's columns and count, one line of bytes per file. The real files are
+#: on the fleet's disk and at NERSC only
+AT_RISK = {f"{'s5e-20260925/runs' if i < 100 else 'fd-stab-a1r-20261104/runs'}/r{i % 7}/f{i:03d}.npz": b"file %d\n" % i for i in range(121)}
 
 
 def sha(b):
@@ -103,13 +115,25 @@ def token(mode):
     return f"ACK-COV2D-FS4T1{FAMS[mode]}-{TS}"
 
 
+def copy_tsv():
+    rows = ["\t".join(["set", "sha256", "bytes", "mtime", "atime", "path"])]
+    rows += ["\t".join(["sigma" if i < 100 else "stability", sha(b), str(len(b)), "1", "2", rel]) for i, (rel, b) in enumerate(AT_RISK.items())]
+    return ("\n".join(rows) + "\n").encode()
+
+
+def write_at_risk(base):
+    for rel, b in AT_RISK.items():
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_bytes(b)
+
+
 class Generator(unittest.TestCase):
     def test_check_is_ok_at_head(self):
         r = subprocess.run([sys.executable, "-B", str(HERE / "make_t1_fleet.py"), "--check"], capture_output=True,
                            text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn(f"OK ({NBOUND} bound files)", r.stdout)
-        self.assertEqual(NBOUND, 60)
+        self.assertEqual(NBOUND, 64)
 
     def test_the_login_binds_every_bound_file_at_deploy_m(self):
         self.assertEqual(git(REPO, "cat-file", "-t", mk.DEPLOY_M).stdout.strip(), "commit")
@@ -164,10 +188,12 @@ class Generator(unittest.TestCase):
         self.assertEqual(len(re.findall(r'"\$SSH" -F /dev/null', c)), 1)
 
     def test_drift_is_refused(self):
-        for f, edit in ((LOGIN, lambda t: t.replace("QN=46 ", "QN=45 ")),
+        for f, edit in ((LOGIN, lambda t: t.replace("QN=60 ", "QN=59 ")),
                         (LOGIN, lambda t: re.sub(r"^[0-9a-f]{64}(  nd-unfolding/sbatch_fs4_t1.sh)$", "0" * 64 + r"\1", t, flags=re.M)),
                         (LOGIN, lambda t: re.sub(r"^T0M_SHA=.*$", "T0M_SHA=" + "0" * 64, t, flags=re.M)),
                         (CONNECT, lambda t: re.sub(r"^SL_SHA=.*$", "SL_SHA=" + "0" * 64, t, flags=re.M)),
+                        (CONNECT, lambda t: re.sub(r"^SB_SHA=.*$", "SB_SHA=" + "0" * 64, t, flags=re.M)),
+                        (PUTBACK, lambda t: re.sub(r"^LIST_SHA=.*$", "LIST_SHA=" + "0" * 64, t, flags=re.M)),
                         (CONNECT, lambda t: mk.render_power.unrender(t))):
             with self.subTest(f=f.name):
                 orig = f.read_bytes()
@@ -180,7 +206,8 @@ class Generator(unittest.TestCase):
                     s = importlib.util.spec_from_file_location("mk_copy", HERE / "make_t1_fleet.py")
                     m = importlib.util.module_from_spec(s)
                     s.loader.exec_module(m)
-                    m.LOGIN, m.FETCH, m.CONNECT = (tmp / "pkg" / n for n in ("login_t1.sh", "fetch_t1.sh", "connect_fs4_t1.sh"))
+                    m.LOGIN, m.FETCH, m.CONNECT, m.PUTBACK = (tmp / "pkg" / n for n in ("login_t1.sh", "fetch_t1.sh", "connect_fs4_t1.sh",
+                                                                                        "putback_t1.sh"))
                     out = io.StringIO()
                     import contextlib
                     with contextlib.redirect_stdout(out):
@@ -198,7 +225,7 @@ class Bound(unittest.TestCase):
         ls = git(REPO, "ls-tree", "--name-only", f"{mk.DEPLOY_M}:nd-unfolding").stdout.split()
         local = {n[:-3] for n in ls if n.endswith(".py")}
         seen, todo = set(), ["fs4_t1_entry", "fs4_t1_members", "fs4_t1_queue", "fs4t1_manifest", "fs4t1_readout",
-                             "estimator_stability_probe"]
+                             "estimator_stability_probe", "fs4_t1_pilot"]
         while todo:
             m = todo.pop()
             if m in seen or m not in local:
@@ -214,32 +241,40 @@ class Bound(unittest.TestCase):
 
     def test_the_core_comes_first_and_the_t0_parent_is_b5db39b9(self):
         """DIR-RULING-T1-PATH-1220: the T1 path binds main's bytes on sbatch_fs4_t0.sh (sha256 b5db39b9); the queue's
-        committed sums are 235538a3 with 46 rows (fence_t1_fleet r0.1)"""
-        self.assertEqual(mk.BOUND[:9], mk.CORE)
+        committed sums are erratum 8's, 950c6aab with 60 rows"""
+        self.assertEqual(mk.BOUND[:12], mk.CORE)
         self.assertTrue(sha(mk.m_blob("nd-unfolding/sbatch_fs4_t0.sh")).startswith("b5db39b9"))
         q = mk.m_blob("nd-unfolding/fs4_t1_queue.sha256")
-        self.assertTrue(sha(q).startswith("235538a3"))
+        self.assertTrue(sha(q).startswith("950c6aab"))
         self.assertEqual(len(q.splitlines()), int(login_value("QN")))
 
-    def test_the_job_at_m_is_erratum_6s_and_takes_the_logins_shapes(self):
+    def test_the_job_at_m_is_erratum_7s_and_takes_the_logins_shapes(self):
         """infra-247's read F2: the bound job's own readback (each mode's QOS_WANT, TL_WANT, QOS_GPU) must be what the
         login submits and reads back (RUN_* for run, DBG_* for prep and the readouts), and the job must be the bytes the
-        GO expects (make_t1_fleet.JOB_SHA256, #2459, merged as ceed9166). The job at 84e664d7 refused every run job
+        GO expects (make_t1_fleet.JOB_SHA256). A run job takes its TimeLimit as its eighth argument. The job at 84e664d7 refused every run job
         (debug, 00:30:00 for all modes)"""
         job = mk.m_blob("nd-unfolding/sbatch_fs4_t1.sh").decode()
         self.assertEqual(sha(job.encode()), mk.JOB_SHA256)
-        m = re.search(r'^P=\$\{T0_LANES-8\}; if \[ "\$MODE" = run \]; then QOS_WANT=(\w+); TL_WANT=([0-9:]+); QOS_GPU=(\w+); '
+        m = re.search(r'^P=\$\{T0_LANES-8\}; if \[ "\$MODE" = run \]; then QOS_WANT=(\w+); TL_WANT="\$\{8:-([0-9:]+)\}"; QOS_GPU=(\w+); '
                       r'else QOS_WANT=(\w+); TL_WANT=([0-9:]+); QOS_GPU=(\w+); fi$', job, re.M)
         self.assertIsNotNone(m, "the job has no per-mode QOS/TimeLimit line")
-        # the login's two shape lines are `RUN_Q=…; RUN_QRE=…; RUN_TL=…` and the DBG_ twin: each key once, at a line's start
+        # the login's two shape lines are `RUN_Q=…; RUN_QRE=…` and the DBG_ twin: each key once, at a line's start
         # or after "; "
         text = LOGIN.read_text()
         lv = {}
-        for k in ("RUN_Q", "RUN_TL", "RUN_QRE", "DBG_Q", "DBG_TL", "DBG_QRE"):
+        for k in ("RUN_Q", "RUN_QRE", "DBG_Q", "DBG_TL", "DBG_QRE"):
             found = re.findall(rf"(?:^|; ){k}=([^;\s]+)", text, re.M)
             self.assertEqual(len(found), 1, f"{k} is set {len(found)} times in login_t1.sh")
             lv[k] = found[0]
-        self.assertEqual(m.groups(), (lv["RUN_Q"], lv["RUN_TL"], lv["RUN_QRE"], lv["DBG_Q"], lv["DBG_TL"], lv["DBG_QRE"]))
+        self.assertEqual(m.groups(), (lv["RUN_Q"], "00:45:00", lv["RUN_QRE"], lv["DBG_Q"], lv["DBG_TL"], lv["DBG_QRE"]))
+        self.assertIn('[ "$TL_WANT" = 00:45:00 ] || [ "$TL_WANT" = 01:00:00 ] ||', job)
+        self.assertIn('[ "$RUN_TL" = 00:45:00 ] || stop 2', text)
+        pilot = mk.m_blob("nd-unfolding/sbatch_fs4_t1_pilot.sh").decode()
+        self.assertIn('[ "$TL" = 01:15:00 ] || fail', pilot)
+        self.assertIn("\nPILOT_TL=01:15:00\n", text)
+        self.assertRegex(login_value("PILOT"), r"^/[A-Za-z0-9._/-]+/fs4-t1-pilot-[0-9]{8}$")
+        self.assertIn(f"\nCLEAN={login_value('PILOT')}/products   #", text)
+        self.assertIn(f"--root {login_value('OUT')} ", pilot, "the pilot makes the queue at the rerun's root")
 
     def test_every_record_is_a_file_at_m(self):
         for rel in mk.RECORDS:
@@ -266,10 +301,18 @@ class Launcher(unittest.TestCase):
         self.pkg.mkdir()
         shutil.copy(LOGIN, self.pkg / "login_t1.sh")
         shutil.copy(FETCH, self.pkg / "fetch_t1.sh")
+        shutil.copy(PUTBACK, self.pkg / "putback_t1.sh")
+        shutil.copy(PACK, self.pkg / "putback_pack.py")
+        self.home, self.repo = d / "home", d / "repo"   # the at-risk copy at home and its receipt: stand-ins
+        write_at_risk(self.home)
+        (self.repo / mk.ATRISK).parent.mkdir(parents=True)
+        (self.repo / mk.ATRISK).write_bytes(copy_tsv())
         self.c = self.pkg / "c.sh"
         self.c.write_text(rewrite_block(CONNECT.read_text(), dict(
             SSH=f"{d}/bin/ssh", PMSET=f"{d}/bin/pmset", LOCK=f"{d}/window.lock", CERT=str(self.cert), KEY=f"{d}/cert/k",
-            OUTROOT=f"{d}/out", CAFF="/usr/bin/env", SNAPROOT=f"{d}/priv/snap", REPOROOT=str(REPO))))
+            OUTROOT=f"{d}/out", CAFF="/usr/bin/env", SNAPROOT=f"{d}/priv/snap", REPOROOT=str(REPO), ATHOME=str(self.home))))
+        self.pb = self.pkg / "pb.sh"   # the same launcher; only putback reads the receipt from REPOROOT
+        self.pb.write_text(rewrite_block(self.c.read_text(), dict(REPOROOT=str(self.repo))))
         self.stub("ssh", 'printf "%s\\n" "$@" > "$D/ssh-argv"; cat > "$D/ssh-stdin"\n'
                          '[ -f "$D/ssh-out" ] && cat "$D/ssh-out"; [ -f "$D/ssh-err" ] && cat "$D/ssh-err" >&2\n'
                          'exit $(cat "$D/ssh-rc" 2>/dev/null || echo 0)')
@@ -310,10 +353,11 @@ class Launcher(unittest.TestCase):
         (self.d / "window.lock").write_text("\n".join(texts))
 
     def run_c(self, *args, sha_of=None):
-        g = sha(self.c.read_bytes()) if sha_of is None else sha_of
+        c = self.pb if "putback" in args else self.c
+        g = sha(c.read_bytes()) if sha_of is None else sha_of
         env = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin")
         env.pop("FLEET_HOSTS_REPO", None)
-        r = subprocess.run(["bash", str(self.c), g, *args], capture_output=True, text=True, env=env, timeout=300)
+        r = subprocess.run(["bash", str(c), g, *args], capture_output=True, text=True, env=env, timeout=300)
         return r.returncode, r.stdout + r.stderr
 
     def contacted(self):
@@ -390,18 +434,18 @@ class Launcher(unittest.TestCase):
         for mode in FAMS:
             with self.subTest(mode=mode):
                 self.reset_go()
-                if mode in ("submit", "submit-fallback"):
+                if mode in ("submit", "submit-rest", "submit-fallback"):
                     self.write_t1_go(fallback=mode == "submit-fallback")
                 self.lock(token(mode))
                 rc, out = self.run_c(*self.mode_args(mode))
                 self.assertEqual(rc, 0, out)
-                self.assertIn(f"gates passed: launcher {sha(self.c.read_bytes())}, mode {mode}", out)
+                self.assertIn(f"gates passed: launcher {sha((self.pb if mode == 'putback' else self.c).read_bytes())}, mode {mode}", out)
                 self.assertIn("check-only: no connect made", out)
                 self.assertFalse(self.contacted())
-                if not mode.startswith("fetch"):
+                if not mode.startswith("fetch") and mode != "putback":
                     self.assertIn(f"pins: the {NBOUND} bound files are their blobs at M", out)
                 if mode.startswith("submit"):
-                    self.assertIn(f", step_left {STEP}\n", out)
+                    self.assertIn(f", step_left {STEP}, run_tl 00:45:00\n", out)
 
     # --- the snapshot
     def test_a_changed_login_is_refused_at_the_snapshot(self):
@@ -557,12 +601,13 @@ class Launcher(unittest.TestCase):
         self.c.write_text(re.sub(r"^SL_SHA=.*$", f"SL_SHA={sha(text.encode())}", c, flags=re.M))
 
     # --- t1-go
-    RR = "docs/orchestration/rcpt/fetch-main"
+    RR, RP = "docs/orchestration/rcpt/fetch-main", "docs/orchestration/rcpt/fetch-pilot"
 
-    def go_text(self, m=None, step=STEP, t0out=None, t0m=None, t0r=None, fallback=False, rr=None, gid="DIR-GO-T1-FB-1"):
-        lines = [f"M={m or self.m}", f"step_left={step}", CEIL_LINE, f"t0out={t0out or login_value('T0OUT')}",
+    def go_text(self, m=None, step=STEP, t0out=None, t0m=None, t0r=None, fallback=False, rr=None, gid="DIR-GO-T1-FB-1",
+                tl=TL_LINE, ceil=CEIL_LINE, rp=None):
+        lines = [f"M={m or self.m}", f"step_left={step}", tl, ceil, f"t0out={t0out or login_value('T0OUT')}",
                  f"t0_manifest_sha256={t0m or login_value('T0M_SHA')}", f"t0_readout_sha256={t0r or login_value('T0R_SHA')}",
-                 GATE_LINE]
+                 GATE_LINE, f"pilot_receipt={rp or self.RP}"]
         if fallback:
             lines += [f"main_receipt={rr or self.RR}", f"fallback_go={gid}"]
         return "\n".join(lines) + "\n"
@@ -581,7 +626,20 @@ class Launcher(unittest.TestCase):
             (r / "root" / e).parent.mkdir(parents=True, exist_ok=True)
             (r / "root" / e).write_text("x\n")
 
-    def write_t1_go(self, text=None, fallback=False, commit=True, receipt=None, **kw):
+    def pilot_receipt(self, pass_check=None, deleted=True, report=True, **doc):
+        """the committed fetch of the pilot as this package leaves it: pass-check.txt, root/records/{DELETED,REPORT}"""
+        r = self.d / self.RP
+        (r / "root/records").mkdir(parents=True, exist_ok=True)
+        (r / "pass-check.txt").write_text(pass_check or "pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=33 tar_members=33\n")
+        if deleted:
+            (r / "root/records/DELETED").write_text("x\n")
+        d = {"schema": "fs4-t1-pilot/2", "tasks": 5, "not_finished": [], "tasks_over_declared_peak": [], "line": "run jobs of 0:45", **doc}
+        if report:
+            (r / "root/records/REPORT").write_text((json.dumps(d) if report is True else report) + "\n")
+
+    def write_t1_go(self, text=None, fallback=False, commit=True, receipt=None, pilot=None, **kw):
+        if pilot is not False:
+            self.pilot_receipt(**(pilot or {}))
         if fallback and receipt is not False:
             self.main_receipt(**(receipt or {}))
         (self.pkg / "t1-go.txt").write_text(text if text is not None else self.go_text(fallback=fallback, **kw))
@@ -603,28 +661,35 @@ class Launcher(unittest.TestCase):
         cases = [
             ("absent", None, "no committed t1-go.txt"),
             ("another M", dict(m="1" * 40), "it names M="),
-            ("step_left 0", dict(step="0"), "step_left 0 is not in (0, 30]"),
-            ("step_left 0.0000", dict(step="0.0000"), "is not in (0, 30]"),
-            ("step_left 30.0001", dict(step="30.0001"), "is not in (0, 30]"),
-            ("step_left 31", dict(step="31"), "is not in (0, 30]"),
-            ("step_left 100", dict(step="100"), "not the 7-line form"),
-            ("step_left -1", dict(step="-1"), "not the 7-line form"),
-            ("step_left 1e1", dict(step="1e1"), "not the 7-line form"),
-            ("step_left five decimals", dict(step="21.12345"), "not the 7-line form"),
-            ("step_left empty", dict(step=""), "not the 7-line form"),
+            ("step_left 0", dict(step="0"), "step_left 0 is not in (0, 40]"),
+            ("step_left 0.0000", dict(step="0.0000"), "is not in (0, 40]"),
+            ("step_left 40.0001", dict(step="40.0001"), "is not in (0, 40]"),
+            ("step_left 41", dict(step="41"), "is not in (0, 40]"),
+            ("step_left 100", dict(step="100"), "not the 9-line form"),
+            ("step_left -1", dict(step="-1"), "not the 9-line form"),
+            ("step_left 1e1", dict(step="1e1"), "not the 9-line form"),
+            ("step_left five decimals", dict(step="21.12345"), "not the 9-line form"),
+            ("step_left empty", dict(step=""), "not the 9-line form"),
             ("another T0 root", dict(t0out="/pscratch/sd/j/josephrb/fs4-20261210"), "are not the login snapshot's"),
             ("another manifest sha", dict(t0m="0" * 64), "are not the login snapshot's"),
             ("another readout sha", dict(t0r="f" * 64), "are not the login snapshot's"),
             ("the two shas swapped", dict(t0m=login_value("T0R_SHA"), t0r=login_value("T0M_SHA")), "are not the login snapshot's"),
-            ("six lines (no gate)", dict(text=g.replace(GATE_LINE + "\n", "")), "not the 7-line form"),
-            ("eight lines", dict(text=g + "x=1\n"), "not the 7-line form"),
-            ("another gate", dict(text=g.replace(GATE_LINE, "gate=DIR-RULING-T0-FULL-SHAPE-1218")), "not the 7-line form"),
-            ("another ceiling", dict(text=g.replace(CEIL_LINE, "ceiling=35 (E3, DIR-RULING-EW-WITNESS-ACCEPT-20261219)")),
-             "not the 7-line form"),
+            ("eight lines (no gate)", dict(text=g.replace(GATE_LINE + "\n", "")), "not the 9-line form"),
+            ("ten lines", dict(text=g + "x=1\n"), "not the 9-line form"),
+            ("another gate", dict(text=g.replace(GATE_LINE, "gate=DIR-RULING-T0-FULL-SHAPE-1218")), "not the 9-line form"),
+            ("another ceiling", dict(text=g.replace(CEIL_LINE, "ceiling=45 (T1 erratum 8, section 5)")),
+             "not the 9-line form"),
+            ("erratum 7's ceiling", dict(ceil="ceiling=32 (T1 erratum 7, section 5)", step="20"), "not the 9-line form"),
+            ("32 under erratum 8", dict(ceil=CEIL_LINE.replace("40", "32"), step="20"), "not the 9-line form"),
+            ("38 under erratum 8", dict(ceil=CEIL_LINE.replace("40", "38"), step="20"), "not the 9-line form"),
+            ("1:00", dict(tl="run_tl=01:00:00"), "not the 9-line form"),
+            ("erratum 7's 1:00 with 38", dict(tl="run_tl=01:00:00", ceil=CEIL_LINE.replace("40", "38")), "not the 9-line form"),
+            ("erratum 7's gate", dict(text=g.replace(GATE_LINE, "gate=T1-ERRATUM-7")), "not the 9-line form"),
+            ("another TimeLimit", dict(tl="run_tl=00:50:00"), "not the 9-line form"),
             ("lines reordered", dict(text="\n".join([g.splitlines()[1], g.splitlines()[0]] + g.splitlines()[2:]) + "\n"),
-             "not the 7-line form"),
-            ("a CR", dict(text=g.replace("\n", "\r\n")), "not the 7-line form"),
-            ("a relative T0 root", dict(text=g.replace("t0out=/", "t0out=")), "not the 7-line form"),
+             "not the 9-line form"),
+            ("a CR", dict(text=g.replace("\n", "\r\n")), "not the 9-line form"),
+            ("a relative T0 root", dict(text=g.replace("t0out=/", "t0out=")), "not the 9-line form"),
             ("the main submit with the fallback lines", dict(fallback=True), "the main submit's t1-go.txt carries the fallback lines"),
         ]
         for name, kw, want in cases:
@@ -633,6 +698,77 @@ class Launcher(unittest.TestCase):
                 if kw is not None:
                     self.write_t1_go(**kw)
                 self.refuses(8, self.mode_args("submit"), want)
+
+    def test_the_pilots_receipt_must_support_the_time_limit(self):
+        """T1 erratum 8, section 4: no full submit on a pilot that failed, went over a declared peak or was too slow for 0:45"""
+        self.lock(token("submit"))
+        first = json.loads((HERE / "receipts/fetch-pilot-20261223T052137Z/root/records/REPORT").read_text())
+        cases = [
+            ("no receipt", dict(pilot=False), "no committed pass-check.txt"),
+            ("a failed fetch", dict(pilot=dict(pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=0 fetch_said=33 tar_members=33\n")), "did not pass"),
+            ("a short tar", dict(pilot=dict(pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=33 tar_members=32\n")), "did not pass"),
+            ("no clean-up", dict(pilot=dict(deleted=False)), "no records/DELETED"),
+            ("no REPORT", dict(pilot=dict(report=False)), "no records/REPORT"),
+            ("REPORT not JSON", dict(pilot=dict(report="{")), "REPORT cannot be read"),
+            ("a row not finished", dict(pilot=dict(not_finished=["fs4_T1R_stability_j46"])), "gives run_tl [none]"),
+            ("a task over its peak", dict(pilot=dict(tasks_over_declared_peak=["fs4_T1B0_B_P3g"])), "gives run_tl [none]"),
+            ("four rows", dict(pilot=dict(tasks=4)), "gives run_tl [none]"),
+            ("another schema", dict(pilot=dict(schema="fs4-t1-pilot/1")), "gives run_tl [none]"),
+            ("the first pilot's own REPORT", dict(pilot=dict(report=json.dumps(first))), "gives run_tl [none]"),
+            ("the first pilot's, had it finished", dict(pilot=dict(report=json.dumps(
+                {**first, "not_finished": [], "line": "run jobs stay at 0:45"}))), "gives run_tl [none]"),
+            ("too slow for 0:45", dict(pilot=dict(line="STOP to the director: too slow for 0:45")), "gives run_tl [none]"),
+            ("erratum 7's line for 1:00", dict(pilot=dict(line="run jobs of 1:00")), "gives run_tl [none]"),
+            ("a path with ..", dict(rp="docs/orchestration/rcpt/../rcpt/fetch-pilot"), "not a plain repo path"),
+        ]
+        for name, kw, want in cases:
+            with self.subTest(case=name):
+                self.reset_go()
+                self.write_t1_go(**kw)
+                self.refuses(8, self.mode_args("submit"), want)
+        self.reset_go()
+        self.write_t1_go(step="33.36")
+        rc, out = self.run_c(*self.mode_args("submit"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("step_left 33.36 node-h (ceiling 40), run_tl 00:45:00 as the pilot gives", out)
+
+    # --- putback
+    def test_the_putback_step_sends_the_script_then_the_files(self):
+        self.lock(token("putback"))
+        rc, out = self.run_c(*self.mode_args("putback", check=False))
+        self.assertEqual(rc, 0, out)
+        argv = (self.d / "ssh-argv").read_text().splitlines()
+        self.assertEqual(argv[-1], "exec timeout -k 10 900 nice -n 19 bash -s")
+        sent, script = (self.d / "ssh-stdin").read_bytes(), PUTBACK.read_bytes()
+        self.assertTrue(sent.startswith(script))
+        tf = tarfile.open(fileobj=io.BytesIO(sent[len(script):]))
+        self.assertEqual(tf.getnames(), ["COPY.tsv", *AT_RISK])
+        self.assertEqual([tf.extractfile(n).read() for n in AT_RISK], list(AT_RISK.values()))
+
+    def test_putback_refuses_files_at_home_that_are_not_the_receipts(self):
+        self.lock(token("putback"))
+        names = list(AT_RISK)
+        (self.home / names[3]).write_bytes(b"changed")
+        (self.home / names[5]).unlink()
+        (self.home / names[7]).unlink()
+        (self.home / names[7]).symlink_to(self.home / names[8])
+        out = self.refuses(7, self.mode_args("putback"), "are not the copy receipt's")
+        self.assertIn("putback_pack: 3 file(s)", out)
+        for k in (3, 5, 7):
+            self.assertIn(names[k], out)
+
+    def test_a_changed_putback_is_refused_at_the_snapshot(self):
+        self.lock(token("putback"))
+        p = self.pkg / "putback_t1.sh"
+        p.write_text(p.read_text() + "# changed\n")
+        self.refuses(3, self.mode_args("putback"), "not the pinned")
+
+    def test_the_pilot_sends_the_login_without_step(self):
+        self.lock(token("pilot"))
+        rc, out = self.run_c(*self.mode_args("pilot", check=False))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s pilot {self.m}")
+        self.assertEqual((self.d / "ssh-stdin").read_bytes(), LOGIN.read_bytes())
 
     def test_t1_go_must_be_committed_and_clean(self):
         self.lock(token("submit"))
@@ -643,20 +779,20 @@ class Launcher(unittest.TestCase):
         git(self.d, "checkout", "--", "pkg/t1-go.txt")
         rc, out = self.run_c(*self.mode_args("submit"))
         self.assertEqual(rc, 0, out)
-        self.assertIn(f"t1-go: M, step_left {STEP} node-h (ceiling 30)", out)
+        self.assertIn(f"t1-go: M, step_left {STEP} node-h (ceiling 40), run_tl 00:45:00 as the pilot gives", out)
         self.write_t1_go(commit=False, text=self.go_text(step="20"))
         self.refuses(8, self.mode_args("submit"), "uncommitted change")
 
     def test_the_step_left_edges(self):
-        """(0, 30]: 30 and 0.0001 pass; each the check of LR's ruling 1 (ceiling 30, E3)"""
+        """(0, 40]: 40 and 0.0001 pass (erratum 8, section 5)"""
         self.lock(token("submit"))
-        for step in ("30", "30.0", "0.0001", "7"):
+        for step in ("40", "40.0", "0.0001", "7"):
             with self.subTest(step=step):
                 self.reset_go()
                 self.write_t1_go(step=step)
                 rc, out = self.run_c(*self.mode_args("submit"))
                 self.assertEqual(rc, 0, out)
-                self.assertIn(f", step_left {step}\n", out)
+                self.assertIn(f", step_left {step}, run_tl 00:45:00\n", out)
 
     def test_the_fallback_go_refusals(self):
         """LR's ruling 3: submit-fallback also needs the main set's committed fetch receipt (pass check, READOUT 0, the
@@ -667,9 +803,9 @@ class Launcher(unittest.TestCase):
             ("a dot-dot receipt", dict(fallback=True, rr="docs/orchestration/../orchestration/rcpt/fetch-main"),
              "not a plain repo path"),
             ("a dot receipt", dict(fallback=True, rr="docs/orchestration/./rcpt/fetch-main"), "not a plain repo path"),
-            ("a receipt outside docs/orchestration", dict(fallback=True, rr="nd-unfolding/x"), "not the 7-line form"),
+            ("a receipt outside docs/orchestration", dict(fallback=True, rr="nd-unfolding/x"), "not the 9-line form"),
             ("a receipt elsewhere", dict(fallback=True, rr="docs/orchestration/none"), "no committed pass-check.txt"),
-            ("a fallback GO of another form", dict(fallback=True, gid="GO-T1-FB"), "not the 7-line form"),
+            ("a fallback GO of another form", dict(fallback=True, gid="GO-T1-FB"), "not the 9-line form"),
             ("a failed pass check", dict(fallback=True, receipt=dict(
                 pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=39\n")),
              "the main fetch's pass-check did not pass"),
@@ -720,7 +856,7 @@ class Launcher(unittest.TestCase):
         self.assertRegex(o.name, r"^submit-\d{8}T\d{6}Z$")
         self.assertEqual((self.d / "ssh-stdin").read_bytes(), (self.pkg / "login_t1.sh").read_bytes())
         argv = (self.d / "ssh-argv").read_text().splitlines()
-        self.assertEqual(argv[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s submit {self.m} {STEP}")
+        self.assertEqual(argv[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s submit {self.m} {STEP} 00:45:00")
         self.assertEqual(argv[-2], "saul.nersc.gov")
         self.assertIn("-F", argv)
         self.assertEqual(sorted(p.name for p in o.iterdir()), sorted(
@@ -730,7 +866,7 @@ class Launcher(unittest.TestCase):
         gates = [x for x in out.splitlines() if x.startswith("gates passed: ")]
         self.assertEqual(len(gates), 1, out)
         self.assertEqual((o / "preflight.txt").read_text(), gates[0] + "\n")
-        self.assertTrue(gates[0].endswith(f", step_left {STEP}"), gates[0])
+        self.assertTrue(gates[0].endswith(f", step_left {STEP}, run_tl 00:45:00"), gates[0])
         self.assertEqual(self.ignored(o, "submit"), [])
         self.assertEqual(stat.S_IMODE(o.stat().st_mode), 0o700)
         for p in o.iterdir():
@@ -748,13 +884,33 @@ class Launcher(unittest.TestCase):
                 self.assertEqual(argv[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s {mode} {self.m}")
                 self.assertNotIn("step_left", out)
 
+    def test_aside_sends_no_step_and_submit_rest_sends_one(self):
+        """submit-rest takes the main form of t1-go.txt, refuses the fallback's, and needs its four jobs in the window"""
+        self.lock(token("aside"))
+        rc, out = self.run_c(*self.mode_args("aside", check=False))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s aside {self.m}")
+        (self.d / "ssh-argv").unlink()
+        self.lock(token("submit-rest"))
+        self.refuses(8, self.mode_args("submit-rest"), "no committed t1-go.txt")
+        self.write_t1_go(fallback=True)
+        self.refuses(8, self.mode_args("submit-rest"), "carries the fallback lines")
+        self.write_t1_go()
+        rc, out = self.run_c(*self.mode_args("submit-rest", check=False))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
+                         f"exec timeout -k 10 1500 nice -n 19 bash -s submit-rest {self.m} {STEP} 00:45:00")
+        (self.d / "ssh-argv").unlink()
+        self.lock(token("submit-rest"), families=",".join(REST_JOBS[:-1]))
+        self.refuses(3, self.mode_args("submit-rest"), "do not name fs4t1_readout_main")
+
     def test_the_fallback_step_sends_its_mode_and_step(self):
         self.lock(token("submit-fallback"))
         self.write_t1_go(fallback=True, step="3.25")
         rc, out = self.run_c(*self.mode_args("submit-fallback", check=False))
         self.assertEqual(rc, 0, out)
         argv = (self.d / "ssh-argv").read_text().splitlines()
-        self.assertEqual(argv[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s submit-fallback {self.m} 3.25")
+        self.assertEqual(argv[-1], f"exec timeout -k 10 1500 nice -n 19 bash -s submit-fallback {self.m} 3.25 00:45:00")
         self.assertRegex(next((self.d / "out").iterdir()).name, r"^submit-fallback-\d{8}T\d{6}Z$")
 
     def ignored(self, o, kind):
@@ -809,7 +965,8 @@ class Launcher(unittest.TestCase):
 
     GOOD = ["log-prep/DONE", "log-run-0/DONE", "log-run-3/node-1/a.start", "log-readout-main/READOUT", "charge/4241",
             "charge/4242", "members.json", "rows.json", "read/products-main.tsv", "read/fs4t1-manifest-main.json",
-            "read/fs4t1-readout-main.json", "fs4t1_readout_main_4242.out"]
+            "read/fs4t1-readout-main.json", "fs4t1_readout_main_4242.out", "log-run-0/node-7/tasks/fs4_T1R_B_W1.time",
+            "t0/log-full/node-2/tasks/fs4_T0B0_stability_j07.time"]
 
     def run_fetch(self, kind="main"):
         self.lock(token(f"fetch {kind}"))
@@ -847,6 +1004,49 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_fetch("fallback")
         self.assertEqual(rc, 9, out)
         self.assertIn("tar member [read/fs4t1-readout-main.json] is not on the fixed list", out)
+
+    def test_a_rest_fetch_unpacks_the_main_sets_names(self):
+        self.fetch_reply(self.GOOD)
+        rc, out = self.run_fetch("rest")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
+                         f"exec timeout -k 10 900 nice -n 19 bash -s rest {FETCH_IDS['rest']} {FETCH_SINCE}")
+        shutil.rmtree(self.d / "out")
+        self.fetch_reply(self.GOOD + ["read/products-rest.tsv"])
+        rc, out = self.run_fetch("rest")
+        self.assertEqual((rc, "read/products-rest.tsv] is not on the fixed list" in out), (9, True), out)
+
+    def test_a_pilot_fetch_takes_only_the_pilots_records_and_console(self):
+        """the pilot has its own fixed list: a file that a main fetch may hold is refused, and so is one a level deeper"""
+        good = ["records/REPORT", "records/DELETED", "records/node-0.free", "fs4-t1-pilot-20261223_4300.out"]
+        for name, extra in (("the pilot's own files", None), ("a main fetch's file", "log-run-0/DONE"),
+                            ("a file below records", "records/sub/x"), ("another job's console", "fs4t1_run_0_4300.out")):
+            with self.subTest(name=name):
+                self.fetch_reply(good + ([extra] if extra else []))
+                rc, out = self.run_fetch("pilot")
+                self.assertEqual(rc, 9 if extra else 0, out)
+                self.assertIn(f"tar member [{extra}] is not on the fixed list" if extra else f"FETCH-PASS: {len(good)} files", out)
+                shutil.rmtree(self.d / "out")
+                (self.d / "ssh-argv").unlink()
+
+    def test_a_rowlogs_fetch_takes_only_task_logs(self):
+        good = ["log-run-1/node-3/tasks/fs4_T1R_B_W1.log", "log-run-1/node-10/tasks/a-1.log"]
+        for name, extra in (("the rows' logs", None), ("a time record", "log-run-1/node-3/tasks/a.time"),
+                            ("a node's file", "log-run-1/node-3/a.start"), ("prep's log", "log-prep/node-3/tasks/a.log"),
+                            ("a console", "fs4t1_run_1_4243.out"), ("a level deeper", "log-run-1/node-3/tasks/x/a.log")):
+            with self.subTest(name=name):
+                self.fetch_reply(good + ([extra] if extra else []))
+                rc, out = self.run_fetch("rowlogs")
+                self.assertEqual(rc, 9 if extra else 0, out)
+                self.assertIn(f"tar member [{extra}] is not on the fixed list" if extra else f"FETCH-PASS: {len(good)} files", out)
+                if not extra:
+                    o = next((self.d / "out").iterdir())
+                    self.assertEqual(sorted(str(p.relative_to(o / "root")) for p in (o / "root").rglob("*") if p.is_file()),
+                                     sorted(g + ".txt" for g in good))
+                    self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
+                                     f"exec timeout -k 10 900 nice -n 19 bash -s rowlogs {FETCH_IDS['rowlogs']} {FETCH_SINCE}")
+                shutil.rmtree(self.d / "out")
+                (self.d / "ssh-argv").unlink()
 
     def test_the_chain_verdict_is_recorded_and_must_be_one_line(self):
         """LR's ruling 1b: fetch_t1.sh's one chain-verdict: line goes to chain-verdict.txt and the output; none or two
@@ -893,6 +1093,13 @@ class Launcher(unittest.TestCase):
                                     ("a charge subdirectory", self.GOOD + ["charge/x/1"], None),
                                     ("a T0 job's out", self.GOOD + ["fs4_t0_full_1.out"], None),
                                     ("a three-deep log member", self.GOOD + ["log-prep/node-0/a/b"], None),
+                                    ("a task log", self.GOOD + ["log-run-0/node-0/tasks/x.log"], None),
+                                    ("a task time outside tasks/", self.GOOD + ["log-run-0/node-0/other/x.time"], None),
+                                    ("a T0 task time without t0/", self.GOOD + ["log-full/node-0/tasks/x.time"], None),
+                                    ("a t0 member that is not a task time", self.GOOD + ["t0/log-full/DONE"], None),
+                                    ("a t0 member of a T1 log", self.GOOD + ["t0/log-prep/node-0/tasks/x.time"], None),
+                                    ("a task time four deep", self.GOOD + ["log-run-0/node-0/tasks/a/x.time"], None),
+                                    ("a task time of a two-digit run", self.GOOD + ["log-run-10/node-0/tasks/x.time"], None),
                                     ("dot-dot", self.GOOD + ["log-prep/../../x"], None),
                                     ("one dot-dot", self.GOOD + ["log-prep/../x"], None),
                                     ("a dot", self.GOOD + ["log-prep/./x"], None),
@@ -922,7 +1129,9 @@ def bound_repo(d):
     for rel in mk.BOUND:
         p = r / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(mk.m_blob(rel))
+        p.write_bytes(copy_tsv() if rel == mk.ATRISK else mk.m_blob(rel))   # the at-risk list: the stand-in's
+    (r / "outside/deep").mkdir(parents=True)
+    (r / "outside/deep/not-in-the-cone.txt").write_text("x\n")
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "bound files")
     return r, git(r, "rev-parse", "HEAD").stdout.strip()
@@ -942,7 +1151,7 @@ def queue_at_m(base):
     extra = []
     for _ in range(12):
         r = subprocess.run([sys.executable, "-B", str(t / "nd-unfolding/fs4_t1_queue.py"), "--root",
-                            "/pscratch/sd/j/josephrb/fs4-t1-20261210", "--out", str(base / "queue")], capture_output=True,
+                            login_value("OUT"), "--out", str(base / "queue")], capture_output=True,
                            text=True, cwd=t / "nd-unfolding")
         if r.returncode == 0:
             return base / "queue", extra
@@ -990,6 +1199,36 @@ sys.exit(rc)
 '''
 
 
+class Cone(unittest.TestCase):
+    """the sparse deploy holds what the jobs use (cone_check.py), and the generator refuses a CONE list git would reorder"""
+
+    def test_every_file_the_jobs_import_name_or_read_is_in_the_deploy(self):
+        import cone_check
+        lines = []
+        self.assertEqual(cone_check.static(out=lines.append), [], "\n".join(lines))
+        self.assertTrue(any(l.startswith("read: 14 reads") for l in lines), lines)
+
+    def test_a_folder_left_out_is_seen(self):
+        import cone_check
+        for gone in ("2d-unfolding", f"{mk.P5D}/fd/rounding-stability-20261106/pilot-fb/code7"):   # neither holds a bound file
+            with self.subTest(gone=gone):
+                self.assertFalse(any(b.startswith(gone + "/") for b in mk.BOUND))
+                self.assertTrue(cone_check.static([c for c in mk.CONE if c != gone], out=lambda *_: None))
+
+    def test_the_generator_refuses_an_unsorted_a_repeated_or_a_nested_folder(self):
+        text, bound = LOGIN.read_text(), {}
+        self.assertEqual(mk.CONE, sorted(set(mk.CONE)))
+        for cone in (mk.CONE[::-1], mk.CONE + mk.CONE[-1:], sorted(mk.CONE + [mk.CONE[0] + "/x"])):
+            with self.subTest(n=len(cone)), mock.patch.object(mk, "CONE", cone):
+                with self.assertRaisesRegex(SystemExit, "CONE is not a sorted list of separate folders"):
+                    mk.filled_login(text, bound, "0" * 64, "0" * 64)
+
+    def test_the_logins_block_is_the_list(self):
+        text = LOGIN.read_text()
+        i, j = text.index(mk.CBEGIN) + len(mk.CBEGIN), text.index(mk.CEND)
+        self.assertEqual(text[i:j].splitlines(), mk.CONE)
+
+
 @unittest.skipUnless(LINUX, "the login runs on NERSC Linux: GNU sha256sum --strict and O_NOATIME")
 class Login(unittest.TestCase):
     """login_t1.sh run locally: its constants rewritten to fixtures, fake Slurm commands, a real queue"""
@@ -1019,7 +1258,13 @@ class Login(unittest.TestCase):
         self.out = d / "root"
         self.deploy = Path(str(self.out) + "-deploy")
         self.login = d / "login.sh"
-        self.login.write_text(rewrite_block(LOGIN.read_text(), dict(
+        self.ps, self.pilot = d / "ps", d / "fs4-t1-pilot-20261223"
+        write_at_risk(self.ps)
+        text = LOGIN.read_text()
+        self.assertEqual(text.count(f"  {mk.ATRISK}\n"), 1)
+        text = re.sub(rf"^[0-9a-f]{{64}}(  {re.escape(mk.ATRISK)})$", lambda x: sha(copy_tsv()) + x.group(1), text, flags=re.M)
+        self.login.write_text(rewrite_block(text, dict(
+            D=str(self.deploy), ASIDE=f"{self.out}-aside", PS=str(self.ps), PILOT=str(self.pilot), CLEAN=f"{self.pilot}/products",
             OUT=str(self.out), URL=str(self.src), NHOME=str(d), JPATH=f"{d}/jbin", QBASH=f"{d}/bin/qbash",
             NPY=sys.executable, NPZ=self.inputs["NPZ"][0], BKG=self.inputs["BKG"][0],
             NPZ_SHA=self.inputs["NPZ"][1], BKG_SHA=self.inputs["BKG"][1], T0OUT=str(self.t0))))
@@ -1079,12 +1324,12 @@ class Login(unittest.TestCase):
         p = self.d / "scancel-argv"
         return p.read_text().split() if p.exists() else []
 
-    def run_l(self, mode, m=None, step=None, errexit=False, extra_env=None):
+    def run_l(self, mode, m=None, step=None, errexit=False, extra_env=None, tl="00:45:00"):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
         env.update(PATH=f"{self.d}/bin:/usr/bin:/bin", TMPDIR=str(self.d), **(extra_env or {}))
         if step is None:
             step = STEP if mode.startswith("submit") else ""
-        args = [mode, m or self.m] + ([step] if step != "" else [])
+        args = [mode, m or self.m] + ([step] + ([tl] if tl else []) if step != "" else [])
         r = subprocess.run(["bash"] + (["-e"] if errexit else []) + ["-s", *args], stdin=open(self.login),
                            capture_output=True, text=True, env=env, timeout=300)
         return r.returncode, r.stdout + r.stderr
@@ -1148,14 +1393,14 @@ class Login(unittest.TestCase):
         rows = [(f"1|cov2d_a|{st}", False) for st in ended] + [(f"2|cov2d_a|{st}", True) for st in live]
         rows += [("3|fs4t1_prep|RUNNING", False), ("4|xcov2d|RUNNING", False), ("cov2d_5|other|RUNNING", False),
                  ("6|cov2d|PENDING", True)]
-        self.out.mkdir()                      # every pass then stops at the deploy's first refusal, nothing cloned
+        self.deploy.mkdir()                   # every pass then stops at the deploy's first refusal, nothing cloned
         for row, stops in rows:
             with self.subTest(row=row):
                 (self.d / "sacct-out").write_text("9|other_lane|COMPLETED\n" + row + "\n")
                 rc, out = self.run_l("deploy")
                 self.assertEqual(rc, 3, out)
                 self.assertEqual("a cov2d job is unended" in out, stops, out)
-                self.assertEqual(f"STOP: {self.out} exists" in out, not stops, out)
+                self.assertEqual(f"STOP: {self.deploy} exists" in out, not stops, out)
         self.stub("bin/sacct", "echo boom >&2; exit 1")
         rc, out = self.run_l("deploy")
         self.assertEqual((rc, "STOP: sacct failed" in out, "exists" in out), (3, True, False), out)
@@ -1169,6 +1414,72 @@ class Login(unittest.TestCase):
         self.assertIn(f"DEPLOY-OK M={self.m}", out)
         self.assertEqual(git(self.deploy, "rev-parse", "HEAD").stdout.strip(), self.m)
         self.assertIn("porcelain_ignored=0\n", out)
+        # the partial clone: the CONE list's folders, whole, and nothing of a folder outside them
+        self.assertIn(f"cone: the deploy holds the {len(mk.CONE)} folders of the CONE list", out)
+        self.assertEqual(git(self.deploy, "sparse-checkout", "list").stdout.splitlines(), mk.CONE)
+        self.assertEqual(git(self.src, "cat-file", "-t", "HEAD:outside/deep/not-in-the-cone.txt").stdout.strip(), "blob")
+        self.assertFalse((self.deploy / "outside").exists())
+        n = int(re.search(r"^deploy_inodes=(\d+) cap=3750$", out, re.M)[1])
+        self.assertEqual(n, 1 + sum(1 for _ in self.deploy.rglob("*")))
+        self.assertIn("pscratch after +1610612736 bytes and +3750 inodes, 30000 spare (one display unit added): "
+                      "space 17.741 of 18.400 TiB, inodes 8783750 of 9200000: ok", out)
+        self.assertEqual(git(self.deploy, "rev-parse", "origin/main").stdout.strip(), self.m)   # every object is there
+
+    def test_deploy_stops_over_its_file_cap(self):
+        text = self.login.read_text()
+        self.assertEqual(text.count("DEPLOY_CAP=3750\n"), 1)
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 0, out)
+        n = int(re.search(r"^deploy_inodes=(\d+) ", out, re.M)[1])
+        for cap, want in ((n, 0), (n - 1, 9)):
+            with self.subTest(cap=cap - n):
+                shutil.rmtree(self.deploy)
+                self.login.write_text(text.replace("DEPLOY_CAP=3750\n", f"DEPLOY_CAP={cap}\n"))
+                rc, out = self.run_l("deploy")
+                self.assertEqual(rc, want, out)
+                self.assertEqual(f"STOP: the deploy holds {n} files, over {cap}" in out, want == 9, out)
+                self.assertEqual("DEPLOY-OK" in out, want == 0, out)
+
+    def test_deploy_stops_on_an_old_git_and_on_the_quota_before_it_clones(self):
+        real = shutil.which("git", path="/usr/bin:/bin")
+        for v, want in (("2.35.9", 3), ("1.99.0", 3), ("2.36.0", 0), ("3.0.0", 0), ("nonsense", 3)):
+            with self.subTest(git=v):
+                shutil.rmtree(self.deploy, ignore_errors=True)
+                self.stub("bin/git", f'[ "$1" = --version ] && {{ echo "git version {v}"; exit 0; }}\nexec {real} "$@"')
+                rc, out = self.run_l("deploy")
+                self.assertEqual(rc, want, out)
+                self.assertEqual("is not 2.36 or later" in out, want == 3, out)
+                self.assertEqual(self.deploy.exists(), want == 0)
+        (self.d / "bin/git").unlink()
+        shutil.rmtree(self.deploy, ignore_errors=True)
+        self.showquota(self.quota_row(iu="9.16M"))
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("inodes 9203750 of 9200000: over", out)
+        self.assertFalse(self.deploy.exists())
+
+    def test_every_mode_stops_on_other_folders_or_a_sparse_index(self):
+        """git status is clean in both cases, so only cone_ok can see them"""
+        self.deployed()
+        git(self.deploy, "sparse-checkout", "add", "outside/deep")
+        self.assertEqual(git(self.deploy, "status", "--porcelain").stdout, "")
+        for mode in ("queue", "pilot", "submit", "submit-fallback"):
+            with self.subTest(mode=mode):
+                rc, out = self.run_l(mode)
+                self.assertEqual(rc, 9, out)
+                self.assertIn("STOP: the deploy's folders are not the CONE list", out)
+        git(self.deploy, "sparse-checkout", "set", "--cone", "--sparse-index", *mk.CONE)
+        self.assertEqual(git(self.deploy, "status", "--porcelain").stdout, "")
+        rc, out = self.run_l("queue")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("STOP: the deploy has a sparse index [true]", out)
+        self.assertEqual(self.ids(), [])
+
+    def test_the_cone_holds_every_bound_file_and_every_record_the_queue_reads(self):
+        parents = {"/".join(c.split("/")[:i]) for c in mk.CONE for i in range(len(c.split("/")) + 1)}
+        for rel in list(mk.BOUND) + list(self.queue_inputs):
+            d = rel.rpartition("/")[0]
+            self.assertTrue(d in parents or any(d.startswith(c + "/") for c in mk.CONE), "a file outside the cone")
 
     def test_deploy_stops_on_a_failed_ignored_status(self):
         """the porcelain_ignored count takes git's status first: a failed `status --ignored` STOPs, never prints 0"""
@@ -1181,14 +1492,18 @@ class Login(unittest.TestCase):
         self.assertNotIn("porcelain_ignored=", out)
         self.assertNotIn("DEPLOY-OK", out)
 
-    def test_deploy_refuses_an_existing_root_or_deploy(self):
-        for p in (self.out, self.deploy):
-            with self.subTest(p=p.name):
-                p.mkdir()
-                rc, out = self.run_l("deploy")
-                self.assertEqual(rc, 3, out)
-                self.assertIn(f"STOP: {p} exists", out)
-                p.rmdir()
+    def test_deploy_refuses_an_existing_deploy_and_leaves_an_existing_root_alone(self):
+        """T1-EXIT-1224: the rest of the chain needs a new deploy beside the root that is there"""
+        self.deploy.mkdir()
+        rc, out = self.run_l("deploy")
+        self.assertEqual(rc, 3, out)
+        self.assertIn(f"STOP: {self.deploy} exists", out)
+        self.deploy.rmdir()
+        (self.out / "log-prep").mkdir(parents=True)
+        (self.out / "log-prep/DONE").write_text("x")
+        was = self.state(self.out)
+        self.deployed()
+        self.assertEqual(self.state(self.out), was)
 
     def test_deploy_refuses_m_off_main_and_changed_bytes(self):
         git(self.src, "checkout", "-q", "-b", "side")
@@ -1211,27 +1526,37 @@ class Login(unittest.TestCase):
     def test_usage_step_and_inside_a_job(self):
         for mode, m, step, want in (("smoke", self.m, "", "unknown mode"), ("full", self.m, "", "unknown mode"),
                                     ("deploy", "x" * 40, "", "M is not 40 hex"),
-                                    ("deploy", self.m, "21", "mode deploy takes no STEP_LEFT"),
-                                    ("queue", self.m, "21", "mode queue takes no STEP_LEFT"),
-                                    ("submit", self.m, "", "STEP_LEFT [] is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "0", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "0.0", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "30.01", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "31", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "100", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "1e1", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "-1", "is not a decimal in (0, 30]"),
-                                    ("submit", self.m, "21.12345", "is not a decimal in (0, 30]"),
-                                    ("submit-fallback", self.m, "x", "is not a decimal in (0, 30]")):
+                                    ("deploy", self.m, "21", "mode deploy takes no STEP_LEFT and no RUN_TL"),
+                                    ("queue", self.m, "21", "mode queue takes no STEP_LEFT and no RUN_TL"),
+                                    ("submit", self.m, "", "STEP_LEFT [] is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "0", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "0.0", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "40.01", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "41", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "100", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "1e1", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "-1", "is not a decimal in (0, 40]"),
+                                    ("submit", self.m, "21.12345", "is not a decimal in (0, 40]"),
+                                    ("submit-fallback", self.m, "x", "is not a decimal in (0, 40]")):
             with self.subTest(mode=mode, step=step):
                 rc, out = self.run_l(mode, m, step=step)
                 self.assertEqual(rc, 2, out)
                 self.assertIn(want, out)
                 self.assertFalse((self.d / "sacct-argv").exists(), "usage refuses before sacct")
-        for step in ("30", "0.0001"):
+        for step in ("40", "0.0001"):
             with self.subTest(step=step):
                 rc, out = self.run_l("submit", step=step)
                 self.assertNotEqual(rc, 2, out)
+        for mode, step, tl, want in (("pilot", "21", "", "mode pilot takes no STEP_LEFT and no RUN_TL"),
+                                     ("pilot-clean", "21", "", "mode pilot-clean takes no STEP_LEFT and no RUN_TL"),
+                                     ("submit", "21", "", "RUN_TL [] is not 00:45:00"),
+                                     ("submit", "21", "01:00:00", "RUN_TL [01:00:00] is not 00:45:00"),
+                                     ("submit", "21", "00:50:00", "RUN_TL [00:50:00] is not"),
+                                     ("submit-fallback", "21", "1:00:00", "RUN_TL [1:00:00] is not")):
+            with self.subTest(mode=mode, tl=tl):
+                rc, out = self.run_l(mode, step=step, tl=tl)
+                self.assertEqual(rc, 2, out)
+                self.assertIn(want, out)
         env = dict(os.environ, SLURM_JOB_ID="1", PATH=f"{self.d}/bin:/usr/bin:/bin")
         r = subprocess.run(["bash", "-s", "deploy", self.m], stdin=open(self.login), capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 3)
@@ -1242,7 +1567,7 @@ class Login(unittest.TestCase):
         self.deployed()
         rc, out = self.run_l("queue")
         self.assertEqual(rc, 0, out)
-        self.assertIn(f"queue: the 46 queue files at {self.out} are OK against the deploy's sums", out)
+        self.assertIn(f"queue: the 60 queue files at {self.out} are OK against the deploy's sums", out)
         self.assertIn("pins: 2 input files ok", out)
         self.assertIn(f"QUEUE-OK M={self.m}", out)
 
@@ -1281,7 +1606,7 @@ class Login(unittest.TestCase):
     def test_a_dirty_deploy_is_refused_in_every_later_mode(self):
         self.queued()
         (self.deploy / "untracked").write_text("x")
-        for mode in ("submit", "submit-fallback"):
+        for mode in ("pilot", "submit", "submit-fallback"):
             rc, out = self.run_l(mode)
             self.assertEqual((rc, "the deploy is not clean" in out), (9, True), out)
         self.assertEqual(self.ids(), [])
@@ -1294,14 +1619,14 @@ class Login(unittest.TestCase):
         self.assertEqual((rc, "not M" in out), (9, True), out)
 
     def test_a_queue_sums_file_of_another_length_is_refused(self):
-        """an M whose fs4_t1_queue.sha256 lists 45 files, bound consistently: the length check refuses it first"""
+        """an M whose fs4_t1_queue.sha256 lists 59 files, bound consistently: the length check refuses it first"""
         (self.d / "m2").mkdir()
         src, _ = bound_repo(self.d / "m2")
         q = src / "nd-unfolding/fs4_t1_queue.sha256"
         rows = q.read_bytes().splitlines(keepends=True)
-        self.assertEqual(len(rows), 46)
+        self.assertEqual(len(rows), 60)
         q.write_bytes(b"".join(rows[:-1]))
-        git(src, "commit", "-q", "-am", "45 rows")
+        git(src, "commit", "-q", "-am", "59 rows")
         m2 = git(src, "rev-parse", "HEAD").stdout.strip()
         text = re.sub(r"^[0-9a-f]{64}(  nd-unfolding/fs4_t1_queue\.sha256)$", lambda x: sha(q.read_bytes()) + x.group(1),
                       self.login.read_text(), flags=re.M)
@@ -1310,22 +1635,33 @@ class Login(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         rc, out = self.run_l("queue", m2)
         self.assertEqual(rc, 4, out)
-        self.assertIn("fs4_t1_queue.sha256 lists 45 files, not 46", out)
+        self.assertIn("fs4_t1_queue.sha256 lists 59 files, not 60", out)
 
     # submit: the main chain
+    @staticmethod
+    def run_nodes():
+        """{run job: its nodes}, from the queue's committed file list at M: one job-<k>-node-<i>.tsv per node"""
+        names = [ln.split()[1] for ln in mk.m_blob("nd-unfolding/fs4_t1_queue.sha256").decode().splitlines()]
+        nodes = [m[1] for m in (re.fullmatch(r"job-(\w+)-node-[0-9]+\.tsv", n) for n in names) if m]
+        return {k: nodes.count(k) for k in dict.fromkeys(nodes)}
+
     def expected_argv(self, jid, dep):
-        """each line of the chain (t1-code README "The sbatch lines the chain plan must carry", erratum 6's shapes)"""
+        """each line of the chain (t1-code README "The sbatch lines the chain plan must carry", errata 6 and 8). A run
+        job's nodes are the queue's; its cap is 0.6 node-h a node"""
+        tl, nodes = "00:45:00", self.run_nodes()
+        self.assertEqual(nodes, {"0": 10, "1": 10, "2": 10, "3": 8, "fallback": 5})
+        caps = {k: f"{0.6 * n:.1f}" for k, n in nodes.items()}
         D, M, O, J = str(self.deploy), self.m, str(self.out), f"{self.deploy}/nd-unfolding/sbatch_fs4_t1.sh"
         sb = ["-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "--exclusive", "--no-requeue"]
         rows = {"fs4t1_prep": (["-N", "8", "-q", "debug", "--time=00:30:00"], ["prep", D, M, O, "2.4", STEP])}
-        for k in range(3):
-            rows[f"fs4t1_run_{k}"] = (["-N", "8", "-q", "regular", "--time=00:45:00"], ["run", D, M, O, "4.8", STEP, str(k)])
-        rows["fs4t1_run_3"] = (["-N", "2", "-q", "regular", "--time=00:45:00"], ["run", D, M, O, "1.2", STEP, "3"])
+        for k in range(4):
+            rows[f"fs4t1_run_{k}"] = (["-N", str(nodes[str(k)]), "-q", "regular", f"--time={tl}"],
+                                      ["run", D, M, O, caps[str(k)], STEP, str(k), tl])
         rows["fs4t1_readout_main"] = (["-N", "1", "-q", "debug", "--time=00:30:00"],
                                       ["readout", D, M, O, "0.1", STEP, "main", str(self.t0), login_value("T0M_SHA"),
                                        login_value("T0R_SHA")])
-        rows["fs4t1_run_fallback"] = (["-N", "3", "-q", "regular", "--time=00:45:00"],
-                                      ["run", D, M, O, "1.8", STEP, "fallback"])
+        rows["fs4t1_run_fallback"] = (["-N", str(nodes["fallback"]), "-q", "regular", f"--time={tl}"],
+                                      ["run", D, M, O, caps["fallback"], STEP, "fallback", tl])
         rows["fs4t1_readout_fallback"] = (["-N", "1", "-q", "debug", "--time=00:30:00"],
                                           ["readout", D, M, O, "0.1", STEP, "fallback", str(self.t0),
                                            login_value("T0M_SHA"), login_value("T0R_SHA")])
@@ -1346,9 +1682,9 @@ class Login(unittest.TestCase):
                 self.assertIn(f" Features=gpu&a100 Dependency={dep}\n", out)
         self.assertIn("SUBMITTED JobId=5001 JobName=fs4t1_prep Account=m3246_g QOS=gpu_debug NumNodes=8-8 "
                       "TimeLimit=00:30:00 Features=gpu&a100 Dependency=(null)", out)
-        self.assertIn("SUBMITTED JobId=5004 JobName=fs4t1_run_2 Account=m3246_g QOS=gpu_regular NumNodes=8-8 "
+        self.assertIn("SUBMITTED JobId=5004 JobName=fs4t1_run_2 Account=m3246_g QOS=gpu_regular NumNodes=10-10 "
                       "TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:5003(unfulfilled)", out)
-        self.assertIn("SUBMITTED JobId=5005 JobName=fs4t1_run_3 Account=m3246_g QOS=gpu_regular NumNodes=2-2 ", out)
+        self.assertIn("SUBMITTED JobId=5005 JobName=fs4t1_run_3 Account=m3246_g QOS=gpu_regular NumNodes=8-8 ", out)
         self.assertIn("SUBMITTED JobId=5006 JobName=fs4t1_readout_main Account=m3246_g QOS=gpu_debug NumNodes=1-1 ", out)
         self.assertIn(f"SUBMIT-OK M={self.m} jobs=5001 5002 5003 5004 5005 5006", out)
         self.assertEqual(self.cancelled(), [])
@@ -1359,6 +1695,119 @@ class Login(unittest.TestCase):
             self.assertEqual(set(env) - {"PWD", "SHLVL", "_", "OLDPWD"}, {"HOME", "PATH", "T0_LANES"}, sorted(env))
         self.assertIn("pins: 4 input files ok", out)
         self.assertLess(out.index("pins: 4 input files ok"), out.index("Submitted batch job"))
+
+    # the pilot
+    def test_the_pilot_is_one_job_and_needs_no_queue(self):
+        self.deployed()
+        rc, out = self.run_l("pilot")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.ids(), [5001])
+        self.assertEqual(self.argv(5001), ["-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "--exclusive", "--no-requeue", "-N", "1",
+                                           "-q", "regular", "--time=01:15:00", "--job-name=fs4t1_pilot", f"--output={self.pilot}_%j.out",
+                                           f"{self.deploy}/nd-unfolding/sbatch_fs4_t1_pilot.sh", str(self.deploy), self.m, str(self.pilot)])
+        env = dict(l.split("=", 1) for l in (self.d / "sbatch-env-5001").read_text().splitlines() if "=" in l)
+        self.assertEqual(set(env) - {"PWD", "SHLVL", "_", "OLDPWD"}, {"HOME", "PATH", "T0_LANES"},
+                         "env -i: no FS4_PILOT_* or STAB_TIME_BIN reaches the job")
+        self.assertIn("SUBMITTED JobId=5001 JobName=fs4t1_pilot Account=m3246_g QOS=gpu_regular NumNodes=1-1 TimeLimit=01:15:00 ", out)
+        self.assertIn(f"PILOT-OK M={self.m} jobs=5001", out)
+        self.assertFalse(self.out.exists(), "nothing at the rerun's root")
+
+    def test_pilot_refusals_before_any_sbatch(self):
+        rc, out = self.run_l("pilot")
+        self.assertEqual((rc, "no deploy" in out), (9, True), out)
+        self.deployed()
+        for p in (self.pilot, Path(f"{self.pilot}_4260.out")):
+            p.mkdir()
+            rc, out = self.run_l("pilot")
+            self.assertEqual((rc, "the pilot runs once" in out), (3, True), out)
+            p.rmdir()
+        (self.d / "squeue-out").write_text("99 fs4t1_pilot\n")
+        rc, out = self.run_l("pilot")
+        self.assertEqual((rc, "already queued" in out), (3, True), out)
+        (self.d / "squeue-out").unlink()
+        self.showquota(self.quota_row(iu="9.17M"))
+        rc, out = self.run_l("pilot")
+        self.assertEqual(rc, 6, out)
+        self.showquota(REAL_SHOWQUOTA.read_text())
+        self.inputs["NPZ"][0].write_bytes(b"other")
+        rc, out = self.run_l("pilot")
+        self.assertEqual((rc, "MISMATCH" in out), (4, True), out)
+        self.assertEqual(self.ids(), [])
+
+    def test_a_killed_pilots_products_are_deleted_and_nothing_else(self):
+        files = ("records/rows.tsv", "products/runs/a.npz", "products/runs/b.npz", "logs/a.log")
+        for f in files:
+            (self.pilot / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.pilot / f).write_text(f)
+        (self.d / "aside").write_text("x")
+        (self.pilot / "products/link").symlink_to(self.d / "aside")
+        (self.d / "squeue-out").write_text("99 fs4t1_pilot\n")
+        rc, out = self.run_l("pilot-clean")
+        self.assertEqual((rc, "already queued" in out), (3, True), out)
+        self.assertTrue((self.pilot / files[1]).is_file(), "nothing is deleted while the job is there")
+        (self.d / "squeue-out").unlink()
+        first = "63735228|fs4t1_pilot|FAILED\n"  # the first pilot's row is there too, and never counts
+        for rows, want in (("", "0 0"), (first, "0 0"), (first + "7|fs4t1_pilot|RUNNING\n", "1 1"), ("7|fs4t1_pilot|COMPLETING\n", "1 1"),
+                           ("7|fs4t1_pilot|FAILED\n8|fs4t1_pilot|NODE_FAIL\n", "2 0"), ("7|fs4t1_run_0|FAILED\n", "0 0")):
+            with self.subTest(rows=rows):
+                (self.d / "sacct-out").write_text(rows)
+                rc, out = self.run_l("pilot-clean")
+                self.assertEqual(rc, 3, out)
+                self.assertIn(f"exactly one fs4t1_pilot job after 63735228, ended (jobs, not ended: {want})", out)
+                self.assertTrue((self.pilot / files[1]).is_file())
+        (self.d / "sacct-out").write_text(first + "6|fs4t1_prep|COMPLETED\n7|fs4t1_pilot|NODE_FAIL\n")
+        rc, out = self.run_l("pilot-clean")
+        self.assertEqual(rc, 0, out)
+        self.assertIn(f"PILOT-CLEAN-OK deleted {self.pilot}/products unread (2 files); logs/ not touched", out)
+        self.assertEqual(sorted(str(p.relative_to(self.pilot)) for p in self.pilot.rglob("*") if p.is_file()), ["logs/a.log", "records/rows.tsv"])
+        self.assertTrue((self.d / "aside").is_file())
+        rc, out = self.run_l("pilot-clean")
+        self.assertEqual((rc, "nothing to delete" in out), (3, True), out)
+        (self.d / "other").mkdir()
+        (self.d / "other/keep").write_text("x")
+        (self.pilot / "products").symlink_to(self.d / "other")
+        self.assertEqual(self.run_l("pilot-clean")[0], 3)
+        (self.pilot / "products").unlink()
+        self.pilot.rename(self.d / "elsewhere")
+        (self.d / "elsewhere/products").mkdir()
+        self.pilot.symlink_to(self.d / "elsewhere")
+        rc, out = self.run_l("pilot-clean")
+        self.assertEqual((rc, "is not a pilot's directory" in out), (3, True), out)
+        self.assertTrue((self.d / "elsewhere/products").is_dir() and (self.d / "other/keep").is_file())
+
+    def test_a_pilot_mismatch_cancels_it(self):
+        self.deployed()
+        self.override("fs4t1_pilot", TimeLimit="00:45:00")
+        rc, out = self.run_l("pilot")
+        self.assertEqual((rc, self.cancelled()), (5, ["5001"]), out)
+
+    # the 121 at-risk scratch files
+    def test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch(self):
+        self.queued()
+        names = list(AT_RISK)
+        before = {n: (self.ps / n).stat().st_atime_ns for n in names}
+        rc, out = self.run_l("submit")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("at-risk files: 121 of 121 at the receipt sha256", out)
+        self.assertLess(out.index("at-risk files:"), out.index("Submitted batch job"))
+        self.assertEqual({n: (self.ps / n).stat().st_atime_ns for n in names}, before, "the check renews no access time")
+        self.clear()
+        (self.ps / names[0]).unlink()
+        (self.ps / names[60]).write_bytes(b"changed")
+        (self.ps / names[120]).unlink()
+        (self.ps / names[120]).symlink_to(self.ps / names[119])
+        for mode in ("submit", "submit-fallback"):
+            with self.subTest(mode=mode):
+                if mode == "submit-fallback":
+                    self.main_done()
+                rc, out = self.run_l(mode)
+                self.assertEqual(rc, 4, out)
+                self.assertIn(f"MISSING\t{names[0]}\n", out)
+                self.assertIn(f"DIFFERENT\t{names[60]}\n", out)
+                self.assertIn(f"UNREADABLE (ELOOP)\t{names[120]}\n", out)
+                self.assertIn("at-risk files: 118 of 121 at the receipt sha256", out)
+                self.assertIn("the put-back step has its own GO", out)
+                self.assertEqual(self.ids(), [])
 
     def test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines(self):
         """LR's ruling 1a (2026-12-20): --kill-on-invalid-dep=yes on runs 0-3, readout_main and readout_fallback, each
@@ -1385,15 +1834,18 @@ class Login(unittest.TestCase):
                     self.assertEqual(deps, [])
 
     def test_the_chains_node_hours_are_the_rulings(self):
-        """erratum 6: the TimeLimit bound 24.0 node-h (main) and 26.75 with the fallback, under the ceiling 30; the
-        CAP_LEFT values are LR's ruling 6, the readouts' 0.1 LR's later ruling (2026-12-20)"""
+        """erratum 8, section 5: the TimeLimit bound is 33.0 node-h for prep, the 38 run nodes and the readout; with 5.10 and
+        0.29 already charged and the second pilot's 1.25 that is 39.64, within 40. The caps leave 240 s before T0"""
         src = LOGIN.read_text()
-        self.assertIn("CAP_PREP=2.4; CAP_RUN8=4.8; CAP_RUN3=1.2; CAP_FB=1.8; CAP_READ=0.1\n", src)
-        self.assertIn("RUN_Q=regular; RUN_QRE=gpu_regular; RUN_TL=00:45:00\n", src)
+        self.assertIn("CAP_PREP=2.4; CAP_READ=0.1; CAP_RUN=6.0; CAP_RUN3=4.8; CAP_FB=3.0\n", src)
+        self.assertIn("RUN_Q=regular; RUN_QRE=gpu_regular\n", src)
         self.assertIn("DBG_Q=debug; DBG_QRE=gpu_debug; DBG_TL=00:30:00\n", src)
-        main = 8 * 0.5 + (8 + 8 + 8 + 2) * 0.75 + 1 * 0.5
-        self.assertEqual(main, 24.0)
-        self.assertEqual(main + 3 * 0.75 + 1 * 0.5, 26.75)
+        nodes = self.run_nodes()
+        main = 8 * 0.5 + sum(nodes[str(k)] for k in range(4)) * 0.75 + 1 * 0.5
+        self.assertEqual(main, 33.0)
+        self.assertAlmostEqual(5.10 + 0.29 + 1.25 + main, 39.64)
+        self.assertIn("s <= 40) }", src)
+        self.assertAlmostEqual(0.75 * 3600 - 300 - 0.6 * 3600, 240)
 
     def test_a_mismatch_at_any_job_cancels_every_job_of_this_connect_newest_first(self):
         """LR's ruling 2: a readback mismatch on job k scancels jobs k, k-1, ..., 1 (newest first), then STOPs; nothing
@@ -1414,7 +1866,7 @@ class Login(unittest.TestCase):
     def test_each_readback_field_is_checked(self):
         self.queued()
         cases = [("JobName", "fs4t1_run_1x"), ("Account", "m3246"), ("QOS", "gpu_debug"), ("QOS", "regular"),
-                 ("QOS", "gpu_regular_1"), ("NumNodes", "4-4"), ("NumNodes", "8-9"), ("NumNodes", "80"),
+                 ("QOS", "gpu_regular_1"), ("NumNodes", "8-8"), ("NumNodes", "10-11"), ("NumNodes", "100"),
                  ("TimeLimit", "00:30:00"), ("TimeLimit", "01:10:00"), ("Features", "cpu"), ("Features", "gpu&cpu"),
                  ("Features", "gpu&a100x"), ("Dependency", "(null)"), ("Dependency", "afterok:5001(unfulfilled)"),
                  ("Dependency", "afterany:5002(unfulfilled)"), ("Dependency", "afterok:5002(failed)"),
@@ -1443,7 +1895,7 @@ class Login(unittest.TestCase):
 
     def test_perlmutters_real_readback_passes(self):
         """T0 FULL's committed readback (job 63514793), its seven lines verbatim but for the job id, name and
-        TimeLimit, with a Dependency line of the committed Perlmutter form, is accepted for run 0"""
+        TimeLimit, with a Dependency line of the committed Perlmutter form, is accepted for run 3, which has its 8 nodes"""
         lines = REAL_READBACK.read_text().splitlines()
         real = [l for l in lines if re.match(r"^(JobId|JobName|Account|QOS|NumNodes|TimeLimit|Features)=", l)]
         self.assertEqual(len(real), 7, real)
@@ -1451,19 +1903,19 @@ class Login(unittest.TestCase):
         self.assertIn("Features=gpu&a100", real)
         self.assertIn("QOS=gpu_regular", real)
         dep = re.search(r"\bDependency=afterok:([0-9]+)\(unfulfilled\)", REAL_DEPS.read_text()).group(0)
-        raw = (" ".join(real).replace("JobId=63514793", "JobId={id}").replace("fs4_t0_full", "fs4t1_run_0")
-               .replace("TimeLimit=01:10:00", "TimeLimit=00:45:00") + " " + re.sub(r"[0-9]+", "5001", dep, count=1)
+        raw = (" ".join(real).replace("JobId=63514793", "JobId={id}").replace("fs4_t0_full", "fs4t1_run_3")
+               .replace("TimeLimit=01:10:00", "TimeLimit=00:45:00") + " " + re.sub(r"[0-9]+", "5004", dep, count=1)
                + " ClusterFeatures=x")
         self.queued()
-        self.override("fs4t1_run_0", __raw=raw)
+        self.override("fs4t1_run_3", __raw=raw)
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 0, out)
-        self.assertIn("SUBMITTED JobId=5002 JobName=fs4t1_run_0 Account=m3246_g QOS=gpu_regular NumNodes=8-8 "
-                      "TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:5001(unfulfilled)", out)
+        self.assertIn("SUBMITTED JobId=5005 JobName=fs4t1_run_3 Account=m3246_g QOS=gpu_regular NumNodes=8-8 "
+                      "TimeLimit=00:45:00 Features=gpu&a100 Dependency=afterok:5004(unfulfilled)", out)
 
     def test_a_doubled_or_hidden_field_cancels(self):
         self.queued()
-        good = "JobId={id} JobName=fs4t1_run_0 Account=m3246_g QOS=gpu_regular NumNodes=8 TimeLimit=00:45:00 Features=gpu"
+        good = "JobId={id} JobName=fs4t1_run_0 Account=m3246_g QOS=gpu_regular NumNodes=10 TimeLimit=00:45:00 Features=gpu"
         for name, raw in (("a doubled Dependency", good + " Dependency=afterok:5001 Dependency=(null)"),
                           ("a doubled JobName", good + " Dependency=afterok:5001 JobName=fs4t1_run_0"),
                           ("no Dependency", good),
@@ -1523,7 +1975,7 @@ class Login(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
         env.update(PATH=f"{self.d}/bin:/usr/bin:/bin", TMPDIR=str(self.d))
         with open(self.login) as script, open(self.d / "stderr.txt", "w") as err:
-            pr = subprocess.Popen(["bash", "-s", "submit", self.m, STEP], stdin=script, stdout=subprocess.PIPE, stderr=err,
+            pr = subprocess.Popen(["bash", "-s", "submit", self.m, STEP, "00:45:00"], stdin=script, stdout=subprocess.PIPE, stderr=err,
                                   env=env)
             seen = b""
             while b"SUBMITTED JobId=5001 " not in seen:
@@ -1645,78 +2097,97 @@ class Login(unittest.TestCase):
         self.assertEqual((rc, "STOP: input pins" in out), (4, True), out)
         self.assertEqual(self.ids(), [])
 
-    # the quota gate (login_t0.sh's, kept verbatim; each set's NEED is LR's ruling 5)
+    # the quota gate: login_t0.sh's reading of the table, against absolute limits (the director, 2026-12-23)
     def test_the_quota_gate_passes_on_the_real_showquota_with_each_sets_need(self):
         self.queued()
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 0, out)
         self.assertIn("|    pscratch |   17.73TiB |    20.00TiB |", out)
-        self.assertIn("pscratch after +3221225472 bytes and +12000 inodes (one display unit each side): space 88.76%, "
-                      "inodes 87.71% of quota (limit 90%): ok", out)
+        self.assertIn("pscratch after +3221225472 bytes and +12000 inodes, 30000 spare (one display unit added): "
+                      "space 17.743 of 18.400 TiB, inodes 8792000 of 9200000: ok", out)
         self.assertLess(out.index("ok\n"), out.index("Submitted batch job"))
         self.clear()
         self.main_done()
         rc, out = self.run_l("submit-fallback")
         self.assertEqual(rc, 0, out)
-        self.assertIn("pscratch after +536870912 bytes and +1500 inodes (one display unit each side): space 88.75%, "
-                      "inodes 87.60% of quota (limit 90%): ok", out)
+        self.assertIn("pscratch after +536870912 bytes and +1500 inodes, 0 spare (one display unit added): "
+                      "space 17.740 of 17.991 TiB, inodes 8751500 of 8991000: ok", out)
 
-    def test_each_set_carries_its_own_need(self):
+    def test_each_set_carries_its_own_need_and_limit(self):
         src = LOGIN.read_text()
         self.assertIn("MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500\n", src)
-        self.assertEqual((3221225472, 536870912), (3 * 2**30, 2**29))
-        self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I"\n  none_queued\n  submit fs4t1_prep', src)
-        self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I"\n  none_queued\n  submit fs4t1_run_fallback', src)
+        self.assertIn("DEPLOY_NEED_B=1610612736; DEPLOY_CAP=3750\n", src)
+        self.assertEqual((3221225472, 536870912, 1610612736), (3 * 2**30, 2**29, 3 * 2**29))
+        self.assertIn("T1_LIM=(20231013951078 9200000 30000); FB_LIM=(19781313695318 8991000 0) ", src)
+        self.assertEqual((20231013951078, 19781313695318), (184 * 2**40 // 10, 17991 * 2**40 // 1000))
+        self.assertEqual((19781313695318, 8991000), (90 * 1999 * 2**40 // 10**4, 90 * 999 * 10**4 // 100))   # the 90% rule's edge
+        self.assertIn('quota_ok "$DEPLOY_NEED_B" "$DEPLOY_CAP" "${T1_LIM[@]}"\n  git -c core.hooksPath=/dev/null clone', src)
+        self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  submit fs4t1_pilot', src)
+        self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  submit fs4t1_prep', src)
+        self.assertIn('quota_ok "$FB_NEED_B" "$FB_NEED_I" "${FB_LIM[@]}"\n  none_queued\n  submit fs4t1_run_fallback', src)
+        self.assertIn('quota_ok "$MAIN_NEED_B" "$MAIN_NEED_I" "${T1_LIM[@]}"\n  none_queued\n  run_tail 1 2 3', src)
+        self.assertEqual(len(re.findall(r"^ +quota_ok ", src, re.M)), 5)
 
-    def test_the_main_set_stops_on_inodes_the_fallback_passes(self):
-        """8.97M of 10.00M inodes: the fallback (+1500) 8981500 <= 8991000 submits; the main set (+12000) 8992000 STOPs"""
-        self.queued()
-        self.showquota(self.quota_row(iu="8.97M"))
-        rc, out = self.run_l("submit")
-        self.assertEqual(rc, 6, out)
-        self.assertIn("inodes 90.01% of quota (limit 90%): over", out)
-        self.assertEqual(self.ids(), [])
-        self.main_done()
-        rc, out = self.run_l("submit-fallback")
-        self.assertEqual(rc, 0, out)
-        self.assertIn("inodes 89.90% of quota (limit 90%): ok", out)   # 8981500 / 9990000 = 89.905, printed %.2f
+    def edges(self, mode, cases):
+        """each (figure, rc): the last printed figure that passes, and the next one"""
+        for kw, want in cases:
+            with self.subTest(mode=mode, **kw):
+                self.clear()
+                if mode == "deploy":
+                    shutil.rmtree(self.deploy, ignore_errors=True)
+                self.showquota(self.quota_row(**kw))
+                rc, out = self.run_l(mode)
+                self.assertEqual(rc, want, out)
+                self.assertEqual("TiB, inodes" in out and ": over" in out, want == 6, out)
+                if mode == "deploy":
+                    self.assertEqual(self.deploy.exists(), want == 0)
+                else:
+                    self.assertEqual(bool(self.ids()), want == 0)
 
     def test_the_quota_gate_edges_are_exact(self):
-        """exact integers, inclusive. Main inodes: 5.99K used of 20.01K gives 6000 + 12000 = 18000 = 90% of 20000; 6.00K
-        STOPs. Main space: 0MiB used, 3416MiB quota: 1 + 3072 MiB <= 90% of 3415; 3415MiB STOPs. Fallback inodes: 0.02K
-        of 1.71K: 30 + 1500 = 1530 = 90% of 1700; 0.03K STOPs. Fallback space: 571MiB passes, 570MiB STOPs"""
+        """used + one display unit + NEED + 30,000 spare <= 9,200,000 files, and used + one display unit + NEED <= 18.4 TiB
+        (18841.6 GiB), inclusive; the fallback <= 8,991,000 files and 17.991 TiB (18422.784 GiB)"""
+        self.edges("deploy", ((dict(iu="9166.24K"), 0), (dict(iu="9166.25K"), 6),
+                              (dict(su="18840.08GiB"), 0), (dict(su="18840.09GiB"), 6)))
+        self.showquota(REAL_SHOWQUOTA.read_text())
+        shutil.rmtree(self.deploy, ignore_errors=True)
         self.queued()
-        for kw, rc_want, words in ((dict(iu="5.99K", iq="20.01K"), 0, "inodes 90.00% of quota (limit 90%): ok"),
-                                   (dict(iu="6.00K", iq="20.01K"), 6, "over"),
-                                   (dict(su="0MiB", sq="3416MiB"), 0, "space 89.99%"),
-                                   (dict(su="0MiB", sq="3415MiB"), 6, "over")):
-            with self.subTest(main=kw):
-                self.clear()
+        self.edges("pilot", ((dict(iu="9168.4K"), 0), (dict(iu="9168.5K"), 6),
+                             (dict(su="18841.08GiB"), 0), (dict(su="18841.09GiB"), 6)))
+        self.edges("submit", ((dict(iu="9157K"), 0), (dict(iu="9158K"), 6),
+                              (dict(su="18838.58GiB"), 0), (dict(su="18838.59GiB"), 6)))
+        self.main_done()
+        self.edges("submit-fallback", ((dict(iu="8989.4K"), 0), (dict(iu="8989.5K"), 6),
+                                       (dict(su="18422.27GiB"), 0), (dict(su="18422.28GiB"), 6)))
+
+    def test_todays_figures_pass_for_the_three_steps_and_not_for_the_fallback(self):
+        """9.10M files and 18.23 TiB, read by cov2d on 2026-12-23T02:13Z"""
+        today = self.quota_row(su="18.23TiB", iu="9.10M")
+        self.showquota(today)
+        for mode in ("deploy", "queue", "pilot", "submit"):
+            rc, out = self.run_l(mode)
+            self.assertEqual(rc, 0, out)
+            self.clear()
+        self.main_done()
+        rc, out = self.run_l("submit-fallback")
+        self.assertEqual(rc, 6, out)
+        self.assertEqual(self.ids(), [])
+
+    def test_a_quota_under_the_one_the_limits_were_set_on_stops(self):
+        self.queued()
+        for kw in (dict(sq="19.99TiB"), dict(iq="9.99M"), dict(sq="19.00TiB", su="1.00TiB")):
+            with self.subTest(**kw):
                 self.showquota(self.quota_row(**kw))
                 rc, out = self.run_l("submit")
-                self.assertEqual(rc, rc_want, out)
-                self.assertIn(words, out)
-                self.assertEqual(bool(self.ids()), rc_want == 0)
-                for jid in self.ids():
-                    (self.d / f"sbatch-argv-{jid}").unlink()
-        self.main_done()
-        for kw, rc_want, words in ((dict(iu="0.02K", iq="1.71K"), 0, "inodes 90.00% of quota (limit 90%): ok"),
-                                   (dict(iu="0.03K", iq="1.71K"), 6, "over"),
-                                   (dict(su="0MiB", sq="571MiB"), 0, "space 90.00%"),
-                                   (dict(su="0MiB", sq="570MiB"), 6, "over")):
-            with self.subTest(fallback=kw):
-                self.clear()
-                self.showquota(self.quota_row(**kw))
-                rc, out = self.run_l("submit-fallback")
-                self.assertEqual(rc, rc_want, out)
-                self.assertIn(words, out)
-                self.assertEqual(bool(self.ids()), rc_want == 0)
+                self.assertEqual(rc, 6, out)
+                self.assertIn("quota is under 20 TiB or 10,000,000 files", out)
+                self.assertEqual(self.ids(), [])
 
     def test_the_quota_gate_refuses_before_any_sbatch(self):
         real = REAL_SHOWQUOTA.read_text()
         row = next(l for l in real.splitlines() if "pscratch" in l)
-        cases = [("space over (17.99TiB)", self.quota_row(su="17.99TiB"), 0, "over"),
-                 ("inodes over (8.99M)", self.quota_row(iu="8.99M"), 0, "over"),
+        cases = [("space over (18.39TiB)", self.quota_row(su="18.39TiB"), 0, "over"),
+                 ("inodes over (9.15M)", self.quota_row(iu="9.15M"), 0, "over"),
                  ("no pscratch row", real.replace(row + "\n", ""), 0, "0 pscratch rows, not 1"),
                  ("two pscratch rows", real.replace(row, row + "\n" + row), 0, "2 pscratch rows, not 1"),
                  ("showquota fails", real, 1, "showquota exited 1"),
@@ -1726,7 +2197,7 @@ class Login(unittest.TestCase):
                  ("an unknown used unit at 0.0%, a known quota (read6: the qunit fallback passes it)",
                   real.replace("17.73TiB", " 17.73TB").replace("88.7%", " 0.0%"), 0, "row not read"),
                  ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "row not read"),
-                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit"),
+                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "quota is under 20 TiB"),
                  # read4 (A2): structure, bytes, range and agreement
                  ("a malformed row (read4)", real.replace(row, "garbage|pscratch|1GiB|20GiB|nonsense|1K|100K"), 0,
                   "row not read"),
@@ -1786,7 +2257,7 @@ class Login(unittest.TestCase):
                 self.stub("bin/showquota", body)
                 rc, out = self.run_l("submit")
                 self.assertEqual(rc, 0, out)
-                self.assertIn("space 88.76%, inodes 87.71% of quota (limit 90%): ok", out)
+                self.assertIn("space 17.743 of 18.400 TiB, inodes 8792000 of 9200000: ok", out)
                 self.assertTrue(self.ids())
                 self.clear()
         # read6's splice: stdout's row is 19.00TiB of 20.00TiB at 95% (over); a "0" and a "." written to stderr at the
@@ -1801,24 +2272,13 @@ class Login(unittest.TestCase):
         self.clear()
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 6, out)
-        self.assertIn("space 95.11%", out)
+        self.assertIn("space 19.013 of 18.400 TiB", out)
         self.assertEqual(self.ids(), [])
         self.stub("bin/showquota", 'cat "$D/showquota-out"; cat "$D/showquota-out" >&2; exit 0')
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 6, out)
         self.assertIn("table lines on stdout and stderr, not exactly one stream", out)
         self.assertEqual(self.ids(), [])
-
-    def test_the_space_percent_band_is_88_5_to_88_8_on_the_real_row(self):
-        """read5 (A2): the agreement check's tightest values on the real row (17.73TiB of 20.00TiB, each +-0.01, the
-        percent +-0.1): 88.5% and 88.8% pass; 88.4% and 88.9% stop (in test_the_quota_gate_refuses_before_any_sbatch)"""
-        real = REAL_SHOWQUOTA.read_text()
-        self.queued()
-        for p in ("88.5%", "88.8%"):
-            with self.subTest(percent=p):
-                self.showquota(real.replace("88.7%", p))
-                rc, out = self.run_l("submit")
-                self.assertEqual(rc, 0, out)
 
     def test_the_space_percent_band_is_88_5_to_88_8_on_the_real_row(self):
         """read5 (A2): the agreement check's tightest values on the real row (17.73TiB of 20.00TiB, each +-0.01, the
@@ -1836,13 +2296,13 @@ class Login(unittest.TestCase):
         """the gate is the parser's exit, not its words"""
         self.queued()
         w = self.d / "bin" / "npy"
-        w.write_text(f'#!/bin/bash\ncase "$4" in */showquota.out) echo "space 1.00%, inodes 1.00% of quota (limit 90%): ok";'
+        w.write_text(f'#!/bin/bash\ncase "$4" in */showquota.out) echo "space 1.000 of 18.400 TiB, inodes 1 of 9200000: ok";'
                      f' exit 2;; esac\nexec {sys.executable} "$@"\n')
         w.chmod(0o755)
         self.login.write_text(self.login.read_text().replace(f"NPY={sys.executable}\n", f"NPY={w}\n", 1))
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 6, out)
-        self.assertIn("STOP: pscratch quota: space 1.00%", out)
+        self.assertIn("STOP: pscratch quota: space 1.000", out)
         self.assertEqual(self.ids(), [])
 
     # submit-fallback
@@ -1854,12 +2314,164 @@ class Login(unittest.TestCase):
         self.assertEqual(self.ids(), [5001, 5002])
         self.assertEqual(self.argv(5001), self.expected_argv("fs4t1_run_fallback", None))
         self.assertEqual(self.argv(5002), self.expected_argv("fs4t1_readout_fallback", 5001))
-        self.assertIn("SUBMITTED JobId=5001 JobName=fs4t1_run_fallback Account=m3246_g QOS=gpu_regular NumNodes=3-3 "
+        self.assertIn("SUBMITTED JobId=5001 JobName=fs4t1_run_fallback Account=m3246_g QOS=gpu_regular NumNodes=5-5 "
                       "TimeLimit=00:45:00 Features=gpu&a100 Dependency=(null)", out)
         self.assertIn("SUBMITTED JobId=5002 JobName=fs4t1_readout_fallback Account=m3246_g QOS=gpu_debug NumNodes=1-1 "
                       "TimeLimit=00:30:00 Features=gpu&a100 Dependency=afterok:5001(unfulfilled)", out)
         self.assertIn(f"SUBMIT-FALLBACK-OK M={self.m} jobs=5001 5002", out)
         self.assertIn("pins: 4 input files ok", out)
+
+    # T1-EXIT-1224: run job 1 of the first chain set aside, then the rest of the chain
+    @staticmethod
+    def state(top):
+        """every file and folder below top: what a move, a write or a touch would change"""
+        got = {}
+        for p in sorted(top.rglob("*")):
+            s = p.lstat()
+            got[str(p.relative_to(top))] = (s.st_ino, s.st_mode) if p.is_dir() else (s.st_ino, s.st_mode, s.st_size, s.st_mtime_ns)
+        return got
+
+    def rows_of(self, k):
+        """[(task id, its product's path)] of run job k, from the real queue"""
+        ids = [l.split("\t")[0] for l in (self.out / f"job-{k}.tsv").read_text().splitlines() if l and l[0] != "#"]
+        of = {c[4]: c[5] for c in (l.split("\t") for l in (self.out / "products.tsv").read_text().splitlines() if l and l[0] != "#")}
+        return [(i, of[i]) for i in ids]
+
+    def product(self, rel, body, says=None):
+        p = self.out / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(body)
+        os.utime(p, (1, 2))
+        p.with_name(p.name[:-4] + ".pfb.json").write_text(json.dumps({"product_sha256": says or sha(body)}))
+
+    def stopped_chain(self):
+        """the root as the first chain left it: prep and run_0 done, run_1 stopped, its last row cut off without a product"""
+        self.queued()
+        self.main_done(readout=None, runs=("prep", 0))
+        (self.out / "charge/5001").unlink()
+        for i in CHAIN1:
+            (self.out / f"charge/{i}").write_text("")
+        for i, rel in self.rows_of(0):
+            self.product(rel, i.encode())
+        self.r1 = self.rows_of(1)
+        for i, rel in self.r1[:-1]:
+            self.product(rel, i.encode())
+        for f in ("node-0/STOP", "node-0/tasks/a.log", "FAILED"):
+            (self.out / "log-run-1" / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.out / "log-run-1" / f).write_text(f)
+        (self.d / "sacct-out").write_text("63796799|fs4t1_run_0|COMPLETED\n63796800|fs4t1_run_1|FAILED\n")
+        self.aside = Path(f"{self.out}-aside")
+
+    def test_aside_compares_and_moves_run_1_and_nothing_else(self):
+        self.stopped_chain()
+        (self.out / self.r1[0][1]).write_bytes(b"other bytes")                                           # DIFFERENT
+        (self.out / (self.r1[1][1][:-4] + ".pfb.json")).unlink()                                         # NO-SIDECAR
+        (self.out / self.r1[2][1]).unlink()                                                              # NO-PRODUCT
+        (self.out / (self.r1[3][1][:-4] + ".pfb.json")).write_text("{")                                  # a sidecar that isn't JSON
+        was = self.state(self.out)
+        moved = {k for k in was if k == "log-run-1" or k.startswith("log-run-1/")}
+        moved |= {q for _, rel in self.r1 for q in (rel, rel[:-4] + ".pfb.json") if q in was}
+        atime = (self.out / self.r1[5][1]).stat().st_atime_ns
+        rc, out = self.run_l("aside")
+        self.assertEqual(rc, 0, out)
+        n = len(self.r1)
+        self.assertEqual(n, 50)
+        self.assertIn(f"compared: DIFFERENT 2, NEITHER 1, NO-PRODUCT 1, NO-SIDECAR 1, SAME {n - 5}\n", out)
+        self.assertIn(f"DIFFERENT\t{self.r1[0][0]}\t{sha(b'other bytes')}\t{sha(self.r1[0][0].encode())}\t{self.r1[0][1]}\n", out)
+        self.assertIn(f"NEITHER\t{self.r1[-1][0]}\t-\t-\t", out)
+        self.assertEqual(self.state(self.out), {k: v for k, v in was.items() if k not in moved}, "the rest of the root is as before")
+        now = self.state(self.aside)
+        self.assertEqual({k: now[k] for k in moved}, {k: was[k] for k in moved}, "the same files, renamed")
+        self.assertEqual({k for k in now if k not in moved and not (self.aside / k).is_dir()}, {"LIST.tsv", "DONE"})
+        self.assertEqual((self.aside / self.r1[5][1]).stat().st_atime_ns, atime, "comparing leaves the access time")
+        self.assertIn("ASIDE-OK", out)
+        self.assertIn("nothing deleted", out)
+        lst = (self.aside / "LIST.tsv").read_text().splitlines()
+        self.assertEqual({l.split("\t")[1] for l in lst if l.startswith("move\t")}, {k for k in moved if "/tasks" not in k and "/node" not in k and not k.endswith("FAILED")})
+        rc, out = self.run_l("aside")
+        self.assertEqual((rc, self.state(self.aside) == now), (3, True), "it runs once: " + out)
+
+    def test_aside_refusals_move_nothing(self):
+        self.stopped_chain()
+        rel = self.r1[7][1]
+        q, sacct = self.d / "squeue-out", self.d / "sacct-out"
+        ok = sacct.read_text()
+        put = lambda name, text="x": lambda: ((self.out / name).parent.mkdir(parents=True, exist_ok=True), (self.out / name).write_text(text))
+        rm = lambda name: lambda: (self.out / name).unlink()
+        cases = [("a job is queued", lambda: q.write_text("9 fs4t1_run_1\n"), q.unlink, "already queued"),
+                 ("run_1 completed", lambda: sacct.write_text(ok.replace("FAILED", "COMPLETED")), lambda: sacct.write_text(ok), "not fs4t1_run_1|FAILED"),
+                 ("no such job", lambda: sacct.write_text(""), lambda: sacct.write_text(ok), "not fs4t1_run_1|FAILED"),
+                 ("run_1 is done", put("log-run-1/DONE"), rm("log-run-1/DONE"), "run job 1 is done"),
+                 ("run_0 is not done", rm("log-run-0/DONE"), put("log-run-0/DONE"), "log-run-0 left no DONE"),
+                 ("run_2 has started", put("log-run-2/x"), lambda: shutil.rmtree(self.out / "log-run-2"), "log-run-2 exists"),
+                 ("a partial file", put(rel + ".partial-7"), rm(rel + ".partial-7"), "1 partial files under the root"),
+                 ("the folder is there", self.aside.mkdir, self.aside.rmdir, "this step runs once"),
+                 ("a changed list", lambda: (self.out / "products.tsv").write_text((self.out / "products.tsv").read_text() + "x\n"),
+                  lambda: (self.out / "products.tsv").write_text((self.out / "products.tsv").read_text()[:-2]), "queue sums"),
+                 ("a linked product", lambda: ((self.out / rel).rename(self.d / "p"), (self.out / rel).symlink_to(self.d / "p")),
+                  lambda: ((self.out / rel).unlink(), (self.d / "p").rename(self.out / rel)), "is not a plain file")]
+        for name, plant, undo, text in cases:
+            with self.subTest(case=name):
+                plant()
+                was = self.state(self.out)
+                rc, out = self.run_l("aside")
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(text, out)
+                self.assertNotIn("ASIDE-OK", out)
+                self.assertEqual(self.state(self.out), was)
+                undo()
+        rc, out = self.run_l("aside")
+        self.assertEqual(rc, 0, out)
+
+    def test_submit_rest_sends_run_1_to_3_and_the_readout(self):
+        """the same lines as in the main chain, but the first job waits for none; prep and run_0 are not sent again"""
+        self.stopped_chain()
+        self.assertEqual(self.run_l("aside")[0], 0)
+        rc, out = self.run_l("submit-rest")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.ids(), [5001, 5002, 5003, 5004])
+        for i, (jid, jn) in enumerate(zip(self.ids(), REST_JOBS)):
+            with self.subTest(job=jn):
+                self.assertEqual(self.argv(jid), self.expected_argv(jn, None if i == 0 else jid - 1))
+        self.assertIn("SUBMITTED JobId=5001 JobName=fs4t1_run_1 Account=m3246_g QOS=gpu_regular NumNodes=10-10 TimeLimit=00:45:00 "
+                      "Features=gpu&a100 Dependency=(null)", out)
+        self.assertIn(f"SUBMIT-REST-OK M={self.m} jobs=5001 5002 5003 5004", out)
+        self.assertIn("products: none of the 152 rows of run jobs 1 2 3 has one", out)
+        self.clear()
+        self.override("fs4t1_run_3", NumNodes="10-10")
+        rc, out = self.run_l("submit-rest")
+        self.assertEqual((rc, self.cancelled()), (5, ["5003", "5002", "5001"]), out)
+
+    def test_submit_rest_refusals_before_any_sbatch(self):
+        self.stopped_chain()
+        rc, out = self.run_l("submit-rest")
+        self.assertEqual((rc, "run job 1 is not set aside" in out), (4, True), out)
+        self.assertEqual(self.run_l("aside")[0], 0)
+        put = lambda name: lambda: ((self.out / name).parent.mkdir(parents=True, exist_ok=True), (self.out / name).write_text("x"))
+        rm = lambda name: lambda: (self.out / name).unlink()
+        rel1, rel3 = self.r1[4][1], self.rows_of(3)[2][1]
+        side = rel1[:-4] + ".pfb.json"
+        at = next(iter(AT_RISK))
+        cases = [("a log of run_1", put("log-run-1/x"), lambda: shutil.rmtree(self.out / "log-run-1"), "log-run-1 exists"),
+                 ("a readout", put("read/x"), lambda: shutil.rmtree(self.out / "read"), "read exists"),
+                 ("a product of run_1", put(rel1), rm(rel1), f"{rel1} exists"), ("only its sidecar", put(side), rm(side), f"{side} exists"),
+                 ("a product of run_3", put(rel3), rm(rel3), f"{rel3} exists"),
+                 ("another job in the ledger", put("charge/77"), rm("charge/77"), "the charge ledger holds"),
+                 ("a job missing in the ledger", rm("charge/63796799"), put("charge/63796799"), "the charge ledger holds"),
+                 ("prep is not done", rm("log-prep/DONE"), put("log-prep/DONE"), "log-prep left no DONE"),
+                 ("run_0 left a STOP", put("log-run-0/node-1/STOP"), rm("log-run-0/node-1/STOP"), "log-run-0 left"),
+                 ("a job is queued", lambda: (self.d / "squeue-out").write_text("9 fs4t1_run_1\n"), (self.d / "squeue-out").unlink, "already queued"),
+                 ("an at-risk file is gone", (self.ps / at).unlink, lambda: write_at_risk(self.ps), "at-risk files are missing"),
+                 ("no room", lambda: self.showquota(self.quota_row(iu="9.17M")), lambda: self.showquota(REAL_SHOWQUOTA.read_text()), "pscratch quota")]
+        for name, plant, undo, text in cases:
+            with self.subTest(case=name):
+                plant()
+                rc, out = self.run_l("submit-rest")
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(text, out)
+                self.assertEqual(self.ids(), [])
+                undo()
+        self.assertEqual(self.run_l("submit-rest")[0], 0)
 
     def test_submit_fallback_refusals(self):
         self.queued()
@@ -1919,15 +2531,27 @@ class Fetch(unittest.TestCase):
                        "log-run-3/node-1/STOP", "log-run-3/FAILED", "log-readout-main/DONE", "log-readout-main/READOUT",
                        "log-readout-main/readout.log", "members.json", "rows.json", "read/products-main.tsv",
                        "read/fs4t1-manifest-main.json", "read/fs4t1-readout-main.json", "fs4t1_prep_4241.out",
-                       "fs4t1_readout_main_4246.out"] + [f"charge/{i}" for i in self.MAIN_LEDGER]
+                       "fs4t1_readout_main_4246.out", "log-prep/node-0/tasks/a.time",
+                       "log-run-0/node-7/tasks/b.time"] + [f"charge/{i}" for i in self.MAIN_LEDGER]
         self.unlisted = ["log-prep/node-0/other.txt", "read/fs4t1-readout-fallback.json", "log-run-fallback/DONE",
-                         "log-readout-fallback/READOUT", "prep.tsv", "fs4_t0_full_1.out", "log-full/DONE"]
+                         "log-readout-fallback/READOUT", "prep.tsv", "fs4_t0_full_1.out", "log-full/DONE",
+                         "log-run-0/node-7/tasks/b.log", "log-run-fallback/node-0/tasks/c.time"]
         for rel in self.listed + self.unlisted:
             p = self.out / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(rel + "\n")
+        # T0 FULL's root: its task time records are fetched under t0/, nothing else of it
+        self.t0 = d / "t0root"
+        self.t0_listed = ["log-full/node-0/tasks/s.time", "log-full/node-2/tasks/fs4_T0B0_stability_j07.time"]
+        self.t0_unlisted = ["log-full/DONE", "log-full/node-0/tasks/s.log", "log-full/node-0/s.start", "read/x.json"]
+        for rel in self.t0_listed + self.t0_unlisted:
+            p = self.t0 / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("t0 " + rel + "\n")
+        (d / "t0-target.time").write_text("not T0's\n")
+        (self.t0 / "log-full/node-0/tasks/linked.time").symlink_to(d / "t0-target.time")   # a link is never tarred
         self.f = d / "fetch.sh"
-        self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out))))
+        self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out), T0OUT=str(self.t0), PILOT=str(d / "fs4-t1-pilot-20261223"))))
         self.stub("sacct", 'printf "%s\\n" "$*" >> "$D/sacct-argv"; printf "%s %s\\n" "${TZ-unset}" "${SLURM_TIME_FORMAT-unset}" >> "$D/sacct-env"\n'
                            '[ -f "$D/sacct-fail" ] && exit 1\n'
                            '[ -f "$D/sacct/$2" ] && cat "$D/sacct/$2"; exit 0')
@@ -1958,9 +2582,123 @@ class Fetch(unittest.TestCase):
     def test_the_fixed_list_is_tarred_and_counted(self):
         rc, tar, err = self.run_f()
         self.assertEqual(rc, 0, err)
+        tf = tarfile.open(fileobj=io.BytesIO(tar))
+        names = sorted(tf.getnames())
+        self.assertEqual(names, sorted(self.listed + ["t0/" + r for r in self.t0_listed]))
+        self.assertIn(f"== fetch {len(names)} files\n", err)
+        self.assertIn(f"t0 times: 2 under {self.t0}/log-full (members t0/log-full/...)\n", err)
+        # T0's records keep their bytes under the t0/ prefix; the set's own time records are the set's
+        self.assertEqual(tf.extractfile("t0/log-full/node-0/tasks/s.time").read(), b"t0 log-full/node-0/tasks/s.time\n")
+        self.assertEqual(tf.extractfile("log-run-0/node-7/tasks/b.time").read(), b"log-run-0/node-7/tasks/b.time\n")
+
+    def pilot(self, deleted=True):
+        r = self.d / "fs4-t1-pilot-20261223"
+        for rel in ("records/rows.tsv", "records/REPORT", "records/env.log", "records/a.time", "records/queue/prep.tsv", "products/x/a.npz",
+                    "products/x/b.partial-1", "logs/a.log"):
+            (r / rel).parent.mkdir(parents=True, exist_ok=True)
+            (r / rel).write_text(rel + "\n")
+        (r / "records/linked").symlink_to(r / "logs/a.log")
+        if deleted:
+            shutil.rmtree(r / "products")
+            shutil.rmtree(r / "logs")
+            (r / "records/DELETED").write_text("x\n")
+        (self.d / "fs4-t1-pilot-20261223_4260.out").write_text("console\n")
+        self.sacct("4260", "4260|fs4t1_pilot|COMPLETED|0:0|s|e|600|1")
+        return r
+
+    def test_the_pilots_records_and_console_are_fetched(self):
+        self.pilot()
+        rc, tar, err = self.run_f("pilot")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(sorted(tarfile.open(fileobj=io.BytesIO(tar)).getnames()),
+                         ["fs4-t1-pilot-20261223_4260.out"] + [f"records/{n}" for n in ("DELETED", "REPORT", "a.time", "env.log", "rows.tsv")])
+        self.assertIn("== fetch 6 files\n", err)
+        self.assertIn("chain-verdict: completed (1 jobs)\n", err)
+        self.assertIn("pilot clean-up: done\n", err)
+        self.assertNotIn("charge ledger", err)
+        self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
+
+    def test_a_killed_pilots_products_and_logs_are_left_alone(self):
+        r = self.pilot(deleted=False)
+        self.sacct("4260", "4260|fs4t1_pilot|NODE_FAIL|1:0|s|e|600|1")
+        rc, tar, err = self.run_f("pilot")
+        self.assertEqual(rc, 0, err)
+        names = tarfile.open(fileobj=io.BytesIO(tar)).getnames()
+        self.assertFalse([n for n in names if "products" in n or "logs" in n or "linked" in n])
+        self.assertIn("records/DELETED is missing; products/ and logs/ left alone", err)
+        self.assertIn("chain-verdict: stopped behind 4260 fs4t1_pilot NODE_FAIL 1:0: 0 successor(s) cancelled\n", err)
+        self.assertEqual((r / "products/x/a.npz").read_text(), "products/x/a.npz\n")
+        self.assertEqual((r / "logs/a.log").read_text(), "logs/a.log\n")
+
+    def test_pilot_fetch_refusals(self):
+        r = self.pilot()
+        self.sacct("4260", "4260|fs4t1_run_0|COMPLETED|0:0|s|e|600|1")
+        self.assertEqual(self.run_f("pilot")[0], 3)
+        self.sacct("4260", "4260|fs4t1_pilot|RUNNING|0:0|s|e|600|1")
+        self.assertEqual(self.run_f("pilot")[0], 3)
+        self.sacct("4260", "4260|fs4t1_pilot|COMPLETED|0:0|s|e|600|1")
+        (self.d / "fs4-t1-pilot-20261223_4260.out").unlink()
+        rc, tar, err = self.run_f("pilot")
+        self.assertEqual((rc, tar, "no console" in err), (3, b"", True), err)
+        shutil.rmtree(r)
+        self.assertEqual(self.run_f("pilot")[0], 3)
+
+    def rowlogs(self, logs, state="FAILED|1:0"):
+        self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out), T0OUT=str(self.t0),
+                                                                PILOT=str(self.d / "none"), ROWLOGS=f'"{logs}"')))
+        self.sacct("4243", f"4243|fs4t1_run_1|{state}|s|e|919|10")
+        return self.run_f("rowlogs")
+
+    def test_rowlogs_takes_the_named_logs_only(self):
+        a, b = "log-run-1/node-3/tasks/x_1.log", "log-run-1/node-9/tasks/y.log"
+        for rel in (a, b, "log-run-1/node-3/tasks/z.log", "log-run-1/node-3/tasks/x_1.time", "prod/q.npz.partial-7"):
+            (self.out / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.out / rel).write_text(rel + "\n")
+        before = sorted((str(p), p.stat().st_mtime_ns) for p in self.out.rglob("*"))
+        rc, tar, err = self.rowlogs(f"{a} {b}")
+        self.assertEqual(rc, 0, err)
+        tf = tarfile.open(fileobj=io.BytesIO(tar))
+        self.assertEqual(tf.getnames(), [a, b])
+        self.assertEqual(tf.extractfile(a).read(), (a + "\n").encode())
+        self.assertIn("== fetch 2 files\n", err)
+        self.assertIn("chain-verdict: stopped behind 4243 fs4t1_run_1 FAILED 1:0: 0 successor(s) cancelled\n", err)
+        self.assertNotIn("charge ledger", err)
+        self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
+        self.assertEqual(before, sorted((str(p), p.stat().st_mtime_ns) for p in self.out.rglob("*")))
+        (self.out / "log-run-1/node-3/tasks/link.log").symlink_to(self.out / a)
+        with open(self.out / "log-run-1/node-3/tasks/big.log", "wb") as fh:
+            fh.truncate(20000001)
+        for name, logs, want, why in (
+                ("a missing log", f"{a} log-run-1/node-3/tasks/gone.log", 3, "no plain file log-run-1/node-3/tasks/gone.log"),
+                ("a link", "log-run-1/node-3/tasks/link.log", 3, "no plain file"),
+                ("too large", "log-run-1/node-3/tasks/big.log", 3, "over 20000000"),
+                ("a time record", "log-run-1/node-3/tasks/x_1.time", 2, "is not a run job's task log"),
+                ("a product", "prod/q.npz.partial-7", 2, "is not a run job's task log"),
+                ("a path with ..", "log-run-1/node-3/tasks/../a.log", 2, "is not a run job's task log"),
+                ("not filled in", "NOT-SET", 2, "is not a run job's task log")):
+            with self.subTest(name=name):
+                rc, tar, err = self.rowlogs(logs)
+                self.assertEqual((rc, tar), (want, b""), err)
+                self.assertIn(why, err)
+        rc, tar, err = self.rowlogs(a, state="RUNNING|0:0")
+        self.assertEqual((rc, tar), (3, b""), err)
+        self.sacct("4243", "4243|fs4t1_run_2|FAILED|1:0|s|e|919|10")
+        self.assertEqual(self.run_f("rowlogs")[0], 3)
+
+    def test_no_t0_log_full_fetches_no_t0_times(self):
+        """T1-SHAPE-1221 (i): a missing or linked T0OUT/log-full gives no t0/ members and says so; the set's list stands"""
+        shutil.rmtree(self.t0 / "log-full")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
         names = sorted(tarfile.open(fileobj=io.BytesIO(tar)).getnames())
         self.assertEqual(names, sorted(self.listed))
-        self.assertIn(f"== fetch {len(names)} files\n", err)
+        self.assertIn(f"t0 times: 0 under {self.t0}/log-full", err)
+        (self.d / "elsewhere/node-0/tasks").mkdir(parents=True)
+        (self.d / "elsewhere/node-0/tasks/z.time").write_text("z\n")
+        (self.t0 / "log-full").symlink_to(self.d / "elsewhere")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(sorted(tarfile.open(fileobj=io.BytesIO(tar)).getnames()), sorted(self.listed))
         self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
         self.assertEqual(err.count("tar_rc="), 1)
 
@@ -2004,6 +2742,44 @@ class Fetch(unittest.TestCase):
                          "read/products-fallback.tsv", "charge/4250", "charge/4251", "charge/4241",
                          "fs4t1_run_fallback_4250.out", "fs4t1_prep_4241.out"} <= names, sorted(names))
         self.assertFalse({"log-prep/DONE", "log-readout-main/READOUT", "read/fs4t1-readout-main.json"} & names)
+
+    def rest(self):
+        """the root after the second submit: the first chain's three ledger entries and the rest's four"""
+        for i in self.MAIN_LEDGER:
+            (self.out / f"charge/{i}").unlink()
+        for i, n, st in zip(CHAIN1, MAIN_JOBS, ("COMPLETED|0:0", "COMPLETED|0:0", "FAILED|1:0")):
+            (self.out / f"charge/{i}").write_text("")
+            self.sacct(i, f"{i}|{n}|{st}|s|e|600|8")
+        for i, n in zip(FETCH_IDS["rest"].split(","), REST_JOBS):
+            (self.out / f"charge/{i}").write_text("")
+            self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|8")
+
+    def test_a_rest_fetch_takes_the_main_sets_files(self):
+        """T1-EXIT-1224: the second submit's four ids; the files are main's; the ledger holds both chains"""
+        self.rest()
+        rc, tar, err = self.run_f("rest")
+        self.assertEqual(rc, 0, err)
+        names = {n for n in tarfile.open(fileobj=io.BytesIO(tar)).getnames() if not n.startswith("charge/")}
+        self.assertEqual(names, {n for n in self.listed if not n.startswith("charge/")} | {"t0/" + r for r in self.t0_listed})
+        self.assertEqual(self.verdict(err), "completed (4 jobs)")
+        for i, n, st, text in ((CHAIN1[2], "fs4t1_run_1", "COMPLETED|0:0", "not the first chain's failed fs4t1_run_1"),
+                               (CHAIN1[2], "fs4t1_run_2", "FAILED|1:0", "not the first chain's failed fs4t1_run_1"),
+                               (CHAIN1[1], "fs4t1_run_2", "FAILED|1:0", "is not one of the rest set's ids"),
+                               ("4264", "fs4t1_run_2", "RUNNING|0:0", "has not ended")):
+            with self.subTest(id=i, name=n, state=st):
+                self.rest_reset()
+                self.sacct(i, f"{i}|{n}|{st}|s|e|600|8")
+                rc, tar, err = self.run_f("rest")
+                self.assertEqual((rc, tar), (3, b""), err)
+                self.assertIn(text, err)
+        self.rest_reset()
+        rc, tar, err = self.run_f("main")
+        self.assertEqual((rc, tar), (3, b""), "the main kind doesn't take a root with two chains")
+
+    def rest_reset(self):
+        for i in self.MAIN_LEDGER:
+            (self.out / f"charge/{i}").write_text("")
+        self.rest()
 
     def verdict(self, err):
         lines = [l for l in err.splitlines() if l.startswith("chain-verdict: ")]
@@ -2289,6 +3065,110 @@ class Fetch(unittest.TestCase):
         rc, tar, err = self.run_f()
         self.assertEqual(rc, 0, err)
         self.assertNotIn("log-readout-main/READOUT", tarfile.open(fileobj=io.BytesIO(tar)).getnames())
+
+
+@unittest.skipUnless(LINUX, "the put-back runs on NERSC Linux (O_NOATIME)")
+class Putback(unittest.TestCase):
+    """putback_t1.sh fed as the launcher feeds it: the script, then putback_pack.py's tar, on one stdin"""
+
+    def setUp(self):
+        t = Path(fts.mkdtemp("t1p-")).resolve()
+        self.addCleanup(shutil.rmtree, t)
+        self.home, self.ps, repo = t / "home", t / "ps", t / "repo"
+        write_at_risk(self.home)
+        write_at_risk(self.ps)
+        (repo / mk.ATRISK).parent.mkdir(parents=True)
+        (repo / mk.ATRISK).write_bytes(copy_tsv())
+        self.names = list(AT_RISK)
+        p = subprocess.run(["/usr/bin/python3", "-I", "-B", str(PACK), str(self.home), str(repo)], capture_output=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.tar, self.repo = p.stdout, repo
+        self.script = re.sub(r"^LIST_SHA=\S+$", f"LIST_SHA={sha(copy_tsv())}", rewrite_block(PUTBACK.read_text(), dict(PS=str(self.ps))), flags=re.M)
+
+    def run_p(self, tar=None, env=None):
+        e = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
+        p = subprocess.run(["bash", "-s"], input=self.script.encode() + (self.tar if tar is None else tar), capture_output=True,
+                           env={**e, **(env or {})}, timeout=60)
+        self.assertTrue(p.stderr.decode().endswith(f"putback_rc={p.returncode}\n") or p.returncode == 3, p.stderr)
+        return p.returncode, p.stdout.decode(), p.stderr.decode()
+
+    def tree(self):
+        return {str(p.relative_to(self.ps)): (p.read_bytes(), p.stat().st_mtime_ns) for p in self.ps.rglob("*") if p.is_file()}
+
+    def test_only_the_missing_files_are_written(self):
+        gone = [self.names[0], self.names[50], self.names[120]]
+        before = self.tree()
+        atimes = {n: (self.ps / n).stat().st_atime_ns for n in self.names if n not in gone}
+        for n in gone:
+            (self.ps / n).unlink()
+        shutil.rmtree((self.ps / gone[2]).parent.parent)   # a whole folder gone
+        rest = {n: v for n, v in before.items() if (self.ps / n).exists()}
+        rc, out, err = self.run_p()
+        self.assertEqual(rc, 0, err)
+        back = [n for n in self.names if n not in rest]
+        self.assertEqual([l.split("\t")[1] for l in out.splitlines() if l.startswith("PUT BACK")], back)
+        self.assertIn(f"put-back: {len(back)} of 121 files were gone and are back; {len(rest)} were there and unchanged", out)
+        after = self.tree()
+        self.assertEqual({n: v[0] for n, v in after.items()}, AT_RISK, "every file, and nothing else, at its bytes")
+        self.assertEqual({n: after[n] for n in rest}, rest, "the files that were there are not rewritten")
+        self.assertEqual({n: (self.ps / n).stat().st_nlink for n in back}, {n: 1 for n in back})
+        rc, out, err = self.run_p()
+        self.assertEqual((rc, "put-back: 0 of 121" in out), (0, True), err)
+        self.assertTrue(atimes)
+
+    def test_a_different_file_on_scratch_stops_it_before_any_write(self):
+        (self.ps / self.names[0]).unlink()
+        (self.ps / self.names[9]).write_bytes(b"someone's change")
+        (self.ps / self.names[11]).unlink()
+        (self.ps / self.names[11]).symlink_to(self.home / self.names[11])   # the right bytes, so only the link itself is wrong
+        before = self.tree()
+        rc, out, err = self.run_p()
+        self.assertEqual(rc, 4, out + err)
+        for k in (9, 11):
+            self.assertIn(f"DIFFERENT\t{self.names[k]}", err)
+        self.assertEqual(self.tree(), before)
+        self.assertFalse((self.ps / self.names[0]).exists())
+
+    def test_the_files_there_keep_their_access_time(self):
+        before = {n: (self.ps / n).stat().st_atime_ns for n in self.names}
+        self.assertEqual(self.run_p()[0], 0)
+        self.assertEqual({n: (self.ps / n).stat().st_atime_ns for n in self.names}, before)
+
+    def test_a_tar_that_is_not_the_receipts_is_refused(self):
+        def tar(members):
+            b = io.BytesIO()
+            with tarfile.open(fileobj=b, mode="w") as t:
+                for n, x in members:
+                    i = tarfile.TarInfo(n)
+                    i.size = len(x)
+                    t.addfile(i, io.BytesIO(x))
+            return b.getvalue()
+        (self.ps / self.names[0]).unlink()
+        good = [("COPY.tsv", copy_tsv())] + list(AT_RISK.items())
+        for name, bad, want in (("another receipt", [("COPY.tsv", copy_tsv() + b"x")] + good[1:], "does not start with the copy receipt"),
+                                ("one file short", good[:-1], "receipt files in order"),
+                                ("two swapped", [good[0], good[2], good[1]] + good[3:], "receipt files in order"),
+                                ("changed bytes", [good[0], (good[1][0], b"x")] + good[2:], "not the receipt bytes in the tar")):
+            with self.subTest(case=name):
+                rc, out, err = self.run_p(tar(bad))
+                self.assertEqual(rc, 2, err)
+                self.assertIn(want, err)
+                self.assertFalse((self.ps / self.names[0]).exists())
+
+    def test_inside_a_job(self):
+        self.assertEqual(self.run_p(env={"SLURM_JOB_ID": "1"})[0], 3)
+
+    def test_a_link_at_home_is_not_packed(self):
+        """also when it leads to the right bytes: only regular files are sent"""
+        f = self.home / self.names[3]
+        f.rename(self.home / "moved")
+        f.symlink_to(self.home / "moved")
+        p = subprocess.run(["/usr/bin/python3", "-I", "-B", str(PACK), str(self.home), str(self.repo)], capture_output=True)
+        self.assertEqual((p.returncode, p.stdout), (1, b""))
+        self.assertIn(f"1 file(s) at home are missing or not the receipt's: {self.names[3]}", p.stderr.decode())
+
+    def test_the_receipt_pinned_is_the_one_at_deploy_m(self):
+        self.assertIn(f"\nLIST_SHA={sha(mk.m_blob(mk.ATRISK))}\n", PUTBACK.read_text())
 
 
 if __name__ == "__main__":

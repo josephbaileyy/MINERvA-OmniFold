@@ -1,0 +1,3116 @@
+host=login27 start=2026-12-22T06:52:30Z PW=/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z
+first job 63661371
+main job 63661374
+repeat job 63661375
+== sacct 63661371,63661374,63661375
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+63661371|ensarra_first_c39|COMPLETED|0:0|2026-12-21T22:05:38|2026-12-21T22:10:28|290|nid001697||billing=128,cpu=128,energy=98481,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661371.batch|batch|COMPLETED|0:0|2026-12-21T22:05:38|2026-12-21T22:10:28|290|nid001697|860244K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661371.extern|extern|COMPLETED|0:0|2026-12-21T22:05:38|2026-12-21T22:10:31|293|nid001697||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661371.0|make-table|COMPLETED|0:0|2026-12-21T22:06:11|2026-12-21T22:06:29|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.1|make-table|COMPLETED|0:0|2026-12-21T22:06:30|2026-12-21T22:06:49|19|nid001697|0|cpu=32,mem=56G,node=1
+63661371.2|make-table|COMPLETED|0:0|2026-12-21T22:06:50|2026-12-21T22:07:08|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.3|make-table|COMPLETED|0:0|2026-12-21T22:07:09|2026-12-21T22:07:27|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.4|make-table|COMPLETED|0:0|2026-12-21T22:07:28|2026-12-21T22:07:46|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.5|make-table|COMPLETED|0:0|2026-12-21T22:07:47|2026-12-21T22:08:05|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.6|make-table|COMPLETED|0:0|2026-12-21T22:08:06|2026-12-21T22:08:24|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.7|make-table|COMPLETED|0:0|2026-12-21T22:08:25|2026-12-21T22:08:44|19|nid001697|0|cpu=32,mem=56G,node=1
+63661371.8|make-table|COMPLETED|0:0|2026-12-21T22:08:45|2026-12-21T22:09:02|17|nid001697|0|cpu=32,mem=56G,node=1
+63661371.9|make-table|COMPLETED|0:0|2026-12-21T22:09:03|2026-12-21T22:09:21|18|nid001697|0|cpu=32,mem=56G,node=1
+63661371.10|make-table|COMPLETED|0:0|2026-12-21T22:09:22|2026-12-21T22:09:39|17|nid001697|0|cpu=32,mem=56G,node=1
+63661374_0|ensarra_main_c39|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:51|837|nid001636||billing=128,cpu=128,energy=361949,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_0.batch|batch|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:51|837|nid001636|9263336K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_0.extern|extern|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:51|837|nid001636||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_0.0|mp1s1_em_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:27|770|nid001636|18309620K|cpu=32,mem=56G,node=1
+63661374_0.1|mp1s1_em_p1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:19|762|nid001636|18643024K|cpu=32,mem=56G,node=1
+63661374_0.2|mp1s1_meson_p1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:48|791|nid001636|18628736K|cpu=32,mem=56G,node=1
+63661374_0.3|mp1s1_meson_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:32|775|nid001636|18333924K|cpu=32,mem=56G,node=1
+63661374_1|ensarra_main_c39|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:45|831|nid002164||billing=128,cpu=128,energy=383780,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_1.batch|batch|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:45|831|nid002164|9280936K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_1.extern|extern|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:45|831|nid002164||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_1.0|mp1s1_proton_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:19|762|nid002164|18213800K|cpu=32,mem=56G,node=1
+63661374_1.1|mp1s1_other_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:25|768|nid002164|18120164K|cpu=32,mem=56G,node=1
+63661374_1.2|mp1s1_other_p1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:34|777|nid002164|18441808K|cpu=32,mem=56G,node=1
+63661374_1.3|mp1s1_proton_p1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:42|785|nid002164|18276584K|cpu=32,mem=56G,node=1
+63661374_2|ensarra_main_c39|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:19|805|nid002728||billing=128,cpu=128,energy=371964,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_2.batch|batch|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:19|805|nid002728|9290656K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_2.extern|extern|COMPLETED|0:0|2026-12-21T22:11:54|2026-12-21T22:25:21|807|nid002728||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661374_2.0|mp1s1_xtalk_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:11|754|nid002728|18073124K|cpu=32,mem=56G,node=1
+63661374_2.1|mp1s1_xtalk_p1_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:14|757|nid002728|18078864K|cpu=32,mem=56G,node=1
+63661374_2.2|mp1s1_zero_b-_j-|COMPLETED|0:0|2026-12-21T22:12:37|2026-12-21T22:25:11|754|nid002728|18117296K|cpu=32,mem=56G,node=1
+63661375_0|ensarra_rep_c39|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:00|908|nid001596||billing=128,cpu=128,energy=345839,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_0.batch|batch|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:00|908|nid001596|9239648K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_0.extern|extern|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:00|908|nid001596||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_0.0|mp1s1_em_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:28:26|2026-12-21T22:41:58|812|nid001596|17999040K|cpu=32,mem=56G,node=1
+63661375_1|ensarra_rep_c39|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:00|908|nid001616||billing=128,cpu=128,energy=347943,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_1.batch|batch|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:00|908|nid001616|9139224K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_1.extern|extern|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:00|908|nid001616||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_1.0|mp1s1_other_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:28:32|2026-12-21T22:41:58|806|nid001616|17901872K|cpu=32,mem=56G,node=1
+63661375_2|ensarra_rep_c39|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:01|909|nid001636||billing=128,cpu=128,energy=331838,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_2.batch|batch|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:01|909|nid001636|9262188K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_2.extern|extern|COMPLETED|0:0|2026-12-21T22:26:52|2026-12-21T22:42:01|909|nid001636||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63661375_2.0|mp1s1_xtalk_m1_b-_j-|COMPLETED|0:0|2026-12-21T22:28:28|2026-12-21T22:41:59|811|nid001636|17964464K|cpu=32,mem=56G,node=1
+== FILE logs/ensarra_first_c39_63661371.out sha256=f794091bda6fce1b4c4737288ae599a7c6d96aadc4ec0b4808fab163015fcc3c bytes=6662
+host=nid001697 node=nid001697 job=63661371 array= task= pass=first class=cresp139 start=2026-12-22T06:05:43Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+first: PASS
+run_arrays_a rc=0
+85ebf3cfb94800df9cecdbe9fe398aac79af5ce0da021b8385caef6b1f77877a  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/arrays-run.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_em_m1_b-_j-.err
+8d6f97ebf7ae8c95b9d13dc35961c26b2ec79eca4083f6812b3f829f50ff810b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_em_m1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_em_p1_b-_j-.err
+076281e7a05e6030ac1e37414c4e41429633b92e759846d58a901c610da70efe  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_em_p1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_meson_m1_b-_j-.err
+3c11ca9342c1b5a2866a16f6d7e54df048ffcad038a1b30c4cf4385ce3f1aaa9  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_meson_m1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_meson_p1_b-_j-.err
+185e5bce3eed9f803fbf144ea6cd1b811f508f95ecae14885ab8211864d25f31  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_meson_p1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_other_m1_b-_j-.err
+e4bd5a2344cbe36f49404941edff85ba65c6f14fba6f3bdd0b3865148a22b06f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_other_m1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_other_p1_b-_j-.err
+638e37629fbcad9e7126e951ccd98aa3abddf4feb5411e5128e23ab4cb7823af  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_other_p1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_proton_m1_b-_j-.err
+ba6c021f31e4e6e567bb46c2d8037878beb4040b58efe52c1d606c80916fdcd9  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_proton_m1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_proton_p1_b-_j-.err
+61379f36f1848b42edd06caf2b36f97af774b9a9fdb7e8317eaa2e56b897ec16  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_proton_p1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_xtalk_m1_b-_j-.err
+682178264e23e659b2ba3015dd1b8f24080f49f3a1cb3d7ef9f12b058bf075d7  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_xtalk_m1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_xtalk_p1_b-_j-.err
+b6bb9e4089bc9de164bfb672133246aadff37e481a29c24baeebb948ae590c8f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_xtalk_p1_b-_j-.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_zero_b-_j-.err
+156cfbcb450db7bf049a79eaa1bb7210f09b80bc6186544a23f690ccfe51c232  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/logs-table/make-table-mp1s1_zero_b-_j-.out
+5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz
+eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz
+4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz
+6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz
+d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz
+558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz
+aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz
+0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz
+7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz
+fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz
+c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz
+end=2026-12-22T06:10:26Z
+
+== FILE logs/ensarra_main_c39_63661374_0.out sha256=9954303a0b7a71b18461d056dc54ffd7d0a7b7ad1f683ab1f2304d0afb579c8a bytes=6914
+host=nid001636 node=nid001636 job=63661819 array=63661374 task=0 pass=main class=cresp139 start=2026-12-22T06:11:58Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+repeat 63661375_0 ExcNodeList=nid001636
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+wave 1: mp1s1_em_m1_b-_j-=rc0 mp1s1_em_p1_b-_j-=rc0 mp1s1_meson_m1_b-_j-=rc0 mp1s1_meson_p1_b-_j-=rc0
+arrays-a main task 0: PASS
+run_arrays_a rc=0
+8e12a04e5251ddd99c0265a36d7c030b7a8c15a5506630caf214ed833dbac450  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/arrays-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_em_m1_b-_j-.err
+c0aa9cc2d61d16f06b4df5f76bca2ebac5ce55c86efee8d2bb8e3b9977e3db41  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_em_m1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_em_p1_b-_j-.err
+a13c0796fff1239c68099a38810e1325267ae35b67a0de467b4d66f389ca85d7  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_em_p1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_meson_m1_b-_j-.err
+85041ec3a9da308f5851fed1b9ca27858b7882fba7b7a6a0d50d8786b4f7f1dc  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_meson_m1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_meson_p1_b-_j-.err
+2bbdfb1142e42440e72da1b08598d40fddb0698ce8846acaf1b35c4edd58d529  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/logs/mp1s1_meson_p1_b-_j-.out
+1c8553a2ba1ef3f12f7b2b5723db46f95913a04e6cef7b1a247ade493a164355  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/ensemble_data.done
+e2ab5a78fbc517f13473ce03f26cda27467213c2912aa383749f5b625048ba33  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/run.json
+ed3d6168e89ca7f108682e98e1bdfd3498a590f8f20db6b0e43467c8b3af7be7  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/SHA256SUMS
+3a8f08e9ea56136c01daeb1d9d723f9fe9071b82724291d16cbbea7012d411db  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/ensemble_data.done
+4fc5186d99fc61a9c868a38b3618798c0c896917dec5d12171710afd333c7310  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/run.json
+8caac0b713b105ccbc6a9d3e4f58360d75e8da4314c84cae7116b89bcf446ede  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/SHA256SUMS
+24fc322efc484aebc4a6c82ce11442b3a35cc0fdece9456680891f6db838ce57  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/ensemble_data.done
+36a52dfded519ed90db041fdc73d6b31d28ffd9159c1109155ee49aa874fc9db  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/run.json
+ec4739c03bcb0a4323c44e7329474254bfd2c9aa90445c7d3234758066c0b774  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/SHA256SUMS
+89a1dcd913511cec8329d3db92366e7e6a6de4002f5d4829e77da8d3b8375c78  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/ensemble_data.done
+8f4a7abf2c1c8cc8733474e533659dc94fd68ee9bd9d854fbf8f2f51d6a0e6f1  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/run.json
+b511847b84ee28ff3cb8ee4e33f8358f5462886f6aaa06f658fddba34c741e2e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/SHA256SUMS
+dd1a73bc736d3a3594e289a1f72c372a6b6a7fc4b7d86e253172d094e1f39bb3  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz
+5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-union/mp1s1_em_m1_b-_j-.union.npz
+72a9a5a3bd637a07d0ef8310a8cd9c5c3572883b7874d0c2a736ff9f68f9ec9c  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-/product/mp1s1_em_m1_b-_j-.npz
+9244bb137a5df912ca66aa839ac7dd57cb1f10ba32436663f96ffcf823f0218e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-columns/mp1s1_em_p1_b-_j-.w.npz
+59050e6858bb8709d8b92d9e7d8b114f753743619d7d253c63f51b4e59350b07  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-union/mp1s1_em_p1_b-_j-.union.npz
+f2bd7f78d003042c13863a095abad13d89896e3c269387a476665112fbc518d8  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-/product/mp1s1_em_p1_b-_j-.npz
+7df15caca5510e5e46433ba2391755a039ca1c41e80ef3dc5a11cb100dd3cbb6  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-columns/mp1s1_meson_m1_b-_j-.w.npz
+1ca99dd4bab87a8380bcd791036f947501ae5b03debda09515a78a98475756c6  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-union/mp1s1_meson_m1_b-_j-.union.npz
+65ae4c591736eae88d26605f284d7eddb05e60e85c9bce75192edf62021b0398  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-/product/mp1s1_meson_m1_b-_j-.npz
+744dd088f9dc3865915f1d06c8608b97bff98eaf61e10b440b9a8fe53fb4c557  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-columns/mp1s1_meson_p1_b-_j-.w.npz
+a281cdafade42a587fbae06d92286dab91a688d2bfc57cbd74b99bcc5570b21d  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-union/mp1s1_meson_p1_b-_j-.union.npz
+8c46bab0d528f3186d133fdd67dbe653854c94c0f6c6346c8aac3fcadcdd29d5  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-/product/mp1s1_meson_p1_b-_j-.npz
+end=2026-12-22T06:25:51Z
+
+== FILE logs/ensarra_main_c39_63661374_1.out sha256=2e2c4fc8936bafe7ba82ca92463de10553615b9c3a6bb61566d579647ddbb0f0 bytes=7010
+host=nid002164 node=nid002164 job=63661820 array=63661374 task=1 pass=main class=cresp139 start=2026-12-22T06:11:58Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+repeat 63661375_1 ExcNodeList=nid002164
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+wave 1: mp1s1_other_m1_b-_j-=rc0 mp1s1_other_p1_b-_j-=rc0 mp1s1_proton_m1_b-_j-=rc0 mp1s1_proton_p1_b-_j-=rc0
+arrays-a main task 1: PASS
+run_arrays_a rc=0
+6eb6fbf672f4be32e3e4b7defcbe80920ec0067618020749814b7019d00c29fd  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/arrays-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_other_m1_b-_j-.err
+ff3657ae323104a1b1876901fd937dd1d86ebdcaa0014eeb8166d02342b60e00  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_other_m1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_other_p1_b-_j-.err
+8fc51009f16c638826e386ec375d2c92d44c99121a2de3435ff03c46f21e900e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_other_p1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_proton_m1_b-_j-.err
+5c3765a334943ea655a510651dbf923f38d331af8425c069d09704cb3d208d85  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_proton_m1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_proton_p1_b-_j-.err
+bb6086c93abb8d48cd81c001f324fd345dc3564ef6ea19d4a74eb337252b9e26  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/logs/mp1s1_proton_p1_b-_j-.out
+351c770d8b91044fdc65ed8ded701df88cd7528b9d5e5c7d169af0f454c503f8  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/ensemble_data.done
+6aef0beac261612403af7fee41ea0986520aebc4522bc876464e1f167d855934  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/run.json
+57ba33a8c3e94c7e900b4ce21abaa6339038aef542bf5f3de9f44387c1f1dc66  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/SHA256SUMS
+027384e106f2d742750354debaeb1991d847da56f04bdba97937a91f34424175  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/ensemble_data.done
+a15e1d1a90290c9ea5cc1c5c9d560ac0d6c40f676142c47ed74d206b2924ccf3  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/run.json
+ead532a1940fa71235460e765e523950b42820a4e74d2dc912e330a1f2ea6d6f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/SHA256SUMS
+b7b7f96ee66cee9a47c8582ceae45a1f1081cf33f42e62978fd79a18400b8058  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/ensemble_data.done
+3f15293a3bba3ba4d3a665d6c665794396791b803ac3802ede7447aa86fbf1d2  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/run.json
+ba4399eb90a012226af7c0e22f5f93978f1c443a0f2e9174cd303b622f112b36  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/SHA256SUMS
+dc4be8ca8ce26ec48f6dc6f649cdfad7e1a95fdbf2525ef75edddd1fe6cfe180  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/ensemble_data.done
+2b041fe8286f337fbcfddcbc5fecf992c914a8ac8c67a99f2ac849ef1fc7c025  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/run.json
+a605a19ceb837b7bf5e21ed3d4eb3cc6f22b7e66273b41fa46053047c3644314  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/SHA256SUMS
+2f0c6fd05febd896cfa61de4873905853187a572eb4f85eb08cfbce4949906f2  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz
+15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-union/mp1s1_other_m1_b-_j-.union.npz
+49f1ef84fa50a427be6f1bdfd419ef7b3e8bfc1cb91791c54d3528eba856c6db  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-/product/mp1s1_other_m1_b-_j-.npz
+4288e6d40fc83015940f30a8bce3387beadb9862373d83217448255e9324329e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-columns/mp1s1_other_p1_b-_j-.w.npz
+346c94e7e0209bd84c31f1003675d1b73e5b68b9fe5c9fe392b3e85c160cd388  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-union/mp1s1_other_p1_b-_j-.union.npz
+51c75991639083d976694618fead038c014e69de0fc993558e7695b4cb8258b7  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-/product/mp1s1_other_p1_b-_j-.npz
+4e8dadbde6ab175223cbcf536f0ad32a4fc9d2c746045cf66c259df244ec64b6  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-columns/mp1s1_proton_m1_b-_j-.w.npz
+72704e5b4c42905fb548cada140c81a904976ef2225f554f8dff2db72ace946b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-union/mp1s1_proton_m1_b-_j-.union.npz
+bb0815488ae29d172eff7e50fc69e027952dfb54b9b691bb23b0d78dd0cf69bf  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-/product/mp1s1_proton_m1_b-_j-.npz
+3ec0c7c44cb8b30253d05a3ca289d6e3a4917cb0f651841c40948877d82daf75  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-columns/mp1s1_proton_p1_b-_j-.w.npz
+b88bd9a053b4062f9516c3ed09daf048dc3567d7a83af85c22cd36e04ac4de91  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-union/mp1s1_proton_p1_b-_j-.union.npz
+cf6cb670bb026cbffb943eed2332a453baaf9f7a889fc8a1fe8baedbe1824cec  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-/product/mp1s1_proton_p1_b-_j-.npz
+end=2026-12-22T06:25:45Z
+
+== FILE logs/ensarra_main_c39_63661374_2.out sha256=ecee7f2d56b31c2e6223defbff86a0b5735dd5a28b6b77d92c7cabaea621ada9 bytes=5389
+host=nid002728 node=nid002728 job=63661374 array=63661374 task=2 pass=main class=cresp139 start=2026-12-22T06:11:57Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+repeat 63661375_2 ExcNodeList=nid002728
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+wave 1: mp1s1_xtalk_m1_b-_j-=rc0 mp1s1_xtalk_p1_b-_j-=rc0 mp1s1_zero_b-_j-=rc0
+arrays-a main task 2: PASS
+run_arrays_a rc=0
+b50f1c43c9aa76c80ffb04a085f9d4128d4cbbdf4ced3eea92e6fe42257595f3  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/arrays-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/logs/mp1s1_xtalk_m1_b-_j-.err
+0e19300c5b477f53cadac228982ed5599b4919efa0ae8afce808f5571118b262  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/logs/mp1s1_xtalk_m1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/logs/mp1s1_xtalk_p1_b-_j-.err
+0ed2ab709c27ffec5499bb024f73d96c9188fe5a338a4dea94d73f3d9fcc8e2c  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/logs/mp1s1_xtalk_p1_b-_j-.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/logs/mp1s1_zero_b-_j-.err
+d03d31af9386bcfafef3ffd02dcabc2eb2c77a2bb4a715e2e380feb7c631d92d  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/logs/mp1s1_zero_b-_j-.out
+0e67d2098e82f7fec2a1b7caac325cdb88478be438f8f63e50e5ce1fe1f6e985  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/ensemble_data.done
+56779740dd462012c6161223ca4eecfe77279d3b492521c6c9dee1fdcb96447a  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/run.json
+8de7f5802dca63d583f0364677e6d89f14474e892bf168c9cf4f88d640c9ba42  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/SHA256SUMS
+30c70bc51f7109b6539369ac9e39a6a7a79db91a1e868ddc791df7e5df0c4e44  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/ensemble_data.done
+0a575206ac7768827919746fd6ddf3cd0be4605b0a3f3b0d547b32c105635565  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/run.json
+8366a81f1ac5e708b193f496718b74e3f349b241ab14a5bdab4a2582dfc73dcc  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/SHA256SUMS
+34811c2804788b1a7d2b559497044858440c9eb38f8f862784f7bb2d1a55f618  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/ensemble_data.done
+8a22f7da01dbe17d78b17945ebc81d674a15614233553917b37098b44e8ee83c  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/run.json
+4ee08cfa89813870c353647871bf8e58777c5d43c71f9208b015ca0b69800afb  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/SHA256SUMS
+e63a044d428775527037192f2b7a15cdd65797132489d59dd3e4eb48f6e8968e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz
+afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-union/mp1s1_xtalk_m1_b-_j-.union.npz
+2e017b851a1d487deb544a2cac1528dbe699b940077d268b98f0f087fc1d11a0  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-/product/mp1s1_xtalk_m1_b-_j-.npz
+56f6fe1f64359c9acbe91094d64c3f33e16f9179f18563853476854e8744f1a1  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-columns/mp1s1_xtalk_p1_b-_j-.w.npz
+f23ffef991f8c4d4b025268ebc746ab77d63ce6f4320f1af0bfc75dad2689943  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-union/mp1s1_xtalk_p1_b-_j-.union.npz
+1828653b6cabcaaa06612ac5e0cf649ba3c1592b18e5baef2e7896a0c955befe  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-/product/mp1s1_xtalk_p1_b-_j-.npz
+5ef2c45d26b73ead0b938408818d3a87ebc31f05f098824341dbf18e32bcf231  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/ensemble-columns/mp1s1_zero_b-_j-.w.npz
+b2902dabb3fc238ec1749b9b5f3249473a6c205c1e0e23be2509e044ebc929cc  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/ensemble-union/mp1s1_zero_b-_j-.union.npz
+aecb37931c0e06549ab35084d4987cc39a84c6d5f10699cdd6bee01cbcdcc776  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-/product/mp1s1_zero_b-_j-.npz
+end=2026-12-22T06:25:16Z
+
+== FILE logs/ensarra_rep_c39_63661375_0.out sha256=2f6ea3f20ce3a59908f4b18315aeb793b1fb772132366cf24860f3e8167fa017 bytes=2299
+host=nid001596 node=nid001596 job=63661381 array=63661375 task=0 pass=repeat class=cresp139 start=2026-12-22T06:26:58Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+wave 1: mp1s1_em_m1_b-_j-=rc0
+C-REPEAT PASS
+arrays-a repeat task 0: PASS
+run_arrays_a rc=0
+4a86248d219d3a93f968d358ff1f06db774eda1d91e5870d76f0af3f4c182a2b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/arrays-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/logs/mp1s1_em_m1_b-_j-.err
+c2e1533e80393276c86e68dc505e6f27df3f2402e8aa4dd5414c3fbd289bd47e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/logs/mp1s1_em_m1_b-_j-.out
+23ce6f44820c8bb2344baa34caeb68f6811ddd9e012dd2a2d5eada4b84c76a4c  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-/ensemble_data.done
+70f62a8b0c5157f5886277f6f97942132558e04aeb68d3c80909f650de3b1f9a  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-/run.json
+0f312c92928f10a94454f0c2273034179e35157370cabd8ffb6f1c6a2d33693b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-/SHA256SUMS
+dd1a73bc736d3a3594e289a1f72c372a6b6a7fc4b7d86e253172d094e1f39bb3  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-/product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz
+5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-/product/ensemble-union/mp1s1_em_m1_b-_j-.union.npz
+5d05378769c939fba2357e8de4a18d9c4255ab96fd0fe293aa03f0fcdb29099f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-/product/mp1s1_em_m1_b-_j-.npz
+end=2026-12-22T06:42:00Z
+
+== FILE logs/ensarra_rep_c39_63661375_1.out sha256=bb7e031e1d87695e24eefb9f31673188be0c398006ef6f3110bd4606762ef122 bytes=2335
+host=nid001616 node=nid001616 job=63661382 array=63661375 task=1 pass=repeat class=cresp139 start=2026-12-22T06:26:58Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+wave 1: mp1s1_other_m1_b-_j-=rc0
+C-REPEAT PASS
+arrays-a repeat task 1: PASS
+run_arrays_a rc=0
+f9b2be7dee2755aaa154517d724a0caae369a30f040834cc4ffb7dd1148f22c5  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/arrays-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/logs/mp1s1_other_m1_b-_j-.err
+9b612e146f05d05fbe50c7c032c03def6055ed45a96a07f011958c66eea9386e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/logs/mp1s1_other_m1_b-_j-.out
+1ddf0942eb4b44e255f67cad9d9c1be941146d4d2ffd7ff06f1185e098f0b384  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-/ensemble_data.done
+1f3a5ebbc4393f4d6dc20dea05c97cbcdf69629a9c7b86a47a6fa83fe38bb441  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-/run.json
+e4866bbb5b8fbfdb0c36f1dc04d93b54f048a703c4527f25601ddbd671e0d1b6  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-/SHA256SUMS
+2f0c6fd05febd896cfa61de4873905853187a572eb4f85eb08cfbce4949906f2  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-/product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz
+15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-/product/ensemble-union/mp1s1_other_m1_b-_j-.union.npz
+f8856171d0682731500434aef440649eb89490687dc0e8f2a3818c39cfe50182  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-/product/mp1s1_other_m1_b-_j-.npz
+end=2026-12-22T06:42:00Z
+
+== FILE logs/ensarra_rep_c39_63661375_2.out sha256=dc0771bda6aab6a9f6b2b83457cdf5911c2ea96d9903bb3905cb882fc7b7ffc9 bytes=2335
+host=nid001636 node=nid001636 job=63661375 array=63661375 task=2 pass=repeat class=cresp139 start=2026-12-22T06:26:58Z
+inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup
+wrapper head=976bc4dcf240f4050921d8a87eb3a6651f03862c porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+user-site /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+wave 1: mp1s1_xtalk_m1_b-_j-=rc0
+C-REPEAT PASS
+arrays-a repeat task 2: PASS
+run_arrays_a rc=0
+a92f3f75399a5939554f5ed7a3c5a1f22bd321b244a911c081e72d2846242b9c  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/arrays-run.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/logs/mp1s1_xtalk_m1_b-_j-.err
+eff8bb1ee553e523ec849199871781124ee6d0af3d04a5e92b2de3dd3327a37a  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/logs/mp1s1_xtalk_m1_b-_j-.out
+b96f497f191adbc51c4d90defeba01e94a9881b440f874610372e6984cdce43d  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-/ensemble_data.done
+ce530167a1bff7fb42dca785f987c2478b4ffcd97e1cf3f4f2b986d51dba4688  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-/run.json
+f653041bf03a624fc4bd5ee3ff352b3e85cea0f222fd89e5f661ce24ad4cafd1  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-/SHA256SUMS
+e63a044d428775527037192f2b7a15cdd65797132489d59dd3e4eb48f6e8968e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz
+afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-union/mp1s1_xtalk_m1_b-_j-.union.npz
+acb7c5dfcea24642e49c0d10fc746573c547b3ba2b85d176eb4aaf50523cc09b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-/product/mp1s1_xtalk_m1_b-_j-.npz
+end=2026-12-22T06:42:01Z
+
+== FILE logs/env-first-63661371-x.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/env-main-63661374-2.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/env-main-63661819-0.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/env-main-63661820-1.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/env-repeat-63661375-2.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/env-repeat-63661381-0.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/env-repeat-63661382-1.log sha256=6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf bytes=504
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/login.log sha256=0063eae4a200fb4743f2ff2a852f2121e5656693e0512f7b60e8df61769b723c bytes=7694
+host=login23 start=2026-12-22T06:02:33Z M=976bc4dcf240f4050921d8a87eb3a6651f03862c mode=submit class=cresp139 pid=1133313
+git: git version 2.51.3
+wrapper porcelain=[] head=976bc4dcf240f4050921d8a87eb3a6651f03862c
+wrapper cone=[2d-unfolding docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209 docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z nd-unfolding ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-laterals139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+producer cone=[2d-unfolding nd-unfolding ] index.sparse=false
+deploy_inodes=18123 cap=30000
+arrays-a-cresp139.json: OK
+table /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json:55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7
+plan /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json:4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc
+gates: class cresp139, 11 members, 3 tasks of 4, 33 reads checked, held 2.7 node-h
+{"preflight": "PASS", "n_tasks": 3, "held_node_h": 2.7, "time_limit": "00:24:00", "repeat_time_limit": "00:24:00", "first_time_limit": "00:18:00", "array_max_concurrent": 3, "scratch_need_kib": 23626627}
+plan: tasks=3 tl=00:24:00 repeat_tl=00:24:00 first_tl=00:18:00 concurrent=3 held_node_h=2.7 scratch_need_kib=23626627
+== iris
+m3246_g             2167.3            90000.0    169954.0     180000.0
+balance_node_h=180000.0 - 169954.0 this=2.7 rc=0
+== lfs quota
+      /pscratch 19250084132  21474836480 32212254720       - 8978740  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+first 63661371 (held)
+main 63661374 array 0-2%3 (afterok 63661371)
+repeat 63661375 array 0-2%3 (aftercorr 63661374)
+63661371 records=1 JobName=ensarra_first_c39 Account=m3246_g QOS=gpu_regular TimeLimit=00:18:00
+63661374 records=1 ArrayJobId=63661374 ArrayTaskId=0-2%3 ArrayTaskThrottle=3 JobName=ensarra_main_c39 Account=m3246_g QOS=gpu_regular TimeLimit=00:24:00
+63661375 records=1 ArrayJobId=63661375 ArrayTaskId=0-2%3 ArrayTaskThrottle=3 JobName=ensarra_rep_c39 Account=m3246_g QOS=gpu_regular TimeLimit=00:24:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63661371 PENDING None N/A;63661374_[0-2%3] PENDING None N/A;63661375_[0-2%3] PENDING None N/A]
+Account=m3246_g Dependency=(null) JobId=63661371 JobName=ensarra_first_c39 JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=None TimeLimit=00:18:00 TresPerNode=gres/gpu:4 
+Account=m3246_g ArrayJobId=63661374 ArrayTaskId=0-2%3 ArrayTaskThrottle=3 Dependency=afterok:63661371(unfulfilled) JobId=63661374 JobName=ensarra_main_c39 JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=Dependency TimeLimit=00:24:00 TresPerNode=gres/gpu:4 
+Account=m3246_g ArrayJobId=63661375 ArrayTaskId=0-2%3 ArrayTaskThrottle=3 Dependency=aftercorr:63661374_*(unfulfilled) JobId=63661375 JobName=ensarra_rep_c39 JobState=PENDING NumNodes=1-1 OverSubscribe=NO Partition=gpu_ss11 QOS=gpu_regular Reason=Dependency TimeLimit=00:24:00 TresPerNode=gres/gpu:4 
+end=2026-12-22T06:04:03Z
+SUBMITTED first=63661371 main=63661374 repeat=63661375 array=0-2%3 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z
+
+== FILE preflight/preflight.json sha256=7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005 bytes=12714
+{
+ "array_job": null,
+ "attempts": {},
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "gates": {
+  "debug_run": {
+   "job": {
+    "job": "63659712",
+    "pass": true,
+    "sacct": {
+     "Account": "m3246_g",
+     "ExitCode": "0:0",
+     "JobID": "63659712",
+     "JobName": "ensarradbg_c39",
+     "NodeList": "nid001193",
+     "QOS": "gpu_debug",
+     "State": "COMPLETED",
+     "SubmitLine": "sbatch --parsable -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:30:00 -J ensarradbg_c39 -o /pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp139-20261222T052720Z/logs/%x_%j.out /pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp139-20261222T052720Z/job/sbatch_arrays_a.sh /pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp139-20261222T052720Z 976bc4dcf240f4050921d8a87eb3a6651f03862c cresp139 debug /pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp139-20261222T052720Z/tables/arrays-a-cresp139.json:55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7",
+     "TimelimitRaw": "30"
+    }
+   },
+   "pass": true,
+   "path": "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp139-20261222T052720Z/debug/debug-run.json",
+   "sha256": "69085be8537116340f574fc30baa2ba5d53a1d984e39a2c651268778ba2e80aa"
+  },
+  "pilot_pass": {
+   "pass": true,
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt"
+  }
+ },
+ "hostname": "login23",
+ "input_census": {
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_m1_v2.npz": {
+   "mtime_ns": 1797052960000000000,
+   "sha256": "6076dfacd4aac5e671097cc3d0fc1c43ec4cf878eff03e6d42dd3f35e81be104",
+   "size": 1548321923
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_p1_v2.npz": {
+   "mtime_ns": 1797050257000000000,
+   "sha256": "76f1f97d5acbdf301bd78c5ce8cddccafd09cc83608b692e6d32c12638574e45",
+   "size": 1548344807
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_m1_v2.npz": {
+   "mtime_ns": 1797052244000000000,
+   "sha256": "3615ac6930cd879eb90135ba529d14dce6301b61c2f150e6c178ea1913db989b",
+   "size": 1548313485
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_p1_v2.npz": {
+   "mtime_ns": 1797052604000000000,
+   "sha256": "2b0ebf0ebe2284400435b2397b1f12944b8736ab9642cc13418b25cd712ba51b",
+   "size": 1548346639
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_m1_v2.npz": {
+   "mtime_ns": 1797053320000000000,
+   "sha256": "1b71c6c4181954960e52c796ba1fa78268e6dac92517826cc0cde229e96c7d16",
+   "size": 1548322369
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_p1_v2.npz": {
+   "mtime_ns": 1797053677000000000,
+   "sha256": "8f9cfdbf144bef9d7f54a1d3b8ce8bc53e932495a6b140e6eb7e67ba9cf7a517",
+   "size": 1548343910
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_m1_v2.npz": {
+   "mtime_ns": 1797051524000000000,
+   "sha256": "8910f6b8ca8acc7c291bf0774aa3c7cb0b4af00acef6a05c35d6daae4f75cfce",
+   "size": 1548357802
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_p1_v2.npz": {
+   "mtime_ns": 1797051882000000000,
+   "sha256": "abbc3bbd1c2ce8b2b4d0df531243c83eb8d1ec6a3c831813e0cda8a992cf32a6",
+   "size": 1548301812
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_m1_v2.npz": {
+   "mtime_ns": 1797054037000000000,
+   "sha256": "1118340caa3ed045736ac3c776f4b3e1b40d016bfd292b32fff719a321b8c3d7",
+   "size": 1548340721
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_p1_v2.npz": {
+   "mtime_ns": 1797054394000000000,
+   "sha256": "7b1fd3305f81cff52978e22859e7b5e21b1d38f25a8ac559fef01b03542a8f9d",
+   "size": 1548318580
+  },
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz": {
+   "mtime_ns": 1797051164000000000,
+   "sha256": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad",
+   "size": 1548332866
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_proton_m1/lat_proton_m1_bkg.npz": {
+   "mtime_ns": 1797115017000000000,
+   "sha256": "ca897eb57c8cda1a1fb354d93cc2c802d222579f0fc6368a6cc11f16f311b301",
+   "size": 28494232
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_zero/lat_zero_bkg.npz": {
+   "mtime_ns": 1797114158000000000,
+   "sha256": "eab253b750f547e5ed95e9083cddc80e3e1ba5bed6f4708f2f5a354628749179",
+   "size": 28494718
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_proton_m1/mp1s1_proton_m1_b-_j-.npz": {
+   "mtime_ns": 1797115830000000000,
+   "sha256": "ca107c992844bfe5a03e2b752ded30c61948c667f0f1841e1114d842a2f0d963",
+   "size": 95553
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_zero/mp1s1_zero_b-_j-.npz": {
+   "mtime_ns": 1797115009000000000,
+   "sha256": "c894183386ed3f2aab17297a5665b1e230a9854232a7834190e2b6819dc42771",
+   "size": 95569
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1/lat_meson_m1_bkg.npz": {
+   "mtime_ns": 1797115004000000000,
+   "sha256": "460de921974c7b8f2f714827c6d9302aeb4cd1a0422fd196233262640775a122",
+   "size": 28493621
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1/lat_proton_p1_bkg.npz": {
+   "mtime_ns": 1797114159000000000,
+   "sha256": "7959a99fb86abd32834c218f40b6e89838fa14683984c5f3f34fb2563f5703a5",
+   "size": 28494702
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_meson_m1/mp1s1_meson_m1_b-_j-.npz": {
+   "mtime_ns": 1797115830000000000,
+   "sha256": "f6c49c2853394edd0c6300ee523caa0c1a65cee91d0799ee652d6efa0f34a92e",
+   "size": 95564
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_proton_p1/mp1s1_proton_p1_b-_j-.npz": {
+   "mtime_ns": 1797114996000000000,
+   "sha256": "fadcfb0628af246e9ecc6a0b7fdab9d299706bc7f1e1e9124922bcda48ec6afa",
+   "size": 95542
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1/lat_em_m1_bkg.npz": {
+   "mtime_ns": 1797115173000000000,
+   "sha256": "cc47768e38e1d587db27b3b2d9474379d418936ae70eb1ebffb981f565f21b2c",
+   "size": 28493957
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1/lat_meson_p1_bkg.npz": {
+   "mtime_ns": 1797114158000000000,
+   "sha256": "d7841f1c046724752bb6b2ca4ba710aa1e3e3f0c36e8f41a7f3f2c744c16fbc4",
+   "size": 28495809
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_em_m1/mp1s1_em_m1_b-_j-.npz": {
+   "mtime_ns": 1797116102000000000,
+   "sha256": "2fc003a4433506087555395ec77ef882d0056f7e5f7ce82b8bbd8b927ba3caf1",
+   "size": 95582
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_meson_p1/mp1s1_meson_p1_b-_j-.npz": {
+   "mtime_ns": 1797115162000000000,
+   "sha256": "bb36f18d0e10717e766e03a97a736695cedd7be424a158e8ff239371f0239168",
+   "size": 95579
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1/lat_em_p1_bkg.npz": {
+   "mtime_ns": 1797114158000000000,
+   "sha256": "09d7d503fe6d3a46000bbbae793225179ae6b27da9df6bf853414a6d6df8e707",
+   "size": 28495001
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1/lat_other_m1_bkg.npz": {
+   "mtime_ns": 1797115147000000000,
+   "sha256": "d4b03e5dec0d52f6bb717a4af607c9c67a5abfe8717743b2f02d2297e231b7d4",
+   "size": 28494449
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_em_p1/mp1s1_em_p1_b-_j-.npz": {
+   "mtime_ns": 1797115135000000000,
+   "sha256": "754e75a23f9dc1328af87393c8981bab7d9cd47ba845f840b2b664fc923ed299",
+   "size": 95625
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1/mp1s1_other_m1_b-_j-.npz": {
+   "mtime_ns": 1797115962000000000,
+   "sha256": "40a6a4697c405be003b849546991ce2f8063d6236a7d3b7d2100fa4b2bc7af73",
+   "size": 95586
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1/lat_other_p1_bkg.npz": {
+   "mtime_ns": 1797114156000000000,
+   "sha256": "e9a1261274754af2ede80005b316fc52b383746428ab35f823b9a0be8d2d5c30",
+   "size": 28494896
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/mp1s1_other_p1/mp1s1_other_p1_b-_j-.npz": {
+   "mtime_ns": 1797115189000000000,
+   "sha256": "be57da2aa8b8bbe1b7b766e0f599aee5bf3c6f2c3f752197b3b4e4e8a9b6238a",
+   "size": 95588
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1/lat_xtalk_m1_bkg.npz": {
+   "mtime_ns": 1797114156000000000,
+   "sha256": "1dd1ecd35c8b89e8e945e9ee7574dd1f69f9840072170e2bfc03fe086fac5e78",
+   "size": 28494594
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1/mp1s1_xtalk_m1_b-_j-.npz": {
+   "mtime_ns": 1797115082000000000,
+   "sha256": "7ebe5fff8544db5a75cdc2e37a7b28645eef18d54e48bc113ad911be60e31a5b",
+   "size": 95581
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1/lat_xtalk_p1_bkg.npz": {
+   "mtime_ns": 1797114156000000000,
+   "sha256": "26731745bb86597432b3786dacc234aae274f5445ba12eef0b1f303bf3ef3904",
+   "size": 28494634
+  },
+  "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/mp1s1_xtalk_p1/mp1s1_xtalk_p1_b-_j-.npz": {
+   "mtime_ns": 1797115172000000000,
+   "sha256": "725db84a4db16d9c0b4bbc0041203edb816b9341dfc4f6a3d8c971696758cf15",
+   "size": 95573
+  }
+ },
+ "node": null,
+ "pass": "preflight",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "plan_summary": {
+  "array_max_concurrent": 3,
+  "basis": {
+   "path": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/steps.json",
+   "sha256": "122febc341065a39b801637a1324c460813cd1d92f5700934b20cc1b74edd7ca"
+  },
+  "cap_node_h": 3.0,
+  "first_time_limit": "00:18:00",
+  "held_node_h": 2.7,
+  "members_per_task": 4,
+  "n_members": 11,
+  "n_tasks": 3,
+  "repeat_time_limit": "00:24:00",
+  "reservation_node_h": 3.0,
+  "run_tag": "c39",
+  "scratch_need_kib": 23626627,
+  "time_limit": "00:24:00"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": null,
+ "start_utc": "2026-12-22T06:03:53Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": null
+}
+
+== FILE first/arrays-run.json sha256=85ebf3cfb94800df9cecdbe9fe398aac79af5ce0da021b8385caef6b1f77877a bytes=21152
+{
+ "array_job": null,
+ "attempts": {},
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:09:40Z",
+ "hostname": "nid001697",
+ "node": "nid001697",
+ "pass": "first",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661371",
+ "start_utc": "2026-12-22T06:06:11Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "table_steps": {
+  "mp1s1_em_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_em_m1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_em_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.53,
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_em_p1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_em_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.814,
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_meson_m1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_meson_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.412,
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_meson_p1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_meson_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "rc": 0,
+   "seconds": 17.682,
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_other_m1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.449,
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_other_p1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/mp1s1_other_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.294,
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_proton_m1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_proton_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_proton_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.07,
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_proton_p1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_proton_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "rc": 0,
+   "seconds": 18.698,
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_xtalk_m1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "rc": 0,
+   "seconds": 17.551,
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_xtalk_p1_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/mp1s1_xtalk_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "rc": 0,
+   "seconds": 17.454,
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "make-table",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_zero_b-_j-/argv.json",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+    "--make-table",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first",
+    "--definition",
+    "139",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_zero",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_zero",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "rc": 0,
+   "seconds": 17.559,
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "task": null
+}
+
+== FILE main/task-0/arrays-run.json sha256=8e12a04e5251ddd99c0265a36d7c030b7a8c15a5506630caf214ed833dbac450 bytes=16624
+{
+ "array_job": "63661374",
+ "attempts": {
+  "mp1s1_em_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_em_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_em_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_em_m1/mp1s1_em_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "2fc003a4433506087555395ec77ef882d0056f7e5f7ce82b8bbd8b927ba3caf1",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_em_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "06849c210f7f9cd308ca6fd11334e4dc23c5746d9c0370602e355d67693eac4a",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:27Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_em_m1_b-_j-",
+   "node": "nid001636",
+   "rc": 0,
+   "seconds": 770.522,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_em_p1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_em_p1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_em_p1/mp1s1_em_p1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "754e75a23f9dc1328af87393c8981bab7d9cd47ba845f840b2b664fc923ed299",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_em_p1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_em_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "ab3864a2edf40bd7226d1a20f1bd77c12afc94b443f556cc3becafc66fdc6f74",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:19Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_em_p1_b-_j-",
+   "node": "nid001636",
+   "rc": 0,
+   "seconds": 762.47,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_meson_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_meson_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_meson_m1/mp1s1_meson_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "f6c49c2853394edd0c6300ee523caa0c1a65cee91d0799ee652d6efa0f34a92e",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_meson_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "77f49ba650831b743440ad0be1b09f77924d5e8a98d1c3d29db8f56ddfdc1ac1",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:32Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_meson_m1_b-_j-",
+   "node": "nid001636",
+   "rc": 0,
+   "seconds": 775.465,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_meson_p1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_meson_p1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_meson_p1/mp1s1_meson_p1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "bb36f18d0e10717e766e03a97a736695cedd7be424a158e8ff239371f0239168",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0/mp1s1_meson_p1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-0",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_meson_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "81d124e475477783400d4e5d3a5b99fbb6d52db8c0f184cade8cad4c5c7c6e91",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:48Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_meson_p1_b-_j-",
+   "node": "nid001636",
+   "rc": 0,
+   "seconds": 791.458,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:25:49Z",
+ "hostname": "nid001636",
+ "kinematics_table": {
+  "mp1s1_em_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "members": [
+  "mp1s1_em_m1_b-_j-",
+  "mp1s1_em_p1_b-_j-",
+  "mp1s1_meson_m1_b-_j-",
+  "mp1s1_meson_p1_b-_j-"
+ ],
+ "node": "nid001636",
+ "pass": "main",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661819",
+ "start_utc": "2026-12-22T06:12:21Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": 0
+}
+
+== FILE main/task-1/arrays-run.json sha256=6eb6fbf672f4be32e3e4b7defcbe80920ec0067618020749814b7019d00c29fd bytes=16713
+{
+ "array_job": "63661374",
+ "attempts": {
+  "mp1s1_other_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_other_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_other_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1/mp1s1_other_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "40a6a4697c405be003b849546991ce2f8063d6236a7d3b7d2100fa4b2bc7af73",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "4d324703e31fa07388171524e48624e0ef38353c5db5a175e898111ac0eed7e1",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:25Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_other_m1_b-_j-",
+   "node": "nid002164",
+   "rc": 0,
+   "seconds": 768.298,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_other_p1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_other_p1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/mp1s1_other_p1/mp1s1_other_p1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "be57da2aa8b8bbe1b7b766e0f599aee5bf3c6f2c3f752197b3b4e4e8a9b6238a",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_other_p1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/mp1s1_other_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "ea2606968a47c6954dbf2c7a18b1ad4b6bb3f62bbed2c91be1d90fb45715a89b",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:35Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_other_p1_b-_j-",
+   "node": "nid002164",
+   "rc": 0,
+   "seconds": 778.199,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_proton_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_proton_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_proton_m1/mp1s1_proton_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "ca107c992844bfe5a03e2b752ded30c61948c667f0f1841e1114d842a2f0d963",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_proton_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_proton_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "545ee55ab8d8cc387b8b1808de011639faaecb9058f7a33b9f15f4849ee71a96",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:19Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_proton_m1_b-_j-",
+   "node": "nid002164",
+   "rc": 0,
+   "seconds": 762.183,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_proton_p1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_proton_p1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_proton_p1/mp1s1_proton_p1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "fadcfb0628af246e9ecc6a0b7fdab9d299706bc7f1e1e9124922bcda48ec6afa",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1/mp1s1_proton_p1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-1",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/mp1s1_proton_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "346a619b07f2b2247fbf4e4bf41063fea65204722d67cbbcfec7a03a0e5556cc",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:42Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_proton_p1_b-_j-",
+   "node": "nid002164",
+   "rc": 0,
+   "seconds": 785.177,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:25:42Z",
+ "hostname": "nid002164",
+ "kinematics_table": {
+  "mp1s1_em_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "members": [
+  "mp1s1_other_m1_b-_j-",
+  "mp1s1_other_p1_b-_j-",
+  "mp1s1_proton_m1_b-_j-",
+  "mp1s1_proton_p1_b-_j-"
+ ],
+ "node": "nid002164",
+ "pass": "main",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661820",
+ "start_utc": "2026-12-22T06:12:21Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": 1
+}
+
+== FILE main/task-2/arrays-run.json sha256=b50f1c43c9aa76c80ffb04a085f9d4128d4cbbdf4ced3eea92e6fe42257595f3 bytes=14015
+{
+ "array_job": "63661374",
+ "attempts": {
+  "mp1s1_xtalk_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_xtalk_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_xtalk_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1/mp1s1_xtalk_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "7ebe5fff8544db5a75cdc2e37a7b28645eef18d54e48bc113ad911be60e31a5b",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "0a9238a0b5c7fce9576ef51ba88b4e249d05d4dca64e06296d37cad8376eb4b5",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:11Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_xtalk_m1_b-_j-",
+   "node": "nid002728",
+   "rc": 0,
+   "seconds": 754.233,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_xtalk_p1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_xtalk_p1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/mp1s1_xtalk_p1/mp1s1_xtalk_p1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "725db84a4db16d9c0b4bbc0041203edb816b9341dfc4f6a3d8c971696758cf15",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_xtalk_p1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/mp1s1_xtalk_p1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "3498b34694d055ca9b9842ebcfa2ce57dbbb221add0c6dcf1fdedacd9a730b53",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:14Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_xtalk_p1_b-_j-",
+   "node": "nid002728",
+   "rc": 0,
+   "seconds": 757.151,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "mp1s1_zero_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_zero_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_zero_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_zero/mp1s1_zero_b-_j-.npz",
+    "--expect-reference-sha256",
+    "c894183386ed3f2aab17297a5665b1e230a9854232a7834190e2b6819dc42771",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2/mp1s1_zero_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/main/task-2",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_zero",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/mp1s1_zero",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "fa88b361fec8046d75802c5d34966d3964a94311f13f388dae1c0852d7bdb7af",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:25:12Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_zero_b-_j-",
+   "node": "nid002728",
+   "rc": 0,
+   "seconds": 755.143,
+   "start_utc": "2026-12-22T06:12:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:25:14Z",
+ "hostname": "nid002728",
+ "kinematics_table": {
+  "mp1s1_em_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "members": [
+  "mp1s1_xtalk_m1_b-_j-",
+  "mp1s1_xtalk_p1_b-_j-",
+  "mp1s1_zero_b-_j-"
+ ],
+ "node": "nid002728",
+ "pass": "main",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661374",
+ "start_utc": "2026-12-22T06:12:21Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": 2
+}
+
+== FILE repeat/task-0/arrays-run.json sha256=4a86248d219d3a93f968d358ff1f06db774eda1d91e5870d76f0af3f4c182a2b bytes=9802
+{
+ "array_job": "63661375",
+ "attempts": {
+  "mp1s1_em_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_em_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_em_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_em_m1/mp1s1_em_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "2fc003a4433506087555395ec77ef882d0056f7e5f7ce82b8bbd8b927ba3caf1",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0/mp1s1_em_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-0",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/mp1s1_em_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "d08116df64470e8c9118214665001d34b725f8f14e1ac34501aa16d111e5e6ad",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:41:58Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_em_m1_b-_j-",
+   "node": "nid001596",
+   "rc": 0,
+   "seconds": 812.179,
+   "start_utc": "2026-12-22T06:28:26Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "c_repeat": {
+  "attempts": {
+   "mp1s1_em_m1_b-_j-": {
+    "bitwise": {
+     "product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz": [
+      "dd1a73bc736d3a3594e289a1f72c372a6b6a7fc4b7d86e253172d094e1f39bb3",
+      "dd1a73bc736d3a3594e289a1f72c372a6b6a7fc4b7d86e253172d094e1f39bb3"
+     ],
+     "product/ensemble-union/mp1s1_em_m1_b-_j-.union.npz": [
+      "5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a",
+      "5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a"
+     ]
+    },
+    "jobs": [
+     "63661819",
+     "63661381"
+    ],
+    "nodes": [
+     "nid001636",
+     "nid001596"
+    ],
+    "pass": true,
+    "products": {
+     "product/mp1s1_em_m1_b-_j-.npz": {
+      "arrays": {
+       "shape": true,
+       "xsec_flat": true
+      },
+      "members_equal": true,
+      "meta_equal_minus_per_run": true,
+      "pass": true,
+      "per_run_presence_differs": []
+     }
+    },
+    "steps": [
+     [
+      0,
+      "PASS"
+     ],
+     [
+      0,
+      "PASS"
+     ]
+    ]
+   }
+  },
+  "pass": true
+ },
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:41:59Z",
+ "hostname": "nid001596",
+ "kinematics_table": {
+  "mp1s1_em_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "members": [
+  "mp1s1_em_m1_b-_j-"
+ ],
+ "node": "nid001596",
+ "pass": "repeat",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661381",
+ "start_utc": "2026-12-22T06:28:10Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": 0
+}
+
+== FILE repeat/task-1/arrays-run.json sha256=f9b2be7dee2755aaa154517d724a0caae369a30f040834cc4ffb7dd1148f22c5 bytes=9847
+{
+ "array_job": "63661375",
+ "attempts": {
+  "mp1s1_other_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_other_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_other_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1/mp1s1_other_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "40a6a4697c405be003b849546991ce2f8063d6236a7d3b7d2100fa4b2bc7af73",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1/mp1s1_other_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-1",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/mp1s1_other_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "cef185c6072c0a747ad1fa8d196047e936eab7943e126630158b7d46523ba894",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:41:58Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_other_m1_b-_j-",
+   "node": "nid001616",
+   "rc": 0,
+   "seconds": 806.207,
+   "start_utc": "2026-12-22T06:28:32Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "c_repeat": {
+  "attempts": {
+   "mp1s1_other_m1_b-_j-": {
+    "bitwise": {
+     "product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz": [
+      "2f0c6fd05febd896cfa61de4873905853187a572eb4f85eb08cfbce4949906f2",
+      "2f0c6fd05febd896cfa61de4873905853187a572eb4f85eb08cfbce4949906f2"
+     ],
+     "product/ensemble-union/mp1s1_other_m1_b-_j-.union.npz": [
+      "15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078",
+      "15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078"
+     ]
+    },
+    "jobs": [
+     "63661820",
+     "63661382"
+    ],
+    "nodes": [
+     "nid002164",
+     "nid001616"
+    ],
+    "pass": true,
+    "products": {
+     "product/mp1s1_other_m1_b-_j-.npz": {
+      "arrays": {
+       "shape": true,
+       "xsec_flat": true
+      },
+      "members_equal": true,
+      "meta_equal_minus_per_run": true,
+      "pass": true,
+      "per_run_presence_differs": []
+     }
+    },
+    "steps": [
+     [
+      0,
+      "PASS"
+     ],
+     [
+      0,
+      "PASS"
+     ]
+    ]
+   }
+  },
+  "pass": true
+ },
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:42:00Z",
+ "hostname": "nid001616",
+ "kinematics_table": {
+  "mp1s1_em_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "members": [
+  "mp1s1_other_m1_b-_j-"
+ ],
+ "node": "nid001616",
+ "pass": "repeat",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661382",
+ "start_utc": "2026-12-22T06:28:17Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": 1
+}
+
+== FILE repeat/task-2/arrays-run.json sha256=a92f3f75399a5939554f5ed7a3c5a1f22bd321b244a911c081e72d2846242b9c bytes=9846
+{
+ "array_job": "63661375",
+ "attempts": {
+  "mp1s1_xtalk_m1_b-_j-": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "mp1s1_xtalk_m1_b-_j-",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/attempts-cresp139/mp1s1_xtalk_m1_b-_j-/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1/mp1s1_xtalk_m1_b-_j-.npz",
+    "--expect-reference-sha256",
+    "7ebe5fff8544db5a75cdc2e37a7b28645eef18d54e48bc113ad911be60e31a5b",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2/mp1s1_xtalk_m1_b-_j-",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/repeat/task-2",
+    "--definition",
+    "139",
+    "--roster",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/cresp-139.tsv",
+    "--expect-roster-sha256",
+    "ffb16b2f5ad1e32608b603566eb82e42baab41cfb46f7c334d086145a14ab628",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
+   ],
+   "argv_sha256": "fc6229fec3c1b076874ec2dd27a677f37a25ad1ccfec142fa42ef07a8158c182",
+   "checks": {
+    "column": true,
+    "digests": true,
+    "done": true,
+    "exact_product": true,
+    "listing": true,
+    "pass": true,
+    "run_json": true,
+    "sums": true,
+    "union": true
+   },
+   "end_utc": "2026-12-22T06:41:59Z",
+   "error": null,
+   "file": "run.json",
+   "member": "mp1s1_xtalk_m1_b-_j-",
+   "node": "nid001636",
+   "rc": 0,
+   "seconds": 811.19,
+   "start_utc": "2026-12-22T06:28:28Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "c_repeat": {
+  "attempts": {
+   "mp1s1_xtalk_m1_b-_j-": {
+    "bitwise": {
+     "product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz": [
+      "e63a044d428775527037192f2b7a15cdd65797132489d59dd3e4eb48f6e8968e",
+      "e63a044d428775527037192f2b7a15cdd65797132489d59dd3e4eb48f6e8968e"
+     ],
+     "product/ensemble-union/mp1s1_xtalk_m1_b-_j-.union.npz": [
+      "afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81",
+      "afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81"
+     ]
+    },
+    "jobs": [
+     "63661374",
+     "63661375"
+    ],
+    "nodes": [
+     "nid002728",
+     "nid001636"
+    ],
+    "pass": true,
+    "products": {
+     "product/mp1s1_xtalk_m1_b-_j-.npz": {
+      "arrays": {
+       "shape": true,
+       "xsec_flat": true
+      },
+      "members_equal": true,
+      "meta_equal_minus_per_run": true,
+      "pass": true,
+      "per_run_presence_differs": []
+     }
+    },
+    "steps": [
+     [
+      0,
+      "PASS"
+     ],
+     [
+      0,
+      "PASS"
+     ]
+    ]
+   }
+  },
+  "pass": true
+ },
+ "class": "cresp139",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py": "cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py": "a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py": "210d94ee084843760577a0f0f567ee46f3cff044273d263053616e8cf3990e92",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ens_ll5d_lat.py": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+  "nd-unfolding/ensemble/ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "nd-unfolding/ensemble/ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "nd-unfolding/ensemble/ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_data_fix.py": "579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8",
+  "nd-unfolding/ensemble/overlay_check.py": "5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c",
+  "nd-unfolding/ensemble/test_ensemble_data.py": "e1e4a956b61e8751a2378e7a9729667fbefa0703dd801ada3123839476babaf4"
+ },
+ "deploy_commit": "976bc4dcf240f4050921d8a87eb3a6651f03862c",
+ "end_utc": "2026-12-22T06:42:00Z",
+ "hostname": "nid001636",
+ "kinematics_table": {
+  "mp1s1_em_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz",
+   "sha256": "5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b"
+  },
+  "mp1s1_em_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz",
+   "sha256": "eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d"
+  },
+  "mp1s1_meson_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz",
+   "sha256": "4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678"
+  },
+  "mp1s1_meson_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz",
+   "sha256": "6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89"
+  },
+  "mp1s1_other_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz",
+   "sha256": "d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f"
+  },
+  "mp1s1_other_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz",
+   "sha256": "558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b"
+  },
+  "mp1s1_proton_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz",
+   "sha256": "aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08"
+  },
+  "mp1s1_proton_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz",
+   "sha256": "0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e"
+  },
+  "mp1s1_xtalk_m1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz",
+   "sha256": "7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de"
+  },
+  "mp1s1_xtalk_p1_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz",
+   "sha256": "fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4"
+  },
+  "mp1s1_zero_b-_j-": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz",
+   "sha256": "c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1"
+  }
+ },
+ "members": [
+  "mp1s1_xtalk_m1_b-_j-"
+ ],
+ "node": "nid001636",
+ "pass": "repeat",
+ "pass_all": true,
+ "plan": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json",
+  "sha256": "4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc"
+ },
+ "preflight": {
+  "job": "63659712",
+  "pass": true,
+  "sha256": "7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-arrays-a-run/1",
+ "slurm_job": "63661375",
+ "start_utc": "2026-12-22T06:28:12Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "task": 2
+}
+
+== FILE first/logs-table/make-table-mp1s1_em_m1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_em_m1_b-_j-.out sha256=8d6f97ebf7ae8c95b9d13dc35961c26b2ec79eca4083f6812b3f829f50ff810b bytes=168
+5215060d15dd3aab0053077b7433dae87078ca65844e1b8ae4afa86ff3b48c0b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_m1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_em_p1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_em_p1_b-_j-.out sha256=076281e7a05e6030ac1e37414c4e41429633b92e759846d58a901c610da70efe bytes=168
+eaca12bf43797a70ae61443c45131d493bacfad59d3ddb69ab0676f17685906d  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_em_p1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_meson_m1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_meson_m1_b-_j-.out sha256=3c11ca9342c1b5a2866a16f6d7e54df048ffcad038a1b30c4cf4385ce3f1aaa9 bytes=171
+4434823fd3fc6b01c36c46bdffafc63778e42410af311ce3c535644c03c60678  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_m1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_meson_p1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_meson_p1_b-_j-.out sha256=185e5bce3eed9f803fbf144ea6cd1b811f508f95ecae14885ab8211864d25f31 bytes=171
+6b71bea96b55c02d1a66a89e7292213093d6ee042fb5eba2c35b0d7ca49bfd89  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_meson_p1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_other_m1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_other_m1_b-_j-.out sha256=e4bd5a2344cbe36f49404941edff85ba65c6f14fba6f3bdd0b3865148a22b06f bytes=171
+d2e41d51ea14e8456fc1a8b566c87f33269d7d3587952a8a9f4d7038a90b364f  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_m1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_other_p1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_other_p1_b-_j-.out sha256=638e37629fbcad9e7126e951ccd98aa3abddf4feb5411e5128e23ab4cb7823af bytes=171
+558eb84e241af774a33228934b5779e3a16550e8d88534c6562ee4e40f8cc21b  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_other_p1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_proton_m1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_proton_m1_b-_j-.out sha256=ba6c021f31e4e6e567bb46c2d8037878beb4040b58efe52c1d606c80916fdcd9 bytes=172
+aba7db59ea2786bab70c0b2bcb3e11d229b210d73e5bde38eef967cf60cf5c08  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_m1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_proton_p1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_proton_p1_b-_j-.out sha256=61379f36f1848b42edd06caf2b36f97af774b9a9fdb7e8317eaa2e56b897ec16 bytes=172
+0a96ac08489e7ecd9c31de28cdae53ffc5ac6e0b797fd0f1de84cdd1e64f178e  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_proton_p1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_xtalk_m1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_xtalk_m1_b-_j-.out sha256=682178264e23e659b2ba3015dd1b8f24080f49f3a1cb3d7ef9f12b058bf075d7 bytes=171
+7e1d761e3268dc9c4a49ee5330d9884fc7341cd33253700c70363cca21faf3de  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_m1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_xtalk_p1_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_xtalk_p1_b-_j-.out sha256=b6bb9e4089bc9de164bfb672133246aadff37e481a29c24baeebb948ae590c8f bytes=171
+fb6aabdccdcd9ce39dbc96bc4270184ad3df09a88de93a7877f8fb96db07c5e4  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_xtalk_p1_v2.table.npz
+
+== FILE first/logs-table/make-table-mp1s1_zero_b-_j-.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE first/logs-table/make-table-mp1s1_zero_b-_j-.out sha256=156cfbcb450db7bf049a79eaa1bb7210f09b80bc6186544a23f690ccfe51c232 bytes=167
+c7dd85a2e45e28dd08a993fd95e5e9f5f3cb8a6c9d3fcf93484415f66a4820a1  /pscratch/sd/j/josephrb/ensemble-arraysa-cresp139-20261222T060231Z/first/table/mp1_zero_v2.table.npz
+
+== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; hard-linked: listed, not read)
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_em_m1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_em_p1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_meson_m1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_meson_p1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_other_m1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_other_p1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_proton_m1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_proton_p1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_xtalk_m1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_xtalk_p1_b-_j-.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	first/logs-table/make-table-mp1s1_zero_b-_j-.err
+size-only	1215317006	first/table/mp1_em_m1_v2.table.npz
+size-only	1215317006	first/table/mp1_em_p1_v2.table.npz
+size-only	1215317006	first/table/mp1_meson_m1_v2.table.npz
+size-only	1215317006	first/table/mp1_meson_p1_v2.table.npz
+size-only	1215317006	first/table/mp1_other_m1_v2.table.npz
+size-only	1215317006	first/table/mp1_other_p1_v2.table.npz
+size-only	1215317006	first/table/mp1_proton_m1_v2.table.npz
+size-only	1215317006	first/table/mp1_proton_p1_v2.table.npz
+size-only	1215317006	first/table/mp1_xtalk_m1_v2.table.npz
+size-only	1215317006	first/table/mp1_xtalk_p1_v2.table.npz
+size-only	1215317006	first/table/mp1_zero_v2.table.npz
+7dd45f8f4d83779c9da8ae0992d3632243ec5b7798081394342eef0c0934d005	12714	preflight/preflight.json
+size-only	131387932	main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz
+size-only	131387932	main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-columns/mp1s1_em_p1_b-_j-.w.npz
+size-only	131387932	main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-columns/mp1s1_meson_m1_b-_j-.w.npz
+size-only	131387932	main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-columns/mp1s1_meson_p1_b-_j-.w.npz
+size-only	131387932	main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz
+size-only	131387932	main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-columns/mp1s1_other_p1_b-_j-.w.npz
+size-only	131387932	main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-columns/mp1s1_proton_m1_b-_j-.w.npz
+size-only	131387932	main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-columns/mp1s1_proton_p1_b-_j-.w.npz
+size-only	131387932	main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz
+size-only	131387932	main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-columns/mp1s1_xtalk_p1_b-_j-.w.npz
+size-only	131387932	main/task-2/mp1s1_zero_b-_j-/product/ensemble-columns/mp1s1_zero_b-_j-.w.npz
+size-only	131387932	repeat/task-0/mp1s1_em_m1_b-_j-/product/ensemble-columns/mp1s1_em_m1_b-_j-.w.npz
+size-only	131387932	repeat/task-1/mp1s1_other_m1_b-_j-/product/ensemble-columns/mp1s1_other_m1_b-_j-.w.npz
+size-only	131387932	repeat/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-columns/mp1s1_xtalk_m1_b-_j-.w.npz
+b50f1c43c9aa76c80ffb04a085f9d4128d4cbbdf4ced3eea92e6fe42257595f3	14015	main/task-2/arrays-run.json
+8e12a04e5251ddd99c0265a36d7c030b7a8c15a5506630caf214ed833dbac450	16624	main/task-0/arrays-run.json
+6eb6fbf672f4be32e3e4b7defcbe80920ec0067618020749814b7019d00c29fd	16713	main/task-1/arrays-run.json
+156cfbcb450db7bf049a79eaa1bb7210f09b80bc6186544a23f690ccfe51c232	167	first/logs-table/make-table-mp1s1_zero_b-_j-.out
+8d6f97ebf7ae8c95b9d13dc35961c26b2ec79eca4083f6812b3f829f50ff810b	168	first/logs-table/make-table-mp1s1_em_m1_b-_j-.out
+076281e7a05e6030ac1e37414c4e41429633b92e759846d58a901c610da70efe	168	first/logs-table/make-table-mp1s1_em_p1_b-_j-.out
+3c11ca9342c1b5a2866a16f6d7e54df048ffcad038a1b30c4cf4385ce3f1aaa9	171	first/logs-table/make-table-mp1s1_meson_m1_b-_j-.out
+185e5bce3eed9f803fbf144ea6cd1b811f508f95ecae14885ab8211864d25f31	171	first/logs-table/make-table-mp1s1_meson_p1_b-_j-.out
+e4bd5a2344cbe36f49404941edff85ba65c6f14fba6f3bdd0b3865148a22b06f	171	first/logs-table/make-table-mp1s1_other_m1_b-_j-.out
+638e37629fbcad9e7126e951ccd98aa3abddf4feb5411e5128e23ab4cb7823af	171	first/logs-table/make-table-mp1s1_other_p1_b-_j-.out
+682178264e23e659b2ba3015dd1b8f24080f49f3a1cb3d7ef9f12b058bf075d7	171	first/logs-table/make-table-mp1s1_xtalk_m1_b-_j-.out
+b6bb9e4089bc9de164bfb672133246aadff37e481a29c24baeebb948ae590c8f	171	first/logs-table/make-table-mp1s1_xtalk_p1_b-_j-.out
+ba6c021f31e4e6e567bb46c2d8037878beb4040b58efe52c1d606c80916fdcd9	172	first/logs-table/make-table-mp1s1_proton_m1_b-_j-.out
+61379f36f1848b42edd06caf2b36f97af774b9a9fdb7e8317eaa2e56b897ec16	172	first/logs-table/make-table-mp1s1_proton_p1_b-_j-.out
+85ebf3cfb94800df9cecdbe9fe398aac79af5ce0da021b8385caef6b1f77877a	21152	first/arrays-run.json
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa	2	logs/tee.rc
+2f6ea3f20ce3a59908f4b18315aeb793b1fb772132366cf24860f3e8167fa017	2299	logs/ensarra_rep_c39_63661375_0.out
+bb7e031e1d87695e24eefb9f31673188be0c398006ef6f3110bd4606762ef122	2335	logs/ensarra_rep_c39_63661375_1.out
+dc0771bda6aab6a9f6b2b83457cdf5911c2ea96d9903bb3905cb882fc7b7ffc9	2335	logs/ensarra_rep_c39_63661375_2.out
+b9cec5bf03c42e075b165dd8eee9c9374fc506279609014258de0c8cc0f1365c	26	cone-producer.txt
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-0/logs/mp1s1_em_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-0/logs/mp1s1_em_p1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-0/logs/mp1s1_meson_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-0/logs/mp1s1_meson_p1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-1/logs/mp1s1_other_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-1/logs/mp1s1_other_p1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-1/logs/mp1s1_proton_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-1/logs/mp1s1_proton_p1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-2/logs/mp1s1_xtalk_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-2/logs/mp1s1_xtalk_p1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/task-2/logs/mp1s1_zero_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	repeat/task-0/logs/mp1s1_em_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	repeat/task-1/logs/mp1s1_other_m1_b-_j-.err
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	repeat/task-2/logs/mp1s1_xtalk_m1_b-_j-.err
+4ee08cfa89813870c353647871bf8e58777c5d43c71f9208b015ca0b69800afb	400	main/task-2/mp1s1_zero_b-_j-/SHA256SUMS
+ed3d6168e89ca7f108682e98e1bdfd3498a590f8f20db6b0e43467c8b3af7be7	403	main/task-0/mp1s1_em_m1_b-_j-/SHA256SUMS
+8caac0b713b105ccbc6a9d3e4f58360d75e8da4314c84cae7116b89bcf446ede	403	main/task-0/mp1s1_em_p1_b-_j-/SHA256SUMS
+0f312c92928f10a94454f0c2273034179e35157370cabd8ffb6f1c6a2d33693b	403	repeat/task-0/mp1s1_em_m1_b-_j-/SHA256SUMS
+ec4739c03bcb0a4323c44e7329474254bfd2c9aa90445c7d3234758066c0b774	412	main/task-0/mp1s1_meson_m1_b-_j-/SHA256SUMS
+b511847b84ee28ff3cb8ee4e33f8358f5462886f6aaa06f658fddba34c741e2e	412	main/task-0/mp1s1_meson_p1_b-_j-/SHA256SUMS
+57ba33a8c3e94c7e900b4ce21abaa6339038aef542bf5f3de9f44387c1f1dc66	412	main/task-1/mp1s1_other_m1_b-_j-/SHA256SUMS
+ead532a1940fa71235460e765e523950b42820a4e74d2dc912e330a1f2ea6d6f	412	main/task-1/mp1s1_other_p1_b-_j-/SHA256SUMS
+8de7f5802dca63d583f0364677e6d89f14474e892bf168c9cf4f88d640c9ba42	412	main/task-2/mp1s1_xtalk_m1_b-_j-/SHA256SUMS
+8366a81f1ac5e708b193f496718b74e3f349b241ab14a5bdab4a2582dfc73dcc	412	main/task-2/mp1s1_xtalk_p1_b-_j-/SHA256SUMS
+e4866bbb5b8fbfdb0c36f1dc04d93b54f048a703c4527f25601ddbd671e0d1b6	412	repeat/task-1/mp1s1_other_m1_b-_j-/SHA256SUMS
+f653041bf03a624fc4bd5ee3ff352b3e85cea0f222fd89e5f661ce24ad4cafd1	412	repeat/task-2/mp1s1_xtalk_m1_b-_j-/SHA256SUMS
+ba4399eb90a012226af7c0e22f5f93978f1c443a0f2e9174cd303b622f112b36	415	main/task-1/mp1s1_proton_m1_b-_j-/SHA256SUMS
+a605a19ceb837b7bf5e21ed3d4eb3cc6f22b7e66273b41fa46053047c3644314	415	main/task-1/mp1s1_proton_p1_b-_j-/SHA256SUMS
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-first-63661371-x.log
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-main-63661374-2.log
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-main-63661819-0.log
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-main-63661820-1.log
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-repeat-63661375-2.log
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-repeat-63661381-0.log
+6606e1868ebc4f422a3167bf69739c4d73cf92e6ac447d50ae8bee2d7e008ccf	504	logs/env-repeat-63661382-1.log
+ecee7f2d56b31c2e6223defbff86a0b5735dd5a28b6b77d92c7cabaea621ada9	5389	logs/ensarra_main_c39_63661374_2.out
+2890bc402209a4e365bc569440da54f53d6124fe767812b446ac2387c8d7b23f	5788	bound.sha256
+34811c2804788b1a7d2b559497044858440c9eb38f8f862784f7bb2d1a55f618	589	main/task-2/mp1s1_zero_b-_j-/ensemble_data.done
+1c8553a2ba1ef3f12f7b2b5723db46f95913a04e6cef7b1a247ade493a164355	592	main/task-0/mp1s1_em_m1_b-_j-/ensemble_data.done
+3a8f08e9ea56136c01daeb1d9d723f9fe9071b82724291d16cbbea7012d411db	592	main/task-0/mp1s1_em_p1_b-_j-/ensemble_data.done
+23ce6f44820c8bb2344baa34caeb68f6811ddd9e012dd2a2d5eada4b84c76a4c	592	repeat/task-0/mp1s1_em_m1_b-_j-/ensemble_data.done
+24fc322efc484aebc4a6c82ce11442b3a35cc0fdece9456680891f6db838ce57	601	main/task-0/mp1s1_meson_m1_b-_j-/ensemble_data.done
+89a1dcd913511cec8329d3db92366e7e6a6de4002f5d4829e77da8d3b8375c78	601	main/task-0/mp1s1_meson_p1_b-_j-/ensemble_data.done
+351c770d8b91044fdc65ed8ded701df88cd7528b9d5e5c7d169af0f454c503f8	601	main/task-1/mp1s1_other_m1_b-_j-/ensemble_data.done
+027384e106f2d742750354debaeb1991d847da56f04bdba97937a91f34424175	601	main/task-1/mp1s1_other_p1_b-_j-/ensemble_data.done
+0e67d2098e82f7fec2a1b7caac325cdb88478be438f8f63e50e5ce1fe1f6e985	601	main/task-2/mp1s1_xtalk_m1_b-_j-/ensemble_data.done
+30c70bc51f7109b6539369ac9e39a6a7a79db91a1e868ddc791df7e5df0c4e44	601	main/task-2/mp1s1_xtalk_p1_b-_j-/ensemble_data.done
+1ddf0942eb4b44e255f67cad9d9c1be941146d4d2ffd7ff06f1185e098f0b384	601	repeat/task-1/mp1s1_other_m1_b-_j-/ensemble_data.done
+b96f497f191adbc51c4d90defeba01e94a9881b440f874610372e6984cdce43d	601	repeat/task-2/mp1s1_xtalk_m1_b-_j-/ensemble_data.done
+b7b7f96ee66cee9a47c8582ceae45a1f1081cf33f42e62978fd79a18400b8058	604	main/task-1/mp1s1_proton_m1_b-_j-/ensemble_data.done
+dc4be8ca8ce26ec48f6dc6f649cdfad7e1a95fdbf2525ef75edddd1fe6cfe180	604	main/task-1/mp1s1_proton_p1_b-_j-/ensemble_data.done
+55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7	64046	tables/arrays-a-cresp139.json
+5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a	646600	main/task-0/mp1s1_em_m1_b-_j-/product/ensemble-union/mp1s1_em_m1_b-_j-.union.npz
+59050e6858bb8709d8b92d9e7d8b114f753743619d7d253c63f51b4e59350b07	646600	main/task-0/mp1s1_em_p1_b-_j-/product/ensemble-union/mp1s1_em_p1_b-_j-.union.npz
+1ca99dd4bab87a8380bcd791036f947501ae5b03debda09515a78a98475756c6	646600	main/task-0/mp1s1_meson_m1_b-_j-/product/ensemble-union/mp1s1_meson_m1_b-_j-.union.npz
+a281cdafade42a587fbae06d92286dab91a688d2bfc57cbd74b99bcc5570b21d	646600	main/task-0/mp1s1_meson_p1_b-_j-/product/ensemble-union/mp1s1_meson_p1_b-_j-.union.npz
+15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078	646600	main/task-1/mp1s1_other_m1_b-_j-/product/ensemble-union/mp1s1_other_m1_b-_j-.union.npz
+346c94e7e0209bd84c31f1003675d1b73e5b68b9fe5c9fe392b3e85c160cd388	646600	main/task-1/mp1s1_other_p1_b-_j-/product/ensemble-union/mp1s1_other_p1_b-_j-.union.npz
+72704e5b4c42905fb548cada140c81a904976ef2225f554f8dff2db72ace946b	646600	main/task-1/mp1s1_proton_m1_b-_j-/product/ensemble-union/mp1s1_proton_m1_b-_j-.union.npz
+b88bd9a053b4062f9516c3ed09daf048dc3567d7a83af85c22cd36e04ac4de91	646600	main/task-1/mp1s1_proton_p1_b-_j-/product/ensemble-union/mp1s1_proton_p1_b-_j-.union.npz
+afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81	646600	main/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-union/mp1s1_xtalk_m1_b-_j-.union.npz
+f23ffef991f8c4d4b025268ebc746ab77d63ce6f4320f1af0bfc75dad2689943	646600	main/task-2/mp1s1_xtalk_p1_b-_j-/product/ensemble-union/mp1s1_xtalk_p1_b-_j-.union.npz
+b2902dabb3fc238ec1749b9b5f3249473a6c205c1e0e23be2509e044ebc929cc	646600	main/task-2/mp1s1_zero_b-_j-/product/ensemble-union/mp1s1_zero_b-_j-.union.npz
+5dc1ff8c2f4ec6cd2ed03879f498fc210e530e4ee385c31d516b3ef27fad757a	646600	repeat/task-0/mp1s1_em_m1_b-_j-/product/ensemble-union/mp1s1_em_m1_b-_j-.union.npz
+15ecad0394e2be73c39f80d61ebd7ab732973e4fcc44370dbb5d04dec23df078	646600	repeat/task-1/mp1s1_other_m1_b-_j-/product/ensemble-union/mp1s1_other_m1_b-_j-.union.npz
+afb1c6885c551d3adedba9796ae62d8d931d581eaccbcd8226dd86ab6c415f81	646600	repeat/task-2/mp1s1_xtalk_m1_b-_j-/product/ensemble-union/mp1s1_xtalk_m1_b-_j-.union.npz
+f794091bda6fce1b4c4737288ae599a7c6d96aadc4ec0b4808fab163015fcc3c	6662	logs/ensarra_first_c39_63661371.out
+a13c0796fff1239c68099a38810e1325267ae35b67a0de467b4d66f389ca85d7	68	main/task-0/logs/mp1s1_em_p1_b-_j-.out
+d03d31af9386bcfafef3ffd02dcabc2eb2c77a2bb4a715e2e380feb7c631d92d	68	main/task-2/logs/mp1s1_zero_b-_j-.out
+9954303a0b7a71b18461d056dc54ffd7d0a7b7ad1f683ab1f2304d0afb579c8a	6914	logs/ensarra_main_c39_63661374_0.out
+c0aa9cc2d61d16f06b4df5f76bca2ebac5ce55c86efee8d2bb8e3b9977e3db41	69	main/task-0/logs/mp1s1_em_m1_b-_j-.out
+c2e1533e80393276c86e68dc505e6f27df3f2402e8aa4dd5414c3fbd289bd47e	69	repeat/task-0/logs/mp1s1_em_m1_b-_j-.out
+2e2c4fc8936bafe7ba82ca92463de10553615b9c3a6bb61566d579647ddbb0f0	7010	logs/ensarra_main_c39_63661374_1.out
+9b612e146f05d05fbe50c7c032c03def6055ed45a96a07f011958c66eea9386e	70	repeat/task-1/logs/mp1s1_other_m1_b-_j-.out
+85041ec3a9da308f5851fed1b9ca27858b7882fba7b7a6a0d50d8786b4f7f1dc	72	main/task-0/logs/mp1s1_meson_m1_b-_j-.out
+2bbdfb1142e42440e72da1b08598d40fddb0698ce8846acaf1b35c4edd58d529	72	main/task-0/logs/mp1s1_meson_p1_b-_j-.out
+ff3657ae323104a1b1876901fd937dd1d86ebdcaa0014eeb8166d02342b60e00	72	main/task-1/logs/mp1s1_other_m1_b-_j-.out
+8fc51009f16c638826e386ec375d2c92d44c99121a2de3435ff03c46f21e900e	72	main/task-1/logs/mp1s1_other_p1_b-_j-.out
+0e19300c5b477f53cadac228982ed5599b4919efa0ae8afce808f5571118b262	72	main/task-2/logs/mp1s1_xtalk_m1_b-_j-.out
+0ed2ab709c27ffec5499bb024f73d96c9188fe5a338a4dea94d73f3d9fcc8e2c	72	main/task-2/logs/mp1s1_xtalk_p1_b-_j-.out
+eff8bb1ee553e523ec849199871781124ee6d0af3d04a5e92b2de3dd3327a37a	72	repeat/task-2/logs/mp1s1_xtalk_m1_b-_j-.out
+5c3765a334943ea655a510651dbf923f38d331af8425c069d09704cb3d208d85	73	main/task-1/logs/mp1s1_proton_m1_b-_j-.out
+bb6086c93abb8d48cd81c001f324fd345dc3564ef6ea19d4a74eb337252b9e26	73	main/task-1/logs/mp1s1_proton_p1_b-_j-.out
+0063eae4a200fb4743f2ff2a852f2121e5656693e0512f7b60e8df61769b723c	7694	logs/login.log
+282efd2f8624ff20ec76a53b2822bca0c4affcc307fc199aaa4b988b032a661a	9	first.jobid
+15b64872edfa783def98b431c257b39b543dea6742e28ce1408f079207bb0a44	9	main.jobid
+79a14e3aeb0ebd30a0963fde6f80ce58f56e8eb898e86209690f83e73dd14424	9	repeat.jobid
+4a44b03c87c523a28f9fd525b1e5cd4713340d7def23fbd364d411ac0d472235	9468	job/sbatch_arrays_a.sh
+cf6cb670bb026cbffb943eed2332a453baaf9f7a889fc8a1fe8baedbe1824cec	95540	main/task-1/mp1s1_proton_p1_b-_j-/product/mp1s1_proton_p1_b-_j-.npz
+bb0815488ae29d172eff7e50fc69e027952dfb54b9b691bb23b0d78dd0cf69bf	95551	main/task-1/mp1s1_proton_m1_b-_j-/product/mp1s1_proton_m1_b-_j-.npz
+65ae4c591736eae88d26605f284d7eddb05e60e85c9bce75192edf62021b0398	95562	main/task-0/mp1s1_meson_m1_b-_j-/product/mp1s1_meson_m1_b-_j-.npz
+1828653b6cabcaaa06612ac5e0cf649ba3c1592b18e5baef2e7896a0c955befe	95568	main/task-2/mp1s1_xtalk_p1_b-_j-/product/mp1s1_xtalk_p1_b-_j-.npz
+aecb37931c0e06549ab35084d4987cc39a84c6d5f10699cdd6bee01cbcdcc776	95570	main/task-2/mp1s1_zero_b-_j-/product/mp1s1_zero_b-_j-.npz
+5d05378769c939fba2357e8de4a18d9c4255ab96fd0fe293aa03f0fcdb29099f	95576	repeat/task-0/mp1s1_em_m1_b-_j-/product/mp1s1_em_m1_b-_j-.npz
+72a9a5a3bd637a07d0ef8310a8cd9c5c3572883b7874d0c2a736ff9f68f9ec9c	95577	main/task-0/mp1s1_em_m1_b-_j-/product/mp1s1_em_m1_b-_j-.npz
+2e017b851a1d487deb544a2cac1528dbe699b940077d268b98f0f087fc1d11a0	95578	main/task-2/mp1s1_xtalk_m1_b-_j-/product/mp1s1_xtalk_m1_b-_j-.npz
+8c46bab0d528f3186d133fdd67dbe653854c94c0f6c6346c8aac3fcadcdd29d5	95579	main/task-0/mp1s1_meson_p1_b-_j-/product/mp1s1_meson_p1_b-_j-.npz
+acb7c5dfcea24642e49c0d10fc746573c547b3ba2b85d176eb4aaf50523cc09b	95579	repeat/task-2/mp1s1_xtalk_m1_b-_j-/product/mp1s1_xtalk_m1_b-_j-.npz
+49f1ef84fa50a427be6f1bdfd419ef7b3e8bfc1cb91791c54d3528eba856c6db	95587	main/task-1/mp1s1_other_m1_b-_j-/product/mp1s1_other_m1_b-_j-.npz
+51c75991639083d976694618fead038c014e69de0fc993558e7695b4cb8258b7	95587	main/task-1/mp1s1_other_p1_b-_j-/product/mp1s1_other_p1_b-_j-.npz
+f8856171d0682731500434aef440649eb89490687dc0e8f2a3818c39cfe50182	95587	repeat/task-1/mp1s1_other_m1_b-_j-/product/mp1s1_other_m1_b-_j-.npz
+f2bd7f78d003042c13863a095abad13d89896e3c269387a476665112fbc518d8	95623	main/task-0/mp1s1_em_p1_b-_j-/product/mp1s1_em_p1_b-_j-.npz
+8a22f7da01dbe17d78b17945ebc81d674a15614233553917b37098b44e8ee83c	9767	main/task-2/mp1s1_zero_b-_j-/run.json
+4fc5186d99fc61a9c868a38b3618798c0c896917dec5d12171710afd333c7310	9783	main/task-0/mp1s1_em_p1_b-_j-/run.json
+e2ab5a78fbc517f13473ce03f26cda27467213c2912aa383749f5b625048ba33	9784	main/task-0/mp1s1_em_m1_b-_j-/run.json
+70f62a8b0c5157f5886277f6f97942132558e04aeb68d3c80909f650de3b1f9a	9784	repeat/task-0/mp1s1_em_m1_b-_j-/run.json
+4a86248d219d3a93f968d358ff1f06db774eda1d91e5870d76f0af3f4c182a2b	9802	repeat/task-0/arrays-run.json
+1f3a5ebbc4393f4d6dc20dea05c97cbcdf69629a9c7b86a47a6fa83fe38bb441	9828	repeat/task-1/mp1s1_other_m1_b-_j-/run.json
+6aef0beac261612403af7fee41ea0986520aebc4522bc876464e1f167d855934	9829	main/task-1/mp1s1_other_m1_b-_j-/run.json
+8f4a7abf2c1c8cc8733474e533659dc94fd68ee9bd9d854fbf8f2f51d6a0e6f1	9830	main/task-0/mp1s1_meson_p1_b-_j-/run.json
+be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9	983	cone-wrapper.txt
+0a575206ac7768827919746fd6ddf3cd0be4605b0a3f3b0d547b32c105635565	9832	main/task-2/mp1s1_xtalk_p1_b-_j-/run.json
+36a52dfded519ed90db041fdc73d6b31d28ffd9159c1109155ee49aa874fc9db	9833	main/task-0/mp1s1_meson_m1_b-_j-/run.json
+56779740dd462012c6161223ca4eecfe77279d3b492521c6c9dee1fdcb96447a	9833	main/task-2/mp1s1_xtalk_m1_b-_j-/run.json
+a15e1d1a90290c9ea5cc1c5c9d560ac0d6c40f676142c47ed74d206b2924ccf3	9835	main/task-1/mp1s1_other_p1_b-_j-/run.json
+ce530167a1bff7fb42dca785f987c2478b4ffcd97e1cf3f4f2b986d51dba4688	9836	repeat/task-2/mp1s1_xtalk_m1_b-_j-/run.json
+a92f3f75399a5939554f5ed7a3c5a1f22bd321b244a911c081e72d2846242b9c	9846	repeat/task-2/arrays-run.json
+f9b2be7dee2755aaa154517d724a0caae369a30f040834cc4ffb7dd1148f22c5	9847	repeat/task-1/arrays-run.json
+3f15293a3bba3ba4d3a665d6c665794396791b803ac3802ede7447aa86fbf1d2	9848	main/task-1/mp1s1_proton_m1_b-_j-/run.json
+2b041fe8286f337fbcfddcbc5fecf992c914a8ac8c67a99f2ac849ef1fc7c025	9851	main/task-1/mp1s1_proton_p1_b-_j-/run.json
+end=2026-12-22T06:52:32Z rc=0

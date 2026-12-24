@@ -1,0 +1,10 @@
+$ git -C <clone>/docs/analysis-note rev-parse HEAD
+1ce680617792fd70345e38e2fc111a04a27b05fc
+$ git -C <clone>/docs/analysis-note status --porcelain -- app_provenance.tex app_history.tex app_release_records.tex app_codebase_records.tex
+(empty = clean)
+$ python3 check_note_records.py short-inventory <clone>/docs/analysis-note records-short-base-20261122.json --sha 1ce680617792fd70345e38e2fc111a04a27b05fc
+short-inventory: 11 base short blocks at 1ce680617792fd70345e38e2fc111a04a27b05fc
+rc=0
+$ (refusal check) ... --sha 0000000000000000000000000000000000000000
+FAIL short-inventory: <clone>/docs/analysis-note is at '1ce680617792fd70345e38e2fc111a04a27b05fc', not --sha 0000000000000000000000000000000000000000: derive the base from a checkout of that commit
+05fdcc18d362ed06f5a2050337e9f085c54adbf284559fb9a8b29449fa2d92ba  records-short-base-20261122.json

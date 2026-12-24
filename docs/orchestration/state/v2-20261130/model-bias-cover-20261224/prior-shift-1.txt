@@ -1,0 +1,13 @@
+1. The change of mass. 135 MeV: the closure file whose truth is the prior, with all simulated events. 139.57 MeV: prior_tune_v1 of projection.json.
+E_avail     total ratio 1.000000; largest change +0.97% of the old value (+0.96% of the new) in eavail0; in relative uncertainties 0.14 (0.14 from the new value); median 0.24%; bins beyond 1%: 0/7; cross section that changes bins 0.15%
+q3          total ratio 1.000000; largest change -0.00% of the old value (-0.00% of the new) in q32; in relative uncertainties 0.00 (0.00 from the new value); median 0.00%; bins beyond 1%: 0/7; cross section that changes bins 0.00%
+W           total ratio 1.000000; largest change +0.00% of the old value (+0.00% of the new) in W5; in relative uncertainties 0.00 (0.00 from the new value); median 0.00%; bins beyond 1%: 0/6; cross section that changes bins 0.00%
+E_avail,W   total ratio 1.000000; largest change +4.79% of the old value (+4.58% of the new) in eavail0/W1; in relative uncertainties 0.25 (0.24 from the new value); median 0.76%; bins beyond 1%: 11/42; cross section that changes bins 0.30%
+E_avail,q3  total ratio 1.000000; largest change -4.97% of the old value (-5.23% of the new) in eavail2/q31; in relative uncertainties 0.39 (0.41 from the new value); median 0.94%; bins beyond 1%: 14/34; cross section that changes bins 0.32%
+
+2. Why the 40 nominal closure files are not used for this. Same mass, 135 MeV: their truth against the prior above, in the five-dimensional bins of the analysis (14 pT bins).
+40 files: 415850 filled bins equal to the prior, 11910 empty although the prior has a value, 0 different.
+  eavail2/q30: the files hold 57 to 91% of the prior, mean 77%
+  eavail3/q31: the files hold 70 to 96% of the prior, mean 88%
+  eavail4/q33: the files hold 47 to 83% of the prior, mean 69%
+  all other bins of (E_avail, q3): mean within 0.42%

@@ -1,0 +1,143 @@
+{
+ "schema": "fd-gencmp139-recheck/1",
+ "label": "PRELIMINARY (not released)",
+ "cells": "the 135 analysis's reported cells; if version 2 reports a different set, this must be redone on that set",
+ "genie_hydrogen_error": {
+  "what": "GENIE hydrogen's statistical error over NuWro carbon's, 109 J cells",
+  "135 (reproduced)": {
+   "n_cells": 109,
+   "median_ratio": 0.26389028678732274,
+   "worst_cell": "J152",
+   "worst_ratio": 1.4092067238075032,
+   "cells_above_one_third": [
+    "J9",
+    "J10",
+    "J36",
+    "J37",
+    "J58",
+    "J90",
+    "J91",
+    "J93",
+    "J94",
+    "J107",
+    "J117",
+    "J120",
+    "J121",
+    "J144",
+    "J147",
+    "J152",
+    "J161",
+    "J174",
+    "J201",
+    "J228",
+    "J229"
+   ],
+   "n_cells_above_one_third": 21,
+   "n_cells_without_hydrogen_events": 5,
+   "met": false
+  },
+  "139": {
+   "n_cells": 109,
+   "median_ratio": 0.25327717076955414,
+   "worst_cell": "J152",
+   "worst_ratio": 1.4089425816964491,
+   "cells_above_one_third": [
+    "J9",
+    "J10",
+    "J36",
+    "J37",
+    "J90",
+    "J91",
+    "J93",
+    "J94",
+    "J107",
+    "J117",
+    "J120",
+    "J121",
+    "J144",
+    "J147",
+    "J152",
+    "J161",
+    "J174",
+    "J201",
+    "J202",
+    "J228",
+    "J229"
+   ],
+   "n_cells_above_one_third": 21,
+   "n_cells_without_hydrogen_events": 5,
+   "met": false
+  }
+ },
+ "gibuu_bias": {
+  "what": "MIXED: shift at the named definition over the 135 sigma_c (no 139 sigma_c exists here), 72 J cells",
+  "n_cells": 72,
+  "n_cells_without_a_shift": 2,
+  "135 (reproduced)": {
+   "max_abs": 0.0005118411055022701,
+   "worst_cell": "J93",
+   "median_abs": 7.905337294848158e-05,
+   "bound": 0.1,
+   "within_bound": true
+  },
+  "139 shift over 135 sigma_c": {
+   "max_abs": 0.0005118411055021494,
+   "worst_cell": "J93",
+   "median_abs": 7.812879421344411e-05,
+   "bound": 0.1,
+   "within_bound": true
+  },
+  "largest_shift_relative_to_hydrogen": {
+   "135": 0.0022762347933198215,
+   "139": 0.0022762347933198215
+  }
+ },
+ "inputs": {
+  "135 nuwro": {
+   "path": "docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out_r2/build_k1/mp3b_fine_nuwro.npz",
+   "sha256": "63dbfa4096aa338da078fd74c1d6e477b17f8836764cbd08536b9f005c05fb04"
+  },
+  "135 genie_h": {
+   "path": "docs/orchestration/state/measurement-paper/phase1/mp3a/out/build/mp3a_fine_genie_cv.npz",
+   "sha256": "f2599b71d90d34242379834edca2ef83f310d1a88a82445339bf4bb04fdafe2d"
+  },
+  "135 gibuu": {
+   "path": "docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/bcheck/mp3c_fine_gibuu_frozen.npz",
+   "sha256": "f9244ebc66909abda82de9237f1c3aa86792d20f129ceff72ff53b562d302cd6"
+  },
+  "135 gibuu_alt": {
+   "path": "docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/bcheck/mp3c_fine_gibuu_alt.npz",
+   "sha256": "e9742cbcf727dc715fb9a1d8167a445c562d4dd37bc75a1e9bb24c6a6dd97c20"
+  },
+  "135 b4": {
+   "path": "docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out/eval_mixed/mp3b_results.json",
+   "sha256": "d4a8b1157c491000dc229c85eb51b5fac64b68c8342e2aeb2f7ee1e9e83a5ad2"
+  },
+  "135 bias": {
+   "path": "docs/orchestration/state/measurement-paper/phase1/mp3c/out_b/bcheck/mp3c_bcheck.json",
+   "sha256": "7216d169c995c6ffc1723f2e8d2fe072926d8573fbc61d733f97324e049289f8"
+  },
+  "135 cells": {
+   "path": "docs/orchestration/state/s5c/contract.json",
+   "sha256": "d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93"
+  },
+  "139 nuwro": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/nuwro_139.npz",
+   "sha256": "d86bd6a75706803cb4e19d75451156e338a3731e0e03a56bf33968655cefe74a"
+  },
+  "139 genie_h": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/genie_h_139.npz",
+   "sha256": "569b61aad009d06266822cd48cff3f593c7154b5a7258462d89542445b7b7db4"
+  },
+  "139 gibuu": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/gibuu_139.npz",
+   "sha256": "ee6023dfd655f1759e1b06cd199923b4e214596a7ee7010f637b1903079b1617"
+  },
+  "139 gibuu_alt": {
+   "path": "/home/agent/ibu-chi-data/gencmp139-refs/refs/gibuu_alt_139.npz",
+   "sha256": "4dd8dd10c80c17f3906f613a3824e478bf720ea0f1fcd0f17fa7157d09e95f11"
+  }
+ },
+ "script_sha256": "47ff9ffec38214c9bd06ddeeb488f026430cbfb437d4fec5de7ea27c9fb71d7d",
+ "numpy": "1.26.4"
+}

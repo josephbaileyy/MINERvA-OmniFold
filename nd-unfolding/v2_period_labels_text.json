@@ -1,0 +1,99 @@
+{
+ "labels": {
+  "block": "C_PL,5D: the run-period block of the sixteen-cell covariance ({block_report}), audited ({audit_report}). It is built from the differences observed between three groups of run periods, PA (1A-1F), PB (1G, 1L, 1M) and PC (1N-1P). Added after the data were seen; the data product gives the covariance with and without it. Its sigma, sigma_hat, rests on three groups: if their offsets are independent draws from one normal distribution of width sigma_true, the 68% interval on sigma_true/sigma_hat is [{ratio_low}, {ratio_high}]. Cells where its sigma is less than twice its noise: {noise_cells}. Rank 2; the noise is not subtracted",
+  "decision": "first added, under DECISION-20261030 item 2, to this analysis's earlier result, which subtracts 135 MeV per charged pion in the true available energy; that decision followed the data. Kept for this result, which subtracts 139.57 MeV: the audit was repeated on the new block with the same stop condition and thresholds, and the condition did not fire ({audit_report}); the data product gives the covariance with and without the block",
+  "context_dr_pair": "descriptive; not a reason for the addition: of all pairs of leading detector-response modes (detector, lateral and C_resp), {pair_1} with {pair_2} best describes PB's and PC's offset patterns together. A fit of the pair and a uniform offset removes fractions {E_PA}, {E_PB} and {E_PC} of the noise-weighted chi2 that a uniform offset alone leaves for PA, PB and PC; the largest fitted amplitude is {a_max} times a mode's own 1 sigma; the chi2 left is {res_PA}, {res_PB} and {res_PC}, each for 13 degrees of freedom, with the noise taken as independent between cells; the pair was chosen to fit PB and PC, which lowers theirs. The fit does not identify a cause, and pairs have no part in the stop condition ({audit_report})",
+  "context_5a_5b": "descriptive; not a reason for the addition: 5B's offsets come from unfolding each group of run periods in five dimensions; 5A's are the offsets of a 2D result, projected onto the sixteen cells. The unweighted mean offset over the cells, 5B against 5A, is {PB_5B} against {PB_5A} for PB and {PC_5B} against {PC_5A} for PC. The sum over the 16 cells of (Delta/sigma)^2, with Delta the difference between the two offsets in a cell and sigma their combined noise, is {sum_PB} for PB and {sum_PC} for PC; noise alone, if independent between 5A and 5B, would give 16 on average; both use the same data events, so the average is probably lower. 5A uses the 2D result with purity-subtracted background (playlist_term.npz {playlist_sha8}), not the article's separate 2D result ({audit_report})",
+  "not_citable_for": [
+   "a validated size for C_PL,5D: a block built from the observed differences contains them by construction",
+   "the cause of a period difference, or which period is right",
+   "a coverage or calibration statement"
+  ]
+ },
+ "sources": {
+  "block_report": [
+   "the name V2-RUN-PERIOD-BLOCK-REPORT.md",
+   ""
+  ],
+  "audit_report": [
+   "the name V2-RUN-PERIOD-AUDIT-REPORT.md",
+   ""
+  ],
+  "ratio_low": [
+   "item2_stability.three_periods.sigma_ratio_68[0]",
+   ".2f"
+  ],
+  "ratio_high": [
+   "item2_stability.three_periods.sigma_ratio_68[1]",
+   ".2f"
+  ],
+  "noise_cells": [
+   "item2_stability.noise_dominated_cells",
+   "joined by ', '; 'none' if the list is empty"
+  ],
+  "pair_1": [
+   "item1_overlap.identification.best_pair_in_DR.candidates[0]",
+   "as in the readout"
+  ],
+  "pair_2": [
+   "item1_overlap.identification.best_pair_in_DR.candidates[1]",
+   "as in the readout"
+  ],
+  "E_PA": [
+   "item1_overlap.identification.best_pair_in_DR.PA.E",
+   ".3f"
+  ],
+  "E_PB": [
+   "item1_overlap.identification.best_pair_in_DR.PB.E",
+   ".3f"
+  ],
+  "E_PC": [
+   "item1_overlap.identification.best_pair_in_DR.PC.E",
+   ".3f"
+  ],
+  "a_max": [
+   "max |a| over item1_overlap.identification.best_pair_in_DR.{PA,PB,PC}.a",
+   ".2f"
+  ],
+  "res_PA": [
+   "item1_overlap.identification.best_pair_in_DR.PA.chi2_res",
+   ".1f"
+  ],
+  "res_PB": [
+   "item1_overlap.identification.best_pair_in_DR.PB.chi2_res",
+   ".1f"
+  ],
+  "res_PC": [
+   "item1_overlap.identification.best_pair_in_DR.PC.chi2_res",
+   ".1f"
+  ],
+  "PB_5B": [
+   "100 * item3_5a_vs_5b.periods.PB.mean_offset.5B",
+   "+.3f, then %"
+  ],
+  "PB_5A": [
+   "100 * item3_5a_vs_5b.periods.PB.mean_offset.5A",
+   "+.3f, then %"
+  ],
+  "PC_5B": [
+   "100 * item3_5a_vs_5b.periods.PC.mean_offset.5B",
+   "+.3f, then %"
+  ],
+  "PC_5A": [
+   "100 * item3_5a_vs_5b.periods.PC.mean_offset.5A",
+   "+.3f, then %"
+  ],
+  "sum_PB": [
+   "item3_5a_vs_5b.periods.PB.difference_chi2_combined_diagonal",
+   ".1f"
+  ],
+  "sum_PC": [
+   "item3_5a_vs_5b.periods.PC.difference_chi2_combined_diagonal",
+   ".1f"
+  ],
+  "playlist_sha8": [
+   "fd_ct_readers.PINS['playlist_npz'][:8]",
+   ""
+  ]
+ }
+}

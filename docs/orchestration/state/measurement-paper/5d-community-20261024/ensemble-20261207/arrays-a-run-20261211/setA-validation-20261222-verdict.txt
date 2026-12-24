@@ -1,0 +1,28 @@
+setA FIX VALIDATION (class setA, member data_b1_j101, DEF 135 reproduction with the KI-113 fix) at M b01d197d:
+VERDICT PASS by the stated rule (ibu-chi, 2026-12-22). Acceptance is the director's ruling and also waits on the
+18-mutant receipt for the validator's review fixes (#2548), which is NOT done at this writing.
+
+Inputs, each committed unread, then cleared by cov2d (PROT CLEAN) before it was read:
+- debug connect   debug-20261222T033728Z/   commit 0ee2b4f8  job 63653969
+- debug fetch     fetch-20261222T035752Z/   commit 74b5654e
+- submit          submit-20261222T043844Z/  commit f2094cdc  s.out d4cbe519  jobs 63657046, 63657047, 63657048
+- production fetch fetch-20261222T052153Z/  commit 03461383  s.out b63e5b2b6d96b0798f97e656e1a54df0dd00b09e5b7906af8f9cc8ac46bb5dee
+PW: /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z
+
+Checks:
+1. Jobs (sacct in the fetches): all COMPLETED 0:0. debug 816 s (nid001560); first 52 s (nid002048); main 788 s
+   (nid001324); repeat 806 s (nid001261).
+2. setA_gate.py (setA-gates-20261222): debug-pass PASS, prod-ran PASS (the fetch is whole, packing PASS).
+3. make_arrays_a_tables.setA_validation: PASS, rc 0. Run from this branch at 2e4cab2a5e593aaf803277ae97eac5182c8d5dd9
+   (main b96e4aae, which has #2548's D1-D8 fixes, merged with the fetch); generator sha256
+   4049325d3173c3dcf139d5290300c1979b19dfca54e9558b64881da62d4f3bd1; --producer
+   1a08792570e688c0ff428a5d0c57848559b49531. It returned:
+     done marker main/task-0/data_b1_j101/ensemble_data.done
+       sha256 96cd725ef4de270a63981773419a2ff4c44cbc5ef9d28180094865cd7a372cc3
+     the 11-file executed code set, each file re-hashed at the producer.
+4. The member's run.json: verdict PASS, mode reproduction, definition 135, writer s5p_numerics; all 17 controls pass,
+   C-BIND (against the saved v1 data_b1_j101.npz), C-PINS and C-REHASH among them.
+5. C-REPEAT PASS, main nid001324 against repeat nid001261: the column file (91ea8b7a) and the union file (ab8f9704)
+   are bitwise equal, and the product comparison passes.
+
+This validates the code path for one member. It says nothing about any DEF 139 member's result.

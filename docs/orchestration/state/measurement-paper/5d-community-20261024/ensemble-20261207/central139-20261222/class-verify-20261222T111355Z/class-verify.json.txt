@@ -1,0 +1,103 @@
+{
+ "C-COMPLETE": {
+  "n_failed": 0,
+  "n_missing": 0,
+  "n_roster": 1,
+  "n_verified": 1,
+  "pass": true
+ },
+ "C-REPEAT": {
+  "failed": {},
+  "missing_nodes": [],
+  "missing_writers": [],
+  "n_reference_free": 0,
+  "pass": true,
+  "repeats": {
+   "path": "/home/agent/ibu-chi-data/central139-class-20261222T111355Z/out/class-repeats.tsv",
+   "rows": 1,
+   "sha256": "be5f90eeabb7415f47d6438991ce2a5ae7ebee9196fae941c5399f68f7c7f27e"
+  },
+  "witnesses": [
+   {
+    "attempt": "repeat/r1",
+    "member": "data_b-_j-.npz",
+    "node": "nid008209",
+    "witness_node": "nid008596"
+   }
+  ]
+ },
+ "central139": {
+  "definition": "139",
+  "main": {
+   "attempt": "main/r1",
+   "node": "nid008209",
+   "slurm_job": "63016699"
+  },
+  "main_run_copies_used_for_the_repeat": {
+   "product/ensemble-columns/data_b-_j-.w.npz": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
+   "product/ensemble-union/data_b-_j-.union.npz": "72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16"
+  },
+  "repeat": {
+   "attempt": "repeat/r1",
+   "node": "nid008596",
+   "slurm_job": "63016700"
+  },
+  "repeat_on_a_different_node": true,
+  "sources": {
+   "cmodel139-20261222/receipts/fetch-20261222T044854Z/s.out.txt": "e3f87f60cc607005b260b40341b7277367a72367597cb38ca6725725eb3e72e4",
+   "refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out": "04c918f96048f4eb2aa00206db295c96618ac0aa95a0eae01f5a79bd233dd5b8",
+   "refree-leg-20261210/rosters/anchor-139.tsv": "b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339"
+  },
+  "why_copies": "the repeat's recorded sha256s of these files are the main run's",
+  "witness_given": true,
+  "witnesses_passed": 1
+ },
+ "class": "central (CV) result",
+ "code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+ },
+ "code_uniform": true,
+ "failed": {},
+ "kind": "A",
+ "manifest": {
+  "path": "/home/agent/ibu-chi-data/central139-class-20261222T111355Z/out/class-manifest.tsv",
+  "rows": 1,
+  "sha256": "11f4ce03f5481f5a037216bbb361ab753a78202d5f2b7c93c83b2071674a15c3"
+ },
+ "members": {
+  "data_b-_j-.npz": {
+   "attempt": "main/r1",
+   "code_sha256": {
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+   },
+   "dtype": "float32",
+   "mode": "reproduction",
+   "node": "nid008209",
+   "product_identity_sha256": "c406114e1d12ba753b7150a579edbf7d25d2a48fc6166dc97200649be7727310",
+   "reference_free": false,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "run_record_sha256": "30f564ee0c891ce68fb35cd3c82fd43b054f3154a2a7f86e65201516e1b0f8b9",
+   "slurm_job": "63016699",
+   "writer": "s5p_numerics"
+  }
+ },
+ "missing": [],
+ "repeats": [
+  {
+   "attempt": "repeat/r1",
+   "member": "data_b-_j-.npz",
+   "node": "nid008209",
+   "witness_node": "nid008596"
+  }
+ ],
+ "roster": {
+  "members": 1,
+  "path": "/home/agent/run-eav139-central/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv",
+  "sha256": "b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339"
+ },
+ "schema": "ensemble-class-verify/1"
+}

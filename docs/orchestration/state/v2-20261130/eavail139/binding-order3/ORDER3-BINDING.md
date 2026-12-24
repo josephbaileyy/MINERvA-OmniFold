@@ -1,5 +1,8 @@
 # EAVAIL139 order 3 binding (r5, 2026-12-12): the A9 generator grids at 139.57 MeV, from STAGED inputs
 
+**Retired 2026-12-23 (the director, STOP-FILE-1223): both connects refuse on line 2 and must not be started again.**
+`make_connect_order3.py` writes the line, `test_retired.py` checks it.
+
 **By** the limitation-resolver lane (LR). The director moved order 3 and STEP 2k from ibu-chi to LR on 2026-12-11.
 **It authorizes nothing.** Two connects, two GOs (the director, 2026-12-12, condition (3)): the STAGE connect, then the
 JOB connect. Each needs the director's GO naming M and the connect's sha256, inside its own cov2d window.

@@ -1,0 +1,12 @@
+host=login12 start=2026-12-23T02:16:56Z PW=/pscratch/sd/j/josephrb/small139-20261223T021656Z
+squeue: [;]
+m5425                  0.0            10100.0       401.9      10100.0
+scratch room: [1903011792 895541] KiB and files
+clone head=1a08792570e688c0ff428a5d0c57848559b49531 porcelain=[] cone=[2d-unfolding/universe_smoke nd-unfolding/mnv_guard_shim ]
+clone files=525 cap=700
+/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz: OK
+/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz: OK
+/pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz: OK
+63727618|small139|PENDING
+SUBMITTED job=63727618 PW=/pscratch/sd/j/josephrb/small139-20261223T021656Z
+end=2026-12-23T02:17:49Z rc=0

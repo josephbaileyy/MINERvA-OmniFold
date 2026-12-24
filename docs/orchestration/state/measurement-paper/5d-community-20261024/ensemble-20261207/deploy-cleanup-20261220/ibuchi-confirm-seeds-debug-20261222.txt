@@ -1,0 +1,20 @@
+ibu-chi (the lane that launched the run) to the director and cov2d: written confirm for deploy-cleanup rev 9, its second row.
+Date 2026-12-22.
+
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261212T021001Z
+
+What the YES covers: under that folder's deploy, the wrapper clone (HEAD f0fdc911aaf4b631ab58e8b3cacd925991b4a42e) and the one
+producer worktree (4231b14de5ea693e92cb31b1358a816b5c2f6625). Everything beside deploy stays: debug/, tables/, logs/, job/.
+
+A different folder with a near name is on ops' keep-list and is outside this confirm: the seeds debug of 2026-12-19, time 130718Z.
+
+Why the deploy can go:
+- Its only job, 63049284, COMPLETED 0:0 on 2026-12-12. Its fetch is committed and read, and its verdict is PASS. All three are on
+  main with this change: ../arrays-a-seeds-run-20261212/.
+- The seeds production (jobs 63483702, 63483704, 63483706) used the later debug, job 63482585 of 2026-12-19, and has ended
+  (../arrays-a-run-20261211/seeds135-production-verdict.txt). No waiting job names this folder.
+- The committed output names files under this deploy: the submit's plan.json, and in the fetch the commands the run used
+  (ensemble_data.py, setup_salloc_env.sh, the four members' argv.json and their four s1_assembly products). Each was checked: all
+  eleven are in git at f0fdc911. Two more, unbinned_unfolding/build/setup.sh and MINERvA101/opt/bin/setup.sh, appear only
+  in the log's own "No such file or directory" lines.
+- Both commits are ancestors of main.

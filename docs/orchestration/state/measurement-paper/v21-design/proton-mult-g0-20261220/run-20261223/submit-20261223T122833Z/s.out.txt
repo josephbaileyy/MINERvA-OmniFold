@@ -1,0 +1,14 @@
+g0 login: mode=submit M=1b73f8adee5acbe552c529dd2dd991e3c26fd68f host=login15 start=2026-12-23T12:28:35Z
+bound: the 27 bound files in the deploy are their bytes at M
+hsi: hsi_rc=0 (4 lines)
+Submitted batch job 63756298
+sbatch_rc=0
+JobId=63756298
+JobName=g0_proton
+QOS=gpu_debug
+TimeLimit=00:30:00
+NumNodes=1-1
+63756298|g0_proton|PENDING|Priority|N/A|gpu_debug|30:00|1
+SUBMITTED JobId=63756298 JobName=g0_proton QOS=gpu_debug NumNodes=1-1 TimeLimit=00:30:00
+SUBMIT-OK M=1b73f8adee5acbe552c529dd2dd991e3c26fd68f
+end=2026-12-23T12:28:37Z

@@ -1,0 +1,5 @@
+max|c-1| 0.2103; shift rms 0.1430, largest 0.2813; leftover rms 0.00402; control rms 0.00265; L-Z rms 0.00382
+1. fraction of the shift left: -0.0119 +- 0.0019; one-sided 95% limit -0.0085 (t, 11 dof)
+2. largest seed-averaged cell: cell 1, -0.00485 +- 0.00070; over the largest seed-averaged shift 0.0217; sign-flip p 0.000
+seed-averaged L-Z [-0.00051, -0.00485, 0.00027, 0.00093, -0.00068, -0.00352, -0.00308, -0.00158, -0.00104, -0.00159, -0.00176, 0.00189, -0.0004, 0.00211, -0.00203, -0.00214]
+seed-averaged shift [0.0547, 0.1748, 0.0743, 0.1801, 0.0719, 0.1612, 0.1196, 0.223, -0.0225, 0.1959, 0.0799, -0.1692, 0.0042, -0.1696, 0.2113, 0.0977]

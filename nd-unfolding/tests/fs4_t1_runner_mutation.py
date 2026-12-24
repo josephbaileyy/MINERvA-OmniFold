@@ -7,7 +7,7 @@ make the NAMED test fail. Exit 0 only if the unmutated suite passes in the mirro
 skipped), every test is named by a mutation or listed in EXEMPT with its reason, and every mutation is killed by its
 named test. Each mutant runs only its named test (unittest -k).
 
-    nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py [--only LABEL] [--jobs 1]
+    nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py [--only LABEL ...] [--jobs 1]
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 47
+EXPECTED_TESTS = 60
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -42,7 +42,7 @@ MUTATIONS = [
     ("a docs row may change code", DER, '        if tuple(classes) == ("docs",):', "        if False:",
      "test_a_hunk_outside_the_classes_is_refused"),
     ("the lanes' pipeline edited", JOB, '    [ "$g" -eq 0 ] || exit 255\n', '    [ "$g" -eq 0 ] || exit 0\n',
-     "test_the_lanes_are_the_parents_pipeline_byte_for_byte"),
+     "test_the_lanes_are_the_parents_pipeline_but_for_the_row_exit"),
     ("the header's nodes reverted", JOB, "#SBATCH --nodes=8\n", "#SBATCH --nodes=1\n",
      "test_the_header_is_debug_8_nodes_30_minutes"),
     ("the header's QOS is regular", JOB, "#SBATCH --qos=debug\n", "#SBATCH --qos=regular\n",
@@ -53,10 +53,47 @@ MUTATIONS = [
     ("rows.json written in another layout", QU, 'json.dumps(q["rows"], indent=1, sort_keys=True)',
      'json.dumps(q["rows"], indent=2, sort_keys=True)',
      "test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root"),
-    ("a run job of 60 rows", QU, "LANES, MAX_JOB = 8, 64", "LANES, MAX_JOB = 8, 60", "test_the_counts"),
-    ("node shards overlap", QU, "    return [rows[i:i + LANES] for i in range(0, len(rows), LANES)]",
+    ("a run job of 9 nodes", QU, "LANES, MAX_JOB, JOB_NODES = 8, 64, 10", "LANES, MAX_JOB, JOB_NODES = 8, 64, 9",
+     "test_the_counts"),
+    ("prep's node shards overlap", QU, "    return [rows[i:i + LANES] for i in range(0, len(rows), LANES)]",
      "    return [rows[i:i + LANES + 1] for i in range(0, len(rows), LANES)]",
      "test_the_node_shards_are_disjoint_and_their_union_is_the_job"),
+    # 2b. T1 errata 7 and 8: the memory classes, the rule, the layout
+    ("E7: the memory rule dropped", QU, "            if need > NODE_GIB:", "            if False:",
+     "test_e7_a_node_over_the_rule_is_refused"),
+    ("E7: the factor 1.25 dropped", QU, "need = MARGIN * sum(", "need = sum(",
+     "test_e7_a_node_over_the_rule_is_refused"),
+    ("E7: the margin is 1.2", QU, "MARGIN, NODE_GIB = 1.25, 240.0", "MARGIN, NODE_GIB = 1.2, 240.0",
+     "test_e7_every_node_is_within_the_memory_rule"),
+    ("E8: B0 rows are back at their T0 peaks", QU, "sum(PEAKS_GIB[cls[r[0]]] for r in node)",
+     'sum(PEAKS_GIB[cls[r[0]]] if "_T1R_" in r[0] else {"stability": 15.9, "other": 11.6}[cls[r[0]]] for r in node)',
+     "test_e7_a_node_over_the_rule_is_refused"),
+    ("E8: the stability class is at T0's peak", QU, 'PEAKS_GIB = {"stability": 44.0,', 'PEAKS_GIB = {"stability": 15.9,',
+     "test_e7_every_node_is_within_the_memory_rule"),
+    ("E8: the B0 stability rows are classed as other", QU, '"stability" if p[1] == "S" else "other"',
+     '"stability" if p[1] == "S" and p[0] == "T1R" else "other"', "test_e7_the_generator_accepts_its_own_layout"),
+    ("E7: 8 rows on a node", QU, "LAYOUT = ((23, (3, 2)), (12, (1, 5)), (3, (1, 4)))",
+     "LAYOUT = ((10, (8, 0)), (1, (4, 4)), (14, (0, 8)), (1, (0, 2)))", "test_e7_the_generator_accepts_its_own_layout"),
+    ("E8: another layout of 38 nodes", QU, "(12, (1, 5)), (3, (1, 4)))", "(3, (1, 4)), (12, (1, 5)))",
+     "test_e7_the_layout_and_the_class_totals"),
+    ("E7: a row dropped", QU, '    placed = place(run, cls, LAYOUT)\n',
+     '    run.pop()\n    placed = place(run, cls, ((23, (3, 2)), (11, (1, 5)), (4, (1, 4))))\n',
+     "test_e7_the_rows_are_the_ones_before_the_layout_changed"),
+    ("E7: rows left over are not refused", QU, "    if over:\n", "    if False:\n",
+     "test_e7_a_layout_that_does_not_fit_the_rows_is_refused"),
+    ("E7: missing or repeated rows pass", QU, "    if sorted(r for job in jobs for n in job for r in n) != sorted(rows):",
+     "    if False:", "test_e7_a_missing_or_repeated_row_is_refused"),
+    ("E7: a copy of a row passes for another", QU,
+     "    if sorted(r for job in jobs for n in job for r in n) != sorted(rows):",
+     "    if sum(len(n) for job in jobs for n in job) != len(rows):", "test_e7_a_missing_or_repeated_row_is_refused"),
+    ("E7: nine rows on a node", QU, "            if not 1 <= len(node) <= LANES:", "            if not 1 <= len(node):",
+     "test_e7_a_node_of_nine_rows_is_refused"),
+    ("E7: a job over 64 rows passes", QU, "        if sum(len(n) for n in job) > MAX_JOB:", "        if False:",
+     "test_e7_a_job_over_64_rows_is_refused"),
+    ("E7: written before it is checked", QU, "    check(q)  # before anything is written\n    out.mkdir(parents=True, exist_ok=True)\n",
+     "    out.mkdir(parents=True, exist_ok=True)\n    check(q)\n", "test_e7_a_node_over_the_rule_is_refused"),
+    ("E7: the fallback is not checked", QU, '    check_nodes(q["fallback"], [q["fallback_nodes"]], q["classes"])\n', "",
+     "test_e7_a_node_over_the_rule_is_refused"),
     ("S's prep rebuilds its set", QU, 'f"{pu}/S")), reuse=True)', 'f"{pu}/S")), reuse=False)',
      "test_every_row_enters_through_the_t1_entry"),
     ("the witness keeps the old role name", QU, '"witness" if credited else ""', '"credit-witness" if credited else ""',
@@ -107,15 +144,31 @@ MUTATIONS = [
     ("gpu_debug_* runs", JOB, '|${QOS_GPU:-"$QOS_WANT"}) ;;', '|${QOS_GPU:-"$QOS_WANT"}|"$QOS_GPU"_*) ;;',
      "test_e5_gpu_debug_is_the_only_gpu_qos"),
     # E6: the run jobs on regular (gpu_regular), 0:45; prep and the readout unchanged (debug, 0:30)
-    ("a run job back to debug", JOB, "then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular;",
+    ("a run job back to debug", JOB, 'then QOS_WANT=regular; TL_WANT="${8:-00:45:00}"; QOS_GPU=gpu_regular;',
      "then QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug;", "test_e6_a_run_job_is_regular_and_0_45"),
     ("a run job accepts any TimeLimit", JOB, '[ "$TL" = "$TL_WANT" ] ||', '[ "$TL" = "$TL_WANT" ] || [ "$MODE" = run ] ||',
      "test_e6_a_run_job_is_regular_and_0_45"),
     ("gpu_regular is refused", JOB, "QOS_GPU=gpu_regular;", "QOS_GPU=;", "test_e6_a_run_job_is_regular_and_0_45"),
     ("prep widened to regular", JOB, 'if [ "$MODE" = run ]; then QOS_WANT=regular;',
      'if [ "$MODE" != readout ]; then QOS_WANT=regular;', "test_e6_prep_and_the_readout_refuse_regular"),
-    ("the readout widened to regular", JOB, 'if [ "$MODE" = run ]; then QOS_WANT=regular;',
-     'if [ "$MODE" != prep ]; then QOS_WANT=regular;', "test_e6_prep_and_the_readout_refuse_regular"),
+    # (a readout's eighth argument is T0's root, not a TimeLimit, so the widened readout names its limit itself)
+    ("the readout widened to regular", JOB, "else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi",
+     'elif [ "$MODE" = readout ]; then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular; '
+     "else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi", "test_e6_prep_and_the_readout_refuse_regular"),
+    # E7: a run job's TimeLimit is 0:45 or 1:00, named by its eighth argument
+    ("E7: any named limit runs", JOB, '[ "$MODE" != run ] || [ "$TL_WANT" = 00:45:00 ] || [ "$TL_WANT" = 01:00:00 ] ||', "true ||",
+     "test_e7_a_run_jobs_limit_is_0_45_or_1_00"),
+    ("E7: 1:00 is refused", JOB, ' || [ "$TL_WANT" = 01:00:00 ] ||', " ||", "test_e7_a_run_jobs_limit_is_0_45_or_1_00"),
+    ("E7: the default is 1:00", JOB, 'TL_WANT="${8:-00:45:00}"', 'TL_WANT="${8:-01:00:00}"',
+     "test_e7_a_run_jobs_limit_is_0_45_or_1_00"),
+    ("E7: the argument is ignored", JOB, 'TL_WANT="${8:-00:45:00}"', "TL_WANT=00:45:00",
+     "test_e7_a_run_jobs_limit_is_0_45_or_1_00"),
+    ("E7: either limit passes whichever is named", JOB, '[ "$TL" = "$TL_WANT" ] ||',
+     '[ "$TL" = "$TL_WANT" ] || { [ "$MODE" = run ] && [[ $TL =~ ^(00:45:00|01:00:00)$ ]]; } ||',
+     "test_e7_a_run_jobs_limit_is_0_45_or_1_00"),
+    ("E7: a 1:00 run job is charged at 0:45", JOB, '-v n="$NODES" -v t="$TL_S" -v s="$STEP_LEFT"',
+     '-v n="$NODES" -v t="$((TL_S > 2700 ? 2700 : TL_S))" -v s="$STEP_LEFT"',
+     "test_e7_the_charge_guard_counts_a_1_00_run_job_at_1_00"),
     ("the lane count is not checked", JOB, '[[ $P =~ ^[1-8]$ ]] ||', 'true ||', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
     ("T0_LANES is ignored", JOB, 'P=${T0_LANES-8};', 'P=8;', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
     ("env.log loses the lanes", JOB, 'echo "lanes: P=$P (T0_LANES ${T0_LANES-unset})" >> "$L/env.log"\n', ':\n',
@@ -195,6 +248,13 @@ MUTATIONS = [
      "test_the_charge_guard_fails_closed"),
     ("STEP_LEFT not checked as a decimal", JOB, "[[ $STEP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && ", "",
      "test_step_left_is_a_positive_decimal"),
+    # 7. a row's end (T1-EXIT-1224)
+    ("a row's exit routines run again", JOB, "python3 nd-unfolding/fs4_row_exit.py ", "python3 ",
+     "test_a_row_that_crashes_in_an_exit_routine_is_done"),
+    ("a failed row is passed over", JOB, '> "$L/tasks/$id.log" 2>&1 || exit 255', '> "$L/tasks/$id.log" 2>&1 || true',
+     "test_a_row_that_fails_still_stops_the_job"),
+    ("the wrapper gives 0 for every end", "fs4_row_exit.py", "        os._exit(rc)\n", "        os._exit(0)\n",
+     "test_a_row_that_fails_still_stops_the_job"),
 ]
 
 
@@ -211,10 +271,10 @@ def run_suite(nd: Path, test: str | None = None) -> tuple:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default=None)
+    ap.add_argument("--only", nargs="+", default=None)
     ap.add_argument("--jobs", type=int, default=1)
     a = ap.parse_args(argv)
-    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
+    todo = [m for m in MUTATIONS if not a.only or any(o in m[0] for o in a.only)]
     if not todo:
         print(f"MUTATION CHECK :: FAIL (no mutation matches --only {a.only!r})")
         return 1

@@ -9,11 +9,12 @@
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
 # Fix study step (iv), the T1 cells (STEP4-T1-INTERFACE-SPEC.md §6 W-T1d; T1 errata E1, E2): T0's job,
 # sbatch_fs4_t0.sh, with only the lines in tests/fs4_t1_derived.py changed. One unfold, or one member prep, per row.
-# prep and readout are debug, 0:30; run jobs regular, 0:45 (T1 erratum 6). Nodes: the shard files' (8 rows per node).
+# prep and readout are debug, 0:30; run jobs regular, 0:45 or 1:00 (T1 errata 6, 7). Nodes: the shard files' (up to 8 rows).
 #   prep:    the member preps of prep.tsv (S's set reused in place), prep-node-<k>.tsv on node k's 8 lanes, then the
 #            serial members compose (fs4_t1_entry.py members) writes members.json; DONE records its sha256.
 #   run:     the run job its seventh argument names (0, 1, ... or fallback): job-<K>-node-<k>.tsv on node k's 8 lanes,
-#            at most 64 rows. Refuses without prep's DONE and members.json at the sha256 that DONE records.
+#            at most 64 rows; its limit is the eighth argument, 00:45:00 (the default) or 01:00:00. Refuses without
+#            prep's DONE and members.json at the sha256 that DONE records.
 #            A run job's SHA256SUMS lists its own rows' products (products.tsv); no run job writes READOUT.
 #   readout: one node, submitted with --dependency=afterok on every run job of its set (seventh argument: main = run
 #            jobs 0, 1, ...; fallback = those and the fallback job). Refuses unless prep's DONE, members.json at its
@@ -40,7 +41,7 @@
 set -o pipefail   # NOT set -u
 MODE="${1:?prep|run|readout}"; D="${2:?deploy}"; PIN="${3:?pin}"; OUT="${4:?out}"; CAP_LEFT="${5:?node-hours left under the cap}"
 STEP_LEFT="$6"   # the node-hours step (iv) had left before this root's first job: one value for every job under it
-ARG="$7"   # run: the run job (0, 1, ... or fallback); readout: its set (main or fallback), then T0's root and
+ARG="$7"   # run: the run job (0, 1, ... or fallback), then its TimeLimit (TL_WANT below); readout: its set (main or fallback), then T0's root and
 T0OUT="$8"; T0M_SHA="$9"; T0R_SHA="${10}"   # the sha256 of its read/fs4-manifest-full.json and read/fs4-readout-full.json
 [[ $STEP_LEFT =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v s="$STEP_LEFT" 'BEGIN { exit !(s > 0) }' || { echo "[stab] refusing: STEP_LEFT ${STEP_LEFT:-none} is not a positive decimal" >&2; exit 2; }
 [[ $SLURM_JOB_ID =~ ^[0-9]+$ ]] || { echo "[stab] refusing: the job id ${SLURM_JOB_ID:-none} is not a number" >&2; exit 2; }
@@ -61,7 +62,8 @@ case "$MODE" in
              SH=""; L="$OUT/log-readout-$ARG"; RESERVE_S=600 ;;
     *)    echo "[stab] refusing: mode $MODE" >&2; exit 2 ;;
 esac
-P=${T0_LANES-8}; if [ "$MODE" = run ]; then QOS_WANT=regular; TL_WANT=00:45:00; QOS_GPU=gpu_regular; else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi
+P=${T0_LANES-8}; if [ "$MODE" = run ]; then QOS_WANT=regular; TL_WANT="${8:-00:45:00}"; QOS_GPU=gpu_regular; else QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug; fi
+[ "$MODE" != run ] || [ "$TL_WANT" = 00:45:00 ] || [ "$TL_WANT" = 01:00:00 ] || { echo "[stab] refusing: a run job's TimeLimit is 00:45:00 or 01:00:00, not $TL_WANT" >&2; exit 2; }
 [[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }
 case "$SLURM_JOB_NAME" in fs4t1_*) ;; *) echo "[stab] refusing: the job name ${SLURM_JOB_NAME:-none} is not in the fs4t1_ family" >&2; exit 2 ;; esac
 if [ "$MODE" = readout ]; then
@@ -211,7 +213,7 @@ grep -v '^#' "$Q" | cut -f1 | xargs -P "$P" -I{} bash -c '
     cols=(); while IFS= read -r x; do cols+=("$x"); done < <(awk -F "\t" -v id="$id" \
         '"'"'$1 == id { for (i = 1; i <= NF; i++) print $i }'"'"' "$Q")
     [ "${#cols[@]}" -gt 3 ] || exit 255
-    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 "nd-unfolding/${cols[2]}" "${cols[@]:3}" ) \
+    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 nd-unfolding/fs4_row_exit.py "nd-unfolding/${cols[2]}" "${cols[@]:3}" ) \
         > "$L/tasks/$id.log" 2>&1 || exit 255
     python3 -c "import time; print(time.time())" > "$L/$id.end.tmp" && mv "$L/$id.end.tmp" "$L/$id.end"' _ {}  
 EOF

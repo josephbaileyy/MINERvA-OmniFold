@@ -1,0 +1,26 @@
+SHA256SUMS main RECONSTRUCTED = the fetch's digest
+SHA256SUMS repeat RECONSTRUCTED = the fetch's digest
+REPLAY, NOT A VERDICT | host=omni-fleet start=2026-12-22T00:07:27Z class=cresp135 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-cresp135-20261216T122341Z
+REPLAY, NOT A VERDICT | == sacct 63339809,63339810,63339811
+REPLAY, NOT A VERDICT | 63339809|ensarra_first_cre|COMPLETED|0:0
+REPLAY, NOT A VERDICT | 63339810_0|ensarra_main_cre|COMPLETED|0:0
+REPLAY, NOT A VERDICT | 63339811_0|ensarra_rep_cre|COMPLETED|0:0
+REPLAY, NOT A VERDICT | hook class_manifest_arrays_a.py sha256=0c74b9e7a3b6ff551795f9990dd6439c809982f20c63f38ab6250f17d5113817
+REPLAY, NOT A VERDICT | == HOOK STDOUT
+REPLAY, NOT A VERDICT | {"members": 1, "witnesses": 1, "manifest": "/tmp/cresp-hook.ZIX8rXfI/out/class-manifest.tsv:29fcf24d1440ba3bca6f4a84bea985db4b5fede5cb29dedbaf4120b3eac19f14", "repeats": "/tmp/cresp-hook.ZIX8rXfI/out/class-repeats.tsv:774ad1246e45d8bb86843d109c71285d6c15f35d17c5233b003fd9747eec0273"}
+REPLAY, NOT A VERDICT | VALIDATION PASS: cresp135, 1 member(s) certified here (C-BIND in each main attempt, C-REPEAT witnesses on other nodes, every chain re-hashed); no class verifier (C-COMPLETE comes with the DEF 139 array); repeats 774ad1246e45d8bb86843d109c71285d6c15f35d17c5233b003fd9747eec0273
+REPLAY, NOT A VERDICT | == HOOK STDERR
+REPLAY, NOT A VERDICT | == HOOK RC 0
+REPLAY, NOT A VERDICT | == FILE class-manifest.tsv sha256=29fcf24d1440ba3bca6f4a84bea985db4b5fede5cb29dedbaf4120b3eac19f14 bytes=810
+REPLAY, NOT A VERDICT | # ensemble-class-manifest/2
+REPLAY, NOT A VERDICT | member	reference_sha256	done	done_sha256	product	product_sha256	side	side_sha256	column	column_sha256	attempt	rejected_attempts	rerun_sha256
+REPLAY, NOT A VERDICT | mp1s1_zero_b-_j-.npz	f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195	main/task-0/mp1s1_zero_b-_j-/ensemble_data.done	6c06356cc51a61bff560ff9623133e3d71a78d6d20dc6863ec4b2f6dfe64c814	main/task-0/mp1s1_zero_b-_j-/product/mp1s1_zero_b-_j-.npz	6c12bcd3b0e0f26dba5e9ae3778552927433e832f59d50895b908d78348e24d0	main/task-0/mp1s1_zero_b-_j-/product/ensemble-union/mp1s1_zero_b-_j-.union.npz	38d30604040b7511c1f579f091da76bcb1293f08556e049def86fc5df59c7e48	main/task-0/mp1s1_zero_b-_j-/product/ensemble-columns/mp1s1_zero_b-_j-.w.npz	ddeb219fa11d305d408c5a20a9dc23d2a96d7419a781d7b34fffd7086ef12a2f	main/task-0/mp1s1_zero_b-_j-	-	-
+REPLAY, NOT A VERDICT | == END class-manifest.tsv
+REPLAY, NOT A VERDICT | == FILE class-repeats.tsv sha256=774ad1246e45d8bb86843d109c71285d6c15f35d17c5233b003fd9747eec0273 bytes=462
+REPLAY, NOT A VERDICT | # ensemble-class-repeats/1
+REPLAY, NOT A VERDICT | member	attempt	done	done_sha256	product_sha256	side_sha256	column_sha256
+REPLAY, NOT A VERDICT | mp1s1_zero_b-_j-.npz	repeat/task-0/mp1s1_zero_b-_j-	repeat/task-0/mp1s1_zero_b-_j-/ensemble_data.done	a7ccfbb1d82fad08af4cabbdb16302f9bbd8b2f2921d3b757433e591abf319d5	31ec7901f5d08b030d7e2528d78eee7581f19a86fc648ed0c4188468d8548e20	38d30604040b7511c1f579f091da76bcb1293f08556e049def86fc5df59c7e48	ddeb219fa11d305d408c5a20a9dc23d2a96d7419a781d7b34fffd7086ef12a2f
+REPLAY, NOT A VERDICT | == END class-repeats.tsv
+REPLAY, NOT A VERDICT | PW unchanged: 49 entries, listing sha256 7fece5995a7ad500665b0a19565a527544313b12ba5d3229d2d7834eb62fc9ed
+REPLAY, NOT A VERDICT | end=2026-12-22T00:07:27Z rc=0
+replay rc 0

@@ -1,0 +1,3229 @@
+{
+ "schema": "fd-g-figure-sidecar/1",
+ "labels": {
+  "what": "the 5D integration's figures, drawn from committed readouts (FD-G-FIGURES-DECLARATION.md); no new statistic",
+  "not": "no caption, reading, claim or paper text"
+ },
+ "figure": "ratio",
+ "file": "fd_g_fig_ratio.pdf",
+ "pdf_sha256": "fd8b4579e7cf865cc0c346eb549b280135bc425cf341fc3799c6195b190b86ac",
+ "pdf_bytes": 32537,
+ "controls_passed": [
+  "K0",
+  "K1",
+  "S",
+  "K2",
+  "K3",
+  "K4",
+  "K5",
+  "K6",
+  "K7",
+  "K8"
+ ],
+ "inputs_sha256": {
+  "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
+  "g_diag_readout": "df3f76730a7a200c553438c4f3271293245060243509dfaecf5547f3a0cd9357",
+  "g_followup_readout": "bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120",
+  "g_sens2_readout": "4adaca41decafef71f8096679146749388f8975bdf0bb9925dd305ba90b73c70",
+  "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+  "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
+  "extra_block_npz": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"
+ },
+ "code": {
+  "sha256": {
+   "fd_g_figures.py": "1045e3d8c5c56c51e958390ead652d94da55b7931cff289665ad4747d74e7190",
+   "make_figs.py": "44bb6ef39d2365a848cada72ae32a237880e26ae74f94415c2e97bb176cf5b82",
+   "fd_g_compare.py": "0a3c09cdf2e27821c488c8a0d783af1537714144cce5415c6cb226ec8096df1f",
+   "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+   "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71"
+  },
+  "commit": "b712ebd79c5c74043bf44c917e9b7eed43aa5507",
+  "clean": true
+ },
+ "versions": {
+  "python": "3.12.16",
+  "numpy": "1.26.4",
+  "matplotlib": "3.10.1"
+ },
+ "argv": [
+  "/home/agent/infra247-closed/repo/nd-unfolding/fd_g_figures.py",
+  "--g-readout",
+  "/home/agent/infra247-closed/runs/first-without/without/readout/fd_g_readout.json",
+  "--g-diag-readout",
+  "/home/agent/infra247-closed/runs/first-without/without/readout/fd_g_diag_readout.json",
+  "--g-followup-readout",
+  "/home/agent/infra247-closed/runs/first-without/without/readout/fd_g_followup_readout.json",
+  "--g-sens2-readout",
+  "/home/agent/infra247-closed/runs/first-without/without/readout/fd_g_sens2_readout.json",
+  "--without-f0b",
+  "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+  "--s1-npz",
+  "/home/agent/infra247-closed/scratch/s1/s1_assembly.npz",
+  "--extra-block-npz",
+  "/home/agent/infra247-closed/scratch/cresp/cresp.npz",
+  "--definition",
+  "/home/agent/infra247-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "--figures",
+  "ratio",
+  "modes",
+  "sens",
+  "--ratio-form",
+  "data-over-prediction",
+  "--gibuu-axis",
+  "separate",
+  "--out-dir",
+  "/home/agent/infra247-closed/runs/first-without/without/figures"
+ ],
+ "options": {
+  "ratio_form": "data-over-prediction",
+  "gibuu_axis": "separate",
+  "without_f0b": {
+   "reason": "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+   "in_its_place": "control S: Stage G's error bar recomputed from its own matrix files"
+  }
+ },
+ "plotted": {
+  "figure": "ratio",
+  "form": "data-over-prediction",
+  "gibuu_axis": "separate",
+  "cells": [
+   "R00",
+   "R01",
+   "R02",
+   "R03",
+   "R04",
+   "R05",
+   "R06",
+   "R07",
+   "R08",
+   "R09",
+   "R10",
+   "R11",
+   "R12",
+   "R13",
+   "R14",
+   "R15"
+  ],
+  "key": [
+   {
+    "cell": "R00",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.0,
+      0.8
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "< 4.5",
+     "eavail": "< 0.8",
+     "q3": "< 2",
+     "W": "all"
+    }
+   },
+   {
+    "cell": "R01",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.0,
+      100.0
+     ],
+     "q3": [
+      2.0,
+      100.0
+     ],
+     "W": [
+      1.8,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "< 4.5",
+     "eavail": "all",
+     "q3": "> 2",
+     "W": "> 1.8"
+    }
+   },
+   {
+    "cell": "R02",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      1.8
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "< 4.5",
+     "eavail": "> 0.8",
+     "q3": "< 2",
+     "W": "< 1.8"
+    }
+   },
+   {
+    "cell": "R03",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      1.8,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "< 4.5",
+     "eavail": "> 0.8",
+     "q3": "< 2",
+     "W": "> 1.8"
+    }
+   },
+   {
+    "cell": "R04",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.0,
+      0.8
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "> 4.5",
+     "eavail": "< 0.8",
+     "q3": "< 2",
+     "W": "all"
+    }
+   },
+   {
+    "cell": "R05",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.0,
+      100.0
+     ],
+     "q3": [
+      2.0,
+      100.0
+     ],
+     "W": [
+      1.8,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "> 4.5",
+     "eavail": "all",
+     "q3": "> 2",
+     "W": "> 1.8"
+    }
+   },
+   {
+    "cell": "R06",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      1.8
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "> 4.5",
+     "eavail": "> 0.8",
+     "q3": "< 2",
+     "W": "< 1.8"
+    }
+   },
+   {
+    "cell": "R07",
+    "box": {
+     "pt": [
+      0.0,
+      0.7
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      1.8,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "< 0.7",
+     "pz": "> 4.5",
+     "eavail": "> 0.8",
+     "q3": "< 2",
+     "W": "> 1.8"
+    }
+   },
+   {
+    "cell": "R08",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.0,
+      0.8
+     ],
+     "q3": [
+      0.0,
+      100.0
+     ],
+     "W": [
+      0.0,
+      1.8
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "< 4.5",
+     "eavail": "< 0.8",
+     "q3": "all",
+     "W": "< 1.8"
+    }
+   },
+   {
+    "cell": "R09",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.0,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      100.0
+     ],
+     "W": [
+      1.8,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "< 4.5",
+     "eavail": "all",
+     "q3": "all",
+     "W": "> 1.8"
+    }
+   },
+   {
+    "cell": "R10",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      1.8
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "< 4.5",
+     "eavail": "> 0.8",
+     "q3": "< 2",
+     "W": "< 1.8"
+    }
+   },
+   {
+    "cell": "R11",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      1.5,
+      4.5
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      2.0,
+      100.0
+     ],
+     "W": [
+      0.0,
+      1.8
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "< 4.5",
+     "eavail": "> 0.8",
+     "q3": "> 2",
+     "W": "< 1.8"
+    }
+   },
+   {
+    "cell": "R12",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.0,
+      0.8
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "> 4.5",
+     "eavail": "< 0.8",
+     "q3": "< 2",
+     "W": "all"
+    }
+   },
+   {
+    "cell": "R13",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.0,
+      100.0
+     ],
+     "q3": [
+      2.0,
+      100.0
+     ],
+     "W": [
+      0.0,
+      1.8
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "> 4.5",
+     "eavail": "all",
+     "q3": "> 2",
+     "W": "< 1.8"
+    }
+   },
+   {
+    "cell": "R14",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.0,
+      100.0
+     ],
+     "q3": [
+      2.0,
+      100.0
+     ],
+     "W": [
+      1.8,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "> 4.5",
+     "eavail": "all",
+     "q3": "> 2",
+     "W": "> 1.8"
+    }
+   },
+   {
+    "cell": "R15",
+    "box": {
+     "pt": [
+      0.7,
+      4.5
+     ],
+     "pz": [
+      4.5,
+      60.0
+     ],
+     "eavail": [
+      0.8,
+      100.0
+     ],
+     "q3": [
+      0.0,
+      2.0
+     ],
+     "W": [
+      0.0,
+      100.0
+     ]
+    },
+    "printed": {
+     "pt": "> 0.7",
+     "pz": "> 4.5",
+     "eavail": "> 0.8",
+     "q3": "< 2",
+     "W": "all"
+    }
+   }
+  ],
+  "figsize": [
+   7.0,
+   5.0
+  ],
+  "axes": [
+   {
+    "rect": [
+     0.11,
+     0.53,
+     0.87,
+     0.3
+    ],
+    "xlim": [
+     -0.6,
+     15.6
+    ],
+    "ylim": [
+     0.7,
+     1.45
+    ],
+    "xticks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "yticks": null,
+    "off": false
+   },
+   {
+    "rect": [
+     0.11,
+     0.3,
+     0.87,
+     0.17
+    ],
+    "xlim": [
+     -0.6,
+     15.6
+    ],
+    "ylim": [
+     0.9,
+     2.5
+    ],
+    "xticks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "yticks": null,
+    "off": false
+   }
+  ],
+  "legends": [
+   {
+    "id": "ratio",
+    "where": null,
+    "loc": "upper center",
+    "anchor": [
+     0.5,
+     1.0
+    ],
+    "ncol": 2,
+    "size": 6.8,
+    "title": null
+   }
+  ],
+  "items": [
+   {
+    "gid": "ratio:ref:0",
+    "kind": "ref",
+    "source": [],
+    "axes": 0,
+    "orient": "h",
+    "value": 1.0,
+    "style": {
+     "color": "#808080",
+     "lw": 0.8,
+     "z": 2
+    }
+   },
+   {
+    "gid": "ratio:sep:0:4",
+    "kind": "ref",
+    "source": [],
+    "axes": 0,
+    "orient": "v",
+    "value": 3.5,
+    "style": {
+     "color": "#bfbfbf",
+     "lw": 0.6,
+     "z": 0
+    }
+   },
+   {
+    "gid": "ratio:sep:0:8",
+    "kind": "ref",
+    "source": [],
+    "axes": 0,
+    "orient": "v",
+    "value": 7.5,
+    "style": {
+     "color": "#bfbfbf",
+     "lw": 0.6,
+     "z": 0
+    }
+   },
+   {
+    "gid": "ratio:sep:0:12",
+    "kind": "ref",
+    "source": [],
+    "axes": 0,
+    "orient": "v",
+    "value": 11.5,
+    "style": {
+     "color": "#bfbfbf",
+     "lw": 0.6,
+     "z": 0
+    }
+   },
+   {
+    "gid": "ratio:ylabel:0",
+    "kind": "ylabel",
+    "source": [],
+    "axes": 0,
+    "text": "data / prediction"
+   },
+   {
+    "gid": "ratio:ref:1",
+    "kind": "ref",
+    "source": [],
+    "axes": 1,
+    "orient": "h",
+    "value": 1.0,
+    "style": {
+     "color": "#808080",
+     "lw": 0.8,
+     "z": 2
+    }
+   },
+   {
+    "gid": "ratio:sep:1:4",
+    "kind": "ref",
+    "source": [],
+    "axes": 1,
+    "orient": "v",
+    "value": 3.5,
+    "style": {
+     "color": "#bfbfbf",
+     "lw": 0.6,
+     "z": 0
+    }
+   },
+   {
+    "gid": "ratio:sep:1:8",
+    "kind": "ref",
+    "source": [],
+    "axes": 1,
+    "orient": "v",
+    "value": 7.5,
+    "style": {
+     "color": "#bfbfbf",
+     "lw": 0.6,
+     "z": 0
+    }
+   },
+   {
+    "gid": "ratio:sep:1:12",
+    "kind": "ref",
+    "source": [],
+    "axes": 1,
+    "orient": "v",
+    "value": 11.5,
+    "style": {
+     "color": "#bfbfbf",
+     "lw": 0.6,
+     "z": 0
+    }
+   },
+   {
+    "gid": "ratio:ylabel:1",
+    "kind": "ylabel",
+    "source": [],
+    "axes": 1,
+    "text": "data / prediction"
+   },
+   {
+    "gid": "ratio:genie_cv",
+    "kind": "line",
+    "source": [
+     "fd_g_readout.json predictions[name=genie_cv].f",
+     "fd_g_readout.json predictions[name=genie_cv].g"
+    ],
+    "axes": 0,
+    "x": [
+     -0.3,
+     0.7,
+     1.7,
+     2.7,
+     3.7,
+     4.7,
+     5.7,
+     6.7,
+     7.7,
+     8.7,
+     9.7,
+     10.7,
+     11.7,
+     12.7,
+     13.7,
+     14.7
+    ],
+    "y": [
+     1.1185874553348678,
+     1.1263390780605231,
+     0.888698459722384,
+     1.0023769263860494,
+     1.090566028823186,
+     1.1674247726973563,
+     0.87252026129825,
+     0.9842310501746259,
+     1.21449157544708,
+     1.0706876029526577,
+     1.077121036031608,
+     1.0400067548673497,
+     1.1913236105744085,
+     1.0414723481397712,
+     1.204106533621663,
+     1.0445650717038135
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#2a78d6",
+     "marker": "o",
+     "ls": "None"
+    }
+   },
+   {
+    "gid": "ratio:genie_cv:err",
+    "kind": "yerr",
+    "source": [
+     "fd_g_readout.json predictions[name=genie_cv].f",
+     "fd_g_readout.json predictions[name=genie_cv].g",
+     "fd_g_readout.json predictions[name=genie_cv].sigma_total_over_f"
+    ],
+    "axes": 0,
+    "x": [
+     -0.3,
+     0.7,
+     1.7,
+     2.7,
+     3.7,
+     4.7,
+     5.7,
+     6.7,
+     7.7,
+     8.7,
+     9.7,
+     10.7,
+     11.7,
+     12.7,
+     13.7,
+     14.7
+    ],
+    "lo": [
+     1.0385512802086472,
+     1.0472976801173757,
+     0.7681967456284905,
+     0.8785385244014761,
+     1.0440818665609213,
+     1.0861564827681531,
+     0.8225755091770014,
+     0.9041682779548175,
+     1.1354808281015336,
+     1.0035516204229489,
+     0.9845761438856864,
+     0.9054566965794583,
+     1.1131746095108555,
+     0.9256307537194505,
+     1.140282810676818,
+     0.9622517009949325
+    ],
+    "hi": [
+     1.1986236304610884,
+     1.2053804760036706,
+     1.0092001738162775,
+     1.1262153283706227,
+     1.1370501910854507,
+     1.2486930626265595,
+     0.9224650134194986,
+     1.0642938223944343,
+     1.2935023227926263,
+     1.1378235854823666,
+     1.1696659281775295,
+     1.1745568131552413,
+     1.2694726116379615,
+     1.157313942560092,
+     1.267930256566508,
+     1.1268784424126945
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#2a78d6"
+    }
+   },
+   {
+    "gid": "ratio:genie_cv:legend",
+    "kind": "legend",
+    "source": [
+     "fd_g_readout.json predictions[name=genie_cv].label"
+    ],
+    "axes": null,
+    "text": "GENIE 2.12.10 CV, no MEC",
+    "legend": "ratio",
+    "series": "ratio:genie_cv"
+   },
+   {
+    "gid": "ratio:genie_mec",
+    "kind": "line",
+    "source": [
+     "fd_g_readout.json predictions[name=genie_mec].f",
+     "fd_g_readout.json predictions[name=genie_mec].g"
+    ],
+    "axes": 0,
+    "x": [
+     -0.15,
+     0.85,
+     1.85,
+     2.85,
+     3.85,
+     4.85,
+     5.85,
+     6.85,
+     7.85,
+     8.85,
+     9.85,
+     10.85,
+     11.85,
+     12.85,
+     13.85,
+     14.85
+    ],
+    "y": [
+     1.0091031617042285,
+     1.1234815631800603,
+     0.8630603946992234,
+     1.010931123344017,
+     0.9741739690731568,
+     1.2110585370569793,
+     0.8431314596629125,
+     1.0170263017408672,
+     1.1649130102537626,
+     1.067588185070229,
+     1.0671107900798396,
+     1.039428298328185,
+     1.1393210595931949,
+     1.0290161932358393,
+     1.1825475138399368,
+     1.030419090730516
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#eb6834",
+     "marker": "s",
+     "ls": "None"
+    }
+   },
+   {
+    "gid": "ratio:genie_mec:err",
+    "kind": "yerr",
+    "source": [
+     "fd_g_readout.json predictions[name=genie_mec].f",
+     "fd_g_readout.json predictions[name=genie_mec].g",
+     "fd_g_readout.json predictions[name=genie_mec].sigma_total_over_f"
+    ],
+    "axes": 0,
+    "x": [
+     -0.15,
+     0.85,
+     1.85,
+     2.85,
+     3.85,
+     4.85,
+     5.85,
+     6.85,
+     7.85,
+     8.85,
+     9.85,
+     10.85,
+     11.85,
+     12.85,
+     13.85,
+     14.85
+    ],
+    "lo": [
+     0.9369007094190791,
+     1.0446406927469627,
+     0.7460350349835141,
+     0.8860358952757116,
+     0.9326508887155776,
+     1.1267527568366569,
+     0.7948689795506066,
+     0.9342957832072503,
+     1.0891276780263095,
+     1.0006465472440855,
+     0.975425965745214,
+     0.9049530774013947,
+     1.0645833460890137,
+     0.9145600804819259,
+     1.1198665277436102,
+     0.9492204455733868
+    ],
+    "hi": [
+     1.081305613989378,
+     1.202322433613158,
+     0.9800857544149326,
+     1.1358263514123226,
+     1.015697049430736,
+     1.2953643172773017,
+     0.8913939397752183,
+     1.099756820274484,
+     1.2406983424812157,
+     1.1345298228963723,
+     1.158795614414465,
+     1.1739035192549754,
+     1.214058773097376,
+     1.1434723059897525,
+     1.2452284999362635,
+     1.1116177358876451
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#eb6834"
+    }
+   },
+   {
+    "gid": "ratio:genie_mec:legend",
+    "kind": "legend",
+    "source": [
+     "fd_g_readout.json predictions[name=genie_mec].label"
+    ],
+    "axes": null,
+    "text": "GENIE 2.12.10 + Valencia MEC",
+    "legend": "ratio",
+    "series": "ratio:genie_mec"
+   },
+   {
+    "gid": "ratio:nuwro",
+    "kind": "line",
+    "source": [
+     "fd_g_readout.json predictions[name=nuwro].f",
+     "fd_g_readout.json predictions[name=nuwro].g"
+    ],
+    "axes": 0,
+    "x": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     11.0,
+     12.0,
+     13.0,
+     14.0,
+     15.0
+    ],
+    "y": [
+     1.1552916860612987,
+     1.0668403873628214,
+     1.112847567379251,
+     0.9160038654950099,
+     1.1000258752552685,
+     0.9574570744716713,
+     1.086619482597057,
+     0.8909367444543158,
+     1.3201548227505733,
+     1.1868927569353576,
+     1.240756185140665,
+     1.1174726160099333,
+     1.2493064567307748,
+     1.1022967234633483,
+     1.263704149873873,
+     1.2112239365366866
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#1baf7a",
+     "marker": "^",
+     "ls": "None"
+    }
+   },
+   {
+    "gid": "ratio:nuwro:err",
+    "kind": "yerr",
+    "source": [
+     "fd_g_readout.json predictions[name=nuwro].f",
+     "fd_g_readout.json predictions[name=nuwro].g",
+     "fd_g_readout.json predictions[name=nuwro].sigma_total_over_f"
+    ],
+    "axes": 0,
+    "x": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     11.0,
+     12.0,
+     13.0,
+     14.0,
+     15.0
+    ],
+    "lo": [
+     1.0726292824499621,
+     0.9919743392589349,
+     0.961952696427961,
+     0.8028364013120746,
+     1.0531384975755937,
+     0.890805328729505,
+     1.0244192757758674,
+     0.8184630446854986,
+     1.2342699790298972,
+     1.1124702912464806,
+     1.1341519656591894,
+     0.9729004726891559,
+     1.1673538699196373,
+     0.9796897140709562,
+     1.196721452501397,
+     1.1157775851313196
+    ],
+    "hi": [
+     1.2379540896726353,
+     1.141706435466708,
+     1.2637424383305411,
+     1.0291713296779452,
+     1.1469132529349433,
+     1.0241088202138375,
+     1.1488196894182465,
+     0.963410444223133,
+     1.4060396664712493,
+     1.2613152226242346,
+     1.3473604046221406,
+     1.2620447593307107,
+     1.3312590435419123,
+     1.2249037328557404,
+     1.3306868472463491,
+     1.3066702879420535
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#1baf7a"
+    }
+   },
+   {
+    "gid": "ratio:nuwro:legend",
+    "kind": "legend",
+    "source": [
+     "fd_g_readout.json predictions[name=nuwro].label"
+    ],
+    "axes": null,
+    "text": "NuWro 21.09: $^{12}$C target; no correction to CH applied",
+    "legend": "ratio",
+    "series": "ratio:nuwro"
+   },
+   {
+    "gid": "ratio:gibuu",
+    "kind": "line",
+    "source": [
+     "fd_g_readout.json predictions[name=gibuu].f",
+     "fd_g_readout.json predictions[name=gibuu].g"
+    ],
+    "axes": 1,
+    "x": [
+     0.15,
+     1.15,
+     2.15,
+     3.15,
+     8.15,
+     9.15,
+     10.15,
+     11.15
+    ],
+    "y": [
+     1.19744426876155,
+     1.4054443095205378,
+     2.095385640444258,
+     1.810073377101871,
+     1.2370934164137612,
+     1.1899443147623945,
+     1.6118624091476244,
+     1.171334552918804
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R08",
+     "R09",
+     "R10",
+     "R11"
+    ],
+    "style": {
+     "color": "#4a3aa7",
+     "marker": "D",
+     "ls": "None"
+    }
+   },
+   {
+    "gid": "ratio:gibuu:err",
+    "kind": "yerr",
+    "source": [
+     "fd_g_readout.json predictions[name=gibuu].f",
+     "fd_g_readout.json predictions[name=gibuu].g",
+     "fd_g_readout.json predictions[name=gibuu].sigma_total_over_f"
+    ],
+    "axes": 1,
+    "x": [
+     0.15,
+     1.15,
+     2.15,
+     3.15,
+     8.15,
+     9.15,
+     10.15,
+     11.15
+    ],
+    "lo": [
+     1.111765801028513,
+     1.3068165648923118,
+     1.8112650159524135,
+     1.5864483228986728,
+     1.156612269122867,
+     1.1153305053684075,
+     1.4733732070815209,
+     1.0197940637515501
+    ],
+    "hi": [
+     1.2831227364945872,
+     1.5040720541487638,
+     2.379506264936102,
+     2.0336984313050697,
+     1.3175745637046554,
+     1.2645581241563815,
+     1.7503516112137278,
+     1.3228750420860578
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R08",
+     "R09",
+     "R10",
+     "R11"
+    ],
+    "style": {
+     "color": "#4a3aa7"
+    }
+   },
+   {
+    "gid": "ratio:gibuu:legend",
+    "kind": "legend",
+    "source": [
+     "fd_g_readout.json predictions[name=gibuu].label"
+    ],
+    "axes": null,
+    "text": "GiBUU 2019: $^{12}$C target; no correction to CH applied; $p_\\parallel$ < 4.5 cells only",
+    "legend": "ratio",
+    "series": "ratio:gibuu"
+   },
+   {
+    "gid": "ratio:mnvtune_v1",
+    "kind": "line",
+    "source": [
+     "fd_g_readout.json predictions[name=mnvtune_v1].f",
+     "fd_g_readout.json predictions[name=mnvtune_v1].g"
+    ],
+    "axes": 0,
+    "x": [
+     0.3,
+     1.3,
+     2.3,
+     3.3,
+     4.3,
+     5.3,
+     6.3,
+     7.3,
+     8.3,
+     9.3,
+     10.3,
+     11.3,
+     12.3,
+     13.3,
+     14.3,
+     15.3
+    ],
+    "y": [
+     1.0646930193222837,
+     1.1503623241249954,
+     0.9635078401413069,
+     1.1775454993277366,
+     1.0246164793171735,
+     1.2281481651507793,
+     0.9128525204656817,
+     1.1626900535006213,
+     1.2579650489600522,
+     1.1335487990969189,
+     1.1996943276067082,
+     1.2208365903834049,
+     1.1769148688502755,
+     1.2110587111779867,
+     1.2386626873795106,
+     1.1576488893513686
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#6b6b6b",
+     "marker": "v",
+     "ls": "None"
+    }
+   },
+   {
+    "gid": "ratio:mnvtune_v1:err",
+    "kind": "yerr",
+    "source": [
+     "fd_g_readout.json predictions[name=mnvtune_v1].f",
+     "fd_g_readout.json predictions[name=mnvtune_v1].g",
+     "fd_g_readout.json predictions[name=mnvtune_v1].sigma_total_over_f"
+    ],
+    "axes": 0,
+    "x": [
+     0.3,
+     1.3,
+     2.3,
+     3.3,
+     4.3,
+     5.3,
+     6.3,
+     7.3,
+     8.3,
+     9.3,
+     10.3,
+     11.3,
+     12.3,
+     13.3,
+     14.3,
+     15.3
+    ],
+    "lo": [
+     0.9885130509668969,
+     1.0696350830915615,
+     0.8328624620496178,
+     1.0320659406285662,
+     0.9809433431453406,
+     1.1426527195377136,
+     0.860599071600119,
+     1.068110443459726,
+     1.176126063278886,
+     1.0624711923674908,
+     1.0966180915641148,
+     1.0628918139410353,
+     1.099711059137191,
+     1.0763542494704263,
+     1.1730073138938726,
+     1.0664243359355876
+    ],
+    "hi": [
+     1.1408729876776704,
+     1.2310895651584293,
+     1.094153218232996,
+     1.323025058026907,
+     1.0682896154890063,
+     1.313643610763845,
+     0.9651059693312444,
+     1.2572696635415166,
+     1.3398040346412186,
+     1.204626405826347,
+     1.3027705636493017,
+     1.3787813668257745,
+     1.25411867856336,
+     1.345763172885547,
+     1.3043180608651486,
+     1.2488734427671495
+    ],
+    "cells": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "style": {
+     "color": "#6b6b6b"
+    }
+   },
+   {
+    "gid": "ratio:mnvtune_v1:legend",
+    "kind": "legend",
+    "source": [
+     "fd_g_readout.json predictions[name=mnvtune_v1].label"
+    ],
+    "axes": null,
+    "text": "MINERvA Tune v1: prior (not an independent prediction)",
+    "legend": "ratio",
+    "series": "ratio:mnvtune_v1"
+   },
+   {
+    "gid": "ratio:keylabel:pt",
+    "kind": "text",
+    "source": [],
+    "axes": 1,
+    "text": "$p_T$ (GeV/$c$)",
+    "at": {
+     "x": -0.01,
+     "y": 0.0,
+     "coords": "axes",
+     "dy": -21.0,
+     "ha": "right",
+     "va": "center",
+     "size": 6.5,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R00",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=0].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 0,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R01",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=1].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 1,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R02",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=2].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 2,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R03",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=3].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 3,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R04",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=4].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 4,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R05",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=5].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 5,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R06",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=6].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 6,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R07",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=7].box.pt"
+    ],
+    "axes": 1,
+    "text": "< 0.7",
+    "at": {
+     "x": 7,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R08",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=8].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 8,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R09",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=9].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 9,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R10",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=10].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 10,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R11",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=11].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 11,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R12",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=12].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 12,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R13",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=13].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 13,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R14",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=14].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 14,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pt:R15",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=15].box.pt"
+    ],
+    "axes": 1,
+    "text": "> 0.7",
+    "at": {
+     "x": 15,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -21.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:keylabel:pz",
+    "kind": "text",
+    "source": [],
+    "axes": 1,
+    "text": "$p_\\parallel$ (GeV/$c$)",
+    "at": {
+     "x": -0.01,
+     "y": 0.0,
+     "coords": "axes",
+     "dy": -31.5,
+     "ha": "right",
+     "va": "center",
+     "size": 6.5,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R00",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=0].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 0,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R01",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=1].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 1,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R02",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=2].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 2,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R03",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=3].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 3,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R04",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=4].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 4,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R05",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=5].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 5,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R06",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=6].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 6,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R07",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=7].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 7,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R08",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=8].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 8,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R09",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=9].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 9,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R10",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=10].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 10,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R11",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=11].box.pz"
+    ],
+    "axes": 1,
+    "text": "< 4.5",
+    "at": {
+     "x": 11,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R12",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=12].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 12,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R13",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=13].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 13,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R14",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=14].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 14,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:pz:R15",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=15].box.pz"
+    ],
+    "axes": 1,
+    "text": "> 4.5",
+    "at": {
+     "x": 15,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -31.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:keylabel:eavail",
+    "kind": "text",
+    "source": [],
+    "axes": 1,
+    "text": "$E_{\\mathrm{avail}}$ (GeV)",
+    "at": {
+     "x": -0.01,
+     "y": 0.0,
+     "coords": "axes",
+     "dy": -42.0,
+     "ha": "right",
+     "va": "center",
+     "size": 6.5,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R00",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=0].box.eavail"
+    ],
+    "axes": 1,
+    "text": "< 0.8",
+    "at": {
+     "x": 0,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R01",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=1].box.eavail"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 1,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R02",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=2].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 2,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R03",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=3].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 3,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R04",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=4].box.eavail"
+    ],
+    "axes": 1,
+    "text": "< 0.8",
+    "at": {
+     "x": 4,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R05",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=5].box.eavail"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 5,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R06",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=6].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 6,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R07",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=7].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 7,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R08",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=8].box.eavail"
+    ],
+    "axes": 1,
+    "text": "< 0.8",
+    "at": {
+     "x": 8,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R09",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=9].box.eavail"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 9,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R10",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=10].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 10,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R11",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=11].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 11,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R12",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=12].box.eavail"
+    ],
+    "axes": 1,
+    "text": "< 0.8",
+    "at": {
+     "x": 12,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R13",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=13].box.eavail"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 13,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R14",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=14].box.eavail"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 14,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:eavail:R15",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=15].box.eavail"
+    ],
+    "axes": 1,
+    "text": "> 0.8",
+    "at": {
+     "x": 15,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -42.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:keylabel:q3",
+    "kind": "text",
+    "source": [],
+    "axes": 1,
+    "text": "$q_3$ (GeV/$c$)",
+    "at": {
+     "x": -0.01,
+     "y": 0.0,
+     "coords": "axes",
+     "dy": -52.5,
+     "ha": "right",
+     "va": "center",
+     "size": 6.5,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R00",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=0].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 0,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R01",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=1].box.q3"
+    ],
+    "axes": 1,
+    "text": "> 2",
+    "at": {
+     "x": 1,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R02",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=2].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 2,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R03",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=3].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 3,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R04",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=4].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 4,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R05",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=5].box.q3"
+    ],
+    "axes": 1,
+    "text": "> 2",
+    "at": {
+     "x": 5,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R06",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=6].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 6,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R07",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=7].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 7,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R08",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=8].box.q3"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 8,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R09",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=9].box.q3"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 9,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R10",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=10].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 10,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R11",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=11].box.q3"
+    ],
+    "axes": 1,
+    "text": "> 2",
+    "at": {
+     "x": 11,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R12",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=12].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 12,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R13",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=13].box.q3"
+    ],
+    "axes": 1,
+    "text": "> 2",
+    "at": {
+     "x": 13,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R14",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=14].box.q3"
+    ],
+    "axes": 1,
+    "text": "> 2",
+    "at": {
+     "x": 14,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:q3:R15",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=15].box.q3"
+    ],
+    "axes": 1,
+    "text": "< 2",
+    "at": {
+     "x": 15,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -52.5,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:keylabel:W",
+    "kind": "text",
+    "source": [],
+    "axes": 1,
+    "text": "$W$ (GeV)",
+    "at": {
+     "x": -0.01,
+     "y": 0.0,
+     "coords": "axes",
+     "dy": -63.0,
+     "ha": "right",
+     "va": "center",
+     "size": 6.5,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R00",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=0].box.W"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 0,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R01",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=1].box.W"
+    ],
+    "axes": 1,
+    "text": "> 1.8",
+    "at": {
+     "x": 1,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R02",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=2].box.W"
+    ],
+    "axes": 1,
+    "text": "< 1.8",
+    "at": {
+     "x": 2,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R03",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=3].box.W"
+    ],
+    "axes": 1,
+    "text": "> 1.8",
+    "at": {
+     "x": 3,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R04",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=4].box.W"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 4,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R05",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=5].box.W"
+    ],
+    "axes": 1,
+    "text": "> 1.8",
+    "at": {
+     "x": 5,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R06",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=6].box.W"
+    ],
+    "axes": 1,
+    "text": "< 1.8",
+    "at": {
+     "x": 6,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R07",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=7].box.W"
+    ],
+    "axes": 1,
+    "text": "> 1.8",
+    "at": {
+     "x": 7,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R08",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=8].box.W"
+    ],
+    "axes": 1,
+    "text": "< 1.8",
+    "at": {
+     "x": 8,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R09",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=9].box.W"
+    ],
+    "axes": 1,
+    "text": "> 1.8",
+    "at": {
+     "x": 9,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R10",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=10].box.W"
+    ],
+    "axes": 1,
+    "text": "< 1.8",
+    "at": {
+     "x": 10,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R11",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=11].box.W"
+    ],
+    "axes": 1,
+    "text": "< 1.8",
+    "at": {
+     "x": 11,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R12",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=12].box.W"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 12,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R13",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=13].box.W"
+    ],
+    "axes": 1,
+    "text": "< 1.8",
+    "at": {
+     "x": 13,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R14",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=14].box.W"
+    ],
+    "axes": 1,
+    "text": "> 1.8",
+    "at": {
+     "x": 14,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:key:W:R15",
+    "kind": "text",
+    "source": [
+     "h2_definition.json reporting_cells[id=15].box.W"
+    ],
+    "axes": 1,
+    "text": "all",
+    "at": {
+     "x": 15,
+     "y": 0.0,
+     "coords": "xaxis",
+     "dy": -63.0,
+     "ha": "center",
+     "va": "center",
+     "size": 6.0,
+     "rotation": 0
+    }
+   },
+   {
+    "gid": "ratio:ticks:1",
+    "kind": "ticks",
+    "source": [],
+    "axes": 1,
+    "labels": [
+     "R00",
+     "R01",
+     "R02",
+     "R03",
+     "R04",
+     "R05",
+     "R06",
+     "R07",
+     "R08",
+     "R09",
+     "R10",
+     "R11",
+     "R12",
+     "R13",
+     "R14",
+     "R15"
+    ],
+    "size": 6.5,
+    "rotation": 0
+   }
+  ]
+ }
+}

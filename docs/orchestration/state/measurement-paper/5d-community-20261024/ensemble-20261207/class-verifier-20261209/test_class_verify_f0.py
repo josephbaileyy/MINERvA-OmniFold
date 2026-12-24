@@ -9,6 +9,7 @@ refusal and failure asserts its reason as well as its exit code.
     python3 -B test_class_verify_f0.py
 """
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -849,21 +850,90 @@ class Readers(Base):
         with self.assertRaises(cl.Refused):
             cl.check_report(forged, Namespace(klass=f.F0_CLASS), rows, [], sha(self.fx.manifest.read_bytes()))
 
+    def scoped(self):
+        """A scoped report, the same renamed to the class schema (it still has no C-COMPLETE), and its manifest's pin."""
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        raw = self.fx.manifest.read_bytes()
+        self.assertEqual(rep["manifest"]["sha256"], sha(raw))
+        return rep, dict(rep, schema="ensemble-class-verify/1"), {"path": str(self.fx.manifest), "sha256": sha(raw), "root": str(self.d)}
+
+    def module(self, path):
+        """A reader imported from this tree (in a mutant mirror: the mirror's)."""
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def pin(self, rep):
+        raw = json.dumps(rep).encode()
+        out = self.d / f"{sha(raw)}.json"
+        out.write_bytes(raw)
+        return {"path": str(out), "sha256": sha(raw)}
+
+    def test_the_class_join_refuses_a_scoped_report(self):
+        import class_join_roster139 as cj
+        scoped, renamed, _ = self.scoped()
+        for rep, why in ((scoped, "the report's schema is"), (renamed, "the report's class is"),
+                         (dict(renamed, **{"class": "C_seed"}), "the report's kind is")):
+            with self.assertRaises(cj.Incomplete) as cm:
+                cj.check_part_report("C_seed", {}, rep, b"", None)
+            self.assertIn(why, str(cm.exception))
+
+    def test_the_v2_assembly_refuses_a_scoped_report(self):
+        va = self.module(REPO / "nd-unfolding/v2_s1_assemble.py")
+        scoped, renamed, man = self.scoped()
+        for rep in (scoped, renamed):
+            with self.assertRaises(va.uc.Refused) as cm:
+                va.load_class("x", {"manifests": [dict(man, report=self.pin(rep))], "rosters": []}, self.d, "139")
+            self.assertIn("the class verifier did not pass this manifest", str(cm.exception))
+
+    def test_the_v2_assembly_checker_refuses_a_scoped_report(self):
+        ck = self.module(HERE.parent / "v2-assembly-checker-20261222/check_v2_assembly.py")
+        scoped, renamed, man = self.scoped()
+        for rep, why in ((scoped, "schema"), (renamed, "C-COMPLETE.pass")):
+            with self.assertRaises(ck.Refusal) as cm:
+                ck.read_class(self.d, {"manifests": [dict(man, report=self.pin(rep))], "rosters": []}, "x", "139")
+            self.assertIn(f"manifest: report: {why}", str(cm.exception))
+
+    def test_the_v2_projection_check_refuses_a_scoped_report(self):
+        rd = self.module(REPO / "nd-unfolding/v2_projection_check_read.py")
+        scoped, renamed, man = self.scoped()
+        why = "the verifier did not pass this manifest"
+
+        def read(rep):
+            one = {"manifests": [dict(man, report=self.pin(rep))], "rosters": []}
+            with self.assertRaises(rd.Stop) as cm:
+                rd.assembly_classes(rd.Files(), {"classes": {k: one for k in rd.expected()}}, self.d)
+            return str(cm.exception)
+        full = dict(renamed, **{"C-COMPLETE": {"pass": True}, "C-REPEAT": {"pass": True}})
+        for rep in (scoped, renamed, dict(full, schema=scoped["schema"])):
+            self.assertIn(why, read(rep))
+        self.assertNotIn(why, read(full))                 # with the class keys it gets past the report, to the made-up members
+
     def test_the_census_of_readers(self):
         """The readers of ``ensemble-class-verify/1`` reports in the tree, read-ban paths excluded. A new reader must
         be added to this test with its own scoped-report case. It searches the COMMITTED tree (HEAD), so a mutant
-        mirror, which holds only this package, gives the same answer. Test files and mutant runners are not readers. The four class-verifier
-        modules WRITE the schema (each verify() builds its report) and read none; ensemble_copy_list.py is the one
-        reader, and test_ensemble_copy_list_refuses_a_scoped_report runs it on a scoped report."""
+        mirror, which holds only this package, gives the same answer. Test files and mutant runners are not readers. The six
+        class_verify modules WRITE the schema (each builds its report) and read none. The five readers are the class
+        join, ensemble_copy_list.py, version 2's assembly and its checker, and the independent projection check; each has a
+        test above on a scoped report.
+        Run it on a COMMIT: it cannot see a reader that is only in the working tree."""
         p = subprocess.run(["git", "-C", str(REPO), "grep", "-l", "-F", "ensemble-class-verify/1", "HEAD", "--", "*.py",
                             "*.sh", ":!*s5p*", ":!*ibu-coverage-*", ":!*receipts-cov2d*", ":!*t2a*", ":!*regrade-*",
                             ":!*COV2D-*", ":!*/read-*", ":!*/reads/*", ":!*/test_*.py", ":!*/mutants_*.py"], capture_output=True, text=True, check=True)
-        got = sorted(x.split("/ensemble-20261207/", 1)[-1] for x in p.stdout.split())   # HEAD:<path>, committed
-        self.assertEqual(got, ["class-verifier-20261209/class_verify_f0.py",
+        got = sorted(x.removeprefix("HEAD:").split("/ensemble-20261207/", 1)[-1] for x in p.stdout.split())   # HEAD:<path>, committed
+        self.assertEqual(got, ["class-verifier-20261209/class_join_roster139.py",
+                               "class-verifier-20261209/class_verify_central139.py",
+                               "class-verifier-20261209/class_verify_f0.py",
                                "class-verifier-20261209/class_verify_fixfree.py",
+                               "class-verifier-20261209/class_verify_ms139.py",
                                "class-verifier-20261209/class_verify_roster139.py",
                                "class-verifier-20261209/ensemble_class_verify.py",
-                               "copy-20261209/ensemble_copy_list.py"])
+                               "copy-20261209/ensemble_copy_list.py",
+                               "nd-unfolding/v2_projection_check_read.py",
+                               "nd-unfolding/v2_s1_assemble.py",
+                               "v2-assembly-checker-20261222/check_v2_assembly.py"])
 
 
 class ReportWriter(Base):

@@ -1,0 +1,7 @@
+g0 login: mode=deploy M=1b73f8adee5acbe552c529dd2dd991e3c26fd68f host=login05 start=2026-12-23T12:24:26Z
+deploy_files=106 (at most 300)
+bound: the 27 bound files in the deploy are their bytes at M
+porcelain_ignored=0
+du: 781M
+DEPLOY-OK M=1b73f8adee5acbe552c529dd2dd991e3c26fd68f deploy=/pscratch/sd/j/josephrb/protonmult-g0-20261224-deploy stage=/pscratch/sd/j/josephrb/protonmult-g0-20261224-stage files=27
+end=2026-12-23T12:25:21Z

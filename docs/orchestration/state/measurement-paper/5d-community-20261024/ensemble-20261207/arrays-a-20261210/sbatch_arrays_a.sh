@@ -32,7 +32,7 @@ for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHON
   unset "$v"
 done
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
-case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) stop "class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139 or seeds139" ;; esac
+case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|setA139b2|setA139b3|setA139b4|laterals139|periods139|periods139r|periodsfix|seeds139) ;; *) stop "class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, setA139b2, setA139b3, setA139b4, laterals139, periods139, periods139r, periodsfix or seeds139" ;; esac
 case "$PASS" in
   debug) [ "$#" -eq 5 ] || stop "the debug pass takes exactly <PW> <M> <class> debug <table>" ;;
   first|main|repeat) [ "$#" -eq 7 ] || stop "the $PASS pass takes exactly <PW> <M> <class> $PASS <table> <plan> <receipt>" ;;
@@ -46,7 +46,7 @@ if [ "$PASS" = debug ]; then
 else
   { [[ $name == ensemble-debug-* ]] || [ -e "$PW/ENS-DEBUG-PW.json" ]; } && stop "$PW is a debug PW: production never runs there"
 fi
-h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
+h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain --untracked-files=all) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
@@ -54,7 +54,7 @@ PRODS=("$DD"/producer-*)
 [ "${#PRODS[@]}" -eq 1 ] && [ -d "${PRODS[0]}" ] || stop "not exactly one producer worktree under $DD"
 PROD=${PRODS[0]}; c=${PROD##*/producer-}
 [[ $c =~ ^[0-9a-f]{40}$ ]] || stop "the producer worktree is not named by a commit"
-h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$PROD" status --porcelain) || stop "git status $c"
+h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$PROD" status --porcelain --untracked-files=all) || stop "git status $c"
 echo "producer $c head=$h porcelain=[$st]"
 [ "$h" = "$c" ] && [ -z "$st" ] || stop "producer $c is not clean at its commit"
 if [ "$PASS" = main ]; then

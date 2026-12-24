@@ -935,6 +935,18 @@ SPAN_PINS = {
     ],
 }
 
+# RETIRED (the director, STOP-FILE-1223, 2026-12-23): order 3 is closed, and these connects take any text as a token or
+# a GO. Line 2 of both, right after the shebang, refuses before anything else runs. The span pins above hold the text
+# without it. make_connect_2k.py takes this line out of its parent again and puts it into its own output.
+RETIRED = 'echo "REFUSED: retired 2026-12-23, its work is done and nobody starts it again (the director, STOP-FILE-1223)"; exit 2\n'
+
+
+def retire(text):
+    if not text.startswith("#!/bin/bash\n") or RETIRED in text:
+        raise Refused("no bash shebang on line 1, or already retired")
+    return text.replace("#!/bin/bash\n", "#!/bin/bash\n" + RETIRED, 1)
+
+
 OUTPUTS = {"eav139_order3_connect.sh": job_blocks, "eav139_order3_stage_connect.sh": stage_blocks}
 
 
@@ -956,7 +968,7 @@ def main(argv=None):
         except Refused as e:
             print(f"REFUSED {name}: {e}")
             return 2
-        texts[name] = render_power.apply(text)
+        texts[name] = retire(render_power.apply(text))
     for name, text in texts.items():
         dst = HERE / name
         if check:

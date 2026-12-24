@@ -1,0 +1,12 @@
+baseline head=2d9fa5eec2f01e45986ea2ec638b1a43eeb7cc9a rc=0 failed=[] seconds=352.5
+baseline census: clone (148, []), live (148, [])
+BASELINE PASS
+qpilot	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=26.1	login_t1.sh: the pilot submits without the quota gate
+dcap	KILLED	rc=1 by=test_deploy_stops_over_its_file_cap seconds=16.8	login_t1.sh: a deploy over its file cap accepted
+dgitver	KILLED	rc=1 by=test_deploy_stops_on_an_old_git_and_on_the_quota_before_it_clones seconds=16.3	login_t1.sh: git 2.35 accepted
+dindex	KILLED	rc=1 by=test_every_mode_stops_on_other_folders_or_a_sparse_index seconds=25.0	login_t1.sh: a sparse index accepted
+qspare	KILLED	rc=1 by=test_deploy seconds=17.4	login_t1.sh: no spare files kept
+qunder	KILLED	rc=1 by=test_a_quota_under_the_one_the_limits_were_set_on_stops seconds=13.8	login_t1.sh: a smaller quota than the limits were set on accepted
+qulp	KILLED	rc=1 by=test_deploy seconds=14.9	login_t1.sh: used counted without its display unit
+gcone	KILLED	rc=1 by=test_every_file_the_jobs_import_name_or_read_is_in_the_deploy seconds=15.6	make_t1_fleet.py: a folder the job needs left out of the CONE list
+mutants: 8 killed, 0 survived, 0 invalid, 0 undone, of 8

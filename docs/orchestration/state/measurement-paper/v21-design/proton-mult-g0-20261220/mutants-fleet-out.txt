@@ -1,0 +1,132 @@
+# mutants_g0_fleet.py --head da8c38783309699166f6832621f1ae09bf520588 (sha256 d1e50763715917793dca2366c6da11325ae155ae26b996447deb56a689265391), ops FLEET slot 1, end1=2026-12-21T18:03:11Z rc2=0 end2=2026-12-21T18:21:06Z 
+# body below is the run's stdout+stderr, verbatim
+copy-check: 18 package files = git ls-tree da8c38783309699166f6832621f1ae09bf520588
+baseline head=da8c38783309699166f6832621f1ae09bf520588 rc=0 failed=[] seconds=11.4
+baseline census: clone (59, []), live (59, [])
+BASELINE PASS
+tokfam	KILLED	rc=1 by=test_each_mode_accepts_only_its_own_token_family seconds=11.7	connect_g0.sh: a token of another mode's family accepted
+subjob	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_the_held_block_is_found_among_others,test_window_refusals seconds=10.3	connect_g0.sh: submit's window checked for no job name
+gosha	KILLED	rc=1 by=test_the_go_sha_must_be_this_file seconds=11.9	connect_g0.sh: a GO sha other than the launcher's accepted
+snap	KILLED	rc=1 by=test_a_changed_fetch_is_refused_at_the_snapshot,test_a_changed_login_is_refused_at_the_snapshot seconds=11.9	connect_g0.sh: a login or fetch off its pin sent
+linklock	KILLED	rc=1 by=test_a_linked_lock_is_refused seconds=11.8	connect_g0.sh: a symlinked window.lock read
+oneblock	KILLED	rc=1 by=test_window_refusals seconds=11.9	connect_g0.sh: two blocks with the token accepted
+firstline	KILLED	rc=1 by=test_window_refusals seconds=11.3	connect_g0.sh: the token found on a line other than the block's first
+famanchor	KILLED	rc=1 by=test_window_refusals seconds=12.3	connect_g0.sh: a families= line with trailing junk accepted
+launchby	KILLED	rc=1 by=test_window_refusals seconds=11.8	connect_g0.sh: a window past its launch_by_utc accepted
+famdash	KILLED	rc=1 by=test_a_mode_that_submits_nothing_needs_families_dash seconds=11.8	connect_g0.sh: a mode that submits nothing accepts a window with families
+famname	KILLED	rc=1 by=test_window_refusals seconds=12.7	connect_g0.sh: a window whose families do not name the job accepted
+certpipe	KILLED	rc=1 by=test_cert_refusals seconds=11.8	connect_g0.sh: ssh-keygen piped, so its rc no longer gates
+certtwice	KILLED	rc=1 by=test_cert_refusals seconds=11.8	connect_g0.sh: two Valid: lines accepted
+certshape	KILLED	rc=1 by=test_cert_refusals seconds=11.6	connect_g0.sh: a Valid: line of another shape accepted
+certmargin	KILLED	rc=1 by=test_cert_refusals seconds=11.6	connect_g0.sh: a cert with less than WALL+900 s left accepted
+tape	KILLED	rc=1 by=test_a_tape_path_in_the_snapshot_is_refused seconds=11.7	connect_g0.sh: a .tape path in the snapshot accepted
+pinsblob	KILLED	rc=1 by=test_pins_refusals seconds=11.1	connect_g0.sh: a bound file off its blob at M accepted
+pinscommit	KILLED	rc=1 by=test_pins_refusals seconds=11.2	connect_g0.sh: an M that is not a commit accepted
+checkonly	KILLED	rc=1 by=test_check_only_passes_in_every_mode seconds=11.3	connect_g0.sh: --check-only connects
+stepcert	KILLED	rc=1 by=test_the_step_rechecks_the_cert seconds=11.3	connect_g0.sh: the step does not recheck the cert
+steprc	KILLED	rc=1 by=test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=11.2	connect_g0.sh: a failed step exits 0
+fsshrc	KILLED	rc=1 by=test_a_failed_fetch_ssh_is_a_fail seconds=11.1	connect_g0.sh: a fetch whose ssh failed passes
+ftarrc	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=11.0	connect_g0.sh: a fetch with two tar_rc= lines passes
+fcount	KILLED	rc=1 by=test_fetch_pass_check_failures seconds=11.4	connect_g0.sh: a fetch whose count disagrees with the tar passes
+fmember	KILLED	rc=1 by=test_fetch_member_refusals seconds=11.6	connect_g0.sh: a tar member off the fixed list unpacked
+fmrejob	KILLED	rc=1 by=test_every_fetched_name_passes_the_launchers_member_check,test_fetch_member_refusals seconds=11.2	connect_g0.sh: another job's slurm out/err unpacked
+fmrewit	KILLED	rc=1 by=test_every_fetched_name_passes_the_launchers_member_check,test_fetch_member_refusals seconds=11.2	connect_g0.sh: a G0-root file off the fixed list unpacked
+fdotdot	KILLED	rc=1 by=test_fetch_member_refusals seconds=11.2	connect_g0.sh: a tar member with .. unpacked
+fregular	KILLED	rc=1 by=test_fetch_member_refusals seconds=11.4	connect_g0.sh: a tar member that is not a regular file unpacked
+preflight	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out seconds=11.2	connect_g0.sh: the gates line not written to preflight.txt
+tarname	KILLED	rc=1 by=test_a_fetch_that_passes_is_unpacked,test_a_renamed_member_clash_fails,test_fetch_pass_check_failures,test_the_g0_out_is_renamed_so_git_carries_it seconds=11.0	connect_g0.sh: the fetch's tar written under a name git carries
+renames	KILLED	rc=1 by=test_a_fetch_that_passes_is_unpacked,test_a_renamed_member_clash_fails,test_the_g0_out_is_renamed_so_git_carries_it seconds=11.2	connect_g0.sh: root/ members named *.out|*.err|*.log left as names git drops
+clash	KILLED	rc=1 by=test_a_renamed_member_clash_fails seconds=11.3	connect_g0.sh: a renamed member overwrites a member of that name
+dexists	KILLED	rc=1 by=test_deploy_refuses_an_existing_deploy_or_stage seconds=11.2	login_g0.sh: deploy over an existing deploy or stage
+ancestor	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=11.1	login_g0.sh: an M not on origin/main deployed
+dbound	KILLED	rc=1 by=test_deploy,test_deploy_refuses_m_off_main_and_changed_bytes seconds=11.1	login_g0.sh: deploy does not check the bound files
+dstage	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script,test_a_failing_hsi_is_recorded_and_the_job_still_goes,test_deploy,test_no_hsi_stops_before_w_and_the_sbatch,test_no_sbatch_argument_requests_gpu_debug,test_submit_accepts_a_gpu_debug_variant_and_a_node_range,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back,test_submit_readback_mismatches_cancel,test_submit_refusals seconds=10.6	login_g0.sh: deploy leaves no stage
+bhead	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit seconds=11.2	login_g0.sh: a deploy not at M accepted
+bclean	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit seconds=11.2	login_g0.sh: a dirty deploy accepted
+bsums	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=11.3	login_g0.sh: the bound files' sums not checked
+sbound	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit,test_submit_refusals seconds=11.1	login_g0.sh: submit does not check the bound files
+sstage	KILLED	rc=1 by=test_submit_refusals seconds=11.1	login_g0.sh: submit without a stage
+swexists	KILLED	rc=1 by=test_submit_refusals seconds=11.0	login_g0.sh: submit over an existing G0 root
+squeued	KILLED	rc=1 by=test_submit_refusals seconds=11.1	login_g0.sh: submit does not check the queue
+hsiexists	KILLED	rc=1 by=test_no_hsi_stops_before_w_and_the_sbatch seconds=11.4	login_g0.sh: submit without the hsi binary goes on
+hsicmd	KILLED	rc=1 by=test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.3	login_g0.sh: the hsi listing of another form
+hsidir	KILLED	rc=1 by=test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back,test_the_hsi_listing_matches_the_readers_tar seconds=11.2	login_g0.sh: the hsi listing of another directory
+hsirc	KILLED	rc=1 by=test_a_failing_hsi_is_recorded_and_the_job_still_goes seconds=11.3	login_g0.sh: hsi's rc not recorded
+hsiout	KILLED	rc=1 by=test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.3	login_g0.sh: the hsi listing not written to W
+wmode	KILLED	rc=1 by=test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.3	login_g0.sh: W created private, so the job's umask-022 files sit in a 0700 root
+queued	KILLED	rc=1 by=test_submit_refusals seconds=11.2	login_g0.sh: a second g0_proton job submitted while one is queued
+sqos	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=11.5	login_g0.sh: the submit's QOS readback widened to regular
+sargs	KILLED	rc=1 by=test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.6	login_g0.sh: the sbatch not given the deploy and M
+qos-dropped	KILLED	rc=1 by=test_no_sbatch_argument_requests_gpu_debug,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.5	login_g0.sh: no -q debug override: the header's gpu_debug request goes to sbatch
+qos-gpu-debug	KILLED	rc=1 by=test_no_sbatch_argument_requests_gpu_debug,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.5	login_g0.sh: the override requests gpu_debug by name
+qos-after-script	KILLED	rc=1 by=test_no_sbatch_argument_requests_gpu_debug,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=11.3	login_g0.sh: -q debug after the script: a script argument, not an sbatch option
+injob	KILLED	rc=1 by=test_usage_and_inside_a_job seconds=11.2	login_g0.sh: the login runs inside a job
+rbname	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=11.3	login_g0.sh: a readback with another job name kept
+rbqos	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=11.1	login_g0.sh: a readback with another QOS kept
+rbnodes	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=11.1	login_g0.sh: a readback with another node count kept
+rbtime	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=11.2	login_g0.sh: a readback with another time limit kept
+scancel	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=11.0	login_g0.sh: a mismatched job not cancelled
+sbenv	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script,test_a_failing_hsi_is_recorded_and_the_job_still_goes,test_no_sbatch_argument_requests_gpu_debug,test_submit_accepts_a_gpu_debug_variant_and_a_node_range,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back,test_submit_readback_mismatches_cancel,test_submit_refusals seconds=10.7	login_g0.sh: sbatch run in the login's environment
+nobrace	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back seconds=10.9	login_g0.sh: the body not one { ...; exit; } group: a child that reads stdin eats the script
+frecords	KILLED	rc=1 by=test_refusals_before_the_tar seconds=10.9	fetch_g0.sh: sacct with other than one record accepted
+fjobname	KILLED	rc=1 by=test_refusals_before_the_tar seconds=11.0	fetch_g0.sh: a job of another name fetched
+fjobid	KILLED	rc=1 by=test_refusals_before_the_tar seconds=11.0	fetch_g0.sh: a record of another job id fetched
+fg0out	KILLED	rc=1 by=test_tar_rc_is_tars_own,test_the_fixed_list_is_tarred_and_counted seconds=11.0	fetch_g0.sh: the G0 OUT left out of the fixed list
+fended	KILLED	rc=1 by=test_refusals_before_the_tar seconds=11.2	fetch_g0.sh: a running job fetched
+flink	KILLED	rc=1 by=test_a_linked_file_is_left_out seconds=11.0	fetch_g0.sh: a linked file tarred
+ftarrcline	KILLED	rc=1 by=test_tar_rc_is_tars_own seconds=11.2	fetch_g0.sh: tar_rc=0 printed whatever tar returned
+fsaid	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=11.3	fetch_g0.sh: the fetch count off by one
+fnames	KILLED	rc=1 by=test_a_failed_job_still_fetches_what_exists,test_a_linked_file_is_left_out,test_the_fixed_list_is_tarred_and_counted seconds=11.5	fetch_g0.sh: the file names written to stdout, into the tar stream
+finjob	KILLED	rc=1 by=test_usage_and_inside_a_job seconds=11.6	fetch_g0.sh: the fetch runs inside a job
+fslurm	KILLED	rc=1 by=test_a_failed_job_still_fetches_what_exists,test_the_fixed_list_is_tarred_and_counted seconds=11.4	fetch_g0.sh: the job's slurm out/err left out of the fixed list
+gbound	KILLED	rc=1 by=test_drift_is_refused,test_the_bound_list_is_what_the_job_reads_from_the_m_deploy seconds=11.0	make_g0_fleet.py: a playlist's manifests left unbound
+gboundgen	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_producer_failure_exits_4,test_a_python_without_uproot_stops_before_the_producer,test_the_bound_list_is_what_the_job_reads_from_the_m_deploy seconds=11.0	make_g0_fleet.py: generators.tsv left unbound
+jwroot	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert,test_w_must_hold_exactly_the_hsi_listing seconds=7.7	sbatch_g0.sh: a job without the login's G0 root goes on
+jwhsi	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert,test_w_must_hold_exactly_the_hsi_listing seconds=7.6	sbatch_g0.sh: a job without the hsi listing goes on
+jwonly	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert,test_w_must_hold_exactly_the_hsi_listing seconds=7.8	sbatch_g0.sh: a G0 root holding more than the hsi listing accepted
+jhead	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_deploy_must_be_at_m_and_clean,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.9	sbatch_g0.sh: a deploy not at M accepted
+jclean	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_deploy_must_be_at_m_and_clean,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.9	sbatch_g0.sh: a dirty deploy accepted
+jlocal	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_guards,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.9	sbatch_g0.sh: a run outside Slurm without the local flag accepted
+jcluster	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_guards,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.9	sbatch_g0.sh: a local test may name a cluster selected set
+jimport	KILLED	rc=1 by=test_a_python_without_uproot_stops_before_the_producer,test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.7	sbatch_g0.sh: a python without uproot goes on to the producer
+jisolated	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_producer_failure_exits_4,test_a_python_without_uproot_stops_before_the_producer,test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.6	sbatch_g0.sh: the producer run without -I
+jselset	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.8	sbatch_g0.sh: the producer given another selected set
+jhsiarg	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.6	sbatch_g0.sh: the producer given another hsi file
+jrc	KILLED	rc=1 by=test_a_producer_failure_exits_4,test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.8	sbatch_g0.sh: a failed producer reads PRODUCED
+jsums	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_step_sends_the_hashed_login_and_records_the_out,test_check_only_passes_in_every_mode,test_pins_refusals,test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed,test_the_held_block_is_found_among_others,test_the_step_rc_is_the_exit,test_the_step_rechecks_the_cert seconds=7.9	sbatch_g0.sh: the G0 OUT left out of SHA256SUMS
+grender	KILLED	rc=1 by=test_drift_is_refused seconds=11.2	make_g0_fleet.py: the launcher left unrendered
+gcheck	KILLED	rc=1 by=test_drift_is_refused seconds=11.6	make_g0_fleet.py: --check passes on drift
+gcrlf	KILLED	rc=1 by=test_a_carriage_return_refuses_and_writes_nothing seconds=11.2	make_g0_fleet.py: a carriage return in a pinned file accepted
+mutants: 93 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 93
+
+# --validate at cb0e697acdf65e7fdfc529e2b8848b627cc92503 (G0-LSTAT-1221: pin-only launcher change, no rerun of the 93), ops FLEET slot 1, rc2=0 end2=2026-12-21T18:46:06Z verbatim:
+validate: 93 of 93 mutants apply exactly once
+# --validate at d61d0c1751697bec66d2635e07920ca2905b1c4e (only the launcher's pins changed; no rerun of the 93, director 2026-12-23), rc=0 end=2026-12-23T10:47:36Z verbatim:
+validate: 93 of 93 mutants apply exactly once
+# --only of the login's 10 at f18066dc326b9a107da74ca226ffc3889b9be267 (the sparse deploy), 2026-12-23, verbatim:
+copy-check: 22 package files = git ls-tree f18066dc326b9a107da74ca226ffc3889b9be267
+baseline head=f18066dc326b9a107da74ca226ffc3889b9be267 rc=0 failed=[] seconds=14.2
+baseline census: clone (61, []), live (61, [])
+BASELINE PASS
+dexists	KILLED	rc=1 by=test_deploy_refuses_an_existing_deploy_or_stage seconds=13.2	login_g0.sh: deploy over an existing deploy or stage
+ancestor	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=12.8	login_g0.sh: an M not on origin/main deployed
+dbound	KILLED	rc=1 by=test_deploy,test_deploy_refuses_m_off_main_and_changed_bytes seconds=12.5	login_g0.sh: deploy does not check the bound files
+dsparse	KILLED	rc=1 by=test_deploy_holds_only_the_package_and_the_manifests seconds=12.6	login_g0.sh: the whole repository deployed
+dmax	KILLED	rc=1 by=test_deploy_stops_above_its_file_limit seconds=13.4	login_g0.sh: no limit on the deploy's files
+dstage	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script,test_a_failing_hsi_is_recorded_and_the_job_still_goes,test_deploy,test_no_hsi_stops_before_w_and_the_sbatch,test_no_sbatch_argument_requests_gpu_debug,test_submit_accepts_a_gpu_debug_variant_and_a_node_range,test_submit_lists_the_tar_dir_then_sends_the_job_and_reads_it_back,test_submit_readback_mismatches_cancel,test_submit_refusals seconds=12.1	login_g0.sh: deploy leaves no stage
+bhead	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit seconds=12.8	login_g0.sh: a deploy not at M accepted
+bclean	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit seconds=12.3	login_g0.sh: a dirty deploy accepted
+bsums	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=12.7	login_g0.sh: the bound files' sums not checked
+sbound	KILLED	rc=1 by=test_a_dirty_or_moved_deploy_is_refused_at_submit,test_submit_refusals seconds=15.0	login_g0.sh: submit does not check the bound files
+mutants: 10 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 10
+# --only of 3 at cd950aac4d181917c4745ba2224304bf16f4b1d4 (NERSC-STOP, the list), 2026-12-23, verbatim:
+copy-check: 23 package files = git ls-tree cd950aac4d181917c4745ba2224304bf16f4b1d4
+baseline head=cd950aac4d181917c4745ba2224304bf16f4b1d4 rc=0 failed=[] seconds=16.1
+baseline census: clone (62, []), live (62, [])
+BASELINE PASS
+stopfile	KILLED	rc=1 by=test_the_stop_file_refuses_every_mode seconds=14.3	connect_g0.sh: the NERSC-STOP file ignored
+snap	KILLED	rc=1 by=test_a_changed_fetch_is_refused_at_the_snapshot,test_a_changed_login_is_refused_at_the_snapshot seconds=13.0	connect_g0.sh: a login or fetch off its pin sent
+gboundgen	KILLED	rc=1 by=test_a_good_run_produces_and_records,test_a_producer_failure_exits_4,test_a_python_without_uproot_stops_before_the_producer,test_the_bound_list_is_what_the_job_reads_from_the_m_deploy seconds=13.8	make_g0_fleet.py: generators.tsv left unbound
+mutants: 3 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 3
+# --validate at 68e94247be2f362624a45fcd29ff2ad90ac30ece, verbatim:
+validate: 96 of 96 mutants apply exactly once

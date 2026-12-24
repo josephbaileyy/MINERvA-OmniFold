@@ -1,0 +1,72 @@
+  fired  dropped strike                       -> P3 \dead multiset changed: lost {'0.406': 1}, added {}
+  fired  dropped record paragraph             -> P5 RECORD paragraph not verbatim in the records closure: "\\paragraph{Conditioning.} The common labe
+  fired  edited record paragraph              -> P5 RECORD paragraph not verbatim in the records closure: '\\paragraph{Test-suite discipline: what th
+  fired  record paragraph left in the note    -> P5 RECORD paragraph still printed in the posted note: '\\paragraph{Test-suite discipline: what the p
+  fired  renamed tag (every occurrence)       -> P2 tag joint-5d missing from the records' app_provenance.tex
+  fired  lost repository path                 -> P4 repository path docs/orchestration/state/next-preparation-20261009/d-id/REPORT.md missing from th
+  fired  G label left in the note             -> P1 record label tab:prov-paths is still defined in the posted note (sec_intro.tex)
+  fired  J label left in the note             -> P1 record label app:history-errata is still defined in the posted note (sec_intro.tex)
+  fired  record label defined twice in the records -> P1 label tab:prov-paths defined 2 times over note+records (want exactly 1)
+  fired  struck value in the note             -> P3 the posted note's closure still strikes values: {'sec_intro.tex': ['9.876']}
+  fired  lost records pointer                 -> P6 app_history.tex: 1 pointer(s) to tag retracted-values before, 0 after (NoteRecords2026 citation i
+  fired  lost records pointer (moved file key) -> P6 app_release.tex: 1 pointer(s) to tag z-projection before, 0 after (NoteRecords2026 citation in th
+  fired  false ledger probe                   -> P7 ledger row L99: probe N:sec_intro.tex::'this sentence is not printed anywhere' does not hold
+  fired  unlisted tag citation added          -> P8 sec_intro.tex: 1 citation(s) of tag:flux-index now, 0 at THIN_BASE 1ce68061, and the ledger lists
+  fired  unlisted heading citation added      -> P8 sec_intro.tex: 1 citation(s) of head:superseded values: retired material now, 0 at THIN_BASE 1ce6
+  fired  unlisted whole-document citation added -> P8 sec_intro.tex: 1 citation(s) of (whole) now, 0 at THIN_BASE 1ce68061, and the ledger lists 0 addi
+  silent listed tag citation added (silent)   -> no failure
+  fired  listed addition not printed          -> P8 sec_intro.tex: the ledger lists 1 addition(s) of tag:flux-index, but only 0 citation(s) beyond th
+  fired  listed addition of a tag the records lack -> P7 ledger row L98: A:sec_intro.tex::\texttt{flux-indexx}: tag flux-indexx is not a tag of app_proven
+  fired  listed drop still printed            -> P8 sec_intro.tex: the ledger lists 1 drop(s) of tag:flux-index, but only 0 of the 0 citation(s) at T
+  fired  listed drop of a tag the records lack -> P7 ledger row L98: D:sec_intro.tex::\texttt{coverage-fixed-truths}: tag coverage-fixed-truths is not
+  fired  listed drop whose tag left the records -> P7 ledger row L98: D:sec_intro.tex::\texttt{flux-index}: tag flux-index is not a tag of app_provenan
+  fired  listed drop of a heading the records lack -> P7 ledger row L98: D:sec_intro.tex::superseded values: retired materials: 'retired materials' is no 
+  fired  listed move from a file without it   -> P8 ledger row L98: M:part1_intro.tex>sec_intro.tex moves tag:flux-index, but part1_intro.tex had no 
+  fired  repeated record drifts from its row  -> P9 App. G entry flux-index does not contain its table row's record cell: '\\texttt{KNOWN\\_ISSUES.md
+  fired  added entry deleted                  -> P9 tag flux-index is cited by the posted note or recorded as an added entry, but has no full-width A
+  fired  added entry's label renamed          -> P9 tag july-sweep is cited by the posted note or recorded as an added entry, but has no full-width A
+  fired  record put into a row with a broken cell -> P9 App. G entry flux-repair does not contain its table row's record cell: 'a planted record'
+  fired  table row that no longer parses      -> P9 the App. G table row of flux-index did not parse into cells
+  fired  unrecorded pointer edit              -> P5 RECORD paragraph not verbatim in the records closure: '\\paragraph{From \\S\\ref{sec:invert}, ran
+  silent recorded pointer edit (control)      -> no failure
+  fired  R-EDIT row with a wrong old digest   -> P5 R-EDIT row R-EDIT-90: old digest 0000000000000000000000000000000000000000000000000000000000000000
+  fired  R-EDIT new text not the row's        -> P5 R-EDIT row R-EDIT-90: the edited paragraph is not the row's new text: its digest is 1a3bda28c1e42
+  fired  recorded word change                 -> P5 R-EDIT row R-EDIT-90: the edit changes more than pointer tokens: 'deficiency at $N\\le n$.} After
+  fired  recorded number change               -> P5 R-EDIT row R-EDIT-90: the edit changes more than pointer tokens: '($N=50$ replicas, $n=205$ bins)
+  fired  recorded pointer deletion            -> P5 R-EDIT row R-EDIT-90: the edit deletes or adds pointer tokens: reference 1 -> 0, section sign 1 -
+  fired  recorded pointer insertion           -> P5 R-EDIT row R-EDIT-90: the edit deletes or adds pointer tokens: reference 1 -> 2, section sign 1 -
+  fired  deleted paragraph with a row         -> P5 R-EDIT row R-EDIT-90: base paragraph 563a9d281efc5a414f7dce781a681fb7238411b2314fd4cdfe279228c312
+  fired  R-EDIT row, paragraph unchanged      -> P5 R-EDIT row R-EDIT-90: stale: base paragraph 563a9d281efc5a414f7dce781a681fb7238411b2314fd4cdfe279
+  silent recorded fix (control)               -> no failure
+  fired  R-FIX row with no authority          -> P5 R-FIX row R-FIX-90: no authority: an R-FIX must name the decision record that rules it
+  fired  R-FIX naming a missing decision record -> P5 R-FIX row R-FIX-90: its authority names no existing decision record: 'DECISION-20991231-nobody-no
+  fired  R-FIX row with a wrong old digest    -> P5 R-FIX row R-FIX-90: old digest 0000000000000000000000000000000000000000000000000000000000000000 i
+  fired  R-FIX new text not the row's         -> P5 R-FIX row R-FIX-90: the edited paragraph is not the row's new text: its digest is a9f317cd8e93818
+  fired  deleted paragraph with an R-FIX row  -> P5 R-FIX row R-FIX-90: base paragraph 563a9d281efc5a414f7dce781a681fb7238411b2314fd4cdfe279228c312f4
+  fired  R-FIX row, paragraph unchanged       -> P5 R-FIX row R-FIX-90: stale: base paragraph 563a9d281efc5a414f7dce781a681fb7238411b2314fd4cdfe27922
+  silent recorded rename (control)            -> no failure
+  fired  R-RENAME with an extra word changed  -> P5 R-RENAME row R-RENAME-90: the paragraph differs from the base with map T-90 applied: '\\paragraph
+  killed mutant (rename map applied in reverse order) by plant 'R-RENAME map applied out of order'
+  fired  R-RENAME map applied out of order    -> P5 R-RENAME row R-RENAME-90: the paragraph differs from the base with map T-90 applied: 'gap at $N\\
+  fired  R-RENAME map with an unused entry    -> P5 R-RENAME map T-90: entry 2 ('no such words here' -> 'none') changes none of its rows
+  fired  R-RENAME paragraph edited outside the map -> P5 R-RENAME row R-RENAME-90: the paragraph differs from the base with map T-90 applied: '\\paragraph
+  fired  R-RENAME row naming no map           -> P5 R-RENAME row R-RENAME-90: no map 'T-99' in records-rename-maps.tsv
+  silent superseded rename (control)          -> no failure
+  fired  renamed paragraph edited, no R-FIX   -> P5 R-RENAME row R-RENAME-90: no records paragraph has the row's new digest 94ceebecec95dd07e0b23f0bb
+  killed mutant (clause (1) dropped: any R-FIX supersedes) by plant 'R-RENAME superseded by an R-FIX that does not hold'
+  fired  R-RENAME superseded by an R-FIX that does not hold -> P5 R-RENAME row R-RENAME-90: no records paragraph has the row's new digest 94ceebecec95dd07e0b23f0bb
+  killed mutant (clause (2) dropped) by plant 'R-FIX that reverts the rename'
+  fired  R-FIX that reverts the rename        -> P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes the rename (map T-90: an 
+  killed mutant (clause (2) without its old-string half) by plant 'R-FIX that keeps the renamed and the old words'
+  fired  R-FIX that keeps the renamed and the old words -> P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes the rename (map T-90: an 
+  killed mutant (clause (2) without its new-string half) by plant 'R-FIX that drops the renamed words'
+  fired  R-FIX that drops the renamed words   -> P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes the rename (map T-90: an 
+  killed mutant (only the last R-FIX row per base paragraph) by plant 'split: the first R-FIX reverts, the last carries the rename'
+  fired  split: the first R-FIX reverts, the last carries the rename -> P5 R-RENAME row R-RENAME-90: superseded by an R-FIX whose paragraph undoes the rename (map T-90: an 
+  silent split: both paragraphs carry the rename (control) -> no failure
+  killed mutant (clause (2) on the base alone (chained)) by plant 'chained map, fix keeps the final rename (control)'
+  silent chained map, fix keeps the final rename (control) -> no failure
+  killed mutant (clause (2) on the base alone (old in new)) by plant 'map entry whose new string contains its old one, fix keeps it (control)'
+  silent map entry whose new string contains its old one, fix keeps it (control) -> no failure
+  fired  R-EDIT digest message          -> two distinct full digests: 1120b9 vs 1120b0
+RECORDS-MOVE SELF-TEST :: PASS (delivered move silent: True; 54 of 54 planted defects fired their probe; 8 of 8 listed drops and recorded pointer edits or fixes stayed silent)

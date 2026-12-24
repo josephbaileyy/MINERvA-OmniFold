@@ -1,0 +1,10 @@
+login env: PYTHONPATH unset here
+host=login31 start=2026-12-23T09:59:18Z PW=/pscratch/sd/j/josephrb/met139-20261223T064712Z job=met_main
+squeue: [63749249 ll5d139_calib PENDING;]
+m5425                  1.9            10100.0       426.1      10100.0
+scratch: [19579613452 9112467 1895223028 887533] KiB used, files used, KiB free, files free
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+squeue: [63749249 ll5d139_calib PENDING;]
+63750897|met_main|PENDING
+SUBMITTED job=63750897 PW=/pscratch/sd/j/josephrb/met139-20261223T064712Z
+end=2026-12-23T09:59:33Z rc=0

@@ -1,0 +1,2 @@
+[g0] job=63756298 host=nid001005 M=1b73f8adee5acbe552c529dd2dd991e3c26fd68f W=/pscratch/sd/j/josephrb/protonmult-g0-20261224 start=2026-12-23T12:29:17Z
+[g0] the producer ended rc=1 end=2026-12-23T12:33:12Z

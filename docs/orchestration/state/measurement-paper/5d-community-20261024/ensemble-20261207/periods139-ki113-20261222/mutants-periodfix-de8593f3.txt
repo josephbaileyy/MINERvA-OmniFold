@@ -1,0 +1,38 @@
+# the 34 wrapper mutants at de8593f3cd8af7f7a8f74218eeddd328e27d8a4b, 2026-12-22 (ops slot; ended 06:36:22Z); the wrapper, its test and this runner are byte-identical at 4cca1c45
+HEAD de8593f3cd8af7f7a8f74218eeddd328e27d8a4b
+BASELINE rc=0 ran=24 
+KILLED PF-edf-bytes-any ran=24 test_other_ens_data_fix_bytes_stop test_the_route_runs_the_pinned_ens_data_fix
+KILLED PF-edf-path-any ran=24 test_the_route_runs_the_pinned_ens_data_fix
+KILLED PF-edf-already-replaced ran=24 test_the_route_runs_the_pinned_ens_data_fix
+KILLED PF-edf-lookup-unchecked ran=24 test_the_route_runs_the_pinned_ens_data_fix
+KILLED PF-edf-swapper-unchecked ran=24 test_the_route_runs_the_pinned_ens_data_fix
+KILLED PF-main-no-check ran=24 test_other_ens_data_fix_bytes_stop
+KILLED PF-row-count ran=24 test_a_release_without_exactly_that_tape_row_refuses
+KILLED PF-row-class ran=24 test_a_release_without_exactly_that_tape_row_refuses
+KILLED PF-row-tape ran=24 test_a_release_without_exactly_that_tape_row_refuses
+KILLED PF-row-tape-file ran=24 test_a_release_without_exactly_that_tape_row_refuses
+KILLED PF-stage-dir-symlink ran=24 test_a_symlink_or_a_non_file_refuses
+KILLED PF-stage-file-symlink ran=24 test_a_symlink_or_a_non_file_refuses
+KILLED PF-stage-not-regular ran=24 test_a_symlink_or_a_non_file_refuses
+KILLED PF-stage-oserror ran=24 test_a_symlink_or_a_non_file_refuses test_refusals
+KILLED PF-ref-path ran=24 test_refusals
+KILLED PF-ref-sha-recorded ran=24 test_refusals
+KILLED PF-ref-sha-from-val ran=24 test_refusals
+KILLED PF-ref-bytes ran=24 test_refusals
+KILLED PF-ref-reread ran=24 test_the_staged_bytes_become_a_private_copy_read_once
+KILLED PF-ref-no-copy ran=24 test_the_staged_bytes_become_a_private_copy_read_once
+KILLED PF-member-any ran=24 test_another_class_or_product_refuses test_another_class_stops_before_the_runner
+KILLED PF-member-one-more ran=24 test_another_class_or_product_refuses test_the_30_are_the_release_s_bootstrap_period_products
+KILLED PF-member-one-fewer ran=24 test_both_modes_run_with_the_lookup_and_digest_then_restore test_the_30_are_the_release_s_bootstrap_period_products
+KILLED PF-val-any-member ran=24 test_the_fix_validation_is_the_one_staged_member_at_135
+KILLED PF-val-any-reference ran=24 test_the_fix_validation_is_the_one_staged_member_at_135
+KILLED PF-val-any-def ran=24 test_the_fix_validation_is_the_one_staged_member_at_135
+KILLED PF-free-any-def ran=24 test_a_reference_free_member_is_def_139
+KILLED PF-no-argv ran=24 test_no_argv_refuses
+KILLED PF-digest-missing ran=24 test_a_validation_that_did_not_run_through_this_route_refuses test_both_modes_run_with_the_lookup_and_digest_then_restore test_the_wrapper_digests_gain_exactly_this_file
+KILLED PF-digest-alone ran=24 test_the_wrapper_digests_gain_exactly_this_file
+KILLED PF-no-lookup ran=24 test_both_modes_run_with_the_lookup_and_digest_then_restore
+KILLED PF-no-swapper ran=24 test_another_class_stops_before_the_runner test_both_modes_run_with_the_lookup_and_digest_then_restore
+KILLED PF-not-restored ran=24 test_a_runner_that_dies_still_restores test_another_class_stops_before_the_runner test_both_modes_run_with_the_lookup_and_digest_then_restore test_other_ens_data_fix_bytes_stop test_the_route_runs_the_pinned_ens_data_fix test_the_wrapper_digests_gain_exactly_this_file
+KILLED PF-restored-on-success-only ran=24 test_a_runner_that_dies_still_restores test_another_class_stops_before_the_runner test_both_modes_run_with_the_lookup_and_digest_then_restore test_other_ens_data_fix_bytes_stop test_the_route_runs_the_pinned_ens_data_fix test_the_wrapper_digests_gain_exactly_this_file
+RESULT 34/34 killed; not killed []; clone clean True

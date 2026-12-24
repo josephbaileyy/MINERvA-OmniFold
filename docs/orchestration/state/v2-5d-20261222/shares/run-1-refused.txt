@@ -1,0 +1,16 @@
+start 2026-12-23T10:20:49Z
+program 44bee0c28fcb8154711bb81d466b3e86226262cd1d0a0e104356df8cb3504ffe at 0f782289fe541adcc3135a2bfd334da093228b95
+Traceback (most recent call last):
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 156, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 141, in main
+    result = compute(*load(root / RECORD))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 112, in compute
+    need(near(total["f"][0], total["g"][0] * (1 + jt["added_share"][0]), 1e-9), "TOT: the added events")
+  File "/home/agent/dn-v2-text/nd-unfolding/v2_regional_shares.py", line 41, in need
+    raise Refused(what)
+Refused: TOT: the added events
+exit 1
+end 2026-12-23T10:20:49Z

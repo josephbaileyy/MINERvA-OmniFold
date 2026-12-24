@@ -1,0 +1,18 @@
+host=login37 start=2026-12-22T07:10:38Z
+DD /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA-20261222T033732Z/deploy
+CHILD producer-1a08792570e688c0ff428a5d0c57848559b49531 dir file-.git
+COUNT producer-1a08792570e688c0ff428a5d0c57848559b49531 1147 107
+DIRTY producer-1a08792570e688c0ff428a5d0c57848559b49531 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 15356 1820
+DIRTY wrapper 0
+HEAD b01d197d9b6fb9be3eaedec4fcf3843acd704602
+DD /pscratch/sd/j/josephrb/ensemble-arraysa-setA-20261222T043847Z/deploy
+CHILD producer-1a08792570e688c0ff428a5d0c57848559b49531 dir file-.git
+COUNT producer-1a08792570e688c0ff428a5d0c57848559b49531 1147 107
+DIRTY producer-1a08792570e688c0ff428a5d0c57848559b49531 0
+CHILD wrapper dir dir-with-.git
+COUNT wrapper 15356 1820
+DIRTY wrapper 0
+HEAD b01d197d9b6fb9be3eaedec4fcf3843acd704602
+end=2026-12-22T07:10:58Z rc=0
