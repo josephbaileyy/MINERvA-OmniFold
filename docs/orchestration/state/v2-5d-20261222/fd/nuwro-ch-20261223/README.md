@@ -23,6 +23,8 @@ Below 0.7 GeV/c, NuWro on hydrocarbon lies above the result in R03 (+6.1%) and R
 - `fd_g_readout.json`: the readout that the figure and the deposit file are made from, with NuWro's entry on hydrocarbon. The other four entries are unchanged.
   `v2_fived16_figure.py` reads it once NuWro is marked there as hydrocarbon.
 - `predictions-reference.json`: the prediction file for the deposit candidate, made from that readout. Nothing in `with-vf/deposit-candidate/` was changed.
+- `deposit/predictions-reference.json` (sha256 `827803bbb0b6d58b9b0078e90143ca8a4e9589d384da0784f2f03a4c30c58a5e`): the same file for the public package, without two pointers to our own records in GiBUU's `label`.
+  Every number and every other text is unchanged.
 
 ## The two questions about the run
 

@@ -84,7 +84,7 @@ def main(argv=None) -> int:
     if (filled, other) != (want["completeness"]["fine_cells_with_events"], want["completeness"]["fine_cells_that_differ_from_1"]):
         raise M.Stop("STOP the array and the record don't belong together")
     constants, events = shared(a.weights_dir)
-    meta = {"schema": "grid139/1", "status": "PRELIMINARY", "definition": "139.57 MeV", "axes": ["pT", "p_parallel", "E_avail", "q3", "W"],
+    meta = {"schema": "grid139/1", "status": "PRELIMINARY until it is published", "definition": "139.57 MeV", "axes": ["pT", "p_parallel", "E_avail", "q3", "W"],
             "event_file_sha256": events, "event_key": "(event_file_sha256, entry): entry is the row's index in that file; it is not a physical event number",
             "units": {"edges": "GeV or GeV/c", "flux": "neutrinos per m^2 per POT, one value for each pT bin", "volume": "product of the five bin widths", "cm2_per_m2": "cm^2 per m^2", "data_pot": "POT"},
             "fine_index": "position in completeness, volume and fine_to_cell with the last axis fastest; -1 means that q3 or W is undefined and the event is in no cell",

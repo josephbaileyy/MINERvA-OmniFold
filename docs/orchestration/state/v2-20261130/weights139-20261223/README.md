@@ -29,7 +29,7 @@ repository; Joseph decides about their release. No NERSC step was needed.
 
 ## Grid, constants and completeness in one file
 
-`grid139.npz`, sha256 `947cdde018bfbeecd523c9a668f76d16bd066e63c42dfd349a8d5572703a8446`, holds everything that turns the released weights into cross sections. PRELIMINARY, like everything here.
+`grid139.npz`, sha256 `771947bd88380568e8385137514fd25b9e575861050c82dee272103fcc4c9243`, holds everything that turns the released weights into cross sections. PRELIMINARY, like everything here.
 `constants.npz` (`d2aac066…`) isn't needed beside it.
 
 - **Copied from `constants.npz`, bit for bit:** `edges_0` to `edges_4`, `flux`, `data_pot`, `n_nucleons`, `cm2_per_m2`, `volume`, `fine_to_cell`. Each is the one that version 2 uses:
