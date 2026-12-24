@@ -11180,6 +11180,7 @@ docs/orchestration/state/ibu-limits-bc-20261224/c-check.json.txt	tracked	MACHINE
 docs/orchestration/state/ibu-limits-bc-20261224/mutants-b139.txt	tracked	MACHINE	state-artifact	ibu-limits-bc-20261224		generated		exact-path-only	yes
 docs/orchestration/state/ibu-limits-bc-20261224/mutants.txt	tracked	MACHINE	state-artifact	ibu-limits-bc-20261224		generated		exact-path-only	yes
 docs/orchestration/state/ibu-limits-bc-20261224/note139.json.txt	tracked	MACHINE	state-artifact	ibu-limits-bc-20261224		generated		exact-path-only	yes
+docs/orchestration/state/ibu-trace-20261223/COUNTING-PROPOSAL.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/copy/README.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/copy/connect_ibutrace.sh	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/copy/fetch_ibutrace.sh	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
@@ -11191,6 +11192,7 @@ docs/orchestration/state/ibu-trace-20261223/copy/tests/mutants_ibutrace.py	track
 docs/orchestration/state/ibu-trace-20261223/copy/tests/test_ibutrace.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/copy/unpack_ibutrace.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/counting-own/PLAN.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
+docs/orchestration/state/ibu-trace-20261223/counting-own/RESULT.md	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/counting-own/own_change.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/counting-own/run/own.json	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/counting-own/run/run-record.txt	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes

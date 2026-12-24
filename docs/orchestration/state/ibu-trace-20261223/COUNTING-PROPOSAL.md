@@ -1,0 +1,64 @@
+# Proposal: how the note's 2D binned IBU should count events
+
+ibu-chi, 24 December 2026, for the director and director-note (due 12 January 2027). It answers the director's three questions. It changes no result and no text: that takes a decision.
+
+## In short
+1. **Counting:** use both rules of MINERvA's released code, R and N. The paper's own efficiency figure supports both.
+2. **Our own result:** we count differently from MINERvA there too. In the separate 2D unfolding, R changes the total by -0.5% and one bin by up to -5.5%. For the reported result this isn't measured.
+3. **To repeat:** nothing at NERSC, if only the comparison with the published result changes. That is what I propose. Repeating the tests at the two GENIE tunes as well would take roughly 30 node-hours.
+
+- **R:** selected muon-neutrino CC events outside the phase space (true vertex outside the fiducial volume, or a true muon outside the angle and momentum limits) count as signal. We subtract them as background.
+- **N:** the efficiency counts selected events wherever they are reconstructed, also outside the reported range.
+
+## 1. Which counting, and on what evidence
+| evidence | R | N |
+|---|---|---|
+| the 2021 paper's text | yes: its efficiency and its background only fit R | not mentioned |
+| MINERvA's released code | yes | yes |
+| the paper's Fig. 5 against our simulation, counted each way | needed in all 190 bins that can tell | needed in all 20 bins that can tell |
+
+- **Only both rules together agree with Fig. 5:** 204 of the 205 bins agree within the plan's limit of 0.0075. With our present counting, none of the 191 bins outside the p|| 40-60 column does.
+- **The distance from the published result plays no part in this choice.** R alone would give a slightly smaller one (0.195 per bin against 0.205).
+- **What stays open:** the released code is a tutorial tuned to the paper's efficiency, not the paper's own production code. The paper doesn't mention N. Asking MINERvA would be Joseph's decision; I don't think that it is needed.
+
+Records: `trace/COUNTING-2021.md`, `fig5/RESULT.md`.
+
+**What the note could then say:** our 2D binned IBU follows the published measurement's procedure (binned IBU, ten iterations, the same bins, and its way of counting), on our own simulation. Its distance from the published result is 0.21 per bin under the published covariance, against 0.54 now. Not "identical": what remains has no single place (`trace/RESULT.md`). Three things could cause it, and none was tested: the muon momentum scale, the flux shape above 20 GeV, and the simulation behind the response.
+
+## 2. Does this touch our own result?
+**Yes, the same choice is in it.** Both our reported result and the separate 2D unfolding subtract the events of R as background. They are about 2.7% of the selected events (`trace/COUNTING-2021.md`). N has no counterpart in OmniFold.
+
+**How much, measured with the separate 2D unfolding** (`counting-own/RESULT.md`): the total falls by 0.5% and the median bin changes by 0.5%. Two of the 205 bins change by more than half of the published uncertainty, none by more than all of it. Its distance from the published result grows from 2.12 to 2.21 per bin. So the counting doesn't explain why our result and the published one differ.
+
+**Both ways are valid.** They define the same cross section. Subtracting takes the size of these events from the simulation; counting them as signal lets the data scale them. So I propose no change of our own result.
+
+**What isn't known:** the size for the reported result, and for E_avail, q3 and W. Measuring it needs a new pass over the event files, because the saved ones don't have the true E_avail, q3 and W of these events, and then one more central unfolding. If the note says anything about the size, it should name the 2D unfolding.
+
+## 3. What would have to be repeated
+**A. Only the comparison with the published result (proposed).** The IBU of Sec. 5.1 and App. A.4 takes both rules. The tests at the two GENIE tunes keep our present counting. There, IBU is compared with OmniFold, and both should count alike.
+
+| item | work | computing |
+|---|---|---|
+| distance per bin (0.54) and the IBU curve of the figure in App. A.4 | from saved files | minutes at home |
+| IBU passed back through the detector: "2 bins" in Sec. 5.1, one row of the table in App. A.4 | needs the list of moved events, which is only at NERSC. It is one of the two files in the copy planned for the first week of January | minutes at home |
+| control: the November run gives both again | done | none |
+
+**B. The tests at the two tunes too.** The pseudo-data and the variations need weights for the moved events that nobody has saved.
+
+| item | basis | node-hours |
+|---|---|---|
+| binned IBU on 600 pseudo-experiments | job 61924744: one node for 7 h 27 min | 7.5 |
+| pseudo-data with the moved events | at most the earlier test's 6.89 before its main runs | up to 7 |
+| IBU's covariance, about 485 variations | 3 min 37 s on half a node each | about 15 |
+| a new pass over the event files with all weights | the November pass took 0.008 with central weights only | small, not measured |
+
+Together about 30 node-hours, and by earlier experience one to two weeks of review. **I don't propose B:** it would answer a question about IBU alone, and the note's sentence compares two methods.
+
+## 4. What changes in the text under A
+- **Sec. 5.1:** the sentence that our binned IBU is closer to the published result stays true. It should say that it counts as the published measurement does. "In 2 bins" is made again.
+- **Sec. 6:** "Our 2D binned IBU, fitted to the same muon counts, reproduces them" rests on the same number, so it is checked again.
+- **App. A.4:** 0.54 becomes 0.21; the figure's IBU curve and the table's row are made again; and the sentences on the counting are rewritten: the IBU follows the published counting, our results subtract these events, and with our present counting the IBU has 0.54.
+- **Sec. 3 and 4.1** (statistical covariance, spread and bias at the two tunes, joint test): no number changes. One half-sentence says that the IBU there counts as our result does.
+- **Records document,** the part on the comparison with the published result: 0.20 there is R alone; with both rules it is 0.21.
+
+Not for version 2, by the director's ruling. director-note decides the wording.
