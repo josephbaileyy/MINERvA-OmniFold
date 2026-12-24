@@ -22,9 +22,10 @@ Not measured: writing the weight files, about 2.1 GiB, which one process does be
 | `nd-unfolding/prior_norm/sbatch_pn.sh` | the job |
 | `fetch_remote.sh` | the read-only fetch: logs, times, sizes and, only if the job wrote DONE, the four products and `weights.json` as base64 (about 0.5 MB) |
 | `unpack.py` | writes the fetched files at home and checks their checksums; it opens none |
-| `mk_pn.py`, `connect_pn139.sh` | the launcher and its generator: small139-20261222's, with its name, title and two checksums changed |
+| `mk_pn.py`, `connect_pn139.sh` | the launcher and its generator: small139-20261222's, with its name, title, output folder and two checksums changed. It also refuses while the hub's `NERSC-STOP` file exists |
 
-**Fill in once the programs are on main:** `C` in `submit_remote.sh`, then `python3 -B mk_pn.py --repo <clone>`. **Tests:** `python3 -B tests/test_pn_launch.py`, under a minute.
+**The programs:** the job runs main at `78402054dbded38269a5b4b28eef68069ce868d1` (#2896). After a change to a script: `python3 -B mk_pn.py --repo <clone>`.
+**Tests:** `python3 -B tests/test_pn_launch.py`, under a minute; they take the programs from that commit.
 
 **The fence:** the job doesn't start beside `cov2d*`, `small139*`, `purity139*` or `met_*` jobs. Some of those stop if an input's access time moves while they copy it. This job doesn't move it: it copies its three inputs into the node's memory with O_NOATIME and reads only the copies. The fence stays as a second safeguard.
 
