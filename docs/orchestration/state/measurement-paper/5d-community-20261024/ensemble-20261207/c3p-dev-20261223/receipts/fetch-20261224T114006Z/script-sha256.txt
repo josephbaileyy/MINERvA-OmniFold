@@ -1,0 +1,1 @@
+e7e3a8e8b1194c86ada81a1dc839df7273b3dec3a0741158cd63b72e65c5e39f  /tmp/claude-1000/s/451307406418/scratchpad/run-c3pp/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c3p-dev-20261223/fetch_products.sh (sent as its verified snapshot)
