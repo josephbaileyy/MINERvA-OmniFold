@@ -1,0 +1,102 @@
+host=login04 start=2026-12-24T01:28:42Z root=/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z stage=smoke
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NNodes|NodeList|MaxRSS
+63792870|c3pdev_smoke|m3246_g|gpu_regular|COMPLETED|0:0|2026-12-23T17:02:21|2026-12-23T17:22:56|1235|1|nid008433|
+63792870.batch|batch|m3246_g||COMPLETED|0:0|2026-12-23T17:02:21|2026-12-23T17:22:56|1235|1|nid008433|1644016K
+63792870.extern|extern|m3246_g||COMPLETED|0:0|2026-12-23T17:02:21|2026-12-23T17:22:56|1235|1|nid008433|
+63792870.0|bash|m3246_g||COMPLETED|0:0|2026-12-23T17:03:02|2026-12-23T17:22:55|1193|1|nid008433|83722208K
+== FILE logs/smoke-63792870.out sha256=ee32d4cf239eb92221921ad8f4e99c01d1dc2b0850d80b02d4f95c6af1ae263e bytes=366
+host=nid008433 job=63792870 stage=smoke lanes=6 nodes=1 cpus=128 start=2026-12-24T01:02:28Z
+python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0
+CONFIGURATIONS the same, bit for bit
+6 rows to run
+rows ended 2026-12-24T01:22:55Z
+6 of 6 rows have a result, 0 were cut off or failed, 0 did not start
+largest peak 14.9 GiB
+C3P-DEV smoke rc=0 end=2026-12-24T01:22:56Z
+
+== END logs/smoke-63792870.out
+== FILE logs/smoke-63792870.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/smoke-63792870.err
+== FILE smoke/records.json sha256=8768c1f0243608d6e82e7954be1ac254530c6baf634fb172ac95bcab77495092 bytes=1373
+{
+ "node_hours": 0.341,
+ "rows": {
+  "B0_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": null,
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 713,
+   "started": true
+  },
+  "c0.0001_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.9,
+   "result": "product",
+   "seconds": 936,
+   "started": true
+  },
+  "c0.001_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.9,
+   "result": "product",
+   "seconds": 817,
+   "started": true
+  },
+  "c0.01_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.89,
+   "result": "product",
+   "seconds": 802,
+   "started": true
+  },
+  "c1e-05_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.9,
+   "result": "product",
+   "seconds": 918,
+   "started": true
+  },
+  "c1e-06_k1_s700000": {
+   "cpus": "nid008433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "overlap_path": "subsample",
+   "peak_gib": 14.89,
+   "result": "product",
+   "seconds": 1193,
+   "started": true
+  }
+ },
+ "schema": "c3p-dev-records/1",
+ "stage": "smoke",
+ "stop": []
+}
+
+== END smoke/records.json
+== FILE smoke/todo.tsv sha256=eb489360c18aa1a8d04046f85e487d0b5059590d784ef5ec595bbb81d5d4418c bytes=640
+c1e-06_k1_s700000	/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z/dev/c1e-06/k1/nominal_a0_s700000.npz	1200
+c1e-05_k1_s700000	/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z/dev/c1e-05/k1/nominal_a0_s700000.npz	1200
+c0.0001_k1_s700000	/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z/dev/c0.0001/k1/nominal_a0_s700000.npz	1200
+c0.001_k1_s700000	/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z/dev/c0.001/k1/nominal_a0_s700000.npz	1200
+c0.01_k1_s700000	/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z/dev/c0.01/k1/nominal_a0_s700000.npz	1200
+B0_k1_s700000	/pscratch/sd/j/josephrb/c3pdev-20261223T191500Z/dev/B0/k1/nominal_a0_s700000.npz	1200
+
+== END smoke/todo.tsv
+== COUNTS 6 products, 0 refusals, 147 files and folders, 2708 KiB
+end=2026-12-24T01:28:42Z rc=0
