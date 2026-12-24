@@ -1,14 +1,14 @@
 #!/bin/bash
 # The starting-normalization test (docs/.../prior-norm-20261223/DECLARATION.md): one CPU node of m5425 for at most 30 minutes.
 #   sbatch ... sbatch_pn.sh <clone> <its commit> <run folder>
-# It checks the clone, the job's name and limit, the fence and the Python; writes the four arms' weight files; runs the four unfolds side by side,
+# It checks the clone, the job's name and limit, the fence and the Python; copies the three inputs into the node's memory without moving their access
+# times, and works only on the copies; writes the four arms' weight files; runs the four unfolds side by side,
 # each as one srun step like version 2's universes (32 processors, 56 GB); and writes checksums and DONE. A failure writes STOP and ends the job.
 # It writes only in the run folder and prints no cross section. No thread variable is set: version 2's runs set none, and one control is bit for bit.
 D=${1:?clone}; C=${2:?commit}; OUT=${3:?run folder}
 P=/pscratch/sd/j/josephrb
-NPZ=$P/eav139-b1-run2/out/of_inputs_5d_v2.npz
-BKG=$P/eav139-u1a/lane4/out/bkg/bkg_dump.npz
-BANK=$P/eav139-b1-run2/out/bank_v2
+INPUTS="$P/eav139-b1-run2/out/of_inputs_5d_v2.npz $P/eav139-u1a/lane4/out/bkg/bkg_dump.npz $P/eav139-b1-run2/out/bank_v2/cv.npz"
+SHM=/dev/shm
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"      # version 2's central ran with these
 FENCE="cov2d small139 purity139 met_"                      # these jobs stop if an input's access time moves while they copy it
 L=$OUT/log
@@ -28,6 +28,13 @@ unset PYTHONPATH
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 env=$(python3 -I -c 'import sys, numpy, lightgbm, ROOT; print("python", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)' 2>> "$L/env.log" | tail -n 1)
 echo "$env"; [ "$env" = "$ENV_WANT" ] || stop "the Python is not version 2's: $ENV_WANT"
+IN=$(mktemp -d "$SHM/pn139-in.XXXXXX") || stop "no folder in memory"
+trap '[[ $IN == "$SHM"/pn139-in.* ]] && rm -rf -- "$IN"' EXIT
+for f in $INPUTS; do   # iflag=noatime fails, instead of reading normally, if the system refuses it
+  a=$(stat -L -c %x "$f") && dd if="$f" of="$IN/${f##*/}" iflag=noatime bs=16M status=none 2>> "$L/copy.log" || stop "copy $f; see copy.log"
+  echo "copied $f; last read before: $a; after: $(stat -L -c %x "$f")"
+done
+NPZ=$IN/of_inputs_5d_v2.npz; BKG=$IN/bkg_dump.npz; BANK=$IN
 python3 -I -B "$D/nd-unfolding/prior_norm/norm_weights.py" --npz "$NPZ" --bkg "$BKG" --out "$OUT/weights" > "$L/weights.log" 2>&1 || stop "the weight files; see weights.log"
 echo "weights written $(date -u +%FT%TZ)"
 pids=()

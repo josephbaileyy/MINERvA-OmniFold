@@ -121,7 +121,8 @@ class Launch(unittest.TestCase):
         return r, pw
 
     def job(self, pw, **env):
-        src = subst((pw / "code/nd-unfolding/prior_norm/sbatch_pn.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n"))
+        src = subst((pw / "code/nd-unfolding/prior_norm/sbatch_pn.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n"),
+                    ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"))
         return self.sh(src, str(pw / "code"), self.c, str(pw / "run"), SLURM_JOB_ID="777", **env)
 
     def fetch(self, pw):
@@ -139,10 +140,18 @@ class Launch(unittest.TestCase):
         self.assertFalse((pw / "code/not-listed.txt").exists())
         self.assertIn(f"777|pn139|PENDING\nSUBMITTED job=777 PW={pw}\n", r.stdout)
         (self.d / "calls").unlink()
+        inputs = [self.ps / x for x in ("eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_dump.npz", "eav139-b1-run2/out/bank_v2/cv.npz")]
+        for x in inputs:
+            os.utime(x, (1e9, 1.1e9))                                              # last read before the last change: a normal read would move it
         j = self.job(pw)
         self.assertEqual(j.returncode, 0, j.stdout + j.stderr)
+        self.assertEqual([x.stat().st_atime for x in inputs], [1e9] * 3)
+        self.assertEqual(list(self.shm.iterdir()), [])                             # the copies are gone
+        self.assertNotIn(str(self.ps / "eav139"), "\n".join(self.calls()))        # no program was given an original
         steps = [x for x in self.calls() if x.startswith("srun ")]
         self.assertEqual(len(steps), 4)
+        for x in steps:
+            self.assertRegex(x, rf"--npz {self.shm}/pn139-in\.\w+/of_inputs_5d_v2\.npz --bkg {self.shm}/pn139-in\.\w+/bkg_dump\.npz --bank {self.shm}/pn139-in\.\w+ ")
         for i, x in enumerate(sorted(steps, key=lambda s: s[-1])):
             for y in ("--exact -n1 -c 32 --mem 56G", f"--weights-dir {pw}/run/weights", "--iters 5 --estimator-seed 42 --threads 32", f"--universes Norm:{i}"):
                 self.assertIn(y, x)
@@ -187,6 +196,12 @@ class Launch(unittest.TestCase):
             self.assertNotIn("== base64", f.stdout)
             if "BADARM" in env:
                 self.assertIn("why it failed", f.stdout)
+        _, pw = self.submitted()
+        (self.ps / "eav139-b1-run2/out/bank_v2/cv.npz").rename(self.d / "cv")
+        j = self.job(pw)
+        (self.d / "cv").rename(self.ps / "eav139-b1-run2/out/bank_v2/cv.npz")
+        self.assertIn("STOP copy ", j.stdout)
+        self.assertEqual(list(self.shm.iterdir()), [])
         _, pw = self.submitted()
         (pw / "code/nd-unfolding/x.py").write_text("x")
         self.assertIn("not clean", self.job(pw).stdout)
