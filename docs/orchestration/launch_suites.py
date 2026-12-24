@@ -137,6 +137,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
+    # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
+    "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
+        "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
