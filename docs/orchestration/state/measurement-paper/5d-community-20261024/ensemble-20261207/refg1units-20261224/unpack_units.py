@@ -70,6 +70,9 @@ def main(argv, root=CLOSED):
     except (Refused, OSError, tarfile.TarError) as e:
         print(f"REFUSED: {e}")
         return 1
+    except ValueError:                                                           # its own text could show a byte of the file
+        print("REFUSED: a file is not what it should be; is SERR the fetch's s.err?")
+        return 1
     return 0
 
 

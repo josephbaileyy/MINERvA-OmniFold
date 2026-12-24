@@ -45,14 +45,16 @@ HEAD = subprocess.run([GIT, "-C", str(REPO), "rev-parse", "HEAD"], capture_outpu
 OLD = 10 ** 18
 FETCH = "fetch-20270103T010203Z"
 UNITS = RU.roster(MK.CFG, json.loads((REPO / MK.CFG["listing"]["path"]).read_text()))
-# the program's stand-in: a product and a marker per unit, and the line with its time. FAULT: "<unit> <what>".
+# the program's stand-in: a product and a marker per unit, and the line with its time. FAULT: "<unit> <what>", also more than one pair.
 PROGRAM = '''import hashlib, json, os, sys, time
 a, out = sys.argv, sys.argv[sys.argv.index("--out") + 1]
 os.makedirs(out, exist_ok=True)
-bad, what = (os.environ.get("FAULT", "") + " x x").split()[:2]
+said = os.environ.get("FAULT", "").split()
+faults = dict(zip(said[::2], said[1::2]))
 open(os.environ["T"] + "/seen", "a").write(os.environ["TMPDIR"] + " " + " ".join([os.environ["OMP_NUM_THREADS"], a[a.index("--config") + 1], a[a.index("--threads") + 1]]) + "\\n")
 for u in [a[i + 1] for i, x in enumerate(a) if x == "--unit"]:
     n = u.replace("replica:", "replica_b").replace(":", "_")
+    bad, what = u, faults.get(u)
     if u == bad and what == "exit":
         sys.exit("refusing: SAID")
     if u == bad and what == "lost":
@@ -63,7 +65,11 @@ for u in [a[i + 1] for i, x in enumerate(a) if x == "--unit"]:
         os.kill(os.getpid(), 15)
     if u == bad and what == "limit":                      # Slurm's signal to everything in the job
         os.killpg(0, 15)
-    if u == bad and what == "stubborn":                  # it answers the end with an error of its own
+    if u == bad and what == "deaf":                       # it doesn't react to the end at all
+        import signal
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        time.sleep(60)
+    if u == bad and what == "stubborn":                 # it answers the end with an error of its own
         import signal
         signal.signal(signal.SIGTERM, lambda *_: os._exit(4))
         time.sleep(300)
@@ -305,6 +311,21 @@ class Remote(unittest.TestCase):
         j = self.job(self.submitted(), ("STOP_H = 2.2 ", "STOP_H = 0.005 "), FAULT="replica:77 stubborn")
         self.assertEqual((j.returncode, "at 0.005 h: 1; with an error: {" in j.stdout, ": 4}" in j.stdout), (3, True, True), j.stdout[-600:])
 
+    def test_a_unit_lost_without_a_reason_is_an_error_beside_a_planned_stop_too(self):
+        share, = (x for x in RU.lanes([u for u in UNITS if u not in RU.first_of_each(UNITS)], 24) if "replica:77" in x)
+        self.assertNotIn("replica:78", share)
+        j = self.job(self.submitted(), ("STOP_H = 2.2 ", "STOP_H = 0.005 "), FAULT="replica:77 sleep replica:78 lost")
+        self.assertEqual((j.returncode, "at 0.005 h: 1; with an error: {}\n" in j.stdout, "STOP 1 units are missing without a reason ['replica:78'], and 0 files are wrong" in j.stdout),
+                         (5, True, True), j.stdout[-600:])
+
+    def test_a_process_that_does_not_end_costs_no_finished_unit(self):
+        pw, t0 = self.submitted(), time.time()
+        j = self.job(pw, ("STOP_H = 2.2 ", "STOP_H = 0.005 "), ("GRACE_S = 180 ", "GRACE_S = 2 "), FAULT="replica:77 deaf")
+        self.assertLess(time.time() - t0, 50)
+        self.assertRegex(j.stdout, r"\n1 processes didn't end by themselves within 2 s and were ended hard: \[\d+\]\n24 processes ended after ")
+        self.assertRegex(j.stdout, r"ended by the job at 0\.005 h: 1; with an error: {}\nUNITS 2[01]\d\d of 2180 PASS; units\.tar sha256=")
+        self.assertEqual((j.returncode, "\nPART: " in j.stdout, (pw / "units.tar").exists()), (0, True, True), j.stdout[-600:])
+
     def test_the_node_folder_goes_at_slurms_time_limit_too(self):
         """job() looks at the node's folder after every run: a good one, one with a failed unit, one that stops for too little room, and this one."""
         pw = self.submitted()
@@ -314,8 +335,9 @@ class Remote(unittest.TestCase):
     def test_a_unit_that_fails_stops_the_job(self):
         pw = self.submitted()
         for fault, rc, why, n in (("central exit", 3, "the first process ended with 1", 0), ("universe:CV lost", 5, "didn't time every unit", 0), ("replica:77 exit", 3, "1 processes failed", None),
-                                  ("replica:77 lost", 5, "1 units are missing, and 0 files are wrong", 2179), ("replica:77 nomark", 5, "1 units are missing, and 0 files are wrong", 2179),
-                                  ("replica:77 extra", 5, "0 units are missing, and 1 files are wrong: ['more.npz']", 2180),
+                                  ("replica:77 lost", 5, "1 units are missing without a reason ['replica:77'], and 0 files are wrong", 2179),
+                                  ("replica:77 nomark", 5, "1 units are missing without a reason ['replica:77'], and 0 files are wrong", 2179),
+                                  ("replica:77 extra", 5, "0 units are missing without a reason [], and 1 files are wrong: ['more.npz']", 2180),
                                   ("universe:Flux:5 fail", 5, "1 files are wrong: ['universe_Flux_5.done']", 2179), ("vertex:gibuu sum", 5, "1 files are wrong: ['vertex_gibuu.done']", 2179)):
             with self.subTest(fault):
                 j = self.job(pw, FAULT=fault)
@@ -380,6 +402,14 @@ class Remote(unittest.TestCase):
             r = subprocess.CompletedProcess([], 0, b.getvalue(), f"LIST sha256={hashlib.sha256(b.getvalue()).hexdigest()}\n")
             rc, said, to = self.unpack(r)
             self.assertEqual((rc, to.exists()), (1, False), said)
+
+    def test_the_wrong_log_is_refused(self):
+        r = subprocess.CompletedProcess([], 0, b"", "")
+        self.unpack(r)
+        (self.d / "bytes").write_bytes(b"\xff\xfeVALUE")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            rc = UN.main([FETCH, str(self.d / "bytes")], self.d / "closed")
+        self.assertEqual((rc, said.getvalue()), (1, "REFUSED: a file is not what it should be; is SERR the fetch's s.err?\n"))
 
     def test_the_fetch_waits_for_the_end(self):
         r = self.fetch(self.submitted(), SQ="777\n")
@@ -534,7 +564,7 @@ class Runner(unittest.TestCase):
 
     def test_the_limits(self):
         """The job ends itself before Slurm's limit, and the margin and the cap are the director's and the declaration's."""
-        self.assertEqual((RU.STOP_H, RU.CAP_H, RU.MARGIN, RU.LANES), (2.2, 5.0, 1.2, 24))
+        self.assertEqual((RU.STOP_H, RU.CAP_H, RU.MARGIN, RU.LANES, RU.GRACE_S), (2.2, 5.0, 1.2, 24, 180))
         self.assertEqual(RU.DETECTOR, ("GEANT_Neutron", "GEANT_Pion", "GEANT_Proton", "MinosEfficiency"))
         self.assertIn(f"DETECTOR_BANDS = {str(RU.DETECTOR).replace(chr(39), chr(34))}\n", (REPO / "nd-unfolding/s1_assemble.py").read_text())
 

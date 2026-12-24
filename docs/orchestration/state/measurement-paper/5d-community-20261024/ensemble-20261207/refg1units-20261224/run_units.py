@@ -9,7 +9,7 @@ The units are all that the reader needs, less those named in <PW>/made.txt (empt
    inputs took in the node's memory. If the projected time of the rest is above CAP_H, the job stops here (exit 7): the declaration sends that to the director.
 2. As many processes as fit, at most LANES, share the other units: that number times the measured memory, plus 20 %, must fit into what the node has free. The
    number is printed. The program loads its inputs once per process.
-3. STOP_H after its start the job ends the processes that still run. That is a planned end (exit 0): finished units stay good, and the log says PART and names the rest.
+3. STOP_H after its start the job ends the processes that still run, and after GRACE_S more it ends them hard. That is a planned end (exit 0): finished units stay good, and the log says PART and names the rest.
 4. The finished units go into ONE tar in PW: each has a PASS marker that names the product's sha256.
 
 The units and the copies of the inputs stay in <node folder>, which is the node's memory, so scratch gets no unit files. The logs name units, times and G-draw's
@@ -32,6 +32,7 @@ MARGIN = 1.2            # the director, 2026-12-24: the measured memory plus 20 
 SLOWER = 2.0            # 24 processes share the memory's bandwidth; with 8 of them a unit took about 14 s in November
 CAP_H = 5.0             # node-hours on this one node: the declaration's cap
 STOP_H = 2.2            # hours after the start; the job's own limit is 2:30 h
+GRACE_S = 180           # after that, all processes together have this long to end; then they are ended hard
 DETECTOR = ("GEANT_Neutron", "GEANT_Pion", "GEANT_Proton", "MinosEfficiency")
 
 
@@ -186,22 +187,38 @@ def run(code, node, pw):
     if hours + wall / 3600 > CAP_H:
         raise Stop(7, "the projection is above the declaration's cap: to the director")
 
-    jobs, late = [start(code, node, x, logs / f"lane{i:02d}.log") for i, x in enumerate(lanes(left, n))], []
+    shares = lanes(left, n)
+    jobs, late = [start(code, node, x, logs / f"lane{i:02d}.log") for i, x in enumerate(shares)], []
     for i, j in enumerate(jobs):
         try:
             j.wait(timeout=max(0.0, t0 + STOP_H * 3600 - time.time()))
         except subprocess.TimeoutExpired:
             j.terminate()
             late.append(i)
-    bad = {i: rc for i, rc in enumerate(j.wait() for j in jobs) if rc and not (i in late and rc == -15)}
+    end, hard = time.time() + GRACE_S, []
+    for i in late:                                                               # one that doesn't end must not cost the finished units
+        try:
+            jobs[i].wait(timeout=max(0.0, end - time.time()))
+        except subprocess.TimeoutExpired:
+            jobs[i].kill()
+            hard.append(i)
+    for i in hard:
+        try:
+            jobs[i].wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass                                                                 # it hangs in the system; Slurm ends it with the job
+    if hard:
+        print(f"{len(hard)} processes didn't end by themselves within {GRACE_S} s and were ended hard: {hard}", flush=True)
+    bad = {i: rc for i, rc in enumerate(j.poll() for j in jobs) if rc and not (i in late and rc == -15 or i in hard and rc == -9)}
     print(f"{len(jobs)} processes ended after {(time.time() - t0) / 60:.1f} min; ended by the job at {STOP_H} h: {len(late)}; with an error: {bad}", flush=True)
 
     good, missing, wrong = finished(units, node / "units")
     print(f"UNITS {len(good)} of {len(units)} PASS; units.tar sha256={pack(good, node / 'units', pw / 'units.tar')}", flush=True)
     if missing:
         print(f"MISSING {' '.join(missing)}", flush=True)
-    if wrong or (missing and not late and not bad):
-        raise Stop(5, f"{len(missing)} units are missing, and {len(wrong)} files are wrong: {wrong[:3]}")
+    lost = sorted(set(missing) - {u for i in (*late, *bad) for u in shares[i]})      # its process neither failed nor was ended by the job
+    if wrong or lost:
+        raise Stop(5, f"{len(lost)} units are missing without a reason {lost[:3]}, and {len(wrong)} files are wrong: {wrong[:3]}")
     if bad:
         raise Stop(3, f"{len(bad)} processes failed")
     if missing:

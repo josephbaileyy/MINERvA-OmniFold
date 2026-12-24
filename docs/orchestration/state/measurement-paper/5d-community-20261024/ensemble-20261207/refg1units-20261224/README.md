@@ -12,11 +12,11 @@ the CV universe and three generators. The configuration leaves out the closures.
 2. **Memory.** It starts as many processes as fit, at most 24: their number times (peak memory + copies), plus 20 %, must fit into the node's free memory. The log line `PROCESSES n of 24` gives the number.
 3. **Time.** It projects its whole length, with a factor of two for many processes at once. **Above 5 node-hours, the declaration's cap, it stops** (exit 7). That goes to the director.
 4. **The units.** The processes, with four threads each, share the other 2,173 units.
-5. **After 2.2 h it stops itself** and packs the units that are finished. That is a planned end: Slurm says COMPLETED. The log says `UNITS n of 2180`, `PART`, and names the missing ones (`MISSING`).
+5. **After 2.2 h it stops itself** and packs the units that are finished. A process that hasn't ended three minutes later is ended hard. That is a planned end: Slurm says COMPLETED. The log says `UNITS n of 2180`, `PART`, and names the missing ones (`MISSING`).
 6. Each packed unit has a PASS marker for its own bytes. If a unit fails, is missing without a reason, or a file is there that shouldn't be, the job ends with an error. The finished units are packed
    then too, but the fetch doesn't bring them.
 
-**A second job for missing units** is this package with the units already made named in `made.txt` (empty here), a new review and its own signatures. `unpack_units.py` then takes both fetches.
+**A second job for missing units** is this package with the units already made named in `made.txt` (empty here), a new review and its own signatures. `made.txt` is the roster without the units in the log's `MISSING` line. `unpack_units.py` then takes both fetches.
 
 In November eight processes made 233 units in 470 s, about 14 s per unit, with a peak of 13.5 GB each (job 60857388, 135 MeV, 32 threads each). With 2 GB of copies and 20 % more, 24 processes would need
 about 450 of the node's 512 GB. At November's speed this job takes about 0.4 h, or 0.8 h with the factor of two. Nobody has measured 24 processes with four threads.
@@ -27,6 +27,8 @@ about 450 of the node's 512 GB. At November's speed this job takes about 0.4 h, 
   It deletes this folder at its end, also after an error or at Slurm's time limit. That is the only thing the package deletes.
 - **On scratch:** one new folder `/pscratch/sd/j/josephrb/refg1u-<UTC>` with the sent files, a sparse clone at C (more than 900 files and folders stops it), the logs and one tar. The single units never go there.
 - **At home:** the tar goes only into `/home/agent/ibu-chi-data/refg1u-closed/fetch-<UTC>/`, a closed folder with mode 700 that must be there already.
+- **Size:** a made-up unit written by the real writer has 4.8 kB, so the tar should have about 18 MiB and the unpacked files about 26 MiB at home. Without any compression it would be 46 and 51 MiB. The fetch refuses
+  more than 256 MiB: a tar of that size would hold something else than units.
 
 ## Steps, each one connect on its own GO, inside cov2d's window
 1. **submit:** the pinned inputs hashed in full, the 700 weight files compared by size, one held job, read back, then released. Any doubt after `sbatch` cancels it. The program records the sha256 of each weight
@@ -39,7 +41,7 @@ Then `unpack_units.py` unpacks the tar in the closed folder. **Nobody opens a un
 
 ## Checks
 `tests/test_refg1u.py` runs the login step, the job, the fetch and the unpacking on a made-up scratch folder with stub Slurm commands and a real clone, for all 2,180 units, and loads the real program from
-that clone. Only the program that unfolds is replaced by a stand-in there. Two tests wait for C. On 24 December 91 faults were planted one by one in copies of the package; the tests found each of them.
+that clone. Only the program that unfolds is replaced by a stand-in there. Two tests wait for C. On 24 December 98 faults were planted one by one in copies of the package; the tests found each of them.
 Not tested before the real run: Slurm itself, and the speed and memory of 24 processes on one node.
 
 ## Still to do

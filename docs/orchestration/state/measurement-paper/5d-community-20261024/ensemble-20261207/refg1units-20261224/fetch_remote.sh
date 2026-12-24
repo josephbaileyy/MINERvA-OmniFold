@@ -23,7 +23,7 @@ if [ "$state" = "COMPLETED|0:0" ]; then
   [ -f units.tar ] && [ ! -L units.tar ] && [ "$(stat -c %s units.tar)" -le 268435456 ] || { echo "STOP units.tar is no plain file, or over 256 MiB: nothing fetched"; exit 3; }
   s=$(sha256sum < units.tar) && [ "${s%% *}" = "$want" ] || { echo "STOP units.tar is ${s%% *}, not what the job wrote: nothing fetched"; exit 3; }
   echo "LIST sha256=$want"
-  grep -E '^(UNITS|PART:|MISSING) ' "logs/job-$id.out" | cut -c1-2000
+  grep -E '^(UNITS|PART:|MISSING) ' "logs/job-$id.out"
   cat units.tar >&3 || { echo "FETCH-ERROR units.tar"; RC=3; }
 else
   echo "NO UNITS FETCHED: the job's state is [$state], not COMPLETED"
