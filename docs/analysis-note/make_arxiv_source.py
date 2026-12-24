@@ -8,11 +8,14 @@ arXiv publishes the source files with the PDF. This script builds main_note.tex 
 LaTeX read, and cleans the .tex files:
   1. every \\bencomment, \\bpn, \\jrb and \\gk piece goes, with the macros behind it;
   2. every source comment goes; a bare % stays where a line ended in one, because it suppresses a space;
-  3. every one-line value definition (values*.tex, estimator_names.tex, records_entry_numbers.tex) that nothing uses goes.
+  3. every value definition (values*.tex, estimator_names.tex, records_entry_numbers.tex) and every \\newcommand or
+     \\providecommand that nothing uses goes, over however many lines it runs.
 Then it builds the copy alone, without biber and without this folder on LaTeX's path, as arXiv does. It exits 1 if
   a. the copy doesn't build, or has an undefined reference or citation;
   b. its text or any page image differs from the release version;
-  c. a source comment with text is left, or a file, a file name or a figure's metadata holds a word of FORBIDDEN.
+  c. a source comment with text is left, or a file, a file name or a figure's metadata holds a word of FORBIDDEN;
+  d. a .tex file holds text that LaTeX reads but doesn't print (HIDING), or anything after \\end{document} or \\endinput;
+  e. with --pdf FILE: FILE, the PDF that passed the gates of build_all.sh, differs from the release version built here.
 It never uploads anything: posting is Joseph's.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
@@ -21,9 +24,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MAIN = "main_note"
-FORBIDDEN = ("bpn", "jrb", "bencomment", "tier3", "show-comments", "showcomments", "/home/agent", "/users/", "\\gk")
-SWITCH = (r"\newif\ifshowcomments", r"\IfFileExists{show-comments.tex}", r"\newcommand{\bencomment}",
-          r"\newcommand{\bpn}", r"\newcommand{\jrb}", r"\newcommand{\gk}")
+FORBIDDEN = ("bpn", "jrb", "bencomment", "tier3", "show-comments", "showcomments", "/home/agent", "/users/", "\\gk",
+             "limitation-resolver", "director-note", "note-exec", "ibu-chi", "ben-draft", "known_issues")
+HIDING = re.compile(r"\\(?:iffalse|@gobble\w*|typeout|message|h?phantom|vphantom|begin\s*\{comment\}|(?:text)?color\s*\{white\})(?![A-Za-z@])")
+AFTER_END = re.compile(r"\\(?:end\s*\{document\}|endinput(?![A-Za-z@]))\s*\S")
+SWITCH = (r"\newif\ifshowcomments", r"\IfFileExists{show-comments.tex}")   # the macros behind it go as unused definitions
+NEWCOMMAND = re.compile(r"^[ \t]*\\(?:newcommand|providecommand)\*?\s*\{?\\([A-Za-z@]+)\}?\s*(?:\[\d\]\s*)?(?:\[[^\]]*\]\s*)?\{", re.M)
 VALUES = re.compile(r"^(values\w*|estimator_names|records_entry_numbers)\.tex$")
 DEF = re.compile(r"^\s*(?:\\(?:newcommand|providecommand|def)\{?\\([A-Za-z@]+)\}?(?:\[\d\])?\{|\\@namedef\{([^{}]+)\}\{).*\}\s*%?\s*$")
 COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%(.*)$")
@@ -41,19 +47,36 @@ CASES = {  # what clean() must make of a remark, by where and how it is written
     "a source comment at the end of a line": ("A 5\\% b% note\nc", "A 5\\% b%\nc"),
 }
 
+HIDDEN = {  # what find_words() must refuse, because LaTeX reads it and prints nothing
+    "text after the end of the document": "\\end{document}\nremark",
+    "text after \\endinput": "\\endinput\n\nremark",
+    "a switch that is false": "\\iffalse remark \\fi",
+    "a comment environment": "\\begin{comment}\nremark\n\\end{comment}",
+    "a macro that swallows its argument": "\\makeatletter\\@gobble{remark}\\makeatother",
+    "a line for the log": "\\typeout{remark}",
+    "white text": "\\textcolor{white}{remark}",
+    "a lane's name in a label": "\\label{sec:note-exec-remark}",
+}
+
+
+def close(t: str, k: int) -> int:
+    """The place after the brace that closes the one just before k."""
+    depth = 1
+    while depth:
+        c = t[k]
+        if c == "\\":
+            k += 1
+        elif c in "{}":
+            depth += 1 if c == "{" else -1
+        k += 1
+    return k
+
 
 def drop_wrapped(t: str) -> str:
     """Remove each \\bencomment{...}, \\bpn{...}, \\jrb{...} and \\gk{...} with the space before it (the macro does
     \\unskip), but keep a paragraph break."""
     while m := re.search(r"\\(?:bencomment|bpn|jrb|gk)(?:\s|%\n)*\{", t):
-        i, k, depth = m.start(), m.end(), 1
-        while depth:
-            c = t[k]
-            if c == "\\":
-                k += 1
-            elif c in "{}":
-                depth += 1 if c == "{" else -1
-            k += 1
+        i, k = m.start(), close(t, m.end())
         head = t[:i]
         space = re.search(r"\s*$", head).group(0)
         if space.count("\n") < 2:
@@ -74,6 +97,22 @@ def drop_comments(t: str) -> str:
 def clean(t: str) -> str:
     t = "\n".join(l for l in t.split("\n") if not l.startswith(SWITCH))
     return re.sub(r"\n{3,}", "\n\n", drop_wrapped(drop_comments(t)))
+
+
+def drop_commands(tex: dict[str, str]) -> list[str]:
+    """Drop each \\newcommand and \\providecommand that no text outside its own definition uses. Repeats until stable."""
+    gone = []
+    while True:
+        spans = [(f, m.start(), close(t, m.end()), m.group(1)) for f, t in tex.items() for m in NEWCOMMAND.finditer(t)]
+        for f, a, b, name in spans:
+            use = re.compile(r"\\" + re.escape(name) + r"(?![A-Za-z@])")
+            if not any(use.search(t[:a] + " " + t[b:] if g == f else t) for g, t in tex.items()):
+                rest = tex[f][b:]
+                tex[f] = tex[f][:a] + rest[1 if rest.startswith("\n") else 0:]
+                gone.append(name)
+                break
+        else:
+            return gone
 
 
 def drop_unused(tex: dict[str, str]) -> tuple[int, int]:
@@ -129,6 +168,9 @@ def find_words(d: Path, names: list[str]) -> list[str]:
         low = blob.lower()
         bad += [f"{n}: holds {w!r}" for w in FORBIDDEN if w.encode() in low or w in n.lower()]
         if n.endswith(".tex"):
+            text = blob.decode()
+            bad += [f"{n}: holds {m.group(0)!r}, which hides text" for m in HIDING.finditer(text)]
+            bad += [f"{n}: something follows its end" for _ in AFTER_END.finditer(text)]
             bad += [f"{n}:{i}: a comment is left" for i, l in enumerate(blob.decode().split("\n"), 1)
                     if (m := COMMENT.search(l)) and m.group(2).strip()]
     return bad
@@ -151,6 +193,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("out", type=Path)
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--pdf", type=Path, help="the PDF that passed build_all.sh's gates; the release version built here must equal it")
     a = ap.parse_args()
     if a.out.exists() and any(a.out.iterdir()):
         sys.exit(f"{a.out} exists and is not empty; a copy must not mix with old files")
@@ -166,6 +209,7 @@ def main() -> int:
         names = sorted({str(p.relative_to(HERE)) for p in read if p.is_absolute() and p.is_relative_to(HERE)})
         tex = {n: clean((HERE / n).read_text()) for n in names if n.endswith(".tex")}
         total, left = drop_unused(tex)
+        cut = drop_commands(tex)
         a.out.mkdir(parents=True, exist_ok=True)
         for n in names:
             (a.out / n).parent.mkdir(parents=True, exist_ok=True)
@@ -189,7 +233,9 @@ def main() -> int:
                     (d / f).write_text(s.replace(old, new, 1))
                 return compare(ref, d, env, names)
         bad = trial()
-        print(f"{len(names)} files; {left} of {total} value definitions kept; {len(ref[1])} pages")
+        if a.pdf and pages(a.pdf) != ref:
+            bad.append(f"{a.pdf} is not the release version built here")
+        print(f"{len(names)} files; {left} of {total} value definitions kept; {len(cut)} unused commands dropped; {len(ref[1])} pages")
         for b in bad:
             print("  FAIL", b)
         if a.self_test:
@@ -197,6 +243,16 @@ def main() -> int:
                 good = clean(old) == new
                 print(f"  {'removed' if good else 'NOT REMOVED'}  {what}")
                 bad += [] if good else [what]
+            for what, line in HIDDEN.items():
+                with tempfile.TemporaryDirectory() as u:
+                    (Path(u) / "x.tex").write_text(clean("Text.\n" + line + "\n"))
+                    good = bool(find_words(Path(u), ["x.tex"]))
+                print(f"  {'refused' if good else 'NOT REFUSED'}  {what}")
+                bad += [] if good else [what]
+            t2 = {"a.tex": "\\newcommand{\\bpn}[1]{%\n  \\textbf{#1}\n}\n\\newcommand{\\used}{x}\n\\used\n"}
+            good = drop_commands(t2) == ["bpn"] and t2["a.tex"] == "\\newcommand{\\used}{x}\n\\used\n"
+            print(f"  {'removed' if good else 'NOT REMOVED'}  an unused command over several lines")
+            bad += [] if good else ["an unused command over several lines"]
             end = "\\end{document}"
             plants = {"a source comment": (f"{MAIN}.tex", end, "% a remark\n" + end),
                       "a reviewer's name": (f"{MAIN}.tex", end, "\\typeout{BPN}\n" + end),

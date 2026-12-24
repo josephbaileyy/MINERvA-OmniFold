@@ -352,7 +352,8 @@ if [ -n "$export_dir" ]; then
   echo "=== deposit export: comment-free source tree in $export_dir ==="
   # make_arxiv_source.py (2026-12-24, the director) replaced latexpand here: latexpand kept \bencomment and \jrb pieces,
   # which don't print but are readable in the source. The script proves the copy itself, and first plants five faults.
-  python3 make_arxiv_source.py "$export_dir" --self-test
+  # --pdf: the main_note.pdf that passed every gate above must be the release version the copy is compared with.
+  python3 make_arxiv_source.py "$export_dir" --self-test --pdf main_note.pdf
   echo "  Depositing or posting it is Joseph's act."
   echo
   echo "=== posting readiness (the deposit/arXiv build only; a draft build may fail it) ==="
