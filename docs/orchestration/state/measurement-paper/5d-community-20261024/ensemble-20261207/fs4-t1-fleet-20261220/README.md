@@ -171,6 +171,7 @@ one's `fs4_T1R_stability_j46`.
 - **Every class now has a peak measured in T1**, and no finished row of either pilot is over its declared value. The closest are 0.50 GiB under 44 and
   0.18 GiB under 29.3. The queue packs a node to 1.25 × the declared sum ≤ 240 GiB.
 - **Not shown here:** the time with a node packed to the queue's limit. This pilot had five rows on its node, the first one six or seven.
+  **For whoever reads the rerun's result:** a row that runs into its time limit is a resource failure, not a result about the estimator.
 - **Left at NERSC:** the pilot's records and console. Its products (10 files) and the logs of finished rows were deleted unread.
 - **Charged so far:** 5.0956 (the stopped root: prep 397 s and run job 0 1,896 s, on 8 nodes each) + 0.2883 (first pilot) + 0.2467 (second pilot) = 5.6306
   GPU node-hours. That leaves 34.3694 of 40 as `step_left`; the main set's TimeLimit bound is 33.0.
@@ -190,8 +191,8 @@ copied home on 2026-12-22 (`../t1-atrisk-copy-20261222`).
 
 ## t1-go.txt
 
-LR writes it and commits it in this package. The launcher reads it from HEAD and refuses an uncommitted change. There is none
-yet for the rerun; the first run's is in git at 9da08db4.
+LR writes it and commits it in this package. The launcher reads it from HEAD and refuses an uncommitted change. The rerun's
+names the second pilot's receipt; the first run's is in git at 9da08db4.
 
 ```
 M=<40 hex>
