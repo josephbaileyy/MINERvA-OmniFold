@@ -1,0 +1,10 @@
+head 6347f8b953aefd621f1b7006957b7ebdb252c101
+rc=1 33s nd-unfolding/tests/test_z_precursor.py :: 3 failed, 120 passed in 31.89s
+tree unchanged
+start 2026-12-12T11:16:25Z
+end 2026-12-12T11:16:58Z
+
+failing tests (byte-identical to the 3 at e88df599, cmp):
+FAILED test_z_precursor.py::ThePopulationIsCheckedByIDENTITYinBothDirections::test_the_CONSUMER_POPULATION_is_derived_and_the_NAME_is_unselectable_across_ALL_of_it
+FAILED test_z_precursor.py::ThePopulationIsCheckedByIDENTITYinBothDirections::test_the_INVISIBILITY_claim_is_SCOPED_to_the_idioms_it_covers
+FAILED test_z_precursor.py::TheSupportMaskAndBothCvExecutionsReachTheFile::test_provenance_accompanies_the_operand
