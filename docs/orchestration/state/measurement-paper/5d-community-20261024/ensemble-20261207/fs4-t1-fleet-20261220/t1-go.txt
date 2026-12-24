@@ -1,0 +1,9 @@
+M=391e1176719eacf0de3b286e0ecfe979cd507289
+step_left=34.3694
+run_tl=00:45:00
+ceiling=40 (T1 erratum 8, section 5)
+t0out=/pscratch/sd/j/josephrb/fs4-20261210b
+t0_manifest_sha256=7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26
+t0_readout_sha256=51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a
+gate=T1-ERRATUM-8
+pilot_receipt=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/receipts/fetch-pilot-20261224T013252Z
