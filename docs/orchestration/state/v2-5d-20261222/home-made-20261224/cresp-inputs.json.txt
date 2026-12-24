@@ -1,0 +1,22 @@
+{
+ "assembly": {
+  "path": "/home/agent/ens-build-closed/runs/s1_assembly.npz",
+  "sha256": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609"
+ },
+ "definition": "139",
+ "h2_definition": {
+  "path": "/home/agent/ens-build-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "members_table": {
+  "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json",
+  "sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7"
+ },
+ "record": {
+  "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/s.out.txt",
+  "sha256": "a9c6f1851f621b132b3a178f996dcc03687427fe21ae372c3d30d09677e96b87"
+ },
+ "root": "/home/agent/ibu-chi-data/copyhome/v2added-20261222T125204Z/unpacked/ensemble-arraysa-cresp139-20261222T060231Z",
+ "schema": "v2-cresp-inputs/1",
+ "source_assembly_sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88"
+}
