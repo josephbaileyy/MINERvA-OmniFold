@@ -75,6 +75,9 @@ class Base(TL.Base):
 
     def setUp(self):
         super().setUp()
+        if TL.FAKE_LGB:  # as on GitHub: there the stand-in also answers the job script's own import line
+            py = self.d / "bin/python3"
+            py.write_text(py.read_text().replace("\n", '\ncase "$*" in "-c import lightgbm, scipy, numpy") exit 0 ;; esac\n', 1))
         self.loop = self.ps / LOOP / "run"
         self.made_up_loop()
 
