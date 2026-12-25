@@ -10,6 +10,7 @@ Each test can only rule its change out. Simulated truths only.
 | `basis/` | the script behind one estimate in the declaration and the one behind section 1 of note 2, with their outputs |
 | `launch/` | how the three jobs get to NERSC and their logs back |
 | `copy-home/` | how their products get here for the one read |
+| `launch-w/` | how the job of note 2 gets to NERSC, and its logs and products back |
 
 - The declaration calls itself "draft 5", but it is the version that was bound on 24 December 2026; its text is unchanged since then. The same holds for "draft 1" in note 2.
 - `basis/linear_average.py` comes along because the declaration cites it. It reads one committed file, `../fd/receipts-prr/read/cluster/readout.json`.
