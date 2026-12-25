@@ -20792,6 +20792,11 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/test_tapestage.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/connect_upload.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/mk_upload.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/tests/test_upload.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/upload.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/INPUTS-T139.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/connect_tunes139.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
