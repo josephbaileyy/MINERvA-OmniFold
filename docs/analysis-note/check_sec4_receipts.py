@@ -3911,6 +3911,14 @@ def _r7_transfer(s: dict[str, str]) -> bool:
             and all(x["verdict"] == "works" for x in b0))
 
 
+def _r7_extrapolation(s: dict[str, str]) -> bool:
+    """Missed events in fine bins with fewer than 20 selected events: their whole error is under 0.1% of each region's cross section, at the four
+    truths, in every iteration, in the unfolding as used (B0) and with exact weights (OD)."""
+    v = [x for x in v2rec("missed")["part_a"]["by_iteration"] if x["quantity"] == "unsupported" and x["arm"] in ("B0", "OD") and x["truth"] != "nominal"]
+    full = {(a, t, i) for a in ("B0", "OD") for t in ("gibuu", "q3", "nuwro", "genie_mec") for i in range(1, 6)}
+    return {(x["arm"], x["truth"], x["iteration"]) for x in v} == full and all(len(x["mean"]) == 16 and max(map(abs, x["mean"])) < 0.1 for x in v)
+
+
 def _r7_assumption(s: dict[str, str]) -> bool:
     """The assumption costs less than 1% in each of the sixteen regions, over the 67 variations (part B)."""
     B = v2rec("missed")["part_b"]
@@ -3980,7 +3988,7 @@ R7_CLAIMS = (
      _r7_coarse),
     ("R7-S5: Sec. 3.1, the missed-event test in simulation: at most 0.59% as used, up to 2.1% with exact weights, both in the last iteration "
      "(bias-plan's read, recounted)", "sec3_strategy.tex",
-     "To check the second, we used four alternative truths that depend only on the five observables, so that both groups need the same weights by construction. In the last iteration, the regressor added an error of at most $0.59\\%$ in the normal unfolding, and up to $2.1\\%$ when given exact first-step weights.",
+     "To test the second, we used four alternative truths that change the weights only through the five observables, so missed and selected events need the same weights. In the last iteration, the regressor added an error of at most $0.59\\%$ in the normal unfolding, and up to $2.1\\%$ with exact first-step weights.",
      _r7_transfer),
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
      "(bias-plan's read, S)", "sec6_conclusions.tex",
@@ -3989,8 +3997,11 @@ R7_CLAIMS = (
     # appended (not inserted): the self-tests map the first rows by position
     ("R7-S5c: Sec. 3.1, the assumption on missed events costs less than 0.5% over the variations of the interaction model (bias-plan's read, "
      "part B)", "sec3_strategy.tex",
-     "To check the first, we varied the interaction model within its uncertainties (Sec.~\\ref{sec:systematics}). These variations depend on more than the five observables, so they can give the two groups different weights. With all variations taken together, treating the weights as the same causes an error of less than $0.5\\%$ of the cross section in any of the sixteen regions.",
+     "To test the first, we varied the interaction model within its uncertainties (Sec.~\\ref{sec:systematics}), which changes weights according to more than the five observables. The resulting error is less than $0.5\\%$ of the cross section in any of the sixteen regions.",
      _r7_assumption),
+    ("R7-S5d: Sec. 3.1, the error of missed events where the regressor has to extrapolate (bias-plan's read, fine bins with fewer than 20 selected "
+     "events)", "sec3_strategy.tex",
+     "Where there are very few selected events to learn from, the regressor has to extrapolate. In our simulation tests, the error from missed events there was less than $0.1\\%$ of the cross section in any of the sixteen regions.", _r7_extrapolation),
     ("R7-S3 Sec. 4.4 (rewrite 2026-12-08): the true-weight substitutions point to the missed events at GiBUU and the "
      "truth-level step at the tilt (Tier 3 readout b0362c38; labels)", "sec4_closure.tex",
      "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells of the \\SI{135}{MeV} version, we repeated the unfolding with the true weights, which are known only in "
@@ -5364,7 +5375,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "f84dc7b081e4291c69aa5a3758d9831c542dbf11060626078edddf54b0baf96d"
+CPUB_SHA = "41e8ea5b7f8925c69cfa15b1117bc51cb47ba1565599f5a4ac3596e197f6e1e9"
 CPUB_NSITES = 2593
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -7729,6 +7740,14 @@ def _iter_check() -> bool:
     return two == {"22"} and ratio(d["I2's runs"]["w3"]) >= 1 and len(full) == 5 and (f"{min(full):.0f}", f"{max(full):.0f}") == ("4", "7")
 
 
+def _iterations_five() -> bool:
+    """Five truths: GiBUU in all five observables and the q3 tilt up to 50 iterations (Tier 3), two changes in E_avail alone up to 40 and one in pT,
+    p_parallel and E_avail up to 200 (science). At 40 iterations or more, the largest part of the bias removed is 37%."""
+    d = v2rec("iter-check")["I2's runs"]
+    gone = [1 - d[k][f"rms b, {n}"] / d[k]["rms b, 5"] for k, n in (("gibuu", 40), ("w1", 40), ("w3", 200))]
+    return _iterations() and _iter_check() and f"{100 * max(gone):.0f}" == "37" and all(d[k]["rms b, 40"] <= min(d[k][f"rms b, {n}"] for n in (5, 10, 20, 30)) for k in ("gibuu", "w1"))
+
+
 def _prior139() -> bool:
     """The sixteen cells at 139.57 MeV with the prior as the truth, against the reported uncertainty: 40 pseudo-experiments, every |z| below 0.01 and
     the largest 0.008 in R01, probability 1.0, no limit for a bias reached."""
@@ -8265,11 +8284,8 @@ FOLD_CLAIMS = (
     ("TRUTHS-2 Sec. 4.1: two of the ten are flagged (the same readouts)", "sec4_closure.tex", "Two of the ten are flagged.", _fd_ten),
     ("TILT-1 Sec. 6: with the true weights, part of the loss at the q3 tilt remains (Tier 3 readout b0362c38; tier3-design's words)", "sec6_conclusions.tex",
      "For the $q_3$ tilt, part of the loss remains even when the second classifier, which learns the event weights at truth level, is given the true weights.", _tilt_left),
-    ("ITER-1 Sec. 3.1: from five to fifty iterations, less than a tenth of the bias goes (Tier 3 readout b0362c38; the words are tier3-design's)", "sec3_strategy.tex",
-     "In our tests, more iterations did not cure this bias. In noise-free simulation with an earlier version of this analysis, with GiBUU or a changed $q_3$ distribution as the truth, going "
-     "from five to fifty iterations removes less than a tenth of the bias in the sixteen regions (root mean square; Sec.~\\ref{sec:method-dependence}).", _iterations),
-    ("ITER-2 Sec. 3.1: 22% for two truths, no fall for a third (iter-check-1.json.txt; the words are tier3-design's)", "sec3_strategy.tex",
-     "The effect depends on the truth: from five to twenty iterations, the bias falls by $22\\%$ for two truths that change only the available energy, but does not fall for one that also changes the muon momenta.", _iter_check),
+    ("ITER-1 Sec. 3.1: at 40 iterations or more, at most 37% of the bias is gone, for five truths (Tier 3 readout b0362c38, iter-check-1.json.txt)", "sec3_strategy.tex",
+     "More iterations did not cure this bias: in noise-free simulation with an earlier version of this analysis, even going from five to 40 iterations or more removed at most $37\\%$ of the typical bias in the sixteen regions for each of the five truths we tested (Sec.~\\ref{sec:method-dependence}).", _iterations_five),
     ("ITER-3 records, iterations: 4 to 7% for GiBUU in all five observables, 22% for E_avail alone (iter-check-1.json.txt)", "records_r02_method.tex",
      "going from five to twenty iterations removes 4 to 7\\% of it, against 22\\% for each of the two changes in the available energy alone, in the same measure (root mean square).", _iter_check),
     ("TILT-2 Sec. 4.1: the q3 tilt in both versions (prior-tilt-result-20261224/result.json; tier3-design's words)", "sec4_closure.tex",
@@ -9363,7 +9379,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     import copy
     global R7_T3_OVERRIDE, GENRESID_OVERRIDE
     caught, ok = 0, True
-    lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5", "S5b", "S5c"))}
+    lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5", "S5b", "S5c", "S5d"))}
     lab["GONE"] = "R7-GONE: the replaced R7 wording is absent from the body"
     lab["S3n"] = R7_CLAIMS[-1][0]  # the Sec. 4 rewrite's true-weight sentences (2026-12-08)
 
@@ -9390,11 +9406,12 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S3n", "sec4_closure.tex", "we repeated the unfolding with the true weights", "we replaced one step of the unfolding at a time with the true weights"),
             ("S3n", "sec4_closure.tex", "For the tilt, part of the loss remains even when", "For the tilt, none of the loss remains when"),
             ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
-            ("S5", "sec3_strategy.tex", "we used four alternative truths that depend only on the five observables", "we used four alternative truths"),
+            ("S5", "sec3_strategy.tex", "four alternative truths that change the weights only through the five observables", "four alternative truths"),
             ("S5", "sec3_strategy.tex", "at most $0.59\\%$ in the normal unfolding", "at most $0.49\\%$ in the normal unfolding"),
-            ("S5", "sec3_strategy.tex", ", and up to $2.1\\%$ when given exact first-step weights", ""),
+            ("S5", "sec3_strategy.tex", ", and up to $2.1\\%$ with exact first-step weights", ""),
             ("S5", "sec3_strategy.tex", "In the last iteration, the regressor added an error", "The regressor added an error"),
-            ("S5c", "sec3_strategy.tex", "With all variations taken together", "For each variation"),
+            ("S5d", "sec3_strategy.tex", "less than $0.1\\%$ of the cross section", "less than $0.05\\%$ of the cross section"),
+            ("S5c", "sec3_strategy.tex", "The resulting error is less than $0.5\\%$", "The resulting error is less than $0.05\\%$"),
             ("S5b", s6, "the GiBUU hybrid result points to the missed events.", "the GiBUU hybrid result points to the truth-level step."),
             ("S5b", s6, "In a simulation test with a related GiBUU truth, most", "In a simulation test with the same truth, most"),
             ("S5b", s6, "would remove less than half of it", "would remove most of it"),
@@ -9443,7 +9460,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     def iteration(quantity, f):
         return lambda d: next(x for x in d["part_a"]["by_iteration"] if (x["arm"], x["truth"], x["quantity"], x["iteration"]) == ("B0", "gibuu", quantity, 5)).update(f)
     for what, plant, keys in (
-            ("the record fails its pin", lambda d: d.clear(), ("S5", "S5b", "S5c")),
+            ("the record fails its pin", lambda d: d.clear(), ("S5", "S5b", "S5c", "S5d")),
             ("a fourth case beyond the limit", reading("OD", "gibuu", "R00", x=1.5, h=0.1, verdict="doesn't"), ("S5",)),
             ("a verdict that its numbers do not give", reading("OD", "gibuu", "R02", verdict="works"), ("S5",)),
             ("the largest case 2.3%", reading("OD", "q3", "R11", x=-2.3), ("S5",)),
@@ -9453,6 +9470,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("the nominal control failed", lambda d: d["part_a"]["nominal_control"].update(failed=True), ("S5",)),
             ("the assumption costs 1.1% in R11", lambda d: d["part_b"]["readings"][11].update(b=1.05), ("S5c",)),
             ("the assumption costs 0.55% in R11 before the noise is taken out", lambda d: d["part_b"]["readings"][11].update(b_raw=0.4, h=0.15), ("S5c",)),
+            ("0.12% from the fine bins with few selected events", lambda d: next(x for x in d["part_a"]["by_iteration"] if (x["arm"], x["truth"], x["quantity"], x["iteration"]) == ("B0", "q3", "unsupported", 1))["mean"].__setitem__(8, 0.12), ("S5d",)),
             ("66 variations", lambda d: d["part_b"]["variations"].pop(), ("S5c",)),
             ("a perfect transfer removes 60%", lambda d: d["part_a"]["S"].update(mean=0.6), ("S5b",)),
             ("the inherited part 40% of the error", lambda d: iteration("inherited", {"mean": [0.4 * y for y in next(
@@ -9817,9 +9835,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TRUTHS-1", "sec2_datasets.tex", "move weight from low to high $q_3$", "move weight from high to low $q_3$"),
             ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
             ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
-            ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
-            ("ITER-1", S3, "more iterations did not cure", "more iterations cured"),
-            ("ITER-2", S3, "the bias falls by $22\\%$", "the bias falls by $42\\%$"), ("ITER-2", S3, "but does not fall for one that", "and also falls for one that"),
+            ("ITER-1", S3, "removed at most $37\\%$ of the", "removed at most $27\\%$ of the"), ("ITER-1", S3, "from five to 40 iterations or more", "from five to 20 iterations or more"),
+            ("ITER-1", S3, "More iterations did not cure", "More iterations cured"), ("ITER-1", S3, "for each of the five truths we tested", "for every truth"),
             ("ITER-3", "records_r02_method.tex", "removes 4 to 7\\% of it, against 22", "removes 22\\% of it, against 7"),
             ("TILT-2", S4, "In both versions, it is flagged only with the uninflated", "In both versions, it is not flagged with the uninflated"), ("TILT-2", S4, "(R15), or", "(R02), or"),
             ("TILT-3", "values_note.tex", "{fv@tilt139-max-pct}{13.0}", "{fv@tilt139-max-pct}{3.0}"), ("TILT-4", "values_note.tex", "{fv@tilt139-max-z}{1.5}", "{fv@tilt139-max-z}{0.5}"),
@@ -9923,7 +9940,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
             ("ITER-1", "iterations", lambda d: {**d, "table": {**d["table"], "B0/q3/s991000": {"per_k": [{**x, "rms_b": x["rms_b"] * (0.8 if x["k"] == 50 else 1)}
                                                                 for x in d["table"]["B0/q3/s991000"]["per_k"]]}}}, "fifty iterations remove a fifth of the bias at the tilt"),
-            ("ITER-2", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "w3": {**d["I2's runs"]["w3"], "rms b, 20": 0.034, "ratio 20/5": 0.034 / d["I2's runs"]["w3"]["rms b, 5"]}}}, "the third truth improves too"),
+            ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "gibuu": {**d["I2's runs"]["gibuu"], "rms b, 40": 0.02}}}, "44% is gone at 40 iterations"),
+            ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "w3": {**d["I2's runs"]["w3"], "rms b, 20": 0.034, "ratio 20/5": 0.034 / d["I2's runs"]["w3"]["rms b, 5"]}}}, "the third truth improves too"),
             ("ITER-3", "iter-check", lambda d: {**d, "the record": {k: x for k, x in d["the record"].items() if k != "B0/A7_gibuu/s994001"}}, "one split of GiBUU is missing"),
             ("TILT-2", "tilt139", lambda d: {**d, "truths": [d["truths"][0], {**d["truths"][1], "grades": [{**x, "probability": 0.001, "verdict": "exceeds"} if x["matrix"] == "with" else x
                                                              for x in d["truths"][1]["grades"]]}]}, "the tilt is flagged with the reported covariance too"),
