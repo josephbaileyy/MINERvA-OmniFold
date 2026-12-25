@@ -161,6 +161,7 @@ class Job(T.Case):
         T.fake_bin(self.d, "conda", "echo 'conda() { :; }'")
         # the shift itself needs ROOT's stand-in (test_gibuu_carbon runs it): here, what it demands and leaves behind
         T.fake_bin(self.d, "python3", f'''case "$*" in *sys.prefix*) echo "$T/env"; exit 0 ;; esac
+[ "$2" != balance139.py ] || echo "$*" > "$T/balance-call"
 if [ "$2" = shift139.py ]; then
   [ ! -e "$3/out" ] || {{ echo "REFUSED: $3/out exists"; exit 2; }}
   [ -s "$4" ] || exit 2
@@ -185,6 +186,9 @@ exec {sys.executable} "$@"''')
         r, pw = self.job()
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
         self.assertEqual(r.stdout.count(" rc=0 end="), 16 + 3)
+        # carbon, then hydrogen, then hydrogen with the old settings: a wrong list would compare a sample with itself and always pass
+        c, h, o = (" ".join(f"gen/{n}/FinalEvents.dat" for n in range(a, b)) for a, b in ((2001, 2009), (2101, 2105), (2201, 2205)))
+        self.assertEqual((self.d / "balance-call").read_text(), f"-B balance139.py bal/balance.json bal/losses.npz {c} -- {h} -- {o}\n")
         b = T.json.loads((pw / "bal/balance.json").read_text())
         self.assertTrue(b["controls_pass"])
         self.assertEqual(b["question1"]["answer"], "YES")

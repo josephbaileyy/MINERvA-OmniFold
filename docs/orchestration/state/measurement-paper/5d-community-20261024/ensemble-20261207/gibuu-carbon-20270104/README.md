@@ -32,6 +32,7 @@ Controls, or there is no answer: hydrogen gives 45 +- 5 MeV; 99.9% of hydrogen's
 every event, written with its free energy within 0.1 MeV; all sixteen tasks end normally; C0 equals the rebuilt prediction bit for bit, and Stage G's GiBUU values at home. On carbon,
 momentum must balance within 1 MeV in 99% of the events that are neither DIS nor 2p2h, with exactly one baryon in 99% of them, and 99% of the DIS
 events must have an odd number of baryons. If one of these fails, question 1 stays open and C2 alone decides question 2, labelled so.
+Hydrogen's share of DIS events with an odd number of baryons has no limit; `evaluate139.py` writes it beside every answer (ens-build, 2026-12-24).
 
 The loss is drawn from the measured DIS events in the same eighth of E_nu - E_mu; a negative one counts as 0, and
 their share is printed. DIS events with an even number of baryons have lost a nucleon; they are counted and left out.

@@ -28,12 +28,14 @@ class Cards(unittest.TestCase):
             self.assertEqual(a[("target", "target_a")], "12" if t < 2100 else "1")
             self.assertEqual(a[("neutrino_induced", "include2p2hqe")], "T" if t < 2100 else "F")
 
-    def test_the_old_settings_task_is_2101_with_two_settings_back(self):
-        a, b = (K.assignments(K.make(FROZEN, t)) for t in (2101, 2201))
-        self.assertEqual({k: (a[k], b[k]) for k in a if a[k] != b.get(k)},
-                         {("neutrinoanalysis", "inclusiveanalysis"): (".true.", ".false."), ("insertion", "minimumenergy"): ("0.0", "0.005")})
-        self.assertEqual(set(a), set(b))
-        self.assertEqual(K.problems(FROZEN, 2201, K.make(FROZEN, 2201)), [])
+    def test_each_old_settings_task_is_a_hydrogen_task_with_two_settings_back(self):
+        self.assertEqual(K.OLD, {2201: 2101, 2202: 2102, 2203: 2103, 2204: 2104})
+        for new, old in ((2101, 2201), (2102, 2202), (2103, 2203), (2104, 2204)):
+            a, b = (K.assignments(K.make(FROZEN, t)) for t in (new, old))
+            self.assertEqual({k: (a[k], b[k]) for k in a if a[k] != b.get(k)},
+                             {("neutrinoanalysis", "inclusiveanalysis"): (".true.", ".false."), ("insertion", "minimumenergy"): ("0.0", "0.005")})
+            self.assertEqual(set(a), set(b))
+            self.assertEqual(K.problems(FROZEN, old, K.make(FROZEN, old)), [])
 
     def test_the_seeds_are_new_and_different(self):
         s = [K.seed(t) for t in K.CARBON + K.HYDROGEN]
@@ -65,7 +67,7 @@ class Evaluate(unittest.TestCase):
         self.C = np.diag(self.s ** 2)
         self.g = self.f * 1.02
         self.sg = {"predictions": [{"name": "gibuu", "cells": [f"R{c:02d}" for c in CELLS], "g": self.g[CELLS].tolist(), "f": self.f[CELLS].tolist()}]}
-        self.bal = {"controls_pass": True, "carbon_usable": True, "question1": {"answer": "YES", "sentence": "Yes. Not measured: x."}}
+        self.bal = {"controls_pass": True, "carbon_usable": True, "H": {"DIS_odd_baryons_share": 0.985}, "question1": {"answer": "YES", "sentence": "Yes. Not measured: x."}}
 
     def run_it(self, c1=0.0, c2=0.0, cell=0, C=None, **bal):
         z = {}
@@ -101,6 +103,8 @@ class Evaluate(unittest.TestCase):
         r = self.run_it(carbon_usable=False)
         self.assertEqual((r["decided_by"], r["question2"]), (["C2"], "NEGLIGIBLE"))
         self.assertIn("hydrogen", r["label"])
+        self.assertIn("98.5%", r["label"])
+        self.assertEqual([x["hydrogen_DIS_odd_baryons_share"] for x in (r, self.run_it())], [0.985] * 2)
         self.assertEqual(r["question1_sentence"], "Yes. Not measured: x.")
 
     def test_controls(self):

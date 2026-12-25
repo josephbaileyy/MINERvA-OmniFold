@@ -7,7 +7,8 @@ Runs at home on the fetched files. The measured values and their covariance are 
 present prediction is Stage G's; both are pinned below. It writes and prints only CHANGES, never version 2's own chi2.
 NEGLIGIBLE needs, for C1 and for C2: every region moves by at most 0.1 of its reported uncertainty, and GiBUU's total chi2 changes by
 less than 2.3. The shape-only change is written down but decides nothing. The limits are the director's (2026-12-24), fixed before
-any event was read. If a carbon control failed, C2 decides alone and the answer says so.
+any event was read. If a carbon control failed, C2 decides alone and the answer says so, with hydrogen's share of whole DIS events
+(an odd number of baryons). That share has a limit on carbon and none on hydrogen, so it always stands beside the answer.
 Exit: 0 answered, 3 a control failed (nothing written).
 """
 import hashlib
@@ -58,7 +59,7 @@ def small(ch):
 
 def evaluate(U, f, C, stage_g, balance, z, cells, compare):
     need(balance.get("controls_pass") is True, "the balance controls did not pass")
-    usable = balance["carbon_usable"]
+    usable, share = balance["carbon_usable"], float(balance["H"]["DIS_odd_baryons_share"])
     want = ["C0", "C1", "C2"] if usable else ["C0", "C2"]
     need(sorted(z) == sorted(f"{c}_{k}" for c in want for k in ("xsec", "sumw2")), f"the shift file holds {sorted(z)}")
     got = {}
@@ -77,7 +78,9 @@ def evaluate(U, f, C, stage_g, balance, z, cells, compare):
             "limits": {"shift_over_uncertainty": MAX_SHIFT, "delta_chi2_total": MAX_DCHI2},
             "question1": balance["question1"]["answer"], "question1_sentence": balance["question1"]["sentence"],
             "question2": "NEGLIGIBLE" if all(ok.values()) else "NOT NEGLIGIBLE",
-            "decided_by": want[1:], "label": None if usable else "decided with hydrogen's loss alone: a carbon control failed",
+            "decided_by": want[1:], "hydrogen_DIS_odd_baryons_share": share,
+            "label": None if usable else f"decided with hydrogen's loss alone: a carbon control failed. {100 * share:.1f}% of hydrogen's DIS events "
+                                                 "have an odd number of baryons; the others are left out",
             "within_limits": ok, "cases": res}
 
 
@@ -101,7 +104,7 @@ def main(argv):
     r["inputs_sha256"] = {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (bal, shift)}
     with open(out, "x") as fh:
         json.dump(r, fh, indent=1)
-    print(json.dumps({k: r[k] for k in ("question1", "question1_sentence", "question2", "decided_by", "label", "within_limits")}))
+    print(json.dumps({k: r[k] for k in ("question1", "question1_sentence", "question2", "decided_by", "label", "hydrogen_DIS_odd_baryons_share", "within_limits")}))
     return 0
 
 
