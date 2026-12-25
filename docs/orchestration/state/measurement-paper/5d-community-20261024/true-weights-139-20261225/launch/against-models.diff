@@ -14,7 +14,7 @@
 @@ -9,2 +10,3 @@
 -C=1a08792570e688c0ff428a5d0c57848559b49531        # the producer commit (README, "Producer")
 -NTASK=16; LANES=8
-+C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py (README, "Commit")
++C=2e4427746de19b6fa755fe5b2f1c7c87fa3069db        # main with t3p139_probe.py (README, "Commit")
 +LANES=8
 +PAIRS=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half   # closed: only `compare` opens them
 @@ -12,5 +14,5 @@
@@ -93,7 +93,7 @@
 -TL=02:30:00; NODE_H=2.5                            # one node; the director's cap for both runs is 3 node-hours
 -NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone, 81 products and the logs
 -INODE_CAP=700                                      # the clone: 516 when measured (README); more is a STOP
-+C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py
++C=2e4427746de19b6fa755fe5b2f1c7c87fa3069db        # main with t3p139_probe.py
 +ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 +J=truew139; ACC=m5425
 +PARTS="first tilt splits"                          # the jobs truew139_first, truew139_tilt, truew139_splits
@@ -256,7 +256,7 @@
 -SL_SHA=6e97bd869549e95172895f010e550b8a0f06f0830dd81bce5c3bd0c5bd9cda53
 -SF_SHA=18aac32f9f3a0af12a85e263ca50d2ddef352dfd79498c653f18fc5160205198
 +SR=$HERE/results_remote.sh
-+SL_SHA=c11017659973ba7714ac35f8957fecb74169445c7da6433f32566f36666f715b
++SL_SHA=d60a060fc22043f2435c003f853e9746585a2390efa0f610e1059dcb11e64637
 +SF_SHA=23effa048cdc60b51bf12ca6f504ab16de8026ccaff358a52299cf725c9cea02
 +SR_SHA=c0bb777209d2fe1ef142e034a846736fecc1947509d69ebce301625a424bd877
 @@ -104 +110 @@

@@ -7,7 +7,7 @@
 # first sbatch on cancels all of them, by number and by name. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py
+C=2e4427746de19b6fa755fe5b2f1c7c87fa3069db        # main with t3p139_probe.py
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 J=truew139; ACC=m5425
 PARTS="first tilt splits"                          # the jobs truew139_first, truew139_tilt, truew139_splits

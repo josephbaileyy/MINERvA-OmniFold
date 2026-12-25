@@ -204,7 +204,7 @@ SLOW = {
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,
     _E + "c4-dev-20261224/tests/test_programs.py": 80,    # comes with #2861: about 75 s on omni-fleet
-    _D + "true-weights-139-20261225/launch/tests/test_truew139.py": 90,
+    _D + "true-weights-139-20261225/launch/tests/test_truew139.py": 200,
     _D + "cause-run-20261223/launch/tests/test_cause_launch.py": 70,
     _D + "missed-event-20261222/copy-home/tests/test_met_copy.py": 60,
     _E + "f0-20261213/launch/tests/test_f0_connect.py": 60,

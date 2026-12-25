@@ -3,7 +3,7 @@
 **State, 2026-12-25: written and tested here, not run.** It starts only on the director's GO for each step, inside cov2d's window.
 
 - **CANNOT AUTHORIZE:** a connection, a job, the opening of a product, or a reading.
-- **Never to Codex or agy**, in any form. It is made from scripts with that rule.
+- **Read by `review`**, not by Codex or agy (the director, 2026-12-25).
 - **What it runs:** the 36 unfoldings of `../tasks-truew139.tsv` with `t3p139_probe.py`. The folder above says what they are for.
 
 ## Three jobs in one submission
@@ -42,7 +42,7 @@ Five of the eight are the joint test's half-simulation files. They are closed. T
 
 ## Commit
 
-`C` in `job.sh` and `submit_head.sh` has to be a commit on `main` that has `t3p139_probe.py`. **Now it is the head of pull request #2953, for the tests; after its merge it becomes the merge commit**, and the generated files are written again. `mk_truew.py` stops if a pinned file differs there.
+`C` in `job.sh` and `submit_head.sh` is `2e4427746de19b6fa755fe5b2f1c7c87fa3069db`, the merge commit of pull request #2953 on `main`. `mk_truew.py` stops if a pinned file or the program differs there.
 
 ## Room at NERSC
 
@@ -73,7 +73,7 @@ The clone has exactly the 33 files of `code.sha256`. Measured on 2026-12-25 with
 ## Tests
 
 ```
-nice -n 19 python3 -B tests/test_truew139.py          # numpy and scipy; under two minutes, 16 tests; one of them runs the program's own 36
+nice -n 19 python3 -B tests/test_truew139.py          # numpy and scipy; under two minutes, 16 tests; one of them runs the program's own 38
 python3 -B mk_truew.py --check                        # the generated files are the current ones
 ```
 

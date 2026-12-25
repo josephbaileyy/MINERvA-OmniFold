@@ -7,7 +7,7 @@
 # first sbatch on cancels all of them, by number and by name. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py
+C=2e4427746de19b6fa755fe5b2f1c7c87fa3069db        # main with t3p139_probe.py
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 J=truew139; ACC=m5425
 PARTS="first tilt splits"                          # the jobs truew139_first, truew139_tilt, truew139_splits
@@ -76,7 +76,7 @@ a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd  /pscratch/sd/j
 50870d64494b9cf760a008613bbbab20e1e8a3e9561413afb79830ed9bc62028  /pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170403.npz
 eeb64886ff8cde8445a7b07294236ad8cca6ee62d803c6b3b90f2247766d8a6c  /pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170404.npz
 @@END-OF-SENT-FILE@@
-put code.sha256 6975412eccd547f43b4e8115122cc488ac85525adb8a8ae0c4aeefb1d5c7de27 <<'@@END-OF-SENT-FILE@@'
+put code.sha256 53b79f850414ce4ad870ea7134f46a9c476b32c6e64d3367fbb5725795ecb6fb <<'@@END-OF-SENT-FILE@@'
 74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  2d-unfolding/unfold_2d_omnifold_unbinned.py
 fdec82431b7e7dfdd3e6dc19d73130a301a319ec648d08bad65492c054baa642  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/stab/no-ratio.json
 ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76  docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json
@@ -105,7 +105,7 @@ c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1  nd-unfolding/s
 26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
 40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913  nd-unfolding/s5p_truths.py
 805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80  nd-unfolding/s5p_universe.py
-ec4f5c29e92781bfdcb35f5cc0b9fc4b51ca46ccabaeb3785cf0a81b78ee49d4  nd-unfolding/tier3/t3p139_probe.py
+d2c7b87cc20adb5fc90c8c81650e6b282e905dfdf7a12a048cc60076f73c9c3c  nd-unfolding/tier3/t3p139_probe.py
 4a685bde238dcc6dc25e9b1121029994f33becafab486cbec1a7bf846206bf84  nd-unfolding/tier3/t3p_arms.py
 e27bf07a3e2c60320a749355eaedceed5a36574d2d8fa83675bd4b4721985bd2  nd-unfolding/tier3/t3p_probe.py
 6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc  nd-unfolding/writer_temp.py
@@ -186,7 +186,7 @@ if __name__ == "__main__":
         rows = f.read().splitlines()
     sys.exit(0 if rows and main(rows) else 1)
 @@END-OF-SENT-FILE@@
-put job.sh cd7a6f62807bcd8c322d9b59cdc6242001201b4127a38b27a11e02536f056b77 <<'@@END-OF-SENT-FILE@@'
+put job.sh a1be9f9df1f304d311a7b6a4544c34a2e3750040567e691e04872095ab777561 <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # The test with true weights at 139.57 MeV (truew139): job.sh <PW> <first|tilt|splits>, one exclusive CPU node on m5425. It runs that job's lines
 # of tasks-truew139.tsv, eight at a time, 32 CPUs and 56 GB each, as small139's job.sh does. Each line is one step: `job.sh <PW> <job> <name>`.
@@ -196,7 +196,7 @@ umask 077
 PW=$1; JOB=${2:-}; I=${3:-}
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
-C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py (README, "Commit")
+C=2e4427746de19b6fa755fe5b2f1c7c87fa3069db        # main with t3p139_probe.py (README, "Commit")
 LANES=8
 PAIRS=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half   # closed: only `compare` opens them
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what v2's central ran with (README, "Environment")

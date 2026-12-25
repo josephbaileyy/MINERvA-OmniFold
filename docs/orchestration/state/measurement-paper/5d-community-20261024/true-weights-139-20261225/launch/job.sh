@@ -7,7 +7,7 @@ umask 077
 PW=$1; JOB=${2:-}; I=${3:-}
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
-C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py (README, "Commit")
+C=2e4427746de19b6fa755fe5b2f1c7c87fa3069db        # main with t3p139_probe.py (README, "Commit")
 LANES=8
 PAIRS=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half   # closed: only `compare` opens them
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what v2's central ran with (README, "Environment")
