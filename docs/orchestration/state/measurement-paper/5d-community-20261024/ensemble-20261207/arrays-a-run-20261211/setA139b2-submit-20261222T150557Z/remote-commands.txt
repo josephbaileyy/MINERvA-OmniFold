@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 9a61ac61e52052be80f1fa7af31ea56bcf5b5864 submit setA139b2 /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T140450Z/debug/debug-run.json:c5bd3acf8f8b196344e36e0845ad9a837fddc8148fb0294db7f904a519bbb5dc

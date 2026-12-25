@@ -1,0 +1,32 @@
+verify_hash_bindings.py receipt-binding inventory: 557 -> 561, digest d0f49c85 -> b8768274 (2026-12-23, coverage-139: LL5D-139's input files and pins).
+
+Measured with the check's own collect() and receipt_inventory(), with and without this branch's four JSON files (inputs139.json, weights139.json, world139.json, pins139.json).
+
+without the branch's files 557 d0f49c85e8ee1f431bfcd8e9aa0ba242419a7c64494081f418f1146609811e8f
+with 561 b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66
+ADDED ('docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json', '473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc') OK
+    bound by nd-unfolding/ensemble/ll5d139/pins139.json
+ADDED ('docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/inputs139.json', 'db28d2eacb2bd771773efc32975b4afc3074dc5ea99d9f30ae7259df467df050') OK
+    bound by nd-unfolding/ensemble/ll5d139/world139.json
+ADDED ('docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/manifest139.txt', '2004a72b67cfa487e9fccf73e9679967f3c821623788d855fa95ea400f77e88b') OK
+    bound by nd-unfolding/ensemble/ll5d139/world139.json
+ADDED ('docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223/inputs/weights139.json', 'bf6942bf4b95f6086c6d3f4fe58da83734631dc1463f2bbf7cd400165f87f575') OK
+    bound by nd-unfolding/ensemble/ll5d139/world139.json
+REMOVED []
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on nd-unfolding/ensemble/ll5d139.
+  rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0
+
+561 -> 561, digest b8768274 -> 751dd979 (2026-12-23, coverage-139: LL5D-139's two clip files in the input list).
+
+Measured with the check's own collect() and receipt_inventory(), on this branch and with the old value put back in one row.
+
+now 561 751dd979c58d78a332fb5d7f509abe5a97b9e3cdf27805698c198e049cf96b4c
+with the old value 561 b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66, which is main's
+REPOINTED inputs/inputs139.json db28d2eacb2bd771773efc32975b4afc3074dc5ea99d9f30ae7259df467df050 -> 951fe3f2bd38c03d63c45fba24cb2d981046f9934893e15925115038d6112e10 OK
+    bound by nd-unfolding/ensemble/ll5d139/world139.json
+ADDED []
+REMOVED []
+
+Power test, in memory (no tracked file written): arrays-a-20261210/binding_power.py, unchanged, on nd-unfolding/ensemble/ll5d139.
+  rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0

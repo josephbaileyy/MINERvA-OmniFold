@@ -1,8 +1,11 @@
 """fd_chain_profile.py and fd_chain_compare.py: the unchanged tools with their pins from a profile, and the comparison of
 two runs. Run: python3 -B nd-unfolding/tests/test_fd_chain_profile.py"""
 import ast
+import contextlib
 import copy
 import hashlib
+import importlib.util
+import io
 import json
 import os
 import re
@@ -10,8 +13,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ND = Path(__file__).resolve().parents[1]
 REPO = ND.parent
@@ -145,6 +150,27 @@ class Load(Tmp):
             with self.subTest(drop):
                 self.refused(q, drop[-1])
 
+    def test_a_missing_label_is_refused(self):
+        for drop in (lambda q: q["modules"]["fd_cpl_addition"].pop("LABELS"),
+                     lambda q: q["modules"]["fd_vf_addition"].pop("LABELS"),
+                     lambda q: q["modules"]["fd_deposit_candidate"].pop("REFERENCE_LABEL"),
+                     lambda q: q["modules"]["fd_deposit_candidate"].pop("STATUS"),
+                     lambda q: q["modules"]["fd_deposit_candidate"].pop("LABELS"),
+                     lambda q: q["modules"]["fd_deposit_candidate"]["LABELS"].pop("covariance"),
+                     *(lambda q, f=f: q["inline"][f].popitem() for f in ("fd_cpl_addition.deposit_variant",
+                                                                         "fd_vf_addition.deposit_variant"))):
+            q = carried()
+            q["modules"]["fd_deposit_candidate"]["LABELS"] = dict(BASE["modules"]["fd_deposit_candidate"]["LABELS"])
+            drop(q)
+            self.refused(q, "refused")
+
+    def test_the_status_is_one_value(self):
+        for k in ("STATUS", "LABELS"):
+            q = carried()
+            q["modules"]["fd_deposit_candidate"][k] = "x" if k == "STATUS" else {
+                **BASE["modules"]["fd_deposit_candidate"]["LABELS"], "status": "x"}
+            self.refused(q, "status is not STATUS")
+
     def test_an_unknown_value_is_refused(self):
         q = carried()
         q["modules"]["fd_vf_addition"]["NEW"] = "x/y"
@@ -204,6 +230,58 @@ class Machine(Tmp):
         del q["machine"]["vf-block"]["upstream_made_on"]
         r = self.drive(self.write(q), "vf-block", "--", "--repo", str(REPO), "--out-dir", str(self.tmp / "b"))
         self.assertIn("machine.vf-block.upstream_made_on must give", r.stderr)
+
+    @unittest.skipUnless(importlib.util.find_spec("threadpoolctl"), "needs threadpoolctl")
+    def test_a_profile_that_says_zen_runs_every_step_on_zen(self):
+        """The driver starts only through v2_run_zen.py then, and starts each step through it. No input is here, so the step stops
+        after it has said which core it is on."""
+        q = {**carried(), "omit": CLOSURE}
+        for m in q["machine"].values():
+            for role in m.values():
+                role["core"] = "Zen"
+        profs = {"Zen": self.write(q), "plain": self.write({**carried(), "omit": CLOSURE}, "plain.json")}
+        for name, through in (("Zen", True), ("Zen", False), ("plain", False)):
+            out, p = self.tmp / f"{name}-{through}", profs[name]
+            r = subprocess.run([*PY, *([str(ND / "v2_run_zen.py")] if through else []), str(ND / "fd_chain_profile.py"), "run", "--profile", str(p),
+                                "--profile-sha256", sha(p.read_bytes()), "first-without", "--", "--run-dir", str(out), "--scratch",
+                                str(self.tmp / "none")], capture_output=True, text=True, cwd=self.tmp,
+                               env={k: v for k, v in os.environ.items() if k != "OPENBLAS_CORETYPE"})
+            with self.subTest(name=name, through=through):
+                self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+                if name == "Zen" and not through:
+                    self.assertIn("is not this machine (profile, here): {'core': ['Zen', ", r.stderr)
+                    self.assertFalse(out.exists())
+                    continue
+                said = (out / "logs/without-g.err").read_text()
+                self.assertEqual(said.count(" core Zen threads 1"), 2 * through, said)
+                self.assertEqual(json.loads((out / "PROFILE.json").read_text())["machine"]["core"] == "Zen", through)
+
+
+    @unittest.skipUnless(importlib.util.find_spec("threadpoolctl"), "needs threadpoolctl")
+    def test_the_drivers_own_work_is_on_zen_with_one_thread_from_start_to_end(self):
+        """vf-block works in the driver's process. Zen set by hand with two threads is refused before it starts; a second thread
+        that appears during the work makes the run end with 9, and its record says so."""
+        q = carried()
+        for m in q["machine"].values():
+            for role in m.values():
+                role["core"] = "Zen"
+        p, clean = self.write(q), {k: v for k, v in os.environ.items() if not k.startswith(("OPENBLAS", "OMP", "MKL"))}
+        out = self.tmp / "two"
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "run", "--profile", str(p), "--profile-sha256", sha(p.read_bytes()), "vf-block",
+                            "--", "--repo", str(REPO), "--out-dir", str(out)], capture_output=True, text=True, cwd=self.tmp,
+                           env={**clean, "OPENBLAS_CORETYPE": "Zen", "OPENBLAS_NUM_THREADS": "2"})
+        self.assertEqual((r.returncode, out.exists()), (9, False), r.stderr[-1500:])
+        self.assertIn("REFUSED the driver, before", r.stderr)
+        for threads, rc in ((1, 0), (2, 9)):
+            out = self.tmp / f"work{threads}"
+            (self.tmp / "fakework.py").write_text(f"import pathlib\ndef main(argv):\n    import threadpoolctl\n    threadpoolctl.threadpool_limits({threads})\n"
+                                                  f"    pathlib.Path({str(out)!r}).mkdir()\n    return 0\n")
+            code = (f"import sys\nsys.path[:0] = [{str(ND)!r}, {str(self.tmp)!r}]\nimport fd_chain_profile as P\n"
+                    f"P.COMMANDS['vf-block'] = ('fakework', [])\nsys.exit(P.main(['run', '--profile', {str(p)!r}, '--profile-sha256', "
+                    f"{sha(p.read_bytes())!r}, 'vf-block', '--', '--out-dir', {str(out)!r}]))\n")
+            r = subprocess.run([*PY, "-c", code], capture_output=True, text=True, cwd=self.tmp,
+                               env={**clean, "OPENBLAS_CORETYPE": "Zen", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+            self.assertEqual((r.returncode, json.loads((out / "PROFILE.json").read_text())["rc"]), (rc, rc), r.stderr[-1500:])
 
 
 # ------------------------------------------------------------------------------------------------ setting the values
@@ -282,6 +360,148 @@ class Set(Tmp):
         code = ("import fd_deposit_candidate as DC\n"
                 "print(DC.DEFAULT.pins['g_readout'], DC.DEFAULT.labels is DC.LABELS, DC.check.__defaults__[-1] is DC.DEFAULT)\n")
         self.assertEqual(self.inside(self.write(q), code).split(), [ZERO, "True", "True"])
+
+    def test_the_deposits_labels_are_settings_and_the_base_keeps_v1s_words(self):
+        code = ("import json, fd_deposit_candidate as DC, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "pins = {'data_product': '0' * 64, 'g_readout': '1' * 64}\n"
+                "vs = [DC.DEFAULT, A.deposit_variant(pins), V.deposit_variant(pins)]\n"
+                "print(json.dumps([DC.REFERENCE_LABEL, *(v.labels for v in vs), DC.DEFAULT.labels is DC.LABELS]))\n")
+        old = json.loads(self.inside(P.BASE, code))
+        self.assertTrue(all("aper's chi2" in x for x in (old[0], *(v["covariance"] for v in old[1:4]))))
+        plain = subprocess.run([*PY, "-c", f"import sys\nsys.path.insert(0, {str(ND)!r})\n" + code], capture_output=True, text=True)
+        self.assertEqual(json.loads(plain.stdout), old)                     # the unchanged tools, without this driver
+
+        def said(x: str) -> str:
+            return x.replace("The paper's chi2", "The chi2").replace("reference predictions used for the paper's chi2", "five predictions")
+        q = carried()
+        dc = BASE["modules"]["fd_deposit_candidate"]
+        q["modules"]["fd_deposit_candidate"].update(REFERENCE_LABEL=said(dc["REFERENCE_LABEL"]),
+                                                    LABELS={k: said(v) for k, v in dc["LABELS"].items()})
+        for f in ("fd_cpl_addition.deposit_variant", "fd_vf_addition.deposit_variant"):
+            q["inline"][f] = {k: said(v) for k, v in BASE["inline"][f].items()}
+        new = json.loads(self.inside(self.write(q), code))
+        self.assertEqual(new, [said(old[0]), *({k: said(v) for k, v in d.items()} for d in old[1:4]), True])
+        self.assertNotIn("aper's chi2", json.dumps(new))
+
+    def test_the_two_blocks_labels_are_settings(self):
+        """The run-period block's quote its audit's numbers, and its control L compares them: with another audit, v1's words stop."""
+        pair = {X: {"E": e, "a": [1.51, -0.2]} for X, e in (("PA", 0.853), ("PB", 0.56), ("PC", 0.617))}
+        old = {"item1_overlap": {"identification": {"best_pair_in_DR": {"candidates": ["g:GEANT_Pion#1", "r:C_resp:meson#1"], **pair}}},
+               "item3_5a_vs_5b": {"periods": {"PB": {"mean_offset": {"5A": -0.02699, "5B": -0.02724}, "difference_chi2_combined_diagonal": 81.6},
+                                              "PC": {"mean_offset": {"5A": 0.04806, "5B": 0.04671}, "difference_chi2_combined_diagonal": 192.8}}}}
+        new = json.loads(json.dumps(old))                   # the parts of an audit that the labels quote, with version 1's numbers
+        new["item3_5a_vs_5b"]["periods"]["PB"]["mean_offset"]["5B"] = -0.0123456
+        docs = [self.tmp / f"{n}.json" for n in ("old", "new")]
+        for p, x in zip(docs, (old, new)):
+            p.write_text(json.dumps(x))
+        code = ("import json, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "def ok(p):\n    try:\n        A.check_labels(A.LABELS, json.load(open(p)))\n        return True\n    except A.Stop:\n        return False\n"
+                f"said = [ok(p) for p in {[str(p) for p in docs]!r}]\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "print(); print(json.dumps([said, A.product_labels(dp)['context_5a_5b'], V.product_labels(dp)['block']]))\n")
+        a, v = (BASE["modules"][m]["LABELS"] for m in ("fd_cpl_addition", "fd_vf_addition"))
+        self.assertEqual(json.loads(self.inside(P.BASE, code).splitlines()[-1]), [[True, False], a["context_5a_5b"], v["block"]])
+        q = carried()
+        words = a["context_5a_5b"].replace("PB -2.724%", "PB -1.235%")
+        q["modules"]["fd_cpl_addition"]["LABELS"] = {**a, "context_5a_5b": words}
+        q["modules"]["fd_vf_addition"]["LABELS"] = {**v, "block": "another source of the factors (test)"}
+        self.assertEqual(json.loads(self.inside(self.write(q), code).splitlines()[-1]), [[False, True], words, "another source of the factors (test)"])
+
+    def test_the_v_f_product_and_deposit_can_carry_the_period_blocks_labels(self):
+        """version 1's V_F files don't say that the run-period block came after the data. The setting adds its labels and nothing else."""
+        code = ("import json, fd_vf_addition as V\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "pins = {'data_product': 'a', 'g_readout': 'b'}\n"
+                "v = V.deposit_variant(pins)\n"
+                "print(); print(json.dumps([V.product_labels(dp), v.labels, [v.key, v.name, v.pins, v.sources], V.LABELS]))\n")
+        base = json.loads(self.inside(P.BASE, code).splitlines()[-1])
+        q = carried()
+        words = {**BASE["modules"]["fd_cpl_addition"]["LABELS"], "decision": "another decision (test)"}
+        q["modules"]["fd_cpl_addition"]["LABELS"] = words
+        for on in (None, False, True):
+            q.pop("period_labels_in_vf", None)
+            q.update({} if on is None else {"period_labels_in_vf": on})
+            got = json.loads(self.inside(self.write(q), code).splitlines()[-1])
+            block = [x.pop("run_period_block", None) for x in got[:2]]
+            self.assertEqual(got, base)
+            self.assertEqual(block, [words] * 2 if on else [None] * 2)
+        self.assertIn("after the data were seen", block[1]["block"])
+        for bad in ("yes", 1, None, {}):
+            with self.assertRaises(P.Stop) as e:
+                P.load(self.write({**q, "period_labels_in_vf": bad}))
+            self.assertIn("period_labels_in_vf", str(e.exception))
+
+    def test_a_tool_that_writes_the_period_blocks_labels_itself_stops(self):
+        V = types.SimpleNamespace(A=types.SimpleNamespace(LABELS=dict.fromkeys(P.PERIOD_LABELS, "x")),
+                                  product_labels=lambda dp: {"run_period_block": 1}, deposit_variant=None)
+        P.period_labels(V)
+        with self.assertRaises(P.Stop):
+            V.product_labels({})
+
+    def test_the_data_products_can_carry_dated_notes_beside_two_texts(self):
+        """The texts stay as they are, and each product gets the notes about the texts it has."""
+        code = ("import json, fd_data_product as F, fd_cpl_addition as A, fd_vf_addition as V\n"
+                "dp = {'labels': {'units': 'u'}}\n"
+                "print(); print(json.dumps([F.LABELS, A.product_labels(dp), V.product_labels(dp), V.deposit_variant({'data_product': 'a', "
+                "'g_readout': 'b'}).labels]))\n")
+        base = json.loads(self.inside(P.BASE, code).splitlines()[-1])
+        self.assertIn("grades travel with this product", base[0]["limitation"])
+        words = {"cells_note": "about the boxes (test)", "limitation_note": "about the grades (test)"}
+
+        def named(text: str) -> dict:
+            f = self.tmp / "notes.json"
+            f.write_text(text)
+            return {**carried(), "product_notes": {"path": str(f), "sha256": sha(text.encode())}}
+        q = named(json.dumps(words))
+        got = json.loads(self.inside(self.write(q), code).splitlines()[-1])
+        self.assertEqual(got, [{**base[0], **words}, *({**b, "cells_note": words["cells_note"]} for b in base[1:3]), base[3]])
+        self.refused({**q, "product_notes": {**q["product_notes"], "sha256": ZERO}}, "isn't the file named")
+        for bad in (None, "notes.json", {}, {"path": "no/such/file", "sha256": ZERO}, {**q["product_notes"], "why": "x"}):
+            self.refused({**q, "product_notes": bad}, "product_notes")
+        for text in ({"cells_note": "x"}, {**words, "units": "x"}, {**words, "cells_note": " "}, {**words, "cells_note": 1}, ["cells_note", "limitation_note"]):
+            self.refused(named(json.dumps(text)), "product_notes")
+        self.refused(named("not json"), "product_notes")
+
+    def test_a_tool_that_writes_a_note_itself_stops(self):
+        notes = dict.fromkeys(P.PRODUCT_NOTES, "x")
+        with self.assertRaises(P.Stop):
+            P.product_notes("fd_data_product", types.SimpleNamespace(LABELS={"limitation_note": "y"}), notes)
+        M = types.SimpleNamespace(product_labels=lambda dp: {"cells_note": "y"})
+        P.product_notes("fd_cpl_addition", M, notes)
+        with self.assertRaises(P.Stop):
+            M.product_labels({})
+
+    def test_a_deposit_built_with_other_words_differs_from_v1s_in_those_words_only(self):
+        """fd_deposit_candidate's own build and check, on v1's committed data product and Stage G readout."""
+        q, old = carried(), "reference predictions used for the paper's chi2; not part of the measurement"
+        dc = q["modules"]["fd_deposit_candidate"]
+        dc["REFERENCE_LABEL"], dc["STATUS"] = "other words (test)", "another status (test)"
+        dc["LABELS"] = {k: v.replace("The paper's chi2", "The chi2")
+                        for k, v in BASE["modules"]["fd_deposit_candidate"]["LABELS"].items()} | {"status": dc["STATUS"]}
+        status = BASE["modules"]["fd_deposit_candidate"]["STATUS"]
+        for name, prof in (("v1", P.BASE), ("new", self.write(q))):
+            out, dp, g = self.tmp / name, FDV / "data-product/fd_data_product.json", FDV / "readout/fd_g_readout.json"
+            code = ("import fd_deposit_candidate as DC\n"
+                    f"for a in (['build', '--out-dir', {str(out)!r}], ['check', '--package', {str(out)!r}]):\n"
+                    f"    assert DC.main([*a, '--data-product', {str(dp)!r}, '--g-readout', {str(g)!r}]) == 0\n")
+            self.inside(prof, code)
+            for f in sorted(p.name for p in out.iterdir()):
+                want, got = ((d / f).read_text() for d in (FDV / "deposit-candidate", out))
+                if name == "new":
+                    self.assertEqual(want.count(status), int(f.endswith(".json")), f)
+                    want = want.replace(old, "other words (test)").replace("The paper's chi2", "The chi2").replace(status, dc["STATUS"])
+                if f.endswith(".json"):
+                    want, got = ({k: v for k, v in json.loads(x).items() if k != "code_sha256"} for x in (want, got))
+                self.assertEqual(got, want, f)
+
+    def test_a_variants_stated_pin_is_kept(self):
+        """A pin the profile states for DEFAULT alone is DEFAULT's, although PINS is the same object in the code."""
+        q = carried()
+        d = q["modules"]["fd_deposit_candidate"]["DEFAULT"] = copy.deepcopy(BASE["modules"]["fd_deposit_candidate"]["DEFAULT"])
+        old = d["$fields"]["pins"]["data_product"]
+        d["$fields"]["pins"]["data_product"], q["split"] = ZERO, {old[:8]: "a test"}
+        code = "import fd_deposit_candidate as DC\nprint(DC.DEFAULT.pins['data_product'], DC.PINS['data_product'])\n"
+        self.assertEqual(self.inside(self.write(q), code).split(), [ZERO, old])
 
     def test_a_module_imported_before_the_profile_is_refused(self):
         r = subprocess.run([*PY, "-c", f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport s1_assemble, fd_chain_profile as P\n"
@@ -373,6 +593,69 @@ def inline_literals(m: str):
                             "/" in v and re.search(r"[A-Za-z0-9]", v)
                             or re.fullmatch(r"[\w.+-]+\.(npz|npy|json|csv|tsv|txt|md|root|pdf|sha256|py)", v)):
                         yield name, v
+
+
+class Predictions(Tmp):
+    """The deposit's reference file and the figure's values file against the profile's five prediction files."""
+
+    def files(self):
+        q = carried()
+        q["modules"]["fd_g_compare"]["PREDICTIONS"] = swap(BASE["modules"]["fd_g_compare"]["PREDICTIONS"],
+                                                           "gen5d_fluxfix/nuwro_cv_xsec5d_full.npz", "g139/nuwro_carbon_ana.npz")
+        five = [(p["name"], p["path"], p["sha256"]) for p in q["modules"]["fd_g_compare"]["PREDICTIONS"]["$tuple"]]
+        ref = {"predictions": [{"name": n, "source": f, "source_sha256": h} for n, f, h in five], "source": {"sha256": ZERO}}
+        fig = {"predictions": [{"name": n, "file": f, "sha256": h} for n, f, h in five],
+               "inputs": {"dp": {"bytes_digest_sha256": "1" * 64}, "g": {"bytes_digest_sha256": ZERO}}}
+        return q, ref, fig
+
+    def check(self, q, ref, fig) -> tuple[int, str]:
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "predictions", "--profile", str(self.write(q)), "--reference",
+                            str(self.write(ref, "ref.json")), "--figure", str(self.write(fig, "fig.json"))],
+                           capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_same_five_files_pass(self):
+        rc, text = self.check(*self.files())
+        self.assertEqual(rc, 0, text)
+        self.assertEqual(text.count("g139/nuwro_carbon_ana.npz"), 1)
+        q, ref, fig = self.files()                      # an input without a digest beside the right one
+        del fig["inputs"]["dp"]["bytes_digest_sha256"]
+        self.assertEqual(self.check(q, ref, fig)[0], 0)
+
+    def test_every_difference_is_refused(self):
+        cases = {"the figure's file": lambda q, r, f: f["predictions"][3].update(sha256="2" * 64),
+                 "the deposit's file": lambda q, r, f: r["predictions"][4].update(source_sha256="2" * 64),
+                 "both, but not the profile's": lambda q, r, f: (r["predictions"][0].update(source_sha256="2" * 64),
+                                                                 f["predictions"][0].update(sha256="2" * 64)),
+                 "another path": lambda q, r, f: f["predictions"][1].update(file="x.npz"),
+                 "another order": lambda q, r, f: f["predictions"].reverse(),
+                 "four in the figure": lambda q, r, f: f["predictions"].pop(),
+                 "four in the deposit": lambda q, r, f: r["predictions"].pop(),
+                 "the deposit's path": lambda q, r, f: r["predictions"][1].update(source="x.npz"),
+                 "the deposit's order": lambda q, r, f: r["predictions"].reverse(),
+                 "a name in the figure": lambda q, r, f: f["predictions"][2].update(name="x"),
+                 "a name in the deposit": lambda q, r, f: r["predictions"][2].update(name="x"),
+                 "six in the figure": lambda q, r, f: f["predictions"].append(dict(f["predictions"][0])),
+                 "six in the deposit": lambda q, r, f: r["predictions"].append(dict(r["predictions"][0])),
+                 "none in the figure": lambda q, r, f: f["predictions"].clear(),
+                 "none in the deposit": lambda q, r, f: r["predictions"].clear(),
+                 "none in both": lambda q, r, f: (f["predictions"].clear(), r["predictions"].clear()),
+                 "a figure without the list": lambda q, r, f: f.pop("predictions"),
+                 "a deposit without the list": lambda q, r, f: r.pop("predictions"),
+                 "a null list": lambda q, r, f: f.update(predictions=None),
+                 "a deposit without its source": lambda q, r, f: r.pop("source"),
+                 "a figure without inputs": lambda q, r, f: f.pop("inputs"),
+                 "an entry without a digest": lambda q, r, f: f["predictions"][0].pop("sha256"),
+                 "no digest on either side": lambda q, r, f: (r["source"].update(sha256=None), f["inputs"]["g"].update(bytes_digest_sha256=None)),
+                 "another readout": lambda q, r, f: f["inputs"]["g"].update(bytes_digest_sha256="3" * 64)}
+        for name, change in cases.items():
+            with self.subTest(name):
+                files = self.files()
+                change(*files)
+                rc, text = self.check(*files)
+                self.assertEqual(rc, 1, text)
+                self.assertIn("DIFFERENT", text)
+                self.assertNotIn("Traceback", text)
 
 
 class Inline(Tmp):
@@ -515,7 +798,8 @@ def noted(self, name, arm, tool, argv, outputs, *a, **k):
 M.Chain.run = noted
 if M is not A:
     import fd_gencmp_e as E
-    M.check_renderer = lambda c, D: c.check("C the renderer", True, None)
+    if {figures!r}:                                       # without figures the chain must not ask which matplotlib this is
+        M.check_renderer = lambda c, D: c.check("C the renderer", True, None)
     E.load_chdefs = lambda pred: json.loads((M.DEPLOY / M.CHDEFS_SPEC).read_bytes())
 rc = M.main(["chain", "--run-dir", str(BA), "--scratch", "/pscratch/sd/j/josephrb", *{extra!r}])
 """
@@ -532,6 +816,7 @@ class Omit(Tmp):
         for omit, text in (({"f9": WHY}, "'f9' is not one of"), ({**CLOSURE, "f1": " "}, "f1 needs a reason"),
                            ({"f0": WHY}, "left out together"), *(({k: v for k, v in CLOSURE.items() if k != x}, f"['{x}'] read F0b or F1")
                              for x in ("vatlas", "prr", "rsn")),
+                           ({"cr": WHY}, "without cr, xk goes too"), ({"cr": WHY, "xk": WHY, "cr-verdict": WHY}, "no verdict to leave out"),
                            (["f0"], "omit is not {step: reason}")):
             with self.subTest(omit=omit):
                 self.refused({**carried(), "omit": omit}, text)
@@ -574,6 +859,11 @@ class Omit(Tmp):
         code = f"import fd_vf_p2 as M\nP.omitted.check_p2(M, ['--only', *{four!r}, '--out-dir', 'x'], {omit!r})\nprint('ok')\n"
         self.assertEqual(self.inside(self.profile(omit), code).strip(), "ok")
 
+        omit["cr"] = WHY                                            # with v2_cr.py in cr's place
+        for made, end in ((["gch", "gdefs", "gnat"], "ok"), (four, "would make ['cr']")):
+            code = f"import fd_vf_p2 as M\ntry:\n    P.omitted.check_p2(M, ['--only', *{made!r}, '--out-dir', 'x'], {omit!r})\n    print('ok')\nexcept SystemExit as e:\n    print(e)\n"
+            self.assertIn(end, self.inside(self.profile(omit), code).strip())
+
     def test_phase_2_does_not_run_on_v1s_records(self):
         """The director's fourth addition (2026-12-22): "$carry" must not put a 139 matrix into a 135 record."""
         omit = {k: WHY for k in ("eav", "vatlas", "prr", "rsn", "xk")}
@@ -603,6 +893,7 @@ class Omit(Tmp):
         fresh = {c: new(v) for c, v in base.items()} | {c: base[c] for c in ("E2", "E2SENS", "GOVER")}
         self.assertEqual(O.old_records(fresh, base, P.digests, {k: WHY for k in RULED}), [])
         self.assertEqual(O.old_records({**fresh, "CR": base["CR"]}, base, P.digests, {k: WHY for k in RULED}), ["cr: CR"])
+        self.assertEqual(O.old_records({**fresh, "CR": base["CR"]}, base, P.digests, {k: WHY for k in (*RULED, "cr")}), [])
         self.assertEqual(O.old_records(fresh, base, P.digests, {"e2": WHY, "gover": WHY}), ["e2sens: E2SENS", "e2sens: E2"])
         left = {**omit, **{k: WHY for k in RULED}}
         r = self.drive(self.profile(left), "p2", "--", "--only", "cr", "gch", "gdefs", "gnat", "--out-dir", str(self.tmp / "p2"))
@@ -642,7 +933,8 @@ class Omit(Tmp):
         ba = self.tmp / f"{mod}-{len(omit)}"
         ba.mkdir()
         extra = ["--run-e", str(FD5 / "fd/gencmp-e/rerun1")] if mod == "fd_vf_addition" else []
-        out = self.inside(self.profile(omit), REPLAY.format(mod=mod, ba=str(ba), v1run=str(V1RUN / "run"), fd=str(FD5), extra=extra)
+        out = self.inside(self.profile(omit), REPLAY.format(mod=mod, ba=str(ba), v1run=str(V1RUN / "run"), fd=str(FD5), extra=extra,
+                                                                    figures="figures" not in omit)
                           + "print('rc', rc)\n")
         self.assertEqual(out.strip().splitlines()[-1], "rc 0", out[-3000:])
         made = "fd_f0|fd_f1" + "|fd_g_fig" * ("figures" in omit)
@@ -662,9 +954,19 @@ class Omit(Tmp):
                 self.assertEqual(len(whole), len(v1))
                 gone = re.compile(r"(R|C|S) .*\b(f0|f0b|f1|F0|figure)\b")
                 files = re.compile(r"R (docs/\S+: the committed file|[a-z0-9_]+: the committed readout) is the pinned bytes")
-                want = [x for x in whole if x[0] not in ("f0", "f0b", "f1", "figures", "figures_check")
+                want = [x for x in whole if x[0] not in ("f0", "f0b", "f1", "figures", "figures_check", "C the renderer")
                         and (x[1] or files.match(x[0]) or not gone.match(x[0]))]
                 self.assertEqual(less, want)
+
+    def test_the_figures_folder_is_not_looked_for_when_they_are_left_out(self):
+        for omit in (CLOSURE, {k: v for k, v in CLOSURE.items() if k != "figures"}):
+            prof = json.loads(self.profile(omit).read_text())
+            prof["modules"]["fd_cpl_addition"]["FD"] = "docs/not/made"
+            prof["split"] = {FD5.relative_to(REPO).as_posix(): "for this test"}
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(P.check_files(P.load(self.write(prof))), 1)
+            self.assertEqual("docs/not/made/fd/figures" in out.getvalue(), "figures" not in omit)
+            self.assertIn("docs/not/made/fd/deposit-candidate", out.getvalue())
 
     def test_the_figures_stay_without_f0b(self):
         """With f0b left out and the figures not: v1's steps and controls less F0's, F0b's and F1's, and each figure step is
@@ -695,6 +997,352 @@ class Omit(Tmp):
                     self.assertTrue(at["--s1-npz"].endswith("/s1_assembly.npz"), at)
                     self.assertEqual(at["--extra-block-npz"], blocks[s["arm"]])
         self.assertEqual(FC.INPUTS, FG.INPUTS)
+
+
+# ------------------------------------------------------------------------------------------------ files not made yet
+
+G_OLD, G_NEW = FD5 / "fd/readout/fd_g_readout.json", FD5 / "fd/with-cpl/readout/fd_g_readout.json"
+UNMADE = "deadbeef" * 8
+
+
+def moved(x, old: str, new: str):
+    """``x`` with the path ``old`` written as ``new``, alone or after $D/."""
+    if isinstance(x, dict):
+        return {k: moved(v, old, new) for k, v in x.items()}
+    if isinstance(x, list):
+        return [moved(v, old, new) for v in x]
+    return new if x == old else "$D/" + new if x == "$D/" + old else x
+
+
+class Later(Tmp):
+    """A profile whose Stage G readout without C_PL5D is in another place and its digest is not known yet. The committed readout
+    with C_PL5D plays the new file."""
+
+    def parts(self) -> dict:
+        old, new = (q.relative_to(REPO).as_posix() for q in (G_OLD, G_NEW))
+        return moved({k: BASE[k] for k in P.PARTS}, old, new)
+
+    def later(self) -> dict:
+        h, out = sha(G_OLD.read_bytes()), self.parts()
+        self.n = sum(x == h for _, x in P.leaves(out))
+        self.assertGreater(self.n, 5)
+        return {**carried(), "split": {}, **json.loads(json.dumps(out).replace(f'"{h}"', '"$later"'))}
+
+    def test_it_is_a_digest_no_file_has_and_opening_the_file_stops(self):
+        q = self.write(self.later())
+        prof = P.load(q)
+        self.assertEqual(len(prof["_later"]), self.n)
+        out = self.inside(q, "import fd_data_product as F, fd_cpl_addition as A\nprint(F.PINS['g_readout'], A.COMMITTED['g'][1])\n"
+                             f"try:\n    open({str(G_NEW)!r})\nexcept SystemExit as e:\n    print('stopped', 'is opened' in str(e))\n")
+        self.assertEqual(out.split(), [UNMADE, UNMADE, "stopped", "True"])
+        self.assertFalse(any(UNMADE[:8] in json.dumps(x) for x in BASE.values()))
+
+    def test_only_a_digest_can_be_later(self):
+        for part, key in (("paths", "s1_npz"), ("flags", "--f1-root")):
+            prof = carried()
+            prof[part][key] = "$later"
+            self.refused(prof, "'$later'")
+        prof = carried()                                    # v1 gives this file no digest
+        prof["modules"]["fd_vf_p2"]["XK_V0"] = json.loads(json.dumps(BASE["modules"]["fd_vf_p2"]["XK_V0"]))
+        self.assertIsNone(prof["modules"]["fd_vf_p2"]["XK_V0"]["$tuple"][1])
+        prof["modules"]["fd_vf_p2"]["XK_V0"]["$tuple"][1] = "$later"
+        self.refused(prof, "'$later'")
+
+    def test_fill_takes_it_from_the_file_in_the_new_place(self):
+        q = self.write(self.later())
+        r = subprocess.run([*PY, str(ND / "fd_chain_profile.py"), "fill", "--profile", str(q)], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        got, want = json.loads(r.stdout), swap(self.parts(), sha(G_OLD.read_bytes()), sha(G_NEW.read_bytes()))
+        self.assertEqual({k: got[k] for k in P.PARTS}, want)
+        self.assertEqual({k: v for k, v in got.items() if k not in P.PARTS}, {k: v for k, v in json.loads(q.read_text()).items()
+                                                                          if k not in P.PARTS})
+        self.assertEqual(P.load(self.write(got, "filled.json"))["_later"], [])
+
+    def test_fill_reaches_every_file_under_the_chains_folder(self):
+        """Every digest of a file under v1's FD, taken back from the same files named by another spelling of the folder."""
+        part, fd = {k: BASE[k] for k in P.PARTS}, FD5.relative_to(REPO).as_posix()
+        made = {sha(Path(q).read_bytes()) for q in P.named(BASE) if q.startswith(f"{FD5}/") and Path(q).is_file()}
+        text, n = json.dumps(part).replace(fd, f"{fd}/../{FD5.name}"), 0
+        want = text
+        for h in sorted({x for _, x in P.leaves(part) if isinstance(x, str) and P.HEX.fullmatch(x) and any(m.startswith(x) for m in made)}):
+            n += text.count(f'"{h}"')
+            text = text.replace(f'"{h}"', '"$later"')
+            want = want.replace(f'"{h}"', json.dumps(next(m for m in made if m.startswith(h))[::-1][:len(h)]))
+        self.assertGreater(n, 100)
+        q = self.write({**carried(), **json.loads(text)})
+        new, left = P.fill_later(q)                         # v1's own bytes are no new file
+        self.assertEqual((new, len(left)), (json.loads(q.read_text()), n))
+        self.assertTrue(all("has the base's bytes" in x for x in left), left[:3])
+        with mock.patch.object(P, "committed", lambda p: (sha(Path(p).read_bytes())[::-1], "")):    # as if each file were new
+            new, left = P.fill_later(q)
+        self.assertEqual(left, [])
+        self.assertEqual({k: new[k] for k in P.PARTS}, json.loads(want))
+
+    def test_fill_leaves_what_has_no_file_or_still_the_bases(self):
+        h = sha(G_OLD.read_bytes())
+        gone = moved(self.parts(), G_NEW.relative_to(REPO).as_posix(), "docs/not/made/yet.json")
+        for part, why in ((gone, "yet.json is not committed"), ({k: BASE[k] for k in P.PARTS}, "is still the base's file")):
+            prof = {**carried(), **json.loads(json.dumps(part).replace(f'"{h}"', '"$later"'))}
+            new, left = P.fill_later(self.write(prof))
+            self.assertEqual(new, prof)
+            self.assertEqual(len(left), sum(x == "$later" for _, x in P.leaves(prof)))
+            self.assertTrue(all(x.endswith(why) for x in left), left[:3])
+
+    def split(self, other: str) -> tuple[dict, list]:
+        """The V_F module's Stage G readout is ``other`` now, everyone else's is G_NEW: the filled profile and what is left."""
+        old = G_OLD.relative_to(REPO).as_posix()
+        prof = self.later()
+        vf = moved(BASE["modules"]["fd_vf_addition"], old, other)
+        prof["modules"]["fd_vf_addition"] = json.loads(json.dumps(vf).replace(f'"{sha(G_OLD.read_bytes())}"', '"$later"'))
+        prof["split"] = {old: "for this test"}
+        return P.fill_later(self.write(prof))
+
+    def test_when_one_file_became_two_a_digest_is_its_neighbours_or_none(self):
+        audit = FD5 / "fd/readout/fd_ct_5b_audit.json"
+        for other, said in ((audit.relative_to(REPO).as_posix(), "several different ones"), ("docs/not/made/yet.json", "is not committed")):
+            new, left = self.split(other)
+            with self.subTest(other):
+                pair = new["modules"]["fd_vf_addition"]["OLD_S"]["nopl"]["g"]["$tuple"]
+                self.assertEqual(pair, [other, sha(audit.read_bytes()) if said.startswith("several") else "$later"])
+                self.assertEqual(new["modules"]["fd_cpl_addition"]["COMMITTED"]["g"]["$tuple"][1], sha(G_NEW.read_bytes()))
+                self.assertTrue(any(x.startswith("modules/fd_data_product/PINS/g_readout: ") and said in x for x in left), left)
+                self.assertEqual(len(left), sum(x == "$later" for _, x in P.leaves(new)))
+
+    def test_fill_takes_only_a_committed_file(self):
+        """A repository of its own, so that a file can be uncommitted, or changed since."""
+        repo = self.tmp / "repo"
+        (repo / "docs").mkdir(parents=True)
+        git = ["git", "-C", str(repo), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t.invalid"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        for n in ("same", "edited", "gone"):
+            (repo / "docs" / n).write_text(n)
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", "t"], check=True)
+        (repo / "docs/edited").write_text("another")
+        (repo / "docs/gone").unlink()
+        (repo / "docs/new").write_text("new")
+        subprocess.run([*git, "add", "docs/new"], check=True)               # staged is not committed
+        with mock.patch.object(P, "REPO", repo):
+            self.assertEqual(P.committed(f"{repo}/docs/../docs/same"), (sha(b"same"), ""))
+            for n, why in (("docs/edited", "is not the committed file"), ("docs/gone", "is not the committed file"), ("docs/new", "is not committed"),
+                           ("../p.json", "is not in the repository")):
+                self.assertEqual(P.committed(f"{repo}/{n}"), (None, f"{os.path.normpath(repo / n)} {why}"))
+
+    def test_a_run_that_writes_the_stand_in_fails(self):
+        for text, rc in (("x", 0), (UNMADE[:16], 1)):
+            out = self.tmp / f"o{rc}"
+            (self.tmp / "fakechain.py").write_text(f"import pathlib\ndef main(argv):\n    q = pathlib.Path({str(out)!r})\n    q.mkdir()\n"
+                                                   f"    (q / 'a.json').write_text({text!r})\n    return 0\n")
+            q = self.write(self.later())
+            code = (f"import sys\nsys.path[:0] = [{str(ND)!r}, {str(self.tmp)!r}]\nimport fd_chain_profile as P\n"
+                    f"P.COMMANDS['vf-block'] = ('fakechain', [])\nsys.exit(P.main(['run', '--profile', {str(q)!r}, '--profile-sha256', "
+                    f"{sha(q.read_bytes())!r}, 'vf-block', '--', '--out-dir', {str(out)!r}]))\n")
+            r = subprocess.run([*PY, "-c", code], capture_output=True, text=True, cwd=self.tmp)
+            self.assertEqual(r.returncode, rc, r.stderr[-1500:])
+            self.assertEqual("a.json holds the stand-in" in r.stderr, bool(rc))
+            rec = json.loads((out / "PROFILE.json").read_text())
+            self.assertEqual((rec["rc"], len(rec["later"])), (rc, self.n))
+
+
+# The first run on this machine: a step that needs /pscratch files or NERSC's python gets the bytes v1's run wrote for it, so
+# each step's pins must be v1's; the deposit's two steps and every control run.
+FIRST = """
+import json, os, pathlib, shutil, types
+import fd_vf_addition as V, fd_gencmp_e as E, fd_cpl_addition as A
+import fd_chain_first as M
+BA, FD, CMD = pathlib.Path({ba!r}), pathlib.Path({fd!r}), {cmd!r}
+step, real = {{}}, V.subprocess.run
+def source(q):
+    rel = q.relative_to(BA).parts
+    if CMD == "without":
+        return FD.joinpath("fd", *rel[1:])
+    return FD.joinpath("fd/gencmp-e/rerun1/chain/chdefs", rel[0], *("figures-a2" if x == "figures" else x for x in rel[1:]))
+def run(cmd, **kw):
+    if step["tool"] == "fd_deposit_candidate":
+        return real(cmd, **kw)
+    for q in step["outputs"]:
+        q.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source(q), q)
+    {edit}
+    return types.SimpleNamespace(returncode=0)
+V.subprocess = types.SimpleNamespace(run=run, TimeoutExpired=TimeoutError)
+orig = V.Chain.run
+def noted(self, name, arm, tool, argv, outputs, *a, **k):
+    step.update(name=name, tool=tool, outputs=outputs)
+    return orig(self, name, arm, tool, argv, outputs, *a, **k)
+V.Chain.run = noted
+E.load_chdefs = lambda pred: json.loads((V.DEPLOY / V.CHDEFS_SPEC).read_bytes())
+print("rc", M.main([CMD, "--run-dir", str(BA), *{extra!r}], prof["omit"]))
+"""
+
+
+def tail(argv: list) -> list:
+    """An argument list with each path as its last two parts, so that two runs' directories compare."""
+    return ["/".join(x.split("/")[-2:]) .removeprefix("old-") if "/" in x and " " not in x else x for x in argv]
+
+
+class First(Tmp):
+    KEEP = {k: v for k, v in CLOSURE.items() if k != "figures"}
+    READ = ["g", "g_diag", "g_followup", "g_sens2", "flux_boot"]
+
+    def first(self, cmd: str, omit=None, edit="pass", rc=0, used=False, run_e=None,
+              base=None) -> tuple[Path, list, str]:
+        ba = self.tmp / f"{cmd}-{len(list(self.tmp.iterdir()))}"
+        if used:
+            ba.mkdir()
+            (ba / "x").write_text("")
+        prof = self.write({**carried(), **(base or {}), "omit": self.KEEP if omit is None else omit}, f"{ba.name}.json")
+        extra = ["--scratch", "/pscratch/sd/j/josephrb"] if cmd == "without" else ["--run-e", str(run_e or FD5 / "fd/gencmp-e/rerun1")]
+        head = (f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fd_chain_profile as P\n"
+                f"prof = P.load({str(prof)!r})\nP.install(prof)\n")
+        r = subprocess.run([*PY, "-c", head + FIRST.format(ba=str(ba), fd=str(FD5), cmd=cmd, extra=extra, edit=edit)],
+                           capture_output=True, text=True, cwd=self.tmp)
+        if rc is None:                                      # the driver itself stopped the run
+            self.assertNotEqual(r.returncode, 0)
+        else:
+            self.assertEqual(r.stdout.strip().splitlines()[-1:], [f"rc {rc}"], r.stdout[-1500:] + r.stderr[-1500:])
+        steps = json.loads((ba / "chain.json").read_text())["steps"] if (ba / "chain.json").exists() else []
+        return ba, steps, r.stderr
+
+    def same(self, mine: dict, v1: dict):
+        """The step's argument list is v1's, but for F0b's readout and the option in its place."""
+        a, b = tail(mine["argv"]), tail(v1["argv"])
+        for x, flags in ((b, ("--f0b-readout",)), (a, ("--without-f0b", "--s1-npz", "--extra-block-npz"))):
+            for f in flags if mine["step"].startswith("figures") else ():
+                i = x.index(f)
+                del x[i:i + 2]
+        self.assertEqual(a, b, mine["step"])
+
+    def test_without_is_v1s_steps_each_on_the_file_before(self):
+        ba, steps, _ = self.first("without")
+        runs = [s for s in steps if not s.get("check")]
+        self.assertEqual([s["step"] for s in runs], [*self.READ, "data_product", "deposit_build", "deposit_check", "figures",
+                                                     "figures_check"])
+        v1 = {s["step"]: s for s in json.loads(CTRUN.read_text())["steps"] if s.get("arm") == "without"}
+        pins = {k: BASE["modules"][m]["PINS"] for k, m in (("g", "fd_g_compare"), ("g_diag", "fd_g_diag"), ("g_followup", "fd_g_followup"),
+                ("flux_boot", "fd_flux_boot"), ("data_product", "fd_data_product"), ("deposit_build", "fd_deposit_candidate"),
+                ("deposit_check", "fd_deposit_candidate"), ("figures", "fd_g_figures"))}
+        pins["g_sens2"] = BASE["modules"]["fd_g_followup"]["SENS2_PINS"]
+        for s in runs:
+            if s["step"] in v1:
+                self.same(s, v1[s["step"]])
+            if s["step"] in pins:
+                self.assertEqual(s["pins"], {k: v for k, v in pins[s["step"]].items() if (s["step"], k) != ("figures", "f0b_readout")})
+        for n in ("cells.csv", "covariance.csv", "correlation.csv"):
+            self.assertEqual((ba / "without/deposit-candidate" / n).read_bytes(), (FD5 / "fd/deposit-candidate" / n).read_bytes())
+        self.assertEqual(len([s for s in steps if s.get("check")]), 7)
+        self.assertEqual((ba / "without/figures.sha256").read_text(), "".join(
+            f"{sha(q.read_bytes())}  {q.name}\n" for q in sorted((FD5 / "fd/figures").iterdir())))
+
+    def test_ch_is_the_v_f_chains_old_arms_each_on_the_file_before(self):
+        _, steps, _ = self.first("ch")
+        runs = [s for s in steps if not s.get("check")]
+        self.assertEqual([(s["arm"], s["step"]) for s in runs], [*(("with", k) for k in (*self.READ, "figures", "figures_check")),
+                                                                 *(("nopl", k) for k in self.READ)])
+        v1 = {(s["arm"][6:], s["step"]): s for s in json.loads((V1RUN / "run/chain.json").read_text())["steps"]
+              if (s.get("arm") or "").startswith("E-old-")}
+        for s in runs:
+            old = v1[s["arm"], s["step"]]
+            self.same(s, old)
+            self.assertEqual(s["pins"], {k: v for k, v in old["pins"].items() if k != "f0b_readout"}, s["step"])
+            self.assertEqual(s["predictions"] is None, old["predictions"] is None)
+        self.assertEqual(len([s for s in steps if s.get("check")]), 15)
+
+    def test_the_figures_go_when_the_profile_leaves_them_out(self):
+        for cmd in ("without", "ch"):
+            ba, steps, _ = self.first(cmd, omit=CLOSURE)
+            self.assertFalse([s for s in steps if s["step"].startswith("figures")] or list(ba.rglob("*fig*")))
+
+    def test_figures_that_would_need_f0b_are_refused(self):
+        for omit in ({}, {"figures": WHY}):                 # F0b and F1 kept: the chain needs them and this run doesn't make them
+            self.assertIn("this run doesn't make them", self.first("without", omit=omit, rc=1)[2])
+
+    def test_a_used_directory_is_refused(self):
+        ba, _, err = self.first("without", rc=1, used=True)
+        self.assertIn("no overwrite", err)
+        self.assertEqual([q.name for q in ba.iterdir()], ["x"])
+        prof = self.write({**carried(), "omit": self.KEEP}, "used.json")
+        for used in (ba, ba / "x"):                         # by the driver too, which leaves no record of its own there
+            r = self.drive(prof, "first-without", "--", "--run-dir", str(used), "--scratch", str(self.tmp / "none"))
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("is already used: nothing is written there", r.stderr)
+        self.assertEqual([q.name for q in ba.iterdir()], ["x"])
+
+    def test_a_readout_on_another_file_or_with_other_error_bars_stops(self):
+        """Each later readout first gets the digest of the file the run really wrote before it, so one change stops one control."""
+        change = ("if step['name'] in V.E_STEPS:\n        q = step['outputs'][0]; j = json.loads(q.read_text())\n"
+                  "        for f, u in A.UPSTREAM.get(step['name'], {{}}).items():\n"
+                  "            j['inputs_sha256'][f] = A.sha256(q.parent / pathlib.Path(A.COMMITTED[u][0]).name)\n"
+                  "        if step['name'] == {step!r}: {what}\n"
+                  "        q.write_text(json.dumps(j))")
+        for cmd in ("without", "ch"):
+            for step, what, text in (("g_sens2", "j['inputs_sha256']['g_followup_readout'] = '0' * 64", "each upstream readout's as written"),
+                                     ("g", "j['extra_block']['sha256'] = '0' * 64", "it names its block's sha256"),
+                                     ("g", "j['predictions'][1]['sigma_total_over_f'][3] *= 1 + 1e-9", "is sqrt(diag(C_rep))/f")):
+                with self.subTest(cmd=cmd, step=step, what=what):
+                    self.assertIn(text, self.first(cmd, edit=change.format(step=step, what=what), rc=1)[2])
+
+    def test_each_step_is_pinned_to_the_file_the_run_wrote(self):
+        """Stage G's readout differs from v1's in a field nothing reads, so v1's digests no longer fit."""
+        edit = ("if step['name'] in V.E_STEPS:\n        q = step['outputs'][0]; j = json.loads(q.read_text()); j['argv'] = [str(q)]\n"
+                "        for f, u in A.UPSTREAM.get(step['name'], {}).items():\n"
+                "            j['inputs_sha256'][f] = A.sha256(q.parent / pathlib.Path(A.COMMITTED[u][0]).name)\n"
+                "        q.write_text(json.dumps(j))")
+        for cmd in ("without", "ch"):
+            steps = [s for s in self.first(cmd, edit=edit)[1] if not s.get("check")]
+            for arm in {s["arm"] for s in steps}:
+                wrote = {s["step"]: list(s["outputs"].values())[0] for s in steps if s["arm"] == arm and s["outputs"]}
+                n = 0
+                for s in (s for s in steps if s["arm"] == arm):
+                    for k, v in s["pins"].items():
+                        if k == "data_product" or k.endswith("_readout"):
+                            n += 1
+                            self.assertEqual(v, wrote[k.removesuffix("_readout")], (cmd, arm, s["step"], k))
+                self.assertEqual(n, {"without": 15, "with": 10, "nopl": 6}[arm])
+
+    def test_ch_stops_on_other_predictions_or_another_product(self):
+        run_e = self.tmp / "run-e"
+        shutil.copytree(FD5 / "fd/gencmp-e/rerun1/pred", run_e / "pred")
+        with open(run_e / "pred/SHA256SUMS", "a") as fh:
+            fh.write("\n")
+        self.assertIn("the predictions' manifest is the profile's", self.first("ch", run_e=run_e, rc=1)[2])
+        product = (FD5 / "fd/with-cpl/data-product/fd_data_product_cpl.json").read_bytes()
+        err = self.first("ch", base=swap({k: BASE[k] for k in P.PARTS}, sha(product), "1" * 64), rc=None)[2]
+        self.assertIn("fd_data_product_cpl.json is opened: it is not the bytes the profile names", err)
+
+    def test_the_driver_starts_it_with_what_the_profile_leaves_out(self):
+        """No input is here, so the run stops at Stage G, past the check that reads ``omit``; its record is still written."""
+        prof, out = self.write({**carried(), "omit": self.KEEP}), self.tmp / "run"
+        r = self.drive(prof, "first-without", "--", "--run-dir", str(out), "--scratch", str(self.tmp / "none"))
+        self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+        self.assertIn("without g exited 1", r.stderr)
+        rec = json.loads((out / "PROFILE.json").read_text())
+        self.assertEqual((rec["command"], rec["rc"], rec["later"], rec["omit"]), ("first-without", 1, [], self.KEEP))
+
+    def test_it_asks_only_for_the_machine_it_runs_on(self):
+        prof = carried()
+        for c in ("first-ch", "cpl-block"):
+            del prof["machine"][c]["upstream_made_on"]
+            P.check_machine(P.load(self.write(prof)), c)
+        del prof["machine"]["cpl-chain"]["upstream_made_on"]
+        with self.assertRaises(P.Stop):
+            P.check_machine(P.load(self.write(prof)), "cpl-chain")
+        self.assertEqual({c: sorted(v) for c, v in P.template("x")["machine"].items() if len(v) == 1},
+                         {c: ["runs_on"] for c in ("cpl-block", "first-without", "first-ch")})
+
+    def test_the_run_period_block_alone(self):
+        """No audit is here: the tool's own first control stops. test_v2_result.py has a run that passes."""
+        audit, out = self.tmp / "audit.json", self.tmp / "block"
+        audit.write_text("{}")
+        argv = [x for k in ("audit-json", "periods-json", "s1-npz", "cresp-npz") for x in (f"--{k}", str(audit))]
+        r = self.drive(self.write(carried()), "cpl-block", "--", *argv, "--out-dir", str(out))
+        self.assertEqual(r.returncode, 1, r.stderr[-1500:])
+        self.assertIn(BASE["modules"]["fd_cpl_addition"]["PINS"]["audit"][:8], r.stdout + r.stderr)
+        for more in ([], ["--out-dir", str(out), "--out-dir", str(out)], ["--out-dir", str(out), "--out-d", str(self.tmp)], ["--out-dir", str(out), f"--o={self.tmp}"]):
+            r = self.drive(self.write(carried()), "cpl-block", "--", *argv, *more)
+            self.assertIn("give the output directory once", r.stderr)
+        self.assertEqual(P.out_dir("vf-chain", ["--run-e", "a", "--run-dir", "b"]), Path("b"))
+        self.assertIsNone(P.out_dir("vf-chain", ["--run-dir", "b", "--run-d", "c"]))
 
 
 # ------------------------------------------------------------------------------------------------ v1 through the driver

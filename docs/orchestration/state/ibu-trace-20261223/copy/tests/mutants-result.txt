@@ -1,0 +1,28 @@
+SURVIVED	control	
+KILLED	noatime dropped	test_a_failing_hsi_command_never_gives_the_final_name
+KILLED	links allowed	test_one_bad_file_sends_nothing
+KILLED	link in the path allowed	test_one_bad_file_sends_nothing
+KILLED	recorded size not checked	test_one_bad_file_sends_nothing
+KILLED	no limit on rebuild.npz	test_the_size_limits
+KILLED	no limit on the event files	test_the_size_limits
+KILLED	BEFORE does not count a difference	test_one_bad_file_sends_nothing
+KILLED	a failed read is not counted	test_a_file_that_changes_during_the_run_is_found
+KILLED	BEFORE skipped	test_home_round_trip
+KILLED	AFTER skipped on tape	test_a_file_that_changes_during_the_run_is_found
+KILLED	AFTER skipped at home	test_home_round_trip
+KILLED	a file's state never compared	test_a_file_that_changes_during_the_run_is_found
+KILLED	quota not compared	test_hpss_quota
+KILLED	an old archive is overwritten	test_a_second_tape_run_refuses
+KILLED	put rc ignored	test_a_failing_hsi_command_never_gives_the_final_name
+KILLED	hashverify rc ignored	test_a_failing_hsi_command_never_gives_the_final_name
+KILLED	read-back result ignored	test_a_spoiled_archive_is_found_and_does_not_hang
+KILLED	read-back: stream not compared	test_a_spoiled_archive_is_found_and_does_not_hang
+KILLED	read-back: get rc ignored	test_a_tape_read_that_ends_with_an_error_is_not_accepted
+KILLED	stop code after sending is 9	test_a_failing_hsi_command_never_gives_the_final_name
+KILLED	a failed rename goes unseen	test_a_failing_hsi_command_never_gives_the_final_name
+KILLED	unpack: digest not compared	test_unpack_refuses_anything_else
+KILLED	launcher: no stop-file gate	test_the_stop_file_refuses_everything
+KILLED	launcher: a stop file that is a link passes	test_the_stop_file_refuses_everything
+KILLED	launcher: another stop file	test_the_stop_file_refuses_everything
+KILLED	unpack: names not compared	test_unpack_refuses_anything_else
+26 faults and 1 control; not as expected: 0

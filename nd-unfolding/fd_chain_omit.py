@@ -14,12 +14,14 @@ vatlas        reads F0b's readout beside the new matrix, so it goes when f0b goe
 eav           grades the first-order shift from 135 to 139 MeV.
 e2, e2sens    stay dated 135 records, and gover is dropped (the director's rulings of 2026-12-22). Their records may stay v1's.
 cr-verdict    cr is made, and its 2D outcomes and their rule are null: the scan that supports them was run at 135 MeV.
+cr            is not made here: v2_cr.py makes version 2's quadrant comparison straight from the final product, as differences only.
+              xk makes cr too, so it goes when cr goes.
 """
 from __future__ import annotations
 
 import inspect
 
-STEPS = ("f0", "f0b", "f1", "figures", "vatlas", "eav", "e2", "e2sens", "gover", "prr", "rsn", "xk", "cr-verdict")
+STEPS = ("f0", "f0b", "f1", "figures", "vatlas", "eav", "e2", "e2sens", "gover", "prr", "rsn", "xk", "cr", "cr-verdict")
 CLOSURE = {"f0", "f0b", "f1"}
 READ_CLOSURE = ("vatlas", "prr", "rsn")                      # each reads F0b's or F1's readout
 FIGURES_ALONE = "figures without f0b"                        # not a step: the edits made when f0b goes and the figures stay
@@ -118,6 +120,7 @@ EDITS = {
         ("f0b", '''            check_table(cS, f"{arm} f0b", out["f0b"], out["f0b_npz"], tables[f"{side}/f0b"])
             check_table(cS, f"{arm} f1", out["f1"], out["f1_npz"], tables[f"{side}/f1"])
 ''', ""),
+        ("figures", "        check_renderer(cS, D)\n", ""),
         ("figures", '''            if side == "with":
                 check_r_figures(cE, f"E {arm}", D, res["fig"])
 ''', ""),
@@ -136,6 +139,8 @@ def problems(omit) -> list:
     left = [k for k in READ_CLOSURE if k not in omit]
     if "f0b" in omit and left:
         bad.append(f"omit: {left} read F0b or F1, so they are left out with them")
+    if "cr" in omit and ("xk" not in omit or "cr-verdict" in omit):
+        bad.append("omit: without cr, xk goes too, and there is no verdict to leave out")
     return bad
 
 

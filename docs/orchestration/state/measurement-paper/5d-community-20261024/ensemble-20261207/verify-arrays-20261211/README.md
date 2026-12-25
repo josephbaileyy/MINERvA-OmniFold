@@ -1179,16 +1179,56 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 
 The login deploys a cone-mode sparse checkout. It needs git 2.36 or later (else STOP), uses no sparse index, and reads its cone from `deploy-cone.txt`, which is bound and filled into the CONE block. An inode cap (`DEPLOY_INODE_CAP`) STOPs before any sbatch. The design, the measurements, the tests (T1-T4), the mutants and the receipts are in `../sparse-deploy-20261220/README.md`.
 
+## Ten folders and a list of needed paths (the director, 2026-12-24)
+
+**Why.** The copy took all of ensemble-20261207, which grew. At main 45865fd463664363b42acddb3bf42f19dcaa1d77 it was
+12,048 files and folders, over the login's limit of 12,000, so the next verification would have stopped before its job.
+`deploy-cone.txt` now names the ten folders the job reads: 2,768 files and folders at that commit. The limit is 4,000.
+
+**The list.** `deploy-needs.txt` holds every path the job reads. `../sparse-deploy-20261220/make_deploy_needs.py` derives
+it from the bound files, their imports, the guard's constants, the class tables' rosters and the tracked files a program
+names beside itself; nobody edits it. The program refuses, with the name, an import that leads out of the ten folders or
+is found nowhere. So a new import of that kind also fails GitHub's checks. The list is a bound file. After the checkout and before any job, the login stops with the names of the listed paths that the copy
+lacks. In f0 mode it also looks for the gate receipt the GO names, which no list can hold. A file that isn't committed
+yet isn't on the list: `samecode-validation.json` joins it with its commit, and until then f0 refuses in the job.
+
+**After a change** to a bound file, an import or a class table: `git add` it, run `make_deploy_needs.py`, `git add` the
+list, then run `fill_verify_pins.py`. `tests/test_deploy_needs.py` runs in GitHub's checks and fails on a stale list, a
+needed path outside the ten folders, or a copy over the limit.
+
+**Every launch that uses `login_verify.sh`.** Only `connect_verify.sh` sends it. Its modes:
+
+| mode | classes | what it reads in the copy besides the guard and its hook | in the list |
+|---|---|---|---|
+| `verify` | universes, seeds | `ensemble_class_verify.py`, the release roster | yes |
+| `verify` | laterals139, seeds139, universes139, setA139, setA139b2 to b4 | `class_verify_roster139.py`, the class's roster | yes |
+| `verify` | periods139, periods139r | the same, and the part file | yes |
+| `second-reader` | the same classes | `second_reader.py`, `h2_definition.json` | yes |
+| `ll5d-rerun` | rerun | `verify_ll5d_class.py` | yes |
+| `latredump` | laterals | `class_manifest_latredump.py`; run 3's records are in its own run folder | yes |
+| `f0` | f0 | `verify_f0_class.py`, `class_verify_f0.py`, all of `f0-20261213` | yes |
+
+Three launchers carry lines copied from this login as text and make their own code copy. Nothing changes for them:
+`laterals139-rebind-20261215/login_rebind.sh` (from a pinned older version), and `submit_remote.sh` in
+`purity139-20261222` and in `small139-20261222`, each with its own `cone.txt`.
+
+**Evidence.** `t4_sparse_suites.py --cone verify --trace` replays 17 test files in a copy of the ten folders plus test
+fixtures and traces every program they start. A file opened by its full path outside the ten folders, by anything but a
+test, fails the run. With `--drop FOLDER` the same run fails and names what is missing. `tests/mutants_deploy_needs.py` plants faults in
+the login's check, the list and the derivation. The receipts are in `../sparse-deploy-20261220/receipts/`.
+
 ## The run periods are verified in parts (PERIODS-PARTS-1222, eav139, 2026-12-22)
 
 **Why.** The roster class C_PL,5D has 33 members on two code sets. The 3 centrals keep their run, `periods139`. The 30
 replicas are rerun at the KNOWN_ISSUES 113 fix as `periods139r`. Verified whole, `periods139` would pass its 30 replicas
 without the fix. So each run is verified for its own members only, and `class_join_roster139.py` joins the two reports.
 
-**The part file.** `parts/periods139.json` (`ensemble-class-part/1`) names the class, the roster, the run folder, the 3
-centrals, and their validation, producer commit and code set. Every value is the committed table's or the production
-fetch's (`tests/test_periods_parts.py`). It names cluster products, so `verify_receipt_artifacts.py` holds an exemption
-at its sha256: a changed file needs a new one from the director.
+**The part files.** `parts/periods139.json` and `parts/periods139r.json` (`ensemble-class-part/1`) each name the class, the
+roster, the run folder, the part's members (3 centrals, 30 replicas), and their validation, producer commit and code set.
+Every value is the committed table's, except the run folder's name, which is the production fetch's or submit's
+(`tests/test_periods_parts.py`; it also checks that the two parts are the class and share no member). They name cluster
+products, so `verify_receipt_artifacts.py` holds an exemption at each sha256: a changed file needs a new one from the
+director.
 
 **Who refuses what.**
 - **The hook** (`class_manifest_arrays_a.py --part PART.json --expect-part-sha256 SHA`): `periods139` and `periods139r`
@@ -1200,11 +1240,14 @@ at its sha256: a changed file needs a new one from the director.
 - **The login:** the part file is a bound file. For these two classes the login stops before any job if the file isn't
   bound or names another run folder.
 
-**periods139r** isn't offered by the login and has no part file yet: both come in one change after its production. That
-change adds the file, its `PART_FILES` entry, its bound row, its exemption, and its class and job tag in the login.
+**periods139r** came in one change, once its production run had a folder: its part file, its `PART_FILES` entry, its bound
+row, its exemptions, and its class and job tag (`p39r`) in the login. A run-period class without a part file still
+refuses. The rerun is verified only after its production has ended and been accepted.
+Mutants at b0c2f8934e6dc5f0e7d4110c01158b87b967f054: 50 of 50 here and 41 of 41 of the login's class list killed
+(`tests/mutants-periods_parts-results-20261222b.txt`, `tests/mutants-scripts_roster139-results-20261222b.txt`).
 
 **Tests and mutants:** `PeriodsHook` in `../arrays-a-20261210/tests/test_class_manifest_arrays_a.py`, `PartSandbox`,
-`PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the
+`PartSandboxRerun`, `PartlessSandbox` and `WholeClassTakesNoPart` in `tests/test_verify_guard.py`, `tests/test_periods_parts.py`, and the
 runner `tests/mutants_periods_parts.py`.
 
 ## One config file in the clone (L39's failed verify, eav139, 2026-12-22)

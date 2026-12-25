@@ -1,0 +1,13 @@
+ok   ensarra_main_p39r 63712921_0 wave 1: starts spread 0 s (tolerance 5 s): 5b_PA_b1001_j- 2026-12-22T14:07:56, 5b_PA_b1002_j- 2026-12-22T14:07:56, 5b_PA_b1003_j- 2026-12-22T14:07:56, 5b_PA_b1004_j- 2026-12-22T14:07:56
+ok   ensarra_main_p39r 63712921_0 wave 2: starts spread 0 s (tolerance 5 s): 5b_PA_b1005_j- 2026-12-22T14:14:57, 5b_PA_b1008_j- 2026-12-22T14:14:57, 5b_PA_b1006_j- 2026-12-22T14:14:57, 5b_PA_b1007_j- 2026-12-22T14:14:57
+ok   ensarra_main_p39r 63712921_0 wave 3: starts spread 1 s (tolerance 5 s): 5b_PA_b1010_j- 2026-12-22T14:21:54, 5b_PA_b1009_j- 2026-12-22T14:21:55
+ok   ensarra_main_p39r 63712921_1 wave 1: starts spread 0 s (tolerance 5 s): 5b_PB_b2003_j- 2026-12-22T14:07:54, 5b_PB_b2002_j- 2026-12-22T14:07:54, 5b_PB_b2001_j- 2026-12-22T14:07:54, 5b_PB_b2004_j- 2026-12-22T14:07:54
+ok   ensarra_main_p39r 63712921_1 wave 2: starts spread 0 s (tolerance 5 s): 5b_PB_b2005_j- 2026-12-22T14:12:42, 5b_PB_b2007_j- 2026-12-22T14:12:42, 5b_PB_b2008_j- 2026-12-22T14:12:42, 5b_PB_b2006_j- 2026-12-22T14:12:42
+ok   ensarra_main_p39r 63712921_1 wave 3: starts spread 0 s (tolerance 5 s): 5b_PB_b2009_j- 2026-12-22T14:17:36, 5b_PB_b2010_j- 2026-12-22T14:17:36
+ok   ensarra_main_p39r 63712921_2 wave 1: starts spread 0 s (tolerance 5 s): 5b_PC_b3004_j- 2026-12-22T14:07:54, 5b_PC_b3002_j- 2026-12-22T14:07:54, 5b_PC_b3001_j- 2026-12-22T14:07:54, 5b_PC_b3003_j- 2026-12-22T14:07:54
+ok   ensarra_main_p39r 63712921_2 wave 2: starts spread 0 s (tolerance 5 s): 5b_PC_b3005_j- 2026-12-22T14:11:07, 5b_PC_b3006_j- 2026-12-22T14:11:07, 5b_PC_b3007_j- 2026-12-22T14:11:07, 5b_PC_b3008_j- 2026-12-22T14:11:07
+ok   ensarra_main_p39r 63712921_2 wave 3: starts spread 0 s (tolerance 5 s): 5b_PC_b3009_j- 2026-12-22T14:14:06, 5b_PC_b3010_j- 2026-12-22T14:14:06
+ok   ensarra_rep_p39r 63712923_0 wave 1: starts spread 0 s (tolerance 5 s): 5b_PA_b1001_j- 2026-12-22T14:31:54
+ok   ensarra_rep_p39r 63712923_1 wave 1: starts spread 0 s (tolerance 5 s): 5b_PB_b2001_j- 2026-12-22T14:27:42
+ok   ensarra_rep_p39r 63712923_2 wave 1: starts spread 0 s (tolerance 5 s): 5b_PC_b3001_j- 2026-12-22T14:20:28
+PACKING PASS

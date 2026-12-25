@@ -1,0 +1,1 @@
+gates passed: launcher 11f44778cd254de663765039f273a263f63101c06b1c216cbf7ac63f61433411, mode pilot, script bb92d986b71da24c9b11f33b549e080f35cacaccbced9606c122370059e59db7, token ACK-COV2D-FS4T1PILOT-20261223T043852Z, window to 2026-12-23T05:38:52Z, fleet omni-fleet, cert 77067s

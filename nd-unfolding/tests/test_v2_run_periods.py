@@ -10,7 +10,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 import numpy as np
 
@@ -21,7 +20,7 @@ import v2_run_periods as vp  # noqa: E402
 
 E = ND.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024"
 TABLE = E / "ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json"
-SEEDS = TABLE.with_name("arrays-a-seeds139.json")               # another class at the replicas' producer
+TABLE_R = TABLE.with_name("arrays-a-periods139r.json")          # the 30 replicas again, with the fix of KNOWN_ISSUES 113
 ROSTER = E / "ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv"
 READOUT_135 = E / "fd/readout/fd_ct_5b_periods.json"
 
@@ -34,8 +33,14 @@ def sha(b) -> str:
 
 
 def code(part) -> dict:
-    """The producer digests that a synthetic product of this part records."""
-    return {k: sha(ND / k) if k == "s5p_numerics.py" else sha((k + part * (k in FIXED)).encode()) for k in vp.PRODUCT_CODE}
+    """What a product of this part records as its code: ten files' digests and the estimator, as the real ones do."""
+    return {**{k: sha(ND / k) if k == "s5p_numerics.py" else sha((k + part * (k in FIXED)).encode()) for k in vp.PRODUCT_CODE},
+            "candidate": "R", "candidate_refine_override": {"n_estimators": 400, "num_leaves": 31}}
+
+
+def files(part) -> dict:
+    """Of those, what the part's table names: the files."""
+    return {k: v for k, v in code(part).items() if k.endswith(".py")}
 
 
 class World(unittest.TestCase):
@@ -86,7 +91,7 @@ class World(unittest.TestCase):
         """One part's manifest and table. The centrals' table holds the 30 superseded replicas too, as the real one does."""
         klass, producer = vp.PARTS[part]
         rows, cols = [r for r in rows if ("_b-_" in r["member"]) == (part == "centrals")], vp.va.MANIFEST_COLUMNS
-        members = [{"producer_commit": producer, "code_sha256": {f"nd-unfolding/{k}": v for k, v in code(part).items()}, **m}
+        members = [{"producer_commit": producer, "code_sha256": {f"nd-unfolding/{k}": v for k, v in files(part).items()}, **m}
                    for m in members if part == "centrals" or "_b-_" not in m["name"]]
         manifest = self.put(f"{part}.tsv", "\n".join([vp.va.MANIFEST_HEADER, "\t".join(cols),
                                                       *("\t".join(r[c] for c in cols) for r in rows), ""]).encode())
@@ -207,15 +212,17 @@ class World(unittest.TestCase):
             keep = f.read_bytes()
             with np.load(f) as z:
                 a = {k: z[k] for k in z.files}
-            for changed in (code("centrals"), {k: v for k, v in code("replicas").items() if k != "s5n_pseudo.py"}):
+            r = code("replicas")
+            for changed in (code("centrals"), {k: v for k, v in r.items() if k != "s5n_pseudo.py"}, {k: v for k, v in r.items() if k != "candidate"},
+                            {**r, "candidate": "B0", "candidate_refine_override": {}}, {**r, "s5e_deform.py": "0" * 64}, {**r, "more.py": "0" * 64}):
                 np.savez(f, **{**a, "meta": json.dumps({**json.loads(str(a["meta"])), "code_sha256": changed})})
                 rows[i]["product_sha256"] = sha(f)
                 self.refused(f"{rows[i]['member']}: code_sha256", rows=rows, root=str(alt))
             f.write_bytes(keep)
         drop = copy.deepcopy(self.members)
-        drop[5]["code_sha256"] = {f"nd-unfolding/{k}": v for k, v in code("replicas").items() if k != "s5c_unfold.py"}
+        drop[5]["code_sha256"] = {f"nd-unfolding/{k}": v for k, v in files("replicas").items() if k != "s5c_unfold.py"}
         self.refused("does not name each producer file once", members=drop)
-        drop[5]["code_sha256"] = {f"{d}/{k}": v for k, v in code("replicas").items() for d in ("nd-unfolding", "2d-unfolding")}
+        drop[5]["code_sha256"] = {f"{d}/{k}": v for k, v in files("replicas").items() for d in ("nd-unfolding", "2d-unfolding")}
         self.refused("does not name each producer file once", members=drop)
 
     def test_the_inputs_of_the_members(self):
@@ -291,15 +298,26 @@ class World(unittest.TestCase):
 
     def test_the_real_table_roster_and_shares(self):
         """Definition 139's 33 members: names, one input per period, and the committed exposure shares. periods139's table is
-        the centrals'. The replicas' own table is not committed yet, so the seeds' table, at the same producer, shows here
-        that the two producers' products cannot be confused."""
+        the centrals', periods139r's the replicas'. The replicas have the same inputs in both, and other producer files."""
         pins, old = vp.part_table(TABLE.read_bytes(), "centrals")
-        with mock.patch.dict(vp.PARTS, replicas=("seeds139", vp.PARTS["replicas"][1])):
-            _, new = vp.part_table(SEEDS.read_bytes(), "replicas")
+        pins_r, new = vp.part_table(TABLE_R.read_bytes(), "replicas")
+        self.assertEqual(pins_r, {vp.stem(P, b): pins[vp.stem(P, b)] for P in vp.PER for b in vp.cp.BOOT[P]})
+        for table, part, said in ((TABLE, "replicas", "'ensemble-arrays-a/1' of class 'periods139', not periods139r's"),
+                                  (TABLE_R, "centrals", "'ensemble-arrays-a/1' of class 'periods139r', not periods139's")):
+            with self.assertRaises(SystemExit) as c:
+                vp.part_table(table.read_bytes(), part)
+            self.assertIn(said, str(c.exception))
         a, b = {json.dumps(x, sort_keys=True) for x in old.values()}, {json.dumps(x, sort_keys=True) for x in new.values()}
         self.assertEqual((len(a), len(b)), (1, 1))
         a, b = json.loads(a.pop()), json.loads(b.pop())
+        # what the real products of each part record: sha256 of their code_sha256 with sorted keys, read from all 33 on 2026-12-23
+        self.assertEqual([sha(json.dumps(x, sort_keys=True).encode()) for x in (a, b)],
+                         ["255c74c25d044f79c4695f50191897adb1cec05204225aff4da4c38d039a0b58",
+                          "57855b62b553045a0b2e6d36ccd24f4b9366dff09ec2622935b16f3b574c26ef"])
         self.assertEqual({k for k in a if a[k] != b[k]}, set(FIXED))
+        # and no other producer file that the tables name, whether the program compares it or not
+        a, b = ({(k, v) for m in json.loads(t.read_bytes())["members"] for k, v in m["code_sha256"].items()} for t in (TABLE, TABLE_R))
+        self.assertEqual({Path(k).name for k, _ in a ^ b}, set(FIXED))
         want = {vp.stem(P, b) for P in vp.PER for b in (None, *vp.cp.BOOT[P])}
         rows = vp.va.tsv(ROSTER.read_bytes(), vp.va.ROSTER_HEADER, vp.va.ROSTER_COLUMNS, "roster")
         self.assertEqual((set(pins), {r["stem"] for r in rows}, {r["definition"] for r in rows}), (want, want, {"139"}))

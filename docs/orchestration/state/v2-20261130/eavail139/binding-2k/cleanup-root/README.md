@@ -1,5 +1,8 @@
 # 2k job root cleanup (DIR-RULING-2K-ROOT-CLEANUP-1218)
 
+**Retired 2026-12-23 (the director, STOP-FILE-1223): `k2-root-cleanup.sh` refuses on line 2 and must not be started again.**
+Hashes and test results below are those of the script that ran, without that line; `cleanup_tests.py` needs those bytes.
+
 The 2k connect's job root is fixed (`eav139_2k_prep_connect.sh:40`, `ROOT=/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215`),
 and its submit deploy step (`:390`) refuses if that root exists. Failed job 63390091 (FAILED 3:0 on 2026-12-18, C-DEF
 refused before any prep step) left the root in place: the deploy clone at e32cf894, `out/` with 7 entries, and the slurm

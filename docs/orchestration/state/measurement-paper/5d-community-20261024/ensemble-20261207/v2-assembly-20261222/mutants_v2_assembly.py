@@ -22,6 +22,7 @@ FILES = (A, U, TEST, f"{ND}/s1_assemble.py", f"{ND}/s5p_stage1_inspect.py", f"{N
          "docs/orchestration/state/proj5d-published-r2-20261210/proj5d-out.json",
          "docs/orchestration/state/v2-20261130/v2-projection-20261222/DECLARATION.md",
          *((HERE / f).relative_to(REPO).as_posix() for f in ("binning-cells16.json", "FORMAT.md")),
+         (HERE.parent / "v2-assembly-checker-20261222/check_v2_assembly.py").relative_to(REPO).as_posix(),
          (HERE.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out").relative_to(REPO).as_posix())
 CRASH = 99              # neither a test summary nor a refusal: the mutant broke Python, so it shows nothing
 MUTANTS = [
@@ -128,6 +129,8 @@ MUTANTS = [
      'if stem == row["member"]:'),
     ("a member named twice", A, "            if stem in members:\n", "            if False:\n"),
     ("one product twice", A, 'if seen.setdefault(sha, e["stem"]) != e["stem"]:', "if False:"),
+    ("blocks not mirrored", A, "return {name: mirrored(C) for name, C in blocks.items()}, X_stat, means", "return blocks, X_stat, means"),
+    ("upper triangle kept", A, "return np.tril(C) + np.tril(C, -1).T", "return np.triu(C) + np.triu(C, 1).T"),
     ("not symmetric or not PSD", A, "if np.linalg.eigvalsh((C + C.T) / 2).min() < -PSD_TOL * top:", "if False:"),
 ]
 

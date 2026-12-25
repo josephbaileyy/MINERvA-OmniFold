@@ -8,6 +8,7 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `nd-unfolding/v2_projection.py` | the replay of version 1 (control 6), the empty bins, and the projection with controls 1 to 5 and 7 |
 | `nd-unfolding/v2_projection_compare.py` | the declaration's sections 5 and 6, and the numbers of 6a's figure |
 | `nd-unfolding/v2_projection_figure.py` | the four two-dimensional results in one figure, with its caption |
+| `nd-unfolding/v2_run_zen.py`, `zen-20261222/` | starts a step with OpenBLAS's Zen code, or stops it; and the checks with that setting |
 | `nd-unfolding/tests/test_v2_projection.py` | the tests, on made-up members. The real files they read are published or version-1 ones |
 | `mutants_v2_projection.py` | the mutation run |
 | `mutants-run1-ce63c7c8.txt` | all 137 mutants at ce63c7c8: 133 killed, 4 survived. The tests were then extended to catch those four; the programs didn't change |
@@ -15,11 +16,17 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
 | `mutants-run3-left-out-share.txt` | after the left-out share was corrected (below): the new mutant, two on committed files, and the five that the test reading the share had killed. All 8 killed. The other 130 are carried over from run 2: one statement of `v2_projection.py` changed, and none of the other program files |
 | `mutants-run4-review-fixes.txt` | after the outside review's fixes: the whole list, 166 mutants with 28 new ones (these ran first): all killed |
 | `mutants-run5-figure.txt` | after the figure learned to hatch bins with fewer than 100 simulated events: the figure's 16 mutants, 10 of them new: all killed. The other 150 are carried over from run 4: only `v2_projection_figure.py` and the figure's own tests changed |
+| `mutants-run6-all-periods-input.txt` | 2026-12-23, after the correction below: the two new mutants, both killed. The other 166 are carried over from runs 4 and 5 |
+| `mutants-run7-shares.txt` | 2026-12-23, after the shares were summed directly: the 7 mutants with "share" in their name, two of them new, all killed. The others are carried over |
 | `tune_v1_vs_central.py`, `tune-v1-vs-central.txt` | how far Tune v1's union histogram is from the central's: relative differences only |
 | `OUTPUT-FORMAT.md` | every output file: keys, units, binnings and their edges, and how blank bins are marked |
 | `SHARED-INPUTS.md`, `shared_inputs.py` | the made-up inputs for the comparison with limitation-resolver's program, the limits fixed beforehand, and the script that makes, records and compares |
 
 ## The steps, in the declaration's order
+
+**On this machine every real `measure`, comparison and figure is started by `v2_run_zen.py`** (`zen-20261222/README.md`):
+`python3 -I -B v2_run_zen.py v2_projection.py measure …`. **Before the first real figure is used, someone looks at it:** the hatching must
+be visible next to MINERvA's grey band and hide no point or error bar (the director, 2026-12-22). Its receipt says so.
 
     python3 v2_projection.py replay  --files DIR --out NEW_DIR                                   # version 1's files, control 6
     python3 v2_projection.py empty   --table TABLE.npz --declaration DECLARATION.md --out NEW_DIR # the bins with no event
@@ -46,6 +53,16 @@ It follows DECLARATION V2-PROJ rev 2 (sha256 `b73eef13…`, on main since #2589)
   in the code. The compare program refuses a projection whose status isn't its own.
 - **`v2_projection_compare.py` runs only on a committed `controls.json`** that holds exactly the controls 1, 2, 3, 4, 5, 7 and `seed`, all
   passed, and on the `projection.json` and `projection.npz` whose digests it gives. It refuses to run twice into one directory.
+
+## A correction before the first real run (2026-12-23)
+
+`measure` would have refused the real truth of all periods together. It expected that truth to come from the central member's event
+file. The real one comes from the period inputs' own file of all periods, `b5_ALL_v2.npz` (`68635d04…`), as the declaration says and as
+`period-truth-union-20261222/pins.tsv` records. The made-up truth had the central's input too, so no test noticed. The program now pins
+the right file, and a test compares the pin with that table. This truth is read for its form only: no projected value uses it.
+
+With the correction, the program's readers accept the real period centrals, the C_resp members, the four model unfolds, the period truths
+with control 4, and the central's weights with their table. Checked on 2026-12-23. Nothing was projected or summed, and no value was printed.
 
 ## The inputs file of `measure`
 
@@ -94,6 +111,7 @@ What this doesn't show:
 - **It didn't show a fault in `left_out_share_other_binnings`.** The share was 1 minus the union histogram's sum over the event sum. On real files
   that would also count the difference between the two routes, which control 3 allows up to 1e-3 per bin. It is now event sums over event
   sums, and a test has the two routes differ. On the shared set only this number changed, by 3e-16; `ours.npz` is now `e441e3f7…`.
+  (Later on 2026-12-23 it became one sum over the left-out events: at the real event count the subtraction lost digits. `../v2-remaining-steps-20261223/`.)
 - **It doesn't test C_model's reference.** limitation-resolver's program required the Tune v1 unfold to equal the central, and the two are the
   same in the shared set. This program's own tests use a set where they differ.
 

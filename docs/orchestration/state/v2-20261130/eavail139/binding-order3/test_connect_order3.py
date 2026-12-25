@@ -243,6 +243,9 @@ def pinned_paths(connect):
 
 
 def setUpModule():
+    raise unittest.SkipTest("the connects are retired (the director, STOP-FILE-1223, 2026-12-23) and refuse on line 2; "
+                            "test_retired.py in binding-order3 checks that. These cases ran on the live bytes: "
+                            "git show 3ead892a8f92452cc28d42a94d9d0706770ac597")
     if DARWIN:
         if not os.access("/usr/bin/caffeinate", os.X_OK):
             raise SystemExit("REFUSED: macOS without /usr/bin/caffeinate")

@@ -72,6 +72,7 @@ PINS = {
     "weights": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
     "table": "a207d63bdef5c4d5de79dbf8c890e88b7acedec081fa21f0c49b3562f30be78e",
     "input_npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+    "input_npz_periods_all": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad",   # the period inputs' own file of all periods
     "central_union": "72568b595bf1690927a43d725b6acce44bd3456c27e14df75015113bf68fad16"}
 V1 = {"weights.npz": "0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6",
       "constants.npz": "d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01",
@@ -454,7 +455,7 @@ def truth_vectors(d: dict, base: Path, stack: Stack, readout: dict, i: dict, at:
         if (rep.get("truths") or {}).get(P, {}).get("union_sha256") != d[P]["sha256"]:
             refuse(f"{P}'s union truth is not the report's")
         a = arrays_of(base / d[P]["path"], d[P]["sha256"], f"{P}'s union truth")
-        m, npz = meta_of(a, f"{P}'s union truth"), PINS["input_npz"] if P == "ALL" else said["input_npz"][P]
+        m, npz = meta_of(a, f"{P}'s union truth"), PINS["input_npz_periods_all"] if P == "ALL" else said["input_npz"][P]
         if (m.get("schema"), m.get("definition"), m.get("period"), m.get("input_npz_sha256")) != (common.SCHEMA_UNION, "139", P, npz):
             refuse(f"{P}'s union truth is of another period, definition or input")
         if not all(np.array_equal(a[f"union_edges_{k}"], e) for k, e in enumerate(uc.UNION_EDGES)):
@@ -501,7 +502,7 @@ def central_sums(d: dict, side_meta: dict, phi: np.ndarray) -> dict:
         edges = uc.v2_proj_binnings()[k]["edges"]
         hadron[k] = np.bincount(grid_cell(t, edges)[use], weights=prior, minlength=int(np.prod([len(e) - 1 for e in edges.values()])))
     return {"hadron_prior": hadron, "all": event_sums(cell, w, factor), "on_grid": event_sums(cell, w, factor, on_grid),
-            "prior": event_sums(cell, t["w_prior"], factor), "added_events": int(np.sum((cell >= 0) & ~on_grid))}
+            "added": event_sums(cell, w, factor, ~on_grid), "prior": event_sums(cell, t["w_prior"], factor), "added_events": int(np.sum((cell >= 0) & ~on_grid))}
 
 
 # ----------------------------------------------------------------------------------------------------- the controls
@@ -652,6 +653,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     f = {k: g[at_of[k]] for k in cells}
     f.update(muon_views(ev["all"], cells))
     on_grid, prior = muon_views(ev["on_grid"], cells), muon_views(ev["prior"], cells)
+    added = muon_views(ev["added"], cells)                      # summed, not subtracted: 1 - on_grid / all loses digits in a share this small
     prior.update({k: ev["hadron_prior"][k][cells[k]] for k in HADRON})
     if not all(np.all(v > 0) for v in prior.values()):
         refuse("the prior is zero in a filled bin")
@@ -721,7 +723,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
                     "correlation": (V[k] / np.outer(sig, sig)).tolist(), "empty_bins": lists["empty"][k],
                     "blank_bins_g_zero": lists["cells"][k][~own[k]].tolist()}
         if k in MUON:
-            views[k].update(g_B=g[a].tolist(), added_share=(1 - on_grid[k] / f[k]).tolist())
+            views[k].update(g_B=g[a].tolist(), added_share=(added[k] / f[k]).tolist())
         if k in prior:
             views[k].update(prior_tune_v1=prior[k].tolist(), ratio_to_prior=(f[k] / prior[k]).tolist(),
                             ratio_to_prior_sigma=(sig / prior[k]).tolist())
@@ -731,7 +733,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     a205 = at_of["M205"]
     arrays["M205/V_stat"] = blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])
     arrays["M205/X_stat"] = X_stat[:, a205] * scale["M205"]
-    left = 1 - float(ev["on_grid"].sum() / ev["all"].sum())
+    left = float(ev["added"].sum() / ev["all"].sum())
     doc = {"schema": "v2-projection/1", "status": STATUS, "definition": "139", "n_stat": d_asm["n_stat"], "unit": "cm^2 per nucleon, integrated over each bin",
            "views": views, "added_events": ev["added_events"], "left_out_share_other_binnings": left,
            "notes": {"added": "the events with no true q3 or W are given the fractional uncertainty of the others in their bin: an assumption",

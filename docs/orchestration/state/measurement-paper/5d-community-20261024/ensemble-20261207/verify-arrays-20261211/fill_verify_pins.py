@@ -46,7 +46,9 @@ CEND = "CONE\n# --- end CONE\n"
 
 def bound_files() -> list[str]:
     files = sorted({f"{PKG}/sbatch_verify.sh", f"{PKG}/verify_guard.py", f"{PKG}/deploy-cone.txt",
+                    f"{PKG}/deploy-needs.txt",                       # sparse-deploy-20261220/make_deploy_needs.py writes it
                     f"{PKG}/parts/periods139.json",                  # verify_guard.PART_FILES (PERIODS-PARTS-1222)
+                    f"{PKG}/parts/periods139r.json",
                     f"{ENS}/arrays-a-20261210/class_manifest_arrays_a.py",
                     f"{ENS}/class-verifier-20261209/ensemble_class_verify.py",
                     f"{ENS}/class-verifier-20261209/class_verify_roster139.py",   # the roster-keyed classes run it

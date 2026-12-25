@@ -23,8 +23,9 @@ ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 PKG = f"{ENS}/verify-arrays-20261211"
 HOOK, GUARD = f"{ENS}/arrays-a-20261210/class_manifest_arrays_a.py", f"{PKG}/verify_guard.py"
 LOGIN, FILL, PART = f"{PKG}/login_verify.sh", f"{PKG}/fill_verify_pins.py", f"{PKG}/parts/periods139.json"
+RERUN = f"{PKG}/parts/periods139r.json"
 SUITES = {"hook": [f"{ENS}/arrays-a-20261210/tests/test_class_manifest_arrays_a.py", "PeriodsHook"],
-          "guard": [f"{PKG}/tests/test_verify_guard.py", "PartSandbox", "PartlessSandbox", "WholeClassTakesNoPart"],
+          "guard": [f"{PKG}/tests/test_verify_guard.py", "PartSandbox", "PartSandboxRerun", "PartlessSandbox", "WholeClassTakesNoPart"],
           "parts": [f"{PKG}/tests/test_periods_parts.py"]}
 M = [
     ("hook-digest-unchecked", "hook", HOOK, "    if sha != want_sha:\n", "    if False:\n"),
@@ -64,23 +65,33 @@ M = [
     ("guard-record-without-the-part", "guard", GUARD, "    if PART:\n        rec[", "    if False:\n        rec["),
     ("guard-follows-a-link", "guard", GUARD, "return str(p), read_leaf(p)[0]",
      "return str(p), hashlib.sha256(p.read_bytes()).hexdigest()"),
-    ("guard-rerun-uses-the-centrals", "guard", GUARD, 'PART_FILES = {"periods139": "parts/periods139.json"}',
-     'PART_FILES = {"periods139": "parts/periods139.json", "periods139r": "parts/periods139.json"}'),
+    ("guard-rerun-uses-the-centrals", "guard", GUARD, '"periods139r": "parts/periods139r.json"}', '"periods139r": "parts/periods139.json"}'),
+    ("guard-centrals-use-the-reruns", "guard", GUARD, '{"periods139": "parts/periods139.json"', '{"periods139": "parts/periods139r.json"'),
     ("guard-classes-not-the-hooks", "parts", GUARD, 'PART_CLASSES = ("periods139", "periods139r")', 'PART_CLASSES = ("periods139",)'),
     ("fill-part-not-bound", "parts", FILL, 'f"{PKG}/parts/periods139.json", ', ""),
+    ("fill-rerun-not-bound", "parts", FILL, 'f"{PKG}/parts/periods139r.json",', ""),
     ("login-bound-unchecked", "parts", LOGIN, '  grep -qxE "[0-9a-f]{64}  $pf" "$VDIR/bound.sha256" || stop', "  true || stop"),
     ("login-pw-unchecked", "parts", LOGIN, '  grep -qxF "  \\"pw\\": \\"$PWN\\"," "$W/$pf" || stop', "  true || stop"),
     ("login-pw-a-prefix", "parts", LOGIN, 'grep -qxF "  \\"pw\\": \\"$PWN\\"," "$W/$pf"', 'grep -qF "\\"pw\\": \\"$PWN" "$W/$pf"'),
     ("login-rerun-not-checked", "parts", LOGIN, 'case "$CLS" in periods139|periods139r)', 'case "$CLS" in periods139|xperiods139r)'),
     ("login-every-class-checked", "parts", LOGIN, "  pf=$HERE/parts/$CLS.json\n",
      "  :;; esac; case x in x)\n  pf=$HERE/parts/$CLS.json\n"),
-    ("login-offers-the-rerun", "parts", LOGIN, " periods139 seeds139 ", " periods139 periods139r seeds139 "),
+    ("login-withholds-the-rerun", "parts", LOGIN, " periods139 periods139r seeds139 ", " periods139 seeds139 "),
     ("part-a-replica-for-a-central", "parts", PART, '"5b_PC_b-_j-.npz"', '"5b_PC_b3001_j-.npz"'),
     ("part-a-central-short", "parts", PART, '"5b_PB_b-_j-.npz",\n    "5b_PC_b-_j-.npz"', '"5b_PB_b-_j-.npz"'),
     ("part-another-pw", "parts", PART, "20261219T061733Z", "20261219T061734Z"),
     ("part-the-reruns-producer", "parts", PART, "2c96065956d59b29a1ec0e7c611d52536f92a785", "a4fde1d9cae498d39161dd0478de95258db36c69"),
     ("part-the-reruns-code", "parts", PART, "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
      "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c"),
+    ("rerun-a-central-for-a-replica", "parts", RERUN, '"5b_PC_b3001_j-.npz"', '"5b_PC_b-_j-.npz"'),
+    ("rerun-a-replica-short", "parts", RERUN, '    "5b_PA_b1001_j-.npz",\n', ""),
+    ("rerun-the-first-runs-pw", "parts", RERUN, '"ensemble-arraysa-periods139r-', '"ensemble-arraysa-periods139-'),
+    ("rerun-another-pw", "parts", RERUN, "Z\",\n  \"members\"", "0Z\",\n  \"members\""),
+    ("rerun-the-first-runs-producer", "parts", RERUN, "a4fde1d9cae498d39161dd0478de95258db36c69", "2c96065956d59b29a1ec0e7c611d52536f92a785"),
+    ("rerun-the-first-runs-code", "parts", RERUN, "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+     "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d"),
+    ("rerun-the-first-runs-validation", "parts", RERUN, "3b8bdc49a7cf84b263fc12af090fd9119d8d3d752bc986c522923cb6d75e469c",
+     "2eae38257498b6c8e1b878901226bb90791e04badf3dfa42da4c23182b8f3c4e"),
 ]
 
 
@@ -129,6 +140,7 @@ def main() -> int:
         arc = Path(td) / "a.tar"
         arc.write_bytes(git("-C", repo, "archive", rev, f"{ENS}/verify-arrays-20261211", f"{ENS}/arrays-a-20261210",
                             f"{ENS}/class-verifier-20261209", f"{ENS}/arrays-a-run-20261211/fetch-20261219T130251Z",
+                            f"{ENS}/arrays-a-run-20261211/periods139r-submit-20261222T215540Z",
                             f"{ENS}/pilot-20261208",       # the arrays-a package imports it
                             f"{ENS}/second-reader-20261211", f"{ENS}/ll5d-class-verify-20261211",       # bound files
                             f"{ENS}/f0-class-verify-20261219", "nd-unfolding/pv-ladder/readouts/h2_definition.json",

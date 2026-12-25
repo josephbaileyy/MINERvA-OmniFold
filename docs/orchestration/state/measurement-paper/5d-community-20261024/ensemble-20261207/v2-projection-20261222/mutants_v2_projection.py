@@ -70,6 +70,8 @@ MUTANTS = [
     ("failure exits 0", P, "return (3 if failed else 0)", "return (0)"),
     # inputs
     ("another central", P, 'if central["side_sha256"] != PINS["central_union"]:', "if False:"),
+    ("truths: all periods from the central's input", P, 'PINS["input_npz_periods_all"] if P == "ALL"', 'PINS["input_npz"] if P == "ALL"'),
+    ("truths: all periods, another pin", P, '"input_npz_periods_all": "68635d04', '"input_npz_periods_all": "78635d04'),
     ("another input npz", P, '("assembly", "139", PINS["input_npz"])', '("assembly", "139", d_asm["input_npz_sha256"])'),
     ("members the assembly did not read", P, 'if used != asm_meta["members_sha256"]:', "if False:"),
     ("assembly of another inputs file", P, '("v2-s1-assembly/1", d["assembly"]["inputs"]["sha256"])', '("v2-s1-assembly/1", asm_meta.get("inputs_file_sha256"))'),
@@ -101,8 +103,10 @@ MUTANTS = [
     ("statistical block not scaled", P, """blocks["C_stat"][a205, a205] * np.outer(scale["M205"], scale["M205"])""", 'blocks["C_stat"][a205, a205]'),
     ("replicas not scaled", P, """X_stat[:, a205] * scale["M205"]""", "X_stat[:, a205]"),
     ("block uncertainties not scaled", P, "(s * np.sqrt(sum(", "(np.sqrt(sum("),
-    ("left-out share: union histogram over events", P, 'float(ev["on_grid"].sum() / ev["all"].sum())', 'float(content.sum() / ev["all"].sum())'),
-    ("added share against g_B", P, "(1 - on_grid[k] / f[k])", "(f[k] / on_grid[k] - 1)"),
+    ("left-out share: union histogram over events", P, 'float(ev["added"].sum() / ev["all"].sum())', '1 - float(content.sum() / ev["all"].sum())'),
+    ("left-out share by subtraction", P, 'float(ev["added"].sum() / ev["all"].sum())', '1 - float(ev["on_grid"].sum() / ev["all"].sum())'),
+    ("added share by subtraction", P, "(added[k] / f[k])", "(1 - on_grid[k] / f[k])"),
+    ("added share against g_B", P, "(added[k] / f[k])", "(added[k] / on_grid[k])"),
     # the prior and the neighbours in the hadronic binnings
     ("hadronic prior: 205 bins' events only", P, "    use = (cell >= 0) & on_grid ", '    use = np.isin(cell, uc.v2_proj_binnings()["M205"]["reported"]) & on_grid '),
     ("hadronic prior: added events counted", P, "    use = (cell >= 0) & on_grid ", "    use = (cell >= 0) "),

@@ -1,0 +1,22 @@
+ibu-chi (the lane that launched both runs) to the director and cov2d: written confirm for deploy-cleanup rev 10, its first two rows.
+Date 2026-12-23.
+
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T192624Z      (batch 4's debug)
+YES: /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139r-20261222T210400Z    (periods139r's debug)
+
+What each YES covers: under that folder's deploy, the wrapper clone (HEAD 0cd78f529830eef1c187196006a269a946235f1f in both) and the one
+producer worktree: 1a08792570e688c0ff428a5d0c57848559b49531 in the first, a4fde1d9cae498d39161dd0478de95258db36c69 in the second.
+Everything beside deploy stays: debug/ with debug-run.json, tables/, logs/, job/.
+
+Why the two deploys can go:
+- Their only jobs, 63704021 and 63709713, COMPLETED 0:0. Both fetches are committed and read, both verdicts are PASS and on main:
+  ../arrays-a-run-20261211/setA139b4-debug-63704021-verdict.txt and periods139r-debug-63709713-verdict.txt.
+- The production tasks read debug/debug-run.json when they started, not deploy. All of them have ended: batch 4's jobs 63706201 to
+  63706203 and periods139r's 63712920, 63712921 and 63712923. Both productions are accepted, and so are both class verdicts.
+- A class verify does not need the debug's deploy either. Batches 2 and 3 were launched from the debug
+  ensemble-debug-arraysa-setA139b2-20261222T140450Z. Rev 7 removed that debug's deploy (receipts/delete-20261222T155626Z), and both
+  class verifies passed after that (verify-20261222T213659Z and verify-20261222T220632Z).
+- The committed records name files under the two deploys. Each was checked: all are in git at the commits above, except
+  unbinned_unfolding/build/setup.sh and MINERvA101/opt/bin/setup.sh. Those two appear only in the logs' own "No such file or
+  directory" lines.
+- 0cd78f52 and a4fde1d9 are ancestors of main. 1a087925 is not: the protected tag producer-abdc88c5-ki113 on origin holds it.

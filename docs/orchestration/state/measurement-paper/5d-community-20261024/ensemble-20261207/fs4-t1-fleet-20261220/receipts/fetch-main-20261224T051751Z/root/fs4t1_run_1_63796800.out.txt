@@ -1,0 +1,7 @@
+[stab] mode=run job=63796800 host=nid001673 pin=391e1176719eacf0de3b286e0ecfe979cd507289 nodes=10 lanes=8 cap_left=6.0 cap_node=0.6 start=2026-12-24T04:33:32Z
+xargs: bash: exited with status 255; aborting
+srun: error: nid001673: task 0: Exited with exit code 124
+srun: Terminating StepId=63796800.11
+[stab] queue rc=124 end=2026-12-24T04:47:51Z
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j51.npz: No such file or directory
+[stab] STOP: {"reason": "a task failed on node 0 (lanes rc=124): every node stops", "node": 0}

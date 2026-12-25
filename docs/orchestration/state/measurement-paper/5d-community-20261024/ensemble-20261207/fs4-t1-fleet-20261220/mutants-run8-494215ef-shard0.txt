@@ -1,0 +1,107 @@
+baseline head=494215efbcb6e4563750f5c85961c33724bc54c7 rc=0 failed=[] seconds=351.7
+baseline census: clone (147, []), live (147, [])
+BASELINE PASS
+tokfam	KILLED	rc=1 by=test_each_mode_accepts_only_its_own_token_family seconds=27.9	connect_fs4_t1.sh: a token of another mode's family accepted
+linklock	KILLED	rc=1 by=test_a_linked_lock_is_refused seconds=8.6	connect_fs4_t1.sh: a symlinked window.lock read
+famanchor	KILLED	rc=1 by=test_window_refusals seconds=195.5	connect_fs4_t1.sh: a families= line with trailing junk accepted
+famname	KILLED	rc=1 by=test_the_fallback_window_names_both_fallback_jobs seconds=122.8	connect_fs4_t1.sh: a window whose families do not name the jobs accepted
+certtwice	KILLED	rc=1 by=test_cert_refusals seconds=10.6	connect_fs4_t1.sh: two Valid: lines accepted
+tape	KILLED	rc=1 by=test_a_tape_path_in_the_snapshot_is_refused seconds=10.0	connect_fs4_t1.sh: a .tape path in the snapshot accepted
+godirty	KILLED	rc=1 by=test_t1_go_must_be_committed_and_clean seconds=35.5	connect_fs4_t1.sh: a t1-go.txt with an uncommitted change accepted
+gostep0	KILLED	rc=1 by=test_t1_go_refusals seconds=51.0	connect_fs4_t1.sh: a step_left of 0 accepted
+gotl	KILLED	rc=1 by=test_t1_go_refusals seconds=113.2	connect_fs4_t1.sh: a t1-go.txt with another TimeLimit accepted
+got0swap	KILLED	rc=1 by=test_t1_go_refusals seconds=70.7	connect_fs4_t1.sh: t1-go's two T0 sha256 accepted swapped
+gofbdotdot	KILLED	rc=1 by=test_the_fallback_go_refusals seconds=102.2	connect_fs4_t1.sh: a main_receipt= path with . or .. accepted
+gppass	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=134.3	connect_fs4_t1.sh: a pilot fetch whose count disagrees accepted
+gpunfinished	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=141.2	connect_fs4_t1.sh: a pilot with a row not finished accepted
+gpschema	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=136.6	connect_fs4_t1.sh: a REPORT of another schema accepted
+gpdots	KILLED	rc=1 by=test_the_pilots_receipt_must_support_the_time_limit seconds=181.7	connect_fs4_t1.sh: a pilot_receipt= with .. accepted
+gofbdonelist	KILLED	rc=1 by=test_the_fallback_go_refusals seconds=133.2	connect_fs4_t1.sh: run job 3's DONE not required
+gostepsend	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out seconds=9.2	connect_fs4_t1.sh: the step_left not sent to the login
+pbrc	KILLED	rc=1 by=test_putback_refuses_files_at_home_that_are_not_the_receipts seconds=34.6	connect_fs4_t1.sh: a failed pack sent all the same
+stepcert	KILLED	rc=1 by=test_the_step_rechecks_the_cert seconds=191.7	connect_fs4_t1.sh: the step does not recheck the cert
+cfidsn	KILLED	rc=1 by=test_usage_refusals seconds=192.1	connect_fs4_t1.sh: a fetch with the wrong number of ids for its set sent
+cfidsfb	KILLED	rc=1 by=test_a_fallback_fetch_takes_its_own_read_files seconds=2.6	connect_fs4_t1.sh: a fallback fetch held to the main set's six ids
+fsshrc	KILLED	rc=1 by=test_a_failed_fetch_ssh_is_a_fail seconds=2.6	connect_fs4_t1.sh: a fetch whose ssh failed passes
+fmember	KILLED	rc=1 by=test_a_fallback_fetch_takes_its_own_read_files seconds=3.0	connect_fs4_t1.sh: a tar member off the fixed list unpacked
+frunk	KILLED	rc=1 by=test_fetch_member_refusals seconds=24.8	connect_fs4_t1.sh: a log-run-<two digits> member unpacked
+preflight	KILLED	rc=1 by=test_a_step_sends_the_hashed_login_and_records_the_out seconds=9.6	connect_fs4_t1.sh: the gates line not written to preflight.txt
+clash	KILLED	rc=1 by=test_a_member_named_like_a_log_gets_txt_and_a_clash_fails seconds=5.3	connect_fs4_t1.sh: a renamed member overwrites a member of that name
+bsums	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=14.6	login_t1.sh: the bound files' sums not checked
+qrc	KILLED	rc=1 by=test_queue_refusals seconds=27.1	login_t1.sh: a failed fs4_t1_queue.py accepted
+ancestor	KILLED	rc=1 by=test_deploy_refuses_m_off_main_and_changed_bytes seconds=14.8	login_t1.sh: an M not on origin/main deployed
+qexists	KILLED	rc=1 by=test_queue_refusals seconds=27.5	login_t1.sh: queue over an existing root
+cvfail	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=14.4	login_t1.sh: a failed sacct read as no cov2d job
+cvstate	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=14.0	login_t1.sh: DEADLINE not counted as ended
+nobrace	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script seconds=3.4	login_t1.sh: the body not one { ...; exit; } group: a child that reads stdin eats the script
+stepre	KILLED	rc=1 by=test_usage_step_and_inside_a_job seconds=48.0	login_t1.sh: a STEP_LEFT of any characters awk reads as a number
+queued	KILLED	rc=1 by=test_a_killed_pilots_products_are_deleted_and_nothing_else seconds=8.5	login_t1.sh: a second fs4t1_ chain submitted while one is queued
+t0pins	KILLED	rc=1 by=test_submit_checks_t0s_read_files seconds=28.2	login_t1.sh: the main chain submitted without checking T0's read/ files
+rbnodes	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=17.9	login_t1.sh: a readback with another node count kept
+rbdep	KILLED	rc=1 by=test_a_fallback_mismatch_cancels_both_newest_first seconds=7.1	login_t1.sh: a readback with any Dependency kept
+rbdepstate	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=20.7	login_t1.sh: a readback with a failed dependency kept
+rbfeatre	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=19.7	login_t1.sh: the Features pattern unanchored at the end
+rbstdout	KILLED	rc=1 by=test_a_field_only_on_scontrols_stderr_cancels seconds=8.3	login_t1.sh: read5: scontrol's stderr parsed with its stdout
+scancel	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=4.2	login_t1.sh: a mismatched chain not cancelled
+cancelorder	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=4.0	login_t1.sh: the chain cancelled oldest first
+lostid	KILLED	rc=1 by=test_a_job_made_without_an_id_is_found_by_name_and_cancelled seconds=9.2	login_t1.sh: a job sbatch made without printing its id not looked for (infra-247 F1)
+sbacct	KILLED	rc=1 by=test_submit_fallback_sends_its_pair seconds=32.0	login_t1.sh: the bind charges the CPU account
+lanes	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=32.6	login_t1.sh: 4 lanes per node, not erratum 6's 8
+tl60	KILLED	rc=1 by=test_usage_step_and_inside_a_job seconds=49.8	login_t1.sh: erratum 7's 1:00 sent to the run jobs
+fbtl	KILLED	rc=1 by=test_submit_fallback_sends_its_pair seconds=28.9	login_t1.sh: the fallback run not told its TimeLimit
+capprep	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=31.2	login_t1.sh: prep's CAP_LEFT off LR's 2.4
+capread	KILLED	rc=1 by=test_submit_fallback_sends_its_pair seconds=28.9	login_t1.sh: the readouts' CAP_LEFT back at 0.3, off LR's 0.1
+prepcap	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=31.2	login_t1.sh: prep told the run jobs' CAP_LEFT
+runkill	KILLED	rc=1 by=test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines seconds=24.0	login_t1.sh: the run jobs without --kill-on-invalid-dep
+run3rb	KILLED	rc=1 by=test_a_mismatch_at_any_job_cancels_every_job_of_this_connect_newest_first seconds=10.5	login_t1.sh: run 3's readback expects 10 nodes
+readkill	KILLED	rc=1 by=test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines seconds=23.7	login_t1.sh: the main readout without --kill-on-invalid-dep
+qmain	KILLED	rc=1 by=test_a_parser_that_prints_ok_and_fails_stops seconds=10.6	login_t1.sh: the main chain submits without the quota gate
+pilotqueued	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=22.1	login_t1.sh: a pilot submitted while an fs4t1_ job is queued
+pilottl	KILLED	rc=1 by=test_a_pilot_mismatch_cancels_it seconds=11.5	login_t1.sh: the pilot at 0:45
+cleanqueued	KILLED	rc=1 by=test_a_killed_pilots_products_are_deleted_and_nothing_else seconds=8.7	login_t1.sh: the products deleted while the pilot runs
+cleanone	KILLED	rc=1 by=test_a_killed_pilots_products_are_deleted_and_nothing_else seconds=9.1	login_t1.sh: the products deleted with no pilot job, or two, in sacct
+armain	KILLED	rc=1 by=test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch seconds=26.4	login_t1.sh: the main chain without the at-risk check
+arrc	KILLED	rc=1 by=test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch seconds=23.5	login_t1.sh: bad at-risk files named but let through
+aratime	KILLED	rc=1 by=test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch seconds=24.3	login_t1.sh: the check renews the files' access time
+fbcharge	KILLED	rc=1 by=test_submit_fallback_refusals seconds=31.3	login_t1.sh: the fallback without the main chain's charge ledger
+fbrunstop	KILLED	rc=1 by=test_submit_fallback_refusals seconds=32.5	login_t1.sh: a node's STOP not seen
+fbreadout	KILLED	rc=1 by=test_submit_fallback_refusals seconds=30.2	login_t1.sh: the fallback after a main READOUT other than 0
+fbdep	KILLED	rc=1 by=test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines seconds=23.8	login_t1.sh: the fallback readout not afterok on the fallback run job
+dcap	KILLED	rc=1 by=test_deploy_stops_over_its_file_cap seconds=14.9	login_t1.sh: a deploy over its file cap accepted
+dgitver	KILLED	rc=1 by=test_deploy_stops_on_an_old_git_and_on_the_quota_before_it_clones seconds=14.2	login_t1.sh: git 2.35 accepted
+dindex	KILLED	rc=1 by=test_every_mode_stops_on_other_folders_or_a_sparse_index seconds=22.6	login_t1.sh: a sparse index accepted
+qspare	KILLED	rc=1 by=test_deploy seconds=13.7	login_t1.sh: no spare files kept
+qunder	KILLED	rc=1 by=test_a_quota_under_the_one_the_limits_were_set_on_stops seconds=12.1	login_t1.sh: a smaller quota than the limits were set on accepted
+qulp	KILLED	rc=1 by=test_deploy seconds=13.8	login_t1.sh: used counted without its display unit
+qunit	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=39.0	login_t1.sh: an unknown byte unit read as bytes (read5: runnable, the map falls back to 1)
+qmerge	KILLED	rc=1 by=test_the_quota_gate_reads_the_table_from_either_stream_never_merged seconds=37.6	login_t1.sh: read6: showquota captured 2>&1 (a stderr write can splice into a stdout cell)
+qbytes	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.2	login_t1.sh: read4: bytes outside printable ASCII accepted in showquota
+qrange	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=41.7	login_t1.sh: read4: figures of any length accepted
+qbig	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=42.8	login_t1.sh: read4: showquota output of any size read
+qborder	KILLED	rc=1 by=test_the_quota_gate_refuses_before_any_sbatch seconds=40.7	login_t1.sh: read5: no border line above the header required
+fjobid	KILLED	rc=1 by=test_refusals_before_the_tar seconds=6.6	fetch_t1.sh: a record of another job id fetched
+fidsn	KILLED	rc=1 by=test_the_ids_map_one_to_one_onto_the_set seconds=7.5	fetch_t1.sh: a set fetched by too few or too many ids
+fidsdup	KILLED	rc=1 by=test_the_ids_map_one_to_one_onto_the_set seconds=7.3	fetch_t1.sh: a duplicate id taken as in order (LR 2026-12-20)
+fsincehi	KILLED	rc=1 by=test_an_id_from_an_older_chain_is_refused seconds=4.4	fetch_t1.sh: an id submitted after the submit connect's wall taken
+ftimefmt	KILLED	rc=1 by=test_every_given_id_then_every_ledger_job_is_asked_of_sacct seconds=4.7	fetch_t1.sh: the given ids' Submit read in a user's SLURM_TIME_FORMAT
+fledgerid	KILLED	rc=1 by=test_a_ledger_job_outside_the_given_ids_is_checked seconds=2.9	fetch_t1.sh: sacct's answer for another job accepted
+fledgerchain	KILLED	rc=1 by=test_a_ledger_job_outside_the_given_ids_is_checked seconds=3.0	fetch_t1.sh: a ledger job of this set's own chain outside the given ids accepted
+fledgerre	KILLED	rc=1 by=test_ledger_refusals seconds=4.9	fetch_t1.sh: a ledger entry that is not a job id read
+fsetread	KILLED	rc=1 by=test_a_fallback_fetch_takes_the_fallback_logs_and_the_whole_ledger seconds=2.4	fetch_t1.sh: the main set's products list fetched for either set
+fverdictcancel	KILLED	rc=1 by=test_other_chain_states seconds=6.0	fetch_t1.sh: a job that ran after a failed one read as stopped behind it
+ftarrcline	KILLED	rc=1 by=test_tar_rc_is_tars_own seconds=6.9	fetch_t1.sh: tar_rc=0 printed whatever tar returned
+fplogs	KILLED	rc=1 by=test_a_killed_pilots_products_and_logs_are_left_alone seconds=2.4	fetch_t1.sh: the pilot's logs tarred
+pblist	KILLED	rc=1 by=test_a_tar_that_is_not_the_receipts_is_refused seconds=2.3	putback_t1.sh: a tar with another receipt accepted
+pbdiff	KILLED	rc=1 by=test_a_different_file_on_scratch_stops_it_before_any_write seconds=2.1	putback_t1.sh: a different file on scratch does not stop it
+pbatime	KILLED	rc=1 by=test_the_files_there_keep_their_access_time seconds=3.6	putback_t1.sh: the files' access time renewed
+pbjob	KILLED	rc=1 by=test_inside_a_job seconds=2.5	putback_t1.sh: run inside a job
+pklink	KILLED	rc=1 by=test_a_link_at_home_is_not_packed seconds=153.0	putback_pack.py: a link at home packed
+ftasktime	KILLED	rc=1 by=test_no_t0_log_full_fetches_no_t0_times seconds=5.4	fetch_t1.sh: the set's task time records left out
+ft0filelink	KILLED	rc=1 by=test_the_fixed_list_is_tarred_and_counted seconds=7.3	fetch_t1.sh: a linked T0 task time record tarred
+ctrelog	KILLED	rc=1 by=test_fetch_member_refusals seconds=24.7	connect_fs4_t1.sh: a task member other than a .time unpacked
+ctredeep	KILLED	rc=1 by=test_fetch_member_refusals seconds=25.2	connect_fs4_t1.sh: a task time four deep unpacked
+fpartial	KILLED	rc=1 by=test_a_partial_file_anywhere_under_out_stops_before_the_tar seconds=3.6	fetch_t1.sh: a leftover .partial-* file fetched without a STOP
+fpartialone	KILLED	rc=1 by=test_a_completed_chain_says_so seconds=2.1	fetch_t1.sh: the count off by one (a single partial file passes)
+grender	KILLED	rc=1 by=test_drift_is_refused seconds=1.7	make_t1_fleet.py: the launcher left unrendered
+gcone	KILLED	rc=1 by=test_every_file_the_jobs_import_name_or_read_is_in_the_deploy seconds=10.5	make_t1_fleet.py: a folder the job needs left out of the CONE list
+mutants: 103 killed, 0 survived, 0 invalid, 0 undone, of 103

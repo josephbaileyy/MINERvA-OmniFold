@@ -1,0 +1,122 @@
+{
+ "schema": "v2-cr/1",
+ "def": "139",
+ "status": "PRELIMINARY (not released): differences only, no verdict",
+ "quadrants": {
+  "QA": {
+   "cells": [
+    "R00",
+    "R01",
+    "R02",
+    "R03"
+   ],
+   "S16": 7.99171667067658e-39,
+   "sigma16_reported": 5.72664923548169e-40,
+   "sigma16_without_C_PL5D": 5.601114317939779e-40,
+   "unreported_boxes_central": {
+    "2": 0.0,
+    "6": 8.898568959693602e-46
+   },
+   "unreported_share_central": 1.1134740289710807e-07,
+   "unreported_share_MnvTune": 1.0805157781982598e-07,
+   "label": "includes unreported boxes at their central value, +-100%",
+   "2D": {
+    "S": 7.979906853766595e-39,
+    "sigma": 5.316975000502899e-40,
+    "d": 1.180981690998462e-41,
+    "d_pct": 0.1479944205665884
+   }
+  },
+  "QB": {
+   "cells": [
+    "R04",
+    "R05",
+    "R06",
+    "R07"
+   ],
+   "S16": 6.776270402113731e-39,
+   "sigma16_reported": 3.4121544392592945e-40,
+   "sigma16_without_C_PL5D": 2.9684611308274656e-40,
+   "unreported_boxes_central": {
+    "10": 0.0,
+    "14": 0.0
+   },
+   "unreported_share_central": 0.0,
+   "unreported_share_MnvTune": 0.0,
+   "label": "includes unreported boxes at their central value, +-100%",
+   "2D": {
+    "S": 6.789868552092421e-39,
+    "sigma": 3.278576201074086e-40,
+    "d": -1.3598149978689996e-41,
+    "d_pct": -0.2002711816048275
+   }
+  },
+  "QC": {
+   "cells": [
+    "R08",
+    "R09",
+    "R10",
+    "R11"
+   ],
+   "S16": 6.703050405734012e-39,
+   "sigma16_reported": 3.708510891438533e-40,
+   "sigma16_without_C_PL5D": 3.4595827269808324e-40,
+   "unreported_boxes_central": {},
+   "unreported_share_central": 0.0,
+   "unreported_share_MnvTune": 0.0,
+   "label": "complete",
+   "2D": {
+    "S": 6.791130979018671e-39,
+    "sigma": 3.4750995007427383e-40,
+    "d": -8.808057328465962e-41,
+    "d_pct": -1.296994176033217
+   }
+  },
+  "QD": {
+   "cells": [
+    "R12",
+    "R13",
+    "R14",
+    "R15"
+   ],
+   "S16": 9.181809691876069e-39,
+   "sigma16_reported": 5.222383355480664e-40,
+   "sigma16_without_C_PL5D": 4.825216434363355e-40,
+   "unreported_boxes_central": {},
+   "unreported_share_central": 0.0,
+   "unreported_share_MnvTune": 0.0,
+   "label": "complete",
+   "2D": {
+    "S": 9.126475284119431e-39,
+    "sigma": 5.153270512823297e-40,
+    "d": 5.533440775663762e-41,
+    "d_pct": 0.6063064439885357
+   }
+  }
+ },
+ "matrices": {
+  "reported": "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e",
+  "without_C_PL5D": "C_total_plus_C_resp_plus_DeltaC_e"
+ },
+ "inputs": {
+  "product": "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2",
+  "central": "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365",
+  "tune": "31f7fb971312572139aa689ebd1b7067aae39abdeb10b901b0933ec934291121",
+  "two_d": "f58bc91280436c83d5cadf8a123c8184d66068f66208ff04a3e89d6cf5d849f1",
+  "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "openblas": {
+  "numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so": {
+   "version": "0.3.23.dev",
+   "core": "Zen",
+   "threads": 1
+  }
+ },
+ "code_sha256": {
+  "v2_cr.py": "6059446d381f957d53870cf92c72f2ca348f9f8f9bfea1b298370f75da2ce17b",
+  "fd_gencmp.py": "4ebaa7cbc580a75d84ad6a95243e95fa5d301ef137ca02e6ed8a64150a148df4",
+  "fd_g_compare.py": "0a3c09cdf2e27821c488c8a0d783af1537714144cce5415c6cb226ec8096df1f",
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71"
+ }
+}

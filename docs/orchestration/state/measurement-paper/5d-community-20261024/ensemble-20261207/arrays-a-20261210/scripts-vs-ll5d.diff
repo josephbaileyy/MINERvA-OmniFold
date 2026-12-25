@@ -57,7 +57,7 @@
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=be0bcf899f1122413c299dc1c9010612098780b70c9d94352db6b53686cdafaf
++SL_SHA=2887b2d8bc431465e82d869b02e64454d8559be5a2e401b9e62746e4415085b4
 +SF_SHA=5c1280a230992d2dd695ef267c8f47e33b0b9f5f02a6e4c7e40fd55d87999783
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -472,8 +472,8 @@
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 +74180b4f70cecc7a319ce184bb58b767ab41c5c52bf69d4f932aadb65777062e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +32cc8ef3e6cb76e2450aafed47fd784c5ad855f30e50dd785175569a296f8c7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+d5bb3b5ffd074e8e5aa90b82d617ff739a81e01d1a4ea3c3ea9014c2f1abf51b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-+8ae823c1f0b8abb10ceb4ece7dc140924f03840b6a01378968f79a50c35ad149  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
++8ebc2ee6648cb082ac7780514677210776a331c08cd2c0bc2d9e8861034ef924  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++bad96d60e49911e0bb61e12800c0100bf245776b88a679a266e0fbbdaed5ba6c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +8500925caf07954978794e90b65f8b3b7029ed14ec9d9628452b8c4e1e425d97  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 +55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
@@ -1053,7 +1053,7 @@
  exit $RC
 --- ll5d-launch-20261209/sbatch_ll5d.sh
 +++ arrays-a-20261210/sbatch_arrays_a.sh
-@@ -1,42 +1,48 @@
+@@ -1,46 +1,52 @@
  #!/bin/bash
 -# The ll5d_b launch package's job script (one GPU node, m3246_g). ONE script for every pass, so the debug-QOS smoke
 -# runs the same bytes as production (declaration rev 4.6 §6: "the real sbatch script with the real argv"):
@@ -1127,6 +1127,20 @@
  else
    { [[ $name == ensemble-debug-* ]] || [ -e "$PW/ENS-DEBUG-PW.json" ]; } && stop "$PW is a debug PW: production never runs there"
  fi
+-h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
++h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain --untracked-files=all) || stop "git status"
+ echo "wrapper head=$h porcelain=[$st]"
+ [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
+ (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
+@@ -48,7 +54,7 @@
+ [ "${#PRODS[@]}" -eq 1 ] && [ -d "${PRODS[0]}" ] || stop "not exactly one producer worktree under $DD"
+ PROD=${PRODS[0]}; c=${PROD##*/producer-}
+ [[ $c =~ ^[0-9a-f]{40}$ ]] || stop "the producer worktree is not named by a commit"
+-h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$PROD" status --porcelain) || stop "git status $c"
++h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$PROD" status --porcelain --untracked-files=all) || stop "git status $c"
+ echo "producer $c head=$h porcelain=[$st]"
+ [ "$h" = "$c" ] && [ -z "$st" ] || stop "producer $c is not clean at its commit"
+ if [ "$PASS" = main ]; then
 @@ -59,9 +65,7 @@
      || echo "WARN could not exclude $SLURMD_NODENAME from ${REPEAT}_${SLURM_ARRAY_TASK_ID} (the driver refuses a repeat on it)"
    echo "repeat ${REPEAT}_${SLURM_ARRAY_TASK_ID} $(scontrol show job "${REPEAT}_${SLURM_ARRAY_TASK_ID}" | grep -oE 'ExcNodeList=[^ ]*')"

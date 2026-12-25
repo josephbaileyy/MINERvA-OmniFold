@@ -1,25 +1,60 @@
 # deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
 
-## Rev 9 (the deploy of set A batch 3's stopped submit; the director's order of 2026-12-22)
+## Rev 10 (two debug deploys and four verify deploys; the director's order of 2026-12-23) — LIST first, COUNTS PENDING
 
-First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. NERSC connects are on hold (the director, 2026-12-22), so
-nothing of this runs before that hold is lifted. Rev 8 goes first, from its own commit.
+**It does not run yet.** The director's conditions, all of them: batch 4's copy and the 30 run-period files are home, checked and unpacked; this PR is read; it has its line in
+Joseph's plan of the day (not 23 December). Then, on that day: the read-only LIST on its own GO, COUNTS from it in a small PR, the mutants on that head, the DELETE on its own GO.
 
-- **Data only; no logic change.** One row:
+| PW (or verify dir) | job | M | producer | inodes at the login | the LIST must give |
+|---|---|---|---|---|---|
+| `ensemble-debug-arraysa-setA139b2-20261222T192624Z` (batch 4's debug) | 63704021 | `0cd78f52` | `1a087925` | 20,302 | 20,301 |
+| `ensemble-debug-arraysa-periods139r-20261222T210400Z` | 63709713 | `0cd78f52` | `a4fde1d9` | 26,293 | 26,292 |
+| `ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z` | 63717154 | `40c15166` | none | 11,099 | 11,098 |
+| `ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z` | 63711736 | `7cf32968` | none | 10,683 | 10,682 |
+| `ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z` | 63713668 | `7cf32968` | none | 10,683 | 10,682 |
+| `ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z` | 63719515 | `7cf32968` | none | 10,683 | 10,682 |
+| together | | | | 89,743 | **89,737** |
 
-| PW | jobs | M | producer | inodes at the login |
+- **Why one fewer per row:** a login counts its `deploy` folder too. The LIST counts what is inside it, and the DELETE leaves the folder. Revs 8 and 9 showed the same.
+- **Any other count is a stop** (the director). The tests check each row against this table once COUNTS is pinned.
+- **LEFT OUT ON PURPOSE, do not add it back:** eav139's seventh copy, `ensemble-arraysa-periods139-20261219T061733Z/verify-20261222T211034Z` (10,683 at its login). It is confirmed, but its
+  run folder is one of the six KEEP PWs (U139-WEIGHTS-KEEP-1221), which hold per-event weights. `keep_guard` refuses any row inside a KEEP PW and stops the whole run before the first
+  removal. The director chose on 2026-12-23 to leave the guard as it is, so the copy stays for as long as its run folder is on the KEEP list. A test shows the refusal.
+- **Only `deploy` goes.** In the verify dirs, `out/`, `job/` and the logs stay. In the four run folders around them everything else stays, their production `deploy` included.
+- **Readers.** `references-rev10.tsv` lists every file on main at 2ad884dc that names one of the six: 34 records of these same runs, all OK. No script or test reads a deploy of the
+  six. Every file the records name under a deploy is in git at the row's commits, except two `setup.sh` paths that occur only in "No such file or directory" lines. A class verify
+  does not need its debug's deploy: batches 2 and 3 passed theirs after rev 7 had removed the deploy of the debug they were launched from.
+- **Limit of that search:** the search tool leaves out four folders that hold version 2 values and are closed to this lane. This lane has not searched them, so a lane that may read them must do it before the LIST.
+- **Written confirms:** `ibuchi-confirm-b4-p39r-debugs-20261223.txt` (rows 1 and 2) and eav139's `eav139-confirm-p39r-verify-deploy-20261222.txt`, `eav139-confirm-b2-b3-verify-deploys-20261222.txt` and
+  `eav139-confirm-b4-verify-deploy-20261223.txt`, unchanged.
+- **No logic change.** Only the rows and COUNTS differ from rev 9's scripts. **Tests:** 59, five of them new.
+
+## Rev 9 (three finished deploys and a write-permission check; the director's order CLEANUP9-REV-1222, 2026-12-22)
+
+First the read-only LIST on its own GO, then COUNTS from it, then the DELETE on its own GO. Its earlier one-row version (#2661) was merged but never ran.
+
+| PW | jobs | M | producer | inodes |
 |---|---|---|---|---|
-| `ensemble-arraysa-setA139b3-20261222T164136Z` | 63695598, 63695600, 63695602 | `9a61ac61` | `1a087925` | 19,996 |
+| `ensemble-arraysa-setA139b3-20261222T164136Z` | 63695598, 63695600, 63695602 | `9a61ac61` | `1a087925` | 19,996 at its login |
+| `ensemble-debug-arraysa-seeds-20261212T021001Z` | 63049284 | `f0fdc911` | `4231b14d` | 81,093 on 12 December |
+| `ensemble-ll5d-pilot-part-resmoke-20261211` | none | `077bb060` | none expected | 53,838 on 12 December |
 
-- **Why it is finished:** the login cancelled all three jobs at 16:43:26Z, two to three seconds after submitting them, when its read-back stopped (`../arrays-a-20261210/README.md`,
-  "The read-back and Slurm's split"). cov2d's status read of 16:47:39Z (window 164730Z, committed at 30debfa8) shows all three CANCELLED, with no start time and 0 s
-  elapsed. No task ever ran, so the PW holds no product.
-- **Nothing reads this `deploy`:** the jobs that would have are cancelled, and batch 3's relaunch cloned its own.
-- **The live run is next to it:** `ensemble-arraysa-setA139b3-20261222T165400Z` (jobs 63696052, 63696054, 63696057). The two names differ only in the time. That PW is
-  no row, every test fixture holds it beside the row, and `test_the_live_run_beside_it_stays` checks that it is neither touched nor named.
-- **ops' keep-list** (sha256 c15b2f9a..., read 2026-12-22T17:05Z) names the live run and not this one, so cov2d's fence needs no exception for it.
-- **COUNTS is PENDING**, so this head's DELETE refuses before it reads anything on scratch.
-- **Written confirm:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`. **KEEP is unchanged.** **Tests:** 47.
+- **Only `deploy` goes, in each.** Everything beside it stays.
+- **Why they are finished.** Row 1: its login cancelled all three jobs before they started, when its read-back stopped (`../arrays-a-20261210/README.md`, "The
+  read-back and Slurm's split"; cov2d's status read committed at 30debfa8). Row 2: the job completed, and its fetch and PASS verdict are in
+  `../arrays-a-seeds-run-20261212/`; the seeds production used a later debug. Row 3: its login refused before any job
+  (`../ll5d-pilot-part-run-20261211/smoke-20261211T111700Z/s.out`). The outputs of rows 2 and 3 were on lane branches only and come to main with this change.
+- **New: LOCKED.** Rev 8's DELETE removed its first row and then stopped at a copy that another run had write-locked. So the DELETE's precheck now counts, for `deploy` and for
+  each child, the directories that are not ours or not `u=rwx`; anything but 0, or a count that cannot be made, stops it with nothing removed. The LIST prints the same
+  counts. The rest of the logic is rev 5's.
+- **Two near names are other PWs and no rows:** batch 3's live run `ensemble-arraysa-setA139b3-20261222T165400Z`, which every test fixture holds beside the rows, and
+  `ensemble-debug-arraysa-seeds-20261219T130718Z`, which is on ops' keep-list.
+- **Left out by the director's order:** batch 1's two verify copies. The write-locked one keeps its permissions.
+- **`references-rev9.tsv`:** every file on main outside this package that names one of the three PWs, what it says, and OK or STOP. All 17 are OK (two came with batch 3's receipts, #2675).
+- **The LIST ran on 2026-12-22** (GO-CLEANUP9R-LIST-1222, `receipts/list-20261222T201128Z/`, s.out.txt 575c9607): exactly the five children, each wrapper at its M, DIRTY 0 and
+  LOCKED 0 on every line. **COUNTS is pinned from it:** 154,924 files and folders (19,995 + 81,092 + 53,837); the three `deploy` folders themselves stay.
+- **Written confirms:** `ibuchi-confirm-setA139b3-stopped-20261222.txt`, `ibuchi-confirm-seeds-debug-20261222.txt` and `ensbuild-confirm-resmoke-20261222.txt`.
+  **KEEP is unchanged.** **Tests:** 55. **Mutants:** `mutants_rev5.py` now has 32; they run on this head before the DELETE.
 
 ## Rev 8 (periodsfix's production deploy and two verify deploys of setA139 batch 1; the director's order of 2026-12-22)
 

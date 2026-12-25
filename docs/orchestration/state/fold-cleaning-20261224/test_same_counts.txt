@@ -1,0 +1,9 @@
+ok    shapes are 1176 and 224
+ok    the same sums: same everywhere
+ok    one event in another box, same total: seen
+ok    a background weight off by 1e-7 in one box: seen
+ok    rounding of 1e-13 isn't a difference
+ok    refuses another sha256
+ok    refuses another product
+ok    refuses another number of bins
+8 of 8 ok

@@ -26,11 +26,22 @@ files.tsv            set, sha256, bytes, path below /pscratch/sd/j/josephrb. ms1
                      their classes' committed production fetches. The run-period class is not accepted yet.
                      u1c: every array of eavail139's 2b job U-C at 139.57 (168 universes, 80 seed products, 24 background dumps), at the
                      digests and sizes in its committed fetch's manifest, each one also in the job's own step record.
+                     periods139r: the product of each of the 30 run-period replicas, at the paths and digests of its accepted class manifest and
+                     the sizes of its committed production fetch, which must agree with that manifest on every digest.
+                     order3: eavail139's order 3, the 12 generator grids at 139.57, phi_t.npz and phi_t.json, at the digests and sizes in its
+                     committed fetch. The ratio builder's other input, the analysis grid's bin edges, is made at home: mk_grid_edges.py.
+                     tunes139: the bridged truth ratios of the GENIE v3 tunes G18 and AR23 at 139.57 (job 63728341), at the digests and sizes in the
+                     job's committed END fetch, whose three records of them must agree.
 fetch_remote.sh      remote_head.sh with files.tsv filled in.
 fetch_covcmp.sh      the same for the set covcmp, which is not in files.tsv: LL5D's completeness-fix reruns at 135, the union histogram and
                      the product of each of tier3-design's 4,969 members, from its two pinned tables. The launcher sends this script
                      for that set only, so that the other sets' script does not carry 9,938 more rows.
+fetch_v2batches.sh   the same for the sets v2b2, v2b3 and v2b4, one per batch: the product and the union histogram of every member of
+                     batches 2 to 4 of the statistical replicas, like v2members, from each batch's roster and committed production fetch.
 connect_covcmptape.sh  the same launcher for fetch_covcmptape.sh, which streams two of LL5D's archives home from tape.
+connect_results139.sh  the same launcher for fetch_results139.sh, which copies the results of small139 and purity139 home, at the digests
+                     that each job's END fetch prints.
+connect_events139.sh  the same launcher for fetch_events139.sh, which sends the 139.57 MeV event file home as it is.
 connect_copyhome.sh  cmodel139's launcher with the edits below, each an exact, once-only replacement. Its gates, snapshot,
                      power and portability blocks and its step are carried unchanged.
 """
@@ -66,11 +77,23 @@ V2 = (("setA-139.tsv", 50, "ensemble-arraysa-setA139-20261222T091021Z", "setA139
       ("universes-139.tsv", 175, "ensemble-arraysa-universes139-20261221T031354Z", "fetch-20261221T172333Z/s.out.txt"),
       ("seeds-139.tsv", 80, "ensemble-arraysa-seeds139-20261219T223544Z", "fetch-20261220T020920Z/s.out"),
       ("laterals-139.tsv", 10, "ensemble-arraysa-laterals139-20261218T142603Z", "fetch-20261218T152426Z/s.out"))
+# one set for each later batch of the replicas: the same
+V2B = {"v2b2": ("setA-139-b2.tsv", 640, "ensemble-arraysa-setA139b2-20261222T150600Z", "setA139b2-fetch-20261222T190926Z/s.out"),
+       "v2b3": ("setA-139-b3.tsv", 640, "ensemble-arraysa-setA139b3-20261222T165400Z", "setA139b3-fetch-20261222T192011Z/s.out"),
+       "v2b4": ("setA-139-b4.tsv", 670, "ensemble-arraysa-setA139b4-20261222T200502Z", "setA139b4-fetch-20261222T232917Z/s.out")}
 # v2added: each class's production folder and its committed fetch
 CRESP139 = "ensemble-arraysa-cresp139-20261222T060231Z", "fetch-20261222T065228Z/s.out.txt"
 PERIODS139 = "ensemble-arraysa-periods139-20261219T061733Z", "fetch-20261219T130251Z/s.out"
+# periods139r: its production folder, its committed fetch, and the class manifest that the director accepted
+PERIODS139R = "ensemble-arraysa-periods139r-20261222T215543Z", "periods139r-fetch-20261222T224350Z/s.out"
+PERIODS139R_MANIFEST = (ENS / "arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-manifest.tsv",
+                        "ddf9d0ff158737bd81d132b801f90783d30ea3b83c131f7cab8c51a309eec590")
 # u1c: eavail139's 2b job U-C, its committed fetch (the arrays themselves are not in git)
 UC = ENS.parents[2] / "v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209"
+# order3: eavail139's order 3 (the generator grids at 139.57), its committed fetch
+ORDER3 = ENS.parents[2] / "v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z"
+# tunes139: its folder and its committed END fetch
+TUNES139 = "tunes139-20261223T022822Z", ENS / "tunes139-20261222/receipts/fetch-20261223T024551Z/s.out.txt"
 # covcmp: tier3-design's two tables for the projection half of V2-COVCMP
 COVCMP = ENS.parents[2] / "v2-20261130/v2-covcmp-20261222/projection"
 COVCMP_TABLES = (("COVCMP-FILES.tsv", "575d892db3987e0c2803a279d3f56a9c1875c33c3b952ff1aa0d8fa2b2a47f47"),
@@ -81,9 +104,9 @@ V1_HPSS = ENS.parent / "fd/evw5d-20261125/receipts/attempt2-hpss/hpss"
 HEADER = '''#!/bin/bash
 # Copies pinned files home, read-only (copyhome-20261222): the launcher, ONE attached connect to saul per call. GENERATED by
 # mk_copyhome.py from cmodel139's launcher; do not hand-edit. Its gates, snapshot and step are carried unchanged.
-#   connect_copyhome.sh <sha256 of this file named in the GO> <cov2d window token> ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|covcmp [--check-only]
+#   connect_copyhome.sh <sha256 of this file named in the GO> <cov2d window token> ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4 [--check-only]
 #   connect_copyhome.sh <sha256 of this file named in the GO> <cov2d window token> gencmp|gencmpH|gencmpN <PW name> <sha256 of its out.sha256> [--check-only]
-# It sends fetch_remote.sh (for covcmp: fetch_covcmp.sh), which checks every file against its pin and, only if all pass, writes one tar to stdout; it writes,
+# It sends fetch_remote.sh (for covcmp: fetch_covcmp.sh; for v2b2 to v2b4: fetch_v2batches.sh), which checks every file against its pin and, only if all pass, writes one tar to stdout; it writes,
 # submits and deletes nothing on NERSC. (dnrepeat and run5a: a file that is no longer there is reported and the others are sent, exit 4.) The script goes on stdin as the private snapshot whose bytes were hashed against its pin.
 # ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha, inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): the snapshot is scanned for a ".tape" path component before the
@@ -91,7 +114,7 @@ HEADER = '''#!/bin/bash
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (the tar), s.err (the log), s-rc.txt, script-sha256.txt, launcher-sha256.txt,
 # remote-commands.txt, window.txt, utc.txt. The tar stays on disk; its sha256 and everything else are committed before being read.
 '''
-MODES = '''  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|covcmp)
+MODES = '''  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4)
           [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE [--check-only]"; exit 2; }
           FLAG=${4:-}; ARGS=$MODE ;;
   gencmp) { [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; }; } &&
@@ -106,11 +129,12 @@ MODES = '''  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|p
           [[ "$4" =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ "$5" =~ ^[0-9a-f]{64}$ ]] ||
           { echo "REFUSED: usage: <sha> <token> gencmpN <PW name> <sha256 of its out.sha256> [--check-only]"; exit 2; }
           FLAG=${6:-}; ARGS="gencmpN $4 $5" ;;
-  *) echo "REFUSED: usage: <sha> <token> ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|covcmp|gencmp|gencmpH|gencmpN ... [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4|gencmp|gencmpH|gencmpN ... [--check-only]"; exit 2 ;;
 esac
 SCRIPT=$SR; PIN=$SR_SHA; WALL=1800
 case "$MODE" in central|pool|native|v1replay|covcmp) WALL=3600 ;; esac   # 1.3, 1.6, 2.9, 1.7 and 4.5 GB
 [ "$MODE" != covcmp ] || { SCRIPT=$HERE/fetch_covcmp.sh; PIN=@COVCMP@; }
+[[ "$MODE" != v2b[0-9] ]] || { SCRIPT=$HERE/fetch_v2batches.sh; PIN=@V2BATCHES@; }
 RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"'''
 
 TAPE_HEADER = '''#!/bin/bash
@@ -131,6 +155,54 @@ TAPE_MODES = '''  covcmptape)
   *) echo "REFUSED: usage: <sha> <token> covcmptape [--check-only]"; exit 2 ;;
 esac
 SCRIPT=$SR; PIN=$SR_SHA; WALL=3600   # 0.5 GB, plus the wait for the tape
+RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"'''
+
+RESULTS_HEADER = '''#!/bin/bash
+# Copies the results of small139 and purity139 home, read-only (copyhome-20261222): the launcher, ONE attached connect to saul per call.
+# GENERATED by mk_copyhome.py from cmodel139's launcher; do not hand-edit. Its gates, snapshot and step are carried unchanged.
+#   connect_results139.sh <sha256 of this file named in the GO> <cov2d window token> small139 <PW name> <sha256 of its products.sha256> [--check-only]
+#   connect_results139.sh <sha256 of this file named in the GO> <cov2d window token> purity139 <PW name> <sha256 of its products.sha256> <sha256 of its background_share.json, or none> [--check-only]
+# It sends fetch_results139.sh, which knows the results' names, checks each one against products.sha256 and, only if all pass, writes one tar to
+# stdout; it writes, submits and deletes nothing on NERSC, and shows no content. unpack_results139.py checks everything again at home.
+# ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha, inside cov2d's held window.
+# BLINDING (the director's binding rule, 2026-12-08): the snapshot is scanned for a ".tape" path component before the
+# connect; a hit, or a scan that cannot run, refuses (exit 6).
+# OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (the tar), s.err (the log), s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+# remote-commands.txt, window.txt, utc.txt. The tar stays on disk; its sha256 and everything else are committed before being read.
+'''
+RESULTS_MODES = '''  small139|purity139)
+          N=5; [ "$MODE" = small139 ] || N=6
+          { [ "$#" -eq "$N" ] || { [ "$#" -eq $((N + 1)) ] && [ "${!#}" = --check-only ]; }; } &&
+          [[ "$4" =~ ^$MODE-[0-9]{8}T[0-9]{6}Z$ && "$5" =~ ^[0-9a-f]{64}$ ]] && { [ "$N" -eq 5 ] || [[ "$6" =~ ^([0-9a-f]{64}|none)$ ]]; } ||
+          { echo "REFUSED: usage: <sha> <token> small139 <PW name> <sha256 of products.sha256> | purity139 <PW name> <sha256 of products.sha256> <sha256 of background_share.json, or none> [--check-only]"; exit 2; }
+          FLAG=; [ "$#" -eq "$N" ] || FLAG=--check-only
+          ARGS="$MODE $4 $5"; [ "$N" -eq 5 ] || ARGS="$ARGS $6" ;;
+  *) echo "REFUSED: usage: <sha> <token> small139|purity139 ... [--check-only]"; exit 2 ;;
+esac
+SCRIPT=$SR; PIN=$SR_SHA; WALL=1800
+RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"'''
+
+EVENTS_HEADER = '''#!/bin/bash
+# Copies the 139.57 MeV event file home, read-only (copyhome-20261222): the launcher, ONE attached connect to saul.
+# GENERATED by mk_copyhome.py from cmodel139's launcher; do not hand-edit. Its gates, snapshot and step are carried unchanged.
+#   connect_events139.sh <sha256 of this file named in the GO> <cov2d window token> events139 [--check-only]
+# It sends fetch_events139.sh, which checks the file's kind, its size (at most 6 GB) and its sha256 and, only if all pass, writes its bytes to stdout;
+# it writes, submits and deletes nothing on NERSC, and shows no content. unpack_events139.py checks the sha256 again at home.
+# It refuses unless the disk at home has 12 GB free.
+# ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha, inside cov2d's held window.
+# BLINDING (the director's binding rule, 2026-12-08): the snapshot is scanned for a ".tape" path component before the
+# connect; a hit, or a scan that cannot run, refuses (exit 6).
+# OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (the file itself), s.err (the log), s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+# remote-commands.txt, window.txt, utc.txt. s.out stays on disk; its sha256 and everything else are committed before being read.
+'''
+EVENTS_MODES = '''  events139)
+          [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> events139 [--check-only]"; exit 2; }
+          FLAG=${4:-}; ARGS=$MODE ;;
+  *) echo "REFUSED: usage: <sha> <token> events139 [--check-only]"; exit 2 ;;
+esac
+free=$(df -Pk "${OUTROOT%/*}" | awk 'NR == 2 { print $4 }')
+[[ "$free" =~ ^[0-9]+$ ]] && [ "$free" -ge 12000000 ] || { echo "REFUSED: ${free:-?} kB free at home, under 12000000"; exit 3; }
+SCRIPT=$SR; PIN=$SR_SHA; WALL=3600   # up to 6 GB
 RCMD="exec timeout -k 10 $((WALL - 300)) nice -n 19 bash -s $ARGS"'''
 
 
@@ -290,12 +362,12 @@ def roster(name, column):
     return [r[head.index(column)] for r in rows]
 
 
-def v2members_rows():
+def classes_rows(which, classes):
     out = []
-    for name, n, pw, fetch in V2:
+    for name, n, pw, fetch in classes:
         stems = roster(name, "stem")
         assert len(stems) == n, name
-        out += member_rows("v2members", pw, fetch, stems)
+        out += member_rows(which, pw, fetch, stems)
     assert len({r[1] for r in out}) == len(out), "two files with one digest"
     return out
 
@@ -307,6 +379,20 @@ def v2added_rows():
     assert len(cresp) == 11 and centrals == ["5b_PA_b-_j-", "5b_PB_b-_j-", "5b_PC_b-_j-"]
     out = member_rows("v2added", *CRESP139, cresp) + member_rows("v2added", *PERIODS139, centrals, whole=False)
     assert len({r[1] for r in out}) == len(out) == 28, "two files with one digest"
+    return out
+
+
+def periods139r_rows():
+    """The 30 replicas' products only: no version-2 program opens their union histograms. Two records must agree on each file."""
+    path, want = PERIODS139R_MANIFEST
+    raw = path.read_bytes()
+    assert sha(raw) == want, "the class manifest is not the accepted one"
+    title, head, *rows = [ln.split("\t") for ln in raw.decode().splitlines()]
+    assert title == ["# ensemble-class-manifest/2"] and all(len(r) == len(head) for r in rows)
+    named = {f"{PERIODS139R[0]}/{r[head.index('product')]}": r[head.index("product_sha256")] for r in rows}
+    stems = [s for s in roster("periods-139.tsv", "stem") if not s.endswith("_b-_j-")]
+    out = [r for r in member_rows("periods139r", *PERIODS139R, stems) if "/ensemble-union/" not in r[3]]
+    assert len(rows) == len(out) == len({r[1] for r in out}) == 30 and {r[3]: r[1] for r in out} == named, "the manifest and the fetch differ"
     return out
 
 
@@ -340,6 +426,42 @@ def u1c_rows():
     return out
 
 
+def order3_rows():
+    """Order 3's 14 files, as its fetch hashed them at home and listed them on NERSC."""
+    digest = dict(reversed(ln.split("  ")) for ln in (ORDER3 / "products.sha256").read_text().splitlines())
+    remote = dict(reversed(ln.split("  ")) for ln in (ORDER3 / "products-remote.sha256").read_text().splitlines())
+    size = {}
+    for ln in (ORDER3 / "products-remote.stat.txt").read_text().splitlines():
+        kind, links, n, p = ln.split("|")
+        assert (kind, links) == ("regular file", "1") and p not in size, ln
+        size[p] = n
+    assert digest == remote and len(digest) == 14 and set(digest) == set(size), "order 3's own records differ"
+    d = PS + "eav139-order3-20261215/"
+    assert all(re.fullmatch(re.escape(d) + r"gen5d(_fluxfix)?/[a-z0-9_]+\.(npz|json)", p) for p in digest)
+    return [("order3", digest[p], size[p], p[len(PS):]) for p in sorted(digest)]
+
+
+def tunes139_rows():
+    """The two bridged ratio files, which the coverage programs open: their digests in the job's list of its outputs, in its own log and in its record must be the same."""
+    pw, path = TUNES139
+    text, out = path.read_text(), []
+    assert f" PW={PS}{pw}\n" in text and "\nTUNES139 rc=0 " in text and re.search(r"^end=\S+ rc=0$", text.splitlines()[-1]), "not this job's fetch, or it failed"
+
+    def block(name):
+        m = re.findall(rf"^== FILE {re.escape(name)} sha256=([0-9a-f]{{64}}) bytes=(\d+)\n(.*?)\n== END {re.escape(name)}$", text, re.M | re.S)
+        assert len(m) == 1 and sha(m[0][2].encode()) == m[0][0], f"{name} is not whole in the fetch"
+        return m[0][2]
+    listed = dict(reversed(ln.split("  ")) for ln in block("out/out.sha256").splitlines())
+    log = dict(reversed(m) for m in re.findall(r"^([0-9a-f]{64})  \./(bridged/\S+)$", text, re.M))
+    size = dict(reversed(ln.split(" ")) for ln in text[text.index("\n== SIZES\n") + 11:].splitlines()[:-1])
+    for t, x in sorted(json.loads(block("out/tunes139.json"))["tunes"].items()):
+        rel = f"bridged/{t}.json"
+        assert listed[f"prep/{rel}"] == log[rel] == x["bridged_sha256"], (t, "the job's records differ")
+        out.append(("tunes139", x["bridged_sha256"], size[f"out/prep/{rel}"], f"{pw}/out/prep/{rel}"))
+    assert [Path(r[3]).name for r in out] == ["genie_v3_ar23.json", "genie_v3_g18.json"]
+    return out
+
+
 def covcmp_rows():
     """The union histograms, then the products: one of each per member, at the tables' digests and sizes."""
     out, members = [], []
@@ -358,9 +480,19 @@ def covcmp_rows():
     return "".join("\t".join(r) + "\n" for r in out).encode()
 
 
+def v2batches_rows():
+    """No member may also be in batch 1: together the batches are replicas b1 to b2000, each once."""
+    rows = [r for which, batch in V2B.items() for r in classes_rows(which, [batch])]
+    stems = [s for name, *_ in (V2[0], *V2B.values()) for s in roster(name, "stem")]
+    assert sorted(int(re.fullmatch(r"data_b(\d+)_j\d+", s)[1]) for s in stems) == list(range(1, len(stems) + 1)), "a replica is missing or twice"
+    assert len({r[1] for r in rows}) == len({r[3] for r in rows}) == len(rows)
+    assert all(re.fullmatch(r"[A-Za-z0-9][\w.+/-]*", p) and ".." not in p and int(n) for _, _, n, p in rows)
+    return "".join("\t".join(r) + "\n" for r in rows).encode()
+
+
 def files_tsv():
-    rows = ms139_rows() + closure_rows() + central_rows() + pool_rows() + native_rows() + ptruth_rows() + carbon135_rows() + dnrepeat_rows() + run5a_rows() + period2d_rows() + v2members_rows() + v1replay_rows() + v2added_rows() + u1c_rows()
-    assert len({r[3] for r in rows}) == len(rows) == 597 + 630 + 3 + 28 + 272
+    rows = ms139_rows() + closure_rows() + central_rows() + pool_rows() + native_rows() + ptruth_rows() + carbon135_rows() + dnrepeat_rows() + run5a_rows() + period2d_rows() + classes_rows("v2members", V2) + v1replay_rows() + v2added_rows() + u1c_rows() + order3_rows() + periods139r_rows() + tunes139_rows()
+    assert len({r[3] for r in rows}) == len(rows) == 597 + 630 + 3 + 28 + 272 + 14 + 30 + 2
     for w, s, n, p in rows:
         assert (re.fullmatch(r"[0-9a-f]{64}", s) or (w, s) == ("native", "-") and p.endswith("/nuwro.root")), p
         assert re.fullmatch(r"\d+", n) or (w, n) == ("run5a", "-") and p.endswith("/playlist_term.npz") or (w, n) == ("period2d", "-"), p
@@ -398,11 +530,15 @@ def connect(remote_sha, header, modes, script="fetch_remote.sh"):
 def main():
     files = files_tsv()
     rem = remote(files)
-    covcmp = remote(covcmp_rows())
+    covcmp, batches = remote(covcmp_rows()), remote(v2batches_rows())
     tape = (HERE / "fetch_covcmptape.sh").read_bytes()
-    want = {"files.tsv": files, "fetch_remote.sh": rem, "fetch_covcmp.sh": covcmp,
-            "connect_copyhome.sh": connect(sha(rem), HEADER, MODES.replace("@COVCMP@", sha(covcmp))),
-            "connect_covcmptape.sh": connect(sha(tape), TAPE_HEADER, TAPE_MODES, "fetch_covcmptape.sh")}
+    results = (HERE / "fetch_results139.sh").read_bytes()
+    events = (HERE / "fetch_events139.sh").read_bytes()
+    want = {"files.tsv": files, "fetch_remote.sh": rem, "fetch_covcmp.sh": covcmp, "fetch_v2batches.sh": batches,
+            "connect_copyhome.sh": connect(sha(rem), HEADER, MODES.replace("@COVCMP@", sha(covcmp)).replace("@V2BATCHES@", sha(batches))),
+            "connect_covcmptape.sh": connect(sha(tape), TAPE_HEADER, TAPE_MODES, "fetch_covcmptape.sh"),
+            "connect_results139.sh": connect(sha(results), RESULTS_HEADER, RESULTS_MODES, "fetch_results139.sh"),
+            "connect_events139.sh": connect(sha(events), EVENTS_HEADER, EVENTS_MODES, "fetch_events139.sh")}
     if sys.argv[1:] not in ([], ["--check"]):
         raise SystemExit("usage: mk_copyhome.py [--check]")
     rc = 0

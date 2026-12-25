@@ -1,0 +1,41 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+host=login04 start=2026-12-22T22:54:39Z M'=40c151662733d3b0faab4bcc173e641729fbad3a mode=verify class=periods139r PW=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z pid=1814610
+PW preflight: PASS, n_tasks=3
+PW jobs: [63712920|ensarra_first_p39r|COMPLETED;63712921_0|ensarra_main_p39r|COMPLETED;63712921_1|ensarra_main_p39r|COMPLETED;63712921_2|ensarra_main_p39r|COMPLETED;63712923_0|ensarra_rep_p39r|COMPLETED;63712923_1|ensarra_rep_p39r|COMPLETED;63712923_2|ensarra_rep_p39r|COMPLETED]
+PW jobs ended: first 1, main 3 tasks, repeat 3 tasks
+squeue: [63706203_41 ensarra_rep_a39b4 PENDING 30:00 1;63706203_40 ensarra_rep_a39b4 PENDING 30:00 1;63706202_40 ensarra_main_a39b4 RUNNING 1:15:00 1;63706202_41 ensarra_main_a39b4 RUNNING 1:15:00 1]
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z
+git: git version 2.51.3
+config.worktree=[core.sparsecheckout=true core.sparsecheckoutcone=true index.sparse=false ]
+clone porcelain=[] head=40c151662733d3b0faab4bcc173e641729fbad3a
+clone cone=[docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207 nd-unfolding/ensemble nd-unfolding/pv-ladder/readouts ] index.sparse=false
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_f0.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/verify_f0_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/deploy-cone.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts/periods139r.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+deploy_inodes=11099 cap=12000
+== iris
+m3246_g             2309.7            90000.0    170174.7     180000.0
+balance_node_h=180000.0 - 170174.7 this=0.5 rc=0
+== lfs quota
+      /pscratch 19569498456  21474836480 32212254720       - 9093670  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63717154 records=1 JobName=ensvrfy_p39r Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63717154 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_p39r Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63717154 PENDING None N/A]
+end=2026-12-22T22:55:36Z
+RELAYED tee_rc=0
+SUBMITTED verify=63717154 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z

@@ -62,7 +62,9 @@ PARTS = {"centrals": ("periods139", "2c96065956d59b29a1ec0e7c611d52536f92a785"),
          "replicas": ("periods139r", "a4fde1d9cae498d39161dd0478de95258db36c69")}
 # the producer files whose digests s5p_numerics writes into every product
 PRODUCT_CODE = ("s5p_numerics.py", "s5n_pseudo.py", "s5c_pseudo.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py",
-                "xsec_nd.py", "unfold_2d_omnifold_unbinned.py")
+                "xsec_nd.py", "unfold_2d_omnifold_unbinned.py", "s5e_candidate.py", "s5e_deform.py")
+# and the estimator that s5e_candidate.code_digests writes beside them, for the declared configuration R
+PRODUCT_CANDIDATE = {"candidate": "R", "candidate_refine_override": {"n_estimators": 400, "num_leaves": 31}}
 
 
 def stem(P: str, b: int | None) -> str:
@@ -92,7 +94,7 @@ def part_table(raw: bytes, part: str) -> tuple[dict, dict]:
         named = {Path(k).name: v for k, v in m["code_sha256"].items()}
         if len(named) != len(m["code_sha256"]) or not set(PRODUCT_CODE) <= set(named):
             refuse(f"the {part}' table: {m['name']} does not name each producer file once")
-        code[m["name"]] = {k: named[k] for k in PRODUCT_CODE}
+        code[m["name"]] = {**{k: named[k] for k in PRODUCT_CODE}, **PRODUCT_CANDIDATE}
     return pins, code
 
 

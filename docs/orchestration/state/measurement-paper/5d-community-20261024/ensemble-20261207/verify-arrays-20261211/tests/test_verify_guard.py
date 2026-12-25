@@ -1863,13 +1863,14 @@ class RosterSandboxSpacedKey(RosterSandbox):
 class PartSandbox(RosterSandbox):
     """PERIODS-PARTS-1222: a run-period class is verified as one part, with the part file committed beside the guard, or
     not at all. The refusals come before the write lock."""
-    CLS, KEY = "periods139", "C_PL,5D"
+    CLS, KEY, OTHER = "periods139", "C_PL,5D", "periods139r"
     locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
 
     def setUp(self):
         super().setUp()
-        self.part = self.guard.parent / "parts" / "periods139.json"
+        self.part = self.guard.parent / "parts" / f"{self.CLS}.json"
         self.part.parent.mkdir()
+        (self.part.parent / f"{self.OTHER}.json").write_bytes(b'{"the other": "part"}\n')
         self.part.write_bytes(b'{"a": "part"}\n')
 
     def stopped_before_the_lock(self, said):
@@ -1900,13 +1901,24 @@ class PartSandbox(RosterSandbox):
         self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
 
 
+class PartSandboxRerun(PartSandbox):
+    """The same with the rerun, whose part is its own file, never the centrals'."""
+    CLS, OTHER = "periods139r", "periods139"
+
+
 class PartlessSandbox(RosterSandbox):
-    """periods139r has no part file until its production exists; a class verified whole takes none."""
+    """A part class without an entry in PART_FILES refuses. Both have one now, so the sandbox's guard drops the rerun's."""
     CLS, KEY = "periods139r", "C_PL,5D"
     locals().update({n: None for n in dir(RosterSandbox) if n.startswith("test_")})
     stopped_before_the_lock = PartSandbox.stopped_before_the_lock
 
-    def test_the_rerun_periods_refuse_until_they_have_a_part_file(self):
+    def setUp(self):
+        super().setUp()
+        src, own = self.guard.read_text(), ', "periods139r": "parts/periods139r.json"}'
+        self.assertEqual(src.count(own), 1)
+        self.guard.write_text(src.replace(own, "}"))
+
+    def test_a_part_class_without_a_part_file_refuses(self):
         self.stopped_before_the_lock("periods139r is verified only as a part of its class, and it has no part file yet")
 
 

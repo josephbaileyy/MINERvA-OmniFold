@@ -278,6 +278,66 @@ class Separate2D(unittest.TestCase):
                 self.assertAlmostEqual(got[name]["sigma"][k] ** 2 / var, 1, places=9)
 
 
+class Outline(unittest.TestCase):
+    """The black line around the bins of a list: --outline."""
+    Z = np.arange(6.0).reshape(2, 3)
+
+    def edges(self, places, z=None):
+        """The black unit segments drawn, each as its two sorted corners; the white ones must be the same, wider and below."""
+        fig, ax = F.plt.subplots()
+        F.outline(ax, self.Z if z is None else z, places)
+        got = {c: sorted(tuple(sorted(zip(map(int, line.get_xdata()), map(int, line.get_ydata())))) for line in ax.lines if line.get_color() == c) for c in ("black", "white")}
+        width, order = ({line.get_color(): f(line) for line in ax.lines} for f in (lambda x: x.get_linewidth(), lambda x: x.get_zorder()))
+        F.plt.close(fig)
+        self.assertEqual(got["black"], got["white"])
+        if got["black"]:
+            self.assertGreater(width["white"], width["black"])
+            self.assertLess(order["white"], order["black"])
+        return got["black"]
+
+    def test_one_cell_has_four_sides(self):
+        self.assertEqual(self.edges([(1, 2)]), [((2, 1), (2, 2)), ((2, 1), (3, 1)), ((2, 2), (3, 2)), ((3, 1), (3, 2))])
+        self.assertEqual(self.edges([]), [])
+
+    def test_neighbours_share_one_line_around_both(self):
+        both = self.edges([(0, 2), (1, 2)])
+        self.assertEqual(len(both), 6)
+        self.assertNotIn(((2, 1), (3, 1)), both)                                    # the side between them
+        self.assertEqual(len(self.edges([(0, 0), (1, 1)])), 8)                      # touching at a corner: two outlines
+
+    def test_wrong_bins_are_refused(self):
+        blank = self.Z.copy()
+        blank[1, 2] = np.nan
+        for places, z in (([(1, 2)], blank), ([(2, 0)], None), ([(0, 3)], None), ([(-1, 0)], None), ([(0, 1), (0, 1)], None)):
+            with self.assertRaises(F.Stop):
+                self.edges(places, z)
+
+    def test_the_list(self):
+        with tempfile.TemporaryDirectory() as t:
+            p, used = Path(t) / "marks.json", {}
+            self.assertEqual(F.bins_to_outline(None, used), {"J-Eav-W": [], "J-Eav-q3": []})
+            self.assertEqual(used, {})
+            p.write_text('{"rule": "text", "J-Eav-W": [5, 11], "J-Eav-q3": [12]}')
+            self.assertEqual(F.bins_to_outline(p, used), {"J-Eav-W": [5, 11], "J-Eav-q3": [12]})
+            self.assertEqual(used, {"marks.json": hashlib.sha256(p.read_bytes()).hexdigest()})
+            for bad in ('{"J-Eav-W": [5], "J-Eav-q3": []}', '{"J-Eav-W": [5.0], "J-Eav-q3": [12]}', '{"J-Eav-W": ["5"], "J-Eav-q3": [12]}'):
+                p.write_text(bad)
+                with self.assertRaises(F.Stop):
+                    F.bins_to_outline(p, {})
+
+    def test_the_right_bins_of_the_two_figures(self):
+        with tempfile.TemporaryDirectory() as t:
+            P = json.loads((write_readout(Path(t) / "r") / "projection/projection.json").read_text())["views"]
+            for figure, marked, want in ((F.q3_figure, [12], [[(1, 5)]]), (F.joint_figure, [5, 11, 17], [[(0, 5), (1, 5), (2, 5)]] * 2)):
+                with mock.patch.object(F, "outline") as drawn, mock.patch.object(F, "save"):
+                    rec = figure(P, Path(t), "MADE-UP NUMBERS", marked)
+                self.assertEqual([c.args[2] for c in drawn.call_args_list], want)
+                self.assertEqual(rec["outlined_bins"], marked)
+                with mock.patch.object(F, "save"):
+                    self.assertNotIn("outlined_bins", figure(P, Path(t), "MADE-UP NUMBERS"))
+            F.plt.close("all")
+
+
 class Printing(unittest.TestCase):
     def test_number(self):
         self.assertEqual([F.number(v, ".1f") for v in (-0.04, -0.06, 0.0, 2.0)], ["0.0", "\u22120.1", "0.0", "2.0"])

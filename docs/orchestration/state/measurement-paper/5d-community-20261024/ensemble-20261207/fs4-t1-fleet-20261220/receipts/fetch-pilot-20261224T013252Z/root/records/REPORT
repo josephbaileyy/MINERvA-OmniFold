@@ -1,0 +1,13 @@
+{
+ "first_pilot_longest_s": 999.84,
+ "line": "run jobs of 0:45",
+ "longest_s": 854.16,
+ "memavailable_lines_skipped": 0,
+ "memavailable_min_gib": 59.86,
+ "memavailable_readings": 86,
+ "not_finished": [],
+ "schema": "fs4-t1-pilot/2",
+ "t_s": 1094.06944,
+ "tasks": 5,
+ "tasks_over_declared_peak": []
+}

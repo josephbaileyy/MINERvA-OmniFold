@@ -2,7 +2,7 @@
 """Fill the fs4 T1 driver's pins from the deploy commit DEPLOY_M and render its launcher (derived from
 fs4-t0-fleet-20261214/make_t0_fleet.py; DIR-RULING-T1-FLEET-PKG-1220).
 
-    python3 -B make_t1_fleet.py            rewrite login_t1.sh's SUMS block and its T0 pins, then connect_fs4_t1.sh's
+    python3 -B make_t1_fleet.py            rewrite login_t1.sh's SUMS and CONE blocks and T0 pins, then connect_fs4_t1.sh's
                                            SL_SHA/SF_SHA/SB_SHA, and render the fleet power predicate + portability block
     python3 -B make_t1_fleet.py --check    exit 1 (and change nothing) if either file is not what a fill would write
 
@@ -36,19 +36,22 @@ LOGIN, FETCH, CONNECT = HERE / "login_t1.sh", HERE / "fetch_t1.sh", HERE / "conn
 PUTBACK = HERE / "putback_t1.sh"
 BEGIN = "cat > \"$T/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\nNB="
-#: the deploy commit: the parent of PR #2623's head (the commit after it changes only a test), which carries erratum 7's queue (#2620) and the pilot. The deploy mode requires it
-#: on origin/main, so it works only once #2623 is merged. The first T1 run's was ceed9166 (erratum 6)
-DEPLOY_M = "ba0346efda4771662b1e5088f7139e95e1fe9ad3"
-#: the T1 job's sha256 the GO expects: erratum 7's (PR #2620). The Bound
+CBEGIN = "cat > \"$T/cone.txt\" <<'CONE'\n"
+CEND = "CONE\n\ncone_ok() {"
+#: the deploy commit: the row-exit wrapper (T1-EXIT-1224) on erratum 8's queue and pilot. The deploy mode requires it on origin/main, so it works only once this
+#: package's pull request is merged, with a merge commit. Before it: 391e1176 (the second pilot, and the chain whose run_1
+#: failed), f29eab3b (the first pilot, erratum 7), ceed9166 (the first T1 run, erratum 6)
+DEPLOY_M = "94ef0dae4b5285a338bd5d1ac5f5b198d41e639d"
+#: the T1 job's sha256 the GO expects: erratum 7's with the one line of T1-EXIT-1224. The Bound
 #: tests require the job at DEPLOY_M to be these bytes and its per-mode QOS/TimeLimit to be the login's
-JOB_SHA256 = "33962234292798d9062ecc7eba16f0de4daa07f28f3dbdeed9b62fe0ead9b437"
+JOB_SHA256 = "3630d89794b0b8de1e14dd9d2f265bc4469245ce8775c2ad902789595baa8e16"
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 STEP4 = f"{ENS}/fix-study-20261209/step4"
 #: T0 FULL's committed fetch receipt: the readout job checks T0's two read/ files at these bytes
 T0_RECEIPT = f"{ENS}/fs4-t0-fleet-20261214/receipts/fetch-full-20261220T062512Z"
 T0_READ = ("read/fs4-manifest-full.json", "read/fs4-readout-full.json")
 #: the job, its parent, the queue's sums and the environment, in that order
-CORE = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t1.sh", "nd-unfolding/sbatch_fs4_t0.sh",
+CORE = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t1.sh", "nd-unfolding/fs4_row_exit.py", "nd-unfolding/sbatch_fs4_t0.sh",
         "nd-unfolding/fs4_t1_queue.sha256", "nd-unfolding/fs4_t1_entry.py", "nd-unfolding/fs4_t1_members.py",
         "nd-unfolding/fs4_t1_queue.py", "nd-unfolding/fs4t1_manifest.py", "nd-unfolding/fs4t1_readout.py",
         "nd-unfolding/sbatch_fs4_t1_pilot.sh", "nd-unfolding/fs4_t1_pilot.py"]
@@ -73,6 +76,34 @@ RECORDS = [f"{STEP4}/t0-fix/ratio-relocation.json", f"{ENS}/ll5d-package/newpins
            "nd-unfolding/pv-ladder/readouts/h2_definition.json",
            "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256", ATRISK]
 BOUND = CORE + [f"nd-unfolding/{m}.py" for m in CLOSURE] + RECORDS
+#: the folders the sparse deploy holds, sorted as `git sparse-checkout list` prints them. cone_check.py derives what the
+#: pilot and the main chain need at DEPLOY_M and fails if a file of it lies outside
+STATE = "docs/orchestration/state"
+P5D = f"{STATE}/measurement-paper/5d-community-20261024"
+CONE = [
+    "2d-unfolding",
+    f"{ENS}/fix-study-20261209/step3/rerun/receipts/fetch-62950872",
+    f"{ENS}/fix-study-20261209/step4/t0-fix",
+    f"{ENS}/ll5d-package/newpins-20261208",
+    f"{ENS}/t1-atrisk-copy-20261222/receipts/files-20261222",
+    f"{P5D}/fd/receipts-stab-a1r/connect",
+    f"{P5D}/fd/receipts-stab-a1r/full",
+    f"{P5D}/fd/receipts-stab-a1r/readout/readout-2",
+    f"{P5D}/fd/retention-20261110/hpss-20261111/manifests",
+    f"{P5D}/fd/rounding-stability-20261106/pilot-fb/code7",
+    f"{P5D}/fd/stab",
+    f"{STATE}/measurement-paper/5d-design-20261023/stage0",
+    f"{STATE}/s5c",
+    f"{STATE}/s5e",
+    f"{STATE}/s5n",
+    f"{STATE}/s5p/ratios/altR",
+    f"{STATE}/s5p/ratios/nullsF",
+    f"{STATE}/s5p/ratios/nullsJ",
+    "lib",
+    "nd-unfolding/pv-ladder/readouts",
+    "nd-unfolding/uq_4d",
+    "unbinned_unfolding/python",
+]
 
 
 def m_blob(rel: str) -> bytes:
@@ -104,6 +135,12 @@ def filled_login(text: str, bound: dict[str, bytes], t0m: str, t0r: str) -> str:
         raise SystemExit("make_t1_fleet: login_t1.sh has no single SUMS heredoc")
     i, j = text.index(BEGIN) + len(BEGIN), text.index(END)
     text = text[:i] + "".join(f"{hashlib.sha256(b).hexdigest()}  {f}\n" for f, b in bound.items()) + text[j:]
+    if text.count(CBEGIN) != 1 or text.count(CEND) != 1 or text.index(CBEGIN) > text.index(CEND):
+        raise SystemExit("make_t1_fleet: login_t1.sh has no single CONE heredoc")
+    if CONE != sorted(set(CONE)) or any(a != b and a.startswith(b + "/") for a in CONE for b in CONE):
+        raise SystemExit("make_t1_fleet: CONE is not a sorted list of separate folders")
+    i, j = text.index(CBEGIN) + len(CBEGIN), text.index(CEND)
+    text = text[:i] + "".join(f"{c}\n" for c in CONE) + text[j:]
     text, n = re.subn(r"^T0M_SHA=\S*\nT0R_SHA=\S*\n", f"T0M_SHA={t0m}\nT0R_SHA={t0r}\n", text, flags=re.M)
     if n != 1:
         raise SystemExit("make_t1_fleet: login_t1.sh has no single T0M_SHA/T0R_SHA pair")

@@ -1,0 +1,97 @@
+EXPLORATORY: decided after the scan's result was known. It changes no declared set. PRELIMINARY.
+
+=== K1 and K1b: input digests, bins and grid ===
+  the chi2 is plain, without the projection's calibration factor; the statistical block has 2,000 replicas
+  digests as declared; 205 filled bins in the release's order; sum of areas 251.050000 (GeV/c)^2
+  P1 C_stat     c3debef964952791ce21a685c21e4896aad7b2cc1add0f4c02c0f53dc6ea257e PASS
+  P1 syst       364736abdb1b02a1dd40a73d1abf130611c415aed477d540273e274ddce1972f PASS
+  P1 C_seed     41abd504b601adf25110c2c87771143ee50c9cd13c1c5c2b678d9d0db44157b7 PASS
+  P1 C_PL5D     9685dfefd1728ade244184df80753866260227baa4863f47d6bca59910f1652a PASS
+  P1 C_model    7e850080b615e310eda836371fed8ac36756a73309797d1b8d17aa5578512f50 PASS
+  P1 C_resp     103fc09c67d4553059e7647b15ed84a34bb989d1bfd6337b6daaf46113f02da6 PASS
+  P1 inflation  bb6a0d0b6154a27ee23a4afabb763e02736b10190ad1356b6c2ca5d77c7ac15e PASS
+
+=== K2, step 2: the committed shape chi2 with one covariance alone (plain, not calibrated) ===
+  MINERvA's covariance, J at X   1135.32981792, rank 204; committed 1135.32981787; relative 3.9e-11  PASS
+  ours, J at f_B                 3220.51707536, rank 204; committed 3220.51707583; relative 1.5e-10  PASS
+
+=== K3: the full distance at rho = 0 (densities, c = 1e-15) ===
+  bound value 222.626940, /205 = 1.085985, rank 205: the scan agrees to 3 decimals per bin
+
+=== 1. the committed scan, reproduced ===
+  scan.tsv, the eight shape columns of 4004 rows: 0 differ
+  pub  B  rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)  as printed
+  pub  B  rho 1.000: declared 42188.82 (r 204) | both at X_pub 30448.95 (r 204) | both at E_R 31161.43 (r 204)  as printed
+  pub  C  rho 0.000: declared 288.31 (r 204) | both at X_pub 191.87 (r 204) | both at E_R 188.21 (r 204)  as printed
+  pub  C  rho 1.000: declared 787.50 (r 204) | both at X_pub 409.39 (r 204) | both at E_R 420.63 (r 204)  as printed
+
+=== 2. the two alternative placements over rho = k/1000 ===
+  both at X_pub C's output check 1.58e-08 (limit 1e-6) PASS; C at 10 tau_205: sets the same
+  both at E_R   C's output check 1.19e-08 (limit 1e-6) PASS; C at 10 tau_205: sets the same
+  cutoff 1e-15
+    declared      B      above [0.000, 1.000] | not above none | lowest T_s 288.31 at rho 0.000 | weak rows 1001 of 1001
+    declared      C      above [0.000, 1.000] | not above none | lowest T_s 288.31 at rho 0.000 | weak rows 1001 of 1001
+    declared      JOINT  D [0.000, 1.000] | N none | rho* every rho on the grid
+    both at X_pub B      above [0.361, 1.000] | not above [0.000, 0.360] | lowest T_s 191.87 at rho 0.000 | weak rows 1001 of 1001
+    both at X_pub C      above [0.560, 1.000] | not above [0.000, 0.559] | lowest T_s 191.87 at rho 0.000 | weak rows 1001 of 1001
+    both at X_pub JOINT  D [0.560, 1.000] | N [0.000, 0.360] | rho* 0.560
+    both at E_R   B      above [0.426, 1.000] | not above [0.000, 0.425] | lowest T_s 188.21 at rho 0.000 | weak rows 1001 of 1001
+    both at E_R   C      above [0.608, 1.000] | not above [0.000, 0.607] | lowest T_s 188.21 at rho 0.000 | weak rows 1001 of 1001
+    both at E_R   JOINT  D [0.608, 1.000] | N [0.000, 0.425] | rho* 0.608
+    ALL THREE PLACEMENTS, B and C: above the bar on [0.608, 1.000] | not above on none | from which rho on: 0.608
+  cutoff 1e-10
+    declared      B      above [0.000, 1.000] | not above none | lowest T_s 287.50 at rho 0.000 | weak rows 0 of 1001
+    declared      C      above [0.000, 1.000] | not above none | lowest T_s 287.50 at rho 0.000 | weak rows 0 of 1001
+    declared      JOINT  D [0.000, 1.000] | N none | rho* every rho on the grid
+    both at X_pub B      above [0.352, 1.000] | not above [0.000, 0.351] | lowest T_s 191.54 at rho 0.000 | weak rows 0 of 1001
+    both at X_pub C      above [0.548, 1.000] | not above [0.000, 0.547] | lowest T_s 191.54 at rho 0.000 | weak rows 0 of 1001
+    both at X_pub JOINT  D [0.548, 1.000] | N [0.000, 0.351] | rho* 0.548
+    both at E_R   B      above [0.418, 1.000] | not above [0.000, 0.417] | lowest T_s 187.70 at rho 0.000 | weak rows 0 of 1001
+    both at E_R   C      above [0.601, 1.000] | not above [0.000, 0.600] | lowest T_s 187.70 at rho 0.000 | weak rows 0 of 1001
+    both at E_R   JOINT  D [0.601, 1.000] | N [0.000, 0.417] | rho* 0.601
+    ALL THREE PLACEMENTS, B and C: above the bar on [0.601, 1.000] | not above on none | from which rho on: 0.601
+
+=== 3. 50 digits at the edges of the joint runs, cutoff 1e-15 ===
+  eigenvalues set to 0 before the roots: Q 0, V 0, Q_stat 0, Q_syst 63, V_stat 0, V_syst 63
+  declared      B rho 0.000: 50 digits 288.311021 (r 204), the scan 288.311021 (r 204), relative -2.4e-10, two forms 2e-15; above the bar  CONFIRMED
+  declared      C rho 0.000: 50 digits 288.311021 (r 204), the scan 288.311021 (r 204), relative -2.4e-10, two forms 2e-15; above the bar  CONFIRMED
+  declared      B rho 0.001: 50 digits 288.498192 (r 204), the scan 288.498192 (r 204), relative 1.9e-10, two forms 2e-15; above the bar  CONFIRMED
+  declared      C rho 0.001: 50 digits 288.430069 (r 204), the scan 288.430069 (r 204), relative 1.9e-10, two forms 2e-15; above the bar  CONFIRMED
+  declared      B rho 0.999: 50 digits 12639.906474 (r 204), the scan 12639.904980 (r 204), relative -1.2e-07, two forms 6e-11; above the bar  CONFIRMED
+  declared      C rho 0.999: 50 digits 782.325598 (r 204), the scan 782.325603 (r 204), relative 6.7e-09, two forms 3e-15; above the bar  CONFIRMED
+  declared      B rho 1.000: 50 digits 42188.693915 (r 204), the scan 42187.975564 (r 204), relative -1.7e-05, two forms 2e-10; above the bar  CONFIRMED
+  declared      C rho 1.000: 50 digits 787.496466 (r 204), the scan 787.496469 (r 204), relative 3.5e-09, two forms 3e-15; above the bar  CONFIRMED
+  both at X_pub B rho 0.000: 50 digits 191.865530 (r 204), the scan 191.865530 (r 204), relative 5.9e-12, two forms 2e-14; not above the bar  CONFIRMED
+  both at X_pub C rho 0.000: 50 digits 191.865530 (r 204), the scan 191.865530 (r 204), relative 5.9e-12, two forms 2e-14; not above the bar  CONFIRMED
+  both at X_pub B rho 0.001: 50 digits 191.958565 (r 204), the scan 191.958565 (r 204), relative -2.3e-11, two forms 2e-14; not above the bar  CONFIRMED
+  both at X_pub C rho 0.001: 50 digits 191.919938 (r 204), the scan 191.919938 (r 204), relative -7.5e-11, two forms 2e-14; not above the bar  CONFIRMED
+  both at X_pub B rho 0.360: 50 digits 238.171906 (r 204), the scan 238.171906 (r 204), relative -2.6e-11, two forms 5e-14; not above the bar  CONFIRMED
+  both at X_pub C rho 0.360: 50 digits 216.908570 (r 204), the scan 216.908570 (r 204), relative -1.5e-10, two forms 4e-14; not above the bar  CONFIRMED
+  both at X_pub B rho 0.361: 50 digits 238.352175 (r 204), the scan 238.352175 (r 204), relative -1.5e-10, two forms 5e-14; above the bar  CONFIRMED
+  both at X_pub C rho 0.361: 50 digits 216.998054 (r 204), the scan 216.998054 (r 204), relative 9.9e-11, two forms 4e-14; not above the bar  CONFIRMED
+  both at X_pub B rho 0.559: 50 digits 285.155267 (r 204), the scan 285.155267 (r 204), relative 2.4e-10, two forms 8e-14; above the bar  CONFIRMED
+  both at X_pub C rho 0.559: 50 digits 238.279928 (r 204), the scan 238.279928 (r 204), relative -1.8e-10, two forms 5e-14; not above the bar  CONFIRMED
+  both at X_pub B rho 0.560: 50 digits 285.468271 (r 204), the scan 285.468271 (r 204), relative 7.4e-11, two forms 8e-14; above the bar  CONFIRMED
+  both at X_pub C rho 0.560: 50 digits 238.409933 (r 204), the scan 238.409933 (r 204), relative -3.9e-10, two forms 5e-14; above the bar  CONFIRMED
+  both at X_pub B rho 0.999: 50 digits 7586.909719 (r 204), the scan 7586.910556 (r 204), relative 1.1e-07, two forms 3e-11; above the bar  CONFIRMED
+  both at X_pub C rho 0.999: 50 digits 407.238438 (r 204), the scan 407.238439 (r 204), relative 2.5e-09, two forms 2e-13; above the bar  CONFIRMED
+  both at X_pub B rho 1.000: 50 digits 30448.863240 (r 204), the scan 30448.918945 (r 204), relative 1.8e-06, two forms 8e-11; above the bar  CONFIRMED
+  both at X_pub C rho 1.000: 50 digits 409.392169 (r 204), the scan 409.392166 (r 204), relative -7.0e-09, two forms 2e-13; above the bar  CONFIRMED
+  both at E_R   B rho 0.000: 50 digits 188.211482 (r 204), the scan 188.211482 (r 204), relative -4.6e-11, two forms 9e-16; not above the bar  CONFIRMED
+  both at E_R   C rho 0.000: 50 digits 188.211482 (r 204), the scan 188.211482 (r 204), relative -4.6e-11, two forms 9e-16; not above the bar  CONFIRMED
+  both at E_R   B rho 0.001: 50 digits 188.287422 (r 204), the scan 188.287422 (r 204), relative 9.3e-11, two forms 9e-16; not above the bar  CONFIRMED
+  both at E_R   C rho 0.001: 50 digits 188.256257 (r 204), the scan 188.256257 (r 204), relative 2.2e-11, two forms 9e-16; not above the bar  CONFIRMED
+  both at E_R   B rho 0.425: 50 digits 238.210874 (r 204), the scan 238.210874 (r 204), relative -4.4e-10, two forms 9e-15; not above the bar  CONFIRMED
+  both at E_R   C rho 0.425: 50 digits 216.441388 (r 204), the scan 216.441388 (r 204), relative -7.2e-10, two forms 9e-15; not above the bar  CONFIRMED
+  both at E_R   B rho 0.426: 50 digits 238.394941 (r 204), the scan 238.394941 (r 204), relative 4.1e-10, two forms 9e-15; above the bar  CONFIRMED
+  both at E_R   C rho 0.426: 50 digits 216.538049 (r 204), the scan 216.538050 (r 204), relative 1.7e-09, two forms 9e-15; not above the bar  CONFIRMED
+  both at E_R   B rho 0.607: 50 digits 283.019936 (r 204), the scan 283.019936 (r 204), relative 3.3e-10, two forms 2e-14; above the bar  CONFIRMED
+  both at E_R   C rho 0.607: 50 digits 238.178035 (r 204), the scan 238.178034 (r 204), relative -1.2e-09, two forms 2e-14; not above the bar  CONFIRMED
+  both at E_R   B rho 0.608: 50 digits 283.352833 (r 204), the scan 283.352833 (r 204), relative -6.2e-10, two forms 2e-14; above the bar  CONFIRMED
+  both at E_R   C rho 0.608: 50 digits 238.326446 (r 204), the scan 238.326446 (r 204), relative 5.2e-10, two forms 2e-14; above the bar  CONFIRMED
+  both at E_R   B rho 0.999: 50 digits 7050.633755 (r 204), the scan 7050.632617 (r 204), relative -1.6e-07, two forms 3e-11; above the bar  CONFIRMED
+  both at E_R   C rho 0.999: 50 digits 418.202680 (r 204), the scan 418.202679 (r 204), relative -3.2e-09, two forms 2e-13; above the bar  CONFIRMED
+  both at E_R   B rho 1.000: 50 digits 31161.480541 (r 204), the scan 31161.407639 (r 204), relative -2.3e-06, two forms 6e-11; above the bar  CONFIRMED
+  both at E_R   C rho 1.000: 50 digits 420.630669 (r 204), the scan 420.630668 (r 204), relative -3.0e-09, two forms 2e-13; above the bar  CONFIRMED
+
+RESULT: every edge is confirmed

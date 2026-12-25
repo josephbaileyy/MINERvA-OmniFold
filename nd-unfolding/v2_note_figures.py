@@ -120,6 +120,18 @@ def hatch(ax, z, places) -> None:
         ax.add_patch(matplotlib.patches.Rectangle((j, i), 1, 1, fill=False, hatch="////", ec="0.45", lw=0))
 
 
+def outline(ax, z, places) -> None:
+    """One black line, on a wider white one, around each connected group of cells (row, column); a blank cell is refused."""
+    group = set(places)
+    need(len(group) == len(places), "a bin to outline is listed twice")
+    for i, j in sorted(group):
+        need(0 <= i < z.shape[0] and 0 <= j < z.shape[1] and np.isfinite(z[i, j]), f"a bin to outline is blank or off the map: row {i}, column {j}")
+        for (di, dj), x, y in (((-1, 0), (j, j + 1), (i, i)), ((1, 0), (j, j + 1), (i + 1, i + 1)), ((0, -1), (j, j), (i, i + 1)), ((0, 1), (j + 1, j + 1), (i, i + 1))):
+            if (i + di, j + dj) not in group:
+                for color, width, order in (("white", 4.0, 5), ("black", 2.0, 6)):
+                    ax.plot(x, y, color=color, lw=width, solid_capstyle="projecting", clip_on=False, zorder=order)
+
+
 def cell_map(ax, z, text, xe, ye, norm, size, few=()) -> object:
     """Equal-sized cells: columns are the x bins, rows the y bins, blank where z is NaN, hatched where the bin number is in ``few``."""
     im = ax.pcolormesh(np.arange(len(xe)), np.arange(len(ye)), np.ma.masked_invalid(z), cmap=MAP, norm=norm, edgecolors="white", linewidth=0.6)
@@ -299,7 +311,7 @@ def difference_map(P: dict, C: dict, out: Path, status: str) -> dict:
             "hatched_bins_simulated_events": FEW["M205"]}
 
 
-def q3_figure(P: dict, out: Path, status: str) -> dict:
+def q3_figure(P: dict, out: Path, status: str, marked=()) -> dict:
     J = P["J-Eav-q3"]
     z = grid_of(J, "ratio_to_prior", (7, 7))
     fig = plt.figure(figsize=(6.5, 5.0))
@@ -308,6 +320,7 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
     few = FEW["J-Eav-q3"]
     norm = centred(z, 1.0, 0.1, few)
     im = cell_map(a, z, [[f"{v:.2f}" for v in row] for row in z], Q3, EAV, norm, 8.5, few)
+    outline(a, z, [divmod(k, 7) for k in marked])
     a.set_xlabel(r"$q_3$ (GeV/$c$), bin edges")
     a.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
     fig.colorbar(im, ax=a, pad=0.015, extend=beyond(z, norm)).set_label("This work / Tune v1 prior")
@@ -325,10 +338,10 @@ def q3_figure(P: dict, out: Path, status: str) -> dict:
     fig.tight_layout(pad=0.4, h_pad=0.8, w_pad=1.4)
     save(fig, out, "q3_excess_projection", status)
     return {"map_rows_are_E_avail": np.where(np.isfinite(z), z, None).tolist(), "blank_cells": int(np.isnan(z).sum()),
-            "hatched_bins_simulated_events": few}
+            "hatched_bins_simulated_events": few} | ({"outlined_bins": list(marked)} if marked else {})
 
 
-def joint_figure(P: dict, out: Path, status: str) -> dict:
+def joint_figure(P: dict, out: Path, status: str, marked=()) -> dict:
     """Two panels of exactly half the page each: the note cuts the file in half."""
     J = P["J-Eav-W"]
     r, s = grid_of(J, "ratio_to_prior", (7, 6)), grid_of(J, "ratio_to_prior_sigma", (7, 6))
@@ -344,12 +357,13 @@ def joint_figure(P: dict, out: Path, status: str) -> dict:
         y0 = (1 - k) * 0.5
         ax = fig.add_axes((0.14, y0 + 0.075, 0.585, 0.405))
         im = cell_map(ax, z, t, W, EAV, norm, 6.6, few)
+        outline(ax, z, [divmod(k, 6) for k in marked])
         ax.set_xlabel(r"$W$ (GeV), bin edges")
         ax.set_ylabel(r"$E_{\rm avail}$ (GeV), bin edges")
         fig.colorbar(im, cax=fig.add_axes((0.745, y0 + 0.075, 0.027, 0.405)), extend=beyond(z, norm)).set_label(lab)
     save(fig, out, "paper_fig2_joint", status)
     return {"ratio": np.where(np.isfinite(r), r, None).tolist(), "difference_1e-40": np.where(np.isfinite(d), d, None).tolist(),
-            "hatched_bins_simulated_events": few}
+            "hatched_bins_simulated_events": few} | ({"outlined_bins": list(marked)} if marked else {})
 
 
 def genie_eavail(folder: Path, sample: str, used: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -417,8 +431,20 @@ def mec_figure(P: dict, folder: Path, used: dict, out: Path, status: str) -> dic
             "share_of_ours_in_3_to_100_GeV_percent": 100 * float(f[6] / f.sum())}
 
 
-def projected(readout: Path, genie: Path, out: Path) -> dict:
+def bins_to_outline(path: Path | None, used: dict) -> dict:
+    """{view: bin numbers} from a file {"J-Eav-W": [...], "J-Eav-q3": [...]}; its other keys are notes. No file: no outline."""
+    if path is None:
+        return {"J-Eav-W": [], "J-Eav-q3": []}
+    raw = path.read_bytes()
+    used[path.name] = hashlib.sha256(raw).hexdigest()
+    d = {k: json.loads(raw)[k] for k in ("J-Eav-W", "J-Eav-q3")}
+    need(all(type(b) is int for v in d.values() for b in v) and all(d.values()), "the bins to outline must be whole numbers, some for each figure")
+    return d
+
+
+def projected(readout: Path, genie: Path, out: Path, marks: Path | None = None) -> dict:
     used: dict = {}
+    mark = bins_to_outline(marks, used)
     files = {n: readout / n for n in ("projection/projection.json", "projection/controls.json", "comparison/comparison.json")}
     raw = {n: p.read_bytes() for n, p in files.items()}                             # read once: what is hashed is what is drawn
     docs, sha = {n: json.loads(b) for n, b in raw.items()}, {n: hashlib.sha256(b).hexdigest() for n, b in raw.items()}
@@ -435,7 +461,7 @@ def projected(readout: Path, genie: Path, out: Path) -> dict:
     used |= sha
     P, C, M = docs["projection/projection.json"]["views"], docs["comparison/comparison.json"], minerva(used)
     return {"status": status, "muon_projections": muon_projections(P, M, out, status), "difference_map": difference_map(P, C, out, status),
-            "q3": q3_figure(P, out, status), "eavail_W": joint_figure(P, out, status), "two_p_two_h": mec_figure(P, genie, used, out, status),
+            "q3": q3_figure(P, out, status, mark["J-Eav-q3"]), "eavail_W": joint_figure(P, out, status, mark["J-Eav-W"]), "two_p_two_h": mec_figure(P, genie, used, out, status),
             "inputs_sha256": used}
 
 
@@ -444,6 +470,7 @@ def main(argv=None) -> int:
     p.add_argument("what", choices=("separate2d", "projected"))
     p.add_argument("--readout", type=Path)
     p.add_argument("--genie", type=Path)
+    p.add_argument("--outline", type=Path, help="a JSON file with the bins to outline in the two maps of available energy")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args(argv)
     if a.what == "projected" and not (a.readout and a.genie):
@@ -451,7 +478,7 @@ def main(argv=None) -> int:
     a.out.mkdir(parents=True, exist_ok=False)
     style()
     try:
-        rec = separate2d(a.out) if a.what == "separate2d" else projected(a.readout, a.genie, a.out)
+        rec = separate2d(a.out) if a.what == "separate2d" else projected(a.readout, a.genie, a.out, a.outline)
     except Stop as e:
         print(f"STOP: {e}")
         return 3

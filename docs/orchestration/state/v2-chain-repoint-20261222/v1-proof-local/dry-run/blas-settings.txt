@@ -1,0 +1,7 @@
+zen1: numbers that differ 0; largest absolute None; largest relative None
+has1: numbers that differ 0; largest absolute None; largest relative None
+skx1: numbers that differ 40; largest absolute ('logs/old-with-deposit_check.out number 69', 261.87503397365043, 261.87503396201583, 1.1634597285592463e-08, 4.4428050696742334e-11); largest relative ('logs/vf-with-deposit_check.out number 72', 1.277055232484564e-15, 5.7717081805262734e-11, 5.771580475003025e-11, 45194.44678813285)
+zen4t: numbers that differ 0; largest absolute None; largest relative None
+zenno512: numbers that differ 0; largest absolute None; largest relative None
+defno512: numbers that differ 40; largest absolute ('logs/old-with-deposit_check.out number 69', 261.87503397365043, 261.87503396201583, 1.1634597285592463e-08, 4.4428050696742334e-11); largest relative ('logs/vf-with-deposit_check.out number 72', 1.277055232484564e-15, 5.7717081805262734e-11, 5.771580475003025e-11, 45194.44678813285)
+sandy: numbers that differ 44; largest absolute ('logs/old-with-deposit_check.out number 69', 261.87503397365043, 261.8750339565461, 1.7104355265473714e-08, 6.531495196748972e-11); largest relative ('logs/vf-with-deposit_check.out number 72', 1.277055232484564e-15, 4.961402894699723e-11, 4.9612751891764744e-11, 38849.339190475795)

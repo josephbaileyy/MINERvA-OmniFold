@@ -1,0 +1,15 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/o3r6/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: order 3 job, 17 pinned files at their shas, M 2e6cc2ae8fcd00af3f982717f2277c75676c2c65, ack ACK-COV2D-ORDER3JOB-R6-20261213T002819Z, GO DIR-GO-ORDER3JOB-R6-20261212
+power: battery 85%, lid open
+cert: 57680 s left
+fence clear at 00:29:26Z
+pscratch used 88.6%; after the P job (+2893669273 bytes and one display unit): 88.7%
+m3246 CPU: allocated 20000.0, charged 19970.8, remaining 29.2 node-h; this job holds 0.50 (limit x 1 node(s)); reserve 20
+submitted job 63095589
+registered row: 63095589|eav139_order3|RUNNING
+eav139_order3 submit OK: 2026-12-13T00:29:17Z to 2026-12-13T00:32:12Z

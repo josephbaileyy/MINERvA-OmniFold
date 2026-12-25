@@ -1,0 +1,2 @@
+power: battery 73%, lid open
+caffeinate pid 16394: /usr/bin/caffeinate -dims -w 14452

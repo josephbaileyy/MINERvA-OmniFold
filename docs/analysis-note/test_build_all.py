@@ -202,6 +202,16 @@ with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
     fh.write("landed: reached with args %r\n" % (sys.argv[1:],))
 sys.exit(1 if os.environ.get("BUILD_TEST_LANDED_FAIL") == "check" else 0)
 """
+# Version 2's two generators (2026-12-23) are stubbed the same way; their own behaviour is tested by build_all.sh's
+# --self-test and --check calls of the real scripts.
+FAKE_PROJECTION = r"""#!/usr/bin/env python3
+import os, sys
+with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
+    fh.write("projection: reached with args %r\n" % (sys.argv[1:],))
+mode = "self" if "--self-test" in sys.argv[1:] else "check"
+sys.exit(1 if os.environ.get("BUILD_TEST_PROJECTION_FAIL") == mode else 0)
+"""
+FAKE_NOTE_VALUES = FAKE_PROJECTION.replace("projection: reached", "note-values: reached").replace("PROJECTION_FAIL", "NOTE_VALUES_FAIL")
 FAKE_SUPPLEMENTAL = r"""#!/usr/bin/env python3
 import os, sys
 with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
@@ -238,6 +248,8 @@ class BuildAllHarness(unittest.TestCase):
         self._install(self.sandbox / "check_note_records.py", FAKE_PIN)
         self._install(self.sandbox / "check_move_manifest.py", FAKE_MOVES)
         self._install(self.sandbox / "make_values_fived16.py", FAKE_VALUES)
+        self._install(self.sandbox / "make_values_projection.py", FAKE_PROJECTION)
+        self._install(self.sandbox / "make_values_note.py", FAKE_NOTE_VALUES)
         self._install(self.sandbox / "make_values_landed.py", FAKE_LANDED)
         self._install(self.sandbox / "make_supplemental.py", FAKE_SUPPLEMENTAL)
         # The pending-placeholder check (build_all.sh, after the containment) extracts each PDF's text with pdftotext,
@@ -263,7 +275,8 @@ class BuildAllHarness(unittest.TestCase):
             os.utime(str(lg), (old, old))
 
     def run_build(self, mode, containment_rc="0", drop_latexmk=False, sec4_fail="", bodylint_fail="", pin_fail="",
-                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail="", moves_fail=""):
+                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail="", moves_fail="",
+                  projection_fail="", note_values_fail=""):
         env = dict(os.environ)
         # NERSC exports `module` as a Bash function and recreates it through
         # BASH_ENV.  If either reaches the fixture shell, build_all.sh loads the
@@ -279,6 +292,7 @@ class BuildAllHarness(unittest.TestCase):
         env["BUILD_TEST_SEC4_FAIL"] = sec4_fail   # "check" or "self": that sec4 invocation exits 1
         env["BUILD_TEST_BODYLINT_FAIL"] = bodylint_fail   # likewise for the body-pointer lint
         env["BUILD_TEST_PIN_FAIL"] = pin_fail             # likewise for the records-pin check
+        env["BUILD_TEST_PROJECTION_FAIL"], env["BUILD_TEST_NOTE_VALUES_FAIL"] = projection_fail, note_values_fail    # version 2's generators
         env["BUILD_TEST_VALUES_FAIL"] = values_fail       # likewise for make_values_fived16.py
         env["BUILD_TEST_SUPPLEMENTAL_FAIL"] = supplemental_fail   # likewise for make_supplemental.py
         env["BUILD_TEST_LANDED_FAIL"] = landed_fail       # "check": make_values_landed.py --check exits 1
@@ -436,6 +450,18 @@ class TestTheHappyPath(BuildAllHarness):
                     self.assertNotEqual(0, proc.returncode, proc.stdout)
                     self.assertIn(tag + ": reached", self.calls)
                     self.assertNotIn("latexmk: fake invoked", self.calls)
+
+    def test_a_failing_version_2_values_check_fails_the_build_before_any_latexmk(self):
+        """A failing self-test of version 2's generators, or a stale values_note.tex, must stop the build before any LaTeX run."""
+        for kw, tag, which in (("projection_fail", "projection", "self"), ("note_values_fail", "note-values", "self"),
+                               ("note_values_fail", "note-values", "check")):
+            with self.subTest(failing=tag, which=which):
+                self.log.write_text("")
+                proc = self.run_build("build", **{kw: which})
+                self.assertNotEqual(0, proc.returncode, proc.stdout)
+                self.assertIn(tag + ": reached", self.calls)
+                self.assertNotIn("landed: reached", self.calls)
+                self.assertNotIn("latexmk: fake invoked", self.calls)
 
     def test_a_stale_landed_values_file_fails_the_build_before_any_latexmk(self):
         """A stale values_landed.tex must stop the build before any LaTeX run, after the five-observable check."""
@@ -790,7 +816,7 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
     # Each strike-carrying body also strikes the literal of one production CONTEXT_EXEMPT entry, and the directory
     # carries each entry's source text, because the checker refuses a stale exemption (review F8).
     BODIES = {"main_records": r"struck $\dead{1.234}$ here and $\dead{1.014}$, $\dead{1.65}$, $\dead{0.377}$ and $\dead{6.86}$",
-              "pet_note": r"struck $\dead{5.678}$ here and $\dead{0.912}$ and $\dead{3.066}$",
+              "pet_note": r"struck $\dead{5.678}$ here and $\dead{0.912}$, $\dead{3.066}$ and $\dead{6.24}$",
               "main_note": "clean posted note", "main_primer": "clean primer"}
     # 2026-11-22: the 1.014 entry is retired (its context no longer prints); 0.912 is keyed to the macro's definition
     # and to the two records_noteapp_statmethods.tex sentences that print it
@@ -800,7 +826,10 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
                       # 2026-11-17: the 0.377 entry (f70e1d59f, the note's currency batch A) needs its source too
                       # 2026-11-19: the 3.066 entry (DECISION-20261119g) reads its source here too
                       "values_fived16.tex": "\\@namedef{fv@prr-rho-ibu200-q3}{-0.377}\n"
-                                            "\\@namedef{fv@ibusd-k10-sig}{3.066}\n"}
+                                            "\\@namedef{fv@ibusd-k10-sig}{3.066}\n",
+                      # 2026-12-24: the 3.066 entry (vp-int, a new context) and the 6.24 entry (f-R02)
+                      "values_note.tex": "\\@namedef{fv@vp-int}{3.066\\times10^{-38}}\n\\@namedef{fv@f-R02}{6.24}\n",
+                      "sec5_xsec.tex": "($\\fvval{vp-int}$ against $\\num{\\sigTwoDpaper}\\,\\mathrm{cm}^2$ per nucleon)\n"}
     # 2026-11-26: the 6.86 entry and its figure-sidecar source are retired (the V_F modes figure prints no 6.86%)
     BODY_FILES = {"main_records": "app_history", "pet_note": "app_history_pet", "main_note": "body_main_note",
                   "main_primer": "body_main_primer"}
@@ -1269,6 +1298,21 @@ class ContextExemptLiteralTest(unittest.TestCase):
             with self.subTest(text=text):
                 searched = self.mod.exempt_text("main_note", text)
                 self.assertFalse(self.mod.outward_hit("0.912", searched), searched)
+
+    def test_the_version_2_contexts_pass_and_the_struck_numbers_do_not(self):
+        """2026-12-24: 3.066 and 6.24 pass only in the one sentence and the one table cell; anywhere else they are hits."""
+        total = self.mod.CONTEXT_RENDERED[("main_note", "3.066")]
+        cell = self.mod.CONTEXT_RENDERED[("main_note", "6.24")]
+        hit = lambda value, text, build="main_note": self.mod.outward_hit(value, self.mod.exempt_text(build, text))
+        self.assertFalse(hit("3.066", total))
+        self.assertFalse(hit("6.24", cell))
+        for value, text in (("3.066", total + " and 3.066"), ("3.066", "(3.066 \u00d7 10\u221238 cm2/nucleon)"),
+                            ("3.066", "2.796 \u00d7 10\u221238 against 3.066 \u00d7 10\u221238"),
+                            ("6.24", cell + "\n6.24"), ("6.24", "6.24 \u00d7 10\u221239 cm2/nucleon")):
+            with self.subTest(text=text):
+                self.assertTrue(hit(value, text))
+        for value, text in (("3.066", total), ("6.24", cell)):
+            self.assertTrue(hit(value, text, "main_primer"))
 
     def test_the_literal_elsewhere_in_that_build_is_still_a_hit(self):
         # 3.066 (DECISION-20261119g): the exemption is retired (IBUSD-PE, 2026-11-28), so its old context is a hit again

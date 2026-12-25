@@ -1,4 +1,5 @@
 #!/bin/bash
+echo "REFUSED: retired 2026-12-23, its work is done and nobody starts it again (the director, STOP-FILE-1223)"; exit 2
 # order3 r7: remove the three files the REFUSED job submit (rc 5, 2026-12-13T19:43:30Z) left at the job root, so the
 # next submit can pass the connect's line-271 check. This script touches only these three literal paths:
 #   /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy                 (the clone at M 57db9a52)

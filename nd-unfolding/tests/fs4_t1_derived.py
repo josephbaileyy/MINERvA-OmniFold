@@ -19,6 +19,9 @@ E7 (2026-12-22, T1 erratum 7 and the director's ruling on the pilot): a run job'
 (the default) or 01:00:00 and nothing else, so the pilot's result needs no new bytes. Row 47 (qos-time-nodes) gains the
 check, row 32's comment names the argument, and two header lines change (the limit; the rows per node, now the shard
 files'). No row is added or re-keyed, no class is added, the parent stays b5db39b9. 71 rows.
+T1-EXIT-1224 (2026-12-24, the director's ruling after job 63796800): one row is new, 155 (row-exit): each row's program is
+started through fs4_row_exit.py, which ends the process with the row's own exit code and skips the exit routines, where
+ROOT had crashed after the row was done. The parent stays b5db39b9. 72 rows.
 
 An entry is {parent line number (1-based): (classes, kind, change)}. A change is ("tokens", [(old, new), ...]): every
 old token occurs in that line and is replaced; or ("lines", [line, ...]): the parent line is replaced by these lines
@@ -46,6 +49,7 @@ ALLOWED = {
     "charge-guard": "the compute-director's serial ruling: each job records its id in the root's charge ledger before "
                     "any refusal, then refuses unless sacct's measured charge of every other job in the ledger plus its "
                     "own nodes x TimeLimit fits the node-hours step (iv) had left before the root's first job (STEP_LEFT)",
+    "row-exit": "the director's T1-EXIT-1224: the row's program runs through fs4_row_exit.py, with the same arguments",
     "docs": "the header comment and comments naming the above (comment lines only)",
 }
 
@@ -72,6 +76,7 @@ CLS = {
     83: ("docs",),
     **{i: ("prep-mode",) for i in range(96, 107)},
     109: ("readout-job", "names"),
+    155: ("row-exit",),
     161: ("shard",),
     169: ("prep-mode", "shard"),
     177: ("prep-mode",),
@@ -263,6 +268,7 @@ SBATCH_T1 = {
         '    exit 0',
         'fi',
     ]),
+    155: (CLS[155], "tokens", [('python3 "nd-unfolding/${cols[2]}"', 'python3 nd-unfolding/fs4_row_exit.py "nd-unfolding/${cols[2]}"')]),
     161: (CLS[161], "tokens", [('$SH-$NODES-$k', '$SH-node-$k')]),
     169: (CLS[169], "lines", [
         'sums_rc=0',

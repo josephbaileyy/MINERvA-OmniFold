@@ -1,0 +1,30 @@
+#!/bin/bash
+# V2-COVCMP, the projection half: ONE run of the frozen program (74a3d520). Usage: run_once.sh check | run
+# `check` starts nothing. `run` repeats the checks, then runs once: a second `run` is refused. Neither prints a value: the program's output has counts and hashes only.
+set -uo pipefail
+C=74a3d520e2eabe555dfb50201000933d68f15362
+R=/tmp/claude-1000/s/213295055587/scratchpad/cov
+B=/home/agent/ibu-chi-data
+W=$B/covcmp-run-20261223
+PY=/Users/josephbailey/miniconda3/bin/python3
+A=$B/copyhome/run5a-20261222T095516Z/unpacked/s1-20261024/s1_assembly.npz
+H2=/home/agent/cov2d-ops/covcmp-2d/out
+no() { echo "NOT RUN: $*"; exit 2; }
+[ "$#" -eq 1 ] && [[ $1 == check || $1 == run ]] || no "usage: check | run"
+[ "$(git -C $R rev-parse HEAD)" = $C ] || no "the clone is at another commit"
+[ -z "$(git -C $R status --porcelain)" ] || no "the clone is not clean"
+echo "cc69c96c482046943d6ddd373e5b449b723f4c700ea781086988b4c8560d633b  $R/nd-unfolding/v2_covcmp_run.py" | sha256sum -c --quiet || no "the program differs"
+echo "08955d7553a8816b44cb02ceb43fa043bcc34a75c6967cf988d67e49e1048b45  $R/nd-unfolding/v2_covcmp.py" | sha256sum -c --quiet || no "the arithmetic differs"
+[ -d $B/covcmp-closed/covcmp ] && [ -d $B/covcmp-closed/covcmptape ] || no "a set is not unpacked"
+[ -f $A ] && [ -f $H2/bins_G18.tsv ] && [ -f $H2/bins_AR23.tsv ] || no "an input is missing"          # by name only; the program checks each sha256
+[ ! -e $W/out ] && [ ! -e $W/started.txt ] || no "it has run before"
+unset OPENBLAS_CORETYPE                                                                              # frozen without version 2's Zen setting
+export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1 PATH=/Users/josephbailey/miniconda3/bin:/usr/bin:/bin
+echo "checks passed; numpy $($PY -c 'import numpy; print(numpy.__version__)'); $(df -B1 --output=avail $B | tail -1) bytes free"
+[ "$1" = run ] || exit 0
+date -u +"start %FT%TZ" > $W/started.txt
+cd $R && nice -n 10 $PY -B nd-unfolding/v2_covcmp_run.py --reruns $B/covcmp-closed/covcmp --originals $B/covcmp-closed/covcmptape \
+  --s1-assembly $A --half2d $H2 --out $W/out --jobs 4 > $W/stdout.txt 2> $W/stderr.txt
+rc=$?
+echo $rc > $W/rc.txt; date -u +"end %FT%TZ rc=$rc" >> $W/started.txt
+exit $rc
