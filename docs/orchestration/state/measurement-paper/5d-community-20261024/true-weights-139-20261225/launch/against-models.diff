@@ -1,0 +1,385 @@
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/job.sh
++++ launch/job.sh
+@@ -2,3 +2,4 @@
+-# The rounding repeats and the closure runs at 139.57 MeV (small139-20261222): job.sh <PW>, one exclusive CPU node on m5425. It runs
+-# the 16 lines of tasks-139.tsv, eight at a time, 32 CPUs and 56 GB each, as the 135 MeV runs did (nd-unfolding/s5c_steps.sh).
+-# Each line is one step: `job.sh <PW> <line>`. It writes only under <PW>, and prints no measured value.
++# The test with true weights at 139.57 MeV (truew139): job.sh <PW> <first|tilt|splits>, one exclusive CPU node on m5425. It runs that job's lines
++# of tasks-truew139.tsv, eight at a time, 32 CPUs and 56 GB each, as small139's job.sh does. Each line is one step: `job.sh <PW> <job> <name>`.
++# Then the controls: t3p139_probe.py compare. The first job makes status/first-passed only if every step and every control passed; the two others
++# refuse to start without it. It writes only under <PW>, and prints names, times and the controls' answers, no measured value.
+@@ -6 +7 @@
+-PW=$1; I=${2:-}
++PW=$1; JOB=${2:-}; I=${3:-}
+@@ -9,2 +10,3 @@
+-C=1a08792570e688c0ff428a5d0c57848559b49531        # the producer commit (README, "Producer")
+-NTASK=16; LANES=8
++C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py (README, "Commit")
++LANES=8
++PAIRS=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half   # closed: only `compare` opens them
+@@ -12,5 +14,5 @@
+-[[ $PW =~ ^/pscratch/sd/j/josephrb/small139-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
+-W=$PW/code
+-if [ -n "$I" ]; then                               # one step: line I (from 0) of the list
+-  [[ $I =~ ^[0-9]+$ ]] && [ "$I" -lt "$NTASK" ] || { echo "STOP bad line [$I]"; exit 2; }
+-  line=$(sed -n "$((I + 1))p" "$PW/tasks-139.tsv"); line=${line//@PW@/$PW}
++[[ $PW =~ ^/pscratch/sd/j/josephrb/truew139-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
++W=$PW/code; PROG=nd-unfolding/tier3/t3p139_probe.py
++case "$JOB" in first) NTASK=8 ;; tilt) NTASK=8 ;; splits) NTASK=20 ;; *) echo "STOP bad job [$JOB]"; exit 2 ;; esac
++if [ -n "$I" ]; then                               # one step: the line with this name
++  line=$(awk -F'\t' -v j="$JOB" -v n="$I" '$1 == n && $2 == j' "$PW/tasks-truew139.tsv")
+@@ -18,2 +20,2 @@
+-  name=${a[0]}; entry=${a[1]}
+-  [[ $name =~ ^[A-Za-z0-9_]+$ ]] && [[ $entry =~ ^s5[ep]_[a-z]+\.py$ ]] || { echo "STOP line $I is not a task"; exit 2; }
++  name=${a[0]}
++  [ "${#a[@]}" -eq 5 ] && [[ $line != *$'\n'* ]] && [[ $name =~ ^t3p_[A-Za-z0-9_]+$ ]] || { echo "STOP [$I] is not one step of $JOB"; exit 2; }
+@@ -21,2 +23,2 @@
+-  cd "$W" && python3 -B "$W/nd-unfolding/mnv_guarded_run.py" --expect-root "$W" --inventory "$PW/inventory/$name.jsonl" \
+-    --label "small139:$name" -- "$W/nd-unfolding/$entry" "${a[@]:2}" > "$PW/logs/task-$name.out" 2> "$PW/logs/task-$name.err"
++  cd "$W" && python3 -B "$PROG" run --run-dir "$PW/run" --arm "${a[2]}" --truth "${a[3]}" --split "${a[4]}" \
++    > "$PW/logs/task-$name.out" 2> "$PW/logs/task-$name.err"
+@@ -28,2 +30,5 @@
+-cd "$PW" && mkdir tmp status inventory out || { echo "STOP mkdir under $PW"; exit 2; }
+-echo "host=$(hostname) job=${SLURM_JOB_ID:-none} start=$(date -u +%FT%TZ)"
++cd "$PW" || exit 2
++if [ "$JOB" = first ]; then mkdir status || { echo "STOP $PW/status exists: this run has already started"; exit 2; }
++else [ -f status/first-passed ] && sha256sum -c --quiet --strict products-first.sha256 || { echo "STOP the first job has not passed, or one of its products changed"; exit 2; }; fi
++mkdir "tmp-$JOB" || { echo "STOP mkdir under $PW"; exit 2; }
++echo "part=$JOB host=$(hostname) job=${SLURM_JOB_ID:-none} start=$(date -u +%FT%TZ)"
+@@ -40 +45,2 @@
+-export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 TMPDIR=$PW/tmp
++export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 TMPDIR=$PW/tmp-$JOB
++export OMP_NUM_THREADS=32 OPENBLAS_NUM_THREADS=4      # as the joint test's jobs, which made the five comparison files (joint139/job139.sh)
+@@ -46 +52,3 @@
+-for ((i = 0; i < NTASK; i++)); do
++names=$(awk -F'\t' -v j="$JOB" '$2 == j {print $1}' tasks-truew139.tsv)
++[ "$(wc -l <<< "$names")" -eq "$NTASK" ] || { echo "STOP $JOB does not have $NTASK lines"; exit 2; }
++for name in $names; do
+@@ -48 +56 @@
+-  srun --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem=56G bash "$PW/job.sh" "$PW" "$i" &
++  srun --exact --nodes=1 --ntasks=1 --cpus-per-task=32 --mem=56G bash "$PW/job.sh" "$PW" "$JOB" "$name" &
+@@ -52,2 +60 @@
+-for ((i = 1; i <= NTASK; i++)); do
+-  name=$(sed -n "${i}p" tasks-139.tsv | cut -f1)
++for name in $names; do
+@@ -58,2 +65,9 @@
+-python3 -I -B check139.py "$PW" || { c=$?; [ "$rc" -ne 0 ] || rc=$c; }
+-echo "SMALL139 rc=$rc end=$(date -u +%FT%TZ)"
++files=$(awk -F'\t' -v j="$JOB" '$2 == j {print "run/runs/" $3 "/" $4 "/" $1 ".npz"}' tasks-truew139.tsv)
++if [ "$rc" -eq 0 ]; then                           # C-PAIR (the first job), C-X and C-ZERO: one line per file and control
++  ( set -C; sha256sum $files > "products-$JOB.sha256" ) || rc=8
++  p=(); [ "$JOB" != first ] || p=(--pairs "$PAIRS")
++  ( cd "$W" && python3 -B "$PROG" compare --run-dir "$PW/run" --job "$JOB" "${p[@]}" ) || { rc=7; echo "STOP a control did not pass"; }
++  sha256sum -c --quiet --strict products-first.sha256 || { rc=8; echo "STOP a product changed"; }
++else echo "NOT COMPARED: a step failed or a file changed"; fi
++[ "$rc" -ne 0 ] || echo "job=${SLURM_JOB_ID:-none} $(date -u +%FT%TZ)" > "status/$JOB-passed" || rc=9
++echo "TRUEW139 part=$JOB rc=$rc end=$(date -u +%FT%TZ)"
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/submit_head.sh
++++ launch/submit_head.sh
+@@ -2,2 +2,2 @@
+-# The rounding repeats and the closure runs at 139.57 MeV (small139-20261222): the login step, sent on stdin as `bash -s submit`.
+-# submit_remote.sh is GENERATED by mk_small139.py from submit_head.sh and submit_tail.sh; do not hand-edit it.
++# The test with true weights at 139.57 MeV (truew139): the login step, sent on stdin as `bash -s submit`.
++# submit_remote.sh is GENERATED by mk_truew.py from submit_head.sh and submit_tail.sh; do not hand-edit it.
+@@ -5,2 +5,3 @@
+-# sparse clone at the producer commit, checked; both inputs and v2's central re-hashed in full; ONE held job on one CPU node, read back,
+-# then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.
++# clone at C with exactly the files in code.sha256, checked; the eight input files hashed in full without moving an access time; THREE held jobs on one
++# CPU node each, the second and third waiting for the first one's success, read back, then released, the first one last. Any failure from the
++# first sbatch on cancels all of them, by number and by name. Nothing is deleted.
+@@ -9,5 +10,8 @@
+-C=1a08792570e688c0ff428a5d0c57848559b49531; TAG=producer-abdc88c5-ki113
+-J=small139; ACC=m5425
+-TL=02:30:00; NODE_H=2.5                            # one node; the director's cap for both runs is 3 node-hours
+-NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone, 81 products and the logs
+-INODE_CAP=700                                      # the clone: 516 when measured (README); more is a STOP
++C=d1bf1b40087ec468de7bde3d498d0d22eb55f648        # main with t3p139_probe.py
++ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
++J=truew139; ACC=m5425
++PARTS="first tilt splits"                          # the jobs truew139_first, truew139_tilt, truew139_splits
++declare -A TL=([first]=02:15:00 [tilt]=02:00:00 [splits]=04:00:00)
++NODE_H=8.25                                        # one node each; the rules' cap is 10 node-hours
++NEED_KIB=5242880; NEED_INODES=1300                 # 5 GiB: 0.75 GiB of clone, 36 products and the logs
++INODE_CAP=200                                      # the clone: 108 when measured (README); more is a STOP
+@@ -16 +20,16 @@
+-JOB=; SENT=
++SENT=
++# Everything of this run that Slurm knows: the numbers written down, each name (a number may have got lost), then what squeue still lists.
++# joint139-setup-20261223's way.
++cancel() {
++  local n ids rows
++  ids=$(cut -f2 "$PW/jobs.tsv" 2>/dev/null | grep -xE '[0-9]+')
++  [ -z "$ids" ] || timeout -s KILL 20 scancel -u josephrb $ids
++  for n in $PARTS; do timeout -s KILL 10 scancel -u josephrb -n "${J}_$n"; done
++  for n in 0 3 6; do
++    sleep "$n"
++    rows=$(set -o pipefail; timeout -s KILL 15 squeue --me -h -o '%i %j %T' | awk -v j="$J" 'index($2, j) == 1 && $3 != "COMPLETING"') || { rows="squeue failed"; continue; }
++    [ -n "$rows" ] || { echo "cancelled: squeue lists no $J job; look once more before anything else"; return; }
++    timeout -s KILL 10 scancel -u josephrb $(cut -d' ' -f1 <<< "$rows")
++  done
++  echo "NOT ALL CANCELLED, tell cov2d and the director: $rows"
++}
+@@ -18,4 +37 @@
+-  if [ -n "$JOB" ]; then timeout 20 scancel "$JOB" && echo "cancelled $JOB" || echo "CANCEL FAILED $JOB: tell cov2d and the director"
+-  elif [ -n "$SENT" ]; then   # sbatch was called and gave no job number, but the job may exist
+-    timeout 20 scancel -u josephrb -n "$J" && echo "cancelled any job named $J; look for one before anything else" \
+-      || echo "CANCEL FAILED by name $J: tell cov2d and the director"; fi
++  [ -z "$SENT" ] || cancel
+@@ -32 +48 @@
+-awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running"
++awk -v j="$J" 'index($2, j) == 1 {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running"
+@@ -46 +62 @@
+-mkdir "$PW" "$PW/logs" || stop "could not make $PW"
++mkdir "$PW" "$PW/logs" "$PW/run" "$PW/run/bank" || stop "could not make $PW"
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/submit_tail.sh
++++ launch/submit_tail.sh
+@@ -1 +1 @@
+-# The code copy: one sparse clone, only cone.txt's directories, no user or system git config, no hooks (login_verify.sh's form).
++# The code copy: one sparse clone of exactly the files in code.sha256, no user or system git config, no hooks (missed-event-20261222's form).
+@@ -6,3 +6 @@
+-tc=$(git -C "$W" rev-parse --verify --quiet "refs/tags/$TAG^{commit}") || stop "the clone has no tag $TAG"
+-[ "$tc" = "$C" ] || stop "tag $TAG is $tc, not $C"
+-git -C "$W" -c core.hooksPath=/dev/null sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone.txt" \
++sed 's,^[0-9a-f]\{64\}  ,/,' "$PW/code.sha256" | git -C "$W" -c core.hooksPath=/dev/null sparse-checkout set --no-cone --no-sparse-index --stdin \
+@@ -10,3 +8,3 @@
+-h=$(git -C "$W" rev-parse HEAD) && st=$(git -C "$W" status --porcelain) && sl=$(git -C "$W" sparse-checkout list) || stop "could not read the clone"
+-echo "clone head=$h porcelain=[$st] cone=[$(tr '\n' ' ' <<< "$sl")]"
+-[ "$h" = "$C" ] && [ -z "$st" ] && [ "$sl" = "$(cat "$PW/cone.txt")" ] || stop "the clone is not clean at $C with the bound cone"
++h=$(git -C "$W" rev-parse HEAD) && st=$(git -C "$W" status --porcelain) || stop "could not read the clone"
++echo "clone head=$h porcelain=[$st]"
++[ "$h" = "$C" ] && [ -z "$st" ] || stop "the clone is not clean at $C"
+@@ -13,0 +12 @@
++n=$(cd "$W" && find . -path ./.git -prune -o -type f -print | wc -l) && [ "$n" -eq "$(wc -l < "$PW/code.sha256")" ] || stop "the clone holds [$n] files beside git's own"
+@@ -17,3 +16,5 @@
+-# Both inputs and v2's central, hashed in full here; the drivers hash the inputs again before each step reads them.
+-n=$(grep -cE '^[0-9a-f]{64}  /' "$PW/INPUTS-S139.sha256"); [ "$n" -eq 3 ] || stop "INPUTS-S139.sha256 lists [$n] files, not 3"
+-sha256sum -c --strict "$PW/INPUTS-S139.sha256" || stop "an input is missing or not the pinned file"
++# The eight input files, hashed in full here with the clone's noatime139.py, so that no access time moves (cov2d watches three of them). The runner hashes the
++# events and the background again in every step, the program cv.npz, and `compare` the five closed files.
++n=$(grep -cE '^[0-9a-f]{64}  /' "$PW/INPUTS-T139.sha256"); [ "$n" -eq 8 ] || stop "INPUTS-T139.sha256 lists [$n] files, not 8"
++"$ENVP/bin/python3" -I -B "$PW/sums139.py" "$W/nd-unfolding/joint139" "$PW/INPUTS-T139.sha256" || stop "an input is missing, not the pinned file, or its access time moved"
++ln -s "$(sed -n 's,^[0-9a-f]\{64\}  \(/.*/bank_v2/cv\.npz\)$,\1,p' "$PW/INPUTS-T139.sha256")" "$PW/run/bank/cv.npz" && [ -f "$PW/run/bank/cv.npz" ] || stop "the link to cv.npz"
+@@ -21,9 +22,17 @@
+-JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
+-      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"
+-JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; stop "sbatch printed [$b]"; }
+-echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"
+-kv=$(scontrol show job "$JOB") || stop "scontrol"; kv=" $(tr '\n' ' ' <<< "$kv") "
+-for w in "JobId=$JOB" "JobName=$J" "Account=$ACC" "TimeLimit=$TL" "JobState=PENDING"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done
+-[[ $kv =~ \ QOS=regular(_[01])?\  ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] && [[ $kv =~ \ Reason=JobHeld(User)?\  ]] && [[ $kv != *" ArrayJobId="* ]] \
+-  || stop "job $JOB is not one held regular CPU node"
+-scontrol release "$JOB" || stop "release $JOB"
++declare -A ID
++for p in $PARTS; do
++  w=(); [ "$p" = first ] || w=(--dependency="afterok:${ID[first]}" --kill-on-invalid-dep=yes)
++  b=$(sbatch --parsable --hold "${w[@]}" -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "${TL[$p]}" -J "${J}_$p" --chdir "$PW" \
++        -o "$PW/logs/job-$p-%j.out" -e "$PW/logs/job-$p-%j.err" "$PW/job.sh" "$PW" "$p") || stop "sbatch $p"
++  b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch $p printed [$b]"
++  ID[$p]=$b; printf '%s\t%s\n' "$p" "$b" >> "$PW/jobs.tsv" || stop "jobs.tsv"
++done
++for p in $PARTS; do
++  kv=$(scontrol show job "${ID[$p]}") || stop "scontrol $p"; kv=" $(tr '\n' ' ' <<< "$kv") "
++  for w in "JobId=${ID[$p]}" "JobName=${J}_$p" "Account=$ACC" "TimeLimit=${TL[$p]}" "JobState=PENDING"; do [[ $kv == *" $w "* ]] || stop "job $p does not show $w"; done
++  [[ $kv =~ \ QOS=regular(_[01])?\  ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] && [[ $kv =~ \ Reason=(JobHeld(User)?|Dependency)\  ]] && [[ $kv == *" Priority=0 "* ]] && [[ $kv != *" ArrayJobId="* ]] \
++    || stop "job $p is not one held regular CPU node"
++  dep=$(squeue --me -h -j "${ID[$p]}" -o %E) || stop "squeue $p"
++  if [ "$p" = first ]; then [[ $dep == "" || $dep == "(null)" ]]; else [[ $dep =~ ^afterok:${ID[first]}(\(unfulfilled\))?$ ]]; fi || stop "job $p waits for [$dep]"
++done
++for p in tilt splits first; do scontrol release "${ID[$p]}" || stop "release $p"; done   # the first one last: until then nothing can start
+@@ -31,2 +40,2 @@
+-echo "$JOB|$J|PENDING"                             # sacct's form, for cov2d's register step
+-echo "SUBMITTED job=$JOB PW=$PW"
++for p in $PARTS; do echo "${ID[$p]}|${J}_$p|PENDING"; done      # sacct's form, for cov2d's register step
++echo "SUBMITTED jobs=${ID[first]},${ID[tilt]},${ID[splits]} PW=$PW"
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/fetch_remote.sh
++++ launch/fetch_remote.sh
+@@ -2,4 +2,4 @@
+-# The rounding repeats and the closure runs at 139.57 MeV (small139-20261222): the read-only fetch, sent on stdin as
+-# `bash -s fetch <PW name>`. It prints sacct, the job's own log, each step's return code and time, the digests and every file's size.
+-# It opens no product. A step's own output holds two refinement numbers per product, so it is not printed: for a FAILED step the last 15
+-# lines of its error output are. Copying the products home is a separate step.
++# The test with true weights at 139.57 MeV (truew139): the read-only fetch, sent on stdin as
++# `bash -s fetch <PW name>`. It prints sacct, each job's own log (names, times, the controls' answers), the digests and every file's size.
++# It opens no product. For a FAILED step the last 15 lines of its error output are printed, with every decimal number replaced by <number>, because a
++# message could carry a value. Copying the products home is the step `results`.
+@@ -7 +7 @@
+-[ "$#" -eq 2 ] && [ "$1" = fetch ] && [[ $2 =~ ^small139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: fetch <PW name>"; exit 2; }
++[ "$#" -eq 2 ] && [ "$1" = fetch ] && [[ $2 =~ ^truew139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: fetch <PW name>"; exit 2; }
+@@ -8,0 +9 @@
++HIDE='s/[0-9]*\.[0-9]+([eE][-+]?[0-9]+)?|[0-9]+\.?[eE][-+]?[0-9]+|\b(nan|inf)\b/<number>/g'
+@@ -11,3 +12,5 @@
+-id=$(cat "$PW/job.jobid") && [[ $id =~ ^[0-9]+$ ]] || { echo "STOP no job id"; exit 2; }
+-sacct -j "$id" -P -o JobID,JobName,Account,QOS,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS || { echo "FETCH-ERROR sacct"; RC=3; }
+-for f in logs/job-"$id".out logs/job-"$id".err sent.sha256 products.sha256; do
++ids=$(cut -f2 "$PW/jobs.tsv" | paste -sd, -) && [[ $ids =~ ^[0-9]+,[0-9]+,[0-9]+$ ]] || { echo "STOP not three job ids"; exit 2; }
++sacct -j "$ids" -P -o JobID,JobName,Account,QOS,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS || { echo "FETCH-ERROR sacct"; RC=3; }
++while IFS=$'\t' read -r p id; do logs+=(logs/job-"$p-$id".out logs/job-"$p-$id".err "products-$p.sha256"); done < "$PW/jobs.tsv"
++for f in jobs.tsv sent.sha256 "${logs[@]}"; do
++  [ -e "$PW/$f" ] || { echo "NO FILE $f"; continue; }   # a job that never started has no log, one that did not pass may have no list
+@@ -22,2 +25,2 @@
+-  if [[ $s != *" rc=0 "* ]] && [ -f "$PW/logs/task-$name.err" ]; then echo "-- $name, last lines of its error output"; tail -n 15 "$PW/logs/task-$name.err"; fi
+-done < "$PW/tasks-139.tsv"
++  if [[ $s != *" rc=0 "* ]] && [ -f "$PW/logs/task-$name.err" ]; then echo "-- $name, last lines of its error output"; tail -n 15 "$PW/logs/task-$name.err" | sed -E "$HIDE"; fi
++done < "$PW/tasks-truew139.tsv"
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/connect_small139.sh
++++ launch/connect_truew139.sh
+@@ -2,5 +2,7 @@
+-# The rounding repeats and the closure runs at 139.57 MeV: the launcher (small139-20261222): ONE attached connect to saul per call. GENERATED
+-# by mk_small139.py from arrays-a's connect_arrays_a.sh; do not hand-edit. Its gates, snapshot and step are unchanged.
+-#   connect_small139.sh <sha256 of this file named in the GO> <cov2d window token> submit [--check-only]
+-#   connect_small139.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
+-# submit makes one new PW, writes the package's files there, makes one sparse clone and submits ONE CPU job on m5425; fetch prints its logs. The
++# The test with true weights at 139.57 MeV (truew139): the launcher: ONE attached connect to saul per call. GENERATED by mk_truew.py from
++# small139-20261222's connect_small139.sh; do not hand-edit. Its gates, snapshot and step are unchanged; one mode and four gates are new.
++#   connect_truew139.sh <sha256 of this file named in the GO> <cov2d window token> submit [--check-only]
++#   connect_truew139.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
++#   connect_truew139.sh <sha256 of this file named in the GO> <cov2d window token> results <PW name> <sha256 of products-first.sha256> <.. -tilt ..> <.. -splits ..> [--check-only]
++# submit makes one new PW, writes the package's files there, makes one sparse clone and submits THREE CPU jobs on m5425; fetch prints their logs and the
++# three lists' digests; results checks the 36 products and writes one tar to stdout, read-only. The
+@@ -8 +10 @@
+-# NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha, inside cov2d's held window.
++# NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and this step, inside cov2d's held window.
+@@ -11,2 +13,2 @@
+-# OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+-# remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
++# OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
++# submit and fetch: the OUT is committed before it is read. results: its folder is closed, and s.out, the tar, never goes into git.
+@@ -24 +26,4 @@
+-OUTROOT=/Users/josephbailey/ibu-chi-data/small139
++OUTROOT=/home/agent/ibu-chi-data/truew139
++CLOSEDROOT=/home/agent/ibu-chi-data/truew139-closed
++STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
++CLOSED=/home/agent/director-tools/hub/codex-closed.tsv
+@@ -30 +34,0 @@
+-REPOROOT=$HERE/../../../../../../..
+@@ -99,2 +103,4 @@
+-SL_SHA=6e97bd869549e95172895f010e550b8a0f06f0830dd81bce5c3bd0c5bd9cda53
+-SF_SHA=18aac32f9f3a0af12a85e263ca50d2ddef352dfd79498c653f18fc5160205198
++SR=$HERE/results_remote.sh
++SL_SHA=c11017659973ba7714ac35f8957fecb74169445c7da6433f32566f36666f715b
++SF_SHA=23effa048cdc60b51bf12ca6f504ab16de8026ccaff358a52299cf725c9cea02
++SR_SHA=c0bb777209d2fe1ef142e034a846736fecc1947509d69ebce301625a424bd877
+@@ -104 +110 @@
+-  submit) [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> [--check-only]"; exit 2; }
++  submit) [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> | results <PW name> <sha256> <sha256> <sha256> [--check-only]"; exit 2; }
+@@ -107 +113 @@
+-  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> [--check-only]"; exit 2; }
++  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> | results <PW name> <sha256> <sha256> <sha256> [--check-only]"; exit 2; }
+@@ -109 +115 @@
+-          [[ "$PWN" =~ ^small139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a small139 PW name"; exit 2; }
++          [[ "$PWN" =~ ^truew139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a truew139 PW name"; exit 2; }
+@@ -111 +117,5 @@
+-  *) echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> [--check-only]"; exit 2 ;;
++  results) [ "$#" -eq 7 ] || { [ "$#" -eq 8 ] && [ "$8" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> | results <PW name> <sha256> <sha256> <sha256> [--check-only]"; exit 2; }
++          [[ "$4" =~ ^truew139-[0-9]{8}T[0-9]{6}Z$ && "$5" =~ ^[0-9a-f]{64}$ && "$6" =~ ^[0-9a-f]{64}$ && "$7" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: not a truew139 PW name and three sha256"; exit 2; }
++          FLAG=${8:-}; SCRIPT=$SR; PIN=$SR_SHA; WALL=3300; OUTROOT=$CLOSEDROOT
++          RCMD="exec timeout -k 10 3000 nice -n 19 bash -s results $4 $5 $6 $7" ;;
++  *) echo "REFUSED: usage: <sha> <token> submit | fetch <PW name> | results <PW name> <sha256> <sha256> <sha256> [--check-only]"; exit 2 ;;
+@@ -113,0 +124,6 @@
++[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
++if [ "$MODE" = results ]; then
++  /usr/bin/grep -qxE "(must|if-there)[[:space:]]+$OUTROOT" "$CLOSED" || { echo "REFUSED: $OUTROOT is not on the closed list $CLOSED"; exit 3; }
++  [ ! -L "$OUTROOT" ] || { echo "REFUSED: $OUTROOT is a link"; exit 3; }
++  free=$(df -P -k "${OUTROOT%/*}" | awk 'NR == 2 {print $4}'); [[ "$free" =~ ^[0-9]+$ ]] && [ "$free" -ge 12000000 ] || { echo "REFUSED: [$free] KiB free at home, under 12000000"; exit 3; }
++fi
+@@ -237 +253 @@
+-  echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
++  echo "step $x ssh_rc=$rc (output not shown; submit and fetch: commit OUT first; results: $OUT is CLOSED and its s.out NEVER goes into git)"
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home/copy_remote.sh
++++ launch/results_remote.sh
+@@ -2,6 +2,5 @@
+-# The missed-event test at 139.57 MeV: copies its results home for the one final read, read-only. Sent on stdin by connect_met139_copy.sh as
+-#   bash -s results <PW name> <sha256 of run/log-main/SHA256SUMS> <sha256 of run/log-partb/SHA256SUMS>
+-# The END fetches of the main job and Part B print these two digests. The first list names the 89 products, the second Part B's one.
+-# Sent: these 90 files and the eight receipts that met_read.py reads (DONE and SHA256SUMS of each job, controls.json of the dry and main jobs).
+-# All or nothing: each of the three jobs must have its DONE and no STOP or FAILED; each file must be a regular file, no link; each product must
+-# have the digest that the pinned lists give it, and the dry job's list must agree with them; runs/ and partb/ must hold no other file; all together at most 3 GB. Only then does it write one tar to stdout.
++# The test with true weights at 139.57 MeV (truew139): copies its 36 products home, read-only. Sent on stdin by connect_truew139.sh as
++#   bash -s results <PW name> <sha256 of products-first.sha256> <sha256 of products-tilt.sha256> <sha256 of products-splits.sha256>
++# The fetch prints these three digests. Sent: the 36 products and the three lists.
++# All or nothing: each of the three jobs must have passed; each file must be a regular file, no link; each product must have the digest that the pinned
++# lists give it; run/runs/ must hold no other file; all together at most 3 GB. Only then does it write one tar to stdout.
+@@ -9 +8,2 @@
+-# read with O_NOATIME, so its access time stays; listing runs/ and partb/ may move the access times of these folders. Exit 0: the whole tar was written; 3: a check failed, or tar did; 2: usage. Derived from copyhome-20261222/fetch_results139.sh.
++# read with O_NOATIME, so its access time stays; listing run/runs/ may move the access times of these folders. Exit 0: the whole tar was written; 3: a check failed, or tar did;
++# 2: usage. Derived from missed-event-20261222/copy-home/copy_remote.sh.
+@@ -15,2 +15,2 @@
+-[ "$#" -eq 4 ] && [ "$1" = results ] && [[ $2 =~ ^met139-[0-9]{8}T[0-9]{6}Z$ && $3 =~ $H && $4 =~ $H ]] || { say "STOP usage: results <PW name> <sha256> <sha256>"; exit 2; }
+-PW=$2; R=$P/$PW/run; BAD=0; LIST=()
++[ "$#" -eq 5 ] && [ "$1" = results ] && [[ $2 =~ ^truew139-[0-9]{8}T[0-9]{6}Z$ && $3 =~ $H && $4 =~ $H && $5 =~ $H ]] || { say "STOP usage: results <PW name> <sha256> <sha256> <sha256>"; exit 2; }
++PW=$2; R=$P/$PW; BAD=0; LIST=()
+@@ -19,5 +19,2 @@
+-for x in "$P/$PW" "$R" "$R/runs" "$R/partb" "$R/log-dry" "$R/log-main" "$R/log-partb"; do [ -d "$x" ] && [ ! -L "$x" ] || fail "$x: not a folder"; done
+-for j in dry main partb; do
+-  [ -s "$R/log-$j/DONE" ] || fail "the $j job has no DONE"
+-  for x in STOP FAILED; do [ ! -e "$R/log-$j/$x" ] && [ ! -L "$R/log-$j/$x" ] || fail "the $j job has a $x"; done
+-done
++for x in "$R" "$R/status" "$R/run" "$R/run/runs"; do [ -d "$x" ] && [ ! -L "$x" ] || fail "$x: not a folder"; done
++for j in first tilt splits; do [ -s "$R/status/$j-passed" ] || fail "the job $j has not passed"; done
+@@ -25,3 +22,3 @@
+-declare -A WANT   # path under run/: the digest that its job listed
+-rows() {   # rows <a job's SHA256SUMS> <its sha256> <how many rows> <what every name must look like>
+-  local list=$1 want=$2 n=$3 like=$4 s row got=0
++declare -A WANT   # path under PW: the digest that its job listed
++rows() {   # rows <a job's list> <its sha256> <how many rows>
++  local list=$1 want=$2 n=$3 s row got=0
+@@ -30 +27 @@
+-    [[ ${row:0:64} =~ $H && ${row:64:2} == "  " && ${row:66} =~ $like && -z ${WANT[${row:66}]:-} ]] || { fail "$list: a bad row, or a name twice"; return; }
++    [[ ${row:0:64} =~ $H && ${row:64:2} == "  " && ${row:66} =~ ^run/runs/[A-Z0-9]+/[A-Za-z0-9_]+/t3p_[A-Za-z0-9_]+\.npz$ && -z ${WANT[${row:66}]:-} ]] || { fail "$list: a bad row, or a name twice"; return; }
+@@ -36,3 +33 @@
+-  rows log-main/SHA256SUMS "$3" 89 '^runs/[A-Za-z0-9]+/[a-z0-9_]+/met_[A-Za-z0-9_]+\.npz$'
+-  [ "$(bytes log-dry/SHA256SUMS | wc -l)" = 8 ] && [ "$(bytes log-dry/SHA256SUMS | LC_ALL=C sort -u | grep -cxFf <(bytes log-main/SHA256SUMS))" = 8 ] || fail "log-dry/SHA256SUMS is not eight rows of the main job's list"
+-  rows log-partb/SHA256SUMS "$4" 1 '^partb/met_partb\.npz$'
++  rows products-first.sha256 "$3" 8; rows products-tilt.sha256 "$4" 8; rows products-splits.sha256 "$5" 20
+@@ -41 +36 @@
+-  cmp -s <(cd "$R" && find runs partb ! -type d -print | LC_ALL=C sort) <(printf '%s\n' "${!WANT[@]}" | LC_ALL=C sort) || fail "runs/ and partb/ do not hold exactly the listed files"
++  cmp -s <(cd "$R" && find run/runs ! -type d -print | LC_ALL=C sort) <(printf '%s\n' "${!WANT[@]}" | LC_ALL=C sort) || fail "run/runs/ does not hold exactly the listed files"
+@@ -44 +39 @@
+-  ALL=$(printf '%s\n' "${!WANT[@]}" log-{dry,main,partb}/{DONE,SHA256SUMS} log-{dry,main}/controls.json | LC_ALL=C sort)
++  ALL=$(printf '%s\n' "${!WANT[@]}" products-{first,tilt,splits}.sha256 | LC_ALL=C sort)
+@@ -56 +51 @@
+-  say "OK $s $(stat -c %s -- "$R/$f") $f"; LIST+=("$PW/run/$f")
++  say "OK $s $(stat -c %s -- "$R/$f") $f"; LIST+=("$PW/$f")
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home/unpack_met.py
++++ launch/unpack_truew.py
+@@ -2 +2 @@
+-"""Check the copied results of the missed-event test, then unpack them beside the copy (stdlib only; it opens no product).
++"""Check the copied products of truew139, then unpack them beside the copy (stdlib only; it opens no product).
+@@ -4 +4 @@
+-    python3 -I -B unpack_met.py <OUT, the folder that connect_met139_copy.sh made> <PW name> <sha256 of run/log-main/SHA256SUMS> <sha256 of run/log-partb/SHA256SUMS>
++    python3 -I -B unpack_truew.py <OUT, the folder that connect_truew139.sh made for results> <PW name> <three sha256: products-first, -tilt, -splits>
+@@ -6 +6 @@
+-The last three are the copy's own arguments. OUT/s.err is NERSC's log, with one line "OK <sha256> <bytes> <path>" for each file; OUT/s.out is the tar.
++The last four are the results step's own arguments. OUT/s.err is NERSC's log, with one line "OK <sha256> <bytes> <path>" for each file; OUT/s.out is the tar.
+@@ -8,2 +8,3 @@
+-The two lists must have the pinned digests, and each product the digest that they give it. Everything is checked before anything is written. Then it writes OUT/files/<PW name>/run/..., read-only, and checks each file again
+-from the disk. It shows no content. Exit 0 with a PASS line, or 2 with STOP; a second start stops, because OUT/files is there."""
++The three lists must have the pinned digests, and each product the digest that they give it. Everything is checked before anything is written. Then it writes OUT/files/<PW name>/..., read-only, and checks each file again
++from the disk. It shows no content. Exit 0 with a PASS line, or 2 with STOP; a second start stops, because OUT/files is there. Derived from
++missed-event-20261222/copy-home/unpack_met.py."""
+@@ -16 +17,2 @@
+-N = 98  # 89 products, Part B's one, and eight receipts
++JOBS = ("first", "tilt", "splits")
++N = 39  # 36 products and three lists
+@@ -29 +31 @@
+-def sent(out, pw, main, partb):
++def sent(out, pw, *lists):
+@@ -34 +36 @@
+-    rows = [re.fullmatch(r"OK ([0-9a-f]{64}) (\d+) ((?:runs|partb|log-(?:dry|main|partb))/[A-Za-z0-9_/.-]+)", ln) for ln in log if ln.startswith("OK ")]
++    rows = [re.fullmatch(r"OK ([0-9a-f]{64}) (\d+) ((?:run/runs/|products-)[A-Za-z0-9_/.-]+)", ln) for ln in log if ln.startswith("OK ")]
+@@ -37 +39 @@
+-    want = {f"{pw}/run/{m[3]}": (m[1], int(m[2])) for m in rows}
++    want = {f"{pw}/{m[3]}": (m[1], int(m[2])) for m in rows}
+@@ -40,2 +42,2 @@
+-    for job, sha in (("main", main), ("partb", partb)):
+-        if want.get(f"{pw}/run/log-{job}/SHA256SUMS", ("",))[0] != sha:
++    for job, sha in zip(JOBS, lists, strict=True):
++        if want.get(f"{pw}/products-{job}.sha256", ("",))[0] != sha:
+@@ -47 +49 @@
+-    if len(argv) != 4 or not re.fullmatch(r"met139-\d{8}T\d{6}Z", argv[1]) or not all(re.fullmatch(r"[0-9a-f]{64}", x) for x in argv[2:]):
++    if len(argv) != 5 or not re.fullmatch(r"truew139-\d{8}T\d{6}Z", argv[1]) or not all(re.fullmatch(r"[0-9a-f]{64}", x) for x in argv[2:]):
+@@ -66,2 +68,2 @@
+-            listed = [ln.split("  ") for job in ("main", "partb") for ln in t.extractfile(f"{pw}/run/log-{job}/SHA256SUMS").read().decode().splitlines()]
+-            if {f"{pw}/run/{name}": sha for sha, name in listed} != {p: s for p, (s, _) in want.items() if p.endswith(".npz")}:
++            listed = [ln.split("  ") for job in JOBS for ln in t.extractfile(f"{pw}/products-{job}.sha256").read().decode().splitlines()]
++            if {f"{pw}/{name}": sha for sha, name in listed} != {p: s for p, (s, _) in want.items() if p.endswith(".npz")}:
