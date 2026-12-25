@@ -5361,9 +5361,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
-# 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel). Was 6b58a0bf, 2587.
-CPUB_SHA = "b69c3d6cba454d0f8a41fde6071b7222aa1f08d1ec462f43e493165eb7ec2175"
-CPUB_NSITES = 2589
+# 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
+CPUB_SHA = "952ea08a03f8f3fffded3b28a9f72fcd8f0ca9d098c6cf4764570281345631c9"
+CPUB_NSITES = 2591
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7453,7 +7453,20 @@ def _hf_mec() -> bool:
 def _q3_no_trend() -> bool:
     """tier3-design's rule in make_values_projection.py, fixed before the values were known, finds no clear trend with q3 at 0.4 <= E_avail < 0.8 GeV."""
     import make_values_projection as mvp
-    return mvp.hadronic(v2rec("projection")["views"])["vp-WORD-q3-trend"] == "with no clear trend"
+    h = mvp.hadronic(v2rec("projection")["views"])
+    return h["vp-WORD-q3-trend"] == "with no clear trend" and h["vp-WORD-q3-size"] == "smaller than its uncertainty"
+
+
+def _q3_small_rise(d: dict) -> dict:
+    """A planted record: the last q3 bin at 0.4 <= E_avail < 0.8 GeV has a tenth of its uncertainty, so the rise is larger than its uncertainty, but the step before it still goes down."""
+    import copy
+    d = copy.deepcopy(d)
+    x = d["views"]["J-Eav-q3"]
+    for c in (23, 27):
+        k = x["cells"].index(c)
+        x["sigma"][k] /= 10
+        x["ratio_to_prior_sigma"][k] /= 10
+    return d
 
 
 def _hf_table() -> list[str]:
@@ -7551,8 +7564,8 @@ def _bias_single() -> bool:
 def _bias_four_more() -> bool:
     """Besides the two generators, exactly four truths have bins beyond twice the uncertainty by the second count, from one to seven in the two spectra together."""
     a, b = _bias_block("EW"), _bias_block("J-Eav-q3")
-    n = sorted(a[g]["second"][1] + b[g]["second"][1] for g in a if g not in BIAS_TWO)
-    return set(a) == set(b) and len(a) == 12 and [x for x in n if x] == [1, 2, 2, 7]
+    n = {g: a[g]["second"][1] + b[g]["second"][1] for g in a if g not in BIAS_TWO}
+    return set(a) == set(b) and len(a) == 12 and {g: x for g, x in n.items() if x} == {"A7_genie_cv": 1, "q3": 2, "W1": 2, "stage0c_gibuu": 7}
 
 
 # Binned IBU on the same simulated experiments (2026-12-24, Sec. 5.2; tier3-design's words, science's comparison, repeated by a second program).
@@ -8184,8 +8197,8 @@ FOLD_CLAIMS = (
      "For both, it is worst at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $W>3~\\mathrm{GeV}$, where the unfolded cross section is only a third to a half of the true one. Our result agrees with the prior there, but this does not exclude a much larger cross section.", _bias_worst),
     ("BIAS-3 Sec. 5.2: the three single spectra (second-1.txt, P-Eav, P-q3, P-W)", "sec5_xsec.tex",
      "$q_3$ and $W$ alone, the error is at most about $1.2$ times the uncertainty for both generators.", _bias_single),
-    ("BIAS-3b Sec. 5.2: four more simulated truths (second-1.txt, second count)", "sec5_xsec.tex",
-     "By the same count, four more simulated truths miss between one and seven bins of the two-dimensional spectra.", _bias_four_more),
+    ("BIAS-3b Sec. 5.2: four more of the ten truths, and which (second-1.txt, second count)", "sec5_xsec.tex",
+     "By the same count, the error is more than twice the uncertainty in one to seven bins of the two-dimensional spectra for four more of the ten closure-test truths of Sec.~\\ref{sec:particle-level-simulations}: GENIE without MEC, the tilt in momentum transfer, and the two that change $E_{\\mathrm{avail}}$ alone, toward NuWro and toward GiBUU.", _bias_four_more),
     ("BIAS-10 Sec. 5.2: binned IBU with five iterations, about the same size, and ours larger in (E_avail, q3) (ibu-2d.json.txt)", "sec5_xsec.tex",
      "For GENIE, GENIE with MEC, NuWro and the GiBUU hybrid, binned IBU, run directly in each pair of observables with five iterations like ours, has an overall error of about the same size, although ours is $7$ to $20\\%$ larger in $(E_{\\mathrm{avail}},q_3)$ relative to the true cross section.", _ibu2_same),
     ("BIAS-11 Sec. 5.2: the bins that binned IBU misses as well (ibu-2d.json.txt, second-1.txt)", "sec5_xsec.tex",
@@ -8283,8 +8296,12 @@ FOLD_CLAIMS = (
      "they reproduce the separate 2D unfolding on those edges, which Sec.~\\ref{sec:results-xsec} compares with our result, to \\num{5.1e-12}.", _tier1_is_2d),
     ("AGY-G Sec. 5.1: 42 of the 205 bins beyond the uncertainty of Ref. [7], as in Sec. 1 (four-results.json, recounted)", "sec5_xsec.tex",
      "Bin by bin, $\\fvval{vp-bins10}\\%$ of the 205 bins are within $10\\%$, and 42 differ by more than the uncertainty of Ref.~\\cite{MINERvA:2021owq}.", lambda: _v2_beyond({})),
+    ("AGY-9 Sec. 3.3: IBU's five or ten iterations in the pseudo-experiments (mse_ibub.json)", "sec3_strategy.tex",
+     "The two methods are closer in pseudo-experiments at two alternative tunes. These include systematic variations as well as the statistical fluctuations of the data, so their spread is not the statistical uncertainty alone. There, IBU with five or ten iterations has a median per-bin spread up to about \\lrval{ibumse-sd-pct}\\% larger and a median mean squared error up to about \\lrval{ibumse-mse-pct}\\% larger than OmniFold's, but a smaller median absolute bias ($0.45\\%$--$0.60\\%$ against $0.67\\%$--$0.85\\%$).", lambda: _ibu_mse({p.name: p.read_text() for p in HERE.glob("values*.tex")})),
+    ("AGY-23 App. D: no bin of the three one-dimensional spectra is too low (the table's own refusal)", "appD_reproducibility.tex",
+     "In these three spectra, the count of every bin is above its limit, so none is too low.", lambda: bool(_hc_single_table())),
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
-     "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
+     "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$: its central value rises from \\fvval{vp-q3-r-low} to \\fvval{vp-q3-r-high}, but the rise is smaller than its uncertainty.", _q3_no_trend),
     ("FOLD-17 Sec. 5.1, generated: \"differs by no more than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
      "Our result differs from the separate 2D unfolding by no more than the limits we set in advance.", _fold_misfit),
 )
@@ -9754,7 +9771,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-2", S5, "is only a third to a half of the true one", "is close to the true one"),
             ("BIAS-2", S5, ", but this does not exclude a much larger cross section", "and excludes a much larger cross section"),
             ("BIAS-3", S5, "the error is at most about $1.2$ times", "the error is at most about $1.0$ times"),
-            ("BIAS-3b", S5, "four more simulated truths miss between one and seven bins", "one more simulated truth misses one bin"),
+            ("BIAS-3b", S5, "in one to seven bins of the two-dimensional spectra for four more", "in one bin of the two-dimensional spectra for one more"), ("BIAS-3b", S5, "GENIE without MEC, the tilt", "GENIE with MEC, the tilt"),
             ("BIAS-10", S5, "although ours is $7$ to $20\\%$ larger", "although ours is $7$ to $20\\%$ smaller"),
             ("BIAS-10", S5, "with five iterations like ours, has", "with any number of iterations, has"),
             ("BIAS-11", S5, "It also misses $17$ of the $20$ bins", "It also misses all $20$ bins"),
@@ -9807,7 +9824,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
-            ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
+            ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"), ("FOLD-34", S5, "but the rise is smaller than its uncertainty", "and the rise is larger than its uncertainty"),
+            ("AGY-9", "sec3_strategy.tex", "IBU with five or ten iterations has", "IBU with ten iterations has"), ("AGY-23", "appD_reproducibility.tex", "is above its limit, so none is too low", "is below its limit"),
             ("AGY-A", S5, "only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it", "only up to $E_\\nu=50~\\mathrm{GeV}$, so we compare it"),
             ("AGY-B", "appD_reproducibility.tex", "\\num{1327} are inverse", "\\num{1474} are inverse"), ("AGY-B", "appD_reproducibility.tex", "have a negative $W^2$", "have no $W$ on record"),
             ("AGY-C", "appD_reproducibility.tex", "reproduce the separate 2D unfolding on", "reproduce our result on"), ("AGY-G", S5, "and 42 differ by more", "and 24 differ by more"),
@@ -9910,7 +9928,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "verdict": "exceeds", "probability": 0.004} for y in x["grades"]]} if x["name"] == "nuwro_cv" else x for x in d["truths"]]}, "NuWro is flagged too"),
             ("TILT-7", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [0.02, *y["z"][1:]]} for y in x["grades"]]} if x["name"] == "mnvtune_v1" else x for x in d["truths"]]}, "the prior's second test 0.02 off"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [*y["z"][:9], 2.5, *y["z"][10:]]} for y in x["grades"]]} if x["name"] == "gibuu_cv" else x for x in d["truths"]]}, "a third cell beyond the limit"),
-            ("FOLD-34", "projection", q3_rise, "a clear rise with q3"),
+            ("FOLD-34", "projection", q3_rise, "a clear rise with q3"), ("FOLD-34", "projection", _q3_small_rise, "a rise larger than its uncertainty"),
             ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
             ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),
             ("BIAS-4", "bias-second", lambda t: t.replace("A7_nuwro       14  0 1.813", "A7_nuwro       14  1 2.013", 1), "a bin beyond the limit by the first count"),

@@ -316,6 +316,10 @@ def hadronic(views: dict) -> dict:
     rho, a, b = views["J-Eav-q3"]["correlation"][at[0]][at[1]], row[0][1], row[-1][1]
     clear = abs(x[-1] - x[0]) > 2 * math.sqrt(max(0.0, a * a + b * b - 2 * rho * a * b))
     v["vp-q3-r-low"], v["vp-q3-r-low-unc"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}"
+    # the size of the rise beside its uncertainty: added on 2026-12-25, after the values were seen, on the director's word; the rule above is unchanged
+    rise, unc = x[-1] - x[0], math.sqrt(max(0.0, a * a + b * b - 2 * rho * a * b))
+    v["vp-q3-r-high"], v["vp-q3-rise"], v["vp-q3-rise-unc"] = f"{x[-1]:.2f}", f"{rise:.2f}", f"{unc:.2f}"
+    v["vp-WORD-q3-size"] = "no rise" if rise <= 0 else "smaller than its uncertainty" if rise < unc else "not smaller than its uncertainty"
     v["vp-WORD-q3-trend"] = "and rises from there" if rises and clear else "and falls from there" if falls and clear else "with no clear trend"
     r = ratios(views["J-Eav-W"], (7, 6))
     excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
@@ -968,7 +972,8 @@ def self_test() -> int:
         prior(p, "J-Eav-q3", [f / ratios_of_row[c - 21] if 21 <= c < 28 else q for c, f, q in zip(v["cells"], v["f_B"], v["prior_tune_v1"])])
         if rho is not None:
             v["correlation"] = [[1.0 if i == j else rho for j in range(49)] for i in range(49)]
-        return hadronic(p[0]["views"])["vp-WORD-q3-trend"]
+        h = hadronic(p[0]["views"])
+        return h["vp-WORD-q3-trend"], h["vp-WORD-q3-size"]
     up_a_little = [1.0, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06]
     for row, rho, words, what in (
             ([0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], None, "and rises from there", "every step up, by enough"),
@@ -977,7 +982,10 @@ def self_test() -> int:
             (up_a_little, None, "with no clear trend", "every step up, but too little in all"),
             (up_a_little, 0.99, "and rises from there", "the same small rise between strongly correlated bins"),
             (up_a_little[::-1], None, "with no clear trend", "every step down, but too little in all")):
-        say(trend(row, rho) == words, f"q3 trend, {what}: '{words}'")
+        got, size = trend(row, rho)
+        falling = row[-1] < row[0]
+        say(got == words, f"q3 trend, {what}: '{words}'")
+        say(size == ("no rise" if falling else "not smaller than its uncertainty" if "rises" in words or 0.95 in row else "smaller than its uncertainty"), f"q3 rise, {what}: '{size}'")
     e_low = [views(made_up(), "P-Eav")["f_B"][0], *views(made_up(), "P-Eav")["prior_tune_v1"][1:]]
     peaks = "The available-energy spectrum peaks at low recoil"
     outcomes = (                                                                # {what: (a change, the key, how its text must start)}
