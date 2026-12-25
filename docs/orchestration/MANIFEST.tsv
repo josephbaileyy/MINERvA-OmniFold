@@ -46094,6 +46094,7 @@ docs/orchestration/state/v2-20261130/bkg-same-events-20261223/tests/test_bkg_loo
 docs/orchestration/state/v2-20261130/closure139-20261222/ADDED-LINES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/ADDITION-NOMINAL-153.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-SHAPES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/RECORD.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -50695,6 +50696,7 @@ docs/orchestration/state/v2-20261130/step1-range-20261224/test_read_runs.py	trac
 docs/orchestration/state/v2-20261130/step1-range-20261224/test_step1.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/test_window.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/window.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/FILE-LIST.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/NAMING-BINS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
