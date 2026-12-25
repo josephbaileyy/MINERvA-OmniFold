@@ -1,13 +1,14 @@
 # Proposal: how the note's 2D binned IBU should count events
 
-ibu-chi, 24 December 2026, changed on 25 December after `review`'s reading (rule N), for the director and director-note (due 12 January 2027). It answers the director's three questions. It changes no result and no text: that takes a decision.
+ibu-chi, 24 December 2026, changed on 25 December after `review`'s reading (rule N) and after an outside reading (which events R moves, two more passages of the note, how "2 bins" is made again), for the director and director-note (due 12 January 2027). It answers the director's three questions. It changes no result and no text: that takes a decision.
 
 ## In short
 1. **Counting:** use rule R: signal events outside the phase space count as signal, as in the paper and in MINERvA's released code. Don't use rule N alone: with it, our IBU doesn't give its own simulation back.
 2. **Our own result:** we count differently from MINERvA there too. In the separate 2D unfolding, R changes the total by -0.5% and one bin by up to -5.5%. For the reported result this isn't measured.
 3. **To repeat:** nothing at NERSC, if only the comparison with the published result changes. That is what I propose. Repeating the tests at the two GENIE tunes as well would take roughly 30 node-hours.
 
-- **R:** selected muon-neutrino CC events outside the phase space (true vertex outside the fiducial volume, or a true muon outside the angle and momentum limits) count as signal. We subtract them as background.
+- **R:** selected muon-neutrino CC events outside the phase space count as signal if their true muon pT and p|| lie in the reported range. Their true vertex is outside the fiducial volume, or their true muon angle is above 20 degrees. We subtract them as background.
+- **What stays background with R:** the same kind of events with a true pT or p|| outside the reported range. They are 6% of the selected muon-neutrino CC events outside the phase space (6,628 of 110,694, scaled to the data; `../oofv-convention-20261126/receipts/attempt3-r3/score.json.txt`). MINERvA's public code puts them into an outer true bin, which isn't reported (`trace/OUTSIDE-BINS.md`). What that would change in our IBU isn't tested. Fig. 5 can't tell, because it shows the efficiency of the reported bins only.
 - **N:** the efficiency counts selected events wherever they are reconstructed, also outside the reported range. That is consistent only if the data outside the range are unfolded too. Ours are not.
 
 ## 1. Which counting, and on what evidence
@@ -25,10 +26,10 @@ ibu-chi, 24 December 2026, changed on 25 December after `review`'s reading (rule
 
 Records: `trace/COUNTING-2021.md`, `trace/OUTSIDE-BINS.md`, `fig5/RESULT.md`, `counting-own/run/n_closure.json`.
 
-**What the note could then say:** our 2D binned IBU uses the published measurement's method, number of iterations and bins, and counts signal events outside the phase space as it does, on our own simulation. Its distance from the published result is 0.20 per bin under the published covariance, against 0.54 now. Not "the same procedure": our unfolding stops at the reported range on both sides. Most of what remains is in the p|| 40-60 column (0.88 of chi2, `trace/RESULT.md`), where events reconstructed above 60 GeV/c matter most. Three more things could cause a difference, and none was tested: the muon momentum scale, the flux shape above 20 GeV, and the simulation behind the response.
+**What the note could then say:** our 2D binned IBU uses the published measurement's method, number of iterations and bins, and counts signal events outside the phase space as it does if their true muon lies in the reported range, on our own simulation. Its distance from the published result is 0.20 per bin under the published covariance, against 0.54 now. Not "the same procedure": our unfolding stops at the reported range on both sides. Most of what remains is in the p|| 40-60 column (0.88 of chi2, `trace/RESULT.md`), where events reconstructed above 60 GeV/c matter most. Three more things could cause a difference, and none was tested: the muon momentum scale, the flux shape above 20 GeV, and the simulation behind the response.
 
 ## 2. Does this touch our own result?
-**Yes, the same choice is in it.** Both our reported result and the separate 2D unfolding subtract the events of R as background. They are about 2.7% of the selected events (`trace/COUNTING-2021.md`). Our OmniFold treats an event reconstructed outside the range as missed, and leaves the data outside out. That is consistent, so N isn't a choice for it.
+**Yes, the same choice is in it.** Both our reported result and the separate 2D unfolding subtract the events of R as background. They are about 2.5% of the selected events, or 2.7% together with those that stay background with R (`trace/COUNTING-2021.md`). Our OmniFold treats an event reconstructed outside the range as missed, and leaves the data outside out. That is consistent, so N isn't a choice for it.
 
 **How much, measured with the separate 2D unfolding** (`counting-own/RESULT.md`): the total falls by 0.5% and the median bin changes by 0.5%. Two of the 205 bins change by more than half of the published uncertainty, none by more than all of it. The two unfoldings were trained separately, so only the total is solid: over the bins, the changes in the 2D unfolding and in IBU have a correlation of only 0.3, although the same events move. The size in a single bin can partly be training scatter. Its distance from the published result grows from 2.12 to 2.21 per bin. So the counting doesn't explain why our result and the published one differ.
 
@@ -39,10 +40,12 @@ Records: `trace/COUNTING-2021.md`, `trace/OUTSIDE-BINS.md`, `fig5/RESULT.md`, `c
 ## 3. What would have to be repeated
 **A. Only the comparison with the published result (proposed).** The IBU of Sec. 5.1 and App. A.4 takes R. The tests at the two GENIE tunes keep our present counting. There, IBU is compared with OmniFold, and both should count alike.
 
+**One more comparison with the published result keeps our present counting:** Sec. 3 says that ten-iteration IBU reproduces the published statistical covariance. How R would change that isn't measured. I propose to leave the statement and to name its counting.
+
 | item | work | computing |
 |---|---|---|
 | distance per bin (0.54) and the IBU curve of the figure in App. A.4 | from saved files | minutes at home |
-| IBU passed back through the detector: "2 bins" in Sec. 5.1, one row of the table in App. A.4 | needs the list of moved events, which is only at NERSC. It is one of the two files in the copy planned for the first week of January | minutes at home |
+| IBU passed back through the detector: "2 bins" in Sec. 5.1, one row of the table in App. A.4 | the new cross section goes through the simulated response bin by bin, as before. With R, the moved events belong to the response and no longer to the subtracted background, so both sides of the comparison change. This needs the true and the reconstructed bin of each moved event (`oofvc_rows.npz`). The file is only at NERSC; its copy is planned from 2 January | minutes at home |
 | control: the November run gives both again | done | none |
 
 **B. The tests at the two tunes too.** The pseudo-data and the variations need weights for the moved events that nobody has saved.
@@ -57,10 +60,10 @@ Records: `trace/COUNTING-2021.md`, `trace/OUTSIDE-BINS.md`, `fig5/RESULT.md`, `c
 Together about 30 node-hours, and by earlier experience one to two weeks of review. **I don't propose B:** it would answer a question about IBU alone, and the note's sentence compares two methods.
 
 ## 4. What changes in the text under A
-- **Sec. 5.1:** the sentence that our binned IBU is closer to the published result stays true. It should say that it counts signal events outside the phase space as the published measurement does. "In 2 bins" is made again.
+- **Sec. 5.1:** the sentence that our binned IBU is closer to the published result stays true. It should say that it counts signal events outside the phase space as the published measurement does, if their true muon lies in the reported range. "In 2 bins" is made again.
 - **Sec. 6:** "Our 2D binned IBU, fitted to the same muon counts, reproduces them" rests on the same number, so it is checked again.
-- **App. A.4:** 0.54 becomes 0.20; the figure's IBU curve and the table's row are made again; and the sentences on the counting are rewritten: the IBU counts these events as signal, as the published measurement does; our results subtract them; and with our present counting the IBU has 0.54.
-- **Sec. 3 and 4.1** (statistical covariance, spread and bias at the two tunes, joint test): no number changes. One half-sentence says that the IBU there counts as our result does.
+- **App. A.4:** 0.54 becomes 0.20; the figure's IBU curve and the table's row are made again; and the sentences on the counting are rewritten: the IBU counts these events as signal, as the published measurement does; our results subtract them; and with our present counting the IBU has 0.54. The sentence on Fig. 5 beside them stays true, but it describes another counting: our efficiency agrees with Fig. 5 if every selected event counts wherever it is reconstructed (R and N). The text must say that our IBU takes R alone, and why.
+- **Sec. 3 and 4.1** (statistical covariance, spread and bias at the two tunes, joint test): no number changes. One half-sentence says that the IBU there counts as our result does, also where its statistical covariance is compared with the published one.
 - **Records document,** the part on the comparison with the published result: 0.20 there is R alone, so it stays.
 
 Not for version 2, by the director's ruling. director-note decides the wording.

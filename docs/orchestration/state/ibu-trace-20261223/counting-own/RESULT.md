@@ -14,7 +14,7 @@ ibu-chi, 24 December 2026. One run of `own_change.py` at 01558ca3; output `run/o
 | bins above half / all of the published uncertainty | 2 / 0 | 12 / 4 | 29 / 15 |
 | largest change, in published uncertainties | -0.58 | -2.00 | -2.62 |
 
-R: selected muon-neutrino CC events outside the phase space count as signal, not as background. N: the efficiency counts selected events wherever they are reconstructed.
+R: selected muon-neutrino CC events outside the phase space count as signal, not as background, if their true muon pT and p|| lie in the reported range. N: the efficiency counts selected events wherever they are reconstructed.
 
 ## Where, for the 2D unfolding
 - It moves down in every p|| column, by 0.1% to 1.0% below 10 GeV/c and by 1.4% to 2.0% above.
