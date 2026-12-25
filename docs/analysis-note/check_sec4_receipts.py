@@ -494,7 +494,7 @@ EVW5D_CLAIMS = (
      "The flux enters as a single integrated value,",
      lambda d, s: max(f := d["constants"]["flux_per_m2_per_POT_by_pt_bin"]) - min(f) <= 1e-15 * max(f)),
     ("EVW5D: the rows outside the grid are those with an undefined true q3 or W (sentinel trace #1974; muon limits are the grid's edges)",
-     "have an undefined true $q_3$ or $W$ and enter no cell integral.", evw5d_undefined_truth),
+     "have an undefined true $q_3$ or $W$ and enter no cell integral:", evw5d_undefined_truth),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
      "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
@@ -5361,8 +5361,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
-CPUB_SHA = "6b58a0bf4259d981d885333e82d45f9fb8688d41ce9e7335ce63de66d4c799fd"
-CPUB_NSITES = 2587
+# 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel). Was 6b58a0bf, 2587.
+CPUB_SHA = "b69c3d6cba454d0f8a41fde6071b7222aa1f08d1ec462f43e493165eb7ec2175"
+CPUB_NSITES = 2589
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -5621,8 +5622,8 @@ CHECKS = [
      "round"),
     ("EVW2D re-histogram on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
      "appD_reproducibility.tex",
-     r"Histogrammed on the \$p_T\$ edges of Ref\.~\\cite\{MINERvA:2021owq\}, they reproduce the unfolding on those edges that the "
-     r"central-value comparisons of Sec\.~\\ref\{sec:results-xsec\} use, to \\num\{([0-9.]+)e-12\}\.",
+     r"Histogrammed on the \$p_T\$ edges of Ref\.~\\cite\{MINERvA:2021owq\}, they reproduce the separate 2D unfolding on those edges, "
+     r"which Sec\.~\\ref\{sec:results-xsec\} compares with our result, to \\num\{([0-9.]+)e-12\}\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
     # Retired 2026-12-07: the Sec. 1.2 release-paragraph row. Ben's Sec. 1 (9a7efa4) prints no number there; the row
@@ -7249,7 +7250,7 @@ S5R_CLAIMS = (
      "between the two results is not known: Sec. 5.1's sentence; R10-4's quad4 design)",
      "These are not statistical pulls (Sec.~\\ref{sec:results-compare}).}", _q8_pulls),
     ("S5R-48 Sec. 5.1: closer to Ref. [7] than to the prior in all the bins of the two projections (comparison.json closer_of_30 = 30)",
-     "In all $\\fvval{vp-slices-closer}$ $p_T$ and $p_\\parallel$ bins, our result is closer to Ref.~\\cite{MINERvA:2021owq} than to "
+     "In all $\\fvval{vp-slices-closer}$ bins of the separate $p_T$ and $p_\\parallel$ spectra, our result is closer to Ref.~\\cite{MINERvA:2021owq} than to "
      "the prior.", _slices_closer),
     ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (make_marks.py, drop_label.py; installed figure 4dfe127e)",
      "Open triangles mark where our result is less accurate than the separate 2D unfolding in \\SI{135}{MeV} pseudo-experiments.}", _four_way),
@@ -7744,6 +7745,29 @@ def _tilt139() -> bool:
             and (f"{100 * abs(mean['mean']):.1f}", f"{abs(b['z'][15]):.1f}") == ("13.0", "1.5") and max(top["nominal", m] for m in ("with", "without")) <= 0.01
             and (f"{a['chi2']:.1f}", f"{a['probability']:.1e}", f"{top['tilt', 'without']:.2f}") == ("57.0", "1.7e-06", "1.57")
             and (f"{b['chi2']:.1f}", f"{b['probability']:.2f}", f"{top['tilt', 'with']:.2f}") == ("22.9", "0.12", "1.50"))
+
+
+IMD_VERDICT = ("sentinel-trace-20261210/imd-query/run-20261210/VERDICT.md", "c00fbb283c85bbe07469a8fe41f8b401d7ce1f9a375d1657020b7ae79d8209ab")
+
+
+def _undefined_kinds() -> bool:
+    """The 2,801 events with no q3 or W: the 1,327 without q3 are inverse muon decays (GENIE's own mode and target, read on 2026-12-10), the 1,474 without W have a negative W^2."""
+    raw = (STATE / IMD_VERDICT[0]).read_bytes()
+    d = evw5d_sentinel()
+    return (hashlib.sha256(raw).hexdigest() == IMD_VERDICT[1] and b"## Verdict: the 1,327 q3-undefined rows are inverse muon decay" in raw
+            and (d["q3"], d["W"], d["both"]) == (1327, 1474, 0))
+
+
+def _tier1_is_2d() -> bool:
+    """The file behind App. D's 5.1e-12 (Tier 1's er.root, regenA's input) is the separate 2D unfolding of version 2's four-way comparison."""
+    four = v2rec("four")["inputs_sha256"]["separate_2d"]
+    return four.startswith("5171c7b8") and "E: tier1/units_e/er.root (5171c7b8)." in evw2d()["code"]["regenA"]
+
+
+def _gibuu_range() -> bool:
+    """GiBUU's sample ends at 20 GeV, and the aggregate over p_par 1.5 to 4.5 and above has the same limit."""
+    d = _json((STATE / "measurement-paper/5d-community-20261024/fd/readout/fd_gibuu_enu_aggregate.json").read_text())
+    return d["e_cut_gev"] == 20 and all(x["pz_1.5_4.5"]["share_E_gt_20"] < 0.01 < 0.1 < x["pz_4.5_60"]["share_E_gt_20"] for x in d["generators"].values())
 
 
 def _gen139() -> bool:
@@ -8251,6 +8275,14 @@ FOLD_CLAIMS = (
     ("E3b Sec. 4.1: 40 pseudo-experiments, and every cell within one hundredth of its reported uncertainty (prior-tilt's result.json)", "sec4_closure.tex",
      "Averaged over 40 pseudo-experiments, each of the sixteen reporting cells differs from the truth by less than one hundredth of its measurement uncertainty.", _prior139),
     # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
+    ("AGY-A Sec. 5.3: GiBUU's sample ends at a neutrino energy, not at a muon momentum (fd_gibuu_enu_aggregate.json)", "sec5_xsec.tex",
+     "is generated on carbon and only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it only below $p_\\parallel=\\fvval{h2-mid-pz}~\\mathrm{GeV}/c$, in eight cells holding", _gibuu_range),
+    ("AGY-B App. D: what the 2801 events without q3 or W are (populations-console.txt; VERDICT.md)", "appD_reproducibility.tex",
+     "\\num{2801} have an undefined true $q_3$ or $W$ and enter no cell integral: \\num{1327} are inverse muon decays on atomic electrons, which have no $q_3$ here, and \\num{1474} have a negative $W^2$.", _undefined_kinds),
+    ("AGY-C App. D: the muon-only weights reproduce the separate 2D unfolding (er.root 5171c7b8 in both records)", "appD_reproducibility.tex",
+     "they reproduce the separate 2D unfolding on those edges, which Sec.~\\ref{sec:results-xsec} compares with our result, to \\num{5.1e-12}.", _tier1_is_2d),
+    ("AGY-G Sec. 5.1: 42 of the 205 bins beyond the uncertainty of Ref. [7], as in Sec. 1 (four-results.json, recounted)", "sec5_xsec.tex",
+     "Bin by bin, $\\fvval{vp-bins10}\\%$ of the 205 bins are within $10\\%$, and 42 differ by more than the uncertainty of Ref.~\\cite{MINERvA:2021owq}.", lambda: _v2_beyond({})),
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
      "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
     ("FOLD-17 Sec. 5.1, generated: \"differs by no more than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
@@ -9776,6 +9808,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
+            ("AGY-A", S5, "only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it", "only up to $E_\\nu=50~\\mathrm{GeV}$, so we compare it"),
+            ("AGY-B", "appD_reproducibility.tex", "\\num{1327} are inverse", "\\num{1474} are inverse"), ("AGY-B", "appD_reproducibility.tex", "have a negative $W^2$", "have no $W$ on record"),
+            ("AGY-C", "appD_reproducibility.tex", "reproduce the separate 2D unfolding on", "reproduce our result on"), ("AGY-G", S5, "and 42 differ by more", "and 24 differ by more"),
             ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
              "larger than the statistical uncertainties allow. ", ""),
@@ -9997,7 +10032,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-41", S5, "Lower panel: our result and its uncertainty, divided by each prediction.}", "}"),
               ("S5R-41", S5, "in units of $10^{-38}\\,\\mathrm{cm}^2$ per GeV per nucleon.",
                "in units of $10^{-39}\\,\\mathrm{cm}^2$ per GeV per nucleon."),
-              ("S5R-48", S5, "bins, our result is closer to Ref.~\\cite{MINERvA:2021owq} than to the prior.",
+              ("S5R-48", S5, "spectra, our result is closer to Ref.~\\cite{MINERvA:2021owq} than to the prior.",
                "bins, our result is closer to the prior than to Ref.~\\cite{MINERvA:2021owq}."),
               ("S5R-48", VN, "{fv@vp-slices-closer}{30}", "{fv@vp-slices-closer}{29}"),
               ("S5R-49", SD, "Open triangles mark where our result is less accurate", "Open triangles mark where our result is more accurate"),

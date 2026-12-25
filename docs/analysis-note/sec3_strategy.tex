@@ -38,7 +38,7 @@ For a truth bin $i$, let $U_i$ be the unfolded yield. We obtain the flux-average
   \sigma_i = \frac{U_i}{\Phi N_{\mathrm{nuc}}N_{\mathrm{POT}}} .
   \label{eq:flux-averaged-cross-section}
 \end{equation}
-Here $N_{\mathrm{nuc}}$ is the fiducial nucleon count and $N_{\mathrm{POT}}$ is the analyzed exposure. We divide every bin by the same constrained flux integral $\Phi$ over $0<E_\nu<\SI{100}{GeV}$, \SI{6.243e-8}{cm^{-2}} per POT. The sum $U_i$ includes reweighted signal events missed by the selection. The truth-sample completeness factor is unity for the 2D extraction. Appendix~\ref{app:result-package} describes the stored fine-cell completeness for the five-observable result. The cross-section density is $\sigma_i$ divided by the product of its bin widths.
+Here $N_{\mathrm{nuc}}$ is the fiducial nucleon count and $N_{\mathrm{POT}}$ is the analyzed exposure. We divide every bin by the same constrained flux integral $\Phi$ over $0<E_\nu<\SI{100}{GeV}$, \SI{6.243e-8}{cm^{-2}} per POT. The sum $U_i$ includes reweighted signal events missed by the selection. The truth-sample completeness factor, the simulated signal weight in a bin that enters the unfolding as a fraction of that in the full truth sample, is unity for the 2D extraction. Appendix~\ref{app:result-package} describes the stored fine-cell completeness for the five-observable result. The cross-section density is $\sigma_i$ divided by the product of its bin widths.
 % Check stage (2026-11-21): nd-unfolding/xsec_nd.py (flux per p_T bin, broadcast over every other axis) and
 % docs/orchestration/state/s5p/gen5d/README-gen5d-fluxfix.md:74 (Phi_t = 6.243343e-4 m^-2/POT = hFluxCV, every p_T bin equal).
 
