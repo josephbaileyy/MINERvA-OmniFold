@@ -421,7 +421,8 @@ class Refusals(unittest.TestCase):
         rc, out, err, where = call(name, **more)
         self.assertEqual((rc, out, where.exists()), (2, "", False), err)
         self.assertRegex(err, rf"\AREFUSED: [^\n]*{text}[^\n]*\n\Z")
-        self.assertNotRegex(err.replace("139.57", "").replace("1.0", ""), r"\d\.\d|\de[-+]?\d", "a number of the result in a refusal")
+        said = err.replace(str(H.ROOT), "")  # the random name of the test's folder can look like a number, such as 3e8
+        self.assertNotRegex(said.replace("139.57", "").replace("1.0", ""), r"\d\.\d|\de[-+]?\d", "a number of the result in a refusal")
 
     # the list
     def test_the_list(self):
