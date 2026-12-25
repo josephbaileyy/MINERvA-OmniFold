@@ -5361,9 +5361,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
-# 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "952ea08a03f8f3fffded3b28a9f72fcd8f0ca9d098c6cf4764570281345631c9"
-CPUB_NSITES = 2591
+# 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
+CPUB_SHA = "71f0ffec7468ff4402197694b41f4dd11984c3e683cfad4dc5b6d99dbb620f50"
+CPUB_NSITES = 2593
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7454,11 +7454,11 @@ def _q3_no_trend() -> bool:
     """tier3-design's rule in make_values_projection.py, fixed before the values were known, finds no clear trend with q3 at 0.4 <= E_avail < 0.8 GeV."""
     import make_values_projection as mvp
     h = mvp.hadronic(v2rec("projection")["views"])
-    return h["vp-WORD-q3-trend"] == "with no clear trend" and h["vp-WORD-q3-size"] == "smaller than its uncertainty"
+    return h["vp-WORD-q3-trend"] == "with no clear trend" and h["vp-WORD-q3-size"] == "about as large as its uncertainty"
 
 
 def _q3_small_rise(d: dict) -> dict:
-    """A planted record: the last q3 bin at 0.4 <= E_avail < 0.8 GeV has a tenth of its uncertainty, so the rise is larger than its uncertainty, but the step before it still goes down."""
+    """A planted record: the last q3 bin at 0.4 <= E_avail < 0.8 GeV has a tenth of its uncertainty, so the rise to it is much larger than its uncertainty, but the step before it still goes down."""
     import copy
     d = copy.deepcopy(d)
     x = d["views"]["J-Eav-q3"]
@@ -8301,7 +8301,7 @@ FOLD_CLAIMS = (
     ("AGY-23 App. D: no bin of the three one-dimensional spectra is too low (the table's own refusal)", "appD_reproducibility.tex",
      "In these three spectra, the count of every bin is above its limit, so none is too low.", lambda: bool(_hc_single_table())),
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
-     "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$: its central value rises from \\fvval{vp-q3-r-low} to \\fvval{vp-q3-r-high}, but the rise is smaller than its uncertainty.", _q3_no_trend),
+     "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$: its central value rises from \\fvval{vp-q3-r-low} at $\\fvval{vp-q3-bin-low}$ to \\fvval{vp-q3-r-high} at $\\fvval{vp-q3-bin-high}$, but this rise is about as large as its uncertainty.", _q3_no_trend),
     ("FOLD-17 Sec. 5.1, generated: \"differs by no more than the limits\", not \"agrees\" (changed because of this result)", "values_note.tex",
      "Our result differs from the separate 2D unfolding by no more than the limits we set in advance.", _fold_misfit),
 )
@@ -9824,7 +9824,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
-            ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"), ("FOLD-34", S5, "but the rise is smaller than its uncertainty", "and the rise is larger than its uncertainty"),
+            ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"), ("FOLD-34", S5, "but this rise is about as large as its uncertainty", "but this rise is smaller than its uncertainty"),
             ("AGY-9", "sec3_strategy.tex", "IBU with five or ten iterations has", "IBU with ten iterations has"), ("AGY-23", "appD_reproducibility.tex", "is above its limit, so none is too low", "is below its limit"),
             ("AGY-A", S5, "only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it", "only up to $E_\\nu=50~\\mathrm{GeV}$, so we compare it"),
             ("AGY-B", "appD_reproducibility.tex", "\\num{1327} are inverse", "\\num{1474} are inverse"), ("AGY-B", "appD_reproducibility.tex", "have a negative $W^2$", "have no $W$ on record"),
@@ -9928,7 +9928,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "verdict": "exceeds", "probability": 0.004} for y in x["grades"]]} if x["name"] == "nuwro_cv" else x for x in d["truths"]]}, "NuWro is flagged too"),
             ("TILT-7", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [0.02, *y["z"][1:]]} for y in x["grades"]]} if x["name"] == "mnvtune_v1" else x for x in d["truths"]]}, "the prior's second test 0.02 off"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [*y["z"][:9], 2.5, *y["z"][10:]]} for y in x["grades"]]} if x["name"] == "gibuu_cv" else x for x in d["truths"]]}, "a third cell beyond the limit"),
-            ("FOLD-34", "projection", q3_rise, "a clear rise with q3"), ("FOLD-34", "projection", _q3_small_rise, "a rise larger than its uncertainty"),
+            ("FOLD-34", "projection", q3_rise, "a clear rise with q3"), ("FOLD-34", "projection", _q3_small_rise, "a rise much larger than its uncertainty"),
             ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
             ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),
             ("BIAS-4", "bias-second", lambda t: t.replace("A7_nuwro       14  0 1.813", "A7_nuwro       14  1 2.013", 1), "a bin beyond the limit by the first count"),

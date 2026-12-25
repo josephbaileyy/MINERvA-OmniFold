@@ -317,9 +317,18 @@ def hadronic(views: dict) -> dict:
     clear = abs(x[-1] - x[0]) > 2 * math.sqrt(max(0.0, a * a + b * b - 2 * rho * a * b))
     v["vp-q3-r-low"], v["vp-q3-r-low-unc"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}"
     # the size of the rise beside its uncertainty: added on 2026-12-25, after the values were seen, on the director's word; the rule above is unchanged
-    rise, unc = x[-1] - x[0], math.sqrt(max(0.0, a * a + b * b - 2 * rho * a * b))
-    v["vp-q3-r-high"], v["vp-q3-rise"], v["vp-q3-rise-unc"] = f"{x[-1]:.2f}", f"{rise:.2f}", f"{unc:.2f}"
-    v["vp-WORD-q3-size"] = "no rise" if rise <= 0 else "smaller than its uncertainty" if rise < unc else "not smaller than its uncertainty"
+    # (review, the same day: the last bins may print the same ratio, so the rise is taken to each of them, and the range they cover is named)
+    top = len(x) - 1
+    while top > 1 and f"{x[top - 1]:.2f}" == f"{x[-1]:.2f}":
+        top -= 1
+    size = []
+    for k in range(top, len(x)):
+        c = views["J-Eav-q3"]["correlation"][at[0]][views["J-Eav-q3"]["cells"].index(21 + filled[k])]
+        size.append((x[k] - x[0]) / math.sqrt(a * a + row[k][1] ** 2 - 2 * c * a * row[k][1]))
+    v["vp-q3-r-high"], v["vp-q3-bin-high"] = f"{x[-1]:.2f}", interval("q_3", Q3[filled[top]], Q3[filled[-1] + 1], "GeV") + "/c"
+    v["vp-q3-rise-min"], v["vp-q3-rise-max"] = f"{min(size):.2f}", f"{max(size):.2f}"                      # in units of its uncertainty
+    v["vp-WORD-q3-size"] = ("no rise" if min(size) <= 0 else "about as large as its uncertainty" if 0.5 <= min(size) and max(size) <= 1.5
+                            else "small beside its uncertainty" if max(size) < 0.5 else "large beside its uncertainty" if min(size) > 1.5 else "not the same in all of these bins")
     v["vp-WORD-q3-trend"] = "and rises from there" if rises and clear else "and falls from there" if falls and clear else "with no clear trend"
     r = ratios(views["J-Eav-W"], (7, 6))
     excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
@@ -972,8 +981,18 @@ def self_test() -> int:
         prior(p, "J-Eav-q3", [f / ratios_of_row[c - 21] if 21 <= c < 28 else q for c, f, q in zip(v["cells"], v["f_B"], v["prior_tune_v1"])])
         if rho is not None:
             v["correlation"] = [[1.0 if i == j else rho for j in range(49)] for i in range(49)]
+        return hadronic(p[0]["views"])["vp-WORD-q3-trend"]
+
+    def rise(ratios_of_row, sigma, rho=0.0):              # the same row with these uncertainties of its ratios and this correlation
+        p = made_up()
+        v = views(p, "J-Eav-q3")
+        prior(p, "J-Eav-q3", [f / ratios_of_row[c - 21] if 21 <= c < 28 else q for c, f, q in zip(v["cells"], v["f_B"], v["prior_tune_v1"])])
+        for k, c in enumerate(v["cells"]):
+            if 21 <= c < 28:
+                v["ratio_to_prior_sigma"][k], v["sigma"][k] = sigma[c - 21], sigma[c - 21] * v["prior_tune_v1"][k]
+        v["correlation"] = [[1.0 if i == j else rho for j in range(49)] for i in range(49)]
         h = hadronic(p[0]["views"])
-        return h["vp-WORD-q3-trend"], h["vp-WORD-q3-size"]
+        return tuple(h[f"vp-{k}"] for k in ("q3-r-low", "q3-r-high", "q3-bin-high", "q3-rise-min", "q3-rise-max", "WORD-q3-size", "WORD-q3-trend"))
     up_a_little = [1.0, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06]
     for row, rho, words, what in (
             ([0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], None, "and rises from there", "every step up, by enough"),
@@ -982,10 +1001,19 @@ def self_test() -> int:
             (up_a_little, None, "with no clear trend", "every step up, but too little in all"),
             (up_a_little, 0.99, "and rises from there", "the same small rise between strongly correlated bins"),
             (up_a_little[::-1], None, "with no clear trend", "every step down, but too little in all")):
-        got, size = trend(row, rho)
-        falling = row[-1] < row[0]
-        say(got == words, f"q3 trend, {what}: '{words}'")
-        say(size == ("no rise" if falling else "not smaller than its uncertainty" if "rises" in words or 0.95 in row else "smaller than its uncertainty"), f"q3 rise, {what}: '{size}'")
+        say(trend(row, rho) == words, f"q3 trend, {what}: '{words}'")
+    last, two, flat = r"q_3\geq2~\mathrm{GeV}/c", r"q_3\geq1.2~\mathrm{GeV}/c", "with no clear trend"
+    for row, sigma, words, what in (                      # 0.1 and 0.1 give 0.1414 on a difference, 0.1 and 0.2 give 0.2236
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.25, 1.2], [0.1] * 7, ("1.00", "1.20", last, "1.41", "1.41", "about as large as its uncertainty", flat), "the last bin not the highest, and between one and two uncertainties up"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 1.2], [0.1] * 5 + [0.2, 0.1], ("1.00", "1.20", two, "0.89", "1.41", "about as large as its uncertainty", flat), "two last bins with one printed ratio"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.3, 1.3], [0.1] * 5 + [0.5, 0.1], ("1.00", "1.30", r"q_3\geq0.8~\mathrm{GeV}/c", "0.59", "2.12", "not the same in all of these bins", flat), "three last bins that differ in size"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 1.05], [0.1] * 7, ("1.00", "1.05", last, "0.35", "0.35", "small beside its uncertainty", flat), "a small rise"),
+            ([1.0, 1.0, 1.0, 1.1, 1.05, 1.2, 1.25], [0.1] * 7, ("1.00", "1.25", last, "1.77", "1.77", "large beside its uncertainty", flat), "a rise beyond the limit"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 0.9], [0.1] * 7, ("1.00", "0.90", last, "-0.71", "-0.71", "no rise", flat), "a last bin below the first")):
+        got = rise(row, sigma)
+        say(got == words, f"q3 rise, {what}: {got}")
+    got = [rise([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 1.1], [0.1] * 7, rho)[3:6] for rho in (0.5, -0.5)]     # 0.1 up; the difference has 0.1, and 0.1732
+    say(got == [("1.00", "1.00", "about as large as its uncertainty"), ("0.58", "0.58", "about as large as its uncertainty")], f"q3 rise, the correlation counts, with its sign: {got}")
     e_low = [views(made_up(), "P-Eav")["f_B"][0], *views(made_up(), "P-Eav")["prior_tune_v1"][1:]]
     peaks = "The available-energy spectrum peaks at low recoil"
     outcomes = (                                                                # {what: (a change, the key, how its text must start)}
