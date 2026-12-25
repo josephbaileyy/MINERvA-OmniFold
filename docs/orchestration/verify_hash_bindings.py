@@ -890,8 +890,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: both OK, nothing removed or repointed: version 2's cpl_block.npz (49d031a7) and vf_block.npz (c3261d16), which the new
 #: closure139-20261222/prior-tilt-result-20261224/result.json names as inputs. The inventory without that file is exactly main's
 #: 570 (digest a325fab1). Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 572
-RECEIPT_BINDING_SHA256 = "d0d03be4b2686c0444495d78ef4ae82812e0ecc9fdd0bd347676923484157d7e"
+#: 572 -> 577, digest d0d03be4 -> 3f338de5 (2026-12-25, note-exec: the design of the joint test at 139.57 MeV). 5 ADDED, all OK,
+#: nothing removed or repointed: shifts-genie_cv.npz (0ee74bfe), shifts-genie_mec.npz (87a11593), shifts-gibuu_cv.npz (3f326a54),
+#: shifts-mnvtune_v1.npz (37970928), shifts-nuwro_cv.npz (af2c8dc4). The inventory without the new files is exactly the one before
+#: (digest d0d03be4). Power-tested: MISMATCH on each of them when its pin is changed, rc 1.
+RECEIPT_BINDING_COUNT = 577
+RECEIPT_BINDING_SHA256 = "3f338de55c096d49ba3a1824da08230f0b6c406c97fe140da796cef493abd640"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
