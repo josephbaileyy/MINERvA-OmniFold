@@ -1,0 +1,254 @@
+{
+ "32 wide cells, w3": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 29,
+  "after": {
+   "1": {
+    "rho": 0.41,
+    "share of the squared error described, %": 70.3,
+    "median error, %": 2.81
+   },
+   "2": {
+    "rho": 0.273,
+    "share of the squared error described, %": 46.1,
+    "median error, %": 3.43
+   },
+   "5": {
+    "rho": 0.198,
+    "share of the squared error described, %": 28.3,
+    "median error, %": 3.52
+   },
+   "10": {
+    "rho": 0.182,
+    "share of the squared error described, %": 23.7,
+    "median error, %": 3.86
+   },
+   "20": {
+    "rho": 0.177,
+    "share of the squared error described, %": 20.0,
+    "median error, %": 4.39
+   },
+   "200": {
+    "rho": 0.158,
+    "share of the squared error described, %": 14.4,
+    "median error, %": 4.33
+   }
+  }
+ },
+ "32 wide cells, gibuu": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 29,
+  "after": {
+   "1": {
+    "rho": 0.364,
+    "share of the squared error described, %": 55.7,
+    "median error, %": 7.94
+   },
+   "2": {
+    "rho": 0.222,
+    "share of the squared error described, %": 25.3,
+    "median error, %": 5.34
+   },
+   "5": {
+    "rho": 0.148,
+    "share of the squared error described, %": 12.7,
+    "median error, %": 5.94
+   },
+   "10": {
+    "rho": 0.133,
+    "share of the squared error described, %": 11.4,
+    "median error, %": 5.87
+   },
+   "20": {
+    "rho": 0.111,
+    "share of the squared error described, %": 9.8,
+    "median error, %": 5.89
+   },
+   "40": {
+    "rho": 0.08,
+    "share of the squared error described, %": 7.3,
+    "median error, %": 5.58
+   }
+  }
+ },
+ "32 wide cells, w1": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 29,
+  "after": {
+   "1": {
+    "rho": 0.35,
+    "share of the squared error described, %": 63.9,
+    "median error, %": 2.62
+   },
+   "2": {
+    "rho": 0.174,
+    "share of the squared error described, %": 23.4,
+    "median error, %": 1.65
+   },
+   "5": {
+    "rho": 0.078,
+    "share of the squared error described, %": 5.6,
+    "median error, %": 1.21
+   },
+   "10": {
+    "rho": 0.06,
+    "share of the squared error described, %": 3.8,
+    "median error, %": 1.23
+   },
+   "20": {
+    "rho": 0.043,
+    "share of the squared error described, %": 2.6,
+    "median error, %": 1.25
+   },
+   "40": {
+    "rho": 0.028,
+    "share of the squared error described, %": 1.6,
+    "median error, %": 1.04
+   }
+  }
+ },
+ "32 wide cells, q3": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 29,
+  "after": {
+   "1": {
+    "rho": 0.555,
+    "share of the squared error described, %": 82.0,
+    "median error, %": 8.86
+   },
+   "2": {
+    "rho": 0.459,
+    "share of the squared error described, %": 71.1,
+    "median error, %": 6.27
+   },
+   "5": {
+    "rho": 0.407,
+    "share of the squared error described, %": 64.4,
+    "median error, %": 5.78
+   },
+   "10": {
+    "rho": 0.402,
+    "share of the squared error described, %": 63.3,
+    "median error, %": 5.61
+   },
+   "20": {
+    "rho": 0.404,
+    "share of the squared error described, %": 63.1,
+    "median error, %": 5.58
+   },
+   "30": {
+    "rho": 0.406,
+    "share of the squared error described, %": 62.4,
+    "median error, %": 5.6
+   }
+  }
+ },
+ "E_avail x W, w3": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 42,
+  "after": {
+   "1": {
+    "rho": 0.744,
+    "share of the squared error described, %": 76.1,
+    "median error, %": 8.13
+   },
+   "2": {
+    "rho": 0.645,
+    "share of the squared error described, %": 63.8,
+    "median error, %": 7.08
+   },
+   "5": {
+    "rho": 0.536,
+    "share of the squared error described, %": 53.1,
+    "median error, %": 5.69
+   },
+   "10": {
+    "rho": 0.492,
+    "share of the squared error described, %": 49.0,
+    "median error, %": 5.37
+   },
+   "20": {
+    "rho": 0.516,
+    "share of the squared error described, %": 48.2,
+    "median error, %": 5.42
+   },
+   "200": {
+    "rho": 0.588,
+    "share of the squared error described, %": 46.3,
+    "median error, %": 6.3
+   }
+  }
+ },
+ "E_avail x W, gibuu": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 42,
+  "after": {
+   "1": {
+    "rho": 0.728,
+    "share of the squared error described, %": 66.9,
+    "median error, %": 14.27
+   },
+   "2": {
+    "rho": 0.668,
+    "share of the squared error described, %": 54.2,
+    "median error, %": 12.37
+   },
+   "5": {
+    "rho": 0.628,
+    "share of the squared error described, %": 49.5,
+    "median error, %": 10.85
+   },
+   "10": {
+    "rho": 0.595,
+    "share of the squared error described, %": 49.1,
+    "median error, %": 9.61
+   },
+   "20": {
+    "rho": 0.552,
+    "share of the squared error described, %": 49.1,
+    "median error, %": 9.11
+   },
+   "40": {
+    "rho": 0.489,
+    "share of the squared error described, %": 48.4,
+    "median error, %": 7.41
+   }
+  }
+ },
+ "E_avail x W, w1": {
+  "reading": "leans after five, and up to 20 iterations don't remove most of it",
+  "cells": 42,
+  "after": {
+   "1": {
+    "rho": 0.788,
+    "share of the squared error described, %": 80.5,
+    "median error, %": 8.77
+   },
+   "2": {
+    "rho": 0.723,
+    "share of the squared error described, %": 69.8,
+    "median error, %": 7.04
+   },
+   "5": {
+    "rho": 0.673,
+    "share of the squared error described, %": 62.6,
+    "median error, %": 6.06
+   },
+   "10": {
+    "rho": 0.639,
+    "share of the squared error described, %": 60.6,
+    "median error, %": 5.66
+   },
+   "20": {
+    "rho": 0.59,
+    "share of the squared error described, %": 59.8,
+    "median error, %": 4.95
+   },
+   "40": {
+    "rho": 0.502,
+    "share of the squared error described, %": 57.9,
+    "median error, %": 3.81
+   }
+  }
+ }
+}

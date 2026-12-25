@@ -11256,6 +11256,32 @@ docs/orchestration/state/inelastic-high-region-20261011/review/rev1.py	tracked	M
 docs/orchestration/state/inelastic-high-region-20261011/review/rev2.py	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		generated		exact-path-only	yes
 docs/orchestration/state/inelastic-high-region-20261011/review/rev3.py	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		generated		exact-path-only	yes
 docs/orchestration/state/inelastic-high-region-20261011/review/rev4.py	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/B1-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/B1-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/BIN-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/C1-NOTE-BEFORE-COUNTS.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/C1-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/C1-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/I1-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/I23-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/I23-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/ITER-CHECK-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/ITER-CHECK-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/README.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/b1-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/b1.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/bins-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/bins.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/c1-control.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/c1-counts.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/find_c.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/i2-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/i23.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/i3-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/iter-check-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/iter_check.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/test_find_c.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/test_i23.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/k0r2-bootstrap-array-active-57527866.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/k0r2-combine-job-active-57527875.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/k0r2-detector-array-active-57527870.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
@@ -50531,6 +50557,7 @@ docs/orchestration/state/v2-20261130/sec2-merge139-20261223/run.txt	tracked	MACH
 docs/orchestration/state/v2-20261130/sec2-merge139-20261223/sec2_merge_139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/ENTRY-FULL.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/step1-range-20261224/RESULT-count.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/RESULT-runs.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/RESULT-sensitivity.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/RULES-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
