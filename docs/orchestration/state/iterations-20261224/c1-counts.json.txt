@@ -1,0 +1,1421 @@
+{
+ "schema": "science-c1/1",
+ "reading": "can't tell",
+ "invisible in the control, so not excluded": [
+  "both"
+ ],
+ "control": {
+  "eavail": "found, but also: q0",
+  "q0": "found, but also: eavail",
+  "both": "invisible"
+ },
+ "fineness 2": {
+  "none +0.00": {
+   "Q": 2303.7,
+   "X": {
+    "E_avail x W": 2131.2,
+    "q3": 70.7,
+    "sixteen cells": 39.3,
+    "muon bins": 62.5
+   },
+   "fits": false,
+   "Q after every round": [
+    169994.8,
+    159397.2,
+    3041.8,
+    2960.8,
+    2888.6,
+    2888.2,
+    2820.0,
+    2708.3,
+    2616.8,
+    2391.6,
+    2303.8,
+    2303.7,
+    2303.7
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.42
+   ],
+   "share outside 1/3 to 3, %": 10.262,
+   "Q from 1 and from a random start": [
+    2303.7,
+    2625.2
+   ],
+   "seconds": 111,
+   "gain": 0.0
+  },
+  "eavail -0.02": {
+   "Q": 8879.5,
+   "X": {
+    "E_avail x W": 7256.5,
+    "q3": 234.3,
+    "sixteen cells": 622.5,
+    "muon bins": 766.2
+   },
+   "fits": false,
+   "Q after every round": [
+    185292.7,
+    131282.9,
+    8928.8,
+    8888.1,
+    8879.5
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.9
+   ],
+   "share outside 1/3 to 3, %": 11.791,
+   "seconds": 67,
+   "gain": -2.854
+  },
+  "eavail +0.02": {
+   "Q": 749.4,
+   "X": {
+    "E_avail x W": 668.8,
+    "q3": 46.9,
+    "sixteen cells": 25.8,
+    "muon bins": 8.0
+   },
+   "fits": false,
+   "Q after every round": [
+    158380.9,
+    128296.8,
+    1162.0,
+    1109.3,
+    1066.1,
+    1029.4,
+    997.5,
+    969.1,
+    943.5,
+    939.5,
+    913.7,
+    877.1,
+    846.7,
+    780.8,
+    749.4,
+    749.4,
+    749.4
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.01
+   ],
+   "share outside 1/3 to 3, %": 8.222,
+   "Q from 1 and from a random start": [
+    749.4,
+    749.4
+   ],
+   "seconds": 140,
+   "gain": 0.675
+  },
+  "eavail -0.05": {
+   "Q": 33390.1,
+   "X": {
+    "E_avail x W": 25253.5,
+    "q3": 1315.6,
+    "sixteen cells": 4406.4,
+    "muon bins": 2414.6
+   },
+   "fits": false,
+   "Q after every round": [
+    219914.6,
+    137661.5,
+    33836.0,
+    33522.6,
+    33390.1
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    7.36
+   ],
+   "share outside 1/3 to 3, %": 12.981,
+   "seconds": 24,
+   "gain": -13.494
+  },
+  "eavail +0.05": {
+   "Q": 1967.3,
+   "X": {
+    "E_avail x W": 1210.4,
+    "q3": 349.5,
+    "sixteen cells": 395.7,
+    "muon bins": 11.8
+   },
+   "fits": false,
+   "Q after every round": [
+    160173.7,
+    88937.9,
+    13501.5,
+    11118.9,
+    9002.2,
+    7929.9,
+    5249.0,
+    1970.5,
+    1967.4,
+    1967.3
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    9.0
+   ],
+   "share outside 1/3 to 3, %": 3.759,
+   "seconds": 45,
+   "gain": 0.146
+  },
+  "eavail -0.10": {
+   "Q": 126452.4,
+   "X": {
+    "E_avail x W": 92047.2,
+    "q3": 2679.0,
+    "sixteen cells": 24074.2,
+    "muon bins": 7652.0
+   },
+   "fits": false,
+   "Q after every round": [
+    408899.9,
+    133917.1,
+    131115.4,
+    127952.4,
+    126455.3,
+    126452.9,
+    126452.4
+   ],
+   "ended": "slow",
+   "largest jump": 2.001,
+   "product, smallest and largest": [
+    0.11,
+    9.0
+   ],
+   "share outside 1/3 to 3, %": 13.811,
+   "seconds": 27,
+   "gain": -53.891
+  },
+  "eavail +0.10": {
+   "Q": 24647.3,
+   "X": {
+    "E_avail x W": 15836.2,
+    "q3": 1755.4,
+    "sixteen cells": 6366.2,
+    "muon bins": 689.6
+   },
+   "fits": false,
+   "Q after every round": [
+    256753.5,
+    30256.9,
+    30005.9,
+    29452.9,
+    28623.9,
+    28011.7,
+    26701.3,
+    24665.2,
+    24650.7,
+    24647.3
+   ],
+   "ended": "slow",
+   "largest jump": 2.001,
+   "product, smallest and largest": [
+    0.12,
+    9.0
+   ],
+   "share outside 1/3 to 3, %": 6.62,
+   "seconds": 44,
+   "gain": -9.699
+  },
+  "q0 -0.02": {
+   "Q": 725.7,
+   "X": {
+    "E_avail x W": 654.6,
+    "q3": 42.1,
+    "sixteen cells": 20.9,
+    "muon bins": 8.1
+   },
+   "fits": false,
+   "Q after every round": [
+    160987.7,
+    139058.8,
+    1406.9,
+    1317.8,
+    1243.7,
+    1181.7,
+    1127.9,
+    1080.4,
+    1079.8,
+    1039.6,
+    975.0,
+    937.0,
+    852.6,
+    725.8,
+    725.7,
+    725.7
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.89
+   ],
+   "share outside 1/3 to 3, %": 8.066,
+   "Q from 1 and from a random start": [
+    725.7,
+    725.7
+   ],
+   "seconds": 153,
+   "gain": 0.685
+  },
+  "q0 +0.02": {
+   "Q": 8143.4,
+   "X": {
+    "E_avail x W": 6729.7,
+    "q3": 220.8,
+    "sixteen cells": 541.5,
+    "muon bins": 651.4
+   },
+   "fits": false,
+   "Q after every round": [
+    182910.5,
+    139341.7,
+    8253.1,
+    8213.4,
+    8143.4
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.18
+   ],
+   "share outside 1/3 to 3, %": 11.3,
+   "seconds": 23,
+   "gain": -2.535
+  },
+  "q0 -0.05": {
+   "Q": 1724.2,
+   "X": {
+    "E_avail x W": 1134.8,
+    "q3": 304.2,
+    "sixteen cells": 273.5,
+    "muon bins": 11.7
+   },
+   "fits": false,
+   "Q after every round": [
+    212962.6,
+    2672.4,
+    2562.0,
+    2475.0,
+    2402.1,
+    2338.6,
+    2281.5,
+    2229.8,
+    2181.9,
+    2136.9,
+    2134.5,
+    2085.0,
+    2012.8,
+    1964.1,
+    1848.6,
+    1728.5,
+    1724.3,
+    1724.2
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    9.0
+   ],
+   "share outside 1/3 to 3, %": 4.995,
+   "seconds": 67,
+   "gain": 0.252
+  },
+  "q0 +0.05": {
+   "Q": 28439.1,
+   "X": {
+    "E_avail x W": 21220.6,
+    "q3": 1219.7,
+    "sixteen cells": 3598.3,
+    "muon bins": 2400.5
+   },
+   "fits": false,
+   "Q after every round": [
+    214195.8,
+    152099.4,
+    28907.3,
+    28624.5,
+    28439.1
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    7.74
+   ],
+   "share outside 1/3 to 3, %": 10.512,
+   "seconds": 19,
+   "gain": -11.345
+  },
+  "q0 -0.10": {
+   "Q": 25351.4,
+   "X": {
+    "E_avail x W": 17676.7,
+    "q3": 1845.5,
+    "sixteen cells": 5162.4,
+    "muon bins": 666.8
+   },
+   "fits": false,
+   "Q after every round": [
+    282981.2,
+    31362.0,
+    30848.9,
+    30774.9,
+    30278.4,
+    29435.9,
+    28901.1,
+    26905.5,
+    25354.2,
+    25351.5,
+    25351.4
+   ],
+   "ended": "slow",
+   "largest jump": 2.001,
+   "product, smallest and largest": [
+    0.12,
+    9.0
+   ],
+   "share outside 1/3 to 3, %": 6.263,
+   "seconds": 47,
+   "gain": -10.005
+  },
+  "q0 +0.10": {
+   "Q": 91631.3,
+   "X": {
+    "E_avail x W": 68803.8,
+    "q3": 1810.9,
+    "sixteen cells": 15443.5,
+    "muon bins": 5573.1
+   },
+   "fits": false,
+   "Q after every round": [
+    376880.5,
+    103888.2,
+    102370.6,
+    100248.6,
+    91633.4,
+    91631.3,
+    91631.3
+   ],
+   "ended": "slow",
+   "largest jump": 2.001,
+   "product, smallest and largest": [
+    0.11,
+    9.0
+   ],
+   "share outside 1/3 to 3, %": 11.6,
+   "seconds": 26,
+   "gain": -38.776
+  },
+  "both -0.02": {
+   "Q": 2526.4,
+   "X": {
+    "E_avail x W": 2340.2,
+    "q3": 73.1,
+    "sixteen cells": 43.7,
+    "muon bins": 69.4
+   },
+   "fits": false,
+   "Q after every round": [
+    173281.5,
+    144897.6,
+    3020.9,
+    2967.6,
+    2923.0,
+    2882.8,
+    2846.5,
+    2813.5,
+    2808.9,
+    2771.2,
+    2766.8,
+    2622.7,
+    2526.4,
+    2526.4,
+    2526.4
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.07
+   ],
+   "share outside 1/3 to 3, %": 9.927,
+   "seconds": 66,
+   "gain": -0.097
+  },
+  "both +0.02": {
+   "Q": 2227.9,
+   "X": {
+    "E_avail x W": 2071.3,
+    "q3": 62.0,
+    "sixteen cells": 38.5,
+    "muon bins": 56.1
+   },
+   "fits": false,
+   "Q after every round": [
+    167598.7,
+    127821.5,
+    81321.6,
+    78426.6,
+    2325.9,
+    2227.9,
+    2227.9,
+    2227.9
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.75
+   ],
+   "share outside 1/3 to 3, %": 10.141,
+   "seconds": 40,
+   "gain": 0.033
+  },
+  "both -0.05": {
+   "Q": 3333.7,
+   "X": {
+    "E_avail x W": 2900.5,
+    "q3": 82.3,
+    "sixteen cells": 139.6,
+    "muon bins": 211.3
+   },
+   "fits": false,
+   "Q after every round": [
+    182243.9,
+    132841.3,
+    3369.9,
+    3361.1,
+    3333.7
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.22
+   ],
+   "share outside 1/3 to 3, %": 10.642,
+   "seconds": 23,
+   "gain": -0.447
+  },
+  "both +0.05": {
+   "Q": 2362.8,
+   "X": {
+    "E_avail x W": 2208.5,
+    "q3": 62.5,
+    "sixteen cells": 42.4,
+    "muon bins": 49.4
+   },
+   "fits": false,
+   "Q after every round": [
+    169240.4,
+    163043.4,
+    2745.2,
+    2699.8,
+    2654.1,
+    2593.1,
+    2558.4,
+    2461.4,
+    2362.8,
+    2362.8,
+    2362.8
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.92
+   ],
+   "share outside 1/3 to 3, %": 10.214,
+   "seconds": 43,
+   "gain": -0.026
+  },
+  "both -0.10": {
+   "Q": 5006.3,
+   "X": {
+    "E_avail x W": 4676.0,
+    "q3": 82.2,
+    "sixteen cells": 123.0,
+    "muon bins": 125.1
+   },
+   "fits": false,
+   "Q after every round": [
+    261746.5,
+    8040.7,
+    7438.2,
+    7400.9,
+    6514.3,
+    5008.3,
+    5006.3,
+    5006.3
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.15
+   ],
+   "share outside 1/3 to 3, %": 9.785,
+   "seconds": 27,
+   "gain": -1.173
+  },
+  "both +0.10": {
+   "Q": 3076.8,
+   "X": {
+    "E_avail x W": 2909.3,
+    "q3": 63.4,
+    "sixteen cells": 56.9,
+    "muon bins": 47.1
+   },
+   "fits": false,
+   "Q after every round": [
+    181444.8,
+    166679.6,
+    4161.7,
+    4035.8,
+    4025.4,
+    3907.1,
+    3726.3,
+    3589.9,
+    3235.2,
+    3076.8,
+    3076.8
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.53
+   ],
+   "share outside 1/3 to 3, %": 9.723,
+   "seconds": 43,
+   "gain": -0.336
+  },
+  "muon -0.01": {
+   "Q": 2339.1,
+   "X": {
+    "E_avail x W": 2166.0,
+    "q3": 70.0,
+    "sixteen cells": 38.6,
+    "muon bins": 64.5
+   },
+   "fits": false,
+   "Q after every round": [
+    177747.8,
+    157787.8,
+    3176.5,
+    3076.7,
+    3074.6,
+    3012.8,
+    2881.5,
+    2791.1,
+    2482.3,
+    2339.2,
+    2339.1,
+    2339.1
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    7.18
+   ],
+   "share outside 1/3 to 3, %": 10.396,
+   "seconds": 46,
+   "gain": -0.015
+  },
+  "muon +0.01": {
+   "Q": 2267.4,
+   "X": {
+    "E_avail x W": 2094.1,
+    "q3": 70.7,
+    "sixteen cells": 41.3,
+    "muon bins": 61.3
+   },
+   "fits": false,
+   "Q after every round": [
+    165650.7,
+    154874.2,
+    3349.8,
+    3230.4,
+    3223.3,
+    3088.0,
+    2901.1,
+    2735.4,
+    2413.6,
+    2267.5,
+    2267.4,
+    2267.4
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.54
+   ],
+   "share outside 1/3 to 3, %": 9.847,
+   "seconds": 47,
+   "gain": 0.016
+  },
+  "muon -0.02": {
+   "Q": 2397.8,
+   "X": {
+    "E_avail x W": 2222.8,
+    "q3": 67.6,
+    "sixteen cells": 38.4,
+    "muon bins": 69.0
+   },
+   "fits": false,
+   "Q after every round": [
+    187053.7,
+    156918.9,
+    3937.3,
+    3864.2,
+    3622.8,
+    3560.9,
+    2806.3,
+    2398.0,
+    2397.8,
+    2397.8
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    7.79
+   ],
+   "share outside 1/3 to 3, %": 10.609,
+   "seconds": 39,
+   "gain": -0.041
+  },
+  "muon +0.02": {
+   "Q": 2255.4,
+   "X": {
+    "E_avail x W": 2081.7,
+    "q3": 71.4,
+    "sixteen cells": 40.3,
+    "muon bins": 62.0
+   },
+   "fits": false,
+   "Q after every round": [
+    164807.2,
+    144355.4,
+    4926.5,
+    4523.3,
+    4018.8,
+    3672.7,
+    2757.2,
+    2255.4,
+    2255.4,
+    2255.4
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.24
+   ],
+   "share outside 1/3 to 3, %": 9.631,
+   "seconds": 40,
+   "gain": 0.021
+  },
+  "spread +0.05": {
+   "Q": 2317.3,
+   "X": {
+    "E_avail x W": 2147.3,
+    "q3": 68.8,
+    "sixteen cells": 38.3,
+    "muon bins": 62.9
+   },
+   "fits": false,
+   "Q after every round": [
+    168752.5,
+    155225.9,
+    3103.7,
+    3016.2,
+    3011.0,
+    2927.1,
+    2800.2,
+    2707.3,
+    2442.0,
+    2317.4,
+    2317.3,
+    2317.3
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.7
+   ],
+   "share outside 1/3 to 3, %": 10.418,
+   "seconds": 45,
+   "gain": -0.006
+  },
+  "spread +0.10": {
+   "Q": 2380.6,
+   "X": {
+    "E_avail x W": 2216.4,
+    "q3": 62.5,
+    "sixteen cells": 38.2,
+    "muon bins": 63.5
+   },
+   "fits": false,
+   "Q after every round": [
+    168717.1,
+    160535.0,
+    3476.9,
+    3425.0,
+    3279.6,
+    3075.4,
+    2900.2,
+    2496.9,
+    2381.0,
+    2380.6,
+    2380.6
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.12
+   ],
+   "share outside 1/3 to 3, %": 10.671,
+   "seconds": 39,
+   "gain": -0.033
+  },
+  "background +0.50": {
+   "Q": 2170.4,
+   "X": {
+    "E_avail x W": 1998.8,
+    "q3": 67.2,
+    "sixteen cells": 40.1,
+    "muon bins": 64.3
+   },
+   "fits": false,
+   "Q after every round": [
+    199139.0,
+    167849.8,
+    2832.6,
+    2764.9,
+    2704.0,
+    2648.1,
+    2646.2,
+    2582.8,
+    2490.2,
+    2402.3,
+    2230.7,
+    2170.4,
+    2170.4,
+    2170.4
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.84
+   ],
+   "share outside 1/3 to 3, %": 9.709,
+   "seconds": 48,
+   "gain": 0.058
+  },
+  "background +1.50": {
+   "Q": 2470.5,
+   "X": {
+    "E_avail x W": 2292.8,
+    "q3": 68.8,
+    "sixteen cells": 38.1,
+    "muon bins": 70.8
+   },
+   "fits": false,
+   "Q after every round": [
+    141600.9,
+    109802.8,
+    62404.3,
+    2994.8,
+    2945.5,
+    2897.2,
+    2894.5,
+    2826.7,
+    2787.7,
+    2568.5,
+    2470.5,
+    2470.5,
+    2470.5
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.95
+   ],
+   "share outside 1/3 to 3, %": 10.464,
+   "seconds": 49,
+   "gain": -0.072
+  },
+  "background +2.00": {
+   "Q": 3628.8,
+   "X": {
+    "E_avail x W": 2636.2,
+    "q3": 55.5,
+    "sixteen cells": 39.7,
+    "muon bins": 897.4
+   },
+   "fits": false,
+   "Q after every round": [
+    115887.1,
+    102502.0,
+    7860.3,
+    6667.3,
+    4642.2,
+    3630.2,
+    3629.2,
+    3628.8
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.4
+   ],
+   "share outside 1/3 to 3, %": 8.131,
+   "seconds": 30,
+   "gain": -0.575
+  },
+  "sham-p -0.05": {
+   "Q": 2263.8,
+   "X": {
+    "E_avail x W": 2094.3,
+    "q3": 68.6,
+    "sixteen cells": 38.3,
+    "muon bins": 62.6
+   },
+   "fits": false,
+   "Q after every round": [
+    169459.3,
+    140888.9,
+    2609.3,
+    2544.9,
+    2499.7,
+    2449.1,
+    2412.1,
+    2313.5,
+    2263.8,
+    2263.8
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.5
+   ],
+   "share outside 1/3 to 3, %": 10.609,
+   "seconds": 39,
+   "gain": 0.017
+  },
+  "sham-p +0.05": {
+   "Q": 2374.7,
+   "X": {
+    "E_avail x W": 2193.8,
+    "q3": 73.8,
+    "sixteen cells": 41.5,
+    "muon bins": 65.6
+   },
+   "fits": false,
+   "Q after every round": [
+    171263.7,
+    169296.9,
+    3144.7,
+    3104.2,
+    3056.3,
+    2932.5,
+    2876.0,
+    2564.3,
+    2374.7,
+    2374.7,
+    2374.7
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.74
+   ],
+   "share outside 1/3 to 3, %": 9.875,
+   "seconds": 43,
+   "gain": -0.031
+  },
+  "sham-p -0.10": {
+   "Q": 2296.0,
+   "X": {
+    "E_avail x W": 2134.4,
+    "q3": 61.1,
+    "sixteen cells": 41.2,
+    "muon bins": 59.3
+   },
+   "fits": false,
+   "Q after every round": [
+    169227.2,
+    124887.9,
+    3090.1,
+    2977.3,
+    2838.8,
+    2756.4,
+    2461.7,
+    2296.2,
+    2296.0,
+    2296.0
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.98
+   ],
+   "share outside 1/3 to 3, %": 9.077,
+   "seconds": 35,
+   "gain": 0.003
+  },
+  "sham-p +0.10": {
+   "Q": 2489.4,
+   "X": {
+    "E_avail x W": 2298.3,
+    "q3": 76.2,
+    "sixteen cells": 45.1,
+    "muon bins": 69.7
+   },
+   "fits": false,
+   "Q after every round": [
+    172834.1,
+    157781.7,
+    4318.3,
+    4104.4,
+    4078.0,
+    3853.3,
+    3539.0,
+    3269.8,
+    2692.8,
+    2489.4,
+    2489.4
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.86
+   ],
+   "share outside 1/3 to 3, %": 10.351,
+   "seconds": 39,
+   "gain": -0.081
+  },
+  "sham-t -0.05": {
+   "Q": 2393.9,
+   "X": {
+    "E_avail x W": 2223.7,
+    "q3": 70.7,
+    "sixteen cells": 38.5,
+    "muon bins": 61.0
+   },
+   "fits": false,
+   "Q after every round": [
+    168058.5,
+    152591.5,
+    3010.9,
+    2947.2,
+    2940.9,
+    2910.3,
+    2820.6,
+    2774.2,
+    2527.8,
+    2394.0,
+    2393.9,
+    2393.9
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.67
+   ],
+   "share outside 1/3 to 3, %": 10.197,
+   "seconds": 41,
+   "gain": -0.039
+  },
+  "sham-t +0.05": {
+   "Q": 2301.5,
+   "X": {
+    "E_avail x W": 2136.0,
+    "q3": 65.7,
+    "sixteen cells": 36.8,
+    "muon bins": 62.9
+   },
+   "fits": false,
+   "Q after every round": [
+    173522.1,
+    157748.6,
+    3091.5,
+    2914.7,
+    2794.0,
+    2682.6,
+    2614.7,
+    2453.0,
+    2304.2,
+    2301.5,
+    2301.5
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.54
+   ],
+   "share outside 1/3 to 3, %": 10.206,
+   "seconds": 38,
+   "gain": 0.001
+  },
+  "sham-t -0.10": {
+   "Q": 2535.8,
+   "X": {
+    "E_avail x W": 2353.1,
+    "q3": 71.9,
+    "sixteen cells": 43.2,
+    "muon bins": 67.6
+   },
+   "fits": false,
+   "Q after every round": [
+    170093.9,
+    135181.0,
+    3481.6,
+    3387.0,
+    3298.2,
+    3215.2,
+    3195.5,
+    3092.3,
+    3059.4,
+    2776.5,
+    2535.8,
+    2535.8
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.49
+   ],
+   "share outside 1/3 to 3, %": 9.694,
+   "seconds": 45,
+   "gain": -0.101
+  },
+  "sham-t +0.10": {
+   "Q": 2408.2,
+   "X": {
+    "E_avail x W": 2241.3,
+    "q3": 65.9,
+    "sixteen cells": 36.0,
+    "muon bins": 65.0
+   },
+   "fits": false,
+   "Q after every round": [
+    179078.6,
+    140443.5,
+    2791.4,
+    2761.3,
+    2732.9,
+    2668.9,
+    2618.4,
+    2456.9,
+    2408.2,
+    2408.2,
+    2408.2
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.98
+   ],
+   "share outside 1/3 to 3, %": 10.096,
+   "seconds": 37,
+   "gain": -0.045
+  }
+ },
+ "fineness 4, no reading of its own": {
+  "none +0.00": {
+   "Q": 1114.7,
+   "X": {
+    "E_avail x W": 1045.3,
+    "q3": 27.4,
+    "sixteen cells": 16.5,
+    "muon bins": 25.5
+   },
+   "fits": false,
+   "Q after every round": [
+    166230.4,
+    95344.6,
+    1671.6,
+    1620.1,
+    1572.3,
+    1528.1,
+    1486.9,
+    1448.6,
+    1435.8,
+    1384.9,
+    1371.2,
+    1288.6,
+    1115.7,
+    1114.7,
+    1114.7
+   ],
+   "ended": "no better step",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.38
+   ],
+   "share outside 1/3 to 3, %": 12.014,
+   "Q from 1 and from a random start": [
+    1114.7,
+    1114.7
+   ],
+   "seconds": 187,
+   "gain": 0.0
+  },
+  "eavail +0.02": {
+   "Q": 339.9,
+   "X": {
+    "E_avail x W": 309.4,
+    "q3": 12.1,
+    "sixteen cells": 11.0,
+    "muon bins": 7.3
+   },
+   "fits": false,
+   "Q after every round": [
+    157082.8,
+    91643.7,
+    866.0,
+    808.4,
+    756.8,
+    710.1,
+    667.4,
+    660.5,
+    613.7,
+    550.5,
+    501.6,
+    413.7,
+    340.4,
+    339.9,
+    339.9
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.37
+   ],
+   "share outside 1/3 to 3, %": 11.06,
+   "Q from 1 and from a random start": [
+    339.9,
+    339.9
+   ],
+   "seconds": 181,
+   "gain": 0.695
+  },
+  "q0 -0.02": {
+   "Q": 314.2,
+   "X": {
+    "E_avail x W": 284.1,
+    "q3": 12.7,
+    "sixteen cells": 9.7,
+    "muon bins": 7.7
+   },
+   "fits": false,
+   "Q after every round": [
+    157858.4,
+    96492.1,
+    942.5,
+    935.6,
+    873.2,
+    767.7,
+    717.9,
+    548.0,
+    316.1,
+    314.2,
+    314.2
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    8.83
+   ],
+   "share outside 1/3 to 3, %": 11.689,
+   "Q from 1 and from a random start": [
+    314.2,
+    314.2
+   ],
+   "seconds": 128,
+   "gain": 0.718
+  },
+  "both +0.02": {
+   "Q": 1136.7,
+   "X": {
+    "E_avail x W": 1071.8,
+    "q3": 26.5,
+    "sixteen cells": 14.9,
+    "muon bins": 23.4
+   },
+   "fits": false,
+   "Q after every round": [
+    166693.0,
+    109412.7,
+    2074.2,
+    1969.7,
+    1875.4,
+    1870.3,
+    1795.0,
+    1677.0,
+    1636.1,
+    1356.2,
+    1136.7,
+    1136.7,
+    1136.7
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.53
+   ],
+   "share outside 1/3 to 3, %": 11.291,
+   "seconds": 77,
+   "gain": -0.02
+  },
+  "muon +0.02": {
+   "Q": 1053.3,
+   "X": {
+    "E_avail x W": 985.6,
+    "q3": 25.7,
+    "sixteen cells": 15.4,
+    "muon bins": 26.6
+   },
+   "fits": false,
+   "Q after every round": [
+    161515.8,
+    150382.1,
+    114392.9,
+    4216.7,
+    1053.7,
+    1053.3,
+    1053.3
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    5.99
+   ],
+   "share outside 1/3 to 3, %": 12.662,
+   "seconds": 42,
+   "gain": 0.055
+  },
+  "spread +0.05": {
+   "Q": 1141.1,
+   "X": {
+    "E_avail x W": 1071.6,
+    "q3": 28.5,
+    "sixteen cells": 15.0,
+    "muon bins": 25.9
+   },
+   "fits": false,
+   "Q after every round": [
+    166675.3,
+    95914.7,
+    1653.6,
+    1605.8,
+    1561.3,
+    1519.9,
+    1481.4,
+    1476.5,
+    1437.8,
+    1377.3,
+    1356.8,
+    1257.6,
+    1144.5,
+    1141.1,
+    1141.1
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    7.64
+   ],
+   "share outside 1/3 to 3, %": 10.974,
+   "seconds": 92,
+   "gain": -0.024
+  },
+  "background +0.50": {
+   "Q": 997.7,
+   "X": {
+    "E_avail x W": 933.4,
+    "q3": 25.5,
+    "sixteen cells": 15.5,
+    "muon bins": 23.3
+   },
+   "fits": false,
+   "Q after every round": [
+    194502.3,
+    128087.4,
+    68222.7,
+    28654.1,
+    1342.7,
+    997.7,
+    997.7,
+    997.7
+   ],
+   "ended": "slow",
+   "largest jump": 2.0,
+   "product, smallest and largest": [
+    0.11,
+    6.64
+   ],
+   "share outside 1/3 to 3, %": 10.966,
+   "seconds": 49,
+   "gain": 0.105
+  }
+ },
+ "status": "PRELIMINARY",
+ "program_sha256": "d13a5c5507a685d33a9f1ceed7d6cb3d487b5e39ab22d9b7d788c7ea59534c7d",
+ "rules_sha256": "a6bd9011391d4c62c8b7cf135c7dc1611123117ed873c8081e4ffabc47a58927",
+ "check 0: share of events whose q0, q3, W and muon belong together": {
+  "signal": 1.0,
+  "background": 1.0
+ },
+ "share of events with W at 0 or undefined, unchanged in q3 and W and not in check 0": {
+  "signal": 0.011354718899337453,
+  "background": 0.01850704773733925
+ },
+ "limits L": {
+  "E_avail x W": 70.68893742758584,
+  "q3": 21.846391071253656,
+  "sixteen cells": 36.21614058030792,
+  "muon bins": 244.16014598633052
+ }
+}

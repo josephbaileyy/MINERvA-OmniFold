@@ -5,7 +5,7 @@
 # CPU node, 0:30), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=@@COMMIT@@         # main with the programs, their tests and the declaration
+C=78402054dbded38269a5b4b28eef68069ce868d1 # main with the programs, their tests and the declaration
 SHM=/dev/shm
 J=pn139; ACC=m5425; TL=00:30:00; NODE_H=0.5
 NEED_KIB=4194304; NEED_INODES=250                  # 4 GiB, 250 files: the clone, 2.1 GiB of weight files, four small products, logs

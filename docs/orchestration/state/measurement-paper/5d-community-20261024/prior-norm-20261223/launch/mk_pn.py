@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write connect_pn139.sh, or check it: small139-20261222's launcher with its name, title and two script digests changed, nothing else.
+"""Write connect_pn139.sh, or check it: small139-20261222's launcher with its name, title, output folder and two script
+digests changed, and the hub's NERSC-STOP file as one gate more.
 
     python3 -B mk_pn.py --repo <a clone with main> [--check]
 """
@@ -12,6 +13,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SMALL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/connect_small139.sh"
 SMALL_SHA = "7286b2782bda7c112e50ecdb91d30291c40bc5f6a5c8d1ebee12719a6df3d1fe"  # the bytes that submitted small139
+EDITS = [
+    (b"The rounding repeats and the closure runs at 139.57 MeV", b"The starting-normalization test at 139.57 MeV", 1),
+    (b"(small139-20261222)", b"(prior-norm-20261223)", 1),
+    (b"submit makes one new PW, writes the package's files there, makes one sparse clone and submits ONE CPU job on m5425;",
+     b"submit makes one new PW with one sparse clone and submits ONE CPU job on m5425;", 1),
+    (b"/ibu-chi-data/small139\n", b"/ens-build-data/pn139\n", 1),
+    (b"REPOROOT=$HERE/../../../../../../..\n", b"REPOROOT=$HERE/../../../../../../..\nSTOPFILE=/home/agent/director-tools/hub/NERSC-STOP\n", 1),
+    (b"small139", b"pn139", None),
+    (b"by mk_pn139.py from arrays-a's connect_arrays_a.sh; do not hand-edit. Its gates, snapshot and step are unchanged.",
+     b"by mk_pn.py from small139's launcher; do not hand-edit. One gate more: the hub's NERSC-STOP file.", 1)]
+GATE = b'[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK"'
+STOPGATE = b'[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE is there: no new NERSC step"; exit 3; }\n'
 
 
 def sha(b):
@@ -30,8 +43,9 @@ def generate(repo):
     con = subprocess.run(["git", "-C", repo, "cat-file", "blob", f"{c}:{SMALL}"], capture_output=True, check=True).stdout
     if sha(con) != SMALL_SHA:
         raise SystemExit("small139's launcher is not the one that ran")
-    con = con.replace(b"small139", b"pn139")
-    con = once(con, b"The rounding repeats and the closure runs at 139.57 MeV", b"The starting-normalization test at 139.57 MeV")
+    for old, new, n in EDITS:
+        con = con.replace(old, new) if n is None else once(con, old, new)
+    con = once(con, GATE, STOPGATE + GATE)
     for var, body in (("SL_SHA", sub), ("SF_SHA", (HERE / "fetch_remote.sh").read_bytes())):
         con = once(con, re.search(rf"\n{var}=[0-9a-f]{{64}}\n".encode(), con).group(0), f"\n{var}={sha(body)}\n".encode())
     return con

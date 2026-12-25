@@ -3,8 +3,8 @@
 **By:** the limitation-resolver lane. This file collects the T1 GO request as its parts land. It authorizes no
 compute; the compute-director GOs each submit. The contract is `../STEP4-T1-INTERFACE-SPEC.md`.
 
-**Status:** IN PREPARATION. The code is being built: W-T1a–d by tier3-design, W-T1e by fs4-readout. The request is
-completed, and sent, after T0's smoke passes.
+**Status, 2026-12-24:** the code is done and all of T1's rows are computed. What is left is the readout; its steps are in
+`../../../fs4-t1-fleet-20261220/FORM-READOUT.md`. The text below is the record of the request.
 
 ## Why T1 runs
 
@@ -95,10 +95,10 @@ completed, and sent, after T0's smoke passes.
 - **Inheritance:** E2's allowlist classes are unchanged, and the derivation inherits every T0-fix line.
 - **Baselines:** fresh fleet baselines for the T1 suites and mutants (DIR-RULING-MIRROR-FLEETPOWER-20261214).
 
-### T1 spec erratum E3: T1 on GPU nodes' CPUs (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`): UNBOUND
+### T1 spec erratum E3: T1 on GPU nodes' CPUs (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`): BOUND 2026-12-19
 
-- **Status:** it binds only after the node-class witness passes and the compute-director accepts it. Until then T1
-  runs on CPU nodes.
+- **Status:** bound. The node-class witness (job 63462610) passed, and the compute-director accepted it on 2026-12-19
+  (DIR-RULING-EW-WITNESS-ACCEPT-20261219). T1 ran on GPU nodes' CPUs.
 - **The witness: option (a), DIR-RULING-FS-ERRATUM4-20261214.** Each row runs from a deploy matching its reference's
   `code_sha256`, NOW, in parallel with steps A–D.
 - **The witness does NOT test the T0 fix.** Host placement, the barrier, the staging hook and the relocation map are
