@@ -67,3 +67,20 @@ computed. r is the size of the last step in bin width over the size of the step 
   folder is left out of the search tools until the closure test with the five generators has been read.
 - **Checked** with separate code: r, the factors and the half-simulation shifts agree to 1e-13, and all shifts are zero outside the test
   cells.
+
+## The design
+
+| File | sha256 |
+|---|---|
+| `design.json` | `c5e61f5d2dbc51d795a2cbde07839b98eb1ec08b414dddb947fafd632b4e4e09` |
+| `inputs.tsv` | `dea93498f9d585eefa4f7234c3aa28a76e91c9b66e0b13dd0137cdb6db8626bf` |
+
+`design.json` holds the design of the power and calibration runs and of the evaluation: files, seeds, versions, looks and shifts, by the
+declared rules. It was made on 2026-12-25 from the root of a checkout, with the folders `inputs` and `setup` beside it:
+
+    python -B nd-unfolding/joint139/freeze139.py design --setup ../setup --pilot-design F/pilot-design.json --v F/V.npz \
+        --shifts F/shifts --out ../design.json
+
+F stands for this folder. The program makes the pilot's design and V again from the products and stops if they are not the committed ones.
+`inputs.tsv` lists the 37 files of the folder `inputs` with their checksums and where each came from. All paths in the design are relative
+to the root of the checkout.

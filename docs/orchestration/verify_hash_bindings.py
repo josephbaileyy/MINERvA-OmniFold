@@ -886,8 +886,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 569 -> 570, digest ec2ad48d -> a325fab1 (2026-12-24, note-exec: the joint test's matrix V at 139.57 MeV). 1 ADDED, OK, nothing
 #: removed or repointed: the cell list inputs/cells139.json (24dc3b4c), which the new joint139-20261223/frozen/pilot-design.json names.
 #: The inventory without that file is exactly main's 569 (digest ec2ad48d). Power-tested: MISMATCH on it when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 570
-RECEIPT_BINDING_SHA256 = "a325fab1f237baf290b5a45a28ed3bcd2ae37397cccb4b26bcbd421a4ed5205b"
+#: 570 -> 575, digest a325fab1 -> 47e482ec (2026-12-25, note-exec: the design of the joint test at 139.57 MeV). 5 ADDED, all OK,
+#: nothing removed or repointed: shifts-genie_cv.npz (0ee74bfe), shifts-genie_mec.npz (87a11593), shifts-gibuu_cv.npz (3f326a54),
+#: shifts-mnvtune_v1.npz (37970928), shifts-nuwro_cv.npz (af2c8dc4). The inventory without the new files is exactly the one before
+#: (digest a325fab1). Power-tested: MISMATCH on each of them when its pin is changed, rc 1.
+RECEIPT_BINDING_COUNT = 575
+RECEIPT_BINDING_SHA256 = "47e482ecba6f6cd2cf5e26314123db1129f2b2beffa954a6b0c94558dcee7516"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
