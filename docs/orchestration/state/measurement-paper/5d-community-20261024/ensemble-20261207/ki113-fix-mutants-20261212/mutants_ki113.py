@@ -4,7 +4,8 @@
 Each replaces one exact text (present exactly once) in one producer file of a temporary ``git archive`` copy of
 nd-unfolding at HEAD, runs nd-unfolding/tests/test_ki113_completeness.py, and restores the file. Never touches the
 working tree. A mutant is killed when the suite exits non-zero; the CONTROL (no behaviour change) must survive.
-Baseline first.
+Baseline first. Before anything runs, every mutated file is compiled: a mutant that is not valid Python would be
+"killed" by its SyntaxError and prove nothing (K27 was such a mutant until 2026-12-25), so the runner stops there.
 
     python3 -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ki113-fix-mutants-20261212/mutants_ki113.py [--only NAME]...
 
@@ -49,7 +50,8 @@ MUTANTS = {
     # s5c_unfold: load_inputs and permute
     "K26 load_inputs drops a serialized key": (S5C, "        out[COMP_KEY] = d[COMP_KEY]\n        _register(out[\"w_truth\"])                 # and stays",
                                                "        _register(out[\"w_truth\"])                 # and stays"),
-    "K27 a loaded replica is not registered": (S5C, '        _register(out["w_truth"])                 # and stays a replica', "        pass"),
+    "K27 a loaded replica is not registered": (S5C, '        _register(out["w_truth"])                 # and stays a replica',
+                                               "        pass                                      # and stays a replica"),
     "K3 permute drops the key": (S5C, "    if COMP_KEY in inputs:  ", "    out.pop(COMP_KEY, None)\n    if False:  "),
     "K4 permute carries the key unpermuted": (S5C, "out[COMP_KEY] = inputs[COMP_KEY][pm]", "out[COMP_KEY] = inputs[COMP_KEY]"),
     "K28 a permuted replica is not registered": (S5C, '        _register(out["w_truth"])                                        # the permuted',
@@ -105,6 +107,11 @@ def main(argv=None) -> int:
         for name, (f, old, new) in allm.items():
             if src[f].count(old) != 1:
                 print(f"ANCHOR {name}: occurs {src[f].count(old)} times in {f}")
+                return 2
+            try:
+                compile(src[f].replace(old, new), f, "exec")
+            except SyntaxError as e:
+                print(f"NOT PYTHON {name}: {e}")
                 return 2
         print(f"HEAD {head}; {len(chosen)} of {len(MUTANTS)} mutants + {len(CONTROLS)} controls", flush=True)
         t0 = time.time()
