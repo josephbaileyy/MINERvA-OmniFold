@@ -14,7 +14,7 @@ The 135 MeV rules are `measurement-paper/5d-community-20261024/FD-PRR-DECLARATIO
 - At 139.57 MeV, one thing about the tilt from `FIVE-SHAPES.md`, section 4: OmniFold's result exceeds the limits only with the covariance without the added fluctuation term.
 - No other grade, bias or missing fraction at 139.57 MeV, of either method. <!-- absence-ok: this author's own knowledge at the time of writing, not a claim that no such result exists -->
 
-**The program:** `nd-unfolding/ibu_truths139/ibu_truths139.py`, sha256 e8f90d81ccfdc13730b6ded9e6c95240fbeb78f23869ff5a9ade8991fc3b6e96. It was tested on made-up events only. Its tests found all 84 planted faults (`mutants.txt`).
+**The program:** `nd-unfolding/ibu_truths139/ibu_truths139.py`, sha256 aef302ff6b8b3f57b384298444b82cef65d95c5b12934a226e2ac5dbe90b9f4f. It was tested on made-up events only. Its tests found all 84 planted faults (`mutants.txt`). After that, only the pinned sha256 of `read_grades.py` changed (PR #2957).
 
 ## The simulated data
 - **Events:** version 2's `of_inputs_5d_v2.npz`, sha256 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f. The real data in it are never read. The program names every array it reads.
@@ -57,23 +57,28 @@ With X̂ the unfolded cell, X the true one and P the prior's at the same split:
 2. **IBU against OmniFold (PR-2a),** for GiBUU and the tilt: Δ = ρ(IBU, 5) − ρ(OmniFold), against δ = max(0.05, 9.03 s).
    - s is the standard deviation of Δ over GiBUU's five splits. For the tilt this is a transfer, as at 135 MeV.
    - Δ ≤ −δ: "IBU retains less". Δ ≥ δ: "IBU retains more". Otherwise "same".
-   - 9.03 was set for twelve readings. Here there are four, and I keep it.
+   - 9.03 was set for twelve readings. For the four here it would be 6.76. I keep 9.03. The larger limit makes "same" easier to reach, and "same" is what allows sentence 2 below.
 3. **More iterations (PR-2b):** ρ at 200 against ρ at 5, with 0.05: "falls", "rises" or "flat". For the record only.
-4. **Flags (PR-3):** which truths are flagged with each method. A method "clears at these truths" if neither GiBUU nor the tilt is flagged; otherwise it "does not clear at these truths". New flags are named. This reading is descriptive.
+4. **Flags (PR-3):** which truths are flagged with each method. A method "clears at these truths" if neither GiBUU nor the tilt is flagged; otherwise it "does not clear at these truths". New flags are named, and the label "without new flags" isn't used. This reading is descriptive.
 
 ## What the note may say
-The place is Sec. 4, "Binned IBU", and one half-sentence in the conclusions. **How far OmniFold itself moves is TRUE-WEIGHTS-139's result,** and its sentence comes from there. No number of this test goes into the text. The whole table is in the record.
+The place is Sec. 4, "Binned IBU", and one sentence in the conclusions. The whole table is in the record. The only number that may go into the text is the limit δ.
 
-**Sentence 1, how far IBU moves.** "On the same simulated data, our 5D binned IBU, with only two true bins in each observable, …"
+**Sentence 0, how far OmniFold moves:** "For GiBUU and the $q_3$ tilt, OmniFold …", from reading 1 for OmniFold at the first split. It is the same number as TRUE-WEIGHTS-139's (B0 after five iterations), so the two can't disagree. That study's own text covers Sec. 4.1, 4.4 and 3.1, not this sentence.
+**Sentence 1, how far IBU moves:** "On the same simulated data, our 5D binned IBU, with only two true bins in each observable, …"
 
-| reading 1 for IBU | the rest of the sentence |
+| reading 1 | the rest of either sentence |
 |---|---|
-| too far, both | "moves too far in both tests." |
-| too little, both | "moves too little in both tests." |
-| within 5%, both | "recovers the change to within 5% in both tests." |
-| different | the phrase for GiBUU "for GiBUU", then "and" and the phrase for the tilt "for the tilt": "moves too far", "moves too little", or "recovers the change to within 5%" |
+| too far, both | "moves too far from the prior in both tests." |
+| too little, both | "moves too little from the prior toward the truth in both tests." |
+| within 0.05, both | "on average recovers the change to within 5% in both tests." |
+| different | the phrase for GiBUU with "for GiBUU", then "and" and the phrase for the tilt with "for the tilt" |
 
-**Sentence 2, only where reading 2 is "same".** "For {GiBUU / the tilt / both}, the difference between the two methods stays below the limit that we set in advance."
+"On average" is there because ρ averages over the cells: a single cell can be further off.
+
+**Sentence 2, only where reading 2 is "same":** "For {GiBUU / the tilt / both}, the missing fractions of the two methods differ by less than {δ, rounded up to two decimals}, the smallest difference that we count."
+
+**For sentences 3 and 4: OmniFold's flag must be the published one.** OmniFold is graded here at one split, but in CLOSURE-139 with the mean over many, so the two can differ. OmniFold's word comes from its committed grade there, with the same covariance. Where the flag here says otherwise, the note gives IBU's flag only. In sentence 3 the phrase is then "with IBU, {truth} is flagged" or "with IBU, {truth} is not flagged". The reader makes this comparison, and the record names each difference.
 
 **Sentence 3, the flags of GiBUU and the tilt.** One phrase for each, joined by "and", or by "but" where they differ:
 
@@ -85,17 +90,25 @@ The place is Sec. 4, "Binned IBU", and one half-sentence in the conclusions. **H
 | not | not | "{truth} is flagged with neither method" |
 
 **Sentence 4, the other generators** (Tune v1, GENIE, GENIE with MEC, NuWro). Each is named.
-- Flagged with IBU only: "IBU is also flagged for {names}, which OmniFold passes." The words "which OmniFold passes" need OmniFold unflagged here and in CLOSURE-139's committed grade with the same covariance. A name that fails the second condition goes into its own sentence: "IBU is also flagged for {names}."
+- Flagged with IBU only: "IBU is also flagged for {names}, which OmniFold passes."
+- Flagged with IBU, where OmniFold's flag here differs from its committed grade: "IBU is also flagged for {names}."
+- "Also" is left out if IBU is flagged for neither GiBUU nor the tilt.
 - Flagged with OmniFold only: "OmniFold is flagged for {names}, and IBU is not."
 - Flagged with both: "Both methods are flagged for {names}."
 - No other generator flagged with IBU: "IBU is flagged for none of the other generators."
 
-**Sentence 5, always:** "Both methods are judged with the covariance of the OmniFold result, because this test gives IBU none of its own."
+**Sentence 5, always:** "Both methods are judged with the covariance of the OmniFold result, before we enlarged it (Appendix A.5), because this test gives IBU none of its own." If a flag named in sentence 3 or 4 is different with the added term, one more sentence says so: "With the enlarged covariance, {truth} is {not} flagged with {method}."
 
-**Conclusions:** the half-sentence "while our 5D binned IBU, with only two true bins in each observable, moves too far from it" keeps its place. Its verb phrase becomes that of sentence 1. "On the 135 MeV version of this analysis" goes only if OmniFold's half of the sentence is at 139.57 MeV too.
+**Sentence 6, always, until January's truths are read:** "In the 135 MeV version, IBU is flagged for three other truths that OmniFold passes, and for which we have not repeated IBU." They are W3, stage0c_gibuu and closure_nuwro (November's readout, PR-3, `IBU_K5`, `new_flags`; the fourth there, NuWro, is repeated here).
+
+**Conclusions.** The sentence changes only if both of its halves are at 139.57 MeV. Otherwise all of it stays, with "135 MeV". If it changes:
+- Its first half, "retain part of the starting distribution", needs "too little" for OmniFold in both tests. Otherwise it takes the phrase of sentence 0.
+- Its second half takes the phrase of sentence 1: "moves too far from it", "moves too little from it", or "on average recovers the change to within 5%".
+
+**"Flagged"** stands for whatever word the note's appendix uses for this rule when the text is final.
 
 **If there is no result in time,** the present sentences stay, with "135 MeV". That holds if the reading and the recalculation aren't both done by 29 December, 18:00Z, or if a control fails.
-**If only the tilt's file is late** (29 December, 06:00Z), the tilt stays out of sentences 1 to 3, "in both tests" becomes "for GiBUU", and "clears" is not used.
+**If only the tilt's file is late** (29 December, 06:00Z), sentences 0 to 3 are about GiBUU only, with "in the GiBUU test" for "in both tests", and "clears" is not used. One sentence keeps the tilt's older result: "In the 135 MeV version, OmniFold moves too little for the $q_3$ tilt and IBU too far, and with IBU the tilt is no longer flagged."
 
 **Not allowed, whatever comes out:** that one method is better, that IBU confirms or contradicts the measurement, or a cause for the difference.
 
@@ -108,10 +121,14 @@ The place is Sec. 4, "Binned IBU", and one half-sentence in the conclusions. **H
 | covariance of the 135 MeV result | version 2's, without the added term; with it beside | the same rule as CLOSURE-139 |
 | twelve primary readings | four | only IBU's readings are repeated |
 | R-ID, R-SUP | left out | descriptive there, and read by nothing |
+| only the difference between the methods is read | reading 1 too: "too little", "too far", "within 0.05" | the note says how far each method moves. The limit is FD-PRR's 0.05 |
+| IBU with the background as a known term only | the version with the background subtracted is printed too | read by nothing |
+| label "without new flags", over twelve truths | not used; new flags are only named | there are six truths here |
+| control C-IBU(a): REF-G1's NuWro closure to 1e-12 | control 2: two of November's experiments to 1e-9 | see control 2 |
 
 ## Controls. If one fails, there is no reading
-1. The sha256 of every input and every program file that is used.
-2. **The same code at 135 MeV:** the prior and the tilt at split 991000, for all nine numbers of iterations. ρ and RMS bias agree with November's committed readout to 1e-9 (relative). Its result is known already, so it may be read at once.
+1. The sha256 of every input, and of every program file that computes a number.
+2. **The same code at 135 MeV:** the prior and the tilt at split 991000, for all nine numbers of iterations. ρ and RMS bias agree with November's committed readout to 1e-9 (relative). Why not 1e-12: November's numbers come from another machine with other library versions, and small rounding differences can add up over the sums and 200 iterations. 1e-9 is still far below every limit here. The result is known already, so it may be read at once.
 3. **The same simulated data as OmniFold's,** for each experiment: the true cross section in every bin, and eight sums over the data, agree to 1e-12 (relative). The program prints only "equal bit by bit", "equal to 1e-12" or "not equal".
 4. Every number is finite, and every true cell is above zero.
 
@@ -120,5 +137,6 @@ The place is Sec. 4, "Binned IBU", and one half-sentence in the conclusions. **H
 2. The director's line names the program's sha256 and the files it may open. Nothing opens a file before that.
 3. Control 2 runs, then the one run of `unfold`. It writes one new file into the closed folder `ibu-truths139-closed` and prints no result. Its sha256 goes to the director. Nobody opens it, not even its author.
 4. A run is repeated only after a machine fault that left no output.
-5. The reading waits for REF-G1's limits to be pushed, and for the director's line in `BOUND.md`. Then tier3-design runs `read`, and `review` recalculates the result with its own program.
-6. All numbers go into the record, whichever way they come out. Lanes that mustn't see results of this kind get none.
+5. The reading waits for REF-G1's limits to be pushed, and for the director's line in `BOUND.md`. That line names the tilt's file only after the reading of TRUE-WEIGHTS-139 is written, because the file is one of the 36 which that study reads together. Otherwise the tilt stays out. Then tier3-design runs `read`, and `review` recalculates the result with its own program.
+6. The record gives the libc6 version of the run: this machine's was updated on 25 December, 06:31Z. If a control fails by a last digit, no limit is loosened.
+7. All numbers go into the record, whichever way they come out. Lanes that mustn't see results of this kind get none.
