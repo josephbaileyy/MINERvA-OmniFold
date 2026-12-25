@@ -2,6 +2,8 @@
 
 ibu-chi, 24 December 2026. One run of `own_change.py` at 01558ca3; output `run/own.json` (sha256 32f75e32…), committed at 08039355 before it was read. All controls passed.
 
+> **Correction, 25 December, after `review`'s reading.** The column "R and N" isn't a valid result: our IBU doesn't unfold the data outside the range, so with N it doesn't give its own simulation back (`n_closure.py`, `run/n_closure.json`). Read the first two columns only. And the size of the change in a single bin of the 2D unfolding can partly be training scatter: over the bins, its correlation with IBU's change is only 0.3.
+
 **Answer by the plan's rules: for the separate 2D unfolding it MATTERS, but only just.** Two of the 205 bins change by more than half of the published uncertainty, and none by all of it.
 
 | "with the rule" against "without" | separate 2D unfolding, R | binned IBU, R | binned IBU, R and N |
@@ -27,5 +29,5 @@ R: selected muon-neutrino CC events outside the phase space count as signal, not
 ## What this doesn't say
 - **Not measured for our reported result.** The 2D unfolding stands in for it. The saved files have the muon only, so nothing is known here about E_avail, q3 and W.
 - Both results of a pair were trained separately, so part of a small change is training scatter. The two bins above half of the uncertainty are the most that can be read from this.
-- It doesn't say which counting is right. Both define the same cross section.
+- It doesn't say which counting is right. With and without R define the same cross section.
 - The published uncertainty is only a ruler here. Whether our own uncertainty covers such a change was not looked at.
