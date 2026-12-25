@@ -32,6 +32,9 @@ OUT=$W/out/$STEP; CLOSED=$W/closed
 end() { echo "$2"; echo "C1G5 step=$STEP rc=$1 end=$(date -u +%FT%TZ)"; exit "$1"; }
 
 case "$STEP" in edges|count|base|rest|read) ;; *) end 2 "STOP unknown step [$STEP]" ;; esac
+# G5's seeds are fixed. The ensemble's seed offset (nd-unfolding/seed_offset_policy.py) would have no effect here, so a
+# job that is given one, 0 and empty included, does not run.
+[ -z "${MNV_EST_SEED_OFFSET+x}" ] || end 2 "STOP MNV_EST_SEED_OFFSET is set, and G5 takes no seed offset"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || end 2 "STOP bad M"
 [[ $ROWS =~ ^[1-9]$ ]] && [[ $MEM =~ ^([1-9][0-9]*)G$ ]] || end 2 "STOP bad rows [$ROWS] or memory [$MEM]"
 ROW_MEM=$(( ${BASH_REMATCH[1]} / ROWS ))G

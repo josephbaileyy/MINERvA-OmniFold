@@ -59,7 +59,7 @@ room=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/)
 T=$(mktemp -d "${TMPDIR:-/tmp}/c1g5.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-edaf738fe1f8cc000e5da1359ae18c0e15489840cffa38252d1d3fd069610293  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c1-g5-launch-20261224/job.sh
+d39fe2aeb02d270928b00f76ba92e21d41cd79fbdde39f914e1de1f3fa6fb64d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c1-g5-launch-20261224/job.sh
 f4aa7ebaa66f2e2cccb6033d816d22eff461034bbf7b351603d6f0861c3b732c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/c1-g5/c1-config-v1.json
 def4c67cfb59f5ae917f86d2745416b172be6aca3764eba11f3d116db4621d9d  docs/orchestration/state/s5p/stage1/stage1_inspect.json
 0daa7cd8a677a38a9a489d033f5052e5a78d05b52abc3e968228131d462c2846  docs/orchestration/state/s5p/stage2/stage2_receipt.json

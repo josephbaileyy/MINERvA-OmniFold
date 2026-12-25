@@ -469,6 +469,13 @@ class Text(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn("does not hold the four sums", r.stderr)
 
+    def test_a_seed_offset_stops_the_job(self):
+        call = ["bash", str(HERE / "job.sh"), "base", "/nowhere", "bad", "/nowhere", "1", "220G", "01:30:00"]
+        for env, words in (({}, "STOP bad M"), *(({"MNV_EST_SEED_OFFSET": v}, "G5 takes no seed offset") for v in ("1200", "0", ""))):
+            r = subprocess.run(call, env={"PATH": "/usr/bin:/bin", **env}, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn(words, r.stdout)
+
     def test_the_deploy_holds_every_bound_file(self):
         login = (HERE / "login.sh").read_text()
         cone = login.split("<<'CONE'\n")[1].split("\nCONE\n")[0].split("\n")
