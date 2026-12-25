@@ -289,6 +289,31 @@ class Design(unittest.TestCase):
         listed = dict(reversed(ln.split()) for ln in (REPO / "docs/orchestration/state/v2-20261130/closure139-20261222/half-80.sha256").read_text().splitlines())
         self.assertEqual(N.PAIRS, {s: listed[f"run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s{s}.npz"] for s in SPLITS})
 
+    def test_the_input_files_and_the_rules_are_the_ones_on_record(self):
+        """The three cluster files' paths and sums against two records of the runs that used them before, and the rules' sums against the rules."""
+        v2, recorded = REPO / "docs/orchestration/state/v2-20261130", {}
+
+        def collect(x):
+            if isinstance(x, dict) and {"path", "sha256"} <= set(x):
+                recorded.setdefault(x["path"], set()).add(x["sha256"])
+            for y in x.values() if isinstance(x, dict) else x if isinstance(x, list) else ():
+                collect(y)
+        for name in ("binding-2k/config-139.json", "binding-u1/config-ua-lane6.json"):
+            collect(json.loads((v2 / "eavail139" / name).read_text()))
+        for path, sha in (N.EVENTS, N.BACKGROUND, N.BANK_CV):
+            self.assertEqual(recorded.get(path), {sha}, path)
+        self.assertEqual(N.RULES_SHA256, {p.name: T.sha256_path(p) for p in (v2 / "true-weights-139-20261225").glob("TRUE-WEIGHTS-139*.md")})
+
+    def test_the_tilts_base_file_changes_no_weight(self):
+        """It is a 135 MeV file. Its ratios are all exactly 1, and so is every weight made from it."""
+        hyp = N.closure_spec("q3")[1]
+        self.assertIn(hyp, N.CODE_PINS)
+        ratio = json.loads((REPO / hyp).read_text())
+        self.assertEqual((len(ratio["rho"]), set(ratio["rho"]), ratio["preserve_total"]), (243, {1.0}, False))
+        with np.load(made_up().events) as z:
+            gen, wt = z["MCgen"], z["w_truth"]
+        self.assertTrue(T.same(np.asarray(N.s5p_truths.hypothesis_weight(gen, EDGES, wt, ratio), float), np.ones(len(gen)))["pass"])
+
 
 class SameAs135(unittest.TestCase):
     """The change alters nothing: the same made-up events, splits and ratios through the 135 MeV program and through the new one."""
@@ -508,11 +533,11 @@ class ControlsCanFail(unittest.TestCase):
                 return np.asarray(json.dumps(m))
             return change
         for new in ({"zero_weight_change": [0.0] * 15 + [1.01e-5]}, {"zero_weight_change": [0.0] * 15 + [float("nan")]}, {"zero_weight_change": [0.0]},
-                    {"zero_weight_events": 0}, {"zero_weight_events": -1}):
+                    {"zero_weight_change": [0.0] * 15 + [-1.0]}, {"zero_weight_events": 0}, {"zero_weight_events": -1}):
             keep = self.ours().read_bytes()
             self.edit(self.ours(), meta=record(**new))
             self.assertEqual((self.compare(), len(self.zero)), ((1, []), 1), new)
-            self.assertEqual("above limit" in self.zero[0], len(new.get("zero_weight_change", [])) == 16, new)
+            self.assertEqual("above limit" in self.zero[0], len(new.get("zero_weight_change", [])) == 16 and new["zero_weight_change"][-1] != -1, new)
             self.ours().write_bytes(keep)
         self.edit(self.ours(), meta=record(zero_weight_change=[0.0] * 16))  # events with weight 0 outside the sixteen cells change nothing
         self.assertEqual(self.compare(), (0, []))

@@ -18,8 +18,8 @@ the rules change:
 * events whose true weight is exactly 0 (clarification 1; at 135 MeV there were none). The tracer refuses them, so it gets a copy of the true weights in
   which they have ``FOR_ZERO``. The pseudo-data, the truth and the recorder keep the 0. For the tilt, a 0 stops the run;
 * the product's ``tier3`` block, which also names this program, the rules and the definition, and has C-ZERO's two entries: ``zero_weight_events``, the
-  number of these events (unfolding half, truth selection passed), and ``zero_weight_change``, for each of R00-R15 the relative change of the true
-  cross section if they had ``FOR_ZERO``.
+  number of these events (unfolding half, truth selection passed), and ``zero_weight_change``, for each of R00-R15 the relative change of that half's true
+  cross section if they had ``FOR_ZERO``. It is the only half in which a weight is replaced.
 
 The event file, the background file and cv.npz are read where they lie, and every open leaves the access time alone (noatime139).
 
@@ -123,7 +123,8 @@ JOB_LIMIT_H = {"first": 2.25, "tilt": 2.0, "splits": 4.0}  # together 8.25 node-
 
 
 def closure_spec(name: str) -> tuple:
-    """Tier 3's row for a truth, with the hybrid's 139.57 MeV file. The tilt's row is the 135 MeV one: a formula, no file."""
+    """Tier 3's row for a truth, with the hybrid's 139.57 MeV file. The tilt's row is the 135 MeV one: a formula, computed from the events, on top of a
+    base file, null-mnvtune_v1-J.json. That file is from 135 MeV too, but each of its ratios is exactly 1 (tested), so it changes no weight."""
     if name == GIBUU:
         return (GIBUU, HYBRID, None, None, None)
     if name == TILT:
@@ -239,7 +240,7 @@ def zero_answer(path: Path) -> bool:
     try:
         t3 = json.loads(str(load(path, "meta")))["tier3"]
         n, change = t3["zero_weight_events"], np.asarray(t3["zero_weight_change"], float)
-        if type(n) is not int or n < 0 or change.shape != (16,) or (n == 0 and change.any()) or (n > 0 and t3["truth"] != GIBUU):
+        if type(n) is not int or n < 0 or change.shape != (16,) or (change < 0).any() or (n == 0 and change.any()) or (n > 0 and t3["truth"] != GIBUU):
             raise ValueError("not a record of C-ZERO")
         ok = bool(np.all(change <= ZERO_LIMIT))
     except Exception:

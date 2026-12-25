@@ -4,7 +4,7 @@
 
 - **Question:** which part of the unfolding causes the loss of a true difference? Six variants replace one learned part each, some of them by the true weights. It is the test of `fd/tier3-20261110/` (135 MeV), repeated for the energy definition of version 2.
 - **Rules:** `docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139.md`, sha256 `8a0cdad327095a4ccf69fa505b03819e15e9d3a5ba71b1f79566b3799a5e166d`, and its clarification 1,
-  `docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139-CLARIFICATION-1.md`, sha256 `3b9d7bf8052f7a48e5773092d7843e7f940e58132dc4cc169b4ab60e028fe42a`. Both come to `main` in pull requests of their own. The director bound both on 2026-12-25. They keep
+  `docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139-CLARIFICATION-1.md`, sha256 `3b9d7bf8052f7a48e5773092d7843e7f940e58132dc4cc169b4ab60e028fe42a`. Both are on `main`. The director bound both on 2026-12-25. They keep
   sections 2 to 8 of `fd/tier3-20261110/T3-PIPELINE-TESTS-DECLARATION.md` except for a list of changes.
 - **CANNOT AUTHORIZE:** a job, the opening of a product, a reading, or a change to the unfolding method.
 
@@ -13,8 +13,8 @@
 | file | what it is |
 |---|---|
 | `nd-unfolding/tier3/t3p139_probe.py` | the new program: `tasks`, `run`, `compare` |
-| `nd-unfolding/tier3/test_t3p139.py` | 36 tests on made-up data, about 30 seconds |
-| `nd-unfolding/tier3/t3p139_mutation.py` | 32 planted faults that the tests must find |
+| `nd-unfolding/tier3/test_t3p139.py` | 38 tests on made-up data, about 30 seconds |
+| `nd-unfolding/tier3/t3p139_mutation.py` | 40 planted faults that the tests must find |
 | `tasks-truew139.tsv` (here) | the 36 unfoldings: name, job, variant, truth, split |
 
 Tier 3's own programs, `t3p_probe.py` and `t3p_arms.py`, aren't changed. The new program calls them.
@@ -25,7 +25,7 @@ From the top folder of the repository, with Python 3.11, numpy 1.26 and scipy:
 
 ```
 nice -n 19 python3 -B nd-unfolding/tier3/test_t3p139.py
-T3P139_LIGHTGBM=1 nice -n 19 python3 -B nd-unfolding/tier3/test_t3p139.py RealLightGBM     # also needs lightgbm 4.6.0 and scikit-learn; 10 seconds
+OMP_THREAD_LIMIT=4 T3P139_LIGHTGBM=1 nice -n 19 python3 -B nd-unfolding/tier3/test_t3p139.py RealLightGBM     # also needs lightgbm 4.6.0 and scikit-learn; 15 seconds. Without the limit, 32 threads: many minutes on a small, busy computer
 nice -n 19 python3 -B nd-unfolding/tier3/t3p139_mutation.py --lanes 3                       # several minutes
 ```
 
@@ -35,7 +35,7 @@ nice -n 19 python3 -B nd-unfolding/tier3/t3p139_mutation.py --lanes 3           
 |---|---|---|
 | events, background, `cv.npz` | copied once into the run folder | read where they lie, each with its pinned sha256, and without moving an access time |
 | GiBUU truth | the hybrid of 135 MeV | `F-gibuu_cv-139.json`. `ratios139.read_ratio` reads it, because the 135 MeV programs refuse its format on purpose |
-| tilt | a formula, amplitude 0.3 | the same formula and amplitude |
+| tilt | a formula of the event's own variables, amplitude 0.3, on top of a base file, `null-mnvtune_v1-J.json` | the same formula and amplitude, computed from the new events. The same base file, from 135 MeV: its 243 ratios are all exactly 1, so it changes no weight (tested) |
 | splits | 991000, 994001 to 994004 | 2170400 to 2170404 |
 | events with true weight 0 | none; the tracer refuses them | the tracer gets 1e-4 for them, everything else keeps the 0 (clarification 1) |
 | jobs | 6, 6 and 24 unfoldings | 8, 8 and 20: the first job has B0 on all five splits, so C-PAIR is complete before anything else starts |
@@ -46,11 +46,11 @@ nice -n 19 python3 -B nd-unfolding/tier3/t3p139_mutation.py --lanes 3           
 
 ## Controls that a job decides
 
-`compare` prints one line for each file, with a name and an answer, and nothing else. Each control can fail; the tests show it for each.
+`compare` prints one line for each file and control, with a name and an answer. For C-ZERO, the line also has a number of events. Nothing else is printed. Each control can fail; the tests show it for each.
 
 - **C-PAIR** (first job, five files): B0 after five iterations, and its truth, are bit for bit the arrays of the joint test's half-simulation file.
 - **C-X:** the truth of every variant is B0's on the same split and truth, bit for bit.
-- **C-ZERO:** if the events with true weight 0 had 1e-4, no cell's true cross section would change by more than 1e-5. The line has the number of these events and "C-ZERO ok" or "C-ZERO above limit". The changes themselves are in the product.
+- **C-ZERO:** if the events with true weight 0 had 1e-4, no cell's true cross section would change by more than 1e-5. Counted and computed on the half of the simulation that is unfolded, the only one in which a weight is replaced. The line has the number of these events and "C-ZERO ok" or "C-ZERO above limit". The changes themselves are in the product.
 - A file that is missing, cut or not the pinned one counts as "not equal" or "unreadable". No reason is printed, because a message could carry a value.
 - Inside each unfolding, Tier 3's own checks run as before (C-TRACE, C-ARM) and stop it.
 
