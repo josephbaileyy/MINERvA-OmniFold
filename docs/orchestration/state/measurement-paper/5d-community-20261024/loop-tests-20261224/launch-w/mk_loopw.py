@@ -16,14 +16,14 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-C = "7bb3ba907b60b1a4ded824a4d43bbc4c068d54f4"  # the commit with the reviewed code
+C = "bd10770588e653e970e680d0f2fb769369fe1695"  # the commit with the reviewed code
 END = "@@END-OF-SENT-FILE@@"
 FROM = {  # the reviewed files, by their bytes
-    "launch/submit_head.sh": "e50e3c39df45bf50e074fb39c8fdf404087a9dc4efe53eb81e073b75e2a7fbae",
-    "launch/submit_tail.sh": "91cd1c1ca47facc107114db030ceeaa569736a27df60e2bf6c256597a14a82d6",
+    "launch/submit_head.sh": "e1d48172304977a03a2fc85eabc5ce8f5680d4f1b1ff6959c2a671a47bd9b1be",
+    "launch/submit_tail.sh": "829ac6451f99cfe71fa09eb5c0cc3cd3fd2b7f748620bf65f95347d7fe2de7d9",
     "launch/fence.txt": "5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c",
     "launch/run_tests.py": "43c07461205042ad278bc42db356dc631ebe1393fdaa87ae69c6e23fa6be2dec",
-    "launch/connect_loop_first.sh": "f8a65515c06954eece6b96a70abe049b5978267d543074aa99c8a5a2837d41c5",
+    "launch/connect_loop_first.sh": "d972451fbcb9c5291999201771bd2a877358d57d947f929be356555d16b56161",
     "copy-home/connect_loop_copy.sh": "5d4d5ceaa5718f8fd247ee8bac94a93f11f7c995f378483c1a5ac94cd1eb38ea",
 }
 PW = "[0-9]{8}T[0-9]{6}Z"
@@ -37,7 +37,7 @@ HEAD = (  # (old, new); each old text occurs once. "A…B" stands for all from A
 # preflight; ONE held job (loop_w, one CPU node, 0:36), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave
 # no number. Nothing is deleted but the tests' own folder in /dev/shm. In the loop tests' folder it reads records and lists, no product, and writes nothing.
 """),
-    ("C=8f7a23d39decd34a216442ae0a1252513b182d23         # the merge commit of #2936 on main: the reviewed code", "C=@C@         # the reviewed code; it must be on main"),
+    ("C=0b3b4b55e62a881079455f7b4001a5053a36a2dd         # #2936's code with control 5's exception (../README.md); on main with #2943", "C=@C@         # the reviewed code; it must be on main"),
     ("J=loop_first; ", "J=loop_w; "),
     ("TL=01:00:00; NODE_H=4.5                            # this job's limit; the whole test's cap, against which the balance is checked",
      "TL=00:36:00; NODE_H=0.6                            # this job's limit, which is also the test's cap"),
@@ -65,7 +65,7 @@ git -C "$W" merge-base --is-ancestor "$C" origin/main || stop "$C is not on main
     ("# The six inputs exist, and a link among them…|| stop \"no $TORCH\"\n", ""),
     ("set up as sbatch_lp.sh sets it up", "set up as sbatch_wf.sh sets it up"),
     ("$SHM/loop139-test.XXXXXX", "$SHM/loopw-test.XXXXXX"),
-    ("for t in test_lp_prep:15 test_lp_arms:15 test_lp_probe:12 test_sbatch_lp:8 test_net_estimator:19 test_lp_net:2; do",
+    ("for t in test_lp_prep:15 test_lp_arms:16 test_lp_probe:12 test_sbatch_lp:8 test_net_estimator:19 test_lp_net:2; do",
      "for t in test_wf_rules:14 test_wf_read:10 test_wf_probe:26 test_sbatch_wf:7; do"),
     ('    case "$t" in test_net_estimator|test_lp_net) …   # as in the job\n', ""),
     ('cd "$W/nd-unfolding/loop_tests" &&', 'cd "$W/nd-unfolding/w_first_fit" &&'),

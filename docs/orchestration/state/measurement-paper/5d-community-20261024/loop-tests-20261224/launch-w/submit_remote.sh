@@ -8,7 +8,7 @@
 # no number. Nothing is deleted but the tests' own folder in /dev/shm. In the loop tests' folder it reads records and lists, no product, and writes nothing.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=7bb3ba907b60b1a4ded824a4d43bbc4c068d54f4         # the reviewed code; it must be on main
+C=bd10770588e653e970e680d0f2fb769369fe1695         # the reviewed code; it must be on main
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what version 2's central ran with (small139-20261222/README.md)
 SHM=/dev/shm
@@ -76,8 +76,8 @@ put fence.txt 5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c <
 cov2d
 met_
 @@END-OF-SENT-FILE@@
-put code.sha256 d8c08a88345624fd10ef836e7d0f1155b524371a595722a4020cfff177fbe55a <<'@@END-OF-SENT-FILE@@'
-5812b5e28796a01e404d11a36e8608296a4d05207366a990ac79283f7703e807  nd-unfolding/w_first_fit/wf_probe.py
+put code.sha256 5e5529ba4af862615399c4895c5c611694024f97389f720720111ab25284179b <<'@@END-OF-SENT-FILE@@'
+79e4be4ddf57b6cdd30ec45f5749912d242bb41ff9c31756ac946a13872f98e2  nd-unfolding/w_first_fit/wf_probe.py
 189a229ca2f1c0cf65203affba6db003fe8c05a813d721372579a85cf6c69a32  nd-unfolding/w_first_fit/wf_design.py
 094c71054c9a81dda6044bc659a4d6c754617f28ba0c8c99a6525b0f1427e39c  nd-unfolding/w_first_fit/wf_rules.py
 284643bea0e4ca0bc4f1f85307c03d05b514b706106a31931a4c4168f1549c4f  nd-unfolding/w_first_fit/wf_read.py
@@ -86,14 +86,14 @@ d8c84d344cddf3aa718dac18c483117b0fba879902db130a6f51bd74c3ae6d94  nd-unfolding/w
 528a869dedcb0eb11320bfe6e3a7c5b058faa6d1b331e6277a3ff1ca3ee4ddd8  nd-unfolding/w_first_fit/test_wf_read.py
 d879360cdaa092e71bd23143ca8d371f5d52454d7fb5792c3fd88765a0f128a7  nd-unfolding/w_first_fit/test_wf_probe.py
 58cd7d1a6bdc824134fedcd8d99d9a49782960ef83dcf5727bab5c6ac909efcc  nd-unfolding/w_first_fit/test_sbatch_wf.py
-14e1dd7b1299fcb01897eb99aa1dcdf21c09ea6bfca91f82941305f3fdbf97fb  nd-unfolding/loop_tests/lp_probe.py
+7c534d1b4966123b684fc5ec9ef02dfc32638cf2994c3fd93f8c1b31d7ce734b  nd-unfolding/loop_tests/lp_probe.py
 e1f686fc85473c8ed962e64ee7020f411cf4786f08460686575347d81f7dd9d4  nd-unfolding/loop_tests/lp_design.py
-948d14df6dcf1cc883ec413aeea23ed706d316d0547a2bacf8793b2fd27e8bb7  nd-unfolding/loop_tests/lp_arms.py
+f803a228aeef9b4b51795b30ae65fb289f6fbefd0168bf6bdf2aaab79145e18a  nd-unfolding/loop_tests/lp_arms.py
 50a08414af8bb8c31979a0f31508f8a165ee07f76b855029777d93033af1ed98  nd-unfolding/loop_tests/lp_prep.py
 62de26ad5d291ad211b825557235a572ec70f5fa6685123fbdfd94a24ba90888  nd-unfolding/loop_tests/net_estimator.py
 d114f4231671d08c12efa0300d3d51f4cc62aaa572155382778f5df3d8c3d844  nd-unfolding/loop_tests/lp_rules.py
 c9176502e8d73348152f113e34ada7a5e281283eb64dedfd1e0d898418e13be3  nd-unfolding/loop_tests/lp_read.py
-cc300a40d5717a509be7762a2872d0791b18ddf7e7d88a0299a13e7051fa81fe  nd-unfolding/loop_tests/test_lp_probe.py
+f4e02e74e9f1701c523deaa2b31c9aed93799cf7c4b9588143d1d6da8bb19ef1  nd-unfolding/loop_tests/test_lp_probe.py
 b9eac3f7d5afd229375adfbec213e615c323494f57200f65f6a4a56459058069  nd-unfolding/larger_trees/lt_probe.py
 ba74d484547eebb61fadb7115cd91dfe383d3dffcdbf25ed09ef425598285fec  nd-unfolding/larger_trees/lt_shapes.py
 eab3716220882b72d6db24bd7f6bc7f7ca52fe8998004581f516994df97443c9  nd-unfolding/larger_trees/lt_read.py
