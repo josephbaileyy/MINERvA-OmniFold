@@ -46,10 +46,10 @@ SCHEMA = "w-first-fit/1"
 _LT = "nd-unfolding/loop_tests/"
 CODE_PINS = {**LP.CODE_PINS,
              "nd-unfolding/larger_trees/lt_shapes.py": "ba74d484547eebb61fadb7115cd91dfe383d3dffcdbf25ed09ef425598285fec",  # lt_probe loads it
-             _LT + "lp_arms.py": "948d14df6dcf1cc883ec413aeea23ed706d316d0547a2bacf8793b2fd27e8bb7",
+             _LT + "lp_arms.py": "f803a228aeef9b4b51795b30ae65fb289f6fbefd0168bf6bdf2aaab79145e18a",
              _LT + "lp_design.py": "e1f686fc85473c8ed962e64ee7020f411cf4786f08460686575347d81f7dd9d4",
              _LT + "lp_prep.py": "50a08414af8bb8c31979a0f31508f8a165ee07f76b855029777d93033af1ed98",
-             _LT + "lp_probe.py": "14e1dd7b1299fcb01897eb99aa1dcdf21c09ea6bfca91f82941305f3fdbf97fb",
+             _LT + "lp_probe.py": "7c534d1b4966123b684fc5ec9ef02dfc32638cf2994c3fd93f8c1b31d7ce734b",
              _LT + "lp_read.py": "c9176502e8d73348152f113e34ada7a5e281283eb64dedfd1e0d898418e13be3",
              _LT + "lp_rules.py": "d114f4231671d08c12efa0300d3d51f4cc62aaa572155382778f5df3d8c3d844",
              _LT + "net_estimator.py": "62de26ad5d291ad211b825557235a572ec70f5fa6685123fbdfd94a24ba90888"}
