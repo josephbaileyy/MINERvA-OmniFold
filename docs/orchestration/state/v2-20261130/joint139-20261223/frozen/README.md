@@ -81,6 +81,9 @@ declared rules. It was made on 2026-12-25 from the root of a checkout, with the 
     python -B nd-unfolding/joint139/freeze139.py design --setup ../setup --pilot-design F/pilot-design.json --v F/V.npz \
         --shifts F/shifts --out ../design.json
 
-F stands for this folder. The program makes the pilot's design and V again from the products and stops if they are not the committed ones.
+F stands for this folder. The command also needs the five `.json` records of `shifts` in `F/shifts`. They are kept with the setup products,
+outside the repository, until the closure test with the five generators has been read; `shifts.sha256` has their checksums.
+
+The program makes the pilot's design and V again from the products and stops if they are not the committed ones.
 `inputs.tsv` lists the 37 files of the folder `inputs` with their checksums and where each came from. All paths in the design are relative
 to the root of the checkout.
