@@ -7,7 +7,8 @@ The last five are the copy's own arguments. OUT/s.err is NERSC's log, with one l
 The tar must hold exactly the files of that log, each a plain file, once, with the same size and sha256, and after them only its closing zeros.
 The three lists must have the pinned digests, and each product the digest that they give it. Everything is checked before anything is written. Then it
 writes OUT/files/<PW name>/run/..., read-only, and checks each file again from the disk. It shows no content. Exit 0 with a PASS line, or 2 with
-STOP; a second start stops, because OUT/files is there. Derived from missed-event-20261222/copy-home/unpack_met.py."""
+STOP; a second start stops, because OUT/files is there. If the copy did not end well, it also shows the last lines of NERSC's log, without the OK lines:
+the folder is closed to `cat`, and the log holds names, sizes and digests only. Derived from missed-event-20261222/copy-home/unpack_met.py."""
 import hashlib
 import re
 import sys
@@ -33,7 +34,8 @@ def sent(out, pw, lists, products):
     log = (out / "s.err").read_text().splitlines()
     rows = [re.fullmatch(rf"OK ([0-9a-f]{{64}}) (\d+) ({NAME})", ln) for ln in log if ln.startswith("OK ")]
     if (out / "s-rc.txt").read_text() != "0\n" or not log or not re.fullmatch(rf"end=\S+ files={len(rows)} rc=0", log[-1]):
-        raise ValueError("the copy did not end well")
+        said = [ln[:300] for ln in log if not ln.startswith("OK ")][-15:]
+        raise ValueError("\n  ".join(["the copy did not end well", *said]))
     if not all(rows):
         raise ValueError("a bad line in s.err")
     want = {f"{pw}/run/{m[3]}": (m[1], int(m[2])) for m in rows}

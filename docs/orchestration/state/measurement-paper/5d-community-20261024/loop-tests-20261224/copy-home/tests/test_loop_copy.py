@@ -90,7 +90,10 @@ class Copy(unittest.TestCase):
         self.assertEqual((rc, tar), (3, b""), log)
         self.assertIn(f"COPY-ERROR {why}", log)
         self.assertIn("STOP nothing sent\n", log)
-        self.assertEqual(self.unpack(out), (2, "STOP the copy did not end well\n"))
+        rc, said = self.unpack(out)  # it shows why, since nobody may open the log in the closed folder
+        self.assertEqual((rc, said.splitlines()[0]), (2, "STOP the copy did not end well"))
+        self.assertIn(f"\n  COPY-ERROR {why}", said)
+        self.assertNotIn("\n  OK ", said)
         self.assertFalse((out / "files").exists())
 
     def comes_home(self, put):
@@ -191,7 +194,8 @@ class Copy(unittest.TestCase):
         self.assertEqual((rc, len(tar)), (3, 5000))
         self.assertIn("COPY-ERROR tar\n", log)
         self.assertRegex(log, r"end=\S+ files=94 rc=3\n\Z")
-        self.assertEqual(self.unpack(out), (2, "STOP the copy did not end well\n"))
+        rc, said = self.unpack(out)
+        self.assertEqual((rc, said.splitlines()[0], "\n  COPY-ERROR tar\n" in said, "  OK " in said), (2, "STOP the copy did not end well", True, False))
 
     def test_the_limit(self):
         n = sum(len(b) for b in self.put.values())

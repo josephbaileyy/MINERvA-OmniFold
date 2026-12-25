@@ -23,7 +23,7 @@ bash connect_loop_copy.sh <sha256 of this file> <cov2d window token> results <PW
 python3 -I -B unpack_loop.py <OUT> <PW name> <sha256 first> <sha256 trees> <sha256 nets> <number of products>
 ```
 
-The launcher prints `<OUT>`. The reader's run folder is then `<OUT>/files/<PW name>/run`. If either program stops, nobody repairs or repeats it before the director has answered. **The whole `<OUT>` folder stays out of git:** the repository is public.
+The launcher prints `<OUT>`. The reader's run folder is then `<OUT>/files/<PW name>/run`. If either program stops, nobody repairs or repeats it before the director has answered. If the copy did not end well, `unpack_loop.py` shows the last lines of NERSC's log, because the folder is closed to other programs. **The whole `<OUT>` folder stays out of git:** the repository is public.
 
 - **Generated file:** `python3 -B mk_copy.py --repo <clone> [--check]`. **Tests:** `python3 -B tests/test_loop_copy.py`, half a minute. One test runs `lp_read.py` on made-up products and on their copy, and compares the two answers.
 - **Derived from** `missed-event-20261222/copy-home`.
