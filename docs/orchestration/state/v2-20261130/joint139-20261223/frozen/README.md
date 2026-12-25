@@ -62,7 +62,8 @@ computed. r is the size of the last step in bin width over the size of the step 
 - **Affected cells:** where there are any, r comes from the changed ratio files, as amendment 2 says. No generator reaches the limit of one
   fifth of its test cells, so all four have a factor.
 - **`r-factors.tsv`** holds the same numbers in full, with the step sizes and the r that is not used.
-- **`shifts.sha256`** fixes the ten files that `shifts` wrote. The files themselves are not here: they also hold the bias of the
-  half-simulation results, which the closure test reads later under its own rules.
+- **`shifts/`** holds the five `.npz` files that `shifts` wrote, one for each generator, PRELIMINARY. The main run and the evaluation read
+  them from here. `shifts.sha256` lists their checksums and those of the five `.json` records of the same step, which follow later. The
+  folder is left out of the search tools until the closure test with the five generators has been read.
 - **Checked** with separate code: r, the factors and the half-simulation shifts agree to 1e-13, and all shifts are zero outside the test
   cells.
