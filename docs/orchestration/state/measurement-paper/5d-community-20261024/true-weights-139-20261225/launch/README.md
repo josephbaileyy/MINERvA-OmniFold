@@ -73,7 +73,7 @@ The clone has exactly the 33 files of `code.sha256`. Measured on 2026-12-25 with
 ## Tests
 
 ```
-nice -n 19 python3 -B tests/test_truew139.py          # numpy and scipy; one minute, 15 tests
+nice -n 19 python3 -B tests/test_truew139.py          # numpy and scipy; under two minutes, 16 tests; one of them runs the program's own 36
 python3 -B mk_truew.py --check                        # the generated files are the current ones
 ```
 

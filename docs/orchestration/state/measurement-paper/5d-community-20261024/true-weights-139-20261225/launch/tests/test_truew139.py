@@ -334,6 +334,13 @@ class Remote(unittest.TestCase):
                 self.assertEqual(self.sh((PKG / f).read_text(), *a).returncode, 2, a)
 
 
+class AProgram(unittest.TestCase):
+    def test_the_programs_own_tests(self):
+        """nd-unfolding/tier3/test_t3p139.py, so that the hosted run of this package runs it too."""
+        r = subprocess.run([sys.executable, "-B", str(REPO / "nd-unfolding/tier3/test_t3p139.py")], capture_output=True, text=True, timeout=250)
+        self.assertRegex(r.stderr, r"Ran 36 tests in [0-9.]+s\n\nOK \(skipped=1\)\n\Z")
+
+
 class Sums(unittest.TestCase):
     def test_answers_and_access_times(self):
         with tempfile.TemporaryDirectory() as t:
