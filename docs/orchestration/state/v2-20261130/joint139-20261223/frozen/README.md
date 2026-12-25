@@ -1,7 +1,27 @@
 # Files frozen for the 139.57 MeV joint test
 
-PRELIMINARY. These files are fixed before any calibration or power experiment runs. They become binding when the director has bound
-`FREEZE.json` by its sha256.
+PRELIMINARY. These files are fixed before any calibration or power experiment runs. They are binding since 2026-12-25,
+when the director bound `FREEZE.json` by its sha256.
+
+## FREEZE.json
+
+`FREEZE.json` lists the inputs, seeds, code, jobs and design files of the power and calibration run. The director bound it on 2026-12-25;
+nothing in it changes after that. The run's code commit is `68eacbfc838e2e2d9c60e92f00f4af1ecf52b42e`.
+
+| File | sha256 |
+|---|---|
+| `FREEZE.json` | `a3149181daf3e888a54a732a4c45205a37d358924e1c761c1651be76c5b09bac` |
+| `run.in.json` | `7422d1e4899fbaefe8980eac348a915196784d08f588398fe725f0839c1b03b8` |
+| `shifts-mnvtune_v1.json` | `e762210402d620bd7966454f5ccb2787b65d2f0df188e7b2942656bd3430d1e0` |
+| `shifts-genie_cv.json` | `c276c10f676f263577d746cceac590763061ba59278752fff8c20205dcd2ca1c` |
+| `shifts-genie_mec.json` | `50d1d5c46bc893327d88c7e6aef83ebaaa418ce24da133d594b0353816be9ae1` |
+| `shifts-nuwro_cv.json` | `25dcaa986e8c93c2a9b47487c636ef9bbf23eeda02aa3dc47cfb6c03e8fcd799` |
+| `shifts-gibuu_cv.json` | `9bcf3bc2ad7aaf7014385f78fa18e847d08b5cf679ac08697a5f663ce6ffe1fb` |
+
+- **Where they lie:** in `joint139-freeze-20261224`, a closed folder on the analysis machine, outside the repository. `run.in.json` is also in
+  the run's launch package, with the same bytes.
+- **When they follow:** `FREEZE.json` and the five records stay closed until the power and calibration run has been evaluated. They go on
+  main with the record of its result, at these checksums.
 
 ## The covariance matrix V
 
@@ -64,7 +84,7 @@ computed. r is the size of the last step in bin width over the size of the step 
 - **`r-factors.tsv`** holds the same numbers in full, with the step sizes and the r that is not used.
 - **`shifts/`** holds the five `.npz` files that `shifts` wrote, one for each generator, PRELIMINARY. The main run and the evaluation read
   them from here. `shifts.sha256` lists their checksums and those of the five `.json` records of the same step, which follow later. The
-  folder is left out of the search tools until the closure test with the five generators has been read.
+  folder is left out of the search tools.
 - **Checked** with separate code: r, the factors and the half-simulation shifts agree to 1e-13, and all shifts are zero outside the test
   cells.
 
@@ -81,8 +101,8 @@ declared rules. It was made on 2026-12-25 from the root of a checkout, with the 
     python -B nd-unfolding/joint139/freeze139.py design --setup ../setup --pilot-design F/pilot-design.json --v F/V.npz \
         --shifts F/shifts --out ../design.json
 
-F stands for this folder. The command also needs the five `.json` records of `shifts` in `F/shifts`. They are kept with the setup products,
-outside the repository, until the closure test with the five generators has been read; `shifts.sha256` has their checksums.
+F stands for this folder. The command also needs the five `.json` records of `shifts` in `F/shifts`. They are kept
+outside the repository until the power and calibration run has been evaluated; `shifts.sha256` has their checksums.
 
 The program makes the pilot's design and V again from the products and stops if they are not the committed ones.
 `inputs.tsv` lists the 37 files of the folder `inputs` with their checksums and where each came from. All paths in the design are relative
