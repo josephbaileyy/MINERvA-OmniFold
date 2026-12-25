@@ -1,6 +1,6 @@
 # Proposal: how the note's 2D binned IBU should count events
 
-ibu-chi, 24 December 2026, changed on 25 December after `review`'s reading (rule N) and after an outside reading (which events R moves, two more passages of the note, how "2 bins" is made again), for the director and director-note (due 12 January 2027). It answers the director's three questions. It changes no result and no text: that takes a decision.
+ibu-chi, 24 December 2026, changed on 25 December after `review`'s two readings (rule N, the "2 bins") and an outside reading (which events R moves, two more passages of the note), for the director and director-note (due 12 January 2027). It answers the director's three questions. It changes no result and no text: that takes a decision.
 
 ## In short
 1. **Counting:** use rule R: signal events outside the phase space count as signal, as in the paper and in MINERvA's released code. Don't use rule N alone: with it, our IBU doesn't give its own simulation back.
@@ -38,14 +38,14 @@ Records: `trace/COUNTING-2021.md`, `trace/OUTSIDE-BINS.md`, `fig5/RESULT.md`, `c
 **What isn't known:** the size for the reported result, and for E_avail, q3 and W. Measuring it needs a new pass over the event files, because the saved ones don't have the true E_avail, q3 and W of these events, and then one more central unfolding. If the note says anything about the size, it should name the 2D unfolding.
 
 ## 3. What would have to be repeated
-**A. Only the comparison with the published result (proposed).** The IBU of Sec. 5.1 and App. A.4 takes R. The tests at the two GENIE tunes keep our present counting. There, IBU is compared with OmniFold, and both should count alike.
+**A. Only the comparison with the published result (proposed).** The distance of our IBU from the published result (Sec. 5.1 and App. A.4) and its curve in the figure take R. Wherever IBU is compared with OmniFold, both should count alike, so these keep our present counting: the tests at the two GENIE tunes, and the test in which each result is passed back through the detector ("2 bins").
 
 **One more comparison with the published result keeps our present counting:** Sec. 3 says that ten-iteration IBU reproduces the published statistical covariance. How R would change that isn't measured. I propose to leave the statement and to name its counting.
 
 | item | work | computing |
 |---|---|---|
 | distance per bin (0.54) and the IBU curve of the figure in App. A.4 | from saved files | minutes at home |
-| IBU passed back through the detector: "2 bins" in Sec. 5.1, one row of the table in App. A.4 | the new cross section goes through the simulated response bin by bin, as before. With R, the moved events belong to the response and no longer to the subtracted background, so both sides of the comparison change. This needs the true and the reconstructed bin of each moved event (`oofvc_rows.npz`). The file is only at NERSC; its copy is planned from 2 January | minutes at home |
+| IBU passed back through the detector: "2 bins" in Sec. 5.1, one row of the table in App. A.4 | none: it keeps our present counting. With R, our IBU would be fitted to other counts than the two OmniFold results, because less background is subtracted, and the note's sentences that all of them were fitted to the same counts would be wrong | none |
 | control: the November run gives both again | done | none |
 
 **B. The tests at the two tunes too.** The pseudo-data and the variations need weights for the moved events that nobody has saved.
@@ -60,9 +60,9 @@ Records: `trace/COUNTING-2021.md`, `trace/OUTSIDE-BINS.md`, `fig5/RESULT.md`, `c
 Together about 30 node-hours, and by earlier experience one to two weeks of review. **I don't propose B:** it would answer a question about IBU alone, and the note's sentence compares two methods.
 
 ## 4. What changes in the text under A
-- **Sec. 5.1:** the sentence that our binned IBU is closer to the published result stays true. It should say that it counts signal events outside the phase space as the published measurement does, if their true muon lies in the reported range. "In 2 bins" is made again.
-- **Sec. 6:** "Our 2D binned IBU, fitted to the same muon counts, reproduces them" rests on the same number, so it is checked again.
-- **App. A.4:** 0.54 becomes 0.20; the figure's IBU curve and the table's row are made again; and the sentences on the counting are rewritten: the IBU counts these events as signal, as the published measurement does; our results subtract them; and with our present counting the IBU has 0.54. The sentence on Fig. 5 beside them stays true, but it describes another counting: our efficiency agrees with Fig. 5 if every selected event counts wherever it is reconstructed (R and N). The text must say that our IBU takes R alone, and why.
+- **Sec. 5.1:** the sentence that our binned IBU is closer to the published result stays true. It should say that it counts signal events outside the phase space as the published measurement does, if their true muon lies in the reported range. "In 2 bins" stays; half a sentence says that this test has our present counting.
+- **Sec. 6:** nothing changes. "Our 2D binned IBU, fitted to the same muon counts, reproduces them" and "2D binned IBU on the muon momenta fails a similar test" (coverage) both keep our present counting.
+- **App. A.4:** 0.54 becomes 0.20; the figure's IBU curve is made again; the table and "All three were fitted to these counts" stay; and the sentences on the counting are rewritten: the IBU counts these events as signal, as the published measurement does; our results subtract them; and with our present counting the IBU has 0.54. The sentence on Fig. 5 beside them stays true, but it describes another counting: our efficiency agrees with Fig. 5 if every selected event counts wherever it is reconstructed (R and N). The text must say that our IBU takes R alone, and why. "Run on the inputs of the separate 2D unfolding" needs half a sentence for the 0.20: the same events, but those of R count as signal.
 - **Sec. 3 and 4.1** (statistical covariance, spread and bias at the two tunes, joint test): no number changes. One half-sentence says that the IBU there counts as our result does, also where its statistical covariance is compared with the published one.
 - **Records document,** the part on the comparison with the published result: 0.20 there is R alone, so it stays.
 
