@@ -8165,6 +8165,9 @@ FOLD_CLAIMS = (
      "We tested how often such uncertainties contain the truth, with the pseudo-experiments of Sec.~\\ref{sec:summed-closure} on the \\SI{135}{MeV} version, 300 at each of two GENIE tunes (Appendix~\\ref{app:hadronic-coverage}). In both two-dimensional spectra, the joint region never contains the truth, and in each of them, the uncertainties of five single bins contain it too rarely, all five at one tune and three of them at the other.", _hc_two_d),
     ("HCOV-2 Sec. 5.2: q3 alone, and no shortfall found in the rest (readout.json.txt, bins.tsv)", "sec5_xsec.tex",
      "For $q_3$ alone, the joint region also contains it too rarely, in 163 and 165 of the 300, where our error model predicts about 204. For $E_{\\mathrm{avail}}$ alone and $W$ alone, and in the single bins of $q_3$, we found no shortfall, but the test can miss a small one, and it does not look for coverage that is too high.", _hc_one_d),
+    # Sec. 4's overview said this too until 2026-12-25, when Joseph cut it: HCOV-1, HCOV-2 and this row keep all four outcomes in the main text (the director)
+    ("HCOV-10 Sec. 3.3: the joint regions of the five hadronic spectra (readout.json.txt, bins.tsv)", "sec3_strategy.tex",
+     "For the hadronic spectra, tested on an earlier version of the analysis, the joint region never covers it in $(E_{\\mathrm{avail}},q_3)$ and $(E_{\\mathrm{avail}},W)$ and covers it too rarely in $q_3$; in $E_{\\mathrm{avail}}$ alone and $W$ alone we found no shortfall (Sec.~\\ref{sec:hadronic-coverage}).", lambda: _hc_two_d() and _hc_one_d()),
     ("HCOV-3 App. A.4: the table of the joint tests, rebuilt from the record", "appD_reproducibility.tex",
      " ".join(_HC_JOINT.split()), lambda: _hc_joint_table() == _HC_JOINT),
     ("HCOV-4 App. A.4: the table of the ten bins, rebuilt from the record", "appD_reproducibility.tex",
@@ -9711,6 +9714,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("HCOV-1", S5, "all five at one tune and three of them at the other", "all five at both tunes"),
             ("HCOV-2", S5, "in 163 and 165 of the 300", "in 165 and 163 of the 300"), ("HCOV-2", S5, "predicts about 204", "predicts about 214"),
             ("HCOV-2", S5, "we found no shortfall, but the test can miss a small one", "we found no shortfall"),
+            ("HCOV-10", S3, "and covers it too rarely in $q_3$; in", "; in $q_3$,"), ("HCOV-10", S3, "the joint region never covers it in $(E_{\\mathrm{avail}},q_3)$ and", "the joint region never covers it in"),
             ("HCOV-3", SD, "0.61/0.74", "0.61/0.61"), ("HCOV-3", SD, "\\textbf{165} & 68.0 & 181", "165 & 68.0 & 181"),
             ("HCOV-4", SD, "$+22.7\\pm0.5$ & 2.32", "$+22.7\\pm0.5$ & 1.32"), ("HCOV-4", SD, "$-27.4\\pm0.3$", "$+27.4\\pm0.3$"),
             ("HCOV-5", SD, "$W$ & AR23 & 3--100 & 202", "$W$ & AR23 & 3--100 & 212"),
