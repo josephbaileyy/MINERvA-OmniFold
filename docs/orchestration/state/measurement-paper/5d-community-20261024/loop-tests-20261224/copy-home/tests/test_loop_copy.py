@@ -282,6 +282,8 @@ class Copy(unittest.TestCase):
         for x in ("OUTROOT=/home/agent/ibu-chi-data/loop139-closed", "STOPFILE=/home/agent/director-tools/hub/NERSC-STOP", "CLOSED=/home/agent/director-tools/hub/codex-closed.tsv"):
             self.assertEqual(real.count(f"\n{x}\n"), 1, x)  # the copy below has others
         self.assertIn("PIN=$SR_SHA; WALL=3300\n", real)
+        self.assertGreaterEqual(29296875 * 1024, 30_000_000_000)
+        self.assertNotIn("12000000", real)
         if sys.platform != "linux":
             self.skipTest("the stand-ins are for the fleet's launcher")
         q, b, out = self.d / "launch", self.d / "bin", self.d / "home/closed"
@@ -294,7 +296,7 @@ class Copy(unittest.TestCase):
             subprocess.run(["git", "-C", str(q), *a], check=True)
         for n, body in {"ssh": f'printf "%s\\n" "$@" | tail -n 2 > {self.d}/sent-args; cat > {self.d}/sent-script; echo a tar; echo a log >&2',
                         "ssh-keygen": 'echo "        Valid: from 2020-01-01T00:00:00 to 2099-01-01T00:00:00"',
-                        "df": f'[ "$*" = "-P -k {self.d}/home" ] || exit 1; echo head; echo "x 1 1 ${{FREE:-12000000}} 1% /"'}.items():
+                        "df": f'[ "$*" = "-P -k {self.d}/home" ] || exit 1; echo head; echo "x 1 1 ${{FREE:-29296875}} 1% /"'}.items():
             (b / n).write_text(f"#!/bin/bash\n{body}\n")
             (b / n).chmod(0o755)
         t = real
@@ -324,7 +326,8 @@ class Copy(unittest.TestCase):
         (self.d / "stop").write_text("")
         refused(f"{self.d}/stop exists")
         (self.d / "stop").unlink()
-        refused("[11999999] KiB free at home", FREE="11999999")
+        refused("[29296874] KiB free at home, under 29296875 (30 GB)", FREE="29296874")
+        refused("[many] KiB free at home", FREE="many")
         refused("no held cov2d window", token="ACK-COV2D-OTHER")
         refused("the launcher is", go="0" * 64)
         for a in (("results",), ("results", PW, *self.args[:3]), (*good, "x"), ("submit",), ("fetch", PW)):

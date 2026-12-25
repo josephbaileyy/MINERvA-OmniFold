@@ -13,6 +13,7 @@
 - **When:** after all three jobs have ended, their fetches have been read, and the director has ruled on any failed control or lost run. The copy goes on if a job ended with STOP or FAILED, because the declaration has rules for lost runs. It then shows that mark in its log.
 - **What binds the files:** the GO names the sha256 of the three lists `log-first`, `log-trees` and `log-nets/SHA256SUMS`, and the number of products, all from the fetches. The sha256 of every file is compared at both ends.
 - **The folder here is closed before the first byte:** the launcher stops unless `/home/agent/ibu-chi-data/loop139-closed` has its own line in `codex-closed.tsv`.
+- **Room here:** the launcher stops unless 30 GB are free on this machine right before the copy (the director, 2026-12-25).
 - **Only `lp_read.py` opens the products, once.** The programs here show names, sizes and checksums.
 
 **To run,** in this order:
