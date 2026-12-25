@@ -50724,6 +50724,7 @@ docs/orchestration/state/v2-20261130/step1-range-20261224/test_read_runs.py	trac
 docs/orchestration/state/v2-20261130/step1-range-20261224/test_step1.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/test_window.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/window.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/true-weights-139-20261225/RECORD.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139-CLARIFICATION-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/v2-covcmp-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
