@@ -32,7 +32,7 @@ echo "$env"
 [ "$env" = "$ENV_WANT" ] || stop "the environment is not version 2's central's: $ENV_WANT"
 # Every file runs even if one fails. Each failure is printed whole, with the logs its folder held (run_tests.py): the folders are deleted.
 bad=
-for t in test_lp_prep:15 test_lp_arms:15 test_lp_probe:12 test_sbatch_lp:8 test_net_estimator:19 test_lp_net:2; do
+for t in test_lp_prep:15 test_lp_arms:16 test_lp_probe:12 test_sbatch_lp:8 test_net_estimator:19 test_lp_net:2; do
   n=${t#*:}; t=${t%:*}; log=$PW/logs/$t.log; t0=$SECONDS
   ( job_env "$t" || { echo "the job's Python did not start; its setup said:"; cat "$PW/logs/env-$t.log"; exit 97; }
     export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

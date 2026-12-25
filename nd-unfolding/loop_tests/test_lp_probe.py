@@ -67,23 +67,49 @@ def _linear_x(self, X):
 
 
 class _Booster:
-    """As many trees as asked for, the last one full."""
-    def __init__(self, params):
-        self.trees = [{"num_leaves": 2}] * (params["n_estimators"] - 1) + [{"num_leaves": params["num_leaves"]}]
+    """As many trees as asked for, the last one full; one empty tree if there was nothing to learn, as LightGBM 4.6.0 does."""
+    def __init__(self, params, flat):
+        self.trees = [{"num_leaves": 1}] if flat else [{"num_leaves": 2}] * (params["n_estimators"] - 1) + [{"num_leaves": params["num_leaves"]}]
 
     def dump_model(self):
         return {"tree_info": self.trees}
 
 
+def _with_nothing_to_learn(cls, answer):
+    """One target for all, or two classes with the same events and weights: the answer is then exactly that target, or a half."""
+    fit, ask = cls.fit, getattr(cls, answer)
+
+    def fit_(self, X, y, sample_weight=None):
+        y, n = np.asarray(y, float), len(y) // 2
+        w = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight)
+        self.flat = None
+        if np.all(y == y[0]):
+            self.flat = y[0]
+        elif np.array_equal(y, np.repeat([0.0, 1.0], n)) and np.array_equal(w[:n], w[n:]) and np.array_equal(X[:n], X[n:]):
+            self.flat = 0.5
+        return fit(self, X, y, sample_weight)
+
+    def ask_(self, X):
+        out = ask(self, X)
+        return out if self.flat is None else np.full_like(out, self.flat)
+    cls.fit = fit_
+    setattr(cls, answer, ask_)
+
+
 lightgbm._Linear._x = _linear_x
-lightgbm._Linear.booster_ = property(lambda self: _Booster(self.params))
+lightgbm._Linear.booster_ = property(lambda self: _Booster(self.params, self.flat is not None))
+_with_nothing_to_learn(lightgbm.LGBMClassifier, "predict_proba")
+_with_nothing_to_learn(lightgbm.LGBMRegressor, "predict")
 SMOKE = ROOT / "stubs"  # the same stand-ins for a job script's own processes
 shutil.copytree(TM.STUBS, SMOKE)
 with open(SMOKE / "lightgbm.py", "a") as _fh:
-    _fh.write("\n\n" + inspect.getsource(_linear_x) + "\n\n" + inspect.getsource(_Booster) + """
+    _fh.write("\n\n" + inspect.getsource(_linear_x) + "\n\n" + inspect.getsource(_Booster) + "\n\n"
+              + inspect.getsource(_with_nothing_to_learn) + """
 
 _Linear._x = _linear_x
-_Linear.booster_ = property(lambda self: _Booster(self.params))
+_Linear.booster_ = property(lambda self: _Booster(self.params, self.flat is not None))
+_with_nothing_to_learn(LGBMClassifier, "predict_proba")
+_with_nothing_to_learn(LGBMRegressor, "predict")
 """)
 
 
@@ -380,6 +406,7 @@ class Everything(unittest.TestCase):
         plain, protons = (L.M.load_product(out / "runs" / "plain" / x / f"lp_plain_{x}_s997000.npz")[0] for x in ("nominal", "protons"))
         np.testing.assert_allclose(protons["xtrue_flat"], plain["xtrue_flat"], rtol=1e-9)  # the true cross section stays
         self.assertFalse(np.array_equal(protons["xsec_flat"], plain["xsec_flat"]))
+        self.nothing_to_learn(d.M, out)
         self.each_start_is_its_own(out)
         self.each_control_can_fail_the_job(d.M, out)
         self.the_parts_of_the_control_of_the_starts(d.M, out)
@@ -387,6 +414,35 @@ class Everything(unittest.TestCase):
 
     def load(self, out, kind, truth):
         return L.M.load_product(out / "runs" / kind / truth / f"lp_{kind}_{truth}_s997000.npz")
+
+    def nothing_to_learn(self, m, out):
+        """Fewer trees are allowed only for trees with true weights at the unchanged simulation, and only if their answer is 1."""
+        def why(kind, truth, trees=None, off=None, **model):
+            meta = json.loads(json.dumps(metas[kind, truth]))
+            ev = meta["lp"]["evidence"]
+            if trees is not None:
+                model["trees"] = trees
+            ev["models"][-1].update(model)
+            if off is not None:
+                ev["last_from_one"] = off
+            return m.settings_problem(meta, m.Task(kind, truth, 997000))
+        ops = {"opS": (100, 8, 2), "opL": (400, 31, 2), "opR": (400, 31, 2), "opC": (100, 8, 5)}
+        metas = {(k, t): self.load(out, k, t)[1] for k in ops for t in (m.D.NOMINAL, "gibuu")}
+        metas["today", m.D.NOMINAL] = self.load(out, "today", m.D.NOMINAL)[1]
+        for k, (trees, leaves, n) in ops.items():
+            ev = metas[k, m.D.NOMINAL]["lp"]["evidence"]
+            self.assertEqual(([x["trees"] for x in ev["models"]], ev["last_from_one"]), ([1] * n, [0.0] * n), k)
+            self.assertEqual(metas[k, "gibuu"]["lp"]["evidence"]["last_from_one"], [])
+            for good in ({"trees": 1}, {"trees": trees}, {"trees": trees - 1, "most_leaves": leaves}, {"off": [0.0] * (n - 1) + [1e-12]}):
+                self.assertIsNone(why(k, m.D.NOMINAL, **good), (k, good))
+            for bad in ({"trees": 0}, {"trees": trees + 1}, {"most_leaves": leaves + 1}, {"num_leaves": leaves + 1}):
+                self.assertIn("the last fit has", why(k, m.D.NOMINAL, **bad) or "", (k, bad))
+            for off in ([], [0.0] * (n - 1), [0.0] * (n + 1), [2e-12] + [0.0] * (n - 1), [0.0] * (n - 1) + [2e-12], [0.0] * (n - 1) + [float("nan")]):
+                for t in (1, trees):
+                    self.assertIn("nothing to learn", why(k, m.D.NOMINAL, trees=t, off=off) or "", (k, off))
+            for t in (1, trees - 1, trees + 1):
+                self.assertIn("the last fit has", why(k, "gibuu", trees=t, off=[0.0] * n) or "", (k, t))
+        self.assertIn("the last fit has", why("today", m.D.NOMINAL, trees=99, off=[0.0] * 5) or "")
 
     def each_start_is_its_own(self, out):
         """The starting sums of the start NuWro are those of the truth NuWro in today's run, which gets its ratio on another way.
