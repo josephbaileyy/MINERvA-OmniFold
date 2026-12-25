@@ -7,7 +7,7 @@ A7 calibration and power members, reproduced at DEF 135 (GPU-PLAN-1221 (B)). Wha
 ## The director's answers (F0-ROWS56-1222, 2026-12-22): yes to all four, with these conditions
 
 1. The packed smoke runs **two waves** of 4, and compares each of its members with its reference by the class's own rule. A member over 751 s or
-   over 56 GB goes back to the director.
+   over 56 GiB goes back to the director.
 2. The tar is written under a temporary name, synced, read back, every file checked, and renamed. Only then does the task remove its own loose files,
    **by their exact list, never by a pattern**. If any member fails, nothing is removed. The director reads that code in full.
 3. The loose references go after the verdict, in a cleanup with its own GO.
@@ -59,7 +59,7 @@ members' commands with the ones that rows 1–4's own builder makes.
 
 Every figure here is measured, unless it says estimate.
 
-- A GPU node gives a job 128 CPUs and 229,802 MB. A member's step takes 32 CPUs and 56 GB, so four fit. Rows 1–4 ran
+- A GPU node gives a job 128 CPUs and 229,802 MB. A member's step takes 32 CPUs and 56 GiB, so four fit. Rows 1–4 ran
   two, which left half of each node's CPUs idle.
 - The row 5 pilot member took 485 s and 444 s, and used at most 25.7 GiB, with one other member on the node.
 - Row 4's steps took 605–719 s at two per node. Those jobs' own overhead was about 50 s.
