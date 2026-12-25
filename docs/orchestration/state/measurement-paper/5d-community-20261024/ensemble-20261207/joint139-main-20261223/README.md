@@ -1,7 +1,8 @@
 # The power and calibration run of the joint generator tests at 139.57 MeV
 
-**State:** draft, not run. `C`, the frozen commit, is empty until the frozen files are on main (`design.json`, `inputs.tsv`, `V.npz`, `pilot-design.json` and the shifts files, in
-`docs/orchestration/state/v2-20261130/joint139-20261223/frozen`). Then `mk_joint139_main.py` writes `run.in.json`, `submit_remote.sh`, `fetch_remote.sh` and `connect_joint139main.sh`.
+**State:** not run; it waits for its reading and for the director's GO. `C`, the frozen commit, is 68eacbfc838e2e2d9c60e92f00f4af1ecf52b42e, the merge that put the last of
+the frozen files on main (`docs/orchestration/state/v2-20261130/joint139-20261223/frozen`: `design.json`, `inputs.tsv`, `V.npz`, `pilot-design.json` and `shifts/`).
+`mk_joint139_main.py` made `run.in.json`, `submit_remote.sh`, `fetch_remote.sh` and `connect_joint139main.sh` from it. `FREEZE.json` names the same `run.in.json` by its sha256.
 
 **What runs** (declaration, section 4, with amendments 1 and 2; the list is `nd-unfolding/joint139/rounds139.py`'s): simulation only, on m5425. 1,200 power experiments, then up to ten
 rounds of calibration with up to 200 experiments for each generator. 314 jobs if every generator has a claim, each waiting for those before it. No job starts a round that would
@@ -26,9 +27,13 @@ go over 240 node-hours. The jobs stop by themselves; nobody decides anything dur
 **If the submission stops or the connection breaks,** the setup runs' README holds, with two differences: the jobs are named `j139_…`, and the login step may take SECONDS (in
 `mk_joint139_main.py`) plus three minutes. After a fault in the run, `rounds139.py end` runs only if the director's amendment says so, on its own GO.
 
+**Cost and memory, measured in the setup runs:** a pilot job of 40 experiments cost 0.523 node-hours on average, so 0.0131 for one experiment. All 11,195 experiments would cost about 147
+node-hours, below the limit of 240 even if no generator stops early. The largest pilot step used 18.4 GB. Eight at a time with a margin of 25% need 184 of a node's 512 GB.
+
 **How long the submission takes:** about 12 minutes for 314 jobs, by the setup runs' 2.0 seconds per job. SECONDS is 30 minutes, which also covers 4 seconds for every job.
 
-**Still to be set, from the setup runs:** the largest size of the copy (their products' sizes), with the time that a copy of that size needs.
+**The copy's size and time, from the setup runs:** the pilot's 200 products have 186,466 bytes at most. 11,195 of them are 2.1 GB, so the copy stops above 3 GB (MAX). The setup's copy,
+97 MB, took 6 s with its login, so 2.1 GB need about 2 minutes. The limit stays at 15 minutes.
 
 **Tests:** `python3 -B tests/test_joint139_main.py`. The login step runs for real on stub Slurm commands, with a real sparse clone of HEAD plus a made-up set of frozen files.
 **Replaced in the tests:** the inputs, the checks of the design and of the committed ratio files, the clone from GitHub, and Slurm. The jobs themselves are tested in `nd-unfolding/joint139`.

@@ -46,7 +46,8 @@ class Remote(unittest.TestCase):
         rows = {n: hashlib.sha256(n.encode()).hexdigest() for n in PLACES}
         (f / "design.json").write_text(json.dumps({"nulls": {g: {"no_claim": "x"} if i else {} for i, g in enumerate(G5)}, "inputs_sha256": {f"../inputs/{n}": h for n, h in rows.items()}}))
         (f / "inputs.tsv").write_text("".join(f"{h}\t{n}\t{PLACES[n]}\n" for n, h in rows.items()))
-        for n in ("V.npz", *(f"shifts-{g}.npz" for g in G5)):
+        (f / "shifts").mkdir(exist_ok=True)
+        for n in ("V.npz", *(f"shifts/shifts-{g}.npz" for g in G5)):
             (f / n).write_text(n)
         git("-C", r, "add", "-f", "--sparse", MK.FROZEN)
         git("-C", r, "commit", "--quiet", "-m", "x")

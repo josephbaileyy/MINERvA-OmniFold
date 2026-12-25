@@ -16,8 +16,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SETUP = HERE.parent / "joint139-setup-20261223"
-C = ""                                                                      # the frozen commit: the merge that puts FROZEN on main
-FROZEN = "docs/orchestration/state/v2-20261130/joint139-20261223/frozen"    # design.json, inputs.tsv, V.npz, pilot-design.json and the shifts files
+C = "68eacbfc838e2e2d9c60e92f00f4af1ecf52b42e"                              # the frozen commit: the merge that put the last of FROZEN on main (#2945)
+FROZEN = "docs/orchestration/state/v2-20261130/joint139-20261223/frozen"    # design.json, inputs.tsv, V.npz, pilot-design.json and shifts/
 
 
 def load(p):
@@ -121,7 +121,7 @@ FETCH = [
     (b"No product is opened here. copy needs all 80 half-simulation files\n# (16 for each of five generators), which are for the closure tests too; unpack_setup139.py puts them into their own closed folder at home. It writes,",
      b"No product and no status file is opened here. An experiment of a complete batch\n# is in the list once: under run/cal or run/pow, not under run/work, where it has a second name. It writes,"),
     (b"MAX=2000000000                                     # bytes; the products are simulation, about 430 arrays",
-     b"MAX=20000000000                                    # bytes; the products are simulation, up to 11,195 arrays. TO BE SET from the setup runs' sizes"),
+     b"MAX=3000000000                                     # bytes; up to 11,195 arrays of simulation, 2.1 GB at the pilot's largest size of 186,466"),
     (b"find setup.json run \\( -path run/tmp -o -path run/logs \\) -prune -o -type f -print", b"find run.json run \\( -path run/tmp -o -path run/logs -o -path 'run/work/*.npz' -links +1 \\) -prune -o -type f -print"),
     (b"""i=0; half=0
 for g in mnvtune_v1 genie_cv genie_mec nuwro_cv gibuu_cv; do
@@ -154,7 +154,7 @@ def in_a_clone(commit, repo=M.S.REPO):
         run("git", "-C", w, "checkout", "--quiet", "--detach", commit)
         out = Path(td) / "run.json"
         run(sys.executable, "-B", w / "nd-unfolding/joint139/runfile139.py", "run", "--repo", "@PW@/code", "--root", "@PW@/run", "--inputs", "@PW@/inputs",
-            "--design", f"{FROZEN}/design.json", "--v", f"{FROZEN}/V.npz", "--shifts", FROZEN, "--out", out)
+            "--design", f"{FROZEN}/design.json", "--v", f"{FROZEN}/V.npz", "--shifts", f"{FROZEN}/shifts", "--out", out)
         here = Path(td) / "here.json"                                       # the plan reads the design, so it needs a path of this machine
         here.write_text(out.read_text().replace("@PW@", td))
         plan = run(sys.executable, "-B", w / "nd-unfolding/joint139/rounds139.py", "plan", "--run", here)
