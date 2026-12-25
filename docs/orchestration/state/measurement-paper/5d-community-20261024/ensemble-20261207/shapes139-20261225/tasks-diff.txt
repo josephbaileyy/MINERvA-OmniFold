@@ -1,0 +1,400 @@
+aeavail_gibuu_s818000: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 8 (aeavail_gibuu_s801000)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+      + @PW@/eavail-ratio-gibuu-over-genie-def139.json
+    --pseudo-seeds
+      - 801000:801004
+      + 818000:818004
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/eavail_gibuu
+      + @PW@/out/shapes/stage0c_gibuu
+aeavail_gibuu_s818005: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 9 (aeavail_gibuu_s801005)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+      + @PW@/eavail-ratio-gibuu-over-genie-def139.json
+    --pseudo-seeds
+      - 801005:801009
+      + 818005:818009
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/eavail_gibuu
+      + @PW@/out/shapes/stage0c_gibuu
+aeavail_gibuu_s818010: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 10 (aeavail_gibuu_s801010)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+      + @PW@/eavail-ratio-gibuu-over-genie-def139.json
+    --pseudo-seeds
+      - 801010:801014
+      + 818010:818014
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/eavail_gibuu
+      + @PW@/out/shapes/stage0c_gibuu
+aeavail_gibuu_s818015: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 11 (aeavail_gibuu_s801015)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+      + @PW@/eavail-ratio-gibuu-over-genie-def139.json
+    --pseudo-seeds
+      - 801015:801019
+      + 818015:818019
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/eavail_gibuu
+      + @PW@/out/shapes/stage0c_gibuu
+aW1_s818100: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 16 (aW1_s803000)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json
+      + @PW@/w1-nuwro-over-genie-eavail-def139.json
+    --pseudo-seeds
+      - 803000:803004
+      + 818100:818104
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W1
+      + @PW@/out/shapes/W1
+aW1_s818105: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 17 (aW1_s803005)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json
+      + @PW@/w1-nuwro-over-genie-eavail-def139.json
+    --pseudo-seeds
+      - 803005:803009
+      + 818105:818109
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W1
+      + @PW@/out/shapes/W1
+aW1_s818110: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 18 (aW1_s803010)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json
+      + @PW@/w1-nuwro-over-genie-eavail-def139.json
+    --pseudo-seeds
+      - 803010:803014
+      + 818110:818114
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W1
+      + @PW@/out/shapes/W1
+aW1_s818115: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 19 (aW1_s803015)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5n/eavail-ratio-nuwro-over-genie.json
+      + @PW@/w1-nuwro-over-genie-eavail-def139.json
+    --pseudo-seeds
+      - 803015:803019
+      + 818115:818119
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W1
+      + @PW@/out/shapes/W1
+aW2_s818200: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 20 (aW2_s804000)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json
+      + @PW@/w2-genie-mec-over-cv-eavailW-def139.json
+    --pseudo-seeds
+      - 804000:804004
+      + 818200:818204
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W2
+      + @PW@/out/shapes/W2
+aW2_s818205: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 21 (aW2_s804005)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json
+      + @PW@/w2-genie-mec-over-cv-eavailW-def139.json
+    --pseudo-seeds
+      - 804005:804009
+      + 818205:818209
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W2
+      + @PW@/out/shapes/W2
+aW2_s818210: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 22 (aW2_s804010)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json
+      + @PW@/w2-genie-mec-over-cv-eavailW-def139.json
+    --pseudo-seeds
+      - 804010:804014
+      + 818210:818214
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W2
+      + @PW@/out/shapes/W2
+aW2_s818215: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 23 (aW2_s804015)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json
+      + @PW@/w2-genie-mec-over-cv-eavailW-def139.json
+    --pseudo-seeds
+      - 804015:804019
+      + 818215:818219
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W2
+      + @PW@/out/shapes/W2
+aW3_s818300: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 24 (aW3_s805000)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json
+      + @PW@/w3-nuwro-over-genie-pt-pz-eavail-def139.json
+    --pseudo-seeds
+      - 805000:805004
+      + 818300:818304
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W3
+      + @PW@/out/shapes/W3
+aW3_s818305: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 25 (aW3_s805005)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json
+      + @PW@/w3-nuwro-over-genie-pt-pz-eavail-def139.json
+    --pseudo-seeds
+      - 805005:805009
+      + 818305:818309
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W3
+      + @PW@/out/shapes/W3
+aW3_s818310: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 26 (aW3_s805010)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json
+      + @PW@/w3-nuwro-over-genie-pt-pz-eavail-def139.json
+    --pseudo-seeds
+      - 805010:805014
+      + 818310:818314
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W3
+      + @PW@/out/shapes/W3
+aW3_s818315: docs/orchestration/state/s5e/cand-assess-tasks.tsv line 27 (aW3_s805015)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate139.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --eavail-ratio
+      - docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json
+      + @PW@/w3-nuwro-over-genie-pt-pz-eavail-def139.json
+    --pseudo-seeds
+      - 805015:805019
+      + 818315:818319
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/W3
+      + @PW@/out/shapes/W3
