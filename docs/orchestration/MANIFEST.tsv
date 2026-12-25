@@ -11216,6 +11216,8 @@ docs/orchestration/state/ibu-trace-20261223/trace/tests/mutants-result.txt	track
 docs/orchestration/state/ibu-trace-20261223/trace/tests/mutants_trace2d.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/tests/test_trace2d.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
 docs/orchestration/state/ibu-trace-20261223/trace/trace2d.py	tracked	MACHINE	state-artifact	ibu-trace-20261223		generated		exact-path-only	yes
+docs/orchestration/state/ibu-truths139-20261225/RULES.md	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
+docs/orchestration/state/ibu-truths139-20261225/mutants.txt	tracked	MACHINE	state-artifact	ibu-truths139-20261225		generated		exact-path-only	yes
 docs/orchestration/state/inelastic-high-region-20261011/PLAN.md	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		open		exact-path-only	no
 docs/orchestration/state/inelastic-high-region-20261011/REPORT.md	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		open		exact-path-only	no
 docs/orchestration/state/inelastic-high-region-20261011/REVIEW.md	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		open		exact-path-only	no
