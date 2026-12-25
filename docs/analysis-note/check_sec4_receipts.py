@@ -5375,8 +5375,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "41e8ea5b7f8925c69cfa15b1117bc51cb47ba1565599f5a4ac3596e197f6e1e9"
-CPUB_NSITES = 2593
+CPUB_SHA = "391ce4c4e99d6f68ce48dceacc0bb146e26bf76eb0cc35de5570c02fd65894fd"
+CPUB_NSITES = 2594
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6450,6 +6450,7 @@ V2_PINS = {
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "tilt139": ("v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json", "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
     "gen139": ("v2-20261130/closure139-20261222/generators-result-20261225/result.json", "36c51e5fa0ac2c8e4cc28a49d19c861c03056940ce71fe6d09462eb460e97a22"),
+    "gibuu-range": ("v2-20261130/gibuu-range-20261225/gibuu-range.json", "21b821cd37fcf98a233055c7ffa38c24241e0063e748dac70f3cecf602810fa7"),
     "iter-check": ("iterations-20261224/iter-check-1.json.txt", "d7e508d50440f955c1a4131c79145a0be60997849479932a58c8d6ad760d4684"),
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
@@ -7740,6 +7741,15 @@ def _iter_check() -> bool:
     return two == {"22"} and ratio(d["I2's runs"]["w3"]) >= 1 and len(full) == 5 and (f"{min(full):.0f}", f"{max(full):.0f}") == ("4", "7")
 
 
+def _gibuu_hybrid_high() -> bool:
+    """The GiBUU hybrid's cross section over the prior's above p_parallel = 10 GeV/c rounds to 40%, is far lower than below it, and falls most where
+    neutrinos above 20 GeV are needed (KNOWN_ISSUES 82)."""
+    d = v2rec("gibuu-range")
+    hi, lo, each = d["ratio above 10 GeV/c"], d["ratio below 10 GeV/c"], d["ratio in each bin"]
+    k = d["p_parallel edges (GeV/c)"].index(10)
+    return len(each) == 16 and round(hi, 1) == 0.4 and abs(hi - 0.4) < 0.01 and lo > 0.8 and max(each[k:]) < min(each[:k]) and max(each[k + 1:]) < 0.3
+
+
 def _iterations_five() -> bool:
     """Five truths: GiBUU in all five observables and the q3 tilt up to 50 iterations (Tier 3), two changes in E_avail alone up to 40 and one in pT,
     p_parallel and E_avail up to 200 (science). At 40 iterations or more, the largest part of the bias removed is 37%."""
@@ -8279,6 +8289,8 @@ FOLD_CLAIMS = (
      "This does not by itself bias the unfolded cross section, because the same factor is applied to data and simulation, and the unfolding corrects from reconstructed to true $E_{\\mathrm{avail}}$ using the simulation.", _k117),
     ("TRUTHS-1 Sec. 2: the ten truths tested, and why (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; Joseph's words, checked by tier3-design)", "sec2_datasets.tex",
      "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to only one to five observables, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
+    ("GIBUU-1 Sec. 4.1: the GiBUU hybrid above p_parallel = 10 GeV/c (gibuu-range.json; KNOWN_ISSUES 82)", "sec4_closure.tex",
+     "The \\emph{GiBUU hybrid} has the prior's events inside the bins and, in each fine bin, GiBUU's cross section, which above $p_\\parallel=\\SI{10}{GeV/c}$ is only about $40\\%$ of the prior's, mainly because our GiBUU sample ends at a neutrino energy of \\SI{20}{GeV}.", _gibuu_hybrid_high),
     ("TRUTHS-3 Sec. 4.1: the ten truths are those of Sec. 2 (the same readouts)", "sec4_closure.tex",
      "\\textbf{Other truths.} We next test the ten other truths of Sec.~\\ref{sec:particle-level-simulations}.", _fd_ten),
     ("TRUTHS-2 Sec. 4.1: two of the ten are flagged (the same readouts)", "sec4_closure.tex", "Two of the ten are flagged.", _fd_ten),
@@ -9833,6 +9845,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TRUTHS-1", "sec2_datasets.tex", "we use ten truths that differ from Tune~v1. Four reweight", "we use twelve truths that differ from Tune~v1. Six reweight"),
             ("TRUTHS-1", "sec2_datasets.tex", "Because these truths rest on few models, they do not span", "These truths span"), ("TRUTHS-3", S4, "test the ten other truths", "test the nine other truths"),
             ("TRUTHS-1", "sec2_datasets.tex", "move weight from low to high $q_3$", "move weight from high to low $q_3$"),
+            ("GIBUU-1", S4, "only about $40\\%$ of the prior's", "only about $60\\%$ of the prior's"), ("GIBUU-1", S4, "ends at a neutrino energy of \\SI{20}{GeV}", "ends at a neutrino energy of \\SI{50}{GeV}"),
             ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
             ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
             ("ITER-1", S3, "removed at most $37\\%$ of the", "removed at most $27\\%$ of the"), ("ITER-1", S3, "from five to 40 iterations or more", "from five to 20 iterations or more"),
@@ -9940,6 +9953,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
             ("ITER-1", "iterations", lambda d: {**d, "table": {**d["table"], "B0/q3/s991000": {"per_k": [{**x, "rms_b": x["rms_b"] * (0.8 if x["k"] == 50 else 1)}
                                                                 for x in d["table"]["B0/q3/s991000"]["per_k"]]}}}, "fifty iterations remove a fifth of the bias at the tilt"),
+            ("GIBUU-1", "gibuu-range", lambda d: {**d, "ratio above 10 GeV/c": 0.46}, "46% above 10 GeV/c"),
+            ("GIBUU-1", "gibuu-range", lambda d: {**d, "ratio below 10 GeV/c": 0.41}, "as low below 10 GeV/c"),
             ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "gibuu": {**d["I2's runs"]["gibuu"], "rms b, 40": 0.02}}}, "44% is gone at 40 iterations"),
             ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "w3": {**d["I2's runs"]["w3"], "rms b, 20": 0.034, "ratio 20/5": 0.034 / d["I2's runs"]["w3"]["rms b, 5"]}}}, "the third truth improves too"),
             ("ITER-3", "iter-check", lambda d: {**d, "the record": {k: x for k, x in d["the record"].items() if k != "B0/A7_gibuu/s994001"}}, "one split of GiBUU is missing"),

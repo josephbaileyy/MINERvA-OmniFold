@@ -310,7 +310,7 @@ LISTED_CLAIMS = [
     # verbatim in records_r12_sec4.tex and stay bound there (the rewritten tilt and no-change sentences name no truth label)
     # clearer wording (2026-12-24, #2853): each statement now runs over several sentences, so "through" gives the clause
     # that ends it and the rule reads the passage from the anchor's sentence to there. The tilt is named here again.
-    ("sec4_closure.tex", "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
+    ("sec4_closure.tex", "The \\emph{GiBUU hybrid} has the prior's events inside the bins",
      {"kind": "both", "through": "R02 and R06 exceed the limit on $|z|$"}),
     ("sec4_closure.tex", "The \\emph{$q_3$ tilt} changes the momentum transfer",
      {"kind": "cleared", "through": "In both versions, it is flagged only with the uninflated covariance"}),
@@ -2539,11 +2539,11 @@ def self_test():
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
              lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),
             ("calls the first test's truth the NuWro hybrid", "sec4_closure.tex",
-             "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
+             "The \\emph{GiBUU hybrid} has the prior's events inside the bins",
              lambda t: t.replace("\\emph{GiBUU hybrid} has", "\\emph{NuWro hybrid} has", 1)),
             ("moves the tilt into the test that exceeds the criteria with the reported covariance", "sec4_closure.tex",
-             "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
-             lambda t: t.replace("the prior's events inside the bins.", "the prior's events inside the bins. The $q_3$ tilt is flagged in the same way.", 1)),
+             "The \\emph{GiBUU hybrid} has the prior's events inside the bins",
+             lambda t: t.replace("ends at a neutrino energy of \\SI{20}{GeV}.", "ends at a neutrino energy of \\SI{20}{GeV}. The $q_3$ tilt is flagged in the same way.", 1)),
             ("says that the tilt exceeds the criteria with the reported covariance", "sec4_closure.tex",
              "The \\emph{$q_3$ tilt} changes the momentum transfer",
              lambda t: t.replace("only with the uninflated covariance", "with the reported covariance", 1)),
