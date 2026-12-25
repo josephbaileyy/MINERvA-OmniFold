@@ -131,6 +131,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
+        "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
     # 2026-12-24, ens-build: the starting-normalization test (declaration: prior-norm-20261223/DECLARATION.md); its first test also runs nd-unfolding/prior_norm's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch":
         "The starting-normalization test at 139.57 (login route, one CPU job)",
@@ -158,6 +161,12 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: a second copy of version 2's input files, before its release (the director, 24 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-copy-20261227":
         "Copy of version 2's input files to the project space (login route, one xfer job)",
+    # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
+        "The physics truths at 139.57 (login route, one CPU job)",
+    # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
+        "The test with true weights at 139.57 (login route, three CPU jobs)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
@@ -198,6 +207,7 @@ SLOW = {
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,
     _E + "c4-dev-20261224/tests/test_programs.py": 80,    # comes with #2861: about 75 s on omni-fleet
+    _D + "true-weights-139-20261225/launch/tests/test_truew139.py": 200,
     _D + "cause-run-20261223/launch/tests/test_cause_launch.py": 70,
     _D + "missed-event-20261222/copy-home/tests/test_met_copy.py": 60,
     _E + "f0-20261213/launch/tests/test_f0_connect.py": 60,
