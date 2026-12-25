@@ -1,0 +1,12 @@
+iteration 1: reading the same | bins above the limit the same | largest per run the same
+iteration 2: reading the same | bins above the limit the same | largest per run the same
+iteration 3: reading the same | bins above the limit the same | largest per run the same
+iteration 4: reading the same | bins above the limit the same | largest per run the same
+iteration 5: reading the same | bins above the limit the same | largest per run the same
+largest change of a shift: (0.0, 'Sprime', 'TOT all')
+share of the unreported bins: {}
+r > s before 68 after 68 | only before [] | only after []
+above 1.4 s 38 38 | above 2 s 18 18 | median 0.571 0.571
+P-pT largest shift, S' and range of the controls | before 0.087, 0.073 to 0.369 | 0.087, 0.073 to 0.369 |
+P-pz largest shift, S' and range of the controls | before 0.135, 0.048 to 0.165 | 0.135, 0.048 to 0.165 |
+TOT largest shift, S' and range of the controls | before 0.002, 0.000 to 0.007 | 0.002, 0.000 to 0.007 |

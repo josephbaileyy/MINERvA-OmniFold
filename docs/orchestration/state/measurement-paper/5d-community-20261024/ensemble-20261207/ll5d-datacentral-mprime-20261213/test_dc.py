@@ -976,8 +976,8 @@ class Cli(unittest.TestCase):
         subprocess.run(["git", "-C", w, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty",
                         "-m", "x"], check=True)
         prod = str(Path(tmp) / "producer-x")
-        subprocess.run(["git", "-C", w, "worktree", "add", "-q", "--detach", prod, "HEAD"], check=True,
-                       capture_output=True)
+        r = subprocess.run(["git", "-C", w, "worktree", "add", "-q", "--detach", prod, "HEAD"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, f"git worktree add: {r.stdout}{r.stderr}")
         return prod
 
     def head_err(self, repo):

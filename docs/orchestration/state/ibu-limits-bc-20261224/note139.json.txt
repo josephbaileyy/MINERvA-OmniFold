@@ -1,0 +1,9 @@
+{
+ "what": "OmniFold, seed 42, W test at 139.57 MeV, unfolded over truth minus one, in percent, as in the note's text: W spectrum 1.1 to 1.4 GeV, lowest and highest of the seven (E_avail, W) cells",
+ "source": "tier3-design, 24 December 2026, from docs/orchestration/state/v2-20261130/w-injection-139-result-20261224/result_139.json.txt, fits[0]",
+ "omnifold_percent": [
+  -4.1,
+  -9.2,
+  -2.2
+ ]
+}

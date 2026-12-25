@@ -7,9 +7,11 @@ connect, E, run after connect D.
 
     $S = /pscratch/sd/j/josephrb/ensemble-stage-20261208
 
-Nothing here has run. Connect D ran at 16:36Z (DONE, rc 0). Its OUT was committed unread at `8bad8b25` (#1873), and
+**Status: RAN on 2026-12-08 at 20:42Z, once** (GO DIRECTOR-GO-20261208-ENSTAPERM-1c80daa5). Record: `run-20261208T204218Z/`. The text below is from before the run.
+
+Connect D ran at 16:36Z (DONE, rc 0). Its OUT was committed unread at `8bad8b25` (#1873), and
 the table is filled from it: `make_tape_table.py --d-out 8bad8b25…:…/run-20261208T163624Z/d.out`. The stage-5 part
-name is `cov2d-stage5-20261207.tar.part.login13.1418235`. Running still needs, in order:
+name is `cov2d-stage5-20261207.tar.part.login13.1418235`. Before the run, it still needed, in order:
 1. the merge;
 2. the director's named exception for this step's own whole-tar reads under `$S/.tape` (as D had);
 3. cov2d's fence of `fence-paths.txt` at the merge, its window and token; `--check-only`;

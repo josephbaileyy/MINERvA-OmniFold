@@ -1,0 +1,45 @@
+# Files frozen for the 139.57 MeV joint test
+
+PRELIMINARY. These files are fixed before any calibration or power experiment runs. They become binding when the director has bound
+`FREEZE.json` by its sha256.
+
+## The covariance matrix V
+
+| File | sha256 |
+|---|---|
+| `V.npz` | `d6e25bb9642d2f5355275deda8b68d9a4eca240b28d40d1fb5bf7ff3ada9164b` |
+| `pilot-design.json` | `a32aef8056e39b29083eb65c76cccea48c72ed1d8e1f9b876f8e43953db09607` |
+
+**Made on** 2026-12-24 at 22:47Z, in a clean checkout of `8105845690fb04c2fdb05fe03ad5a6e25e8a97a0`, from its root:
+
+    python -B nd-unfolding/joint139/freeze139.py pilot --setup ../setup --out ../pilot-design.json
+    python -B nd-unfolding/s5p_joint.py build-v --design ../pilot-design.json --out ../V.npz
+
+**From:**
+
+- the 200 pilot experiments (seeds 2150000 to 2150199) of the setup run `joint139setup-20261224T001458Z`. Its 825 fetched files are
+  listed with sum `5607e8bd49919d490500a017af0068439bf70c9919da8a1efda73081b171d506`;
+- the 36 input files whose sums stand in `pilot-design.json`: the central result, ten lateral versions, 20 repeats and the five
+  generator predictions, which V does not use. The three folders `inputs`, `setup` and the checkout lie side by side.
+
+**What it is:** the covariance of the 109 cells over the 200 experiments, with the correlations shrunk toward zero by the declared
+rule. Shrinkage 0.018912; median relative standard deviation 0.0795.
+
+**Checked before the commit**, with code written separately for the covariance and the shrinkage (only the map from fine bins to the
+109 cells is shared):
+
+- all 36 sums and all 200 seeds are as declared;
+- the shrinkage agrees to 14 digits, and no element of V differs by more than 1e-15 of the largest one;
+- V is finite, symmetric and positive definite; the condition number of its correlation matrix is 2550.
+
+**One thing to know when reading the file:** it also records, for each of the five shifted detector quantities, how well the upward and
+the downward shift mirror each other. That correlation is 0.97 and 0.95 for the two muon energy scales, but negative (-0.42, -0.46,
+-0.21) for the two beam angles and the muon resolution, whose shifts are small (typically 0.1% of a cell). V uses only half the
+difference between up and down, not this number.
+
+## The line that allows r
+
+`GO-JOINT139-R.txt`, `877df75031cb684cbf568bc45c7a5ce3646412c70324b088d96924a2d13e7560`, holds the
+director's line of 2026-12-24, 23:05Z. It allows r and its factors, from simulation only and for this V only. `R_ALLOWED` in
+`nd-unfolding/joint139/setup139.py` names the file, its sha256 and the line; without them `shifts` refuses the four outside generators.
+It allows no p-value of the data.

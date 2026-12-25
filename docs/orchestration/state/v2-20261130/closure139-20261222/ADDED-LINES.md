@@ -1,0 +1,18 @@
+# Lines the director added for the readings of the closure study at 139.57 MeV
+
+`nd-unfolding/closure139/read_grades.py` reads this file. It looks for one row for each reading and takes no result without it. Only the director decides on a row.
+
+## The closures with a tilted prior and the nominal grade
+
+Added by the director on 24 December 2026:
+
+```
+GRADE-PRIOR-TILT BOUND 2026-12-24 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc
+```
+
+The three files, each with the sum in the row above:
+- without: `docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz`
+- with: `docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz`
+- shifts: `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json`
+
+**The row alone doesn't start the reading.** The director gives the start separately. If one of the three files changes before that, the check of the row is repeated.

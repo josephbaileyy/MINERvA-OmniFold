@@ -1,0 +1,104 @@
+#!/bin/bash
+# Example login script. It ends in .txt because a hosted check refuses any unknown *.sh file with a SUMS block.
+# The settings below have the names of package.txt: launch_kit.py refuses if a value differs from the text file's.
+{
+set -u
+MODE=${1:-}; M=${2:-}
+exec < /dev/null
+# --- environment-bound constants (the test rewrites only this block)
+DEPLOY_FOLDER=/pscratch/sd/e/example_user/example-deploy
+STAGE_FOLDER=/pscratch/sd/e/example_user/example-stage
+WORK_FOLDER=/pscratch/sd/e/example_user/example-work
+URL=https://github.com/example/example.git
+NHOME=/global/homes/e/example_user
+JPATH=/usr/bin:/bin
+DMAX=200
+# --- end of the block
+PKG=docs/orchestration/launch-kit/example
+QUEUE=debug
+NODES=1
+ROWS_PER_NODE=2
+MEMORY=4G
+SLURM_TIME_LIMIT=00:10:00
+JOB_NAME=ex_proton
+stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
+echo "example login: mode=$MODE M=$M start=$(date -u +%FT%TZ)"
+[[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
+case "$MODE" in deploy|submit) ;; *) stop 2 "unknown mode [$MODE]" ;; esac
+[ -z "${SLURM_JOB_ID-}" ] || stop 3 "inside a job"
+T=$(mktemp -d "${TMPDIR:-/tmp}/ex.XXXXXX") || stop 3 "mktemp -d"
+trap 'rm -rf -- "${T:?}"' EXIT
+cat > "$T/bound.sha256" <<'SUMS'
+SUMS
+NB=$(awk 'END { print NR }' "$T/bound.sha256")
+[ "$NB" -gt 0 ] || stop 9 "the bound list is empty"
+
+bound_ok() {
+  local h st ok n
+  [ -d "$DEPLOY_FOLDER" ] && [ ! -L "$DEPLOY_FOLDER" ] || stop 9 "no deploy $DEPLOY_FOLDER"
+  h=$(git -C "$DEPLOY_FOLDER" rev-parse HEAD) || stop 9 "git rev-parse in the deploy"
+  [ "$h" = "$M" ] || stop 9 "the deploy is at $h, not M"
+  st=$(git -C "$DEPLOY_FOLDER" --no-optional-locks status --porcelain) || stop 9 "git status in the deploy"
+  [ -z "$st" ] || stop 9 "the deploy is not clean: ${st:0:300}"
+  ok=$(cd "$DEPLOY_FOLDER" && sha256sum --strict -c "$T/bound.sha256" 2>&1) || stop 9 "the bound files differ: ${ok:0:600}"
+  n=$(printf '%s\n' "$ok" | grep -c ': OK$')
+  [ "$n" = "$NB" ] || stop 9 "$n of $NB bound files OK"
+  echo "bound: the $NB bound files in the deploy are their bytes at M"
+}
+
+submit() {
+  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id rb q n t j i
+  shift 4
+  trap '' INT TERM HUP
+  out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" sbatch "$@" 2>&1); rc=$?
+  echo "$out"; echo "sbatch_rc=$rc"
+  id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p')
+  [ -n "$id" ] || stop 5 "no job id from sbatch (rc $rc)"
+  [ "$(printf '%s\n' "$id" | awk 'END { print NR }')" = 1 ] || stop 5 "sbatch printed more than one job id"
+  rb=$(scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|QOS|NumNodes|TimeLimit)=')
+  echo "$rb"
+  squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'
+  i=$(printf '%s\n' "$rb" | sed -n 's/^JobId=//p'); j=$(printf '%s\n' "$rb" | sed -n 's/^JobName=//p')
+  q=$(printf '%s\n' "$rb" | sed -n 's/^QOS=//p'); n=$(printf '%s\n' "$rb" | sed -n 's/^NumNodes=//p')
+  t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p')
+  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+    echo "SUBMITTED JobId=$id JobName=$jn QOS=$q NumNodes=$n TimeLimit=$t"
+    return 0
+  fi
+  scancel "$id"; echo "scancel_rc=$?"
+  stop 5 "Slurm readback mismatch for $id: cancelled"
+}
+
+none_queued() {
+  local q
+  q=$(squeue --me -h -o '%i %j' | awk -v j="$JOB_NAME" '$2 == j') || stop 3 "squeue"
+  [ -z "$q" ] || stop 3 "a $JOB_NAME job is already queued: $q"
+}
+
+case "$MODE" in
+deploy)
+  for p in "$DEPLOY_FOLDER" "$STAGE_FOLDER"; do [ ! -e "$p" ] && [ ! -L "$p" ] || stop 3 "$p exists"; done
+  git clone -q --no-checkout "$URL" "$DEPLOY_FOLDER" || stop 3 "git clone"
+  git -C "$DEPLOY_FOLDER" sparse-checkout set --no-cone "/$PKG/" || stop 3 "git sparse-checkout"
+  git -C "$DEPLOY_FOLDER" -c advice.detachedHead=false checkout -q --detach "$M" || stop 3 "git checkout M"
+  git -C "$DEPLOY_FOLDER" merge-base --is-ancestor "$M" origin/main || stop 9 "M is not on origin/main"
+  nd=$(find "$DEPLOY_FOLDER" | awk 'END { print NR }')
+  [ "$nd" -le "$DMAX" ] || stop 9 "the deploy holds $nd files and directories, more than $DMAX"
+  bound_ok
+  mkdir -m 0755 "$STAGE_FOLDER" || stop 3 "mkdir $STAGE_FOLDER"
+  echo "DEPLOY-OK M=$M deploy=$DEPLOY_FOLDER stage=$STAGE_FOLDER files=$NB" ;;
+submit)
+  bound_ok
+  [ -d "$STAGE_FOLDER" ] && [ ! -L "$STAGE_FOLDER" ] || stop 3 "no stage $STAGE_FOLDER (deploy first)"
+  [ ! -e "$WORK_FOLDER" ] && [ ! -L "$WORK_FOLDER" ] || stop 3 "$WORK_FOLDER exists (fresh work dir only)"
+  none_queued
+  mkdir -m 0755 "$WORK_FOLDER" || stop 3 "mkdir $WORK_FOLDER"
+  submit "$JOB_NAME" "$QUEUE" "$NODES" "$SLURM_TIME_LIMIT" \
+    -q "$QUEUE" --nodes="$NODES" --time="$SLURM_TIME_LIMIT" --mem="$MEMORY" --job-name="$JOB_NAME" \
+    --output="$STAGE_FOLDER/slurm-%j.out" --error="$STAGE_FOLDER/slurm-%j.err" \
+    "$DEPLOY_FOLDER/$PKG/job.sh" "$DEPLOY_FOLDER" "$M" "$WORK_FOLDER" "$ROWS_PER_NODE"
+  echo "SUBMIT-OK M=$M" ;;
+esac
+echo "end=$(date -u +%FT%TZ)"
+exit
+}
