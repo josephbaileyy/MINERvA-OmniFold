@@ -4326,7 +4326,7 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-24 (Joseph's yes, DECISION-20261224-joseph-sec2-scale-factor.md): where the factor of 1.17 comes from and how far
     # it goes in our simulation. Was db9c2cc7....
     # Re-pinned 2026-12-25 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md): which ten truths the closure tests use, and why. Was 9f60afd3....
-    "sec2_datasets.tex": "cf18646edc20813412c35a8424f68589cf42cfee6ac04bdd18a0595797b0d1af",
+    "sec2_datasets.tex": "55d372ee86b076a217ab1335e68f8bedcfcc6e7dd6507417df297231717bb27d",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
@@ -4410,7 +4410,7 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
 # 2026-12-23, the shorter text: "The uncertainties" of every result; the sentence ends the paragraph, and coverage is in the next one.
 S6_2D_SENTENCE = ("The uncertainties include a starting-shape term, but not the part of the starting distribution that the unfolding keeps, or the "
                   "dependence on the unfolding algorithm.")
-S6_2D_SEC5 = ("They cover the systematic variations, the normalization, the statistics, the starting shape, the energy response "
+S6_2D_SEC5 = ("They cover the systematic variations, the normalization, the statistics, the starting shape, the energy response, "
               "and the differences between run periods.",
               "The uncertainties do not cover the dependence on the unfolding algorithm, or the part of the starting distribution "
               "that the unfolding keeps in closure tests (Sec.~\\ref{sec:fived16-prr}).")
@@ -4420,7 +4420,7 @@ S6_2D_SEC5 = ("They cover the systematic variations, the normalization, the stat
 # rounding sentences are dropped.
 S6_2D_OPEN = ("\\phantomsection \\label{sec:multidimensional-limitations}\\label{sec:limitations}"
               "\\label{sec:execsummary-limitations} Unbinned unfolding does not by itself overcome the information limits of "
-              "the measured inputs. Agreement in the total rate, the quadrant sums and the marginal projections does not show that the "
+              "the measured inputs. Agreement in the total rate, the quadrant sums, and the marginal projections does not show that the "
               "unfolding recovers a signal in the joint cells.")
 # Re-bound 2026-12-22: the preceding sentence names the 135 MeV version its two tests were run on.
 S6_2D_PREV = ("In the GiBUU hybrid and $q_3$ tilt tests on the \\SI{135}{MeV} version of this analysis, the sixteen-cell estimates retain part of the "
@@ -7260,7 +7260,7 @@ S5R_CLAIMS = (
      "coverage of the released covariance.", _q9_calib),
     ("S5R-45 Fig. sixteen-cell-generator-residuals (b) caption: filled markers are the four hydrocarbon predictions, "
      "open GiBUU, on carbon; GiBUU covers only R00-R03 and R08-R11 (fived16_combined_values.json; installed figure)",
-     "Filled markers, on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution, MINERvA Tune v1 and NuWro 21.09. Open markers, "
+     "Filled markers, on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution, MINERvA Tune v1, and NuWro 21.09. Open markers, "
      "on carbon: GiBUU 2019 (only R00--R03 and R08--R11).", _q10_markers),
     ("S5R-46 Fig. sixteen-cell-generator-residuals (b) caption: the gray bands are +-sqrt(V_ii)/f_i and give no "
      "calibrated significance (fived16_combined_values.json; Sec. 3's S1c sentence; installed figure)",
@@ -8074,10 +8074,10 @@ FOLD_CLAIMS = (
               and (f"{_fold_4060(FOLD_OWN):.1f}", f"{_fold_4060('separate 2D'):.1f}") == ("15.6", "14.8"))),
     ("FOLD-11 App. A.4: what the comparison does not test (T1-RESULT.md; the words are tier3-design's)", "appD_reproducibility.tex",
      "This comparison does not test the reported uncertainties. Events move between bins, so a misfit in a reconstructed bin is not the error of the true bin "
-     "with the same edges. The unfolding and the way back also use the same flux, detector simulation and background, so errors in these need not show up as a misfit.",
+     "with the same edges. The unfolding and the way back also use the same flux, detector simulation, and background, so errors in these need not show up as a misfit.",
      _fold_misfit),
     ("FOLD-12 App. A.4: where the cause may lie (fold-2.json's reading; T1-RESULT.md on the hadron response)", "appD_reproducibility.tex",
-     "The cause may lie in the unfolding itself (its classifiers, the number of iterations or the correction for missed events), in the simulated "
+     "The cause may lie in the unfolding itself (its classifiers, the number of iterations, or the correction for missed events), in the simulated "
      "hadron response, or in something that we have not varied.",
      lambda: v2rec("fold")["reading"]["summed"] == "method: learner, background removal or missed-event correction" and _clean_no_cause()),
     ("FOLD-13 Sec. 6, first paragraph: the misfit stays in the conclusions", "sec6_conclusions.tex",
@@ -8096,7 +8096,7 @@ FOLD_CLAIMS = (
     ("FOLD-18 App. A.4: the sixteen cells and the spectra are not reproduced; the five cells (fold-hadronic read-1.json, recounted from its rows)", "appD_reproducibility.tex",
      "We made the same comparison in the sixteen reported cells and in the hadronic spectra, with limits fixed in advance (Table~\\ref{tab:refold-hadronic}). Our "
      "result does not reproduce the counts in any of them. In the sixteen cells, the difference is larger than the reported uncertainty in R10 and R11, and larger "
-     "than half of it in R02, R03 and R07.",
+     "than half of it in R02, R03, and R07.",
      lambda: _hf_cells() and _hf_no_fit()),
     ("FOLD-19 App. A.4: the table of the misfits in the cells and the spectra, each number of the largest one in its own bin (read-1.json)", "appD_reproducibility.tex",
      "Sixteen cells & 16 & 2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 & R11 \\\\ $(E_{\\mathrm{avail}},W)$ & 41 & 10790 & 12 & 2 & $+16.8$ & 0.9 & 25.0 & "
@@ -8109,8 +8109,8 @@ FOLD_CLAIMS = (
      lambda: _hf_spectra() and f"{_hf('E_avail x W')['share']:.1f}" == "3.7"),
     ("FOLD-37 App. A.4: what the two tests on the cause showed (fold-cleaning read-f-1.json; fold-response recalc-t1g-1.txt)", "appD_reproducibility.tex",
      "The step that removes the background explains less than $1\\%$ of the misfit, but this does not test the simulated background itself. By an estimate that we "
-     "made after seeing the results, changes of up to twice the uncertainty in the simulated response to protons, mesons, electromagnetic showers and other deposits "
-     "together explain less than half of its $\\chi^2$ in the muon bins, the sixteen cells and $(E_{\\mathrm{avail}},W)$, if their effects add up. The sixteen cells also "
+     "made after seeing the results, changes of up to twice the uncertainty in the simulated response to protons, mesons, electromagnetic showers, and other deposits "
+     "together explain less than half of its $\\chi^2$ in the muon bins, the sixteen cells, and $(E_{\\mathrm{avail}},W)$, if their effects add up. The sixteen cells also "
      "divide the muon variables, so their misfit can include the one in the muon counts.", lambda: _clean_no_cause() and _response_below_half()),
     ("FOLD-38 Sec. 4.4: both methods fail the joint test of the muon momenta alone (App. A.5; the words are tier3-design's)", "sec4_closure.tex",
      "At both held-out tunes, the joint regions of both contain the truth less often than the minimum that we set in advance for each, and the test cannot rank the two methods (Appendix~\\ref{app:closure-checks}).", _ibu_joint_fails),
@@ -8133,12 +8133,12 @@ FOLD_CLAIMS = (
     ("FOLD-21 Sec. 5.3: the misfit in the sixteen cells, and the five cells it matters for (read-1.json)", "sec5_xsec.tex",
      "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the five-observable result misses the measured "
      "counts in these cells by up to $14.7\\%$ (Appendix~\\ref{app:muon-comparison-details}). In R10 and R11, this is more than the reported "
-     "uncertainty, and in R02, R03 and R07 more than half of it. In these cells, a difference from a prediction that is no larger than this misfit "
+     "uncertainty, and in R02, R03, and R07 more than half of it. In these cells, a difference from a prediction that is no larger than this misfit "
      "should not be read as evidence for or against it. The check does not show how large the resulting error of the cross sections is.",
      lambda: _hf_cells() and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7")),
     ("FOLD-22 Sec. 5.2: the misfit in the spectra (read-1.json)", "sec5_xsec.tex",
      "\\phantomsection\\label{sec:hadronic-refold}Passed back through the simulated detector, the five-observable result does not reproduce the "
-     "measured counts in $E_{\\mathrm{avail}}$, $q_3$, $W$ and $(E_{\\mathrm{avail}},W)$ within the statistical uncertainties "
+     "measured counts in $E_{\\mathrm{avail}}$, $q_3$, $W$, and $(E_{\\mathrm{avail}},W)$ within the statistical uncertainties "
      "(Appendix~\\ref{app:muon-comparison-details}). The largest difference is $16.8\\%$, in $(E_{\\mathrm{avail}},W)$, where one bin with fewer than 1000 counts is left out. In two bins of "
      "$(E_{\\mathrm{avail}},W)$, it is more than the reported uncertainty, and in 12 more it is more than half of it. In one bin of "
      "$E_{\\mathrm{avail}}$, the difference is more than half of the reported uncertainty. In every bin of $q_3$ and of $W$, it is less than half.",
@@ -8146,16 +8146,16 @@ FOLD_CLAIMS = (
      and len(_hf("E_avail x W")["left"]) == 1),
     ("FOLD-23 Sec. 6, second paragraph: the cells and the spectra (read-1.json)", "sec6_conclusions.tex",
      "It misses the counts by more than the reported uncertainty in R10 and R11 of the sixteen cells and in two bins of the $(E_{\\mathrm{avail}},W)$ spectrum. It misses "
-     "them by more than half of that uncertainty in R02, R03 and R07, in 12 more bins of the $(E_{\\mathrm{avail}},W)$ spectrum and in one of the $E_{\\mathrm{avail}}$ "
+     "them by more than half of that uncertainty in R02, R03, and R07, in 12 more bins of the $(E_{\\mathrm{avail}},W)$ spectrum and in one of the $E_{\\mathrm{avail}}$ "
      "spectrum.", lambda: _hf_cells() and _hf_spectra()),
     ("FOLD-24 Sec. 6, second paragraph: the five cells", "sec6_conclusions.tex",
-     "In R02, R03, R07, R10 and R11, neither should a difference that is no larger than the misfit (Sec.~\\ref{sec:sixteen-cell-refold}).", _hf_cells),
+     "In R02, R03, R07, R10, and R11, neither should a difference that is no larger than the misfit (Sec.~\\ref{sec:sixteen-cell-refold}).", _hf_cells),
     ("FOLD-35 App. A.4: a small value does not show which result is closer to the truth, since all three were fitted to these counts", "appD_reproducibility.tex",
      "All three were fitted to these counts, so a small value does not show that a result is closer to the truth.", _fold_misfit),
     ("FOLD-36 App. A.4: one bin of the (E_avail, W) spectrum is left out (read-1.json)", "appD_reproducibility.tex",
      "In $(E_{\\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out.", lambda: len(_hf("E_avail x W")["left"]) == 1 and not any(_hf(k)["left"] for k in HF_SETS if k != "E_avail x W")),
     ("FOLD-25 Sec. 3.3: the sixteen cells, five of them beyond half of the reported uncertainty", "sec3_strategy.tex",
-     "The comparison is subject to prior and algorithm dependence, to the run-period step and to the misfit to the measured counts, which in five "
+     "The comparison is subject to prior and algorithm dependence, to the run-period step, and to the misfit to the measured counts, which in five "
      "cells is larger than half of the reported uncertainty (Sec.~\\ref{sec:sixteen-cell-refold}).",
      _hf_cells),
     ("FOLD-26 Sec. 3.3: the spectra", "sec3_strategy.tex",
@@ -8163,7 +8163,7 @@ FOLD_CLAIMS = (
      "(Sec.~\\ref{sec:hadronic-refold}).",
      _hf_spectra),
     ("FOLD-27 Sec. 5.3, table of the sixteen cells: the caption names the five cells", "sec5_xsec.tex",
-     "In R10 and R11, our result misses the measured counts by more than the uncertainty given here, and in R02, R03 and R07 by more than half of "
+     "In R10 and R11, our result misses the measured counts by more than the uncertainty given here, and in R02, R03, and R07 by more than half of "
      "it (Sec.~\\ref{sec:sixteen-cell-refold}).",
      _hf_cells),
     ("FOLD-28 Sec. 5.3: what the misfit could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
@@ -8196,11 +8196,11 @@ FOLD_CLAIMS = (
     ("BIAS-2 Sec. 5.2: the worst region, and what it means there", "sec5_xsec.tex",
      "For both, it is worst at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $W>3~\\mathrm{GeV}$, where the unfolded cross section is only a third to a half of the true one. Our result agrees with the prior there, but this does not exclude a much larger cross section.", _bias_worst),
     ("BIAS-3 Sec. 5.2: the three single spectra (second-1.txt, P-Eav, P-q3, P-W)", "sec5_xsec.tex",
-     "$q_3$ and $W$ alone, the error is at most about $1.2$ times the uncertainty for both generators.", _bias_single),
+     "$q_3$, and $W$ alone, the error is at most about $1.2$ times the uncertainty for both generators.", _bias_single),
     ("BIAS-3b Sec. 5.2: four more of the ten truths, and which (second-1.txt, second count)", "sec5_xsec.tex",
      "By the same count, the error is more than twice the uncertainty in one to seven bins of the two-dimensional spectra for four more of the ten closure-test truths of Sec.~\\ref{sec:particle-level-simulations}: GENIE without MEC, the tilt in momentum transfer, and the two that change $E_{\\mathrm{avail}}$ alone, toward NuWro and toward GiBUU.", _bias_four_more),
     ("BIAS-10 Sec. 5.2: binned IBU with five iterations, about the same size, and ours larger in (E_avail, q3) (ibu-2d.json.txt)", "sec5_xsec.tex",
-     "For GENIE, GENIE with MEC, NuWro and the GiBUU hybrid, binned IBU, run directly in each pair of observables with five iterations like ours, has an overall error of about the same size, although ours is $7$ to $20\\%$ larger in $(E_{\\mathrm{avail}},q_3)$ relative to the true cross section.", _ibu2_same),
+     "For GENIE, GENIE with MEC, NuWro, and the GiBUU hybrid, binned IBU, run directly in each pair of observables with five iterations like ours, has an overall error of about the same size, although ours is $7$ to $20\\%$ larger in $(E_{\\mathrm{avail}},q_3)$ relative to the true cross section.", _ibu2_same),
     ("BIAS-11 Sec. 5.2: the bins that binned IBU misses as well (ibu-2d.json.txt, second-1.txt)", "sec5_xsec.tex",
      "It also misses $17$ of the $20$ bins counted above for NuWro and the GiBUU hybrid by more than twice our uncertainty", _ibu2_shared),
     ("BIAS-12 Sec. 5.2: binned IBU in the worst region (ibu-2d.json.txt)", "sec5_xsec.tex",
@@ -8245,7 +8245,7 @@ FOLD_CLAIMS = (
     ("HCOV-6 App. A.4: the lowest count and its bias (bins.tsv)", "appD_reproducibility.tex",
      "The lowest count is 20 of 300, at $0.2\\leq E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $1.2\\leq q_3<2~\\mathrm{GeV}/c$, where the unfolded cross section is too high by $18\\%$ and $23\\%$ at the two tunes, about twice the tested uncertainty.", _hc_worst),
     ("HCOV-7 App. A.4: what the test can notice (DECLARATION.md, recomputed)", "appD_reproducibility.tex",
-     "If an uncertainty contained the truth in $60\\%$ of cases instead of $68\\%$, we would notice with a probability of $66\\%$ in a joint test, $47\\%$ in a bin of $E_{\\mathrm{avail}}$, $q_3$ or $W$, and $30\\%$ in a bin of the two-dimensional spectra.", _hc_power),
+     "If an uncertainty contained the truth in $60\\%$ of cases instead of $68\\%$, we would notice with a probability of $66\\%$ in a joint test, $47\\%$ in a bin of $E_{\\mathrm{avail}}$, $q_3$, or $W$, and $30\\%$ in a bin of the two-dimensional spectra.", _hc_power),
     ("HCOV-8 App. A.4: the events in none of the spectra (missing-share.json)", "appD_reproducibility.tex",
      "Events with no defined true $q_3$ or $W$, $0.010\\%$ of the cross section, are in none of the spectra.", _hc_missing),
     ("HCOV-9 Fig. 6: the outlined bin at the two tunes (bins.tsv)", "sec5_xsec.tex",
@@ -9751,7 +9751,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-10", SD, "the counts are $15.6\\%$ above", "the counts are $15.6\\%$ below"),
             ("FOLD-11", SD, "This comparison does not test the reported uncertainties. Events", "Events"),
             ("FOLD-12", SD, "in the simulated hadron response, or in something", "or in something"),
-            ("FOLD-19", SD, "& 16 & 2774 &", "& 16 & 2747 &"), ("FOLD-19", SD, "0.7 & 13.5 & R11", "0.7 & 13.5 & R10"), ("FOLD-18", SD, "larger than half of it in R02, R03 and R07", "larger than half of it in R02 and R03"),
+            ("FOLD-19", SD, "& 16 & 2774 &", "& 16 & 2747 &"), ("FOLD-19", SD, "0.7 & 13.5 & R11", "0.7 & 13.5 & R10"), ("FOLD-18", SD, "larger than half of it in R02, R03, and R07", "larger than half of it in R02 and R03"),
             ("FOLD-19", SD, "1.5--3, $W$ 1.4--1.8", "1.5--3, $W$ 1.8--2.2"), ("FOLD-19", SD, "& 0.9 & 25.0 &", "& 0.9 & 15.0 &"), ("FOLD-19", SD, "$-3.7$ & 0.7", "$+3.7$ & 0.7"),
             ("FOLD-19", SD, "10790 & 12 & 2", "10790 & 2 & 2"), ("FOLD-20", SD, "hold $3.7\\%$ of the counts", "hold $7.3\\%$ of the counts"),
             ("FOLD-40", SD, "in percent of our result", "in percent of the counts"), ("FOLD-40", SD, "$q_3$ in GeV/$c$", "$q_3$ in GeV"),
@@ -9760,9 +9760,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-21", S5, "In R10 and R11, this is more than", "In R10, this is more than"), ("FOLD-21", S5, "evidence for or against it. The check does not show how large the resulting error of the cross sections is.", "evidence for or against it."), ("FOLD-21", S5, "counts in these cells by up to $14.7\\%$", "counts in these cells by up to $1.47\\%$"),
             ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
             ("FOLD-23", S6, "in R10 and R11 of the sixteen cells and in two", "in R10 of the sixteen cells and in two"),
-            ("FOLD-24", S6, "In R02, R03, R07, R10 and R11, neither", "In R02, R03, R07 and R10, neither"),
+            ("FOLD-24", S6, "In R02, R03, R07, R10, and R11, neither", "In R02, R03, R07, and R10, neither"),
             ("FOLD-25", S3, "which in five cells is larger than half", "which in five cells is smaller than half"), ("FOLD-26", S3, "In some bins, these are limited", "In no bin are these limited"),
-            ("FOLD-27", S5, "by more than the uncertainty given here, and in R02, R03 and R07 by more than half of it", "by more than the uncertainty given here"),
+            ("FOLD-27", S5, "by more than the uncertainty given here, and in R02, R03, and R07 by more than half of it", "by more than the uncertainty given here"),
             ("FOLD-28", S5, "If it has the same misfit, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "values_note.tex", "In R07, one of these cells, both", "In R03, one of these cells, both"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),

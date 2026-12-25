@@ -203,7 +203,7 @@ def agreement_passage(agr: dict) -> str:
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
                 r"which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. "
                 r"They made up as much as $28\%$ of a bin below $p_T=0.075~\mathrm{GeV}/c$, up to $5.7\%$ from $0.075$ to $0.15~\mathrm{GeV}/c$, and at most $0.3\%$ "
-                rf"above that; these three ranges hold $7$, $1$ and $14$ of the ${V1_BINS}$ bins.")
+                rf"above that; these three ranges hold $7$, $1$, and $14$ of the ${V1_BINS}$ bins.")
     d = agr["difference_over_sigma"]
     top = sorted((k for k in range(len(d)) if abs(d[k]) > 1), key=lambda k: -abs(d[k]))[:3]      # tier3-design's rule, 2026-12-22
     where = []
@@ -845,7 +845,7 @@ def self_test() -> int:
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
     say("by no more than the limits we set in advance" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
-            "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
+            "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$, and $14$ of the $22$ bins."), "the agree passage")
     far = made_up()
     far[2]["with_minerva_M205"].update(integral_ratio=0.976)
     say(values(*far, choices=text, flux_ratio=0.988)["vp-int-dpct-whole"] == "2", "an integral 2.4% below Ref. [7]'s: about 2%")
