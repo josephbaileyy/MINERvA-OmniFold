@@ -1,0 +1,95 @@
+# C1's trial on real data (G5), at 135 MeV as declared. Read README.md first.
+# Three states of this file, each committed before its GO:
+#   1. now: deploy, edges, count
+#   2. c1-config-v2.json bound (written from the edges' sums), new deploy and stage folder: deploy, base
+#   3. the base row's memory and time in its row line, rows_per_node raised, products.sha256 bound for the reading
+title: C1 on real data, G5
+launcher: connect_c1g5.sh
+login: login.sh
+fetch: fetch.sh
+host: saul.nersc.gov
+remote_user: josephrb
+output_folder: /Users/josephbailey/director-tools/hub/estimators-20261223/c1-g5/connects
+snap_folder: /home/agent/.fleet-snap/c1g5
+remote_base: /pscratch/sd/j/josephrb
+deploy_folder: c1g5-20261224-deploy-1
+stage_folder: c1g5-20261224-stage-1
+work_folder: c1g5-20261224-work
+queue: regular
+nodes: 1
+rows_per_node: 1
+memory: 220G
+slurm_time_limit: 01:30:00
+
+bound: computes docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c1-g5-launch-20261224/job.sh
+bound: settings docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/c1-g5/c1-config-v1.json
+bound: other docs/orchestration/state/s5p/stage1/stage1_inspect.json
+bound: other docs/orchestration/state/s5p/stage2/stage2_receipt.json
+bound: other docs/orchestration/state/s5c/contract.json
+bound: other docs/orchestration/state/s5e/cand/assess_receipt.json
+bound: other docs/orchestration/state/s5e/contract-amendment-3-candidate-R-and-assessment.json
+bound: other docs/orchestration/state/s5e/cand/a3-rounding-shifts-20261109/cluster/a3_rounding_shifts.json
+bound: other nd-unfolding/pv-ladder/readouts/h2_definition.json
+bound: computes 2d-unfolding/unfold_2d_omnifold_unbinned.py
+bound: computes nd-unfolding/adopt_unified_5d.py
+bound: computes nd-unfolding/c1_g5_row.py
+bound: computes nd-unfolding/eavail_pion_mass.py
+bound: computes nd-unfolding/estimator_stability_analyze.py
+bound: computes nd-unfolding/estimator_stability_probe.py
+bound: computes nd-unfolding/fb_pilot_edges.py
+bound: computes nd-unfolding/fb_pilot_gates.py
+bound: computes nd-unfolding/fb_pilot_probe.py
+bound: computes nd-unfolding/fb_pilot_s.py
+bound: computes nd-unfolding/fd_f0_regrade.py
+bound: computes nd-unfolding/flux_universe.py
+bound: computes nd-unfolding/fs4_c1_data.py
+bound: computes nd-unfolding/fs4_row_exit.py
+bound: computes nd-unfolding/fs4_t1_members.py
+bound: computes nd-unfolding/g5_readout.py
+bound: computes nd-unfolding/omnifold_nn_core.py
+bound: computes nd-unfolding/p4_lib.py
+bound: computes nd-unfolding/project_cov_nd.py
+bound: computes nd-unfolding/rounding_mechanism_probe.py
+bound: computes nd-unfolding/s1_assemble.py
+bound: computes nd-unfolding/s5c_assemble.py
+bound: computes nd-unfolding/s5c_coverage.py
+bound: computes nd-unfolding/s5c_pseudo.py
+bound: computes nd-unfolding/s5c_samplesize.py
+bound: computes nd-unfolding/s5c_unfold.py
+bound: computes nd-unfolding/s5e_analyze_candidate.py
+bound: computes nd-unfolding/s5e_candidate.py
+bound: computes nd-unfolding/s5e_deform.py
+bound: computes nd-unfolding/s5e_trace.py
+bound: computes nd-unfolding/s5n_pseudo.py
+bound: computes nd-unfolding/s5p_nullexp.py
+bound: computes nd-unfolding/s5p_numerics.py
+bound: computes nd-unfolding/s5p_stage1_inspect.py
+bound: computes nd-unfolding/s5p_stage2_analyze.py
+bound: computes nd-unfolding/s5p_truths.py
+bound: computes nd-unfolding/s5p_universe.py
+bound: computes nd-unfolding/seed_offset_policy.py
+bound: computes nd-unfolding/unfold_nd_omnifold_unbinned.py
+bound: computes nd-unfolding/uq_math.py
+bound: computes nd-unfolding/writer_temp.py
+bound: computes nd-unfolding/xsec_nd.py
+bound: computes nd-unfolding/z_assembly.py
+bound: computes nd-unfolding/z_contract.py
+
+fetch_allow: {work}/out/*/*
+fetch_allow: {stage}/slurm-{job}.out
+fetch_allow: {stage}/slurm-{job}.err
+
+# probe: C1's own rows in its first tests (T1), with the witnesses and 32 threads; the longest took 1,000 s. The other
+# kinds were never measured, so each runs alone on its node the first time.
+row: probe mem=44G time=1000s where=t1-run-jobs-gpu-node
+row: edges measure=this-job
+row: count measure=this-job
+row: data measure=this-job
+
+mode: deploy family=ACK-COV2D-C1G5DEPLOY- arg=commit script=login job=- remote=1500 local=1800
+mode: edges family=ACK-COV2D-C1G5EDGES- arg=commit script=login job=c1g5_edges remote=600 local=900
+mode: count family=ACK-COV2D-C1G5COUNT- arg=commit script=login job=c1g5_count remote=600 local=900
+mode: base family=ACK-COV2D-C1G5BASE- arg=commit script=login job=c1g5_base remote=600 local=900
+mode: rest family=ACK-COV2D-C1G5REST- arg=commit script=login job=c1g5_rest remote=600 local=900
+mode: read family=ACK-COV2D-C1G5READ- arg=commit script=login job=c1g5_read remote=600 local=900
+mode: fetch family=ACK-COV2D-C1G5FETCH- arg=job_id script=fetch job=- remote=600 local=900

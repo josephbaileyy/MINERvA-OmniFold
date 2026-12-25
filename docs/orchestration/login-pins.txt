@@ -32,6 +32,7 @@ ACTIVE docs/orchestration/state/v2-20261130/eavail139/potread-20261214/connect_p
 ACTIVE docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/connect_g0.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/connect_rebind.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/connect_fs4_t1.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c1-g5-launch-20261224/connect_c1g5.sh
 
 # eav139 order 3 and 2k: RETIRED 2026-12-23 (the director, STOP-FILE-1223). Line 2 of each refuses; binding-order3/
 # test_retired.py checks it. They were ACTIVE-FILES rows until then.
