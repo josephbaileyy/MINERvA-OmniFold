@@ -60,7 +60,10 @@ Stop = ratios139.Stop
 GENERATORS = ("mnvtune_v1", "genie_cv", "genie_mec", "nuwro_cv", "gibuu_cv")       # i = 0 to 4 of the declaration
 PAIRS, PAIR_SEED = 16, 2170000
 FLUX_LIMIT = 0.01
-R_ALLOWED = None                                                            # (the committed file with the director's line, its sha256, the line). Empty: refused
+# The committed file with the director's line, its sha256, the line. Empty: refused
+R_ALLOWED = ("docs/orchestration/state/v2-20261130/joint139-20261223/frozen/GO-JOINT139-R.txt", "877df75031cb684cbf568bc45c7a5ce3646412c70324b088d96924a2d13e7560",
+             "GO-JOINT139-R 2026-12-24T23:05Z V d6e25bb9642d2f5355275deda8b68d9a4eca240b28d40d1fb5bf7ff3ada9164b director; r and its factors from simulation only, "
+             "by the programs of the bound declaration, once V and this line are on main; no p-value of the data")
 # The same three for CLOSURE-139's line about this use of the half pairs. Empty: refused. This one is for the second submission's setup file. The first
 # line (FIVE-TRUTHS.md) names the setup file of the submission that stopped on 2026-12-23.
 HALF_ALLOWED = ("docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md", "61d7ec303e72985e80467b8b4f1a563173a3112236d9ac28f10e1e4a4bc7b7b9",

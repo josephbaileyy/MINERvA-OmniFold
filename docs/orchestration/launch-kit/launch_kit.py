@@ -416,18 +416,22 @@ def _setting_line(line: str) -> tuple[str, str, str, str] | None:
 
 def _other_assignment(names: str, is_script: bool) -> re.Pattern:
     """An assignment to one of the names in any other form than the plain line: with export, quotes, spaces before it, a
-    comment or a second command after it, in mixed case, ${NAME:=x}, or by a command such as read. It errs on the safe
-    side: `echo "memory=$M"` counts too. In a script `NAME:` is no assignment (${NAME:-x}); in a settings file it is."""
-    sign = r"\s*:?[-+*/%]?=(?!=)" if is_script else r"[\"']?\s*(?::|=)"
-    setter = r"(?:read|mapfile|readarray|unset|local|declare|typeset|let|for|select|getopts|printf\s+-v)\b"
-    start = r"(?:^|[;|&({]|\b(?:do|then|else|while|until|if)\b|!)\s*(?:IFS=\S*\s+)?"
+    comment or a second command after it, in mixed case, ${NAME:=x}, ((NAME++)), or by a command such as read. It errs on
+    the safe side: `echo "memory=$M"` counts too. In a script `NAME:` is no assignment (${NAME:-x}); in a settings file it is."""
+    sign = r"\s*:?(?:[-+*/%&|^]|<<|>>)?=(?!=)" if is_script else r"[\"']?\s*(?::|=)"
+    setter = r"(?:read|mapfile|readarray|unset|local|declare|typeset|let|for|select|getopts|printf\s+-v|wait\s+-p)\b"
+    before = r"""(?:command|builtin|time|coproc)(?:\s+-p)?|[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\;|&])*"""
+    start = rf"(?:^|[;|&(){{]|\b(?:do|then|else|elif|while|until|if)\b|!)\s*(?:(?:{before})\s+)*\\?"
+    count = r"\(\((?:[^)]*[^A-Za-z0-9_$)])?"   # ((NAME++)) and ((--NAME)); outside (( )) a -- belongs to an option
     return re.compile(rf"(?<![A-Za-z0-9_$-])(?:{names})(?:\[[^]]*\])?{sign}"
-                      + (rf"|{start}{setter}[^;|&]*?(?<![A-Za-z0-9_${{-])(?:{names})\b" if is_script else ""), re.I)
+                      + (rf"|{start}{setter}[^;|&]*?(?<![A-Za-z0-9_${{-])(?:{names})\b"
+                         rf"|{count}(?:{names})(?:\[[^]]*\])?\s*(?:\+\+|--)|{count}(?:\+\+|--)\s*(?:{names})\b" if is_script else ""), re.I)
 
 
 def check_settings_agree(spec: PackageSpec, files: dict[str, str]) -> None:
     """A line that sets one of the text file's settings by its name must be the plain line, with the text file's value.
-    What this can't see: a value set under another name, through eval, or by another program."""
+    What this can't see: a value set under another name, through eval, or by another program. Nor is the list of forms
+    complete: bash has rarer ones, such as `exec {NODES}>f`, `$[NODES++]` or `(( (1) + NODES++ ))`."""
     known = _setting_values(spec)
     names = "|".join(sorted(known, key=len, reverse=True))
     scripts = (spec.scalars["login"], spec.scalars["fetch"])
