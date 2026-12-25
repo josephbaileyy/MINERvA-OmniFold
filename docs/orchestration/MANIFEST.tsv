@@ -1758,6 +1758,7 @@ docs/orchestration/state/2d-closeout/covfix-20261122/p0/run/stdout.txt	tracked	M
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/AGY-READ-A2.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/DESIGN-D3PRIME-II.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/FOLLOWUPS.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/OLD-SESSION-CHECK-20261225.md	tracked	MACHINE	state-artifact	2d-closeout	20261225	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/PLAN-REHEARSAL.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/PLAN-SLOT1-PROBE.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/REHEARSAL-CHECKLIST.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
