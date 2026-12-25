@@ -57,6 +57,9 @@ PINS = "docs/orchestration/login-pins.txt"
 EXTRA_PACKAGES = {
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213":
         "F0 stage + gates (eav139)",
+    # 2026-12-22, eav139: its launch/ is an ACTIVE row; this adds the table, stage, gate and tar tests beside it
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-rows56-20261222":
+        "F0 rows 5-6: tables, stage, gates, tar step (eav139)",
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3":
         "order3 binding (eav139)",
     "docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215":

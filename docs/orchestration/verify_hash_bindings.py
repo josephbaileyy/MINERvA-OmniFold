@@ -886,8 +886,17 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 569 -> 570, digest ec2ad48d -> a325fab1 (2026-12-24, note-exec: the joint test's matrix V at 139.57 MeV). 1 ADDED, OK, nothing
 #: removed or repointed: the cell list inputs/cells139.json (24dc3b4c), which the new joint139-20261223/frozen/pilot-design.json names.
 #: The inventory without that file is exactly main's 569 (digest ec2ad48d). Power-tested: MISMATCH on it when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 570
-RECEIPT_BINDING_SHA256 = "a325fab1f237baf290b5a45a28ed3bcd2ae37397cccb4b26bcbd421a4ed5205b"
+#: 570 -> 630, digest a325fab1 -> 17988c24 (2026-12-25, eav139: F0 rows 5-6's member table, #2658). 60 ADDED, all OK, nothing
+#: removed or repointed: 56 task tables of state/s5p/prod/tables/ and
+#:   htar-f0b.log.txt
+#:   p1r-w3-nuwro-over-genie-pt-pz-eavail.json
+#:   p2r-d5-nuwro-over-genie-q3-given-eavail-w.json
+#:   p3r-w2-genie-mec-over-cv-eavailW.json
+#: Enumerated with binding_delta.py before the constant moved. The inventory without the package is exactly main's 570
+#: (digest a325fab1). Power-tested with binding_power.py: MISMATCH on each of the package's tracked pins when it is flipped
+#: (f0-rows56-20261222/binding-delta.txt, last section).
+RECEIPT_BINDING_COUNT = 630
+RECEIPT_BINDING_SHA256 = "17988c2481c3bbaf480b04ce76b67df926d2f6b874a12c0536170722fa2c16e8"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

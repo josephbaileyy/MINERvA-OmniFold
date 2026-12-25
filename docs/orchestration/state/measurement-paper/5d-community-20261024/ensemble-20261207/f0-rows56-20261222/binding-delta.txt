@@ -1,0 +1,144 @@
+F0 rows 5-6 member table: binding delta (eav139, 2026-12-22T17:38:17Z): verify_hash_bindings.py RECEIPT_BINDING 545 -> 605.
+Tools: arrays-a's binding_delta.py and binding_power.py, run unchanged from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210.
+
+$ python3 binding_delta.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-rows56-20261222
+without 545 3aebe0d2cad170c7df450f0a29ecd41caee78426a5416d66cef38c8e9f60201f
+with    605 4ac7066611a958e43f158f6d853d51d8fd8ebbdb5458b755116fcb056e3c35fd
+constant 545 3aebe0d2cad170c7df450f0a29ecd41caee78426a5416d66cef38c8e9f60201f
+added 60 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-f0b.log.txt  e59f8507  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b0.tsv  c258a1a4  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b1.tsv  214bb476  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b2.tsv  63f9494b  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b3.tsv  f55f9d42  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b4.tsv  9e06a1ef  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b5.tsv  065f0a37  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b6.tsv  2a2774eb  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b7.tsv  0586ccb0  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b8.tsv  4a95d03d  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b9.tsv  9ab42527  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b0.tsv  e04c03e7  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b1.tsv  dc2c00d8  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b2.tsv  8184aa25  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b3.tsv  f0a1dd15  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b4.tsv  6a3cc657  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b5.tsv  552173a5  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b6.tsv  840ea575  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b7.tsv  fe9e9920  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b8.tsv  68d35abb  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b9.tsv  26c6f1c3  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b0.tsv  0538d32a  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b1.tsv  94949543  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b2.tsv  a6227d49  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b3.tsv  f00d648f  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b4.tsv  91895e77  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b5.tsv  b0b95fe9  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b6.tsv  55a79ac6  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b7.tsv  1ff42e15  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b8.tsv  b6898361  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b9.tsv  d5f8dbba  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b0.tsv  d330e8df  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b1.tsv  0e36654c  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b2.tsv  bbc5d05d  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b3.tsv  2d8d5e44  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b4.tsv  1baf10a2  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b5.tsv  03ce2639  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b6.tsv  c127e0e2  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b7.tsv  ea7c898b  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b8.tsv  c8b21dc7  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b9.tsv  4fa88248  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b0.tsv  0cdd0c39  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b1.tsv  4f19fe38  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b2.tsv  d562a7fd  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b3.tsv  2e815827  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b4.tsv  6a9ef139  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b5.tsv  27416bf0  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b6.tsv  61279625  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b7.tsv  a45c689c  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b8.tsv  e38c09a9  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b9.tsv  bdce7ee6  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P1_a1.0.tsv  1907e0be  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P1g_a1.0.tsv  3f30ec7c  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P2_a1.0.tsv  24ff6ef3  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P2g_a1.0.tsv  b22066dd  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P3_a1.0.tsv  ed942d02  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P3g_a1.0.tsv  b3d0ec5c  OK
+  ADDED  docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json  9240e4b3  OK
+  ADDED  docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json  6a36c9bc  OK
+  ADDED  docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json  b3108969  OK
+mismatches 0
+
+$ python3 binding_power.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-rows56-20261222   (every 64-hex pin in the package's JSON flipped in memory; no file written)
+rc=1 pinned_tracked=69 mismatch_from_package=69 missed=0 extra=0 mismatch_from_elsewhere=0
+
+After the merge of main 3805250aae477bae29afdff99ff7ea68623dea5f (2026-12-25T00:24:49Z): RECEIPT_BINDING 570 -> 630.
+
+$ python3 binding_delta.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-rows56-20261222   (before the constant moved: it is still main's here)
+without 570 a325fab1f237baf290b5a45a28ed3bcd2ae37397cccb4b26bcbd421a4ed5205b
+with    630 17988c2481c3bbaf480b04ce76b67df926d2f6b874a12c0536170722fa2c16e8
+constant 570 a325fab1f237baf290b5a45a28ed3bcd2ae37397cccb4b26bcbd421a4ed5205b
+added 60 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-f0b.log.txt  e59f8507  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b0.tsv  c258a1a4  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b1.tsv  214bb476  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b2.tsv  63f9494b  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b3.tsv  f55f9d42  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b4.tsv  9e06a1ef  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b5.tsv  065f0a37  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b6.tsv  2a2774eb  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b7.tsv  0586ccb0  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b8.tsv  4a95d03d  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b9.tsv  9ab42527  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b0.tsv  e04c03e7  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b1.tsv  dc2c00d8  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b2.tsv  8184aa25  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b3.tsv  f0a1dd15  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b4.tsv  6a3cc657  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b5.tsv  552173a5  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b6.tsv  840ea575  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b7.tsv  fe9e9920  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b8.tsv  68d35abb  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b9.tsv  26c6f1c3  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b0.tsv  0538d32a  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b1.tsv  94949543  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b2.tsv  a6227d49  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b3.tsv  f00d648f  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b4.tsv  91895e77  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b5.tsv  b0b95fe9  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b6.tsv  55a79ac6  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b7.tsv  1ff42e15  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b8.tsv  b6898361  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b9.tsv  d5f8dbba  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b0.tsv  d330e8df  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b1.tsv  0e36654c  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b2.tsv  bbc5d05d  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b3.tsv  2d8d5e44  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b4.tsv  1baf10a2  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b5.tsv  03ce2639  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b6.tsv  c127e0e2  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b7.tsv  ea7c898b  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b8.tsv  c8b21dc7  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b9.tsv  4fa88248  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b0.tsv  0cdd0c39  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b1.tsv  4f19fe38  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b2.tsv  d562a7fd  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b3.tsv  2e815827  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b4.tsv  6a9ef139  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b5.tsv  27416bf0  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b6.tsv  61279625  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b7.tsv  a45c689c  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b8.tsv  e38c09a9  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b9.tsv  bdce7ee6  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P1_a1.0.tsv  1907e0be  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P1g_a1.0.tsv  3f30ec7c  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P2_a1.0.tsv  24ff6ef3  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P2g_a1.0.tsv  b22066dd  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P3_a1.0.tsv  ed942d02  OK
+  ADDED  docs/orchestration/state/s5p/prod/tables/pow-P3g_a1.0.tsv  b3d0ec5c  OK
+  ADDED  docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json  9240e4b3  OK
+  ADDED  docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json  6a36c9bc  OK
+  ADDED  docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json  b3108969  OK
+mismatches 0
+
+$ python3 binding_power.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-rows56-20261222   (after the constant moved)
+rc=1 pinned_tracked=69 mismatch_from_package=69 missed=0 extra=0 mismatch_from_elsewhere=0

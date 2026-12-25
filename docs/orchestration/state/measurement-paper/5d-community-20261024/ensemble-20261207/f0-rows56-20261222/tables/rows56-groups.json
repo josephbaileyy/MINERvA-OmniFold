@@ -1,0 +1,1551 @@
+{
+ "class_name": "closure and coverage (F0, 8,545)",
+ "classes": {
+  "f0r5": {
+   "f0b_lines": [
+    143,
+    7318
+   ],
+   "n_members": 7176,
+   "row": 5
+  },
+  "f0r6": {
+   "f0b_lines": [
+    7319,
+    8465
+   ],
+   "n_members": 1147,
+   "row": 6
+  }
+ },
+ "groups": {
+  "cal_GENIE_2_12_10_CV": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "cal_GENIE_2_12_10_CV",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r5",
+   "n_members": 1366,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz",
+     "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    }
+   ],
+   "row": 5
+  },
+  "cal_GENIE_2_12_10_MEC": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "cal_GENIE_2_12_10_MEC",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r5",
+   "n_members": 1343,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_MEC",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json",
+     "sha256": "9033c952ff56a2b85f03a4b21479e0e561641223d8538f573a632582bafd2563"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz",
+     "sha256": "2945a15a54dcf71f7ff495555f3cd0efb6c486232c2ddc18d6bbad46579e09b3",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json"
+    }
+   ],
+   "row": 5
+  },
+  "cal_GiBUU_2019": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "cal_GiBUU_2019",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r5",
+   "n_members": 1351,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GiBUU_2019",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json",
+     "sha256": "0080495c911143be29bbd780063a85b2890cd30d10c1e5b29f1f5cdb71013a77"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz",
+     "sha256": "d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json"
+    }
+   ],
+   "row": 5
+  },
+  "cal_MnvTune_v1": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "cal_MnvTune_v1",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r5",
+   "n_members": 1365,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/MnvTune_v1",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    }
+   ],
+   "row": 5
+  },
+  "cal_NuWro_21_09": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "cal_NuWro_21_09",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r5",
+   "n_members": 1751,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/NuWro_21_09",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json",
+     "sha256": "9297a698f6573ea08fdb2047f621c24a18912afe0d5bafa8d8a01e304610f601"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz",
+     "sha256": "c5e10bd0edf70b8aced95ab8214630998fd1c903683570be30b85e25c12637fd",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json"
+    }
+   ],
+   "row": 5
+  },
+  "pow_P1_a1.0": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+    "--alternative",
+    "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json",
+    "--alternative-truth",
+    "ratio_nd",
+    "--alternative-amplitude",
+    "1.0",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "pow_P1_a1.0",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r6",
+   "n_members": 193,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/pow/P1_a1.0",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json",
+     "path": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json",
+     "sha256": "9240e4b3e419bbf5d62093bd246964ba8c507816d64d50db645acacf35ede19f"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "change_against.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/deploy/913b0a7a/docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json"
+    }
+   ],
+   "row": 6
+  },
+  "pow_P1g_a1.0": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "--alternative",
+    "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json",
+    "--alternative-truth",
+    "ratio_nd",
+    "--alternative-amplitude",
+    "1.0",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "pow_P1g_a1.0",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r6",
+   "n_members": 199,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/pow/P1g_a1.0",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json",
+     "path": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json",
+     "sha256": "9240e4b3e419bbf5d62093bd246964ba8c507816d64d50db645acacf35ede19f"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz",
+     "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "change_against.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/deploy/913b0a7a/docs/orchestration/state/s5e/w3-nuwro-over-genie-pt-pz-eavail.json",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p1r-w3-nuwro-over-genie-pt-pz-eavail.json"
+    }
+   ],
+   "row": 6
+  },
+  "pow_P2_a1.0": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+    "--alternative",
+    "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json",
+    "--alternative-truth",
+    "cond_ratio",
+    "--alternative-amplitude",
+    "1.0",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "pow_P2_a1.0",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r6",
+   "n_members": 195,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/pow/P2_a1.0",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json",
+     "path": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json",
+     "sha256": "6a36c9bc0320339f7fe2c5a0c421ca8b3f4a0374f9e27d57952bcd6bf8729737"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json"
+    }
+   ],
+   "row": 6
+  },
+  "pow_P2g_a1.0": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "--alternative",
+    "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json",
+    "--alternative-truth",
+    "cond_ratio",
+    "--alternative-amplitude",
+    "1.0",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "pow_P2g_a1.0",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r6",
+   "n_members": 193,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/pow/P2g_a1.0",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json",
+     "path": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json",
+     "sha256": "6a36c9bc0320339f7fe2c5a0c421ca8b3f4a0374f9e27d57952bcd6bf8729737"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz",
+     "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p2r-d5-nuwro-over-genie-q3-given-eavail-w.json"
+    }
+   ],
+   "row": 6
+  },
+  "pow_P3_a1.0": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+    "--alternative",
+    "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json",
+    "--alternative-truth",
+    "ratio_nd",
+    "--alternative-amplitude",
+    "1.0",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "pow_P3_a1.0",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r6",
+   "n_members": 195,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/pow/P3_a1.0",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
+     "sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json",
+     "path": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json",
+     "sha256": "b3108969ced1fe552d5e1af5943da068214bdbd5738488562a5d8cc5cfd1efba"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json"
+    },
+    {
+     "field": "change_against.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/deploy/913b0a7a/docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json"
+    }
+   ],
+   "row": 6
+  },
+  "pow_P3g_a1.0": {
+   "argv": [
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "{PRODUCER}",
+    "--class",
+    "closure and coverage (F0, 8,545)",
+    "--code-reference",
+    "{REFERENCE}",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "--alternative",
+    "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json",
+    "--alternative-truth",
+    "ratio_nd",
+    "--alternative-amplitude",
+    "1.0",
+    "--pseudo-seeds",
+    "{SEED}:{SEED}",
+    "--tag",
+    "pow_P3g_a1.0",
+    "--out",
+    "{OUT}"
+   ],
+   "class": "f0r6",
+   "n_members": 172,
+   "original_dir": "/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/pow/P3g_a1.0",
+   "reads": [
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/of_inputs_5d.npz",
+     "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+    },
+    {
+     "kind": "staged",
+     "original": "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/inputs/bkg_dump.npz",
+     "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+    },
+    {
+     "files": 701,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank"
+    },
+    {
+     "files": 24,
+     "kind": "staged-dir",
+     "original": "/pscratch/sd/j/josephrb/s5p-20260926/bank_detector",
+     "path": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213/bank_detector"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "path": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+     "sha256": "8c37f5459358d1eceb08745ac81644775a32cf84bd90839e67b298c6d1991cd0"
+    },
+    {
+     "kind": "repo",
+     "original": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json",
+     "path": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json",
+     "sha256": "b3108969ced1fe552d5e1af5943da068214bdbd5738488562a5d8cc5cfd1efba"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "rho_npz.path",
+     "in_place_listed": true,
+     "kind": "indirect",
+     "opened": true,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz",
+     "sha256": "124e726163b38d24735bacfc67e2d88bec1e47634dc5d294f6460fe4223efb8b",
+     "via": "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+    },
+    {
+     "field": "change_against.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/deploy/913b0a7a/docs/orchestration/state/s5e/w2-genie-mec-over-cv-eavailW.json",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json"
+    },
+    {
+     "field": "denominator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json"
+    },
+    {
+     "field": "numerator.path",
+     "in_place_listed": false,
+     "kind": "indirect",
+     "opened": false,
+     "path": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+     "via": "docs/orchestration/state/s5p/ratios/altR/p3r-w2-genie-mec-over-cv-eavailW.json"
+    }
+   ],
+   "row": 6
+  }
+ },
+ "producer_commit": {
+  "f0r5": null,
+  "f0r6": null
+ },
+ "reference_root": "/pscratch/sd/j/josephrb/eav139-f0-refs56-20261222",
+ "root": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
+ "schema": "f0-rows56-groups/1",
+ "sources": {
+  "cal-GENIE_2_12_10_CV-b0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b0.tsv",
+   "sha256": "c258a1a47148532d25e6f7e072a85d72b348e2e7b051c5fbddbfa44eb66f80d9"
+  },
+  "cal-GENIE_2_12_10_CV-b1.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b1.tsv",
+   "sha256": "214bb47644396cc744cda05942ed9ea95bdbe45848c79091430f9bface53e33c"
+  },
+  "cal-GENIE_2_12_10_CV-b2.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b2.tsv",
+   "sha256": "63f9494b8a15a64013f7e2e3ad01f9245fa2accc97e57f3bbac74316ffc2e75d"
+  },
+  "cal-GENIE_2_12_10_CV-b3.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b3.tsv",
+   "sha256": "f55f9d4296bfe07c6838882c69abbb96e7218669440f8740471e73590453bca1"
+  },
+  "cal-GENIE_2_12_10_CV-b4.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b4.tsv",
+   "sha256": "9e06a1efa72b4046cdce2dd19d2ec9d592ae024a8445f7ccd7ff779b5a3d71e2"
+  },
+  "cal-GENIE_2_12_10_CV-b5.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b5.tsv",
+   "sha256": "065f0a37a0e89c1ec596155e48792673db567f28536abac361e4135bc0b48a60"
+  },
+  "cal-GENIE_2_12_10_CV-b6.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b6.tsv",
+   "sha256": "2a2774ebfe6117170d0f55f164131a1cfc1a11d9a2b41bd9229eada2e956a63d"
+  },
+  "cal-GENIE_2_12_10_CV-b7.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b7.tsv",
+   "sha256": "0586ccb0914cefe7c49b813742cc3045e1eee4bff3c73beeba3da2d9c37eb3a1"
+  },
+  "cal-GENIE_2_12_10_CV-b8.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b8.tsv",
+   "sha256": "4a95d03dc3561354fe26a3c8ce5d9fb19d9267ebe2e32a8d087f61073f078874"
+  },
+  "cal-GENIE_2_12_10_CV-b9.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_CV-b9.tsv",
+   "sha256": "9ab4252745a7419b920924da49eab23cba34ce00045ed0d111f620dc95d0101c"
+  },
+  "cal-GENIE_2_12_10_MEC-b0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b0.tsv",
+   "sha256": "e04c03e74444d257b6c283f64092503c9bab67248a0de560681b36615a8ce93e"
+  },
+  "cal-GENIE_2_12_10_MEC-b1.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b1.tsv",
+   "sha256": "dc2c00d81e7bef4283bfd5ac34097283fdb6dcde0a9e967e649a3bbeea2f438d"
+  },
+  "cal-GENIE_2_12_10_MEC-b2.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b2.tsv",
+   "sha256": "8184aa2502f71c0a3e9bad4f7c12ed3c69f484ea62e725b0eb8c27c9ffd323b6"
+  },
+  "cal-GENIE_2_12_10_MEC-b3.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b3.tsv",
+   "sha256": "f0a1dd159d1813304318d5737329d0d45e4e18ded80a0d0d5aa7abaf9472a628"
+  },
+  "cal-GENIE_2_12_10_MEC-b4.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b4.tsv",
+   "sha256": "6a3cc65732ff61d125d40e02abab1862651d7e4fd829d38e437286809f7fe631"
+  },
+  "cal-GENIE_2_12_10_MEC-b5.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b5.tsv",
+   "sha256": "552173a5226ec60da22aaa8779371246ff0b5f4cd69e8a7fd266724de7e0b4c2"
+  },
+  "cal-GENIE_2_12_10_MEC-b6.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b6.tsv",
+   "sha256": "840ea57500efcfe964041bc0938f83b3bc6d7e2f37f02fe5324fb90a53964ca4"
+  },
+  "cal-GENIE_2_12_10_MEC-b7.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b7.tsv",
+   "sha256": "fe9e9920ed7825dc2b113fd00193030a62f86d8fc934879afac0f61fdc8a853a"
+  },
+  "cal-GENIE_2_12_10_MEC-b8.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b8.tsv",
+   "sha256": "68d35abbbe7317673cb2b52efa02b737d6dae594e13e0a975f7d9f0299ea96cd"
+  },
+  "cal-GENIE_2_12_10_MEC-b9.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GENIE_2_12_10_MEC-b9.tsv",
+   "sha256": "26c6f1c3a9adb854ea28aec9bd41da57266162326c8ef32e076bc0dff6dae0b7"
+  },
+  "cal-GiBUU_2019-b0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b0.tsv",
+   "sha256": "0538d32a9498a2b8388e5d1838c4c37aac31cfb314d7a9ef128bbdda3c69ed6b"
+  },
+  "cal-GiBUU_2019-b1.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b1.tsv",
+   "sha256": "94949543aa0846b4bc4cc2dffd6a928d1a0d822a2ff0412fe141af84b6f2a0d2"
+  },
+  "cal-GiBUU_2019-b2.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b2.tsv",
+   "sha256": "a6227d49524e8d554c33c00fcd49bc9f64d02a8f2b90ac4cda81c32664afcadd"
+  },
+  "cal-GiBUU_2019-b3.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b3.tsv",
+   "sha256": "f00d648fd3b4ff3202db735fead2fb09f0ad5f944c447c8140a52e21d2945349"
+  },
+  "cal-GiBUU_2019-b4.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b4.tsv",
+   "sha256": "91895e77b19813ca1afe0d4b728ddb65d946097d70cbe37e780dc26102e69b79"
+  },
+  "cal-GiBUU_2019-b5.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b5.tsv",
+   "sha256": "b0b95fe9095af46fc3996cc77b54a62240f04dc5678236dbbde308e461dc011e"
+  },
+  "cal-GiBUU_2019-b6.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b6.tsv",
+   "sha256": "55a79ac6162a62d48a47dae295c43fd488c76cdddf8d75aa576e6efa2de815a3"
+  },
+  "cal-GiBUU_2019-b7.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b7.tsv",
+   "sha256": "1ff42e15ddab3a22651e9407b3da67c8ffb17ec3e106b7e33dad319fb0f62836"
+  },
+  "cal-GiBUU_2019-b8.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b8.tsv",
+   "sha256": "b6898361246f7cf4d9f34ae7c481d0532df674720c1972179d9d7576ff9fee04"
+  },
+  "cal-GiBUU_2019-b9.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-GiBUU_2019-b9.tsv",
+   "sha256": "d5f8dbba59873b6eba2a3f081901431fafcb995327bee339396ecdaf121e9607"
+  },
+  "cal-MnvTune_v1-b0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b0.tsv",
+   "sha256": "d330e8df2bb5b31587d76f412bb167532d442234c7e9030e0393b9207b7c088d"
+  },
+  "cal-MnvTune_v1-b1.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b1.tsv",
+   "sha256": "0e36654ce58433e319c2aca0dc717b28277f1a6fe444339e210521253317a36a"
+  },
+  "cal-MnvTune_v1-b2.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b2.tsv",
+   "sha256": "bbc5d05d844e639a410116717d20a4d8e8b156be5a87c1e25bec716a12c3b708"
+  },
+  "cal-MnvTune_v1-b3.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b3.tsv",
+   "sha256": "2d8d5e4403fa7707b96fff37a2de83a394989ecd8d06d962ac2d7cb6047796ce"
+  },
+  "cal-MnvTune_v1-b4.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b4.tsv",
+   "sha256": "1baf10a25666f3e25d308e3fdb30fec40b7a1790ff552c37d1c4a6bd1a73191c"
+  },
+  "cal-MnvTune_v1-b5.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b5.tsv",
+   "sha256": "03ce263962ecf6c5cb1644cdfb3c255f7d1b601eb1c1125ea3cbda5830234137"
+  },
+  "cal-MnvTune_v1-b6.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b6.tsv",
+   "sha256": "c127e0e25c271a719266a98a6fd6587b518796f808a2485a269d87b781b0d544"
+  },
+  "cal-MnvTune_v1-b7.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b7.tsv",
+   "sha256": "ea7c898b30b0d0db9aa6ad034fb74d1236f238527d90ea70d112eb7c896e2f12"
+  },
+  "cal-MnvTune_v1-b8.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b8.tsv",
+   "sha256": "c8b21dc7cc1b797c67a4198dd227059679e7735f6ff4b8bfc5f1a59cb5219492"
+  },
+  "cal-MnvTune_v1-b9.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-MnvTune_v1-b9.tsv",
+   "sha256": "4fa8824863f6340b3864ce49e5210b2ed97595efe048d0c46dd160b12a234cf3"
+  },
+  "cal-NuWro_21_09-b0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b0.tsv",
+   "sha256": "0cdd0c3998ff0ff894098060450ece989813de26d630db4e2a48b69a06a4b5ea"
+  },
+  "cal-NuWro_21_09-b1.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b1.tsv",
+   "sha256": "4f19fe3837b9c9c4c75a81135746bd0bffcdd3201bc8b0f88c364d46e13b3e37"
+  },
+  "cal-NuWro_21_09-b2.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b2.tsv",
+   "sha256": "d562a7fdb97b8ea2dd0804823a980b58ddcc00f3af9b21c0b7e4c4290e51588d"
+  },
+  "cal-NuWro_21_09-b3.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b3.tsv",
+   "sha256": "2e8158276f25339b8c27dcd32c1e994c127a3f23e2da5f8a1329ec7331969980"
+  },
+  "cal-NuWro_21_09-b4.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b4.tsv",
+   "sha256": "6a9ef139a636e029bedff6d54c0fd52ffc7fbd5604fb6c942dfd78be6b90a550"
+  },
+  "cal-NuWro_21_09-b5.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b5.tsv",
+   "sha256": "27416bf059bf0da5f7653477a723affd1111694698f62f062c9f1278f87fbbaf"
+  },
+  "cal-NuWro_21_09-b6.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b6.tsv",
+   "sha256": "61279625ad4eb5cb94617fe124b71c35d09ccf0c2a6cb1c0b4e531cc8031452c"
+  },
+  "cal-NuWro_21_09-b7.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b7.tsv",
+   "sha256": "a45c689ce38ad8e3ed00e315fa1f2acbb5de6120470a4ba69bcfdef636acfb01"
+  },
+  "cal-NuWro_21_09-b8.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b8.tsv",
+   "sha256": "e38c09a966a4a3eb6359eaf54d841d39cc7fc797eefc016b0a320e1b2f0a9d72"
+  },
+  "cal-NuWro_21_09-b9.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/cal-NuWro_21_09-b9.tsv",
+   "sha256": "bdce7ee61b61094d4e3601a5f4facb8da2a4a96f5e3076b44798ae26218ee57f"
+  },
+  "f0b_htar": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/htar-f0b.log.txt",
+   "sha256": "e59f8507682f9e370f9417113572f35a896c727b74f07593dd3313bad4f415f7"
+  },
+  "f0b_sums": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b",
+   "sha256": "07d248ef0a88f7f490cd7f97b152a03285ad7b7ea5f668dd14f82674dd4abb6f"
+  },
+  "inplace": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-inplace.tsv",
+   "sha256": "458964d534fc6b691454eea36c9e386f0a2af4f947fe0addaaf57e072a96f69f"
+  },
+  "pow-P1_a1.0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/pow-P1_a1.0.tsv",
+   "sha256": "1907e0bec8fbbd3b655e873992deb0873ac7a2eb7dd86c811e28b951c570fb7a"
+  },
+  "pow-P1g_a1.0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/pow-P1g_a1.0.tsv",
+   "sha256": "3f30ec7c3994e70f813311039d2d3e2c6aeb2c275ca582bc17d2d8cfbdaacedb"
+  },
+  "pow-P2_a1.0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/pow-P2_a1.0.tsv",
+   "sha256": "24ff6ef33bd6ccfe187603323c50ff43bc235ec184760ae13a10ee0186df8898"
+  },
+  "pow-P2g_a1.0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/pow-P2g_a1.0.tsv",
+   "sha256": "b22066ddaa7056fae0f7540228b1b6ceb8deec059e67e596877e1937cb672442"
+  },
+  "pow-P3_a1.0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/pow-P3_a1.0.tsv",
+   "sha256": "ed942d02d3d4a25cd5209e4dec0f54b65b11c78e11ed26912f2e2c138760b344"
+  },
+  "pow-P3g_a1.0.tsv": {
+   "path": "docs/orchestration/state/s5p/prod/tables/pow-P3g_a1.0.tsv",
+   "sha256": "b3d0ec5c4e2cb9bb6319a1c6852351da219dc26394e583fcd68ba402fb3fcf65"
+  },
+  "prot": {
+   "path": "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt",
+   "sha256": "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
+  },
+  "read_set": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-read-set.tsv",
+   "sha256": "dbb40aec9db4428645f8bdb682d6e86038010d97318aab6f63197a84047e4ff4"
+  }
+ }
+}

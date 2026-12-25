@@ -1,0 +1,123 @@
+--- ../../f0-20261213/stage/connect_f0_stage.sh
++++ connect_refs56.sh
+@@ -1,21 +1,14 @@
+ #!/bin/bash
+-# F0 stage (eav139, 2026-12-13): four attached connects, in order, each stopping the sequence on a nonzero exit:
+-#   a   dtn01.nersc.gov  stage_bank_dtn.py        the 701 bank files, CFS set 3 -> $ROOT/bank      (local wall 5700 s)
+-#   b1  saul.nersc.gov   put_table_login.py       stage_tape_f0.py's table -> $ROOT/<table>        (local wall 600 s)
+-#   c   saul.nersc.gov   lstat_inplace_login.py   lstat-only purge ages of the 33 in-place inputs  (local wall 600 s)
+-#   b2  saul.nersc.gov   stage_tape_f0.py         shared_inputs (2) + f0b (222) + B' (24), streamed by hsi -> $ROOT
+-#                                                 (local wall 5700 s)
+-# Order a, b1, c, b2 (cov2d's term 5 as amended 12-13); b2, which does not resume, is last. A rerun under the same GO
+-# and window recovers a failed a or c, and a completed b1; an interrupted b1 or anything after b2 starts is manual
+-# (README: removing anything under ROOT needs its own director GO).
+-# Cloned from staging-20261208/connect_ensemble_stage.sh (carryover-launcher.diff). Each script goes on stdin to the
+-# remote python, as the private snapshot whose bytes were hashed against the pin (cov2d); nothing else is sent. ssh
+-# runs with NO config file (-F /dev/null): the user, key and gated cert are given explicitly, IdentitiesOnly, no
+-# proxy, no agent forwarding, stdin not nulled. Runs only on the director's GO for THIS file's sha, inside cov2d's
+-# held window (FAMILIES '-': nothing is submitted). Step a resumes on a rerun (finals that re-hash are skipped);
+-# b1 accepts its own table already in place; b2 does not resume (its logs-stage is exclusive: a human looks).
+-# usage: connect_f0_stage.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
+-# OUT=/Users/josephbailey/eavail139-draft/f0/stage/run-<UTC>/ gets, per step X: X.out (stdout), X.err, X-rc.txt;
+-# and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
+-# The OUT is committed before it is read.
++# F0 rows 5-6, stage of the 8,323 references (eav139, 2026-12-22): two attached connects to saul.nersc.gov, in order.
++# A nonzero exit stops the sequence.
++#   b1  makes $ROOT (0750) if absent and writes the table there, read-only            (local wall 600 s)
++#   b2  streams HPSS f0b.tar once, writes the 8,323 listed members, checks and promotes them  (local wall 5700 s)
++# Both are the programs of 2026-12-15 with the edits listed in make_refs_stage.py, which writes them here, into the
++# private snapshot directory; each must hash to its pin below before anything is sent. This file is
++# ../../f0-20261213/stage/connect_f0_stage.sh without its steps a and c (carryover-launcher.diff). It submits no job.
++# Runs only on the director's GO for THIS file's sha, inside cov2d's held window (FAMILIES '-'). A finished b1 may be
++# run again; an interrupted b1, or anything after b2 starts, is manual, and removing anything under ROOT needs its own GO.
++# usage: connect_refs56.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
++# OUT=/Users/josephbailey/eavail139-draft/f0/stage56/run-<UTC>/ gets, per step X: X.out (stdout), X.err, X-rc.txt;
++# and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt. It is committed before it is read.
+ set -u
+@@ -31,3 +24,3 @@
+ NUSER=josephrb
+-OUTROOT=/Users/josephbailey/eavail139-draft/f0/stage
++OUTROOT=/Users/josephbailey/eavail139-draft/f0/stage56
+ CAFF="/usr/bin/caffeinate -is"
+@@ -36,17 +29,10 @@
+ SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/f0-snap
+-HOST_A=dtn01.nersc.gov
+ HOST_L=saul.nersc.gov
+ # --- end of the block
+-ROOT=/pscratch/sd/j/josephrb/eav139-f0-stage-20261213
+-SA=$HERE/stage_bank_dtn.py
+-SB1=$HERE/put_table_login.py
+-SB2=$HERE/stage_tape_f0.py
+-SC=$HERE/lstat_inplace_login.py
+-SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
+-SB1_SHA=f320956f2e13716881c8284d0c37b1429bbe572760242f40c4589243fc36bbc3
+-SB2_SHA=f99b0dc15e45a6e6b0ad5f7cca2707cd3b292da06b7527620f4af7bf042496aa
+-SC_SHA=e8c88b4e2b69f90f3c26307f513019be91ccae3265a57cf130ca2c65fba53e79
+-TABLE_SHA=fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703
++ROOT=/pscratch/sd/j/josephrb/eav139-f0-refs56-20261222
++GEN=$HERE/make_refs_stage.py
++SB1_SHA=c0b3a895c27948a80d06e23b72f3b9324825239840b9902101a87eb7a2e90a43
++SB2_SHA=1071735e69b369326c957ef5a092e7f382ab355f83ed0e6354bc8123566f5420
++TABLE_SHA=64a6cb3cc818b3b60f5df8570a3bbf30532a7b08105c36d87cd2bce706745472
+ PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+-RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
+ RCMD_B1="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
+@@ -54,4 +40,3 @@
+ # ignores PYTHONPATH (the login's /opt/nersc/pymon) and every other PYTHON* variable.
+-RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-stage-table.json:$TABLE_SHA --groups inputs,f0b,bank_detector --dest-top $ROOT"
+-RCMD_C="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
++RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-refs56-table.json:$TABLE_SHA --groups f0b --dest-top $ROOT"
+ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+@@ -62,3 +47,3 @@
+ [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+-# Send the hashed bytes (cov2d): each script is copied once into a PRIVATE directory (mktemp -d, mode 0700) inside
++# Send the hashed bytes (cov2d): each step's program is written once into a PRIVATE directory (mktemp -d, mode 0700) inside
+ # SNAPROOT, the COPY is hashed against its pin, and step() sends that copy, so no later change to the checkout reaches a
+@@ -73,3 +58,3 @@
+ SNAPDIR=
+-trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b1.py" "$SNAPDIR/b2.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
++trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/b1.py" "$SNAPDIR/b2.py"; rmdir -- "$SNAPDIR"; }' EXIT
+ trap 'exit 130' INT TERM HUP
+@@ -93,14 +78,12 @@
+ bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+-SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/f0.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+-SNAP_A=$SNAPDIR/a.py; SNAP_B1=$SNAPDIR/b1.py; SNAP_B2=$SNAPDIR/b2.py; SNAP_C=$SNAPDIR/c.py
+-snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
++SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/f0r.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
++SNAP_B1=$SNAPDIR/b1.py; SNAP_B2=$SNAPDIR/b2.py
++snapcheck() {   # snapcheck <b1|b2> <snapshot> <pinned sha256>: noclobber makes the file an exclusive create
+   local s
+-  cat -- "$1" > "$2" || { echo "REFUSED: cannot copy $1"; return 3; }
+-  s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash the snapshot of $1"; return 3; }
+-  [ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is ${s%% *}, not the pinned $3"; return 3; }
++  /usr/bin/python3 -I -B "$GEN" --emit "$1" > "$2" || { echo "REFUSED: cannot write step $1's program"; return 3; }
++  s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash step $1's program"; return 3; }
++  [ "${s%% *}" = "$3" ] || { echo "REFUSED: step $1's program is ${s%% *}, not the pinned $3"; return 3; }
+ }
+-snapcheck "$SA" "$SNAP_A" "$SA_SHA" || exit 3
+-snapcheck "$SB1" "$SNAP_B1" "$SB1_SHA" || exit 3
+-snapcheck "$SB2" "$SNAP_B2" "$SB2_SHA" || exit 3
+-snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
++snapcheck b1 "$SNAP_B1" "$SB1_SHA" || exit 3
++snapcheck b2 "$SNAP_B2" "$SB2_SHA" || exit 3
+ [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+@@ -131,4 +114,4 @@
+ left=$(certleft)
+-[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
+-echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
++[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge 6900 ] || { echo "REFUSED: the NERSC cert has $left s left, under 6900 (the two walls plus margin)"; exit 4; }
++echo "gates passed: launcher $GOSHA, programs $SB1_SHA $SB2_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
+ [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+@@ -137,4 +120,4 @@
+ echo "OUT=$OUT"
+-printf 'a %s %s\nb1 %s %s\nc %s %s\nb2 %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_C" "$HOST_L" "$RCMD_B2" > "$OUT/remote-commands.txt"
+-printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB1_SHA" "$SB1" "$SB2_SHA" "$SB2" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
++printf 'b1 %s %s\nb2 %s %s\n' "$HOST_L" "$RCMD_B1" "$HOST_L" "$RCMD_B2" > "$OUT/remote-commands.txt"
++printf '%s  step %s, from make_refs_stage.py (sent as its verified snapshot)\n' "$SB1_SHA" b1 "$SB2_SHA" b2 > "$OUT/script-sha256.txt"
+ printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
+@@ -163,5 +146,3 @@
+ }
+-step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
+ step b1 "$HOST_L" "$RCMD_B1" "$SNAP_B1" 600 || exit $?
+-step c "$HOST_L" "$RCMD_C" "$SNAP_C" 600 || exit $?
+ step b2 "$HOST_L" "$RCMD_B2" "$SNAP_B2" 5700 || exit $?
