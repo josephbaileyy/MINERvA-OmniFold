@@ -43,3 +43,26 @@ difference between up and down, not this number.
 director's line of 2026-12-24, 23:05Z. It allows r and its factors, from simulation only and for this V only. `R_ALLOWED` in
 `nd-unfolding/joint139/setup139.py` names the file, its sha256 and the line; without them `shifts` refuses the four outside generators.
 It allows no p-value of the data.
+
+## r and the factors
+
+Made on 2026-12-24 at 23:52Z by `setup139.py shifts`, once for each generator, in a clean checkout of
+`7a23fbc5722d07ded34f72ee6aeca43216958da5`, from the products of the setup run and V. Simulation only; no p-value of the data has been
+computed. r is the size of the last step in bin width over the size of the step before, and the factor is max(2, r / (1 - r)).
+
+| Generator | Test cells | Affected cells | r | Factor |
+|---|---|---|---|---|
+| MnvTune v1 | 109 | none | none | none |
+| GENIE | 109 | 1 | 0.7957 | 3.8954 |
+| GENIE with 2p2h | 109 | 2 | 0.6632 | 2.0000 |
+| NuWro | 109 | 0 | 0.7184 | 2.5513 |
+| GiBUU | 72 | 6 | 0.2966 | 2.0000 |
+
+- **MnvTune has no r**, because its hypothesis is the simulation itself.
+- **Affected cells:** where there are any, r comes from the changed ratio files, as amendment 2 says. No generator reaches the limit of one
+  fifth of its test cells, so all four have a factor.
+- **`r-factors.tsv`** holds the same numbers in full, with the step sizes and the r that is not used.
+- **`shifts.sha256`** fixes the ten files that `shifts` wrote. The files themselves are not here: they also hold the bias of the
+  half-simulation results, which the closure test reads later under its own rules.
+- **Checked** with separate code: r, the factors and the half-simulation shifts agree to 1e-13, and all shifts are zero outside the test
+  cells.

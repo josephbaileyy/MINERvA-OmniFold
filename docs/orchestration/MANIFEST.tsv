@@ -50392,6 +50392,8 @@ docs/orchestration/state/v2-20261130/joint139-20261223/frozen/GO-JOINT139-R.txt	
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/V.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/pilot-design.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/r-factors.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts.sha256	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139-control.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
