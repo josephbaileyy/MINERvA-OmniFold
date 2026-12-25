@@ -1,0 +1,36 @@
+host=login21 start=2026-12-23T22:38:09Z PW=/pscratch/sd/j/josephrb/joint139setup-20261223T161311Z
+LIST files=2 bytes=113690 sha256=b27eb9743c6be4648ba5685c7b7708f3a95e17caed160945c5740dc2463f4bb2
+HALF mnvtune_v1 0 of 16
+HALF genie_cv 0 of 16
+HALF genie_mec 0 of 16
+HALF nuwro_cv 0 of 16
+HALF gibuu_cv 0 of 16
+== REPORT
+start	63767953	FAILED	0.010 node-hours	1 products missing
+flux	63767955	CANCELLED	0.000 node-hours	1 products missing
+pilot-1	63767956	CANCELLED	0.000 node-hours	80 products missing
+pairs-1	63767957	CANCELLED	0.000 node-hours	32 products missing
+pairs-2	63767958	CANCELLED	0.000 node-hours	32 products missing
+pairs-3	63767961	CANCELLED	0.000 node-hours	32 products missing
+pairs-4	63767962	CANCELLED	0.000 node-hours	32 products missing
+pairs-5	63767963	CANCELLED	0.000 node-hours	32 products missing
+fits-1	63767964	CANCELLED	0.000 node-hours	6 products missing
+fits-2	63767965	CANCELLED	0.000 node-hours	6 products missing
+rfits-1	63767966	CANCELLED	0.000 node-hours	6 products missing
+rfits-2	63767967	CANCELLED	0.000 node-hours	3 products missing
+pilot-2	63767968	CANCELLED	0.000 node-hours	40 products missing
+pilot-3	63767980	CANCELLED	0.000 node-hours	40 products missing
+pilot-4	63767982	CANCELLED	0.000 node-hours	40 products missing
+pilot-5	63767983	CANCELLED	0.000 node-hours	40 products missing
+charged 0.010 of 12.0 node-hours; 0.000 above the limit; no charge is missing
+peak memory of a step, GB: start 0.0, flux 0.0, pilot 0.0, pairs 0.0, fits 0.0, rfits 0.0
+eight steps with a 25% margin need 0 of 512 GB
+== LOG j139s_start-63767953.out bytes=240
+STOP /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2: 32 arrays that are not in the list, 0 missing
+srun: error: nid005887: task 0: Exited with exit code 5
+srun: Terminating StepId=63767953.0
+start: 1 steps, 1 failed; 1 products missing
+== FILES
+25660868a115d31f574ea08bb5081028c763041e1909db25ed8cc3c8f0e73f9f  run/jobs.tsv
+9ae9a13bf7c3abdb7db1fe3240fa681fd51697882e19dbc760e3a1b0346cb6ab  setup.json
+end=2026-12-23T22:38:13Z rc=0

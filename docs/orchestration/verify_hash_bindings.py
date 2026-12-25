@@ -865,8 +865,37 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: ll5d139-launch-20261223/inputs/, which nd-unfolding/ensemble/ll5d139/world139.json binds, and cmodel139-20261222's shift vectors
 #: (473206c8), which pins139.json beside it binds. The inventory without the branch's four JSON files is exactly main's 557
 #: (digest d0f49c85). Power-tested: MISMATCH on each of the 4 when its pin is flipped, rc 1 (that folder's binding-delta.txt).
-RECEIPT_BINDING_COUNT = 561
-RECEIPT_BINDING_SHA256 = "b8768274fd36110af5b33dbe1ff00faead90681998b598f2ac52f32215b3dc66"
+#: 561 -> 561, digest b8768274 -> 751dd979 (2026-12-23, coverage-139: LL5D-139's two clip files). 1 REPOINTED, OK, nothing added or
+#: removed: inputs139.json of ll5d139-launch-20261223/inputs/ (db28d2ea -> 951fe3f2), which world139.json binds: it has two new
+#: entries. With the old value in that row the inventory is exactly main's (digest b8768274). Power-tested: MISMATCH on it when its
+#: pin is flipped, rc 1 (that folder's binding-delta.txt, last section).
+#: 561 -> 562, digest 751dd979 -> 9d2bf1f6 (2026-12-24, bias-plan: the uncertainties for step 1 of the larger-tree test). 1 ADDED, OK,
+#: nothing removed or repointed: version 2's projection.json (e673fd94), which nd-unfolding/larger_trees/spectra_sigma.json names as
+#: its source. The inventory without that file is exactly main's 561 (digest 751dd979). Power-tested: MISMATCH on it when its pin is
+#: flipped, rc 1.
+#: 562 -> 564, digest 9d2bf1f6 -> ac692488 (2026-12-24, review: the run list of the comparison with and without W, #2829). 2 ADDED, both
+#: OK, nothing removed or repointed: cells/L-5D-PV.json (d1486ea4) and w-study-20261223/sigma-stat-J109.json (65ffeaa0), which
+#: nd-unfolding/pv-ladder/w_study_runs.json binds as inputs. The inventory without that file is exactly main's 562 (digest 9d2bf1f6).
+#: Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
+#: 564 -> 569, digest ac692488 -> ec2ad48d (2026-12-24, ibu-chi: REF-G1-139's code). 5 ADDED, all OK, nothing removed or repointed,
+#: bound by the new nd-unfolding/ref_g1_139/config.json: the declaration (bcad6b52; config-replay135.json binds it too), the listing
+#: listing-139.json (56db62c8), and three class verdicts: the central value's (ab499e1a), set A's (fbcb7349) and the
+#: universes' (cdf1f1b3). The inventory without that folder and the listing is exactly main's 564 (digest ac692488).
+#: Power-tested: MISMATCH on each of the 5 when its pin is flipped, rc 1
+#: (state/v2-20261130/ref-g1-139-20261222/code/binding-delta.txt).
+#: 569 -> 570, digest ec2ad48d -> a325fab1 (2026-12-24, note-exec: the joint test's matrix V at 139.57 MeV). 1 ADDED, OK, nothing
+#: removed or repointed: the cell list inputs/cells139.json (24dc3b4c), which the new joint139-20261223/frozen/pilot-design.json names.
+#: The inventory without that file is exactly main's 569 (digest ec2ad48d). Power-tested: MISMATCH on it when its pin is flipped, rc 1.
+#: 570 -> 572, digest a325fab1 -> d0d03be4 (2026-12-25, tier3-design: a reading of the closure study at 139.57 MeV). 2 ADDED,
+#: both OK, nothing removed or repointed: version 2's cpl_block.npz (49d031a7) and vf_block.npz (c3261d16), which the new
+#: closure139-20261222/prior-tilt-result-20261224/result.json names as inputs. The inventory without that file is exactly main's
+#: 570 (digest a325fab1). Power-tested: MISMATCH on each of the 2 when its pin is flipped, rc 1.
+#: 572 -> 577, digest d0d03be4 -> 3f338de5 (2026-12-25, note-exec: the design of the joint test at 139.57 MeV). 5 ADDED, all OK,
+#: nothing removed or repointed: shifts-genie_cv.npz (0ee74bfe), shifts-genie_mec.npz (87a11593), shifts-gibuu_cv.npz (3f326a54),
+#: shifts-mnvtune_v1.npz (37970928), shifts-nuwro_cv.npz (af2c8dc4). The inventory without the new files is exactly the one before
+#: (digest d0d03be4). Power-tested: MISMATCH on each of them when its pin is changed, rc 1.
+RECEIPT_BINDING_COUNT = 577
+RECEIPT_BINDING_SHA256 = "3f338de55c096d49ba3a1824da08230f0b6c406c97fe140da796cef493abd640"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

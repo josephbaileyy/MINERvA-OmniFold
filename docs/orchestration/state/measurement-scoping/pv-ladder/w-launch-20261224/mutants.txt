@@ -1,0 +1,76 @@
+tests/plant_faults.py, all 41 faults on the files below, 2026-12-24T19:12:15Z, Python 3.11.14, LightGBM 4.6.0, scikit-learn 1.6.1
+e2ad6bd991ee03ceccf80ff0b524274b112ad1b6492a0ebe69070db4ba5ce6e1  job.sh
+5ea944b94284d8ab3aade873e15ca118f2d26f5f59d7cf517b123a9a9fe463f8  fetch_remote.sh
+2909af7fe7ad6a5ba5e53492df0bde6c3d7c3be077954f9ca82221c2556dd93c  preflight.py
+87489daa643b9b55b204fc130ce8a901008146e70a8d12e66a1950c426a3793d  mk_wstudy.py
+aa56d23e7ba38253109419d4763758b97d94da74df968261375de487062b11b7  order.txt
+706fdecad8e06983b202ee4c3dde0c50f8fdcb61f4a46423c32aaf53f4995a0f  submit_remote.sh
+3e19dbc7db955f09f1934f214617a42279e3f4a2dea798f8096b0d70358144ba  connect_wstudy.sh
+8bb3c93d0a39e8c74e2b38cd338eadd5b3f956d16c0589649f23abf3b19574cd  tests/test_wstudy.py
+9972b1b9aa90b95614f2e5116f542da6c421b763a5273fed365cd8f15b604a9e  tests/made_up.py
+b502c609261b9e96b7d7df2b603c420cdc1e4ebab0c4394a476dc98148fd572c  tests/plant_faults.py
+
+CAUGHT 0 job.sh: '[ "$rc" -ne 0 ] || [ -s "products/$1.npz" ] || rc=97' -> ':' [('Job.test_a_first_row_without_its_product_fails', 1, '1', ['test_a_first_row_without_its_product_fails'])]
+CAUGHT 1 job.sh: '[ -z "$f" ] || end 3' -> 'true || end 3' [('Job.test_a_failed_first_row_starts_nothing_more', 1, '1', ['test_a_failed_first_row_starts_nothing_more'])]
+CAUGHT 2 job.sh: '[ "$need" -le "$(left)" ] || end 5' -> 'true || end 5' [('Job.test_it_stops_after_the_first_rows_if_the_rest_does_not_fit', 1, '1', ['test_it_stops_after_the_first_rows_if_the_rest_does_not_fit'])]
+CAUGHT 3 job.sh: 'need=$(( sum / LANES + $(longest) + RESERVE ))' -> 'need=0' [('Job.test_it_stops_after_the_first_rows_if_the_rest_does_not_fit', 1, '1', ['test_it_stops_after_the_first_rows_if_the_rest_does_not_fit'])]
+CAUGHT 4 job.sh: '[ -z "$(failed)" ] || break' -> 'true' [('Job.test_a_later_failure_stops_and_there_is_no_analysis', 1, '1', ['test_a_later_failure_stops_and_there_is_no_analysis'])]
+CAUGHT 5 job.sh: '|| { echo "no time for $r and what follows"; break; }' -> '|| true' [('Job.test_no_row_starts_too_late', 1, '1', ['test_no_row_starts_too_late'])]
+CAUGHT 6 job.sh: '[ "$n" -eq "${#ROWS[@]}" ] || end 4' -> 'true || end 4' [('Job.test_a_later_failure_stops_and_there_is_no_analysis', 1, '1', ['test_a_later_failure_stops_and_there_is_no_analysis'])]
+CAUGHT 7 job.sh: '-ge "$LANES" ]; do wait -n' -> '-ge 9 ]; do wait -n' [('Job.test_first_four_alone_then_never_more_than_four', 1, '1', ['test_first_four_alone_then_never_more_than_four'])]
+CAUGHT 8 job.sh: 'row "$r" & done\nwait\n' -> 'row "$r" & done\n' [('Job.test_first_four_alone_then_never_more_than_four', 1, '1', ['test_first_four_alone_then_never_more_than_four'])]
+CAUGHT 9 job.sh: 'sha256sum -c --quiet --strict sent.sha256 || end 2 "STOP a s' -> 'true' [('Job.test_a_changed_file_or_no_environment_stops_before_any_row', 1, '1', ['test_a_changed_file_or_no_environment_stops_before_any_row'])]
+CAUGHT 10 job.sh: '&& conda activate "$ENVP" || end 2 "STOP conda"' -> '; true' [('Job.test_a_changed_file_or_no_environment_stops_before_any_row', 1, '1', ['test_a_changed_file_or_no_environment_stops_before_any_row'])]
+CAUGHT 11 job.sh: '-c 32 --mem=56G' -> '-c 16 --mem=56G' [('Package', 1, '4', ['test_the_limits_agree'])]
+CAUGHT 12 job.sh: '--mem=56G' -> '--mem=112G' [('Job.test_first_four_alone_then_never_more_than_four', 1, '1', ['test_first_four_alone_then_never_more_than_four'])]
+CAUGHT 13 job.sh: '> report.json 2> analyze.err' -> '| tee report.json 2> analyze.err' [('Job.test_first_four_alone_then_never_more_than_four', 1, '1', ['test_first_four_alone_then_never_more_than_four'])]
+CAUGHT 14 job.sh: 'LIMIT=7200' -> 'LIMIT=9000' [('Package', 1, '4', ['test_the_limits_agree'])]
+CAUGHT 15 job.sh: '{tune_v1,genie_mec,nuwro,gibuu}' -> '{tune_v1,genie_mec,nuwro,nuwro}' [('Whole', 1, '1', ['test_the_real_programs_from_submit_to_the_report'])]
+CAUGHT 16 job.sh: 'in products > "rows/$1.log"' -> 'in tmp > "rows/$1.log"' [('Whole', 1, '1', ['test_the_real_programs_from_submit_to_the_report'])]
+CAUGHT 17 job.sh: '"$V/w_study_analyze.py" in products' -> '"$V/w_study_analyze.py" in tmp' [('Whole', 1, '1', ['test_the_real_programs_from_submit_to_the_report'])]
+CAUGHT 18 preflight.py: 'if sorted(rows) != sorted(plan["runs"]):' -> 'if sorted(rows) == sorted(plan["runs"]):' [('Whole', 1, '1', ['test_the_real_programs_from_submit_to_the_report'])]
+CAUGHT 19 fetch_remote.sh: '[ -d "$PW" ] && [ ! -L "$PW" ] ||' -> 'false ||' [('Remote', 1, '3', ['test_the_fetch_prints_records_and_no_product'])]
+CAUGHT 20 fetch_remote.sh: 'show "rows/${f##*/}"' -> 'true' [('Remote', 1, '3', ['test_the_fetch_prints_records_and_no_product'])]
+CAUGHT 21 mk_wstudy.py: 'b" -q regular "' -> 'b" -q debug "' [('Package', 1, '4', ['test_generated_files_match_and_nothing_deletes']), ('Remote', 0, '3', [])]
+CAUGHT 22 mk_wstudy.py: '"nuwro", "gibuu")}}' -> '"nuwro", "nuwro_sq")}}' [('Package', 1, '4', ['test_generated_files_match_and_nothing_deletes', 'test_the_job_links_each_pinned_input_where_the_programs_look'])]
+CAUGHT 23 job.sh: '4D-*) like=${ROWS[1]}' -> '4D-*) like=${ROWS[0]}' [('Job.test_each_kind_of_row_counts_with_its_own_first_row', 1, '1', ['test_each_kind_of_row_counts_with_its_own_first_row'])]
+CAUGHT 24 job.sh: '*-closure|*-bump) like=${ROWS[3]}' -> '*-closure|*-bump) like=${ROWS[0]}' [('Job.test_each_kind_of_row_counts_with_its_own_first_row', 1, '1', ['test_each_kind_of_row_counts_with_its_own_first_row'])]
+CAUGHT 25 job.sh: '["verdict"]\' ||' -> "' ||" [('Job.test_no_report_or_a_file_changed_during_the_job', 1, '1', ['test_no_report_or_a_file_changed_during_the_job'])]
+CAUGHT 26 job.sh: '[ "$rc" -le 1 ] &&' -> 'true &&' [('Job.test_no_report_or_a_file_changed_during_the_job', 1, '1', ['test_no_report_or_a_file_changed_during_the_job'])]
+CAUGHT 27 job.sh: 'sha256sum -c --quiet --strict sent.sha256 || end 9 "STOP a s' -> 'true' [('Job.test_no_report_or_a_file_changed_during_the_job', 1, '1', ['test_no_report_or_a_file_changed_during_the_job'])]
+CAUGHT 28 preflight.py: '            bad.append(f"{name} comes from {p}")' -> '            pass' [('Preflight', 1, '4', ['test_its_stops', 'test_the_path_rule'])]
+CAUGHT 29 preflight.py: 'p == own or ' -> '' [('Preflight.test_it_passes_where_the_job_runs_it', 1, '1', ['test_it_passes_where_the_job_runs_it'])]
+CAUGHT 30 preflight.py: 'p == own or ' -> '' [('Whole', 1, '1', ['test_the_real_programs_from_submit_to_the_report'])]
+CAUGHT 31 preflight.py: 'p == own or ' -> 'p.parent == own.parent or ' [('Preflight.test_the_path_rule', 1, '1', ['test_the_path_rule'])]
+CAUGHT 32 preflight.py: 'p == own or ' -> 'p.name == own.name or ' [('Preflight.test_the_path_rule', 1, '1', ['test_the_path_rule'])]
+CAUGHT 33 preflight.py: ' or str(p).startswith("/pscratch/")' -> '' [('Preflight.test_the_path_rule', 1, '1', ['test_the_path_rule'])]
+CAUGHT 34 preflight.py: '"MINERvA-OmniFold" in str(p) or ' -> '' [('Preflight', 1, '4', ['test_its_stops', 'test_the_path_rule'])]
+CAUGHT 35 preflight.py: 'not isinstance(f, str) or ' -> '' [('Preflight', 1, '4', ['test_modules_without_a_full_path_are_listed', 'test_the_path_rule'])]
+CAUGHT 36 preflight.py: ' or not os.path.isabs(f)' -> '' [('Preflight', 1, '4', ['test_modules_without_a_full_path_are_listed'])]
+CAUGHT 37 preflight.py: '        except Exception as exc:' -> '        except AttributeError as exc:' [('Preflight.test_the_path_rule', 1, '1', ['test_the_path_rule'])]
+CAUGHT 38 preflight.py: 'for line in bad))' -> 'for line in bad[:1]))' [('Preflight.test_its_stops', 1, '1', ['test_its_stops'])]
+CAUGHT 39 preflight.py: '    W.s5n_pseudo.load_u2d()\n' -> '' [('Preflight', 1, '4', ['test_it_passes_where_the_job_runs_it', 'test_its_stops', 'test_modules_without_a_full_path_are_listed'])]
+CAUGHT 40 order.txt: '5D-round-0\n5D-closure' -> '5D-closure\n5D-round-0' [('Package', 1, '4', ['test_generated_files_match_and_nothing_deletes', 'test_the_order_is_the_run_list_with_one_row_of_each_kind_first'])]
+
+The sections below are from the 41 faults' first run, 2026-12-24T16:45:57Z. Since then only tests/test_wstudy.py has changed.
+
+The new tests with the preflight.py of 96856c26 (a76567f5), which refused itself:
+ERROR: test_the_path_rule (__main__.Preflight.test_the_path_rule)
+FAIL: test_it_passes_where_the_job_runs_it (__main__.Preflight.test_it_passes_where_the_job_runs_it)
+FAIL: test_its_stops (__main__.Preflight.test_its_stops)
+FAIL: test_modules_without_a_full_path_are_listed (__main__.Preflight.test_modules_without_a_full_path_are_listed)
+FAIL: test_the_real_programs_from_submit_to_the_report (__main__.Whole.test_the_real_programs_from_submit_to_the_report)
+FAILED (failures=4, errors=1)
+Ran 5 tests in 7.212s
+STOP __main__ comes from <tmp>/MINERvA-OmniFold-ps/wstudy-20261224T164311Z/preflight.py
+
+review's closed box (hub/review-lane-20261223/box-w, /pscratch and /global are real paths), scripts unedited, the files above:
+submit rc 0 224T164310Z
+SUBMITTED job=777 PW=/pscratch/sd/j/josephrb/wstudy-20261224T164310Z
+job rc 0
+preflight OK: 33 rows, run list b71d5ae7dff4c17932fc65323b57c3013b68c5b8ceb6fbaf1fb401168db7ab2a, python 3.11.14, numpy 1.26.4, lightgbm 4.6.0
+rows done: 33 of 33; failed: []; 7134 s left
+WSTUDY OK 33 products and the report
+WSTUDY rc=0 end=2026-12-24T16:44:22Z
+products 33 | report ['C1', 'C2', 'C3']
+other checkout imported: False

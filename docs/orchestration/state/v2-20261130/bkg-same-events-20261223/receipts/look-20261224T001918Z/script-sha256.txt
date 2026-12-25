@@ -1,0 +1,1 @@
+454999accea69f430d385f00fad13f6244ac9dfb92f5cdb5e7f83598cbfb04a8  /tmp/claude-1000/s/213295055587/scratchpad/pc/docs/orchestration/state/v2-20261130/bkg-same-events-20261223/bkg_look.py (sent as its verified snapshot)

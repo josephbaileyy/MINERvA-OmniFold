@@ -5,7 +5,19 @@ This package launches the fs4 T1 chain from the omni-fleet host (DIR-RULING-T1-F
 of `../fix-study-20261209/step4/t1-code/README.md` ("The sbatch lines the chain plan must carry"). Every digest in the
 scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
-**Now: the rerun under T1 erratum 8.** The first T1 run (2026-12-21) stopped when run job 0 ran out of memory. Its
+**Now: the second readout (T1-READOUT-1227).** All rows are computed. The first readout (job 63818826) stopped at its list check, which #2926
+repairs. `FORM-READOUT.md` has the four steps: a new deploy, `aside-readout`, `submit-readout` and `fetch readout`. The readout now runs with one
+thread, and `nd-unfolding/fs4t1_tie_check.py` repeats its two exact comparisons on the login node first.
+
+**Before it: the rest of the chain (T1-EXIT-1224, 2026-12-24).** The rerun's prep and run_0 finished. run_1 (job 63796800) failed because
+ROOT crashed in an exit routine of one row that was already done (KNOWN_ISSUES 176). Three things follow, each with its own signed
+line; `FORM-REST.md` has them in order:
+
+- Every row now runs through `nd-unfolding/fs4_row_exit.py`, so a new deploy. Receipt: `receipts/row-exit-20261224/`.
+- `aside` compares run_1's products with their sidecars and moves them, with its log, out of the root. It deletes nothing.
+- `submit-rest` submits run_1, run_2, run_3 and the readout. prep and run_0 stay as they are.
+
+**The rerun under T1 erratum 8.** The first T1 run (2026-12-21) stopped when run job 0 ran out of memory. Its
 scripts were pinned to ceed9166 and are in git at 9da08db4; its receipts are in `receipts/`. The rerun uses a new root,
 a new deploy, at most 8 rows a node by declared memory, and a one-node pilot first.
 
@@ -50,29 +62,34 @@ rule: 8,991,000 files and 17.991 TiB. A quota printed as less than 20 TiB or 10,
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback\|pilot <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `putback_t1.sh`, `putback_pack.py` | the put-back of the at-risk scratch files: the remote script, and the local packer of the tar it reads |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M and its CONE block from `CONE`, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 147 tests (Generator 8, Bound 4, Cone 4, Launcher 41, Login 56, Fetch 27, Putback 7). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
+| `test_t1_fleet.py` | 156 tests (by class: `python3 -m unittest -v`). Login, Fetch and Putback are Linux-only, so on the fleet nothing skips |
 | `cone_check.py` | shows that the partial deploy holds everything the jobs use (`static`, `trace`), and compares two deploy commits (`compare`) |
-| `mutants_t1_fleet.py` | the mutant runner: 309 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
-| `GO-FORM.md` | the steps in order, each with its own GO line |
+| `mutants_t1_fleet.py` | the mutant runner: 340 mutants, a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `GO-FORM.md` | the steps of the second pilot and the rerun, each with its own GO line |
+| `FORM-REST.md` | the steps of the rest of the chain (T1-EXIT-1224) |
 
 ## Modes: each its own GO and its own cov2d token family
 
 Job names are cov2d's FAMILIES (fence_t1_fleet r0.1). ROOT is `/pscratch/sd/j/josephrb/fs4-t1-20261222`; the deploy
-is `/pscratch/sd/j/josephrb/fs4-t1-20261223-deploy`; the second pilot's directory is `/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223`. Erratum 7's deploy
-(`fs4-t1-20261222-deploy`) and pilot (`fs4-t1-pilot-20261222`) are still there; deleting them needs its own GO. No path is a literal in the connect: they live in the login's and fetch's constants blocks.
+is `/pscratch/sd/j/josephrb/fs4-t1-20261224-deploy`; the second pilot's directory is `/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223`. The deploys before it
+(`fs4-t1-20261222-deploy`, `fs4-t1-20261223-deploy`) and erratum 7's pilot (`fs4-t1-pilot-20261222`) are still there; deleting them needs its own GO. No path is a literal in the connect: they live in the login's and fetch's constants blocks.
 
 | mode | argv after `<launcher sha> <token>` | token family | families= in the lock block | remote |
 |---|---|---|---|---|
-| deploy | `deploy <M>` | `ACK-COV2D-FS4T1DEPLOY-…` | `-` | the quota, a sparse clone of the CONE folders at M, M on origin/main, the file cap, the folder list, the 63 bound files at M |
+| deploy | `deploy <M>` | `ACK-COV2D-FS4T1DEPLOY-…` | `-` | the quota, a sparse clone of the CONE folders at M, M on origin/main, the file cap, the folder list, the 64 bound files at M |
 | queue | `queue <M>` | `…FS4T1QUEUE-…` | `-` | `fs4_t1_queue.py` into ROOT, its 60 files against the deploy's `fs4_t1_queue.sha256`, 2 input pins |
 | pilot | `pilot <M>` | `…FS4T1PILOT-…` | `fs4t1_pilot` | one sbatch line, 1 node; needs the deploy, not the queue |
 | fetch pilot | `fetch pilot <id> <since>` | `…FS4T1FETCHPILOT-…` | `-` | sacct of the job, then a tar of the plain files in `records/` and the console |
 | pilot-clean | `pilot-clean <M>` | `…FS4T1PILOTCLEAN-…` | `-` | only if the pilot was killed before its own clean-up: deletes its `products/`, unread |
 | putback | `putback <M>` | `…FS4T1PUTBACK-…` | `-` | only if a check named missing at-risk files: writes back the ones that are gone |
 | submit | `submit <M>` | `…FS4T1SUBMIT-…` | names all six: `fs4t1_prep`, `fs4t1_run_0` … `_3`, `fs4t1_readout_main` | the main chain, one connect, six sbatch lines (below); needs a committed `t1-go.txt` |
+| aside | `aside <M>` | `…FS4T1ASIDE-…` | `-` | after run_1 failed: the comparison of its products with their sidecars, then the move into `fs4-t1-20261222-aside-run1`, beside the root; nothing deleted |
+| submit-rest | `submit-rest <M>` | `…FS4T1SUBMITREST-…` | names `fs4t1_run_1`, `_2`, `_3` and `fs4t1_readout_main` | those four sbatch lines; prep and run_0 done, run_1 set aside; needs the main form of `t1-go.txt` |
 | submit-fallback | `submit-fallback <M>` | `…FS4T1SUBMITFB-…` | names `fs4t1_run_fallback` and `fs4t1_readout_fallback` | the fallback pair; needs `t1-go.txt` with the fallback lines |
 | fetch main | `fetch main <the six ids> <since>` | `…FS4T1FETCHMAIN-…` | `-` | sacct of the named jobs and of every job in the charge ledger, then the fixed list's tar |
+| fetch rest | `fetch rest <the four ids> <since>` | `…FS4T1FETCHREST-…` | `-` | the main set's files after `submit-rest`; the ledger also holds prep, run_0 and the failed run_1 |
 | fetch fallback | `fetch fallback <the two ids> <since>` | `…FS4T1FETCHFB-…` | `-` | the same for the fallback set (its ledger may hold the main set's jobs too) |
+| fetch rowlogs | `fetch rowlogs <id> <since>` | `…FS4T1FETCHROWLOGS-…` | `-` | sacct of the failed job, then a tar of the task logs that `ROWLOGS` in `fetch_t1.sh` names, and nothing else (20 MB at most) |
 
 Each NERSC step needs its own GO line (the director, 2026-12-20). `--check-only` runs every gate and connects nothing.
 
@@ -146,6 +163,65 @@ f29eab3b4b4f7981f16df51bc48cb423a906b1e4; the readout there is `fs4t1_readout.py
 - **Time:** the longest row took 999.8 s (`fs4_T1R_stability_j46`). After the first 282 s only six rows shared the node.
 - **Left at NERSC:** the pilot's records, its console and the failed row's log, unopened. Its products were deleted unread.
 
+### The second pilot at NERSC (2026-12-24, erratum 8's scripts)
+
+Approved by the director under Joseph's blanket approval (GO-T1-DEPLOY-1223, GO-T1-PILOT-1223 and GO-T1-FETCH-PILOT-1223, signed 2026-12-23T16:36:00Z),
+one connect each. Deploy commit 391e1176719eacf0de3b286e0ecfe979cd507289. The pilot doesn't run the readout.
+
+| step | receipt | result |
+|---|---|---|
+| deploy | `receipts/deploy-20261224T002711Z/` | exit 0; 3,717 files of at most 3,750; the 63 bound files are their bytes at that commit |
+| pilot, submit | `receipts/pilot-20261224T003204Z/` | exit 0; job 63793218, 1 node, 1:15, gpu_regular, read back as asked |
+| pilot, result | `receipts/fetch-pilot-20261224T013252Z/` | **COMPLETED, exit 0:0, after 888 s (0.25 node-hours).** All five rows finished |
+
+**The REPORT's line is "run jobs of 0:45".** t = (999.84 + 77) × 1.016 = 1,094.1 s, against the limit of 2,160 s. The longest row of both pilots is the first
+one's `fs4_T1R_stability_j46`.
+
+| row | time | peak | declared |
+|---|---|---|---|
+| `fs4_T1R_stability_j47` | 792.7 s | 43.50 GiB | 44 |
+| `fs4_T1B0_stability_j16` | 854.2 s | 43.44 GiB | 44 |
+| `fs4_T1B0_stability_j17` | 763.6 s | 43.40 GiB | 44 |
+| `fs4_T1B0_B_P3g` | 776.5 s | 29.12 GiB | 29.3 |
+| `fs4_T1B0_B_W3` | 768.7 s | 29.05 GiB | 29.3 |
+
+- **Every class now has a peak measured in T1**, and no finished row of either pilot is over its declared value. The closest are 0.50 GiB under 44 and
+  0.18 GiB under 29.3. The queue packs a node to 1.25 × the declared sum ≤ 240 GiB.
+- **Not shown here:** the time with a node packed to the queue's limit. This pilot had five rows on its node, the first one six or seven.
+  **For whoever reads the rerun's result:** a row that runs into its time limit is a resource failure, not a result about the estimator.
+- **Left at NERSC:** the pilot's records and console. Its products (10 files) and the logs of finished rows were deleted unread.
+- **Charged so far:** 5.0956 (the stopped root: prep 397 s and run job 0 1,896 s, on 8 nodes each) + 0.2883 (first pilot) + 0.2467 (second pilot) = 5.6306
+  GPU node-hours. That leaves 34.3694 of 40 as `step_left`; the main set's TimeLimit bound is 33.0.
+
+### The rerun at NERSC (2026-12-24): stopped at run job 1
+
+Approved by the director under Joseph's blanket approval, one signed line for each step. Deploy commit 391e1176719eacf0de3b286e0ecfe979cd507289.
+
+| step | receipt | result |
+|---|---|---|
+| queue | `receipts/queue-20261224T020953Z/` | exit 0; 60 queue files at their committed sums |
+| submit | `receipts/submit-20261224T021653Z/` | exit 0; six jobs, 63796798 to 63796803 |
+| main fetch | `receipts/fetch-main-20261224T051751Z/` | 634 files; "stopped behind 63796800 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled" |
+| two row logs | `receipts/fetch-rowlogs-20261224T054736Z/` | the logs of `fs4_T1R_stability_j50` and `_j51` |
+
+| job | state | time | rows |
+|---|---|---|---|
+| prep, 63796798 | COMPLETED | 379 s on 8 nodes | 60 of 60 done |
+| run_0, 63796799 | COMPLETED | 995 s on 10 nodes | 50 of 50 done |
+| run_1, 63796800 | **FAILED 1:0** | 919 s on 10 nodes | 48 done, 1 failed, 1 cut off |
+| run_2, run_3, the readout | CANCELLED, never started | 0 | none |
+
+**Why it stopped:** `fs4_T1R_stability_j50` had finished its work and was leaving with code 0. ROOT then crashed in one of Python's exit
+routines, and the process ended with 129. The job stops at the first failed row, and `_j51` on the same node was cut off with it. It
+is no result about the estimator, and neither memory nor time ran out. The product of `_j50` was already under its final name; whether
+it matches its sidecar is not checked yet.
+
+**The time with full nodes is now measured:** the longest finished row took 920 s, against a run job's limit of 2,700 s. No row
+went over its declared peak: at most 43.61 GiB of 44, and 29.23 of 29.3.
+
+**Charged:** 6.1589 GPU node-hours for this run, 11.7895 in all, so 28.2105 of the 40 are left. No readout ran, so there is no
+result. What follows is ruled in T1-EXIT-1224 (#2873).
+
 ## The 121 at-risk scratch files
 
 The readouts read 121 files in two older scratch folders. NERSC may delete a file 56 days after its last read. They were
@@ -161,8 +237,8 @@ copied home on 2026-12-22 (`../t1-atrisk-copy-20261222`).
 
 ## t1-go.txt
 
-LR writes it and commits it in this package. The launcher reads it from HEAD and refuses an uncommitted change. There is none
-yet for the rerun; the first run's is in git at 9da08db4.
+LR writes it and commits it in this package. The launcher reads it from HEAD and refuses an uncommitted change. The rerun's
+names the second pilot's receipt; the first run's is in git at 9da08db4.
 
 ```
 M=<40 hex>

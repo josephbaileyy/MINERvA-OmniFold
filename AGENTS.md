@@ -7,7 +7,7 @@ changing code, launching compute, or deciding a gate, open the routed canonical 
 1. **Never open, list or search a folder marked as closed:** one that the private list you got at the start names, or that the safe search refuses or leaves out; don't open it directly either. Search this repository only with `bash ~/director-tools/hub/repo_grep_safe.sh -n -e PATTERN -- FOLDER`, never `git grep`, `rg`, `grep -r` or `find`. With neither list nor script, ask first.
 2. **Use the NERSC key only in a step with a signed GO, and only through that step's launcher.** The launcher uses the key; never open, copy or pass on the file yourself.
 3. **If you meet something closed by accident,** stop reading, don't repeat what you saw, and say in your report that it happened. Give the path only to the director.
-4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money unless Joseph has allowed it.
+4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money unless Joseph has allowed it. Check this yourself before anything goes out: no saved login, key or personal data in a prompt, message, search or pull request, and no closed result in a title, commit message or shared page. If no check has run, the record says "NOT CHECKED", not "PASS". Never contact mathjobs.com, not even in a test.
 
 **Prompts to other models and new lanes.**
 - Ask a neutral question instead of giving an order.

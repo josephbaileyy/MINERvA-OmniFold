@@ -1,0 +1,1 @@
+gates passed: launcher 8499a2215c26f5b5a3060d363df4dec8b86b369acdbc6cd2820df5ef25f2ae08, mode fetch rowlogs, script 289a2c9ac0346ce8415b5d7b09da4f980de776e724a408950c01ad9bd70d6686, token ACK-COV2D-FS4T1FETCHROWLOGS-20261224T054710Z, window to 2026-12-24T06:47:10Z, fleet omni-fleet, cert 65924s

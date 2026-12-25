@@ -1,0 +1,38 @@
+controls {"1 the same boxes as in T1h: counts, background, simulation": [0.0, 0.0, 0.0], "2 the sixteen committed cells come back, largest relative difference": 2.220446049250313e-16, "3 event weights give the IBU's own fold, largest difference over the largest bin": 8.237231827235331e-15, "4a version 2's weights by event give T1h's fold and its sum of squares, largest difference over the largest box": [0.0, 0.0], "4b version 2's weights averaged in the fine true bins: cells and bins above the reported uncertainty, and T1h's": [{"sixteen": ["R03", "R10", "R11"], "E_avail x W": ["eavail 1.5-3, W 3-100", "eavail 3-100, W 2.2-3"], "E_avail": [], "q3": [], "W": []}, {"sixteen": ["R10", "R11"], "E_avail x W": ["eavail 1.5-3, W 3-100", "eavail 3-100, W 2.2-3"], "E_avail": [], "q3": [], "W": []}], "5 the simulation misfits and a planted 1% is seen, in every set": {"IBU": {"sixteen": true, "E_avail x W": true, "E_avail": true, "q3": true, "W": true}, "ours": {"sixteen": true, "E_avail x W": true, "E_avail": true, "q3": true, "W": true}}} {"1": true, "2": true, "3": true, "4a": true, "5": true} averaging allowed: False
+{
+ "for the sentence": {
+  "A": 2,
+  "B": 11,
+  "C": null,
+  "D": null
+ },
+ "number of them, set by set": {
+  "IBU": {
+   "sixteen": 2,
+   "E_avail x W": 5,
+   "E_avail": 4,
+   "q3": 1,
+   "W": 1
+  },
+  "ours": {
+   "sixteen": 3,
+   "E_avail x W": 2,
+   "E_avail": 0,
+   "q3": 0,
+   "W": 0
+  }
+ },
+ "above half of the reported uncertainty": {
+  "IBU": {
+   "sixteen": 7,
+   "spectra": 30
+  },
+  "ours": {
+   "sixteen": 5,
+   "spectra": 17
+  }
+ },
+ "sentences after the numbers": [
+  "C and D are left out, and with them both conditional sentences"
+ ]
+}

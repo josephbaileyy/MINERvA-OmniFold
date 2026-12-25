@@ -1,0 +1,48 @@
+# Question: rules for a coverage test
+
+Please decide the four open points below and give your reason for each in a few sentences. Nobody has computed the results of this test. Please work from this page alone and open no other file.
+
+## The test
+
+A measurement unfolds a cross section in five observables. Spectra in three of them (E, Q, W) and in two pairs (E with Q, E with W) are sums of that one result. The test asks how often their error bars cover the truth.
+
+- There are two simulated truths, and 300 pseudo-experiments for each. Each pseudo-experiment has its own unfolded value X and its own truth T.
+- In a bin, a pseudo-experiment is covered if |X − T| ≤ σ, where σ is the uncertainty rebuilt at that truth.
+- Jointly, it is covered if the χ² over the bins of a spectrum lies inside the 68.27% region.
+- The target is the probability that the model of the uncertainties itself gives, close to 68.27%.
+- "Low" means that the binomial probability of so few covered pseudo-experiments is below a limit, at either truth.
+
+The analysis exists in two versions, A and B, which differ in one constant in the definition of E. The test will be made for both.
+
+## Already fixed for version B
+
+| spectrum | bins | bins that are not empty | joint test |
+|---|---|---|---|
+| E | 7 | 7 | yes |
+| Q | 7 | 7 | yes |
+| W | 6 | 6 | yes |
+| E with Q | 49 | 34 | no |
+| E with W | 42 | 42 | no |
+
+- The covariance of version B has 50 statistical replicas. A joint test needs at least 32 more replicas than bins, a matrix of full rank, and a smallest eigenvalue of the correlation matrix of at least 10⁻¹⁰ of the largest.
+- Limits for "low": 0.025 / 20 for each bin of E, Q and W; 0.025 / 91 for each bin of the two pairs; 0.025 / 3 for each joint test.
+- Bins on a fixed list of empty bins, made for version B, are not tested. A bin that is not on the list but has a central value of zero is printed as "not evaluated", and its spectrum gets no joint test.
+- "Not low" is printed as "no shortfall was detected at this sensitivity". No outcome changes a central value or an error bar.
+
+## Open for version A
+
+Version A has the same spectra and bins, and 2,000 statistical replicas.
+
+1. **Joint tests:** which of the five spectra get one, and what is the limit for "low" in each?
+2. **Single bins:** what are the limits for "low"?
+3. **Empty bins:** how is it decided, before any result is seen, which bins of version A are not tested?
+
+## Open for both versions
+
+4. **What may the paper say** about a spectrum in each of these cases?
+   - No bin is low, but the joint test is.
+   - Some bins are low, but the joint test is not.
+   - No bin is low, and there is no joint test.
+   - Versions A and B give different outcomes.
+
+Please also name anything that these rules leave undecided and that someone could settle differently after seeing the result.

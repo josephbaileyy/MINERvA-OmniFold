@@ -213,7 +213,7 @@ grep -v '^#' "$Q" | cut -f1 | xargs -P "$P" -I{} bash -c '
     cols=(); while IFS= read -r x; do cols+=("$x"); done < <(awk -F "\t" -v id="$id" \
         '"'"'$1 == id { for (i = 1; i <= NF; i++) print $i }'"'"' "$Q")
     [ "${#cols[@]}" -gt 3 ] || exit 255
-    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 "nd-unfolding/${cols[2]}" "${cols[@]:3}" ) \
+    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 nd-unfolding/fs4_row_exit.py "nd-unfolding/${cols[2]}" "${cols[@]:3}" ) \
         > "$L/tasks/$id.log" 2>&1 || exit 255
     python3 -c "import time; print(time.time())" > "$L/$id.end.tmp" && mv "$L/$id.end.tmp" "$L/$id.end"' _ {}  
 EOF

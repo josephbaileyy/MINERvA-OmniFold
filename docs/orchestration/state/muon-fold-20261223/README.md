@@ -54,7 +54,7 @@ They asked for weaker wording in `T1-RESULT.md`, which is in.
 **The events:** `of_inputs_5d.npz` 07fccc1a… here, 3fcf34c2… in the central run. The record `v2-20261130/eavail139/binding-u1/EAVAIL139-BINDING-U1.md` (under `docs/orchestration/state/`), line 105, says that the change
 leaves every reconstructed column equal, and that its check C-NULL includes MCreco. This is that record's check, not one made here.
 
-**The background:** `bkg_dump.npz` 2addac8f… here, d1ea28f5… in the central run. **They are very likely equal in events and weights, but the arrays haven't been compared.**
+**The background:** `bkg_dump.npz` 2addac8f… here, d1ea28f5… in the central run. **Compared on 24 December: events and weights are the same, bit for bit** (`../fold-cleaning-20261224/README.md`). Known before that:
 - Both logs name the same source file (omnifile b6d2651c…) and give the same number of events, 621,547, and the same summed weight: `s5c/p2/bkg_dump_step.log` and
   `v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane4/out/rerun-bkg.stdout.txt`, both under `docs/orchestration/state/`.
 - The checksums have to differ: each file stores its partner file's checksum and its own run time.
