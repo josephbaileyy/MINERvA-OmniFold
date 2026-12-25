@@ -22,10 +22,18 @@ Everything else there stays, and so does the rule.
 - **No unused complete model.** The answer would have let one count like each shape, if it were ready on the day the method is frozen. The test is planned without one [D]. No other truth takes its place, and the limits stay the same [C].
 - **The two GENIE models stay closed** until the check of the final uncertainties [C].
 - **The guard:** if the chosen method and today's have already been compared at GiBUU or NuWro with the same stable part and number of splits, that result stands. Otherwise both are run there once. If a limit fails, today's method stays [C].
+- **If a shape isn't ready,** the test waits for it [C].
 - **Once the test has started,** no truth is added, removed or exchanged [C].
 - **If a shape turns out to have been used** before the test starts, it is replaced as `KEPT-SHAPES.md` says for its two. For step 1's two, somebody who hasn't seen the development results replaces it with an unused shape that changes the same observables [C].
 - **If too many shapes are weak:** `KEPT-SHAPES.md` stops the test before it starts if fewer than three of the four counting shapes reach half of the intended size. What happens then goes to the blind reader as a neutral question [D].
 - **Number of runs:** 120, as before: six truths, two methods, ten splits [P].
+
+**Related to truths that were used.** `KEPT-SHAPES.md` names two of step 1's shapes. `review` found relatives of two shapes in its own list. It found none of the seven in an older test, though closed folders were not searched. So none leaves the list. If one of these two is drawn, the final report names its relative:
+
+| shape | relative that was used | how it differs |
+|---|---|---|
+| `prod_eavail_q3` | `D3_p0.35` and `D3_m0.35` of the point-cloud campaign | a cut exponential in the ratio of available energy to q3 |
+| `prod_eavail_w` | `W2` | the ratio of two GENIE predictions in available energy and W |
 
 ## What the report must say
 
