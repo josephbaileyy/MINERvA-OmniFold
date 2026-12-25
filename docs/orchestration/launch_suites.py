@@ -122,6 +122,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
         "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
+    # 2026-12-23, note-exec: the same tests' power and calibration run
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-main-20261223":
+        "The joint tests' power and calibration run at 139.57 (login route, a fixed list of CPU jobs)",
     # 2026-12-23, note-exec: the injected W shape at 139.57 (declaration bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/winj139-20261223":
         "The injected W shape at 139.57 (login route, one shared CPU job)",
