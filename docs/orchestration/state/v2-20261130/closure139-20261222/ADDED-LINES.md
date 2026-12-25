@@ -16,3 +16,17 @@ The three files, each with the sum in the row above:
 - shifts: `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json`
 
 **The row alone doesn't start the reading.** The director gives the start separately. If one of the three files changes before that, the check of the row is repeated.
+
+## The closures with the five generators
+
+Added by the director on 25 December 2026, after the joint test's `FREEZE.json` was bound:
+
+```
+GRADE-GENERATORS BOUND 2026-12-25 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 33a2954b61e6577b8d8aac441b2b13c185929783ccfb4b931947afe0f284122b
+```
+
+The four files, each with the sum in the row above:
+- without, with and shifts: the same three files as for the first row
+- files: `half-80.sha256`, beside this file. It lists the 80 half-simulation files, 16 for each generator, each with its sum.
+
+**This row doesn't start the reading either.** The director gives the start separately. If one of the four files changes before that, the check of the row is repeated.

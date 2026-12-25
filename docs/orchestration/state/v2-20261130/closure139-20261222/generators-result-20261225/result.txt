@@ -1,0 +1,251 @@
+CLOSURE-139, grades, read generators, 139.57 MeV
+The test is the matrix "without" (without the added fluctuation term). "with" stands beside it.
+Limits: |z| > 2 in a cell, or probability < 0.01 (16 degrees of freedom).
+
+mnvtune_v1, B = 16
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)
+R00    -0.0108          0.0217   -0.50  -0.00  -0.00
+R01    -0.0125          0.0360   -0.35  -0.00  -0.00
+R02     0.0172          0.0203    0.85   0.00   0.00
+R03     0.0240          0.0212    1.13   0.00   0.00
+R04     0.0186          0.0251    0.74   0.00   0.00
+R05    -0.0312          0.0268   -1.17  -0.00  -0.00
+R06     0.0313          0.0224    1.40   0.00   0.00
+R07     0.0376          0.0224    1.68   0.00   0.00
+R08    -0.0160          0.0208   -0.77  -0.00  -0.00
+R09     0.0194          0.0306    0.63   0.00   0.00
+R10    -0.0011          0.0200   -0.06  -0.00  -0.00
+R11     0.0206          0.0420    0.49   0.00   0.00
+R12    -0.0040          0.0207   -0.19  -0.00  -0.00
+R13    -0.0259          0.0385   -0.67  -0.00  -0.00
+R14    -0.0100          0.0300   -0.33  -0.00  -0.00
+R15    -0.0002          0.0187   -0.01  -0.00  -0.00
+(1) without, left out: nothing, test: chi2 = 0.00, probability = 1.0, cells with |z| > 2: none: within
+(2) with, left out: nothing, beside: chi2 = 0.00, probability = 1.0, cells with |z| > 2: none: within
+
+genie_cv, B = 16
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.8769          0.0255  -34.42  -0.12  -0.12  -0.12  -0.12
+R01     0.5749          0.0324   17.77   0.08   0.07   0.08   0.07
+R02     0.4260          0.0421   10.12   0.03   0.03   0.03   0.03
+R03     1.6795          0.0408   41.16   0.13   0.13   0.13   0.13
+R04    -0.3581          0.0202  -17.75  -0.07  -0.07  -0.07  -0.07
+R05    -0.8171          0.0473  -17.27  -0.11  -0.10  -0.11  -0.10
+R06     2.2781          0.0435   52.39   0.36   0.31   0.37   0.32
+R07    -1.0644          0.0423  -25.19  -0.12  -0.11  -0.12  -0.11
+R08    -1.7710          0.0287  -61.74  -0.27  -0.26  -0.28  -0.26
+R09    -0.0192          0.0331   -0.58  -0.00  -0.00  -0.00  -0.00
+R10     3.0772          0.0321   95.89   0.35   0.34   0.35   0.34
+R11    -1.9284          0.0459  -41.99  -0.15  -0.14  -0.15  -0.14
+R12     0.0212          0.0376    0.56   0.00   0.00   0.00   0.00
+R13    -2.6413          0.0425  -62.09  -0.23  -0.22  -0.23  -0.22
+R14    -0.1612          0.0254   -6.35  -0.03  -0.03  -0.03  -0.03
+R15     2.8218          0.0348   81.04   0.34   0.33   0.34   0.33
+(1) without, left out: nothing, test: chi2 = 14.31, probability = 0.58, cells with |z| > 2: none: within
+(2) with, left out: nothing, beside: chi2 = 5.85, probability = 0.99, cells with |z| > 2: none: within
+(3) without, left out: genie_mec, no trigger: chi2 = 16.30, probability = 0.43, cells with |z| > 2: none
+(4) with, left out: genie_mec, no trigger: chi2 = 6.31, probability = 0.98, cells with |z| > 2: none
+
+genie_mec, B = 16
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.5700          0.0245  -23.23  -0.08  -0.08  -0.08  -0.08
+R01     0.4261          0.0293   14.53   0.06   0.05   0.06   0.05
+R02    -0.4902          0.0362  -13.54  -0.04  -0.03  -0.04  -0.03
+R03     0.7116          0.0356   19.99   0.06   0.05   0.06   0.05
+R04    -0.3927          0.0249  -15.74  -0.08  -0.08  -0.08  -0.08
+R05     1.8976          0.0429   44.19   0.25   0.23   0.25   0.23
+R06     1.7102          0.0350   48.80   0.28   0.24   0.27   0.23
+R07     1.9934          0.0341   58.45   0.23   0.21   0.23   0.21
+R08    -1.2385          0.0354  -35.00  -0.19  -0.19  -0.19  -0.18
+R09    -0.0395          0.0341   -1.16  -0.01  -0.01  -0.01  -0.01
+R10     1.2895          0.0351   36.79   0.15   0.14   0.15   0.14
+R11    -2.1910          0.0486  -45.10  -0.17  -0.16  -0.17  -0.16
+R12     0.8755          0.0406   21.57   0.13   0.12   0.13   0.12
+R13    -2.7288          0.0732  -37.28  -0.24  -0.23  -0.24  -0.23
+R14    -0.1306          0.0324   -4.03  -0.02  -0.02  -0.02  -0.02
+R15     1.8711          0.0370   50.55   0.23   0.22   0.23   0.22
+(1) without, left out: genie_mec, test: chi2 = 13.78, probability = 0.62, cells with |z| > 2: none: within
+(2) with, left out: genie_mec, beside: chi2 = 5.16, probability = 0.99, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 10.68, probability = 0.83, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 4.35, probability = 1.0, cells with |z| > 2: none
+
+nuwro_cv, B = 16
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.2614          0.0258  -10.13  -0.04  -0.03  -0.04  -0.03
+R01     0.9675          0.0344   28.13   0.13   0.12   0.13   0.12
+R02     2.1948          0.0363   60.40   0.16   0.16   0.16   0.16
+R03    -9.5028          0.0721  -131.80  -0.76  -0.72  -0.76  -0.72
+R04     0.1384          0.0211    6.57   0.03   0.03   0.03   0.03
+R05    -4.0507          0.0770  -52.59  -0.55  -0.51  -0.53  -0.50
+R06     6.0499          0.0413  146.43   0.95   0.83   0.95   0.83
+R07   -10.5422          0.0786  -134.07  -1.27  -1.12  -1.23  -1.09
+R08     1.1537          0.0340   33.95   0.18   0.17   0.18   0.17
+R09     1.5127          0.0430   35.15   0.24   0.23   0.22   0.22
+R10    -5.2956          0.0515  -102.86  -0.61  -0.58  -0.61  -0.58
+R11    -6.6719          0.0512  -130.40  -0.54  -0.52  -0.51  -0.49
+R12     1.4904          0.0407   36.58   0.22   0.21   0.22   0.21
+R13    -3.6334          0.0762  -47.71  -0.33  -0.31  -0.32  -0.31
+R14     0.2979          0.0386    7.72   0.05   0.05   0.05   0.05
+R15    -1.9593          0.0544  -35.99  -0.24  -0.23  -0.24  -0.23
+(1) without, left out: nuwro, test: chi2 = 28.98, probability = 0.024, cells with |z| > 2: none: within
+(2) with, left out: nuwro, beside: chi2 = 14.54, probability = 0.56, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 28.97, probability = 0.024, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 14.52, probability = 0.56, cells with |z| > 2: none
+
+gibuu_cv, B = 16
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -2.7468          0.0408  -67.25  -0.38  -0.37  -0.38  -0.37
+R01     0.8287          0.0637   13.02   0.11   0.11   0.11   0.11
+R02    35.9005          0.1377  260.66   4.22   3.91   2.64   2.56
+R03    -8.4719          0.1251  -67.74  -0.94  -0.84  -0.68  -0.64
+R04    -1.3164          0.0278  -47.33  -0.27  -0.26  -0.27  -0.26
+R05     0.8416          0.0799   10.54   0.12   0.11   0.11   0.10
+R06    26.8353          0.1031  260.32   4.47   3.84   4.20   3.66
+R07   -14.6127          0.0581  -251.47  -1.85  -1.61  -1.71  -1.52
+R08    -5.0403          0.0632  -79.72  -0.78  -0.74  -0.77  -0.74
+R09    -1.1979          0.0294  -40.77  -0.18  -0.18  -0.18  -0.17
+R10    11.9454          0.1036  115.28   1.52   1.43   1.37   1.31
+R11    -3.8761          0.0796  -48.68  -0.41  -0.39  -0.30  -0.29
+R12    -1.0882          0.0409  -26.64  -0.16  -0.15  -0.16  -0.15
+R13    -6.0318          0.0642  -93.98  -0.63  -0.60  -0.53  -0.51
+R14    -0.5953          0.0567  -10.49  -0.10  -0.10  -0.10  -0.10
+R15    10.0582          0.0774  129.97   1.47   1.38   1.22   1.17
+(1) without, left out: gibuu, test: chi2 = 231.07, probability = 3.9e-40, cells with |z| > 2: R02 R06: exceeds
+(2) with, left out: gibuu, beside: chi2 = 109.24, probability = 6.2e-16, cells with |z| > 2: R02 R06: exceeds
+(3) without, left out: nothing, no trigger: chi2 = 159.03, probability = 1.3e-25, cells with |z| > 2: R02 R06
+(4) with, left out: nothing, no trigger: chi2 = 77.88, probability = 4.0e-10, cells with |z| > 2: R02 R06
+
+without: 5 truths graded, 1 exceed
+with: 5 truths graded, 1 exceed
+
+135 MeV check:
+q3, without, left out: nothing: largest |z| 1.553, probability 9.9e-06, cells with |z| > 2: none
+q3, with, left out: nothing: largest |z| 1.484, probability 0.13, cells with |z| > 2: none
+nominal, without, left out: nothing: largest |z| 0.009, probability 1.0, cells with |z| > 2: none
+nominal, with, left out: nothing: largest |z| 0.009, probability 1.0, cells with |z| > 2: none
+A7_gibuu, without, left out: gibuu: largest |z| 4.534, probability 5.4e-28, cells with |z| > 2: R02 R06
+A7_gibuu, with, left out: gibuu: largest |z| 3.968, probability 1.0e-12, cells with |z| > 2: R02 R06
+
+repeated seeds: none
+permission: GRADE-GENERATORS BOUND 2026-12-25 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 33a2954b61e6577b8d8aac441b2b13c185929783ccfb4b931947afe0f284122b
+sha256 of ADDED-LINES.md: 7f263760e6a618680a17a8c2d0cc78ad2f1ea1db944b3cc1163fb2ec92a4e05a
+sha256 of the declaration: 534643a6ecf5b1cfacd25fcf76712473ce7ea18cb01b0ef17f06174b0717ea04
+sha256 of the inputs:
+853f0a1f32964063f6f316923b7d40da86fb60ba434d79e8b4806910807f168e  tasks-139.tsv
+cac9a8e9a5c9a3e9614b329cfaa7d0817a509db21a168a31043ec571e46689f7  code.sha256
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  h2_definition.json
+6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b  fd_f0_readout.json
+d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f  cpl_block.npz
+cef8460a1dcc0db64f536af0099db1e1523ed2601d5c8ecc682afc0f9440c99b  vf_block.npz
+3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60  cmodel_5d.json
+e70f1f6c813cfbdaf4f5d2b6816094afc96abe66c5631afbc20e7a2e51fa4ddc  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170000.npz
+8ae56c63781f838bf2f27897019e043eedd1a4a58d1e0feefe601e1e22eae32b  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170001.npz
+edf9547dd64fe47c9b30f41c16bf74020fc66101f4df693fb4770fa2dff91683  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170002.npz
+6bd77595db73ff2e01d703e0e3e803f62ba32c0b615cbafbaf945360423936e4  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170003.npz
+4e36a2c3a395f94e4589a2302f2b95ee878f552750447a2ebf71ecf304525b39  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170004.npz
+1014e7eaac12c48c69bd799877471536100b05cc21dc4e96bc6444948650c11e  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170005.npz
+ae28358cde0272e77a358247645725aa06c7b929f4365bf135d8297b2072e145  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170006.npz
+051f73c11af33f8bf94376f178ad018b4474034c39a3ed9978a22087bb345e35  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170007.npz
+14ef36cd027fb314e61aee4619bdf850d415cd810babe9a10603103f5a6fee9f  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170008.npz
+160e8ccf4f99b0f332548629c4de43fbc415c0a3c404f03bb2d4bf759ecf6f45  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170009.npz
+cebff4e42ec7dfd109d8c4496a884387b0d08f053d12deb503b60af6cb3b1e13  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170010.npz
+c5f884e8d07e5731a0150b334c84eacbfa1ada155d1740fa0f55e6e15fb40a36  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170011.npz
+dace593d68621f90ddb520c789e5f51c636451b1b23faa77727c3c1c08d7da6b  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170012.npz
+3cbd31e35f908cb8728ac7ec2803b5a810fc12fdb3c3b920dadf504c623612ba  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170013.npz
+9e47724a2f42a4c943817c0223bfcd98b80f856309cbd2520b90da108fe48b34  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170014.npz
+65f3174a8f6a5094071a3edd5daa96b8b98ecf26fa14e964f1bdb180785b0f19  run/pairs/mnvtune_v1-half/pair_mnvtune_v1_half_s2170015.npz
+2ccb0af2a5f18f5338cfc80824c3962778416344ade066451ff623f1bd05d5fa  run/pairs/genie_cv-half/pair_genie_cv_half_s2170100.npz
+09ccbf78d29e585a39bb3ab5d672a506cfa5bd3b4938b8695353ce1ebb686102  run/pairs/genie_cv-half/pair_genie_cv_half_s2170101.npz
+42f8bfeaffe7f75a00f2dac3431d2a2843a484685fd6a1033dfcc227f6afbb3f  run/pairs/genie_cv-half/pair_genie_cv_half_s2170102.npz
+c08f27419f4f4f41092eae386bfb3ad48d0be80127e5d3a8730c7c39b5ae0f9a  run/pairs/genie_cv-half/pair_genie_cv_half_s2170103.npz
+ed490e2020cec21eeb4d18d435c7a9115d0f0775f13f62e3fe1c79ef5d8260aa  run/pairs/genie_cv-half/pair_genie_cv_half_s2170104.npz
+1348987ad8d601f103c818c5c8cdd1078bad311c189aee64d035112eac823215  run/pairs/genie_cv-half/pair_genie_cv_half_s2170105.npz
+46696ae61a302eb4a1269018e2f2f06483e910ddbd845addbef73aa022777086  run/pairs/genie_cv-half/pair_genie_cv_half_s2170106.npz
+fbd8af794018b3fcfc2c72ed5d7b81c16af8225f39a207374edde1f126c71822  run/pairs/genie_cv-half/pair_genie_cv_half_s2170107.npz
+6c89123d9832a12fe3ee88f50a64fafd55dd3b2cfd4814a57b95e4f2e61da2cd  run/pairs/genie_cv-half/pair_genie_cv_half_s2170108.npz
+a1b48e9278b5b305fa25cdf2b9148d4d40f71a743be67746f7478a398aa30fbd  run/pairs/genie_cv-half/pair_genie_cv_half_s2170109.npz
+2a095a73dc7ea230ebadaceaf7ac73e1b6a7aeac871c4df59cf147746b546dc7  run/pairs/genie_cv-half/pair_genie_cv_half_s2170110.npz
+2c497fb8c4d20ca8b0c94e216cfb070b382eddce0082f9ae19eccc8b32ff84b3  run/pairs/genie_cv-half/pair_genie_cv_half_s2170111.npz
+6b25a644049f3c4a18a7c9755b1f056470785828fd3964ab77bb94e8fb3faf49  run/pairs/genie_cv-half/pair_genie_cv_half_s2170112.npz
+9fb0abf17f0feab034aa0d83294106b0a0ccef040659fdb852147f1b9feb0feb  run/pairs/genie_cv-half/pair_genie_cv_half_s2170113.npz
+9bafc2e85a68c96eece646ccf214c318e358b9433df3bec7ce0f6df54d31f658  run/pairs/genie_cv-half/pair_genie_cv_half_s2170114.npz
+8db9297c781598abd3fead7a51c7b574113d295b0356993bfcbbf844b6d5cb42  run/pairs/genie_cv-half/pair_genie_cv_half_s2170115.npz
+f7a7839831060792ea180da94e816dfa86686349a7b58ab91a55ec4fce9bc4b7  run/pairs/genie_mec-half/pair_genie_mec_half_s2170200.npz
+252ba87e5dcf298184aa5b831c20b24ec40546ec688519d5f6afb57dfdbc7ebf  run/pairs/genie_mec-half/pair_genie_mec_half_s2170201.npz
+5da067f49a0aecd4a9a8144042c2a041e837fddd7a4a84a754d7daa18ad72eab  run/pairs/genie_mec-half/pair_genie_mec_half_s2170202.npz
+5954a805e415b2f48d02a4d39a0500628052efa44745955c4c071c27ada79132  run/pairs/genie_mec-half/pair_genie_mec_half_s2170203.npz
+7704876f76cd7ee07e4df257b0132f1cb53fb4bc3ec6a718063e2b99d376661e  run/pairs/genie_mec-half/pair_genie_mec_half_s2170204.npz
+84def76aedf223a03c81f0391d05ce3d8ba351a4037e9942f35f8c8f444498ed  run/pairs/genie_mec-half/pair_genie_mec_half_s2170205.npz
+8cfaa3f2bd8ac3e8e193ab6a36746459fb9bd86ad84a3e6b564f6db8b7b1986b  run/pairs/genie_mec-half/pair_genie_mec_half_s2170206.npz
+4fdcd3f17500654e684d2931b8b91335f0b81e497ecf08ef4dc5879b3c898413  run/pairs/genie_mec-half/pair_genie_mec_half_s2170207.npz
+b190214d6eb42b1e14ffe881ec3ab25de6b276777646c5ea5bf4f4de6f7ad613  run/pairs/genie_mec-half/pair_genie_mec_half_s2170208.npz
+ab20b9a69c0f79c89d29412458d5065901d6e3997a27a37c50b8d711a97c760f  run/pairs/genie_mec-half/pair_genie_mec_half_s2170209.npz
+83ce1612f442710f44e23ea9351a4578af19293438523e36f0faf45d4b791e5c  run/pairs/genie_mec-half/pair_genie_mec_half_s2170210.npz
+e4d49e3f9116aae231cde0b8cb4f835ae5c244f23ae56ab7f23d8a0a13a38027  run/pairs/genie_mec-half/pair_genie_mec_half_s2170211.npz
+b5d5d6efef62b778f76e7bd9c980ade37a511bdeb394e6256e90325e6852a548  run/pairs/genie_mec-half/pair_genie_mec_half_s2170212.npz
+2461db62f34ea05dd3cd8bee94451df08945b53b05954180611720e74e681f3d  run/pairs/genie_mec-half/pair_genie_mec_half_s2170213.npz
+15c38f4aa7e6d908ace9b99e702f7dabe177c73fbfe8bbe77f057a19eb054f74  run/pairs/genie_mec-half/pair_genie_mec_half_s2170214.npz
+9b26ad4ebe619de85521d137f204f23e31a5ff32d64d4e54178314accc95c45c  run/pairs/genie_mec-half/pair_genie_mec_half_s2170215.npz
+ad3bf923afa21a954e33f0282b6a341b9591204d953e4f7245fcbc5ebadd6949  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170300.npz
+a5fead19fed61add87a959352b17cb1ce2b3fcb91bf8636023b4cb3f827be0d4  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170301.npz
+6162c0f25d903efe5c69527a695243110c1982fd391e847f297c00eeb64ea7ee  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170302.npz
+abebd57204418e4652598bde813593e7a983a7c0260eabbb3bbcb955c44b2c5c  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170303.npz
+727a9fe355f42939db28e72f84cdc1a65d34657d8c492f16e9af567053bdbf3a  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170304.npz
+6dee2c5a8e8780fbac14d4271a6856f4867e55696b419b8b5933e9ee0b9e9a2a  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170305.npz
+e0bd7f769b2a78f4f64bb481f6f0ed163e778802cabb2bd588faad12b846f098  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170306.npz
+958b8fc984b9dd13ab88971f353da9bc516714c297ad39b394a946efed0c8361  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170307.npz
+8565f39f0de4c790419998b66252cda2ff7afeedca0cdf4257a70878a8319f63  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170308.npz
+8d6859d21f32fb82f8a6b0428968ccb68db492ae10673291a15ba330e18d91b5  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170309.npz
+190b6f15916202edd06bd09a6ac01c286f14e6106457f754026d2968910e463a  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170310.npz
+957d60626007df0328ef4a9f511e547406c2849c801df0461bb51211442ee689  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170311.npz
+6ac14dcdad56d8eac16fa754407639b7e4abdba4a12a0826c9bca616200f4758  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170312.npz
+13e5e9fb7dd9cca6a1c8c0cf28f24cffeba16d99d67acf98eab2939effc45d14  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170313.npz
+124b5bc48f487d7d46c7a500e1cbd44a2272a02569bfd3f939dcd672b8ad62f2  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170314.npz
+ed4fd5745358a9ce1c1b1cc6b9a7ee5138aea615b950016eefe6d17139a59676  run/pairs/nuwro_cv-half/pair_nuwro_cv_half_s2170315.npz
+9c7c6243466ba18d2673999443b29acc813685f26f0ca4c8688ea7d8883795b7  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170400.npz
+6e996d6349608201d762f0664de840156457b7ec881fadbe0cf78ee5c10a7b4c  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170401.npz
+6cd9d82573a6e4f56da8fb6f46b38376532ddfb0c2588ac53e0b39ead2eee881  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170402.npz
+50870d64494b9cf760a008613bbbab20e1e8a3e9561413afb79830ed9bc62028  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170403.npz
+eeb64886ff8cde8445a7b07294236ad8cca6ee62d803c6b3b90f2247766d8a6c  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170404.npz
+fef571160e08e946037b1887c7097f24132cf673ccf67186683946244a68cc51  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170405.npz
+934b12b3a1ef3255e0c009d945b39bc7ebee63836420fe98c8ed3911b518d0bf  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170406.npz
+977c4facf14797dfcfea5a7675affbde0abca5197561c50e27f72fcce35132d8  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170407.npz
+9bbb19d60ce2cf47d37dcc24c304ff2cc5e5193a0140cabb146ee36bcab5b1a9  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170408.npz
+ce75e64e6576ac7be9043822f81c8e1ec4a8121c540ac2a837515a018ecb702c  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170409.npz
+fb4181f26cd01adc7e2308e41138f42bb05a4d3bfab762d0b542977e3a600d1c  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170410.npz
+6798a16dfd77fefa63a67eee6b44bbb10daac0784db33fd1d90d85bdad9df258  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170411.npz
+03c4c0a3696d69609b67af83383540814bfc13bf225a84fd6d7d1f4bc04c26ce  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170412.npz
+bad01de9d05fef8d236e9bb1bc40288c9413fb53174c6587fdf24a9b36766d68  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170413.npz
+4a0ed28176302e81fe2e9cdad946d3366c764eca3feab2dc28077fe440a82074  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170414.npz
+9b38ef6aacd476cdf1404068ebd892ea77455568a8ccc9856cb83a39f88b47c7  run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170415.npz
+49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b  docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz
+c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b  docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz
+473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json
+33a2954b61e6577b8d8aac441b2b13c185929783ccfb4b931947afe0f284122b  docs/orchestration/state/v2-20261130/closure139-20261222/half-80.sha256
+code_sha256 of the products:
+029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945  s5n_pseudo.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  s5c_unfold.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  omnifold_nn_core.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  xsec_nd.py
+74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  unfold_2d_omnifold_unbinned.py
+bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f  s5e_deform.py
+R  candidate
+{"n_estimators": 400, "num_leaves": 31}  candidate_refine_override
+789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+sha256 of the code:
+bd3a8941ad97580d5b46afda8fce72b7056ae2ccfc1944deaf537201375af7fd  nd-unfolding/closure139/read_grades.py
+26f0937c0951e24c0e295ec6ad8dcfc8fc8580fc98e8f4e3c5d75b4c0d91c07c  nd-unfolding/closure139/read_nominal.py
+0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2  nd-unfolding/fd_f0_regrade.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  nd-unfolding/omnifold_nn_core.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  nd-unfolding/s1_assemble.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  nd-unfolding/s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  nd-unfolding/xsec_nd.py

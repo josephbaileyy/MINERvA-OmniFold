@@ -894,8 +894,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: nothing removed or repointed: shifts-genie_cv.npz (0ee74bfe), shifts-genie_mec.npz (87a11593), shifts-gibuu_cv.npz (3f326a54),
 #: shifts-mnvtune_v1.npz (37970928), shifts-nuwro_cv.npz (af2c8dc4). The inventory without the new files is exactly the one before
 #: (digest d0d03be4). Power-tested: MISMATCH on each of them when its pin is changed, rc 1.
-RECEIPT_BINDING_COUNT = 577
-RECEIPT_BINDING_SHA256 = "3f338de55c096d49ba3a1824da08230f0b6c406c97fe140da796cef493abd640"
+#: 577 -> 578, digest 3f338de5 -> ef210a9e (2026-12-25, tier3-design: a reading of the closure study at 139.57 MeV). 1 ADDED,
+#: OK, nothing removed or repointed: the list half-80.sha256 (33a2954b), which the new
+#: closure139-20261222/generators-result-20261225/result.json names as an input. The inventory without that file is
+#: exactly main's 577 (digest 3f338de5). Power-tested: MISMATCH when its pin is flipped, rc 1.
+RECEIPT_BINDING_COUNT = 578
+RECEIPT_BINDING_SHA256 = "ef210a9e5e0d3b326c8d44f67992c4044bd461ca22ee2e316279d712449f5acc"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
