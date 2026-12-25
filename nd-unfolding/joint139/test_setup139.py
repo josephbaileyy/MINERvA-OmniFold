@@ -511,7 +511,16 @@ class ClosureLine(unittest.TestCase):
         self.assertEqual(given["path"], "docs/orchestration/state/v2-20261130/closure139-20261222/FIVE-TRUTHS-AMENDMENT-1.md")
         self.assertEqual((T.REPO / given["path"]).read_text().splitlines()[-1], given["line"])
         self.assertEqual(given["line"], f"TRUTHS-FIVE BOUND setup.in.json {J.sha(setup)} opens the 80 half-simulation files to setup139.py shifts only")
-        self.assertIsNone(T.R_ALLOWED)                                           # r stays closed
+
+    def test_the_committed_r_line_allows_the_committed_V_only(self):
+        folder = "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/"
+        v = J.sha(T.REPO / folder / "V.npz")
+        given = T.r_allowed(v)
+        self.assertEqual(given["path"], folder + "GO-JOINT139-R.txt")
+        self.assertEqual((T.REPO / given["path"]).read_text(), given["line"] + "\n")
+        self.assertEqual(given["line"].split()[2:4], ["V", v])
+        with self.assertRaisesRegex(T.Stop, "the line is for another V"):
+            T.r_allowed("0" * 64)
 
 
 class Affected(Shifts):

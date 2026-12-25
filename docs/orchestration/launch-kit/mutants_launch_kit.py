@@ -23,7 +23,7 @@ if str(KIT_DIR) not in sys.path:
 import kit_test_support as kts  # noqa: E402
 
 SHARED, KIT, PKG = "SharedExampleLauncherTests", "WholeRunAndKitTests", "PackageValidationAndCompareTests"
-T, K, S = "launcher.template", "launch_kit.py", "kit_test_support.py"
+T, K, S, L = "launcher.template", "launch_kit.py", "kit_test_support.py", "example/login.sh.txt"
 
 
 def one(old: str, new: str):
@@ -89,6 +89,23 @@ MUTANTS = [
     ("compare-refuses-rows", K, one('        return new.startswith("mem=")', '        return False and new.startswith("mem=")'), f"{PKG}.test_compare_allows_each_permitted_setting"),
     ("compare-silent-about-unbound", K, one("    lines += warnings\n", "    warnings = []\n"), f"{PKG}.test_compare_warns_about_changed_files_that_are_not_bound"),
     ("compare-exit-code", K, one("return 0 if allowed else 1", "return 0"), f"{PKG}.test_compare_exit_codes"),
+    ("job-ignores-the-memory", L, one('--mem="$MEMORY"', "--mem=4G"), f"{SHARED}.test_the_job_gets_the_memory_and_time_of_the_text_file"),
+    ("job-ignores-the-time-limit", L, one('--time="$SLURM_TIME_LIMIT"', "--time=00:10:00"), f"{SHARED}.test_the_job_gets_the_memory_and_time_of_the_text_file"),
+    ("standin-hold-runs", S, one(' or meta["Reason"] == "JobHeldUser":', ":"), f"{KIT}.test_slurm_standin_holds_and_releases_a_job"),
+    ("standin-runs-the-changed-script", S, one('["/bin/bash", str(state_dir / "jobs" / f"{jid}.sh"), ', '["/bin/bash", meta["Script"], '), f"{KIT}.test_slurm_standin_holds_and_releases_a_job"),
+    ("standin-leaves-the-rest-running", S, one("        _end_job(mark, proc.pid)\n", "        pass\n"), f"{KIT}.test_slurm_standin_kills_a_run_midway"),
+    ("standin-ends-only-the-group", S, one("state, _, _, session = ", "state, _, session, _ = "), f"{KIT}.test_slurm_standin_kills_a_run_midway"),
+    ("standin-ends-only-the-session", S, one('(int(session) == sid or want in b"\\0" + (p / "environ").read_bytes())', "int(session) == sid"), f"{KIT}.test_slurm_standin_kills_a_run_midway"),
+    ("cleanup-leaves-jobs-running", S, one("        _end_job(_mark(self.slurm))", "        pass"), f"{KIT}.test_cleanup_ends_a_job_left_running"),
+    ("standin-ignores-hold-in-the-script", S, one('"JobHeldUser" if "hold" in merged', '"JobHeldUser" if "hold" in opts'), f"{KIT}.test_slurm_standin_holds_and_releases_a_job"),
+    ("standin-a-failed-job-counts-as-killed", S, one("proc.wait() == -signal.SIGKILL if", "proc.wait() != 0 if"), f"{KIT}.test_a_job_that_ends_by_itself_was_not_killed"),
+    ("standin-a-clean-stop-is-no-kill", S, one("if sig == signal.SIGKILL else alive", "if sig == signal.SIGKILL else proc.wait() != 0"), f"{KIT}.test_slurm_standin_kills_a_run_midway"),
+    ("scancel-lets-the-job-run", S, one("                _end_job(_mark(state_dir, jid))\n", ""), f"{KIT}.test_scancel_ends_a_running_job"),
+    ("scancel-is-forgotten", S, one('["State"] == "CANCELLED":\n            return', '["State"] == "x":\n            return'), f"{KIT}.test_scancel_ends_a_running_job"),
+    ("typed-short-option-passes", S, one("                if short and _SLURM_COMMAND", "                if False and _SLURM_COMMAND"), f"{KIT}.test_a_typed_number_in_place_of_a_setting_is_found"),
+    ("standin-too-late-is-fine", S, one("        return 3\n    return 0\n", "        return 0\n    return 0\n"), f"{KIT}.test_slurm_standin_kills_a_run_midway"),
+    ("access-times-anywhere", S, one("    if outside and not _in_closed_box():", "    if False:"), f"{KIT}.test_old_access_times_show_a_read"),
+    ("access-times-miss-a-read", S, one("if not Path(f).is_file() or Path(f).stat().st_atime_ns != t]", "if not Path(f).is_file()]"), f"{KIT}.test_old_access_times_show_a_read"),
     ("support-second-connection", S, one("        if n > 1:", "        if False:"), f"{KIT}.test_a_second_connection_is_noticed"),
     ("support-real-login", S, one('        if self.ssh_mode == "exec":', "        if False:"), f"{KIT}.test_support_refuses_real_paths_or_ssh_before_start"),
 ]

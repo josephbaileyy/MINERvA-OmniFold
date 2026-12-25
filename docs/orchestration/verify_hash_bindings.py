@@ -883,8 +883,11 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: universes' (cdf1f1b3). The inventory without that folder and the listing is exactly main's 564 (digest ac692488).
 #: Power-tested: MISMATCH on each of the 5 when its pin is flipped, rc 1
 #: (state/v2-20261130/ref-g1-139-20261222/code/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 569
-RECEIPT_BINDING_SHA256 = "ec2ad48d84eaf872dd500f82fd019ce453d1b20315a48b11231a9f0bd31c3c48"
+#: 569 -> 570, digest ec2ad48d -> a325fab1 (2026-12-24, note-exec: the joint test's matrix V at 139.57 MeV). 1 ADDED, OK, nothing
+#: removed or repointed: the cell list inputs/cells139.json (24dc3b4c), which the new joint139-20261223/frozen/pilot-design.json names.
+#: The inventory without that file is exactly main's 569 (digest ec2ad48d). Power-tested: MISMATCH on it when its pin is flipped, rc 1.
+RECEIPT_BINDING_COUNT = 570
+RECEIPT_BINDING_SHA256 = "a325fab1f237baf290b5a45a28ed3bcd2ae37397cccb4b26bcbd421a4ed5205b"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
