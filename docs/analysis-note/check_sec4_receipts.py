@@ -3997,7 +3997,7 @@ R7_CLAIMS = (
      "For the 67 interaction-model variations in the simulation, assuming that matched and missed events with the same truth inputs need the same weights also costs less than the limit.", _r7_assumption),
     ("R7-S3 Sec. 4.4 (rewrite 2026-12-08): the true-weight substitutions point to the missed events at GiBUU and the "
      "truth-level step at the tilt (Tier 3 readout b0362c38; labels)", "sec4_closure.tex",
-     "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells, we repeated the unfolding with the true weights, which are known only in "
+     "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells of the \\SI{135}{MeV} version, we repeated the unfolding with the true weights, which are known only in "
      "simulation, once for the events that fail the selection and once for all events that enter the second classifier. For GiBUU, this points to the weights given to events that fail the selection. For the tilt, part of the loss remains even when the second classifier, which "
      "learns the event weights at truth level, is given the true weights.",
      lambda s: _r7_hybrid() and _r7_tilt() and _r7_mechanisms(s)),
@@ -5366,8 +5366,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-23 (the folding check): literal:64 and literal:65 new. Was b2921944, 2540.
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
-CPUB_SHA = "6bdff559bf34566a6d456a9c6ec5faafcefed5712a891aa0dfa87e427eedc442"
-CPUB_NSITES = 2578
+# 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
+CPUB_SHA = "b222198dcc34e67a4683615041173bee202c01f47de30f4904573ad0dd43ff6a"
+CPUB_NSITES = 2585
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6439,6 +6440,8 @@ V2_PINS = {
     "bias-ibu2d": ("v2-20261130/model-bias-cover-20261224/binned-ibu/ibu-2d.json.txt", "b8626a6b44658b3794ced0b16ec923146d072b5799fdb7d2960a2b1975d7a84e"),
     "figs-outlined": ("v2-20261130/note-fig67-outlines-20261224/figures.json.txt", "bf31d61d2c4a2f794dc9a0068d103b0ce131a5ff07966aef4b9aa57dbf4cf59f"),
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
+    "tilt139": ("v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json", "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
+    "iter-check": ("iterations-20261224/iter-check-1.json.txt", "d7e508d50440f955c1a4131c79145a0be60997849479932a58c8d6ad760d4684"),
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
     "fd-uninflated": ("measurement-paper/5d-community-20261024/fd/with-cpl/readout/fd_f0b_readout.json", "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"),
@@ -7702,6 +7705,41 @@ def _iterations() -> bool:
     return True
 
 
+def _iter_check() -> bool:
+    """Science's table, root mean square bias of the sixteen cells: from five to twenty iterations it falls by 22% for the two truths that change
+    only E_avail (gibuu, w1), does not fall for w3 (pT, p_parallel, E_avail), and falls by 4 to 7% for GiBUU in all five observables (five splits)."""
+    d = v2rec("iter-check")
+
+    def ratio(x: dict) -> float:
+        r = x["rms b, 20"] / x["rms b, 5"]
+        return r if abs(r - x["ratio 20/5"]) < 1e-9 else float("nan")
+    two = {f"{100 * (1 - ratio(d["I2's runs"][k])):.0f}" for k in ("gibuu", "w1")}
+    full = [100 * (1 - ratio(x)) for k, x in d["the record"].items() if k.startswith("B0/A7_gibuu/")]
+    return two == {"22"} and ratio(d["I2's runs"]["w3"]) >= 1 and len(full) == 5 and (f"{min(full):.0f}", f"{max(full):.0f}") == ("4", "7")
+
+
+def _tilt139() -> bool:
+    """The sixteen cells at 139.57 MeV with the prior and with the q3 tilt as the truth. The printed numbers, and what the sentences say: the
+    tilt is flagged with the uninflated covariance only, by its probability only (no cell beyond 2), and its largest bias is in R15; the
+    135 MeV readouts repeated in the same file agree on the flags."""
+    d = v2rec("tilt139")
+    t = {x["name"]: x for x in d["truths"]}
+    g = {(n, x["matrix"]): x for n in t for x in t[n]["grades"] if x["left_out"] is None}
+    if set(g) != {(n, m) for n in ("nominal", "tilt") for m in ("without", "with")} or any(len(x["z"]) != 16 or x["ndf"] != 16 for x in g.values()):
+        return False
+    top = {k: max(map(abs, x["z"])) for k, x in g.items()}
+    flagged = {k: x["probability"] < 0.01 or top[k] > 2 for k, x in g.items()}
+    mean = max(t["tilt"]["cells"], key=lambda c: abs(c["mean"]))
+    old = {k: d["check_135"][k]["verdict"] for k in ("q3, without", "q3, with", "nominal, without", "nominal, with")}
+    a, b = g["tilt", "without"], g["tilt", "with"]
+    return (flagged == {k: k == ("tilt", "without") for k in g} and all((x["verdict"] == "exceeds") == flagged[k] for k, x in g.items()) and max(top.values()) <= 2
+            and old == {"q3, without": "exceeds", "q3, with": "within", "nominal, without": "within", "nominal, with": "within"} and not d["check_135"]["q3, without"]["cells_abs_z_above_2"]
+            and mean["name"] == "R15" and all(abs(x["z"][15]) == max(map(abs, x["z"])) for x in (a, b))
+            and (f"{100 * abs(mean['mean']):.1f}", f"{abs(b['z'][15]):.1f}") == ("13.0", "1.5") and max(top["nominal", m] for m in ("with", "without")) <= 0.01
+            and (f"{a['chi2']:.1f}", f"{a['probability']:.1e}", f"{top['tilt', 'without']:.2f}") == ("57.0", "1.7e-06", "1.57")
+            and (f"{b['chi2']:.1f}", f"{b['probability']:.2f}", f"{top['tilt', 'with']:.2f}") == ("22.9", "0.12", "1.50"))
+
+
 def _hidden_dpt() -> bool:
     """The resolution test: a Gaussian bump in reconstructed minus true pT, centered at 0.10 GeV/c, with peak weight increases A,
     and the median absolute residual for each. The study's status file is the only record of the three residuals."""
@@ -8155,6 +8193,21 @@ FOLD_CLAIMS = (
     ("ITER-1 Sec. 3.1: from five to fifty iterations, less than a tenth of the bias goes (Tier 3 readout b0362c38; the words are tier3-design's)", "sec3_strategy.tex",
      "In our tests, more iterations did not cure this bias. In noise-free simulation with an earlier version of this analysis, with GiBUU or a changed $q_3$ distribution as the truth, going "
      "from five to fifty iterations removes less than a tenth of the bias in the sixteen regions (root mean square; Sec.~\\ref{sec:method-dependence}).", _iterations),
+    ("ITER-2 Sec. 3.1: 22% for two truths, no fall for a third (iter-check-1.json.txt; the words are tier3-design's)", "sec3_strategy.tex",
+     "The effect depends on the truth: from five to twenty iterations, the bias falls by $22\\%$ for two truths that change only the available energy, but does not fall for one that also changes the muon momenta.", _iter_check),
+    ("ITER-3 records, iterations: 4 to 7% for GiBUU in all five observables, 22% for E_avail alone (iter-check-1.json.txt)", "records_r02_method.tex",
+     "going from five to twenty iterations removes 4 to 7\\% of it, against 22\\% for each of the two changes in the available energy alone, in the same measure (root mean square).", _iter_check),
+    ("TILT-2 Sec. 4.1: the q3 tilt in both versions (prior-tilt-result-20261224/result.json; tier3-design's words)", "sec4_closure.tex",
+     "In both versions, it is flagged only with the uninflated covariance, the one before we enlarged it to match the spread of pseudo-experiments, and only by its $\\chi^2$ probability. "
+     "In the reported version, the largest bias is $\\fvval{tilt139-max-pct}\\%$ (R15), or \\fvval{tilt139-max-z} times the reported uncertainty.", _tilt139),
+    ("TILT-3 the largest bias at the tilt, generated: 13.0%", "values_note.tex", "\\@namedef{fv@tilt139-max-pct}{13.0}", _tilt139),
+    ("TILT-4 the same in reported uncertainties, generated: 1.5", "values_note.tex", "\\@namedef{fv@tilt139-max-z}{1.5}", _tilt139),
+    ("TILT-5 Sec. 4: three tests with hadronic observables used the reported pion mass (the same record, and row W-139's)", "sec4_closure.tex",
+     "three do the same: the sixteen cells with the prior and with the $q_3$ tilt as the truth, and the feature injected in $W$", _tilt139),
+    ("TILT-6 App. A.5: the prior as the truth, at most 0.01 of the uncertainty in every cell, generated", "values_note.tex", "\\@namedef{fv@nominal139-max-z}{0.01}", _tilt139),
+    ("TILT-7 records: the two truths at 139.57 MeV (the same record)", "records_noteapp_supplementary.tex",
+     "With the prior as the truth, the largest $|z|$ is 0.01 under either covariance. The $q_3$ tilt gives $\\chi^2=57.0$, $p=1.7\\times10^{-6}$ and a largest $|z|$ of 1.57 under the uninflated covariance, "
+     "and $\\chi^2=22.9$, $p=0.12$ and 1.50 under the reported one.", _tilt139),
     ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
     ("E3b Sec. 4.1: the largest mean difference in the sixteen cells, 0.09% (App. A.5's number, which row E3 reads from the record)", "sec4_closure.tex",
@@ -9673,6 +9726,13 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
             ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
             ("ITER-1", S3, "more iterations did not cure", "more iterations cured"),
+            ("ITER-2", S3, "the bias falls by $22\\%$", "the bias falls by $42\\%$"), ("ITER-2", S3, "but does not fall for one that", "and also falls for one that"),
+            ("ITER-3", "records_r02_method.tex", "removes 4 to 7\\% of it, against 22", "removes 22\\% of it, against 7"),
+            ("TILT-2", S4, "In both versions, it is flagged only with the uninflated", "In both versions, it is not flagged with the uninflated"), ("TILT-2", S4, "(R15), or", "(R02), or"),
+            ("TILT-3", "values_note.tex", "{fv@tilt139-max-pct}{13.0}", "{fv@tilt139-max-pct}{3.0}"), ("TILT-4", "values_note.tex", "{fv@tilt139-max-z}{1.5}", "{fv@tilt139-max-z}{0.5}"),
+            ("TILT-5", S4, "three do the same: the sixteen cells with the prior and with the $q_3$ tilt", "three do the same: the sixteen cells with the prior and with GiBUU"),
+            ("TILT-6", "values_note.tex", "{fv@nominal139-max-z}{0.01}", "{fv@nominal139-max-z}{0.10}"),
+            ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "and the truth is $0.09\\%$ (App", "and the truth is $0.9\\%$ (App"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
@@ -9765,6 +9825,11 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
             ("ITER-1", "iterations", lambda d: {**d, "table": {**d["table"], "B0/q3/s991000": {"per_k": [{**x, "rms_b": x["rms_b"] * (0.8 if x["k"] == 50 else 1)}
                                                                 for x in d["table"]["B0/q3/s991000"]["per_k"]]}}}, "fifty iterations remove a fifth of the bias at the tilt"),
+            ("ITER-2", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "w3": {**d["I2's runs"]["w3"], "rms b, 20": 0.034, "ratio 20/5": 0.034 / d["I2's runs"]["w3"]["rms b, 5"]}}}, "the third truth improves too"),
+            ("ITER-3", "iter-check", lambda d: {**d, "the record": {k: x for k, x in d["the record"].items() if k != "B0/A7_gibuu/s994001"}}, "one split of GiBUU is missing"),
+            ("TILT-2", "tilt139", lambda d: {**d, "truths": [d["truths"][0], {**d["truths"][1], "grades": [{**x, "probability": 0.001, "verdict": "exceeds"} if x["matrix"] == "with" else x
+                                                             for x in d["truths"][1]["grades"]]}]}, "the tilt is flagged with the reported covariance too"),
+            ("TILT-6", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "grades": [{**x, "z": [0.05, *x["z"][1:]]} for x in d["truths"][0]["grades"]]}, d["truths"][1]]}, "a cell of the prior 0.05 off"),
             ("FOLD-34", "projection", q3_rise, "a clear rise with q3"),
             ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
             ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),

@@ -313,7 +313,7 @@ LISTED_CLAIMS = [
     ("sec4_closure.tex", "The \\emph{GiBUU hybrid} has GiBUU's cross section in each fine bin",
      {"kind": "both", "through": "R02 and R06 exceed the limit on $|z|$"}),
     ("sec4_closure.tex", "The \\emph{$q_3$ tilt} changes the momentum transfer",
-     {"kind": "cleared", "through": "It is flagged only with the uninflated covariance"}),
+     {"kind": "cleared", "through": "In both versions, it is flagged only with the uninflated covariance"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
