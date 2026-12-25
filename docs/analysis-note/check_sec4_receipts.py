@@ -3907,7 +3907,7 @@ def _r7_transfer(s: dict[str, str]) -> bool:
         return False
     od, b0 = list(r["OD", "whole"].values()), list(r["B0", "transfer"].values())
     n = lambda v: sum(x["verdict"] == v for x in od)
-    return ((len(od), n("doesn't"), n("can't tell")) == (64, 3, 3) and f"{max(abs(x['x']) for x in od):.1f}" == "2.1"
+    return ((len(od), n("doesn't"), n("can't tell")) == (64, 3, 3) and f"{max(abs(x['x']) for x in od):.1f}" == "2.1" and f"{max(abs(x['x']) for x in b0):.2f}" == "0.59"
             and all(x["verdict"] == "works" for x in b0))
 
 
@@ -3915,7 +3915,8 @@ def _r7_assumption(s: dict[str, str]) -> bool:
     """The assumption costs less than 1% in each of the sixteen regions, over the 67 variations (part B)."""
     B = v2rec("missed")["part_b"]
     return (B["verdict"] == "works" and len(B["variations"]) == 67 and [r["cell"] for r in B["readings"]] == CELLS16
-            and all(r["b"] + r["h"] < 1 and r["b_raw"] + r["h"] < 1 for r in B["readings"]))
+            and all(r["b"] + r["h"] < 1 and r["b_raw"] + r["h"] < 1 for r in B["readings"])
+            and all(max(r["b"], r["b_raw"]) + r["h"] < 0.5 for r in B["readings"]))
 
 
 def _r7_points(s: dict[str, str]) -> bool:
@@ -3977,18 +3978,19 @@ R7_CLAIMS = (
     ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
      "(app:bias-prior-stability, the records copy)", "records_noteapp_supplementary.tex", 'Coarsening the reporting grid leaves substantial dependence on the starting model. In a precision study with generator-sized departures, all three grids miss the $5\\%$ model-component and $75\\%$ recovery targets, including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells.',
      _r7_coarse),
-    ("R7-S5: Sec. 3.1, the missed-event test in simulation: 3 of 64 beyond 1% with exact weights, all within it as used (bias-plan's read, "
-     "recounted)", "sec3_strategy.tex",
-     "It assumes that missed and matched events with the same truth inputs need the same weights. "
-     "We tested this in simulation with four alternative truths, against a limit, fixed in advance, of $1\\%$ of the cross section in each of the sixteen regions (Sec.~\\ref{sec:five-dimensional-reporting}). With exact weights for the matched events, the transfer error exceeds the limit in 3 of 64 cases and reaches $2.1\\%$; 3 more cases are inconclusive. In the unfolding as used, the error that the transfer adds at the last iteration stays within the limit.",
+    ("R7-S5: Sec. 3.1, the missed-event test in simulation: at most 0.59% as used, up to 2.1% with exact weights, both in the last iteration "
+     "(bias-plan's read, recounted)", "sec3_strategy.tex",
+     "To check the second, we used four alternative truths that depend only on the five observables, so that both groups need the same weights by construction. In the last iteration, the regressor added an error of at most $0.59\\%$ in the normal unfolding, and up to $2.1\\%$ when given exact first-step weights.",
      _r7_transfer),
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
      "(bias-plan's read, S)", "sec6_conclusions.tex",
      "relies on extrapolation at very low acceptance (Sec.~\\ref{sec:omnifold-implementation}). "
      "In the sixteen cells, the GiBUU hybrid result points to the missed events. In a simulation test with a related GiBUU truth, most of their error is already in the weights that the first classifier gives to selected events, and a better transfer would remove less than half of it.", _r7_points),
     # appended (not inserted): the self-tests map the first rows by position
-    ("R7-S5c: Sec. 3.1, the assumption itself costs less than 1% over the 67 variations (bias-plan's read, part B)", "sec3_strategy.tex",
-     "For the 67 interaction-model variations in the simulation, assuming that matched and missed events with the same truth inputs need the same weights also costs less than the limit.", _r7_assumption),
+    ("R7-S5c: Sec. 3.1, the assumption on missed events costs less than 0.5% over the variations of the interaction model (bias-plan's read, "
+     "part B)", "sec3_strategy.tex",
+     "To check the first, we varied the interaction model within its uncertainties (Sec.~\\ref{sec:systematics}). These variations depend on more than the five observables, so they can give the two groups different weights. With all variations taken together, treating the weights as the same causes an error of less than $0.5\\%$ of the cross section in any of the sixteen regions.",
+     _r7_assumption),
     ("R7-S3 Sec. 4.4 (rewrite 2026-12-08): the true-weight substitutions point to the missed events at GiBUU and the "
      "truth-level step at the tilt (Tier 3 readout b0362c38; labels)", "sec4_closure.tex",
      "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells of the \\SI{135}{MeV} version, we repeated the unfolding with the true weights, which are known only in "
@@ -5362,7 +5364,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "71f0ffec7468ff4402197694b41f4dd11984c3e683cfad4dc5b6d99dbb620f50"
+CPUB_SHA = "f84dc7b081e4291c69aa5a3758d9831c542dbf11060626078edddf54b0baf96d"
 CPUB_NSITES = 2593
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -9388,11 +9390,11 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S3n", "sec4_closure.tex", "we repeated the unfolding with the true weights", "we replaced one step of the unfolding at a time with the true weights"),
             ("S3n", "sec4_closure.tex", "For the tilt, part of the loss remains even when", "For the tilt, none of the loss remains when"),
             ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
-            ("S5", "sec3_strategy.tex", "We tested this in simulation with four", "We validated this in simulation with four"),
-            ("S5", "sec3_strategy.tex", "exceeds the limit in 3 of 64 cases", "exceeds the limit in 2 of 64 cases"),
-            ("S5", "sec3_strategy.tex", "and reaches $2.1\\%$; 3 more cases are inconclusive", "and reaches $2.1\\%$"),
-            ("S5", "sec3_strategy.tex", "the error that the transfer adds at the last iteration stays within", "the error of the missed events stays within"),
-            ("S5c", "sec3_strategy.tex", "For the 67 interaction-model variations", "For all interaction-model variations"),
+            ("S5", "sec3_strategy.tex", "we used four alternative truths that depend only on the five observables", "we used four alternative truths"),
+            ("S5", "sec3_strategy.tex", "at most $0.59\\%$ in the normal unfolding", "at most $0.49\\%$ in the normal unfolding"),
+            ("S5", "sec3_strategy.tex", ", and up to $2.1\\%$ when given exact first-step weights", ""),
+            ("S5", "sec3_strategy.tex", "In the last iteration, the regressor added an error", "The regressor added an error"),
+            ("S5c", "sec3_strategy.tex", "With all variations taken together", "For each variation"),
             ("S5b", s6, "the GiBUU hybrid result points to the missed events.", "the GiBUU hybrid result points to the truth-level step."),
             ("S5b", s6, "In a simulation test with a related GiBUU truth, most", "In a simulation test with the same truth, most"),
             ("S5b", s6, "would remove less than half of it", "would remove most of it"),
@@ -9446,9 +9448,11 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("a verdict that its numbers do not give", reading("OD", "gibuu", "R02", verdict="works"), ("S5",)),
             ("the largest case 2.3%", reading("OD", "q3", "R11", x=-2.3), ("S5",)),
             ("the transfer's part beyond the limit in one region", reading("B0", "q3", "R11", x=-1.4, h=0.1, verdict="doesn't"), ("S5",)),
+            ("the transfer's part 0.65% in one region, within the limit", reading("B0", "q3", "R11", x=-0.65), ("S5",)),
             ("a reading missing", lambda d: d["part_a"]["readings"].pop(), ("S5",)),
             ("the nominal control failed", lambda d: d["part_a"]["nominal_control"].update(failed=True), ("S5",)),
             ("the assumption costs 1.1% in R11", lambda d: d["part_b"]["readings"][11].update(b=1.05), ("S5c",)),
+            ("the assumption costs 0.55% in R11 before the noise is taken out", lambda d: d["part_b"]["readings"][11].update(b_raw=0.4, h=0.15), ("S5c",)),
             ("66 variations", lambda d: d["part_b"]["variations"].pop(), ("S5c",)),
             ("a perfect transfer removes 60%", lambda d: d["part_a"]["S"].update(mean=0.6), ("S5b",)),
             ("the inherited part 40% of the error", lambda d: iteration("inherited", {"mean": [0.4 * y for y in next(
