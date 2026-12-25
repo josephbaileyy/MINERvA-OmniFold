@@ -1,6 +1,6 @@
 # Bound: the rules for binned IBU on simulated data with a known truth, 139.57 MeV
 
-The director read both files in full on 25 December 2026 and bound them from the moment `review` says yes to exactly these sums. `review`'s yes: 25 December 2026, at commit 04a6f499191a77121375507419d87fe7d679c9a4. At that time the program had not been run on an event file. <!-- absence-ok: this lane's own status at the binding, not a claim that a result does not exist -->
+The director read both files in full on 25 December 2026 and bound them from the moment `review` says yes to exactly these sums. `review`'s yes: 25 December 2026, 07:45Z, at commit 04a6f499191a77121375507419d87fe7d679c9a4. At that time the program had not been run on an event file. <!-- absence-ok: this lane's own status at the binding, not a claim that a result does not exist -->
 
 | file | sha256 |
 |---|---|
@@ -16,7 +16,7 @@ Both keep their bytes. Where `RULES.md` still says "draft" or "not bound yet", t
 
 **Files for the reading.** The nine half files, the tilt's file and the two covariances come with the director's line in this file, not before. The tilt's file comes only after the reading of TRUE-WEIGHTS-139 is written.
 
-**The director's addition of 25 December 2026, before any run:**
+**The director's addition of 25 December 2026, before any run.** It replaces one sentence in `RULES.md`, "Order", point 5: "The reading waits for REF-G1's limits to be pushed".
 "If REF-G1's limits aren't pushed by 29 December 2026, 06:00Z, because the replay is late, the reading may go ahead. ibu-chi then hears no result of it until its limits are pushed."
 
 ## The director's line for the reading
