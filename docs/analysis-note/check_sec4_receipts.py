@@ -1444,12 +1444,6 @@ def _w_recovery(s: dict[str, str]) -> bool:
             and f"{old['primary_bottom_line']['ratio']:.3f}" == "0.180")
 
 
-def _w_same_residual(s: dict[str, str]) -> bool:
-    """"The same residual within the spread between seeds": the 135 MeV ratio lies between the smallest and the largest of the five."""
-    fits, old = _winj(), _wrec()
-    return fits is not None and old is not None and min(f["ratio"] for f in fits) <= old["primary_bottom_line"]["ratio"] <= max(f["ratio"] for f in fits)
-
-
 W_DILUTE = "averages out in the $W$ projection"
 
 
@@ -4213,9 +4207,7 @@ READABILITY_CLAIMS = [
      "0.180 for five seeds (result_139.json.txt ad376d1a), and 0.180 at 135 MeV (closure_5d_w_bottom_line.json 5141558b)", "sec4_closure.tex",
      "For $W$ in 5D, tested at \\SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to "
      "0.180, and the same test at \\SI{135}{MeV} gave 0.180.", _w_recovery),
-    ("Sec. 4 (W masses): the 135 MeV residual lies within the five seeds' range at 139.57 MeV (ad376d1a, 5141558b)", "sec4_closure.tex",
-     "We have checked this only with the feature injected in $W$: at both masses, it leaves the same residual in the $W$ spectrum within the spread "
-     "between seeds.", _w_same_residual),
+    # Retired 2026-12-25: "at both masses, it leaves the same residual" left Sec. 4 with the shorter paragraph (Joseph); the row above keeps both numbers.
     ("Sec. 4.2 (W peak): the peak bin, raised by 23%, is 4.1% low with 4.6% allowed, its neighbors are 3.1% and 2.6% high, and its joint cells "
      "are 2.2% to 9.2% low, up to 9.4% with other seeds (result_139.json.txt ad376d1a)", "sec4_closure.tex",
      "In the peak bin, $W$ from 1.1 to $1.4~\\mathrm{GeV}$, the injection raised the spectrum by $23\\%$. The unfolded spectrum stays $4.1\\%$ below the truth there, "
@@ -5367,8 +5359,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
-CPUB_SHA = "b222198dcc34e67a4683615041173bee202c01f47de30f4904573ad0dd43ff6a"
-CPUB_NSITES = 2585
+# 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list. Was b222198d, 2585.
+CPUB_SHA = "dcd399eba242ce0a9f9eb80ef71bc38fca8b61a861a1d230d67e51aec014a0c1"
+CPUB_NSITES = 2589
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6441,6 +6434,7 @@ V2_PINS = {
     "figs-outlined": ("v2-20261130/note-fig67-outlines-20261224/figures.json.txt", "bf31d61d2c4a2f794dc9a0068d103b0ce131a5ff07966aef4b9aa57dbf4cf59f"),
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "tilt139": ("v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json", "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
+    "gen139": ("v2-20261130/closure139-20261222/generators-result-20261225/result.json", "36c51e5fa0ac2c8e4cc28a49d19c861c03056940ce71fe6d09462eb460e97a22"),
     "iter-check": ("iterations-20261224/iter-check-1.json.txt", "d7e508d50440f955c1a4131c79145a0be60997849479932a58c8d6ad760d4684"),
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
@@ -7740,6 +7734,31 @@ def _tilt139() -> bool:
             and (f"{b['chi2']:.1f}", f"{b['probability']:.2f}", f"{top['tilt', 'with']:.2f}") == ("22.9", "0.12", "1.50"))
 
 
+def _gen139() -> bool:
+    """The sixteen cells at 139.57 MeV with the prior and four generators' cross sections as the truth: only the GiBUU hybrid is flagged, with
+    either covariance, in R02 and R06; NuWro comes closest of the others. The printed numbers of Sec. 4.1 and of the records document."""
+    t = {x["name"]: x for x in v2rec("gen139")["truths"]}
+    out = {"mnvtune_v1": None, "genie_cv": None, "genie_mec": "genie_mec", "nuwro_cv": "nuwro", "gibuu_cv": "gibuu"}
+    g = {(n, x["matrix"], x["left_out"]): x for n in t for x in t[n]["grades"]}
+    if set(t) != set(out) or any(len(x["z"]) != 16 or x["ndf"] != 16 for x in g.values()):
+        return False
+    test = {(n, m): g[n, m, o] for n, o in out.items() for m in ("without", "with")}
+    over = {k: [f"R{i:02d}" for i, z in enumerate(x["z"]) if abs(z) > 2] for k, x in test.items()}
+    if any((x["verdict"] == "exceeds") != (k[0] == "gibuu_cv") or (x["probability"] < 0.01 or bool(over[k])) != (k[0] == "gibuu_cv") for k, x in test.items()):
+        return False
+    if max(abs(z) for m in ("without", "with") for z in test["mnvtune_v1", m]["z"]) > 0.01:   # the prior, tested a second time
+        return False
+    a, b, full = test["gibuu_cv", "without"], test["gibuu_cv", "with"], g["gibuu_cv", "with", None]
+    cells = {c["name"]: c["mean"] for c in t["gibuu_cv"]["cells"]}
+    n = test["nuwro_cv", "without"]
+    top = max(range(16), key=lambda i: abs(n["z"][i]))
+    return (over["gibuu_cv", "without"] == over["gibuu_cv", "with"] == ["R02", "R06"]
+            and (f"{100 * cells['R02']:.0f}", f"{100 * cells['R06']:.0f}", f"{full['z'][2]:.1f}", f"{full['z'][6]:.1f}") == ("36", "27", "2.6", "3.7")
+            and (f"{a['chi2']:.1f}", f"{a['probability']:.1e}", f"{b['chi2']:.1f}", f"{b['probability']:.1e}") == ("231.1", "3.9e-40", "109.2", "6.2e-16")
+            and [f"{x['z'][i]:.2f}" for i in (2, 6) for x in (a, b)] == ["4.22", "3.91", "4.47", "3.84"]
+            and n["probability"] == min(x["probability"] for k, x in test.items() if k[0] != "gibuu_cv") and (f"{n['probability']:.3f}", top, f"{abs(n['z'][top]):.2f}") == ("0.024", 7, "1.27"))
+
+
 def _hidden_dpt() -> bool:
     """The resolution test: a Gaussian bump in reconstructed minus true pT, centered at 0.10 GeV/c, with peak weight increases A,
     and the median absolute residual for each. The study's status file is the only record of the three residuals."""
@@ -8158,7 +8177,7 @@ FOLD_CLAIMS = (
     ("BIAS-7c App. A.3: the rule for the outlines", "appD_reproducibility.tex",
      "The outlines in Figs.~\\ref{fig:q3excess} and~\\ref{fig:eavailWexcess} use this count. We chose their rule after seeing the results as well, and by the count fixed beforehand no bin would be outlined.", _bias_first_none),
     ("BIAS-8 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
-     "In the prior, the change of mass alters the bins of the hadronic spectra by at most about $5\\%$, or about $0.4$ times their uncertainty.", _bias_prior),
+     "In the prior, this change moves the bins of the hadronic spectra by at most about $5\\%$, or $0.4$ times their uncertainty.", _bias_prior),
     ("BIAS-9 App. A.5: the feature injected in pT, against the records document's own row (text with text: no result file with these numbers is known)", "appD_reproducibility.tex",
      "In the bins where it is largest, the Gaussian feature changes the cross section by $17.2\\%$ (root mean square), and the residual there is $1.69\\%$.", _gauss_pt),
     ("HCOV-1 Sec. 5.2: the joint regions and the single bins of the two-dimensional spectra (readout.json.txt, bins.tsv)", "sec5_xsec.tex",
@@ -8205,12 +8224,13 @@ FOLD_CLAIMS = (
      "In the reported version, the largest bias is $\\fvval{tilt139-max-pct}\\%$ (R15), or \\fvval{tilt139-max-z} times the reported uncertainty.", _tilt139),
     ("TILT-3 the largest bias at the tilt, generated: 13.0%", "values_note.tex", "\\@namedef{fv@tilt139-max-pct}{13.0}", _tilt139),
     ("TILT-4 the same in reported uncertainties, generated: 1.5", "values_note.tex", "\\@namedef{fv@tilt139-max-z}{1.5}", _tilt139),
-    ("TILT-5 Sec. 4: three tests with hadronic observables used the reported pion mass (the same record, and row W-139's)", "sec4_closure.tex",
-     "three do the same: the sixteen cells with the prior and with the $q_3$ tilt as the truth, and the feature injected in $W$", _tilt139),
+    ("TILT-5 Sec. 4: the tests with hadronic observables that used the reported pion mass (the same record, and row W-139's)", "sec4_closure.tex",
+     "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or another generator's cross section as the truth, and the test with a feature injected in $W$ (Sec.~\\ref{sec:higher-dimensional-closure}).", lambda: _tilt139() and _gen139()),
     ("TILT-6 App. A.5: the prior as the truth, at most 0.01 of the uncertainty in every cell, generated", "values_note.tex", "\\@namedef{fv@nominal139-max-z}{0.01}", _tilt139),
     ("TILT-7 records: the two truths at 139.57 MeV (the same record)", "records_noteapp_supplementary.tex",
-     "With the prior as the truth, the largest $|z|$ is 0.01 under either covariance. The $q_3$ tilt gives $\\chi^2=57.0$, $p=1.7\\times10^{-6}$ and a largest $|z|$ of 1.57 under the uninflated covariance, "
-     "and $\\chi^2=22.9$, $p=0.12$ and 1.50 under the reported one.", _tilt139),
+     "With the prior as the truth, which we tested twice, the largest $|z|$ is 0.01 or less in each test and under either covariance. The $q_3$ tilt gives $\\chi^2=57.0$, $p=1.7\\times10^{-6}$ and a largest $|z|$ of 1.57 under the uninflated covariance, "
+     "and $\\chi^2=22.9$, $p=0.12$ and 1.50 under the reported one.", lambda: _tilt139() and _gen139()),
+    ("GEN-4 records: the four generators at 139.57 MeV (the same file)", "records_noteapp_supplementary.tex", "The GiBUU hybrid is flagged under both. With GiBUU left out of the model-spread term, it gives $\\chi^2=231.1$, $p=3.9\\times10^{-40}$ under the uninflated covariance and $\\chi^2=109.2$, $p=6.2\\times10^{-16}$ under the reported one, with $|z|>\\fvval{trig-z}$ in R02 (4.22, 3.91) and R06 (4.47, 3.84). NuWro and GENIE with and without MEC stay within the criteria under both. The closest is NuWro, with $p=0.024$ and a largest $|z|$ of 1.27 (R07) under the uninflated covariance.", _gen139),
     ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
     ("E3b Sec. 4.1: the largest mean difference in the sixteen cells, 0.09% (App. A.5's number, which row E3 reads from the record)", "sec4_closure.tex",
@@ -9734,7 +9754,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("ITER-3", "records_r02_method.tex", "removes 4 to 7\\% of it, against 22", "removes 22\\% of it, against 7"),
             ("TILT-2", S4, "In both versions, it is flagged only with the uninflated", "In both versions, it is not flagged with the uninflated"), ("TILT-2", S4, "(R15), or", "(R02), or"),
             ("TILT-3", "values_note.tex", "{fv@tilt139-max-pct}{13.0}", "{fv@tilt139-max-pct}{3.0}"), ("TILT-4", "values_note.tex", "{fv@tilt139-max-z}{1.5}", "{fv@tilt139-max-z}{0.5}"),
-            ("TILT-5", S4, "three do the same: the sixteen cells with the prior and with the $q_3$ tilt", "three do the same: the sixteen cells with the prior and with GiBUU"),
+            ("TILT-5", S4, "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or", "So do all tests, those with the prior, the $q_3$ tilt, or"),
+            ("GEN-4", "records_noteapp_supplementary.tex", "$p=0.024$ and a largest", "$p=0.24$ and a largest"),
             ("TILT-6", "values_note.tex", "{fv@nominal139-max-z}{0.01}", "{fv@nominal139-max-z}{0.10}"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
@@ -9834,6 +9855,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-2", "tilt139", lambda d: {**d, "truths": [d["truths"][0], {**d["truths"][1], "grades": [{**x, "probability": 0.001, "verdict": "exceeds"} if x["matrix"] == "with" else x
                                                              for x in d["truths"][1]["grades"]]}]}, "the tilt is flagged with the reported covariance too"),
             ("TILT-6", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "grades": [{**x, "z": [0.05, *x["z"][1:]]} for x in d["truths"][0]["grades"]]}, d["truths"][1]]}, "a cell of the prior 0.05 off"),
+            ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "verdict": "exceeds", "probability": 0.004} for y in x["grades"]]} if x["name"] == "nuwro_cv" else x for x in d["truths"]]}, "NuWro is flagged too"),
+            ("TILT-7", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [0.02, *y["z"][1:]]} for y in x["grades"]]} if x["name"] == "mnvtune_v1" else x for x in d["truths"]]}, "the prior's second test 0.02 off"),
+            ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [*y["z"][:9], 2.5, *y["z"][10:]]} for y in x["grades"]]} if x["name"] == "gibuu_cv" else x for x in d["truths"]]}, "a third cell beyond the limit"),
             ("FOLD-34", "projection", q3_rise, "a clear rise with q3"),
             ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
             ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),
@@ -11210,7 +11234,6 @@ def self_test() -> int:
             ("Sec. 4.3 (E2): residual 0.180", i_w, "sec4_closure.tex", "the residual is 0.179 of", "the residual is 0.180 of"),
             ("Sec. 4.3 (E2): seeds to 0.181", i_w, "sec4_closure.tex", "give 0.179 to 0.180, and", "give 0.179 to 0.181, and"),
             ("Sec. 4.3 (E2): 0.179 at 135 MeV", i_w, "sec4_closure.tex", "\\SI{135}{MeV} gave 0.180.", "\\SI{135}{MeV} gave 0.179."),
-            ("Sec. 4 (W masses): no residual at either mass", i_m, "sec4_closure.tex", "it leaves the same residual in the $W$ spectrum", "it leaves no residual in the $W$ spectrum"),
             ("Sec. 4.3 (E2): limit 0.25", i_w, "sec4_closure.tex", "feature, within the limit of 0.20.", "feature, within the limit of 0.25."),
             ("App. A.5 (E3): 3.5 standard errors", i_c, "appD_reproducibility.tex", "beyond 3.6 standard errors)",
              "beyond 3.5 standard errors)"),
