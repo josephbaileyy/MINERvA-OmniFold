@@ -21,7 +21,7 @@
 21 FOUND 'F.spectra(nominal * x), s, base)' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
 22 FOUND 'two.over_prior(two.truth(changed))[muons]' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
 23 FOUND 'm * x[muons], m * truth, m) for' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: 3 != 0
-47 faults: not found []; 91 s
+52 faults: not found []; 81 s
 24 FOUND '        del out["results"] ' FAIL: test_each_control_stops_the_result (__main__.Run.test_each_control_stops_the_result) [unchanged data come back] | AssertionError: Tuples differ:
 25 FOUND 'rec.get("pass") is not True or ' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: Tuples differ: (3, False) != (3, True)
 26 FOUND 'rec.get("what") != "run" or ' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: Tuples differ: (3, False) != (3, True)
@@ -33,17 +33,22 @@
 32 FOUND 'for k, x in two.unfold(f).items()}' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 0.0033904591271445295 != 0.0038201135213206117 within 8 places 
 33 FOUND 'm = self.ibu.ok & (self.t < 0)' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
 34 FOUND 'm = self.ibu.ok & (self.t < 0)' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
-35 FOUND '        F.write(a.out, head | res) ' FAIL: test_a_failed_write_leaves_no_output (__main__.Run.test_a_failed_write_leaves_no_output) [STOP ValueError] | AssertionError: Tuples differ: (3, 
-36 FOUND '        F.write(a.out, head | res) ' FAIL: test_a_failed_write_leaves_no_output (__main__.Run.test_a_failed_write_leaves_no_output) [STOP ValueError] | AssertionError: Tuples differ: (0, 
-37 FOUND 'float(self.w_reco[self.ibu.ok].sum()), ' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
-38 FOUND '(w * np.abs(np.asarray(f)[m] - 1)).sum()' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
-39 FOUND '"mean_change": change / float(w.sum()) ' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
-40 FOUND '"product": change / every}' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
-41 FOUND 'five.outside(f), ' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 
-42 FOUND '.items() if s != own]' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'pT', 'spectrum': 'pT', 'value': 0.9, 'b
-43 FOUND 'key=lambda x: abs(x["value"]))' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'pT', 'spectrum': 'q3', 'value': 0.05, '
-44 FOUND '"Eavail": "eavail", "q3": "q3"}' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'W', 'spectrum': 'pT', 'value': 0.8, 'bi
-45 FOUND '"Eavail": "eavail", "q3": "q3"}' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5':[28 chars]m': 'eavail', 'value': 0.9, 'bin': [1]},
-46 FOUND 'for s, v in results[name]["IBU5"][k]' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5':[76 chars]st': 'Eavail', 'spectrum': 'W', 'value':
-47 FOUND '        out["IBU5_largest_elsewhere"] = elsewhere(out["resul' FAIL: test_a_failed_write_leaves_no_output (__main__.Run.test_a_failed_write_leaves_no_output) [STOP ValueError] | AssertionError: Tuples differ: (0, 
-47 faults: not found []; 85 s
+35 FOUND 'for m in ("IBU5", "IBU2") if not' FAIL: test_each_ibu_must_give_the_truth_back (__main__.Run.test_each_ibu_must_give_the_truth_back) [IBU2] | AssertionError: 0 != 3 : run: PASS
+36 FOUND 'for m in ("IBU5", "IBU2") if not' FAIL: test_each_ibu_must_give_the_truth_back (__main__.Run.test_each_ibu_must_give_the_truth_back) [IBU5] | AssertionError: 0 != 3 : run: PASS
+37 FOUND '    F.L.check_edges(F.AXES, d["edges"])\n' FAIL: test_other_bin_edges_stop_the_run (__main__.Run.test_other_bin_edges_stop_the_run) | AssertionError: Tuples differ: (0, True) != (3, False)
+38 FOUND 'apart[name] = max(relative(' FAIL: test_the_same_truth (__main__.Compare.test_the_same_truth) | AssertionError: Tuples differ: (3, False) != (3, True)
+39 FOUND 'return float(np.max(np.abs(mine - theirs)) / np.max(theirs))' FAIL: test_the_data_control_is_the_largest_difference (__main__.Run.test_the_data_control_is_the_largest_difference) | AssertionError: 2.5307742059106
+40 FOUND '        F.write(a.out, head | res) ' FAIL: test_a_failed_write_leaves_no_output (__main__.Run.test_a_failed_write_leaves_no_output) [STOP ValueError] | AssertionError: Tuples differ: (3, 
+41 FOUND '        F.write(a.out, head | res) ' FAIL: test_a_failed_write_leaves_no_output (__main__.Run.test_a_failed_write_leaves_no_output) [STOP ValueError] | AssertionError: Tuples differ: (0, 
+42 FOUND 'float(self.w_reco[self.ibu.ok].sum()), ' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+43 FOUND '(w * np.abs(np.asarray(f)[m] - 1)).sum()' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+44 FOUND '"mean_change": change / float(w.sum()) ' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+45 FOUND '"product": change / every}' FAIL: test_changes_up_and_down_do_not_cancel (__main__.Run.test_changes_up_and_down_do_not_cancel) | AssertionError: 
+46 FOUND 'five.outside(f), ' FAIL: test_every_number_again (__main__.Run.test_every_number_again) | AssertionError: 
+47 FOUND '.items() if s != own]' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'pT', 'spectrum': 'pT', 'value': 0.9, 'b
+48 FOUND 'key=lambda x: abs(x["value"]))' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'pT', 'spectrum': 'q3', 'value': 0.05, '
+49 FOUND '"Eavail": "eavail", "q3": "q3"}' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5': {'test': 'W', 'spectrum': 'pT', 'value': 0.8, 'bi
+50 FOUND '"Eavail": "eavail", "q3": "q3"}' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5':[28 chars]m': 'eavail', 'value': 0.9, 'bin': [1]},
+51 FOUND 'for s, v in results[name]["IBU5"][k]' FAIL: test_the_largest_elsewhere (__main__.Small.test_the_largest_elsewhere) | AssertionError: {'5':[76 chars]st': 'Eavail', 'spectrum': 'W', 'value':
+52 FOUND '        out["IBU5_largest_elsewhere"] = elsewhere(out["resul' FAIL: test_a_failed_write_leaves_no_output (__main__.Run.test_a_failed_write_leaves_no_output) [STOP ValueError] | AssertionError: Tuples differ: (0, 
+52 faults: not found []; 112 s

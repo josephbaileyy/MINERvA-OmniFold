@@ -172,6 +172,32 @@ class Run(Case):
             with self.subTest(words), patch:
                 self.stopped(words)
 
+    def test_each_ibu_must_give_the_truth_back(self):
+        for n, name in ((65856, "IBU5"), (224, "IBU2")):
+            with self.subTest(name), mock.patch.object(I.IBU, "identity", lambda ibu, _: 2e-9 if ibu.n == n else 0.0):
+                self.stopped(f"^run: STOP {name}: unchanged data come back 2.00e-09 off\n$")
+
+    def test_other_bin_edges_stop_the_run(self):
+        z = dict(np.load(self.npz, allow_pickle=True))
+        z["edges_3"] = z["edges_3"] * np.where(np.arange(len(z["edges_3"])) == 2, 1.001, 1)
+        np.savez(self.npz, **z)
+        with mock.patch.dict(F.SHA, {"npz": F.L.sha256_path(self.npz)}):
+            rc, said = self.run_it()
+        self.assertEqual((rc, self.mine.exists()), (3, False), said)
+        self.assertRegex(said, "edges")
+
+    def test_the_data_control_is_the_largest_difference(self):
+        ev = self.ev | {"edges": E}
+        f = F.factor("pT", ev)[0]
+        exp = F.simulated("pT", ev, f)[0]
+        for axes in (5, 2):
+            ibu = M.Method(ev, axes)
+            self.assertLess(ibu.data_apart(exp, f), 1e-12)
+            c = np.array(exp["obs_counts"], float)
+            full = np.bincount(flat(np.asarray(exp["obs"]), E[:axes]), c, ibu.n).max()
+            c[[3, 900]] += [3e-9 * full, -2e-9 * full]                            # the mean over the bins stays far below the limit
+            self.assertAlmostEqual(ibu.data_apart(exp | {"obs_counts": c}, f) / 3e-9, 1, places=4)
+
     def test_wrong_files_and_code(self):
         for words, patch in {"sha256 .*, not 0000": mock.patch.dict(F.SHA, {"npz": "0" * 64}),
                              "not the declared code: nd-unfolding/xsec_nd.py": mock.patch.dict(F.CODE, {"nd-unfolding/xsec_nd.py": "0" * 64}),
@@ -226,6 +252,18 @@ class Compare(Case):
         rc, said = self.ibu("compare", "--mine", self.mine, "--products", self.out, "--out", self.d / "c3.json")
         self.assertEqual(rc, 3)
         self.assertRegex(said, "^compare: STOP q3: the true cross sections differ by [^;]*$")
+        z = dict(np.load(self.out / "pT.npz"))                                   # moved between two q3 bins only: every other spectrum stays
+        v, x = F.volume().ravel(), z["xtrue_flat"]
+        a = int(np.argmax(x))
+        i = list(np.unravel_index(a, F.volume().shape))
+        i[3] += 1 if i[3] == 0 else -1
+        b = int(np.ravel_multi_index(i, F.volume().shape))
+        moved = 1e-3 * x[a]
+        x[a] -= moved
+        x[b] += moved * v[a] / v[b]
+        np.savez(self.out / "pT.npz", **z)
+        rc, said = self.ibu("compare", "--mine", self.mine, "--products", self.out, "--out", self.d / "c4.json")
+        self.assertEqual((rc, "pT: the true cross sections differ by" in said), (3, True), said)
         rec = json.loads(self.mine.read_text())
         for k, change in enumerate(({"pass": False}, {"what": "compare"}, {"code_sha256": {}})):
             (self.d / "bad.json").write_text(json.dumps(rec | change))
