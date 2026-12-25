@@ -116,6 +116,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
         "The coverage test at 139.57 (login route, CPU and GPU jobs)",
+    # 2026-12-24, ens-build: five files that exist on one machine only, to the project folder (the director, 2026-12-24)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227":
+        "Five files to the project folder (login route, one login step)",
     # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
         "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",

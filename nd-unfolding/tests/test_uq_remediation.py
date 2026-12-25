@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 138}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 139}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3818,7 +3818,9 @@ class SubstitutionFenceS1(unittest.TestCase):
         # and OUT-OF-SCOPE (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 136 -> 137.
         # 345 -> 346 on 2026-12-24: the starting-normalization test (prior-norm-20261223/DECLARATION.md) added prior_norm/sbatch_pn.sh, reviewed and OUT-OF-SCOPE
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 137 -> 138.
-        self.assertEqual(len(neither), 346,
+        # 346 -> 347 on 2026-12-24: the four loop tests (declaration 89884156) added loop_tests/sbatch_lp.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 138 -> 139.
+        self.assertEqual(len(neither), 347,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3889,12 +3891,14 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      (the own check of the rule for replacing the method; row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-24: prior_norm/sbatch_pn.sh
         #                      (the starting-normalization test; row in tests/s1_neither_inventory.tsv)
-        #     = 366
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-24: loop_tests/sbatch_lp.sh
+        #                      (the four loop tests; row in tests/s1_neither_inventory.tsv)
+        #     = 367
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 16
+        CLASSIFIED_AFTER_A4C = 17
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,

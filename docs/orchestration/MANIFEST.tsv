@@ -391,6 +391,7 @@ docs/orchestration/DECISION-20261223-joseph-abstract-intro-v2.md	tracked	LIVE	do
 docs/orchestration/DECISION-20261223-joseph-fig10-nuwro-ch.md	tracked	LIVE	document		20261223	open		route-only	no
 docs/orchestration/DECISION-20261223-joseph-shorter-text.md	tracked	LIVE	document		20261223	open		route-only	no
 docs/orchestration/DECISION-20261224-joseph-comments-hidden-in-release.md	tracked	LIVE	document		20261224	open		route-only	no
+docs/orchestration/DECISION-20261224-joseph-sec2-scale-factor.md	tracked	LIVE	document		20261224	open		route-only	no
 docs/orchestration/DECISION-20261224-same-rules-for-all-models.md	tracked	LIVE	document		20261224	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
@@ -1757,6 +1758,7 @@ docs/orchestration/state/2d-closeout/covfix-20261122/p0/run/stdout.txt	tracked	M
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/AGY-READ-A2.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/DESIGN-D3PRIME-II.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/FOLLOWUPS.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/covfix-20261122/pg/OLD-SESSION-CHECK-20261225.md	tracked	MACHINE	state-artifact	2d-closeout	20261225	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/PLAN-REHEARSAL.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/PLAN-SLOT1-PROBE.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/pg/REHEARSAL-CHECKLIST.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -11170,6 +11172,10 @@ docs/orchestration/state/ibu-chi2-20261123/xsfix/mutants.out	tracked	MACHINE	sta
 docs/orchestration/state/ibu-chi2-20261123/xsfix/mutants.py	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/xsfix/run_mutants.sh	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
 docs/orchestration/state/ibu-chi2-20261123/xsfix/tests.log	tracked	MACHINE	state-artifact	ibu-chi2-20261123		generated		exact-path-only	yes
+docs/orchestration/state/ibu-features139-20261224/BOUND.md	tracked	MACHINE	state-artifact	ibu-features139-20261224		generated		exact-path-only	yes
+docs/orchestration/state/ibu-features139-20261224/IBU-WORDS.md	tracked	MACHINE	state-artifact	ibu-features139-20261224		generated		exact-path-only	yes
+docs/orchestration/state/ibu-features139-20261224/RULES.md	tracked	MACHINE	state-artifact	ibu-features139-20261224		generated		exact-path-only	yes
+docs/orchestration/state/ibu-features139-20261224/mutants.txt	tracked	MACHINE	state-artifact	ibu-features139-20261224		generated		exact-path-only	yes
 docs/orchestration/state/ibu-limits-bc-20261224/RESULT-B139.md	tracked	MACHINE	state-artifact	ibu-limits-bc-20261224		generated		exact-path-only	yes
 docs/orchestration/state/ibu-limits-bc-20261224/RESULT.md	tracked	MACHINE	state-artifact	ibu-limits-bc-20261224		generated		exact-path-only	yes
 docs/orchestration/state/ibu-limits-bc-20261224/RULES-B139.md	tracked	MACHINE	state-artifact	ibu-limits-bc-20261224		generated		exact-path-only	yes
@@ -11252,6 +11258,32 @@ docs/orchestration/state/inelastic-high-region-20261011/review/rev1.py	tracked	M
 docs/orchestration/state/inelastic-high-region-20261011/review/rev2.py	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		generated		exact-path-only	yes
 docs/orchestration/state/inelastic-high-region-20261011/review/rev3.py	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		generated		exact-path-only	yes
 docs/orchestration/state/inelastic-high-region-20261011/review/rev4.py	tracked	MACHINE	state-artifact	inelastic-high-region-20261011		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/B1-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/B1-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/BIN-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/C1-NOTE-BEFORE-COUNTS.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/C1-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/C1-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/I1-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/I23-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/I23-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/ITER-CHECK-RESULT.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/ITER-CHECK-RULES.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/README.md	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/b1-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/b1.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/bins-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/bins.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/c1-control.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/c1-counts.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/find_c.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/i2-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/i23.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/i3-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/iter-check-1.json.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/iter_check.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/test_find_c.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/test_i23.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/k0r2-bootstrap-array-active-57527866.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/k0r2-combine-job-active-57527875.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
 docs/orchestration/state/k0r2-detector-array-active-57527870.json	tracked	MACHINE	state-artifact			generated		exact-path-only	yes
@@ -16143,6 +16175,10 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/coverage.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/mutation.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-fallback-20261224/mutation.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-fallback-20261224/mutation_tie_check.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-fallback-20261224/tests_readout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-fallback-20261224/tests_whole.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-roots-20261223/mutation.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-roots-20261223/tests_entry.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-readout-code/receipts-roots-20261223/tests_readout.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -16617,6 +16653,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/stop-test-read3-blocker.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_reprice_t0_full.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/FORM-READOUT.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/FORM-REST.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/FORM-ROWLOGS.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t1-fleet-20261220/GO-FORM.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -20798,6 +20835,11 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/tables/stage.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/test_tapestage.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/connect_upload.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/mk_upload.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/tests/test_upload.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/upload.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/INPUTS-T139.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tunes139-20261222/connect_tunes139.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -45989,6 +46031,9 @@ docs/orchestration/state/v2-20261130/closure139-20261222/nominal-153-result-2026
 docs/orchestration/state/v2-20261130/closure139-20261222/nominal-153-result-20261223/result.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/nominal-result-20261223/result.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/closure139-20261222/nominal-result-20261223/result.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/closure139-20261222/prior-tilt-result-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-CODE-DESIGN.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md	tracked	LIVE	state-artifact	v2-20261130		open		route-only	no
 docs/orchestration/state/v2-20261130/eavail139/admission-2a/ADMISSION-2A.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -50367,6 +50412,13 @@ docs/orchestration/state/v2-20261130/joint139-20261223/frozen/GO-JOINT139-R.txt	
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/V.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/pilot-design.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/r-factors.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts.sha256	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_cv.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_mec.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-gibuu_cv.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-mnvtune_v1.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-nuwro_cv.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139-control.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -50442,6 +50494,11 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after-result-1.tx
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after-thin-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after_result.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/after_thin.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/binned-ibu/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/binned-ibu/RESULT.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/binned-ibu/RULES.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/binned-ibu/extract.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/binned-ibu/ibu-2d.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/cover.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -50463,6 +50520,9 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share_below08.py	
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig11-label-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig11-label-20261224/drop_label.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/note-fig11-label-20261224/muon_four_way_ratio.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/fig2_heatmaps_data.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig2-139-20261223/figs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -50532,6 +50592,7 @@ docs/orchestration/state/v2-20261130/sec2-merge139-20261223/run.txt	tracked	MACH
 docs/orchestration/state/v2-20261130/sec2-merge139-20261223/sec2_merge_139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/ENTRY-FULL.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/step1-range-20261224/RESULT-count.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/RESULT-runs.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/RESULT-sensitivity.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/RULES-2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
