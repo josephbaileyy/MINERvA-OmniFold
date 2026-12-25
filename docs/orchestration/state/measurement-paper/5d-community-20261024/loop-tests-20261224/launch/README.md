@@ -22,7 +22,7 @@ The rules of the tests are in their declaration, sha256 `89884156b7b750d6241990b
 | `files.txt`, `inputs.txt`, `fence.txt` | the 58 files of the clone; the six inputs; job names that must not be queued or running |
 | `mk_loop.py` | writes `code.sha256`, `submit_remote.sh`, `submit_rest.sh`, `connect_loop_first.sh` and `connect_loop_rest.sh` |
 
-- **`C` in `submit_head.sh` is the merge commit of #2936**, which put the reviewed code on main. If `C` or the tests change, `submit_tail.sh` needs their numbers; `test_the_constants` compares all six numbers with commit `C`.
+- **`C` in `submit_head.sh` is the first of #2943's commits of 25 December,** with the code of #2936 and the exception in control 5 (`../README.md`). It reaches main when #2943 is merged. If `C` or the tests change, `submit_tail.sh` needs their numbers; `test_the_constants` compares all six numbers with commit `C`.
 - **The old cluster file** isn't in `inputs.txt`. Only test D needs it. The login step prints its size, or that it is missing, and goes on. The job checks its sha256, and without it only test D stops.
 - **Scratch, upper limits for each job.** The first submit asks for the room of all three, each later one for the last two together. The first job's sizes must confirm the figures.
 
