@@ -16,4 +16,9 @@ Each test can only rule its change out. Simulated truths only.
 - `basis/linear_average.py` comes along because the declaration cites it. It reads one committed file, `../fd/receipts-prr/read/cluster/readout.json`.
 - `basis/prr_w.py` is the hub's script with its two input files as arguments and pinned; the output is the same.
 
+**Record, 25 December 2026, before any run: one exception in control 5, allowed by the director.** At the unchanged simulation the true weights are all 1, so the last fit has nothing to learn, and LightGBM stops after one empty tree.
+- **Where:** only runs with true weights at the unchanged simulation whose last fit uses trees (`opS`, `opL`, `opR`, `opC`), and only if every weight is exactly 1.
+- **What:** any number from 1 tree to the declared one is accepted. The limit on the leaves stays. In every round the last fit's answer must equal the starting simulation to 1e-12.
+- Everywhere else the exact number of trees stays. The declaration's text is unchanged.
+
 The code is in `nd-unfolding/loop_tests/`, that of note 2 in `nd-unfolding/w_first_fit/`.

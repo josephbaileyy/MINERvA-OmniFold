@@ -8,8 +8,8 @@
 # read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
 # product is opened here. Derived from the missed-event test's launch-rest/submit_remote.sh.
 P=/pscratch/sd/j/josephrb
-C=8f7a23d39decd34a216442ae0a1252513b182d23         # the clone's commit, as in the first job
-CODE_SHA=a3527a02c69c66acd7cc1104892a9eb5f192dc69db50b989416a1059bbe55a87   # code.sha256, which the first job's submit left in PW
+C=0b3b4b55e62a881079455f7b4001a5053a36a2dd         # the clone's commit, as in the first job
+CODE_SHA=6791c3d7a4c34afbc2c394c4109ccfc25691f71337c2547acf06e1e6c1457e1e   # code.sha256, which the first job's submit left in PW
 FENCE_SHA=5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  # fence.txt, likewise: the job reads it in PW/run
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"
