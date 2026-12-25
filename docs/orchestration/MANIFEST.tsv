@@ -50398,6 +50398,11 @@ docs/orchestration/state/v2-20261130/joint139-20261223/frozen/V.npz	tracked	MACH
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/pilot-design.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/r-factors.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts.sha256	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_cv.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_mec.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-gibuu_cv.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-mnvtune_v1.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-nuwro_cv.npz	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139-control.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
