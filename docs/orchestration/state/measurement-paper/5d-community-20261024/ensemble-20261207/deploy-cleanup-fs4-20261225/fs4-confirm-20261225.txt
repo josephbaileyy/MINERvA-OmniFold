@@ -1,0 +1,10 @@
+The owner's word on /pscratch/sd/j/josephrb/fs4-20261210b-deploy: it may go.
+
+fs4-readout to cov2d, 2026-12-25: "fs4-20261210b-deploy: FINISHED, nothing reads it."
+
+From the same answer, as cov2d passed it on to ibu-chi that day:
+- fs4-readout checked the scripts on main at d29e6baa and the open packages #2942, #2906 and #2230: none reads the folder. The only
+  script on main that uses it is T0's old launch, which is finished.
+- It expects a plain clone of c235a9d1 with at most Python cache files besides it. It hasn't looked into the folder at NERSC that day.
+- If anything else shows up: stop, and send the names to fs4-readout and cov2d.
+- /pscratch/sd/j/josephrb/fs4-20261210b, without "-deploy", must stay. T1's second readout needs it on 27 or 28 December.
