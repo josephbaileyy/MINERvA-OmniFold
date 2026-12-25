@@ -96,7 +96,7 @@ def cells(dp: dict, old: dict) -> dict:
 
 
 def closure(d: dict) -> dict:
-    """Sec. 4.1 and App. A.5: the tilt's largest bias, in percent and in reported uncertainties, and the largest |z| with the prior as the truth.
+    """Sec. 4.1 and App. A.5: the tilt's largest bias, in percent and in reported uncertainties.
     The sentences also say that the tilt is flagged with the uninflated covariance only, and that its largest bias is in R15."""
     t = {x["name"]: x for x in d["truths"]}
     z = {(n, g["matrix"]): g for n in t for g in t[n]["grades"] if g["left_out"] is None}
@@ -105,8 +105,7 @@ def closure(d: dict) -> dict:
     top = max(range(16), key=lambda i: abs(t["tilt"]["cells"][i]["mean"]))
     assert CELLS[top] == "R15" and all(max(range(16), key=lambda i: abs(z["tilt", m]["z"][i])) == top for m in ("with", "without")), "the tilt's largest bias is not R15's"
     assert (z["tilt", "without"]["verdict"], z["tilt", "with"]["verdict"]) == ("exceeds", "within"), "the tilt is not flagged with the uninflated covariance only"
-    return {"tilt139-max-pct": f"{100 * abs(t['tilt']['cells'][top]['mean']):.1f}", "tilt139-max-z": f"{abs(z['tilt', 'with']['z'][top]):.1f}",
-            "nominal139-max-z": f"{math.ceil(100 * max(map(abs, z['nominal', 'with']['z']))) / 100:.2f}"}
+    return {"tilt139-max-pct": f"{100 * abs(t['tilt']['cells'][top]['mean']):.1f}", "tilt139-max-z": f"{abs(z['tilt', 'with']['z'][top]):.1f}"}
 
 
 def note_values(root: Path = ROOT, pins: dict | None = None, projection: dict | None = None) -> dict:
@@ -197,7 +196,7 @@ def self_test() -> int:
         plant(bad)
         refused(what, lambda: cells(bad, dp))
 
-    say(closure(made_up_closure()) == {"tilt139-max-pct": "12.3", "tilt139-max-z": "1.3", "nominal139-max-z": "0.02"}, "the closure values: rounded, the bound rounded up")
+    say(closure(made_up_closure()) == {"tilt139-max-pct": "12.3", "tilt139-max-z": "1.3"}, "the closure values: rounded")
     for what, plant in (("a larger bias in another cell", lambda x: x["truths"][1]["cells"][3].update(mean=0.2)), ("a larger z in another cell", lambda x: x["truths"][1]["grades"][1]["z"].__setitem__(4, 2.0)),
                         ("a tilt also flagged with the reported covariance", lambda x: x["truths"][1]["grades"][1].update(verdict="exceeds")),
                         ("a tilt that is not flagged", lambda x: x["truths"][1]["grades"][0].update(verdict="within")), ("a missing covariance", lambda x: x["truths"][0]["grades"].pop())):

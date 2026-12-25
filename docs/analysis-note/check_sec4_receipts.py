@@ -4220,11 +4220,11 @@ READABILITY_CLAIMS = [
      "set for them.", _w_peak),
     # Re-bound 2026-12-23 (version 2, #2768): the reported version's own nominal test. The words are tier3-design's and the
     # director's; the three printed numbers are read from the sentence and compared with the sixteen cells' record.
-    ("App. A.5 (E3): at 139.57 MeV the sixteen cells meet the closure criterion, no mean residual beyond 3.6 standard errors, the "
-     "largest 0.09% at 2.9 (closure139 result.json f6cda105, n = 40)", "appD_reproducibility.tex",
+    ("Records (E3): at 139.57 MeV the sixteen cells meet the closure criterion, no mean residual beyond 3.6 standard errors, the "
+     "largest 0.09% at 2.9 in R02 (closure139 result.json f6cda105, n = 40)", "records_noteapp_supplementary.tex",
      "The sixteen cells of the reported version, at \\SI{139.57}{MeV}, meet the closure criterion that we set in advance (no "
-     "mean residual beyond 3.6 standard errors) with the negative-weight background subtraction. The largest mean residual is "
-     "$0.09\\%$, at 2.9 standard errors.", lambda s: _nominal139(s)),
+     "mean residual beyond 3.6 standard errors) with the negative-weight background subtraction. Over 40 pseudo-experiments, the largest mean residual is "
+     "$0.09\\%$, at 2.9 standard errors (R02).", lambda s: _nominal139(s)),
     # 2026-12-23 (version 2): Sec. 3.2, Fig. 2 and Sec. 6 at 139.57 MeV. The words are tier3-design's (NOTE-SENTENCES-FIG2-139.md
     # 34afe1a4) and the director's. Their conditions are RULES.md's, section 2. The numbers are in CHECKS ("Sec. 3.2 (139.57 MeV)").
     ("Fig. 2 (139.57 MeV): the background causes the purity bias, less than a tenth of it is left without background "
@@ -4508,7 +4508,7 @@ def _nominal139_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """Sec. 4.3 (E3), version 2: each printed number, the version's name, and the record. Returns (caught, ok)."""
     import copy
     caught, ok = 0, True
-    f, lab = "appD_reproducibility.tex", next(r[0] for r in READABILITY_CLAIMS if r[0].startswith("App. A.5 (E3):"))
+    f, lab = "records_noteapp_supplementary.tex", next(r[0] for r in READABILITY_CLAIMS if r[0].startswith("Records (E3):"))
 
     def judge(what: str, fails: bool) -> None:
         nonlocal caught, ok
@@ -5359,9 +5359,9 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
-# 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 (literal:54). Was b222198d, 2585.
-CPUB_SHA = "84e487d1b85215415660ed9fdb2177c8b50e998225bb98122b7b195093a06c6a"
-CPUB_NSITES = 2589
+# 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
+CPUB_SHA = "6b58a0bf4259d981d885333e82d45f9fb8688d41ce9e7335ce63de66d4c799fd"
+CPUB_NSITES = 2587
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -6484,19 +6484,19 @@ def _rounding139() -> tuple[float, ...]:
             if good else (-1.0,) * 6)
 
 
-def _nominal139(s: dict[str, str], printed: str | None = None) -> bool:
-    """App. A.5 (E3): the limit, the largest mean residual in percent and that residual over its standard error, as printed, are
+def _nominal139(s: dict[str, str]) -> bool:
+    """Records (E3): the limit, the largest mean residual in percent and that residual over its standard error, as printed, are
     the ones the sixteen cells of CLOSURE-139's nominal result give, and by them no cell is beyond the limit."""
-    m = re.search(r"\(no mean residual beyond ([0-9.]+) standard errors\) with the negative-weight background subtraction\. The largest "
-                  r"mean residual is \$([0-9.]+)\\%\$, at ([0-9.]+) standard errors\.", text("appD_reproducibility.tex", s))
+    m = re.search(r"\(no mean residual beyond ([0-9.]+) standard errors\) with the negative-weight background subtraction\. Over 40 pseudo-experiments, the largest "
+                  r"mean residual is \$([0-9.]+)\\%\$, at ([0-9.]+) standard errors \(R02\)\.", text("records_noteapp_supplementary.tex", s))
     d = v2rec("closure")
     c = d["cells"]
-    if (not m or (printed is not None and m[2] != printed) or d["schema"] != "closure139-nominal/1" or d["n"] != 40 or [x["name"] for x in c] != [f"R{i:02d}" for i in range(16)]
+    if (not m or d["schema"] != "closure139-nominal/1" or d["n"] != 40 or [x["name"] for x in c] != [f"R{i:02d}" for i in range(16)]
             or not d["declaration_sha256"].startswith("534643a6ecf5b1cf")):
         return False
     t = [x["mean"] / x["standard_error"] for x in c]
     top = max(range(16), key=lambda i: abs(c[i]["mean"]))
-    return (all(abs(a - x["t"]) < 1e-9 for a, x in zip(t, c)) and max(map(abs, t)) <= d["limit"]
+    return (top == 2 and all(abs(a - x["t"]) < 1e-9 for a, x in zip(t, c)) and max(map(abs, t)) <= d["limit"]
             and d["verdict"] == "meets" and d["cells_that_miss"]["number"] == 0
             and m.groups() == (f"{d['limit']:.1f}", f"{100 * abs(c[top]['mean']):.2f}", f"{abs(t[top]):.1f}"))
 
@@ -7712,6 +7712,17 @@ def _iter_check() -> bool:
     return two == {"22"} and ratio(d["I2's runs"]["w3"]) >= 1 and len(full) == 5 and (f"{min(full):.0f}", f"{max(full):.0f}") == ("4", "7")
 
 
+def _prior139() -> bool:
+    """The sixteen cells at 139.57 MeV with the prior as the truth, against the reported uncertainty: 40 pseudo-experiments, every |z| below 0.01 and
+    the largest 0.008 in R01, probability 1.0, no limit for a bias reached."""
+    x = next(x for x in v2rec("tilt139")["truths"] if x["name"] == "nominal")
+    g = [y for y in x["grades"] if y["matrix"] == "with" and y["left_out"] is None]
+    if len(g) != 1 or len(g[0]["z"]) != 16 or x["B"] != 40:
+        return False
+    z = [abs(a) for a in g[0]["z"]]
+    return max(z) < 0.01 and z.index(max(z)) == 1 and f"{max(z):.3f}" == "0.008" and f"{g[0]['probability']:.1f}" == "1.0" and g[0]["verdict"] == "within"
+
+
 def _tilt139() -> bool:
     """The sixteen cells at 139.57 MeV with the prior and with the q3 tilt as the truth. The printed numbers, and what the sentences say: the
     tilt is flagged with the uninflated covariance only, by its probability only (no cell beyond 2), and its largest bias is in R15; the
@@ -8226,17 +8237,16 @@ FOLD_CLAIMS = (
     ("TILT-4 the same in reported uncertainties, generated: 1.5", "values_note.tex", "\\@namedef{fv@tilt139-max-z}{1.5}", _tilt139),
     ("TILT-5 Sec. 4: the tests with hadronic observables that used the reported pion mass (the same record, and row W-139's)", "sec4_closure.tex",
      "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or another generator's cross section as the truth, and the test with a feature injected in $W$ (Sec.~\\ref{sec:higher-dimensional-closure}).", lambda: _tilt139() and _gen139()),
-    ("TILT-6 App. A.5: the prior as the truth, at most 0.01 of the uncertainty in every cell, generated", "values_note.tex", "\\@namedef{fv@nominal139-max-z}{0.01}", _tilt139),
+    ("TILT-6 records: the prior as the truth against the reported uncertainty (the same record, truth nominal)", "records_noteapp_supplementary.tex",
+     "Compared with the reported uncertainty, every mean residual is small: the largest $|z|$ is 0.008 (R01). The limits for a bias, also set in advance, are $|z|>2$ in any cell or a $\\chi^2$ probability below 0.01. Neither is reached: the probability is 1.0.", _prior139),
     ("TILT-7 records: the two truths at 139.57 MeV (the same record)", "records_noteapp_supplementary.tex",
      "With the prior as the truth, which we tested twice, the largest $|z|$ is 0.01 or less in each test and under either covariance. The $q_3$ tilt gives $\\chi^2=57.0$, $p=1.7\\times10^{-6}$ and a largest $|z|$ of 1.57 under the uninflated covariance, "
      "and $\\chi^2=22.9$, $p=0.12$ and 1.50 under the reported one.", lambda: _tilt139() and _gen139()),
     ("GEN-4 records: the four generators at 139.57 MeV (the same file)", "records_noteapp_supplementary.tex", "The GiBUU hybrid is flagged under both. With GiBUU left out of the model-spread term, it gives $\\chi^2=231.1$, $p=3.9\\times10^{-40}$ under the uninflated covariance and $\\chi^2=109.2$, $p=6.2\\times10^{-16}$ under the reported one, with $|z|>\\fvval{trig-z}$ in R02 (4.22, 3.91) and R06 (4.47, 3.84). NuWro and GENIE with and without MEC stay within the criteria under both. The closest is NuWro, with $p=0.024$ and a largest $|z|$ of 1.27 (R07) under the uninflated covariance.", _gen139),
     ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
-    ("E3b Sec. 4.1: 40 pseudo-experiments, and every mean residual of the sixteen cells within 0.09%, unrounded (the record of row E3)", "sec4_closure.tex",
-     "Averaged over 40 pseudo-experiments, all sixteen reporting cells are within $0.09\\%$ of the truth (Appendix~\\ref{app:closure-checks}).",
-     lambda: _nominal139({"appD_reproducibility.tex": (HERE / "appD_reproducibility.tex").read_text()}, "0.09")
-     and v2rec("closure")["n"] == 40 and max(abs(c["mean"]) for c in v2rec("closure")["cells"]) <= 0.0009),
+    ("E3b Sec. 4.1: 40 pseudo-experiments, and every cell within one hundredth of its reported uncertainty (prior-tilt's result.json)", "sec4_closure.tex",
+     "Averaged over 40 pseudo-experiments, each of the sixteen reporting cells differs from the truth by less than one hundredth of its measurement uncertainty.", _prior139),
     # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
      "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
@@ -9757,10 +9767,10 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-3", "values_note.tex", "{fv@tilt139-max-pct}{13.0}", "{fv@tilt139-max-pct}{3.0}"), ("TILT-4", "values_note.tex", "{fv@tilt139-max-z}{1.5}", "{fv@tilt139-max-z}{0.5}"),
             ("TILT-5", S4, "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or", "So do all tests, those with the prior, the $q_3$ tilt, or"),
             ("GEN-4", "records_noteapp_supplementary.tex", "$p=0.024$ and a largest", "$p=0.24$ and a largest"),
-            ("TILT-6", "values_note.tex", "{fv@nominal139-max-z}{0.01}", "{fv@nominal139-max-z}{0.10}"),
+            ("TILT-6", "records_noteapp_supplementary.tex", "the largest $|z|$ is 0.008 (R01)", "the largest $|z|$ is 0.08 (R01)"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
-            ("E3b", S4, "are within $0.09\\%$ of the truth", "are within $0.9\\%$ of the truth"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
+            ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
             ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
@@ -9856,7 +9866,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-2", "tilt139", lambda d: {**d, "truths": [d["truths"][0], {**d["truths"][1], "grades": [{**x, "probability": 0.001, "verdict": "exceeds"} if x["matrix"] == "with" else x
                                                              for x in d["truths"][1]["grades"]]}]}, "the tilt is flagged with the reported covariance too"),
             ("TILT-6", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "grades": [{**x, "z": [0.05, *x["z"][1:]]} for x in d["truths"][0]["grades"]]}, d["truths"][1]]}, "a cell of the prior 0.05 off"),
-            ("E3b", "closure", lambda d: {**d, "cells": [{**x, "mean": 0.000904, "t": 0.000904 / x["standard_error"]} if x["name"] == "R02" else x for x in d["cells"]]}, "0.0904%, which rounds to 0.09%"),
+            ("E3b", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "grades": [{**x, "z": [x["z"][0], 0.0101, *x["z"][2:]]} for x in d["truths"][0]["grades"]]}, d["truths"][1]]}, "R01 at 0.0101 of its uncertainty"),
+            ("E3b", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "B": 39}, d["truths"][1]]}, "39 pseudo-experiments"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "verdict": "exceeds", "probability": 0.004} for y in x["grades"]]} if x["name"] == "nuwro_cv" else x for x in d["truths"]]}, "NuWro is flagged too"),
             ("TILT-7", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [0.02, *y["z"][1:]]} for y in x["grades"]]} if x["name"] == "mnvtune_v1" else x for x in d["truths"]]}, "the prior's second test 0.02 off"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [*y["z"][:9], 2.5, *y["z"][10:]]} for y in x["grades"]]} if x["name"] == "gibuu_cv" else x for x in d["truths"]]}, "a third cell beyond the limit"),
@@ -11231,13 +11242,13 @@ def self_test() -> int:
     # 2026-12-19 rows E2 and E3 (F left on 2026-12-23, with its sentence): each printed number reworded. The two W
     # records (139.57 and 135 MeV) altered, or their bytes changed (sha pin).
     i_w, i_c, i_p, i_6 = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
-                               for p in ("Sec. 4.3 (E2):", "App. A.5 (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):"))
+                               for p in ("Sec. 4.3 (E2):", "Records (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):"))
     for what, i, f, old, new in (
             ("Sec. 4.3 (E2): residual 0.180", i_w, "sec4_closure.tex", "the residual is 0.179 of", "the residual is 0.180 of"),
             ("Sec. 4.3 (E2): seeds to 0.181", i_w, "sec4_closure.tex", "give 0.179 to 0.180, and", "give 0.179 to 0.181, and"),
             ("Sec. 4.3 (E2): 0.179 at 135 MeV", i_w, "sec4_closure.tex", "\\SI{135}{MeV} gave 0.180.", "\\SI{135}{MeV} gave 0.179."),
             ("Sec. 4.3 (E2): limit 0.25", i_w, "sec4_closure.tex", "feature, within the limit of 0.20.", "feature, within the limit of 0.25."),
-            ("App. A.5 (E3): 3.5 standard errors", i_c, "appD_reproducibility.tex", "beyond 3.6 standard errors)",
+            ("Records (E3): 3.5 standard errors", i_c, "records_noteapp_supplementary.tex", "beyond 3.6 standard errors)",
              "beyond 3.5 standard errors)"),
             ("Sec. 4.2 (W peak): 20% low", i_p, "sec4_closure.tex", "stays $4.1\\%$ below the truth", "stays $20\\%$ below the truth"),
             ("Sec. 4.2 (W peak): the bins beside it too low", i_p, "sec4_closure.tex", "$3.1\\%$ and $2.6\\%$ too high", "$3.1\\%$ and $2.6\\%$ too low"),
