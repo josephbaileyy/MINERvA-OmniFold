@@ -5359,8 +5359,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-24: two single ratios left Sec. 5.2 and its caption (tier3-design, part A), so 11 anchors went. Was 6ca53215, 2564.
 # 2026-12-24: Sec. 4 rewritten, the muon tests moved to App. A.5, and one more value printed there (literal:12, 54, 55, 69; fived16:with:t2ag18). Was e7ed286c, 2574.
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
-# 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list. Was b222198d, 2585.
-CPUB_SHA = "dcd399eba242ce0a9f9eb80ef71bc38fca8b61a861a1d230d67e51aec014a0c1"
+# 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 (literal:54). Was b222198d, 2585.
+CPUB_SHA = "84e487d1b85215415660ed9fdb2177c8b50e998225bb98122b7b195093a06c6a"
 CPUB_NSITES = 2589
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -8233,9 +8233,10 @@ FOLD_CLAIMS = (
     ("GEN-4 records: the four generators at 139.57 MeV (the same file)", "records_noteapp_supplementary.tex", "The GiBUU hybrid is flagged under both. With GiBUU left out of the model-spread term, it gives $\\chi^2=231.1$, $p=3.9\\times10^{-40}$ under the uninflated covariance and $\\chi^2=109.2$, $p=6.2\\times10^{-16}$ under the reported one, with $|z|>\\fvval{trig-z}$ in R02 (4.22, 3.91) and R06 (4.47, 3.84). NuWro and GENIE with and without MEC stay within the criteria under both. The closest is NuWro, with $p=0.024$ and a largest $|z|$ of 1.27 (R07) under the uninflated covariance.", _gen139),
     ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
-    ("E3b Sec. 4.1: the largest mean difference in the sixteen cells, 0.09% (App. A.5's number, which row E3 reads from the record)", "sec4_closure.tex",
-     "Across the sixteen reporting cells, the largest mean difference between the unfolded cross section and the truth is $0.09\\%$ (Appendix~\\ref{app:closure-checks}).",
-     lambda: _nominal139({"appD_reproducibility.tex": (HERE / "appD_reproducibility.tex").read_text()}, "0.09")),
+    ("E3b Sec. 4.1: 40 pseudo-experiments, and every mean residual of the sixteen cells within 0.09%, unrounded (the record of row E3)", "sec4_closure.tex",
+     "Averaged over 40 pseudo-experiments, all sixteen reporting cells are within $0.09\\%$ of the truth (Appendix~\\ref{app:closure-checks}).",
+     lambda: _nominal139({"appD_reproducibility.tex": (HERE / "appD_reproducibility.tex").read_text()}, "0.09")
+     and v2rec("closure")["n"] == 40 and max(abs(c["mean"]) for c in v2rec("closure")["cells"]) <= 0.0009),
     # FOLD-34 bound the sentence on the largest ratio above 1.5 GeV until 2026-12-24, when that ratio left the text (tier3-design, NOTE-TEXT.md 5c8aa8be, part A)
     ("FOLD-34 Sec. 5.2: no clear trend with q3 at 0.4 to 0.8 GeV (projection.json, by the rule in make_values_projection.py)", "sec5_xsec.tex",
      "At $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, the ratio to the prior shows no clear trend with $q_3$.", _q3_no_trend),
@@ -9759,7 +9760,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-6", "values_note.tex", "{fv@nominal139-max-z}{0.01}", "{fv@nominal139-max-z}{0.10}"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
-            ("E3b", S4, "and the truth is $0.09\\%$ (App", "and the truth is $0.9\\%$ (App"),
+            ("E3b", S4, "are within $0.09\\%$ of the truth", "are within $0.9\\%$ of the truth"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"),
             ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
@@ -9855,6 +9856,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-2", "tilt139", lambda d: {**d, "truths": [d["truths"][0], {**d["truths"][1], "grades": [{**x, "probability": 0.001, "verdict": "exceeds"} if x["matrix"] == "with" else x
                                                              for x in d["truths"][1]["grades"]]}]}, "the tilt is flagged with the reported covariance too"),
             ("TILT-6", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "grades": [{**x, "z": [0.05, *x["z"][1:]]} for x in d["truths"][0]["grades"]]}, d["truths"][1]]}, "a cell of the prior 0.05 off"),
+            ("E3b", "closure", lambda d: {**d, "cells": [{**x, "mean": 0.000904, "t": 0.000904 / x["standard_error"]} if x["name"] == "R02" else x for x in d["cells"]]}, "0.0904%, which rounds to 0.09%"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "verdict": "exceeds", "probability": 0.004} for y in x["grades"]]} if x["name"] == "nuwro_cv" else x for x in d["truths"]]}, "NuWro is flagged too"),
             ("TILT-7", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [0.02, *y["z"][1:]]} for y in x["grades"]]} if x["name"] == "mnvtune_v1" else x for x in d["truths"]]}, "the prior's second test 0.02 off"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [*y["z"][:9], 2.5, *y["z"][10:]]} for y in x["grades"]]} if x["name"] == "gibuu_cv" else x for x in d["truths"]]}, "a third cell beyond the limit"),
@@ -11228,8 +11230,8 @@ def self_test() -> int:
         caught += 1; print("  caught      readability phrase changed")
     # 2026-12-19 rows E2 and E3 (F left on 2026-12-23, with its sentence): each printed number reworded. The two W
     # records (139.57 and 135 MeV) altered, or their bytes changed (sha pin).
-    i_w, i_c, i_p, i_6, i_m = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
-                               for p in ("Sec. 4.3 (E2):", "App. A.5 (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):", "Sec. 4 (W masses):"))
+    i_w, i_c, i_p, i_6 = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
+                               for p in ("Sec. 4.3 (E2):", "App. A.5 (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):"))
     for what, i, f, old, new in (
             ("Sec. 4.3 (E2): residual 0.180", i_w, "sec4_closure.tex", "the residual is 0.179 of", "the residual is 0.180 of"),
             ("Sec. 4.3 (E2): seeds to 0.181", i_w, "sec4_closure.tex", "give 0.179 to 0.180, and", "give 0.179 to 0.181, and"),
@@ -11279,7 +11281,7 @@ def self_test() -> int:
             f["ratio"] = f["residual"] / f["injected"]
         return edit
 
-    w_rows = (i_w, i_m, i_p, i_6)
+    w_rows = (i_w, i_p, i_6)
     w_cell = lambda k, j, x: lambda d: d["fits"][k]["unfolded_over_reference_eavail_W"][j].__setitem__(1, x)  # noqa: E731
     w_plant("WINJ", lambda d: None, w_rows, "other bytes, unpinned", pinned=False)
     w_plant("WINJ", lambda d: d.__setitem__("outcome", "fails"), w_rows, "the outcome")
@@ -11288,13 +11290,13 @@ def self_test() -> int:
     w_plant("WINJ", lambda d: d["fits"][0].__setitem__("ratio", 0.1791), w_rows, "a ratio that its spectrum doesn't give")
     w_plant("WINJ", w_fit(0, 0.95), (i_w, i_p, i_6), "seed 42 5% low, above the limit")
     w_plant("WINJ", w_fit(3, 0.95), (i_w,), "seed 72 5% low")
-    w_plant("WINJ", lambda d: [w_fit(k, 0.9586)(d) for k in range(1, 5)], (i_w, i_m), "all seeds below the 135 MeV value")
+    w_plant("WINJ", lambda d: [w_fit(k, 0.9586)(d) for k in range(1, 5)], (i_w,), "all seeds below the 135 MeV value")
     w_plant("WINJ", lambda d: d["fits"][0]["unfolded_over_reference_W"].__setitem__(2, 0.974), (i_p, i_6), "a bin beside the peak too low")
     w_plant("WINJ", w_cell(0, 2, 1.022), (i_p, i_6), "a peak cell above 1")
     w_plant("WINJ", w_cell(4, 0, 0.88), (i_p, i_6), "a cell of seed 82 12% low")
     w_plant("WREC", lambda d: None, w_rows, "135 MeV: other bytes, unpinned", pinned=False)
     w_plant("WREC", lambda d: d["primary_bottom_line"].__setitem__("verdict", "FAIL"), w_rows, "135 MeV: the verdict")
-    w_plant("WREC", lambda d: d["primary_bottom_line"].update(ratio=0.19, residual=0.19 * d["primary_bottom_line"]["injected"]), (i_w, i_m), "135 MeV: ratio 0.190")
+    w_plant("WREC", lambda d: d["primary_bottom_line"].update(ratio=0.19, residual=0.19 * d["primary_bottom_line"]["injected"]), (i_w,), "135 MeV: ratio 0.190")
     w_plant("WREC", lambda d: d["primary_bottom_line"].__setitem__("tol", 0.25), w_rows, "135 MeV: limit 0.25")
     # The 3D spectrum and anchor, and the primer's corner paragraph: each planted record, and each sentence reworded,
     # must be rejected (the printed values' one-unit perturbations are in the CHECKS loop above).
