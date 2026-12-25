@@ -553,12 +553,21 @@ class Static(unittest.TestCase):
             self.assertRegex(l, r"^[+-](#|S[LF]_SHA=[0-9a-f]{64}$)")
 
     def test_the_launcher_refuses_bad_usage_before_any_gate(self):
+        """On a copy whose snapshot folder (a constant the launcher lets a test rewrite) is a temp path: the fleet's own
+        folder doesn't exist on every computer that runs this test."""
+        t = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, t, ignore_errors=True)
+        text, n = re.subn(r"(?m)^SNAPROOT=/private/var/folders/\S+$", lambda m: f"SNAPROOT={t}/snap", sh("connect_cleanup.sh"))
+        self.assertEqual(n, 1)
+        launcher = t / "connect_cleanup.sh"
+        launcher.write_text(text)
         for args in ([], ["a" * 64, "ACK-COV2D-X"], ["a" * 64, "ACK-COV2D-X", "fetch", "x"],
                      ["a" * 64, "ACK-COV2D-X", "list", "--force"], ["a" * 64, "ACK-COV2D-X", "delete", "x", "y"]):
-            r = subprocess.run(["bash", str(HERE / "connect_cleanup.sh"), *args], capture_output=True, text=True,
+            r = subprocess.run(["bash", str(launcher), *args], capture_output=True, text=True,
                                stdin=subprocess.DEVNULL, timeout=60)
             self.assertEqual(r.returncode, 2, (args, r.stdout, r.stderr))
             self.assertIn("REFUSED: usage", r.stdout)
+        self.assertEqual([x.name for x in t.iterdir()], ["connect_cleanup.sh"])
 
 
 if __name__ == "__main__":
