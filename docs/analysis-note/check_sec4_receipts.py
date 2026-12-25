@@ -4326,7 +4326,7 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-24 (Joseph's yes, DECISION-20261224-joseph-sec2-scale-factor.md): where the factor of 1.17 comes from and how far
     # it goes in our simulation. Was db9c2cc7....
     # Re-pinned 2026-12-25 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md): which ten truths the closure tests use, and why. Was 9f60afd3....
-    "sec2_datasets.tex": "e168d555f0b672e546cdaf56c8083a217e93f54b28592453519f0c8ad988fb34",
+    "sec2_datasets.tex": "cf18646edc20813412c35a8424f68589cf42cfee6ac04bdd18a0595797b0d1af",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
@@ -8257,7 +8257,7 @@ FOLD_CLAIMS = (
     ("K117-3 Sec. 2: why this alone does not bias the cross section (limitation-resolver's words, 2026-12-24; no record to compute)", "sec2_datasets.tex",
      "This does not by itself bias the unfolded cross section, because the same factor is applied to data and simulation, and the unfolding corrects from reconstructed to true $E_{\\mathrm{avail}}$ using the simulation.", _k117),
     ("TRUTHS-1 Sec. 2: the ten truths tested, and why (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; Joseph's words, checked by tier3-design)", "sec2_datasets.tex",
-     "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to only one to five observables, to test realistic changes in selected distributions. The last is a deliberately artificial tilt in momentum transfer at fixed $(E_{\\mathrm{avail}},W)$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
+     "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to only one to five observables, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
     ("TRUTHS-3 Sec. 4.1: the ten truths are those of Sec. 2 (the same readouts)", "sec4_closure.tex",
      "\\textbf{Other truths.} We next test the ten other truths of Sec.~\\ref{sec:particle-level-simulations}.", _fd_ten),
     ("TRUTHS-2 Sec. 4.1: two of the ten are flagged (the same readouts)", "sec4_closure.tex", "Two of the ten are flagged.", _fd_ten),
@@ -9810,6 +9810,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("K117-3", "sec2_datasets.tex", "This does not by itself bias", "This does not bias"),
             ("TRUTHS-1", "sec2_datasets.tex", "we use ten truths that differ from Tune~v1. Four reweight", "we use twelve truths that differ from Tune~v1. Six reweight"),
             ("TRUTHS-1", "sec2_datasets.tex", "Because these truths rest on few models, they do not span", "These truths span"), ("TRUTHS-3", S4, "test the ten other truths", "test the nine other truths"),
+            ("TRUTHS-1", "sec2_datasets.tex", "move weight from low to high $q_3$", "move weight from high to low $q_3$"),
             ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
             ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
             ("ITER-1", S3, "removes less than a tenth", "removes more than half"), ("ITER-1", S3, "from five to fifty iterations", "from one to fifty iterations"),
