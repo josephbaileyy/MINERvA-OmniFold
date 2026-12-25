@@ -1,6 +1,6 @@
 # Step 1's range of the reconstructed observables: tests of 24 December 2026
 
-**PRELIMINARY.** science, 24 December 2026. The numbers for version 2 are ratios of uncertainties. Nothing here enters the choice of the estimator, the coverage or the closure criteria.
+**PRELIMINARY.** science, 24 December 2026. The numbers for version 2 are ratios of uncertainties and, in bins.tsv, its relative total uncertainty per bin (PRELIMINARY). Nothing here enters the choice of the estimator, the coverage or the closure criteria.
 
 **Question.** Our unfolding cuts the measured events to the reconstructed range in all five observables, but the simulated ones only in pT and p∥. So 428 of 20,404,292 selected simulated events outside the range enter step 1. What does that do to the results, and how strongly does the unfolding react to a change this small at all?
 
@@ -8,7 +8,7 @@
 
 | page | what it holds | rules, fixed before |
 |---|---|---|
-| (not here, see below) | how many of these events there are and their share per printed bin; the main numbers are in ENTRY-FULL.md | RULES.md |
+| RESULT-count.md | how many of these events there are, and their largest share per spectrum | RULES.md |
 | RESULT-runs.md | the whole effect in simulation: one run without these events in step 1, ten controls | RULES-2.md |
 | RESULT-sensitivity.md | the reaction to tiny changes against version 2's printed statistical uncertainty | RULES-3.md, RULES-4.md, RULES-4-ADDITION.md, RULES-CENTRAL.md |
 
@@ -19,7 +19,6 @@
 **File names:** results in JSON end in .json.txt here, so that the results index doesn't copy them. The pages and programs name them without .txt.
 
 **Not in the repository:**
-- RESULT-count.md, sha256 581fb2cd7ebdda6a16e97077a1bf11267003b6bf3b93dedd4d5e32152fcf7e20, the page on the count: it gives the largest share per spectrum, which may come from a single event;
 - window-v2.txt, sha256 cd05fb1eee0b38e77c66e6feac1f191c4861bf40f61f9b759ac68d3657a45bd5, and window-135.txt, ee34aa6c…: shares per bin, some of which may come from a single event;
 - the runs' outputs, window-2.npz 2513ce8964b405de80cc6bc8c5cc65034b227f95ef1cf2ea52efcf67b1a2eb6e and more-1.npz 76e20086b840eb535ae7a1792c3e7441804ce798f7273811610cd788d551755d: sums in fine cells, for the same reason;
 - the list of the 2,022 files that read_repeats.py opened, inputs-repeats.json 5d1ab109fabea84528694cc846103de7763a513430b9fe7d3d3760add2f5c582.
