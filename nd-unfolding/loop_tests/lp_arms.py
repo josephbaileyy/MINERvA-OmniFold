@@ -110,6 +110,8 @@ class LoopWrapped(A.ArmWrapped):
             out = _as_proba(t.w_push * reweight_like_loop(out))
         t.count_clip("step2", out)
         t.on_proba("step2", out)
+        if t.nothing_to_find:
+            t.from_one.append(float(np.max(np.abs(t.w_push - 1.0))))
         return out
 
 
@@ -127,7 +129,8 @@ class LoopTracer(A.ArmTracer):
         super().__init__(ctx, callback, "OP" if true_weights else "B0", r)
         self.true_weights, self.continued, self.last, self.net = bool(true_weights), bool(continued), last, net
         self.seen_columns = {role: [] for role in ROLES}
-        self.low, self.models, self.undefined = [], [], []
+        self.low, self.models, self.undefined, self.from_one = [], [], [], []
+        self.nothing_to_find = self.true_weights and net is None and bool(np.all(self.r == 1.0))  # LightGBM then stops after one empty tree
         self.clip["step2_factor"] = []
 
     def factory(self, original):
@@ -165,6 +168,7 @@ class LoopTracer(A.ArmTracer):
     def record(self) -> dict:
         return {**self.evidence, "true_weights": self.true_weights, "continued": self.continued, "last": self.last,
                 "columns": self.seen_columns, "below_min_weight": self.low, "undefined_rows": self.undefined, "models": self.models,
+                "last_from_one": self.from_one,
                 "factor_clip": self.clip["step2_factor"], "trace_checks": self.checks}
 
 
