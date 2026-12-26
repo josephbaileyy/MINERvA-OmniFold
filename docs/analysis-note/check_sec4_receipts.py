@@ -487,7 +487,7 @@ EVW5D_CLAIMS = (
      "Each pair comes from one event whose true variable equals the cell edge in single precision.",
      lambda d, s: bool(w := _weights139()) and w["program"] and w["pairs"] == 17),
     ("EVW5D: completeness 1 in any binning (step0b tuple multisets equal; no unmatched fine cell)",
-     "The completeness denominator is the deposited events themselves, so the completeness is 1 in any binning.",
+     "The deposited events are all simulated signal events in the truth phase space, so the weights need no further correction in any binning.",
      lambda d, s: d["step0b"]["c_tuple_multiset_equal"] is True
      and d["run"]["controls"]["C-COMPLETE"]["n_signal_without_denominator"] == 0
      and d["run"]["controls"]["C-COMPLETE"]["n_denominator_without_signal"] == 0),
@@ -647,7 +647,7 @@ EVW2D_CLAIMS = (
                    and d["run"]["inputs_sha256"]["CV"].startswith("43f8cc16") and d["run"]["inputs_sha256"]["MC"].startswith("d40aea69")
                    and d["run"]["argv"] == d["constants"]["argv"] and evw2d_pass(d))),
     ("EVW2D: completeness 1 in any binning, one integrated flux (C-COMPLETE multisets, C-FLUX one ulp)",
-     "Their completeness denominator is these same events, so the completeness is 1 in any binning, and the flux is a "
+     "They cover all simulated signal events in the truth phase space, so they need no further correction in any binning, and the flux is a "
      "single integrated value.",
      lambda d, s: (d["run"]["controls"]["C-COMPLETE"]["pass"] is True
                    and d["run"]["controls"]["C-COMPLETE"]["signal_rows"] == d["run"]["controls"]["C-COMPLETE"]["denominator_rows"]
@@ -5615,10 +5615,10 @@ CHECKS = [
     ("WEIGHTS139 rows with an undefined true q3 or W, 1327 + 1474 (weights139.json abda7890)", "appD_reproducibility.tex",
      r"Of these, \\num\{([0-9]+)\} have an undefined true", lambda: _of(_weights139(), "undefined"), "round"),
     ("WEIGHTS139 stored completeness: the cells off 1 (weights139.json abda7890)", "appD_reproducibility.tex",
-     r"The stored completeness differs from 1 in ([0-9]+) fine cells, by at most", lambda: _of(_weights139(), "cells"), "round"),
+     r"It differs from 1 in ([0-9]+) cells, by at most", lambda: _of(_weights139(), "cells"), "round"),
     # "By at most" is a bound: the largest |c - 1| is 4.333e-4, so 4.3 fails, and so does the looser 4.5.
     ("WEIGHTS139 stored completeness: the largest |c - 1|, a bound (weights139.json abda7890)", "appD_reproducibility.tex",
-     r"fine cells, by at most \\num\{([0-9.]+)e-4\}\. These cells form", lambda: _of(_weights139(), "largest_e4"), "below"),
+     r"differs from 1 in [0-9]+ cells, by at most \\num\{([0-9.]+)e-4\}\. These cells form", lambda: _of(_weights139(), "largest_e4"), "below"),
     ("WEIGHTS139 adjacent pairs, the two differences of opposite sign in every one (weights139.json abda7890)", "appD_reproducibility.tex",
      r"These cells form ([0-9]+) adjacent pairs, with differences of opposite sign\. Each pair comes", lambda: _of(_weights139(), "pairs"), "round"),
     ("WEIGHTS139 flux and its difference from Ref. [7]'s (weights139.json abda7890)", "appD_reproducibility.tex",
@@ -10805,7 +10805,7 @@ def self_test() -> int:
     for old_s, new_s in (("cross section bit for bit.", "cross section to rounding."),
                          ("to single-precision rounding.", "to double-precision rounding."),
                          ("Each pair comes from one event whose", "Each pair comes from two events whose"),
-                         ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
+                         ("so the weights need no further correction in any binning.", "so the weights need no further correction in the published binning."),
                          ("The flux enters as a single integrated value,", "The flux enters as a binned value,"),
                          ("undefined true $q_3$ or $W$ and enter", "undefined true $q_3$, $W$, or $E_{\\mathrm{avail}}$ and enter"),
                          ("have an undefined true $q_3$ or $W$", "lie outside the fine grid's $q_3$ or $W$ range"),
@@ -10884,7 +10884,7 @@ def self_test() -> int:
                          ("keyed by its entry number in the input file", "keyed by its run and event number"),
                          ("It also carries its prior weight.", "It also carries its uncertainty."),
                          ("with unchanged code and inputs.", "with updated code and inputs."),
-                         ("so the completeness is 1 in any binning, and", "so the completeness is 1 on our grid, and"),
+                         ("so they need no further correction in any binning, and", "so they need no further correction on our grid, and"),
                          ("and the flux is a single integrated value.", "and the flux is binned in $p_T$."),
                          ("any binning in $p_T$ and $p_\\parallel$ inside", "any binning in $p_T$, $p_\\parallel$ and $E_{\\mathrm{avail}}$ inside"),
                          ("Only these two grids were compared", "Many grids were compared"),
