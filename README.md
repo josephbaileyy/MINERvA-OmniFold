@@ -29,6 +29,7 @@ rebuilt. See [Setup](#setup).
 | Find the 2D closeout dependencies and preparation documents | [Closeout navigation](docs/preparation/NAVIGATION-20261016.md); [preparation index](docs/orchestration/CATALOG.md#2d-closeout-preparation-2026-10-16) |
 | Change code | `KNOWN_ISSUES.md`, the workstream's `*_STATUS.md`, and its callers/tests |
 | Run a workstream | that workstream's `*_STATUS.md` / `*_REFERENCE.md` (below) |
+| See which program made a result that the note prints | [Which program made which result](#which-program-made-which-result) |
 | Find the script that produced a quoted 2D uncertainty (statistical replicas, universes, combined rollup) | `2d-unfolding/2D_OMNIFOLD_REFERENCE.md`, "Which script produced the quoted 2D uncertainty" |
 | Find the record that governs a plan, decision, outcome or receipt | `docs/orchestration/CATALOG.md` (`## Current work`, `## Task routes`) |
 | See what reads what across workstreams | [How the workstreams connect](#how-the-workstreams-connect) |
@@ -47,6 +48,34 @@ and in each workstream's `*_STATUS.md`, which are the artifacts that gates,
 receipts and review actually cover. Nothing automated checks this file (see
 [Maintenance](#maintenance)), so a number placed here would rot silently. Treat
 it as orientation and a map, never as evidence.
+
+---
+
+## Which program made which result
+
+One row for each result that the analysis note prints, version 2 (139.57 MeV, preliminary). The commit is
+the one the program ran at, not today's: read it with `git show COMMIT:PATH`. Commands are shortened to the
+options that define the result. The linked record has the inputs, their checksums, and the whole command.
+
+**Status:** "current", or "outdated, only for repeating old results". A program is called outdated only if
+another one replaces it for new work, and the row names it. For new unfoldings use the programs as they are on
+`main`, not at the commit in the table: later versions have fixes, among them that of `KNOWN_ISSUES.md` 113.
+
+| Result | Program | Version (commit) | Command | Status | Record |
+|---|---|---|---|---|---|
+| 5D cross section, from which the sixteen cells and all summed spectra are taken | `nd-unfolding/s5c_unfold.py`, function `unfold`, called by `nd-unfolding/s5p_numerics.py` | `abdc88c5`; its launcher at `ea6d4e4c` | `s5p_numerics.py --config R --iters 5 --construction data --pairs=-:- --tag data --threads 32`, started through `nd-unfolding/ensemble/ensemble_data.py --writer s5p_numerics` | current | [central value](docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/README.md), [all arguments](docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r1/argv.json) |
+| Covariance of the sixteen cells, statistical and systematic part | `nd-unfolding/v2_s1_assemble.py` | `5293bc71` | `v2_s1_assemble.py --inputs INPUTS --expect-inputs-sha256 SHA --out assembly.npz` | current | [assembly](docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-20261222/run-139/README.md) |
+| Covariance of the sixteen cells, reported total | `nd-unfolding/fd_vf_addition.py`, started by `nd-unfolding/fd_chain_profile.py`. It inflates the part above and adds the three below | `56c9fa03` | `fd_chain_profile.py run --profile nd-unfolding/profiles/v2.json --profile-sha256 SHA vf-chain -- --scratch DIR --run-e DIR --run-dir DIR` | current | [5D result](docs/orchestration/state/v2-5d-20261222/README.md) |
+| ... model spread | `nd-unfolding/pv-ladder/build_cmodel5d.py`, called by `build_cmodel139.py` beside the record | sha256 `aaa81575...` | `build_cmodel139.py --fetch receipts/OUT/s.out.txt --work NEW_DIR --out readout` | current | [model spread](docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/README.md) |
+| ... detector response | `nd-unfolding/v2_cresp.py` | `767dc261` | `v2_cresp.py --inputs INPUTS --expect-inputs-sha256 SHA --out-dir DIR` | current | [run log](docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-remaining-steps-20261223/real-part1.txt) |
+| ... run periods | `nd-unfolding/v2_run_periods.py` | `767dc261` | `v2_run_periods.py --inputs INPUTS --expect-inputs-sha256 SHA --out NEW.json` | current | [run log](docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-remaining-steps-20261223/real-part2.txt) |
+| Muon cross section and hadronic spectra, summed from the 5D result, with their covariances | `nd-unfolding/v2_projection.py` | `129652c8` | `v2_projection.py measure --inputs INPUTS.json --expect-inputs-sha256 SHA --out NEW_DIR` | current | [summed results](docs/orchestration/state/v2-5d-20261222/projection/README.md) |
+| Separate 2D unfolding, on our $p_T$ edges | `2d-unfolding/re2/re2_driver.py` | `dbdad2f9` | `re2_driver.py --omnifile FILE --mcfile FILE --iters 5 --use-weights --estimator lgbm --seed 42 --branch-select all --bkg-mode negweight-refined --refine-n-estimators 400 --refine-num-leaves 31` | current | [report](docs/orchestration/state/2d-closeout/stageF/methods/re2/RE2-PARTB-REPORT.md), [run table, row `ER`](docs/orchestration/state/2d-closeout/stageF/methods/re2/run/partb_runs.tsv) |
+| Separate 2D unfolding, on MINERvA's $p_T$ edges, for the comparison | the same driver, started by `2d-unfolding/ref_c2c1/ref_c2c1.py` | `77d76cfc` with [this patch](docs/orchestration/state/ibu-chi2-20261123/tier1/receipts/tier1_deploy_e.diff) | `ref_c2c1.py --unit er --out DIR` | current | [record](docs/orchestration/state/ibu-chi2-20261123/tier1/README.md) |
+| Covariance of the separate 2D unfolding | last step of a chain of scripts: `2d-unfolding/re2/partc/re2c_build_q.py`; the chain is `2d-unfolding/re2/partc/re2c_run.sh`, with one line changed (another version of the roll-up step) | `903fb78b` | last step: `re2c_build_q.py --repo CLONE --arm refined --pins-json pins_q.json ... --q-npz s5_plus_playlist.npz ...`; all arguments are in `re2c_run.sh`, step `build_q` | current | [adoption](docs/orchestration/DECISION-20261114-joseph-d1-g2r-adopted.md) |
+| 2D binned IBU, ten iterations | `2d-unfolding/ref_c2c1/ref_c2c1.py` | `77d76cfc` with [this patch](docs/orchestration/state/ibu-chi2-20261123/tier1/receipts/tier1_deploy_e.diff) | `ref_c2c1.py --unit c2_central --out DIR` | current | [record](docs/orchestration/state/ibu-chi2-20261123/tier1/README.md) |
+| 5D binned IBU in the sixteen cells, 135 MeV version | `nd-unfolding/ref_g1/ref_g1.py`, which calls `nd-unfolding/ibu1/ibu1.py`; then `nd-unfolding/ref_g1/ref_g1_read.py` | `609d8f24`; reading at `0bb9a1bf` | `ref_g1.py --unit central --out UNITS --threads 32`, then `ref_g1_read.py read --run UNITS --bars bars.json --bars-sha256 SHA --out readout.json --gibu1-product FILE --gibu1-sha256 SHA` | outdated, only for repeating old results; for new work use `nd-unfolding/ref_g1_139/ref_g1_139.py` | [unfolding](docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/batch/README.txt), [reading](docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/a1-read/README.txt) |
+| Closure test of $E_\mathrm{avail}$ in 3D (the note prints no 3D cross section) | `3d-unfolding/unfold_3d_omnifold_unbinned.py`, then `2d-unfolding/uq/bottom_line_test.py` | not on record; result entered in `5f50ae91` | `bottom_line_test.py --dim 3 --mode closure` | current | `VALIDATION_LEDGER.md`, "Validation Diagnostics"; unfolding command in [`3d-unfolding/README.md`](3d-unfolding/README.md) |
 
 ---
 
