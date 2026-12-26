@@ -1,7 +1,7 @@
 # Where the files behind version 2's printed numbers lie: 26 December 2026
 
 **In short**
-- **Every file behind a printed number now exists in two verified places, except five small ones.** Their upload gets a second try; the release doesn't wait for it.
+- **Every file behind a printed number now exists in two verified places, except five small ones.** Two tries to upload them broke off on 26 December. That rests until after the release, which doesn't wait for them (the director).
 - **The copy of the 62 input files (#2920) is done and good:** 62 of 62 have the accepted size and sha256 in the project folder. One line for each file is below.
 - **The permanent copies:** the order and the director's decisions of 26 December are at the end.
 
@@ -59,9 +59,9 @@ The 692 universe input files equal the ones of 135 MeV. Their permanent copies a
 | common background | 1 | 16,017,221 | scratch | project folder (#2920) |
 | model spread, inputs | 4 | 2,082,178 | scratch | project folder (#2920) |
 | **together, #2920** | **62** | **36,874,677,829** | | project folder, copied and read back twice on 26 Dec, job 63913771 |
-| truths of the periods on the published edges, and their histograms | 5 | 6,991,412 | here | second try of the upload, by 29 Dec 17:00Z, signed; the first broke off on 26 Dec and wrote nothing |
+| truths of the periods on the published edges, and their histograms | 5 | 6,991,412 | here | none yet. The upload broke off twice on 26 Dec (exit 255, the same memory error both times) and isn't repeated with this program |
 
-**If the upload slips, the release doesn't wait for its five files** (director, 24 December). Their inputs exist in two places, and one recorded login step
+**The release doesn't wait for these five files** (director, 24 and 26 December). By 8 January there is a proposal: make them again at NERSC and compare the sums, or repair the upload. Their inputs exist in two places, and one recorded login step
 (`period-truth-union-20261222/connect_ptruth.sh`, step `ptruth`) with `build_ptruth.py` makes them again.
 
 ## Not counted
