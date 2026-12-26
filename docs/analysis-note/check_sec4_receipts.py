@@ -3987,9 +3987,9 @@ R7_CLAIMS = (
     ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
      "(app:bias-prior-stability, the records copy)", "records_noteapp_supplementary.tex", 'Coarsening the reporting grid leaves substantial dependence on the starting model. In a precision study with generator-sized departures, all three grids miss the $5\\%$ model-component and $75\\%$ recovery targets, including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells.',
      _r7_coarse),
-    ("R7-S5: Sec. 3.1, the missed-event test in simulation: at most 0.59% as used, up to 2.1% with exact weights, both in the last iteration "
+    ("R7-S5: Sec. 3.1, the missed-event test in simulation: at most 2.1% in the last iteration, with exact weights; 0.59% as used, so the same bound holds "
      "(bias-plan's read, recounted)", "sec3_strategy.tex",
-     "To test the second, we used four alternative truths that change the weights only through the five observables, so missed and selected events need the same weights. In the last iteration, the regressor added an error of at most $0.59\\%$ in the normal unfolding, and up to $2.1\\%$ with exact first-step weights.",
+     "To test how well the regressor predicts the weights, we used four alternative truths that change the weights only through the five observables, so missed and selected events need the same weights. In the last iteration, the regressor added an error of at most $2.1\\%$ of the cross section in any of the sixteen regions, whether the first step's weights were learned or exact.",
      _r7_transfer),
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
      "(bias-plan's read, S)", "sec6_conclusions.tex",
@@ -3998,7 +3998,7 @@ R7_CLAIMS = (
     # appended (not inserted): the self-tests map the first rows by position
     ("R7-S5c: Sec. 3.1, the assumption on missed events costs less than 0.5% over the variations of the interaction model (bias-plan's read, "
      "part B)", "sec3_strategy.tex",
-     "To test the first, we varied the interaction model within its uncertainties (Sec.~\\ref{sec:systematics}), which changes weights according to more than the five observables. The resulting error is less than $0.5\\%$ of the cross section in any of the sixteen regions.",
+     "To test whether they need different weights, we varied the interaction model within its uncertainties (Sec.~\\ref{sec:systematics}), which changes weights according to more than the five observables. The resulting error is less than $0.5\\%$ of the cross section in any of the sixteen regions.",
      _r7_assumption),
     ("R7-S5d: Sec. 3.1, the error of missed events where the regressor has to extrapolate (bias-plan's read, fine bins with fewer than 20 selected "
      "events)", "sec3_strategy.tex",
@@ -5376,8 +5376,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "5d70737e2773558c25fdc1c53dc0f56780359dcc4f827cd45e1322ce3cc61be9"
-CPUB_NSITES = 2593
+CPUB_SHA = "875ef2bb3abb3b6f2af76b0358caea6b3fe20e87ea04ffd81ab6a3c2ae956828"
+CPUB_NSITES = 2592
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -9420,8 +9420,8 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S3n", "sec4_closure.tex", "For the tilt, part of the loss remains even when", "For the tilt, none of the loss remains when"),
             ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
             ("S5", "sec3_strategy.tex", "four alternative truths that change the weights only through the five observables", "four alternative truths"),
-            ("S5", "sec3_strategy.tex", "at most $0.59\\%$ in the normal unfolding", "at most $0.49\\%$ in the normal unfolding"),
-            ("S5", "sec3_strategy.tex", ", and up to $2.1\\%$ with exact first-step weights", ""),
+            ("S5", "sec3_strategy.tex", "an error of at most $2.1\\%$ of the cross section", "an error of at most $0.59\\%$ of the cross section"),
+            ("S5", "sec3_strategy.tex", ", whether the first step's weights were learned or exact", ""),
             ("S5", "sec3_strategy.tex", "In the last iteration, the regressor added an error", "The regressor added an error"),
             ("S5d", "sec3_strategy.tex", "less than $0.1\\%$ of the cross section", "less than $0.05\\%$ of the cross section"),
             ("S5c", "sec3_strategy.tex", "The resulting error is less than $0.5\\%$", "The resulting error is less than $0.05\\%$"),
