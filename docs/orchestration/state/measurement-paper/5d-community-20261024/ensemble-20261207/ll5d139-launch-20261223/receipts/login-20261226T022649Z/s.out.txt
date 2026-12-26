@@ -1,0 +1,21 @@
+host=login10 start=2026-12-26T02:26:51Z M=66d2234d6abbe8c6071742751f5f360dcad79fa4 mode=pilot PW=/pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z node_h_at_most=2.75
+squeue: [63915565 wstudy PENDING;63914802 shapes139 PENDING;63915135 truew139_splits PENDING;63915134 truew139_tilt PENDING;63915133 truew139_first RUNNING;63915736 refg1r PENDING;]
+m3246_g             2356.3            90000.0    171123.9     180000.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.25TiB |    20.00TiB |          91.2% |      9.15M |      10.00M |          91.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.265 of 18.400 TiB, inodes 9193500 of 9200000: ok
+M=66d2234d6abbe8c6071742751f5f360dcad79fa4 mode=pilot PW=/pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z
+/pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z/deploy/wrapper head=66d2234d6abbe8c6071742751f5f360dcad79fa4 changed=0
+/pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+{"table139": "PASS", "table_sha256": "0a4f41762a11d5e14485d5b866e47c87fc5d24e922c41f4d73fdcd70bc009f20", "roster_sha256": "dec477d15464afa643c3690c51822584bfdb13a8874b6fd78f60190531b48fd8", "members": 1060, "tasks": 265, "repeat_jobs": 68, "pilot_tasks": 3}
+files of /pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z: 2304 (files and folders, before the jobs)
+debug-ok PASS
+job 63916105 ll5d139_first regular 00:30:00 array=- -
+job 63916106 ll5d139_pilot regular 00:45:00 array=0-2 --dependency=afterok:63916105
+files of /pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z: 2306 (files and folders, at the end of this call)
+SUBMITTED mode=pilot jobs=63916105 63916106 PW=/pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z
+end=2026-12-26T02:27:12Z rc=0
