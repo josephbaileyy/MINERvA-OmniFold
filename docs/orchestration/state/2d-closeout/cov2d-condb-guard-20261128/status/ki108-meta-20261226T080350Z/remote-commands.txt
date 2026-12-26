@@ -1,0 +1,1 @@
+s saul.nersc.gov exec env -i PATH=/usr/bin:/bin HOME=/tmp timeout -k 10 300 nice -n 19 bash -s

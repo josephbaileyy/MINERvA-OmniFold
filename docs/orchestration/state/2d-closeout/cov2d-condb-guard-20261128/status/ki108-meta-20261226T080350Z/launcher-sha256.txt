@@ -1,0 +1,1 @@
+5ec512b93f988954b734aa98c7bc3af99f551b3ccb1b47aaa9395eed3e43cba8  connect_ki108.sh

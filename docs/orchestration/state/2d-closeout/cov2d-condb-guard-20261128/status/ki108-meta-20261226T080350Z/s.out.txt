@@ -1,0 +1,42 @@
+host=login25 start=2026-12-26T08:03:53Z
+== RESOLVED /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/*.so (readlink -f; no content read)
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libGENIEXSecExtract.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libGENIEXSecExtract.so
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvADict.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMATDict.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtils.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtils.so
+SO /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtilsDict.so | /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtils.so
+== BINARY mod /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_mod/runEventLoopOmniFold | /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_mod/runEventLoopOmniFold
+-- readelf -d -W (NEEDED, RUNPATH, RPATH)
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libRIO.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libHist.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libTree.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPhysics.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT-MINERvA.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000f (RPATH)              Library rpath: [/global/homes/j/josephrb/.conda/envs/root_6_28/lib:/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib:]
+readelf rc=0
+== BINARY base /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_base/runEventLoopOmniFold | /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_base/runEventLoopOmniFold
+-- readelf -d -W (NEEDED, RUNPATH, RPATH)
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libRIO.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libHist.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libTree.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPhysics.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT-MINERvA.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000f (RPATH)              Library rpath: [/global/homes/j/josephrb/.conda/envs/root_6_28/lib:/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib:]
+readelf rc=0
+end=2026-12-26T08:03:53Z
