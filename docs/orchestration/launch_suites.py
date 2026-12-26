@@ -149,6 +149,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
+    # 2026-12-26, loop-tests: a checked copy of the old cluster file, derived from ens-build's inputs-copy-20261227 (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226":
+        "Copy of the old cluster file to the project space (login route, one xfer job)",
     # 2026-12-25, loop-tests: first cheap tests of changes to the unfolding loop (loop-tests-20261224/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch":
         "The unfolding-loop tests at 139.57 (login route, three CPU jobs)",
