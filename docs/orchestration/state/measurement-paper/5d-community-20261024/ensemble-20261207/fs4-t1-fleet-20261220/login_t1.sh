@@ -694,9 +694,10 @@ aside-readout)
   for p in log-readout-main read; do
     [ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] || stop 3 "$OUT/$p is not a folder of ours: nothing is moved"
   done
-  got=$(cd "$OUT" && LC_ALL=C ls -A log-readout-main read) || stop 3 "list the two folders"
-  [ "$got" = $'log-readout-main:\nREADOUT\nenv.log\nreadout.log\n\nread:\nfs4t1-manifest-main.json\nproducts-main.tsv' ] \
-    || stop 3 "the two folders do not hold exactly the failed readout's five files: nothing is moved"
+  # every entry below the two folders, hidden ones too, as "<type> <path>". tasks is the empty folder the job script makes in every log folder
+  got=$(set -o pipefail; cd "$OUT" && find log-readout-main read -mindepth 1 -printf '%y %p\n' | LC_ALL=C sort) || stop 3 "list the two folders"
+  [ "$got" = $'d log-readout-main/tasks\nf log-readout-main/READOUT\nf log-readout-main/env.log\nf log-readout-main/readout.log\nf read/fs4t1-manifest-main.json\nf read/products-main.tsv' ] \
+    || stop 3 "the two folders do not hold exactly the failed readout's five files and the empty folder tasks: nothing is moved. They hold (d folder, f file, l link): ${got//$'\n'/, }"
   [ "$(cat "$OUT/log-readout-main/READOUT")" != 0 ] || stop 3 "the readout ended with 0: nothing is moved"
   # Two renames, within one filesystem (os.rename never copies). The signals are ignored, so a lost connection can't stop it half-way.
   trap '' INT TERM HUP PIPE
