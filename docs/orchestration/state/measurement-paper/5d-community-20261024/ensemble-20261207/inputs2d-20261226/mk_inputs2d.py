@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = "4f4a28f0bbd001554c69aa3866ad6d22674382bc"      # the frozen commit, on lane/one-program-20261226: the program and its list of files
+C = "7c060733c3e07ee1f801f61995858e85e8222f13"      # the frozen commit, in this package's own branch: the program and its list of files
 
 
 def load(p):

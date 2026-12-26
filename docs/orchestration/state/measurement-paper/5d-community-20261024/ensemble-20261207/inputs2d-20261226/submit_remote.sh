@@ -6,7 +6,7 @@
 # then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=4f4a28f0bbd001554c69aa3866ad6d22674382bc
+C=7c060733c3e07ee1f801f61995858e85e8222f13
 J=inputs2d; ACC=m5425
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=02:00:00; NODE_H=2                              # one node; the director's limit is 2 node-hours; run_inputs.py stops itself after 110 minutes
@@ -878,7 +878,7 @@ def main():
 if __name__ == "__main__":
     sys.exit(main())
 @@END-OF-SENT-FILE@@
-put job.sh ecd06a98f383b559e369fc7f129375d49a69d5eb591ed81e4a1322b29cd1ca1c <<'@@END-OF-SENT-FILE@@'
+put job.sh 18c065b42c08eba44ffb2eb9350e8e97eeb2bdb333b45a815ce2f088b95c0291 <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # The 2D run's input files (inputs2d-20261226): job.sh <PW>, one whole CPU node on m5425. It starts run_inputs.py once, which starts
 # nd-unfolding/one_program/two_variable_inputs.py for each file. Everything it makes lies in <PW>/out; the central file's copy, made only as a check,
@@ -887,7 +887,7 @@ umask 077
 PW=$1
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
-C=4f4a28f0bbd001554c69aa3866ad6d22674382bc
+C=7c060733c3e07ee1f801f61995858e85e8222f13
 ENV_WANT="python 3.11.14 numpy 1.26.4 ROOT ok"
 ROOM_KIB=10485760                                      # 10 GiB for the central file's copy
 [[ $PW =~ ^/pscratch/sd/j/josephrb/inputs2d-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
