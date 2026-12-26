@@ -100,10 +100,12 @@ def run(p, *tests):
 
 def fault(k):
     i, (name, (f, a, b, by)) = k
-    if orig[f].count(a) != 1:
-        return f"INVALID {name}: the pattern occurs {orig[f].count(a)} times"
+    facts = re.findall(r"^FACTS='[^']*'$", orig[f], re.M)       # some of MUST's lines stand there too; the faults go into the program
+    text = orig[f].replace(facts[0], "FACTS=@") if facts else orig[f]
+    if text.count(a) != 1:
+        return f"INVALID {name}: the pattern occurs {text.count(a)} times"
     p = package(S / str(i))
-    (p / f).write_text(orig[f].replace(a, b))
+    (p / f).write_text(text.replace(a, b).replace("FACTS=@", facts[0] if facts else ""))
     n, fails = run(p, f"{CLASS[by]}.{by}")
     return f"{f'INVALID (ran {n})' if n != 1 else 'KILLED' if fails == [by] else 'SURVIVED'} {name}: {by}"
 
