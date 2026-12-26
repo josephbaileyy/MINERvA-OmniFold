@@ -630,8 +630,10 @@ exit ${{T_DRV:-0}}''')
         self.assertEqual(self.driver_calls(), [])
 
     def test_the_hook_check_finds_what_it_says(self):
-        """The check's own Python, run for real: a sitecustomize on PYTHONPATH outside the prefix is reported, the
-        interpreter's own environment is not."""
+        """The check's own Python, run for real: a sitecustomize on PYTHONPATH outside the prefix is reported, and so
+        are a user site's usercustomize and .pth. The interpreter's own installation is the baseline: Debian/Ubuntu's
+        /usr/lib/python3.X/sitecustomize.py links to /etc/python3.X/, outside the realpath prefix, so the probe
+        reports it (rightly: it runs at every start), while miniconda's reports nothing (D02, 2026-12-14)."""
         src = (PKG_DIR / "sbatch_arrays_a.sh").read_text()
         code = src[src.index("hooks=$(python3 -I -c '") + len("hooks=$(python3 -I -c '"):src.index("') || stop \"the startup-hook check")]
         hook = self.d / "hooks"
@@ -644,7 +646,13 @@ exit ${{T_DRV:-0}}''')
         run = lambda **e: subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True,
                                          env={**env, **e})
         r = run()
-        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        base = r.stdout              # the installation's own hooks: at most a sitecustomize, and nothing of this test's
+        for line in base.splitlines():
+            name, _, where = line.partition("=")
+            self.assertEqual(name, "sitecustomize", base)
+            self.assertTrue(os.path.isfile(where), base)
+            self.assertFalse(os.path.realpath(where).startswith(os.path.realpath(self.d) + os.sep), base)
         # -I drops PYTHONPATH from sys.path: only the probe's own read of it finds the hook (9e168906)
         r = run(PYTHONPATH=str(hook))
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -657,7 +665,7 @@ exit ${{T_DRV:-0}}''')
         (Path(us) / "plain.pth").write_text("/some/dir\n")          # ANY .pth stops now, not only an import line
         r = run()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout, f"usercustomize={us}/usercustomize.py\nuser-site plain.pth\n")
+        self.assertEqual(r.stdout, f"{base}usercustomize={us}/usercustomize.py\nuser-site plain.pth\n")
 
     def test_the_hook_probe_runs_first(self):
         """9e168906: the startup-hook probe runs before the version and ROOT probes (a hook would run inside them)."""
