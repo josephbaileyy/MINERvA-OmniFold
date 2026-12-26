@@ -25,6 +25,7 @@ sys.path[:0] = [str(PKG), str(REPO / "docs/orchestration/fleet-power")]
 import fleet_test_support as fts  # noqa: E402
 import mk_grid_edges as G  # noqa: E402
 import unpack as U  # noqa: E402
+import unpack_calib4 as C  # noqa: E402
 import unpack_covcmptape as T  # noqa: E402
 import unpack_events139 as E  # noqa: E402
 import unpack_results139 as R  # noqa: E402
@@ -431,6 +432,7 @@ class Launcher(unittest.TestCase):
         shutil.copy(PKG / "fetch_covcmptape.sh", self.pkg)
         shutil.copy(PKG / "fetch_results139.sh", self.pkg)
         shutil.copy(PKG / "fetch_events139.sh", self.pkg)
+        shutil.copy(PKG / "fetch_calib4.sh", self.pkg)
         src = (PKG / self.NAME).read_text()
         b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
         blk = src[b0:b1]
@@ -721,6 +723,196 @@ class Events(unittest.TestCase):
         """The file also holds the data events. The two programs of this copy only hash and link it; they have no reader for an archive."""
         text = (PKG / "unpack_events139.py").read_text()
         self.assertEqual(re.findall(r"^(?:import|from) (\w+)", text, re.M), ["hashlib", "os", "sys", "pathlib"])
+
+
+class CalibLauncher(TapeLauncher):
+    """The launcher for MINERvA's four calibration files."""
+    NAME, REMOTE = "connect_calib4.sh", "fetch_calib4.sh"
+
+    def test_the_gates(self):
+        self.refused(3, "0" * 64, TOKEN, "calib4")
+        self.refused(2, self.sha, "nope", "calib4")
+        self.refused(3, self.sha, "ACK-COV2D-T2", "calib4")
+        self.refused(4, self.sha, TOKEN, "calib4", T_CERT="2600")
+        for bad in ((), ("events139",), ("order3",), ("calib4", "x"), ("calib4", "--check-only", "x")):
+            with self.subTest(bad):
+                self.refused(2, self.sha, TOKEN, *bad)
+        self.refused(0, self.sha, TOKEN, "calib4", "--check-only")
+
+    def test_a_changed_remote_script_or_a_tape_path_refuses(self):
+        p = self.pkg / self.REMOTE
+        old = sha(p.read_bytes())
+        p.write_text(p.read_text() + "# x/.tape/y\n")
+        self.refused(3, self.sha, TOKEN, "calib4")
+        self.install(self.tail.replace(old, sha(p.read_bytes())))
+        self.refused(6, self.sha, TOKEN, "calib4")
+
+    def test_one_connect_sends_the_pinned_script_and_keeps_the_out(self):
+        r = self.go(self.sha, TOKEN, "calib4", T_RC="3")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        log, = (self.d / "ssh.log").read_text().splitlines()
+        self.assertTrue(log.endswith("saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s calib4"), log)
+        self.assertEqual((self.d / "stdin").read_bytes(), (PKG / self.REMOTE).read_bytes())
+        out, = (self.d / "out").glob("calib4-*")
+        self.assertEqual((out / "s.out").read_text(), "remote\n")
+
+
+class Calib(unittest.TestCase):
+    """fetch_calib4.sh and unpack_calib4.py on a made-up archive with files of the recorded names and sizes, but other contents."""
+    FOLDER = "./MParamFiles/data/Calibrations/energy_calib/"
+    REAL = "/pscratch/sd/j/josephrb/data-survey-20261022/FluxAndReweightFiles_Tarred_Feb_20_2026_1145_FNALTime.tgz"
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="copyhome-"))
+        self.addCleanup(shutil.rmtree, self.d)
+        self.f = self.d / "a.tgz"
+        self.body = {n: os.urandom(k) for n, k in C.WANT.items()}
+        self.rows = [("./other/big.root", os.urandom(300_000)), (self.FOLDER + "PolyLineWeightCalorimeterConstantsBySubdet.txt", b"x" * 628),
+                     *((self.FOLDER + n, b) for n, b in self.body.items()), ("./copy/EMTunings.txt", b"y" * 510), ("./last.root", os.urandom(300_000))]
+        self.pack(self.rows)
+        self.pin()
+
+    def pack(self, rows, kind=tarfile.REGTYPE):
+        with tarfile.open(self.f, "w:gz") as tar:
+            for n, b in rows:
+                m = tarfile.TarInfo(n)
+                m.size = len(b)
+                if n.endswith("/EMTunings.txt") and kind != tarfile.REGTYPE:
+                    m.type, m.size, m.linkname = kind, 0, "/etc/hostname"
+                tar.addfile(m, io.BytesIO(b))
+
+    def pin(self):
+        b = self.f.read_bytes()
+        self.size, self.sha = len(b), sha(b)
+
+    def fetch(self, *args):
+        src = (PKG / "fetch_calib4.sh").read_text()
+        for pat, new in ((r'^F = ".*"$', f'F = "{self.f}"'), (r"^SIZE = \d+$", f"SIZE = {self.size}"), (r'^SHA = "[0-9a-f]{64}"$', f'SHA = "{self.sha}"'),
+                         (r"^PY=.*$", f"PY={sys.executable}")):
+            src, n = re.subn(pat, lambda _: new, src, flags=re.M)
+            self.assertEqual(n, 1, pat)
+        return subprocess.run(["bash", "-s", *(args or ("calib4",))], input=src.encode(), capture_output=True, timeout=60)
+
+    def nothing(self, text, rc=3, *args):
+        r = self.fetch(*args)
+        self.assertEqual((r.returncode, r.stdout), (rc, b""), r.stderr)
+        self.assertIn(text, r.stderr.decode())
+        self.assertNotIn("Traceback", r.stderr.decode())
+        return r.stderr.decode()
+
+    def home(self, r, name="OUT"):
+        o = self.d / name
+        o.mkdir()
+        (o / "s.out").write_bytes(r.stdout)
+        (o / "s.err").write_bytes(r.stderr)
+        (o / "s-rc.txt").write_text(f"{r.returncode}\n")
+        return o
+
+    def unpack(self, out, name="new"):
+        text = io.StringIO()
+        with redirect_stdout(text):
+            return C.main([str(out), str(self.d / name)]), text.getvalue()
+
+    def test_the_pins_are_the_committed_records(self):
+        rec = REPO / "docs/orchestration/state/data-survey-20261022/outputs"
+        src = (PKG / "fetch_calib4.sh").read_text()
+        name = Path(self.REAL).name
+        digest = (rec / "followup/tarball.sha256").read_text().split()
+        self.assertEqual(digest[1], name)
+        self.assertIn(f'\nF = "{self.REAL}"\n', src)
+        self.assertIn(f'\nSHA = "{digest[0]}"\n', src)
+        size, = re.findall(rf" (\d+) \S+/{re.escape(name)}$", (rec / "xrdfs/ls_FluxAndReweightFiles.txt").read_text(), re.M)
+        self.assertIn(f"\nSIZE = {size}\n", src)
+        listing = (rec / "followup/tarball_listing.txt").read_text()
+        for n, k in C.WANT.items():
+            self.assertEqual(re.findall(rf"^-\S+ \S+ +(\d+) \S+ \S+ {re.escape(self.FOLDER + n)}$", listing, re.M), [str(k)])
+        want = re.search(r"^WANT = (\{.*?\})$", src, re.M | re.S).group(1)
+        self.assertEqual(json.loads(want), C.WANT)
+
+    def test_it_round_trips(self):
+        r = self.fetch()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertLess(len(r.stdout), 20_000)
+        rc, text = self.unpack(self.home(r))
+        self.assertEqual(rc, 0, text)
+        new = self.d / "new"
+        self.assertEqual({p.name: p.read_bytes() for p in new.iterdir()}, self.body)
+        self.assertEqual((new.stat().st_mode & 0o777, {p.stat().st_mode & 0o777 for p in new.iterdir()}), (0o700, {0o400}))
+        self.assertEqual(self.unpack(self.d / "OUT")[0], 2)      # the folder is there already
+
+    def test_a_missing_or_another_archive_stops_before_reading(self):
+        self.nothing("usage", 2, "x")
+        self.size += 1
+        self.assertNotIn("OK", self.nothing(f"has {self.size - 1} bytes, not {self.size}"))
+        self.size -= 1
+        real = self.f.rename(self.d / "real.tgz")
+        self.nothing("the archive is missing")
+        self.f.symlink_to(real)
+        self.nothing("not a regular file")
+
+    def test_a_changed_archive_sends_nothing(self):
+        good = self.f.read_bytes()
+        for at in (len(good) // 2, len(good) - 1):               # in the middle, and in the last byte, behind the four files
+            self.f.write_bytes(good[:at] + bytes([good[at] ^ 1]) + good[at + 1:])
+            self.nothing("STOP")
+        self.f.write_bytes(good)
+        self.sha = "0" * 64
+        self.nothing("with sha256")
+        self.f.write_bytes(b"no archive" * 1000)                 # the right size and sha256, but not readable as an archive
+        self.pin()
+        self.nothing("STOP ")
+
+    def test_the_whole_file_is_read_and_hashed(self):
+        with open(self.f, "ab") as f:
+            f.write(bytes(5_000_000))                            # far behind the archive's end, where the unpacking has stopped reading
+        self.pin()
+        self.assertEqual(self.fetch().returncode, 0)
+
+    def test_a_missing_doubled_changed_or_linked_file_sends_nothing(self):
+        em = self.FOLDER + "EMTunings.txt"
+        for rows, text in (([r for r in self.rows if r[0] != em], "not in the archive: ['EMTunings.txt']"), (self.rows + [(em, b"z" * 510)], "there twice"),
+                           ([(n, b + b"x" if n == em else b) for n, b in self.rows], "511 bytes, not 510")):
+            self.pack(rows)
+            self.pin()
+            self.nothing(text)
+        self.pack(self.rows, tarfile.SYMTYPE)
+        self.pin()
+        self.nothing("not a regular file")
+
+    def test_the_access_time_stays_nothing_is_written_and_no_content_is_shown(self):
+        os.utime(self.f, (1, 1))
+        before = sorted(self.d.rglob("*"))
+        r = self.fetch()
+        self.assertEqual((r.returncode, self.f.stat().st_atime, sorted(self.d.rglob("*"))), (0, 1, before))
+        self.assertRegex(r.stderr.decode(), r"\Ahost=\S+ start=\S+ set=calib4\nSIZE \d+\nOK archive [0-9a-f]{64}\n(OK [0-9a-f]{64} \d+ \S+\n){4}end=\S+ files=4 rc=0\n\Z")
+        code = "\n".join(ln for ln in (PKG / "fetch_calib4.sh").read_text().splitlines() if not ln.startswith("#"))
+        self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|extractall|unlink|O_WRONLY|O_CREAT)\b", code))
+
+    def test_unpack_refuses_anything_else(self):
+        r = self.fetch()
+        o = self.home(r)
+        good = {n: (o / n).read_bytes() for n in ("s.out", "s.err", "s-rc.txt")}
+        one = self.body["EMTunings.txt"]
+        for n, body in (("s-rc.txt", b"3\n"), ("s.out", b""), ("s.out", good["s.out"].replace(one, one[:-1] + bytes([one[-1] ^ 1]))), ("s.out", good["s.out"] + bytes(100_001)),
+                        ("s.out", good["s.out"].replace(b"EMTunings.txt", b"XMTunings.txt")), ("s.err", good["s.err"].replace(b" 510 ", b" 511 ")),
+                        ("s.err", good["s.err"].replace(sha(one).encode(), b"0" * 64)), ("s.err", b"")):
+            with self.subTest(n, size=len(body)):
+                self.assertNotEqual(body, good[n])
+                (o / n).write_bytes(body)
+                self.assertEqual(self.unpack(o)[0], 2)
+                (o / n).write_bytes(good[n])
+        with tarfile.open(o / "s.out", "w") as tar:              # tar and log agree, but only on three files
+            for n, b in list(self.body.items())[:3]:
+                m = tarfile.TarInfo(n)
+                m.size = len(b)
+                tar.addfile(m, io.BytesIO(b))
+        last = list(self.body)[3]
+        (o / "s.err").write_text("".join(ln for ln in good["s.err"].decode().splitlines(True) if last not in ln))
+        self.assertEqual(self.unpack(o)[0], 2)
+        for n in ("s.out", "s.err"):
+            (o / n).write_bytes(good[n])
+        self.assertFalse((self.d / "new").exists())
+        self.assertEqual(self.unpack(o)[0], 0)
 
 
 class Results(unittest.TestCase):

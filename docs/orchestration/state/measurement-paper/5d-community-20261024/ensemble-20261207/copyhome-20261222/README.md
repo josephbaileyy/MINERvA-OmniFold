@@ -187,3 +187,23 @@ python3 -I -B unpack_events139.py <OUT>/s.out <new directory>
   that program refuses every array that isn't simulation, and its test checks that.
   The file stays out of git.
 - **Limits:** the remote command stops after 55 minutes, and the key must have 75 minutes left.
+
+## Four calibration files from MINERvA's archive: `connect_calib4.sh` (limitation-resolver, 2026-12-26)
+
+**Why:** the first look at neutrons and the electromagnetic calorimeter needs MINERvA's calorimeter constants by detector part, one file for data and one for
+simulation, and two files with tunings. **State: not run yet.** It needs its own form, the director's signature and cov2d's window.
+
+```
+connect_calib4.sh <sha256 of this file> <cov2d window token> calib4 [--check-only]
+python3 -I -B unpack_calib4.py <OUT> <new directory>
+```
+
+- **Where they lie:** in no unpacked folder at NERSC, but inside the public parameter archive that `docs/orchestration/state/data-survey-20261022/` fetched to scratch
+  on 22 October 2026 (2,596,125,261 bytes, sha256 `aa75e629…`): `PolyLineWeightCalorimeterConstantsBySubdet_DATA.txt`, `PolyLineWeightCalorimeterConstantsBySubdet_MC.txt`,
+  `EMTunings.txt` and `CCNueCalorimetryTunning.txt` in `MParamFiles/data/Calibrations/energy_calib/`, 2,174 bytes together.
+- **If the archive is gone or has another size,** the step stops before it reads anything. Scratch may have deleted it since 17 December. A new download from
+  MINERvA's public release would be another step.
+- **One pass:** the files are sent only if the whole archive has its recorded sha256 and each file is there once with its recorded size. Nothing is unpacked at NERSC.
+- **No earlier sums exist for the four files themselves.** What vouches for them is the archive's sha256; the log gives theirs, and `unpack_calib4.py` checks them at home.
+- **The files stay out of git** and of every public folder, and so does `s.out`. In git go the log, with names, sizes and sums, and the sha256 of `s.out`.
+- **Limits:** the remote command stops after 25 minutes, and the key must have 45 minutes left.
