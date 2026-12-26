@@ -1,0 +1,8 @@
+try_terms.py 97d79f8aaf91f1f80906d2915834d6f773f0aaf3f90d8bd85273367ddadc9a64 on 26 December 2026, in the run's sparse checkout at 2eab60deb2c2846a491dd381ae28ed019055f06f.
+The program did not change between the runs; each time only the missing public folder was added to the checkout.
+
+1  STOP s.out.txt: cannot be read (FileNotFoundError)                  added ensemble-20261207/cresp-hook-20261222 and two period folders
+2  STOP class-manifest.tsv: cannot be read (FileNotFoundError)         added ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222
+3  STOP fd_ct_5b_periods.json: cannot be read (FileNotFoundError)      added fd/readout
+4  pass: the uncertainties of both terms and the central, largest relative difference 2e-13; 32 files at their sums
+   our edges and MINERvA's agree in the 109 bins that they share: pass
