@@ -24,14 +24,18 @@ With it, all weight-only variations of version 2 are made again (next package). 
 | the missed events aren't in the order of the truth list | exact |
 | a missed event doesn't carry the central weight, in any variation | exact |
 | a seen event's weight differs from its partner's, in any variation | 2.4e-7 of the weight, twice the rounding of the saved numbers |
-| with the true weights put in, the events of a fine cell don't add up to the truth list | 1e-6, in every cell and variation |
+| with the true weights put in, the events of a fine cell don't add up to the truth list; a missed event has the same number in both sums, so this tests only the seen ones | 1e-6, in every cell and variation |
 
 These are the checks of the 2D matcher (`2d-closeout/stageB/diagnostics/p5/build_miss_override.py`, KNOWN_ISSUES 114): equal lengths, stand-in weights on the missed
 rows, unique events, every one found, increasing order, and the rest equal to the seen events. The 2,801 events without a true q3 or W take part like all others:
-they are matched, and their weights are compared in all 167 variations.
+they are matched, and the weights of the seen ones are compared in all 167 variations. For a missed event only the central weight can be compared, because no other list
+has its varied ones; a wrong partner with the same central weight is caught by the order.
 
-If the two lists don't fit, `explain.log` says for every playlist how many events look alike and how many stand alone. Then nobody runs it again: it goes to the
-director, and the original event file is used instead.
+If the two lists don't fit, `explain.log` says for every playlist how many events look alike and how many stand alone. Then nobody runs it again: the log goes to
+the director, who decides. If only the kind of "no value" (NaN) differs, that is a small change; otherwise the original event file is used instead.
+
+After a time limit a file `miss_map.npz.part` could be left in the project space. It is not a map: the next package takes only `miss_map.npz`, only if the job wrote DONE, and only with the
+sum in the fetched report.
 
 **What it prints:** counts, sums, verdicts, and for each variation the ratio of simulated to true weight in the 16 regions before and after. That is a property of the
 simulation. No cross section is made or read.
@@ -47,7 +51,7 @@ simulation. No cross section is made or read.
 | `mk_launch.py`, `connect_missmap.sh` | the launcher and its generator: small139-20261222's, with the names, two checksums and the depth of its folder changed, and the hub's stop file as one gate more |
 | `test_launch.py` | from the submit to the report at home, with the real programs on a small made-up bank, also with two events alike and with one wrong weight |
 
-**Room:** scratch, one new folder with at most 150 files and folders and 100 MiB. Project space: one file, 0.17 GB.
+**Room:** scratch, one new folder with at most 150 files and folders and 1.2 GiB, nearly all of it the clone (it brings the repository's history, 0.8 GB). Project space: one file, 0.17 GB.
 
 **Measured here:** on 32.8 million made-up events the match took 21 seconds and 2.2 GiB with 16 threads. The rest of the time goes into copying and reading.
 

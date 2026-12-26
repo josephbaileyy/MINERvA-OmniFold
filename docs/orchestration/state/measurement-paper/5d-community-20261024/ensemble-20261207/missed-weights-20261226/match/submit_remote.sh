@@ -9,7 +9,7 @@ URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 C=a4ee6c992d1b2f51e67bf9ee72661d3e7fac19c1 # the commit with these programs
 SHM=/dev/shm
 J=missmap; ACC=m5425; TL=00:30:00; NODE_H=0.5
-NEED_KIB=102400; NEED_INODES=150                   # 100 MiB, 150 files and folders: the clone, the report, logs
+NEED_KIB=1258291; NEED_INODES=150                  # 1.2 GiB, 150 files and folders: the clone with the repository's history (0.8 GB), report, logs
 CFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map: 0.17 GB
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d small139 purity139 met_ missmap"

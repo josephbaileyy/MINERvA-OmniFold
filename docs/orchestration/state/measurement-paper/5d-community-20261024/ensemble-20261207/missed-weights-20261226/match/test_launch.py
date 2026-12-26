@@ -33,7 +33,7 @@ STANDINS = {
     "squeue": 'case "$*" in *"%j %l"*) echo "${ME:-missmap 30:00}" ;; *) echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then echo "$SQ2"; else echo "${SQ:-other_job}"; fi ;; esac',
     "sacct": 'printf "%s" "${SA:-}"',
     "iris": 'echo "m5425 0.0 4000.0 ${USED:-319.3} 4000.0"',
-    "lfs": 'echo "      /pscratch ${KIB:-19756747161}  21474836480 32212254720       - ${NFILES:-9199850}  10000000 11000000       -"',
+    "lfs": 'echo "      /pscratch ${KIB:-19755591270}  21474836480 32212254720       - ${NFILES:-9199850}  10000000 11000000       -"',
     "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo "$SCRATCH ${OMP_NUM_THREADS:-unset}" > "$T/scratch"; echo "${SBOUT:-777}"; exit "${SBRC:-0}"',
     "scancel": 'echo "scancel $*" >> "$T/calls"',
     "scontrol": 'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${RELRC:-0}"; fi; [ -z "${SIG:-}" ] || kill -TERM "$(cat "$T/pid")"; '
@@ -288,7 +288,7 @@ class Launch(unittest.TestCase):
         self.stops("iris: 0.5 node-h is above half", USED="3999.5")
         self.stops("the scratch room is under", NFILES="9999851")
         self.stops("with this run, scratch would be above", NFILES="9199851")
-        self.stops("with this run, scratch would be above", KIB="19756747162")
+        self.stops("with this run, scratch would be above", KIB="19755591271")
         self.assertEqual(self.runs(), [])
 
     def test_the_clone_the_inputs_and_the_tests(self):
