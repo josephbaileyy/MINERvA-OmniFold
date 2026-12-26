@@ -4720,9 +4720,9 @@ def _weights139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             p["c_minus_1"] = [0.9 * x for x in p["c_minus_1"]]
         d["completeness"]["largest_difference"] = max(abs(x) for p in d["completeness"]["each_pair"] for x in p["c_minus_1"])
     AD = "appD_reproducibility.tex"
-    for old, new, k in (("fine cells, by at most \\num{4.4e-4}.", "fine cells, by at most \\num{4.5e-4}.", "largest"),
-                        ("fine cells, by at most \\num{4.4e-4}.", "fine cells, by at most \\num{4.3e-4}.", "largest"),
-                        ("fine cells, by at most \\num{4.4e-4}.", "fine cells, by about \\num{4.4e-4}.", "largest"),
+    for old, new, k in (("in 34 cells, by at most \\num{4.4e-4}.", "in 34 cells, by at most \\num{4.5e-4}.", "largest"),
+                        ("in 34 cells, by at most \\num{4.4e-4}.", "in 34 cells, by at most \\num{4.3e-4}.", "largest"),
+                        ("in 34 cells, by at most \\num{4.4e-4}.", "in 34 cells, by about \\num{4.4e-4}.", "largest"),
                         ("adjacent pairs, with differences of opposite sign.", "adjacent pairs, with differences of the same sign.", "pairs"),
                         ("equals the cell edge in single precision.", "equals the cell edge.", "one")):
         t = text(AD, base)
