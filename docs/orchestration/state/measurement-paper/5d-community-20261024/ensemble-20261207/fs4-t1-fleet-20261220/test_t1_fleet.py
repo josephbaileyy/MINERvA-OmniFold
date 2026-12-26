@@ -27,6 +27,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 import unittest
 from unittest import mock
 from datetime import datetime, timedelta, timezone
@@ -2526,8 +2527,30 @@ class Login(unittest.TestCase):
         self.assertEqual(self.run_l("submit-rest")[0], 0)
 
     # T1-READOUT-1227: the failed readout set aside, then one readout alone
-    LEFT = {"log-readout-main/READOUT": "4\n", "log-readout-main/env.log": "e\n", "log-readout-main/readout.log": "r\n",
-            "read/fs4t1-manifest-main.json": "{}\n", "read/products-main.tsv": "p\n"}
+    _left = None
+
+    @classmethod
+    def left(cls):
+        """log-readout-main and read as sbatch_fs4_t1.sh itself leaves them when the readout's manifest step ends with 4. The job runs here
+        once, after its own prep and run jobs, with the stand-ins of its own test (test_fs4_t1_runner.py). On 2026-12-26 the step stopped at
+        NERSC because this test wrote the two folders from a list of files, and the list lacked the empty folder tasks."""
+        if cls._left is None:
+            tests = REPO / "nd-unfolding/tests"
+            with mock.patch.object(sys, "path", [str(tests), str(tests.parent), *sys.path]):
+                J = importlib.import_module("test_fs4_t1_runner").T3Job
+            with mock.patch.dict(os.environ, PATH=f"{Path(sys.executable).parent}:{os.environ['PATH']}"):   # the job's python3 is this one
+                J.setUpClass()
+            try:
+                p = J.job_(J, "readout", 1, "main", env={**J.env0, "FS4_FS4T1_MANIFEST_RC": "4"})
+                assert p.returncode == 1 and (J.OUT / "log-readout-main/READOUT").read_text() == "4\n", p.stderr
+                cls._tmp_left = tempfile.TemporaryDirectory()
+                cls.addClassCleanup(cls._tmp_left.cleanup)
+                cls._left = Path(cls._tmp_left.name)
+                for n in ("log-readout-main", "read"):
+                    shutil.copytree(J.OUT / n, cls._left / n, symlinks=True)
+            finally:
+                J.tearDownClass()
+        return cls._left
 
     def failed_readout(self):
         """the root as the second submit left it: every run job done, the readout failed at its manifest"""
@@ -2536,9 +2559,8 @@ class Login(unittest.TestCase):
         (self.out / "charge/5001").unlink()
         for i in CHAIN2:
             (self.out / f"charge/{i}").write_text("")
-        for rel, text in self.LEFT.items():
-            (self.out / rel).parent.mkdir(exist_ok=True)
-            (self.out / rel).write_text(text)
+        for n in ("log-readout-main", "read"):
+            shutil.copytree(self.left() / n, self.out / n, symlinks=True, dirs_exist_ok=True)
         (self.out / f"fs4t1_readout_main_{OLDREAD}.out").write_text("console\n")
         (self.d / "sacct-out").write_text(f"63818825|fs4t1_run_3|COMPLETED\n{OLDREAD}|fs4t1_readout_main|FAILED\n")
         self.aside_r = Path(f"{self.out}-aside-readout")
@@ -2547,7 +2569,8 @@ class Login(unittest.TestCase):
         self.failed_readout()
         was = self.state(self.out)
         moved = {k for k in was if k.split("/")[0] in ("log-readout-main", "read")}
-        self.assertEqual(len(moved), 7)
+        self.assertEqual(moved, {"log-readout-main", "log-readout-main/READOUT", "log-readout-main/env.log", "log-readout-main/readout.log",
+                                 "log-readout-main/tasks", "read", "read/fs4t1-manifest-main.json", "read/products-main.tsv"})
         rc, out = self.run_l("aside-readout")
         self.assertEqual(rc, 0, out)
         self.assertEqual(self.state(self.out), {k: v for k, v in was.items() if k not in moved})
@@ -2575,8 +2598,14 @@ class Login(unittest.TestCase):
                  ("the target is a dead link", lambda: self.aside_r.symlink_to(self.d / "none"), self.aside_r.unlink, "this step runs once"),
                  ("no log folder", *away("log-readout-main"), "log-readout-main is not a folder of ours"),
                  ("no read/", *away("read"), "read is not a folder of ours"), ("read/ is a link", *link("read"), "read is not a folder of ours"),
-                 ("a report", put("read/fs4t1-readout-main.json"), rm("read/fs4t1-readout-main.json"), "exactly the failed readout's five files"),
-                 ("a file less", rm("read/products-main.tsv"), put("read/products-main.tsv"), "exactly the failed readout's five files"),
+                 ("a report", put("read/fs4t1-readout-main.json"), rm("read/fs4t1-readout-main.json"), "f read/fs4t1-readout-main.json"),
+                 ("a hidden file", put("read/.x"), rm("read/.x"), "f read/.x, "),
+                 ("a file less", rm("read/products-main.tsv"), put("read/products-main.tsv"), "f read/fs4t1-manifest-main.json\n"),
+                 ("no folder tasks", *away("log-readout-main/tasks"), "They hold (d folder, f file, l link): f log-readout-main/READOUT, "),
+                 ("a file in tasks", put("log-readout-main/tasks/a.log"), rm("log-readout-main/tasks/a.log"), "f log-readout-main/tasks/a.log, "),
+                 ("tasks is a file", lambda: (away("log-readout-main/tasks")[0](), put("log-readout-main/tasks")()),
+                  lambda: (rm("log-readout-main/tasks")(), away("log-readout-main/tasks")[1]()), "f log-readout-main/tasks, "),
+                 ("a file is a link", *link("log-readout-main/env.log"), ", l log-readout-main/env.log\n"),
                  ("it ended with 0", put("log-readout-main/READOUT", "0\n"), put("log-readout-main/READOUT", "4\n"), "the readout ended with 0")]
         for name, plant, undo, text in cases:
             with self.subTest(case=name):
