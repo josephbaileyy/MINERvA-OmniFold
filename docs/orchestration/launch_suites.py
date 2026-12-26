@@ -134,6 +134,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
         "The removal of T0's finished code copy (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
+        "The removal of a finished test's folder (login route, list first, then delete)",
     # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
         "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
@@ -149,9 +152,15 @@ EXTRA_PACKAGES = {
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
+    # 2026-12-26, loop-tests: a checked copy of the old cluster file, derived from ens-build's inputs-copy-20261227 (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226":
+        "Copy of the old cluster file to the project space (login route, one xfer job)",
     # 2026-12-25, loop-tests: first cheap tests of changes to the unfolding loop (loop-tests-20261224/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch":
         "The unfolding-loop tests at 139.57 (login route, three CPU jobs)",
+    # 2026-12-25, loop-tests: their products, copied home for the one read
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home":
+        "Copy of the unfolding-loop tests' products home, read-only (login route)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
@@ -161,6 +170,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
         "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
+    # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
+    "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
+        "The small proton run (login route, one debug job)",
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
@@ -195,6 +207,9 @@ EXCLUDED = {
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
         "run on omni-fleet: 75 tests OK at cf540e39 and 96 of 96 mutants killed (tests-out.txt, "
         "mutants-produce-out.txt)", "tier3-design", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/tests/test_pn_read.py": (
+        "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
+        "(22 tests OK, 2026-12-24), as do 38 planted faults, all caught (mutants.txt)", "fs4-readout", "2027-01-31"),
 }
 
 # Rough seconds of the slow suites on a hosted runner (medians of 30 logs, 22 to 24 December 2026), only to make the

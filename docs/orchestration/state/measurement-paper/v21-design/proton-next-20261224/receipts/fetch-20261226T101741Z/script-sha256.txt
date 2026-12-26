@@ -1,0 +1,1 @@
+13e75d81fc0ab94ad3f65635572fcf702427b226e8a0f406902e9d9884792629  /home/agent/fs4-pnext-launch/docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/fetch_remote.sh (sent as its verified snapshot)
