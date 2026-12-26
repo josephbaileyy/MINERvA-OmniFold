@@ -1,0 +1,367 @@
+host=login09 start=2026-12-26T12:52:48Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_first
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63932442|loop_first|m5425|regular_1|COMPLETED|0:0|2026-12-26T02:26:34|2026-12-26T02:53:46|1632|nid005583|
+63932442.batch|batch|m5425||COMPLETED|0:0|2026-12-26T02:26:34|2026-12-26T02:53:46|1632|nid005583|107457944K
+63932442.extern|extern|m5425||COMPLETED|0:0|2026-12-26T02:26:34|2026-12-26T02:53:46|1632|nid005583|
+== FILE logs/job-63932442.out sha256=5ba0abd67bb8ce7230e3bec9c7a0c6c38c3bf3af9905f24edff226fb7f9b2efc bytes=327
+[lp] mode=first job=63932442 host=nid005583 pin=0b3b4b55e62a881079455f7b4001a5053a36a2dd limit=1:00:00 start=2026-12-26T10:27:31Z
+[lp] test D stopped at control 3, the other tests go on: the cloud file is not what we expect: a cluster's energy is negative or not finite
+[lp] first queue rc=0 end=2026-12-26T10:53:36Z
+[lp] done
+
+== END logs/job-63932442.out
+== FILE logs/job-63932442.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63932442.err
+== FILE run/log-first/DONE sha256=0eb868b3e65dcf5b0b5e13d9242a456600e48df38285498a036f6faef633c292 bytes=203
+{"job": "first", "tasks": 8, "ended": 8, "controls_pass": true, "tests_stopped": ["D"], "slurm_job": "63932442", "declaration_sha256": "89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2"}
+
+== END run/log-first/DONE
+== ABSENT run/log-first/STOP
+== ABSENT run/log-first/FAILED
+== FILE run/log-first/SHA256SUMS sha256=756703281900363d150ba24314901456663bbe2311d8fc5137caaa202c7bdbc3 bytes=882
+1778864f3e990f8309e28b072c045bfe58f429720bc3605539b99fa5fb045060  runs/net2s1/gibuu/lp_net2s1_gibuu_s997000.npz
+d28e61676092e49d042302d0408cd091e1c7d544932c87149d391f6d4318fc8e  runs/netRs1/gibuu/lp_netRs1_gibuu_s997000.npz
+411fa43aa6e36635c418b77062316224a2011bf304fc61ba777491f2ae488808  runs/cont/gibuu/lp_cont_gibuu_s997000.npz
+cf5f4aaed440542834700135a9b7afec60a2a3c584d82501bc5ae7d4d6fa2f45  runs/net1s1/gibuu/lp_net1s1_gibuu_s997000.npz
+7eb2c3b04654b14375770a8a6edf56dabab3d6c3baecd4c1ff63f4504dfaa020  runs/opL/gibuu/lp_opL_gibuu_s997000.npz
+19d796c85949289e2d016e6565caf61b54ec9d79ee2669e349428a492a73dcf3  runs/today/gibuu/lp_today_gibuu_s997000.npz
+676309c4632c82e003980df2c2290f9bc7292d5a3c2d7f04fc35d33636391aba  runs/untraced/gibuu/lp_untraced_gibuu_s997000.npz
+ca8c5598bafff6f0d1daaa6c74e0d1a3cb7d1f4333a1fb1591bd66f7110a8b1d  runs/opS/gibuu/lp_opS_gibuu_s997000.npz
+
+== END run/log-first/SHA256SUMS
+== FILE run/log-first/todo.txt sha256=855020462d8c535dd62d8f0f5b2f75abbbbe86ea2bbb659d7edd8e4065c77bc1 bytes=185
+lp_net2s1_gibuu_s997000
+lp_netRs1_gibuu_s997000
+lp_cont_gibuu_s997000
+lp_net1s1_gibuu_s997000
+lp_opL_gibuu_s997000
+lp_today_gibuu_s997000
+lp_untraced_gibuu_s997000
+lp_opS_gibuu_s997000
+
+== END run/log-first/todo.txt
+== FILE run/log-first/controls.log sha256=96f3cf0fb6635ed269f720bf8066ab8550ed40213ce18c81db81f180766b6ef2 bytes=1136
+{"control": "product", "pass": true, "checked": 8, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "inputs-139", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "same-estimator", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "same-events", "pass": false, "checked": 1, "largest_deviation": 0.0, "failed": 1, "voids": ["D"]}
+{"control": "starts", "pass": true, "checked": 0, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "settings", "pass": true, "checked": 8, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "true-weights", "pass": true, "checked": 5, "largest_deviation": 6.661338147750939e-16, "failed": 0, "voids": []}
+{"control": "truth", "pass": true, "checked": 8, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "first-iteration", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "sums", "pass": true, "checked": 7, "largest_deviation": 2.6645352591003757e-15, "failed": 0, "voids": []}
+{"job": "first", "tasks": 8, "pass": true}
+
+== END run/log-first/controls.log
+== TASKS
+== FILE run/log-first/stage.log sha256=c77f1e93e3990070f9e440f97cd482929e1bc0ae60c8a13bfe98a09081b89fa8 bytes=14
+{"staged": 6}
+
+== END run/log-first/stage.log
+== FILE run/log-first/prepare.log sha256=d7621196d1db4ea4e87b2d8a92b419bad8913a99d90f15b2b66e6868d6eb6bf2 bytes=135
+{"control": "same-events", "pass": false, "why": "the cloud file is not what we expect: a cluster's energy is negative or not finite"}
+
+== END run/log-first/prepare.log
+== FILE run/log-first/prepare.time sha256=905bd7e32fbc3e785d870fa9242e6c75e473d05cfd5906fc4b8dc0b904908651 bytes=1030
+Command exited with non-zero status 3
+	Command being timed: "bash -c cd "$1" && exec python3 "$2" prepare --run-dir "$3" _ /pscratch/sd/j/josephrb/loop139-20261226T080948Z/code /pscratch/sd/j/josephrb/loop139-20261226T080948Z/code/nd-unfolding/loop_tests/lp_probe.py /pscratch/sd/j/josephrb/loop139-20261226T080948Z/run"
+	User time (seconds): 50.87
+	System time (seconds): 7.17
+	Percent of CPU this job got: 128%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:45.04
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2599868
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 369479
+	Voluntary context switches: 5684
+	Involuntary context switches: 2039
+	Swaps: 0
+	File system inputs: 3129366
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 3
+
+== END run/log-first/prepare.time
+== FILE run/log-first/rates.log sha256=fbbd6bdc9b68553bd76c303951b6cbbd907ff7c8bef856216c4cfd530841dc1f bytes=127
+{"wall_h": 0.43725743724240196, "net_seeds": 3, "peak_gib": 108.7183837890625, "allowed_gib": 402.4537567138672, "pass": true}
+
+== END run/log-first/rates.log
+== FILE sent.sha256 sha256=8fd6795fdae0497af661eb912de3492a3f1dc7b7d7fdead4e03045b5ac9d7fa6 bytes=310
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  fence.txt
+9374818e679e54b61f74b3abcbb7e213fc10d4f2ff598a290624537688354810  inputs.txt
+6791c3d7a4c34afbc2c394c4109ccfc25691f71337c2547acf06e1e6c1457e1e  code.sha256
+43c07461205042ad278bc42db356dc631ebe1393fdaa87ae69c6e23fa6be2dec  run_tests.py
+
+== END sent.sha256
+== FILE run/stage.json sha256=e1e395e5ae77df8744b8229f388272e3d439457e6b67bd07ddb797dacf2f7c30 bytes=3956
+{
+ "schema": "prr-stage/1",
+ "dest": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage",
+ "files": [
+  {
+   "role": "of_inputs_5d",
+   "src": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+   "name": "of_inputs_5d_v2.npz",
+   "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+   "copy": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage/of_inputs_5d_v2.npz",
+   "stat_before": {
+    "size": 1548458731,
+    "mtime_ns": 1796292203000000000,
+    "atime_ns": 1798253444000000000,
+    "ino": 882727717013815691
+   },
+   "stat_after": {
+    "size": 1548458731,
+    "mtime_ns": 1796292203000000000,
+    "atime_ns": 1798253444000000000,
+    "ino": 882727717013815691
+   }
+  },
+  {
+   "role": "bkg_dump",
+   "src": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+   "name": "bkg_dump.npz",
+   "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+   "copy": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage/bkg_dump.npz",
+   "stat_before": {
+    "size": 16017221,
+    "mtime_ns": 1796533165000000000,
+    "atime_ns": 1798253442000000000,
+    "ino": 882727878242861116
+   },
+   "stat_after": {
+    "size": 16017221,
+    "mtime_ns": 1796533165000000000,
+    "atime_ns": 1798253442000000000,
+    "ino": 882727878242861116
+   }
+  },
+  {
+   "role": "bank_cv",
+   "src": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz",
+   "name": "bank/cv.npz",
+   "sha256": "a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd",
+   "copy": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage/bank/cv.npz",
+   "stat_before": {
+    "size": 2163649648,
+    "mtime_ns": 1796294057000000000,
+    "atime_ns": 1797829472000000000,
+    "ino": 882727717013815697
+   },
+   "stat_after": {
+    "size": 2163649648,
+    "mtime_ns": 1796294057000000000,
+    "atime_ns": 1797829472000000000,
+    "ino": 882727717013815697
+   }
+  },
+  {
+   "role": "ratio_gibuu",
+   "src": "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json",
+   "name": "ratios/gibuu.json",
+   "sha256": "99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a",
+   "copy": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage/ratios/gibuu.json",
+   "stat_before": {
+    "size": 526131,
+    "mtime_ns": 1797577379000000000,
+    "atime_ns": 1797763833000000000,
+    "ino": 882728599663149161
+   },
+   "stat_after": {
+    "size": 526131,
+    "mtime_ns": 1797577379000000000,
+    "atime_ns": 1797763833000000000,
+    "ino": 882728599663149161
+   }
+  },
+  {
+   "role": "ratio_nuwro",
+   "src": "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json",
+   "name": "ratios/nuwro.json",
+   "sha256": "87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0",
+   "copy": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage/ratios/nuwro.json",
+   "stat_before": {
+    "size": 548970,
+    "mtime_ns": 1797577379000000000,
+    "atime_ns": 1797764574000000000,
+    "ino": 882728599663149159
+   },
+   "stat_after": {
+    "size": 548970,
+    "mtime_ns": 1797577379000000000,
+    "atime_ns": 1797764574000000000,
+    "ino": 882728599663149159
+   }
+  },
+  {
+   "role": "ratio_genie_mec",
+   "src": "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/genie_mec.json",
+   "name": "ratios/genie_mec.json",
+   "sha256": "ed06b388aaa2cef0cb823f307adef44ee6da041dd43595b72cef95d670d53b77",
+   "copy": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/stage/ratios/genie_mec.json",
+   "stat_before": {
+    "size": 545333,
+    "mtime_ns": 1797577379000000000,
+    "atime_ns": 1797763833000000000,
+    "ino": 882728599663149157
+   },
+   "stat_after": {
+    "size": 545333,
+    "mtime_ns": 1797577379000000000,
+    "atime_ns": 1797763833000000000,
+    "ino": 882728599663149157
+   }
+  }
+ ],
+ "declaration_sha256": "89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2"
+}
+
+== END run/stage.json
+== FILE run/rates.json sha256=c01c8f3e2f39559e17347041d16c69b4caeb76282a3aaad2f979883c8ab3a69c bytes=805
+{
+ "seconds": {
+  "untraced": 519.117648601532,
+  "today": 525.8060703277588,
+  "startG": 525.8060703277588,
+  "startW": 525.8060703277588,
+  "cont": 890.6477735042572,
+  "plain": 525.8060703277588,
+  "clusters": 525.8060703277588,
+  "shuffled": 525.8060703277588,
+  "truecols": 525.8060703277588,
+  "opS": 285.84209966659546,
+  "opL": 473.36900305747986,
+  "opR": 473.36900305747986,
+  "opC": 525.8060703277588,
+  "net1": 1178.7330253124237,
+  "net2": 1506.5028233528137,
+  "netR": 1017.492214679718
+ },
+ "wall_h": 0.43725743724240196,
+ "left_h": {
+  "3": {
+   "trees": 0.8754011856185065,
+   "nets": 0.7851566808962682
+  },
+  "2": {
+   "trees": 0.8754011856185065,
+   "nets": 0.6421711228047198
+  }
+ },
+ "net_seeds": 3,
+ "peak_gib": 108.7183837890625,
+ "allowed_gib": 402.4537567138672,
+ "pass": true
+}
+
+== END run/rates.json
+== FILE run/prep/NO-D sha256=0a4451f29e8e32244adcdb4e11430a60f418203a5a403f4f101847db1d2028af bytes=83
+the cloud file is not what we expect: a cluster's energy is negative or not finite
+
+== END run/prep/NO-D
+lp_net2s1_gibuu_s997000 start=1798280910.1483846 end=1798282416.651208 Maximum resident set size (kbytes)=12071964;Exit status=0;
+lp_netRs1_gibuu_s997000 start=1798280910.1147034 end=1798281927.606918 Maximum resident set size (kbytes)=12067928;Exit status=0;
+lp_cont_gibuu_s997000 start=1798280910.128589 end=1798281800.7763624 Maximum resident set size (kbytes)=14249936;Exit status=0;
+lp_net1s1_gibuu_s997000 start=1798280910.1228864 end=1798282088.8559117 Maximum resident set size (kbytes)=12129136;Exit status=0;
+lp_opL_gibuu_s997000 start=1798280910.115436 end=1798281383.4844391 Maximum resident set size (kbytes)=13770708;Exit status=0;
+lp_clusters_gibuu_s997000 start=none end=none 
+lp_today_gibuu_s997000 start=1798280910.1149325 end=1798281435.9210029 Maximum resident set size (kbytes)=13875708;Exit status=0;
+lp_untraced_gibuu_s997000 start=1798280910.1193306 end=1798281429.2369792 Maximum resident set size (kbytes)=12170984;Exit status=0;
+lp_opS_gibuu_s997000 start=1798280910.116879 end=1798281195.9589787 Maximum resident set size (kbytes)=13600284;Exit status=0;
+== SIZES
+6275 code.sha256
+11 fence.txt
+442 inputs.txt
+9 job.jobid
+392 logs/env-lp-limit.log
+392 logs/env-lp-manifest.log
+392 logs/env-lp-tasks.log
+392 logs/env-test_lp_arms.log
+392 logs/env-test_lp_net.log
+392 logs/env-test_lp_prep.log
+392 logs/env-test_lp_probe.log
+392 logs/env-test_net_estimator.log
+392 logs/env-test_sbatch_lp.log
+392 logs/env-versions.log
+0 logs/job-63932442.err
+327 logs/job-63932442.out
+27041 logs/test_lp_arms.log
+1747 logs/test_lp_net.log
+1830 logs/test_lp_prep.log
+1212 logs/test_lp_probe.log
+2508 logs/test_net_estimator.log
+1173 logs/test_sbatch_lp.log
+11 run/fence.txt
+203 run/log-first/DONE
+882 run/log-first/SHA256SUMS
+1541 run/log-first/controls.json
+1136 run/log-first/controls.log
+19 run/log-first/lp_cont_gibuu_s997000.end
+18 run/log-first/lp_cont_gibuu_s997000.start
+19 run/log-first/lp_net1s1_gibuu_s997000.end
+19 run/log-first/lp_net1s1_gibuu_s997000.start
+18 run/log-first/lp_net2s1_gibuu_s997000.end
+19 run/log-first/lp_net2s1_gibuu_s997000.start
+18 run/log-first/lp_netRs1_gibuu_s997000.end
+19 run/log-first/lp_netRs1_gibuu_s997000.start
+19 run/log-first/lp_opL_gibuu_s997000.end
+18 run/log-first/lp_opL_gibuu_s997000.start
+19 run/log-first/lp_opS_gibuu_s997000.end
+18 run/log-first/lp_opS_gibuu_s997000.start
+19 run/log-first/lp_today_gibuu_s997000.end
+19 run/log-first/lp_today_gibuu_s997000.start
+19 run/log-first/lp_untraced_gibuu_s997000.end
+19 run/log-first/lp_untraced_gibuu_s997000.start
+135 run/log-first/prepare.log
+1030 run/log-first/prepare.time
+127 run/log-first/rates.log
+14 run/log-first/stage.log
+7062 run/log-first/tasks/lp_cont_gibuu_s997000.log
+1897 run/log-first/tasks/lp_cont_gibuu_s997000.time
+521 run/log-first/tasks/lp_net1s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net1s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_net2s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net2s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_netRs1_gibuu_s997000.log
+1902 run/log-first/tasks/lp_netRs1_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opL_gibuu_s997000.log
+1890 run/log-first/tasks/lp_opL_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opS_gibuu_s997000.log
+1892 run/log-first/tasks/lp_opS_gibuu_s997000.time
+3678 run/log-first/tasks/lp_today_gibuu_s997000.log
+1898 run/log-first/tasks/lp_today_gibuu_s997000.time
+3681 run/log-first/tasks/lp_untraced_gibuu_s997000.log
+1904 run/log-first/tasks/lp_untraced_gibuu_s997000.time
+185 run/log-first/todo.txt
+1906 run/manifest.json
+83 run/prep/NO-D
+10712 run/queues/first.tsv
+69886 run/queues/trees.tsv
+805 run/rates.json
+2592136 run/runs/cont/gibuu/lp_cont_gibuu_s997000.npz
+858238 run/runs/net1s1/gibuu/lp_net1s1_gibuu_s997000.npz
+858268 run/runs/net2s1/gibuu/lp_net2s1_gibuu_s997000.npz
+858334 run/runs/netRs1/gibuu/lp_netRs1_gibuu_s997000.npz
+1029397 run/runs/opL/gibuu/lp_opL_gibuu_s997000.npz
+1029438 run/runs/opS/gibuu/lp_opS_gibuu_s997000.npz
+1638532 run/runs/today/gibuu/lp_today_gibuu_s997000.npz
+187385 run/runs/untraced/gibuu/lp_untraced_gibuu_s997000.npz
+3956 run/stage.json
+2163649648 run/stage/bank/cv.npz
+16017221 run/stage/bkg_dump.npz
+1548458731 run/stage/of_inputs_5d_v2.npz
+545333 run/stage/ratios/genie_mec.json
+526131 run/stage/ratios/gibuu.json
+548970 run/stage/ratios/nuwro.json
+2890 run_tests.py
+310 sent.sha256
+end=2026-12-26T12:52:49Z rc=0
