@@ -1,0 +1,132 @@
+host=login39 start=2026-12-26T08:22:59Z
+== LISTING /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/*.so (type, size, mtime epoch, link target)
+regular file 197424 1778825044 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libGENIEXSecExtract.so
+regular file 880200 1778825138 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so
+LINK /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvADict.so -> libMAT-MINERvA.so
+symbolic link 17 1778825139 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvADict.so
+regular file 1985624 1778825093 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so
+LINK /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMATDict.so -> libMAT.so
+symbolic link 9 1778825100 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMATDict.so
+regular file 707512 1778825163 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtils.so
+LINK /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtilsDict.so -> libUnfoldUtils.so
+symbolic link 17 1778825175 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtilsDict.so
+== SHA256 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/*.so (sha256sum follows links, as S0's build_mp1_s0.sh:47 did)
+1fa3d24765a8d601eb2a9d11eb0c8ee0bb00aeacb354509386b79051a2dea795  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libGENIEXSecExtract.so
+db29dd6edce3dcd45603f8cd6266ed018b809d62ae5123221e557a5f039de8ea  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so
+db29dd6edce3dcd45603f8cd6266ed018b809d62ae5123221e557a5f039de8ea  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvADict.so
+5901f18ab069824b04c90e89ade74405a3336c827215a41dfaabdf9d2d66dc48  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so
+5901f18ab069824b04c90e89ade74405a3336c827215a41dfaabdf9d2d66dc48  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMATDict.so
+1f70c14acb1a1ab239272936248f3054d17148c2859fe0869d96457910702305  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtils.so
+1f70c14acb1a1ab239272936248f3054d17148c2859fe0869d96457910702305  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libUnfoldUtilsDict.so
+sha256sum rc=0
+== BINARY mod /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_mod/runEventLoopOmniFold
+regular file 421480 1792448394 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_mod/runEventLoopOmniFold
+15b4789fbd8e9c1fc5aeb14c1b4626b0  /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_mod/runEventLoopOmniFold
+5d4120d45e396a2f84bd5d947649218d7565fde80aa7151c47541e84dc492a5f  /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_mod/runEventLoopOmniFold
+-- readelf -d -W (NEEDED, RUNPATH, RPATH)
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libRIO.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libHist.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libTree.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPhysics.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT-MINERvA.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000f (RPATH)              Library rpath: [/global/homes/j/josephrb/.conda/envs/root_6_28/lib:/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib:]
+readelf rc=0
+-- ldd under env -i (an EMPTY environment: no LD_LIBRARY_PATH; the job's setup_salloc_env.sh may add one)
+	linux-vdso.so.1 (0x00007ffce61f7000)
+	libCore.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libCore.so.6.28 (0x00007fb0d4a09000)
+	libRIO.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libRIO.so.6.28 (0x00007fb0d4683000)
+	libHist.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libHist.so.6.28 (0x00007fb0d4268000)
+	libTree.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libTree.so.6.28 (0x00007fb0d40d6000)
+	libPhysics.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libPhysics.so.6.28 (0x00007fb0d408a000)
+	libMAT-MINERvA.so => /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so (0x00007fb0d3fd6000)
+	libMAT.so => /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so (0x00007fb0d3e50000)
+	libstdc++.so.6 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libstdc++.so.6 (0x00007fb0d3bd1000)
+	libm.so.6 => /lib64/libm.so.6 (0x00007fb0d3acc000)
+	libgcc_s.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libgcc_s.so.1 (0x00007fb0d3a9f000)
+	libpthread.so.0 => /lib64/libpthread.so.0 (0x00007fb0d3a9c000)
+	libc.so.6 => /lib64/libc.so.6 (0x00007fb0d3889000)
+	libpcre.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libpcre.so.1 (0x00007fb0d3843000)
+	liblzma.so.5 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./liblzma.so.5 (0x00007fb0d3810000)
+	libxxhash.so.0 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libxxhash.so.0 (0x00007fb0d3805000)
+	liblz4.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./liblz4.so.1 (0x00007fb0d37da000)
+	libz.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libz.so.1 (0x00007fb0d37bf000)
+	libzstd.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libzstd.so.1 (0x00007fb0d36a6000)
+	libdl.so.2 => /lib64/libdl.so.2 (0x00007fb0d36a3000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fb0d4eca000)
+	libThread.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libThread.so.6.28 (0x00007fb0d3640000)
+	libMatrix.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libMatrix.so.6.28 (0x00007fb0d34a6000)
+	libMathCore.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libMathCore.so.6.28 (0x00007fb0d3250000)
+	libImt.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libImt.so.6.28 (0x00007fb0d323e000)
+	libNet.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libNet.so.6.28 (0x00007fb0d316e000)
+	libGraf.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libGraf.so.6.28 (0x00007fb0d3017000)
+	libGpad.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libGpad.so.6.28 (0x00007fb0d2f45000)
+	libtbb.so.12 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libtbb.so.12 (0x00007fb0d2ee4000)
+	libMultiProc.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libMultiProc.so.6.28 (0x00007fb0d2ed6000)
+	libssl.so.3 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libssl.so.3 (0x00007fb0d2dd8000)
+	libcrypto.so.3 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libcrypto.so.3 (0x00007fb0d27c9000)
+	libfreetype.so.6 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libfreetype.so.6 (0x00007fb0d2706000)
+	libpng16.so.16 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libpng16.so.16 (0x00007fb0d26c7000)
+ldd rc=0
+== BINARY base /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_base/runEventLoopOmniFold
+regular file 392032 1792448380 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_base/runEventLoopOmniFold
+a6b85ec3068536b0cb278b68d6f40359  /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_base/runEventLoopOmniFold
+05cf53b4640cebb03e547c93f8ee76847a3d0aea1350de5524e065ad43daf925  /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build/bld_base/runEventLoopOmniFold
+-- readelf -d -W (NEEDED, RUNPATH, RPATH)
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libRIO.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libHist.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libTree.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libPhysics.so.6.28]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT-MINERvA.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libMAT.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000f (RPATH)              Library rpath: [/global/homes/j/josephrb/.conda/envs/root_6_28/lib:/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib:]
+readelf rc=0
+-- ldd under env -i (an EMPTY environment: no LD_LIBRARY_PATH; the job's setup_salloc_env.sh may add one)
+	linux-vdso.so.1 (0x00007ffcd1d6c000)
+	libCore.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libCore.so.6.28 (0x00007fd7372b8000)
+	libRIO.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libRIO.so.6.28 (0x00007fd736f32000)
+	libHist.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libHist.so.6.28 (0x00007fd736b17000)
+	libTree.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libTree.so.6.28 (0x00007fd736985000)
+	libPhysics.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libPhysics.so.6.28 (0x00007fd736939000)
+	libMAT-MINERvA.so => /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT-MINERvA.so (0x00007fd736885000)
+	libMAT.so => /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/libMAT.so (0x00007fd7366ff000)
+	libstdc++.so.6 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libstdc++.so.6 (0x00007fd736480000)
+	libm.so.6 => /lib64/libm.so.6 (0x00007fd73637b000)
+	libgcc_s.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libgcc_s.so.1 (0x00007fd73634e000)
+	libpthread.so.0 => /lib64/libpthread.so.0 (0x00007fd73634b000)
+	libc.so.6 => /lib64/libc.so.6 (0x00007fd736138000)
+	libpcre.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libpcre.so.1 (0x00007fd7360f2000)
+	liblzma.so.5 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./liblzma.so.5 (0x00007fd7360bf000)
+	libxxhash.so.0 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libxxhash.so.0 (0x00007fd7360b4000)
+	liblz4.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./liblz4.so.1 (0x00007fd736089000)
+	libz.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libz.so.1 (0x00007fd73606e000)
+	libzstd.so.1 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libzstd.so.1 (0x00007fd735f55000)
+	libdl.so.2 => /lib64/libdl.so.2 (0x00007fd735f52000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fd737773000)
+	libThread.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libThread.so.6.28 (0x00007fd735eef000)
+	libMatrix.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libMatrix.so.6.28 (0x00007fd735d55000)
+	libMathCore.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libMathCore.so.6.28 (0x00007fd735aff000)
+	libImt.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libImt.so.6.28 (0x00007fd735aed000)
+	libNet.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libNet.so.6.28 (0x00007fd735a1d000)
+	libGraf.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libGraf.so.6.28 (0x00007fd7358c6000)
+	libGpad.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/libGpad.so.6.28 (0x00007fd7357f4000)
+	libtbb.so.12 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libtbb.so.12 (0x00007fd735793000)
+	libMultiProc.so.6.28 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libMultiProc.so.6.28 (0x00007fd735785000)
+	libssl.so.3 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libssl.so.3 (0x00007fd735687000)
+	libcrypto.so.3 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libcrypto.so.3 (0x00007fd735078000)
+	libfreetype.so.6 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/./libfreetype.so.6 (0x00007fd734fb5000)
+	libpng16.so.16 => /global/homes/j/josephrb/.conda/envs/root_6_28/lib/././libpng16.so.16 (0x00007fd734f76000)
+ldd rc=0
+end=2026-12-26T08:23:00Z

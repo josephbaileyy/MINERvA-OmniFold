@@ -1,0 +1,127 @@
+{
+ "schema": "larger-trees-shapes/1",
+ "target_size": 0.18385867502666248,
+ "shapes": {
+  "tilt_W": {
+   "name": "tilt_W",
+   "kind": "tilt",
+   "axes": [
+    "W"
+   ],
+   "mean": [
+    1.9867797421711375
+   ],
+   "sd": [
+    1.0581524027196367
+   ],
+   "shift": -0.059137051105028565,
+   "limit": 0.45,
+   "strength": 0.339,
+   "at_limit": false,
+   "size": 0.18383644388442233,
+   "lowest_weight": 0.3870499994461992,
+   "highest_weight": 1.6980474603246047
+  },
+  "prod_pt_eavail": {
+   "name": "prod_pt_eavail",
+   "kind": "product",
+   "axes": [
+    "pt",
+    "eavail"
+   ],
+   "mean": [
+    0.7604584584649384,
+    2.194657044428593
+   ],
+   "sd": [
+    0.41374645619163486,
+    3.9456585252596383
+   ],
+   "shift": 0.19899383827595932,
+   "limit": 0.409,
+   "strength": 0.409,
+   "at_limit": true,
+   "size": 0.1127768496580983,
+   "lowest_weight": 0.10061152014513264,
+   "highest_weight": 1.7366115201451326
+  },
+  "prod_pz_w": {
+   "name": "prod_pz_w",
+   "kind": "product",
+   "axes": [
+    "pz",
+    "W"
+   ],
+   "mean": [
+    5.827331825869477,
+    1.9867797421711375
+   ],
+   "sd": [
+    5.096879131959298,
+    1.0581524027196367
+   ],
+   "shift": 0.052184327100594764,
+   "limit": 0.438,
+   "strength": 0.438,
+   "at_limit": true,
+   "size": 0.11501123395533473,
+   "lowest_weight": 0.10114326472993951,
+   "highest_weight": 1.8531432647299395
+  },
+  "tilt_eavail": {
+   "name": "tilt_eavail",
+   "kind": "tilt",
+   "axes": [
+    "eavail"
+   ],
+   "mean": [
+    2.194657044428593
+   ],
+   "sd": [
+    3.9456585252596383
+   ],
+   "shift": -0.0783863453707693,
+   "limit": 0.45,
+   "strength": 0.45,
+   "at_limit": true,
+   "size": 0.14288487014121348,
+   "lowest_weight": 0.7849745292915882,
+   "highest_weight": 1.9352738554168463
+  },
+  "tilt_q3_neg": {
+   "name": "tilt_q3_neg",
+   "kind": "known",
+   "axes": [
+    "q3"
+   ],
+   "strength": -0.3,
+   "limit": null,
+   "size": 0.18385867502666178,
+   "lowest_weight": 0.37876537211875405,
+   "highest_weight": 1.591835084883427
+  },
+  "bump_low_q3": {
+   "name": "bump_low_q3",
+   "kind": "bump",
+   "axes": [
+    "q3",
+    "eavail"
+   ],
+   "shift": 0.11889281289536142,
+   "limit": 2.0,
+   "strength": 1.569,
+   "at_limit": false,
+   "size": 0.18387570341474027,
+   "lowest_weight": 0.8427845841306177,
+   "highest_weight": 2.165113562602337
+  }
+ },
+ "events_in_grid": 32846302,
+ "in_grid_not_signal": 0,
+ "declaration_sha256": "d0be120e5831337a78362faff11da3ce93dc2b9ba8fb5a22b54fbd8dddaae5d6",
+ "input_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+ "code_sha256": {
+  "lt_shapes.py": "ba74d484547eebb61fadb7115cd91dfe383d3dffcdbf25ed09ef425598285fec",
+  "lt_probe.py": "b9eac3f7d5afd229375adfbec213e615c323494f57200f65f6a4a56459058069"
+ }
+}
