@@ -27,6 +27,9 @@
 # rest (T1-EXIT-1224): the main set after its run_1 failed. The ids are the second submit's four (run_1, run_2, run_3, the
 # readout); the files are main's, prep's and run_0's logs with them. The ledger also holds the first chain's prep, run_0 and
 # failed run_1 (OLDRUN).
+# readout (T1-READOUT-1227): the one readout submitted after 63818826 (OLDREAD) had failed. Its log folder, read/, the charge ledger
+# and this job's own console; not the run jobs' files or T0's time records, which the rest fetch brought. The new job is known by
+# its id: the ledger may hold no other readout than it and OLDREAD.
 # rowlogs (2026-12-24, after 63796800 failed): the task logs of that one job's failed rows, which main leaves out, and nothing
 # else: exactly the files ROWLOGS names (taken from the main fetch's receipt), each a plain file, ROWMAX bytes together at
 # most, or it STOPs and tars nothing. Its one id must be ROWJOB's. No ledger and no partial check: it reads no product.
@@ -41,6 +44,7 @@ OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
 PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 T0OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 ROWJOB=fs4t1_run_1
+OLDREAD=63818826    # the failed readout, in the ledger beside the new one
 OLDRUN=63796800     # the first chain's failed run_1: in the root's ledger beside the rest's own run_1
 ROWLOGS="log-run-1/node-0/tasks/fs4_T1R_stability_j50.log log-run-1/node-0/tasks/fs4_T1R_stability_j51.log"
 # --- end of the block
@@ -51,13 +55,14 @@ echo "fs4-t1 fetch: kind=$KIND ids=$IDS since=$SINCE host=$(hostname) start=$(da
 case "$KIND" in
   main) FAMS=$MAIN_FAMS; CHAIN=$MAIN_FAMS; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
   rest) FAMS=$MAIN_FAMS; CHAIN="fs4t1_run_1 fs4t1_run_2 fs4t1_run_3 fs4t1_readout_main"; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
+  readout) FAMS=$MAIN_FAMS; CHAIN=fs4t1_readout_main; LOGS=log-readout-main ;;
   fallback) FAMS="$MAIN_FAMS $FB_FAMS"; CHAIN=$FB_FAMS; LOGS="log-run-fallback log-readout-fallback" ;;
   pilot) FAMS=fs4t1_pilot; CHAIN=fs4t1_pilot; LOGS=; OUT=$PILOT ;;
   rowlogs) FAMS=$ROWJOB; CHAIN=$ROWJOB; LOGS= ;;
-  *) stop 2 "the kind must be main, rest, fallback, pilot or rowlogs" ;;
+  *) stop 2 "the kind must be main, rest, readout, fallback, pilot or rowlogs" ;;
 esac
-SET=$KIND; [ "$KIND" != rest ] || SET=main   # the readout's name for the set
-[ "$#" = 3 ] || stop 2 "usage: main|rest|fallback|pilot|rowlogs <id>,<id>,... <since>"
+SET=$KIND; { [ "$KIND" != rest ] && [ "$KIND" != readout ]; } || SET=main   # the readout's name for the set
+[ "$#" = 3 ] || stop 2 "usage: main|rest|readout|fallback|pilot|rowlogs <id>,<id>,... <since>"
 [[ $SINCE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || stop 2 "since is not YYYY-MM-DDTHH:MM:SSZ"
 s0=$(date -u -d "${SINCE%Z}" +%s) && [[ $s0 =~ ^[0-9]+$ ]] || stop 2 "since $SINCE is not a time"
 WALL_SUBMIT=1800
@@ -107,6 +112,10 @@ for id in "${ids[@]}"; do
   [[ $rstate =~ $ENDED ]] || stop 3 "ledger job $id ($rn) has not ended ($rstate)"
   if [ "$KIND" = rest ] && [ "$id" = "$OLDRUN" ]; then
     [ "$rn|$rstate" = "fs4t1_run_1|FAILED" ] || stop 3 "ledger job $id is $rn $rstate, not the first chain's failed fs4t1_run_1"
+    continue
+  fi
+  if [ "$KIND" = readout ] && [ "$id" = "$OLDREAD" ]; then
+    [ "$rn|$rstate" = "fs4t1_readout_main|FAILED" ] || stop 3 "ledger job $id is $rn $rstate, not the failed fs4t1_readout_main"
     continue
   fi
   case " $CHAIN " in *" $rn "*) case ",$IDS," in *",$id,"*) ;; *) stop 3 "ledger job $id ($rn) is not one of the $KIND set's ids" ;; esac ;; esac
@@ -177,13 +186,13 @@ for L in $LOGS; do
     [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p")
   done
 done
-for p in members.json rows.json "read/products-$SET.tsv" "read/fs4t1-manifest-$SET.json" "read/fs4t1-readout-$SET.json" \
-         charge/* fs4t1_*_[0-9]*.out; do
+common=(members.json rows.json fs4t1_*_[0-9]*.out); [ "$KIND" != readout ] || common=("fs4t1_readout_main_$JOB.out")
+for p in "${common[@]}" "read/products-$SET.tsv" "read/fs4t1-manifest-$SET.json" "read/fs4t1-readout-$SET.json" charge/*; do
   [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p")
 done
 [ "${#f[@]}" -gt 0 ] || stop 3 "none of the fixed list's files exists"
 t0f=()
-if [ -d "$T0OUT/log-full" ] && [ ! -L "$T0OUT/log-full" ]; then
+if [ "$KIND" != readout ] && [ -d "$T0OUT/log-full" ] && [ ! -L "$T0OUT/log-full" ]; then
   for p in "$T0OUT"/log-full/node-*/tasks/*.time; do
     [ -f "$p" ] && [ ! -L "$p" ] && t0f+=("${p#"$T0OUT"/}")
   done

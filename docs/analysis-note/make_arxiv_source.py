@@ -13,12 +13,13 @@ LaTeX read, and cleans the .tex files:
 Then it builds the copy alone, without biber and without this folder on LaTeX's path, as arXiv does. It exits 1 if
   a. the copy doesn't build, or has an undefined reference or citation;
   b. its text or any page image differs from the release version;
-  c. a source comment with text is left, or a file, a file name or a figure's metadata holds a word of FORBIDDEN;
+  c. a source comment with text is left, or a file, a file name or a figure (its streams
+     decompressed) holds a word of FORBIDDEN;
   d. a .tex file holds text that LaTeX reads but doesn't print (HIDING), or anything after \\end{document} or \\endinput;
   e. with --pdf FILE: FILE, the PDF that passed the gates of build_all.sh, differs from the release version built here.
 It never uploads anything: posting is Joseph's.
 """
-import argparse, os, re, shutil, subprocess, sys, tempfile
+import argparse, hashlib, os, re, shutil, subprocess, sys, tempfile, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -158,11 +159,40 @@ def pages(pdf: Path) -> tuple[str, list[bytes]]:
         return text, [p.read_bytes() for p in sorted(Path(t).glob("p*"))]
 
 
+def unpacked(blob: bytes) -> bytes:
+    """A PDF with its compressed streams decompressed. Compressed bytes can hold a short word like \\GK by chance, and hide a real one.
+    A stream that doesn't decompress stays as it is, so it is still searched."""
+    def plain(m) -> bytes:
+        z = zlib.decompressobj()
+        try:
+            text = z.decompress(m.group(1))
+        except zlib.error:
+            return m.group(0)
+        rest = z.unused_data if z.eof else m.group(1)       # what follows the compressed data, or all of a stream cut short
+        return b"stream\n" + text + b"\n" + rest + b"\nendstream"
+    return re.sub(rb"stream\r?\n(.*?)endstream", plain, blob, flags=re.S)
+
+
+def pdf_cases() -> dict[str, tuple[bytes, bool]]:
+    """What find_words() must make of a figure: its bytes, and whether they must be refused."""
+    def pdf(data: bytes) -> bytes:
+        return b"%PDF-1.4\n1 0 obj\n<< /Length " + str(len(data)).encode() + b" /Filter /FlateDecode >>\nstream\n" + data + b"\nendstream\nendobj\n"
+    chance = next(z for i in range(10 ** 6) if b"\\gk" in (z := zlib.compress(hashlib.sha512(str(i).encode()).hexdigest().encode()
+                  + b"".join(hashlib.sha512(f"{i}.{j}".encode()).hexdigest().encode() for j in range(8)))).lower())
+    remark = zlib.compress(b"BT (text text text) Tj ET " * 20 + b"(\\gk{a remark}) Tj")
+    assert b"\\gk" not in remark.lower()
+    return {"a remark inside a figure's compressed data": (pdf(remark), True),
+            "a remark after a figure's compressed data": (pdf(zlib.compress(b"text") + b"(\\gk{a remark})"), True),
+            "a remark in a stream that doesn't decompress": (pdf(b"(\\gk{a remark}) Tj"), True),
+            "a marker that compressed data hold by chance": (pdf(chance), False)}
+
+
 def find_words(d: Path, names: list[str]) -> list[str]:
     bad = []
     for n in names:
         blob = (d / n).read_bytes()
         if n.endswith(".pdf"):
+            blob = unpacked(blob)
             for tool in (["pdfinfo", str(d / n)], ["pdftotext", str(d / n), "-"]):
                 blob += subprocess.run(tool, capture_output=True).stdout
         low = blob.lower()
@@ -248,6 +278,12 @@ def main() -> int:
                     (Path(u) / "x.tex").write_text(clean("Text.\n" + line + "\n"))
                     good = bool(find_words(Path(u), ["x.tex"]))
                 print(f"  {'refused' if good else 'NOT REFUSED'}  {what}")
+                bad += [] if good else [what]
+            for what, (raw, refuse) in pdf_cases().items():
+                with tempfile.TemporaryDirectory() as u:
+                    (Path(u) / "x.pdf").write_bytes(raw)
+                    good = bool(find_words(Path(u), ["x.pdf"])) == refuse
+                print(f"  {('refused' if refuse else 'accepted') if good else 'WRONG'}  {what}")
                 bad += [] if good else [what]
             t2 = {"a.tex": "\\newcommand{\\bpn}[1]{%\n  \\textbf{#1}\n}\n\\newcommand{\\used}{x}\n\\used\n"}
             good = drop_commands(t2) == ["bpn"] and t2["a.tex"] == "\\newcommand{\\used}{x}\n\\used\n"
