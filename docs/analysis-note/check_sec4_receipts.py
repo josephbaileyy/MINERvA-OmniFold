@@ -11348,7 +11348,7 @@ def self_test() -> int:
             ("Sec. 4.2 (W peak): the other seeds left out", i_p, "sec4_closure.tex", " low, and up to $9.4\\%$ with other seeds", " low"),
             ("Sec. 4.2 (W peak): 20% allowed", i_p, "sec4_closure.tex", "with $4.6\\%$ allowed", "with $20\\%$ allowed"),
             ("Sec. 4.2 (W peak): the claim that the shift averages out is back", i_p, "sec4_closure.tex",
-             "We use the \\estPurity{} on simulated", "The shift averages out in the $W$ projection. We use the \\estPurity{} on simulated"),
+             "We use simulated signal without background, and", "The shift averages out in the $W$ projection. We use simulated signal without background, and"),
             ("Sec. 6 (W peak): the cells meet a limit", i_6, "sec6_conclusions.tex", "low, and no limit was set for them", "low, within their limit"),
             ("Sec. 6 (W peak): 4.1% read as the allowed offset", i_6, "sec6_conclusions.tex", "within the $4.6\\%$ allowed", "within the $4.1\\%$ allowed")):
         if base[f].count(old) != 1:

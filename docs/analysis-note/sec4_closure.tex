@@ -42,7 +42,8 @@ We obtain each spectrum by summing the five-observable result over the other obs
 \label{sec:val-fiveaxis}
 \label{sec:3d-closure}
 
-We next test how well the unfolding recovers a feature that we add to the simulated truth. A spectrum sums over the other observables, which can hide errors in single joint cells, so we test both. We use the \estPurity{} on simulated signal without background.
+We next test how well the unfolding recovers a feature that we add to the simulated truth. A spectrum sums over the other observables, which can hide errors in single joint cells, so we test both. We use simulated signal without background, and a version of our unfolding with slightly different training.
+% The training: LightGBM's histogram bins come from a random sample of the events, its deterministic mode is off, and the three fits have different seeds (state/v2-20261130/w-injection-139-20261223/DECLARATION.md, line 19; nd-unfolding/omnifold_nn_core.py make_estimators; nd-unfolding/rdx/rdx_read.py:74 for the reported unfolding).
 
 The spectra are recovered. The residuals are $1.84\%$ for available energy in 3D and at most $1.1\%$ for momentum transfer in 4D. For both, we set no limit in advance. For $W$ in 5D, tested at \SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to 0.180, and the same test at \SI{135}{MeV} gave 0.180. In the peak bin, $W$ from 1.1 to $1.4~\mathrm{GeV}$, the injection raised the spectrum by $23\%$. The unfolded spectrum stays $4.1\%$ below the truth there, with $4.6\%$ allowed, and the bins on either side are $3.1\%$ and $2.6\%$ too high.
 
