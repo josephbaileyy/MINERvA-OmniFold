@@ -1,0 +1,242 @@
+{
+ "what": "True events of the 135 MeV event file that lack a true value in one of the five variables: their share of the true weight in each reported (pT, p_par) bin",
+ "events": 2801,
+ "selected": 1755,
+ "share_of_all": 0.00010373800125402535,
+ "reported_bins_with_any": 46,
+ "above_0.01_of_the_statistical_uncertainty": 36,
+ "above_0.1": 14,
+ "above_1": 6,
+ "bins": [
+  {
+   "bin": "pT bin 1, p_par bin 15",
+   "share": 0.323825,
+   "over_stat": 12.4286
+  },
+  {
+   "bin": "pT bin 1, p_par bin 14",
+   "share": 0.286398,
+   "over_stat": 8.6203
+  },
+  {
+   "bin": "pT bin 1, p_par bin 13",
+   "share": 0.180233,
+   "over_stat": 7.7291
+  },
+  {
+   "bin": "pT bin 2, p_par bin 15",
+   "share": 0.071173,
+   "over_stat": 4.1855
+  },
+  {
+   "bin": "pT bin 1, p_par bin 16",
+   "share": 0.21948,
+   "over_stat": 1.1886
+  },
+  {
+   "bin": "pT bin 2, p_par bin 16",
+   "share": 0.057714,
+   "over_stat": 1.1146
+  },
+  {
+   "bin": "pT bin 2, p_par bin 14",
+   "share": 0.014711,
+   "over_stat": 0.6329
+  },
+  {
+   "bin": "pT bin 13, p_par bin 8",
+   "share": 0.002474,
+   "over_stat": 0.234
+  },
+  {
+   "bin": "pT bin 13, p_par bin 9",
+   "share": 0.001912,
+   "over_stat": 0.1609
+  },
+  {
+   "bin": "pT bin 14, p_par bin 12",
+   "share": 0.002836,
+   "over_stat": 0.1456
+  },
+  {
+   "bin": "pT bin 14, p_par bin 13",
+   "share": 0.0012,
+   "over_stat": 0.1373
+  },
+  {
+   "bin": "pT bin 13, p_par bin 7",
+   "share": 0.001712,
+   "over_stat": 0.1353
+  },
+  {
+   "bin": "pT bin 13, p_par bin 10",
+   "share": 0.000995,
+   "over_stat": 0.115
+  },
+  {
+   "bin": "pT bin 14, p_par bin 14",
+   "share": 0.000949,
+   "over_stat": 0.1119
+  },
+  {
+   "bin": "pT bin 3, p_par bin 15",
+   "share": 0.001011,
+   "over_stat": 0.0858
+  },
+  {
+   "bin": "pT bin 14, p_par bin 10",
+   "share": 0.002676,
+   "over_stat": 0.0822
+  },
+  {
+   "bin": "pT bin 13, p_par bin 11",
+   "share": 0.000622,
+   "over_stat": 0.0768
+  },
+  {
+   "bin": "pT bin 14, p_par bin 11",
+   "share": 0.001554,
+   "over_stat": 0.0744
+  },
+  {
+   "bin": "pT bin 13, p_par bin 12",
+   "share": 0.000498,
+   "over_stat": 0.073
+  },
+  {
+   "bin": "pT bin 13, p_par bin 13",
+   "share": 0.000338,
+   "over_stat": 0.0657
+  },
+  {
+   "bin": "pT bin 14, p_par bin 15",
+   "share": 0.000593,
+   "over_stat": 0.0489
+  },
+  {
+   "bin": "pT bin 12, p_par bin 8",
+   "share": 0.000278,
+   "over_stat": 0.0443
+  },
+  {
+   "bin": "pT bin 12, p_par bin 10",
+   "share": 0.0003,
+   "over_stat": 0.0431
+  },
+  {
+   "bin": "pT bin 13, p_par bin 6",
+   "share": 0.000668,
+   "over_stat": 0.0411
+  },
+  {
+   "bin": "pT bin 12, p_par bin 9",
+   "share": 0.000255,
+   "over_stat": 0.0386
+  },
+  {
+   "bin": "pT bin 13, p_par bin 14",
+   "share": 0.000191,
+   "over_stat": 0.0372
+  },
+  {
+   "bin": "pT bin 12, p_par bin 7",
+   "share": 0.000263,
+   "over_stat": 0.0315
+  },
+  {
+   "bin": "pT bin 12, p_par bin 6",
+   "share": 0.000318,
+   "over_stat": 0.0305
+  },
+  {
+   "bin": "pT bin 12, p_par bin 11",
+   "share": 0.000159,
+   "over_stat": 0.0233
+  },
+  {
+   "bin": "pT bin 13, p_par bin 15",
+   "share": 9.4e-05,
+   "over_stat": 0.0169
+  },
+  {
+   "bin": "pT bin 12, p_par bin 5",
+   "share": 0.000183,
+   "over_stat": 0.0151
+  },
+  {
+   "bin": "pT bin 13, p_par bin 16",
+   "share": 0.000226,
+   "over_stat": 0.0136
+  },
+  {
+   "bin": "pT bin 14, p_par bin 16",
+   "share": 0.000452,
+   "over_stat": 0.0124
+  },
+  {
+   "bin": "pT bin 2, p_par bin 13",
+   "share": 0.000164,
+   "over_stat": 0.0124
+  },
+  {
+   "bin": "pT bin 12, p_par bin 13",
+   "share": 5.3e-05,
+   "over_stat": 0.0107
+  },
+  {
+   "bin": "pT bin 11, p_par bin 10",
+   "share": 5.2e-05,
+   "over_stat": 0.0101
+  },
+  {
+   "bin": "pT bin 12, p_par bin 12",
+   "share": 6.2e-05,
+   "over_stat": 0.0087
+  },
+  {
+   "bin": "pT bin 11, p_par bin 11",
+   "share": 5e-05,
+   "over_stat": 0.0078
+  },
+  {
+   "bin": "pT bin 11, p_par bin 7",
+   "share": 3.2e-05,
+   "over_stat": 0.0057
+  },
+  {
+   "bin": "pT bin 11, p_par bin 12",
+   "share": 3.1e-05,
+   "over_stat": 0.0052
+  },
+  {
+   "bin": "pT bin 11, p_par bin 8",
+   "share": 2e-05,
+   "over_stat": 0.0051
+  },
+  {
+   "bin": "pT bin 11, p_par bin 9",
+   "share": 1.5e-05,
+   "over_stat": 0.0037
+  },
+  {
+   "bin": "pT bin 12, p_par bin 14",
+   "share": 1.7e-05,
+   "over_stat": 0.003
+  },
+  {
+   "bin": "pT bin 11, p_par bin 5",
+   "share": 1.5e-05,
+   "over_stat": 0.0022
+  },
+  {
+   "bin": "pT bin 11, p_par bin 6",
+   "share": 1.2e-05,
+   "over_stat": 0.002
+  },
+  {
+   "bin": "pT bin 11, p_par bin 4",
+   "share": 1.6e-05,
+   "over_stat": 0.0019
+  }
+ ]
+}

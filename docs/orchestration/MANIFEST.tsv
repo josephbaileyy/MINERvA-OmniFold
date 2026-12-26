@@ -44476,6 +44476,12 @@ docs/orchestration/state/oi74-canonical-ff-20261030/run2/session.txt	tracked	MAC
 docs/orchestration/state/oi74-canonical-ff-20261030/test_ff.sh	tracked	MACHINE	state-artifact	oi74-canonical-ff-20261030		generated		exact-path-only	yes
 docs/orchestration/state/oi74-canonical-ff-20261030/test_ff2.sh	tracked	MACHINE	state-artifact	oi74-canonical-ff-20261030		generated		exact-path-only	yes
 docs/orchestration/state/one-program-20261226/RULES.md	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
+docs/orchestration/state/one-program-20261226/result/RESULT.md	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
+docs/orchestration/state/one-program-20261226/result/compare.json.txt	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
+docs/orchestration/state/one-program-20261226/result/events-without-a-true-value.json.txt	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
+docs/orchestration/state/one-program-20261226/result/outputs.sha256	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
+docs/orchestration/state/one-program-20261226/result/run-record.txt	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
+docs/orchestration/state/one-program-20261226/result/same-output.txt	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
 docs/orchestration/state/one-program-20261226/trials-made-up-events.json.txt	tracked	MACHINE	state-artifact	one-program-20261226		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/OOFVC-BINDING-1.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes
 docs/orchestration/state/oofv-convention-20261126/OOFVC-BINDING-2.md	tracked	MACHINE	state-artifact	oofv-convention-20261126		generated		exact-path-only	yes

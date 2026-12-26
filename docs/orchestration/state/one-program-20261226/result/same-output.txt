@@ -1,0 +1,7 @@
+central: the same bytes
+replica: the same bytes
+weight: the same bytes
+control, unchanged file twice: the same bytes
+control, another shift of the coordinates: other bytes
+for the record, another seed: the same bytes
+PASS
