@@ -1,0 +1,3 @@
+SAME YES: 7 files at S0's sha256
+BINARIES YES: both at the recorded md5
+RESOLVES YES: both libraries, both programs
