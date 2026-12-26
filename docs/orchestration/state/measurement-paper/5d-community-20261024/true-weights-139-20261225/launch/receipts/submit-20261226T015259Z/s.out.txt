@@ -1,0 +1,19 @@
+host=login33 start=2026-12-26T01:53:02Z PW=/pscratch/sd/j/josephrb/truew139-20261226T015302Z
+squeue: [63914802 shapes139 PENDING;]
+m5425                 23.1            10100.0       464.7      10100.0
+scratch room: [1885430396 852156] KiB and files
+clone head=2e4427746de19b6fa755fe5b2f1c7c87fa3069db porcelain=[]
+clone files=107 cap=200
+/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz: OK
+/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz: OK
+/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz: OK
+/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170400.npz: OK
+/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170401.npz: OK
+/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170402.npz: OK
+/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170403.npz: OK
+/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z/run/pairs/gibuu_cv-half/pair_gibuu_cv_half_s2170404.npz: OK
+63915133|truew139_first|PENDING
+63915134|truew139_tilt|PENDING
+63915135|truew139_splits|PENDING
+SUBMITTED jobs=63915133,63915134,63915135 PW=/pscratch/sd/j/josephrb/truew139-20261226T015302Z
+end=2026-12-26T01:54:37Z rc=0

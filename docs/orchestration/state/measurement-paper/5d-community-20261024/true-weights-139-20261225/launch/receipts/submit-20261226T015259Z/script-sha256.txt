@@ -1,0 +1,1 @@
+d60a060fc22043f2435c003f853e9746585a2390efa0f610e1059dcb11e64637  /tmp/claude-1000/s/213295055587/scratchpad/truew139/docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch/submit_remote.sh (sent as its verified snapshot)
