@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 139}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 141}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the

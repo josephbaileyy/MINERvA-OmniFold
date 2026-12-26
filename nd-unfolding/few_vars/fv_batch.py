@@ -114,13 +114,17 @@ class Memory:
 def command(a, r, d, opts, work):
     given = {name: (path, sha) for name, path, sha in opts}
     argv = [*r["argv"]]
-    for name in ("--npz", "--bkg"):
+    for name in [n for n in ("--npz", "--bkg", "--ratio") if n in given]:
         argv += [name, str(given[name][0]), f"--expect-{name[2:]}-sha256", given[name][1]]
     if "--bank" in given:
         argv += ["--bank", str(d), "--weights-dir", str(d), "--flux-universe-file", str(given["--flux-universe-file"][0])]
+    out = work / "product"
+    if r["writer"] == "pvl_unfold":                                # it takes the product's name, the others take its folder
+        out.mkdir()
+        out = out / f"{r['run']}.npz"
     return [*a.launcher, sys.executable, "-I", "-B", str(a.member), "run", "--variables", "pt,pz", "--writer", r["writer"], "--record", str(work / "record.json"),
             "--released", str(given["--released"][0]), "--expect-released-sha256", given["--released"][1], "--weights-dir", str(a.store / r["class"]),
-            "--", *argv, "--out", str(work / "product")]
+            "--", *argv, "--out", str(out)]
 
 
 def finish(a, r, k, work, state, seconds):

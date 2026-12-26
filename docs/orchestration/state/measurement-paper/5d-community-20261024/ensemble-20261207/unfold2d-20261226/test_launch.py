@@ -40,7 +40,7 @@ STANDINS = {
                 'echo "JobId=777 JobName=fv2d_central Account=m5425 TimeLimit=${TLIM:-00:30:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "srun": 'echo "srun $*" >> "$T/calls"; while [ "${1#-}" != "$1" ]; do if [ "$1" = -c ] || [ "$1" = --mem ]; then shift; fi; shift; done; exec "$@"',
     "python3": '''case "$*" in
-  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-9} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-10} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *"import sys, numpy, lightgbm, ROOT"*) echo "${VERS:-''' + VERS + '''}" ;;
   *test_fv_batch.py*) echo "Ran ${NTEST2:-8} tests in 1s"; echo OK ;;
   *"fv_batch.py --runs "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
@@ -306,7 +306,7 @@ class Launch(unittest.TestCase):
 
     def test_the_clone_the_inputs_and_the_tests(self):
         self.stops("the tests did not pass", TRC="1")
-        self.stops("the tests did not pass", NTEST="8")
+        self.stops("the tests did not pass", NTEST="9")
         self.stops("the tests did not pass", TOUT="OK (skipped=1)")
         self.stops("after the tests: the clone is not clean", LITTER="1")
         self.stops("after the checkout: the clone's files are not the listed ones", src=subst(self.script(), ("nd-unfolding/writer_temp.py\n", "nd-unfolding/writer_tamp.py\n")))

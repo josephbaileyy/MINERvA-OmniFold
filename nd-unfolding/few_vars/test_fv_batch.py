@@ -31,7 +31,11 @@ if "--bank" in a:
 base = Path(get("--npz")).parents[1]
 print("side by side", len([x for x in os.listdir(base / "work")]))
 if run in os.environ.get("FAIL", "").split(): sys.exit("why it failed")
-Path(get("--out")).mkdir(); (Path(get("--out")) / "p.npz").write_text(run)
+if "--ratio" in a:
+    assert sha(get("--ratio")) == get("--expect-ratio-sha256") and Path(get("--out")).name == run + ".npz"
+    Path(get("--out")).write_text(run)
+else:
+    Path(get("--out")).mkdir(); (Path(get("--out")) / "p.npz").write_text(run)
 f = store / f"{run}.w.npz"; f.write_text("w" + run)
 bad = run in os.environ.get("NOWEIGHTS", "").split()
 Path(get("--record")).write_text(json.dumps({"verdict": "PASS", "w_sha256": "1", "xsec_sha256": "2", "weights": None if bad else {"path": str(f), "bytes": 9, "sha256": "3"}}))
@@ -50,7 +54,7 @@ class Batch(unittest.TestCase):
             (self.d / x).mkdir()
         (self.d / "member.py").write_text(MEMBER)
         rows = [self.row("w1", "weight", 1, "a", bank=True), self.row("w2", "weight", 0, "a", bank=True), *[self.row(f"s{i}", "shifted", i == 1, f"s{i}") for i in (1, 2, 3)],
-                self.row("data_b{B}_j{J}", "replica", 1, "a")]
+                self.row("g1", "generator", 1, "a", ratio=True), self.row("data_b{B}_j{J}", "replica", 1, "a")]
         self.write(rows)
 
     def file(self, name):
@@ -62,11 +66,12 @@ class Batch(unittest.TestCase):
         os.utime(p, (1e9, 1.1e9))                          # last read before the last change: a normal read would move it
         return got
 
-    def row(self, run, kind, first, event, bank=False):
+    def row(self, run, kind, first, event, bank=False, ratio=False):
         shared = [["--npz", *self.file(f"{event}.npz")], ["--bkg", *self.file("bkg.npz")]]
         shared += [["--bank", *self.file("cv.npz")], ["--flux-universe-file", *self.file("flux.root")]] if bank else []
+        shared += [["--ratio", *self.file("ratio.json")]] if ratio else []
         own = [["B_0_wt.npy", *self.file(f"{run}-wt.npy")]] if bank else []
-        return [run, kind, str(int(first)), "s5p_numerics", json.dumps(shared), json.dumps(own), json.dumps(self.file(f"{event}.w.npz")), json.dumps(["--iters", "5"])]
+        return [run, kind, str(int(first)), "pvl_unfold" if ratio else "s5p_numerics", json.dumps(shared), json.dumps(own), json.dumps(self.file(f"{event}.w.npz")), json.dumps(["--iters", "5"])]
 
     def write(self, rows):
         (self.d / "runs.tsv").write_text("\n".join("\t".join(r) for r in [FB.COLUMNS, *rows]) + "\n")
@@ -86,7 +91,7 @@ class Batch(unittest.TestCase):
         return rc, got
 
     def test_the_selections_and_the_parts(self):
-        for what, want in (("first", {"w1", "s1", "data_b1_j101"}), ("rest", {"w2", "s2", "s3"}), ("replicas:2-4", {"data_b2_j102", "data_b3_j103", "data_b4_j104"})):
+        for what, want in (("first", {"w1", "s1", "g1", "data_b1_j101"}), ("rest", {"w2", "s2", "s3"}), ("replicas:2-4", {"data_b2_j102", "data_b3_j103", "data_b4_j104"})):
             rows = FB.select(self.d / "runs.tsv", what)
             self.assertEqual({r["run"] for r in rows}, want)
         rc, a = self.go("rest", "0/2")
@@ -98,22 +103,23 @@ class Batch(unittest.TestCase):
 
     def test_the_list_in_the_repository(self):
         first, rest = FB.select(HERE / "runs.tsv", "first"), FB.select(HERE / "runs.tsv", "rest")
-        self.assertEqual((len(first), len({r["class"] for r in first}), len(rest)), (7, 7, 223))
+        self.assertEqual((len(first), len({r["class"] for r in first}), len(rest)), (8, 8, 226))
         r, = FB.select(HERE / "runs.tsv", "replicas:2000-2000")
         self.assertEqual((r["run"], [x for x in r["argv"] if "pairs" in x]), ("data_b2000_j2100", ["--pairs=2000:2100"]))
         for r in first + rest:
-            self.assertEqual((r["argv"][r["argv"].index("--config") + 1], r["argv"][r["argv"].index("--iters") + 1]), ("R", "5"))
+            name, want = ("--arm", "e") if r["class"] == "generator" else ("--config", "R")
+            self.assertEqual((r["argv"][r["argv"].index(name) + 1], r["argv"][r["argv"].index("--iters") + 1]), (want, "5"))
             self.assertTrue(all(len(sha) == 64 and path.startswith("/pscratch/sd/j/josephrb/") for _, path, sha in r["shared"] + r["own"]))
 
     def test_what_it_leaves(self):
         rc, got = self.go("first")
         self.assertEqual((rc, {v[1] for v in got.values()}), (0, {"PASS"}))
         self.assertEqual(got["w1"][3:], ["1", "2", str(self.d / "store/weight/w1.w.npz"), "9", "3"])
-        self.assertEqual(sorted(str(p.relative_to(self.d / "store")) for p in (self.d / "store").rglob("*.npz")), ["replica/data_b1_j101.w.npz", "shifted/s1.w.npz", "weight/w1.w.npz"])
+        self.assertEqual(sorted(str(p.relative_to(self.d / "store")) for p in (self.d / "store").rglob("*.npz")), ["generator/g1.w.npz", "replica/data_b1_j101.w.npz", "shifted/s1.w.npz", "weight/w1.w.npz"])
         self.assertEqual(sorted(p.name for p in (self.d / "out").iterdir()), ["part-0.tar", "part-0.tsv"])
         with tarfile.open(self.d / "out/part-0.tar") as t:         # readable to its end, with every run
             names = t.getnames()
-            self.assertEqual(sorted(n for n in names if n.endswith("p.npz")), sorted(f"{r}/product/p.npz" for r in got))
+            self.assertEqual(sorted(n for n in names if n.endswith(".npz")), sorted(f"{r}/product/{'g1' if r == 'g1' else 'p'}.npz" for r in got))
             logs = [t.extractfile(n).read().decode() for n in names if n.endswith("log.txt")]
         self.assertIn("side by side 2\n", logs)
         with self.assertRaises(FileExistsError):                   # the same part again

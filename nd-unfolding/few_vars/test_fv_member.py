@@ -21,6 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fv_member as FV  # noqa: E402
+import pvl_lib  # noqa: E402
 
 try:
     import s5c_unfold
@@ -245,6 +246,41 @@ class Member(unittest.TestCase):
         finally:
             s5p_universe.SENTINEL_ROWS = keep
         self.assertEqual(*got)
+
+    def test_another_generator(self):
+        """Its weights on the prior are in place before the choice of the variables. Weight 1 gives the central value, and any other weights what
+        s5p_numerics gives for an input file that has them already."""
+        rng = np.random.default_rng(7)
+        keep, pvl_lib.FINE = pvl_lib.FINE, dict(zip(("pt", "pz", "eavail", "q3", "W"), EDGES))
+        cells = [len(e) - 1 for e in EDGES]
+        try:
+            central = self.member("central", TWO)[1]
+            for name, r in (("one", np.ones(cells)), ("other", rng.uniform(0.5, 2.0, cells))):
+                ratio, out = self.d / f"{name}-ratio.json", self.d / f"out-{name}"
+                ratio.write_text(json.dumps({"schema": "pvl-ratio/1", "axes": ["pt", "pz", "eavail", "q3", "W"], "r": r.ravel().tolist()}))
+                out.mkdir()
+                f, b, fs, bs = self.five
+                rc, rec = self.member(name, TWO, writer="pvl_unfold", argv=[
+                    "--rung", "L-5D-PV", "--arm", "e", "--features", "all", "--ratio", str(ratio), "--expect-ratio-sha256", file_sha(ratio), "--npz", str(f), "--expect-npz-sha256", fs,
+                    "--bkg", str(b), "--expect-bkg-sha256", bs, "--estimator-seed", "42", "--threads", "1", "--iters", "2", "--out", str(out / f"{name}.npz")])
+                self.assertEqual((rc, rec["verdict"]), (0, "PASS"))
+                self.assertEqual(sorted(p.name for p in self.store.glob(f"{name}.*")), [f"{name}.fine.npz", f"{name}.w.npz"])
+                if name == "one":
+                    self.assertEqual([rec[k] for k in ("w_sha256", "xsec_sha256", "fine_sha256")], [central[k] for k in ("w_sha256", "xsec_sha256", "fine_sha256")])
+            a, weight = type(self).arrays, np.ones(N_MC)
+            at = [np.searchsorted(e, a["MCgen"][:, k].astype(float), side="right") - 1 for k, e in enumerate(EDGES)]
+            inside = a["pass_truth"] & np.logical_and.reduce([(i >= 0) & (i < n) for i, n in zip(at, cells)])
+            weight[inside] = r[tuple(i[inside] for i in at)]
+            self.assertGreater(np.count_nonzero(weight != 1), N_MC // 3)
+            type(self).arrays = a | {"w_truth": a["w_truth"] * weight, "w_reco": a["w_reco"] * weight}
+            try:
+                want = self.plain(self.inputs("other", range(2)), "other")
+            finally:
+                type(self).arrays = a
+            got = np.load(self.d / "out-other/other.npz")["xsec_flat"]
+            np.testing.assert_allclose(got, want, rtol=1e-12, atol=0)
+        finally:
+            pvl_lib.FINE = keep
 
     def test_refusals(self):
         """Each leaves no weight file, and an existing one untouched."""

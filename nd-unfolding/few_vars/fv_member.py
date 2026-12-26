@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """One unfolding in a chosen set of variables, made by version 2's own programs, with its weight per event.
 
-    fv_member.py run   --variables pt,pz --writer s5p_numerics --record NEW.json --released FILE.w.npz --expect-released-sha256 H
+    fv_member.py run   --variables pt,pz --writer WRITER --record NEW.json --released FILE.w.npz --expect-released-sha256 H
                        [--weights-dir FOLDER] [--must-equal-released] -- <the writer's own arguments>
     fv_member.py equal A.json B.json [...]
 
-``run`` starts the writer that made version 2's member of the same kind (``s5p_numerics`` or ``s5p_universe``) with its own arguments. One thing is
+``run`` starts the writer that made version 2's member of the same kind (``s5p_numerics``,
+``s5p_universe``, or ``pvl_unfold`` for the other generators) with its own arguments. One thing is
 put in: right before ``s5n_pseudo.build_data``, ``s5c_unfold.select_variables`` keeps only the chosen variables. A variation's weights and a replica's
 shift of the coordinates are in place by then; the replica is drawn afterwards. With all five variables nothing changes.
 
@@ -36,11 +37,11 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE.parent / "ensemble")]
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "ensemble"), str(HERE.parent / "pv-ladder")]
 import ensemble_common as common  # noqa: E402
 
 SCHEMA = "few-vars/1"
-WRITERS = ("s5p_numerics", "s5p_universe")
+WRITERS = ("s5p_numerics", "s5p_universe", "pvl_unfold")
 DTYPE = "float32"
 FINE_PT = np.arange(901) * 5 / 1000          # whole steps, each divided once: exactly the doubles 0.07, 0.075, ..., and never a sum of 0.005
 FINE_RTOL = 1e-12
@@ -74,9 +75,11 @@ def unfold_once(writer, variables, argv):
     """Runs the writer's main with the selection in place. Returns the file's variables and truth coordinates, what its one unfolding received and
     gave, the push weights and the unfolded sums per bin, before efficiency, flux and normalization."""
     driver, pseudo = importlib.import_module("s5c_unfold"), importlib.import_module("s5n_pseudo")
-    onc = driver.onc
+    main, onc = importlib.import_module(writer), driver.onc
+    own = main if writer == "pvl_unfold" else driver           # pvl_unfold has an unfold of its own, and its own name for the extraction
+    need(main.onc is onc if own is main else True, "pvl_unfold has another omnifold_nn_core")
     names = driver.file_variables(Path(one_option(argv, "--npz")))
-    build, loop, unfold, load, extract = pseudo.build_data, onc.omnifold_loop, driver.unfold, driver.load_inputs, driver.extract_cross_section_nd
+    build, loop, unfold, load, extract = pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd
     built, loops, unfolds, stored, sums = [], [], [], [], []
 
     def keep_coords(*a, **k):
@@ -104,13 +107,13 @@ def unfold_once(writer, variables, argv):
         unfolds.append((a[0] if a else k["inputs"], np.asarray(value[0])))
         return value
 
-    pseudo.build_data, onc.omnifold_loop, driver.unfold = build_selected, keep_push, keep_unfold
-    driver.load_inputs, driver.extract_cross_section_nd = keep_coords, keep_sums
+    pseudo.build_data, onc.omnifold_loop, own.unfold = build_selected, keep_push, keep_unfold
+    driver.load_inputs, own.extract_cross_section_nd = keep_coords, keep_sums
     try:
         with driver.completeness_forwarding():                 # a replica's efficiency comes from the undrawn weights (KNOWN_ISSUES 113)
-            rc = importlib.import_module(writer).main(argv)
+            rc = main.main(argv)
     finally:
-        pseudo.build_data, onc.omnifold_loop, driver.unfold, driver.load_inputs, driver.extract_cross_section_nd = build, loop, unfold, load, extract
+        pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd = build, loop, unfold, load, extract
     need(rc == 0, f"{writer} returned {rc}")
     counts = [len(x) for x in (built, loops, unfolds, stored, sums)]
     need(counts == [1] * 5, f"{counts} data sets, loops, unfoldings, input files and extractions, not one of each")
@@ -119,8 +122,9 @@ def unfold_once(writer, variables, argv):
 
 
 def product_of(argv):
-    """The one file the writer made, read back."""
-    files = sorted(Path(one_option(argv, "--out")).iterdir())
+    """The one file the writer made, read back. --out is its folder, or for pvl_unfold the file itself, alone in its folder."""
+    out = Path(one_option(argv, "--out"))
+    files = sorted((out if out.is_dir() else out.parent).iterdir())
     need(len(files) == 1 and files[0].suffix == ".npz", f"the writer left {[f.name for f in files]}, not one product")
     digest, arrays = common.read_npz_hashed(files[0])
     return files[0], digest, arrays

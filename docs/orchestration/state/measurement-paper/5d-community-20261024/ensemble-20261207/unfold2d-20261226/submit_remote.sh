@@ -29,6 +29,8 @@ nd-unfolding/s5p_truths.py
 nd-unfolding/s5p_universe.py
 nd-unfolding/writer_temp.py
 nd-unfolding/xsec_nd.py
+nd-unfolding/pv-ladder/pvl_lib.py
+nd-unfolding/pv-ladder/pvl_unfold.py
 nd-unfolding/pv-ladder/readouts/h2_definition.json
 nd-unfolding/ensemble/ensemble_common.py
 nd-unfolding/few_vars/fv_member.py
@@ -96,7 +98,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in few_vars/test_fv_member.py:9; do
+  for t in few_vars/test_fv_member.py:10; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1

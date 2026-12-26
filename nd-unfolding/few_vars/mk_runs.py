@@ -19,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 M = "5ec87d212933c3481ff21914f05becfc4b30d3dc"
 E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+G = E + "model-spread-139-20261218/tables/model-spread-139.json"        # the runs with other generators; its two closure tests are left out
 T, R = E + "arrays-a-20261210/tables/", E + "arrays-a-run-20261211/class-reports-139-20261222/"
 PS = "/pscratch/sd/j/josephrb/"
 CENTRAL = [PS + "ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz", "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5"]
@@ -66,6 +67,19 @@ def take(argv, *names):
     return argv, got
 
 
+def generators(rec):
+    """The rows whose prior is another generator. Tune v1 is the simulation's own prior, weight 1 for every event: it must give the central value."""
+    for x in json.loads(rec.show(G))["attempts"]:
+        cmd = x["cmd"]
+        argv, name = cmd[cmd.index("--") + 1:], x["attempt"].removeprefix("ms139_")
+        if "--closure" in argv:
+            continue
+        argv, (ratio, ratio_sha, out) = take(argv, "--ratio", "--expect-ratio-sha256", "--out")
+        if out != f"{{OUT}}/L-5D-PV_e_{name}.npz" or Path(ratio).name != f"{name}.json":
+            raise SystemExit(f"{name}: {out} {ratio}")
+        yield row(x["attempt"], "generator", name == "tune_v1", "pvl_unfold", [*argv, "--out", "$OUT/product"], CENTRAL, more=[["--ratio", ratio, ratio_sha]])
+
+
 def row(run, kind, first, writer, argv, released, own=(), more=()):
     rest, (npz, bkg, npz_sha, bkg_sha, out) = take(argv, "--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--out")
     if out != "$OUT/product" or [x for x in rest if "/" in x or "$" in x]:
@@ -100,9 +114,13 @@ def table(repo):
         if len(runs) != count or set(cols) - set(runs):
             raise SystemExit(f"{kind}: {len(runs)} runs with arguments and weights, {len(cols)} weight files, not {count}")
         rows += [row(r, kind, r == first, "s5p_numerics", argvs[r], cols[r]) for r in runs]
+    others = list(generators(rec))
+    if sorted(r[0] for r in others) != [f"ms139_{x}" for x in ("genie_mec", "gibuu", "nuwro", "tune_v1")]:
+        raise SystemExit(f"other generators: {[r[0] for r in others]}")
+    rows += others
     template = json.loads(rec.show(T + "setA-139-argv-template.json"))
     rows.append(row("data_b{B}_j{J}", "replica", True, "s5p_numerics", [x.replace("{PAIR}", "{B}:{J}") for x in template], CENTRAL))
-    if len({r[0] for r in rows}) != len(rows) or sum(r[2] == "1" for r in rows) != 7:
+    if len({r[0] for r in rows}) != len(rows) or sum(r[2] == "1" for r in rows) != 8:
         raise SystemExit("a run is there twice, or a class has no first run")
     return "run\tclass\tfirst\twriter\tshared\town\treleased\targv\n" + "".join("\t".join(r) + "\n" for r in rows)
 

@@ -8,8 +8,8 @@ five-variable result (decided by Joseph, 26 December 2026).
 | Step | What | Nodes, limit | Node-hours at most | Starts only after |
 |---|---|---|---|---|
 | `central` | the central value and three checks | 1, 0:30 | 0.5 | the director's signature |
-| `first` | the first run of each of the seven classes below | 1, 0:45 | 0.75 | `central` DONE |
-| `rest` | the other 223 variations | 3, 3:00 | 9 | `first` DONE |
+| `first` | the first run of each of the eight classes below | 1, 0:45 | 0.75 | `central` DONE |
+| `rest` | the other 226 variations | 3, 3:00 | 9 | `first` DONE |
 | `rep300` | the replicas 2 to 300 | 4, 3:00 | 12 | `first` DONE |
 | `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE, and only after Joseph's choice of the estimator |
 
@@ -42,7 +42,7 @@ a replica's shift, before a replica is drawn. It remakes the truth denominator, 
 | File | What it is |
 |---|---|
 | `nd-unfolding/few_vars/fv_member.py` | one unfolding in the chosen variables: starts version 2's own writer, stores and checks the weights, and makes the cross section on the grid with MINERvA's pT edges |
-| `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two |
+| `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two; another prior equals the same weights put into the input file, to 1e-12 |
 | `nd-unfolding/few_vars/sbatch_central.sh` | the job |
 | `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
 | `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
@@ -51,8 +51,9 @@ a replica's shift, before a replica is drawn. It remakes the truth denominator, 
 
 ## The other runs
 
-`nd-unfolding/few_vars/runs.tsv` lists them: 229 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
-arguments, its input files with their sha256, and the five-variable weight file against which its events are checked.
+`nd-unfolding/few_vars/runs.tsv` lists them: 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
+arguments, its input files with their sha256, and the five-variable weight file against which its events are checked. The four runs with other generators come from the
+table `model-spread-139-20261218/tables/model-spread-139.json`; its two closure tests aren't repeated.
 
 | Class | Runs | What |
 |---|---|---|
@@ -62,9 +63,13 @@ arguments, its input files with their sha256, and the five-variable weight file 
 | `response` | 11 | event files with a changed detector response |
 | `period` | 3 | the run periods |
 | `period-replica` | 30 | ten replicas of each period |
+| `generator` | 4 | the prior reweighted to MINERvA Tune v1, GENIE with MEC, NuWro or GiBUU, in five variables as before; only then the choice of pT and p∥ |
 | `replica` | 2,000 | bootstrap b with the coordinates' shift 100 + b, as in version 2 |
 
-The 80 runs with other seeds aren't repeated: `seed45` above stands for them. **Open:** the four runs with other generators; their arguments still have to be added.
+The 80 runs with other seeds aren't repeated: `seed45` above stands for them.
+
+**A check with a known answer:** Tune v1 is the simulation's own prior, with weight 1 for every event. So the run `ms139_tune_v1`, which goes in the step `first`,
+must equal the central value bit for bit. After the fetch of `first`, `fv_member.py equal` compares the two records; `rest` gets its signature only if they are equal.
 
 | File | What it is |
 |---|---|
