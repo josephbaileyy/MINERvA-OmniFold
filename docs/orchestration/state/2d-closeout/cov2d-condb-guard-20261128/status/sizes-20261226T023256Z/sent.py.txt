@@ -1,0 +1,121 @@
+"""sizes_remote.py: sizes only, on one NERSC login node. Read from stdin by `python3 -I - REQUEST`; REQUEST is one JSON object.
+It looks at names and sizes through lstat and scandir. It opens no file, writes nothing, follows no link and stays on one filesystem.
+Three parts, each printed as TSV:
+  HOME  <KiB on disk> <files and folders> <top-level name> <status>    every top-level entry of the home folder; a login folder: name only, not looked into
+  DIR   <KiB on disk> <files and folders> <name> <status>              each named top-level folder of scratch
+  FILE  <bytes> <changed, UTC> <last read, UTC> <path below scratch> <status>   each named file; NAMES lists one folder's own entries the same way
+Python 3.6 or later. Exit 0 done; 2 usage; 3 refused before anything is looked at."""
+import json, os, re, stat, sys, time
+
+LOGIN = {".ssh", ".globus", ".gnupg", ".aws", ".azure", ".kube", ".docker", ".config", ".netrc", ".git-credentials", ".password-store", ".pki", ".superfacility",
+         ".claude", ".codex", ".gemini", ".anthropic", ".jupyter", ".hsi", ".subversion", ".mozilla", ".vscode-server", ".vscode", ".cursor-server", ".wandb", ".huggingface",
+         ".hpss.keytab", ".private", ".secrets", ".vault-token"}
+LOGIN_WORD = re.compile(r"token|secret|cred|passw|keytab|\.pem$|\.key$|^id_|cert|private|auth|login", re.I)
+
+
+def login(name):
+    return name in LOGIN or bool(LOGIN_WORD.search(name))
+
+
+def tree(path, end):
+    """KiB on disk and number of entries at and below path; a hard link counts once. Never opens a file."""
+    top = os.lstat(path)
+    kib, n, bad, seen, todo = top.st_blocks / 2.0, 1, 0, set(), []
+    if stat.S_ISDIR(top.st_mode):
+        todo.append(path)
+    while todo:
+        if time.time() > end:
+            return kib, n, "NOT FINISHED"
+        try:
+            with os.scandir(todo.pop()) as it:
+                for e in it:
+                    try:
+                        s = e.stat(follow_symlinks=False)
+                    except OSError:
+                        bad += 1
+                        continue
+                    n += 1
+                    if s.st_nlink > 1 and not stat.S_ISDIR(s.st_mode):
+                        if (s.st_dev, s.st_ino) in seen:
+                            continue
+                        seen.add((s.st_dev, s.st_ino))
+                    kib += s.st_blocks / 2.0
+                    if stat.S_ISDIR(s.st_mode) and s.st_dev == top.st_dev:
+                        todo.append(e.path)
+        except OSError:
+            bad += 1
+    return kib, n, "OK" if not bad else "UNREADABLE=%d" % bad
+
+
+def show(name):
+    return name if re.match(r"^[A-Za-z0-9._+@:=, -]{1,200}$", name) else "<a name with other characters>"
+
+
+def one(root, rel):
+    try:
+        s = os.lstat(os.path.join(root, rel))
+    except FileNotFoundError:
+        return "FILE\t-\t-\t-\t%s\tABSENT" % rel
+    except OSError as e:
+        return "FILE\t-\t-\t-\t%s\tUNREADABLE %s" % (rel, e.errno)
+    kind = "OK" if stat.S_ISREG(s.st_mode) else "FOLDER" if stat.S_ISDIR(s.st_mode) else "LINK" if stat.S_ISLNK(s.st_mode) else "OTHER"
+    utc = lambda t: time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(t))
+    return "FILE\t%d\t%s\t%s\t%s\t%s" % (s.st_size, utc(s.st_mtime), utc(s.st_atime), rel, kind)
+
+
+def main(argv):
+    if len(argv) != 2:
+        return 2
+    q = json.loads(argv[1])
+    if set(q) != {"home", "scratch", "home_part", "dirs", "files", "names", "seconds"}:
+        return 2
+    ok = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
+    parts = lambda p: all(ok.match(x) for x in p.split("/"))
+    if not all(ok.match(d) for d in q["dirs"]) or not all(parts(p) for p in q["files"] + q["names"]):
+        print("REFUSED: a name")
+        return 3
+    if os.environ.get("HOME") != q["home"] or not os.path.isdir(q["scratch"]):
+        print("REFUSED: home or scratch")
+        return 3
+    end = time.time() + q["seconds"]
+    if q["files"] or q["names"]:
+        for p in q["files"]:
+            print(one(q["scratch"], p))
+        for p in q["names"]:
+            try:
+                with os.scandir(os.path.join(q["scratch"], p)) as it:
+                    L = sorted(e.name for e in it)
+            except OSError:
+                print("NAMES\t-\t-\t%s\tABSENT OR UNREADABLE" % p)
+                continue
+            print("NAMES\t%d\t-\t%s\tOK" % (len(L), p))
+            for x in L[:500]:
+                print(one(q["scratch"], p + "/" + x) if ok.match(x) else "FILE\t-\t-\t-\t%s/<other characters>\tNOT LOOKED AT" % p)
+    for d in q["dirs"]:
+        p = os.path.join(q["scratch"], d)
+        if not os.path.lexists(p):
+            print("DIR\t-\t-\t%s\tABSENT" % d)
+            continue
+        k, n, s = tree(p, end)
+        print("DIR\t%d\t%d\t%s\t%s" % (k, n, d, s))
+        sys.stdout.flush()
+    if q["home_part"]:
+        root, rows, tk, tn = os.path.realpath(q["home"]), [], 0, 0
+        with os.scandir(root) as it:
+            names = sorted(e.name for e in it)
+        for x in names:
+            if login(x):
+                rows.append((-1, 0, x, "LOGINS: not looked into"))
+                continue
+            k, n, s = tree(os.path.join(root, x), end)
+            rows.append((k, n, x, s))
+            tk, tn = tk + k, tn + n
+        for k, n, x, s in sorted(rows, key=lambda r: (-r[0], r[2])):
+            print("HOME\t%s\t%s\t%s\t%s" % ("-" if k < 0 else "%d" % k, "-" if k < 0 else n, show(x), s))
+        print("HOME-SUM\t%d\t%d\tof %d entries, %d of them not looked into" % (tk, tn, len(rows), sum(r[0] < 0 for r in rows)))
+    print("END")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
