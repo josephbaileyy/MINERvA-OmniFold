@@ -1,0 +1,52 @@
+BASELINE ran 28, failures []
+KILLED K1 production not on KEEP: test_the_production_folder_refuses_even_if_every_check_would_pass
+KILLED K2 no guard at the start: test_the_production_folder_refuses_even_if_every_check_would_pass
+KILLED K3 no guard before the rm: test_the_production_folder_refuses_even_if_every_check_would_pass
+KILLED K4 no contains case: test_keep_through_links_and_around
+KILLED K5 no linked case: test_keep_through_links_and_around
+KILLED K6 no resolves-inside case: test_keep_through_links_and_around
+KILLED K7 any spelling of a path: test_keep_through_links_and_around
+KILLED M1 not writable passes: test_what_is_not_writable_is_counted_and_refuses
+KILLED M2 unknown files pass: test_something_unknown_outside_the_checkouts_is_named_and_refuses
+KILLED M3 other paths in the clone pass: test_other_paths_in_either_checkout_are_named_and_refuse
+KILLED M4 other paths in the worktree pass: test_other_paths_in_either_checkout_are_named_and_refuse
+KILLED M5 own commits in the clone pass: test_own_commits_and_stashes_refuse
+KILLED M7 another commit in the clone: test_another_commit_refuses
+KILLED M8 another commit in the worktree: test_another_commit_refuses
+KILLED M9 any worktree path: test_only_the_one_worktree_is_accepted
+KILLED M10 a second worktree: test_only_the_one_worktree_is_accepted
+KILLED M11 links into the folder pass: test_a_link_into_the_folder_refuses
+KILLED M12 borrowers pass: test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time
+KILLED F1 the facts aren't compared: test_any_fact_that_differs_from_the_list_refuses
+KILLED F2 PENDING passes: test_pending_facts_refuse
+KILLED F3 facts that can't be made out pass: test_only_the_one_worktree_is_accepted
+KILLED F4 an rm of more: test_delete_removes_the_folder_and_nothing_else
+KILLED F5 no look after the rm: test_delete_removes_the_folder_and_nothing_else
+KILLED L1 the list hides unknown files: test_something_unknown_outside_the_checkouts_is_named_and_refuses
+KILLED L2 a size isn't compared: test_the_list_prints_every_fact_and_writes_nothing
+KILLED L3 missing files unseen: test_something_unknown_outside_the_checkouts_is_named_and_refuses
+KILLED L4 new files unseen: test_something_unknown_outside_the_checkouts_is_named_and_refuses
+KILLED L5 ignored files unseen: test_other_paths_in_either_checkout_are_named_and_refuse
+KILLED L6 empty folders unseen: test_other_paths_in_either_checkout_are_named_and_refuse
+KILLED L7 pipes unseen: test_other_paths_in_either_checkout_are_named_and_refuse
+KILLED L8 anything in a cache folder: test_other_paths_in_either_checkout_are_named_and_refuse
+KILLED L9 the reflog isn't asked: test_own_commits_and_stashes_refuse
+KILLED L10 the list may rewrite the index: test_the_list_prints_every_fact_and_writes_nothing
+KILLED L11 a repository's helper runs: test_a_repository_helper_never_runs
+KILLED L12 only the first links: test_a_link_into_the_folder_refuses
+KILLED L13 a link's own text decides: test_a_link_into_the_folder_refuses
+KILLED L14 every link counts: test_a_link_elsewhere_is_none
+KILLED L15 a near name counts: test_a_link_elsewhere_is_none
+KILLED L16 no borrower one level down: test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time
+KILLED L17 no borrower in deploy: test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time
+KILLED L18 no borrower at the top: test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time
+KILLED L19 every borrower counts: test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time
+KILLED L20 the borrowers' lists get a new time: test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time
+KILLED L21 the mode isn't looked at: test_what_is_not_writable_is_counted_and_refuses
+KILLED L22 the owner isn't looked at: test_another_owner_refuses
+KILLED L23 no limit of names: test_the_list_names_at_most_200_and_counts_all
+KILLED L24 ends 0 after a fault: test_missing_linked_or_unreadable_ends_1
+KILLED L25 a link passes as the folder: test_missing_linked_or_unreadable_ends_1
+KILLED S1 the blocks differ: test_both_scripts_ask_the_same_questions
+KILLED S2 a known file is dropped: test_the_known_files_are_those_of_the_fetch
+killed 50 of 50
