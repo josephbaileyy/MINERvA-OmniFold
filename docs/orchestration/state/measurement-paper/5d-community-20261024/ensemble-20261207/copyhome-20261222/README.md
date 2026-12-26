@@ -193,7 +193,7 @@ python3 -I -B unpack_events139.py <OUT>/s.out <new directory>
 
 **Why:** the first look at neutrons and the electromagnetic calorimeter needs MINERvA's calorimeter constants by detector part, one file for data and one for
 simulation, and two files with tunings. The other 34 belong to MINERvA's own two corrections for neutrons (`NeutronInelasticReweighter.h` and
-`MnvHadronReweight.cxx` in MAT-MINERvA), which may be tested later; the director wanted them in the same read. **State: run once, on 26 December;** its receipts are under `receipts/`.
+`MnvHadronReweight.cxx` in MAT-MINERvA), which may be tested later; the director wanted them in the same read. **State: run once, on 26 December.** Its receipts come to `receipts/` with the pull request of the branch `receipts/nersc-20261224-key3`.
 
 ```
 connect_calib4.sh <sha256 of this file> <cov2d window token> calib4 [--check-only]
