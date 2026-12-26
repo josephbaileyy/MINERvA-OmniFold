@@ -1230,6 +1230,16 @@ docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-202
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023256Z/sent.py.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023256Z/utc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023256Z/window.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/remote-commands.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/request.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/s-rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/s.err.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/s.out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/script-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/sent.py.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/utc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/sizes-20261226T023704Z/window.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/t1-pend-20261221/read1-20261221T175008Z/status.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/t1-pend-20261221/read2-20261221T222439Z/status.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/status/test-status.out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

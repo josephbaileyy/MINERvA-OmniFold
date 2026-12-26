@@ -1,0 +1,569 @@
+FILE	3978	2026-11-09T04:55Z	2026-11-09T23:04Z	fd-prr-20261108/stage.json	OK
+FILE	2601	2026-11-09T22:40Z	2026-11-09T23:04Z	fd-prr-20261108/stage-a4.json	OK
+FILE	1548438020	2026-11-09T04:55Z	2026-11-09T23:12Z	fd-prr-20261108/stage/of_inputs_5d.npz	OK
+FILE	16017201	2026-11-09T04:55Z	2026-11-09T23:12Z	fd-prr-20261108/stage/bkg_dump.npz	OK
+FILE	2163648810	2026-11-09T04:55Z	2026-11-09T23:12Z	fd-prr-20261108/stage/bank/cv.npz	OK
+FILE	547429	2026-11-09T04:55Z	2026-11-09T23:08Z	fd-prr-20261108/stage/pvl/prep/ratios/L-5D-PV/nuwro.json	OK
+FILE	4825716683	2026-06-07T05:33Z	2026-12-12T04:39Z	MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root	OK
+FILE	461744	2026-10-24T08:55Z	2026-12-19T23:09Z	pv-ladder-20261024/prep/ratios/L-5D-PV/tune_v1.json	OK
+FILE	544048	2026-10-24T08:55Z	2026-12-19T22:57Z	pv-ladder-20261024/prep/ratios/L-5D-PV/genie_mec.json	OK
+FILE	547429	2026-10-24T08:55Z	2026-12-24T15:26Z	pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json	OK
+FILE	525864	2026-10-24T08:55Z	2026-12-19T22:57Z	pv-ladder-20261024/prep/ratios/L-5D-PV/gibuu.json	OK
+FILE	95831	2026-10-24T09:41Z	2026-12-22T04:49Z	pv-ladder-20261024/products/L-5D-PV_e_tune_v1.npz	OK
+FILE	6558953264	2026-06-29T04:50Z	2026-09-23T21:45Z	MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz	OK
+FILE	4780351	2026-05-30T23:43Z	2026-09-27T08:51Z	MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz	OK
+FILE	2510485	2026-06-03T12:14Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root	OK
+FILE	999514329	2026-06-08T19:37Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_cv_ALL.gst.root	OK
+FILE	997606940	2026-06-08T19:51Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/genie_mefhc_mec_ALL.gst.root	OK
+FILE	1548458731	2026-12-03T10:03Z	2026-12-26T00:25Z	eav139-b1-run2/out/of_inputs_5d_v2.npz	OK
+FILE	2163649648	2026-12-03T10:34Z	2026-12-21T05:04Z	eav139-b1-run2/out/bank_v2/cv.npz	OK
+FILE	16017221	2026-12-06T04:59Z	2026-12-26T00:25Z	eav139-u1a/lane4/out/bkg/bkg_dump.npz	OK
+FILE	2396177	2026-09-27T08:45Z	2026-12-06T17:31Z	s5p-20260926/gen5d_fluxfix/supp/xsec_graphs_regen_e100.root	OK
+FILE	179559848	2026-06-08T17:16Z	2026-09-10T04:34Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed1/gntp.1.ghep.root	OK
+FILE	179313526	2026-06-08T17:17Z	2026-09-10T04:35Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed2/gntp.2.ghep.root	OK
+FILE	179435632	2026-06-08T17:27Z	2026-09-10T04:35Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed3/gntp.3.ghep.root	OK
+FILE	179590284	2026-06-08T17:27Z	2026-09-10T04:35Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed4/gntp.4.ghep.root	OK
+FILE	179414175	2026-06-08T17:36Z	2026-09-10T04:34Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed5/gntp.5.ghep.root	OK
+FILE	179491213	2026-06-08T17:36Z	2026-09-10T04:35Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed6/gntp.6.ghep.root	OK
+FILE	179382564	2026-06-08T17:48Z	2026-09-10T04:34Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed7/gntp.7.ghep.root	OK
+FILE	179598306	2026-06-08T17:48Z	2026-09-10T04:35Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed8/gntp.8.ghep.root	OK
+FILE	179528610	2026-06-08T18:12Z	2026-09-10T04:34Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed9/gntp.9.ghep.root	OK
+FILE	179207611	2026-06-08T18:12Z	2026-09-10T04:35Z	MINERvA-OmniFold/3d-unfolding/genie/work_seed10/gntp.10.ghep.root	OK
+FILE	74	2026-06-03T07:31Z	2026-06-03T07:31Z	gbi	LINK
+FILE	5188	2019-05-02T16:25Z	2026-09-10T04:34Z	gbi/neutrino/MINERvA_MEflux.dat	OK
+FILE	4096	2019-05-02T16:25Z	2026-12-12T11:13Z	MINERvA-OmniFold/3d-unfolding/genie/buuinput_local	FOLDER
+FILE	5188	2019-05-02T16:25Z	2026-09-10T04:34Z	MINERvA-OmniFold/3d-unfolding/genie/buuinput_local/neutrino/MINERvA_MEflux.dat	OK
+FILE	9897374636	2026-07-19T10:10Z	2026-09-22T07:51Z	MINERvA-OmniFold/nd-unfolding/g2_fullevent/input/G2_FPS_MEFHC_P12.npz	OK
+FILE	113496440965	2026-07-19T05:01Z	2026-12-24T00:59Z	MINERvA-OmniFold/nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root	OK
+FILE	310474649	2026-06-08T18:04Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_p1.root	OK
+FILE	309924946	2026-06-08T18:04Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_p2.root	OK
+FILE	310360625	2026-06-08T18:28Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_p3.root	OK
+FILE	310399353	2026-06-08T18:49Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_p4.root	OK
+FILE	310254514	2026-06-08T18:49Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_p5.root	OK
+FILE	309920336	2026-06-08T19:19Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_p6.root	OK
+FILE	310851218	2026-06-08T19:19Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_p7.root	OK
+FILE	310252507	2026-06-08T19:38Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_p8.root	OK
+FILE	26152151	2026-06-09T03:50Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task1/FinalEvents.dat	OK
+FILE	26481781	2026-06-09T03:55Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task2/FinalEvents.dat	OK
+FILE	25922991	2026-06-09T04:10Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task3/FinalEvents.dat	OK
+FILE	26305831	2026-06-09T04:11Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task4/FinalEvents.dat	OK
+FILE	26361591	2026-06-09T04:19Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task5/FinalEvents.dat	OK
+FILE	26308721	2026-06-09T05:00Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task6/FinalEvents.dat	OK
+FILE	26025331	2026-06-09T05:32Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task7/FinalEvents.dat	OK
+FILE	26438771	2026-06-09T05:32Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task8/FinalEvents.dat	OK
+FILE	26309571	2026-06-09T06:00Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task9/FinalEvents.dat	OK
+FILE	26266221	2026-06-09T06:15Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task10/FinalEvents.dat	OK
+FILE	26467671	2026-06-09T06:30Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task11/FinalEvents.dat	OK
+FILE	26535331	2026-06-09T06:55Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task12/FinalEvents.dat	OK
+FILE	26238171	2026-06-09T06:55Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task13/FinalEvents.dat	OK
+FILE	26497421	2026-06-09T07:18Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task14/FinalEvents.dat	OK
+FILE	26075651	2026-06-09T07:18Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task15/FinalEvents.dat	OK
+FILE	26476171	2026-06-09T07:35Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task16/FinalEvents.dat	OK
+FILE	26280331	2026-06-09T08:06Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task17/FinalEvents.dat	OK
+FILE	26314501	2026-06-09T08:17Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task18/FinalEvents.dat	OK
+FILE	26409531	2026-06-09T08:23Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task19/FinalEvents.dat	OK
+FILE	26214711	2026-06-09T08:35Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task20/FinalEvents.dat	OK
+FILE	26103701	2026-06-09T08:45Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task21/FinalEvents.dat	OK
+FILE	26341531	2026-06-09T08:55Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task22/FinalEvents.dat	OK
+FILE	26329801	2026-06-09T09:01Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task23/FinalEvents.dat	OK
+FILE	26511531	2026-06-09T09:10Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task24/FinalEvents.dat	OK
+FILE	26302091	2026-06-09T09:19Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task25/FinalEvents.dat	OK
+FILE	26323511	2026-06-09T09:29Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task26/FinalEvents.dat	OK
+FILE	26406131	2026-06-09T09:29Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task27/FinalEvents.dat	OK
+FILE	26221341	2026-06-09T09:35Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task28/FinalEvents.dat	OK
+FILE	26393211	2026-06-09T09:36Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task29/FinalEvents.dat	OK
+FILE	26049131	2026-06-09T09:39Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task30/FinalEvents.dat	OK
+FILE	26224741	2026-06-09T09:49Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task31/FinalEvents.dat	OK
+FILE	26414971	2026-06-09T09:50Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task32/FinalEvents.dat	OK
+FILE	26182581	2026-06-09T09:57Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task33/FinalEvents.dat	OK
+FILE	26294101	2026-06-09T09:57Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task34/FinalEvents.dat	OK
+FILE	26219641	2026-06-09T09:57Z	2026-12-06T17:30Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task35/FinalEvents.dat	OK
+FILE	26264521	2026-06-09T09:59Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task36/FinalEvents.dat	OK
+FILE	26457981	2026-06-09T09:59Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task37/FinalEvents.dat	OK
+FILE	26288151	2026-06-09T10:05Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task38/FinalEvents.dat	OK
+FILE	26278291	2026-06-09T10:05Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task39/FinalEvents.dat	OK
+FILE	26078881	2026-06-09T10:07Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task40/FinalEvents.dat	OK
+FILE	26362441	2026-06-09T10:07Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task41/FinalEvents.dat	OK
+FILE	26284071	2026-06-09T10:07Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task42/FinalEvents.dat	OK
+FILE	26085341	2026-06-09T10:07Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task43/FinalEvents.dat	OK
+FILE	26292741	2026-06-09T10:09Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task44/FinalEvents.dat	OK
+FILE	26333201	2026-06-09T10:10Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task45/FinalEvents.dat	OK
+FILE	26236641	2026-06-09T10:14Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task46/FinalEvents.dat	OK
+FILE	26519521	2026-06-09T10:14Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task47/FinalEvents.dat	OK
+FILE	26184281	2026-06-09T10:14Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task48/FinalEvents.dat	OK
+FILE	26307191	2026-06-09T10:16Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task49/FinalEvents.dat	OK
+FILE	26634441	2026-06-09T10:16Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task50/FinalEvents.dat	OK
+FILE	26028901	2026-06-09T10:16Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task51/FinalEvents.dat	OK
+FILE	26416671	2026-06-09T10:17Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task52/FinalEvents.dat	OK
+FILE	26441151	2026-06-09T10:17Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task53/FinalEvents.dat	OK
+FILE	26102341	2026-06-09T10:17Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task54/FinalEvents.dat	OK
+FILE	26149261	2026-06-09T10:22Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task55/FinalEvents.dat	OK
+FILE	26250751	2026-06-09T10:23Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task56/FinalEvents.dat	OK
+FILE	26189381	2026-06-09T10:24Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task57/FinalEvents.dat	OK
+FILE	26284241	2026-06-09T10:24Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task58/FinalEvents.dat	OK
+FILE	26384881	2026-06-09T10:24Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task59/FinalEvents.dat	OK
+FILE	26383521	2026-06-09T10:25Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task60/FinalEvents.dat	OK
+FILE	26072421	2026-06-09T10:25Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task61/FinalEvents.dat	OK
+FILE	26154871	2026-06-09T10:26Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task62/FinalEvents.dat	OK
+FILE	25948491	2026-06-09T10:27Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task63/FinalEvents.dat	OK
+FILE	26377741	2026-06-09T10:29Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task64/FinalEvents.dat	OK
+FILE	26225251	2026-06-09T10:30Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task65/FinalEvents.dat	OK
+FILE	26431121	2026-06-09T10:31Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task66/FinalEvents.dat	OK
+FILE	26372811	2026-06-09T10:31Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task67/FinalEvents.dat	OK
+FILE	26403241	2026-06-09T10:32Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task68/FinalEvents.dat	OK
+FILE	26334221	2026-06-09T10:32Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task69/FinalEvents.dat	OK
+FILE	26146371	2026-06-09T10:33Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task70/FinalEvents.dat	OK
+FILE	26465121	2026-06-09T10:33Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task71/FinalEvents.dat	OK
+FILE	26211821	2026-06-09T10:33Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task72/FinalEvents.dat	OK
+FILE	26106761	2026-06-09T10:34Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task73/FinalEvents.dat	OK
+FILE	26471411	2026-06-09T10:34Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task74/FinalEvents.dat	OK
+FILE	26420411	2026-06-09T10:38Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task75/FinalEvents.dat	OK
+FILE	26240041	2026-06-09T10:38Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task76/FinalEvents.dat	OK
+FILE	26231371	2026-06-09T10:39Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task77/FinalEvents.dat	OK
+FILE	26289851	2026-06-09T10:39Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task78/FinalEvents.dat	OK
+FILE	26445741	2026-06-09T10:39Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task79/FinalEvents.dat	OK
+FILE	26307701	2026-06-09T10:41Z	2026-12-06T17:31Z	MINERvA-OmniFold/3d-unfolding/genie/work_gibuu_arr/task80/FinalEvents.dat	OK
+NAMES	4	-	fd-prr-20261108/stage/s5p-nullsF	OK
+FILE	37568	2026-11-09T22:40Z	2026-11-09T23:08Z	fd-prr-20261108/stage/s5p-nullsF/rho-genie_cv-F.npz	OK
+FILE	37982	2026-11-09T22:40Z	2026-11-09T23:09Z	fd-prr-20261108/stage/s5p-nullsF/rho-genie_mec-F.npz	OK
+FILE	39772	2026-11-09T22:40Z	2026-11-09T23:12Z	fd-prr-20261108/stage/s5p-nullsF/rho-gibuu_cv-F.npz	OK
+FILE	42605	2026-11-09T22:40Z	2026-11-09T23:09Z	fd-prr-20261108/stage/s5p-nullsF/rho-nuwro_cv-F.npz	OK
+NAMES	4	-	fd-prr-20261108/queues	OK
+FILE	27257	2026-11-09T04:53Z	2026-11-09T23:35Z	fd-prr-20261108/queues/cap.tsv	OK
+FILE	12403	2026-11-09T04:53Z	2026-11-09T23:35Z	fd-prr-20261108/queues/dry.tsv	OK
+FILE	39873	2026-11-09T04:53Z	2026-11-09T23:35Z	fd-prr-20261108/queues/iter.tsv	OK
+FILE	81962	2026-11-09T04:53Z	2026-11-09T23:35Z	fd-prr-20261108/queues/misc.tsv	OK
+DIR	6027916	106982	ensemble-ll5d-pilot-part-resmoke4-20261212	OK
+DIR	5881720	106127	ensemble-ll5d-pilot-part-resmoke2-20261211	OK
+DIR	4925980	79177	ensemble-debug-arraysa-universes-20261211T022921Z	OK
+DIR	5895680	72770	ensemble-final-smoke-20261211	OK
+DIR	6118460	70589	ensemble-pilot-c-resmoke-20261210	OK
+DIR	6116272	70422	ensemble-pilot-c-smoke-20261210	OK
+DIR	2634140	62100	eav139-f0-smoke-20261218T140140Z	OK
+DIR	5246188	61052	ensemble-debug-arraysa-laterals139-20261218T000327Z	OK
+DIR	3849776	60326	ensemble-debug-arraysa-cresp135-20261216T072506Z	OK
+HOME	17217572	696	evidence	OK
+HOME	11961929	155409	.conda	OK
+HOME	2135703	39606	g12-20261008	OK
+HOME	1537433	4483	claude-homes	OK
+HOME	1221577	48860	codex-homes	OK
+HOME	931806	1169	.local	OK
+HOME	562290	6282	.nvm	OK
+HOME	426665	586	.npm	OK
+HOME	417302	840	.cache	OK
+HOME	27598	232	claude-migration-archives	OK
+HOME	17389	8	reconcile-backup-20260829	OK
+HOME	4217	14	powered	OK
+HOME	3032	1	prd-preserve-copyverify-attempt1.log	OK
+HOME	2084	339	uq_4d	OK
+HOME	1942	15	r5-evidence-20260906	OK
+HOME	1512	1	restore-20260804.log	OK
+HOME	936	169	.nv	OK
+HOME	704	1	exerciseA.out	OK
+HOME	579	215	.mnv_campaign	OK
+HOME	388	1	SHA256.part.before-retry2	OK
+HOME	377	89	uq_5d	OK
+HOME	351	31	plugins	OK
+HOME	274	8	step0b-20260804	OK
+HOME	256	9	.dotnet	OK
+HOME	253	4	r5-followup-20260907	OK
+HOME	248	1	.jupyter-perlmutter.log	OK
+HOME	240	1	anatuple-inventory-20261008.tsv	OK
+HOME	215	367	ostprobe	OK
+HOME	176	1	anatuple-ost.tsv	OK
+HOME	141	15	minerva_backups	OK
+HOME	100	1	.root_hist	OK
+HOME	82	36	review-e90afb31	OK
+HOME	58	8	bin	OK
+HOME	52	1	f63.patch	OK
+HOME	44	1	.claude.json	OK
+HOME	44	1	.viminfo	OK
+HOME	40	1	.bash_history	OK
+HOME	33	4	gate2-preff-backup-20260805	OK
+HOME	32	35	ost61-add-test.fgN0	OK
+HOME	28	1	d2-ed4ca72.bundle	OK
+HOME	24	1	prober.py	OK
+HOME	20	1	lister.py	OK
+HOME	20	1	mnv-2ad2b16.bundle	OK
+HOME	20	1	pw2.bundle	OK
+HOME	20	1	sync-8a9d22c.bundle	OK
+HOME	17	6	prd-hpss	OK
+HOME	17	3	step7b-20260804	OK
+HOME	16	1	powered.bundle	OK
+HOME	15	8	.genie_compatlibs	OK
+HOME	13	3	.ipynb_checkpoints	OK
+HOME	12	2	.vim	OK
+HOME	12	1	f63b.bundle	OK
+HOME	12	1	r2.bundle	OK
+HOME	10	4	.session-prompts	OK
+HOME	8	1	anatuple_checksum_sweep_20261008.sh	OK
+HOME	8	1	copy_anatuple_data_20261009.sh.new	OK
+HOME	8	1	d1-0c99cd6.bundle	OK
+HOME	8	1	mad_probe2.py	OK
+HOME	8	1	mad_semantics_probe.py	OK
+HOME	8	1	prd-preserve-20261008.sh	OK
+HOME	8	1	prd-preserve-w2-20261008.sh	OK
+HOME	8	1	restore_brief.md	OK
+HOME	8	1	step7b.sh	OK
+HOME	5	2	gate2-rehearsal-20260804	OK
+HOME	5	2	retired-worktree-archive-20260824	OK
+HOME	5	2	step3-smoke-20260804	OK
+HOME	4	1	.bashrc	OK
+HOME	4	5	.claude-school	OK
+HOME	4	5	.cmake	OK
+HOME	4	1	DEFERRED.before-retry2	OK
+HOME	4	1	anatuple-missing.txt	OK
+HOME	4	1	apply0b.sh	OK
+HOME	4	1	boot5dG_100_57484987.err	OK
+HOME	4	1	boot5dG_100_57484987.out	OK
+HOME	4	1	boot5dG_10_57481855.err	OK
+HOME	4	1	boot5dG_10_57484987.err	OK
+HOME	4	1	boot5dG_10_57484987.out	OK
+HOME	4	1	boot5dG_11_57481855.err	OK
+HOME	4	1	boot5dG_11_57484987.err	OK
+HOME	4	1	boot5dG_11_57484987.out	OK
+HOME	4	1	boot5dG_12_57481855.err	OK
+HOME	4	1	boot5dG_12_57484987.err	OK
+HOME	4	1	boot5dG_12_57484987.out	OK
+HOME	4	1	boot5dG_13_57481855.err	OK
+HOME	4	1	boot5dG_13_57484987.err	OK
+HOME	4	1	boot5dG_13_57484987.out	OK
+HOME	4	1	boot5dG_14_57481855.err	OK
+HOME	4	1	boot5dG_14_57484987.err	OK
+HOME	4	1	boot5dG_14_57484987.out	OK
+HOME	4	1	boot5dG_15_57481855.err	OK
+HOME	4	1	boot5dG_15_57484987.err	OK
+HOME	4	1	boot5dG_15_57484987.out	OK
+HOME	4	1	boot5dG_16_57481855.err	OK
+HOME	4	1	boot5dG_16_57484987.err	OK
+HOME	4	1	boot5dG_16_57484987.out	OK
+HOME	4	1	boot5dG_17_57481855.err	OK
+HOME	4	1	boot5dG_17_57484987.err	OK
+HOME	4	1	boot5dG_17_57484987.out	OK
+HOME	4	1	boot5dG_18_57481855.err	OK
+HOME	4	1	boot5dG_18_57484987.err	OK
+HOME	4	1	boot5dG_18_57484987.out	OK
+HOME	4	1	boot5dG_19_57481855.err	OK
+HOME	4	1	boot5dG_19_57484987.err	OK
+HOME	4	1	boot5dG_19_57484987.out	OK
+HOME	4	1	boot5dG_1_57481855.err	OK
+HOME	4	1	boot5dG_1_57484987.err	OK
+HOME	4	1	boot5dG_1_57484987.out	OK
+HOME	4	1	boot5dG_20_57481855.err	OK
+HOME	4	1	boot5dG_20_57484987.err	OK
+HOME	4	1	boot5dG_20_57484987.out	OK
+HOME	4	1	boot5dG_21_57481855.err	OK
+HOME	4	1	boot5dG_21_57484987.err	OK
+HOME	4	1	boot5dG_21_57484987.out	OK
+HOME	4	1	boot5dG_22_57484987.err	OK
+HOME	4	1	boot5dG_22_57484987.out	OK
+HOME	4	1	boot5dG_23_57484987.err	OK
+HOME	4	1	boot5dG_23_57484987.out	OK
+HOME	4	1	boot5dG_24_57484987.err	OK
+HOME	4	1	boot5dG_24_57484987.out	OK
+HOME	4	1	boot5dG_25_57484987.err	OK
+HOME	4	1	boot5dG_25_57484987.out	OK
+HOME	4	1	boot5dG_26_57484987.err	OK
+HOME	4	1	boot5dG_26_57484987.out	OK
+HOME	4	1	boot5dG_27_57484987.err	OK
+HOME	4	1	boot5dG_27_57484987.out	OK
+HOME	4	1	boot5dG_28_57484987.err	OK
+HOME	4	1	boot5dG_28_57484987.out	OK
+HOME	4	1	boot5dG_29_57484987.err	OK
+HOME	4	1	boot5dG_29_57484987.out	OK
+HOME	4	1	boot5dG_2_57481855.err	OK
+HOME	4	1	boot5dG_2_57484987.err	OK
+HOME	4	1	boot5dG_2_57484987.out	OK
+HOME	4	1	boot5dG_30_57484987.err	OK
+HOME	4	1	boot5dG_30_57484987.out	OK
+HOME	4	1	boot5dG_31_57484987.err	OK
+HOME	4	1	boot5dG_31_57484987.out	OK
+HOME	4	1	boot5dG_32_57484987.err	OK
+HOME	4	1	boot5dG_32_57484987.out	OK
+HOME	4	1	boot5dG_33_57484987.err	OK
+HOME	4	1	boot5dG_33_57484987.out	OK
+HOME	4	1	boot5dG_34_57484987.err	OK
+HOME	4	1	boot5dG_34_57484987.out	OK
+HOME	4	1	boot5dG_35_57484987.err	OK
+HOME	4	1	boot5dG_35_57484987.out	OK
+HOME	4	1	boot5dG_36_57484987.err	OK
+HOME	4	1	boot5dG_36_57484987.out	OK
+HOME	4	1	boot5dG_37_57484987.err	OK
+HOME	4	1	boot5dG_37_57484987.out	OK
+HOME	4	1	boot5dG_38_57484987.err	OK
+HOME	4	1	boot5dG_38_57484987.out	OK
+HOME	4	1	boot5dG_39_57484987.err	OK
+HOME	4	1	boot5dG_39_57484987.out	OK
+HOME	4	1	boot5dG_3_57481855.err	OK
+HOME	4	1	boot5dG_3_57484987.err	OK
+HOME	4	1	boot5dG_3_57484987.out	OK
+HOME	4	1	boot5dG_40_57484987.err	OK
+HOME	4	1	boot5dG_40_57484987.out	OK
+HOME	4	1	boot5dG_41_57484987.err	OK
+HOME	4	1	boot5dG_41_57484987.out	OK
+HOME	4	1	boot5dG_42_57484987.err	OK
+HOME	4	1	boot5dG_42_57484987.out	OK
+HOME	4	1	boot5dG_43_57484987.err	OK
+HOME	4	1	boot5dG_43_57484987.out	OK
+HOME	4	1	boot5dG_44_57484987.err	OK
+HOME	4	1	boot5dG_44_57484987.out	OK
+HOME	4	1	boot5dG_45_57484987.err	OK
+HOME	4	1	boot5dG_45_57484987.out	OK
+HOME	4	1	boot5dG_46_57484987.err	OK
+HOME	4	1	boot5dG_46_57484987.out	OK
+HOME	4	1	boot5dG_47_57484987.err	OK
+HOME	4	1	boot5dG_47_57484987.out	OK
+HOME	4	1	boot5dG_48_57484987.err	OK
+HOME	4	1	boot5dG_48_57484987.out	OK
+HOME	4	1	boot5dG_49_57484987.err	OK
+HOME	4	1	boot5dG_49_57484987.out	OK
+HOME	4	1	boot5dG_4_57481855.err	OK
+HOME	4	1	boot5dG_4_57484987.err	OK
+HOME	4	1	boot5dG_4_57484987.out	OK
+HOME	4	1	boot5dG_50_57484987.err	OK
+HOME	4	1	boot5dG_50_57484987.out	OK
+HOME	4	1	boot5dG_51_57484987.err	OK
+HOME	4	1	boot5dG_51_57484987.out	OK
+HOME	4	1	boot5dG_52_57484987.err	OK
+HOME	4	1	boot5dG_52_57484987.out	OK
+HOME	4	1	boot5dG_53_57484987.err	OK
+HOME	4	1	boot5dG_53_57484987.out	OK
+HOME	4	1	boot5dG_54_57484987.err	OK
+HOME	4	1	boot5dG_54_57484987.out	OK
+HOME	4	1	boot5dG_55_57484987.err	OK
+HOME	4	1	boot5dG_55_57484987.out	OK
+HOME	4	1	boot5dG_56_57484987.err	OK
+HOME	4	1	boot5dG_56_57484987.out	OK
+HOME	4	1	boot5dG_57_57484987.err	OK
+HOME	4	1	boot5dG_57_57484987.out	OK
+HOME	4	1	boot5dG_58_57484987.err	OK
+HOME	4	1	boot5dG_58_57484987.out	OK
+HOME	4	1	boot5dG_59_57484987.err	OK
+HOME	4	1	boot5dG_59_57484987.out	OK
+HOME	4	1	boot5dG_5_57481855.err	OK
+HOME	4	1	boot5dG_5_57484987.err	OK
+HOME	4	1	boot5dG_5_57484987.out	OK
+HOME	4	1	boot5dG_60_57484987.err	OK
+HOME	4	1	boot5dG_60_57484987.out	OK
+HOME	4	1	boot5dG_61_57484987.err	OK
+HOME	4	1	boot5dG_61_57484987.out	OK
+HOME	4	1	boot5dG_62_57484987.err	OK
+HOME	4	1	boot5dG_62_57484987.out	OK
+HOME	4	1	boot5dG_63_57484987.err	OK
+HOME	4	1	boot5dG_63_57484987.out	OK
+HOME	4	1	boot5dG_64_57484987.err	OK
+HOME	4	1	boot5dG_64_57484987.out	OK
+HOME	4	1	boot5dG_65_57484987.err	OK
+HOME	4	1	boot5dG_65_57484987.out	OK
+HOME	4	1	boot5dG_66_57484987.err	OK
+HOME	4	1	boot5dG_66_57484987.out	OK
+HOME	4	1	boot5dG_67_57484987.err	OK
+HOME	4	1	boot5dG_67_57484987.out	OK
+HOME	4	1	boot5dG_68_57484987.err	OK
+HOME	4	1	boot5dG_68_57484987.out	OK
+HOME	4	1	boot5dG_69_57484987.err	OK
+HOME	4	1	boot5dG_69_57484987.out	OK
+HOME	4	1	boot5dG_6_57481855.err	OK
+HOME	4	1	boot5dG_6_57484987.err	OK
+HOME	4	1	boot5dG_6_57484987.out	OK
+HOME	4	1	boot5dG_70_57484987.err	OK
+HOME	4	1	boot5dG_70_57484987.out	OK
+HOME	4	1	boot5dG_71_57484987.err	OK
+HOME	4	1	boot5dG_71_57484987.out	OK
+HOME	4	1	boot5dG_72_57484987.err	OK
+HOME	4	1	boot5dG_72_57484987.out	OK
+HOME	4	1	boot5dG_73_57484987.err	OK
+HOME	4	1	boot5dG_73_57484987.out	OK
+HOME	4	1	boot5dG_74_57484987.err	OK
+HOME	4	1	boot5dG_74_57484987.out	OK
+HOME	4	1	boot5dG_75_57484987.err	OK
+HOME	4	1	boot5dG_75_57484987.out	OK
+HOME	4	1	boot5dG_76_57484987.err	OK
+HOME	4	1	boot5dG_76_57484987.out	OK
+HOME	4	1	boot5dG_77_57484987.err	OK
+HOME	4	1	boot5dG_77_57484987.out	OK
+HOME	4	1	boot5dG_78_57484987.err	OK
+HOME	4	1	boot5dG_78_57484987.out	OK
+HOME	4	1	boot5dG_79_57484987.err	OK
+HOME	4	1	boot5dG_79_57484987.out	OK
+HOME	4	1	boot5dG_7_57481855.err	OK
+HOME	4	1	boot5dG_7_57484987.err	OK
+HOME	4	1	boot5dG_7_57484987.out	OK
+HOME	4	1	boot5dG_80_57484987.err	OK
+HOME	4	1	boot5dG_80_57484987.out	OK
+HOME	4	1	boot5dG_81_57484987.err	OK
+HOME	4	1	boot5dG_81_57484987.out	OK
+HOME	4	1	boot5dG_82_57484987.err	OK
+HOME	4	1	boot5dG_82_57484987.out	OK
+HOME	4	1	boot5dG_83_57484987.err	OK
+HOME	4	1	boot5dG_83_57484987.out	OK
+HOME	4	1	boot5dG_84_57484987.err	OK
+HOME	4	1	boot5dG_84_57484987.out	OK
+HOME	4	1	boot5dG_85_57484987.err	OK
+HOME	4	1	boot5dG_85_57484987.out	OK
+HOME	4	1	boot5dG_86_57484987.err	OK
+HOME	4	1	boot5dG_86_57484987.out	OK
+HOME	4	1	boot5dG_87_57484987.err	OK
+HOME	4	1	boot5dG_87_57484987.out	OK
+HOME	4	1	boot5dG_88_57484987.err	OK
+HOME	4	1	boot5dG_88_57484987.out	OK
+HOME	4	1	boot5dG_89_57484987.err	OK
+HOME	4	1	boot5dG_89_57484987.out	OK
+HOME	4	1	boot5dG_8_57481855.err	OK
+HOME	4	1	boot5dG_8_57484987.err	OK
+HOME	4	1	boot5dG_8_57484987.out	OK
+HOME	4	1	boot5dG_90_57484987.err	OK
+HOME	4	1	boot5dG_90_57484987.out	OK
+HOME	4	1	boot5dG_91_57484987.err	OK
+HOME	4	1	boot5dG_91_57484987.out	OK
+HOME	4	1	boot5dG_92_57484987.err	OK
+HOME	4	1	boot5dG_92_57484987.out	OK
+HOME	4	1	boot5dG_93_57484987.err	OK
+HOME	4	1	boot5dG_93_57484987.out	OK
+HOME	4	1	boot5dG_94_57484987.err	OK
+HOME	4	1	boot5dG_94_57484987.out	OK
+HOME	4	1	boot5dG_95_57484987.err	OK
+HOME	4	1	boot5dG_95_57484987.out	OK
+HOME	4	1	boot5dG_96_57484987.err	OK
+HOME	4	1	boot5dG_96_57484987.out	OK
+HOME	4	1	boot5dG_97_57484987.err	OK
+HOME	4	1	boot5dG_97_57484987.out	OK
+HOME	4	1	boot5dG_98_57484987.err	OK
+HOME	4	1	boot5dG_98_57484987.out	OK
+HOME	4	1	boot5dG_99_57484987.err	OK
+HOME	4	1	boot5dG_99_57484987.out	OK
+HOME	4	1	boot5dG_9_57481855.err	OK
+HOME	4	1	boot5dG_9_57484987.err	OK
+HOME	4	1	boot5dG_9_57484987.out	OK
+HOME	4	1	callers.bundle	OK
+HOME	4	1	closure_smoke.sh	OK
+HOME	4	1	collect_check.sh	OK
+HOME	4	1	dryrun0b.sh	OK
+HOME	4	1	dtype.bundle	OK
+HOME	4	1	f1b_v4.heartbeat	OK
+HOME	4	1	g2pin.bundle	OK
+HOME	4	1	gate2-reissue-20260804.log	OK
+HOME	4	1	gate2-reissue-r2-20260805.log	OK
+HOME	4	1	mad_probe6.py	OK
+HOME	4	1	mnv-1172aaf.bundle	OK
+HOME	4	1	mnv-orch-status.sh	OK
+HOME	4	1	ost61-add-20261010.log	OK
+HOME	4	1	probe_branches.py	OK
+HOME	4	1	rehash-ost61-20261010.txt	OK
+HOME	4	1	run_add_20261010.sh	OK
+HOME	4	1	sbatch_gate2_rehearsal.sh	OK
+HOME	4	1	sbatch_gate2_rehearsal_debug.sh	OK
+HOME	4	1	size4m.log	OK
+HOME	4	1	size4m_tf.log	OK
+HOME	4	1	size_powered.py	OK
+HOME	4	1	ssplit5d_1_57481856.err	OK
+HOME	4	1	ssplit5d_1_57484988.err	OK
+HOME	4	1	ssplit5d_1_57484988.out	OK
+HOME	4	1	ssplit5d_2_57481856.err	OK
+HOME	4	1	ssplit5d_2_57484988.err	OK
+HOME	4	1	ssplit5d_2_57484988.out	OK
+HOME	4	1	ssplit5d_3_57484988.err	OK
+HOME	4	1	ssplit5d_3_57484988.out	OK
+HOME	4	1	ssplit5d_4_57484988.err	OK
+HOME	4	1	ssplit5d_4_57484988.out	OK
+HOME	4	1	ssplit5d_5_57484988.err	OK
+HOME	4	1	ssplit5d_5_57484988.out	OK
+HOME	4	1	step1_durability.log	OK
+HOME	4	1	step1_durability.sh	OK
+HOME	4	1	test_add_20261010.sh	OK
+HOME	2	3	.agents	OK
+HOME	2	3	.copilot	OK
+HOME	1	2	.keras	OK
+HOME	1	1	.ipython	OK
+HOME	1	1	MINERvA-OmniFold	OK
+HOME	1	1	MINERvA101	OK
+HOME	1	1	g2r-suites-place	OK
+HOME	1	1	minerva	OK
+HOME	0	1	.jupyter.log	OK
+HOME	0	1	.lesshst	OK
+HOME	0	1	.python_history	OK
+HOME	0	1	.tmux.conf	OK
+HOME	0	1	.wget-hsts	OK
+HOME	0	1	.xrdquery.history	OK
+HOME	0	1	.zsh_history	OK
+HOME	0	1	anatuple-data-copy.log	OK
+HOME	0	1	anatuple-skip.txt	OK
+HOME	0	1	anatuple-sweep-retry2.log	OK
+HOME	0	1	anatuple-sweep-run1.log	OK
+HOME	0	1	anatuple-sweep-run2.log	OK
+HOME	0	1	anatuple-sweep-run3.log	OK
+HOME	0	1	anatuple-sweep.log	OK
+HOME	0	1	boot5dG_10_57481855.out	OK
+HOME	0	1	boot5dG_11_57481855.out	OK
+HOME	0	1	boot5dG_12_57481855.out	OK
+HOME	0	1	boot5dG_13_57481855.out	OK
+HOME	0	1	boot5dG_14_57481855.out	OK
+HOME	0	1	boot5dG_15_57481855.out	OK
+HOME	0	1	boot5dG_16_57481855.out	OK
+HOME	0	1	boot5dG_17_57481855.out	OK
+HOME	0	1	boot5dG_18_57481855.out	OK
+HOME	0	1	boot5dG_19_57481855.out	OK
+HOME	0	1	boot5dG_1_57481855.out	OK
+HOME	0	1	boot5dG_20_57481855.out	OK
+HOME	0	1	boot5dG_21_57481855.out	OK
+HOME	0	1	boot5dG_2_57481855.out	OK
+HOME	0	1	boot5dG_3_57481855.out	OK
+HOME	0	1	boot5dG_4_57481855.out	OK
+HOME	0	1	boot5dG_5_57481855.out	OK
+HOME	0	1	boot5dG_6_57481855.out	OK
+HOME	0	1	boot5dG_7_57481855.out	OK
+HOME	0	1	boot5dG_8_57481855.out	OK
+HOME	0	1	boot5dG_9_57481855.out	OK
+HOME	0	1	cfs-du-final.txt	OK
+HOME	0	1	cfs-du-post-20261008.txt	OK
+HOME	0	1	cfs-du-post-w2.txt	OK
+HOME	0	1	cfs-du-postcopy.txt	OK
+HOME	0	1	cfs-du-pre-followup.txt	OK
+HOME	0	1	cfs-du-precopy.txt	OK
+HOME	0	1	eventLoopScript.sh	OK
+HOME	0	1	orchestration-handoff-20260720T042807Z.tar.gz.sha256	OK
+HOME	0	1	orchestration-handoff-20260721T200209Z.tar.gz.sha256	OK
+HOME	0	1	prd-preserve-copyverify.log	OK
+HOME	0	1	prd-preserve-inventory.log	OK
+HOME	0	1	prd-preserve-w2.log	OK
+HOME	0	1	rehash-16532.txt	OK
+HOME	0	1	ssplit5d_1_57481856.out	OK
+HOME	0	1	ssplit5d_2_57481856.out	OK
+HOME	0	1	.lesshsQ	OK
+HOME	0	1	3.	OK
+HOME	0	1	Agreed:	OK
+HOME	0	1	Also	OK
+HOME	0	1	DISCHARGED,	OK
+HOME	0	1	<a name with other characters>	OK
+HOME	0	1	Handle	OK
+HOME	0	1	My	OK
+HOME	0	1	No	OK
+HOME	0	1	but	OK
+HOME	0	1	comparator,	OK
+HOME	0	1	ends	OK
+HOME	0	1	make	OK
+HOME	0	1	repair	OK
+HOME	0	1	slurm-62426583.out	OK
+HOME	0	1	slurm-62468058.out	OK
+HOME	0	1	slurm-62555107.out	OK
+HOME	0	1	slurm-62725464.out	OK
+HOME	0	1	slurm-62744020.out	OK
+HOME	0	1	slurm-62744027.out	OK
+HOME	0	1	slurm-62744035.out	OK
+HOME	0	1	slurm-62744044.out	OK
+HOME	0	1	support	OK
+HOME	0	1	vhb.out	OK
+HOME	0	1	<a name with other characters>	OK
+HOME	-	-	.claude	LOGINS: not looked into
+HOME	-	-	.codex	LOGINS: not looked into
+HOME	-	-	.config	LOGINS: not looked into
+HOME	-	-	.gemini	LOGINS: not looked into
+HOME	-	-	.jupyter	LOGINS: not looked into
+HOME	-	-	.netrc	LOGINS: not looked into
+HOME	-	-	.pki	LOGINS: not looked into
+HOME	-	-	.ssh	LOGINS: not looked into
+HOME	-	-	.vscode-server	LOGINS: not looked into
+HOME	-	-	anatuple-sweep-login.host	LOGINS: not looked into
+HOME	-	-	anatuple-sweep-login.log	LOGINS: not looked into
+HOME-SUM	36477110	259950	of 423 entries, 11 of them not looked into
+END
