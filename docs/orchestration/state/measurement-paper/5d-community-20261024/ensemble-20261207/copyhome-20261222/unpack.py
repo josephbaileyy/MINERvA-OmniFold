@@ -3,11 +3,11 @@
 
     python3 -I -B unpack.py ms139|closure|central|pool|ptruth|carbon135|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4 <s.out> <new directory>
     python3 -I -B unpack.py gencmp|gencmpH|gencmpN <s.out> <new directory> <PW name> <sha256 of its out.sha256>
-    python3 -I -B unpack.py native|dnrepeat|run5a <s.out> <new directory> <s.err>
+    python3 -I -B unpack.py native|dnrepeat|run5a|jan4 <s.out> <new directory> <s.err>
 
 Every member must be a plain file on the list, once, with its pinned size and sha256, and none may be missing. 138 files of
 `native` have no recorded sha256: they must have their listed size and the sha256 that the copy's own log (s.err) read on NERSC, which
-shows the transfer was exact and nothing about the file's origin. The PASS line counts them. `dnrepeat` and `run5a` may lack
+shows the transfer was exact and nothing about the file's origin. The PASS line counts them. `dnrepeat`, `run5a` and `jan4` may lack
 a file that the copy's own log says was MISSING on NERSC: the line then starts with PARTIAL, and the exit code is 4. Any other failure: exit 2; the set is checked in full before anything is written. The paths below the new directory are those below /pscratch/sd/j/josephrb."""
 import hashlib
 import re
@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OWN = {"covcmp": "fetch_covcmp.sh", "v2b2": "fetch_v2batches.sh", "v2b3": "fetch_v2batches.sh", "v2b4": "fetch_v2batches.sh"}       # sets that are not in files.tsv
-PARTIAL = ("dnrepeat", "run5a")     # sets whose copy may report a file MISSING and still send the others
+PARTIAL = ("dnrepeat", "run5a", "jan4")     # sets whose copy may report a file MISSING and still send the others
 
 
 def sha(b):
