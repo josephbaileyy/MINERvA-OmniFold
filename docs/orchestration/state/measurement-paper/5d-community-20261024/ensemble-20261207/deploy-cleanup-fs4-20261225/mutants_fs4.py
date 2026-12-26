@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 S = Path(sys.argv[1]).resolve()
 assert S.is_dir() and not any(S.iterdir()), f"{S} must be an empty dir"
 P = S / HERE.name
-shutil.copytree(HERE, P, ignore=shutil.ignore_patterns("__pycache__", "receipts"))
+shutil.copytree(HERE, P, ignore=shutil.ignore_patterns("__pycache__"))
 D, L = "delete_deploy.sh", "list_deploy.sh"
 orig = {f: (P / f).read_text() for f in (D, L)}
 GUARD = """while IFS='|' read -r DD M; do keep_guard "$DD"; done <<< "$ROWS"\n"""

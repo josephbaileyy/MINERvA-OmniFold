@@ -25,7 +25,7 @@
 -SL_SHA=ec13bd78caab817b66f84fe95fa414cb897f71b14fafe081ef88ad38a8fcb7e4
 -SF_SHA=ca8b6f1aea5c34a977d841ab2de0f2f8daabe92a702ba1a1117e965e79e25ea7
 +SL_SHA=7ced0c29f751c56492235170b5724644821a61b7ff44086ecc1fde0dd3aaa3f2
-+SF_SHA=f31ce46f2cf7b6034ce41d5663d2b794e0ec41670a78e11bf0d5a9b3b643a849
++SF_SHA=1b9f542a6c2af8edfb0ec3cf6000d581b193aae7a0fb4d4c665d97f61fff6cfb
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
@@ -101,11 +101,12 @@
 -/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|
 -/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|'
 -# <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
+-COUNTS='PENDING'
+-measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
 +# the clone | its commit M
 +ROWS='/pscratch/sd/j/josephrb/fs4-20261210b-deploy|c235a9d139955c2219603e7d44bb41c2f09b901a'
 +# the clone | files | dirs | dirty, from the committed listing's COUNT and DIRTY lines
- COUNTS='PENDING'
--measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
++COUNTS='/pscratch/sd/j/josephrb/fs4-20261210b-deploy|51565|5811|24'
 +measure() {   # measure <clone>: "<files> <dirs> <dirty>"
    local f d k
    f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \
