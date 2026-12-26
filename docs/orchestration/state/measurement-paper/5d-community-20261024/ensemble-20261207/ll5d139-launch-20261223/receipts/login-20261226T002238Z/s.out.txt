@@ -1,0 +1,19 @@
+host=login01 start=2026-12-26T00:22:40Z M=66d2234d6abbe8c6071742751f5f360dcad79fa4 mode=debug PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z node_h_at_most=0.5
+squeue: [;]
+m3246_g             2356.2            90000.0    171078.6     180000.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.14M |      10.00M |          91.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.255 of 18.400 TiB, inodes 9183500 of 9200000: ok
+M=66d2234d6abbe8c6071742751f5f360dcad79fa4 mode=debug PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z/deploy/wrapper head=66d2234d6abbe8c6071742751f5f360dcad79fa4 changed=0
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+{"table139": "PASS", "table_sha256": "0a4f41762a11d5e14485d5b866e47c87fc5d24e922c41f4d73fdcd70bc009f20", "roster_sha256": "dec477d15464afa643c3690c51822584bfdb13a8874b6fd78f60190531b48fd8", "members": 1060, "tasks": 265, "repeat_jobs": 68, "pilot_tasks": 3}
+files of /pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z: 2305 (files and folders, before the jobs)
+job 63912291 ll5d139_debug debug 00:30:00 array=- -
+files of /pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z: 2307 (files and folders, at the end of this call)
+SUBMITTED mode=debug jobs=63912291 PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d139-20261226T002240Z
+end=2026-12-26T00:23:03Z rc=0
