@@ -528,12 +528,11 @@ class Launchers(TL.Launchers):
     def launcher(self, name):
         with mock.patch.object(TL, "PKG", PKG):
             con = super().launcher(name)
-        if name == "connect_loopw_fetch.sh":
-            t = con.read_text()
-            for k, v in {"STOPFILE": "stop", "CLOSED": "closed.tsv"}.items():
-                t, n = re.subn(rf"\n{k}=/\S+\n", f"\n{k}={self.d}/{v}\n", t)
-                self.assertEqual(n, 1, k)
-            con.write_text(t)
+        t = con.read_text()
+        for k, v in {"STOPFILE": "stop", **({"CLOSED": "closed.tsv"} if name == "connect_loopw_fetch.sh" else {})}.items():
+            t, n = re.subn(rf"\n{k}=/\S+\n", f"\n{k}={self.d}/{v}\n", t)
+            self.assertEqual(n, 1, k)
+        con.write_text(t)
         return con
 
     def test_what_each_sends(self):
@@ -549,16 +548,21 @@ class Launchers(TL.Launchers):
                 r = self.call(con, *b, **kw)
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn(f"REFUSED: {why}", r.stdout)
+            (self.d / "stop").touch()
+            self.assertIn(f"REFUSED: {self.d}/stop exists", self.call(con, *a).stdout)
+            (self.d / "stop").unlink()
         fetch, a = con, a
-        for f, text, why in (("stop", "", f"{self.d}/stop exists"), ("free", "19531249", "[19531249] KiB free at home, under 19531250 (20 GB)"),
+        for f, text, why in (("free", "19531249", "[19531249] KiB free at home, under 19531250 (20 GB)"),
                              ("closed.tsv", f"must\t{self.out}-2\n", f"{self.out} is not on the closed list")):
             keep = (self.d / f).read_text() if (self.d / f).exists() else None
             (self.d / f).write_text(text)
             self.assertIn(f"REFUSED: {why}", self.call(fetch, *a).stdout)
             (self.d / f).unlink() if keep is None else (self.d / f).write_text(keep)
         self.assertFalse((self.d / "connects").exists() or self.out.exists())
+        both = [(PKG / n).read_text().splitlines() for n in (*self.CALLS, "../copy-home/connect_loop_copy.sh")]
+        self.assertEqual([[x for x in t if "STOPFILE" in x] for t in both], [[MK.STOPFILE, MK.STOPCHECK]] * 3)
         real = (PKG / "connect_loopw_fetch.sh").read_text()
-        for x in ("OUTROOT=/home/agent/ibu-chi-data/loopw-closed", "STOPFILE=/home/agent/director-tools/hub/NERSC-STOP", "CLOSED=/home/agent/director-tools/hub/codex-closed.tsv"):
+        for x in ("OUTROOT=/home/agent/ibu-chi-data/loopw-closed", "CLOSED=/home/agent/director-tools/hub/codex-closed.tsv"):
             self.assertEqual(real.count(f"\n{x}\n"), 1, x)
         self.assertGreaterEqual(19531250 * 1024, 20_000_000_000)
 

@@ -23,6 +23,8 @@ The rules are in `../NOTE-2-w-first-fit.md`, sha256 `bc51091890d15c535640e376657
 - **`C` must be on main.** The login step checks it, because `C` is a commit of the branch, not a merge commit.
 - **No network library** and no old cluster file.
 - **Another room:** 1.5 GiB and 600 files and folders, for the clone (0.8), the products and the copies (at most 0.25) and the logs. By the count in the test, the job ends with at most 482 files and folders.
+- **A stop file here:** both launchers refuse if `/home/agent/director-tools/hub/NERSC-STOP` exists. The first job's launcher doesn't look for it.
+- **A failed run doesn't end the others:** the job starts nothing more, waits for the runs still going, and then stops. The first job's script leaves at once if no run is left to start.
 - **One fetch brings both,** the logs and, if the job ended with `DONE`, the products.
 
 ## The fetch

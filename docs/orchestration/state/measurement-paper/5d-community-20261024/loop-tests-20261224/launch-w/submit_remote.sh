@@ -8,7 +8,7 @@
 # no number. Nothing is deleted but the tests' own folder in /dev/shm. In the loop tests' folder it reads records and lists, no product, and writes nothing.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=bd10770588e653e970e680d0f2fb769369fe1695         # the reviewed code; it must be on main
+C=c5fd347b65c2b490c732da4ed55d7f56b5e5fbc1         # the reviewed code; it must be on main
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what version 2's central ran with (small139-20261222/README.md)
 SHM=/dev/shm
@@ -76,16 +76,16 @@ put fence.txt 5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c <
 cov2d
 met_
 @@END-OF-SENT-FILE@@
-put code.sha256 5e5529ba4af862615399c4895c5c611694024f97389f720720111ab25284179b <<'@@END-OF-SENT-FILE@@'
+put code.sha256 d867c8e3c610b4c02488463aa9e36684995332f7aece41989c98078e3c9e2ec5 <<'@@END-OF-SENT-FILE@@'
 79e4be4ddf57b6cdd30ec45f5749912d242bb41ff9c31756ac946a13872f98e2  nd-unfolding/w_first_fit/wf_probe.py
 189a229ca2f1c0cf65203affba6db003fe8c05a813d721372579a85cf6c69a32  nd-unfolding/w_first_fit/wf_design.py
 094c71054c9a81dda6044bc659a4d6c754617f28ba0c8c99a6525b0f1427e39c  nd-unfolding/w_first_fit/wf_rules.py
 284643bea0e4ca0bc4f1f85307c03d05b514b706106a31931a4c4168f1549c4f  nd-unfolding/w_first_fit/wf_read.py
-5faab71e6fc8caf82da519902f326820b70fb59e070c15d0a83951fcddbe312b  nd-unfolding/w_first_fit/sbatch_wf.sh
+82be33bc3ca6e3e8923701ee148a3ec63da4593b0d4231e12957ddc12abb2cb1  nd-unfolding/w_first_fit/sbatch_wf.sh
 d8c84d344cddf3aa718dac18c483117b0fba879902db130a6f51bd74c3ae6d94  nd-unfolding/w_first_fit/test_wf_rules.py
 528a869dedcb0eb11320bfe6e3a7c5b058faa6d1b331e6277a3ff1ca3ee4ddd8  nd-unfolding/w_first_fit/test_wf_read.py
 d879360cdaa092e71bd23143ca8d371f5d52454d7fb5792c3fd88765a0f128a7  nd-unfolding/w_first_fit/test_wf_probe.py
-58cd7d1a6bdc824134fedcd8d99d9a49782960ef83dcf5727bab5c6ac909efcc  nd-unfolding/w_first_fit/test_sbatch_wf.py
+f3958c22737a4d94cb5211e2eeaa8ef37621965674f52b82d9877761f7cbf8f9  nd-unfolding/w_first_fit/test_sbatch_wf.py
 7c534d1b4966123b684fc5ec9ef02dfc32638cf2994c3fd93f8c1b31d7ce734b  nd-unfolding/loop_tests/lp_probe.py
 e1f686fc85473c8ed962e64ee7020f411cf4786f08460686575347d81f7dd9d4  nd-unfolding/loop_tests/lp_design.py
 f803a228aeef9b4b51795b30ae65fb289f6fbefd0168bf6bdf2aaab79145e18a  nd-unfolding/loop_tests/lp_arms.py
@@ -240,7 +240,7 @@ echo "$env"
 [ "$env" = "$ENV_WANT" ] || stop "the environment is not version 2's central's: $ENV_WANT"
 # Every file runs even if one fails. Each failure is printed whole, with the logs its folder held (run_tests.py): the folders are deleted.
 bad=
-for t in test_wf_rules:14 test_wf_read:10 test_wf_probe:26 test_sbatch_wf:7; do
+for t in test_wf_rules:14 test_wf_read:10 test_wf_probe:26 test_sbatch_wf:8; do
   n=${t#*:}; t=${t%:*}; log=$PW/logs/$t.log; t0=$SECONDS
   ( job_env "$t" || { echo "the job's Python did not start; its setup said:"; cat "$PW/logs/env-$t.log"; exit 97; }
     export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
