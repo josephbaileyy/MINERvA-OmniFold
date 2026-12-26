@@ -1,13 +1,14 @@
 # deploy-cleanup-debug-20261226: remove a finished test's folder
 
-The director's order of 26 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO,** by 5 January, after version 2's steps and the
-tests for the new 2D run. Neither has run.
+The director's order of 26 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** The list ran on 26 December in 39 seconds, and its
+facts are in; the delete waits for its GO. It may run before version 2's new runs, which need the room in files.
 
 | | |
 |---|---|
 | goes | `/pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z`, all of it |
 | what it is | the small test of 11 December, with four of the 175 variations, before their production run at 135 MeV |
-| size | 79,177 files and folders, 5.0 GB (listing of 12 December) |
+| size | 79,177 files and folders (`receipts/list-20261226T134151Z/s.out.txt`), as in the listing of 12 December; 5.0 GB |
+| nothing reads it | `confirm-20261226.txt`: ens-build's word and cov2d's |
 | two checkouts | `deploy/wrapper` at 87277f09, a clone from GitHub, and its worktree `deploy/producer-4231b14d…`: 79,108 entries with `deploy` itself |
 | the test's output | `debug`: 56 entries, 1.7 GB. Also `logs` 5, `job` 2, `tables` 2, and 4 at the top, counting the folder itself |
 | **stays** | **`ensemble-arraysa-universes-20261211T033148Z`: the production run. The name is nearly the same** |
@@ -33,6 +34,8 @@ Both hold the same block of checks, and a test compares it. The list prints the 
 **Whatever the list says, the delete also stops** if one of these isn't clean (`MUST` in `delete_deploy.sh`). The production folder is on its KEEP list, checked at the start and again right before the one `rm`.
 
 **What neither sees:** a file whose change someone told git to ignore (`assume-unchanged`). No record shows that anyone did.
+
+**If the delete breaks off half way,** it can't finish the rest, because the facts no longer fit. The rest then needs a new list and a new read. It has 900 seconds, for the facts again and the removal.
 
 ## Tests
 
