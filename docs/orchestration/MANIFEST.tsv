@@ -51001,7 +51001,9 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py
 docs/orchestration/state/v2-20261130/muon-joint-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/mutants.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/mutate.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/preflight.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/run_once.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/try-terms-runs.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/try_terms.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig11-label-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig11-label-20261224/drop_label.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

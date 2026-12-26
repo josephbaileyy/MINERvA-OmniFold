@@ -21,8 +21,9 @@ V2-COVCMP found that the joint region of the 205 muon bins holds the truth in no
 | `nd-unfolding/v2_muon_joint_run.py` | the one run: controls, reading, the three parts, output |
 | `nd-unfolding/tests/test_v2_muon_joint.py`, `test_v2_muon_joint_run.py` | 15 tests of the arithmetic, 3 of the run on made-up files |
 | `mutate.py`, `mutants.txt` | faults planted one at a time |
-| `try_terms.py` | the 139.57 MeV part alone; needs no pseudo-experiment |
+| `try_terms.py`, `try-terms-runs.txt` | the 139.57 MeV part alone, without a pseudo-experiment, and its four runs |
 | `run_once.sh` | starts the one run, and refuses a second |
+| `preflight.py` | called by `run_once.sh`: every other file that the run reads is there, at its sum |
 
 It reads the pseudo-experiments, universes and replicas with V2-COVCMP's own functions, each file at its sum. The covariance is the same matrix. Nothing is unfolded.
 
@@ -52,6 +53,8 @@ The run's tests build every file in its real format from made-up numbers, run th
 
 ## Before the run
 
-1. The reader whom the director named reads the program.
-2. The director allows the three closed lists for `try_terms.py`, then opens the reruns for one run.
-3. The run takes about five minutes on our own computer. The director opens the output first.
+1. The reader whom the director named has read the two programs at 2eab60de and says yes. What came out of it is `preflight.py`: a sparse checkout looks clean to git even when files are missing, so the run could have used up its one start.
+2. `try_terms.py` ran on 26 December, with the director's yes. It passes: both terms give the uncertainties that version 2 published, to 2e-13 (limit 1e-9). Three earlier starts stopped because the sparse checkout lacked public files that only the closed lists name. `run_once.sh check` now runs `preflight.py` and this trial first, in the run's own checkout.
+3. Control 3's limit is safe from rounding: V2-COVCMP's committed output gives 3.1e-6 for the smallest over the largest eigenvalue, at both tunes. The reader saw rounding come near the limit only below 1e-6.
+4. The director opens the reruns for one run.
+5. The run takes about five minutes on our own computer. The director opens the output first.
