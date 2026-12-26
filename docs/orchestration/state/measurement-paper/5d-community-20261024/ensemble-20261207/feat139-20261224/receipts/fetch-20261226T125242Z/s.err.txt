@@ -1,0 +1,23 @@
+host=login33 start=2026-12-26T12:52:44Z PW=/pscratch/sd/j/josephrb/feat139-20261226T094446Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|AllocTRES|NodeList
+63935353|feat139|m5425|regular_1|COMPLETED|0:0|2026-12-26T03:28:04|billing=256,cpu=256,energy=972754,mem=487802M,node=1|nid007084
+63935353.batch|batch|m5425||COMPLETED|0:0|2026-12-26T03:28:04|cpu=256,mem=487802M,node=1|nid007084
+63935353.extern|extern|m5425||COMPLETED|0:0|2026-12-26T03:28:04|billing=256,cpu=256,mem=487802M,node=1|nid007084
+== FROM logs/job-63935353.out
+host=nid007084 job=63935353 cpus=256 start=2026-12-26T11:28:17Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+the two controls give the same bytes
+the checks without training passed
+numbers.json is written
+FEAT139 rc=0
+== END logs/job-63935353.out
+== FROM logs/job-63935353.err
+== END logs/job-63935353.err
+== FILE sent.sha256
+a924ea0f56d618f0dfb94fc1071fc219d05d7f0265db329ac86243e145b2dcba  inputs.sha256
+086ff39fbd4933ca65793fede58d891fe7f8d0cb7dad01cc5faf07dfcf237c93  cone.txt
+2fe9576bd25bcb46cc53275e4ff9e97e82ac9ba9c8434159a9651bd94931ac82  job.sh
+== END sent.sha256
+every file in out is at the sum that the job wrote
+LIST sha256=44bcc1043e3c5d02dfeb59ff8f47fa9d3ad8b15f8ab103d712c484cd93437a35
+end=2026-12-26T12:52:45Z rc=0
