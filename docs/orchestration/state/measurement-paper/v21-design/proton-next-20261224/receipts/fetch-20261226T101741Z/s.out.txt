@@ -1,0 +1,336 @@
+host=login37 start=2026-12-26T10:17:44Z PW=/pscratch/sd/j/josephrb/pnext-20261226T094126Z
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63935217|pnext|COMPLETED|0:0|2026-12-26T01:45:16|2026-12-26T01:54:24|548|nid001865|
+63935217.batch|batch|COMPLETED|0:0|2026-12-26T01:45:16|2026-12-26T01:54:24|548|nid001865|54233060K
+63935217.extern|extern|COMPLETED|0:0|2026-12-26T01:45:16|2026-12-26T01:54:31|555|nid001865|
+== FILE logs/job-63935217.out sha256=401ef95e1459a79b6178619f84a748e5874e9c4827b26328c404b404458e83de bytes=488
+host=nid001865 job=63935217 start=2026-12-26T09:45:27Z
+read: 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11
+fit: 3.11.14 numpy 1.26.4 sklearn 1.8.0 lightgbm 4.6.0
+sums: ok, 93 s
+simulation: ok, 137 s
+data: ok, 135 s
+read rc=0, 389 s since the start
+controls 1, 2, 3, 5, 6, 7, 5 s
+control 4, 20 s
+cut full, 60 s
+cut one_or_none, 99 s
+errors full, 106 s
+errors one_or_none, 113 s
+two from one, 120 s
+rc=0, 141 s
+fit rc=0, 536 s since the start
+PNEXT OK
+PNEXT rc=0 end=2026-12-26T09:54:23Z
+
+== END logs/job-63935217.out
+== FILE logs/job-63935217.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63935217.err
+== FILE sent.sha256 sha256=aa860b24cbdf0c92baafbaedc706e92a96e8c6a1a61edb8dd05ccdaa2c7376d6 bytes=1012
+dbd531ed8ca8e45d79598541e451581ad5b64a469dd5b4d2122bc4ed212abf24  INPUTS-PNEXT.sha256
+b20825d2c290167223408533c326e7104efb6fb0538cc642c04cdb7dd2d778a7  job.sh
+d0a0f13cdbde02e2e29b91b65ae1a07aee373d121f733c22294efa10e8f48d5b  pn_read.py
+a0c44292625e41b9f1f0f17a33bd85d5ce73172db283a4e282ccf2e3d738558d  pn_fit.py
+27360e7d60fb88f89ca2b3605ffe01cac614e0cbe9ac60eb2534629bff6a8c47  g0_produce.py
+89328d4fafe4d59818cbd0ea5c30427fe3221b800a057d100ed79866fb8a5bad  manifests/1B_MC.txt
+91fa4a24774bfa800cd021dd712e61c777f600a7fa0c77ef1f54dad289764b1e  manifests/1B_Data.txt
+a44b2fcfbdca3ad9f6f0228cb23c63e29d549f5c490d0a1df6945bb36d9e2f45  carried/bins.tsv
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  carried/omnifold_nn_core.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  carried/s5c_unfold.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  carried/s5p_stage1_inspect.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  carried/xsec_nd.py
+
+== END sent.sha256
+== FILE out/events.sha256 sha256=536fe26915141701042b95d47d825e93eed614f80f72ffe6af85eb2858b04d80 bytes=77
+c678910a1b12d72c0fdbd242b120bdb1be02ddf45be97779735bc389bc8e9383  events.npz
+
+== END out/events.sha256
+== FILE out/fit.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END out/fit.err
+== FILE out/fit.time sha256=7e790091e89d02c0b872410ad699db239700c3af6a73a30dc2f3f011be52899c bytes=833
+	Command being timed: "timeout -k 10 1351 python3 -I -B pn_fit.py --events events.npz --carried carried --out out/fit.txt"
+	User time (seconds): 1897.91
+	System time (seconds): 2.61
+	Percent of CPU this job got: 1324%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:23.44
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1047752
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 90
+	Minor (reclaiming a frame) page faults: 351764
+	Voluntary context switches: 45473
+	Involuntary context switches: 6493
+	Swaps: 0
+	File system inputs: 184
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END out/fit.time
+== FILE out/fit.txt sha256=eb8fb6e3d0afcfcd60f85267eb2b7bd70af4dc3c030d48abac53b9e09d22c5f5 bytes=13653
+== PN-FIT v1 20261226T095201Z
+K	7	lightgbm=4.6.0
+K	6	bins.tsv and the sixteen cells
+K	1, 2, 3	events, stored particles, every fine cell keeps its total
+K	5	largest error without a change=0
+K	4	without news	E=0.9981	perfect	E=0.1565
+K	4	only a proton or none	ratio=1.0046	better=False
+K	4	no reaction	E=1.5391
+N	selected=471121	outside_the_grid=2635	blocks=5471	q1=117585	q2=117259	h1=234844	h2=233642	no_true_cell=780	no_stored_particle=7
+N	cells16	bins_without_an_event=none
+N	eavail_W	bins_without_an_event=none
+N	eavail_q3	bins_without_an_event=2/0,3/1,4/3
+T	stored protons / MC_nproton	90939,0,0,0	62380,161746,2,0	17729,36238,17652,4	27370,19881,18606,15939
+T	candidates / MC_nproton, cut 0.0	115146,70687,10767,4271	79981,134760,22241,9106	3201,12137,3104,2312	90,281,148,254
+T	candidates / MC_nproton, cut 0.1	163121,115386,16891,6734	33726,96796,17338,7408	1522,5530,1949,1635	49,153,82,166
+T	candidates / MC_nproton, cut 0.2	173487,128123,18684,7461	23867,85715,15887,6937	1034,3930,1625,1409	30,97,64,136
+T	candidates / MC_nproton, cut 0.3	180041,138117,20217,8059	17647,76842,14611,6525	708,2843,1379,1242	22,63,53,117
+T	candidates / MC_nproton, cut 0.4	185608,149037,22040,8918	12467,67263,13194,5958	333,1550,995,998	10,15,31,69
+T	candidates / MC_nproton, cut 0.5	189024,158850,23862,9751	9204,58147,11633,5370	187,864,749,778	3,4,16,44
+T	candidates / MC_nproton, cut 0.6	191515,168672,25795,10673	6789,48712,9955,4699	112,481,503,543	2,0,7,28
+T	candidates / MC_nproton, cut 0.7	193662,180588,28080,11797	4705,37068,7877,3807	51,209,301,325	0,0,2,14
+T	candidates / MC_nproton, cut 0.8	195691,195501,31130,13375	2712,22304,5025,2455	15,60,105,111	0,0,0,2
+T	candidates / MC_nproton, cut 0.9	197501,211128,34574,15123	917,6734,1676,809	0,3,10,11	0,0,0,0
+T	true protons	left out: no PDG list
+C	full	cut=0.0	E=1.0552 sets=1.0240,1.0693,1.0731
+C	full	cut=0.1	E=1.0578 sets=1.0461,1.0642,1.0632
+C	full	cut=0.2	E=1.0508 sets=1.0365,1.0569,1.0591
+C	full	cut=0.3	E=1.0405 sets=1.0477,1.0301,1.0437
+C	full	cut=0.4	E=1.0268 sets=1.0062,1.0361,1.0384
+C	full	cut=0.5	E=1.0177 sets=1.0183,1.0108,1.0241
+C	full	cut=0.6	E=1.0134 sets=1.0108,1.0162,1.0132
+C	full	cut=0.7	E=1.0261 sets=1.0060,1.0397,1.0329
+C	full	cut=0.8	E=1.0092 sets=0.9957,1.0162,1.0159
+C	full	cut=0.9	E=1.0071 sets=1.0043,1.0059,1.0111
+C	full	chosen=0.6	
+C	one_or_none	cut=0.0	E=1.0543 sets=1.0137,1.0383,1.1136
+C	one_or_none	cut=0.1	E=1.0252 sets=1.0137,1.0239,1.0380
+C	one_or_none	cut=0.2	E=1.0188 sets=0.9959,1.0134,1.0478
+C	one_or_none	cut=0.3	E=1.0228 sets=0.9977,1.0089,1.0630
+C	one_or_none	cut=0.4	E=1.0078 sets=0.9849,1.0107,1.0284
+C	one_or_none	cut=0.5	E=0.9880 sets=0.9670,0.9882,1.0093
+C	one_or_none	cut=0.6	E=0.9953 sets=0.9703,1.0024,1.0136
+C	one_or_none	cut=0.7	E=1.0018 sets=0.9628,1.0293,1.0144
+C	one_or_none	cut=0.8	E=1.0037 sets=0.9819,1.0177,1.0119
+C	one_or_none	cut=0.9	E=1.0073 sets=1.0090,1.0020,1.0108
+C	one_or_none	chosen=0.5	
+E	no count	error=0.1777	sets=0.2430,0.1421,0.1624
+E	full	E=0.9844	sets=0.9735,0.9499,1.0316	error=0.1748	errors=0.2363,0.1353,0.1672	smallest_shuffled=0.1766	passed=False	stat=0.0991,0.8630,0.3479	decidable=False
+E	full	E_drawn	mean=0.9878 sd=0.0119 p16=0.9762 p84=0.9988
+E	one_or_none	E=0.9733	sets=0.9638,0.9430,1.0144	error=0.1732	errors=0.2347,0.1342,0.1649	smallest_shuffled=0.1755	passed=False	stat=0.1017,0.8789,0.3552	decidable=False
+E	one_or_none	E_drawn	mean=0.9796 sd=0.0107 p16=0.9706 p84=0.9900
+B	full / one_or_none	ratio=1.0096	error=0.1748	smallest_shuffled=0.1727	better=False
+B	two or more counted	of 2+ true=0.0201+-0.0009	of 1 true=0.0026+-0.0002	2+ left out=0.0076
+E	stored protons as the count	E=3.0476	sets=1.2842,4.1468,5.3150	error=0.5423
+E	full, MC_nproton in the weight	E=0.9847	sets=0.8586,0.9913,1.1218	no rule
+E	one_or_none, MC_nproton in the weight	E=0.9864	sets=0.8455,1.0145,1.1188	no rule
+D	set	bin	events	rel_sigma	no count: d/sd/mean(pred-1)	full: d/sd/mean(pred-1)	one_or_none: d/sd/mean(pred-1)
+D	cells16	R00	n=31453	rel_sigma=0.07108	-0.1943/nan/-0.01397	-0.174/0.048/-0.01253	-0.1708/0.049/-0.0123
+D	cells16	R01	n=21873	rel_sigma=0.07594	0.2363/nan/0.01636	0.215/0.049/0.01474	0.2132/0.049/0.01461
+D	cells16	R02	n=6145	rel_sigma=0.1405	0.02775/nan/0.00938	0.07008/0.061/0.01533	0.0722/0.062/0.01562
+D	cells16	R03	n=3854	rel_sigma=0.1273	0.1329/nan/0.01409	0.1539/0.071/0.01677	0.1367/0.071/0.01458
+D	cells16	R04	n=54862	rel_sigma=0.04797	-0.1048/nan/-0.006011	-0.111/0.058/-0.006309	-0.1034/0.058/-0.005946
+D	cells16	R05	n=7727	rel_sigma=0.08117	0.322/nan/0.02133	0.2946/0.068/0.0191	0.292/0.067/0.0189
+D	cells16	R06	n=7198	rel_sigma=0.06559	0.2887/nan/0.01782	0.343/0.1/0.02138	0.3565/0.1/0.02227
+D	cells16	R07	n=3307	rel_sigma=0.08452	0.2457/nan/0.02125	0.2321/0.12/0.0201	0.222/0.12/0.01925
+D	cells16	R08	n=7677	rel_sigma=0.06261	-0.5637/nan/-0.03074	-0.5371/0.097/-0.02907	-0.5355/0.097/-0.02898
+D	cells16	R09	n=18301	rel_sigma=0.06851	0.1462/nan/0.01163	0.1285/0.057/0.01042	0.1227/0.057/0.01002
+D	cells16	R10	n=4586	rel_sigma=0.08688	0.005574/nan/-0.005594	0.06364/0.095/-0.0005488	0.04596/0.096/-0.002085
+D	cells16	R11	n=2465	rel_sigma=0.1389	0.07339/nan/-0.00195	0.0699/0.091/-0.002434	0.05821/0.092/-0.004058
+D	cells16	R12	n=18354	rel_sigma=0.06982	-0.3147/nan/-0.02184	-0.3119/0.051/-0.02165	-0.303/0.05/-0.02103
+D	cells16	R13	n=6099	rel_sigma=0.1138	0.1103/nan/-0.0003092	0.1072/0.06/-0.0006647	0.09783/0.06/-0.001732
+D	cells16	R14	n=29622	rel_sigma=0.0568	0.3404/nan/0.0153	0.2867/0.055/0.01225	0.3068/0.056/0.01339
+D	cells16	R15	n=9714	rel_sigma=0.08287	0.05239/nan/0.001347	0.1125/0.06/0.00633	0.08571/0.061/0.004108
+D	eavail_W	0/0	n=17012	rel_sigma=0.0646	-0.1907/nan/-0.006976	-0.1858/0.1/-0.006659	-0.1783/0.1/-0.006172
+D	eavail_W	0/1	n=2670	rel_sigma=0.1899	-0.07608/nan/-0.01298	-0.04989/0.05/-0.008004	-0.04467/0.05/-0.007012
+D	eavail_W	0/2	n=1104	rel_sigma=0.2356	-0.02267/nan/-0.01122	-0.02415/0.026/-0.01157	-0.02205/0.025/-0.01108
+D	eavail_W	0/3	n=1111	rel_sigma=0.2016	0.02044/nan/0.004216	-0.00339/0.018/-0.0005897	0.008984/0.018/0.001905
+D	eavail_W	0/4	n=544	rel_sigma=0.5358	0.009858/nan/-0.001299	-0.001492/0.008/-0.007381	0.002546/0.0076/-0.005217
+D	eavail_W	0/5	n=30	rel_sigma=0.3705	0.01897/nan/-0.002072	-0.02482/0.032/-0.0183	-0.01128/0.034/-0.01328
+D	eavail_W	1/0	n=8786	rel_sigma=0.1041	-0.01461/nan/-0.006753	-0.03282/0.089/-0.008649	-0.03678/0.088/-0.009062
+D	eavail_W	1/1	n=6225	rel_sigma=0.1431	-0.1149/nan/-0.0149	-0.08671/0.057/-0.01087	-0.08015/0.057/-0.009932
+D	eavail_W	1/2	n=1338	rel_sigma=0.2193	-0.1034/nan/-0.02305	-0.09538/0.04/-0.02129	-0.0967/0.041/-0.02157
+D	eavail_W	1/3	n=426	rel_sigma=0.1709	-0.1043/nan/0.002794	-0.1184/0.074/0.0003781	-0.1065/0.073/0.002407
+D	eavail_W	1/4	n=203	rel_sigma=0.5101	-0.01592/nan/0.005498	-0.01947/0.034/0.003691	-0.02481/0.034/0.0009649
+D	eavail_W	1/5	n=24	rel_sigma=0.3047	-0.1527/nan/0.006194	-0.1627/0.13/0.003164	-0.1374/0.14/0.01088
+D	eavail_W	2/0	n=7780	rel_sigma=0.1642	-0.07324/nan/-0.02405	-0.1293/0.043/-0.03327	-0.1421/0.043/-0.03535
+D	eavail_W	2/1	n=19557	rel_sigma=0.1145	-0.1907/nan/-0.01719	-0.1883/0.038/-0.0169	-0.1837/0.038/-0.01638
+D	eavail_W	2/2	n=4540	rel_sigma=0.2297	-0.06663/nan/-0.01317	-0.06772/0.031/-0.01342	-0.06659/0.031/-0.01316
+D	eavail_W	2/3	n=1244	rel_sigma=0.1678	-0.05033/nan/0.002833	-0.06061/0.063/0.001108	-0.05381/0.064/0.00225
+D	eavail_W	2/4	n=594	rel_sigma=0.5179	0.009894/nan/0.002977	-0.002312/0.027/-0.003344	-0.001397/0.027/-0.00287
+D	eavail_W	2/5	n=68	rel_sigma=0.3645	-0.00474/nan/0.008912	-0.02512/0.072/0.001485	-0.0204/0.075/0.003205
+D	eavail_W	3/0	n=3642	rel_sigma=0.3088	-0.08463/nan/-0.03168	-0.07723/0.023/-0.02939	-0.07299/0.023/-0.02809
+D	eavail_W	3/1	n=19707	rel_sigma=0.0676	-0.2191/nan/-0.01319	-0.1766/0.055/-0.01031	-0.1501/0.055/-0.008518
+D	eavail_W	3/2	n=19366	rel_sigma=0.143	-0.0124/nan/-0.0033	0.001482/0.028/-0.001315	0.0007166/0.028/-0.001425
+D	eavail_W	3/3	n=2540	rel_sigma=0.2185	0.0376/nan/0.001757	0.01686/0.043/-0.002776	0.01604/0.044/-0.002954
+D	eavail_W	3/4	n=1537	rel_sigma=0.346	0.05732/nan/0.009586	0.04442/0.03/0.005125	0.04828/0.03/0.006457
+D	eavail_W	3/5	n=171	rel_sigma=0.2561	0.12/nan/0.009265	0.08315/0.096/-0.0001716	0.106/0.096/0.005686
+D	eavail_W	4/0	n=795	rel_sigma=0.2048	-0.136/nan/-0.03572	-0.1324/0.076/-0.03498	-0.1312/0.076/-0.03473
+D	eavail_W	4/1	n=4048	rel_sigma=0.1442	-0.06347/nan/-0.01304	-0.03834/0.052/-0.009415	-0.0384/0.052/-0.009425
+D	eavail_W	4/2	n=24723	rel_sigma=0.09048	0.1372/nan/0.009622	0.1837/0.04/0.01382	0.1749/0.04/0.01303
+D	eavail_W	4/3	n=10305	rel_sigma=0.1787	0.08583/nan/0.01234	0.07338/0.034/0.01012	0.06574/0.034/0.00875
+D	eavail_W	4/4	n=2873	rel_sigma=0.3216	0.04656/nan/0.01466	0.02898/0.032/0.009003	0.03316/0.032/0.01035
+D	eavail_W	4/5	n=427	rel_sigma=0.2454	0.1293/nan/0.01451	0.09988/0.076/0.007293	0.1224/0.075/0.01282
+D	eavail_W	5/0	n=83	rel_sigma=0.2348	-0.248/nan/-0.03834	-0.259/0.18/-0.04092	-0.2639/0.18/-0.04206
+D	eavail_W	5/1	n=402	rel_sigma=0.2283	0.07391/nan/-0.006753	0.05424/0.097/-0.01124	0.05266/0.097/-0.0116
+D	eavail_W	5/2	n=4366	rel_sigma=0.2501	0.06054/nan/0.00928	0.07457/0.035/0.01279	0.06442/0.035/0.01025
+D	eavail_W	5/3	n=17452	rel_sigma=0.14	0.142/nan/0.01513	0.1486/0.03/0.01606	0.1402/0.03/0.01488
+D	eavail_W	5/4	n=16501	rel_sigma=0.1456	0.1495/nan/0.01811	0.1304/0.033/0.01533	0.1291/0.033/0.01513
+D	eavail_W	5/5	n=1178	rel_sigma=0.1007	0.3466/nan/0.01926	0.3126/0.14/0.01584	0.311/0.14/0.01567
+D	eavail_W	6/0	n=3	rel_sigma=0.2633	-0.07574/nan/-0.01994	-0.1063/0.084/-0.028	-0.1263/0.094/-0.03324
+D	eavail_W	6/1	n=15	rel_sigma=0.219	-0.4532/nan/-0.001138	-0.4216/0.64/0.005793	-0.4138/0.63/0.007489
+D	eavail_W	6/2	n=90	rel_sigma=0.2078	0.08965/nan/0.005335	0.08681/0.26/0.004744	0.08414/0.28/0.004189
+D	eavail_W	6/3	n=761	rel_sigma=0.2282	0.05034/nan/0.01299	0.06491/0.082/0.01631	0.06285/0.081/0.01584
+D	eavail_W	6/4	n=13306	rel_sigma=0.08538	0.2362/nan/0.01877	0.2239/0.054/0.01772	0.2345/0.055/0.01862
+D	eavail_W	6/5	n=15690	rel_sigma=0.07409	0.2114/nan/0.01666	0.1788/0.059/0.01424	0.1945/0.059/0.0154
+D	eavail_q3	0/0	n=1917	rel_sigma=0.08318	-0.2587/nan/-0.01934	-0.3067/0.18/-0.02333	-0.2856/0.18/-0.02158
+D	eavail_q3	0/1	n=8175	rel_sigma=0.0592	-0.08548/nan/-0.002503	-0.1032/0.15/-0.003554	-0.07651/0.15/-0.001971
+D	eavail_q3	0/2	n=6062	rel_sigma=0.09123	-0.1022/nan/-0.0005672	-0.08786/0.13/0.000738	-0.09485/0.13/0.0001004
+D	eavail_q3	0/3	n=1846	rel_sigma=0.1438	-0.1227/nan/-0.01404	-0.0746/0.099/-0.007129	-0.07967/0.099/-0.007857
+D	eavail_q3	0/4	n=1473	rel_sigma=0.1741	-0.1915/nan/-0.03013	-0.1576/0.059/-0.02424	-0.149/0.059/-0.02273
+D	eavail_q3	0/5	n=1394	rel_sigma=0.1013	-0.1316/nan/-0.01672	-0.1229/0.038/-0.01585	-0.1114/0.037/-0.01467
+D	eavail_q3	0/6	n=1604	rel_sigma=0.2879	0.003823/nan/-0.002734	-0.02029/0.0098/-0.009678	-0.01265/0.0093/-0.007479
+D	eavail_q3	1/0	n=27	rel_sigma=0.2601	0.3015/nan/0.01848	0.3117/0.27/0.02113	0.3219/0.27/0.02379
+D	eavail_q3	1/1	n=2069	rel_sigma=0.09838	0.09466/nan/-0.004534	0.08312/0.16/-0.00567	0.09894/0.16/-0.004114
+D	eavail_q3	1/2	n=6544	rel_sigma=0.07108	-0.07421/nan/-0.004131	-0.08192/0.17/-0.004679	-0.08292/0.16/-0.004751
+D	eavail_q3	1/3	n=4320	rel_sigma=0.1337	-0.07748/nan/-0.0125	-0.06402/0.07/-0.0107	-0.07175/0.07/-0.01173
+D	eavail_q3	1/4	n=2199	rel_sigma=0.1826	-0.1509/nan/-0.02781	-0.135/0.065/-0.02492	-0.1309/0.065/-0.02416
+D	eavail_q3	1/5	n=1160	rel_sigma=0.106	-0.2585/nan/-0.03028	-0.2529/0.071/-0.02969	-0.247/0.071/-0.02906
+D	eavail_q3	1/6	n=683	rel_sigma=0.2564	-0.08299/nan/-0.004023	-0.09098/0.038/-0.006072	-0.08924/0.038/-0.005624
+D	eavail_q3	2/0	n=0	rel_sigma=0.4611	nan/nan/nan	nan/nan/nan	nan/nan/nan
+D	eavail_q3	2/1	n=814	rel_sigma=0.1265	-0.01451/nan/-0.01229	-0.01179/0.15/-0.01194	-0.00516/0.15/-0.01111
+D	eavail_q3	2/2	n=7556	rel_sigma=0.07305	-0.06733/nan/-0.01278	-0.09607/0.1/-0.01488	-0.1019/0.1/-0.0153
+D	eavail_q3	2/3	n=10480	rel_sigma=0.09163	-0.191/nan/-0.01699	-0.2299/0.064/-0.02055	-0.2421/0.064/-0.02167
+D	eavail_q3	2/4	n=9710	rel_sigma=0.1129	-0.2673/nan/-0.02461	-0.2874/0.05/-0.02689	-0.2844/0.05/-0.02654
+D	eavail_q3	2/5	n=3326	rel_sigma=0.09034	-0.2673/nan/-0.02217	-0.2767/0.098/-0.02302	-0.2678/0.097/-0.02222
+D	eavail_q3	2/6	n=1897	rel_sigma=0.2734	-0.017/nan/-0.001294	-0.0345/0.027/-0.006079	-0.02906/0.028/-0.004593
+D	eavail_q3	3/1	n=0	rel_sigma=0.3115	nan/nan/nan	nan/nan/nan	nan/nan/nan
+D	eavail_q3	3/2	n=877	rel_sigma=0.3158	-0.03745/nan/-0.001902	-0.03688/0.052/-0.001724	-0.02964/0.051/0.0005631
+D	eavail_q3	3/3	n=5767	rel_sigma=0.2263	-0.01526/nan/-0.004776	-0.01097/0.033/-0.003805	-0.007067/0.032/-0.002923
+D	eavail_q3	3/4	n=23109	rel_sigma=0.07619	-0.125/nan/-0.009413	-0.08338/0.043/-0.006238	-0.06389/0.043/-0.004753
+D	eavail_q3	3/5	n=13017	rel_sigma=0.1048	-0.09313/nan/-0.01483	-0.07728/0.045/-0.01317	-0.08018/0.045/-0.01347
+D	eavail_q3	3/6	n=4193	rel_sigma=0.2451	-0.0006611/nan/0.0008654	-0.01753/0.026/-0.003268	-0.01382/0.026/-0.002359
+D	eavail_q3	4/3	n=0	rel_sigma=0.4476	nan/nan/nan	nan/nan/nan	nan/nan/nan
+D	eavail_q3	4/4	n=4479	rel_sigma=0.1065	0.1288/nan/0.01566	0.1898/0.073/0.02216	0.1916/0.074/0.02235
+D	eavail_q3	4/5	n=27537	rel_sigma=0.0914	0.07815/nan/0.006542	0.1173/0.039/0.01012	0.1052/0.039/0.009014
+D	eavail_q3	4/6	n=11155	rel_sigma=0.2251	0.07803/nan/0.006747	0.05756/0.022/0.002139	0.05893/0.022/0.002448
+D	eavail_q3	5/5	n=2948	rel_sigma=0.1331	0.2402/nan/0.01788	0.2715/0.069/0.02204	0.2678/0.071/0.02155
+D	eavail_q3	5/6	n=37034	rel_sigma=0.06241	0.3178/nan/0.01555	0.3021/0.048/0.01457	0.2884/0.048/0.01371
+D	eavail_q3	6/6	n=29865	rel_sigma=0.07219	0.2411/nan/0.01742	0.2175/0.044/0.01571	0.2314/0.044/0.01672
+O	NOT JUDGED: even the stored protons don't help; the director decides
+== PN-FIT-END rc=0
+
+== END out/fit.txt
+== FILE out/read.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END out/read.err
+== FILE out/read.time sha256=d8d1fbe086f95e868750b6be581e99a1ec338bd3ca8829d0c03dbeafc94c8442 bytes=1032
+	Command being timed: "timeout -k 10 1200 /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python -I -B pn_read.py --manifests manifests --selset /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root --g0 . --events events.npz --out out/read.txt"
+	User time (seconds): 244.29
+	System time (seconds): 116.04
+	Percent of CPU this job got: 97%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:08.41
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 801764
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 43
+	Minor (reclaiming a frame) page faults: 403085
+	Voluntary context switches: 92647
+	Involuntary context switches: 42345
+	Swaps: 0
+	File system inputs: 163537904
+	File system outputs: 276888
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+== END out/read.time
+== FILE out/read.txt sha256=9cf8d998d4c585c365d2bd61a1e2f55737d3a88392fab460c96cdf67bf6fc4e7 bytes=4031
+== PN-READ v1 20261226T094549Z
+F	selset	9a16331f1c02103e3b5de5e6c00139aa39393ee11eb34881bea0b9a890344e2f
+S	mc	files=12	differ=0	pdg_left_out=no
+N	rows=1095679	read=1095679	passed=471121	missed=624558	empty_passed=7	empty_missed=0	longer_than_12=15698
+N	undefined	MC	passed=0	missed=0
+N	undefined	MC_pz	passed=0	missed=0
+N	undefined	MC_eavail	passed=0	missed=0
+N	undefined	MC_q3	passed=31	missed=2
+N	undefined	MC_W	passed=13	missed=187
+N	undefined	sim	passed=0
+N	undefined	sim_pz	passed=0
+N	undefined	sim_eavail	passed=0
+N	undefined	sim_q3	passed=0
+N	undefined	sim_W	passed=0
+R	mc	sig_pass=471121	bkg=12145
+U	mc	n_sel=483266	n_dup_sel=0	n_dup_anatuple=0	n_unmatched=0
+S	mc	the PDG list has another length: left out
+N	undefined	MasterAnaDev_proton_score1	values=0	of=483266
+N	undefined	MasterAnaDev_pion_score1	values=0	of=483266
+N	undefined	MasterAnaDev_sec_protons_proton_scores1	values=0	of=66218
+N	undefined	MasterAnaDev_sec_protons_pion_scores1	values=0	of=66218
+C	mc	sz_hist=0:425552,1:49967,2:7042,3+:705	pdg=no
+F	events	c678910a1b12d72c0fdbd242b120bdb1be02ddf45be97779735bc389bc8e9383	bytes=141645476
+E	MasterAnaDev_data_AnaTuple_run00010101_Playlist.root	no event: skipped
+E	MasterAnaDev_data_AnaTuple_run00010106_Playlist.root	no event: skipped
+S	data	files=48	differ=0	without_event=2
+R	1B	selset_data	data=75192
+U	1B	data	n_sel=75192	n_dup_sel=3263	n_dup_anatuple=164973	n_unmatched=0	dump_sha256=9a16331f1c02103e3b5de5e6c00139aa39393ee11eb34881bea0b9a890344e2f
+G	1B	data	n_alone=37296	n_by_vertex=37896	n_out_no_vertex=0	n_out_same_vertex=0	n_alone_vtx_differs=0
+B	1B	data	MasterAnaDev_proton_score	n_sel=75192	n_nonfinite=0	n_distinct=42741	top=-9999.0:32443,0.5:10,0.26281305707885105:1	min=0.05000246543994935	max=1.0
+B	1B	data	MasterAnaDev_proton_score1	n_sel=75192	n_nonfinite=0	n_distinct=42702	top=-9999.0:32443,1.0:35,0.0:15	min=0.0	max=1.0
+B	1B	data	MasterAnaDev_proton_score2	n_sel=75192	n_nonfinite=0	n_distinct=31898	top=-9999.0:32443,1.0:7763,0.0:3091	min=0.0	max=1.0
+B	1B	data	MasterAnaDev_proton_T_fromdEdx	n_sel=75192	n_nonfinite=0	n_distinct=32356	top=-9999.0:32443,-938.272013:15,420.39915003693386:7	min=-938.272013	max=1455.5404041188951
+B	1B	data	MasterAnaDev_proton_P_fromdEdx	n_sel=75192	n_nonfinite=0	n_distinct=35557	top=-9999.0:32443,1.0:12,727.5803125:6	min=0.9999999999999999	max=2202.2678125
+B	1B	data	MasterAnaDev_proton_theta	n_sel=75192	n_nonfinite=0	n_distinct=42750	top=-9999.0:32443,1.2290658770977514:1,0.8482878492131394:1	min=0.003293504254410229	max=3.1268328406053807
+B	1B	data	MasterAnaDev_proton_calib_energy	n_sel=75192	n_nonfinite=0	n_distinct=42750	top=-9999.0:32443,124.6225211738633:1,141.95731726544426:1	min=12.917334060404322	max=6200.896987837264
+B	1B	data	MasterAnaDev_proton_prongType	n_sel=75192	n_nonfinite=0	n_distinct=3	top=0:41175,-9999:32443,1:1574	min=-9999	max=1
+B	1B	data	VertexTrackMultiplicity	n_sel=75192	n_nonfinite=0	n_distinct=1	top=-1:75192	min=NA	max=NA
+B	1B	data	multiplicity	n_sel=75192	n_nonfinite=0	n_distinct=6	top=2:37151,1:23329,3:11851	min=1	max=6
+B	1B	data	MasterAnaDev_pion_score1	n_sel=75192	n_nonfinite=0	n_distinct=42702	top=-9999.0:32443,0.0:35,1.0:15	min=0.0	max=1.0
+V	1B	data	MasterAnaDev_BlobNTracks	n_sel=75192	n_values=1014203	n_len_mismatch=0	sz_hist=0:3729,1:7082,2:5902,3+:58479	n_nonfinite=0	n_distinct=6	top=0:995065,1:18886,2:222	min=1	max=5
+C	1B	data	MasterAnaDev_sec_protons_proton_scores	n_sel=75192	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:65586,1:8268,2:1200,3+:138
+C	1B	data	MasterAnaDev_sec_protons_proton_scores1	n_sel=75192	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:65586,1:8268,2:1200,3+:138
+C	1B	data	MasterAnaDev_sec_protons_T_fromdEdx	n_sel=75192	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:65586,1:8268,2:1200,3+:138
+C	1B	data	MasterAnaDev_sec_protons_prongType	n_sel=75192	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:65586,1:8268,2:1200,3+:138
+C	1B	data	MasterAnaDev_sec_protons_pion_scores1	n_sel=75192	n_len_mismatch=0	n_cross_mismatch=0	sz_hist=0:65586,1:8268,2:1200,3+:138
+== PN-READ-END rc=0
+
+== END out/read.txt
+== SIZES
+179 INPUTS-PNEXT.sha256
+7130 carried/bins.tsv
+12150 carried/omnifold_nn_core.py
+15075 carried/s5c_unfold.py
+15071 carried/s5p_stage1_inspect.py
+9810 carried/xsec_nd.py
+141645476 events.npz
+28421 g0_produce.py
+9 job.jobid
+3795 job.sh
+0 logs/job-63935217.err
+488 logs/job-63935217.out
+5687 manifests/1B_Data.txt
+1408 manifests/1B_MC.txt
+77 out/events.sha256
+0 out/fit.err
+833 out/fit.time
+13653 out/fit.txt
+0 out/read.err
+1032 out/read.time
+4031 out/read.txt
+28176 pn_fit.py
+14366 pn_read.py
+1012 sent.sha256
+end=2026-12-26T10:17:45Z rc=0
