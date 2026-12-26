@@ -1,0 +1,468 @@
+{
+ "schema": "two-variable-input-list/1",
+ "records_at": "405de2cfccf8b4c057149baff1f611e0bf39a5de",
+ "files": [
+  {
+   "name": "shifted_BeamAngleX_0",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+    "bytes": null,
+    "sha256": "38b9fc307eabd864cd0fd663679b51fb2e6d064672410af6b3cf8b0a7e161ed5"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz",
+    "bytes": 1548339274,
+    "sha256": "74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz",
+    "bytes": 28513000,
+    "sha256": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_BeamAngleX_1",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "bytes": null,
+    "sha256": "0e0491a624c2d64c6fa3fde271940f0cfa9acb2d08b72cdf1e21e1c15903c3f2"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+    "bytes": 1548325971,
+    "sha256": "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz",
+    "bytes": 28481431,
+    "sha256": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_BeamAngleY_0",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+    "bytes": null,
+    "sha256": "058746fdb29aa2cc0e3db82e7be42648cd7ce43b8603e96e444111546949ecf6"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz",
+    "bytes": 1548336304,
+    "sha256": "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+    "bytes": 28500986,
+    "sha256": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_BeamAngleY_1",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+    "bytes": null,
+    "sha256": "3bca6a458336c7b4b2250ccbcdc8ca0ac26d416ac4604114f5dfffe0fece2b0e"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz",
+    "bytes": 1548320865,
+    "sha256": "9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz",
+    "bytes": 28494468,
+    "sha256": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_MuonResolution_0",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+    "bytes": null,
+    "sha256": "839ab9c51bdc69b13e340d5fdc8fd21968bfcc7a62deeb3db529d5f2fc4a6d5d"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz",
+    "bytes": 1548323781,
+    "sha256": "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+    "bytes": 28483134,
+    "sha256": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_MuonResolution_1",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+    "bytes": null,
+    "sha256": "3330800629d536a94d37d91941089620ca90af228c64f43b4ed633a97550644f"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz",
+    "bytes": 1548339244,
+    "sha256": "7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz",
+    "bytes": 28504492,
+    "sha256": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_Muon_Energy_MINERvA_0",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+    "bytes": null,
+    "sha256": "533037d27e0b5e38d778c935b7a44f5e30e0a1afb81870c8b063303859986bfe"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz",
+    "bytes": 1548265470,
+    "sha256": "51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz",
+    "bytes": 28271309,
+    "sha256": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_Muon_Energy_MINERvA_1",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+    "bytes": null,
+    "sha256": "90a1d7b78d6deed51499e11ae735f09438dbf3d85c4a463c18fae441b6668ab2"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz",
+    "bytes": 1548355493,
+    "sha256": "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
+    "bytes": 28738507,
+    "sha256": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_Muon_Energy_MINOS_0",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "bytes": null,
+    "sha256": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz",
+    "bytes": 1546180089,
+    "sha256": "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+    "bytes": 28462672,
+    "sha256": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8"
+   },
+   "part": false
+  },
+  {
+   "name": "shifted_Muon_Energy_MINOS_1",
+   "root": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+    "bytes": null,
+    "sha256": "f2e67fd6c986f0a7d45eb894c1640c7d8fb48af83dbce37122d6946ae4aedfa0"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+    "bytes": 1548916515,
+    "sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz",
+    "bytes": 28521599,
+    "sha256": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70"
+   },
+   "part": false
+  },
+  {
+   "name": "response_em_m1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root",
+    "bytes": 4841248446,
+    "sha256": "1e84ca2af57a02ef0723cda54fee8f10864d45ab2d0dddf10589e9694600f5b3"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_m1_v2.npz",
+    "bytes": 1548321923,
+    "sha256": "6076dfacd4aac5e671097cc3d0fc1c43ec4cf878eff03e6d42dd3f35e81be104"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_em_m1/lat_em_m1_bkg.npz",
+    "bytes": 28493957,
+    "sha256": "cc47768e38e1d587db27b3b2d9474379d418936ae70eb1ebffb981f565f21b2c"
+   },
+   "part": false
+  },
+  {
+   "name": "response_em_p1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root",
+    "bytes": 4841306646,
+    "sha256": "aa5d2c38c310da8336141a2a5b97f53232789eb8c826f67a663b34ac4b1f2856"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_em_p1_v2.npz",
+    "bytes": 1548344807,
+    "sha256": "76f1f97d5acbdf301bd78c5ce8cddccafd09cc83608b692e6d32c12638574e45"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_em_p1/lat_em_p1_bkg.npz",
+    "bytes": 28495001,
+    "sha256": "09d7d503fe6d3a46000bbbae793225179ae6b27da9df6bf853414a6d6df8e707"
+   },
+   "part": false
+  },
+  {
+   "name": "response_meson_m1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root",
+    "bytes": 4841200503,
+    "sha256": "fc323232b7d0b5b7b3075bf666a73d9acaece193b830ee1eeea1e2b7910e4fa5"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_m1_v2.npz",
+    "bytes": 1548313485,
+    "sha256": "3615ac6930cd879eb90135ba529d14dce6301b61c2f150e6c178ea1913db989b"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_meson_m1/lat_meson_m1_bkg.npz",
+    "bytes": 28493621,
+    "sha256": "460de921974c7b8f2f714827c6d9302aeb4cd1a0422fd196233262640775a122"
+   },
+   "part": false
+  },
+  {
+   "name": "response_meson_p1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root",
+    "bytes": 4841357201,
+    "sha256": "d81a84fd5eb3b54409905ad4154524a4b182ec83891b1dafacb07bae48d325e8"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_p1_v2.npz",
+    "bytes": 1548346639,
+    "sha256": "2b0ebf0ebe2284400435b2397b1f12944b8736ab9642cc13418b25cd712ba51b"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1/lat_meson_p1_bkg.npz",
+    "bytes": 28495809,
+    "sha256": "d7841f1c046724752bb6b2ca4ba710aa1e3e3f0c36e8f41a7f3f2c744c16fbc4"
+   },
+   "part": false
+  },
+  {
+   "name": "response_other_m1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root",
+    "bytes": 4841258485,
+    "sha256": "0a1e039b842340398f7d524ad0fb8778dd39165137f33eec35046ebfc1c9b5f3"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_m1_v2.npz",
+    "bytes": 1548322369,
+    "sha256": "1b71c6c4181954960e52c796ba1fa78268e6dac92517826cc0cde229e96c7d16"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane4/out/bkg_other_m1/lat_other_m1_bkg.npz",
+    "bytes": 28494449,
+    "sha256": "d4b03e5dec0d52f6bb717a4af607c9c67a5abfe8717743b2f02d2297e231b7d4"
+   },
+   "part": false
+  },
+  {
+   "name": "response_other_p1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root",
+    "bytes": 4841297915,
+    "sha256": "0862dcde1beee0cef64dbf7821a624c53fac4e9012eef4abf6a10e08a2148930"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_other_p1_v2.npz",
+    "bytes": 1548343910,
+    "sha256": "8f9cfdbf144bef9d7f54a1d3b8ce8bc53e932495a6b140e6eb7e67ba9cf7a517"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane5/out/bkg_other_p1/lat_other_p1_bkg.npz",
+    "bytes": 28494896,
+    "sha256": "e9a1261274754af2ede80005b316fc52b383746428ab35f823b9a0be8d2d5c30"
+   },
+   "part": false
+  },
+  {
+   "name": "response_proton_m1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root",
+    "bytes": 4841244620,
+    "sha256": "542988f857c456109f5f36fb59e5076929926862e73382ef9f0826bec715713d"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_m1_v2.npz",
+    "bytes": 1548357802,
+    "sha256": "8910f6b8ca8acc7c291bf0774aa3c7cb0b4af00acef6a05c35d6daae4f75cfce"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_proton_m1/lat_proton_m1_bkg.npz",
+    "bytes": 28494232,
+    "sha256": "ca897eb57c8cda1a1fb354d93cc2c802d222579f0fc6368a6cc11f16f311b301"
+   },
+   "part": false
+  },
+  {
+   "name": "response_proton_p1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root",
+    "bytes": 4841310559,
+    "sha256": "c4b03c20afbf485999c6a6af4dd2744a1568a6320ec46731b07616e0750b6ab4"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_proton_p1_v2.npz",
+    "bytes": 1548301812,
+    "sha256": "abbc3bbd1c2ce8b2b4d0df531243c83eb8d1ec6a3c831813e0cda8a992cf32a6"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane2/out/bkg_proton_p1/lat_proton_p1_bkg.npz",
+    "bytes": 28494702,
+    "sha256": "7959a99fb86abd32834c218f40b6e89838fa14683984c5f3f34fb2563f5703a5"
+   },
+   "part": false
+  },
+  {
+   "name": "response_xtalk_m1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root",
+    "bytes": 4841265824,
+    "sha256": "f3688e7a73248b8587a4646cbcbb01b1278fb53b26f8f70f30cbc30d4a07d208"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_m1_v2.npz",
+    "bytes": 1548340721,
+    "sha256": "1118340caa3ed045736ac3c776f4b3e1b40d016bfd292b32fff719a321b8c3d7"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1/lat_xtalk_m1_bkg.npz",
+    "bytes": 28494594,
+    "sha256": "1dd1ecd35c8b89e8e945e9ee7574dd1f69f9840072170e2bfc03fe086fac5e78"
+   },
+   "part": false
+  },
+  {
+   "name": "response_xtalk_p1",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root",
+    "bytes": 4841291202,
+    "sha256": "72f111ed1f6be2f17f4e8bcacbae2c4d8f068e52868312c3ccb41e88cd4f50df"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_p1_v2.npz",
+    "bytes": 1548318580,
+    "sha256": "7b1fd3305f81cff52978e22859e7b5e21b1d38f25a8ac559fef01b03542a8f9d"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane7/out/bkg_xtalk_p1/lat_xtalk_p1_bkg.npz",
+    "bytes": 28494634,
+    "sha256": "26731745bb86597432b3786dacc234aae274f5445ba12eef0b1f303bf3ef3904"
+   },
+   "part": false
+  },
+  {
+   "name": "response_zero",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root",
+    "bytes": 4841279899,
+    "sha256": "7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_zero_v2.npz",
+    "bytes": 1548332866,
+    "sha256": "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1b/lane1/out/bkg_zero/lat_zero_bkg.npz",
+    "bytes": 28494718,
+    "sha256": "eab253b750f547e5ed95e9083cddc80e3e1ba5bed6f4708f2f5a354628749179"
+   },
+   "part": false
+  },
+  {
+   "name": "period_PA",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root",
+    "bytes": 2489987585,
+    "sha256": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+    "bytes": 799226077,
+    "sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/lat_PA_bkg.npz",
+    "bytes": 14311006,
+    "sha256": "91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0"
+   },
+   "part": true
+  },
+  {
+   "name": "period_PB",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root",
+    "bytes": 1500873366,
+    "sha256": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+    "bytes": 478961618,
+    "sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/lat_PB_bkg.npz",
+    "bytes": 8936996,
+    "sha256": "3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743"
+   },
+   "part": true
+  },
+  {
+   "name": "period_PC",
+   "root": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root",
+    "bytes": 850424490,
+    "sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129"
+   },
+   "old_npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+    "bytes": 270153626,
+    "sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736"
+   },
+   "old_bkg": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/lat_PC_bkg.npz",
+    "bytes": 5363520,
+    "sha256": "9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40"
+   },
+   "part": true
+  }
+ ],
+ "detector_root": {
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root",
+  "bytes": 171117093365,
+  "sha256": null
+ },
+ "without_a_recorded_sum": []
+}
