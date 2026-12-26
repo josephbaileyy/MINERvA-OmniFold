@@ -2,6 +2,7 @@
 """Tests of copyhome-20261222 (local; no NERSC; one test needs numpy and is skipped without it).   python3 -B tests/test_copyhome.py [-v]
 
 The remote script runs on synthetic files at the real relative paths, with only the /pscratch root and the pins rewritten."""
+import ast
 import hashlib
 import importlib.util
 import io
@@ -726,7 +727,7 @@ class Events(unittest.TestCase):
 
 
 class CalibLauncher(TapeLauncher):
-    """The launcher for MINERvA's four calibration files."""
+    """The launcher for MINERvA's 38 small files."""
     NAME, REMOTE = "connect_calib4.sh", "fetch_calib4.sh"
 
     def test_the_gates(self):
@@ -760,6 +761,13 @@ class CalibLauncher(TapeLauncher):
 class Calib(unittest.TestCase):
     """fetch_calib4.sh and unpack_calib4.py on a made-up archive with files of the recorded names and sizes, but other contents."""
     FOLDER = "./MParamFiles/data/Calibrations/energy_calib/"
+    NEUTRON = "./MATFluxAndReweightFiles/neutronInelasticReweight/"
+    HADRON = "./MATFluxAndReweightFiles/hadronReweight/"
+
+    def at(self, name):
+        folder, = (d for d, names in C.SETS.items() if name in names)
+        return f"./{folder}/{name}"
+
     REAL = "/pscratch/sd/j/josephrb/data-survey-20261022/FluxAndReweightFiles_Tarred_Feb_20_2026_1145_FNALTime.tgz"
 
     def setUp(self):
@@ -768,7 +776,9 @@ class Calib(unittest.TestCase):
         self.f = self.d / "a.tgz"
         self.body = {n: os.urandom(k) for n, k in C.WANT.items()}
         self.rows = [("./other/big.root", os.urandom(300_000)), (self.FOLDER + "PolyLineWeightCalorimeterConstantsBySubdet.txt", b"x" * 628),
-                     *((self.FOLDER + n, b) for n, b in self.body.items()), ("./copy/EMTunings.txt", b"y" * 510), ("./last.root", os.urandom(300_000))]
+                     *((self.at(n), b) for n, b in self.body.items()), ("./copy/EMTunings.txt", b"y" * 510),
+                     (self.FOLDER + "Bp.csv", b"y" * 393), (self.NEUTRON + "EMTunings.txt", b"y" * 510), (self.NEUTRON + "CVS/Bnp.csv", b"y" * 224),
+                     (self.HADRON + "Bp.csv", b"y" * 393), (self.NEUTRON + "new_geant4_xsec.root", b"y" * 22307), ("./last.root", os.urandom(300_000))]
         self.pack(self.rows)
         self.pin()
 
@@ -825,14 +835,16 @@ class Calib(unittest.TestCase):
         self.assertIn(f"\nSIZE = {size}\n", src)
         listing = (rec / "followup/tarball_listing.txt").read_text()
         for n, k in C.WANT.items():
-            self.assertEqual(re.findall(rf"^-\S+ \S+ +(\d+) \S+ \S+ {re.escape(self.FOLDER + n)}$", listing, re.M), [str(k)])
-        want = re.search(r"^WANT = (\{.*?\})$", src, re.M | re.S).group(1)
-        self.assertEqual(json.loads(want), C.WANT)
+            self.assertEqual(re.findall(rf"^-\S+ \S+ +(\d+) \S+ \S+ {re.escape(self.at(n))}$", listing, re.M), [str(k)])
+        sets = [ast.literal_eval(re.search(r"^SETS = (\{.*?^\})$", (PKG / f).read_text(), re.M | re.S).group(1)) for f in ("fetch_calib4.sh", "unpack_calib4.py")]
+        self.assertEqual(sets[0], sets[1])
+        self.assertEqual([len(s) for s in sets[0].values()], [4, 8, 14, 12])
+        self.assertEqual((len(C.WANT), sum(C.WANT.values())), (38, 9411375))       # no name is in two folders
 
     def test_it_round_trips(self):
         r = self.fetch()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertLess(len(r.stdout), 20_000)
+        self.assertLess(len(r.stdout), 10_000_000)
         rc, text = self.unpack(self.home(r))
         self.assertEqual(rc, 0, text)
         new = self.d / "new"
@@ -852,7 +864,7 @@ class Calib(unittest.TestCase):
 
     def test_a_changed_archive_sends_nothing(self):
         good = self.f.read_bytes()
-        for at in (len(good) // 2, len(good) - 1):               # in the middle, and in the last byte, behind the four files
+        for at in (len(good) // 2, len(good) - 1):               # in the middle, and in the last byte, behind the 38 files
             self.f.write_bytes(good[:at] + bytes([good[at] ^ 1]) + good[at + 1:])
             self.nothing("STOP")
         self.f.write_bytes(good)
@@ -884,7 +896,7 @@ class Calib(unittest.TestCase):
         before = sorted(self.d.rglob("*"))
         r = self.fetch()
         self.assertEqual((r.returncode, self.f.stat().st_atime, sorted(self.d.rglob("*"))), (0, 1, before))
-        self.assertRegex(r.stderr.decode(), r"\Ahost=\S+ start=\S+ set=calib4\nSIZE \d+\nOK archive [0-9a-f]{64}\n(OK [0-9a-f]{64} \d+ \S+\n){4}end=\S+ files=4 rc=0\n\Z")
+        self.assertRegex(r.stderr.decode(), r"\Ahost=\S+ start=\S+ set=calib4\nSIZE \d+\nOK archive [0-9a-f]{64}\n(OK [0-9a-f]{64} \d+ \S+\n){38}end=\S+ files=38 rc=0\n\Z")
         code = "\n".join(ln for ln in (PKG / "fetch_calib4.sh").read_text().splitlines() if not ln.startswith("#"))
         self.assertIsNone(re.search(r"\b(sbatch|srun|salloc|scancel|scontrol|chmod|mv|cp|ln|touch|rm|rmdir|mkdir|git|tee|extractall|unlink|O_WRONLY|O_CREAT)\b", code))
 
@@ -893,7 +905,7 @@ class Calib(unittest.TestCase):
         o = self.home(r)
         good = {n: (o / n).read_bytes() for n in ("s.out", "s.err", "s-rc.txt")}
         one = self.body["EMTunings.txt"]
-        for n, body in (("s-rc.txt", b"3\n"), ("s.out", b""), ("s.out", good["s.out"].replace(one, one[:-1] + bytes([one[-1] ^ 1]))), ("s.out", good["s.out"] + bytes(100_001)),
+        for n, body in (("s-rc.txt", b"3\n"), ("s.out", b""), ("s.out", good["s.out"].replace(one, one[:-1] + bytes([one[-1] ^ 1]))), ("s.out", good["s.out"] + bytes(10_000_001)),
                         ("s.out", good["s.out"].replace(b"EMTunings.txt", b"XMTunings.txt")), ("s.err", good["s.err"].replace(b" 510 ", b" 511 ")),
                         ("s.err", good["s.err"].replace(sha(one).encode(), b"0" * 64)), ("s.err", b"")):
             with self.subTest(n, size=len(body)):
@@ -901,12 +913,12 @@ class Calib(unittest.TestCase):
                 (o / n).write_bytes(body)
                 self.assertEqual(self.unpack(o)[0], 2)
                 (o / n).write_bytes(good[n])
-        with tarfile.open(o / "s.out", "w") as tar:              # tar and log agree, but only on three files
-            for n, b in list(self.body.items())[:3]:
+        with tarfile.open(o / "s.out", "w") as tar:              # tar and log agree, but only on 37 files
+            for n, b in list(self.body.items())[:-1]:
                 m = tarfile.TarInfo(n)
                 m.size = len(b)
                 tar.addfile(m, io.BytesIO(b))
-        last = list(self.body)[3]
+        last = list(self.body)[-1]
         (o / "s.err").write_text("".join(ln for ln in good["s.err"].decode().splitlines(True) if last not in ln))
         self.assertEqual(self.unpack(o)[0], 2)
         for n in ("s.out", "s.err"):
