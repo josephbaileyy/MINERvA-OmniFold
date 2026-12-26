@@ -1,7 +1,7 @@
 # REF-G1-139's IBU units for version 2: launch package
 
-**State:** in work, not reviewed, not run. `C`, the frozen commit, is open. It must be a commit of main whose `config.json` pins the replay's record and the class check of the model unfolds. Until then
-`mk_refg1u.py` refuses to write the generated files, so there is no launcher here yet.
+**State:** complete, not reviewed yet, not run. `C`, the frozen commit, is main's 405de2cfccf8b4c057149baff1f611e0bf39a5de. Its `config.json` pins the replay of 26 December, which passed with a difference of 0.0, and
+the class check of the model unfolds. The launcher is `connect_refg1u.sh`. Its first argument is its own sha256.
 
 **What runs:** `run_units.py` on one node. It starts `nd-unfolding/ref_g1_139/ref_g1_139.py --config v2` for all 2,180 units of the declaration REF-G1-139: the central value, 2,000 replicas, 175 universes,
 the CV universe and three generators. The configuration leaves out the closures.
@@ -41,8 +41,8 @@ Then `unpack_units.py` unpacks the tar in the closed folder. **Nobody opens a un
 
 ## Checks
 `tests/test_refg1u.py` runs the login step, the job, the fetch and the unpacking on a made-up scratch folder with stub Slurm commands and a real clone, for all 2,180 units, and loads the real program from
-that clone. Only the program that unfolds is replaced by a stand-in there. Two tests wait for C. On 24 December 98 faults were planted one by one in copies of the package; the tests found each of them.
+that clone. Only the program that unfolds is replaced by a stand-in there. On 24 December 98 faults were planted one by one in copies of the package; the tests found each of them.
 Not tested before the real run: Slurm itself, and the speed and memory of 24 processes on one node.
 
 ## Still to do
-Fill in C, write the generated files, list the launcher in `login-pins.txt`, and let `review` run the package once in its closed box (a new kind of job).
+`review` reads the package and runs it once in its closed box (a new kind of job). Then cov2d's fence and the director's signature, one for each step.

@@ -116,21 +116,33 @@ EXTRA_PACKAGES = {
     # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
         "The coverage test at 139.57 (login route, CPU and GPU jobs)",
+    # 2026-12-24, ens-build: five files that exist on one machine only, to the project folder (the director, 2026-12-24)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227":
+        "Five files to the project folder (login route, one login step)",
     # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
         "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
+    # 2026-12-23, note-exec: the same tests' power and calibration run
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-main-20261223":
+        "The joint tests' power and calibration run at 139.57 (login route, a fixed list of CPU jobs)",
     # 2026-12-23, note-exec: the injected W shape at 139.57 (declaration bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/winj139-20261223":
         "The injected W shape at 139.57 (login route, one shared CPU job)",
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
+        "The removal of T0's finished code copy (login route, list first, then delete)",
     # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
         "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
     # 2026-12-24, ibu-chi: REF-G1-139's IBU units for version 2 (the same declaration)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1units-20261224":
         "The IBU comparison's units at 139.57 MeV (login route, one CPU job)",
+    # 2026-12-24, ens-build: the starting-normalization test (declaration: prior-norm-20261223/DECLARATION.md); its first test also runs nd-unfolding/prior_norm's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch":
+        "The starting-normalization test at 139.57 (login route, one CPU job)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
@@ -140,6 +152,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
+    # 2026-12-25, loop-tests: first cheap tests of changes to the unfolding loop (loop-tests-20261224/DECLARATION.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch":
+        "The unfolding-loop tests at 139.57 (login route, three CPU jobs)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
@@ -152,6 +167,18 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-24, ens-build: a second copy of version 2's input files, before its release (the director, 24 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-copy-20261227":
+        "Copy of version 2's input files to the project space (login route, one xfer job)",
+    # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
+        "Permanent copies of version 2's files (login route, one xfer job each)",
+    # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
+        "The physics truths at 139.57 (login route, one CPU job)",
+    # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
+        "The test with true weights at 139.57 (login route, three CPU jobs)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
@@ -192,6 +219,7 @@ SLOW = {
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,
     _E + "c4-dev-20261224/tests/test_programs.py": 80,    # comes with #2861: about 75 s on omni-fleet
+    _D + "true-weights-139-20261225/launch/tests/test_truew139.py": 200,
     _D + "cause-run-20261223/launch/tests/test_cause_launch.py": 70,
     _D + "missed-event-20261222/copy-home/tests/test_met_copy.py": 60,
     _E + "f0-20261213/launch/tests/test_f0_connect.py": 60,

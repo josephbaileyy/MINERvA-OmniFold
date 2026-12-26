@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = ""      # the frozen commit: the one that pins the replay's record and the model unfolds' verdict in config.json
+C = "405de2cfccf8b4c057149baff1f611e0bf39a5de"      # the frozen commit: the one that pins the replay's record and the model unfolds' verdict in config.json
 
 
 def load(p):

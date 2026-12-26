@@ -1,0 +1,38 @@
+cov2d window token ACK-COV2D-FS4C2-20261210T114121Z
+login02
+{"files": ["products.tsv", "queue.tsv", "shard-1-0.tsv", "shard-8-0.tsv", "shard-8-1.tsv", "shard-8-2.tsv", "shard-8-3.tsv", "shard-8-4.tsv", "shard-8-5.tsv", "shard-8-6.tsv", "shard-8-7.tsv", "smoke.tsv", "truth-control.tsv"], "rows": 117, "smoke": 8, "shards": {"8": [14, 14, 14, 14, 13, 13, 13, 14], "1": [109]}, "products": 117, "out": "/pscratch/sd/j/josephrb/fs4-20261210"}
+queue_rc=0
+products.tsv: OK
+queue.tsv: OK
+shard-1-0.tsv: OK
+shard-8-0.tsv: OK
+shard-8-1.tsv: OK
+shard-8-2.tsv: OK
+shard-8-3.tsv: OK
+shard-8-4.tsv: OK
+shard-8-5.tsv: OK
+shard-8-6.tsv: OK
+shard-8-7.tsv: OK
+smoke.tsv: OK
+truth-control.tsv: OK
+sums_rc=0
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182 /pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz ok
+pins_rc=0
+total 87
+drwxrwx---   2 josephrb josephrb  4096 Dec 10 03:41 .
+drwx------ 498 josephrb josephrb 73728 Dec 10 03:41 ..
+-rw-rw----   1 josephrb josephrb  9508 Dec 10 03:41 products.tsv
+-rw-rw----   1 josephrb josephrb 82226 Dec 10 03:41 queue.tsv
+-rw-rw----   1 josephrb josephrb 76383 Dec 10 03:41 shard-1-0.tsv
+-rw-rw----   1 josephrb josephrb  9683 Dec 10 03:41 shard-8-0.tsv
+-rw-rw----   1 josephrb josephrb  9800 Dec 10 03:41 shard-8-1.tsv
+-rw-rw----   1 josephrb josephrb  9685 Dec 10 03:41 shard-8-2.tsv
+-rw-rw----   1 josephrb josephrb  9688 Dec 10 03:41 shard-8-3.tsv
+-rw-rw----   1 josephrb josephrb  9301 Dec 10 03:41 shard-8-4.tsv
+-rw-rw----   1 josephrb josephrb  9373 Dec 10 03:41 shard-8-5.tsv
+-rw-rw----   1 josephrb josephrb  9307 Dec 10 03:41 shard-8-6.tsv
+-rw-rw----   1 josephrb josephrb  9546 Dec 10 03:41 shard-8-7.tsv
+-rw-rw----   1 josephrb josephrb  5843 Dec 10 03:41 smoke.tsv
+-rw-rw----   1 josephrb josephrb   985 Dec 10 03:41 truth-control.tsv

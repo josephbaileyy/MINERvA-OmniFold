@@ -1,0 +1,50 @@
+BASELINE ran 45, failures []
+KILLED K1 T0's results not on KEEP: test_the_results_refuse_even_if_every_check_would_pass
+KILLED K2 no guard before the precheck: test_the_results_in_place_of_the_clone_refuse
+KILLED K3 no guard before the rm: test_the_guard_before_the_rm_alone_refuses
+KILLED K4 no inside case: test_the_results_refuse_even_if_every_check_would_pass
+KILLED K5 no contains case: test_inside_around_and_beside_the_canonical_path_refuse
+KILLED K6 no canonical case: test_inside_around_and_beside_the_canonical_path_refuse
+KILLED K7 no real path of the row: test_the_clone_as_a_link_to_the_results_refuses
+KILLED K8 no linked-KEEP case: test_the_results_as_a_link_to_the_clone_refuse
+KILLED K9 no KEEP-resolves-inside case: test_the_results_as_a_link_into_the_clone_refuse
+KILLED K10 an unresolvable KEEP is skipped: test_a_keep_that_cannot_be_resolved_refuses
+KILLED K11 an unresolvable row keeps its name: test_a_clone_path_that_cannot_be_resolved_refuses_in_the_guard
+KILLED K12 any realpath error counts as absent: test_a_keep_behind_an_unsearchable_directory_refuses
+KILLED K13 a prefix of the name counts as KEEP: test_delete_removes_the_clone_and_nothing_else
+KILLED K14 the row is the results: test_the_rows_the_keep_list_and_the_counts
+KILLED K15 the rm takes every name that begins so: test_delete_removes_the_clone_and_nothing_else
+KILLED K16 the list reads the results: test_the_rows_the_keep_list_and_the_counts
+KILLED O1 other paths don't stop: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O2 every ignored file is allowed: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O3 every untracked file is allowed: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O4 anything in a cache folder is allowed: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O5 a .pyc anywhere is allowed: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O6 empty folders and pipes unseen: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O7 pipes unseen: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O8 empty folders unseen: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O9 no --ignored: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O10 the list hides ignored files: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O11 the list prints no names: test_every_other_path_is_named_by_the_list_and_stops_the_delete
+KILLED O12 the list has no limit: test_list_prints_at_most_2000_other_paths_and_the_full_count
+KILLED O13 cache files are other paths: test_delete_removes_the_clone_and_nothing_else
+KILLED G1 own commits don't stop: test_a_commit_or_stash_of_its_own_is_counted_and_stops
+KILLED G2 the reflog is not asked: test_a_commit_or_stash_of_its_own_is_counted_and_stops
+KILLED G3 the list hides own commits: test_a_commit_or_stash_of_its_own_is_counted_and_stops
+KILLED G4 a remote's tag counts as own: test_a_tag_of_the_remote_is_no_commit_of_its_own
+KILLED G5 a worktree doesn't stop: test_a_worktree_of_the_clone_elsewhere_stops
+KILLED C1 the counts aren't compared: test_a_count_that_differs_from_the_list_refuses
+KILLED C2 the commit isn't compared: test_another_commit_refuses
+KILLED C3 a worktree passes as a clone: test_a_worktree_instead_of_a_clone_refuses
+KILLED C4 a link passes as the clone: test_a_linked_clone_refuses
+KILLED C5 PENDING passes: test_unpinned_counts_refuse
+KILLED L1 write-protected folders don't stop: test_a_write_protected_folder_is_listed_and_refuses
+KILLED L2 an unmade count passes: test_an_unreadable_folder_is_listed_and_refuses
+KILLED L3 the owner isn't checked: test_a_folder_of_another_user_refuses
+KILLED L4 the mode isn't checked: test_a_write_protected_folder_is_listed_and_refuses
+KILLED L5 only the clone's own folder is checked: test_a_write_protected_folder_is_listed_and_refuses
+KILLED L6 the list hides write-protected folders: test_a_write_protected_folder_is_listed_and_refuses
+KILLED L7 the list ends 0 after an unreadable folder: test_an_unreadable_folder_is_listed_and_refuses
+KILLED W1 the list may rewrite the index: test_list_never_refreshes_a_stale_index
+KILLED W2 the list runs a repository's own helper: test_a_repository_fsmonitor_never_runs
+killed 48 of 48

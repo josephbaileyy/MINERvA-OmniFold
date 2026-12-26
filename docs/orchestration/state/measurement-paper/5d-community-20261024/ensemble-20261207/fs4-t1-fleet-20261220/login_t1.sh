@@ -17,6 +17,10 @@
 #                    sidecar, prints the result, then moves them and log-run-1 out of the root into ASIDE. It deletes nothing;
 #   submit-rest:     (T1-EXIT-1224) the pre-checks, prep and run_0 done, run_1 set aside, no product of run jobs 1 to 3 there, then
 #                    fs4t1_run_1, _2 (10 nodes each) -> fs4t1_run_3 (8) -> fs4t1_readout_main (1), each afterok on the one before;
+#   aside-readout:   (T1-READOUT-1227) after the readout of the chain failed (READ1): renames its log folder and read/ out of the
+#                    root into ASIDE_R. It deletes nothing, and refuses if a report is there;
+#   submit-readout:  (T1-READOUT-1227) prep and run_0 to run_3 done, the failed readout set aside; the readout's two exact
+#                    comparisons repeated here (fs4t1_tie_check.py), and only if both are equal fs4t1_readout_main (1), on no other job;
 #   submit-fallback: (its own later GO) fs4t1_run_fallback (5 nodes) -> fs4t1_readout_fallback (1).
 # Every sbatch line is read back with scontrol (JobId, JobName, Account, QOS, NumNodes, TimeLimit, Features,
 # Dependency); any mismatch scancels EVERY job this connect submitted, newest first, then STOPs (LR's ruling 2,
@@ -35,8 +39,9 @@ MODE=${1:-}; M=${2:-}; STEP=${3:-}; RUN_TL=${4:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-t1-20261222
-D=/pscratch/sd/j/josephrb/fs4-t1-20261224-deploy         # the two before, fs4-t1-20261222-deploy and -20261223-, are still there
+D=/pscratch/sd/j/josephrb/fs4-t1-20261227-deploy         # the three before, fs4-t1-20261222-deploy, -20261223- and -20261224-, are still there
 ASIDE=/pscratch/sd/j/josephrb/fs4-t1-20261222-aside-run1   # beside the root, so nothing that lists the root sees it
+ASIDE_R=/pscratch/sd/j/josephrb/fs4-t1-20261222-aside-readout1   # the same for the failed readout
 PILOT=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223
 CLEAN=/pscratch/sd/j/josephrb/fs4-t1-pilot-20261223/products   # the one folder pilot-clean deletes
 PS=/pscratch/sd/j/josephrb
@@ -56,11 +61,17 @@ T0R_SHA=51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a
 PILOT1=63735228           # erratum 7's pilot, which ran out of memory: its job is still in sacct's last 14 days
 CHAIN1="63796798 63796799 63796800"   # the first chain's jobs that started: prep, run_0, run_1
 RUN1=63796800             # its run job 1, which failed: one row crashed in an exit routine (KNOWN_ISSUES 176)
+CHAIN2="$CHAIN1 63818823 63818824 63818825 63818826"   # and the second submit's: run_1, run_2, run_3, the readout
+READ1=63818826            # its readout, which stopped before it computed anything (#2926)
 QN=60                     # fs4_t1_queue.sha256's files at the root (48 before erratum 8's 38 nodes)
 ARN=121                   # T1's at-risk scratch files (the copy receipt of 2026-12-22): 100 sigma, 21 stability
 # The GPU bind of T0 FULL (login_t0.sh SB) with each line's -N, -q, --time, name and dependency: on the command line
 # they override sbatch_fs4_t1.sh's #SBATCH --account=m3246 --constraint=cpu --qos=debug --nodes=8 --time=00:30:00.
 SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)
+# The readouts' threads. The readout requires two results bit for bit, and numpy's products can differ in the last bits with the
+# number of threads: its job and the check before it use the same single one (the director, 2026-12-24). A run job sets its own.
+ONE_THREAD=(OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1)
+TIE_S=660                 # the check ends itself after 600 s; this is the outer limit
 LANES=8                   # the job's T0_LANES: 8 lanes per node, one row per lane (erratum 6)
 FRE='^gpu(&a100)?$'       # Slurm's Features readback of -C gpu: "Features=gpu&a100" on Perlmutter (T0 receipts)
 # The shapes of errata 6 and 8, read back exactly: run jobs regular at RUN_TL (t1-go.txt's run_tl, 00:45:00 only, also
@@ -76,6 +87,8 @@ CAP_PREP=2.4; CAP_READ=0.1; CAP_RUN=6.0; CAP_RUN3=4.8; CAP_FB=3.0
 # pscratch NEED per set (LR's ruling 5): main 3 GiB / 12000 inodes, fallback 0.5 GiB / 1500. The pilot leaves records only; the fallback's
 # figures cover its 5 products while it runs.
 MAIN_NEED_B=3221225472; MAIN_NEED_I=12000; FB_NEED_B=536870912; FB_NEED_I=1500
+# one readout: its list, manifest (2.1 MB), report and logs, in at most 20 files and folders
+RD_NEED_B=104857600; RD_NEED_I=100
 # The deploy's NEED: its inode cap (a sparse clone, about 3,700; a full one is about 66,000) and 1.5 GiB (.git about 0.8).
 DEPLOY_NEED_B=1610612736; DEPLOY_CAP=3750
 # The limits are ABSOLUTE (the director, 2026-12-23): deploy, pilot and the main chain stay at or under 18.4 TiB and
@@ -86,8 +99,8 @@ stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
 echo "fs4-t1 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
 case "$MODE" in
-  deploy|queue|pilot|pilot-clean|aside) [ -z "$STEP$RUN_TL" ] || stop 2 "mode $MODE takes no STEP_LEFT and no RUN_TL" ;;
-  submit|submit-rest|submit-fallback)
+  deploy|queue|pilot|pilot-clean|aside|aside-readout) [ -z "$STEP$RUN_TL" ] || stop 2 "mode $MODE takes no STEP_LEFT and no RUN_TL" ;;
+  submit|submit-rest|submit-readout|submit-fallback)
     { [[ $STEP =~ ^[0-9]{1,2}(\.[0-9]{1,4})?$ ]] && awk -v s="$STEP" 'BEGIN { exit !(s > 0 && s <= 40) }'; } \
       || stop 2 "STEP_LEFT [$STEP] is not a decimal in (0, 40]"
     [ "$RUN_TL" = 00:45:00 ] || stop 2 "RUN_TL [$RUN_TL] is not 00:45:00" ;;
@@ -114,8 +127,9 @@ b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  nd-unfolding/s
 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  nd-unfolding/fs4_t1_entry.py
 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  nd-unfolding/fs4_t1_members.py
 1dc5543f8550016b7cef78baf739bc08d7ffa4ccea7bb0a17fceeb50e3c290ef  nd-unfolding/fs4_t1_queue.py
-72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  nd-unfolding/fs4t1_manifest.py
+3bfbfd9c260059e97387092f1eb7b6718659db88a31ddfb903c0a65b9d73cbfb  nd-unfolding/fs4t1_manifest.py
 53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b  nd-unfolding/fs4t1_readout.py
+070ad6087bc9a8fe91c2b3d37c1ca86e663f459e5c4d6413199f39996789561c  nd-unfolding/fs4t1_tie_check.py
 d9d7a017d2aac296232bb66682c741987982f4543250aa0fed79c679e8a83d52  nd-unfolding/sbatch_fs4_t1_pilot.sh
 e0125b29599fc003a2334d1e83e36cd97a546f5f4d258150ee87925eaee06420  nd-unfolding/fs4_t1_pilot.py
 e1260e8dec2d39cb4653a8b4b02a198d04ea103d548a2d90b5f003f0b8044c35  nd-unfolding/adopt_unified_5d.py
@@ -286,15 +300,16 @@ cancel_all() {   # cancel_all <why>: scancel every job this connect submitted, n
 }
 submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <afterok job id or -> <sbatch args...>: one sbatch, Slurm's
   # readback, and on any mismatch cancel_all (this job and every earlier one of this connect)
-  local jn=$1 qre=$2 nn=$3 tl=$4 dep=$5 out rc id q n t j i a f y src prc dre
+  local jn=$1 qre=$2 nn=$3 tl=$4 dep=$5 out rc id q n t j i a f y src prc dre thr=()
   shift 5
   # the sbatch and its readback are not split by a signal; timeout's -k 10 still ends us. PIPE too (infra-247's read,
   # F1): under ssh -T stdout is a pipe, and a client gone mid-chain would kill bash at its next echo, after a job is
   # queued and before its readback or cancel_all; ignored, the echo fails and the chain runs to its end or its cancel
   trap '' INT TERM HUP PIPE
+  case "$jn" in fs4t1_readout_*) thr=("${ONE_THREAD[@]}") ;; esac
   # every status is taken in an if (read5: nothing here depends on bash -e being off), and once a job id exists every
   # path either prints SUBMITTED after a full match or reaches cancel_all
-  if out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); then rc=0; else rc=$?; fi
+  if out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" ${thr[@]+"${thr[@]}"} sbatch "$@" 2>&1); then rc=0; else rc=$?; fi
   echo "$out"; echo "sbatch_rc=$rc"
   id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p')
   if [ -z "$id" ]; then   # sbatch may have made the job and printed no id (an rc!=0 timeout): squeue by name finds it
@@ -473,6 +488,19 @@ no_products() {   # no_products <run job>...: no row of them has a product or a 
     done <<< "$ps"
   done
   echo "products: none of the $n rows of run jobs $* has one"
+}
+tie_ok() {   # the readout's two exact comparisons, on this node with one thread (fs4t1_tie_check.py: the 100 sigma files, T0's 18
+  # closures and T0's two read/ files; nothing of T1). Both must be equal. Only lines of the check's own fixed forms are shown
+  local rc want form
+  /usr/bin/env -i HOME="$NHOME" PATH=/usr/bin:/bin "${ONE_THREAD[@]}" "$QBASH" --noprofile --norc -c 'source "$1/setup_salloc_env.sh" > /dev/null 2>&1 && cd "$1" && exec timeout -k 10 "$2" python3 -B nd-unfolding/fs4t1_tie_check.py --t0-manifest "$3/read/fs4-manifest-full.json" --t0-manifest-sha256 "$4" --t0-readout "$3/read/fs4-readout-full.json" --t0-readout-sha256 "$5" --repo .' \
+    _ "$D" "$TIE_S" "$T0OUT" "$T0M_SHA" "$T0R_SHA" > "$T/tie.out" 2> "$T/tie.err"
+  rc=$?
+  form='^((sigma|T0 closures): (equal \([0-9]+ values\)|not equal, [0-9]+ of [0-9]+ values differ, largest relative difference [0-9][.][0-9]e[-+][0-9]+)|check not made: .{1,200})$'
+  grep -E "$form" "$T/tie.out"
+  echo "tie_rc=$rc; lines not shown: stdout $(grep -vcE "$form" "$T/tie.out"), stderr $(awk 'END { print NR }' "$T/tie.err")"
+  want=$'sigma: equal (153 values)\nT0 closures: equal (36 values)'
+  [ "$rc" = 0 ] && [ "$(cat "$T/tie.out")" = "$want" ] || stop 7 "the two comparisons are not both equal here, or were not made: nothing is submitted, and this goes to the director"
+  echo "ties: both equal on $(hostname) with one thread"
 }
 JOB="$D/nd-unfolding/sbatch_fs4_t1.sh"
 PJOB="$D/nd-unfolding/sbatch_fs4_t1_pilot.sh"
@@ -654,6 +682,55 @@ submit-rest)
   none_queued
   run_tail 1 2 3
   echo "SUBMIT-REST-OK M=$M jobs=${SUBMITTED[*]}" ;;
+aside-readout)
+  bound_ok
+  [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"
+  queue_ok
+  none_queued
+  r1=$(awk -F'|' -v id="$READ1" '$1 == id { print $2 "|" $3 }' <<< "$sa") || stop 3 "could not read sacct's rows"
+  [ "$r1" = "fs4t1_readout_main|FAILED" ] || stop 3 "sacct shows job $READ1 as [$r1], not fs4t1_readout_main|FAILED"
+  for L in log-prep log-run-0 log-run-1 log-run-2 log-run-3; do log_done "$L"; done
+  [ ! -e "$ASIDE_R" ] && [ ! -L "$ASIDE_R" ] || stop 3 "$ASIDE_R exists: this step runs once"
+  for p in log-readout-main read; do
+    [ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] || stop 3 "$OUT/$p is not a folder of ours: nothing is moved"
+  done
+  # every entry below the two folders, hidden ones too, as "<type> <path>". tasks is the empty folder the job script makes in every log folder
+  got=$(set -o pipefail; cd "$OUT" && find log-readout-main read -mindepth 1 -printf '%y %p\n' | LC_ALL=C sort) || stop 3 "list the two folders"
+  [ "$got" = $'d log-readout-main/tasks\nf log-readout-main/READOUT\nf log-readout-main/env.log\nf log-readout-main/readout.log\nf read/fs4t1-manifest-main.json\nf read/products-main.tsv' ] \
+    || stop 3 "the two folders do not hold exactly the failed readout's five files and the empty folder tasks: nothing is moved. They hold (d folder, f file, l link): ${got//$'\n'/, }"
+  [ "$(cat "$OUT/log-readout-main/READOUT")" != 0 ] || stop 3 "the readout ended with 0: nothing is moved"
+  # Two renames, within one filesystem (os.rename never copies). The signals are ignored, so a lost connection can't stop it half-way.
+  trap '' INT TERM HUP PIPE
+  mkdir -m 700 -- "$ASIDE_R" || stop 5 "mkdir $ASIDE_R: nothing is moved"
+  moved=none
+  for p in log-readout-main read; do
+    i=$(stat -c %i -- "$OUT/$p") && "$NPY" -I -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$OUT/$p" "$ASIDE_R/$p" 2> /dev/null \
+      && [ ! -e "$OUT/$p" ] && [ "$(stat -c %i -- "$ASIDE_R/$p")" = "$i" ] \
+      || stop 5 "$p was not renamed; renamed before it: $moved. Do not start this step again: it goes to the director"
+    [ "$moved" = none ] && moved=$p || moved="$moved, $p"
+    echo "renamed: $OUT/$p -> $ASIDE_R/$p"
+  done
+  echo "$moved" > "$ASIDE_R/DONE" || stop 5 "both were renamed, but $ASIDE_R/DONE was not written"
+  echo "ASIDE-READOUT-OK M=$M from=$OUT to=$ASIDE_R; nothing deleted" ;;
+submit-readout)
+  bound_ok
+  [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"
+  queue_ok
+  for L in log-prep log-run-0 log-run-1 log-run-2 log-run-3; do log_done "$L"; done
+  [ -s "$ASIDE_R/DONE" ] || stop 4 "the failed readout is not set aside (no $ASIDE_R/DONE)"
+  for p in log-run-fallback log-readout-main log-readout-fallback read; do
+    [ ! -e "$OUT/$p" ] && [ ! -L "$OUT/$p" ] || stop 3 "$OUT/$p exists"
+  done
+  led=$(cd "$OUT/charge" && ls | tr '\n' ' ') || stop 4 "read the charge ledger"
+  [ "$led" = "$CHAIN2 " ] || stop 4 "the charge ledger holds [$led], not the two chains' $CHAIN2"
+  pins_ok "$T0OUT/read/fs4-manifest-full.json" "$T0M_SHA" "$T0OUT/read/fs4-readout-full.json" "$T0R_SHA"
+  atrisk_ok
+  quota_ok "$RD_NEED_B" "$RD_NEED_I" "${T1_LIM[@]}"
+  none_queued
+  tie_ok
+  submit fs4t1_readout_main "$DBG_QRE" 1 "$DBG_TL" - "${SB[@]}" -N 1 -q "$DBG_Q" --time="$DBG_TL" --job-name=fs4t1_readout_main \
+    --output="$OUT/%x_%j.out" "$JOB" readout "$D" "$M" "$OUT" "$CAP_READ" "$STEP" main "$T0OUT" "$T0M_SHA" "$T0R_SHA"
+  echo "SUBMIT-READOUT-OK M=$M jobs=${SUBMITTED[*]}" ;;
 submit-fallback)
   bound_ok
   [ -d "$OUT" ] && [ ! -L "$OUT" ] || stop 3 "no root $OUT"

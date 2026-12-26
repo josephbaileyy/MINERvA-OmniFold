@@ -1,0 +1,11 @@
+# on main 8105845690fb04c2fdb05fe03ad5a6e25e8a97a0 with this change, Python 3.11.14, numpy 1.26.4, one process, one thread, 2026-12-24
+# 3bfbfd9c260059e97387092f1eb7b6718659db88a31ddfb903c0a65b9d73cbfb  fs4t1_manifest.py
+# 53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b  fs4t1_readout.py
+# d2036aac9c66b325e730bebe06d7a94715ec22a0e13b980f03080dd31009c0d4  tests/test_fs4t1_readout.py
+# b89caa96e039e1a8ac1fc2af7de0f4c34fbc697b33ab2a6d1740e6203a4007c1  tests/test_fs4t1_whole_readout.py
+# 4d34137a367d2bb5967ab958df703a7291132a333b075d88587061fe50708491  tests/fs4t1_readout_mutation.py
+.....................................................................................................
+----------------------------------------------------------------------
+Ran 101 tests in 76.642s
+
+OK
