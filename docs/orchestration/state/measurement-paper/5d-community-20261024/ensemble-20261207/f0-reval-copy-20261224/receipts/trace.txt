@@ -1,0 +1,10 @@
+{"step": "load m5", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "loaded 12"}
+{"step": "load m6", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "loaded 8"}
+{"step": "load m7", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "loaded 8"}
+{"step": "load m4e", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "loaded 12"}
+{"step": "table step", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "grid 65856"}
+{"step": "input roots", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside"}
+{"step": "presubmit", "rc": 1, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "presubmit: REFUSED (2 tables, roster m5,m6,m7,m4e)"}
+{"step": "preflight", "rc": 2, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "STOP: [Errno 2] No such file or directory: '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/2p2h_0_bkgw.npy'"}
+{"step": "test_ensemble_data DataTests", "rc": 0, "ok": true, "looked for, in git, not in the copy": [], "folder listed, part of it not in the copy": [], "last line": "OK"}
+PASS at c265f450e2e140e4c8a297826eff00ba73b63709: 9 steps, 0 with a finding
