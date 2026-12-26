@@ -161,6 +161,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
         "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
+    # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
+    "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
+        "The small proton run (login route, one debug job)",
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
@@ -195,6 +198,9 @@ EXCLUDED = {
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
         "run on omni-fleet: 75 tests OK at cf540e39 and 96 of 96 mutants killed (tests-out.txt, "
         "mutants-produce-out.txt)", "tier3-design", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/tests/test_pn_read.py": (
+        "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
+        "(22 tests OK, 2026-12-24), as do 38 planted faults, all caught (mutants.txt)", "fs4-readout", "2027-01-31"),
 }
 
 # Rough seconds of the slow suites on a hosted runner (medians of 30 logs, 22 to 24 December 2026), only to make the
