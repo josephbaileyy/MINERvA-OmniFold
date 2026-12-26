@@ -16,13 +16,15 @@ The rules of the tests are in their declaration, sha256 `89884156b7b750d6241990b
 | File | What it is |
 |---|---|
 | `submit_head.sh`, `submit_tail.sh` | the first job's login step, by hand: queue, balance and scratch limits; the clone; six test files with the job's Python; the manifest and two queues; one held job, checked, then released |
-| `submit_rest.in.sh` | the later jobs' login step, by hand: the same limits; the first job's folder, clone and records; the networks' queue; one held job |
+| `submit_rest.in.sh` | the later jobs' login step, by hand: the same limits; the first job's folder, clone and records; the networks' queue; the job script; one held job |
 | `fetch_remote.sh` | the read-only fetch for each of the three jobs: logs, times, checksums, sizes. It opens no product |
 | `run_tests.py` | the missed-event test's, unchanged: shows each failed test with its error |
 | `files.txt`, `inputs.txt`, `fence.txt` | the 58 files of the clone; the six inputs; job names that must not be queued or running |
 | `mk_loop.py` | writes `code.sha256`, `submit_remote.sh`, `submit_rest.sh`, `connect_loop_first.sh` and `connect_loop_rest.sh` |
 
 - **`C` in `submit_head.sh` is the first of #2943's commits of 25 December,** with the code of #2936 and the exception in control 5 (`../README.md`). It reaches main when #2943 is merged. If `C` or the tests change, `submit_tail.sh` needs their numbers; `test_the_constants` compares all six numbers with commit `C`.
+- **The later jobs run a newer job script than the first one.** If a run fails and none is left to start, `C`'s script leaves at once, and Slurm kills the runs still going. review found it on 26 December, before the first submit; it can cost running time, not give a wrong result, so the first job went as signed. The later jobs' login step sends the corrected `sbatch_lp.sh` along as `job-trees.sh` or `job-nets.sh`; all other code stays the clone's at `C`. `mk_loop.py` pins its sha256.
+- **The later jobs' launcher refuses** if `/home/agent/director-tools/hub/NERSC-STOP` exists. The first job's doesn't look for it.
 - **The old cluster file** isn't in `inputs.txt`. Only test D needs it. The login step prints its size, or that it is missing, and goes on. The job checks its sha256, and without it only test D stops.
 - **Scratch, upper limits for each job.** The first submit asks for the room of all three, each later one for the last two together. The first job's sizes must confirm the figures.
 

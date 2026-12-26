@@ -301,13 +301,15 @@ class Rest(Base):
             c = self.calls()
             self.assertEqual((len(c), c[1]), (2, "release 777"))
             for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "--exclusive", "-q regular", f"-t {LIMIT[m]}", f"-J loop_{m}", f"--chdir {self.pw} ",
-                      f"{self.w}/{LP}/sbatch_lp.sh {m} {self.w} {self.fake_c} {self.out}"):
+                      f"{self.pw}/job-{m}.sh {m} {self.w} {self.fake_c} {self.out}"):
                 self.assertIn(x, c[0])
             self.assertIn(f"777|loop_{m}|PENDING\nSUBMITTED job=777 PW={self.pw}\n", r.stdout)
             self.assertEqual((self.pw / f"job-{m}.jobid").read_text(), "777\n")
             self.assertIn(f"runs={ {'trees': 61, 'nets': 16}[m]} training seeds=3\n", r.stdout)
         # the real job script takes both calls: name, limit, fence, the first job's records and the queue's length pass; it refuses at the made-up stage record
-        job = (self.w / LP / "sbatch_lp.sh").read_text()
+        job = (self.pw / "job-trees.sh").read_text()  # sent along: newer than the clone's
+        self.assertEqual([(self.pw / f"job-{m}.sh").read_bytes() for m in LIMIT], [(PKG.parents[6] / LP / "sbatch_lp.sh").read_bytes()] * 2)
+        self.assertNotEqual(job, (self.w / LP / "sbatch_lp.sh").read_text())
         (self.log / "DONE").write_text(json.dumps({"controls_pass": True, "declaration_sha256": re.search(r"\nDECL=(\S+)", job).group(1)}))
         for m in LIMIT:
             j = self.sh(job, m, str(self.w), self.fake_c, str(self.out), LP_SMOKE="1", PYTHONDONTWRITEBYTECODE="1")
@@ -343,6 +345,17 @@ class Rest(Base):
         self.stops("trees", "a cov2d job is unended", SA="9|cov2d_a|RUNNING\n")
         self.stops("trees", "iris: 1.5 node-h is above half", USED="10098")
         self.stops("nets", "iris: 2 node-h is above half", USED="10097")
+
+    def test_the_job_script_that_is_sent(self):
+        """Of an earlier submit that stopped after writing it, the file is there already; another one stops the submit."""
+        js = self.pw / "job-nets.sh"
+        js.write_text("x\n")
+        self.stops("nets", f"{js} is not the reviewed job script", writes=True)
+        self.assertEqual(js.read_text(), "x\n")
+        js.write_bytes((PKG.parents[6] / LP / "sbatch_lp.sh").read_bytes())
+        self.reset()
+        r = self.submit("nets")
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-800:])
 
     def test_the_first_jobs_folder(self):
         def broken(m, why, path, text=None):
@@ -452,6 +465,8 @@ class Launchers(unittest.TestCase):
         for k, v in {"SSH": "bin/ssh", "LOCK": "lock", "OUTROOT": "out", "SNAPROOT": "snap", "PP_MID": "mid", "PP_PSU": "psu"}.items():
             t, n = re.subn(rf"\n{k}=/\S+\n", f"\n{k}={self.d}/{v}\n", t)
             self.assertEqual(n, 1, k)
+        t, n = re.subn(r"\nSTOPFILE=/\S+\n", f"\nSTOPFILE={self.d}/stop\n", t)
+        self.assertEqual(n, name == "connect_loop_rest.sh")
         self.assertEqual(t.count("bad=$(safe_dir "), 2)  # it refuses /tmp, where this test lives
         (self.q / name).write_text(t.replace("bad=$(safe_dir ", "bad=$(true "))
         return self.q / name
@@ -488,7 +503,12 @@ class Launchers(unittest.TestCase):
         self.assertIn("not a loop139 PW name", self.call(first, "fetch", "loop139-x; ls").stdout)
         self.assertIn("not a loop139 PW name", self.call(rest, "submit", "loop139-x; ls", "nets").stdout)
         self.assertIn("the job is trees or nets", self.call(rest, "submit", GOOD, "first").stdout)
+        (self.d / "stop").touch()
+        for s in ("submit", "fetch"):
+            self.assertIn(f"REFUSED: {self.d}/stop exists", self.call(rest, s, GOOD, "nets").stdout)
         self.assertFalse((self.d / "connects").exists())
+        both = [(PKG / n).read_text().splitlines() for n in ("connect_loop_rest.sh", "../copy-home/connect_loop_copy.sh")]
+        self.assertEqual([[x for x in t if "STOPFILE" in x] for t in both], [[MK.STOPFILE, MK.STOPCHECK]] * 2)
 
 
 if __name__ == "__main__":

@@ -17,8 +17,9 @@
 #          or memory error. Finished runs stay; the first log is kept as log-<mode>-first with whatever the unfinished runs
 #          left. A job that stopped at a check, also one inside a run, is not repeated.
 # A wrong pin, mode, name, limit, fence, manifest, queue, torch folder or number of files refuses (exit 2) before anything is
-# written. A refused gate or a failed task exits 255, so xargs starts nothing further. Writes only under <OUT>. Nothing printed
-# or logged here is a bias, a gain or a spread.
+# written. After a refused gate or a failed run nothing further starts ($L/ABORT), and the job waits for the runs still going:
+# with exit 255, xargs would leave at once and Slurm would kill them. Writes only under <OUT>. Nothing printed or logged here is
+# a bias, a gain or a spread.
 set -o pipefail   # NOT set -u
 MODE="${1:?first|trees|nets}"; D="${2:?deploy}"; PIN="${3:?pin}"; OUT="${4:?out}"; REPEAT="${5:-}"
 DECL=89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2
@@ -169,13 +170,14 @@ Q="$OUT/queues/$MODE.tsv"
 export D OUT Q L T0 LIMIT_H MODE TIME_BIN PY TORCH
 xargs -P "$LANES_MAX" -I{} bash -c '
     id="$1"
+    [ ! -e "$L/ABORT" ] || exit 0
     python3 "$PY" gate --run-dir "$OUT" --task "$id" --job "$MODE" --t0 "$T0" --limit-h "$LIMIT_H"
     g=$?
     [ "$g" -eq 4 ] && exit 0
-    [ "$g" -eq 0 ] || exit 255
+    [ "$g" -eq 0 ] || { echo "$id: the gate said $g" >> "$L/ABORT"; exit 1; }
     cols=(); while IFS= read -r x; do cols+=("$x"); done < <(awk -F "\t" -v id="$id" \
         '"'"'$1 == id { for (i = 1; i <= NF; i++) print $i }'"'"' "$Q")
-    [ "${#cols[@]}" -gt 4 ] || exit 255
+    [ "${#cols[@]}" -gt 4 ] || { echo "$id: not in the queue" >> "$L/ABORT"; exit 1; }
     case "$id" in   # torch is on the path of the networks alone
         lp_net*) export PYTHONPATH="$TORCH${PYTHONPATH:+:$PYTHONPATH}" MKL_DYNAMIC=FALSE ;;
     esac
@@ -184,7 +186,8 @@ xargs -P "$LANES_MAX" -I{} bash -c '
     r=$?
     if [ "$r" -ne 0 ]; then   # 75 or a signal is technical; anything else is a check, or a fault in the code
         [ "$r" -eq 75 ] || [ "$r" -ge 128 ] || echo "run $id stopped at a check or a fault in the code (rc=$r)" >> "$L/STOP"
-        exit 255
+        echo "$id: rc=$r" >> "$L/ABORT"
+        exit 1
     fi
     python3 -c "import time; print(time.time())" > "$L/$id.end.tmp" && mv "$L/$id.end.tmp" "$L/$id.end"' _ {} < "$L/todo.txt"
 rc=$?
@@ -194,7 +197,7 @@ probe sums --job "$MODE" || { echo "sums" > "$L/FAILED"; exit 1; }
 n_todo=$(grep -c . "$L/todo.txt"); n_end=0
 while IFS= read -r id; do [ -e "$L/$id.end" ] && n_end=$((n_end + 1)); done < "$L/todo.txt"
 if [ "$rc" -ne 0 ] || [ "$n_end" -ne "$n_todo" ]; then
-    echo "rc=$rc ended=$n_end of $n_todo" > "$L/FAILED"; echo "[lp] STOP: $n_end of $n_todo tasks ended (rc=$rc)" >&2; exit 1
+    echo "rc=$rc ended=$n_end of $n_todo; first: $(head -n 1 "$L/ABORT" 2>/dev/null)" > "$L/FAILED"; echo "[lp] STOP: $n_end of $n_todo tasks ended (rc=$rc)" >&2; exit 1
 fi
 probe controls --job "$MODE" > "$L/controls.log" 2>&1
 cc=$?

@@ -27,6 +27,7 @@ PERL=/usr/bin/perl
 STAT=/usr/bin/stat
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
+STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
 REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
@@ -96,7 +97,7 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_rest.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=e2f5b050702f81826ea62c496ad35da4189650e130df221f56e7263c5fbed51e
+SL_SHA=edad10101650f65d905d45ecbc5ea271a6be6cca0989f9a0ee824abc0df93324
 SF_SHA=20db5541071e29ef0bcd7014c1780e24456be8cd65a36a19bee445917c87b48d
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
@@ -112,6 +113,7 @@ esac
 [[ "$PWN" =~ ^loop139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a loop139 PW name"; exit 2; }
 [[ "$JOBM" =~ ^(trees|nets)$ ]] || { echo "REFUSED: the job is trees or nets"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
+[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }

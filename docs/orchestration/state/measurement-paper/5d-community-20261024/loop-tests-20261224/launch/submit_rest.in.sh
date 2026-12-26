@@ -4,8 +4,8 @@
 # It works in the first job's folder PW and its clone; it makes no clone and no new folder.
 # In order, all before the first write: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room; the first job's
 # folder, clone, lists and records, that its own submit got past the test files, and that the job ended well. Then the job's own Python; for the
-# networks their queue, with the number of training seeds that the first job's times allow; ONE held job (one CPU node),
-# read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
+# networks their queue, with the number of training seeds that the first job's times allow; the job script, sent along; ONE held job (one CPU
+# node), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
 # product is opened here. Derived from the missed-event test's launch-rest/submit_remote.sh.
 P=/pscratch/sd/j/josephrb
 C=@C@         # the clone's commit, as in the first job
@@ -98,11 +98,17 @@ lim=$(lp limit "$M") && [ "0$lim" = "$TL" ] || nopy limit "lp_probe.py's limit i
 [ "$M" = trees ] || [ -e "$OUT/queues/nets.tsv" ] || lp tasks --run-dir "$OUT" --job nets || nopy tasks "the networks' queue"
 [ "$(grep -vc '^#' "$OUT/queues/$M.tsv")" = "$runs" ] || stop "the $M queue is not $runs runs"
 echo "runs=$runs training seeds=$seeds"; ( cd "$OUT" && sha256sum "queues/$M.tsv" rates.json ) || stop "the run folder's files"
+# The job script is sent along and checked; all other code is the clone's at C. C's own job script leaves at once if a run fails and none is left
+# to start, and Slurm then kills the runs still going. After an earlier submit that stopped, the file is there already.
+JS=$PW/job-$M.sh
+[ -e "$JS" ] || ( set -C; cat > "$JS" ) <<'@@END-OF-SENT-FILE@@' || stop "write $JS"
+@JOB@@@END-OF-SENT-FILE@@
+is "$JS" @JOB_SHA@ || stop "$JS is not the reviewed job script"
 clean "before the submission"
 fenced
 SENT=1
 b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/nd-unfolding/loop_tests/sbatch_lp.sh" "$M" "$W" "$C" "$OUT") \
+      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$JS" "$M" "$W" "$C" "$OUT") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b
