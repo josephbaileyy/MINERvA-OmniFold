@@ -24,6 +24,8 @@
 \newcommand\recearlierlabel[3]{\@ifundefined{r@#1}{\global\@namedef{r@#1}{{#2\nobreakspace(earlier draft)}{#3}{}{}{}}}{}}
 \makeatother
 \AtBeginDocument{\input{records_earlier_labels}}
+% 2026-12-24 (Sec. 4 reordered): in the note, sec:coverage-tunes now stands on the coverage of the sixteen cells (Sec. 4.1). The records, much of them verbatim, cite it for the coverage test of the separate 2D unfolding, which is now in the appendix. So here it resolves to that appendix, and no quotation changes.
+\makeatletter\AtBeginDocument{\@ifundefined{r@app:closure-checks}{}{\global\expandafter\let\csname r@sec:coverage-tunes\expandafter\endcsname\csname r@app:closure-checks\endcsname}}\makeatother
 
 \hypersetup{
     colorlinks=true,

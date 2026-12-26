@@ -64,7 +64,7 @@ OURS_OVER_REF7_FLUX = 6.2433433768512 / 6.32
 # passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
 # (tier3-design's final words of 2026-12-23, after the pseudo-experiments of PR 2757)
 CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of our result's uncertainty and by more than three standard errors. Our result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
-           "vp-PASSAGE-summed-closure": r"We have not tested closure or coverage of the hadronic spectra summed from the five-observable result. For the muon cross section summed from it, we ran 300 pseudo-experiments with the \SI{135}{MeV} version at each of two GENIE tunes that the analysis does not use, all with one simulated sample. In 2 of the 198 bins tested ($p_T$ $0.25$--$0.33$ with $p_\parallel$ $6$--$7~\mathrm{GeV}/c$, and $p_T$ $2.5$--$4.5$ with $p_\parallel$ $40$--$60~\mathrm{GeV}/c$), the error bars are too small: at one of the tunes they cover the truth less often than our error model predicts, in the worst case in $55\%$ of the pseudo-experiments. The joint region of all 205 bins covers the truth in none of the pseudo-experiments at either tune, so the covariance gives no calibrated joint significance."}
+           "vp-PASSAGE-summed-closure": r"Section~\ref{sec:hadronic-coverage} gives the coverage of the hadronic spectra. For the muon cross section summed from the five-observable result, we ran 300 pseudo-experiments with the \SI{135}{MeV} version at each of two GENIE tunes that the analysis does not use, all with one simulated sample. The covariance that we tested has no scaling (Sec.~\ref{sec:uq-summed-scaling}), whose size comes from these same pseudo-experiments, and no terms for the energy response and the run periods, which they do not vary. In 2 of the 198 bins tested, on our own $p_T$ edges ($p_T$ $0.25$--$0.33$ with $p_\parallel$ $6$--$7~\mathrm{GeV}/c$, and $p_T$ $2.5$--$4.5$ with $p_\parallel$ $40$--$60~\mathrm{GeV}/c$), the error bars are too small: at one of the tunes they cover the truth less often than our error model predicts, in the worst case in $55\%$ of the pseudo-experiments. The joint region of all 205 bins covers the truth in none of the pseudo-experiments at either tune, so the covariance gives no calibrated joint significance."}
 
 
 # version 1 (135 MeV): bins where the summed result and the separate 2D one differ by more than MINERvA's uncertainty. Recomputed on 2026-12-23
@@ -197,7 +197,7 @@ def agreement_passage(agr: dict) -> str:
     head = "Our result "
     nums = rf"The integrals differ by ${i}\%$ (limit $0.5\%$), ${n1}$ of the 205 bins {'differs' if n1 == 1 else 'differ'} by more than our result's uncertainty (limit 10), "
     if agr["agree"]:
-        return (head + "differs from the separate 2D unfolding by less than the limits we set in advance. " + nums + "and none by more than twice it. "
+        return (head + "differs from the separate 2D unfolding by no more than the limits we set in advance. " + nums + "and none by more than twice it. "
                 "This uncertainty includes the flux and normalization, which the two unfoldings share, so these limits are easier to meet than limits on the "
                 "independent parts alone. We set them before computing this result, but after seeing how the two compared in the "
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
@@ -830,7 +830,7 @@ def self_test() -> int:
             "so we do not say where in hadronic mass it lies.", "vp-w-range-max": r"W<1.1~\mathrm{GeV}"}
     for k, x in want.items():
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
-    say("by less than the limits we set in advance" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
+    say("by no more than the limits we set in advance" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
             "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
     far = made_up()
@@ -899,7 +899,7 @@ def self_test() -> int:
     x = values(*made_up())
     say("vp-int-ratio-fluxcorr" not in values(*made_up(), flux_ratio=None), "no flux ratio: no key")
     say(f"{100 * (1 - OURS_OVER_REF7_FLUX):.1f}" == "1.2" and x["vp-int-ratio-fluxcorr"] == "0.998", "our flux is 1.2% below Ref. [7]'s, as the note says")
-    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("We have not tested closure or coverage of the hadronic spectra"), "the two set passages")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("Section~\\ref{sec:hadronic-coverage} gives the coverage of the hadronic spectra."), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
     t = z["vp-PASSAGE-2p2h"]

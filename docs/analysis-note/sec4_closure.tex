@@ -1,64 +1,61 @@
 \section{Closure tests}
 \label{sec:closure-tests}
 
-We unfold simulated data, for which the truth is known, to test recovery and coverage. Recovery measures how closely the unfolded cross section follows the truth. Coverage measures how often the joint uncertainty region contains the truth in repeated pseudo-experiments. Good recovery does not guarantee coverage: biases that are small in every bin but follow a common pattern can move the whole joint region away from the truth.
+We use pseudo-experiments, simulated measurements with known truth, to test both recovery and coverage. Recovery asks how close the unfolded central value is to the truth. Coverage asks whether the uncertainties we assign to that value contain the truth as often as expected. We find that the unfolded cross section can be close to the truth in individual bins yet have poor joint coverage, partly because small biases across bins combine to shift the joint uncertainty region away from the truth.
 
-The sixteen cells recover the prior, MINERvA Tune~v1. For the other truths that we tested, their bias stays within our criteria, except for GiBUU and, with one of two covariances, a change in $q_3$. Coverage fails at both GENIE v3 tunes that the analysis does not use (the held-out tunes). The joint region never contains the truth for the muon cross section, whether we unfold the muon momenta alone or sum the five-observable result, and too rarely for the sixteen cells.
+We first test whether the unfolding recovers its own prior, MINERvA Tune~v1. We then test how well it recovers departures from the prior by reweighting simulated events, either to introduce a feature in a particular observable or to reproduce the cross section of another generator in each fine bin. To test coverage, we use two GENIE v3 tunes held out of the analysis (Sec.~\ref{sec:particle-level-simulations}).
 
-To change the truth, we reweight simulated events, either to add a feature to the prior in a chosen variable (an injected feature) or to reproduce another generator's cross section in each fine bin. For coverage, the truth is one of the two held-out tunes (Sec.~\ref{sec:particle-level-simulations}).
+The sixteen cells recover the prior. For the other truths that we tested, their bias stays within our criteria, except for GiBUU and, with one of two covariances, a change in $q_3$. Coverage fails at both held-out tunes. The joint region never contains the truth for the muon cross section, whether we unfold the muon momenta alone or sum the five-observable result, and too rarely for the sixteen cells. In the hadronic spectra, tested on an earlier version, it never contains the truth for $(E_{\mathrm{avail}},q_3)$ and $(E_{\mathrm{avail}},W)$ and does so too rarely for $q_3$, while we found no shortfall for $E_{\mathrm{avail}}$ alone and $W$ alone (Sec.~\ref{sec:hadronic-coverage}).
 
 The reported analysis subtracts the charged-pion mass, \SI{139.57}{MeV}, in the true available energy. Of the tests with hadronic observables in this section, two do the same: the sixteen cells with the prior as the truth, and the feature injected in $W$ (Sec.~\ref{sec:higher-dimensional-closure}). The others, including those of the summed muon cross section, used an earlier version that subtracted \SI{135}{MeV} (the \SI{135}{MeV} version), and its covariance where they needed one. We have not repeated them. In the prior, the change of mass alters the bins of the hadronic spectra by at most about $5\%$, or about $0.4$ times their uncertainty. For these spectra, we therefore expect errors of similar size in the reported version. We have checked this only with the feature injected in $W$: at both masses, it leaves the same residual in the $W$ spectrum within the spread between seeds.
 
-\subsection{Muon cross section}
-\label{sec:muon-cross-section-validation}
-\label{sec:validation}
-
-These tests unfold the two muon momenta alone. The first two use simulated signal without background, for which the \estPurity{} and the separate 2D unfolding are the same method (Sec.~\ref{sec:estimator-uses}). A Gaussian feature injected in $p_T$ changes the cross section by $17.2\%$ (root mean square) in the bins where it is largest, and the residual there is $1.69\%$. For a smooth tilt in $p_\parallel$, the median absolute residual across the bins is $0.013\%$.
-
-Recovery is weaker for a change that the classifiers cannot see. They take the muon momenta as inputs, but not the reconstruction error $\Delta p_T=p_T^{\mathrm{reco}}-p_T^{\mathrm{true}}$. As we reweight reconstructed events more strongly by $\Delta p_T$ at fixed truth, the median absolute residual across the bins grows from $0.57\%$ to $3.43\%$. We have not made this test with 2D binned IBU.
-
-\phantomsection\label{sec:coverage-tunes} We tested coverage with the separate 2D unfolding, which we compare with the five-observable result in Sec.~\ref{sec:results-xsec}. At each held-out tune, its joint region contains the truth in none of the \lrval{cov2d-ntoys} pseudo-experiments, so its coverage is unvalidated. The cause is bias rather than errors that are too small. Small biases line up across the bins, and the mean offset from the truth alone gives $\chi^2/\mathrm{ndf}$ of \fvval{t2a-bias-ndf-ar23} and \fvval{t2a-bias-ndf-g18}.
-
-To compare with 2D binned IBU, we score both methods once more, without the starting-shape term in their covariances, because we have not derived this term for IBU. Both fail at both tunes: fewer joint regions contain the truth than the minimum that we set in advance for each method. The shortfall is therefore not specific to OmniFold under this test, but the test cannot rank the two methods. This IBU is our own unfolding, not MINERvA's published result, and the rest of its covariance is built the same way. Neither covariance has a run-period term, and for both methods the pseudo-experiments keep the unfolding simulation fixed.
-
-\subsection{Hadronic observables}
-\label{sec:higher-dimensional-closure}
-\label{sec:closure-map}
-\label{sec:val-fiveaxis}
-\label{sec:3d-closure}
-
-A spectrum sums over the other observables, which can hide errors in single joint cells. We tested both with the \estPurity{}, on simulated signal without background and with smooth injected features.
-
-The spectra are recovered. The residuals are $1.84\%$ for available energy in 3D and at most $1.1\%$ for momentum transfer in 4D. For both, we set no limit in advance. For $W$ in 5D, tested at \SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to 0.180, and the same test at \SI{135}{MeV} gave 0.180. In the peak bin, $W$ from 1.1 to $1.4~\mathrm{GeV}$, the injection raised the spectrum by $23\%$. The unfolded spectrum stays $4.1\%$ below the truth there, with $4.6\%$ allowed, and the bins on either side are $3.1\%$ and $2.6\%$ too high.
-
-Single joint cells can be further off. In the same $W$ bin, the $(E_{\mathrm{avail}},W)$ cells stay $2.2\%$ to $9.2\%$ low, and up to $9.4\%$ with other seeds. We set no limit for them. We have not made this test with binned IBU.
-
-\subsection{Five-observable cross section}
+\subsection{Closure of the five-dimensional measurement}
 \label{sec:5d}
 
-\phantomsection\label{sec:val-negweight} \textbf{The prior as the truth.} The sixteen cells of the reported version, at \SI{139.57}{MeV}, meet the closure criterion (no mean residual beyond 3.6 standard errors) with the negative-weight background subtraction. The largest mean residual is $0.09\%$, at 2.9 standard errors.
+\phantomsection\label{sec:val-negweight} \textbf{The prior as the truth.} We first test whether the five-dimensional unfolding can recover the MINERvA Tune~v1 prediction when we use the same model to generate the simulated data. We apply the same background subtraction and unfolding procedure used for the measurement. Across the sixteen reporting cells, the largest mean difference between the unfolded cross section and the truth is $0.09\%$ (Appendix~\ref{app:closure-checks}).
 
-\phantomsection\label{sec:val-departure}\label{sec:higher-dimensional-prior}\label{sec:fived16-fd}\label{sec:fived16-prr} \textbf{Other truths.} We flag a bias when the $\chi^2$ probability falls below $\fvval{trig-p}$ or any cell has $|z|>\fvval{trig-z}$. Two of the truths are flagged.
+\phantomsection\label{sec:val-departure}\label{sec:higher-dimensional-prior}\label{sec:fived16-fd}\label{sec:fived16-prr} \textbf{Other truths.} We next test how well the unfolding recovers the truth when it differs from MINERvA Tune~v1. We use ten such truths. Four have the cross section of NuWro, GiBUU, or GENIE with or without MEC in each fine bin, five change the prior by the ratio of one of these generators to GENIE without MEC in one to five observables, and one tilts the momentum transfer. They rest on few models, so they do not span all plausible differences between simulation and data. We flag a bias when the $\chi^2$ probability falls below $\fvval{trig-p}$ or any cell has $|z|>\fvval{trig-z}$. Two of the ten are flagged.
 \begin{itemize}
 \item The \emph{GiBUU hybrid} has GiBUU's cross section in each fine bin and the prior's events inside the bins. R02 and R06 exceed the limit on $|z|$. Both have low $p_T$, high available energy, low momentum transfer, and low mass.
 \item The \emph{$q_3$ tilt} changes the momentum transfer at fixed $(E_{\mathrm{avail}},W)$. It is flagged only with the uninflated covariance, the one before we enlarged it to match the spread of pseudo-experiments.
 \end{itemize}
-In both tests, the unfolded result matches the simulated detector-level data but recovers only part of the change from the prior to the truth. The missing fraction, $\rho$, is \fvval{prr-rho-e-gibuu} for GiBUU and \fvval{prr-rho-e-q3} for the tilt. On the real data, the five-observable result does not match the measured counts, neither for the muons (Sec.~\ref{sec:results-refold}) nor in the sixteen cells (Sec.~\ref{sec:sixteen-cell-refold}).
+In both tests, the unfolded result matches the simulated detector-level data but recovers only part of the change from the prior to the truth. Along the direction of this change, it misses a fraction of \fvval{prr-rho-e-gibuu} for GiBUU and \fvval{prr-rho-e-q3} for the tilt (Sec.~\ref{sec:method-dependence}). On the real data, the five-observable result does not match the measured counts, neither for the muons (Sec.~\ref{sec:results-refold}) nor in the sixteen cells (Sec.~\ref{sec:sixteen-cell-refold}).
 
-\phantomsection\label{sec:gbdt-model-dependence} To find where the rest is lost, we replaced one step of the unfolding at a time with the true weights, which are known only in simulation. For GiBUU, this points to the weights given to events that fail the selection. For the tilt, it points to the second classifier, which learns the event weights at truth level. No change that we tested in the inputs, classifier capacity, training statistics, or iterations removes either loss.
-
-\phantomsection\label{sec:fived16-ibu}\label{sec:3d-classifier} \textbf{Binned IBU.} In the same two tests, OmniFold moves too little from the prior toward the truth. 5D binned IBU, with only two true bins in each observable, moves too far. With IBU, the tilt is no longer flagged, but GiBUU still is, and so are other truths that OmniFold passes. On the real data, the two sixteen-cell results of the \SI{135}{MeV} version differ by more than their shared variations explain, with $T=\lrval{rg1-T}$ against a \fpeval{100*\lrval{rg1-lev1}}th null percentile of \lrval{rg1-bar1}. The reported covariance does not include this dependence on the algorithm, and we have not repeated the comparison at \SI{139.57}{MeV}.
-
-\phantomsection\label{sec:closure-interval-diagnostics}\label{sec:sixteen-cell-closure-tunes} \textbf{Coverage of the sixteen cells.} At the held-out tunes, the joint regions built from the \SI{135}{MeV} version's uninflated covariance contain the truth in only \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} pseudo-experiments. As for the muons, bias is part of the cause: inflating the covariance to match the spread of the pseudo-experiments leaves the mean offset clearly nonzero at both tunes. We have not tested the coverage of 5D binned IBU in these cells.
+\phantomsection\label{sec:closure-interval-diagnostics}\label{sec:coverage-tunes}\label{sec:sixteen-cell-closure-tunes} \textbf{Coverage of the sixteen cells.} At the held-out tunes, the joint regions built from the \SI{135}{MeV} version's uninflated covariance contain the truth in only \fvval{ll5d-njoint-min} to \fvval{ll5d-njoint-max} of \fvval{ll5d-ntoys} pseudo-experiments. Bias is part of the cause: inflating the covariance to match the spread of the pseudo-experiments leaves the mean offset clearly nonzero at both tunes. We have not tested the coverage of 5D binned IBU in these cells.
 % absence-ok: our own scope statement; tier3-design confirmed it on 24 December 2026 when comparing #2859 ("the sixteen cells' coverage hasn't been tested with 5D binned IBU")
 
 We also tried a bias term, fit to the closure biases with the prior, GENIE with MEC, NuWro and the GiBUU hybrid as the truth. The mean offsets at the held-out tunes lie far outside the spread of this term, so we leave it out. That comparison is descriptive and not a coverage test. The central values therefore support comparisons with models, within the limits that Sec.~\ref{sec:sixteen-cell-refold} gives, but a fit that relies on the covariance would first need a covariance that covers these offsets.
 % "clearly nonzero" and "bias is part of the cause": the replaced paragraph, kept verbatim in records_r12_sec4.tex, names the readout and says the uninflated regions are too small for both reasons, scatter and offset. check_sec4_receipts.py binds the sentence.
 % The bias-term sentence (accuracy correction, DIR-RULING-NOTE-ACCURACY-STANDING-OK-1219): the bias term is the 5D bias block C_b^5D, fit to nominal and the three C_model vertex truths A7_genie_mec, A7_nuwro and A7_gibuu (B5D-DECLARATION.md:83-84). Its comparison with both held-out (F1) tunes is descriptive, not a coverage statement: docs/orchestration/state/ben-b-20261124/blocks5d-20261124/RECEIPT.md:46 and :53-55 ("lie far outside it"). Joseph's wording authority: DECISION-20261125-joseph-v1-scope-option-i-weights-hydrogen.md:38-40. A7_gibuu is the GiBUU hybrid truth: records_noteapp_supplementary.tex:240. REGRADE-VF does not make this comparison.
 
-\subsection{Spectra summed from the five observables}
+\subsection{Closure of the projected cross sections}
 \label{sec:summed-closure}
 
-\fvval{vp-PASSAGE-summed-closure} 2D binned IBU on the muon momenta fails a similar joint test (Sec.~\ref{sec:muon-cross-section-validation}).
+We obtain each spectrum by summing the five-observable result over the other observables. For the muon cross section, which we compare with Ref.~\cite{MINERvA:2021owq}, these are $E_{\mathrm{avail}}$, $q_3$ and $W$. The tests of the sixteen cells do not show how well these sums are recovered or covered, so we test them separately.
+
+\fvval{vp-PASSAGE-summed-closure}
 % [v2 choice, PASSAGE-summed-closure; NOTE-2D-WORDING.md sec. 2] no closure files: 'We have not tested closure or coverage of the spectra summed from the five-observable result.'
 % [v2 choice] closure files: 'For the spectra summed from the five-observable result, pseudo-experiments run on the \SI{135}{MeV} version of this analysis give a mean bias of at most $[...]\%$ at nominal truth and $[...]\%$ at the other truths tested. We have not tested their coverage.'
+
+\subsection{Sensitivity to injected features and detector resolution}
+\label{sec:higher-dimensional-closure}
+\label{sec:closure-map}
+\label{sec:val-fiveaxis}
+\label{sec:3d-closure}
+
+We next test how well the unfolding recovers a feature that we add to the simulated truth. A spectrum sums over the other observables, which can hide errors in single joint cells, so we test both. We use the \estPurity{} on simulated signal without background.
+
+The spectra are recovered. The residuals are $1.84\%$ for available energy in 3D and at most $1.1\%$ for momentum transfer in 4D. For both, we set no limit in advance. For $W$ in 5D, tested at \SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to 0.180, and the same test at \SI{135}{MeV} gave 0.180. In the peak bin, $W$ from 1.1 to $1.4~\mathrm{GeV}$, the injection raised the spectrum by $23\%$. The unfolded spectrum stays $4.1\%$ below the truth there, with $4.6\%$ allowed, and the bins on either side are $3.1\%$ and $2.6\%$ too high.
+
+Single joint cells can be further off. In the same $W$ bin, the $(E_{\mathrm{avail}},W)$ cells stay $2.2\%$ to $9.2\%$ low, and up to $9.4\%$ with other seeds. We set no limit for them. We have not made this test with binned IBU.
+
+\textbf{Detector resolution.} The unfolding is also sensitive to a wrong detector resolution, which its classifiers cannot see. We tested this with the two muon momenta alone. When we distort the reconstructed $p_T$ at fixed truth, the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\%$ for the largest one (Appendix~\ref{app:closure-checks}).
+
+\subsection{Dependence on the unfolding method}
+\label{sec:method-dependence}
+
+\phantomsection\label{sec:gbdt-model-dependence} To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells, we repeated the unfolding with the true weights, which are known only in simulation, once for the events that fail the selection and once for all events that enter the second classifier. For GiBUU, this points to the weights given to events that fail the selection. For the tilt, part of the loss remains even when the second classifier, which learns the event weights at truth level, is given the true weights. No change that we tested in the inputs, classifier capacity, training statistics, or iterations removes either loss.
+
+\phantomsection\label{sec:fived16-ibu}\label{sec:3d-classifier} \textbf{Binned IBU.} For GiBUU and the $q_3$ tilt, OmniFold moves too little from the prior toward the truth. Our 5D binned IBU, with only two true bins in each observable, moves too far. With IBU, the tilt is no longer flagged, but GiBUU still is, and so are other truths that OmniFold passes. On the real data, the two sixteen-cell results of the \SI{135}{MeV} version differ by more than their shared variations explain, with $T=\lrval{rg1-T}$ against a \fpeval{100*\lrval{rg1-lev1}}th null percentile of \lrval{rg1-bar1}. The reported covariance does not include this dependence on the algorithm, and we have not repeated the comparison at \SI{139.57}{MeV}.
+
+\textbf{The muon momenta alone.} We also unfolded the two muon momenta alone, with OmniFold and with binned IBU. At both held-out tunes, the joint regions of both contain the truth less often than the minimum that we set in advance for each, and the test cannot rank the two methods (Appendix~\ref{app:closure-checks}). Section~\ref{sec:results-xsec} compares this separate 2D unfolding with the summed five-observable result.
