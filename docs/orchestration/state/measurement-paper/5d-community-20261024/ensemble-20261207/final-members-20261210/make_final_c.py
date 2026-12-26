@@ -47,6 +47,11 @@ blocks must equal the clone's cone files; the deploy's inodes (``find "$DD" -xde
 ``DEPLOY_INODE_CAP``, before the presubmit, the preflight and any sbatch. Only this package's own login is made sparse:
 a consumer that repoints LOGIN (make_ms) keeps its full clone.
 
+The EXACT COPY (the director, 2026-12-24; ``smoke-r`` and ``submit-r`` only, the other modes keep their folders): git copies
+by the patterns of ``deploy-exact-patterns.tsv`` (``sparse-checkout set --no-cone``), at most ``EXACT_CAP`` inodes, and
+before the presubmit the login finds every file of ``deploy-exact-needs.tsv`` in the wrapper and in each producer, or stops
+with the names. ``sparse-deploy-20261220/make_exact_copy.py`` derives both files; both are bound.
+
 The RE-VALIDATION modes (DIR-RULING-F0-SAMECODE-REF-1220 (i), 2026-12-20): ``smoke-r`` and ``submit-r`` rerun m5, m6
 and m7 (the F0 class's three writers, s5p_nullexp, s5n_pseudo and pvl_unfold) at the M they are launched at, in
 fresh PWs, so that each writer has a PASSING 135 validation at the code the F0 members ran (ens_capture.py
@@ -54,7 +59,8 @@ fresh PWs, so that each writer has a PASSING 135 validation at the code the F0 m
 m6 and m7 rows, unchanged, and m4e (DIR-RULING-F0-ROLE-1220: C-SAMECODE is per writer AND role, and m5 runs
 s5p_nullexp in role null where F0 row 4 runs it in role expectation): F0 row 4's first member, built by ``row4()``
 from F0's pinned table in m5's shape. All four are wave 2 (one wave), with the carrier. ``submit-r`` needs
-``smoke-r PASS`` at the same M, as ``submit`` needs ``smoke``. Their PASS run records are C-SAMECODE's per-(writer,
+``smoke-r PASS`` at the same M, as ``submit`` needs ``smoke``, and in addition its RESULT: the launcher runs
+``check_reval.py`` (the pass rule; this generator fills its two pins) on the cited receipt. Their PASS run records are C-SAMECODE's per-(writer,
 role) reference (f0-class-verify-20261219/samecode-validation.json).
 
 ``--check`` writes nothing and exits 1 if any file would change. Run from the repository checkout:
@@ -154,6 +160,11 @@ DEPLOY_INODE_CAP = 38000
 DEPLOY_CAP_NOTE = ("the sparse deploy (wrapper + producer worktrees) at most: 28520",
                    "(submit-p: wrapper 9141 + 4 producers) at c0ecdaf1 (sparse-deploy-20261220/receipts), +30%,",
                    "rounded up; more: STOP")
+#: the exact copy of the two re-validation modes, and its cap (make_exact_copy.CAP)
+EXACT_MODES, EXACT_CAP = ("smoke-r", "submit-r"), 2033
+EXACT_P, EXACT_N = HERE / "deploy-exact-patterns.tsv", HERE / "deploy-exact-needs.tsv"
+#: the re-validation's pass rule, which submit-r's gate runs on smoke-r's receipt
+CHECK_REVAL = HERE / "check_reval.py"
 HEX40, HEX64 = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{64}")
 
 
@@ -632,13 +643,23 @@ def cone_bytes(path):
     return cone
 
 
+def exact_bytes():
+    """deploy-exact-patterns.tsv's text: "<copy> TAB <pattern>" rows, <copy> the wrapper or a producer commit."""
+    text = EXACT_P.read_bytes().decode()
+    rows = [l.split("\t") for l in text.splitlines()]
+    if not text.endswith("\n") or any(len(x) != 2 or not (x[0] == "wrapper" or HEX40.fullmatch(x[0]))
+                                      or not re.fullmatch(r"/[A-Za-z0-9_./*-]+", x[1]) or ".." in x[1] for x in rows):
+        raise SystemExit(f"REFUSED: {EXACT_P.name} is not one <copy> TAB <pattern> per line")
+    return text
+
+
 def sparse_login(src):
     """login_f's deploy made sparse, in arrays-a's shape (DIR-OK-SPARSE-DEPLOY-DESIGN-1220): the git version gate, the
     CONE blocks, the --no-checkout clone with its cone, the producers' own cones, the list/index.sparse checks, the
     CONE cmp after the bound check, and the inode cap before the presubmit, the preflight and any sbatch."""
     if not (isinstance(DEPLOY_INODE_CAP, int) and DEPLOY_INODE_CAP > 0):
         raise SystemExit("REFUSED: DEPLOY_INODE_CAP is not a positive measured cap")
-    cw, cp = cone_bytes(CONE_W), cone_bytes(CONE_P)
+    cw, cp, ex = cone_bytes(CONE_W), cone_bytes(CONE_P), exact_bytes()
     return subst(src, [
         ("#   5. the deploy: a fresh clone at M, clean, the bound blobs, each table's digest; one detached worktree per producer\n"
          "#      commit the tables schedule, each clean at its commit;\n",
@@ -646,10 +667,15 @@ def sparse_login(src):
          "#      commit the tables schedule, each clean at its commit; all SPARSE (DIR-RULING-F0-REVAL-INODES-1220 (B), in\n"
          "#      DIR-OK-SPARSE-DEPLOY-DESIGN-1220's shape): git 2.36 or later, cone mode, no sparse index, the wrapper's cone\n"
          "#      deploy-cone-wrapper.txt and each worktree's own cone deploy-cone-producer.txt (both bound; the CONE blocks\n"
-         "#      are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP, before 6;\n", 1),
+         "#      are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP, before 6;\n"
+         f"#      {' and '.join(EXACT_MODES)} (the director, 2026-12-24): exact patterns instead of folders (deploy-exact-patterns.tsv,\n"
+         "#      bound), a cap of their own, and every file of deploy-exact-needs.tsv (bound) must be in its copy, before 6;\n", 1),
         ("\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n",
          "\nPYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n"
          + "".join(f"{'' if i else f'DEPLOY_INODE_CAP={DEPLOY_INODE_CAP} ':<44}# {line}\n" for i, line in enumerate(DEPLOY_CAP_NOTE)), 1),
+        ('[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no committed stage receipt at generation)"; exit 2; }\n',
+         '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no committed stage receipt at generation)"; exit 2; }\n'
+         f'EXACT=0; case "$MODE" in {"|".join(EXACT_MODES)}) EXACT=1; DEPLOY_INODE_CAP={EXACT_CAP} ;; esac   # 1767 measured (wrapper 922 + 4 producers), 1694 when it was set (+20%)\n', 1),
         ('git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone\n',
          'gv=$(git --version) || stop "git --version"\n'
          'echo "git: $gv"\n'
@@ -660,31 +686,52 @@ def sparse_login(src):
          "cat > \"$PW/cone-wrapper.txt\" <<'CONE'\n" + cw + "CONE\n"
          "cat > \"$PW/cone-producer.txt\" <<'CONE'\n" + cp + "CONE\n"
          "# --- end CONE\n"
+         "# --- PATTERNS (written by make_final_c.py from deploy-exact-patterns.tsv; its --check fails on any drift)\n"
+         "cat > \"$PW/exact-patterns.tsv\" <<'PATTERNS'\n" + ex + "PATTERNS\n"
+         "# --- end PATTERNS\n"
          '[ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (make_final_c.py was not run)"\n'
+         'copyset() {   # copyset <wrapper|commit> <its folders file>: the folders, or with EXACT=1 its patterns, and the flag\n'
+         '  HOW=--cone; SET=$2\n'
+         '  [ "$EXACT" = 0 ] || { HOW=--no-cone; SET=$PW/exact-$1.txt; awk -F\'\\t\' -v c="$1" \'$1 == c {print $2}\' "$PW/exact-patterns.tsv" > "$SET"; }\n'
+         '  [ -s "$SET" ] || stop "nothing to copy for $1"\n'
+         '}\n'
+         'copyset wrapper "$PW/cone-wrapper.txt"\n'
          'git clone --quiet --no-checkout "$URL" "$W" \\\n'
-         '  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \\\n'
+         '  && git -C "$W" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET" \\\n'
          '  && git -C "$W" checkout --quiet --detach "$M" || stop clone\n', 1),
         ('[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"\n',
          '[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"\n'
          'sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"\n'
          'xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"\n'
          'echo "wrapper cone=[$(tr \'\\n\' \' \' <<< "$sl")] index.sparse=$xs"\n'
-         '[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"\n', 1),
+         '[ "$sl" = "$(cat "$SET")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"\n', 1),
         ('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"\n',
          '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"\n'
          'cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt" \\\n'
-         '  || stop "a CONE block is not the clone\'s deploy-cone file"\n', 1),
+         '  || stop "a CONE block is not the clone\'s deploy-cone file"\n'
+         'cmp -s "$PW/exact-patterns.tsv" "$W/$HF/deploy-exact-patterns.tsv" || stop "the PATTERNS block is not the clone\'s deploy-exact-patterns.tsv"\n', 1),
         ('  git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"\n',
+         '  copyset "$c" "$PW/cone-producer.txt"\n'
          '  git -C "$W" worktree add --quiet --no-checkout --detach "$DD/producer-$c" "$c" \\\n'
-         '    && git -C "$DD/producer-$c" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \\\n'
+         '    && git -C "$DD/producer-$c" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET" \\\n'
          '    && git -C "$DD/producer-$c" checkout --quiet --detach "$c" || stop "worktree $c"\n', 1),
         ('  [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"\ndone\n',
          '  [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"\n'
          '  sl=$(git -C "$DD/producer-$c" sparse-checkout list) || stop "git sparse-checkout list $c"\n'
          '  xs=$(git -C "$DD/producer-$c" config --get index.sparse) || stop "producer $c has no index.sparse setting"\n'
          '  echo "producer cone=[$(tr \'\\n\' \' \' <<< "$sl")] index.sparse=$xs"\n'
-         '  [ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"\n'
+         '  [ "$sl" = "$(cat "$SET")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"\n'
          'done\n'
+         'if [ "$EXACT" = 1 ]; then   # every file these modes read must be in its copy; the list is bound\n'
+         '  need=$W/$HF/deploy-exact-needs.tsv; miss=; n=0\n'
+         '  [ "$(cut -f1 "$need" | sort -u)" = "$(printf \'%s\\n\' $PRODUCERS wrapper | sort -u)" ] || stop "deploy-exact-needs.tsv is not of these producers"\n'
+         '  while IFS=$\'\\t\' read -r c f; do\n'
+         '    d=$DD/producer-$c; [ "$c" = wrapper ] && d=$W\n'
+         '    n=$((n + 1)); [ -f "$d/$f" ] && [ ! -L "$d/$f" ] || miss="$miss $c:$f"\n'
+         '  done < "$need" || stop "read deploy-exact-needs.tsv"\n'
+         '  [ -z "$miss" ] || stop "needed files are not in the copy:$miss"\n'
+         '  echo "exact copy: $n needed files present"\n'
+         'fi\n'
          'ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy\'s inodes"\n'
          'echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"\n'
          '[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"\n', 1),
@@ -843,7 +890,28 @@ fi
 '''
 
 
-def smoke_gate(tables_doc):
+REVAL_GATE = r"""    if [ "$k" = smoke-r ]; then   # its result, not only its clean end (the director, 2026-12-24): the pass rule, on the same receipt
+      CR=$HERE/check_reval.py
+      cr=$(shasum -a 256 "$CR") || { echo "REFUSED: cannot hash $CR"; exit 8; }
+      [ "${cr%% *}" = @CR_SHA@ ] || { echo "REFUSED: $CR is ${cr%% *}, not the pinned one"; exit 8; }
+      rel=$("$GIT" -C "$top" cat-file blob "$hc:$sprel" | awk -v m="M=$M" '$1 == "smoke-r" && $3 == m {sub(/^RECEIPT=/, "", $4); print $4}')
+      "$GIT" -C "$top" cat-file blob "$hc:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: cannot read smoke-r's receipt"; exit 8; }
+      /usr/bin/python3 -I -B "$CR" "$SNAPDIR/blob" smoke-r "$M" || { echo "REFUSED: smoke-r did not give the reference's result"; exit 8; }
+    fi
+"""
+
+
+def reval_check(login_sha):
+    """check_reval.py with its two pins filled: the receipt rule and the login whose modes it reads."""
+    line = f'PINS = {{"check_smoke_receipt_f.py": "{sha(SMOKE_CHECK)}", "login_f.sh": "{login_sha}"}}'
+    src, n = re.subn(r'^PINS = \{"check_smoke_receipt_f.py": "[0-9a-f]{64}", "login_f.sh": "[0-9a-f]{64}"\}$', line,
+                     CHECK_REVAL.read_text(), flags=re.M)
+    if n != 1:
+        raise SystemExit("REFUSED: check_reval.py has no single PINS line")
+    return src
+
+
+def smoke_gate(tables_doc, reval_sha=None):
     """A submit's smoke gate, machine-checked (the director's ruling on read 1, finding 2; delta read 2, finding 1): for
     each smoke kind the mode needs, check_smoke_receipt_f.py (pinned here by sha256) checks HEAD's smoke-pass.txt line
     and binds the cited fetch receipt to that kind's two jobs at M. On the laptop, where HEAD carries the receipt; the
@@ -853,7 +921,8 @@ def smoke_gate(tables_doc):
                     f"        KTABLES=\"{tables_doc[key]}\" ;;\n"
                     for mode, (j, pw, roster, key, *_r) in MODES.items() if mode.startswith("smoke"))
     return ('case "$MODE" in\n' + need + '  *) NEED= ;;\nesac\n'
-            + SMOKE_GATE_BODY.replace("@SC_SHA@", sha(SMOKE_CHECK)).replace("@KINDS@\n", kinds))
+            + SMOKE_GATE_BODY.replace("@SC_SHA@", sha(SMOKE_CHECK)).replace("@KINDS@\n", kinds)
+            .replace("@REVAL@\n", REVAL_GATE.replace("@CR_SHA@", reval_sha) if reval_sha else ""))
 
 
 SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
@@ -875,6 +944,7 @@ SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
     esac
     out=$(/usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES") || { echo "$out"; echo "REFUSED: the $k smoke's receipt"; exit 8; }
     echo "$out"
+@REVAL@
     j=${out##* jobs=}; [[ $j =~ ^[0-9]+,[0-9]+$ ]] || { echo "REFUSED: the $k check named no jobs"; exit 8; }
     for x in ${j%,*} ${j#*,}; do
       case " $SEEN " in *" $x "*) echo "REFUSED: job $x serves two smoke kinds"; exit 8 ;; esac; SEEN="$SEEN $x"
@@ -885,7 +955,7 @@ fi
 """
 
 
-def launcher_src(login_sha, fetch_sha, tables_doc):
+def launcher_src(login_sha, fetch_sha, tables_doc, reval_sha=None):
     modes = "|".join(m for m in MODES)
     src = subst((PC / "connect_c.sh").read_text(), [
         ("# The COMBINED re-pilot's laptop launcher: ONE attached connect to saul per call. GENERATED by\n"
@@ -906,8 +976,13 @@ def launcher_src(login_sha, fetch_sha, tables_doc):
          f'*) echo "REFUSED: usage: <sha> <token> <mode> <M> | fetch <kind> [--check-only], mode and kind one of {modes}"; exit 2 ;;', 1),
         ('|| index($2, "/pilot-c-20261209/tables/"))',
          '|| index($2, "/pilot-c-20261209/tables/") || index($2, "/final-members-20261210/tables/") || index($2, "/repilot-lr-20261209/tables/"))', 1),
-        (SMOKE_GATE_OLD, smoke_gate(tables_doc), 1),
+        (SMOKE_GATE_OLD, smoke_gate(tables_doc, reval_sha), 1),
     ], "connect_c.sh")
+    if reval_sha:        # this package's own launcher (a consumer's keeps its bytes): the fleet's stop file, as the launch kit has it
+        src = subst(src, [
+            ("\n# --- end of the block\n", "\nSTOPFILE=/home/agent/director-tools/hub/NERSC-STOP\n# --- end of the block\n", 1),
+            ('[ -f "$LOCK" ] && ', '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE is there: no connection to NERSC"; exit 3; }\n[ -f "$LOCK" ] && ', 1),
+        ], "connect_f.sh (the stop file)")
     for key, value in (("SL_SHA", login_sha), ("SF_SHA", fetch_sha)):
         src, n = re.subn(rf"^{key}=.*$", f"{key}={value}", src, count=1, flags=re.M)
         if n != 1:
@@ -947,13 +1022,17 @@ def build():
     files[rel(PRESUB)] = sha(PRESUB)
     sparse = LOGIN == SPARSE_LOGIN
     if sparse:                       # the cones are bound: the login checks them at M and cmps its CONE blocks to them
-        files.update({rel(CONE_W): sha(CONE_W), rel(CONE_P): sha(CONE_P)})
+        files.update({rel(p): sha(p) for p in (CONE_W, CONE_P, EXACT_P, EXACT_N)})
     if staged is not None:
         files[P_RECEIPT_REL] = P_RECEIPT_SHA     # the login verifies the receipt's blob at M (read 1, finding 4)
     login = login_src(tables_doc, bound_rows(files))
     login = (sparse_login(login) if sparse else login).encode()
     fetch = fetch_src().encode()
-    out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch), tables_doc).encode()})
+    pins = (sha(login), sha(fetch), tables_doc)     # all that a consumer's launcher_src takes (model-spread-b's make_ms.py)
+    if sparse and REVAL in out:
+        out[CHECK_REVAL] = reval_check(sha(login)).encode()
+        pins += (sha(out[CHECK_REVAL]),)
+    out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(*pins).encode()})
     return out
 
 
