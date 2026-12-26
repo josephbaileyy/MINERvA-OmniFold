@@ -1,0 +1,6 @@
+fs4-t1 login: mode=aside-readout M=bfa77df55266517d02b05c46f61ce3f5fb92f077 host=login31 start=2026-12-26T01:38:30Z
+cov2d: no unended cov2d job in sacct's last 14 days
+cone: the deploy holds the 22 folders of the CONE list
+bound: the 65 bound files in the deploy are their bytes at M
+queue: the 60 queue files at /pscratch/sd/j/josephrb/fs4-t1-20261222 are OK against the deploy's sums
+STOP: the two folders do not hold exactly the failed readout's five files: nothing is moved

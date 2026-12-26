@@ -3,6 +3,7 @@
 
     read_grades.py prior-tilt --run-dir RUN --passed LIST [--rerun RUN2 LIST2 ...] --without F1 --with F2 --shifts F3 --out DIR
     read_grades.py generators --half-dir HALF --files LIST --without F1 --with F2 --shifts F3 --out DIR
+    read_grades.py shapes --run-dir RUN --closure-dir DIR2 --files LIST --ratios LIST2 --without F1 --with F2 --shifts F3 --out DIR
 
 Each read needs its line in ADDED-LINES.md. A refusal exits 2 with one line, writes nothing and prints no result.
 """
@@ -49,8 +50,14 @@ PINNED_135 = {  # with fd_f0_readout.json, which read_nominal.py pins: the only 
     "cmodel_5d.json": ("nd-unfolding/pv-ladder/readouts/cmodel_5d.json",
                        "3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60"),
 }
+SHAPES_135 = {  # the committed 135 MeV readout for each matrix, for the check of the read "shapes"
+    "without": (FD + "with-cpl/readout/fd_f0b_readout.json",
+                "5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6"),
+    "with": (FD + "with-vf/readout/vf-with-S/fd_f0b_readout.json",
+             "432243e15469bc4e120ab2bddd0ab37ae687764b76832d5d9fa6a7f28eaf90bc"),
+}
 ADDED_LINES = (rn.ROOT / rn.PINNED["DECLARATION.md"][0]).with_name("ADDED-LINES.md")
-WORDS = {"prior-tilt": "GRADE-PRIOR-TILT", "generators": "GRADE-GENERATORS"}
+WORDS = {"prior-tilt": "GRADE-PRIOR-TILT", "generators": "GRADE-GENERATORS", "shapes": "GRADE-SHAPES"}
 VERTICES = ["genie_mec", "nuwro", "gibuu"]
 TOTAL = "C_total_plus_C_resp_plus_C_PL5D"
 KEYS = {"without": (TOTAL, "C_resp", "C_PL5D"), "with": ("C_e", "DeltaC_e", TOTAL + "_plus_DeltaC_e")}
@@ -59,6 +66,8 @@ LEFT_OUT = {  # truth: the generator left out in the test and beside it, then th
     "nominal": (None,), "tilt": (None, "nuwro"),
     "mnvtune_v1": (None,), "genie_cv": (None, "genie_mec"),
     "genie_mec": ("genie_mec", None), "nuwro_cv": ("nuwro", None), "gibuu_cv": ("gibuu", None),
+    "stage0c_gibuu": ("gibuu", None), "W1": ("nuwro", None), "W2": ("genie_mec", None), "W3": ("nuwro", None),
+    "closure_nuwro": ("nuwro", None),
 }
 GENERATORS = {  # name: (first of 16 seeds, sha256 of the truth's ratio file)
     "mnvtune_v1": (2170000, "17b443bd47da7fd952a80e00b83cf084b6b280440fcd5203aa50e39241faf747"),
@@ -67,6 +76,22 @@ GENERATORS = {  # name: (first of 16 seeds, sha256 of the truth's ratio file)
     "nuwro_cv": (2170300, "b9071fcb9fde46c55debd2aec0a568ab83cd741885a877719e601004268f354d"),
     "gibuu_cv": (2170400, "b2872e07340088f9eadafe9bf7998d85d98eeccc9118aa79d0e331e622a266ee"),
 }
+SHAPES = {  # name: (kind of truth, first of 20 seeds, name and sha256 of the ratio file). Of W1, W2 and W3: made on 25 December
+    "stage0c_gibuu": ("eavail_shape", 818000, "eavail-ratio-gibuu-over-genie-def139.json",
+                      "216ec78db1feecc704982f804af6991dd6e3e41202743f5616b3a3fbe647ce7c"),
+    "W1": ("eavail_shape", 818100, "w1-nuwro-over-genie-eavail-def139.json",
+           "ff55827429afbcd30f84e7c1c3f6c156098a83f166cdd49fdd2d922aca70b7db"),
+    "W2": ("ratio_nd", 818200, "w2-genie-mec-over-cv-eavailW-def139.json",
+           "3d210c75c157d19f67c021a3da52a95a80aaa8e8ecd21b6896687e26bd49794e"),
+    "W3": ("ratio_nd", 818300, "w3-nuwro-over-genie-pt-pz-eavail-def139.json",
+           "09ba8e3f131658ec5cbbacbd2f0aafdcdc6292688867aa75ac7159443fe6ebb2"),
+}
+CLOSURE = "closure_nuwro"  # one file without fluctuations: N = 0
+CLOSURE_FILE = ("L-5D-PV_e_closure_nuwro.npz", "7a687298c847dbef67f0bd99a9f04614a720e8b6dba2d93e0075411e7dc59a26")
+CLOSURE_RATIO = ("nuwro.json", "87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0")
+CODE_139 = {  # what s5e_candidate139.py adds to the record of s5e_candidate.py
+    "s5e_candidate139.py": "ed48bd95723bd2908e9af40dc388f9e5a61e455d986e6cfe9110abd52990438b",
+    "ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4", "eavail_definition": "139"}
 
 
 # ---- permission and pinned files
@@ -86,7 +111,7 @@ def permission(which):
     lines = [x for x in data.decode(errors="replace").split("\n") if x.startswith(WORDS[which])]
     if len(lines) != 1:
         raise Refusal(f"{'more than one line' if lines else 'no line'} for {WORDS[which]}: ADDED-LINES.md")
-    names = ["without", "with", "shifts"] + (["files"] if which == "generators" else [])
+    names = ["without", "with", "shifts"] + {"prior-tilt": [], "generators": ["files"], "shapes": ["files", "ratios"]}[which]
     form = WORDS[which] + r" BOUND ([0-9]{4}-[0-9]{2}-[0-9]{2})" + "".join(f" {n} ([0-9a-f]{{64}})" for n in names)
     found = re.fullmatch(form, lines[0])
     try:
@@ -131,6 +156,18 @@ def generator_files(tasks, split_key_for):
              "bkg_dump_sha256": rn.option(a, "--expect-bkg-sha256")}
     return {g: {f"run/pairs/{g}-half/pair_{g}_half_s{s}.npz": dict(fixed, pseudo_seed=s, split_key=split_key_for(s))
                 for s in range(first, first + 16)} for g, (first, _) in GENERATORS.items()}
+
+
+def shape_files(tasks, split_key_for):
+    """{truth: {path: what its meta must say}}, and the same for the one closure file. The inputs are the tilt's."""
+    a = tasks.decode().splitlines()[12].split("\t")
+    inputs = {"input_npz_sha256": rn.option(a, "--expect-npz-sha256"), "bkg_dump_sha256": rn.option(a, "--expect-bkg-sha256")}
+    out = {t: {f"out/shapes/{t}/{kind}_a1_s{s}.npz": dict(
+        rn.META, **inputs, truth=kind, amplitude=1.0, eavail_ratio_sha256=ratio, pseudo_seed=s, split_key=split_key_for(s))
+        for s in range(first, first + 20)} for t, (kind, first, _, ratio) in SHAPES.items()}
+    return out, {CLOSURE_FILE[0]: dict(
+        inputs, schema="pvl-unfold/1", rung="L-5D-PV", arm="e", closure=True, features=["pt", "pz", "eavail", "q3", "W"],
+        ratio_sha256=CLOSURE_RATIO[1], estimator_seed=42, iters=5)}
 
 
 def read_pair_product(folder, path, sha):
@@ -208,14 +245,50 @@ def prior_tilt_values(a, data, split_key_for, U):
     return {"nominal": (unfolded[:n], true[:n]), "tilt": (unfolded[n:], true[n:])}, used, more
 
 
+def read_whole_list(path, name, data, want):
+    """({path: sha256}, the list with its sha256), if it has exactly the wanted lines."""
+    listed, _, lists = rn.read_lists([path])
+    if lists[0]["sha256"] != rn.digest(data):
+        raise Refusal(f"changed while it was read: --{name} {path}")
+    if set(listed) != set(want) or len(data.splitlines()) != len(want):
+        raise Refusal(f"does not list exactly the {len(want)} files: --{name} {path}")
+    return listed, lists
+
+
+def shape_values(a, data, split_key_for, U, list_data, ratio_data, fd):
+    want, closure = shape_files(data["tasks-139.tsv"], split_key_for)
+    ratios = {name: sha for _, _, name, sha in SHAPES.values()} | {CLOSURE_RATIO[0]: CLOSURE_RATIO[1]}
+    listed_ratios, ratio_lists = read_whole_list(a.ratios, "ratios", ratio_data, ratios)
+    for name, sha in ratios.items():
+        if listed_ratios[name] != sha:
+            raise Refusal(f"not the ratio file that this read expects: {name}, --ratios {a.ratios}")
+    both = {p: record for records in want.values() for p, record in records.items()}
+    listed, lists = read_whole_list(a.files, "files", list_data, [*both, *closure])
+    if listed[CLOSURE_FILE[0]] != CLOSURE_FILE[1]:
+        raise Refusal(f"not the file of FIVE-SHAPES.md: {CLOSURE_FILE[0]}, --files {a.files}")
+    code = {Path(f).name: h for h, f in (x.split("  ", 1) for x in data["code.sha256"].decode().splitlines())}
+    unfolded, true = rn.cell_values({p: a.run_dir for p in both}, both, listed, code | CODE_139, U)
+    first = next(iter(both))
+    used = rn.read_product(a.run_dir, first, listed[first])[3]["code_sha256"]  # the same in all files
+    for key, value in dict(CODE_139, candidate_refine_override={"n_estimators": 400, "num_leaves": 31}).items():
+        if not exactly(used.get(key), value):
+            raise Refusal(f"meta code_sha256, {key}: {first}")
+    (path, record), = closure.items()
+    meta = rn.read_product(a.closure_dir, path, listed[path])[3]
+    own = meta.get("code_sha256") if isinstance(meta, dict) else None  # an older program: compared with itself
+    one = rn.cell_values({path: a.closure_dir}, closure, listed, own, U)
+    old_inputs = {"input_npz_sha256": fd.INPUT_NPZ_SHA256, "bkg_dump_sha256": fd.BKG_SHA256}  # the real ones were compared above
+    if fd.estimator_problems(meta | old_inputs, refined=False):  # the check of its counterpart at 135 MeV
+        raise Refusal(f"meta, the estimator's settings: {path}")
+    values = {t: (unfolded[20 * i:20 * i + 20], true[20 * i:20 * i + 20]) for i, t in enumerate(want)}
+    return values | {CLOSURE: one}, used, {
+        "lists": lists + ratio_lists, "products": {p: listed[p] for p in [*both, path]}, "repeated_seeds": []}
+
+
 def generator_values(a, data, split_key_for, U, list_data):
     want = generator_files(data["tasks-139.tsv"], split_key_for)
     every = [p for records in want.values() for p in records]
-    listed, _, lists = rn.read_lists([a.files])
-    if lists[0]["sha256"] != rn.digest(list_data):
-        raise Refusal(f"changed while it was read: --files {a.files}")
-    if set(listed) != set(every) or len(list_data.splitlines()) != len(every):
-        raise Refusal(f"does not list exactly the 80 files: --files {a.files}")
+    listed, lists = read_whole_list(a.files, "files", list_data, every)
     values, used = pair_cell_values(a.half_dir, want, listed, U)
     return values, used, {"lists": lists, "products": {p: listed[p] for p in every}, "repeated_seeds": []}
 
@@ -312,10 +385,22 @@ def grade_truth(fd, b, N, cov, lefts, truth):
     return out
 
 
+def grade_closure(fd, r, cov):
+    """One file without fluctuations: no spread, so N = 0 and there is no standard error."""
+    if r.shape != (1, 16) or not np.isfinite(r).all():
+        raise Refusal(f"not one row of sixteen finite numbers: {CLOSURE}")
+    return {"name": CLOSURE, "B": 1, "cells": [
+        {"name": name, "mean": float(x), "standard_error": None, "t": None} for name, x in zip(CELLS, r[0])],
+        "grades": grade_truth(fd, r[0], np.zeros((16, 16)), cov, LEFT_OUT[CLOSURE], CLOSURE)}
+
+
 def grade_products(fd, values, cov):
     out = []
     for truth, (unfolded, true) in values.items():
         r = unfolded / true - 1.0
+        if truth == CLOSURE:
+            out.append(grade_closure(fd, r, cov))
+            continue
         b, N, _ = fd.unweighted(r)
         error = np.sqrt(N.diagonal())
         if not (np.isfinite(b).all() and np.isfinite(N).all()):
@@ -361,6 +446,40 @@ def check_135(fd, readout, files):
     return values
 
 
+def check_135_shapes(fd, readout, files, committed):
+    """The five truths of the read "shapes" at 135 MeV: verdict and largest |z| as in the committed readout for each matrix."""
+    cov = covariance({k: (n, files[n]) for k, n in zip(("without", "with", "shifts"), PINNED_135)})
+    values = {}
+    for truth in (*SHAPES, CLOSURE):
+        left = LEFT_OUT[truth][0]
+        try:
+            d = json.loads(readout)
+            entry, = [x for x in d["truths"] if x["name"] == truth]
+            b, sigma = (np.array(entry[k], float) for k in ("bias", "noise_sigma"))
+            old = {}
+            for m, data in committed.items():
+                o = json.loads(data)
+                old[m], = [x for x in o["truths"] if x["name"] == truth]
+                name = f"C_total minus {left} + C_resp + C_PL5D" + (" + DeltaC_e" if m == "with" else "")
+                z = old[m]["grade"]["z"]
+                same = old[m]["grade_matrix"] == name and len(z) == 16 and o["cells"] == CELLS and old[m]["listed"] is False
+                old[m] = max(map(abs, z)) if same else math.nan
+            good = d["cells"] == CELLS and entry["own_vertex"] == left and b.shape == sigma.shape == (16,) and np.isfinite(b).all()
+            good = good and (not sigma.any() if truth == CLOSURE else (sigma > 0).all()) and all(map(math.isfinite, old.values()))
+        except (KeyError, TypeError, ValueError):
+            good = False
+        if not good:
+            raise Refusal(f"135 MeV check, form of the entry {truth}: fd_f0_readout.json or fd_f0b_readout.json")
+        for g in grade_truth(fd, b, np.diag(sigma ** 2), cov, (left,), truth):
+            top = max(map(abs, g["z"]))
+            if g["verdict"] != "within" or f"{top:.3f}" != f"{old[g['matrix']]:.3f}":
+                raise Refusal(f"135 MeV check, the values of {truth}, {g['matrix']}: fd_f0b_readout.json")
+            values[f"{truth}, {g['matrix']}"] = {
+                "left_out": left, "largest_abs_z": top, "probability": g["probability"],
+                "cells_abs_z_above_2": g["cells_abs_z_above_2"], "verdict": g["verdict"]}
+    return values
+
+
 # ---- what is written
 
 def z_text(z):
@@ -385,7 +504,10 @@ def as_text(res):
         lines += ["", f"{truth['name']}, B = {truth['B']}", "", "cell   mean (%)  std. error (%)       t" + "".join(
             f"   z({i})" for i in range(1, len(truth["grades"]) + 1))]
         for c, cell in enumerate(truth["cells"]):
-            lines.append(f"{cell['name']}  {100 * cell['mean']:9.4f}  {100 * cell['standard_error']:14.4f}  {cell['t']:6.2f}"
+            error = [f"{'-':>14}", f"{'-':>6}"]
+            if cell["t"] is not None:
+                error = [f"{100 * cell['standard_error']:14.4f}", f"{cell['t']:6.2f}"]
+            lines.append(f"{cell['name']}  {100 * cell['mean']:9.4f}  {error[0]}  {error[1]}"
                          + "".join(f"  {z_text(g['z'][c]):>5}" for g in truth["grades"]))
         for i, g in enumerate(truth["grades"], 1):
             lines.append(f"({i}) {g['matrix']}, left out: {g['left_out'] or 'nothing'}, {g['kind']}: chi2 = {g['chi2']:.2f}, "
@@ -413,8 +535,10 @@ def read_grades(a):
         raise Refusal(f"exists: --out {a.out}")
     line, bound, added_sha = permission(a.read)
     data = read_pins(rn.PINNED)
-    if a.read == "generators":
+    if a.read != "prior-tilt":
         list_data = read_bound(a.files, "files", bound["files"])
+    if a.read == "shapes":
+        ratio_data = read_bound(a.ratios, "ratios", bound["ratios"])
     modules = rn.load_modules()
     try:
         fd = load("fd_f0_regrade", rn.ND / "fd_f0_regrade.py", FD_SHA)
@@ -425,15 +549,21 @@ def read_grades(a):
         U = s1_assemble.functional_matrix(s1_assemble.fine_map(rn.ROOT / rn.PINNED["h2_definition.json"][0]))
     except SystemExit:
         raise Refusal("s1_assemble refuses the cells: h2_definition.json")
-    old = check_135(fd, data["fd_f0_readout.json"], read_pins(PINNED_135))
+    old = check_135(fd, data["fd_f0_readout.json"], pinned_135 := read_pins(PINNED_135))
+    if a.read == "shapes":
+        old |= check_135_shapes(fd, data["fd_f0_readout.json"], pinned_135, read_pins(SHAPES_135))
     for name in ("without", "with"):
         if bound[name] in [sha for _, sha in PINNED_135.values()]:
             raise Refusal(f"a 135 MeV matrix may not grade a 139.57 MeV result: --{name}")
     paths = {"without": a.without, "with": a.with_, "shifts": a.shifts}
+    pins = rn.PINNED | PINNED_135 | ({Path(p).parent.name + "/" + Path(p).name: (p, sha) for p, sha in SHAPES_135.values()}
+                                     if a.read == "shapes" else {})
     files = {k: (f"--{k} {p}", read_bound(p, k, bound[k])) for k, p in paths.items()}
     cov = covariance(files)
     if a.read == "generators":
         values, used, more = generator_values(a, data, split_key_for, U, list_data)
+    elif a.read == "shapes":
+        values, used, more = shape_values(a, data, split_key_for, U, list_data, ratio_data, fd)
     else:
         values, used, more = prior_tilt_values(a, data, split_key_for, U)
     truths = grade_products(fd, values, cov)
@@ -443,7 +573,7 @@ def read_grades(a):
            "counts": {m: {"graded": len(w), "exceed": w.count("exceeds")} for m, w in words.items()},
            "check_135": old, "repeated_seeds": more["repeated_seeds"], "products_code_sha256": used,
            "inputs_sha256": {
-               "files": {k: sha for k, (_, sha) in (rn.PINNED | PINNED_135).items() if k != "DECLARATION.md"},
+               "files": {k: sha for k, (_, sha) in pins.items() if k != "DECLARATION.md"},
                "covariance": [{"name": k, "path": str(p), "sha256": bound[k]} for k, p in paths.items()],
                "lists": more["lists"], "products": more["products"]},
            "code_sha256": rn.code_used()}
@@ -462,7 +592,8 @@ class Once(argparse.Action):
 def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     reads = ap.add_subparsers(dest="read", required=True)
-    for read, own in (("prior-tilt", ("--run-dir", "--passed")), ("generators", ("--half-dir", "--files"))):
+    for read, own in (("prior-tilt", ("--run-dir", "--passed")), ("generators", ("--half-dir", "--files")),
+                      ("shapes", ("--run-dir", "--closure-dir", "--files", "--ratios"))):
         p = reads.add_parser(read, allow_abbrev=False)
         for name in (*own, "--without", "--shifts", "--out"):
             p.add_argument(name, type=Path, action=Once, required=True)

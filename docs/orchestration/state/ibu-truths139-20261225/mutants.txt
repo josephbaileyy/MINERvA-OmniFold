@@ -1,0 +1,87 @@
+Faults planted one at a time in ibu_truths139.py (sha256 e8f90d81ccfdc13730b6ded9e6c95240fbeb78f23869ff5a9ade8991fc3b6e96).
+1 FOUND '    if (got := file_sha(path)) != sha:' FAIL: test_the_line_is_needed_and_exact (__main__.Read.test_the_line_is_needed_and_exact) | AssertionError: Tuples differ: (0, {'schema': 'i
+2 FOUND '        pinned(REPO / rel, sha)\n' FAIL: test_the_command_writes_once_and_prints_no_result (__main__.Unfold.test_the_command_writes_once_and_prints_no_result) | AssertionError
+3 FOUND 'd = {k: z[k] for k in ARRAYS}' FAIL: test_the_real_data_stay_closed (__main__.Unfold.test_the_real_data_stay_closed) | AssertionError: Lists differ: ['MCg[119 chars]x', 'm
+4 FOUND '        if hashlib.sha256(b[k].tobytes()).hexdigest() != sha' FAIL: test_other_files_are_refused (__main__.Unfold.test_other_files_are_refused) | AssertionError: Stop not raised
+5 FOUND 'kind = "J" if name == PRIOR else "F"' ERROR: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event)
+6 FOUND 'd["w_truth"], ratio, 1.0)' FAIL: test_every_hypothesis_is_read_at_its_sum (__main__.Unfold.test_every_hypothesis_is_read_at_its_sum) | AssertionError:
+7 FOUND 'r = r * ne.s5n_pseudo.truth_weight(' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+8 FOUND 'TILTED[0], base, TILTED[1], None)' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+9 FOUND 'contract["expect_sha256"]).read_text()))[1]' ERROR: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees)
+10 FOUND 'ne.s5c_pseudo.split_key_for(seed), seed, True, "half")' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+11 FOUND 'ne.s5c_pseudo.split_key_for(seed), seed, True, "half")' ERROR: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees)
+12 FOUND 'lambda *_: r):' ERROR: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees)
+13 FOUND '"F_fold": arrays["F_fold"], "F_sub"' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+14 FOUND '"F_sub": arrays["F_sub"]' FAIL: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event) | AssertionError: True is not fals
+15 FOUND 'if not all(np.isfinite(x).all() for x in out.values()) or' FAIL: test_a_cell_that_is_not_finite_or_not_positive_stops (__main__.Unfold.test_a_cell_that_is_not_finite_or_not_positive_stops) | Assertio
+16 FOUND ' or not (out["X_true"] > 0).all():' FAIL: test_a_cell_that_is_not_finite_or_not_positive_stops (__main__.Unfold.test_a_cell_that_is_not_finite_or_not_positive_stops) | Assertio
+17 FOUND 'name == TILT))\n        if seed' FAIL: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event) | AssertionError:
+18 FOUND '        if last[0] != name:' FAIL: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event) | AssertionError:
+19 FOUND 'priors[seed] = bench.world.functionals(bench.truth(prior, se' FAIL: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event) | AssertionError:
+20 FOUND '        if seed not in priors:' ERROR: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event)
+21 FOUND 'priors[seed] = bench.world.functionals(bench.truth(prior, se' FAIL: test_against_the_textbook_event_by_event (__main__.Unfold.test_against_the_textbook_event_by_event) | AssertionError:
+22 FOUND '    with open(part, "xb") as f:' FAIL: test_an_interrupted_write_leaves_no_result (__main__.Unfold.test_an_interrupted_write_leaves_no_result) | AssertionError: FileExistsEr
+23 FOUND '    os.link(part, path)\n    part.unlink()\n\n\ndef write_json' FAIL: test_an_interrupted_write_leaves_no_result (__main__.Unfold.test_an_interrupted_write_leaves_no_result) | AssertionError: OSError not
+24 FOUND '((got - true) / prior) ** 2' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+25 FOUND 'prr_read.rho(got, true, prior)' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+26 FOUND '"bias": (got / true - 1).tolist()' FAIL: test_the_test_is_the_matrix_without_the_added_term (__main__.Read.test_the_test_is_the_matrix_without_the_added_term) | AssertionError
+27 FOUND 'bench.experiment(weights(bench.d, ratio, tilted), SEED135)' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+28 FOUND '(q["rho"] is None) != (w["rho"] is None) or q["cells_in_rho"' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: "i
+29 FOUND ' or q["cells_in_rho"] != w["n_S"]:' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+30 FOUND 'pairs = [(q["rms_b"], w["rms_b"])] + ([]' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: 0
+31 FOUND 'else [(q["rho"], w["rho"])])' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: 0
+32 FOUND 'apart[f"{name}, {k}"] = max(' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+33 FOUND '"pass": max(apart.values()) <= TOLERANCE135' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: 0
+34 FOUND 'SEED135, TOLERANCE135 = 991000, 1e-9' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: 0
+35 FOUND 'SAME = 1e-12 ' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Tuples
+36 FOUND 'right = meta.get("pseudo_seed") == seed and' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+37 FOUND 'meta.get("iters") == PRIMARY and' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+38 FOUND ' and (meta.get("hypothesis") or {}).get("sha256") == G.GENER' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+39 FOUND 'got, true, meta = z["xs_k5"]' FAIL: test_the_example_file_of_the_true_weights_run (__main__.Read.test_the_example_file_of_the_true_weights_run) | AssertionError:
+40 FOUND '(block.get("arm"), meta.get("pseudo_seed"),' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+41 FOUND '(block.get("arm"), meta.get("pseudo_seed"),' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+42 FOUND 'alt.get("truth"), alt.get("amplitude")) ==' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+faults 1 to 42 of 84: not found []; 186 s
+43 FOUND 'alt.get("truth"), alt.get("amplitude")) ==' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+44 FOUND '== PRIOR135[1]     #' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+45 FOUND ' or meta.get("input_npz_sha256") != EVENTS["v2"]:' FAIL: test_only_omnifolds_file_for_that_experiment_is_taken (__main__.Read.test_only_omnifolds_file_for_that_experiment_is_taken) | Assertio
+46 FOUND 'path if sha is None else pinned(path, sha)' FAIL: test_the_line_is_needed_and_exact (__main__.Read.test_the_line_is_needed_and_exact) | AssertionError: Tuples differ: (0, {'schema': 'i
+47 FOUND 'meta.get("what") != "unfold" or ' FAIL: test_a_file_from_other_code_is_refused (__main__.Unfold.test_a_file_from_other_code_is_refused) | AssertionError: Stop not raised
+48 FOUND ' or meta.get("code_sha256") != code()' FAIL: test_a_file_from_other_code_is_refused (__main__.Unfold.test_a_file_from_other_code_is_refused) | AssertionError: Stop not raised
+49 FOUND ' or meta.get("experiments") != [list(e) for e in EXPERIMENTS' FAIL: test_a_file_from_other_code_is_refused (__main__.Unfold.test_a_file_from_other_code_is_refused) | AssertionError: Stop not raised
+50 FOUND '    if a.dtype != b.dtype or a.shape != b.shape:\n        ret' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: 'equal
+51 FOUND 'np.abs(a - b) <= SAME * np.abs(b)' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Tuples
+52 FOUND 'np.abs(a - b) <= SAME * np.abs(b)' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: 'equal
+53 FOUND '__xtrue_flat"], true), ' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Tuples
+54 FOUND 'agree(mine[f"{n}_s{s}__sums"], sums)' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Tuples
+55 FOUND 'if fraction >= prr_read.BAR_FLOOR else' FAIL: test_the_words_at_their_limits (__main__.Read.test_the_words_at_their_limits) | AssertionError: Lists differ: ['within 0.05', 'within
+56 FOUND 'if fraction <= -prr_read.BAR_FLOOR else' FAIL: test_the_words_at_their_limits (__main__.Read.test_the_words_at_their_limits) | AssertionError: Lists differ: ['too[19 chars].05', 'wi
+57 FOUND 'cov, G.LEFT_OUT[name], name)' FAIL: test_the_grades_by_hand (__main__.Read.test_the_grades_by_hand) | AssertionError:
+58 FOUND 'quantities(a["F_fold"][i], a["X_true"], a["P"]) for' FAIL: test_the_planted_results_are_read (__main__.Read.test_the_planted_results_are_read) | AssertionError: -0.49999999999999983 != -0.09999
+59 FOUND 'a["F_sub"][KS.index(PRIMARY)]' FAIL: test_the_planted_results_are_read (__main__.Read.test_the_planted_results_are_read) | AssertionError: -0.49999999999999983 != 0 within
+60 FOUND 't[ibu]["rho"] - t["OmniFold"]["rho"] for t in five' FAIL: test_the_limit_comes_from_the_five_splits (__main__.Read.test_the_limit_comes_from_the_five_splits) | AssertionError: 0.0 != 0.0207364
+61 FOUND 'five = [table[f"gibuu_cv_s{s}"] for s in FLOOR]' FAIL: test_the_limit_comes_from_the_five_splits (__main__.Read.test_the_limit_comes_from_the_five_splits) | AssertionError: 0.0 != 0.0207364
+62 FOUND 'bar, out = prr_read.bar(spread), {}' FAIL: test_the_limit_comes_from_the_five_splits (__main__.Read.test_the_limit_comes_from_the_five_splits) | AssertionError: 0.05 != 0.187236
+63 FOUND '"flagged": x["grades"][0]["verdict"] == "exceeds"' FAIL: test_the_test_is_the_matrix_without_the_added_term (__main__.Read.test_the_test_is_the_matrix_without_the_added_term) | AssertionError
+64 FOUND 'x["grades"][1]["verdict"] == "exceeds"}' FAIL: test_the_test_is_the_matrix_without_the_added_term (__main__.Read.test_the_test_is_the_matrix_without_the_added_term) | AssertionError
+65 FOUND 'else b["rho"] - o["rho"]\n' FAIL: test_the_limit_comes_from_the_five_splits (__main__.Read.test_the_limit_comes_from_the_five_splits) | AssertionError: 'IBU retains mor
+66 FOUND 'first[n][long]["rho"])}' FAIL: test_the_planted_results_are_read (__main__.Read.test_the_planted_results_are_read) | AssertionError: Tuples differ: ('IBU retains les
+67 FOUND 'if out[n]["IBU"]["flagged"] and not out[n]["OmniFold"]["flag' FAIL: test_which_method_alone_is_flagged (__main__.Read.test_which_method_alone_is_flagged) | AssertionError: Tuples differ: (['genie_mec',
+68 FOUND 'if out[n]["OmniFold"]["flagged"] and not out[n]["IBU"]["flag' FAIL: test_which_method_alone_is_flagged (__main__.Read.test_which_method_alone_is_flagged) | AssertionError: Tuples differ: (['genie_mec'],
+69 FOUND 'lines[0]) if len(lines) == 1 else None' FAIL: test_the_line_is_needed_and_exact (__main__.Read.test_the_line_is_needed_and_exact) | AssertionError: Tuples differ: (0, {'schema': 'i
+70 FOUND 're.fullmatch(READ_LINE' FAIL: test_the_line_is_needed_and_exact (__main__.Read.test_the_line_is_needed_and_exact) | AssertionError: Tuples differ: (0, {'schema': 'i
+71 FOUND '    if (a.tilt is None) != (tilt_sha is None):' FAIL: test_the_line_is_needed_and_exact (__main__.Read.test_the_line_is_needed_and_exact) | AssertionError: Tuples differ: (0, {'schema': 'i
+72 FOUND 'load_mine(a.mine, sha)' FAIL: test_the_line_is_needed_and_exact (__main__.Read.test_the_line_is_needed_and_exact) | AssertionError: Tuples differ: (0, {'schema': 'i
+73 FOUND '    if "not equal" in (same := truths(mine, a.half_dir, tilt' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Tuples
+74 FOUND 'G.read_bound(p, k, sums[k])' FAIL: test_another_covariance_is_refused (__main__.Read.test_another_covariance_is_refused) | AssertionError: Tuples differ: (0, {'schema':
+75 FOUND 'theirs = {(n, s): U @ np.asarray(omnifold(n, s, a.half_dir, ' FAIL: test_the_limit_comes_from_the_five_splits (__main__.Read.test_the_limit_comes_from_the_five_splits) | AssertionError: 0.0 != 0.0207364
+76 FOUND 'if a.out is not None and a.out.exists():' FAIL: test_the_command_writes_once_and_prints_no_result (__main__.Unfold.test_the_command_writes_once_and_prints_no_result) | AssertionError
+77 FOUND 'ok, said = res["pass"], ' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: 0
+78 FOUND 'ok, said = "not equal" not in same.values(), ' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Tuples
+79 FOUND '            if (a.tilt is None) != (a.tilt_sha256 is None):\n' FAIL: test_truths_says_equal_or_not_and_nothing_else (__main__.Read.test_truths_says_equal_or_not_and_nothing_else) | AssertionError: Lists
+80 FOUND 'f"{len(EXPERIMENTS)} experiments"' FAIL: test_the_command_writes_once_and_prints_no_result (__main__.Unfold.test_the_command_writes_once_and_prints_no_result) | AssertionError
+81 FOUND 'FLOOR = [2170400 + i for i in range(5)]' FAIL: test_the_limit_comes_from_the_five_splits (__main__.Read.test_the_limit_comes_from_the_five_splits) | AssertionError: 0.01949358868961
+82 FOUND 'None if TILT not in names else not any(' ERROR: test_without_the_tilts_file_the_tilt_is_left_out (__main__.Read.test_without_the_tilts_file_the_tilt_is_left_out)
+83 FOUND 'not any(out[n][m]["flagged"] for n in FLAGGED)' FAIL: test_which_method_alone_is_flagged (__main__.Read.test_which_method_alone_is_flagged) | AssertionError: {'OmniFold': True, 'IBU': True
+84 FOUND 'KS = (1, 2, 3, 4, 5, 10, 20, 50, 200)' FAIL: test_it_passes_only_where_every_number_agrees (__main__.Against135.test_it_passes_only_where_every_number_agrees) | AssertionError: Tu
+faults 43 to 84 of 84: not found []; 232 s

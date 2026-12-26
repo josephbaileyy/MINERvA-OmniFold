@@ -45,6 +45,7 @@ MA, P, T, esp = M.MA, M.P, M.T, M.esp
 Refused, sha256_path, read_json = M.Refused, M.sha256_path, M.read_json
 Task, KINDS = D.Task, D.KINDS
 SCHEMA = "loop-tests/1"
+FROM_ONE = 1e-12  # control 5 at the unchanged simulation with true weights (the declaration's record, 25 December 2026)
 TECHNICAL = 75  # after an I/O or memory error: the only exit code, besides a signal's, after which a run may be repeated
 OLD_GIBUU = "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json"
 CODE_PINS = {**M.CODE_PINS,
@@ -353,9 +354,15 @@ def settings_problem(meta: dict, t: Task) -> str | None:
     if len(ev["models"]) != n:
         return "a last fit is missing from the record"
     trees = LA.TREES["large" if k["last"].startswith("large") else "small"]
+    fewest = trees[0]
+    if k["true_weights"] and k["net"] is None and t.truth == D.NOMINAL:  # all weights are 1: nothing to learn, so fewer trees, but the answer is 1
+        off = ev.get("last_from_one") or []
+        if len(off) != n or not all(x <= FROM_ONE for x in off):
+            return "the last fit had nothing to learn, and its answer is not the starting simulation"
+        fewest = 1
     for m in ev["models"]:
         if k["net"] is None:
-            if (m.get("trees"), m.get("num_leaves")) != trees or m.get("most_leaves", 99) > trees[1]:
+            if not fewest <= m.get("trees", 0) <= trees[0] or m.get("num_leaves") != trees[1] or m.get("most_leaves", 99) > trees[1]:
                 return f"the last fit has {m.get('trees')} trees and {m.get('num_leaves')} leaves, not {trees}"
             continue
         name, seed = k["net"]

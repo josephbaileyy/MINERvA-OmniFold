@@ -55,7 +55,12 @@ CLASSES = {C: ("Generator", "Launcher"), L: ("Generator", "Login"), F: ("Generat
 SPARSE = [REL, f"{ENS}/fs4-t0-fleet-20261214/receipts/full-20261220T040152Z",
           f"{ENS}/arrays-a-run-20261211/fetch-20261211T051000Z",
           "docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261212-p3",
-          "docs/orchestration/fleet-power"]
+          "docs/orchestration/fleet-power",
+          # the readout's job itself, run by the tests of aside-readout, and what its queue is made from
+          "nd-unfolding", f"{ENS}/fix-study-20261209/step3/rerun", f"{ENS}/fix-study-20261209/step4/t0-fix", f"{ENS}/ll5d-package/newpins-20261208",
+          *(f"docs/orchestration/state/{x}" for x in (
+              "measurement-paper/5d-community-20261024/fd/receipts-stab-a1r", "measurement-paper/5d-community-20261024/fd/stab",
+              "measurement-paper/5d-design-20261023/stage0", "s5c", "s5e", "s5n", "s5p/ratios"))]
 
 
 def m(mid, target, what, old, new):
@@ -635,6 +640,11 @@ MUTANTS = [
     m("arfolder", L, "a missing or linked folder not refused first", '[ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] ||', "true ||"),
     m("arlinked", L, "a linked folder renamed", '[ -d "$OUT/$p" ] && [ ! -L "$OUT/$p" ] && [ -O "$OUT/$p" ] ||', '[ -d "$OUT/$p" ] && [ -O "$OUT/$p" ] ||'),
     m("arfiles", L, "renamed with a report there", "|| stop 3 \"the two folders do not hold exactly", "|| true \"the two folders do not hold exactly"),
+    m("artasks", L, "the empty folder tasks not expected (the stop of 2026-12-26)", "$'d log-readout-main/tasks\\nf log-readout-main/READOUT", "$'f log-readout-main/READOUT"),
+    m("artype", L, "a link or a file passes for what it replaces", "-printf '%y %p\\n' | LC_ALL=C sort) || stop 3 \"list", "-printf '%y %p\\n' | sed 's/^l /f /' | LC_ALL=C sort) || stop 3 \"list"),
+    m("ardeep", L, "what lies in tasks not seen", "find log-readout-main read -mindepth 1 -printf", "find log-readout-main read -mindepth 1 -maxdepth 1 -printf"),
+    m("arhidden", L, "a hidden file not seen", "find log-readout-main read -mindepth 1 -printf", "find log-readout-main read -mindepth 1 ! -name '.*' -printf"),
+    m("arnames", L, "the refusal names nothing", "They hold (d folder, f file, l link): ${got//$'\\n'/, }", "They hold something else"),
     m("arzero", L, "renamed after a readout that ended with 0", '[ "$(cat "$OUT/log-readout-main/READOUT")" != 0 ] ||', "true ||"),
     m("arhalf", L, "a failed rename not noticed", '|| stop 5 "$p was not renamed;', '|| true "$p was not renamed;'),
     m("arorder", L, "a stop between the renames names nothing", '[ "$moved" = none ] && moved=$p || moved="$moved, $p"', ":"),

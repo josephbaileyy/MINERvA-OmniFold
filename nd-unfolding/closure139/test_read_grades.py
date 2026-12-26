@@ -32,10 +32,22 @@ RATIO = {"mnvtune_v1": "17b443bd47da7fd952a80e00b83cf084b6b280440fcd5203aa50e392
          "genie_mec": "2da75e88cf34bed93771404bb6e4e02c71ec107fd40d75875e4a76725c3e54a9",
          "nuwro_cv": "b9071fcb9fde46c55debd2aec0a568ab83cd741885a877719e601004268f354d",
          "gibuu_cv": "b2872e07340088f9eadafe9bf7998d85d98eeccc9118aa79d0e331e622a266ee"}
-# truth: [(left out, does it have a verdict)], the table of Part 5.5
+KIND = {"stage0c_gibuu": ("eavail_shape", 818000), "W1": ("eavail_shape", 818100),
+        "W2": ("ratio_nd", 818200), "W3": ("ratio_nd", 818300)}
+CLOSURE = "L-5D-PV_e_closure_nuwro.npz"
+RATIO_FILES = {"eavail-ratio-gibuu-over-genie-def139.json": "216ec78db1feecc704982f804af6991dd6e3e41202743f5616b3a3fbe647ce7c",
+               "w1-nuwro-over-genie-eavail-def139.json": "ff55827429afbcd30f84e7c1c3f6c156098a83f166cdd49fdd2d922aca70b7db",
+               "w2-genie-mec-over-cv-eavailW-def139.json": "3d210c75c157d19f67c021a3da52a95a80aaa8e8ecd21b6896687e26bd49794e",
+               "w3-nuwro-over-genie-pt-pz-eavail-def139.json": "09ba8e3f131658ec5cbbacbd2f0aafdcdc6292688867aa75ac7159443fe6ebb2",
+               "nuwro.json": "87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0"}
+# truth: [(left out, does it have a verdict)], the table of Part 5.5, and section 2 of FIVE-SHAPES.md
 TABLE = {"nominal": [(None, True)], "tilt": [(None, True), ("nuwro", False)], "mnvtune_v1": [(None, True)],
          "genie_cv": [(None, True), ("genie_mec", False)], "genie_mec": [("genie_mec", True), (None, False)],
-         "nuwro_cv": [("nuwro", True), (None, False)], "gibuu_cv": [("gibuu", True), (None, False)]}
+         "nuwro_cv": [("nuwro", True), (None, False)], "gibuu_cv": [("gibuu", True), (None, False)],
+         "stage0c_gibuu": [("gibuu", True), (None, False)], "W1": [("nuwro", True), (None, False)],
+         "W2": [("genie_mec", True), (None, False)], "W3": [("nuwro", True), (None, False)],
+         "closure_nuwro": [("nuwro", True), (None, False)]}
+OF_READ = {"prior-tilt": ["nominal", "tilt"], "generators": list(FIRST), "shapes": [*KIND, "closure_nuwro"]}
 VERTICES = ["genie_mec", "nuwro", "gibuu"]
 TOTAL = "C_total_plus_C_resp_plus_C_PL5D"
 FORBIDDEN = []  # paths that raise an error when they are opened
@@ -63,11 +75,41 @@ def pair(g, s):
 
 
 PAIRS = [pair(g, s) for g, first in FIRST.items() for s in range(first, first + 16)]
+SHAPES = [f"out/shapes/{t}/{kind}_a1_s{s}.npz" for t, (kind, first) in KIND.items() for s in range(first, first + 20)] + [CLOSURE]
+PATHS = {"prior-tilt": NOMINAL + TILT, "generators": PAIRS, "shapes": SHAPES}
+
+
+def read_of(path):
+    return next(read for read, paths in PATHS.items() if path in paths)
+
+
+def made_closure_meta():
+    """What pvl_unfold.py writes for a truth without fluctuations."""
+    every = 2147483647
+    base = tn.made_meta(818000)
+    code = {k: v for k, v in base["code_sha256"].items() if k != "s5e_deform.py"}
+    params = {"n_estimators": 100, "num_leaves": 8, "random_state": 42, "bin_construct_sample_cnt": every, "deterministic": True,
+              "force_row_wise": True, "subsample": 1.0, "colsample_bytree": 1.0}
+    return {"schema": "pvl-unfold/1", "rung": "L-5D-PV", "arm": "e", "features": ["pt", "pz", "eavail", "q3", "W"], "closure": True,
+            "ratio_file": "/x/nuwro.json", "ratio_sha256": RATIO_FILES["nuwro.json"], "estimator_seed": 42, "threads": 32, "iters": 5,
+            "input_npz_sha256": base["input_npz_sha256"], "bkg_dump_sha256": base["bkg_dump_sha256"],
+            "refinement": {"ran": False, "reason": "no negative weights (signal-only reference)"},
+            "estimator_params": [dict(params) for _ in range(3)],
+            "code_sha256": dict(code, **{"pvl_unfold.py": "8" * 64, "versions": {"numpy": "2"}})}
 
 
 def made_meta(path):
+    if path == CLOSURE:
+        return made_closure_meta()
     seed = int(path.rpartition("_s")[2].removesuffix(".npz"))
     base = tn.made_meta(seed)
+    if path.startswith("out/shapes/"):
+        truth = truth_of(path)
+        ratio = list(RATIO_FILES.values())[list(KIND).index(truth)]
+        code = dict(base["code_sha256"], eavail_definition="139", **{
+            "s5e_candidate139.py": "ed48bd95723bd2908e9af40dc388f9e5a61e455d986e6cfe9110abd52990438b",
+            "ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4"})
+        return dict(base, truth=KIND[truth][0], amplitude=1.0, eavail_ratio_sha256=ratio, code_sha256=code)
     if path.startswith("out/"):
         return dict(base, truth="q3_given_eavail_w", amplitude=0.3) if "q3" in path else base
     g = path.split("/")[2].removesuffix("-half")
@@ -80,6 +122,8 @@ def made_meta(path):
 
 
 def truth_of(path):
+    if path in SHAPES:
+        return "closure_nuwro" if path == CLOSURE else path.split("/")[2]
     return path.split("/")[2].removesuffix("-half") if path.startswith("run/") else "tilt" if "q3" in path else "nominal"
 
 
@@ -119,16 +163,16 @@ class Base(unittest.TestCase):
         fine = tn.fine_cells()
         cls.index, cls.volume = np.array([c for c, _ in fine]), np.array([v for _, v in fine])
         rng = np.random.default_rng(3)
-        cls.true = {p: rng.uniform(1.0, 2.0, len(fine)) * 1e-42 for p in NOMINAL + TILT + PAIRS}
+        cls.true = {p: rng.uniform(1.0, 2.0, len(fine)) * 1e-42 for p in NOMINAL + TILT + PAIRS + SHAPES}
         cls.noise = {p: rng.normal(0.0, 0.002, 16) for p in cls.true}
         for truth in TABLE:  # the noise doesn't move the mean
             same = [p for p in cls.true if truth_of(p) == truth]
             mean = np.mean([cls.noise[p] for p in same], axis=0)
             cls.noise |= {p: cls.noise[p] - mean for p in same}
         cls.cov = made_covariance()
-        cls.base = {"prior-tilt": cls.top / "run", "generators": cls.top / "half"}
+        cls.base = {"prior-tilt": cls.top / "run", "generators": cls.top / "half", "shapes": cls.top / "shapes"}
         for path in cls.true:
-            cls.save(cls.base["generators" if path in PAIRS else "prior-tilt"], path)
+            cls.save(cls.base[read_of(path)], path)
         shutil.copy(rn.ROOT / rn.PINNED["tasks-139.tsv"][0], cls.base["prior-tilt"])
 
     @classmethod
@@ -140,7 +184,7 @@ class Base(unittest.TestCase):
     def save(cls, folder, path, bias=0.0, meta=None, x=None, t=None, **arrays):
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         (folder / path).unlink(missing_ok=True)  # the copies are hard links
-        if path.startswith("out/"):
+        if path in SHAPES or path.startswith("out/"):
             arrays = {"shape": np.array(tn.SHAPE), **arrays}  # s5p_nullexp.py writes no shape
         with open(folder / path, "wb") as f:
             np.savez(f, xsec_flat=cls.unfolded(path, bias) if x is None else x,
@@ -152,7 +196,8 @@ class Base(unittest.TestCase):
         self.addCleanup(FORBIDDEN.clear)
         self.dir = Path(tmp.name)
         self.out, self.added, self.count = self.dir / "result", self.dir / "ADDED-LINES.md", 0
-        self.files = self.save_covariance()
+        self.files, self.ratios, self.closure_sha = self.save_covariance(), self.dir / "ratios", None
+        self.ratios.write_text("".join(f"{h}  {n}\n" for n, h in RATIO_FILES.items()))
         patch = mock.patch.object(rg, "ADDED_LINES", self.added)
         patch.start()
         self.addCleanup(patch.stop)
@@ -190,20 +235,26 @@ class Base(unittest.TestCase):
         return out
 
     def line(self, read, files, listed):
-        out = "GRADE-PRIOR-TILT" if read == "prior-tilt" else "GRADE-GENERATORS"
+        out = {"prior-tilt": "GRADE-PRIOR-TILT", "generators": "GRADE-GENERATORS", "shapes": "GRADE-SHAPES"}[read]
         out += " BOUND 2026-12-31 " + " ".join(f"{n} {sha(f)}" for n, f in zip(("without", "with", "shifts"), files))
-        return out + (f" files {sha(listed)}" if read == "generators" else "")
+        out += f" files {sha(listed)}" if read != "prior-tilt" else ""
+        return out + (f" ratios {sha(self.ratios)}" if read == "shapes" else "")
 
     def run_it(self, read, folder=None, files=None, listed=None, added=None, more=(), out=None):
         folder, files = folder or self.base[read], files or self.files
-        listed = listed or self.make_list(folder, PAIRS if read == "generators" else NOMINAL + TILT)
+        listed = listed or self.make_list(folder, PATHS[read])
         if added is None:
             self.added.write_text("# Added lines\n\n" + self.line(read, files, listed) + "\n")
-        names = ("--half-dir", "--files") if read == "generators" else ("--run-dir", "--passed")
+        names = {"prior-tilt": ("--run-dir", "--passed"), "generators": ("--half-dir", "--files"),
+                 "shapes": ("--run-dir", "--files")}[read]
         self.argv = [read, *(str(x) for y in zip((*names, "--without", "--with", "--shifts", "--out"),
                                                  (folder, listed, *files, out or self.out)) for x in y), *more]
+        if read == "shapes":
+            self.argv += ["--closure-dir", str(folder), "--ratios", str(self.ratios)]
         stdout, stderr = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), warnings.catch_warnings():
+        one = self.closure_sha or (sha(folder / CLOSURE) if (folder / CLOSURE).is_file() and not FORBIDDEN else "0" * 64)
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), warnings.catch_warnings(), \
+                mock.patch.object(rg, "CLOSURE_FILE", (CLOSURE, one)):
             warnings.simplefilter("always")
             code = rg.main(self.argv)
         return code, stdout.getvalue(), stderr.getvalue()
@@ -230,7 +281,7 @@ class Base(unittest.TestCase):
 
     def refused_file(self, path, *words, **changes):
         """One file replaced, and listed with its new sha256."""
-        read = "generators" if path in PAIRS else "prior-tilt"
+        read = read_of(path)
         folder = self.copy(read)
         self.save(folder, path, **changes)
         self.refused(read, path, *words, folder=folder)
@@ -246,7 +297,7 @@ class Base(unittest.TestCase):
     def sigma(self, truth, term=False, left=None):
         """The error bar of each cell: the covariance and the mean's own noise."""
         noise = np.array([self.noise[p] for p in self.true if truth_of(p) == truth])
-        C = total(self.cov, term) + np.cov(noise, rowvar=False) / len(noise)
+        C = total(self.cov, term) + (np.cov(noise, rowvar=False) / len(noise) if len(noise) > 1 else 0)
         if left:
             C = C - np.outer(*[self.cov["S"][VERTICES.index(left)]] * 2)
         return np.sqrt(np.diag(C)), C
@@ -263,7 +314,7 @@ class Numbers(Base):
         B, c = len(r), self.cov
         mean = [math.fsum(col) / B for col in zip(*r)]
         M = np.zeros((16, 16))
-        for i in range(16):
+        for i in range(16 if B > 1 else 0):  # one file without fluctuations has no spread
             for j in range(16):
                 M[i, j] = math.fsum((x[i] - mean[i]) * (x[j] - mean[j]) for x in r) / (B - 1) / B
         error = [math.sqrt(M[i, i]) for i in range(16)]
@@ -280,21 +331,24 @@ class Numbers(Base):
         rng = np.random.default_rng(8)
         seen = []
         for read in self.base:
-            truths = [t for t in TABLE if (t in FIRST) == (read == "generators")]
+            truths = OF_READ[read]
             folder = self.copy(read, {t: 0.05 * rng.normal(size=16) for t in truths})
             res, text = self.result(read, folder)
             self.assertEqual([x["name"] for x in res["truths"]], truths)
             exceed = {"without": 0, "with": 0}
             for entry in res["truths"]:
                 truth = entry["name"]
-                self.assertEqual(entry["B"], {"nominal": 40, "tilt": 20}.get(truth, 16))
+                self.assertEqual(entry["B"], {"nominal": 40, "tilt": 20, "closure_nuwro": 1}.get(truth, 20 if truth in KIND else 16))
                 rows = [(m, left, trigger) for left, trigger in TABLE[truth] for m in ("without", "with")]
                 self.assertEqual([(g["matrix"], g["left_out"], "verdict" in g) for g in entry["grades"]], rows)
                 for g, (m, left, trigger) in zip(entry["grades"], rows):
                     seen.append((truth, m, left))
                     mean, error, z, chi2, p = self.slow(folder, truth, m, left)
-                    for key, want in (("mean", mean), ("standard_error", error), ("t", [a / b for a, b in zip(mean, error)])):
+                    for key, want in (("mean", mean), ("standard_error", error), ("t", [a / b if b else 0 for a, b in zip(mean, error)])):
                         got = [c[key] for c in entry["cells"]]
+                        if truth == "closure_nuwro" and key != "mean":
+                            self.assertEqual(got, [None] * 16)
+                            continue
                         self.assertLess(max(abs(a / b - 1) for a, b in zip(got, want)), 1e-10)
                     self.assertLess(max(abs(a / b - 1) for a, b in zip([*g["z"], g["chi2"]], [*z, chi2])), 1e-10)
                     self.assertAlmostEqual(g["probability"], p, delta=1e-10)
@@ -319,11 +373,11 @@ class Numbers(Base):
             self.assertEqual({n["exceed"] for n in res["counts"].values()}, {0})
 
     def test_bias_in_each_cell(self):
-        """Each of the sixteen cells in turn. One read takes a cell for each of its truths, so that five reads do."""
-        cells = list(range(16)) + [0, 5, 10, 15, 6, 9]
-        for k in range(5):
-            read = "generators" if k < 4 else "prior-tilt"
-            truths = [t for t in TABLE if (t in FIRST) == (read == "generators")]
+        """Each of the sixteen cells in turn, for the generators and for the five shapes: a read takes a cell for each truth."""
+        cells = [c for start in (0, 1) for c in [*range(start, 16), *range(start), 0, 5, 10, 15]] + [6, 9]
+        for k in range(9):
+            read = "generators" if k < 4 else "shapes" if k < 8 else "prior-tilt"
+            truths = OF_READ[read]
             planted = {t: cells.pop(0) for t in truths}
             bias = {t: (-1) ** c * 3 * self.sigma(t, True, TABLE[t][0][0])[0] * (np.arange(16) == c) for t, c in planted.items()}
             res, _ = self.result(read, self.copy(read, bias))
@@ -422,8 +476,8 @@ class Permission(Base):
 
     def test_lines(self):
         matrices = [rn.ROOT / p for p, _ in rg.PINNED_135.values()]
-        for read, other in (("prior-tilt", "generators"), ("generators", "prior-tilt")):
-            listed = self.make_list(self.base[read], PAIRS if read == "generators" else NOMINAL + TILT)
+        for read, other in (("prior-tilt", "generators"), ("generators", "prior-tilt"), ("shapes", "generators")):
+            listed = self.make_list(self.base[read], PATHS[read])
             good, wrong = self.line(read, self.files, listed), self.line(other, self.files, listed)
             one = "for GRADE", "ADDED-LINES.md"
             cases = {"": ("no line", *one), "# text\n": ("no line", *one), wrong: ("no line", *one),
@@ -451,15 +505,16 @@ class Permission(Base):
     def test_wrong_sha256(self):
         """A file must be read to be hashed. What comes after it stays closed, and nothing in it is used."""
         for read in self.base:
-            listed = self.make_list(self.base[read], PAIRS if read == "generators" else NOMINAL + TILT)
+            listed = self.make_list(self.base[read], PATHS[read])
             good = self.line(read, self.files, listed)
-            for i, name in enumerate(("without", "with", "shifts") + (("files",) if read == "generators" else ())):
+            for i, name in enumerate(("without", "with", "shifts") + {"prior-tilt": (), "generators": ("files",), "shapes": ("files", "ratios")}[read]):
                 with self.subTest(read=read, name=name):
                     self.added.write_text(re.sub(f" {name} .{{64}}", f" {name} {'0' * 64}", good) + "\n")
-                    self.forbid(*(self.files if name == "files" else self.files[i + 1:]))
+                    self.forbid(*(self.files if name in ("files", "ratios") else self.files[i + 1:]))
                     with mock.patch.object(rg, "covariance", wraps=rg.covariance) as used:
                         self.refused(read, "sha256 is not the one in ADDED-LINES.md", f"--{name} ", listed=listed, added=True)
-                    self.assertEqual(used.call_count, 0 if name == "files" else 1)  # the 135 MeV check only
+                    checks = 0 if name in ("files", "ratios") else 2 if read == "shapes" else 1
+                    self.assertEqual(used.call_count, checks)  # of 135 MeV only
                     FORBIDDEN.clear()
 
     def test_the_guard_works(self):
@@ -470,9 +525,11 @@ class Permission(Base):
 
 class Products(Base):
     def test_missing_file(self):
-        for read, path in (("prior-tilt", TILT[19]), ("prior-tilt", NOMINAL[0]), ("generators", PAIRS[0]), ("generators", PAIRS[79])):
+        for read, path in (("prior-tilt", TILT[19]), ("prior-tilt", NOMINAL[0]), ("generators", PAIRS[0]), ("generators", PAIRS[79]),
+                           ("shapes", SHAPES[0]), ("shapes", SHAPES[79]), ("shapes", CLOSURE)):
             folder = self.copy(read)
-            listed = self.make_list(folder, PAIRS if read == "generators" else NOMINAL + TILT)
+            listed = self.make_list(folder, PATHS[read])
+            self.closure_sha = sha(self.base["shapes"] / CLOSURE)
             (folder / path).rename(self.dir / "real.npz")
             self.refused(read, "missing", path, folder=folder, listed=listed)
             (folder / path).symlink_to(self.dir / "real.npz")
@@ -486,10 +543,86 @@ class Products(Base):
         for paths in (PAIRS[1:], PAIRS + [more], PAIRS[1:] + [more], PAIRS + PAIRS[:1], PAIRS + TILT[:1]):
             self.refused("generators", "exactly the 80 files", folder=folder, listed=self.make_list(folder, paths))
 
+    def test_lists_of_the_shapes(self):
+        folder = self.copy("shapes")
+        more = SHAPES[0].replace("818000", "818020")
+        shutil.copy(folder / SHAPES[0], folder / more)
+        for paths in (SHAPES[1:], SHAPES[:-1], SHAPES + [more], [more] + SHAPES[1:], SHAPES + SHAPES[:1]):
+            self.refused("shapes", "exactly the 81 files", "--files", folder=folder, listed=self.make_list(folder, paths))
+        for name, path in (("--files", None), ("--ratios", self.ratios)):  # changed between its two readings
+            real, listed = rn.read_lists, self.make_list(folder, SHAPES)
+
+            def later(paths):
+                if paths == [path or listed]:
+                    paths[0].write_text(paths[0].read_text() + rows[0])
+                return real(paths)
+            rows = [f"{h}  {n}\n" for n, h in RATIO_FILES.items()]
+            with mock.patch.object(rn, "read_lists", later):
+                self.refused("shapes", "changed while it was read", name, folder=folder, listed=listed)
+            self.ratios.write_text("".join(rows))
+        self.closure_sha = "7a687298c847dbef67f0bd99a9f04614a720e8b6dba2d93e0075411e7dc59a26"
+        self.refused("shapes", "not the file of FIVE-SHAPES.md", CLOSURE, folder=folder)
+        self.closure_sha = None
+        for bad in (rows[1:], rows + rows[:1], [rows[0].replace("def139", "def135")] + rows[1:]):
+            self.ratios.write_text("".join(bad))
+            self.refused("shapes", "exactly the 5 files", "--ratios", folder=folder)
+        for i, name in enumerate(RATIO_FILES):
+            self.ratios.write_text("".join(rows[:i] + [f"{'1' * 64}  {name}\n"] + rows[i + 1:]))
+            self.refused("shapes", "not the ratio file that this read expects", name, folder=folder)
+
+    def test_pinned_names(self):
+        """The constants against FIVE-SHAPES.md itself. The sums of W1, W2 and W3 stand in the director's line only."""
+        self.assertEqual(rg.CLOSURE_FILE, (CLOSURE, "7a687298c847dbef67f0bd99a9f04614a720e8b6dba2d93e0075411e7dc59a26"))
+        self.assertEqual({n: h for _, _, n, h in rg.SHAPES.values()} | dict([rg.CLOSURE_RATIO]), RATIO_FILES)
+        text = (rn.ROOT / rn.PINNED["DECLARATION.md"][0]).with_name("FIVE-SHAPES.md").read_text()
+        for value in (rg.CLOSURE_FILE[1], next(iter(RATIO_FILES)), *list(RATIO_FILES.values())[::4]):
+            self.assertIn(value, text)
+
+    def test_meta_of_the_shapes(self):
+        """A wrong ratio file, a 135 MeV input, a wrong truth or setting. One path per truth."""
+        for path in SHAPES[3:80:20]:
+            other = made_meta(SHAPES[0] if truth_of(path) != "stage0c_gibuu" else SHAPES[20])["eavail_ratio_sha256"]
+            for key, *values in (("eavail_ratio_sha256", other, None), ("input_npz_sha256", tn.NPZ_135), ("bkg_dump_sha256", "0" * 64),
+                                 ("truth", "ratio_nd" if made_meta(path)["truth"] == "eavail_shape" else "eavail_shape"),
+                                 ("amplitude", 0.5, 1), ("pseudo_seed", 1), ("split_key", 1), ("iters", 4), ("config", "R")):
+                for value in values:
+                    with self.subTest(path=path, key=key, value=value):
+                        self.refused_meta(path, f"meta {key}:", **{key: value})
+
+    def test_meta_of_the_closure(self):
+        good = made_closure_meta()
+        for key, value in {"schema": "pvl-unfold/2", "rung": "L-4D", "arm": "c", "closure": False, "features": ["pt", "pz"],
+                           "ratio_sha256": RATIO_FILES["w1-nuwro-over-genie-eavail-def139.json"], "input_npz_sha256": tn.NPZ_135,
+                           "bkg_dump_sha256": "0" * 64, "estimator_seed": 43, "iters": 6}.items():
+            with self.subTest(key):
+                self.refused_meta(CLOSURE, f"meta {key}:", **{key: value})
+                self.refused_meta(CLOSURE, f"meta {key}:", drop=[key])
+        code, params = good["code_sha256"], good["estimator_params"]
+        self.refused_meta(CLOSURE, "candidate", code_sha256=dict(code, candidate="B0"))
+        for changes in ({"refinement": {"ran": True}}, {"refinement": {}}, {"estimator_params": params[:2]},
+                        {"estimator_params": params[:2] + [dict(params[2], num_leaves=9)]},
+                        {"code_sha256": dict(code, candidate_refine_override={"n_estimators": 400, "num_leaves": 32})}):
+            with self.subTest(changes=str(changes)[:60]):
+                self.refused_meta(CLOSURE, "the estimator's settings", **changes)
+
+    def test_code_of_the_shapes(self):
+        path, code = SHAPES[79], made_meta(SHAPES[79])["code_sha256"]
+        self.refused_meta(path, "candidate", code_sha256=dict(code, candidate="B0"))
+        self.refused_meta(path, "differs", code_sha256={k: v for k, v in code.items() if k != "s5e_deform.py"})
+        for name in ("s5n_pseudo.py", "s5e_candidate139.py", "ratio_guard139.py", "eavail_definition"):
+            self.refused_meta(path, "code.sha256", code_sha256=dict(code, **{name: "0" * 64}))
+        folder = self.copy("shapes")  # the same fault in all 80 files
+        for name, words in (("s5e_candidate139.py", "s5e_candidate139.py"), ("ratio_guard139.py", "ratio_guard139.py"),
+                            ("eavail_definition", "eavail_definition"), ("candidate_refine_override", "candidate_refine_override")):
+            for p in SHAPES[:80]:
+                self.save(folder, p, meta=dict(made_meta(p), code_sha256={k: v for k, v in code.items() if k != name}))
+            self.refused("shapes", "meta code_sha256", words, folder=folder)
+
     def test_wrong_listed_sha256(self):
-        for read, path in (("prior-tilt", TILT[4]), ("generators", PAIRS[40])):
+        for read, path in (("prior-tilt", TILT[4]), ("generators", PAIRS[40]), ("shapes", SHAPES[40]), ("shapes", CLOSURE)):
             folder = self.copy(read)
-            listed = self.make_list(folder, PAIRS if read == "generators" else NOMINAL + TILT)
+            listed = self.make_list(folder, PATHS[read])
+            self.closure_sha = sha(folder / CLOSURE) if read == "shapes" else None
             self.save(folder, path, 0.1)
             self.refused(read, "not the listed one", path, folder=folder, listed=listed)
 
@@ -537,7 +670,7 @@ class Products(Base):
         self.refused_meta(PAIRS[0], "meta estimator_params is missing", drop=["estimator_params"])
 
     def test_swapped_seeds(self):
-        for read, a, b in (("prior-tilt", TILT[2], TILT[3]), ("generators", PAIRS[18], PAIRS[19])):
+        for read, a, b in (("prior-tilt", TILT[2], TILT[3]), ("generators", PAIRS[18], PAIRS[19]), ("shapes", SHAPES[41], SHAPES[42])):
             folder = self.copy(read)
             (folder / a).rename(folder / "a")
             (folder / b).rename(folder / a)
@@ -545,7 +678,7 @@ class Products(Base):
             self.refused(read, "meta pseudo_seed", a, folder=folder)
 
     def test_arrays(self):
-        for path in (TILT[5], PAIRS[50]):
+        for path in (TILT[5], PAIRS[50], SHAPES[50], CLOSURE):
             for key, good in (("x", self.unfolded(path)), ("t", self.true[path])):
                 bad = good.copy()
                 bad[-1] = math.nan
@@ -553,16 +686,16 @@ class Products(Base):
                 self.refused_file(path, "65,856", **{key: good[:-1]})
             self.refused_file(path, "shape", shape=np.array([16, 14, 7, 7, 6]))
             self.refused_file(path, "true cell value is not positive", t=self.true[path] * np.where(self.index == 6, -1.0, 1.0))
-            folder = self.copy("generators" if path in PAIRS else "prior-tilt")
+            folder = self.copy(read_of(path))
             (folder / path).unlink()
             (folder / path).write_text("not an npz")
-            self.refused("generators" if path in PAIRS else "prior-tilt", "cannot be read", path, folder=folder)
+            self.refused(read_of(path), "cannot be read", path, folder=folder)
         folder = self.copy("generators")  # a shape that is right is accepted
         self.save(folder, PAIRS[50], shape=np.array(tn.SHAPE))
         self.assertEqual(self.run_it("generators", folder)[0], 0)
 
     def test_zero_spread_and_large_numbers(self):
-        for read, paths, truth in (("prior-tilt", TILT, "tilt"), ("generators", PAIRS[32:48], "genie_mec")):
+        for read, paths, truth in (("prior-tilt", TILT, "tilt"), ("generators", PAIRS[32:48], "genie_mec"), ("shapes", SHAPES[60:80], "W3")):
             folder, t = self.copy(read), self.true[paths[0]]
             for p in paths:
                 self.save(folder, p, x=np.where(self.index == 4, 1.1 * t, t * self.unfolded(p) / self.true[p]), t=t)
@@ -583,6 +716,8 @@ class Products(Base):
         with mock.patch.object(rg, "grade_products", side_effect=AssertionError):
             self.refused_meta(TILT[19], "meta iters", iters=4)
             self.refused_meta(PAIRS[79], "meta iters", iters=4)
+            self.refused_meta(SHAPES[79], "meta iters", iters=4)
+            self.refused_meta(CLOSURE, "meta iters", iters=4)
 
     def test_repeated_seed(self):
         folder, again = self.copy("prior-tilt"), self.dir / "again"
@@ -613,7 +748,7 @@ class Covariance(Base):
         files = files or self.save_covariance(dict(self.cov, **(c or {})), **more)
         FORBIDDEN[:] = map(str, self.base.values())
         try:
-            read = list(self.base)[self.count % 2]  # the same code for both reads
+            read = list(self.base)[self.count % 2]  # the same code for all reads
             listed = self.dir / "any"
             listed.write_text("")
             self.refused(read, *words, files=files, listed=listed)
@@ -728,6 +863,61 @@ class Check135(Base):
                 path.write_text(json.dumps(d))
                 self.refused_135(rn.PINNED, "fd_f0_readout.json", path, "135 MeV check", truth, "fd_f0_readout.json")
 
+    def test_shapes_at_135(self):
+        res, text = self.result("shapes")
+        got = {k: v for k, v in res["check_135"].items() if k.split(",")[0] in OF_READ["shapes"]}
+        self.assertEqual(list(got), [f"{t}, {m}" for t in OF_READ["shapes"] for m in ("without", "with")])
+        self.assertEqual(len(res["check_135"]), 16)
+        self.assertEqual({k: f"{v['largest_abs_z']:.3f}" for k, v in got.items()}, {
+            "stage0c_gibuu, without": "1.762", "stage0c_gibuu, with": "1.542", "W1, without": "0.628", "W1, with": "0.560",
+            "W2, without": "0.122", "W2, with": "0.117", "W3, without": "1.025", "W3, with": "0.975",
+            "closure_nuwro, without": "0.537", "closure_nuwro, with": "0.507"})
+        self.assertEqual([(v["verdict"], v["left_out"]) for v in got.values()][::2],
+                         [("within", x) for x in ("gibuu", "nuwro", "genie_mec", "nuwro", "nuwro")])
+        self.assertIn("W1, without, left out: nuwro: largest |z| 0.628", text)
+
+    def test_a_truth_that_exceeds_at_135(self):
+        """The largest |z| agrees with the committed one, but the verdict is not "within"."""
+        real = rg.grade_truth
+
+        def grades(fd, b, N, cov, lefts, truth):
+            return [dict(g, verdict="exceeds") if truth == "W3" else g for g in real(fd, b, N, cov, lefts, truth)]
+        with mock.patch.object(rg, "grade_truth", grades):
+            self.refused("shapes", "135 MeV check, the values of W3")
+
+    def test_changed_readouts_of_the_shapes(self):
+        FORBIDDEN[:] = map(str, (*self.base.values(), *self.files))
+        listed, line = self.dir / "any", "GRADE-SHAPES BOUND 2026-12-31 without {0} with {0} shifts {0} files {1} ratios {2}\n"
+        listed.write_text("")
+        self.added.write_text(line.format("0" * 64, sha(listed), sha(self.ratios)))
+        path = self.dir / "changed.json"
+
+        def check(pins, name, d, *words):
+            path.write_text(json.dumps(d))
+            with mock.patch.dict(pins, {name: (str(path), sha(path))}):
+                self.refused("shapes", *words, listed=listed, added=True)
+        for truth, key, change in (("W1", "bias", 1.01), ("W2", "bias", 60.0), ("W3", "noise_sigma", 0.0), ("closure_nuwro", "bias", 1.01),
+                                   ("closure_nuwro", "noise_sigma", 1e-3), ("stage0c_gibuu", "own_vertex", "nuwro"), ("W3", "name", "x")):
+            with self.subTest(truth=truth, key=key):
+                d = json.loads(self.READOUT.read_text())
+                entry, = [x for x in d["truths"] if x["name"] == truth]
+                if isinstance(change, float):
+                    change = [x * change if any(entry[key]) else change for x in entry[key]]
+                entry[key] = change
+                check(rn.PINNED, "fd_f0_readout.json", d, "135 MeV check", truth)
+        for m in ("without", "with"):
+            for truth in OF_READ["shapes"]:
+                for key, change in (("z", 1.02), ("z", None), ("listed", True), ("grade_matrix", "C_total")):
+                    with self.subTest(m=m, truth=truth, key=key):
+                        d = json.loads((rn.ROOT / rg.SHAPES_135[m][0]).read_text())
+                        entry, = [x for x in d["truths"] if x["name"] == truth]
+                        if key == "z":
+                            entry["grade"]["z"] = [x * change for x in entry["grade"]["z"]] if change else entry["grade"]["z"][:15]
+                        else:
+                            entry[key] = change
+                        check(rg.SHAPES_135, m, d, "135 MeV check", truth, "fd_f0b_readout.json")
+        FORBIDDEN.clear()
+
     def test_changed_matrices(self):
         paths = {n: rn.ROOT / p for n, (p, _) in rg.PINNED_135.items()}
         for name, keys, words in (("cpl_block.npz", [TOTAL], ["covariance check 3"]),
@@ -752,9 +942,9 @@ class Check135(Base):
 
     def test_pins(self):
         changed = self.dir / "changed"
-        for pins, name in [(rn.PINNED, n) for n in rn.PINNED] + [(rg.PINNED_135, n) for n in rg.PINNED_135]:
+        for pins, name in [(rn.PINNED, n) for n in rn.PINNED] + [(rg.PINNED_135, n) for n in rg.PINNED_135] + [(rg.SHAPES_135, n) for n in rg.SHAPES_135]:
             changed.write_bytes((rn.ROOT / pins[name][0]).read_bytes() + b"\n")
-            for read in self.base:
+            for read in self.base if pins is not rg.SHAPES_135 else ("shapes",):
                 with mock.patch.dict(pins, {name: (str(changed), pins[name][1])}):
                     self.refused(read, "not at its pinned sha256", name)
         with mock.patch.object(rg, "FD_SHA", "0" * 64):
@@ -777,7 +967,7 @@ class Output(Base):
     def test_nothing_forbidden_is_written(self):
         c, ff = self.cov, np.outer(self.cov["f"], self.cov["f"])
         rng = np.random.default_rng(12)
-        for read, paths in (("prior-tilt", NOMINAL + TILT), ("generators", PAIRS)):
+        for read, paths in PATHS.items():
             folder = self.copy(read, {truth_of(p): 0.04 * rng.normal(size=16) for p in paths})
             res, text = self.result(read, folder)
             matrices = [c[k] for k in ("C_e", "C_resp", "C_PL5D", "DeltaC_e")] + [total(c), total(c, True), c["S"].T @ c["S"]]
@@ -787,7 +977,7 @@ class Output(Base):
             for p in paths:
                 with np.load(folder / p) as z:
                     u, t = (np.bincount(self.index + 1, z[k] * self.volume)[1:] for k in ("xsec_flat", "xtrue_flat"))
-                forbidden += [u, t, u / t - 1]
+                forbidden += [u, t] + ([] if p == CLOSURE else [u / t - 1])  # of one file, the mean is the file's own
             forbidden = np.concatenate([np.ravel(x) for x in forbidden])
             forbidden = np.concatenate([forbidden, 100 * forbidden])
             written = self.numbers(res)
@@ -797,6 +987,19 @@ class Output(Base):
             self.assertEqual((self.found(written, forbidden), self.found(shown, forbidden)), ([], []))
             for planted in (c["f"][4], c["S"][1, 5], total(c)[3, 3], u[2], math.sqrt(total(c)[1, 1])):  # the search finds them
                 self.assertEqual(len(self.found(written + [planted], forbidden)), 1)
+
+    def test_content_of_the_shapes(self):
+        res, text = self.result("shapes")
+        self.assertEqual((res["read"], [x["name"] for x in res["truths"]]), ("shapes", OF_READ["shapes"]))
+        self.assertEqual(res["inputs_sha256"]["products"], {p: sha(self.base["shapes"] / p) for p in SHAPES})
+        self.assertEqual([x["path"] for x in res["inputs_sha256"]["lists"]][1:], [str(self.ratios)])
+        self.assertEqual({k: v for k, v in res["inputs_sha256"]["files"].items() if "f0b" in k}, {
+            "readout/fd_f0b_readout.json": rg.SHAPES_135["without"][1], "vf-with-S/fd_f0b_readout.json": rg.SHAPES_135["with"][1]})
+        for value in re.findall(r'"([0-9a-f]{64})"', json.dumps(res)):
+            self.assertIn(value, text)
+        self.assertIn("closure_nuwro, B = 1\n", text)
+        self.assertRegex(text, r"(?m)^R00 +-?0\.0000 +- +- ")
+        self.assertEqual(res["counts"], {m: {"graded": 5, "exceed": 0} for m in ("without", "with")})
 
     def test_content(self):
         res, text = self.result("generators")
@@ -818,7 +1021,7 @@ class Output(Base):
 
     def test_two_runs_are_equal(self):
         for read in self.base:
-            listed = self.make_list(self.base[read], PAIRS if read == "generators" else NOMINAL + TILT)
+            listed = self.make_list(self.base[read], PATHS[read])
             for out in ("a", "b"):
                 self.assertEqual(self.run_it(read, listed=listed, out=self.dir / out)[0], 0)
             for f in ("result.json", "result.txt"):
@@ -841,6 +1044,13 @@ class Output(Base):
     def test_arguments(self):
         self.run_it("prior-tilt")
         generators = ["generators" if a == "prior-tilt" else a for a in self.argv]
+        self.run_it("shapes")
+        shapes = self.argv
+        for bad in (self.argv + ["--ratios", "x"], shapes[:-2], shapes + ["--rerun", "x", "y"], ["generators"] + shapes[1:]):
+            with self.assertRaises(SystemExit) as e, contextlib.redirect_stderr(io.StringIO()):
+                rg.main(bad)
+            self.assertEqual(e.exception.code, 2)
+        self.argv = ["prior-tilt" if a == "generators" else a for a in generators]
         for bad in (self.argv + ["--without", "x"], self.argv[:-2], self.argv[1:], generators, self.argv + ["--files", "x"]):
             with self.assertRaises(SystemExit) as e, contextlib.redirect_stderr(io.StringIO()):
                 rg.main(bad)

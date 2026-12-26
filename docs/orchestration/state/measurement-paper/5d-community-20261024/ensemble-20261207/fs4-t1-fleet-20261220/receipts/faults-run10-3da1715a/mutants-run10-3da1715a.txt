@@ -1,0 +1,55 @@
+baseline head=3da1715a880bc6fa2ff91a6d8250462b5ea11850 rc=0 failed=[] seconds=363.4
+baseline census: clone (165, []), live (165, [])
+BASELINE PASS
+stepnone	KILLED	rc=1 by=test_usage_step_and_inside_a_job seconds=82.8	login_t1.sh: a mode without STEP_LEFT given one
+sigpipe	KILLED	rc=1 by=test_a_client_gone_mid_chain_does_not_stop_the_readback_or_the_cancel seconds=3.4	login_t1.sh: a client gone mid-chain kills the login before the readback and the cancel (infra-247 F1)
+lanesenv	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=45.1	login_t1.sh: T0_LANES not passed through env -i
+readargs	KILLED	rc=1 by=test_submit_rest_sends_run_1_to_3_and_the_readout seconds=58.4	login_t1.sh: the main readout told T0's two sha256 swapped
+readset	KILLED	rc=1 by=test_submit_rest_sends_run_1_to_3_and_the_readout seconds=76.6	login_t1.sh: the main readout told the fallback set
+sreadargs	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=69.5	login_t1.sh: the second readout told T0's two sha256 swapped
+sreadset	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=90.3	login_t1.sh: the second readout told the fallback set
+fbrundone	KILLED	rc=1 by=test_submit_fallback_refusals seconds=43.6	login_t1.sh: the fallback without run 3's DONE
+fbprep	KILLED	rc=1 by=test_submit_fallback_refusals seconds=52.4	login_t1.sh: the fallback without prep's DONE (infra-247 F4)
+asqueue	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=25.4	login_t1.sh: run_1 set aside with a job queued
+asqsums	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=27.3	login_t1.sh: run_1 set aside by a changed product list
+crset	KILLED	rc=1 by=test_a_rest_fetch_unpacks_the_main_sets_names seconds=10.0	connect_fs4_t1.sh: a rest fetch's read/ files expected under another name
+arqueue	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=19.8	login_t1.sh: the readout's folders renamed with a job queued
+arstate	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=24.5	login_t1.sh: renamed whatever the readout's state
+ardone	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=19.3	login_t1.sh: renamed though a run job isn't done
+srdone	KILLED	rc=1 by=test_submit_readout_refusals_before_the_check seconds=48.7	login_t1.sh: submitted though a run job isn't done
+aronce	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=20.4	login_t1.sh: renamed though the target is there
+ardeadlink	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=18.1	login_t1.sh: a dead link at the target not seen
+arfolder	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=17.2	login_t1.sh: a missing or linked folder not refused first
+arlinked	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=17.9	login_t1.sh: a linked folder renamed
+arfiles	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=17.1	login_t1.sh: renamed with a report there
+arzero	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=15.9	login_t1.sh: renamed after a readout that ended with 0
+arhalf	KILLED	rc=1 by=test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again seconds=17.1	login_t1.sh: a failed rename not noticed
+arorder	KILLED	rc=1 by=test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again seconds=15.6	login_t1.sh: a stop between the renames names nothing
+ardonefile	KILLED	rc=1 by=test_nothing_is_submitted_unless_both_ties_are_equal seconds=29.5	login_t1.sh: no DONE written
+sraside	KILLED	rc=1 by=test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again seconds=26.3	login_t1.sh: the readout submitted before the old one is set aside
+srlogs	KILLED	rc=1 by=test_submit_readout_refusals_before_the_check seconds=48.1	login_t1.sh: submitted with a readout's log there
+srread	KILLED	rc=1 by=test_submit_readout_refusals_before_the_check seconds=44.2	login_t1.sh: submitted with a read/ there
+srledger	KILLED	rc=1 by=test_submit_readout_refusals_before_the_check seconds=47.7	login_t1.sh: submitted on another ledger
+srpins	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=44.2	login_t1.sh: submitted without T0's two pins
+sratrisk	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=43.4	login_t1.sh: submitted without the at-risk check
+srquota	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=27.1	login_t1.sh: submitted without the quota gate
+srqueued	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=29.5	login_t1.sh: submitted with a job queued
+srtie	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=25.3	login_t1.sh: submitted without the two comparisons
+srdep	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=38.3	login_t1.sh: the readout's readback expects a dependency
+tierc	KILLED	rc=1 by=test_nothing_is_submitted_unless_both_ties_are_equal seconds=43.5	login_t1.sh: the check's exit code ignored
+tietext	KILLED	rc=1 by=test_nothing_is_submitted_unless_both_ties_are_equal seconds=36.1	login_t1.sh: the check's words ignored
+tieshow	KILLED	rc=1 by=test_nothing_is_submitted_unless_both_ties_are_equal seconds=39.0	login_t1.sh: every line of the check shown
+tieerr	KILLED	rc=1 by=test_nothing_is_submitted_unless_both_ties_are_equal seconds=37.3	login_t1.sh: the check's stderr shown
+tiethread	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=44.3	login_t1.sh: the check run without its thread settings
+jobthread	KILLED	rc=1 by=test_submit_readout_checks_the_ties_then_sends_one_job_with_one_thread seconds=44.2	login_t1.sh: the readout job without its thread settings
+runthread	KILLED	rc=1 by=test_submit_sends_the_six_line_chain_each_afterok_on_the_one_before seconds=41.3	login_t1.sh: the run jobs given one thread too
+fdold	KILLED	rc=1 by=test_a_readout_fetch_takes_the_new_readouts_files_only seconds=3.7	fetch_t1.sh: a readout fetch takes any state of the old readout
+fdany	KILLED	rc=1 by=test_a_readout_fetch_takes_the_new_readouts_files_only seconds=3.7	fetch_t1.sh: a readout fetch takes any other readout in the ledger
+fdcons	KILLED	rc=1 by=test_a_readout_fetch_takes_the_new_readouts_files_only seconds=4.0	fetch_t1.sh: the old console fetched too
+fdt0	KILLED	rc=1 by=test_a_readout_fetch_takes_the_new_readouts_files_only seconds=4.0	fetch_t1.sh: T0's time records fetched again
+fdset	KILLED	rc=1 by=test_a_readout_fetch_takes_the_new_readouts_files_only seconds=3.9	fetch_t1.sh: the readout's files looked for under another name
+cdjobs	KILLED	rc=1 by=test_check_only_passes_in_every_mode seconds=31.4	connect_fs4_t1.sh: submit-readout's window need not name its job
+cdset	KILLED	rc=1 by=test_the_second_readouts_two_steps_and_its_fetch seconds=199.6	connect_fs4_t1.sh: a readout fetch's files expected under another name
+cdstep	KILLED	rc=1 by=test_check_only_passes_in_every_mode seconds=35.0	connect_fs4_t1.sh: submit-readout without the t1-go gate
+gtie	KILLED	rc=1 by=test_check_is_ok_at_head seconds=0.4	make_t1_fleet.py: the check left unbound
+mutants: 51 killed, 0 survived, 0 invalid, 0 undone, of 51

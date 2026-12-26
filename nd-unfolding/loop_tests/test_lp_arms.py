@@ -5,7 +5,9 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import lightgbm as lgb
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -161,6 +163,25 @@ class LastFit(unittest.TestCase):
             self.assertGreater(m["most_leaves"], 8)
             gap = np.sqrt(np.average((tr.w_push / tr.r - 1) ** 2, weights=tr.w_truth))
             self.assertLess(gap, 0.1)
+
+    def test_with_nothing_to_learn_one_empty_tree_leaves_the_starting_simulation(self):
+        """True weights that are all 1. If this LightGBM made more trees, or another answer than 1, control 5 would have to change."""
+        ones = np.ones_like(self.r_a)
+        for change, iters in (({}, 2), ({"last": "large"}, 2), ({"last": "large_regression"}, 2), ({"continued": True}, 5)):
+            xs, _, tr = unfold(self.exp, ones, iters=iters, true_weights=True, **change)
+            self.assertEqual([(m["trees"], m["most_leaves"]) for m in tr.models], [(1, 1)] * iters, change)
+            self.assertEqual(tr.record()["last_from_one"], [0.0] * iters)
+            self.assertTrue(np.all(tr.w_push == 1.0))
+        ask = lgb.LGBMClassifier.predict_proba
+        with mock.patch.object(lgb.LGBMClassifier, "predict_proba", lambda m, X: ask(m, X) + np.outer(np.arange(len(X)) == 0, [1e-3, -1e-3])):
+            _, _, tr = unfold(self.exp, ones, iters=2, true_weights=True)  # the answer for one event lies below 1
+        np.testing.assert_allclose(tr.record()["last_from_one"], [1 - 0.499 / 0.501] * 2, rtol=1e-9)
+        almost = ones.copy()
+        almost[0] = 1 + 1e-9
+        for r, change in ((almost, {"true_weights": True}), (self.r_a, {"true_weights": True}), (ones, {}),
+                          (ones, {"true_weights": True, "last": "net", "net": lambda: OracleNet(False)})):
+            _, _, tr = unfold(self.exp, r, iters=1, **change)
+            self.assertEqual(tr.record()["last_from_one"], [])
 
     def test_network_takes_the_last_fit_both_ways(self):
         for last, rows in (("net", 2), ("net_regression", 1)):

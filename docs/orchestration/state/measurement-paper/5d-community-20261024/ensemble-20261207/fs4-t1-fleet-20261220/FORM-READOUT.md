@@ -18,6 +18,10 @@ Command: `bash connect_fs4_t1.sh <launcher sha256> <token> <mode and arguments>`
 `GO-FORM.md`; its section "Before every step" holds here too. `<since>` and the job's id come from step 3's receipt (`utc.txt`, and the
 `SUBMITTED JobId=` line).
 
+**26 December:** step 1 is done (`receipts/deploy-20261226T013414Z`) and isn't repeated. Step 2 stopped at its own check and moved nothing
+(`receipts/aside-readout-20261226T013827Z`): the check didn't know the empty folder `tasks`, which the job script makes in every log folder.
+Steps 2, 3 and 4 go on with the repaired check, each with a new signed line; the days in those lines count.
+
 **What each step does at NERSC**
 
 1. **The deploy** writes a new folder, `/pscratch/sd/j/josephrb/fs4-t1-20261227-deploy`: at most 3,750 files and 1.5 GiB. The older deploys
@@ -26,7 +30,8 @@ Command: `bash connect_fs4_t1.sh <launcher sha256> <token> <mode and arguments>`
    - `log-readout-main` and `read` move from the root into the new folder `/pscratch/sd/j/josephrb/fs4-t1-20261222-aside-readout1`.
      The job and its programs refuse to run while the old ones are there.
    - It moves nothing unless job 63818826 has failed, no T1 job is queued, prep and run_0 to run_3 are done, the new folder isn't there,
-     and the two folders are ours and hold exactly the five files that the failed readout left. So a folder with a report is never moved.
+     and the two folders are ours and hold exactly what the failed readout left: five files and the empty folder `tasks`. So a folder with a
+     report is never moved. If they hold anything else, the step prints the names, moves nothing and stops.
    - If only one of the two renames succeeds, it says which and stops. It then can't be started again, and goes to the director.
    - Two new entries: the folder and its `DONE`.
 3. **The check, then the job.**
