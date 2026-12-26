@@ -2351,9 +2351,11 @@ class ValidationGate(unittest.TestCase):
                           ("fixval", f"main/task-{k}/rerun/{stat['name']}.json")):
             fv[kind] = {**put(self.pw, rel, f"{kind}".encode()), "path": str(self.pw / rel)}
         v["fix_validation"] = fv
+        # the plan's copy, as the binding script writes it: the verdict's two references before any edit (KI 121)
+        copy = {k: {"path": fv[k]["path"], "sha256": fv[k]["sha256"]} for k in ("done", "fixval")}
         if edit:
             edit(v)
-        return put(self.t, "verdict.json", json.dumps(v).encode())
+        return {**put(self.t, "verdict.json", json.dumps(v).encode()), "fix_validation": copy}
 
     def gate(self, ref, scratch=None):
         with mock.patch.object(rl, "code_digests", lambda w: self.CODE):
@@ -2409,6 +2411,22 @@ class ValidationGate(unittest.TestCase):
         for what, (edit, why) in cases.items():
             with self.subTest(what), self.assertRaisesRegex(rl.Refused, why):
                 self.gate(self.verdict(edit))
+
+    def test_the_plans_fix_validation_must_be_the_verdicts(self):
+        """KNOWN_ISSUES 121: set new's main and repeat passes read the plan's copy of fix_validation, so the gate refuses
+        a plan whose copy is absent or differs from the verdict's in any path or sha256."""
+        def plan(edit):
+            ref = self.verdict()
+            edit(ref)
+            return ref
+        cases = {"no copy": lambda r: r.pop("fix_validation"),
+                 "another done sha256": lambda r: r["fix_validation"]["done"].update(sha256="e" * 64),
+                 "another fixval path": lambda r: r["fix_validation"]["fixval"].update(
+                     path=r["fix_validation"]["fixval"]["path"].replace(".json", "-2.json")),
+                 "an extra key": lambda r: r["fix_validation"].update(member="v2")}
+        for what, edit in cases.items():
+            with self.subTest(what), self.assertRaisesRegex(rl.Refused, "the plan's fix_validation is not the verdict's"):
+                self.gate(plan(edit))
 
     def test_the_purge_gate(self):
         ref = self.verdict()

@@ -1,0 +1,47 @@
+#!/bin/bash
+# KI-121 mutant run (ens-build), DIR-OK-KI121-MUTANTS-SAMECODE-1220, ops FLEET slot. One serial driver; every child nice 19,
+# BLAS=1, miniconda python3. 1) live-tree suites at HEAD (read-only): test_ll5d_launch (exactly the 2 known C-SAMECODE
+# ERRORs expected), test_verify_ll5d_class, test_ll5d_scripts, test_ll5d_sparse, fill_ll5d_pins --check, check_login_pins.
+# 2) mutants_debug.py --known-samecode on a temporary COPY: `git clone --shared --no-checkout` of the lane worktree, detached
+# at HEAD (no worktree add/remove: RULE MAIN-CHECKOUT; removed after with a literal-guarded rm), baseline first,
+# timeout -k 30 6000. No NERSC, no network. Receipt: $OUT (copied into the PR after END).
+set -u
+HEAD_WANT=cdb722ac92c23342287790e8155c36b620d6798f
+DRIVER_SHA=ed5c00f85091539a74b37e7f5638d4e781038b23a1f3c67c3210e8ab061f861c
+REPO=/home/agent/wt-ki121fix
+PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+COPY=/tmp/claude-1000/s/361158405982/scratchpad/wt-ki121-mut
+OUT=/home/agent/director-tools/hub/ki121-ens-build/mutants-ki121-${HEAD_WANT:0:8}.txt
+PY="nice -n 19 env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 /home/agent/miniconda3/bin/python3"
+[ -e "$OUT" ] && { echo "STOP receipt exists"; exit 2; }
+[ -e "$COPY" ] && { echo "STOP copy dir exists"; exit 2; }
+cd "$REPO" || exit 2
+[ "$(git rev-parse HEAD)" = "$HEAD_WANT" ] || { echo "STOP HEAD is not $HEAD_WANT"; exit 2; }
+[ -z "$(git status --porcelain)" ] || { echo "STOP tree not clean"; exit 2; }
+[ "$(sha256sum < "$PKG/mutants_debug.py" | cut -d' ' -f1)" = "$DRIVER_SHA" ] || { echo "STOP driver sha"; exit 2; }
+echo "# KI-121 mutants (ens-build, ops FLEET slot): live suites at HEAD, then mutants_debug.py --known-samecode on a shared" > "$OUT"
+echo "# clone detached at HEAD (removed after). driver sha256 $DRIVER_SHA" >> "$OUT"
+echo "START $(date -u +%FT%TZ) head=$HEAD_WANT pid=$$" >> "$OUT"
+suite() {  # suite NAME CMD...
+  local name=$1 t0 rc log; shift; t0=$(date +%s); log=$(mktemp)
+  (cd "$REPO/$PKG" && "$@") > "$log" 2>&1; rc=$?
+  echo "$name rc=$rc wall=$(( $(date +%s) - t0 ))s :: $(grep -E '^(Ran |OK|FAILED|fill_ll5d_pins|LOGIN-PINS)' "$log" | tr '\n' ' ')" >> "$OUT"
+  grep -E '^(FAIL|ERROR):' "$log" >> "$OUT"; grep -c -E 'skipped' "$log" | sed "s/^/$name skip-lines=/" >> "$OUT"
+  rm -f -- "$log"; return $rc
+}
+suite launch $PY -B test_ll5d_launch.py
+suite verify $PY -B test_verify_ll5d_class.py
+suite scripts $PY -B test_ll5d_scripts.py
+suite sparse $PY -B test_ll5d_sparse.py
+suite pins $PY -B fill_ll5d_pins.py --check
+suite loginpins $PY -B "$REPO/docs/orchestration/check_login_pins.py"
+git clone --quiet --no-checkout --shared "$REPO" "$COPY" && git -C "$COPY" checkout --quiet --detach "$HEAD_WANT" \
+  || { echo "STOP copy clone/checkout" >> "$OUT"; exit 3; }
+[ "$(git -C "$COPY" rev-parse HEAD)" = "$HEAD_WANT" ] || { echo "STOP copy HEAD" >> "$OUT"; exit 3; }
+t0=$(date +%s)
+(cd "$COPY/$PKG" && timeout -k 30 6000 $PY -B mutants_debug.py "$COPY/$PKG" --known-samecode) >> "$OUT" 2>&1; mrc=$?
+echo "mutants rc=$mrc wall=$(( $(date +%s) - t0 ))s" >> "$OUT"
+[ -z "$(git -C "$COPY" status --porcelain)" ] && echo "copy clean after run" >> "$OUT" || echo "COPY DIRTY after run" >> "$OUT"
+rm -rf -- "${COPY:?}" && echo "copy removed" >> "$OUT"
+echo "END $(date -u +%FT%TZ) mutants_rc=$mrc" >> "$OUT"
+exit $mrc

@@ -143,6 +143,7 @@ MUTANTS = {
  "Q-sparse-wrapper-unchecked": ("for listed, root in ((SPARSE_REQUIRED, producer), (SPARSE_WRAPPER, wrapper)):",
                                  "for listed, root in ((SPARSE_REQUIRED, producer),):"),
  "Q-sparse-wrapper-in-producer": ("(SPARSE_WRAPPER, wrapper)):", "(SPARSE_WRAPPER, producer)):"),
+ 'G-validation-plan-copy-unchecked': ('        raise Refused("validation_pass: the plan\'s fix_validation is not the verdict\'s (set new\'s passes read the plan\'s copy)")', '        pass'),   # KNOWN_ISSUES 121
  'G-validation-not-canonical': ('raise Refused("validation_pass: a product or record is not at its canonical path in the verdict\'s PW")', 'pass'),
  'G-validation-any-pw': ('raise Refused(f"validation_pass: the verdict\'s PW {pw!r} is not an ensemble-ll5d-validation-<UTC> path")', 'pass'),
  'P-validation-dup-row': ('                                  or len(out) != len(mlt.VALIDATION_SET)):', '                                  or False):'),
@@ -257,13 +258,37 @@ MUTANTS = {
                               '"sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf614"', "plan.json"),
  "FOLD-2140-row-for-2131s": ('"pr": 2140, "merge_commit"', '"pr": 2131, "merge_commit"', "plan.json"),
 }
-ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
+# KNOWN_ISSUES 121: the fix changes code_digests, so until the NERSC re-validation lands, exactly these two tests
+# refuse the COMMITTED verdict on C-SAMECODE. With --known-samecode (opt-in, first argument after the copy) the
+# baseline must fail with exactly these two ERRORs, each a C-SAMECODE refusal, and a mutant is KILLED only when its
+# FAIL/ERROR set differs from them (a mutant that makes them pass is killed too). Without the flag nothing changes.
+KNOWN_SAMECODE = frozenset({
+    "ERROR: test_the_committed_rerun_class_pass_holds_on_the_committed_verdict "
+    "(__main__.PilotPartGate.test_the_committed_rerun_class_pass_holds_on_the_committed_verdict)",
+    "ERROR: test_the_committed_validation_pass_holds_on_the_committed_verdict "
+    "(__main__.PilotPartGate.test_the_committed_validation_pass_holds_on_the_committed_verdict)"})
+SAMECODE_REFUSALS = ("rerun_class_pass: not a PASS of set rerun on this table, producer and code (C-SAMECODE)",
+                     "validation_pass: not a PASS of set validation on this table, producer and code (C-SAMECODE)")
+args = sys.argv[2:]
+KNOWN = bool(args) and args[0] == "--known-samecode"
+ONLY = set(args[1:] if KNOWN else args)                   # optional: run only these mutants (the baseline always runs)
 if ONLY - set(MUTANTS):
     sys.exit(f"unknown mutants: {sorted(ONLY - set(MUTANTS))}")
+EXPECTED = KNOWN_SAMECODE if KNOWN else frozenset()
+
+
+def fail_set(r):
+    return frozenset(l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:")))
+
+
 base = subprocess.run([sys.executable, "-B", "test_ll5d_launch.py"], cwd=D, capture_output=True, text=True, timeout=600)
-if base.returncode:
+if KNOWN:
+    if fail_set(base) != EXPECTED or not base.returncode or not all(m in base.stderr for m in SAMECODE_REFUSALS):
+        sys.exit("BASELINE FAILS on the copy: not exactly the two KNOWN_ISSUES 121 C-SAMECODE errors\n"
+                 + "\n".join(sorted(fail_set(base))))
+elif base.returncode:
     sys.exit("BASELINE FAILS on the copy: no mutant is meaningful")
-out = ["BASELINE PASS"]
+out = ["BASELINE PASS (exactly the two KNOWN_ISSUES 121 C-SAMECODE errors)" if KNOWN else "BASELINE PASS"]
 for name, (old, new, *fname) in MUTANTS.items():          # a third field names another file (default the driver)
     if ONLY and name not in ONLY:
         continue
@@ -278,6 +303,8 @@ for name, (old, new, *fname) in MUTANTS.items():          # a third field names 
     finally:
         f.write_text(orig)
     fails = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:"))]
-    out.append(f"{'KILLED' if r.returncode else 'SURVIVED'} {name} [{f.name}]: " + (fails[0] if fails else "tests passed"))
+    killed = fail_set(r) != EXPECTED if KNOWN else bool(r.returncode)
+    shown = sorted(fail_set(r) ^ EXPECTED) if KNOWN else fails
+    out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{f.name}]: " + (shown[0] if shown else "tests passed"))
 print("\n".join(out))
 print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(ONLY) if ONLY else len(MUTANTS)}")
