@@ -54,6 +54,8 @@ login, a queue wait and a second look at the files.
 - `mk_inputs2d.py` makes the others: `files.tsv`, `universes.txt`, `detector.txt`, `submit_tail.sh`, `submit_remote.sh`, `connect_inputs2d.sh`. `--check` compares them. The login scripts come from
   feat139's package, the launcher from the REF-G1 replay's.
 - `fetch_remote.sh` brings text only: Slurm's record, logs, and the small records with counts, sums and mean ratios of simulated weights. No cross section. The event files stay at NERSC.
+- `read_records.py`: the first look at the fetched output, at home. For each of the 24 files it prints how many events came on top of today's file, beside the central file's 2,801 and the median of
+  the 21 files of the whole exposure, and the background events on top. The director sees this table before the 2D run uses the files.
 - **The code** is the frozen commit 7c060733c3e07ee1f801f61995858e85e8222f13 of this package's own branch, so it's on main once the package is. It holds only the program, its list of files, and their tests, byte for byte
   those of 4f4a28f0 on `lane/one-program-20261226`. The job doesn't need that branch's change to
   `s5c_unfold.py`. One test did; since the commit after it, that test leaves out this part where the change is missing.
@@ -61,6 +63,7 @@ login, a queue wait and a second look at the files.
 ## Tests
 
 - `tests/test_inputs2d.py`: 17 tests. Login step, job and fetch run for real on this machine, with stand-ins for Slurm and for the 34 tasks. One test starts the real program in the real clone.
+- `tests/test_read_records.py`: 2 tests on a made-up fetch output.
 - `tests/mutants.py`: 44 planted faults, each must be found by the test named for it (`tests/mutants.txt`).
 - **What they can't show:** memory and time of the real files. The trial measures both. Before the first signature the job also runs once in review's closed box.
 - **Reader:** `review`.
