@@ -98,3 +98,20 @@ The disclosure now lists Opus 5.6. The fleet's lanes began moving to it on 2026-
 - **Scope:** Claude Code transcripts on the fleet machine from 2026-11-21 on, read 2026-12-22. The other models they show
   are Opus 5.5 and Fable 5.2, both listed, and Haiku 5.5, an auxiliary model covered by the disclosure's last clause.
 - **Not rescanned:** the Codex, Antigravity and Grok records.
+
+## Addendum, 2026-12-26: Claude Sonnet 5.6 (director-note)
+
+The disclosure now lists Sonnet 5.6.
+
+| Name as printed | Evidence (field) | First seen | Last seen | On this analysis? |
+|---|---|---|---|---|
+| Claude **Sonnet 5.6** | `message.model = claude-sonnet-5-6` in this analysis's Claude Code transcripts | 2026-12-24 | 2026-12-26 (still in use) | **Yes** |
+
+- **Scope:** the transcripts of this analysis on the fleet machine, three accounts, read once on 2026-12-26 with the
+  director's yes. They begin on 2026-12-07. The program (`count_models.py`, sha256
+  `5d3e74edf0725b443b7af393bbdc2ea4e06a58ce3815df43b9897139296788e5`) keeps only the model, the time and the session's
+  number, and prints only counts.
+- **The other models it shows:** Opus 5.5, Opus 5.6 and Fable 5.2, all listed, and Haiku 5.5, an auxiliary model covered
+  by the disclosure's last clause. Records whose model field isn't a plain model name are counted together as "other".
+- **Not rescanned here:** the Codex, Antigravity and Grok records.
+- The same count is repeated on the day of the release.
