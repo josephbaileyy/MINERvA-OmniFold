@@ -50950,7 +50950,10 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.json.tx
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-all-dry.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-old-members.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial_all.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial_all_dry.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial_old.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig11-label-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig11-label-20261224/drop_label.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

@@ -21,7 +21,7 @@ By limitation-resolver, 26 December 2026. **State: written and tested on made-up
 ## How independent it is
 
 - It is built on this lane's own projection check (`v2_projection_check.py`, `v2_projection_check_run.py`), which was written from the declaration without ens-build's program.
-- **On 23 December, after that check was finished, this lane read ens-build's correction to the projection program in full** (commit 8410baf5). The assembler and its checker haven't been read.
+- **On 23 December, after that check was finished, this lane read ens-build's correction to the projection program in full** (commit 8410baf5). The assembler and its checker haven't been read. What that commit could have influenced: only `projections`, the step to the other bins. The correction itself changes how the share of left-out events is summed, which this program doesn't calculate. The sixteen cells, the scale factors, and the function that adds the missed events were written from the rules alone.
 - Both programs use the repository's shared helpers for the grid.
 
 ## Tests
@@ -33,10 +33,12 @@ In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`)
 ## The trial on version 2's own files
 
 `trial_old.py` puts version 2's 2,266 members through the new program (`trial-old-members.txt`). All 49 blocks and sums of the assembly come back within the limit of 1e-13 |f_i f_j|: 43 bit for bit, the others within 1.6% of the limit.
-`C_resp`, `C_PL,5D`, and the other bins weren't part of this trial.
+
+`trial_all.py` is the trial of everything else: the response, the run periods, and all nine other binnings. It reads five files in closed folders, each at its sum, and stops if one of them leads to another closed file. **It hasn't run yet.**
+Its checks were tried first without the five files, with a made-up response and made-up run periods (`trial_all_dry.py`, `trial-all-dry.txt`). Of 199 comparisons, 166 agree with version 2 within the rules' limits: every other part of the uncertainty in every binning. The 33 that contain the made-up parts all differ, as they must.
 
 ## What is left
 
 - The columns of the new runs' list aren't final. Only the function `rows` knows them.
-- The same trial for `C_resp`, `C_PL,5D`, and the other bins. It needs two lists of members that lie in a closed folder.
+- The run of `trial_all.py`.
 - `C_resp` and `C_PL,5D` are compared with ens-build's within the limit, but not yet bit for bit with version 2's files.
