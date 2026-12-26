@@ -55,7 +55,8 @@ login, a queue wait and a second look at the files.
   feat139's package, the launcher from the REF-G1 replay's.
 - `fetch_remote.sh` brings text only: Slurm's record, logs, and the small records with counts, sums and mean ratios of simulated weights. No cross section. The event files stay at NERSC.
 - **The code** is the frozen commit 7c060733c3e07ee1f801f61995858e85e8222f13 of this package's own branch, so it's on main once the package is. It holds only the program, its list of files, and their tests, byte for byte
-  those of 4f4a28f0 on `lane/one-program-20261226`. That branch's change to `s5c_unfold.py` isn't in it and isn't needed here.
+  those of 4f4a28f0 on `lane/one-program-20261226`. The job doesn't need that branch's change to
+  `s5c_unfold.py`. One test did; since the commit after it, that test leaves out this part where the change is missing.
 
 ## Tests
 
