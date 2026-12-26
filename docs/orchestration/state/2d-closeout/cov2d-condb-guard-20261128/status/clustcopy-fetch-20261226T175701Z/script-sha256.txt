@@ -1,0 +1,1 @@
+da59edcfb5b1157b4f4089ff04f7d54035b4f4714537ac60054ac3a513fb09e5  /home/agent/clustcopy-launch-8a128ea9/docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226/fetch_remote.sh (sent as its verified snapshot)

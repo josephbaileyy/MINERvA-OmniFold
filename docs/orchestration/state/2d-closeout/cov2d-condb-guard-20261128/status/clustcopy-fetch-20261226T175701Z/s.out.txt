@@ -1,0 +1,61 @@
+host=login11 start=2026-12-26T17:57:03Z PW=/pscratch/sd/j/josephrb/clustcopy-20261226T130412Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63944547|enscopy_cluster|m3246|xfer|COMPLETED|0:0|2026-12-26T05:04:26|2026-12-26T05:04:48|22|login09|
+63944547.batch|batch|m3246||COMPLETED|0:0|2026-12-26T05:04:26|2026-12-26T05:04:48|22|login09|0
+63944547.extern|extern|m3246||COMPLETED|0:0|2026-12-26T05:04:26|2026-12-26T05:04:48|22|login09|
+== cat code/SHA256SUMS sha256=e5c0c45b6e7ae9e4d91389ab1d07350bbde59a5cc17a05d9825e2299efaf3a3f bytes=316
+f1a09193d2a62bac966cfe9c503b87a43483b904d9b09f999f5e74e4ce6604b2  copy_inputs.py
+0ca77683d9bfb55321f3cc40269413c26cb7ec331f16fbf6152e1e48408ffcf6  files.tsv
+355b0bcb3be7b961092e446906e948aad7130ea03fb26133ab327e8b6058400c  job.sh
+4aff87d50f118afa8897614b2830786e04a70301b91bdd433871b4a13fe855d8  test_copy_inputs.py
+== END code/SHA256SUMS
+== cat logs/tests.log sha256=b20833a5e26be445b7247bbee779bbf37401b3140485b8c08fbde55dc13c3799 bytes=106
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.190s
+
+OK
+== END logs/tests.log
+== cat logs/job-63944547.out sha256=73684345478b4714c5932c28a3398c5f481758755c765165069d729593598fff bytes=341
+host=login09 job=63944547 run=first start=2026-12-26T13:04:28Z
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+DONE job=63944547 files=1 bytes=6558953264 copied=1 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=f64f0ba470e380bd14690149452e41704405413e9eb09ff6f745de1d3214c138
+end=2026-12-26T13:04:47Z
+== END logs/job-63944547.out
+== cat logs/job-63944547.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END logs/job-63944547.err
+== ABSENT run/STOP
+== cat run/DONE sha256=564fc6da660f58b3bb02dd86e037e128b1a93e367dbb376202d9a3aea1a2576e bytes=180
+job=63944547 files=1 bytes=6558953264 copied=1 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=f64f0ba470e380bd14690149452e41704405413e9eb09ff6f745de1d3214c138
+== END run/DONE
+== cat run/copy.log sha256=580ac7d8b20d07e80b531dc39430bbb966353881952a8d9f9a557d002f8586e4 bytes=721
+{"utc": "2026-12-26T13:04:28Z", "step": "start", "mode": "first", "files": 1, "bytes": 6558953264, "dest": "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/clusterfile-20261226"}
+{"utc": "2026-12-26T13:04:28Z", "step": "checked", "already_there": 0, "to_copy": 1}
+{"utc": "2026-12-26T13:04:29Z", "step": "room", "free_gb": 7861, "needed_gb": 7, "free_files": 32515312, "needed_files": 102}
+{"utc": "2026-12-26T13:04:42Z", "step": "copied", "order": 1, "path": "MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz", "bytes": 6558953264}
+DONE files=1 bytes=6558953264 copied=1 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=f64f0ba470e380bd14690149452e41704405413e9eb09ff6f745de1d3214c138
+== END run/copy.log
+== cat run/copy.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END run/copy.err
+== cat run/REPORT-63944547.tsv sha256=f64f0ba470e380bd14690149452e41704405413e9eb09ff6f745de1d3214c138 bytes=691
+order	group	path	bytes	source	copy	sha256_read_at_source	sha256_read_from_copy	sha256_accepted	record	result
+1	clusters	MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz	6558953264	/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/clusterfile-20261226/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz	e61249d25fec83005a2d9e14c9d0cde09522c307e31af83124ce7c501658dbf2	e61249d25fec83005a2d9e14c9d0cde09522c307e31af83124ce7c501658dbf2	e61249d25fec83005a2d9e14c9d0cde09522c307e31af83124ce7c501658dbf2	nd-unfolding/products/pet/fullcloud/pointcloud_projection_rerun_20260923.receipt.json	copied
+== END run/REPORT-63944547.tsv
+== SIZES
+316 code/SHA256SUMS
+11414 code/copy_inputs.py
+267 code/files.tsv
+1650 code/job.sh
+10680 code/test_copy_inputs.py
+9 job.jobid
+0 logs/job-63944547.err
+341 logs/job-63944547.out
+106 logs/tests.log
+180 run/DONE
+691 run/REPORT-63944547.tsv
+0 run/copy.err
+721 run/copy.log
+end=2026-12-26T17:57:03Z rc=0
