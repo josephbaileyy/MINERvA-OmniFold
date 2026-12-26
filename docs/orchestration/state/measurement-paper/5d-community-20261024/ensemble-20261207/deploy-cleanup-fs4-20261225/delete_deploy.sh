@@ -56,7 +56,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 # the clone | its commit M
 ROWS='/pscratch/sd/j/josephrb/fs4-20261210b-deploy|c235a9d139955c2219603e7d44bb41c2f09b901a'
 # the clone | files | dirs | dirty, from the committed listing's COUNT and DIRTY lines
-COUNTS='PENDING'
+COUNTS='/pscratch/sd/j/josephrb/fs4-20261210b-deploy|51565|5811|24'
 measure() {   # measure <clone>: "<files> <dirs> <dirty>"
   local f d k
   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \

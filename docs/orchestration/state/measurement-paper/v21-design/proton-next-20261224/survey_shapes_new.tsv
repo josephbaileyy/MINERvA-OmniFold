@@ -1,0 +1,13 @@
+# Type and shape of the AnaTuple branches that pn_read.py reads and the second run did not. The other rows are in
+# ../proton-mult-g0-20261220/survey_shapes.tsv, whose header says what "one" and "list" do and don't show.
+# source: docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_{mc,data}_1B.json, tree MasterAnaDev
+# sample	branch	type	shape
+mc	MasterAnaDev_pion_score1	Double_t	one
+mc	MasterAnaDev_sec_protons_pion_scores1	Double_t	list
+mc	MasterAnaDev_sec_protons_pion_scores1_sz	Int_t	one
+mc	proton_prong_PDG	Int_t	one
+mc	sec_protons_prong_PDG	Int_t	list
+mc	sec_protons_prong_PDG_sz	Int_t	one
+data	MasterAnaDev_pion_score1	Double_t	one
+data	MasterAnaDev_sec_protons_pion_scores1	Double_t	list
+data	MasterAnaDev_sec_protons_pion_scores1_sz	Int_t	one

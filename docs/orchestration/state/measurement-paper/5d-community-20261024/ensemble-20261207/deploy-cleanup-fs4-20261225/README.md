@@ -1,14 +1,16 @@
 # deploy-cleanup-fs4-20261225: remove T0's finished code copy
 
 The director's order of 2026-12-25 (plan line 54, planned for 28 December). It frees files for the joint tests' main run. **First the read-only LIST on its own
-GO, then its counts in a small PR, then the DELETE on its own GO.** Until the counts are in, the delete refuses.
+GO, then its counts in a small PR, then the DELETE on its own GO.** The list has run and its counts are in; the delete waits for its GO.
 
 | | |
 |---|---|
 | goes | `/pscratch/sd/j/josephrb/fs4-20261210b-deploy`, all of it: the folder itself is the clone |
 | commit | `c235a9d139955c2219603e7d44bb41c2f09b901a`, on main |
 | made by | `../fs4-t0-fleet-20261214/receipts/deploy-20261217T132728Z/s.out.txt`: a plain clone, clean, 2.0G |
-| files and folders | 57,375 in the listing of 19 December. T0's full run came a day later, so Python cache files may have been added |
+| files and folders | 57,376: 51,565 files and 5,811 folders (`receipts/list-20261226T022024Z/s.out.txt`). 57,375 in the listing of 19 December |
+| the files add up | 51,513 of the commit + 28 in git's own folder + 24 Python cache files = 51,565 |
+| git's own folder | 28 files. A fresh clone has about 30 |
 | **stays** | **`/pscratch/sd/j/josephrb/fs4-20261210b`: T0's results. The same name without `-deploy`** |
 
 ## What the list prints and when the delete stops

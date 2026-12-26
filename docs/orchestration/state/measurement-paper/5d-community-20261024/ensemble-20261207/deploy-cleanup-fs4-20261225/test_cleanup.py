@@ -31,9 +31,9 @@ KEEP_WANT = [f"{ROOT}/{n}" for n in (
 REV10 = {"connect_cleanup.sh": "ba9ee257a504722fab7373d20f2adf70f4c99305067aa632ebd0aa54e4153603",
          "delete_deploy.sh": "ca8b6f1aea5c34a977d841ab2de0f2f8daabe92a702ba1a1117e965e79e25ea7",
          "list_deploy.sh": "ec13bd78caab817b66f84fe95fa414cb897f71b14fafe081ef88ad38a8fcb7e4"}
-#: the committed LIST whose COUNT and DIRTY lines COUNTS pins; None until it has run and been read
-LISTING = None
-LISTING_SHA256 = ""
+#: the committed LIST whose COUNT and DIRTY lines COUNTS pins
+LISTING = HERE / "receipts/list-20261226T022024Z/s.out.txt"
+LISTING_SHA256 = "0eac66048a757a0321e07cf276ada39de6c012bf13e3c8b83179d8d9eff50130"
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 COUNTS_LINE = re.compile(r"\nCOUNTS='([^']*)'\n")
