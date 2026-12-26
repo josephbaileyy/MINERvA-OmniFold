@@ -1,0 +1,35 @@
+fs4-t1 login: mode=submit-readout M=bfa77df55266517d02b05c46f61ce3f5fb92f077 host=login31 start=2026-12-26T03:22:10Z
+cov2d: no unended cov2d job in sacct's last 14 days
+cone: the deploy holds the 22 folders of the CONE list
+bound: the 65 bound files in the deploy are their bytes at M
+queue: the 60 queue files at /pscratch/sd/j/josephrb/fs4-t1-20261222 are OK against the deploy's sums
+7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26 /pscratch/sd/j/josephrb/fs4-20261210b/read/fs4-manifest-full.json ok
+51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a /pscratch/sd/j/josephrb/fs4-20261210b/read/fs4-readout-full.json ok
+pins: 2 input files ok
+at-risk files: 121 of 121 at the receipt sha256
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.25TiB |    20.00TiB |          91.2% |      9.15M |      10.00M |          91.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +104857600 bytes and +100 inodes, 30000 spare (one display unit added): space 18.260 of 18.400 TiB, inodes 9190100 of 9200000: ok
+sigma: equal (153 values)
+T0 closures: equal (36 values)
+tie_rc=0; lines not shown: stdout 0, stderr 0
+ties: both equal on login31 with one thread
+Submitted batch job 63918811
+sbatch_rc=0
+scontrol_rc=0
+JobId=63918811
+JobName=fs4t1_readout_main
+Account=m3246_g
+QOS=gpu_debug
+NumNodes=1-1
+TimeLimit=00:30:00
+Features=gpu&a100
+Dependency=(null)
+63918811|fs4t1_readout_main|PENDING|Priority|N/A|gpu_debug|30:00|1
+SUBMITTED JobId=63918811 JobName=fs4t1_readout_main Account=m3246_g QOS=gpu_debug NumNodes=1-1 TimeLimit=00:30:00 Features=gpu&a100 Dependency=(null)
+SUBMIT-READOUT-OK M=bfa77df55266517d02b05c46f61ce3f5fb92f077 jobs=63918811
+end=2026-12-26T03:22:20Z

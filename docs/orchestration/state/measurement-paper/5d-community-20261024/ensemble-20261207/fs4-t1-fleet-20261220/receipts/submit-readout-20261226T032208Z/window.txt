@@ -1,0 +1,1 @@
+token ACK-COV2D-FS4T1SUBMITREAD-20261226T030701Z launch_by_utc 2026-12-26T04:07:01Z families fs4t1_readout_main
