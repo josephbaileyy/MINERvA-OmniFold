@@ -42242,6 +42242,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-2026
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/submit_rest.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/submit_tail.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/tests/test_loop_launch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/runs/RUN-first.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/ADDENDUM-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
