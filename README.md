@@ -38,6 +38,7 @@ rebuilt. See [Setup](#setup).
 | Build the note, primer or paper | `docs/analysis-note/` and [Deliverables](#deliverables) |
 | Check the article and its release package | `docs/publication/submission/PACKAGE-MANIFEST-20261006.md`; code in `publication/` |
 | Reproduce the joint-5D generator inference | `reproduction/s5p/README.md` |
+| Run version 2's unfolding and covariance programs from a small folder, on simulated events | `reproduction/minimal/README.md` |
 | Find a local checkout, a disk-use record, or a file removed from this machine | `docs/LOCAL_CHECKOUTS_AND_STORAGE.md` |
 | Work here as an AI assistant | `CLAUDE.md` (bootstrap) → `AGENTS.md` (routes) |
 
