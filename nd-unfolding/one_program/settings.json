@@ -1,0 +1,305 @@
+{
+ "schema": "one-program/1",
+ "what": "Comparison of the 2D driver, the general program and version 2's 5D program on simulated data. Every setting and limit is here.",
+ "inputs": {
+  "events": {
+   "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+   "read": [
+    "MCgen",
+    "MCreco",
+    "pass_reco",
+    "pass_truth",
+    "w_truth",
+    "w_reco",
+    "flux",
+    "data_pot",
+    "n_nucleons",
+    "edges_0",
+    "edges_1",
+    "edges_2",
+    "edges_3",
+    "edges_4"
+   ],
+   "never": [
+    "measured",
+    "measured_weights"
+   ]
+  },
+  "background": {
+   "sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+   "read": [
+    "bkg_reco",
+    "bkg_w"
+   ]
+  }
+ },
+ "code": {
+  "D": {
+   "path": "2d-unfolding/re2/re2_driver.py",
+   "sha256": "e226daf3f51954c7079cc7b3ab509e464865502f5dbde4acf11876409971dd67"
+  },
+  "G": {
+   "path": "nd-unfolding/unfold_nd_omnifold_unbinned.py",
+   "sha256": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+  },
+  "F": {
+   "path": "nd-unfolding/s5c_unfold.py",
+   "sha256": "439659b93d645dd1475f551a46ac113246e9f5c54f2c82d23c338c30e33cf37a"
+  }
+ },
+ "cells": {
+  "path": "2d-unfolding/pv2d/ratios/projections.json",
+  "key": "reported_cells",
+  "n": 205,
+  "most_without_events": 5
+ },
+ "sim": {
+  "seed": 20261226,
+  "n_mc": 3000000,
+  "pot_scale": 0.25,
+  "truth_change": {
+   "amplitude": 0.2,
+   "pt0": 0.4,
+   "sigma": 0.2,
+   "pz_ref": 5.0,
+   "alpha": 0.1
+  },
+  "weight_variation": {
+   "band": "TOYV",
+   "idx": 0,
+   "amplitude": 0.15,
+   "pt0": 0.6,
+   "sigma": 0.3,
+   "background": 1.1
+  },
+  "momentum_variation": {
+   "reco_scale": 1.01
+  },
+  "n_nucleons": 3.2352943296224835e+30
+ },
+ "unfold": {
+  "iters": 5,
+  "threads": 3,
+  "refine_general": [
+   100,
+   8
+  ],
+  "refine_october": [
+   400,
+   31
+  ],
+  "variables": [
+   "pt",
+   "pz"
+  ]
+ },
+ "runs": {
+  "D_small_s42": {
+   "prog": "D",
+   "refine": [
+    100,
+    8
+   ],
+   "seed": 42
+  },
+  "D_small_s42_again": {
+   "prog": "D",
+   "refine": [
+    100,
+    8
+   ],
+   "seed": 42
+  },
+  "D_small_s43": {
+   "prog": "D",
+   "refine": [
+    100,
+    8
+   ],
+   "seed": 43
+  },
+  "G_s42": {
+   "prog": "G",
+   "seed": 42
+  },
+  "D_s42": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 42
+  },
+  "D_s43": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 43
+  },
+  "D_s44": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 44
+  },
+  "D_s45": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 45
+  },
+  "F": {
+   "prog": "F",
+   "seed": 42
+  },
+  "F_shift1": {
+   "prog": "F",
+   "seed": 42,
+   "shift": 201
+  },
+  "F_shift2": {
+   "prog": "F",
+   "seed": 42,
+   "shift": 202
+  },
+  "F_shift3": {
+   "prog": "F",
+   "seed": 42,
+   "shift": 203
+  },
+  "D_boot1": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 42,
+   "boot": 1
+  },
+  "F_boot1": {
+   "prog": "F",
+   "seed": 42,
+   "boot": 1,
+   "shift": 101
+  },
+  "D_boot2": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 42,
+   "boot": 2
+  },
+  "F_boot2": {
+   "prog": "F",
+   "seed": 42,
+   "boot": 2,
+   "shift": 102
+  },
+  "D_small_weight": {
+   "prog": "D",
+   "refine": [
+    100,
+    8
+   ],
+   "seed": 42,
+   "vary": "weight"
+  },
+  "G_weight": {
+   "prog": "G",
+   "seed": 42,
+   "vary": "weight"
+  },
+  "D_weight": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 42,
+   "vary": "weight"
+  },
+  "F_weight": {
+   "prog": "F",
+   "seed": 42,
+   "vary": "weight"
+  },
+  "D_small_momentum": {
+   "prog": "D",
+   "refine": [
+    100,
+    8
+   ],
+   "seed": 42,
+   "vary": "momentum"
+  },
+  "G_momentum": {
+   "prog": "G",
+   "seed": 42,
+   "vary": "momentum"
+  },
+  "D_momentum": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 42,
+   "vary": "momentum"
+  },
+  "F_momentum": {
+   "prog": "F",
+   "seed": 42,
+   "vary": "momentum"
+  }
+ },
+ "limits": {
+  "exact": 1e-08,
+  "seed_factor": 1.5,
+  "small_mean": 0.1,
+  "small_max": 0.5
+ },
+ "same_output": {
+  "before": {
+   "path": "nd-unfolding/s5c_unfold.py",
+   "revision": "8e3e8f92a29d040d0574457af50dd2cb02df13ff",
+   "sha256": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de"
+  },
+  "cases": {
+   "central": {
+    "seed": 42
+   },
+   "replica": {
+    "seed": 42,
+    "boot": 1,
+    "shift": 101
+   },
+   "weight": {
+    "seed": 42,
+    "vary": "weight"
+   }
+  },
+  "must_differ": {
+   "another shift": {
+    "seed": 42,
+    "shift": 201
+   }
+  },
+  "must_agree": {
+   "another seed": {
+    "seed": 43
+   }
+  }
+ },
+ "stat": {
+  "what": "October's statistical covariance of the 2D cross section, release package, result-products-2d/V_2D_statistical.csv: a header with the bin numbers, then one row per bin",
+  "content_sha256": "3976d81a94a391322236fc6ebd67de966edb3d7afbb610b5a3c46dcfb1e46e5b"
+ }
+}

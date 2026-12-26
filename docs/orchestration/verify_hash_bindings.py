@@ -898,8 +898,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: OK, nothing removed or repointed: the list half-80.sha256 (33a2954b), which the new
 #: closure139-20261222/generators-result-20261225/result.json names as an input. The inventory without that file is
 #: exactly main's 577 (digest 3f338de5). Power-tested: MISMATCH when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 578
-RECEIPT_BINDING_SHA256 = "ef210a9e5e0d3b326c8d44f67992c4044bd461ca22ee2e316279d712449f5acc"
+#: 578 -> 581, digest ef210a9e -> b024bac4 (2026-12-26, ibu-chi: the comparison of the three unfolding programs). 3 ADDED, all OK,
+#: nothing removed or repointed: re2_driver.py (e226daf3), unfold_nd_omnifold_unbinned.py (c5ab5ca4) and s5c_unfold.py (439659b9),
+#: which the new nd-unfolding/one_program/settings.json names. It also names the s5c_unfold.py of 8e3e8f92 with its revision.
+#: Power-tested: MISMATCH on each of the 3 when its pin is flipped, rc 1.
+RECEIPT_BINDING_COUNT = 581
+RECEIPT_BINDING_SHA256 = "b024bac48aa31ab1bbfa660bb19d082692e5eee8728f3c7e4284b77cf0b57eb8"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

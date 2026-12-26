@@ -1,0 +1,46 @@
+{
+ "what": "Trials on made-up events (madeup.py), 26 December 2026, before the rules were bound. Not results of the comparison.",
+ "note": "The 250,000-event trial used a rounded number of nucleons in the made-up file (3.2e30 for 3.2352943e30), so F is 1.1% higher there. Found and corrected; make_sim.py now stops on such a file. Differences are over all bins with events.",
+ "250,000 events, 1 thread": {
+  "D 100/8 and G": {
+   "bins": 191,
+   "mean": 1.1044103386323546e-17,
+   "mean_abs": 7.498364930714408e-17,
+   "largest_abs": 2.220446049250313e-16
+  },
+  "D 400/31, seeds 42 and 43": {
+   "bins": 191,
+   "mean": 0.0012852411302475921,
+   "mean_abs": 0.009317016195741708,
+   "largest_abs": 0.08157236814139512
+  },
+  "D and F": {
+   "bins": 191,
+   "mean": 0.00961143284420563,
+   "mean_abs": 0.01364559621451483,
+   "largest_abs": 0.12381551669234792
+  },
+  "F and F with shift 201": {
+   "bins": 191,
+   "mean": -0.0011373835753954288,
+   "mean_abs": 0.005577108942466041,
+   "largest_abs": 0.05853896459965602
+  },
+  "changed and unchanged s5c_unfold.py, five variables": "the same bytes: central, replica with shift, weight variation; both controls passed; seeds 42 and 43 also gave the same bytes"
+ },
+ "3,000,000 events, 3 threads": {
+  "D and F": {
+   "bins": 198,
+   "mean": 0.0009130547781521282,
+   "mean_abs": 0.003652935979864321,
+   "largest_abs": 0.03413101269938723
+  },
+  "seconds": {
+   "make_sim": 46,
+   "D": 115,
+   "F": 89,
+   "F with five variables": 117
+  },
+  "largest memory, GB": 2.2
+ }
+}
