@@ -113,5 +113,20 @@ The disclosure now lists Sonnet 5.6.
   number, and prints only counts.
 - **The other models it shows:** Opus 5.5, Opus 5.6 and Fable 5.2, all listed, and Haiku 5.5, an auxiliary model covered
   by the disclosure's last clause. Records whose model field isn't a plain model name are counted together as "other".
-- **Not rescanned here:** the Codex, Antigravity and Grok records.
+- **Not rescanned here:** the Codex and Grok records.
 - The same count is repeated on the day of the release.
+
+## Addendum, 2026-12-26: Gemini Helium, and two models through GitHub Copilot CLI (director-note)
+
+ops-director compared the list with the records of Codex and Antigravity runs since 2026-11-21. Nothing was missing for Codex.
+
+| Name as printed | Evidence | First seen | On this analysis? |
+|---|---|---|---|
+| Google **Gemini Helium**, through Antigravity | `gemini-helium-high`, the model asked for, in the runner's own record of the Antigravity runs (61 finished runs up to 2026-12-20, outside the repository) | 2026-12-18 | **Yes** |
+| OpenAI **GPT-6 Luna**, through GitHub Copilot CLI | `gpt-6-luna` in the CLI's usage record: `state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-probe/read-copilot-1/run.txt` and other second reads of programs | 2026-12-10 | **Yes** |
+| Microsoft **MAI Code 2 Flash**, through GitHub Copilot CLI | `mai-code-2-flash` in the CLI's usage record: `state/sentinel-trace-20261210/imd-readout/read-r1/usage.json`, `state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/read-1/copilot-report.txt` | 2026-12-10 | **Yes** |
+
+- **Spelling:** as Google and GitHub print the names. Google writes "Gemini Helium" without a 4.
+- **Copilot CLI** ran with `--model auto`, so it chose the model itself. It was used for second reads of programs.
+- **Not covered:** session files from before about 2026-12-10 that exist only on another machine, and 37 Codex reads of
+  2026-12-22 and 2026-12-23 whose record names no model.
