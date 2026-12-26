@@ -40,8 +40,11 @@ class JobScript(unittest.TestCase):
         self.out.mkdir()
         self.bin.mkdir()
         self.failing = self.bin / "fail"  # a run named in it fails once
+        self.slow = self.bin / "slow"  # a run named in it is still going when the other one fails, and ends two seconds later
         self.tool("python3", f'exec {sys.executable} -B "$@"')
-        self.tool("time", f'id=$(basename "$3" .time)\nif [ "$id" = "$(cat {self.failing} 2>/dev/null)" ]; then rm {self.failing}; exit $(cat {self.bin}/rc); fi\n'
+        self.tool("time", f'id=$(basename "$3" .time)\nif [ "$id" = "$(cat {self.failing} 2>/dev/null)" ]; then\n'
+                          f'  while [ -e {self.slow} ] && [ ! -e {self.slow}.on ]; do sleep 0.05; done; rm {self.failing}; exit $(cat {self.bin}/rc)\nfi\n'
+                          f'if [ "$id" = "$(cat {self.slow} 2>/dev/null)" ]; then touch {self.slow}.on; while [ -e {self.failing} ]; do sleep 0.05; done; sleep 2; fi\n'
                           'echo "Maximum resident set size (kbytes): 1000" > "$3"; shift 3; exec "$@"')
         (self.bin / "rc").write_text("137")  # killed by a signal
         self.squeue("")
@@ -78,6 +81,10 @@ class JobScript(unittest.TestCase):
         self.d.call("manifest", "--run-dir", self.out, "--loop", self.loop)
         self.d.call("tasks", "--run-dir", self.out)
         (self.out / "fence.txt").write_text("other_\n")
+
+    def queue(self):
+        """The runs in the order in which the job starts them."""
+        return [x.split("\t")[0] for x in (self.out / "queues/w.tsv").read_text().splitlines() if x.startswith("lp_")]
 
     def test_the_script_is_the_declared_one(self):
         text = (HERE / "sbatch_wf.sh").read_text()
@@ -151,13 +158,27 @@ class JobScript(unittest.TestCase):
         self.assertIn("ask the director", (self.out / "log-w/STOP").read_text())
         self.assertEqual(list(self.out.glob("runs/**/*.npz")), [])
 
+    def test_after_a_failure_nothing_starts_and_what_is_going_ends(self):
+        self.ready()
+        ids = self.queue()
+        self.failing.write_text(ids[0])
+        self.slow.write_text(ids[1])
+        self.assertEqual(self.sh().returncode, 1)
+        log = self.out / "log-w"
+        self.assertEqual((log / "ABORT").read_text(), f"{ids[0]}: rc=137\n")
+        self.assertEqual((log / "FAILED").read_text(), f"rc=123 ended=1 of {len(ids)}; first: {ids[0]}: rc=137\n")
+        self.assertEqual((sorted(f.stem for f in log.glob("*.start")), [f.stem for f in log.glob("*.end")]), (sorted(ids[:2]), [ids[1]]))
+        self.assertFalse((log / "STOP").exists() or (log / "DONE").exists())
+
     def test_a_job_that_fails_and_is_repeated(self):
         self.ready()
+        self.assertEqual(self.queue()[-1], LAST)
         self.failing.write_text(LAST)
+        self.slow.write_text(self.queue()[-2])  # the job must wait for it, although nothing is left to start
         p = self.sh()
         log = self.out / "log-w"
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
-        self.assertIn("ended=15 of 16", (log / "FAILED").read_text())
+        self.assertEqual((log / "FAILED").read_text(), f"rc=123 ended=15 of 16; first: {LAST}: rc=137\n")
         self.refused("exists")
         half = self.out / "runs/round2/nuwro"
         half.mkdir(parents=True, exist_ok=True)
