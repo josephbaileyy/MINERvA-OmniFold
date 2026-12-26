@@ -44,7 +44,7 @@ compares the map's sha256 once more.
   no further run of its class starts. The part writes STOP.
 - The step `all` refuses to start unless the trial wrote DONE, which it does only if all eight runs passed, the six known answers among them.
 - If one of the 13 known answers is wrong, everything stops and no new result is opened (RULES.md, section 3).
-- A run that has started is never continued or repeated by these scripts.
+- A run that has started is never continued or repeated by these scripts. The one repeat that RULES.md allows after a technical failure would be a package of its own, with its own review.
 
 **The limit on c** has one exception, named in RULES.md: the cells (1,3,2,1,1) and (1,4,2,1,1) share an edge in p∥ with one event on it, so they count together.
 
@@ -68,7 +68,7 @@ fetched files and the output of `check_runs.py`. The files themselves follow onc
 | `known.tsv`, `known_answers.py` | the 13 known cross sections as sha256, from version 2's copies at home |
 | `job.sh` | the array job, one part per node |
 | `submit.tmpl`, `fetch.tmpl`, `mk_steps.py` | make `trial/` and `all/`: the login step, the read-only fetch, the list of the inputs' full paths, and the launcher |
-| `unpack.py`, `check_runs.py` | write the fetched files at home, and check every run there once more. `check_runs.py` writes `members.tsv`, the list of all files with their sha256, and beside it a small JSON with `pass`, `step`, `runs` and `members_sha256`. If a check fails, it writes neither |
+| `unpack.py`, `check_runs.py` | write the fetched files at home, and check every run there once more. The match's report must belong to the map that the job's logs name. `check_runs.py` writes `members.tsv`, the list of all files with their sha256, and beside it a small JSON with `pass`, `step`, `runs` and `members_sha256`. If a check fails, it writes neither |
 | `test_launch.py`, `test_check.py` | from the submit to the files at home on stand-ins; every fault that `check_runs.py` must see |
 
 **Room:** on scratch one new folder per step, each with at most 250 files and folders and 2 GiB (0.8 GB of it the clone). In the project space 360 files, 25 GB.

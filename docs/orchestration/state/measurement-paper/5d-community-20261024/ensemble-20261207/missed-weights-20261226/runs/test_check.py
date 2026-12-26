@@ -70,10 +70,10 @@ class Check(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.d)
         self.x = {r["run"]: np.arange(8.0) + i for i, r in enumerate(WANTED)}
 
-    def go(self, run=None, change=None, drop=None, other=None, changed=5, equal=(), swap=()):
+    def go(self, run=None, change=None, drop=None, other=None, changed=5, equal=(), swap=(), log="a1" * 32):
         """Makes the trial's files, sends them through a made-up fetch and unpack.py, and checks them. The known answers are those of the made-up runs."""
         known = {n: CR.sha(x.tobytes()) for n, x in self.x.items()}
-        (self.d / "report.json").write_text(json.dumps({"passed": True, "variations": {"Flux_0": {"missed_weights_changed": 7}, "MaRES_0": {"missed_weights_changed": changed}}}))
+        (self.d / "report.json").write_text(json.dumps({"passed": True, "sha256": {"miss_map.npz": "a1" * 32}, "variations": {"Flux_0": {"missed_weights_changed": 7}, "MaRES_0": {"missed_weights_changed": changed}}}))
         wanted = [r | {"known": r["known"] | {"xsec": known[r["run"]] if r["known"]["xsec"] else None}} for r in WANTED]
         table = "run\txsec_sha256\n" + "".join(f"{r['run'].removeprefix('old_')}\t{r['known']['xsec']}\n" for r in wanted if r["known"]["xsec"])
         tar, lines = io.BytesIO(), [CR.fv_batch.HEAD]
@@ -93,7 +93,9 @@ class Check(unittest.TestCase):
                     t.addfile(info, io.BytesIO(b))
         sent = "".join(f"== gz64 run/part-0.{x} sha256={CR.sha(b)} bytes={len(b)}\n{base64.encodebytes(gzip.compress(b)).decode()}== END run/part-0.{x}\n"
                        for x, b in (("tsv", "".join(lines).encode()), ("tar", tar.getvalue())))
-        (self.d / "s.out").write_text("before\n" + sent + "end\n")
+        line = f"job=5 part=0 of 1 node=n commit=c selection=first map={log} start=t\nmore"
+        head = f"== cat logs/job-0.out sha256={CR.sha(line.encode())} bytes={len(line)}\n{line}== END logs/job-0.out\n"
+        (self.d / "s.out").write_text("before\n" + head + sent + "end\n")
         home, out = self.d / "home", self.d / "members.tsv"
         shutil.rmtree(home, ignore_errors=True)
         out.unlink(missing_ok=True)
@@ -138,6 +140,12 @@ class Check(unittest.TestCase):
         rc, said = self.go(changed=0)                                             # it changed although it must not
         self.assertEqual((rc, "are not the original ones, but the match changes 0" in said, "differs from version 2's old one" in said), (1, True, True), said)
 
+    def test_a_report_of_another_map(self):
+        for log in ("b2" * 32, "none"):
+            with self.assertRaisesRegex(SystemExit, "^the report belongs to the map (a1){32}, but the job's parts ran with: \\['" + ("-" if log == "none" else log)):
+                self.go(log=log)
+            self.assertFalse((self.d / "members.tsv").exists())
+
     def test_an_old_product_under_a_new_name(self):
         rc, said = self.go(equal=("S1_Flux_0",))
         self.assertEqual((rc, "FAULT S1_Flux_0: its cross section equals version 2's old one" in said), (1, True), said)
@@ -159,11 +167,15 @@ class Check(unittest.TestCase):
         self.go()
         good = (self.d / "s.out").read_text()
         i = good.index("\n", good.index("== gz64 run/part-0.tsv")) + 30
-        for bad in (good[:i] + ("A" if good[i] != "A" else "B") + good[i + 1:], good.replace("END run/part-0.tar", "END run/part-1.tar"), good.replace("bytes=", "bytes=1", 1)):
+        for bad in (good[:i] + ("A" if good[i] != "A" else "B") + good[i + 1:], good.replace("END run/part-0.tar", "END run/part-1.tar"), good[:i - 40] + good[i - 40:].replace("bytes=", "bytes=1", 1)):
             (self.d / "s.out").write_text(bad)
             with self.assertRaises(SystemExit):
                 unpack.main([str(self.d / "s.out"), str(self.d / "home2"), "1"])
             self.assertFalse((self.d / "home2").exists())
+        (self.d / "s.out").write_text(good.replace("a1" * 32, "b2" * 32))          # a log that changed on the way names no map
+        with contextlib.redirect_stdout(io.StringIO()):
+            unpack.main([str(self.d / "s.out"), str(self.d / "home2"), "1"])
+        self.assertEqual((self.d / "home2/maps.tsv").read_text(), "0\t-\n")
 
     def test_the_list_of_runs(self):
         """The list and the known answers belong together, and each class has what RULES.md says."""

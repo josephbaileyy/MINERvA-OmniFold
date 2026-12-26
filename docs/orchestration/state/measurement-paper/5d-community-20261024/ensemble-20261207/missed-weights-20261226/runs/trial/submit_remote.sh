@@ -122,8 +122,8 @@ rm -rf -- "$TT"; TT=
 clean "after the tests"
 fenced
 SENT=1
-b=$(sbatch --parsable --hold --array=0 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/job.sh" "$W" "$C" "$OUT" "$STORE" first 1 600 "$MAP" "$MAPSUM") \
+b=$(sbatch --parsable --hold --array=0 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
+      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/job.sh" "$W" "$C" "$OUT" "$STORE" first 1 1500 "$MAP" "$MAPSUM") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b

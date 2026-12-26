@@ -9,6 +9,7 @@ answers (RULES.md, section 3), the weights each run read, |c - 1|, and the link 
 true q3 or W must equal those of version 2's central weights, to 1e-12. It prints names, sums, counts and verdicts, and no cross section.
 The file with the sums of the events without a true q3 or W names its run, its product, its weight files and its flux universe. All five are compared with the
 list and with the product's own header, so that two swapped files can't pass. A new product that equals version 2's old one is a fault, too, unless nothing changes in it:
+The match's report must be the one of the map that every part of the job ran with (maps.tsv from unpack.py), because its counts decide what may be equal.
 In some variations a missed event's own weight is the central one, so nothing changes. Which ones these are says the match's report, made before any of these runs:
 missed_weights_changed is 0. Only there may the truth weights be the original file, bit for bit, and there they must be.
 members.tsv lists every run's files with their sha256. Beside it goes <its name>.check.json with pass, step, runs and members_sha256, the sum of that list.
@@ -124,6 +125,9 @@ def main(argv):
     match = json.loads(a.match.read_text())
     if match["passed"] is not True:
         raise SystemExit("the match didn't pass")
+    used, want = (a.files / "maps.tsv").read_text(), match["sha256"]["miss_map.npz"]
+    if used != "".join(f"{k}\t{want}\n" for k in range(parts)):
+        raise SystemExit(f"the report belongs to the map {want}, but the job's parts ran with: {used.split()[1::2]}")
     changed = {k: v["missed_weights_changed"] for k, v in match["variations"].items()}
     print("variations that the missed events' own weights leave as they were:", " ".join(sorted(k for k, n in changed.items() if n == 0)) or "none")
     lines, files = members(a.files, parts)

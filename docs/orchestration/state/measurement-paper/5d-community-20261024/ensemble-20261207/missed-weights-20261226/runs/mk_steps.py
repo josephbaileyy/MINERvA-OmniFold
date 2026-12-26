@@ -23,7 +23,7 @@ NEEDS_TRIAL = '''before=$(compgen -G "$P/fv5d-trial-*/run/log/DONE-0" | wc -l)
 [ "$before" -eq 1 ] || stop "the trial has $before parts done, not 1"
 '''
 # step: selection, nodes, time limit, node-hours at most, last start of a run in seconds
-STEPS = {"trial": ("first", 1, "00:45:00", "0.75", 600), "all": ("rest", 4, "01:45:00", "7", 5100)}
+STEPS = {"trial": ("first", 1, "00:45:00", "0.75", 1500), "all": ("rest", 4, "01:45:00", "7", 5100)}
 GATE = b'[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK"'
 STOPGATE = b'[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE is there: no new NERSC step"; exit 3; }\n'
 

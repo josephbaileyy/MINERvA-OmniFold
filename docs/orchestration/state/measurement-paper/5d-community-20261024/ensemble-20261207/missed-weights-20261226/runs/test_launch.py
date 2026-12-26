@@ -161,7 +161,7 @@ class Launch(unittest.TestCase):
             self.assertIn(f"\nmap={self.map} sha256={self.sum}\n", r.stdout)
             c, rel = self.calls()
             self.assertEqual(rel, "release 777")
-            for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", f"-t {limit}", f"-J fv5d_{self.step}", f"--array={'0' if parts == 1 else f'0-{parts - 1}'} ",
+            for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "--licenses=scratch,cfs", "-q regular", f"-t {limit}", f"-J fv5d_{self.step}", f"--array={'0' if parts == 1 else f'0-{parts - 1}'} ",
                       f"runs/job.sh {pw}/code {self.c} {pw}/run {store} {sel} {parts} {last} {self.map} {self.sum}"):
                 self.assertIn(x, c)
             self.assertEqual((self.d / "scratch").read_text(), f"{pw} unset\n")      # what the job inherits: its folder, and no thread setting
@@ -184,7 +184,8 @@ class Launch(unittest.TestCase):
             home = self.d / f"home-{self.step}"
             u = subprocess.run([sys.executable, "-I", "-B", str(PKG / "unpack.py"), str(self.d / "s.out"), str(home), str(parts)], capture_output=True, text=True)
             self.assertEqual(u.returncode, 0, u.stderr)
-            self.assertEqual({p.name: p.read_text() for p in home.iterdir()}, {f"part-{k}.{x}": f"{t} {k}\n" for k in range(parts) for x, t in (("tsv", "table"), ("tar", "archive"))})
+            self.assertEqual({p.name: p.read_text() for p in home.iterdir()}, {f"part-{k}.{x}": f"{t} {k}\n" for k in range(parts) for x, t in (("tsv", "table"), ("tar", "archive"))}
+                             | {"maps.tsv": "".join(f"{k}\t{self.sum}\n" for k in range(parts))})
 
     def test_the_job_refuses(self):
         self.inputs()
