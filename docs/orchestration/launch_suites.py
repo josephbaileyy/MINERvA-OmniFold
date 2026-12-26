@@ -137,6 +137,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
         "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: one pass over the simulation's event files (approved in kind by the director 2026-12-26, plan line 62)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedpass-20261226":
+        "One pass over the simulation's event files, first run period (login route, one shared CPU job)",
     # 2026-12-26, ibu-chi: the event files that the new 2D run needs (the director approved list, price and limit 2026-12-26)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs2d-20261226":
         "The 2D run's input files (login route, one CPU job)",
