@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Tests of fv_member.py on made-up events, with the real unfolding programs (needs lightgbm; no real input, no NERSC).
+
+    python3 -I -B test_fv_member.py
+
+They need an s5c_unfold.py with the setting for the variables, and are skipped without it. The login step asks for "OK" with nothing skipped."""
+import contextlib
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+import warnings
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import fv_member as FV  # noqa: E402
+
+try:
+    import s5c_unfold
+    import s5p_numerics
+    import s5p_universe
+    READY = hasattr(s5c_unfold, "select_variables")
+except ImportError:
+    READY = False
+common = FV.common
+N_MC, N_DATA, N_BKG = 6000, 3000, 400
+EDGES = [np.asarray(common.OUR_PT), np.array([1.5, 3.0, 5.0, 60.0]), np.array([0.0, 0.4, 3.0]), np.array([0.0, 0.8, 5.0]), np.array([0.0, 1.8, 5.0])]
+FIVE, TWO = "pt,pz,eavail,q3,W", "pt,pz"
+
+
+def file_sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def events(rng, n):
+    return np.column_stack([rng.gamma(2.0, 0.35, n), 1.5 + rng.gamma(2.0, 2.0, n), rng.exponential(0.8, n), rng.gamma(2.0, 0.6, n),
+                            0.9 + rng.exponential(0.8, n)]).astype(np.float32)
+
+
+@unittest.skipUnless(READY, "no lightgbm, or s5c_unfold.py has no select_variables")
+class Member(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = Path(tempfile.mkdtemp()).resolve()
+        cls.addClassCleanup(shutil.rmtree, cls.base)
+        rng = np.random.default_rng(1)
+        gen = events(rng, N_MC)
+        gen[:500, 0] = rng.integers(20, 300, 500) * 5 / 1000        # on the steps of the fine histogram, where a replica's shift moves events
+        reco = (gen * rng.normal(1.0, 0.1, gen.shape)).astype(np.float32)
+        pt, pr = rng.random(N_MC) < 0.9, rng.random(N_MC) < 0.8
+        gen[~pt] = -9999.0
+        reco[~pr] = -9999.0
+        w = rng.uniform(0.2, 0.4, N_MC)
+        cls.arrays = {"MCgen": gen, "MCreco": reco, "measured": events(rng, N_DATA), "pass_reco": pr, "pass_truth": pt, "w_truth": w,
+                      "w_reco": w * rng.uniform(0.9, 1.1, N_MC), "measured_weights": np.ones(N_DATA), "flux": np.full(len(EDGES[0]) - 1, 6.0e-8),
+                      "data_pot": 1.0e21, "n_nucleons": 3.0e30}
+        cls.bkg = {"bkg_reco": events(rng, N_BKG), "bkg_w": rng.uniform(0.1, 0.3, N_BKG)}
+        cls.five, cls.two = cls.inputs("five", range(5)), cls.inputs("two", range(2))
+        # version 2's weight file: the writer as it is, with only the push weights caught
+        pushes, loop = [], s5c_unfold.onc.omnifold_loop
+
+        def catch(*a, **k):
+            out = loop(*a, **k)
+            pushes.append(np.asarray(out[1]))
+            return out
+        s5c_unfold.onc.omnifold_loop = catch
+        try:
+            cls.plain(cls.five, "v2")
+        finally:
+            s5c_unfold.onc.omnifold_loop = loop
+        entry = np.flatnonzero(pt)
+        meta = {"definition": "139", "table_sha256": "a" * 64, "n_rows": int(entry.size), "input_npz_sha256": cls.five[2],
+                "entry_sha256": hashlib.sha256(entry.astype("<u4").tobytes()).hexdigest()}
+        cls.released = cls.base / "released.w.npz"
+        np.savez(cls.released, w=(pushes[0] * w[pt]).astype(np.float32), meta=np.array(json.dumps(meta)))
+
+    @classmethod
+    def inputs(cls, name, cols, spoil=1.0):
+        """An input file and its background file with the given columns, as if it had never had others."""
+        cols = list(cols)
+        a, edges = dict(cls.arrays), [EDGES[c] for c in cols]
+        for k in ("MCgen", "MCreco", "measured"):
+            a[k] = a[k][:, cols]
+        m = a["pass_truth"]
+        a["denom_nd"] = spoil * np.histogramdd(np.column_stack([a["MCgen"][m, i] for i in range(len(cols))]), bins=edges, weights=a["w_truth"][m])[0]
+        f, b = cls.base / f"{name}.npz", cls.base / f"{name}-bkg.npz"
+        np.savez(f, **a, nedges=len(cols), axes=np.array(["eavail", "q3", "W"][:len(cols) - 2]), **{f"edges_{i}": e for i, e in enumerate(edges)})
+        reco = cls.bkg["bkg_reco"][:, cols]
+        np.savez(b, bkg_reco=reco, bkg_w=cls.bkg["bkg_w"], bkg_nd=np.histogramdd(reco, bins=edges, weights=cls.bkg["bkg_w"])[0],
+                 meta=np.array(json.dumps({"npz_sha256": file_sha(f)})))
+        return f, b, file_sha(f), file_sha(b)
+
+    @classmethod
+    def argv(cls, files, out, pairs="-:-", seed=42):
+        f, b, fs, bs = files
+        return ["--npz", str(f), "--bkg", str(b), "--expect-npz-sha256", fs, "--expect-bkg-sha256", bs, "--config", "R", "--iters", "2", "--construction",
+                "data", f"--pairs={pairs}", "--estimator-seed", str(seed), "--threads", "1", "--tag", "data", "--out", str(out)]
+
+    @classmethod
+    def plain(cls, files, name, **k):
+        """The product of the unchanged writer, without fv_member."""
+        out = cls.base / f"plain-{name}"
+        with contextlib.redirect_stdout(io.StringIO()), s5c_unfold.completeness_forwarding():
+            assert s5p_numerics.main(cls.argv(files, out, **k)) == 0
+        return np.load(next(out.iterdir()))["xsec_flat"]
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(dir=self.base))
+        self.store = self.d / "store"
+        self.store.mkdir()
+
+    def member(self, name, variables, *extra, files=None, writer="s5p_numerics", argv=None, store=True, sha=None, **k):
+        """(exit code or the reason for a stop, the record or None)"""
+        rec = self.d / f"{name}.json"
+        args = ["run", "--variables", variables, "--writer", writer, "--record", str(rec), "--released", str(self.released), "--expect-released-sha256",
+                sha or file_sha(self.released), *(["--weights-dir", str(self.store)] if store else []), *extra,
+                "--", *(argv or self.argv(files or self.five, self.d / name, **k))]
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                rc = FV.main(args)
+            except (FV.Stop, common.Refused, RuntimeError, ValueError) as exc:
+                rc = str(exc)
+        return rc, json.loads(rec.read_text()) if rec.exists() else None
+
+    def test_five_variables_give_the_released_weights(self):
+        rc, r = self.member("five", FIVE, "--must-equal-released", store=False)
+        self.assertEqual((rc, r["verdict"], r["controls"]["released"]), (0, "PASS", {"different": 0, "pass": True}))
+        self.assertIsNone(r["weights"])
+        self.assertEqual(list(self.store.iterdir()), [])
+        self.assertEqual(r["xsec_sha256"], FV.sha(np.load(self.base / "plain-v2/data_b-_j-.npz")["xsec_flat"]))
+
+    def test_two_variables_equal_a_file_that_never_had_more(self):
+        """The same bits as the unchanged program on a file with pT and p-parallel only, for the central and for a replica."""
+        for name, pairs in (("central", "-:-"), ("replica", "3:-")):
+            rc, r = self.member(name, TWO, pairs=pairs)
+            self.assertEqual((rc, r["verdict"]), (0, "PASS"))
+            self.assertEqual(r["xsec_sha256"], FV.sha(self.plain(self.two, name, pairs=pairs)))
+        a, b = (np.load(self.store / f)["w"] for f in ("data_b-_j-.w.npz", "data_b3_j-.w.npz"))
+        self.assertFalse(np.array_equal(a, b))
+
+    def test_the_stored_file_and_the_side_grid(self):
+        rc, r = self.member("central", TWO)
+        self.assertEqual(rc, 0)
+        f = self.store / "data_b-_j-.w.npz"
+        self.assertEqual(sorted(x.name for x in self.store.iterdir()), ["data_b-_j-.fine.npz", f.name])
+        self.assertEqual(r["weights"], {"path": str(f), "bytes": f.stat().st_size, "sha256": file_sha(f)})
+        with np.load(f, allow_pickle=False) as z:
+            w, meta = z["w"], json.loads(str(z["meta"]))
+        pt = self.arrays["pass_truth"]
+        self.assertEqual((w.dtype, w.shape), (np.dtype("float32"), (int(pt.sum()),)))
+        self.assertEqual((meta["variables"], meta["table_sha256"], meta["input_npz_sha256"]), (["pt", "pz"], "a" * 64, self.five[2]))
+        # the cross section again from the stored weights: weights per fine bin, times that bin's own factor
+        gen, side = self.arrays["MCgen"][pt][:, :2], np.load(r["side"]["path"])
+        x = np.load(self.d / "central/data_b-_j-.npz")["xsec_flat"].reshape(14, 3)
+        vol = np.outer(np.diff(EDGES[0]), np.diff(EDGES[1]))
+        fine = np.histogramdd(gen, bins=EDGES[:2], weights=w.astype(float))[0]
+        factor = np.divide(x * vol, fine, out=np.zeros_like(x), where=fine != 0)
+        i, j = (np.clip(np.searchsorted(e, gen[:, k], side="right") - 1, 0, len(e) - 2) for k, e in enumerate(EDGES[:2]))
+        ue = [side["edges_pt"], side["edges_pz"]]
+        want = np.histogramdd(gen, bins=ue, weights=w.astype(float) * factor[i, j])[0]
+        self.assertEqual(want.shape, (17, 3))
+        self.assertGreater(want.sum(), 0)
+        np.testing.assert_allclose(side["xsec"] * common.volume(ue), want, rtol=1e-10, atol=0)
+        np.testing.assert_allclose(want.sum(), (x * vol).sum(), rtol=1e-10)
+
+    def test_the_fine_histogram(self):
+        """For a shifted replica: again from the stored weights and the input file's own coordinates, with whole-number bins."""
+        for k, v in (("ours", common.OUR_PT), ("MINERvA's", common.PUB_PT), ("literals", [0.005, 0.015, 0.075, 0.325, 0.475, 4.495, 4.5])):
+            self.assertTrue(np.all(np.isin(v, FV.FINE_PT)), k)
+        rc, r = self.member("shifted", TWO, pairs="3:103")
+        self.assertEqual((rc, r["verdict"]), (0, "PASS"))
+        with np.load(self.store / "data_b3_j103.fine.npz") as z, np.load(self.store / "data_b3_j103.w.npz") as zw:
+            fine, w = z["sum"], zw["w"].astype(float)
+            self.assertEqual((fine.dtype, fine.shape, z["edges_pt"].tobytes()), (np.dtype("float64"), (900, 3), FV.FINE_PT.tobytes()))
+        self.assertEqual((r["fine"]["sha256"], r["fine_sha256"]), (file_sha(r["fine"]["path"]), FV.sha(fine)))
+        gen = self.arrays["MCgen"][self.arrays["pass_truth"]].astype(float)
+        want = np.zeros((900, 3))
+        for pt, pz, x in zip(gen[:, 0], gen[:, 1], w):
+            if 0 <= pt < 4.5 and 1.5 <= pz < 60:
+                i = int(pt / 0.005)
+                i += int(pt >= (i + 1) * 5 / 1000) - int(pt < i * 5 / 1000)
+                want[i, int(pz >= 3) + int(pz >= 5)] += x
+        self.assertGreater(np.count_nonzero(want), 500)
+        np.testing.assert_allclose(fine, want, rtol=1e-6, atol=0)
+
+    def test_a_wrong_fine_histogram_is_noticed(self):
+        steps = FV.FINE_PT
+        FV.FINE_PT = np.where(np.isclose(steps, 0.4), 0.4001, steps)               # one of our edges is off its step
+        try:
+            self.assertIn("isn't on the fine steps", self.member("off", TWO)[0])
+        finally:
+            FV.FINE_PT = steps
+        rng = np.random.default_rng(3)
+        c, x = events(rng, 500)[:, :2], rng.random(500)
+        own = np.histogramdd(c, bins=EDGES[:2], weights=x)[0]
+        self.assertTrue(FV.fine_histogram(c, x, own, EDGES[:2])[1]["pass"])
+        own[tuple(np.argwhere(own)[0])] *= 1 + 1e-11
+        self.assertFalse(FV.fine_histogram(c, x, own, EDGES[:2])[1]["pass"])
+
+    def test_a_shifted_replica_and_another_seed(self):
+        rc, r = self.member("shifted", TWO, pairs="3:103")
+        self.assertEqual((rc, r["verdict"]), (0, "PASS"))
+        for name, seed, extra in (("a", 42, []), ("b", 45, ["--must-equal-released"])):
+            self.member(name, FIVE, *extra, store=False, seed=seed)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(FV.main(["equal", str(self.d / "a.json"), str(self.d / "b.json")]), 0)
+            self.assertEqual(FV.main(["equal", str(self.d / "a.json"), str(self.d / "shifted.json")]), 1)
+        self.assertRegex(out.getvalue(), r"^EQUAL .*\nDIFFERENT .*shifted.json: w_sha256")
+
+    def test_a_weight_variation(self):
+        """Its weights are in place before the choice of the variables, so it equals the same variation on a file with two variables."""
+        rng = np.random.default_rng(5)
+        a = self.arrays
+        m = a["pass_truth"]
+        r, rb = rng.uniform(0.8, 1.2, N_MC), rng.uniform(0.8, 1.2, N_BKG)
+        got = []
+        s5p_universe.SENTINEL_ROWS, keep = 0, s5p_universe.SENTINEL_ROWS
+        try:
+            for name, files, cols, variables in (("five", self.five, range(5), TWO), ("two", self.two, range(2), None)):
+                cols, bank = list(cols), self.d / f"bank-{name}"
+                bank.mkdir()
+                with np.load(files[0], allow_pickle=True) as z, np.load(files[1], allow_pickle=True) as zb:
+                    np.savez(bank / "cv.npz", **{k: z[k] for k in ("MCgen", "MCreco", "measured", "pass_reco", "pass_truth")}, bkg_cols=zb["bkg_reco"])
+                for k, v in (("wt", a["w_truth"] * r), ("wr", a["w_reco"] * r), ("bkgw", self.bkg["bkg_w"] * rb),
+                             ("denom_nd", np.histogramdd(a["MCgen"][m][:, cols], bins=[EDGES[c] for c in cols], weights=(a["w_truth"] * r)[m])[0])):
+                    np.save(bank / f"Band_0_{k}.npy", v)
+                argv = self.argv(files, self.d / f"u-{name}")
+                del argv[argv.index("--construction"):argv.index("--estimator-seed")]
+                argv += ["--bank", str(bank), "--universes", "Band:0"]
+                if variables:
+                    rc, rec = self.member("u-five", variables, writer="s5p_universe", argv=argv)
+                    self.assertEqual((rc, rec["verdict"]), (0, "PASS"))
+                    got.append(rec["xsec_sha256"])
+                else:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(s5p_universe.main(argv), 0)
+                    got.append(FV.sha(np.load(next((self.d / "u-two").iterdir()))["xsec_flat"]))
+        finally:
+            s5p_universe.SENTINEL_ROWS = keep
+        self.assertEqual(*got)
+
+    def test_refusals(self):
+        """Each leaves no weight file, and an existing one untouched."""
+        self.assertIn("released weights have sha256", self.member("sha", TWO, sha="0" * 64)[0])
+        rc, r = self.member("differs", FIVE, "--must-equal-released", pairs="3:-")
+        self.assertEqual((rc, r["verdict"], r["weights"]), (1, "FAIL", None))
+        self.assertGreater(r["controls"]["released"]["different"], 0)
+        self.assertIn("truth denominator", self.member("spoiled", TWO, files=self.inputs("spoiled", range(5), spoil=1.0001))[0])
+        self.assertIn("not a selection", self.member("order", "pt,pz,W,q3")[0])
+        self.assertEqual(list(self.store.iterdir()), [])
+        (self.store / "data_b-_j-.w.npz").write_text("someone else's")
+        self.assertIn("exists", self.member("again", TWO)[0])
+        self.assertEqual([(f.name, f.read_text()) for f in self.store.iterdir()], [("data_b-_j-.w.npz", "someone else's")])
+
+    def test_a_file_that_reads_back_differently_gets_no_final_name(self):
+        real = os.posix_fadvise
+
+        def spoil(fd, *a):
+            part, = self.store.iterdir()
+            raw = bytearray(part.read_bytes())
+            raw[len(raw) // 2] ^= 1
+            part.write_bytes(raw)
+            return real(fd, *a)
+        os.posix_fadvise = spoil
+        try:
+            rc, r = self.member("central", TWO)
+        except Exception as exc:                                    # numpy's own checksum of the zip member may speak first
+            rc, r = str(exc), None
+        finally:
+            os.posix_fadvise = real
+        self.assertNotEqual(rc, 0)
+        self.assertIsNone(r)
+        self.assertEqual([".part-" in f.name for f in self.store.iterdir()], [True])
+
+
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore", message="X does not have valid feature names")
+    unittest.main(warnings="ignore")

@@ -1,0 +1,80 @@
+# The run in pT and p∥
+
+**State:** written and tested on made-up events and stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+
+**Why:** the note's next version gets a cross section in the muon variables with all uncertainties, made by the same program, inputs and settings as the
+five-variable result (decided by Joseph, 26 December 2026).
+
+| Step | What | Nodes, limit | Node-hours at most | Starts only after |
+|---|---|---|---|---|
+| `central` | the central value and three checks | 1, 0:30 | 0.5 | the director's signature |
+| `first` | the first run of each of the seven classes below | 1, 0:45 | 0.75 | `central` DONE |
+| `rest` | the other 223 variations | 3, 3:00 | 9 | `first` DONE |
+| `rep300` | the replicas 2 to 300 | 4, 3:00 | 12 | `first` DONE |
+| `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE, and only after Joseph's choice of the estimator |
+
+Together at most 102.25 node-hours; the director's limit is 130. Each step needs a signature of its own.
+
+## The central value
+
+**What runs:** one job, `fv2d_central`, on one CPU node of m5425 for at most 30 minutes (0.5 node-hours). Four unfoldings of the data side by side:
+
+| Run | Variables | Training seed | Must equal, bit for bit | Weights kept |
+|---|---|---|---|---|
+| `five` | pT, p∥, E_avail, q3, W | 42 | version 2's released central weights (sha256 db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5) | no |
+| `two` | pT, p∥ | 42 | – | yes, in the project space |
+| `again` | pT, p∥ | 42 | `two` | no |
+| `seed45` | pT, p∥ | 45 | `two` | no |
+
+- `five` shows that the program with the setting for the variables, on these nodes, still gives the released result. Version 2 ran on GPU nodes of m3246.
+- `seed45` replaces the 80 runs with other seeds of the five-variable result: in version 2's settings the seed changes nothing.
+- If one check fails, the job writes STOP and nothing after it starts. Nobody repeats it; it goes to the director.
+
+**What every run writes:** the weight of every event, one file of 0.13 GB, straight into the project space
+(`/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-central-<time>/`): under a temporary name, flushed, read back, compared bit for bit, then renamed.
+It has version 2's rows in version 2's order, so version 2's event table belongs to it, too. Beside it, as a check of the weights, lies a fine histogram of 115 kB:
+the sum of push weight times truth weight in 900 steps of 0.005 GeV/c in pT times the 16 p∥ bins. Added up to our bins it must equal the program's own unfolded
+sums to 1e-12. It uses the stored coordinates of the events, without a replica's shift, so anyone can make it again from the weights and the event table. On scratch: one new folder with under 250 files and 200 MiB.
+
+**The change to the program:** `s5c_unfold.select_variables` keeps the chosen variables right before the data are put together: after a variation's weights and
+a replica's shift, before a replica is drawn. It remakes the truth denominator, and refuses unless the events also give the file's own five-variable denominator.
+
+| File | What it is |
+|---|---|
+| `nd-unfolding/few_vars/fv_member.py` | one unfolding in the chosen variables: starts version 2's own writer, stores and checks the weights, and makes the cross section on the grid with MINERvA's pT edges |
+| `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two |
+| `nd-unfolding/few_vars/sbatch_central.sh` | the job |
+| `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
+| `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
+| `mk_launch.py` | makes the launcher `connect_fv2d.sh` from small139's, once the commit is pinned |
+| `test_launch.py` | tests of the scripts of all steps, from the submit to the files at home, on stand-ins |
+
+## The other runs
+
+`nd-unfolding/few_vars/runs.tsv` lists them: 229 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
+arguments, its input files with their sha256, and the five-variable weight file against which its events are checked.
+
+| Class | Runs | What |
+|---|---|---|
+| `weight` | 167 | event weights, normal kind |
+| `detector-weight` | 8 | event weights whose denominator comes as a finished histogram |
+| `shifted` | 10 | event files with shifted muon variables |
+| `response` | 11 | event files with a changed detector response |
+| `period` | 3 | the run periods |
+| `period-replica` | 30 | ten replicas of each period |
+| `replica` | 2,000 | bootstrap b with the coordinates' shift 100 + b, as in version 2 |
+
+The 80 runs with other seeds aren't repeated: `seed45` above stands for them. **Open:** the four runs with other generators; their arguments still have to be added.
+
+| File | What it is |
+|---|---|
+| `nd-unfolding/few_vars/fv_batch.py` | one node's share: copies the inputs into memory, checks every sha256, runs eight unfoldings side by side, and writes one table and one archive per node. If a run fails, no further run of its class starts on that node |
+| `nd-unfolding/few_vars/test_fv_batch.py` | its tests, one of them with the real unfolding |
+| `nd-unfolding/few_vars/sbatch_batch.sh` | the array job, one part per node |
+| `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
+
+**Time:** in five variables, eight side by side on a CPU node, one unfolding took 689 s (small139's control, job 63727618 step 4). The limits hold for that time; two variables
+should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder with under 250 files.
+
+**Still open:** the commit in `submit_remote.sh` (`C=`). It will hold `s5c_unfold.py` from the commit of the branch
+`lane/one-program-20261226` that review has passed; that change reaches main only later. Until then `mk_launch.py` refuses, so there are no launchers.
