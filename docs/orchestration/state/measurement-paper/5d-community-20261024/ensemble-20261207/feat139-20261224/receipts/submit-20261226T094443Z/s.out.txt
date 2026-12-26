@@ -1,0 +1,12 @@
+host=login37 start=2026-12-26T09:44:46Z PW=/pscratch/sd/j/josephrb/feat139-20261226T094446Z
+squeue: [63935217 pnext PENDING;63932442 loop_first PENDING;]
+m5425                 27.7            10100.0       482.7      10100.0
+scratch room: [1882941992 905527] KiB and files
+clone head=3d5062b8b043621f2bac1ede198d8445763f86a0 porcelain=[] cone=[2d-unfolding/uq nd-unfolding/features139 nd-unfolding/joint139 nd-unfolding/pv-ladder nd-unfolding/winj139 ]
+clone files=900 cap=1200
+/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz: OK
+/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz: OK
+/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/tune_v1.json: OK
+63935353|feat139|PENDING
+SUBMITTED job=63935353 PW=/pscratch/sd/j/josephrb/feat139-20261226T094446Z
+end=2026-12-26T09:46:10Z rc=0
