@@ -23,7 +23,7 @@ Folder `nd-unfolding/one_program/`. Every setting, limit, input and checksum is 
 | F | `nd-unfolding/s5c_unfold.py` with the new `select_variables`, through `s5p_numerics.unfold_one` | version 2's configuration, five-variable files, variables pT and p∥ |
 
 - `make_sim.py` makes the simulated files, `programs.py` runs D, G and F, `compare.py` judges them, `same_output.py` answers question 3.
-- **Tests:** `test_one_program.py` and `test_select_variables.py`; `mutants.py` plants faults, and the tests must find all of them (`mutants.txt`: 64 of 64).
+- **Tests:** `test_one_program.py` and `test_select_variables.py`; `mutants.py` plants faults, and the tests must find all of them (`mutants.txt`: 68 of 68).
 
 ## The simulated files
 - **Source:** the simulated events of the 135 MeV file `of_inputs_5d.npz` (sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f) and the simulated background of `bkg_dump.npz` (2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955). Only the arrays named in `settings.json` can be read.
@@ -64,7 +64,7 @@ For every comparison `compare.py` prints:
    - Yardstick for a common shift, **r**: the mean signed difference over the 205 bins, for each of the same six pairs, as root mean square.
    - Central: the mean absolute difference over the 205 bins and the 16 pairs of a D run and an F run is **at most 1.5 times the yardstick.**
    - Replicas: the same over the two pairs with the same replica number, but with their own yardstick: the mean absolute difference between seeds 42 and 43 of D, over both replicas. Each variation: the central yardstick, with its one pair.
-   - **Common shift:** the mean signed difference over the bins and pairs of a comparison is, up or down, at most 3 times what seeds alone would give: **1.5 r for the central comparison** (four runs against four: 3 × r/2), 2.1 r for the two replicas (3 × r/√2), with r scaled up by the ratio of the two yardsticks, 3 r for each variation (one pair). Four seeds fix r only roughly, so a program that differs like a seed still misses this limit in about 6% of cases.
+   - **Common shift:** the mean signed difference over the bins and pairs of a comparison is, up or down, at most 3 times what seeds alone would give: **1.5 r for the central comparison** (four runs against four: 3 × r/2), 2.1 r for the two replicas (3 × r/√2), with r scaled up by the ratio of the two yardsticks, 3 r for each variation (one pair). Four seeds fix r only roughly, so a program that differs only like a seed still misses this limit in about 6% of cases, and at least one of the four limits in about 16%.
    - **Against the statistical uncertainty:** at most 0.1 on average and at most 0.5 in every bin.
    - The printed difference of the central comparison is the mean over the 16 pairs, bin by bin. The size against the statistical uncertainty uses this mean.
    - The same sizes are printed for the six pairs of D's seeds. A single pair (each variation) holds the training scatter of both runs, so it can miss 0.1 without any difference between the programs; these six pairs show whether that is so.
