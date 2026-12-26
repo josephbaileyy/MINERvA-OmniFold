@@ -1,0 +1,29 @@
+login env: PYTHONPATH unset here
+host=login27 start=2026-12-26T08:09:48Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z
+squeue: [63915135 truew139_splits RUNNING;]
+m5425                 26.9            10100.0       478.5      10100.0
+scratch: [19591074344 9094253 1883762136 905747] KiB used, files used, KiB free, files free
+clone head=0b3b4b55e62a881079455f7b4001a5053a36a2dd clean, files and folders=137 cap=400
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=2163649648 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz
+input bytes=526131 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json
+input bytes=548970 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json
+input bytes=545333 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/genie_mec.json
+cluster file bytes=6558953264 /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_lp_prep rc=0 seconds=10: Ran 15 tests in 7.834s OK
+TEST test_lp_arms rc=0 seconds=9: Ran 16 tests in 5.345s OK
+TEST test_lp_probe rc=0 seconds=35: Ran 12 tests in 32.821s OK
+TEST test_sbatch_lp rc=0 seconds=47: Ran 8 tests in 44.339s OK
+TEST test_net_estimator rc=0 seconds=33: Ran 19 tests in 26.305s OK
+TEST test_lp_net rc=0 seconds=14: Ran 2 tests in 10.324s OK
+{"queued": {"first": 9}}
+{"queued": {"trees": 61}}
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  fence.txt
+b827d6e29002481b39c39336741c07293dceae878ca98274f65c90999454873a  manifest.json
+dc4b19ad0788e8fb7b1659145cee0b52580089914f5474bfe36d56741fab174f  queues/first.tsv
+e29a10be7ace85566e1f831cf150c12f880d7ff6a6b89a16c898dbe573bfe87a  queues/trees.tsv
+63932442|loop_first|PENDING
+SUBMITTED job=63932442 PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z
+end=2026-12-26T08:14:19Z rc=0
