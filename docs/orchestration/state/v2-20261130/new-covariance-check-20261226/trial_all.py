@@ -6,9 +6,13 @@
 The old members go in as if they were new, with no added events; version 2's results must then come back. In the four muon binnings
 version 2 scaled the 34 blocks by f_B/g_B and the new rule does not, so they are scaled here before the comparison.
 Prints names, counts, pass or FAIL, and differences over their limit; never a value. Of the closed folders it reads the FIVE files that
-the director allowed on 2026-12-26, each at its sum; a list that leads to any other closed file is a STOP.
+the director allowed on 2026-12-26, each at its sum. ens-build's closed folder also holds a checkout of the public repository: a file that a
+list names there is taken from the public repository instead, at commit PUBLIC, and must have the list's sum. Before anything else is read,
+every other closed path that the two lists of members name is printed with its sum, and if there is one the script stops.
 """
 import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -31,15 +35,52 @@ FIVE = {"91ca6829dc60c70b7ea5d7b0a6eade40b4713886ee5b43398062446d5e6aa827": "/ho
         "275baf45d122e34993d57f0a4b5701c9be551c153a319cb873f7e9a94ae636c3": "/home/agent/ens-build-closed/runs/periods-inputs.json.txt",
         BLOCK: "/home/agent/infra247-closed/runs/vf-block/vf_block.npz", CRESP: "/home/agent/ens-build-closed/runs/cresp/cresp.npz",
         PERIODS: "/home/agent/ens-build-closed/runs/run-periods.json"}
+FIVE["d6eb6f8b2bc4339eb8b38052d9fba51be0af9ea701385190db983fd8cd5ca154"] = "/home/agent/infra247-closed/runs/5a.json"   # a sixth, named by the lists
+NOT_OPENED = {("/home/agent/ens-build-closed/runs/s1_assembly.npz", "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609")}   # named, never read
+CHECKOUT, PUBLIC = Path("/home/agent/ens-build-closed/repo"), "7c1dd188fea101d09ef671245968624e4eb35f55"
+CLONE = "/tmp/claude-1000/s/213295055587/scratchpad/featc"            # a clone with the public repository's main
+
+
+def closed(path) -> bool:
+    return any("closed" in part for part in Path(path).parts)
 
 
 class Files(Q.Files):
-    """Pinned files; in a closed folder only the five."""
+    """Pinned files; in a closed folder only the five, and a public file from the public repository."""
 
     def raw(self, path, sha):
         real = Path(self.places.get(sha, path)).resolve()
-        need(not any("closed" in part for part in real.parts[:-1]) or FIVE.get(sha) == str(real), f"STOP, a closed file that was not allowed: {real}")
+        if real.is_relative_to(CHECKOUT):
+            name = f"{PUBLIC}:{real.relative_to(CHECKOUT)}"
+            got = subprocess.run(["git", "-C", CLONE, "cat-file", "blob", name], capture_output=True)
+            need(got.returncode == 0 and P.digest(got.stdout) == sha, f"the public repository has no {real.relative_to(CHECKOUT)} at the sum {sha}")
+            self.seen[name] = sha
+            return got.stdout
+        need(not closed(real.parent) or FIVE.get(sha) == str(real), f"a closed file that was not allowed: {real} {sha}")
         return super().raw(path, sha)
+
+
+def leads(x, at: Path) -> set[tuple[str, str]]:
+    """(path, sum) of everything that a list names in a closed folder, without the five and the public checkout. It opens nothing."""
+    if isinstance(x, list):
+        return {p for y in x for p in leads(y, at)}
+    if not isinstance(x, dict):
+        return set()
+    got = {p for y in x.values() for p in leads(y, at)}
+    for k, v in x.items():
+        if isinstance(v, str) and "\n" not in v and (k in ("path", "root") or v.startswith(("/", "../", "./"))):
+            real, sha = Path(os.path.normpath(at / v)), x.get("sha256", f"no sum, its name is {k}")
+            if closed(real) and not real.is_relative_to(CHECKOUT) and FIVE.get(sha) != str(real):
+                got.add((str(real), str(sha)))
+    return got
+
+
+def look_ahead(files) -> None:
+    more = sorted({q for s, p in FIVE.items() if p.endswith("-inputs.json.txt") for q in leads(P.parse(files.raw(p, s), Path(p).name), Path(p).parent)})
+    for path, sha in more:
+        print("closed, and named in a list:", path, sha, "(not opened)" if (path, sha) in NOT_OPENED else "")
+    more = set(more) - NOT_OPENED
+    need(not more, f"{len(more)} closed files or folders that were not allowed")
 
 
 def square(x, at="") -> dict:
@@ -109,9 +150,11 @@ def tell(out: dict[str, float], seconds: float) -> int:
 def main() -> int:
     t0, folder, files = time.time(), Path(sys.argv[2]), Files(OPEN)
     try:
+        look_ahead(files)
         z, counts = P.load(folder / "inputs.json.txt", INPUTS, files)
         v2 = files.npz(ASSEMBLY + "assembly.npz", NPZ)
         stored = {"C_resp": square(files.npz(FIVE[CRESP], CRESP)), "C_PL5D": square(P.parse(files.raw(FIVE[PERIODS], PERIODS), "run-periods.json"))}
+        stored["C_PL5D"] = {k: a * np.outer(v2["f"], v2["f"]) if k.endswith("_rel") else a for k, a in stored["C_PL5D"].items()}    # a fraction of f
         print("read:", json.dumps({k: v for k, v in counts.items() if isinstance(v, int)}))
         return tell(check(z, v2, P.theirs(folder, INPUTS), stored), time.time() - t0)
     except V.Stop as e:

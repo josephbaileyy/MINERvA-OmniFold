@@ -34,11 +34,14 @@ In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`)
 
 `trial_old.py` puts version 2's 2,266 members through the new program (`trial-old-members.txt`). All 49 blocks and sums of the assembly come back within the limit of 1e-13 |f_i f_j|: 43 bit for bit, the others within 1.6% of the limit.
 
-`trial_all.py` is the trial of everything else: the response, the run periods, and all nine other binnings. It reads five files in closed folders, each at its sum, and stops if one of them leads to another closed file. **It hasn't run yet.**
-Its checks were tried first without the five files, with a made-up response and made-up run periods (`trial_all_dry.py`, `trial-all-dry.txt`). Of 199 comparisons, 166 agree with version 2 within the rules' limits: every other part of the uncertainty in every binning. The 33 that contain the made-up parts all differ, as they must.
+`trial_all.py` is the trial of everything else: the response, the run periods, the total in the sixteen cells, and all nine other binnings with every part of their uncertainty (`trial-all-runs.txt`). **All 199 comparisons pass.** The largest difference is 8% of its limit.
+
+- **Scaling:** version 2 scaled the 34 blocks by f/g in the four muon binnings, and the new rule doesn't. The trial scales them only for this comparison. The events that the new rule adds are checked for the central value only: histogram plus events gives f, to 8% or less of a limit of 1e-3.
+- **It ran four times.** Two runs stopped before the comparison, because a list led to closed files that the director hadn't yet allowed. The third had one comparison over its limit. That was a mistake in the trial: version 2 stores the run-period matrix as a fraction of f, and the trial took it as absolute. `why_periods.py` shows this from public files, on the diagonal. The fourth run has that one line corrected. No limit and neither covariance program changed.
+- **Closed files:** the trial reads six, each at the sum that the director allowed. `try_look_ahead.py` tests that it stops at any other.
+- **Before the first run,** the checks were tried with a made-up response and made-up run periods (`trial_all_dry.py`, `trial-all-dry.txt`): the 33 comparisons that contain them all failed, as they must, and the other 166 passed.
 
 ## What is left
 
 - The columns of the new runs' list aren't final. Only the function `rows` knows them.
-- The run of `trial_all.py`.
-- `C_resp` and `C_PL,5D` are compared with ens-build's within the limit, but not yet bit for bit with version 2's files.
+- The real run reads the same six closed files. The public files that the lists name in a closed checkout are then given to it from the public repository through `--places`.
