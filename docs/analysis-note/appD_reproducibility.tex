@@ -102,6 +102,9 @@ The statistics and decision rules of the ten joint generator tests were fixed be
 
 For the simulated tests of the hadronic spectra in Sec.~\ref{sec:part-higher-dimensional}, we had fixed beforehand to divide the error by the true cross section. More than twice the uncertainty is then reached in $0$ bins of $(E_{\mathrm{avail}},W)$ for NuWro and $2$ for the GiBUU hybrid, and in $2$ and $6$ bins of $(E_{\mathrm{avail}},q_3)$. This hides results that are far too low, so we added the count relative to the unfolded cross section, as if the uncertainty were drawn around our result, and quote it in Sec.~\ref{sec:part-higher-dimensional}. The outlines in Figs.~\ref{fig:q3excess} and~\ref{fig:eavailWexcess} use this count. We chose their rule after seeing the results as well, and by the count fixed beforehand no bin would be outlined. In each test, the bins that it finds hold at most $5\%$ of the cross section together. For the GiBUU hybrid, whose sample stops at a neutrino energy of $20~\mathrm{GeV}$, the unfolding also shifts three shares of the cross section by more than their uncertainty: by $1.7$ times for $E_{\mathrm{avail}}<0.8~\mathrm{GeV}$ (a test that we added after seeing the results), and, at $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, by $2.2$ times for $0.4\leq q_3<0.6~\mathrm{GeV}/c$ and $1.1$ times for $0.6\leq q_3<1.2~\mathrm{GeV}/c$. After these tests, we took two single ratios to the prior out of Sec.~\ref{sec:part-higher-dimensional}, because the unfolding alone can be off by as much as they differ from 1. The rules and all numbers are in the analysis repository (App.~\ref{app:analysis-code}).
 
+For the ten other truths of Sec.~\ref{sec:val-departure}, we had planned to judge the biases by the uncertainty from before we enlarged it to match the spread of pseudo-experiments. After seeing the results, we judge them by the reported uncertainty. The $q_3$ tilt stands out only with the former.
+% closure139-20261222/DECLARATION.md, section 4 (the covariance without the added term is the test); state/measurement-paper/5d-community-20261024/fd (both readouts at 135 MeV).
+
 \subsection{Details of the muon comparison}
 \label{app:muon-comparison-details}
 
@@ -232,6 +235,9 @@ We made the same comparison in the sixteen reported cells and in the hadronic sp
 \label{app:closure-checks}
 \label{sec:muon-cross-section-validation}
 \label{sec:validation}
+
+\textbf{Which other truths stand out.} A truth stands out when the $\chi^2$ probability of its biases falls below $\fvval{trig-p}$ or any cell has $|z|>\fvval{trig-z}$, where $z$ is the bias of a cell divided by its uncertainty. We set these limits in advance. In Sec.~\ref{sec:val-departure}, we use the reported uncertainty. With the smaller one, from before we enlarged it to match the spread of pseudo-experiments, the hybrid still stands out and so does the $q_3$ tilt. The $\chi^2$ probability of the tilt's biases is $0.12$ with the reported uncertainty and $2\times10^{-6}$ with the smaller one. No cell of the tilt has $|z|>\fvval{trig-z}$ with either.
+% prior-tilt-result-20261224/README.md: p 0.12 (0.115) and 1.7e-6; |z| 1.505 and 1.575. generators-result-20261225/README.md: the hybrid exceeds with both.
 
 The tests below unfold only the two muon momenta, the observables of Ref.~\cite{MINERvA:2021owq}.
 

@@ -127,6 +127,16 @@ ops-director compared the list with the records of Codex and Antigravity runs si
 | Microsoft **MAI Code 2 Flash**, through GitHub Copilot CLI | `mai-code-2-flash` in the CLI's usage record: `state/sentinel-trace-20261210/imd-readout/read-r1/usage.json`, `state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/read-1/copilot-report.txt` | 2026-12-10 | **Yes** |
 
 - **Spelling:** as Google and GitHub print the names. Google writes "Gemini Helium" without a 4.
-- **Copilot CLI** ran with `--model auto`, so it chose the model itself. It was used for second reads of programs.
+- **Copilot CLI** ran with `--model auto`, so it chose the model itself. Both models only read programs and notes that
+  others had written, and reported problems. The lane that had written them then fixed or answered each point. The reads
+  found so far, all of 2026-12-10, with their folders below `docs/orchestration/state/`:
+  - **GPT-6 Luna,** in `measurement-paper/5d-community-20261024/ensemble-20261207/`: the timing probe
+    (`fix-study-20261209/step4/t1-probe`) and the readout program (`fix-study-20261209/step4/t1-readout-code`) of a study
+    of the 5D ensemble, a fix to a batch job's options (`lateral-redump-20261209`), and the package in `ll5d-lat-20261210`.
+    Elsewhere: the query for inverse muon decay events (`sentinel-trace-20261210/imd-query`), and two reads for the
+    true available energy at 139.57 MeV (`v2-20261130/eavail139/binding2/reads`: `b2-a2-r2` and `diag-copilot-1`).
+  - **MAI Code 2 Flash:** the program that checks the outputs of `refree-leg-20261210`, in the same ensemble folder; the
+    readout of the inverse muon decay query (`sentinel-trace-20261210/imd-readout`); and the note on whether Ref. [7]
+    counts these events as signal (`sentinel-trace-20261210/ref7-imd`).
 - **Not covered:** session files from before about 2026-12-10 that exist only on another machine, and 37 Codex reads of
   2026-12-22 and 2026-12-23 whose record names no model.

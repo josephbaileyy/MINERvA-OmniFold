@@ -5377,8 +5377,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "875ef2bb3abb3b6f2af76b0358caea6b3fe20e87ea04ffd81ab6a3c2ae956828"
-CPUB_NSITES = 2592
+CPUB_SHA = "56a7e046acb5ae696ba2e5b1a7d14ea737ce2cb8c0d9fa110464db1a049a8824"
+CPUB_NSITES = 2595
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -8307,19 +8307,27 @@ FOLD_CLAIMS = (
     ("TRUTHS-1 Sec. 2: the ten truths tested, and why (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; Joseph's words, checked by tier3-design)", "sec2_datasets.tex",
      "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to Tune~v1, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
     ("GIBUU-1 Sec. 4.1: the GiBUU hybrid above p_parallel = 10 GeV/c (gibuu-range.json; KNOWN_ISSUES 82)", "sec4_closure.tex",
-     "The \\emph{GiBUU hybrid} has the prior's events inside the bins and, in each fine bin, GiBUU's cross section, which above $p_\\parallel=\\SI{10}{GeV/c}$ is only about $40\\%$ of the prior's, mainly because our GiBUU sample ends at a neutrino energy of \\SI{20}{GeV}.", _gibuu_hybrid_high),
+     "The GiBUU hybrid has the prior's events inside the bins and, in each fine bin, GiBUU's cross section, which above $p_\\parallel=\\SI{10}{GeV/c}$ is only about $40\\%$ of the prior's, mainly because our GiBUU sample ends at a neutrino energy of \\SI{20}{GeV}.", _gibuu_hybrid_high),
     ("TRUTHS-3 Sec. 4.1: the ten truths are those of Sec. 2 (the same readouts)", "sec4_closure.tex",
      "\\textbf{Other truths.} We next test the ten other truths of Sec.~\\ref{sec:particle-level-simulations}.", _fd_ten),
-    ("TRUTHS-2 Sec. 4.1: two of the ten are flagged (the same readouts)", "sec4_closure.tex", "Two of the ten are flagged.", _fd_ten),
+    ("TRUTHS-2 Sec. 4.1: against the reported uncertainty only the GiBUU hybrid stands out, in both versions (the same readouts; the two result.json at 139.57 MeV)", "sec4_closure.tex",
+     "One of the ten truths, the GiBUU hybrid, stands out. We repeated five of the ten in the reported version, the four fine-bin truths and the $q_3$ tilt, and again only the hybrid stands out.", lambda: _fd_ten() and _tilt139() and _gen139()),
+    ("GEN-1 Sec. 4.1: the hybrid's two cells against the full reported uncertainty (generators-result-20261225/result.json)", "sec4_closure.tex",
+     "Two cells are biased by more than twice their uncertainty. Both have low $p_T$, high available energy, low momentum transfer, and low mass. The unfolded cross section is too high by $36\\%$ in the one at low $p_\\parallel$ and by $27\\%$ in the one at high $p_\\parallel$, or 2.6 and 3.7 times the uncertainty.", _gen139),
+    ("ONE-1 App. A.5: the limits, and what the smaller uncertainty shows (the same records)", "appD_reproducibility.tex",
+     "\\textbf{Which other truths stand out.} A truth stands out when the $\\chi^2$ probability of its biases falls below $\\fvval{trig-p}$ or any cell has $|z|>\\fvval{trig-z}$, where $z$ is the bias of a cell divided by its uncertainty. We set these limits in advance. In Sec.~\\ref{sec:val-departure}, we use the reported uncertainty. With the smaller one, from before we enlarged it to match the spread of pseudo-experiments, the hybrid still stands out and so does the $q_3$ tilt. The $\\chi^2$ probability of the tilt's biases is $0.12$ with the reported uncertainty and $2\\times10^{-6}$ with the smaller one. No cell of the tilt has $|z|>\\fvval{trig-z}$ with either.", lambda: _fd_ten() and _tilt139() and _gen139()),
+    ("ONE-2 App. A.3: the uncertainty for the ten truths was chosen after the results (DECLARATION.md, section 4)", "appD_reproducibility.tex",
+     "For the ten other truths of Sec.~\\ref{sec:val-departure}, we had planned to judge the biases by the uncertainty from before we enlarged it to match the spread of pseudo-experiments. After seeing the results, we judge them by the reported uncertainty. The $q_3$ tilt stands out only with the former.", lambda: _fd_ten() and _tilt139()),
+    ("ONE-3 Sec. 4.4: which truths stand out with IBU (records_noteapp_supplementary.tex, Dependence on the prior and algorithm)", "sec4_closure.tex",
+     "With IBU, in the \\SI{135}{MeV} version, the GiBUU hybrid stands out as well, as do other truths that do not stand out with OmniFold.", _fd_ten),
     ("TILT-1 Sec. 6: with the true weights, part of the loss at the q3 tilt remains (Tier 3 readout b0362c38; tier3-design's words)", "sec6_conclusions.tex",
      "For the $q_3$ tilt, part of the loss remains even when the second classifier, which learns the event weights at truth level, is given the true weights.", _tilt_left),
     ("ITER-1 Sec. 3.1: at 40 iterations or more, at most 37% of the bias is gone, for five truths (Tier 3 readout b0362c38, iter-check-1.json.txt)", "sec3_strategy.tex",
      "More iterations did not cure this bias: in noise-free simulation with an earlier version of this analysis, even going from five to 40 iterations or more removed at most $37\\%$ of the typical bias in the sixteen regions for each of the five truths we tested (Sec.~\\ref{sec:method-dependence}).", _iterations_five),
     ("ITER-3 records, iterations: 4 to 7% for GiBUU in all five observables, 22% for E_avail alone (iter-check-1.json.txt)", "records_r02_method.tex",
      "going from five to twenty iterations removes 4 to 7\\% of it, against 22\\% for each of the two changes in the available energy alone, in the same measure (root mean square).", _iter_check),
-    ("TILT-2 Sec. 4.1: the q3 tilt in both versions (prior-tilt-result-20261224/result.json; tier3-design's words)", "sec4_closure.tex",
-     "In both versions, it is flagged only with the uninflated covariance, the one before we enlarged it to match the spread of pseudo-experiments, and only by its $\\chi^2$ probability. "
-     "In the reported version, the largest bias is $\\fvval{tilt139-max-pct}\\%$ (R15), or \\fvval{tilt139-max-z} times the reported uncertainty.", _tilt139),
+    ("TILT-2 Sec. 4.1: the q3 tilt (prior-tilt-result-20261224/result.json; tier3-design's words)", "sec4_closure.tex",
+     "The $q_3$ tilt leaves a bias of up to $\\fvval{tilt139-max-pct}\\%$, or \\fvval{tilt139-max-z} times the uncertainty, at high $p_T$, high $p_\\parallel$, high available energy, and low momentum transfer. It stands out only against the smaller uncertainty that we had before enlarging it to match the spread of pseudo-experiments.", lambda: _tilt139() and _fd_ten()),
     ("TILT-3 the largest bias at the tilt, generated: 13.0%", "values_note.tex", "\\@namedef{fv@tilt139-max-pct}{13.0}", _tilt139),
     ("TILT-4 the same in reported uncertainties, generated: 1.5", "values_note.tex", "\\@namedef{fv@tilt139-max-z}{1.5}", _tilt139),
     ("TILT-5 Sec. 4: the tests with hadronic observables that used the reported pion mass (the same record, and row W-139's)", "sec4_closure.tex",
@@ -9867,12 +9875,15 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TRUTHS-1", "sec2_datasets.tex", "GENIE without MEC to Tune~v1, to test", "GENIE with MEC to Tune~v1, to test"),
             ("TRUTHS-1", "sec2_datasets.tex", "move weight from low to high $q_3$", "move weight from high to low $q_3$"),
             ("GIBUU-1", S4, "only about $40\\%$ of the prior's", "only about $60\\%$ of the prior's"), ("GIBUU-1", S4, "ends at a neutrino energy of \\SI{20}{GeV}", "ends at a neutrino energy of \\SI{50}{GeV}"),
-            ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
+            ("TRUTHS-2", S4, "One of the ten truths, the GiBUU hybrid, stands out", "None of the ten truths stands out"), ("TRUTHS-2", S4, "and again only the hybrid stands out", "and none stands out"),
+            ("GEN-1", S4, "2.6 and 3.7 times the uncertainty", "1.6 and 1.7 times the uncertainty"), ("GEN-1", S4, "is too high by $36\\%$", "is too low by $36\\%$"),
+            ("ONE-1", "appD_reproducibility.tex", "the hybrid still stands out and so does the $q_3$ tilt", "only the hybrid stands out"), ("ONE-1", "appD_reproducibility.tex", "is $0.12$ with the reported uncertainty and", "is $0.012$ with the reported uncertainty and"),
+            ("ONE-2", "appD_reproducibility.tex", "After seeing the results, we judge them", "As planned, we judge them"), ("ONE-3", S4, "as do other truths that do not stand out with OmniFold", "but no other truth does"),
             ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
             ("ITER-1", S3, "removed at most $37\\%$ of the", "removed at most $27\\%$ of the"), ("ITER-1", S3, "from five to 40 iterations or more", "from five to 20 iterations or more"),
             ("ITER-1", S3, "More iterations did not cure", "More iterations cured"), ("ITER-1", S3, "for each of the five truths we tested", "for every truth"),
             ("ITER-3", "records_r02_method.tex", "removes 4 to 7\\% of it, against 22", "removes 22\\% of it, against 7"),
-            ("TILT-2", S4, "In both versions, it is flagged only with the uninflated", "In both versions, it is not flagged with the uninflated"), ("TILT-2", S4, "(R15), or", "(R02), or"),
+            ("TILT-2", S4, "It stands out only against the smaller uncertainty", "It does not stand out against the smaller uncertainty"), ("TILT-2", S4, "at high $p_T$, high $p_\\parallel$, high available", "at low $p_T$, high $p_\\parallel$, high available"),
             ("TILT-3", "values_note.tex", "{fv@tilt139-max-pct}{13.0}", "{fv@tilt139-max-pct}{3.0}"), ("TILT-4", "values_note.tex", "{fv@tilt139-max-z}{1.5}", "{fv@tilt139-max-z}{0.5}"),
             ("TILT-5", S4, "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or", "So do all tests, those with the prior, the $q_3$ tilt, or"),
             ("GEN-4", "records_noteapp_supplementary.tex", "$p=0.024$ and a largest", "$p=0.24$ and a largest"),

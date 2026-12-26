@@ -310,10 +310,12 @@ LISTED_CLAIMS = [
     # verbatim in records_r12_sec4.tex and stay bound there (the rewritten tilt and no-change sentences name no truth label)
     # clearer wording (2026-12-24, #2853): each statement now runs over several sentences, so "through" gives the clause
     # that ends it and the rule reads the passage from the anchor's sentence to there. The tilt is named here again.
-    ("sec4_closure.tex", "The \\emph{GiBUU hybrid} has the prior's events inside the bins",
-     {"kind": "both", "through": "R02 and R06 exceed the limit on $|z|$"}),
-    ("sec4_closure.tex", "The \\emph{$q_3$ tilt} changes the momentum transfer",
-     {"kind": "cleared", "through": "In both versions, it is flagged only with the uninflated covariance"}),
+    # one uncertainty in the main text (2026-12-26): the hybrid stands out with either, the tilt only against the smaller one
+    ("sec4_closure.tex", "One of the ten truths, the GiBUU hybrid, stands out", {"kind": "both"}),
+    ("sec4_closure.tex", "The GiBUU hybrid has the prior's events inside the bins",
+     {"kind": "both", "through": "Two cells are biased by more than twice their uncertainty"}),
+    ("sec4_closure.tex", "The $q_3$ tilt leaves a bias of up to",
+     {"kind": "cleared", "through": "It stands out only against the smaller uncertainty"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
