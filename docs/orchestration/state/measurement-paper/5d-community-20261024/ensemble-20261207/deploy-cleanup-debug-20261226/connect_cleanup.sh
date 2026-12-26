@@ -101,7 +101,7 @@ esac
 SL=$HERE/list_deploy.sh
 SF=$HERE/delete_deploy.sh
 SL_SHA=2a931c5f27eaa61f01331eb3ee7e1f1d920ce3bd467098d3a92f22256e506520
-SF_SHA=9bbd9c7fa577c3e8b9b88c089e516544eeed7d63aafbd6aa56456f864949411a
+SF_SHA=494c073a9e057ff891895a906fedfcf6e9aaab7266d35d7965f007670ad471b4
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
