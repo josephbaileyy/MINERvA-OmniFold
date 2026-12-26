@@ -33,6 +33,8 @@ s5p_numerics and s5p_universe (R1).
 | `check_input_roots_f.py` | pilot-c `check_input_roots.py` | ROOTS gains `ensemble-stage-20261208/inputs-periods` |
 | `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` a directory, every read of a scheduled attempt a regular file, each outside the cov2d fence as declared and as resolved |
 | `check_smoke_receipt_f.py` | new (hand-written, pinned by sha256 in the launcher) | a submit's smoke gate, per kind: binds the cited fetch receipt to that kind's two jobs at M (Gates) |
+| `check_reval.py` | from F0's re-validation package; its two pins filled by the generator | the re-validation's pass rule; a submit in mode `submit-r` runs it on `smoke-r`'s committed fetch receipt |
+| `deploy-exact-patterns.tsv`, `deploy-exact-needs.tsv` | written by `../sparse-deploy-20261220/make_exact_copy.py` | `smoke-r`'s and `submit-r`'s copy: its patterns, and every file it must hold (below) |
 | `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight; the SPARSE deploy (below) |
 | `fetch_f.sh` | pilot-c `fetch_c.sh` | the kinds' PWs |
 | `connect_f.sh` | pilot-c `connect_c.sh` | the modes; the smoke gate, now machine-checked against each smoke's committed fetch receipt (below); the blinding scan's table dirs; `OUTROOT=/Users/josephbailey/lr-data/ensemble-final`, where the launcher writes its evidence |
@@ -59,12 +61,34 @@ s5p_numerics and s5p_universe (R1).
   ens_capture.py `fde4651f…`, but F0's 222 members ran `5bd80211…`, the LL5D re-smoke 3 O_NOATIME fix
   (`BOUND_MOVED`, below). The director ruled there is no substitution: re-validate.
 - **What.** m5 (s5p_nullexp), m6 (s5n_pseudo) and m7 (pvl_unfold), final-members.json's rows unchanged, in
-  `tables/reval-members.json`, with the carrier. The PWs are fresh, and `submit-r` needs `smoke-r PASS` at the same M.
+  `tables/reval-members.json`, with the carrier. The PWs are fresh, and `submit-r` needs `smoke-r PASS` at the same M,
+  and `check_reval.py` must pass on that run's receipt.
 - **Code.** Launched at an M whose eight code-set files equal F0's. At main 84e664d7 they are byte-identical to
   7ceea281, F0 R2's C: ens_capture 5bd80211, ensemble_common 6ea6b9fe, ensemble_data cbf4d99c, ess_capture 4755681f,
   evw5d f6f5bbb5, ens_s5p_nullexp c18af2de, ens_s5n_pseudo 313e8dcd, ens_pvl_unfold 4acaf5d7.
 - **Then.** The three PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> code
   set) and its pin, and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
+
+## The exact copy of `smoke-r` and `submit-r` (the director, 2026-12-24)
+
+These two modes don't copy whole folders. They copy exact file patterns, with a cap of their own: 2,033 files and folders
+(1,694 measured, +20%). At main 81058456 the copy has 1,767. The other modes keep the folders and the cap below.
+
+- **The lists.** `../sparse-deploy-20261220/make_exact_copy.py` derives both from git: `deploy-exact-patterns.tsv` (27 rows)
+  and `deploy-exact-needs.tsv` (155 rows). It refuses an import it can't place. The login binds both files.
+- **In the login, before the presubmit and any job:** each of the five copies has exactly its patterns, every needed file is
+  a regular file in its copy, and the count is under the cap. A missing file stops the login, which names it.
+- **Files whose absence the run would treat as normal.** All 132 such places in the code are judged one by one in
+  `../f0-reval-copy-20261224/VERDICTS.tsv`. Two concern files of the copy; the generator refuses a list without them.
+- **`submit-r` waits for `smoke-r`'s result.** The launcher runs `check_reval.py` on the committed receipt. A run that ended
+  well but didn't reproduce the reference is refused.
+- **The launcher** refuses while the fleet's NERSC stop file exists.
+
+After a change to a bound file or a table: `git add`, `make_final_c.py`, `git add`, `make_exact_copy.py`, `git add`,
+`make_final_c.py`, until both `--check` are clean. `make_final_c.py` needs a python with numpy.
+
+**Tests.** `ExactCopy` and `SmokeGate` in `test_final_c.py`; `ExactCopy` in `../sparse-deploy-20261220/test_sparse_deploy.py`;
+`../sparse-deploy-20261220/trace_exact_copy.py` runs the code in a real copy of this kind and lists every file it looks for.
 
 ## Sparse deploy (ibu-chi, DIR-RULING-F0-REVAL-INODES-1220 (B), 2026-12-20)
 
@@ -101,11 +125,11 @@ at e632fa10 by `sparse_deploy.py measure` (`../sparse-deploy-20261220/receipts/m
 | `submit`, `smoke` | 20700 | 9088 | 4f5a613f 2049, abdc88c5 1983, ee299e10 7579 |
 | `submit-p` | 28477 | 9098 | 2c960659 7767, 4f5a613f 2049, abdc88c5 1983, ee299e10 7579 |
 | `p-only`, `smoke-p` | 16836 | 9068 | 2c960659 7767 |
-| `submit-r`, `smoke-r` | 22730 | 9098 | 4f5a613f 2049, 66cf3129 2020, abdc88c5 1983, ee299e10 7579 |
+| `submit-r`, `smoke-r` (by folders, until 2026-12-24) | 22730 | 9098 | 4f5a613f 2049, 66cf3129 2020, abdc88c5 1983, ee299e10 7579 |
 
-**Tests.** `SparseDeploy` in `test_final_c.py` runs the WHOLE login in mode `smoke-r` with real git against a shared
+**Tests.** `SparseDeploy` in `test_final_c.py` runs the WHOLE login in mode `smoke` with real git against a shared
 bare clone (M = HEAD), fake Slurm, iris and lfs binaries, and a PYL shim that stubs the three steps that read
-pscratch or HPSS. The deploy passes at 22730 inodes and reaches sbatch, and every clone and worktree is
+pscratch or HPSS. The deploy passes under the cap and reaches sbatch, and every clone and worktree is
 `--no-checkout`. It STOPs before the presubmit and any sbatch on each of: a cap under the count; an empty CONE block;
 a CONE block that is not the committed cone; a sparse index; a producer given the wrapper's cone; a git older than
 2.36 or unreadable. The cone derivation's T1-T3 and budget are in `../sparse-deploy-20261220/test_sparse_deploy.py`.
@@ -283,17 +307,21 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `3322fac99a86c97eb2d863b1558df2c0fa72931ce1c35e7c2d12e612c02d9838` |
-| `test_final_c.py` | `94f5bc9aca9cedd34961dc643342ec8d729a9aad6fdc5f7c53e46223eb180e9f` |
-| `mutants_final_c.py` | `a6b23d3e03d3597366ba0927e42cfa7db589be3e23259e9ca497e006c5f0a6f1` |
+| `make_final_c.py` | `efa8a4e29d01b7baa7ede8c47d66d8a88aeffba381ed94333cb686c5184c3c8b` |
+| `test_final_c.py` | `b16c42b8fe3e48f479de36039e0cd19a64a4db9988a436758f0278ba5d788cee` |
+| `mutants_final_c.py` | `5a35974f3a054febebaf75f05162c1adcf93625f4dd2dd3ab4f332ed3a2ff45b` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
-| `login_f.sh` | `2ea6d8e9a0c51dbf72d2e8ab831e263eec40b997a795ebc79f9caeb3f6eafb4c` |
+| `login_f.sh` | `c74f6a6e78a3372a3856718cda8cb773e874f6d06323dfafffee75840c3aa453` |
 | `fetch_f.sh` | `1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70` |
-| `connect_f.sh` (the launcher the GO names) | `c892357f18fb3838aa6a0d7fd9e6f6b72a336c84d1b54b1eec09d9fb45abd701` |
+| `connect_f.sh` (the launcher the GO names) | `7aa8c6606b46511de7039c6a717fe5b81db9394a5b87034a97cbc9c93c0dc8dd` |
 | `deploy-cone-wrapper.txt` | `dcc8615f64f9f5e7f8bb55798decbebd82ea1a56f7ffef41a01faaa4ac3523a7` |
 | `deploy-cone-producer.txt` | `2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f` |
+| `deploy-exact-patterns.tsv` | `4f6376ccbdd38b0d87f26a8aa4a5e9e2c36531ead4b17c8602aae727d08188a9` |
+| `deploy-exact-needs.tsv` | `aaf2920ae4f64f2093b78c73f5eadbadea9faa1565aaccc542578df2a550907f` |
+| `check_reval.py` | `201aff2c3ecce578b3e9274fd64c186189e24fbab2e0932bce56e1234bce869c` |
+| `test_check_reval.py` | `d1a280e559bd8efebee6f92f8d33e4b6eaad9e144322ff58f99175198d12f283` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |

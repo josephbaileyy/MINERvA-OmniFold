@@ -14,6 +14,7 @@ Families (the director's four, and two more):
   enum-root   an enumeration call the review has not seen, or rooted outside its cone   (T2)
   gate        the git version gate admits 2.35                         (spans)
   cap         the inode cap no longer the reviewed one                 (budget)
+  exact       make_exact_copy.py accepts what it must refuse (EXACT)
   t1-walk     required() stops walking a table's input manifest (u39 R3), or stops joining adjacent literals
               (ens_capture.RELEASE, the final-members wrapper)        (T1)
 The final-members login's own guards (DIR-RULING-F0-REVAL-INODES-1220 (B)) are mutated in final-members-20261210/
@@ -56,6 +57,13 @@ MUTANTS = [
     ("t1-joined-literals-wrapper-dropped", "t1-gitobj", f"{PKG}/sparse_deploy.py",
      '                need(joined_literals(rev, show(rev, b)) - git_object_reads(rev, b), f"joined literal in {b}")\n',
      "                pass\n", 1, False),
+    ("exact-unnoticed-unchecked", "exact", f"{PKG}/make_exact_copy.py", "    check_unnoticed(out)\n", "", 1, False),
+    ("exact-packages-unchecked", "exact", f"{PKG}/make_exact_copy.py", "            if pk:\n", "            if False:\n", 1, False),
+    ("exact-lazy-import-unreviewed", "exact", f"{PKG}/make_exact_copy.py", 'if how == "top" or (m, f) not in LAZY_OUTSIDE]', 'if how == "top"]', 1, False),
+    ("exact-import-not-found-ignored", "exact", f"{PKG}/make_exact_copy.py", "if m not in NOT_REPO_MODULES for f in fs]", "if False for f in fs]", 1, False),
+    ("exact-two-tables-accepted", "exact", f"{PKG}/make_exact_copy.py", "    if set(modes[MODES[0]]) != set(modes[MODES[1]]):\n", "    if False:\n", 1, False),
+    ("exact-start-files-unchecked", "exact", f"{PKG}/make_exact_copy.py", "            if len(sd.types(c, start)) != len(start):\n", "            if False:\n", 1, False),
+    ("exact-writer-imports-dropped", "exact", f"{PKG}/make_exact_copy.py", '            out[c] |= closure(c, start, "final-producer", rev)\n', "", 1, False),
     ("sparse-idx-verify", "sparse-idx", f"{V}/login_verify.sh", "--no-sparse-index", "--sparse-index", 1, True),
     ("sparse-idx-arrays-wrapper", "sparse-idx", f"{A}/login_arrays_a.sh",
      'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
