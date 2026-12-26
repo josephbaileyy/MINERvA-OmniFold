@@ -18,9 +18,9 @@ PRODUCTION = "ensemble-arraysa-universes-20261211T033148Z"      # KEEP
 MW = "87277f098637c26f3431ec92467e1909e93faef1"
 MP = "4231b14de5ea693e92cb31b1358a816b5c2f6625"
 FS4 = HERE.parent / "deploy-cleanup-fs4-20261225"
-#: the committed list whose facts the delete pins; None until it has run
-LISTING = None
-LISTING_SHA256 = None
+#: the committed list whose facts the delete pins
+LISTING = HERE / "receipts/list-20261226T134151Z/s.out.txt"
+LISTING_SHA256 = "472195b06475468f1a15de648152698f0944f7175532f6f2c6b00728d31580aa"
 FACTS_LINE = "\nFACTS='PENDING'\n"
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}

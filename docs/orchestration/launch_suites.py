@@ -164,6 +164,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, loop-tests: their products, copied home for the one read
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home":
         "Copy of the unfolding-loop tests' products home, read-only (login route)",
+    # 2026-12-25, loop-tests: the test without W in the first fit, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w":
+        "The unfolding loop without W in its first fit (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
@@ -185,6 +188,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
         "Permanent copies of version 2's files (login route, one xfer job each)",
+    # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
+        "The match of the missed events with their true weights (login route, one CPU job)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",
