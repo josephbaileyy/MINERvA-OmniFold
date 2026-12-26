@@ -36,7 +36,7 @@
  ],
  "replay": {
   "path": "docs/orchestration/state/v2-20261130/ref-g1-139-20261222/replay/replay.json",
-  "sha256": null
+  "sha256": "91908ee050a7889a6ac0349584c800e88442c49c5cba2a11782e2a9e078ad1a6"
  },
  "class_verdicts": {
   "central": {
@@ -63,15 +63,15 @@
    ]
   },
   "model_unfolds": {
-   "path": null,
-   "sha256": null,
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/class-verify-20261224T175930Z/class-verify.json.txt",
+   "sha256": "6c9d369b434964122b2497fda252071455e4bf93c16657115b867e8df0c243e9",
    "pass": [
     "C-COMPLETE.pass",
     "C-REPEAT.pass"
    ],
    "manifest": {
-    "path": null,
-    "sha256": null,
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/class-verify-20261224T175930Z/class-manifest.tsv",
+    "sha256": "fd34f7ce4536b821d7b43c3613bae1f619f813158beb2537d50fcc11fef6680c",
     "group": "e_ladder_unfolds"
    }
   }

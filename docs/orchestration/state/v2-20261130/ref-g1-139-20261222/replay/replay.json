@@ -1,0 +1,52 @@
+{
+ "schema": "ref-g1-replay/1",
+ "verdict": "PASS",
+ "max_abs_difference": 0.0,
+ "atol": 1e-12,
+ "gibu1": {
+  "made": true,
+  "pass": true,
+  "arrays": {
+   "ks": true,
+   "F_fold": true,
+   "F_sub": true
+  }
+ },
+ "units_sha256": {
+  "central": "a0bb513eeed3b9f6c72bdbd05cbf6b2cc6d67fc13213f92678cdcbdfd7c4706d",
+  "gibu1": "6ff1c91d0a83731889a77e9ea710ad56d06cd8963a58e784db6cb1487ec11285"
+ },
+ "driver_sha256": "0ca2a665207a9b6f31bbe33b16b014068ad6d92ec4a984407ec245b41edbd30b",
+ "code_sha256": {
+  "nd-unfolding/ibu1/ibu1.py": "f862a953425c006f6c73f2190bd65172eb9295f0f6c181d3d2247d4de881cf12",
+  "nd-unfolding/ibu1/config.json": "82a24f419d4e738dec025840c92b66a163c34737528ed554fd5017424842e67f",
+  "nd-unfolding/s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "nd-unfolding/s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80",
+  "nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+  "nd-unfolding/s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
+  "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
+  "nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "nd-unfolding/pv-ladder/pvl_lib.py": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481",
+  "nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+  "nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c"
+ },
+ "reader_sha256": "aba3da588976a2843c681863740220b79f48b1bb6024c6cbf736a7121d573aa5",
+ "config_sha256": "281ce368226a0c1db6dffbd830753d5d04d1f20892c253328d53c9bcbe784a1f",
+ "environment": {
+  "node": "omni-fleet",
+  "python_version": "3.12.16",
+  "numpy": "1.26.4",
+  "thread_env": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1"
+  }
+ },
+ "staged_sha256": {
+  "/home/agent/ibu-chi-data/ki113-rebuild/stage0/data_b-_j-.npz": "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c",
+  "/home/agent/ibu-chi-data/copyhome/dnrepeat-20261222T095825Z/unpacked/ibu1-20261022/run/products/D_N.npz": "a160dbea95006f552f3f724302d30c0da852bf7747907268e712a2251ccf593b"
+ },
+ "written_utc": "2026-12-26T02:51:29Z"
+}
