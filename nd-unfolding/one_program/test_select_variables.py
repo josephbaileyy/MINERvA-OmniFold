@@ -98,6 +98,22 @@ def test_a_denominator_that_is_not_the_rows_is_refused(change):
         S.select_variables(dict(inp, denom_nd=dn), bkg, ("pt", "pz"))
 
 
+def test_a_detector_universe_is_accepted():
+    """s5p_input_dumps stores a universe's event weights in single precision and sums its denominator from doubles."""
+    inp, bkg = make()
+    w = inp["w_truth"] * np.random.default_rng(6).uniform(0.8, 1.2, inp["w_truth"].size)
+    m, e = inp["pass_truth"], [np.asarray(x) for x in EDGES]
+    dn = np.histogramdd(inp["MCgen"][m], bins=e, weights=w[m])[0]
+    uni = dict(inp, w_truth=w.astype(np.float32), denom_nd=dn)
+    from_rows = np.histogramdd(inp["MCgen"][m], bins=e, weights=uni["w_truth"][m].astype(float))[0]
+    assert not np.allclose(from_rows, dn, rtol=1e-9, atol=0.0)                  # the difference is really there
+    a, _ = S.select_variables(uni, bkg, ("pt", "pz"))
+    assert a["denom_nd"].sum() == pytest.approx(w[m].sum(), rel=1e-7)
+    dn[tuple(np.argwhere(dn > 0)[3])] *= 1 + 3e-6
+    with pytest.raises(RuntimeError):
+        S.select_variables(uni, bkg, ("pt", "pz"))
+
+
 def test_a_replica_uses_its_unresampled_weights():
     inp, bkg = make()
     rep = dict(inp, w_truth=inp["w_truth"] * np.random.default_rng(5).poisson(1.0, inp["w_truth"].size))

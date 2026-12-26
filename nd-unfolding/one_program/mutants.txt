@@ -1,54 +1,70 @@
-BASELINE rc 0: 53 passed in 0.66s
-KILLED S1 real data may be read: 1 failed in 0.39s
-KILLED S2 the settings may ask for real data: 1 failed in 0.70s
-KILLED S3 the samples overlap: 1 failed, 1 passed in 0.63s
-KILLED S4 no truth change in the pseudo-data: 1 failed, 4 passed in 1.13s
-KILLED S5 pseudo-data without background: 1 failed, 4 passed in 0.64s
-KILLED S6 ROOT truth from other rows: 1 failed, 3 passed in 0.93s
-KILLED S7 no POT scale: 1 failed, 3 passed in 0.49s
-KILLED S8 the files keep the unvaried momentum: 1 failed, 3 passed in 0.56s
-KILLED S9 the background keeps the unvaried momentum: 1 failed, 5 passed in 0.41s
-KILLED S10 events leave the window unnoticed: 1 failed, 5 passed in 0.55s
-KILLED S11 weights vary in one form only: 1 failed, 6 passed in 0.43s
-KILLED S12 the background's variation differs: 1 failed, 6 passed in 0.78s
-KILLED S13 events outside the phase space are used: 1 failed, 7 passed in 0.45s
-KILLED S14 any input file: 1 failed, 8 passed in 0.67s
-KILLED S15 any number of nucleons: 1 failed, 9 passed in 0.44s
-KILLED S16 any bin edges: 1 failed, 10 passed in 0.52s
-KILLED S17 an old folder is reused: 1 failed, 11 passed in 0.55s
-KILLED S18 a coarse shift: 1 failed, 2 passed in 0.27s
-KILLED P1 replicas without the third stream: 1 failed, 13 passed in 0.49s
-KILLED P2 the momentum run reads the central file: 1 failed, 13 passed in 0.46s
-KILLED P3 the general program takes a replica: 1 failed, 13 passed in 0.39s
-KILLED P4 no refinement size: 1 failed, 13 passed in 0.66s
-KILLED P5 no weight variation: 1 failed, 13 passed in 0.57s
-KILLED P6 changed simulated files pass: 1 failed, 16 passed in 0.51s
-KILLED P7 files of other settings pass: 1 failed, 16 passed in 0.87s
-KILLED P8 LightGBM takes every core: 1 failed, 15 passed in 0.92s
-KILLED C1 the exact limit on the mean: 1 failed, 18 passed in 0.48s
-KILLED C2 the controls don't count: 1 failed, 20 passed in 0.61s
-KILLED C3 the second control doesn't count: 1 failed, 20 passed in 1.77s
-KILLED C4 no factor on the seeds: 1 failed, 17 passed in 0.56s
-KILLED C5 always inside the limit: 1 failed, 19 passed in 0.44s
-KILLED C6 one large bin is overlooked: 1 failed, 19 passed in 0.56s
-KILLED C7 a missing uncertainty reads as small: 1 failed, 19 passed in 0.46s
-KILLED C8 not finite passes: 1 failed, 21 passed in 0.45s
-KILLED C9 zero in a reported bin passes: 1 failed, 21 passed, 1 warning in 0.53s
-KILLED C10 other settings pass: 1 failed, 22 passed in 1.30s
-KILLED C11 the wrong bin is named: 1 failed, 18 passed in 0.39s
-KILLED C12 empty bins stay in: 1 failed, 23 passed in 0.57s
-KILLED C13 any number of empty bins: 1 failed, 23 passed in 0.65s
-KILLED C14 a result is overwritten: 1 failed, 24 passed in 0.52s
-KILLED C15 the uncertainty keeps the empty bins: 1 failed, 24 passed in 0.71s
-KILLED C16 any covariance file: 1 failed, 25 passed in 0.44s
-KILLED C17 variances in place of uncertainties: 1 failed, 24 passed in 0.61s
-KILLED C18 a covariance of other bins: 1 failed, 25 passed in 0.91s
-KILLED C19 the pair always ends with 0: 1 failed, 26 passed in 0.72s
-KILLED C20 an unreadable output ends with 0: 1 failed, 26 passed in 0.84s
-KILLED C21 the uncertainty isn't relative: 1 failed, 24 passed in 0.66s
-KILLED B1 a different byte passes: 1 failed, 31 passed in 0.57s
-KILLED B2 the repeat doesn't count: 1 failed, 33 passed in 1.23s
-KILLED B3 the blind control doesn't count: 1 failed, 34 passed in 0.78s
-KILLED B4 only the cross section must differ: 1 failed, 34 passed in 0.68s
-KILLED V1 the denominator isn't checked: 1 failed, 48 passed in 0.66s
-killed 52 of 52
+BASELINE rc 0: 61 passed in 0.67s
+KILLED S1 real data may be read: 1 failed in 0.27s
+KILLED S2 the settings may ask for real data: 1 failed in 0.35s
+KILLED S3 the samples overlap: 1 failed, 1 passed in 0.30s
+KILLED S4 no truth change in the pseudo-data: 1 failed, 4 passed in 0.65s
+KILLED S5 pseudo-data without background: 1 failed, 4 passed in 0.42s
+KILLED S6 ROOT truth from other rows: 1 failed, 3 passed in 0.56s
+KILLED S7 no POT scale: 1 failed, 3 passed in 0.55s
+KILLED S8 the files keep the unvaried momentum: 1 failed, 3 passed in 0.40s
+KILLED S9 the background keeps the unvaried momentum: 1 failed, 5 passed in 0.42s
+KILLED S10 events leave the window unnoticed: 1 failed, 5 passed in 0.41s
+KILLED S11 weights vary in one form only: 1 failed, 6 passed in 0.50s
+KILLED S12 the background's variation differs: 1 failed, 6 passed in 0.42s
+KILLED S13 events outside the phase space are used: 1 failed, 9 passed in 0.39s
+KILLED S14 any input file: 1 failed, 10 passed in 0.47s
+KILLED S15 any number of nucleons: 1 failed, 11 passed in 0.49s
+KILLED S16 any bin edges: 1 failed, 12 passed in 0.48s
+KILLED S17 an old folder is reused: 1 failed, 13 passed in 0.41s
+KILLED S18 a coarse shift: 1 failed, 2 passed in 0.35s
+KILLED P1 replicas without the third stream: 1 failed, 15 passed in 0.41s
+KILLED P2 the momentum run reads the central file: 1 failed, 15 passed in 0.49s
+KILLED P3 the general program takes a replica: 1 failed, 15 passed in 0.43s
+KILLED P4 no refinement size: 1 failed, 15 passed in 0.59s
+KILLED P5 no weight variation: 1 failed, 15 passed in 0.51s
+KILLED P6 changed simulated files pass: 1 failed, 18 passed in 0.44s
+KILLED P7 files of other settings pass: 1 failed, 18 passed in 0.48s
+KILLED P8 LightGBM takes every core: 1 failed, 17 passed in 0.55s
+KILLED C1 the exact limit on the mean: 1 failed, 24 passed in 0.53s
+KILLED C2 the controls don't count: 1 failed, 27 passed in 0.50s
+KILLED C3 the second control doesn't count: 1 failed, 27 passed in 0.50s
+KILLED C4 another factor on the seeds: 1 failed, 19 passed in 0.40s
+KILLED C5 the common shift alone decides: 1 failed, 21 passed in 0.39s
+KILLED C22 the common shift doesn't count: 1 failed, 20 passed in 0.42s
+KILLED C23 only a shift upwards counts: 1 failed, 20 passed in 0.39s
+KILLED C24 the seeds' scatter as the scale of a common shift: 1 failed, 20 passed in 0.45s
+KILLED C25 one limit for any number of pairs: 1 failed, 19 passed in 0.38s
+KILLED C26 like a seed is enough: 1 failed, 25 passed in 0.48s
+KILLED C29 zero in one program alone is left out: 1 failed, 22 passed in 0.40s
+KILLED C30 any number of bins empty in a replica: 1 failed, 22 passed in 0.42s
+KILLED C31 the uncertainty keeps a replica's empty bins: 1 failed, 22 passed in 0.46s
+KILLED C32 the replicas use the central yardstick: 1 failed, 19 passed in 0.41s
+KILLED C27 the largest share isn't judged: 1 failed, 26 passed in 0.45s
+KILLED S19 the sample's events without a true value: 1 failed, 8 passed in 0.39s
+KILLED S20 only the last variable is looked at: 1 failed, 7 passed in 0.44s
+KILLED S21 the variation's weights in double precision: 1 failed, 6 passed in 0.47s
+KILLED C6 one large bin is overlooked: 1 failed, 25 passed in 0.59s
+KILLED C7 a missing uncertainty reads as small: 1 failed, 25 passed in 0.49s
+KILLED C8 not finite passes: 1 failed, 28 passed in 0.49s
+KILLED C9 zero in a reported bin passes: 1 failed, 22 passed, 1 warning in 0.56s
+KILLED C10 other settings pass: 1 failed, 29 passed in 0.49s
+KILLED C11 the wrong bin is named: 1 failed, 22 passed in 0.45s
+KILLED C12 empty bins stay in: 1 failed, 30 passed in 0.52s
+KILLED C13 any number of empty bins: 1 failed, 30 passed in 0.52s
+KILLED C14 a result is overwritten: 1 failed, 31 passed in 0.73s
+KILLED C15 the uncertainty keeps the empty bins: 1 failed, 31 passed in 0.62s
+KILLED C16 any covariance file: 1 failed, 32 passed in 0.56s
+KILLED C17 variances in place of uncertainties: 1 failed, 31 passed in 0.65s
+KILLED C18 a covariance of other bins: 1 failed, 32 passed in 0.59s
+KILLED C19 the pair always ends with 0: 1 failed, 33 passed in 0.73s
+KILLED C20 an unreadable output ends with 0: 1 failed, 33 passed in 0.47s
+KILLED C21 the uncertainty isn't relative: 1 failed, 31 passed in 0.51s
+KILLED C28 the uncertainty beside the lost events isn't relative: 1 failed, 26 passed in 0.48s
+KILLED B1 a different byte passes: 1 failed, 38 passed in 0.49s
+KILLED B2 the repeat doesn't count: 1 failed, 40 passed in 0.57s
+KILLED B3 the blind control doesn't count: 1 failed, 41 passed in 0.60s
+KILLED B4 only the cross section must differ: 1 failed, 41 passed in 0.55s
+KILLED V1 the denominator isn't checked: 1 failed, 55 passed in 0.67s
+KILLED V2 single precision is refused: 1 failed, 58 passed in 0.65s
+KILLED V3 a loose denominator: 1 failed, 55 passed in 0.64s
+killed 68 of 68

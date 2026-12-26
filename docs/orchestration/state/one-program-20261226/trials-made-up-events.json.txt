@@ -42,5 +42,121 @@
    "F with five variables": 117
   },
   "largest memory, GB": 2.2
+ },
+ "250,000 events, 1 thread, all 26 runs, with the limits after review's reading": {
+  "note": "Correct number of nucleons. The statistical uncertainty is made up too: 10% of the cross section in every bin. 190 bins hold events. Before the replicas had their own yardstick, their limit was 0.01304 and they missed it.",
+  "statement": {
+   "general": "same",
+   "five_d": {
+    "central": "same within the limits",
+    "bootstrap": "like another seed, but not small against the statistical uncertainty: the director decides",
+    "weight": "like another seed, but not small against the statistical uncertainty: the director decides",
+    "momentum": "like another seed, but not small against the statistical uncertainty: the director decides"
+   }
+  },
+  "controls ok": true,
+  "general, largest difference": {
+   "central": -3.4118448889111847e-16,
+   "weight": -3.396604656371175e-16,
+   "momentum": 3.0393256437856183e-16
+  },
+  "yardsticks": {
+   "mean_abs": 0.008691878255830909,
+   "common_shift": 0.0017614370542551106,
+   "replicas": {
+    "mean_abs": 0.010468487628753978,
+    "common_shift": 0.0021214726516594223
+   },
+   "size over stat, mean, of the six pairs of seeds": [
+    0.08706448508250536,
+    0.08739941015456777,
+    0.07302017752164396,
+    0.1111740628266276,
+    0.08184736307179828,
+    0.08100719669271161
+   ]
+  },
+  "five_d": {
+   "central": {
+    "mean_abs_of_pairs": 0.008171300237240489,
+    "limit": 0.013037817383746363,
+    "common_shift": 0.0006177398230057946,
+    "common_limit": 0.002642155581382666,
+    "ok": true,
+    "verdict": "same within the limits",
+    "mean_over_pairs": {
+     "mean": 0.0006177398230057946,
+     "mean_abs": 0.005418257140011784,
+     "largest": 0.037082977234409,
+     "over_stat": {
+      "mean": 0.05418257140011785,
+      "median": 0.03559553697660073,
+      "largest": 0.37082977234409,
+      "largest_in": "pT bin 14, p_par bin 14"
+     }
+    }
+   },
+   "bootstrap": {
+    "mean_abs_of_pairs": 0.013474366143022703,
+    "limit": 0.015702731443130967,
+    "common_shift": -0.0006300799697510261,
+    "common_limit": 0.004500323094270552,
+    "ok": true,
+    "verdict": "like another seed, but not small against the statistical uncertainty: the director decides",
+    "mean_over_pairs": {
+     "mean": -0.0006300799697510261,
+     "mean_abs": 0.008188033792644328,
+     "largest": 0.05978050642768268,
+     "over_stat": {
+      "mean": 0.08188033792644325,
+      "median": 0.05064211894678062,
+      "largest": 0.5978050642768268,
+      "largest_in": "pT bin 3, p_par bin 1"
+     }
+    }
+   },
+   "weight": {
+    "mean_abs_of_pairs": 0.0074648578869458086,
+    "limit": 0.013037817383746363,
+    "common_shift": -0.0012225038887749371,
+    "common_limit": 0.005284311162765332,
+    "ok": true,
+    "verdict": "like another seed, but not small against the statistical uncertainty: the director decides",
+    "mean_over_pairs": {
+     "mean": -0.0012225038887749371,
+     "mean_abs": 0.0074648578869458086,
+     "largest": -0.07620753092208153,
+     "over_stat": {
+      "mean": 0.07464857886945808,
+      "median": 0.04662963090767289,
+      "largest": 0.7620753092208152,
+      "largest_in": "pT bin 13, p_par bin 15"
+     }
+    }
+   },
+   "momentum": {
+    "mean_abs_of_pairs": 0.006725363842987723,
+    "limit": 0.013037817383746363,
+    "common_shift": 0.00024452586083059495,
+    "common_limit": 0.005284311162765332,
+    "ok": true,
+    "verdict": "like another seed, but not small against the statistical uncertainty: the director decides",
+    "mean_over_pairs": {
+     "mean": 0.00024452586083059495,
+     "mean_abs": 0.006725363842987723,
+     "largest": 0.07363548066330348,
+     "over_stat": {
+      "mean": 0.06725363842987722,
+      "median": 0.036416081146891696,
+      "largest": 0.7363548066330348,
+      "largest_in": "pT bin 5, p_par bin 16"
+     }
+    }
+   }
+  },
+  "left out of the replicas": [
+   "pT bin 5, p_par bin 16"
+  ],
+  "changed and unchanged s5c_unfold.py, five variables": "the same bytes: central, replica with shift, weight variation (single precision); both controls passed"
  }
 }

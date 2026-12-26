@@ -132,7 +132,8 @@ def select_variables(inputs: dict, bkg: dict, variables, names=VARIABLES) -> tup
     THE TRUTH DENOMINATOR is remade from the truth-passing rows. It cannot be summed out of ``denom_nd``: an event
     without a true value in a dropped variable lies outside every one of its cells, yet belongs to the smaller
     result. That is allowed only if the file's rows ARE its denominator, which is checked in the file's own cells
-    (completeness 1 to 1e-9 wherever either is filled) and refused otherwise.
+    (completeness 1 to 1e-6 wherever either is filled) and refused otherwise. Not tighter: a detector universe's
+    event weights are stored in single precision, its ``denom_nd`` was summed from doubles (s5p_input_dumps).
     ``measured_weights`` (a purity binned in all of the file's variables) is dropped: the refined path never reads it."""
     names, variables = tuple(names), tuple(variables)
     if len(set(names)) != len(names) or len(set(variables)) != len(variables):
@@ -154,7 +155,7 @@ def select_variables(inputs: dict, bkg: dict, variables, names=VARIABLES) -> tup
         return np.histogramdd(np.column_stack([gen[:, k] for k in c]), bins=edges, weights=w)[0]
 
     full, dn = hist(range(len(names)), inputs["edges"]), np.asarray(inputs["denom_nd"], float)
-    if dn.shape != full.shape or not np.allclose(full, dn, rtol=1e-9, atol=0.0):
+    if dn.shape != full.shape or not np.allclose(full, dn, rtol=1e-6, atol=0.0):
         raise RuntimeError("the truth-passing rows are not the file's truth denominator: its smaller-dimensional "
                            "denominator cannot be made from them")
     out = {k: v for k, v in inputs.items() if k != "measured_weights"}

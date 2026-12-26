@@ -44,7 +44,7 @@
   },
   "F": {
    "path": "nd-unfolding/s5c_unfold.py",
-   "sha256": "439659b93d645dd1475f551a46ac113246e9f5c54f2c82d23c338c30e33cf37a"
+   "sha256": "aad5f9125eea85b597a7cc4aacc6529e04441631026ccb8e60e440872ec2f7e0"
   }
  },
  "cells": {
@@ -203,6 +203,24 @@
    "boot": 2,
    "shift": 102
   },
+  "D_boot1_s43": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 43,
+   "boot": 1
+  },
+  "D_boot2_s43": {
+   "prog": "D",
+   "refine": [
+    400,
+    31
+   ],
+   "seed": 43,
+   "boot": 2
+  },
   "D_small_weight": {
    "prog": "D",
    "refine": [
@@ -263,8 +281,10 @@
  "limits": {
   "exact": 1e-08,
   "seed_factor": 1.5,
+  "shift_factor": 3.0,
   "small_mean": 0.1,
-  "small_max": 0.5
+  "small_max": 0.5,
+  "lost_events": 0.01
  },
  "same_output": {
   "before": {

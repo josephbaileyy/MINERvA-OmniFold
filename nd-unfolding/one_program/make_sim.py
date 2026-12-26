@@ -75,6 +75,17 @@ def in_window(pt, pz, edges):
     return (pt >= edges[0][0]) & (pt <= edges[0][-1]) & (pz >= edges[1][0]) & (pz <= edges[1][-1])
 
 
+def without_a_true_value(gen, p_t, p_r, w_t, edges):
+    """The truth-passing events of the WHOLE event file that lack a true value in one of the variables, and their share
+    of the true weight in each (pT, p_parallel) bin."""
+    lost = p_t & (gen < -9000).any(axis=1)
+    part, total = (np.histogram2d(gen[m, 0].astype(float), gen[m, 1].astype(float), bins=edges[:2], weights=w_t[m])[0]
+                   for m in (lost, p_t))
+    share = np.divide(part, total, out=np.zeros_like(part), where=total > 0)
+    return {"events": int(lost.sum()), "selected": int((lost & p_r).sum()),
+            "share_of_all": float(w_t[lost].sum() / w_t[p_t].sum()), "share_per_bin": share.ravel(order="C").tolist()}
+
+
 def build(ev, bk, cfg):
     """The ROOT trees (pT and p_parallel) and the 5D program's files (all five variables), from the same events."""
     rng = np.random.default_rng(cfg["seed"])
@@ -139,12 +150,14 @@ def build(ev, bk, cfg):
              **{f"edges_{i}": e for i, e in enumerate(edges)}},
             {"bkg_reco": bkg5, "bkg_w": bkg_w[t][tw], "bkg_nd": np.zeros(1)})
         if name == "cv":
-            files["weight"] = {"wt": w_t[a] * fac, "wr": w_r[a] * fac, "denom_nd": denominator(w_t[a] * fac),
-                               "bkgw": bkg_w[t][tw] * v["background"]}
+            files["weight"] = {"wt": (w_t[a] * fac).astype(np.float32), "wr": (w_r[a] * fac).astype(np.float32),
+                               "denom_nd": denominator(w_t[a] * fac),          # from doubles, as s5p_input_dumps
+                               "bkgw": (bkg_w[t][tw] * v["background"]).astype(np.float32)}
     per_bin = np.histogram2d(g[:, 0], g[:, 1], bins=edges[:2])[0]
     info = {"events_per_bin": per_bin.astype(int).ravel(order="C").tolist(), "mc_rows": int(a.size), "source_rows": int(b.size), "template_rows": int(t.size),
             "pseudo_data_events": int(obs.shape[0]), "drawn_background": int(n_b.sum()), "share": share,
-            "left_out_selected_but_outside_the_true_phase_space": int(np.count_nonzero(p_r & ~p_t))}
+            "left_out_selected_but_outside_the_true_phase_space": int(np.count_nonzero(p_r & ~p_t)),
+            "without_a_true_value": without_a_true_value(gen, p_t, p_r, w_t, edges)}
     return trees, files, pot, info
 
 

@@ -902,8 +902,10 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: nothing removed or repointed: re2_driver.py (e226daf3), unfold_nd_omnifold_unbinned.py (c5ab5ca4) and s5c_unfold.py (439659b9),
 #: which the new nd-unfolding/one_program/settings.json names. It also names the s5c_unfold.py of 8e3e8f92 with its revision.
 #: Power-tested: MISMATCH on each of the 3 when its pin is flipped, rc 1.
+#: Same 581, digest b024bac4 -> 62156033 (2026-12-26, after review's reading): the pin of s5c_unfold.py in that settings.json is
+#: aad5f912 now, with the file (select_variables takes weights in single precision). Nothing added or removed.
 RECEIPT_BINDING_COUNT = 581
-RECEIPT_BINDING_SHA256 = "b024bac48aa31ab1bbfa660bb19d082692e5eee8728f3c7e4284b77cf0b57eb8"
+RECEIPT_BINDING_SHA256 = "621560336c6cc6fcf5a68f181d609f801e03b3c3fd3f9aa2ed763d3871e5aac5"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

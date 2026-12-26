@@ -110,12 +110,30 @@ def test_momentum_variation_moves_reco_only(sim):
 def test_weight_variation_is_the_same_in_both_forms(sim):
     ev, bk, cfg, trees, files, pot, info = sim
     s, w, f = trees["cv"]["mc_signal_reco"], files["weight"], files["cv"][0]
-    assert np.allclose(s["w_truth_TOYV_0"] * cfg["pot_scale"], w["wt"], rtol=1e-14)
-    assert np.allclose(s["w_reco_TOYV_0"] * cfg["pot_scale"], w["wr"], rtol=1e-14)
-    assert np.allclose(trees["cv"]["mc_background"]["w_bkg_TOYV_0"] * cfg["pot_scale"], w["bkgw"], rtol=1e-14)
+    assert np.allclose(s["w_truth_TOYV_0"] * cfg["pot_scale"], w["wt"], rtol=6e-8)
+    assert np.allclose(s["w_reco_TOYV_0"] * cfg["pot_scale"], w["wr"], rtol=6e-8)
+    assert np.allclose(trees["cv"]["mc_background"]["w_bkg_TOYV_0"] * cfg["pot_scale"], w["bkgw"], rtol=6e-8)
+    assert {w[k].dtype for k in ("wt", "wr", "bkgw")} == {np.dtype(np.float32)}      # as s5p_input_dumps stores them
     assert np.abs(w["wt"] / f["w_truth"] - 1).max() > 0.1
     e = [f[f"edges_{i}"] for i in range(5)]
-    assert np.allclose(np.histogramdd(f["MCgen"], bins=e, weights=w["wt"])[0], w["denom_nd"], rtol=1e-12)
+    assert np.allclose(np.histogramdd(f["MCgen"], bins=e, weights=s["w_truth_TOYV_0"] * cfg["pot_scale"])[0],
+                       w["denom_nd"], rtol=1e-12)
+
+
+def test_events_without_a_true_value_are_counted_in_their_bins():
+    gen = np.array([[0.05, 1.7, 1, 1, 1], [0.05, 1.8, 1, 1, -9999], [0.05, 1.9, -9999, 1, 1], [0.1, 1.7, 1, 1, 1],
+                    [0.1, 1.8, 1, 1, -9999]], np.float32)
+    edges = [np.asarray(e, float) for e in madeup.EDGES]
+    p_t, p_r, w = np.array([1, 1, 1, 1, 0], bool), np.array([1, 0, 1, 1, 1], bool), np.array([5.0, 2.0, 1.0, 4.0, 9.0])
+    o = make_sim.without_a_true_value(gen, p_t, p_r, w, edges)
+    assert (o["events"], o["selected"], o["share_of_all"]) == (2, 1, 0.25)
+    assert o["share_per_bin"][0] == 3 / 8 and sum(o["share_per_bin"]) == 3 / 8 and len(o["share_per_bin"]) == 224
+
+
+def test_the_whole_file_is_counted_not_the_sample(sim):
+    ev, *_, info = sim
+    lost = (ev["MCgen"][:, 4] < -9000) & ev["pass_truth"]
+    assert info["without_a_true_value"]["events"] == lost.sum() > 0
 
 
 def test_events_outside_the_true_phase_space_are_left_out_and_counted():
@@ -176,12 +194,13 @@ def test_commands_are_octobers():
 
 def test_the_list_of_runs():
     r = ST["runs"]
-    assert len(r) == 24
+    assert len(r) == 26
     assert all(v["refine"] == [100, 8] for k, v in r.items() if k.startswith("D_small"))
     assert all(v["refine"] == [400, 31] for k, v in r.items() if v["prog"] == "D" and not k.startswith("D_small"))
     assert all(v["shift"] == 100 + v["boot"] for v in r.values() if v["prog"] == "F" and "boot" in v)
     assert ST["unfold"]["variables"] == ["pt", "pz"] and ST["unfold"]["iters"] == 5
     assert ST["limits"]["exact"] == 1e-8 and ST["limits"]["seed_factor"] == 1.5
+    assert ST["limits"]["shift_factor"] == 3 and ST["limits"]["lost_events"] == 0.01
 
 
 def test_every_thread_limit_is_set():
@@ -223,12 +242,69 @@ def outputs(shift_f=0.0, spread=0.01, general=0.0):
     return x
 
 
+BIG = 0.2 * np.linspace(1, 9, 224)[CELLS]                 # a fifth of the cross section: training is small against it
+
+
 def test_same_programs_give_same():
-    out = compare.compare_all(outputs(), ST, CELLS, np.full(205, 0.05))
+    out = compare.compare_all(outputs(), ST, CELLS, BIG)
     assert out["controls"]["ok"] and out["statement"]["general"] == "same"
-    assert set(out["statement"]["five_d"].values()) == {"same within the limit"}
+    assert set(out["statement"]["five_d"].values()) == {"same within the limits"}
     c = out["five_d"]["central"]
     assert c["pairs"] == 16 and c["limit"] == pytest.approx(1.5 * out["seed_scale"]["mean_abs"])
+    r = out["seed_scale"]["common_shift"]
+    assert [out["five_d"][k]["common_limit"] / r for k in ("central", "weight", "momentum")] == pytest.approx([1.5, 3, 3])
+    b = out["seed_scale"]["bootstrap"]
+    assert b["mean_abs"] / out["seed_scale"]["mean_abs"] == pytest.approx(b["common_shift"] / r)
+    assert out["five_d"]["bootstrap"]["common_limit"] == pytest.approx(3 / 2 ** 0.5 * b["common_shift"])
+    assert out["five_d"]["bootstrap"]["limit"] == pytest.approx(1.5 * b["mean_abs"]) != c["limit"]
+    assert len(out["seed_scale"]["pairs"]) == 6 and "over_stat" in out["seed_scale"]["pairs"][0]
+
+
+def test_a_common_shift_is_found():
+    """0.8% in every bin hides in the mean absolute difference of seeds that scatter by 1% per bin."""
+    for sign in (1, -1):
+        out = compare.compare_all(outputs(shift_f=0.008 * sign), ST, CELLS, BIG)
+        for c in out["five_d"].values():
+            assert c["mean_abs_of_pairs"] <= c["limit"] and abs(c["common_shift"]) > c["common_limit"] and not c["ok"]
+            assert c["verdict"].startswith("not the same, but small")
+
+
+def test_scatter_without_a_common_shift_is_found():
+    x, wiggle = outputs(), 1 + 0.04 * np.where(np.arange(224) % 2, 1, -1)
+    for n, run in ST["runs"].items():
+        if run["prog"] == "F":
+            x[n] = (np.array(x[n]) * wiggle).tolist()
+    c = compare.compare_all(x, ST, CELLS, BIG)["five_d"]["central"]
+    assert c["mean_abs_of_pairs"] > c["limit"] and abs(c["common_shift"]) <= c["common_limit"] and not c["ok"]
+
+
+def test_a_bin_without_events_in_a_replica():
+    x = outputs()
+    x["D_boot1"][17] = x["F_boot1"][17] = x["D_boot1_s43"][17] = 0.0
+    r = compare.compare_all(x, ST, CELLS, BIG)["five_d"]
+    assert r["bootstrap"]["left out, no event drawn"] == ["pT bin 2, p_par bin 2"] and r["bootstrap"]["ok"]
+    y = {k: [v for i, v in enumerate(z) if i != 17] + [1.0] for k, z in x.items()}
+    want = compare.compare_all(y, ST, CELLS[:204], np.delete(BIG, 17))["five_d"]["bootstrap"]
+    assert r["bootstrap"]["mean_abs_of_pairs"] == pytest.approx(want["mean_abs_of_pairs"])
+    assert r["bootstrap"]["mean_over_pairs"]["over_stat"]["mean"] == pytest.approx(want["mean_over_pairs"]["over_stat"]["mean"])
+    y = outputs()
+    y["F_boot1"][17] = 0.0                                                   # zero in the 5D program alone is a difference
+    assert compare.compare_all(y, ST, CELLS, BIG)["five_d"]["bootstrap"]["mean_over_pairs"]["largest"] < -0.4
+    y["F_boot1"][17], y["D_boot1"][17] = 1.0, 0.0
+    with pytest.raises(RuntimeError, match="zero"):
+        compare.compare_all(y, ST, CELLS, BIG)
+    for i in range(20, 25):
+        x["D_boot2"][i] = x["F_boot2"][i] = x["D_boot2_s43"][i] = 0.0
+    with pytest.raises(RuntimeError, match="6 reported bins"):
+        compare.compare_all(x, ST, CELLS, BIG)
+
+
+def test_the_common_shift_of_seeds():
+    a = np.linspace(1, 9, 224)
+    assert compare.shift_scale([a, a * 1.02], CELLS) == pytest.approx(0.02)
+    wiggle = a * (1 + 0.02 * np.where(np.arange(224) % 2, 1, -1))
+    assert compare.shift_scale([a, wiggle], np.arange(224)) == pytest.approx(0, abs=1e-12)     # scatter is no common shift
+    assert compare.shift_scale([a, a, a * 1.02], CELLS) == pytest.approx(0.02 * (2 / 3) ** 0.5)
 
 
 def test_the_exact_limit_is_per_bin():
@@ -242,16 +318,34 @@ def test_the_exact_limit_is_per_bin():
     assert compare.compare_all(x, ST, CELLS)["general"]["central"]["ok"]
 
 
-def test_three_outcomes_for_the_5d_program():
+def test_the_outcomes_for_the_5d_program():
     x = outputs(shift_f=0.03)
     base = np.mean([np.array(x[f"D_s{s}"])[CELLS] for s in (42, 43, 44, 45)], axis=0)
     word = lambda s: compare.compare_all(x, ST, CELLS, None if s is None else s * base)["statement"]["five_d"]["central"]  # noqa: E731
     assert word(np.full(205, 0.5)).startswith("not the same, but small")
     assert word(np.full(205, 0.05)) == "different"
-    assert word(None) == "not the same; statistical uncertainty not given"
     s = np.full(205, 0.5)
     s[9] = 0.01                                                              # one bin alone is large
     assert word(s) == "different"
+    x = outputs()                                                            # like another seed: both sizes must be small too
+    assert word(np.full(205, 0.5)) == "same within the limits"
+    s[9] = 0.001
+    assert word(s).startswith("like another seed, but not small")
+    assert word(np.full(205, 0.02)).startswith("like another seed, but not small")
+    assert word(None) == "not judged: statistical uncertainty not given"
+
+
+def test_lost_events_against_the_statistical_uncertainty():
+    x = {f"D_s{s}": np.full(224, 2.0).tolist() for s in (42, 43, 44, 45)}
+    share = np.zeros(224)
+    share[17] = 4e-4
+    info = {"events": 7, "selected": 3, "share_of_all": 1e-5, "share_per_bin": share.tolist()}
+    a = compare.lost_events(info, x, CELLS, np.full(205, 0.1), 0.01)          # 0.05 of the cross section
+    assert a["ok"] and a["per_bin"]["over_stat"]["largest"] == pytest.approx(0.008) and a["events"] == 7
+    assert a["per_bin"]["over_stat"]["largest_in"] == "pT bin 2, p_par bin 2"
+    assert not compare.lost_events(info, x, CELLS, np.full(205, 0.07), 0.01)["ok"]
+    with pytest.raises(RuntimeError):
+        compare.lost_events(dict(info, share_per_bin=[0.0]), x, CELLS, np.full(205, 0.1), 0.01)
 
 
 def test_failed_controls_void_everything():
@@ -305,7 +399,9 @@ def test_compare_all_from_files(tmp_path, capsys):
         (tmp_path / f"runs/{n}.json").write_text(json.dumps({"schema": "one-program-run/1", "settings_sha256": sha, "xsec": v}))
     n = [5] * 224
     n[int(cells[4])] = 0
-    (tmp_path / "sim.json").write_text(json.dumps({"settings_sha256": sha, "events_per_bin": n}))
+    (tmp_path / "sim.json").write_text(json.dumps({
+        "settings_sha256": sha, "events_per_bin": n,
+        "without_a_true_value": {"events": 1, "selected": 1, "share_of_all": 0.1, "share_per_bin": [0.1] * 224}}))
     args = ["--settings", str(tmp_path / "s.json"), "all", "--runs", str(tmp_path / "runs"), "--sim", str(tmp_path), "--stat", str(tmp_path / "stat.csv"),
             "--out", str(tmp_path / "out.json")]
     assert compare.main(args) == 0
@@ -316,6 +412,7 @@ def test_compare_all_from_files(tmp_path, capsys):
     d = np.mean([np.array(x[f"D_s{s}"])[cells] for s in (42, 43, 44, 45)], axis=0)
     assert got["mean"] == pytest.approx(np.mean(q / np.delete(err, 4) * np.delete(d, 4)))
     assert out["statement"]["general"] == "same"
+    assert out["events without a true value"]["ok"] is False
     assert compare.main(args) == 3                                # never overwrites a result
 
 
