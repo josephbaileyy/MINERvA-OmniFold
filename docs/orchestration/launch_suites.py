@@ -137,6 +137,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
         "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: the event files that the new 2D run needs (the director approved list, price and limit 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs2d-20261226":
+        "The 2D run's input files (login route, one CPU job)",
     # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
         "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
