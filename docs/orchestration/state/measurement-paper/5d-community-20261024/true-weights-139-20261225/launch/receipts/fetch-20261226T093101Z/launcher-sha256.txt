@@ -1,0 +1,1 @@
+813e8c20f2846ddb1276471fe728998ec00809f87a1bbd9611016712c171fe59  /tmp/claude-1000/s/213295055587/scratchpad/truew139/docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch/connect_truew139.sh
