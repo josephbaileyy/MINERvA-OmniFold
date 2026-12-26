@@ -42208,9 +42208,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-wr
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/reads/lr-owner-read-1-20261217.txt	tracked	MACHINE	state-artifact	measurement-paper	20261217	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/NOTE-1-cluster-file.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/NOTE-2-w-first-fit.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/basis/linear_average.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/basis/linear_average.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/basis/prr_w.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/basis/prr_w.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226/connect_clustcopy.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -42224,6 +42227,17 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-2026
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home/mk_copy.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home/tests/test_loop_copy.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home/unpack_loop.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/BOX.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/code.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/connect_loopw.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/connect_loopw_fetch.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/files.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/mk_loopw.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/submit_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/tests/test_loopw.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/unpack_loopw.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/BOX.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/READS.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

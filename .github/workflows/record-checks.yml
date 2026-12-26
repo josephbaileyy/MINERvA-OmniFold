@@ -489,13 +489,13 @@ jobs:
 
       # The director, 2026-12-24: no step ran JOINT-139's own tests, and test_freeze139.py sat red on main from #2843 on (fixed by #2850).
       # Every tracked test_*.py in these folders runs, so a new test file needs no edit here.
-      - name: "code folders: every test of nd-unfolding/joint139, closure139, larger_trees, stick_fit and loop_tests (launch_suites.py --folder)"
+      - name: "code folders: every test of nd-unfolding/joint139, closure139, larger_trees, stick_fit, loop_tests and w_first_fit (launch_suites.py --folder)"
         if: ${{ !cancelled() }}
         env:
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit --folder nd-unfolding/loop_tests
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit --folder nd-unfolding/loop_tests --folder nd-unfolding/w_first_fit
 
       - *clean-checkout
 
