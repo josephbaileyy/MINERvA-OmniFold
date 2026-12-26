@@ -1,0 +1,19 @@
+login env: PYTHONPATH unset here
+host=login37 start=2026-12-26T13:04:12Z PW=/pscratch/sd/j/josephrb/clustcopy-20261226T130412Z run=first
+squeue: [enspilotfsr_repeat ll5d139_main enspilotfsr_main ll5d139_main ll5d139_main ]
+m3246                 94539     102400         92       42484685    75000000          56
+scratch: [19600258984 9100054 1874577496 899946] KiB used, files used, KiB free, files free
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+== tests rc=0
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.190s
+
+OK
+squeue: [enspilotfsr_repeat ll5d139_main enspilotfsr_main ll5d139_main ll5d139_main ]
+63944547|enscopy_cluster|PENDING
+SUBMITTED job=63944547 PW=/pscratch/sd/j/josephrb/clustcopy-20261226T130412Z
+end=2026-12-26T13:04:24Z rc=0
