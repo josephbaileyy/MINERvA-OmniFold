@@ -1,0 +1,269 @@
+CLOSURE-139, grades, read shapes, 139.57 MeV
+The test is the matrix "without" (without the added fluctuation term). "with" stands beside it.
+Limits: |z| > 2 in a cell, or probability < 0.01 (16 degrees of freedom).
+
+stage0c_gibuu, B = 20
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -1.5822          0.0288  -54.89  -0.22  -0.21  -0.22  -0.21
+R01    -0.5277          0.0410  -12.87  -0.07  -0.07  -0.07  -0.07
+R02    10.5203          0.0761  138.33   1.24   1.15   0.77   0.75
+R03     4.2641          0.0671   63.55   0.47   0.42   0.34   0.32
+R04    -0.7662          0.0340  -22.54  -0.16  -0.15  -0.16  -0.15
+R05    -1.2397          0.0413  -29.99  -0.17  -0.16  -0.16  -0.15
+R06    10.7497          0.0760  141.39   1.79   1.54   1.68   1.47
+R07     4.5835          0.0654   70.11   0.58   0.51   0.54   0.48
+R08    -4.3940          0.0340  -129.24  -0.68  -0.64  -0.67  -0.64
+R09    -0.5016          0.0531   -9.44  -0.08  -0.07  -0.07  -0.07
+R10    10.0711          0.0651  154.75   1.28   1.21   1.16   1.10
+R11     3.7861          0.0753   50.26   0.40   0.38   0.29   0.28
+R12    -2.5960          0.0481  -53.99  -0.38  -0.36  -0.38  -0.36
+R13    -0.0016          0.0684   -0.02  -0.00  -0.00  -0.00  -0.00
+R14    -0.6498          0.0571  -11.37  -0.11  -0.11  -0.11  -0.11
+R15    10.0348          0.0683  146.92   1.47   1.37   1.22   1.16
+(1) without, left out: gibuu, test: chi2 = 22.66, probability = 0.12, cells with |z| > 2: none: within
+(2) with, left out: gibuu, beside: chi2 = 11.30, probability = 0.79, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 19.00, probability = 0.27, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 9.80, probability = 0.88, cells with |z| > 2: none
+
+W1, B = 20
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.6972          0.0277  -25.17  -0.10  -0.09  -0.10  -0.09
+R01    -0.0359          0.0453   -0.79  -0.00  -0.00  -0.00  -0.00
+R02     4.0298          0.0650   61.96   0.30   0.29   0.30   0.29
+R03     0.3801          0.0591    6.43   0.03   0.03   0.03   0.03
+R04    -0.3132          0.0325   -9.64  -0.07  -0.06  -0.06  -0.06
+R05    -0.4633          0.0326  -14.23  -0.06  -0.06  -0.06  -0.06
+R06     4.0301          0.0581   69.42   0.64   0.55   0.63   0.55
+R07     0.6429          0.0593   10.85   0.08   0.07   0.08   0.07
+R08    -2.0652          0.0438  -47.19  -0.33  -0.31  -0.32  -0.30
+R09    -0.0067          0.0304   -0.22  -0.00  -0.00  -0.00  -0.00
+R10     4.1500          0.0477   86.95   0.48   0.46   0.48   0.45
+R11    -0.6748          0.0704   -9.58  -0.05  -0.05  -0.05  -0.05
+R12    -1.4584          0.0469  -31.09  -0.21  -0.20  -0.21  -0.20
+R13    -1.1232          0.0731  -15.37  -0.10  -0.10  -0.10  -0.09
+R14    -0.0391          0.0352   -1.11  -0.01  -0.01  -0.01  -0.01
+R15     4.0855          0.0474   86.14   0.50   0.47   0.50   0.47
+(1) without, left out: nuwro, test: chi2 = 3.61, probability = 1.0, cells with |z| > 2: none: within
+(2) with, left out: nuwro, beside: chi2 = 1.82, probability = 1.0, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 3.60, probability = 1.0, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 1.81, probability = 1.0, cells with |z| > 2: none
+
+W2, B = 20
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.0263          0.0360   -0.73  -0.00  -0.00  -0.00  -0.00
+R01     0.0281          0.0617    0.45   0.00   0.00   0.00   0.00
+R02     0.0850          0.0512    1.66   0.01   0.01   0.01   0.01
+R03     0.8287          0.0680   12.18   0.07   0.06   0.07   0.06
+R04    -0.1031          0.0302   -3.41  -0.02  -0.02  -0.02  -0.02
+R05    -0.0531          0.0550   -0.97  -0.01  -0.01  -0.01  -0.01
+R06     0.1196          0.0514    2.33   0.02   0.02   0.02   0.02
+R07     0.8560          0.0677   12.65   0.10   0.09   0.10   0.09
+R08    -0.6780          0.0424  -15.98  -0.11  -0.10  -0.10  -0.10
+R09     0.0857          0.0366    2.34   0.01   0.01   0.01   0.01
+R10     0.9354          0.0597   15.66   0.11   0.10   0.11   0.10
+R11     0.5756          0.0687    8.38   0.04   0.04   0.04   0.04
+R12    -0.4877          0.0380  -12.84  -0.07  -0.07  -0.07  -0.07
+R13     0.3153          0.0855    3.69   0.03   0.03   0.03   0.03
+R14    -0.0476          0.0512   -0.93  -0.01  -0.01  -0.01  -0.01
+R15     0.9552          0.0435   21.95   0.12   0.11   0.12   0.11
+(1) without, left out: genie_mec, test: chi2 = 0.62, probability = 1.0, cells with |z| > 2: none: within
+(2) with, left out: genie_mec, beside: chi2 = 0.26, probability = 1.0, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 0.42, probability = 1.0, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 0.20, probability = 1.0, cells with |z| > 2: none
+
+W3, B = 20
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.7533          0.0554  -13.59  -0.11  -0.10  -0.11  -0.10
+R01     0.6062          0.0629    9.64   0.08   0.08   0.08   0.08
+R02     2.8404          0.0700   40.58   0.21   0.21   0.21   0.20
+R03    -4.1650          0.0848  -49.09  -0.33  -0.31  -0.33  -0.31
+R04     0.2325          0.0337    6.90   0.05   0.05   0.05   0.05
+R05    -4.0256          0.0708  -56.87  -0.54  -0.51  -0.53  -0.50
+R06     3.2979          0.0805   40.97   0.52   0.45   0.52   0.45
+R07    -4.3710          0.0807  -54.16  -0.52  -0.46  -0.51  -0.45
+R08    -0.9068          0.0830  -10.92  -0.14  -0.14  -0.14  -0.13
+R09    -0.2179          0.0543   -4.01  -0.03  -0.03  -0.03  -0.03
+R10     9.1215          0.0750  121.67   1.06   1.01   1.05   1.00
+R11    -1.3405          0.0515  -26.03  -0.11  -0.10  -0.10  -0.10
+R12    -2.4427          0.0653  -37.43  -0.35  -0.34  -0.35  -0.34
+R13    -3.3280          0.0619  -53.79  -0.30  -0.29  -0.29  -0.28
+R14    -0.2619          0.0363   -7.22  -0.05  -0.04  -0.05  -0.04
+R15     5.9575          0.0435  137.05   0.72   0.69   0.72   0.69
+(1) without, left out: nuwro, test: chi2 = 25.04, probability = 0.069, cells with |z| > 2: none: within
+(2) with, left out: nuwro, beside: chi2 = 13.19, probability = 0.66, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 23.84, probability = 0.093, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 12.60, probability = 0.70, cells with |z| > 2: none
+
+closure_nuwro, B = 1
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -0.2068               -       -  -0.03  -0.03  -0.03  -0.03
+R01     0.7491               -       -   0.10   0.10   0.10   0.10
+R02     0.7698               -       -   0.06   0.06   0.06   0.05
+R03    -6.7484               -       -  -0.54  -0.51  -0.54  -0.51
+R04    -0.0543               -       -  -0.01  -0.01  -0.01  -0.01
+R05    -0.8335               -       -  -0.11  -0.11  -0.11  -0.10
+R06     2.1876               -       -   0.35   0.30   0.34   0.30
+R07    -4.0695               -       -  -0.49  -0.43  -0.48  -0.42
+R08     1.3785               -       -   0.22   0.21   0.21   0.20
+R09     0.8894               -       -   0.14   0.14   0.13   0.13
+R10    -3.3892               -       -  -0.39  -0.37  -0.39  -0.37
+R11    -4.9359               -       -  -0.40  -0.39  -0.38  -0.36
+R12     1.0742               -       -   0.16   0.15   0.16   0.15
+R13    -2.5286               -       -  -0.23  -0.22  -0.22  -0.21
+R14    -0.1888               -       -  -0.03  -0.03  -0.03  -0.03
+R15     0.0207               -       -   0.00   0.00   0.00   0.00
+(1) without, left out: nuwro, test: chi2 = 8.68, probability = 0.93, cells with |z| > 2: none: within
+(2) with, left out: nuwro, beside: chi2 = 4.60, probability = 1.0, cells with |z| > 2: none: within
+(3) without, left out: nothing, no trigger: chi2 = 8.64, probability = 0.93, cells with |z| > 2: none
+(4) with, left out: nothing, no trigger: chi2 = 4.58, probability = 1.0, cells with |z| > 2: none
+
+without: 5 truths graded, 0 exceed
+with: 5 truths graded, 0 exceed
+
+135 MeV check:
+q3, without, left out: nothing: largest |z| 1.553, probability 9.9e-06, cells with |z| > 2: none
+q3, with, left out: nothing: largest |z| 1.484, probability 0.13, cells with |z| > 2: none
+nominal, without, left out: nothing: largest |z| 0.009, probability 1.0, cells with |z| > 2: none
+nominal, with, left out: nothing: largest |z| 0.009, probability 1.0, cells with |z| > 2: none
+A7_gibuu, without, left out: gibuu: largest |z| 4.534, probability 5.4e-28, cells with |z| > 2: R02 R06
+A7_gibuu, with, left out: gibuu: largest |z| 3.968, probability 1.0e-12, cells with |z| > 2: R02 R06
+stage0c_gibuu, without, left out: gibuu: largest |z| 1.762, probability 0.079, cells with |z| > 2: none
+stage0c_gibuu, with, left out: gibuu: largest |z| 1.542, probability 0.70, cells with |z| > 2: none
+W1, without, left out: nuwro: largest |z| 0.628, probability 1.0, cells with |z| > 2: none
+W1, with, left out: nuwro: largest |z| 0.560, probability 1.0, cells with |z| > 2: none
+W2, without, left out: genie_mec: largest |z| 0.122, probability 1.0, cells with |z| > 2: none
+W2, with, left out: genie_mec: largest |z| 0.117, probability 1.0, cells with |z| > 2: none
+W3, without, left out: nuwro: largest |z| 1.025, probability 0.038, cells with |z| > 2: none
+W3, with, left out: nuwro: largest |z| 0.975, probability 0.55, cells with |z| > 2: none
+closure_nuwro, without, left out: nuwro: largest |z| 0.537, probability 0.83, cells with |z| > 2: none
+closure_nuwro, with, left out: nuwro: largest |z| 0.507, probability 0.99, cells with |z| > 2: none
+
+repeated seeds: none
+permission: GRADE-SHAPES BOUND 2026-12-26 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 8ed77ee4f6eedea695c2041ea501ce3c7c8945cd5dac1dcb00828e8a89ec3071 ratios 857766a3a5c7418d21e86c42414913bd9d147c4f0303053a99eb7071c55fbe16
+sha256 of ADDED-LINES.md: 02c74beeca621e32edabc727d01ed314a28a9ee170fc0b397b0173d5625e29e9
+sha256 of the declaration: 534643a6ecf5b1cfacd25fcf76712473ce7ea18cb01b0ef17f06174b0717ea04
+sha256 of the inputs:
+853f0a1f32964063f6f316923b7d40da86fb60ba434d79e8b4806910807f168e  tasks-139.tsv
+cac9a8e9a5c9a3e9614b329cfaa7d0817a509db21a168a31043ec571e46689f7  code.sha256
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  h2_definition.json
+6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b  fd_f0_readout.json
+d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f  cpl_block.npz
+cef8460a1dcc0db64f536af0099db1e1523ed2601d5c8ecc682afc0f9440c99b  vf_block.npz
+3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60  cmodel_5d.json
+5f542830561731b567f2b97d78e5e9677a9802a35ef9c21855828bf184e6f3d6  readout/fd_f0b_readout.json
+432243e15469bc4e120ab2bddd0ab37ae687764b76832d5d9fa6a7f28eaf90bc  vf-with-S/fd_f0b_readout.json
+c5a0859b4659293f8deb48eddbbea22fcf8557bd663197c5ded6240b271eecfa  out/shapes/stage0c_gibuu/eavail_shape_a1_s818000.npz
+ebf485ff51e3cbe260f69fad452b8b81c8624e20ef82bf6f527c5fadcabb4e8f  out/shapes/stage0c_gibuu/eavail_shape_a1_s818001.npz
+acc761e0c49e13d3ccbc9514e00971461c433881293556c318c038884a6cb497  out/shapes/stage0c_gibuu/eavail_shape_a1_s818002.npz
+193194c051c76c68fb3917d24e513818274d6ff20279ee1047cbfbdaa90469c1  out/shapes/stage0c_gibuu/eavail_shape_a1_s818003.npz
+32385eccdce5bfe5c650a4eada47747933f15f0c3d2b9382bb64459c97f79f8e  out/shapes/stage0c_gibuu/eavail_shape_a1_s818004.npz
+ee166ff5906cb916089a28a370f45b756365d82ba6be6e4e0d6fafb5418ed93e  out/shapes/stage0c_gibuu/eavail_shape_a1_s818005.npz
+b7a4d785308a9a6595f8b66e51077f6d263725913915b38417d0692ca3961b5b  out/shapes/stage0c_gibuu/eavail_shape_a1_s818006.npz
+f852550ff5bbcc6d1fab04d2121a50838947636506588744b29cc1e139b15652  out/shapes/stage0c_gibuu/eavail_shape_a1_s818007.npz
+5b99008e8f2c07822bb891ee2027197dfeb24b372989f3eb6cef0ebf920c031d  out/shapes/stage0c_gibuu/eavail_shape_a1_s818008.npz
+8f150d5d8b0056ff9a919dfc3940e54886c7af75242ff89a0a959391bfd60d41  out/shapes/stage0c_gibuu/eavail_shape_a1_s818009.npz
+1b237ad0f25e0d3d6de175c525b15055a0100b638bbdb2b0803d60a390b250ee  out/shapes/stage0c_gibuu/eavail_shape_a1_s818010.npz
+34d2329ef28560a997223e8cdfc90f487001dd26a854449d4d561dad6a0a08f1  out/shapes/stage0c_gibuu/eavail_shape_a1_s818011.npz
+76370c7458917ba05b3574118d8d8913b84f70f8e7848bd878f169edb4dca3cd  out/shapes/stage0c_gibuu/eavail_shape_a1_s818012.npz
+dfaafdec604e22467ba4b7f09d3721cdffaa56a4cdeab2fddea658f9145a4d05  out/shapes/stage0c_gibuu/eavail_shape_a1_s818013.npz
+751047c08479d8bb18a58cb1dd0fa939ea1c7187a064ba828b641a1feb6ecdb4  out/shapes/stage0c_gibuu/eavail_shape_a1_s818014.npz
+783253b1ca1ec0aa5e256e76770499e1f8a6a5b739e32339e89b2a6f03fe5b19  out/shapes/stage0c_gibuu/eavail_shape_a1_s818015.npz
+6ad58b895528dc8ed673e20f2815aebd080af8adca3cf09f015748ade1c1d4fc  out/shapes/stage0c_gibuu/eavail_shape_a1_s818016.npz
+c9b4827f81ec21b791bd197cc5cc5743d262f07b255b9e9acee93dd2a979590a  out/shapes/stage0c_gibuu/eavail_shape_a1_s818017.npz
+a73093c679f121e7029c77de4064cabfb24e3728a3293f7dcc328511716e3e57  out/shapes/stage0c_gibuu/eavail_shape_a1_s818018.npz
+155521e7b6408354d1a1bba8a6414e025a7f59140a6b1aeb95d4c22abf23e1c4  out/shapes/stage0c_gibuu/eavail_shape_a1_s818019.npz
+ffd9e383f1f2ebbbe3188208c8d3c815fcbd3040957fc0488e051a680799bec2  out/shapes/W1/eavail_shape_a1_s818100.npz
+727d3be3971363e0a77d15188bf158c69e1adfca3a617c0471eb4288eb02b695  out/shapes/W1/eavail_shape_a1_s818101.npz
+f21441760a0925281271115d1d5edd0b1bf28e31ff7271c5679f106d84bb6553  out/shapes/W1/eavail_shape_a1_s818102.npz
+43602a32c43de9aa68194a3393643edb1e2434d2fcd27acbab75699b70eabd52  out/shapes/W1/eavail_shape_a1_s818103.npz
+f7245cebf4db963f751de577cfd010f0cd918472615ab3d71c078886b852558e  out/shapes/W1/eavail_shape_a1_s818104.npz
+b44c62ec0102572e96f0872abf3e2d5e52d434c1dbefb4e205d1123842759473  out/shapes/W1/eavail_shape_a1_s818105.npz
+e279d9fb28cd93be5d9536028ff56831e6125a06f92bee1f1f0cdf736b4860eb  out/shapes/W1/eavail_shape_a1_s818106.npz
+ecb433429884b000057f06e2ed44847fdb2596360377bd85a17f10830111a2be  out/shapes/W1/eavail_shape_a1_s818107.npz
+c0ce95cb81dcb66a8c1d8701f716a1b3b2d3efa22e7b87295e41052ba126851d  out/shapes/W1/eavail_shape_a1_s818108.npz
+e97fcdd79dae154fe1ae1d9a5b685ded4f45232c9c42c3e42ae0e389264ff651  out/shapes/W1/eavail_shape_a1_s818109.npz
+4e0bbc761b875388b54e7da6b134f8294f8097e3fb335f0dd56b34a73cf88b31  out/shapes/W1/eavail_shape_a1_s818110.npz
+3b2d2140258f016baba9f4d339c7cfec639529a65ca93ffb23108101eefbde01  out/shapes/W1/eavail_shape_a1_s818111.npz
+e24264afbd75405294c327d82c1aacab26c104fd02fc91aff48fe868c1bedf19  out/shapes/W1/eavail_shape_a1_s818112.npz
+08a844df59ff969d4e0435377e735941a50bb8d403074e040f770dc83983473d  out/shapes/W1/eavail_shape_a1_s818113.npz
+e353f42b1f604610d30e26995b32562dc2feffae5774eca50c4d6f66e0d9ff1d  out/shapes/W1/eavail_shape_a1_s818114.npz
+88fc7c9cb9eaac1573e2682ad5f5296bc1586579be29980e386a81b860710825  out/shapes/W1/eavail_shape_a1_s818115.npz
+2c35cf41ad17f00f2c5186367cf58f3e56887511cc822781b634deff4e6dd90f  out/shapes/W1/eavail_shape_a1_s818116.npz
+3f3bce4ae4dc174617e72295ab1d3583b681f0a80e5c4d69456e6a9832a5771f  out/shapes/W1/eavail_shape_a1_s818117.npz
+97273f09505a40d14df4af0f5d02a62900b40b305a399a1839b7493a93179cfe  out/shapes/W1/eavail_shape_a1_s818118.npz
+d48ea4eaaca2ee7173c87c0fa82bd791b2050d350eced8d06cc8856b3f4a19d7  out/shapes/W1/eavail_shape_a1_s818119.npz
+11c29db33ee836b5cad73ce335b2d948b4372ad2677582b676c0e3ce0b508adc  out/shapes/W2/ratio_nd_a1_s818200.npz
+ed78cdb11c121f6c65eed6ab4c8b218c5b4ff153ee062bfe00f03cbf09392b32  out/shapes/W2/ratio_nd_a1_s818201.npz
+9cd970ceefea96aed92abfd974dcaa39e12a2cddde69263a1c6bcf81cfd99b7e  out/shapes/W2/ratio_nd_a1_s818202.npz
+a2fc5412a1f170603d576b7ae9a94879c7978186e463f0178c5a4757ed62465e  out/shapes/W2/ratio_nd_a1_s818203.npz
+91c37adf7c307c6164a6870d4c2c50dd453b17d8c13dd054f6a00e1466e5fd0a  out/shapes/W2/ratio_nd_a1_s818204.npz
+94824331b0bc09f016d741dddba1e02e7a75a7707ac7235886cab3677a85bd75  out/shapes/W2/ratio_nd_a1_s818205.npz
+92911a271b238b6de6298881f46f66a5e9e34308213bc4f2e037dd4fb1c40f88  out/shapes/W2/ratio_nd_a1_s818206.npz
+464f76d912e0b6d290b42c309d90b4dcf9f9be28ff1ff4bf01223f220bcaeb88  out/shapes/W2/ratio_nd_a1_s818207.npz
+aaa42a1cf85a65308dfd0cccb47b7f6ba609c90bcaf2adb27296feb922753a03  out/shapes/W2/ratio_nd_a1_s818208.npz
+8431cd5793c09f49b52c8a1cc15029124e2473681e8acee431417cf573246454  out/shapes/W2/ratio_nd_a1_s818209.npz
+8974fa9df03fdbe75d82198b28206062d4e7a45889b4f859a7d9ce76b2046faf  out/shapes/W2/ratio_nd_a1_s818210.npz
+00035b5856096ff487e7cceca2568aca3832b3038706be9cbd8c92eb5c4653df  out/shapes/W2/ratio_nd_a1_s818211.npz
+837ae6cd5712eb419b51ca6c85ee8447f1ea648aa77478889cfeb03d85e6f80b  out/shapes/W2/ratio_nd_a1_s818212.npz
+6cd2fbe5546857355dd57bb4061c980f7e46f62e5be10f35200ef58370ed97ed  out/shapes/W2/ratio_nd_a1_s818213.npz
+9df671dfba26a3abd23f95283aada47bdb38a49e77e8a351fd31df9e18196512  out/shapes/W2/ratio_nd_a1_s818214.npz
+e7c7d4247075deb47b2b05e5eff8e753ceb4eb0610f8464a9070bcb22634c37c  out/shapes/W2/ratio_nd_a1_s818215.npz
+daa5b40bc1542522a6ec2be19b98851c319ceda243ca2e4f855ee89948022ba5  out/shapes/W2/ratio_nd_a1_s818216.npz
+130eef09f973e88132e0a9f9482f17e6362f81de185ddb871fbe69b81dd53a3a  out/shapes/W2/ratio_nd_a1_s818217.npz
+f219230dac9e0c6a9082daa69c8ba1e8f48b29e0f1b8cc337e8602a1ac39c849  out/shapes/W2/ratio_nd_a1_s818218.npz
+a5d9ce613a54a54ce22a8f06c749409cfa4dadbf0c1e8bda433ae0a3d103841b  out/shapes/W2/ratio_nd_a1_s818219.npz
+ed2a31742884f5f88fa16e9b612c760fba2b2189320efa593636815c76a27b0a  out/shapes/W3/ratio_nd_a1_s818300.npz
+599690ceca139fe1fb052c9a33cfd8eb300ea71b3db5836ff7f40d7a05d6e82a  out/shapes/W3/ratio_nd_a1_s818301.npz
+5ca53231b34138e9bdf85245b82cfa141aa113149f09d81cb0545c50855b89a6  out/shapes/W3/ratio_nd_a1_s818302.npz
+e273632a96d8ec79d54c6793e1de459eee7602da47dd5dff17abc05916c523bf  out/shapes/W3/ratio_nd_a1_s818303.npz
+9077dee11f95264397d26b6ab991951658a103ea1b5ac62f24bd8c393829fb8f  out/shapes/W3/ratio_nd_a1_s818304.npz
+dfdcb5b15e4d9fa29d6f235c437468aa9ce8d115bfa3d27460173ba5412da307  out/shapes/W3/ratio_nd_a1_s818305.npz
+8c317bcbf457b62e3094bb2861de7ed591be4a2acd0afc1ec72c96f7769d635e  out/shapes/W3/ratio_nd_a1_s818306.npz
+e62eb18352a20a87b6f32a1491dc8648eebede10ca472557b09c467869012977  out/shapes/W3/ratio_nd_a1_s818307.npz
+a53ec2577eabab42b2756f21b85d6de8621fbe9b02dbea05760ff944e23e4394  out/shapes/W3/ratio_nd_a1_s818308.npz
+8db6900c3c29268f1865da388da541e9a67b87e215b27b9d577fe0d6a043ba02  out/shapes/W3/ratio_nd_a1_s818309.npz
+10b3752dcc932ea9e85d1432d98ee6d4b83fc1a51532797bdb880cf1b6a62db0  out/shapes/W3/ratio_nd_a1_s818310.npz
+4d98c7b6a889acdc57d7251d70d91287bcbbbe2ae1bad62e38d1651b13f25aad  out/shapes/W3/ratio_nd_a1_s818311.npz
+a86fdb49cd53a3de592beac419734ac8b198dc5294aaea58bf62c98cd9581db9  out/shapes/W3/ratio_nd_a1_s818312.npz
+877e61b137e5542627d58fde903b1581ade2fe9fb9b1aae11e282bbe0bc6468f  out/shapes/W3/ratio_nd_a1_s818313.npz
+68eb667a0afa54706cbc859a36472ac1795cf120cf4832b8793b94f5d601380a  out/shapes/W3/ratio_nd_a1_s818314.npz
+92765f112b51ea47950674c743bc6a3540540432b9718fbe1f8c12f1e8c821e1  out/shapes/W3/ratio_nd_a1_s818315.npz
+12808954864a7d9f01f9fe20a4159ed205f0140f763fdcdc4381cb6934908c08  out/shapes/W3/ratio_nd_a1_s818316.npz
+3d96f0c9aac9b4b5cc43ad08e86f4f70225c97387031b027a1b2ff08f070bf95  out/shapes/W3/ratio_nd_a1_s818317.npz
+8e975e8978be7e52e71b72f0700820013df8b4f73ba8be3a1fe00eec29d13667  out/shapes/W3/ratio_nd_a1_s818318.npz
+ef5699fd248140cdfecc750f4aae5329ab62868cd4eddbab230724b96d85d8fe  out/shapes/W3/ratio_nd_a1_s818319.npz
+7a687298c847dbef67f0bd99a9f04614a720e8b6dba2d93e0075411e7dc59a26  L-5D-PV_e_closure_nuwro.npz
+49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b  docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz
+c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b  docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz
+473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json
+8ed77ee4f6eedea695c2041ea501ce3c7c8945cd5dac1dcb00828e8a89ec3071  docs/orchestration/state/v2-20261130/closure139-20261222/shapes-81.sha256
+857766a3a5c7418d21e86c42414913bd9d147c4f0303053a99eb7071c55fbe16  docs/orchestration/state/v2-20261130/closure139-20261222/shapes-ratios.sha256
+code_sha256 of the products:
+c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1  s5n_pseudo.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  s5c_unfold.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  omnifold_nn_core.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  xsec_nd.py
+8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e  unfold_2d_omnifold_unbinned.py
+bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f  s5e_deform.py
+R  candidate
+{"n_estimators": 400, "num_leaves": 31}  candidate_refine_override
+ed48bd95723bd2908e9af40dc388f9e5a61e455d986e6cfe9110abd52990438b  s5e_candidate139.py
+e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4  ratio_guard139.py
+139  eavail_definition
+sha256 of the code:
+4f1f96d54a1654b8abc34c8f3c6e2000ea690a79cf018e707cf55fe48a01bd91  nd-unfolding/closure139/read_grades.py
+26f0937c0951e24c0e295ec6ad8dcfc8fc8580fc98e8f4e3c5d75b4c0d91c07c  nd-unfolding/closure139/read_nominal.py
+0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2  nd-unfolding/fd_f0_regrade.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  nd-unfolding/omnifold_nn_core.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  nd-unfolding/s1_assemble.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  nd-unfolding/s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  nd-unfolding/xsec_nd.py

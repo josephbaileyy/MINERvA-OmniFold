@@ -1,0 +1,142 @@
+TRUE-WEIGHTS-139, reading, 139.57 MeV
+
+Rows of section 4:
+Sec. 4.1, missing fraction, A7_gibuu: 0.1237
+Sec. 4.1, missing fraction, q3: 0.1808
+Sec. 4.4, GiBUU, missed events: lowers the limit (MO: lowers the limit, Delta -0.0651, limit 0.0500)
+Sec. 4.4, tilt, second classifier: does not carry the truth, with rho above 0 (rho 0.1019, limit 0.0500)
+Sec. 3.1, A7_gibuu: RMS bias 0.07050 at 5 iterations, smallest after that 0.06706 at 40, share removed 0.0487
+Sec. 3.1, q3: RMS bias 0.06067 at 5 iterations, smallest after that 0.06002 at 9, share removed 0.0108
+Sec. 3.1: less than a tenth for both truths
+
+The same rows from the committed 135 MeV readout:
+Sec. 4.1, missing fraction, A7_gibuu: 0.1250
+Sec. 4.1, missing fraction, q3: 0.1785
+Sec. 4.4, GiBUU, missed events: lowers the limit (MO: lowers the limit, Delta -0.0685, limit 0.0500)
+Sec. 4.4, tilt, second classifier: does not carry the truth, with rho above 0 (rho 0.1020, limit 0.0500)
+Sec. 3.1, A7_gibuu: RMS bias 0.07187 at 5 iterations, smallest after that 0.06638 at 40, share removed 0.0763
+Sec. 3.1, q3: RMS bias 0.06042 at 5 iterations, smallest after that 0.05979 at 12, share removed 0.0104
+Sec. 3.1: less than a tenth for both truths
+
+Tier 3's readings, with version 2's files:
+verdict COMPLETE; floor s {'MU': 0.003615906772712104, 'MW': 0.001956523011761915, 'MO': 0.003848428276248382, 'SO': 0.0022916152239033025, 'OP': 0.0014646053234662676}, bars {'MU': 0.05, 'MW': 0.05, 'MO': 0.05, 'SO': 0.05, 'OP': 0.05}, delta_t 0.0211
+A7_gibuu: TR-1 {'MU': 'no effect', 'MW': 'no effect', 'MO': 'lowers the limit', 'SO': 'no effect'}; TR-2 step 2 carries the truth (rho_OP 0.021276464055908138)
+A7_gibuu: MU no effect: Delta 0.0016219861587682127, bar 0.05, bar/rho_B0(50) 0.5512052233907901, rho_B0(50) - rho_OP(2) 0.06943385195383567
+A7_gibuu: MW no effect: Delta 0.0017776548329790087, bar 0.05, bar/rho_B0(50) 0.5512052233907901, rho_B0(50) - rho_OP(2) 0.06943385195383567
+A7_gibuu: MO lowers the limit: Delta -0.06507552214737419, bar 0.05, bar/rho_B0(50) 0.5512052233907901, rho_B0(50) - rho_OP(2) 0.06943385195383567
+A7_gibuu: SO no effect: Delta 0.003961078823571107, bar 0.05, bar/rho_B0(50) 0.5512052233907901, rho_B0(50) - rho_OP(2) 0.06943385195383567
+A7_gibuu: trajectory {'B0': 'plateau', 'MU': 'plateau', 'MW': 'plateau', 'MO': 'reaches 0', 'SO': 'plateau'}
+A7_gibuu: location {'B0': 'reco matched, truth not', 'MU': 'reco matched, truth not', 'MW': 'reco matched, truth not', 'MO': 'closed', 'SO': 'reco matched, truth not', 'OP': 'closed'}
+A7_gibuu: labels ['consistent with a limit set at the misses', 'consistent with weakly constrained directions']
+q3: TR-1 {'MU': 'no effect', 'MW': 'no effect', 'MO': 'no effect', 'SO': 'no effect'}; TR-2 step 2 does not carry the truth (rho_OP 0.10191206103520752)
+q3: MU no effect: Delta 0.012056632424610025, bar 0.05, bar/rho_B0(50) 0.31443693903482406, rho_B0(50) - rho_OP(2) 0.05710233515334741
+q3: MW no effect: Delta 0.0023367171455873914, bar 0.05, bar/rho_B0(50) 0.31443693903482406, rho_B0(50) - rho_OP(2) 0.05710233515334741
+q3: MO no effect: Delta -5.876200548249333e-05, bar 0.05, bar/rho_B0(50) 0.31443693903482406, rho_B0(50) - rho_OP(2) 0.05710233515334741
+q3: SO no effect: Delta 0.00202722245858869, bar 0.05, bar/rho_B0(50) 0.31443693903482406, rho_B0(50) - rho_OP(2) 0.05710233515334741
+q3: trajectory {'B0': 'plateau', 'MU': 'plateau', 'MW': 'plateau', 'MO': 'plateau', 'SO': 'plateau'}
+q3: location {'B0': 'reco matched, truth not', 'MU': 'reco matched, truth not', 'MW': 'reco matched, truth not', 'MO': 'the pull-back or step 2 loses it', 'SO': 'reco matched, truth not', 'OP': 'reco matched, truth not'}
+q3: labels ["consistent with a limit set by step 2's representation", 'consistent with weakly constrained directions']
+
+B0 and every variant, first split, chi2 without | with the added term:
+B0/A7_gibuu/s2170400, 5 iterations: rho 0.1237, RMS bias 0.07050, chi2 242.35 (p 0) | 113.38 (p 1e-16), largest |z| 4.47 | 3.95
+B0/A7_gibuu/s2170400, 50 iterations: rho 0.0907, RMS bias 0.06747, chi2 229.15 (p 0) | 112.11 (p 1.8e-16), largest |z| 4.33 | 3.72
+MU/A7_gibuu/s2170400, 5 iterations: rho 0.1646, RMS bias 0.08068, chi2 338.17 (p 0) | 157.12 (p 3.1e-25), largest |z| 5.11 | 4.74
+MU/A7_gibuu/s2170400, 50 iterations: rho 0.0923, RMS bias 0.06835, chi2 251.21 (p 0) | 118.06 (p 1.3e-17), largest |z| 4.17 | 3.66
+MW/A7_gibuu/s2170400, 5 iterations: rho 0.1242, RMS bias 0.07051, chi2 232.13 (p 0) | 108.97 (p 7e-16), largest |z| 4.52 | 3.93
+MW/A7_gibuu/s2170400, 50 iterations: rho 0.0925, RMS bias 0.06737, chi2 237.64 (p 0) | 114.99 (p 5e-17), largest |z| 4.27 | 3.67
+MO/A7_gibuu/s2170400, 5 iterations: rho 0.0412, RMS bias 0.04633, chi2 104.02 (p 6.1e-15) | 48.39 (p 4.1e-05), largest |z| 2.30 | 2.03
+MO/A7_gibuu/s2170400, 50 iterations: rho 0.0256, RMS bias 0.04354, chi2 94.50 (p 3.7e-13) | 42.23 (p 0.00036), largest |z| 1.95 | 1.74
+SO/A7_gibuu/s2170400, 5 iterations: rho 0.1253, RMS bias 0.07046, chi2 235.50 (p 0) | 110.77 (p 3.2e-16), largest |z| 4.44 | 3.94
+SO/A7_gibuu/s2170400, 50 iterations: rho 0.0947, RMS bias 0.06793, chi2 235.29 (p 0) | 113.31 (p 1e-16), largest |z| 4.29 | 3.69
+OP/A7_gibuu/s2170400, 2 iterations: rho 0.0213, RMS bias 0.02869, chi2 45.71 (p 0.00011) | 20.13 (p 0.21), largest |z| 1.12 | 1.00
+B0/q3/s2170400, 5 iterations: rho 0.1808, RMS bias 0.06067, chi2 58.83 (p 8.2e-07) | 23.78 (p 0.094), largest |z| 1.58 | 1.51
+B0/q3/s2170400, 50 iterations: rho 0.1590, RMS bias 0.06109, chi2 61.71 (p 2.7e-07) | 24.58 (p 0.078), largest |z| 1.71 | 1.63
+MU/q3/s2170400, 5 iterations: rho 0.2565, RMS bias 0.06521, chi2 66.38 (p 4.3e-08) | 26.21 (p 0.051), largest |z| 1.47 | 1.41
+MU/q3/s2170400, 50 iterations: rho 0.1711, RMS bias 0.05953, chi2 60.24 (p 4.8e-07) | 24.06 (p 0.088), largest |z| 1.64 | 1.57
+MW/q3/s2170400, 5 iterations: rho 0.1812, RMS bias 0.06031, chi2 57.31 (p 1.5e-06) | 23.16 (p 0.11), largest |z| 1.57 | 1.50
+MW/q3/s2170400, 50 iterations: rho 0.1614, RMS bias 0.06100, chi2 59.27 (p 6.9e-07) | 23.76 (p 0.095), largest |z| 1.70 | 1.63
+MO/q3/s2170400, 5 iterations: rho 0.1550, RMS bias 0.03741, chi2 21.42 (p 0.16) | 9.10 (p 0.91), largest |z| 1.06 | 0.94
+MO/q3/s2170400, 50 iterations: rho 0.1590, RMS bias 0.03731, chi2 20.06 (p 0.22) | 8.50 (p 0.93), largest |z| 1.16 | 1.03
+SO/q3/s2170400, 5 iterations: rho 0.1808, RMS bias 0.06079, chi2 59.32 (p 6.8e-07) | 23.95 (p 0.091), largest |z| 1.59 | 1.52
+SO/q3/s2170400, 50 iterations: rho 0.1610, RMS bias 0.06128, chi2 59.72 (p 5.8e-07) | 23.93 (p 0.091), largest |z| 1.70 | 1.62
+OP/q3/s2170400, 2 iterations: rho 0.1019, RMS bias 0.02481, chi2 14.28 (p 0.58) | 6.53 (p 0.98), largest |z| 0.60 | 0.53
+
+C-ZERO, in the half that is unfolded: split 2170400: 2 events, largest change 3.7e-10, split 2170401: 1 events, largest change 3.7e-10, split 2170402: 3 events, largest change 4.9e-10, split 2170403: 2 events, largest change 3.7e-10, split 2170404: 1 events, largest change 3.7e-10
+C-PAIR: five files equal. C-X, C-P, C-CT, C-TRACE, C-RECO: passed. The 135 MeV readings came out again.
+
+sha256 of the inputs:
+2f8871353353e7dac9935bd0ef2360323f8dc4c54120a12bc2e146e24bce56bc  the list of the 36 products
+3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f  the event file
+b0362c387ec3d8fd48616abe5dcf589407fd007b62214d6297b47418d1a9ecce  the 135 MeV readout
+49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b  without
+c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b  with
+473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc  shifts
+9c7c6243466ba18d2673999443b29acc813685f26f0ca4c8688ea7d8883795b7  2170400
+6e996d6349608201d762f0664de840156457b7ec881fadbe0cf78ee5c10a7b4c  2170401
+6cd9d82573a6e4f56da8fb6f46b38376532ddfb0c2588ac53e0b39ead2eee881  2170402
+50870d64494b9cf760a008613bbbab20e1e8a3e9561413afb79830ed9bc62028  2170403
+eeb64886ff8cde8445a7b07294236ad8cca6ee62d803c6b3b90f2247766d8a6c  2170404
+1843548dab4d3e15249e433a32ca3a6917e42e14bedb6081d4e8c383b809ddd7  B0/A7_gibuu/t3p_B0_A7_gibuu_s2170400.npz
+fd8ed7f18ae7435a1a67a4a7899284687f948ed0364d1b88d0a1e75e8f0f9fe6  B0/A7_gibuu/t3p_B0_A7_gibuu_s2170401.npz
+f21f00ed3041863c6b623174429848239f087515cd5cee7c28e5dc6c08577a17  B0/A7_gibuu/t3p_B0_A7_gibuu_s2170402.npz
+62c4e70e8539fe0072068522020cfa645705468eb39a5127c5ffbe073cc33e1e  B0/A7_gibuu/t3p_B0_A7_gibuu_s2170403.npz
+03d2fb1a77a4b721cbf9e4b413c4e1c6a99db9374478f5187df4b6134df6d933  B0/A7_gibuu/t3p_B0_A7_gibuu_s2170404.npz
+a6e884026cea51b82fafe290efd6bef9960d6282f9ef0c5f294d9fca032650ba  B0/q3/t3p_B0_q3_s2170400.npz
+3fd763c255402208ef7e44ea1bf4ed849f74ccf0037ce5effe17aadd095b2e17  MO/A7_gibuu/t3p_MO_A7_gibuu_s2170400.npz
+74c1483b736f0cd9c5ca0982fe45e6cd7aafc26c4305e6315c7d09334454aeae  MO/A7_gibuu/t3p_MO_A7_gibuu_s2170401.npz
+08956eaa777c409311e73e6050307138137513e3d4e3b75b34e0114c73590e42  MO/A7_gibuu/t3p_MO_A7_gibuu_s2170402.npz
+340a32d7a043afb84c2359d1dbf31a8c8623a3eb1839df02b24579f6c5b0db9d  MO/A7_gibuu/t3p_MO_A7_gibuu_s2170403.npz
+4e956ff7bf5090e6567caae32ee9179eb62082deacb39fad6c62bb2a50b1cbfb  MO/A7_gibuu/t3p_MO_A7_gibuu_s2170404.npz
+fd438986f18e16567dbc6c4a5737f368ea8f6c07463e549e2f2badc6573f6f08  MO/q3/t3p_MO_q3_s2170400.npz
+ae5b0ccdfde87d8fc644f2a34d8a4356009e76d7d86bbe8efc6a77c0827dab01  MU/A7_gibuu/t3p_MU_A7_gibuu_s2170400.npz
+95a468375e3aaf64fe25a2c9b04b3fecf2bbfc24f15d8d450767ac725c6780fb  MU/A7_gibuu/t3p_MU_A7_gibuu_s2170401.npz
+70519c1e138e5974ee66ce717df48728701e10e21870ace9641f47e54417d618  MU/A7_gibuu/t3p_MU_A7_gibuu_s2170402.npz
+9d09d65d50cff54c02edbf242cd0ebc5e58e32988f62845a97f4537394df5e82  MU/A7_gibuu/t3p_MU_A7_gibuu_s2170403.npz
+722cd25394f7d17d9b3abf139404652d867794ef023c599127c0e2c78de5a1af  MU/A7_gibuu/t3p_MU_A7_gibuu_s2170404.npz
+b825c11cbd53936f5900fda823de0d8cf9e834bd1bc0ec9d445c4d84831d16d2  MU/q3/t3p_MU_q3_s2170400.npz
+80823bb20935cb2850d25a8ca458c000d99b39604e3eb46c4e5ee041a5c97788  MW/A7_gibuu/t3p_MW_A7_gibuu_s2170400.npz
+a5c4da7eec9f41fa222da0d443c7092e0eb8214ec9c000190eccd410ea5cd703  MW/A7_gibuu/t3p_MW_A7_gibuu_s2170401.npz
+6ba4322747221fe81c9745fa487b55d95eee4be489ec0193891d33a06a52fd9c  MW/A7_gibuu/t3p_MW_A7_gibuu_s2170402.npz
+bbd32f7721aeb945e9a4fc2f1b70497a13066011ab4fe605186137b075c124c8  MW/A7_gibuu/t3p_MW_A7_gibuu_s2170403.npz
+ed7cc1106f1db6ef2d266b3876eca6c3f079f88cd0acb708c65ab688af74c42e  MW/A7_gibuu/t3p_MW_A7_gibuu_s2170404.npz
+b71071b52c5c1c2635107f8d6a2c60f6edc675dda9acd58f93f5907b07a815f6  MW/q3/t3p_MW_q3_s2170400.npz
+27bbaa04124e0fd7d78386cf1a52fabad79ff3e3cebcfe09b0a2282f34658344  OP/A7_gibuu/t3p_OP_A7_gibuu_s2170400.npz
+63a6a7a3c2b9a636eaaee9934aa7ec5797fef7bb694fb1b80b929059963524c0  OP/A7_gibuu/t3p_OP_A7_gibuu_s2170401.npz
+5c37c963cdd3f43bead64b1c1d37bdfe46d1fa398585d68248d29b90c45a52a6  OP/A7_gibuu/t3p_OP_A7_gibuu_s2170402.npz
+7589bf07ddbffbc2a7a5176d2cbf4d7c69973f817a8e5495a611d81c565e67c3  OP/A7_gibuu/t3p_OP_A7_gibuu_s2170403.npz
+0ad11058a6ef288cf3f298d592da2e961d52e9d0049381869f862f64844127ed  OP/A7_gibuu/t3p_OP_A7_gibuu_s2170404.npz
+d7e499194ee4d3b91b70e2541b0a047e43fae9d04c219dd5bb4856ef4fe7a520  OP/q3/t3p_OP_q3_s2170400.npz
+2c8ceac0706c805f259a70c44c4283f00b5b00e625b47b88bbcc73e0347741bb  SO/A7_gibuu/t3p_SO_A7_gibuu_s2170400.npz
+6250ed8b94dba41cf4ec2cf96213a53ad246bab912c7cb87e6a658f4e85d8a12  SO/A7_gibuu/t3p_SO_A7_gibuu_s2170401.npz
+b7392e223ad6d79e1d330e01225c0d9ecb22e5d7f077b811f4b046a14918653f  SO/A7_gibuu/t3p_SO_A7_gibuu_s2170402.npz
+432aedeb5abd3dd7394176aaddeec654be2a203fbb3b712035b1fbf957876199  SO/A7_gibuu/t3p_SO_A7_gibuu_s2170403.npz
+3f4844cfd4ec933566c4e15b4ce307996de96fbea9c516fd16e6afdcfaf6015b  SO/A7_gibuu/t3p_SO_A7_gibuu_s2170404.npz
+36985b695070413a224ee1dd6fa7f15ad187c688c195157cada3f7f82ac8a541  SO/q3/t3p_SO_q3_s2170400.npz
+sha256 of the code:
+e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4  docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py
+4f1f96d54a1654b8abc34c8f3c6e2000ea690a79cf018e707cf55fe48a01bd91  nd-unfolding/closure139/read_grades.py
+26f0937c0951e24c0e295ec6ad8dcfc8fc8580fc98e8f4e3c5d75b4c0d91c07c  nd-unfolding/closure139/read_nominal.py
+391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  nd-unfolding/estimator_stability_analyze.py
+03b85a6fb5d9ee97cb4e489ee69186f208a4d7d8c261b40dd9d64e4e41b81415  nd-unfolding/estimator_stability_probe.py
+0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2  nd-unfolding/fd_f0_regrade.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  nd-unfolding/joint139/noatime139.py
+6122ad76aaadde92b0fe29746a3ab9e44b1475f10b10bc13da9f7988fb6da4c9  nd-unfolding/joint139/ratios139.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  nd-unfolding/omnifold_nn_core.py
+f87ee90c58d2b8904fe881931edc61966a6adda8be7eb503da6644797a3d1232  nd-unfolding/prior_retention/prr_probe.py
+d7c7c2c0d6cbe4a13d445a779335699de3d5275c4bcd3efc9f4e84a166868fbe  nd-unfolding/prior_retention/prr_read.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  nd-unfolding/s1_assemble.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  nd-unfolding/s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f  nd-unfolding/s5e_deform.py
+c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1  nd-unfolding/s5e_trace.py
+029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945  nd-unfolding/s5n_pseudo.py
+3cf1ea4d8847b08b468014bae8710460200878faa41a03a8cda2d673fe894a1c  nd-unfolding/s5p_alt_ratios.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
+40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913  nd-unfolding/s5p_truths.py
+d2c7b87cc20adb5fc90c8c81650e6b282e905dfdf7a12a048cc60076f73c9c3c  nd-unfolding/tier3/t3p139_probe.py
+4e834297f4ecbfe40c6315a5f3dc9cab20af9cf7e16eb24babf5830c34d90a1b  nd-unfolding/tier3/t3p139_read.py
+4a685bde238dcc6dc25e9b1121029994f33becafab486cbec1a7bf846206bf84  nd-unfolding/tier3/t3p_arms.py
+e27bf07a3e2c60320a749355eaedceed5a36574d2d8fa83675bd4b4721985bd2  nd-unfolding/tier3/t3p_probe.py
+f4c221dda95fbbdf2318f7fcdde57b9e1b7fb265e85b13e1dea15341cf069295  nd-unfolding/tier3/t3p_read.py
+6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc  nd-unfolding/writer_temp.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  nd-unfolding/xsec_nd.py
