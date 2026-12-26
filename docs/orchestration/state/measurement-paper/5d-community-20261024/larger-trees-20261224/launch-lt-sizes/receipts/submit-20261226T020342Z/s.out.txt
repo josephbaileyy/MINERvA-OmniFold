@@ -1,0 +1,13 @@
+login env: PYTHONPATH unset here
+host=login08 start=2026-12-26T02:03:44Z PW=/pscratch/sd/j/josephrb/lt139-20261226T020344Z
+squeue: [63914802 shapes139 PENDING;63915135 truew139_splits PENDING;63915134 truew139_tilt PENDING;63915133 truew139_first RUNNING;]
+m5425                 23.1            10100.0       465.4      10100.0
+scratch: [19590216936 9147992 1884619544 852008] KiB used, files used, KiB free, files free
+clone head=4fb1e36a25941247992e51c0b316a35028014a25 clean, files and folders=121 cap=400
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_lt_shapes rc=0 seconds=4: Ran 22 tests in 0.869s OK
+TEST test_lt_probe rc=0 seconds=35: Ran 37 tests in 32.640s OK
+63915432|lt_sizes|PENDING
+SUBMITTED job=63915432 PW=/pscratch/sd/j/josephrb/lt139-20261226T020344Z
+end=2026-12-26T02:05:49Z rc=0
