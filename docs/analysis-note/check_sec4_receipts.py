@@ -4340,7 +4340,8 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-24 (Joseph's yes, DECISION-20261224-joseph-sec2-scale-factor.md): where the factor of 1.17 comes from and how far
     # it goes in our simulation. Was db9c2cc7....
     # Re-pinned 2026-12-25 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md): which ten truths the closure tests use, and why. Was 9f60afd3....
-    "sec2_datasets.tex": "55d372ee86b076a217ab1335e68f8bedcfcc6e7dd6507417df297231717bb27d",
+    # Re-pinned 2026-12-26 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the sentence on the five truths. Was 55d372ee....
+    "sec2_datasets.tex": "b0c5e048047550efa0282ea25cbc30c7809247cbac5ad312fa33ddc085b67952",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
@@ -8289,7 +8290,7 @@ FOLD_CLAIMS = (
     ("K117-3 Sec. 2: why this alone does not bias the cross section (limitation-resolver's words, 2026-12-24; no record to compute)", "sec2_datasets.tex",
      "This does not by itself bias the unfolded cross section, because the same factor is applied to data and simulation, and the unfolding corrects from reconstructed to true $E_{\\mathrm{avail}}$ using the simulation.", _k117),
     ("TRUTHS-1 Sec. 2: the ten truths tested, and why (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; Joseph's words, checked by tier3-design)", "sec2_datasets.tex",
-     "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to only one to five observables, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
+     "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to Tune~v1, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
     ("GIBUU-1 Sec. 4.1: the GiBUU hybrid above p_parallel = 10 GeV/c (gibuu-range.json; KNOWN_ISSUES 82)", "sec4_closure.tex",
      "The \\emph{GiBUU hybrid} has the prior's events inside the bins and, in each fine bin, GiBUU's cross section, which above $p_\\parallel=\\SI{10}{GeV/c}$ is only about $40\\%$ of the prior's, mainly because our GiBUU sample ends at a neutrino energy of \\SI{20}{GeV}.", _gibuu_hybrid_high),
     ("TRUTHS-3 Sec. 4.1: the ten truths are those of Sec. 2 (the same readouts)", "sec4_closure.tex",
@@ -9845,6 +9846,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("K117-3", "sec2_datasets.tex", "This does not by itself bias", "This does not bias"),
             ("TRUTHS-1", "sec2_datasets.tex", "we use ten truths that differ from Tune~v1. Four reweight", "we use twelve truths that differ from Tune~v1. Six reweight"),
             ("TRUTHS-1", "sec2_datasets.tex", "Because these truths rest on few models, they do not span", "These truths span"), ("TRUTHS-3", S4, "test the ten other truths", "test the nine other truths"),
+            ("TRUTHS-1", "sec2_datasets.tex", "GENIE without MEC to Tune~v1, to test", "GENIE with MEC to Tune~v1, to test"),
             ("TRUTHS-1", "sec2_datasets.tex", "move weight from low to high $q_3$", "move weight from high to low $q_3$"),
             ("GIBUU-1", S4, "only about $40\\%$ of the prior's", "only about $60\\%$ of the prior's"), ("GIBUU-1", S4, "ends at a neutrino energy of \\SI{20}{GeV}", "ends at a neutrino energy of \\SI{50}{GeV}"),
             ("TRUTHS-2", S4, "Two of the ten are flagged", "One of the ten is flagged"),
