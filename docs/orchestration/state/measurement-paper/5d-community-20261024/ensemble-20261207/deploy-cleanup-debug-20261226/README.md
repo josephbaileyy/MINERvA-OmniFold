@@ -1,7 +1,7 @@
 # deploy-cleanup-debug-20261226: remove a finished test's folder
 
-The director's order of 26 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** The list ran on 26 December in 39 seconds, and its
-facts are in; the delete waits for its GO. It may run before version 2's new runs, which need the room in files.
+The director's order of 26 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** **Done:** the list ran on 26 December, and so did the delete,
+once (`receipts/delete-20261226T181243Z`): exit code 0, `PRECHECK OK` and `REMOVED`, in 68 seconds. Nothing here is started again.
 
 | | |
 |---|---|
