@@ -100,6 +100,18 @@ class Generated(unittest.TestCase):
         self.assertIn('index($2, "/model-spread-b-20261211/tables/")', (HERE / "connect_ms.sh").read_text())
 
 
+def final_members_own():
+    """{file: patterns} of the lines that only final-members' login and launcher have since 2026-12-24 (the exact copy of its
+    re-validation modes, their wait for the result, the stop file): the very lines its own test lists, so they can't drift."""
+    spec = importlib.util.spec_from_file_location("test_final_c_lines", FM / "test_final_c.py")
+    t = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(t)
+    return {"login_f.sh": [*(re.escape(x) for x in t.SPARSE_LINES + t.EXACT_LINES), r"(wrapper|[0-9a-f]{40})\t/[A-Za-z0-9_./*-]+",
+                           r"# --- (PATTERNS \(written by make_final_c\.py .*|end PATTERNS)", r"#      smoke-r and submit-r \(the director, 2026-12-24\): .*",
+                           r"#      bound\), a cap of their own, and every file of deploy-exact-needs\.tsv .*"],
+            "connect_f.sh": [f"{x}.*" for x in t.RESULT_LINES]}
+
+
 class DerivedDiffs(unittest.TestCase):
     """Every line that differs from final-members' generated file is on this file's allowlist."""
     ALLOW = {
@@ -172,8 +184,10 @@ class DerivedDiffs(unittest.TestCase):
     }
 
     def test_only_allowlisted_lines_differ(self):
-        block = rerun_block_now()
+        block, own = rerun_block_now(), final_members_own()
         for (old, new), allow in self.ALLOW.items():
+            allow = allow + own.get(old, [])
+            self.assertFalse(set(own.get(old, [])) & {"", ".*"})
             a = (FM / old).read_text().splitlines()
             text = (HERE / new).read_text()
             if new == "fetch_ms.sh":       # the RERUN-CHECK section: exactly make_ms's block, once, then the rest as before
