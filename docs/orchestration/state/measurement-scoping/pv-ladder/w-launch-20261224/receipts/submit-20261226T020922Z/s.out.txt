@@ -1,0 +1,7 @@
+host=login34 start=2026-12-26T02:09:24Z PW=/pscratch/sd/j/josephrb/wstudy-20261226T020924Z
+squeue: [63914802 shapes139 PENDING;63915432 lt_sizes PENDING;63915135 truew139_splits PENDING;63915134 truew139_tilt PENDING;63915133 truew139_first RUNNING;]
+m3246_g             2356.3            90000.0    171123.9     180000.0
+pinned inputs: 7 listed, 0 missing
+63915565|wstudy|PENDING
+SUBMITTED job=63915565 PW=/pscratch/sd/j/josephrb/wstudy-20261226T020924Z
+end=2026-12-26T02:09:27Z rc=0
