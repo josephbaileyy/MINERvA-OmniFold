@@ -6,6 +6,7 @@ Each test can only rule its change out. Simulated truths only.
 |---|---|
 | `DECLARATION.md` | the rules, bound before any run; sha256 `89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2` |
 | `NOTE-1-cluster-file.md` | the checksum and origin of the old cluster file; sha256 `2a5b1fd60eb7719029d717f4d8b9a07d805df585b6a0ed1c3b92f0c9f996ac45` |
+| `NOTE-3-cluster-energies.md` | how test D goes on although some clusters have a bad energy; bound on 26 December 2026, sha256 `6ca13244ac1d683ef37d9219751c074fba1b0847961e2a6ba6149711d02a2f4e` |
 | `basis/` | the script behind one estimate in the declaration, with its output |
 | `launch/` | how the three jobs get to NERSC and their logs back |
 

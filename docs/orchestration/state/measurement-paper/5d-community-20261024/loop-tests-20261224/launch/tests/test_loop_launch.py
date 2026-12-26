@@ -35,7 +35,7 @@ VERS = VERS or "python 0 numpy 0 lightgbm 0"
 TORCH = subprocess.run([sys.executable, "-c", "import torch"], capture_output=True, env={**os.environ, "PYTHONPATH": PYPATH}).returncode == 0
 REAL = os.environ.get("LOOP_REAL", "test_lp_prep test_net_estimator" if TORCH else "test_lp_prep")
 GIT = shutil.which("git")
-LIMIT = {"trees": "01:30:00", "nets": "02:00:00"}
+LIMIT = {"trees": "02:00:00", "nets": "01:30:00"}  # each other's in lp_design.py: loop_trees also repairs test D
 HEAD, TAIL = (PKG / "submit_head.sh").read_text(), (PKG / "submit_tail.sh").read_text()
 C = re.search(r"\nC=([0-9a-f]{40}) ", HEAD).group(1)
 TESTS = dict(x.split(":") for x in re.search(r"\nfor t in (.*); do\n", TAIL).group(1).split())
@@ -310,6 +310,8 @@ class Rest(Base):
         job = (self.pw / "job-trees.sh").read_text()  # sent along: newer than the clone's
         self.assertEqual([(self.pw / f"job-{m}.sh").read_bytes() for m in LIMIT], [(PKG.parents[6] / LP / "sbatch_lp.sh").read_bytes()] * 2)
         self.assertNotEqual(job, (self.w / LP / "sbatch_lp.sh").read_text())
+        self.assertEqual((self.pw / "lp_repair.py").read_bytes(), (PKG.parents[6] / LP / "lp_repair.py").read_bytes())
+        self.assertIn(f"\nREPAIR_SHA={MK.sha((self.pw / 'lp_repair.py').read_bytes())}\n", job)
         (self.log / "DONE").write_text(json.dumps({"controls_pass": True, "declaration_sha256": re.search(r"\nDECL=(\S+)", job).group(1)}))
         for m in LIMIT:
             j = self.sh(job, m, str(self.w), self.fake_c, str(self.out), LP_SMOKE="1", PYTHONDONTWRITEBYTECODE="1")
@@ -321,6 +323,7 @@ class Rest(Base):
         self.seeds(2)
         (self.out / "prep").mkdir()
         (self.out / "prep/NO-D").write_text("made up\n")
+        (self.log / "DONE").write_text('{"job": "first", "controls_pass": true, "tests_stopped": ["D"]}\n')
         self.stops("trees", "the first job had 9 runs, not 8")
         left = [t for t in self.first if "clusters" not in t]
         (self.log / "todo.txt").write_text("".join(t + "\n" for t in left))
@@ -328,7 +331,13 @@ class Rest(Base):
         self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-800:])
         self.assertIn("test D stopped in the first job: made up\n", r.stdout)
         self.assertIn("runs=10 training seeds=2\n", r.stdout)
+        self.assertFalse((self.pw / "lp_repair.py").exists())  # it goes with loop_trees only
         self.assertEqual(len(self.queue("nets")), 10)
+        self.reset()
+        (self.out / "prep/NO-D").rename(self.out / "prep/NO-D.first")  # loop_trees, submitted earlier, has repaired test D
+        r = self.submit("nets")
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-800:])
+        self.assertIn("test D stopped in the first job: made up\n", r.stdout)
         self.seeds(3)  # the queue of an earlier submit stays; with another number of seeds it stops
         self.stops("nets", "the nets queue is not 16 runs", writes=True)
         self.seeds(0)
@@ -343,8 +352,8 @@ class Rest(Base):
             self.stops(m, "with this run, scratch would be above", KIB=str(MAX_KIB - 1572863))
         self.stops("trees", "fenced jobs are queued or running: 6 met_dry", writes=True, SQ2="6 met_dry PENDING\n")
         self.stops("trees", "a cov2d job is unended", SA="9|cov2d_a|RUNNING\n")
-        self.stops("trees", "iris: 1.5 node-h is above half", USED="10098")
-        self.stops("nets", "iris: 2 node-h is above half", USED="10097")
+        self.stops("trees", "iris: 2 node-h is above half", USED="10097")
+        self.stops("nets", "iris: 1.5 node-h is above half", USED="10098")
 
     def test_the_job_script_that_is_sent(self):
         """Of an earlier submit that stopped after writing it, the file is there already; another one stops the submit."""
@@ -353,6 +362,8 @@ class Rest(Base):
         self.stops("nets", f"{js} is not the reviewed job script", writes=True)
         self.assertEqual(js.read_text(), "x\n")
         js.write_bytes((PKG.parents[6] / LP / "sbatch_lp.sh").read_bytes())
+        (self.pw / "lp_repair.py").write_text("x\n")
+        self.stops("trees", f"{self.pw}/lp_repair.py is not the reviewed repair", writes=True)
         self.reset()
         r = self.submit("nets")
         self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-800:])

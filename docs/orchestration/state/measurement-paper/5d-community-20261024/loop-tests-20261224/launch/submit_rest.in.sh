@@ -4,8 +4,8 @@
 # It works in the first job's folder PW and its clone; it makes no clone and no new folder.
 # In order, all before the first write: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room; the first job's
 # folder, clone, lists and records, that its own submit got past the test files, and that the job ended well. Then the job's own Python; for the
-# networks their queue, with the number of training seeds that the first job's times allow; the job script, sent along; ONE held job (one CPU
-# node), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
+# networks their queue, with the number of training seeds that the first job's times allow; the job script, and for loop_trees the repair of test D
+# that it calls, both sent along; ONE held job (one CPU node), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
 # product is opened here. Derived from the missed-event test's launch-rest/submit_remote.sh.
 P=/pscratch/sd/j/josephrb
 C=@C@         # the clone's commit, as in the first job
@@ -19,9 +19,10 @@ MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on sc
 FENCE="@FENCE@"                                  # fence.txt's names; loop_ is always added
 umask 077
 [ "$#" -eq 3 ] && [ "$1" = submit ] && [[ $2 =~ ^loop139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: submit <PW name> <trees|nets>"; exit 2; }
-case "$3" in   # this job's limit and node-hours; the job of this test that may be in the queue beside it
-  trees) TL=01:30:00; NODE_H=1.5; BESIDE=loop_nets ;;
-  nets)  TL=02:00:00; NODE_H=2; BESIDE=loop_trees ;;
+case "$3" in   # this job's limit and node-hours; the job of this test that may be in the queue beside it. The two have each other's limits:
+  # loop_trees also repairs test D (NOTE-3), and the sum stays as it was
+  trees) TL=02:00:00; NODE_H=2; BESIDE=loop_nets ;;
+  nets)  TL=01:30:00; NODE_H=1.5; BESIDE=loop_trees ;;
   *) echo "STOP usage: submit <PW name> <trees|nets>"; exit 2 ;;
 esac
 M=$3; J=loop_$M; PW=$P/$2; W=$PW/code; OUT=$PW/run; JOB=; SENT=
@@ -79,7 +80,7 @@ clean() {   # clean <when>: the clone is at C, holds exactly the pinned files, a
 clean "before"
 F=$OUT/log-first   # sbatch_lp.sh asks for DONE and rates.json again, before it writes
 [ -s "$F/DONE" ] && grep -q '"controls_pass": true' "$F/DONE" && [ ! -e "$F/STOP" ] && [ ! -e "$F/FAILED" ] && [ -s "$OUT/stage.json" ] || stop "the first job did not end well"
-want=9; [ ! -e "$OUT/prep/NO-D" ] || { want=8; echo "test D stopped in the first job: $(cat "$OUT/prep/NO-D")"; }
+want=9; ! grep -qF '"tests_stopped": ["D"]' "$F/DONE" || { want=8; echo "test D stopped in the first job: $(cat "$OUT/prep/NO-D" "$OUT/prep/NO-D.first" 2>/dev/null)"; }
 n=0; while IFS= read -r t; do [ -s "$F/$t.end" ] || stop "the first job's run $t never ended"; n=$((n + 1)); done < "$F/todo.txt"
 [ "$n" -eq "$want" ] || stop "the first job had $n runs, not $want"
 seeds=$(sed -n 's/^ "net_seeds": \([0-9]\),\{0,1\}$/\1/p' "$OUT/rates.json")
@@ -93,7 +94,7 @@ env=$(job_env versions && python3 -c 'import sys, numpy, scipy, lightgbm; print(
 echo "$env"
 [ "$env" = "$ENV_WANT" ] || stop "the environment is not version 2's central's: $ENV_WANT"
 lp() { ( job_env "$1" && cd "$W" && python3 -B nd-unfolding/loop_tests/lp_probe.py "$@" ); }
-lim=$(lp limit "$M") && [ "0$lim" = "$TL" ] || nopy limit "lp_probe.py's limit is [$lim], not $TL"
+lim=$(lp limit "${BESIDE#loop_}") && [ "0$lim" = "$TL" ] || nopy limit "lp_probe.py's limit of $BESIDE is [$lim], not $TL"
 # The networks' queue is new. After an earlier submit that stopped it is there already; the job compares either with the declared one, line for line.
 [ "$M" = trees ] || [ -e "$OUT/queues/nets.tsv" ] || lp tasks --run-dir "$OUT" --job nets || nopy tasks "the networks' queue"
 [ "$(grep -vc '^#' "$OUT/queues/$M.tsv")" = "$runs" ] || stop "the $M queue is not $runs runs"
@@ -104,6 +105,12 @@ JS=$PW/job-$M.sh
 [ -e "$JS" ] || ( set -C; cat > "$JS" ) <<'@@END-OF-SENT-FILE@@' || stop "write $JS"
 @JOB@@@END-OF-SENT-FILE@@
 is "$JS" @JOB_SHA@ || stop "$JS is not the reviewed job script"
+if [ "$M" = trees ]; then
+RP=$PW/lp_repair.py
+[ -e "$RP" ] || ( set -C; cat > "$RP" ) <<'@@END-OF-SENT-FILE@@' || stop "write $RP"
+@REPAIR@@@END-OF-SENT-FILE@@
+is "$RP" @REPAIR_SHA@ || stop "$RP is not the reviewed repair"
+fi
 clean "before the submission"
 fenced
 SENT=1

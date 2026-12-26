@@ -5,8 +5,8 @@
 
 code.sha256             the files the clone at NERSC holds (files.txt), each with its digest at commit C of submit_head.sh.
 submit_remote.sh        the first job's login step: submit_head.sh, each sent file in a quoted heredoc with its sha256, submit_tail.sh.
-submit_rest.sh          the later jobs' login step: submit_rest.in.sh with C, the fence, the digests of code.sha256 and fence.txt, and the job script,
-                        which is newer than C's (JOB).
+submit_rest.sh          the later jobs' login step: submit_rest.in.sh with C, the fence, the digests of code.sha256 and fence.txt, the job script,
+                        which is newer than C's (JOB), and test D's repair (REPAIR), which C doesn't have.
 connect_loop_first.sh   small139-20261222's launcher with its name, title and two script digests changed; its fetch names the first job.
 connect_loop_rest.sh    the same launcher with one argument more: both steps take the first job's folder and the job, trees or nets. It looks for the
                         stop file, with the two lines of ../copy-home/connect_loop_copy.sh.
@@ -23,7 +23,9 @@ SMALL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemb
 SMALL_SHA = "7286b2782bda7c112e50ecdb91d30291c40bc5f6a5c8d1ebee12719a6df3d1fe"  # the bytes that submitted small139
 OLD_TITLE = "The rounding repeats and the closure runs at 139.57 MeV"
 JOB = "nd-unfolding/loop_tests/sbatch_lp.sh"  # of this package's own checkout, not of C
-JOB_SHA = "0e163e0eda9c3cd74adc65b36220083950cbb2b2df5179d1290549678e9f6159"  # it waits for the runs still going when one fails
+JOB_SHA = "95eddc59098fbdc319ec65cb753db6fda3d1f2e2ed97cf1876268a50ffed2a24"  # it waits for the runs still going when one fails, and calls REPAIR
+REPAIR = "nd-unfolding/loop_tests/lp_repair.py"  # likewise; the job script names its sha256 too
+REPAIR_SHA = "29cf5e80be46d4a6ff79d5dabf246e9afb238ba132c6585f318cbc9a61d31c3c"
 STOPFILE = "STOPFILE=/home/agent/director-tools/hub/NERSC-STOP"
 STOPCHECK = '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }'
 DRY = '[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher\'s environment (this class has no dry run)"; exit 2; }'
@@ -93,10 +95,13 @@ def generate(repo):
             raise SystemExit(f"{name} cannot be carried in a heredoc")
         sub.append(f"put {name} {sha(raw)} <<'{END}'\n".encode() + raw + f"{END}\n".encode())
     gen["submit_remote.sh"] = b"".join(sub) + (HERE / "submit_tail.sh").read_bytes()
-    rest, job = (HERE / "submit_rest.in.sh").read_text(), (HERE.parents[6] / JOB).read_bytes()
-    if sha(job) != JOB_SHA or not job.endswith(b"\n") or END.encode() in job:
-        raise SystemExit(f"{JOB} is not the reviewed one, or cannot be carried in a heredoc")
-    for old, new in (("@JOB_SHA@", JOB_SHA), ("@JOB@", job.decode()), ("@C@", c), ("@CODE_SHA@", sha(gen["code.sha256"])), ("@FENCE_SHA@", sha(fence)), ("@FENCE@", names.decode())):
+    rest, (job, repair) = (HERE / "submit_rest.in.sh").read_text(), [(HERE.parents[6] / f).read_bytes() for f in (JOB, REPAIR)]
+    for f, body, want in ((JOB, job, JOB_SHA), (REPAIR, repair, REPAIR_SHA)):
+        if sha(body) != want or not body.endswith(b"\n") or END.encode() in body:
+            raise SystemExit(f"{f} is not the reviewed one, or cannot be carried in a heredoc")
+    if job.count(f"\nREPAIR_SHA={REPAIR_SHA}\n".encode()) != 1:
+        raise SystemExit(f"{JOB} asks for another {REPAIR}")
+    for old, new in (("@JOB_SHA@", JOB_SHA), ("@JOB@", job.decode()), ("@REPAIR_SHA@", REPAIR_SHA), ("@REPAIR@", repair.decode()), ("@C@", c), ("@CODE_SHA@", sha(gen["code.sha256"])), ("@FENCE_SHA@", sha(fence)), ("@FENCE@", names.decode())):
         if rest.count(old) != 1:
             raise SystemExit(f"{old} occurs {rest.count(old)} times, not once")
         rest = rest.replace(old, new)
