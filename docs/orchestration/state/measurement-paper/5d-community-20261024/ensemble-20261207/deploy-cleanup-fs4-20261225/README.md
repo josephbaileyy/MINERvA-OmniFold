@@ -1,7 +1,7 @@
 # deploy-cleanup-fs4-20261225: remove T0's finished code copy
 
 The director's order of 2026-12-25 (plan line 54, planned for 28 December). It frees files for the joint tests' main run. **First the read-only LIST on its own
-GO, then its counts in a small PR, then the DELETE on its own GO.** The list has run and its counts are in; the delete waits for its GO.
+GO, then its counts in a small PR, then the DELETE on its own GO.** **Done:** the list ran on 26 December, and so did the delete, once (`receipts/delete-20261226T035557Z`): exit code 0, `PRECHECK OK` and `REMOVED`. Nothing here is started again.
 
 | | |
 |---|---|
