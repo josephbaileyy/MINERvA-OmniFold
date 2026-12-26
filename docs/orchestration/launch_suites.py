@@ -194,6 +194,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-26, limitation-resolver: GENIE's two pion variations at 139.57 MeV (price approved by the director)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch":
+        "The two pion variations of GENIE (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
