@@ -1,0 +1,56 @@
+local start 2026-12-26T13:12:09Z token=ACK-COV2D-STATUS-20261226T131200Z ids=63935476,63944357,63944360,63944547 qos=8
+status host=login13 utc=2026-12-26T13:12:12Z ids=63935476,63944357,63944360,63944547 qos=8
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63935476_0|ll5d139_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-26T01:49:45|2026-12-26T03:23:29|2026-12-26T03:43:05|00:19:36|00:45:00|Dependency
+63935476_1|ll5d139_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-26T01:49:45|2026-12-26T03:23:29|2026-12-26T03:43:02|00:19:33|00:45:00|Dependency
+63935476_2|ll5d139_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-26T01:49:45|2026-12-26T03:33:02|2026-12-26T03:51:16|00:18:14|00:45:00|Dependency
+63935476_3|ll5d139_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-26T01:49:45|2026-12-26T03:34:13|2026-12-26T03:52:42|00:18:29|00:45:00|Dependency
+63935476_4|ll5d139_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-26T01:49:45|2026-12-26T04:13:35|2026-12-26T04:31:02|00:17:27|00:45:00|Dependency
+63935476_5|ll5d139_main|gpu_ss11|gpu_regular|COMPLETED|0:0|2026-12-26T01:49:45|2026-12-26T04:13:35|2026-12-26T04:30:49|00:17:14|00:45:00|Dependency
+63935476_6|ll5d139_main|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-26T01:49:45|2026-12-26T04:53:32|Unknown|00:18:40|00:45:00|Dependency
+63935476_7|ll5d139_main|gpu_ss11|gpu_regular|RUNNING|0:0|2026-12-26T01:49:45|2026-12-26T04:54:34|Unknown|00:17:38|00:45:00|Dependency
+63935476_[10-264%64]|ll5d139_main|gpu_ss11|gpu_regular|PENDING|0:0|2026-12-26T01:49:45|Unknown|Unknown|00:00:00|00:45:00|Dependency
+63944357|enspilotfsr_main|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-26T04:54:35|2026-12-26T04:55:40|2026-12-26T05:11:54|00:16:14|00:30:00|JobHeldUser
+63944360|enspilotfsr_repeat|gpu_ss11|gpu_debug|PENDING|0:0|2026-12-26T04:54:39|Unknown|Unknown|00:00:00|00:30:00|None
+63944547|enscopy_cluster|cron|xfer|COMPLETED|0:0|2026-12-26T05:04:19|2026-12-26T05:04:26|2026-12-26T05:04:48|00:00:22|01:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+63944360|enspilotfsr_repeat|gpu_ss11|gpu_debug|PENDING|Dependency|N/A|0:00|30:00
+63935476_[8-264]|ll5d139_main|gpu_ss11|gpu_regular|PENDING|None|2026-12-26T05:12:12|0:00|45:00
+63935476_7|ll5d139_main|gpu_ss11|gpu_regular|RUNNING|None|2026-12-26T04:54:34|17:38|45:00
+63935476_6|ll5d139_main|gpu_ss11|gpu_regular|RUNNING|None|2026-12-26T04:53:32|18:40|45:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+63935476_[8-264]|ll5d139_main|PENDING|None|2026-12-26T05:12:13
+63944360|enspilotfsr_repeat|PENDING|Dependency|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.25TiB |    20.00TiB |          91.3% |      9.10M |      10.00M |          91.0% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== look
+look-file regular file 4841248446 atime=2026-12-12 05:20:48.000000000 +0000 mtime=2026-10-20 18:21:47.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root
+look-file regular file 4841306646 atime=2026-12-12 04:46:21.000000000 +0000 mtime=2026-10-20 18:22:10.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root
+look-file regular file 4841200503 atime=2026-12-12 05:08:52.000000000 +0000 mtime=2026-10-20 18:21:02.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root
+look-file regular file 4841357201 atime=2026-12-12 05:14:52.000000000 +0000 mtime=2026-10-20 18:21:23.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root
+look-file regular file 4841258485 atime=2026-12-12 05:26:49.000000000 +0000 mtime=2026-10-20 18:22:32.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root
+look-file regular file 4841297915 atime=2026-12-12 05:32:46.000000000 +0000 mtime=2026-10-20 18:22:53.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root
+look-file regular file 4841244620 atime=2026-12-12 04:56:51.000000000 +0000 mtime=2026-10-20 18:20:19.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root
+look-file regular file 4841310559 atime=2026-12-12 05:02:50.000000000 +0000 mtime=2026-10-20 18:20:42.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root
+look-file regular file 4841265824 atime=2026-12-12 05:38:45.000000000 +0000 mtime=2026-10-20 18:23:16.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root
+look-file regular file 4841291202 atime=2026-12-12 05:44:43.000000000 +0000 mtime=2026-10-20 18:23:37.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root
+look-file regular file 4841279899 atime=2026-12-12 22:26:03.000000000 +0000 mtime=2026-10-20 18:20:02.000000000 +0000 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root
+look-file regular file 2489987585 atime=2026-12-12 22:23:48.000000000 +0000 mtime=2026-10-30 08:36:13.000000000 +0000 /pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root
+look-file regular file 1500873366 atime=2026-12-12 22:24:05.000000000 +0000 mtime=2026-10-30 08:36:12.000000000 +0000 /pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root
+look-file regular file 850424490 atime=2026-12-12 22:24:49.000000000 +0000 mtime=2026-10-30 08:36:11.000000000 +0000 /pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root
+look home-links 0 find-rc 0
+== rc 0
+== end
+connect rc 0; local end 2026-12-26T13:12:38Z
