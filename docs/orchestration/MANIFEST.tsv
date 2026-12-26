@@ -51028,10 +51028,10 @@ docs/orchestration/state/v2-20261130/step1-range-20261224/test_step1.py	tracked	
 docs/orchestration/state/v2-20261130/step1-range-20261224/test_window.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/step1-range-20261224/window.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/RECORD.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
-docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139-AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139-CLARIFICATION-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/TRUE-WEIGHTS-139.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/readout-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/true-weights-139-20261225/readout-20261226/TRUE-WEIGHTS-139-AMENDMENT-1.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/readout-20261226/readout.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/readout-20261226/readout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/true-weights-139-20261225/readout-20261226/recalc-reco.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

@@ -1,6 +1,6 @@
 # The unfolding with true weights, 139.57 MeV: readout
 
-**PRELIMINARY,** until version 2 is released. By the rules of `../TRUE-WEIGHTS-139.md` (`8a0cdad3…`) with clarification 1 (`3b9d7bf8…`) and amendment 1 (`695a7718…`). What the note must say for each outcome is in `../../closure139-20261222/OUTCOMES-CONTENT.md` (`d9af5968…`), bound before this result was opened.
+**PRELIMINARY,** until version 2 is released. By the rules of `../TRUE-WEIGHTS-139.md` (`8a0cdad3…`) with clarification 1 (`3b9d7bf8…`) and amendment 1 (`TRUE-WEIGHTS-139-AMENDMENT-1.md` in this folder, `695a7718…`). The amendment was bound after the weights were made and concerns only the reading. So it lies here, and not beside the rules that the program names. What the note must say for each outcome is in `../../closure139-20261222/OUTCOMES-CONTENT.md` (`d9af5968…`), bound before this result was opened.
 
 `readout.txt` and `readout.json.txt` are the program's output, unchanged. The second is its `readout.json` under another name, so that the paths and sums in this finished record aren't taken for a live binding:
 
