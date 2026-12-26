@@ -6453,6 +6453,7 @@ V2_PINS = {
     "tilt139": ("v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json", "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
     "gen139": ("v2-20261130/closure139-20261222/generators-result-20261225/result.json", "36c51e5fa0ac2c8e4cc28a49d19c861c03056940ce71fe6d09462eb460e97a22"),
     "gibuu-range": ("v2-20261130/gibuu-range-20261225/gibuu-range.json", "21b821cd37fcf98a233055c7ffa38c24241e0063e748dac70f3cecf602810fa7"),
+    "ibu-w139": ("ibu-limits-bc-20261224/b139.json.txt", "e5395e01b1250431b7f7accabc85f165191c7ec8a16e67cc69406db796adc81d"),
     "iter-check": ("iterations-20261224/iter-check-1.json.txt", "d7e508d50440f955c1a4131c79145a0be60997849479932a58c8d6ad760d4684"),
     "fold-ref7": ("fold-ibu-20261224/d-1.json", "57e1e597ebfe9fbaee3534f798d2c718a78fb4d0324ae3809776c05c45c66e32"),
     "fold-hadron": ("fold-hadronic-20261223/read-1.json", "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4"),
@@ -7730,6 +7731,20 @@ def _iterations() -> bool:
     return True
 
 
+def _ibu_w139() -> bool:
+    """The W feature at 139.57 MeV with a finely binned 5D IBU, five iterations: the peak bin is 4.2% low and its seven cells 1.9% to 15.5%, all low.
+    The percentages are formed again from the ratios; the test is OmniFold's own (its peak bin and lowest cell are the record's of seed 42)."""
+    d, fits = v2rec("ibu-w139"), _winj()
+    r = d["results"]["5"]
+    pct = r["percent"]
+    cells = [100 * (x[1] - 1) for x in r["cells"]]
+    same = (fits is not None and abs(d["omnifold_as_recorded"]["W_peak_bin"] - 100 * (fits[0]["unfolded_over_reference_W"][1] - 1)) < 1e-6
+            and abs(d["untrained"]["feature"] - fits[0]["injected"]) < 1e-6)
+    return (d["pass"] is True and d["wrong"] == [] and d["what"] == "b139" and d["printed_iterations"] == 5 and d["untrained"]["feature_bins"] == [1] and same
+            and len(cells) == 7 and max(abs(a - b) for a, b in zip(cells, pct["cells"])) < 1e-9 and abs(100 * (r["W"][1] - 1) - pct["W_peak_bin"]) < 1e-9
+            and max(cells) < 0 and (f"{-pct['W_peak_bin']:.1f}", f"{-max(cells):.1f}", f"{-min(cells):.1f}") == ("4.2", "1.9", "15.5"))
+
+
 def _iter_check() -> bool:
     """Science's table, root mean square bias of the sixteen cells: from five to twenty iterations it falls by 22% for the two truths that change
     only E_avail (gibuu, w1), does not fall for w3 (pT, p_parallel, E_avail), and falls by 4 to 7% for GiBUU in all five observables (five splits)."""
@@ -8315,6 +8330,9 @@ FOLD_CLAIMS = (
      "With the prior as the truth, which we tested twice, the largest $|z|$ is 0.01 or less in each test and under either covariance. The $q_3$ tilt gives $\\chi^2=57.0$, $p=1.7\\times10^{-6}$ and a largest $|z|$ of 1.57 under the uninflated covariance, "
      "and $\\chi^2=22.9$, $p=0.12$ and 1.50 under the reported one.", lambda: _tilt139() and _gen139()),
     ("GEN-4 records: the four generators at 139.57 MeV (the same file)", "records_noteapp_supplementary.tex", "The GiBUU hybrid is flagged under both. With GiBUU left out of the model-spread term, it gives $\\chi^2=231.1$, $p=3.9\\times10^{-40}$ under the uninflated covariance and $\\chi^2=109.2$, $p=6.2\\times10^{-16}$ under the reported one, with $|z|>\\fvval{trig-z}$ in R02 (4.22, 3.91) and R06 (4.47, 3.84). NuWro and GENIE with and without MEC stay within the criteria under both. The closest is NuWro, with $p=0.024$ and a largest $|z|$ of 1.27 (R07) under the uninflated covariance.", _gen139),
+    ("IBUW-1 Sec. 4.3: a finely binned 5D IBU in the same W test, 4.2% low in the bin, 1.9% to 15.5% in its cells (b139.json.txt e5395e01)", "sec4_closure.tex",
+     "We set no limit for them. A 5D binned IBU with fine bins leaves the $W$ spectrum $4.2\\%$ low in that bin and these cells $1.9\\%$ to $15.5\\%$ low. The 5D binned IBU that we compare with the sixteen cells (Sec.~\\ref{sec:fived16-ibu}) has only two bins in $W$ and cannot resolve this feature.", _ibu_w139),
+    ("IBUW-2 Sec. 6: with that IBU the cells are low too (the same file)", "sec6_conclusions.tex", "and no limit was set for them. A 5D binned IBU with fine bins leaves them low too.", _ibu_w139),
     ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
     ("E3b Sec. 4.1: 40 pseudo-experiments, and every cell within one hundredth of its reported uncertainty (prior-tilt's result.json)", "sec4_closure.tex",
@@ -9860,6 +9878,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("GEN-4", "records_noteapp_supplementary.tex", "$p=0.024$ and a largest", "$p=0.24$ and a largest"),
             ("TILT-6", "records_noteapp_supplementary.tex", "the largest $|z|$ is 0.008 (R01)", "the largest $|z|$ is 0.08 (R01)"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
+            ("IBUW-1", S4, "$1.9\\%$ to $15.5\\%$ low", "$1.9\\%$ to $11.2\\%$ low"), ("IBUW-1", S4, "has only two bins in $W$ and cannot", "has only two bins in $W$ but can"),
+            ("IBUW-2", "sec6_conclusions.tex", "with fine bins leaves them low too", "with fine bins recovers them"),
             ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"), ("FOLD-34", S5, "but this rise is about as large as its uncertainty", "but this rise is smaller than its uncertainty"),
@@ -9958,6 +9978,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
                                                                 for x in d["table"]["B0/q3/s991000"]["per_k"]]}}}, "fifty iterations remove a fifth of the bias at the tilt"),
             ("GIBUU-1", "gibuu-range", lambda d: {**d, "ratio above 10 GeV/c": 0.46}, "46% above 10 GeV/c"),
             ("GIBUU-1", "gibuu-range", lambda d: {**d, "ratio below 10 GeV/c": 0.41}, "as low below 10 GeV/c"),
+            ("IBUW-1", "ibu-w139", lambda d: {**d, "pass": False}, "a control of the IBU run failed"),
+            ("IBUW-2", "ibu-w139", lambda d: {**d, "results": {**d["results"], "5": d["results"]["10"]}}, "ten iterations instead of five"),
             ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "gibuu": {**d["I2's runs"]["gibuu"], "rms b, 40": 0.02}}}, "44% is gone at 40 iterations"),
             ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "w3": {**d["I2's runs"]["w3"], "rms b, 20": 0.034, "ratio 20/5": 0.034 / d["I2's runs"]["w3"]["rms b, 5"]}}}, "the third truth improves too"),
             ("ITER-3", "iter-check", lambda d: {**d, "the record": {k: x for k, x in d["the record"].items() if k != "B0/A7_gibuu/s994001"}}, "one split of GiBUU is missing"),

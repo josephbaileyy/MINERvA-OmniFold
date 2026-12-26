@@ -47,7 +47,8 @@ We next test how well the unfolding recovers a feature that we add to the simula
 
 The spectra are recovered. The residuals are $1.84\%$ for available energy in 3D and at most $1.1\%$ for momentum transfer in 4D. For both, we set no limit in advance. For $W$ in 5D, tested at \SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to 0.180, and the same test at \SI{135}{MeV} gave 0.180. In the peak bin, $W$ from 1.1 to $1.4~\mathrm{GeV}$, the injection raised the spectrum by $23\%$. The unfolded spectrum stays $4.1\%$ below the truth there, with $4.6\%$ allowed, and the bins on either side are $3.1\%$ and $2.6\%$ too high.
 
-Single joint cells can be further off. In the same $W$ bin, the $(E_{\mathrm{avail}},W)$ cells stay $2.2\%$ to $9.2\%$ low, and up to $9.4\%$ with other seeds. We set no limit for them. We have not made this test with binned IBU.
+Single joint cells can be further off. In the same $W$ bin, the $(E_{\mathrm{avail}},W)$ cells stay $2.2\%$ to $9.2\%$ low, and up to $9.4\%$ with other seeds. We set no limit for them. A 5D binned IBU with fine bins leaves the $W$ spectrum $4.2\%$ low in that bin and these cells $1.9\%$ to $15.5\%$ low. The 5D binned IBU that we compare with the sixteen cells (Sec.~\ref{sec:fived16-ibu}) has only two bins in $W$ and cannot resolve this feature.
+% The IBU: state/ibu-limits-bc-20261224/b139.json.txt (e5395e01), five iterations; fine bins made for this test only (RESULT-B139.md beside it).
 
 \textbf{Detector resolution.} The unfolding is also sensitive to a wrong detector resolution, which its classifiers cannot see. We tested this with the two muon momenta alone. When we distort the reconstructed $p_T$ at fixed truth, the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\%$ for the largest one (Appendix~\ref{app:closure-checks}).
 
