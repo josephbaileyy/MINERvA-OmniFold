@@ -5,7 +5,11 @@ This package launches the fs4 T1 chain from the omni-fleet host (DIR-RULING-T1-F
 of `../fix-study-20261209/step4/t1-code/README.md` ("The sbatch lines the chain plan must carry"). Every digest in the
 scripts is computed by `make_t1_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
-**Now: the rest of the chain (T1-EXIT-1224, 2026-12-24).** The rerun's prep and run_0 finished. run_1 (job 63796800) failed because
+**Now: the second readout (T1-READOUT-1227).** All rows are computed. The first readout (job 63818826) stopped at its list check, which #2926
+repairs. `FORM-READOUT.md` has the four steps: a new deploy, `aside-readout`, `submit-readout` and `fetch readout`. The readout now runs with one
+thread, and `nd-unfolding/fs4t1_tie_check.py` repeats its two exact comparisons on the login node first.
+
+**Before it: the rest of the chain (T1-EXIT-1224, 2026-12-24).** The rerun's prep and run_0 finished. run_1 (job 63796800) failed because
 ROOT crashed in an exit routine of one row that was already done (KNOWN_ISSUES 176). Three things follow, each with its own signed
 line; `FORM-REST.md` has them in order:
 

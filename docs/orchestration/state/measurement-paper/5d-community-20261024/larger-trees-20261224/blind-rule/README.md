@@ -7,14 +7,15 @@ The rule says when a new unfolding method may replace today's. A reader who knew
 | `blind-question.md`, `blind-answer.md` | the first question, and the rule itself |
 | `blind-question-2.md`, `blind-answer-2.md` | three open points, and the same reader's answers |
 | `RULE-APPLICATION.md` | how both are applied. **Bound** on 24 December as it stands; its title still says "draft 3" |
+| `FINAL-TEST-TRUTHS.md` | which truths the final test uses, and what its report must say. It replaces two places in `RULE-APPLICATION.md` |
+| `KEPT-SHAPES.md` | how two of the kept shapes are defined and drawn. **Bound** on 25 December |
 
 ## Words that aren't explained in RULE-APPLICATION.md
 
 - **"The page"** is bias-plan's plan for one final estimator, written for the director. It isn't in this repository.
 - **"Step E", the final test,** takes the place of "step 4" in `../DECLARATION.md`. There, a method that passed step 1 would have been tested alone at the held-back truths. Now only the finished combination of main loop and stable part is tested, once. So the held-back shapes stay unused until then. Step 1 itself is unchanged.
-- **"The six kept truths"** are truths that nobody has used to choose a method; the two held-back shapes are among them. All six are named in the final test's own form, before its first run.
-- **"The reserve truth"** replaces a kept truth that isn't free in time. The same form names it.
-- **D1 to D4** are step 1's development truths. **K1 to K6** in the list of starts stand for the six kept truths.
+- **"The six kept truths"** and **"the reserve truth"** were the plan of 24 December. `FINAL-TEST-TRUTHS.md` replaces it: four kept shapes count, and two complete models used earlier are a guard.
+- **D1 to D4** are step 1's development truths. **K1 to K6** in the list of starts stand for the final test's six truths; `KEPT-SHAPES.md` says which is which.
 
 ## The random starts
 

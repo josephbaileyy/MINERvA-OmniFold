@@ -1,0 +1,9 @@
+cov2d window token ACK-COV2D-FS4C3-20261210T114157Z
+Submitted batch job 62955291
+sbatch_rc=0
+JobId=62955291
+JobName=fs4_t0_smoke
+QOS=debug
+TimeLimit=00:30:00
+NumNodes=1-1
+62955291|fs4_t0_smoke|PENDING|Priority|N/A|debug|30:00|1

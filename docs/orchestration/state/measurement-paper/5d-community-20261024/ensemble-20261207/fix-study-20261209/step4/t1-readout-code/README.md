@@ -60,6 +60,40 @@ input changes. `fs4t1_manifest.py` is unchanged.
 Receipts: `receipts-roots-20261223/`. The table above this section and the receipts beside this file are those of
 993c33fd. No T1 declaration or erratum names the readout's sha256.
 
+## Changed on 2026-12-24: the 20 fallback rows
+
+**The fault.** The readout job 63818826 stopped at the manifest, before any gate was computed. `members.json` maps every
+row of the queue, 222. The main list leaves out the 20 fallback rows (step (iii)'s jitters 1-20), so it has 202. The
+manifest refused every task without a product line, so no main readout could pass it. The fixture built `members.json`
+from the list itself, so no test had seen lists of the real form.
+
+**The fix** (the director's ruling of 2026-12-24). The main list must leave out exactly the 20 fallback rows, compared by
+name (`FALLBACK_TASKS`). Any other unlisted task still refuses, and so does a missing one of the 20. The fallback list
+must leave out none. No criterion, statistic or input changes, and `fs4t1_readout.py` is unchanged.
+
+**The tests that would have caught it:**
+- `tests/test_fs4t1_whole_readout.py` takes the readout's three commands from `sbatch_fs4_t1.sh` and runs them in the
+  job's order, from the list to the report, for the main and the fallback set.
+  - Real: the queue's files (held to `fs4_t1_queue.sha256`), the run's `members.json`, the grid, the 153 functionals, the 16
+    cells, the pinned files and the staged roots.
+  - Made up: every product, sidecar, edges set and sigma replica, T0's two files, and the committed sums and the sigma
+    receipt that must name them. So its verdict says nothing about C1.
+  - Without the 20 names it stops as the job did, with the same refusal.
+- The fixture of `tests/test_fs4t1_readout.py` now has `members.json` in its real form, with two tests of the new rule.
+
+| file | sha256 | what |
+|---|---|---|
+| `nd-unfolding/fs4t1_manifest.py` | `3bfbfd9c260059e97387092f1eb7b6718659db88a31ddfb903c0a65b9d73cbfb` | the check |
+| `nd-unfolding/fs4t1_readout.py` | `53dfc3cf4c5930edc9f2a11bd1e6c3d050d1b6510e6187602b556371009a732b` | unchanged |
+| `nd-unfolding/tests/test_fs4t1_whole_readout.py` | `b89caa96e039e1a8ac1fc2af7de0f4c34fbc697b33ab2a6d1740e6203a4007c1` | new, 5 tests |
+| `nd-unfolding/tests/test_fs4t1_readout.py` | `d2036aac9c66b325e730bebe06d7a94715ec22a0e13b980f03080dd31009c0d4` | 101 tests |
+| `nd-unfolding/tests/fs4t1_readout_mutation.py` | `4d34137a367d2bb5967ab958df703a7291132a333b075d88587061fe50708491` | 149 mutants, all killed |
+
+Receipts: `receipts-fallback-20261224/`.
+
+**Not shown here:** the readout compares two results bit for bit with numbers computed earlier at NERSC, the sigma receipt and
+T0's printed closures. Both are made up in these tests, by the same process that reads them.
+
 ## The two calls
 
 The runner calls them last, from the deploy root, after T0's full manifest and T0's readout exist. There is no other

@@ -1,0 +1,308 @@
+--- rev10/connect_cleanup.sh
++++ fs4/connect_cleanup.sh
+@@ -1,14 +1,14 @@
+ #!/bin/bash
+-# The deploy cleanup launcher (deploy-cleanup-20261220; DIR-RULING-PSCRATCH-INODES-1220 (2)): ONE attached connect to
++# The deploy cleanup launcher (deploy-cleanup-fs4-20261225, from deploy-cleanup-20261220's rev 10): ONE attached connect to
+ # saul per call. A copy of arrays-a's connect_arrays_a.sh whose gates and snapshot are carried unchanged; step has one
+ # change (rev 5, D10: if s-rc.txt cannot be written it returns ssh's rc, or 8 if that was 0). Besides that only
+ # the modes, the scripts sent and their pins, the OUT root and the blinding scan differ (the committed
+-# connect-vs-arrays-a.diff is the whole difference).
++# connect-vs-arrays-a.diff there is the whole difference; from rev 10 only these comments and the two pins differ).
+ #   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> list   [--check-only]
+ #   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> delete [--check-only]
+ # list sends list_deploy.sh (read-only, count-only) and delete sends delete_deploy.sh, each as
+ # `env -i PATH=/usr/bin:/bin HOME=/tmp timeout ... bash --noprofile --norc -s <mode>` on a login node: no sbatch, no
+-# hsi, no CFS; every NERSC path either script names is one of three PW literals plus "/deploy". Each script goes on
++# hsi, no CFS; the only NERSC path either script lists or deletes is one literal, T0's clone. Each script goes on
+ # stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config
+ # file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode, inside cov2d's held window.
+ # BLINDING: the snapshot sent is scanned for a ".tape" path component; a hit or a scan that cannot run refuses (exit 6).
+@@ -100,8 +100,8 @@
+ # <<< fleet portability
+ SL=$HERE/list_deploy.sh
+ SF=$HERE/delete_deploy.sh
+-SL_SHA=ec13bd78caab817b66f84fe95fa414cb897f71b14fafe081ef88ad38a8fcb7e4
+-SF_SHA=ca8b6f1aea5c34a977d841ab2de0f2f8daabe92a702ba1a1117e965e79e25ea7
++SL_SHA=7ced0c29f751c56492235170b5724644821a61b7ff44086ecc1fde0dd3aaa3f2
++SF_SHA=1b9f542a6c2af8edfb0ec3cf6000d581b193aae7a0fb4d4c665d97f61fff6cfb
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+ PS=/pscratch/sd/j/josephrb
+ case "$MODE" in
+--- rev10/delete_deploy.sh
++++ fs4/delete_deploy.sh
+@@ -1,31 +1,24 @@
+ #!/bin/bash
+-# DIR-RULING-PSCRATCH-INODES-1220 (2): delete ONLY <PW>/deploy/wrapper and the producer worktrees under <PW>/deploy, in
+-# the pinned PWs. Rev 10 (the director, 2026-12-23): SIX PWs: the debugs of set A's batch 4 (job 63704021) and of periods139r (job
+-# 63709713), each the wrapper clone plus ONE producer worktree, and eav139's four verify dirs in the runs of periods139r and set A's
+-# batches 2, 3 and 4 (jobs 63717154, 63711736, 63713668, 63719515; the wrapper clone only). A "PW" below may be such a verify dir. The
+-# production deploy of each of those runs stays and is no row. The periods139 verify copy lies inside a KEEP PW and is no row.
++# The director, 2026-12-25 (plan line 54): delete ONE finished code copy, T0's clone at c235a9d1. The folder itself is the clone, so
++# all of it goes. Made from deploy-cleanup-20261220's rev 10 (vs-rev10.diff is the whole difference).
++# NOT this one: the same name without "-deploy" holds T0's results. It is on KEEP below.
+ # Sent by connect_cleanup.sh as `bash --noprofile --norc -s delete` under `env -i`.
+-# Everything is pinned below as literals: the PWs, each wrapper's deploy M, and each PW's exact deploy children.
+-# PRECHECK, all pinned PWs, before ANY removal (one failure: STOP, nothing removed):
+-#   PW and PW/deploy are real dirs (no link); the sorted children of PW/deploy are EXACTLY the pinned names;
+-#   wrapper is a dir with a .git DIR and HEAD == the pinned M; each producer-<c> is a dir whose .git is a FILE
+-#   naming "gitdir: <PW>/deploy/wrapper/.git/worktrees/..." and whose HEAD == c; and each child's files, dirs
+-#   (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
+-#   pinned below from the committed listing (DIRECTOR S1, 2026-12-20). Rev 10: PENDING until its own LIST, which runs on the
+-#   day of the DELETE; rev 9's five rows came from receipts/list-20261222T201128Z (575c9607...); rev 8's four rows came from receipts/list-20261222T160250Z (9bfc65fa...); rev 7's six rows came from receipts/list-20261222T151416Z (fe496261...); rev 4's four rows came from receipts/list-20261221T230754Z,
+-#   rev 2's row came from receipts/list-20261221T122848Z (505e0aad...), rev 1's from receipts/list-20261220T113914Z.
+-#   LOCKED (since rev 9; rev 8's delete stopped half-way at a copy another run had write-locked): PW/deploy itself and every directory
+-#   under each pinned child must be ours and u=rwx, because rm needs both in every directory it empties; any other
+-#   count, or a count that cannot be made, STOPs here, with nothing removed.
+-# KEEP (rev 4; U139-WEIGHTS-KEEP-1221, CENSUS-KEEP-ROUTE): the production and central PWs below hold per-event columns
+-#   and are never a deletion target. keep_guard STOPs, for every ROWS PW and its deploy BEFORE the COUNTS check and the
+-#   precheck, and again for each removal target just before its rm, if the path is not absolute and canonical, is or
++# Everything is pinned below as literals: the clone, its commit M, and its counts.
++# PRECHECK before the removal (one failure: STOP, nothing removed):
++#   the clone is a real dir (no link) with a .git DIR and HEAD == the pinned M;
++#   LOCKED: every directory in it, itself too, is ours and u=rwx, because rm needs both in every directory it empties;
++#   its files, dirs (find -xdev) and DIRTY (git status --porcelain --ignored --untracked-files=all | wc -l) are EXACTLY the COUNTS
++#   pinned below from the committed listing; PENDING until that LIST has run and the director has read it;
++#   OTHER: besides the commit's files, .git and Python cache files (__pycache__/*.pyc) it holds NOTHING, whatever the list said;
++#   no commit or stash in it that its remote doesn't hold, and no other folder that is a worktree of it.
++#   A count that cannot be made STOPs too.
++# KEEP (rev 4; U139-WEIGHTS-KEEP-1221, CENSUS-KEEP-ROUTE; here also T0's results): the folders below are never a
++#   deletion target. keep_guard STOPs, for the clone BEFORE the COUNTS check and the
++#   precheck, and again just before its rm, if the path is not absolute and canonical, is or
+ #   lies inside a KEEP path, contains one, or resolves (realpath -e) to one or into one. Rev 5 (the outside review of
+ #   #2519): also if a KEEP path resolves to a place inside it (D2), and if any of these paths cannot be resolved for a
+ #   reason other than being absent (D4: a dangling link, a link loop, a permission or I/O error).
+-# Then, per pinned row, producers first and the wrapper last: rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}".
+-# Then per PW: REMAINING <n> (ls -A PW/deploy | wc -l; not 0 STOPs, rev 5 D11; PW/deploy itself stays). Nothing else under PW
+-# is touched (each PW's debug/, first/, main/, repeat/, logs/, tables/ and the rest stay).
++# Then: rm -rf --one-file-system -- "${DD:?}", and a STOP if the clone still exists. Nothing beside it is touched.
+ set -u -o pipefail
+ [ "$#" -eq 1 ] && [ "$1" = delete ] || { echo "STOP usage: delete"; exit 2; }
+ export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
+@@ -35,7 +28,8 @@
+ /pscratch/sd/j/josephrb/ensemble-arraysa-seeds-20261219T135543Z
+ /pscratch/sd/j/josephrb/ensemble-arraysa-seeds139-20261219T223544Z
+ /pscratch/sd/j/josephrb/ensemble-arraysa-laterals139-20261218T142603Z
+-/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z'
++/pscratch/sd/j/josephrb/ensemble-arraysa-periods139-20261219T061733Z
++/pscratch/sd/j/josephrb/fs4-20261210b'
+ resolve() {   # resolve <path>: its real path; nothing, rc 0, if it is absent; rc 1 if it cannot be resolved
+   local r
+   if r=$(realpath -e -- "$1" 2>&1); then printf '%s\n' "$r"; return 0; fi
+@@ -59,16 +53,11 @@
+   done <<< "$KEEP"
+ }
+ echo "host=$(hostname) start=$(date -u +%FT%TZ)"
+-# PW | deploy M of its wrapper | the producer commits of its worktrees (space-separated)
+-ROWS='/pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T192624Z|0cd78f529830eef1c187196006a269a946235f1f|1a08792570e688c0ff428a5d0c57848559b49531
+-/pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139r-20261222T210400Z|0cd78f529830eef1c187196006a269a946235f1f|a4fde1d9cae498d39161dd0478de95258db36c69
+-/pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z|40c151662733d3b0faab4bcc173e641729fbad3a|
+-/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|
+-/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|
+-/pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z|7cf32968b4f2b1d76a51ebed11fb2db843981ea3|'
+-# <PW>/deploy/<name> | files | dirs | dirty, one row per child, from the committed listing's COUNT and DIRTY lines
+-COUNTS='PENDING'
+-measure() {   # measure <child dir>: "<files> <dirs> <dirty>"
++# the clone | its commit M
++ROWS='/pscratch/sd/j/josephrb/fs4-20261210b-deploy|c235a9d139955c2219603e7d44bb41c2f09b901a'
++# the clone | files | dirs | dirty, from the committed listing's COUNT and DIRTY lines
++COUNTS='/pscratch/sd/j/josephrb/fs4-20261210b-deploy|51565|5811|24'
++measure() {   # measure <clone>: "<files> <dirs> <dirty>"
+   local f d k
+   f=$(find "$1" -xdev ! -type d | wc -l) && d=$(find "$1" -xdev -type d | wc -l) \
+     && k=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" status --porcelain --ignored --untracked-files=all | wc -l) || return 1
+@@ -77,52 +66,45 @@
+ locked() {    # locked <dir> [find options]: how many of its directories are not ours or not open to us (u=rwx)
+   find "$1" -xdev "${@:2}" -type d ! \( -user "$(id -u)" -perm -u=rwx \) | wc -l
+ }
+-pinned() {    # pinned <child dir>: its ONE COUNTS row as "<files> <dirs> <dirty>" (rc 1 if none or several)
++others() {    # others <clone>: a line for every path that is neither the commit's, git's own (.git) nor a Python cache file. What
++              # git status names; and after "-- " what it doesn't: empty directories, and what is no file, directory or link
++  local s h
++  s=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" status --porcelain --no-renames --ignored --untracked-files=all) \
++    && h=$(find "$1" -xdev -path "$1/.git" -prune -o \( -type d -empty -o ! -type f ! -type d ! -type l \) -printf '%P\n') || return 1
++  awk 'NF && !/^([?][?]|!!) ([^"]*\/)?__pycache__\/[^\/"]+[.]pyc$/' <<< "$s" && awk 'NF {print "-- " $0}' <<< "$h"
++}
++unpushed() {  # unpushed <clone>: commits made or stashed in it that no branch or tag of its remote holds
++  git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" rev-list --count --branches --reflog HEAD --not --remotes --tags
++}
++pinned() {    # pinned <clone>: its ONE COUNTS row as "<files> <dirs> <dirty>" (rc 1 if none or several)
+   awk -F'|' -v p="$1" '$1 == p {n++; r = $2 " " $3 " " $4} END {if (n == 1) print r; else exit 1}' <<< "$COUNTS"
+ }
+ head_of() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" rev-parse HEAD 2>/dev/null; }
+ # --- KEEP, before anything else
+-while IFS='|' read -r PW M PRODS; do keep_guard "$PW"; keep_guard "$PW/deploy"; done <<< "$ROWS"
+-# --- precheck (all PWs; no removal yet)
++while IFS='|' read -r DD M; do keep_guard "$DD"; done <<< "$ROWS"
++# --- precheck (no removal yet)
+ [ "$COUNTS" != PENDING ] || stop "the listing's counts are not pinned yet (COUNTS is PENDING)"
+-while IFS='|' read -r PW M PRODS; do
+-  DD=$PW/deploy
+-  [ ! -L "$PW" ] && [ -d "$PW" ] && [ ! -L "$DD" ] && [ -d "$DD" ] || stop "$DD is missing or a link"
+-  want=$( { echo wrapper; for c in $PRODS; do echo "producer-$c"; done; } | sort | tr '\n' ' ')
+-  have=$(find "$DD" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | tr '\n' ' ') || stop "cannot list $DD"
+-  [ "$have" = "$want" ] || stop "$DD holds [$have], not exactly [$want]"
+-  l=$(locked "$DD" -maxdepth 0) || stop "$DD cannot be checked for write permission"
+-  [ "$l" = 0 ] || stop "$DD is LOCKED: it is not ours or not writable"
+-  W=$DD/wrapper
+-  [ ! -L "$W" ] && [ -d "$W" ] && [ ! -L "$W/.git" ] && [ -d "$W/.git" ] || stop "$W is not a clone (a dir with a .git dir)"
+-  [ "$(head_of "$W")" = "$M" ] || stop "$W HEAD is not $M"
+-  for c in $PRODS; do
+-    P=$DD/producer-$c
+-    [ ! -L "$P" ] && [ -d "$P" ] && [ ! -L "$P/.git" ] && [ -f "$P/.git" ] || stop "$P is not a worktree (a dir with a .git file)"
+-    g=$(head -c 4096 "$P/.git" | head -n 1)
+-    [[ $g == "gitdir: $W/.git/worktrees/"* ]] || stop "$P/.git does not name a worktree of $W"
+-    [ "$(head_of "$P")" = "$c" ] || stop "$P HEAD is not $c"
+-  done
+-  for NAME in wrapper $(for c in $PRODS; do echo "producer-$c"; done); do
+-    X=$DD/$NAME
+-    l=$(locked "$X") || stop "$X cannot be checked for write permission"
+-    [ "$l" = 0 ] || stop "$X is LOCKED: $l of its directories are not ours or not writable"
+-    want_c=$(pinned "$X") || stop "$X has no single COUNTS row"
+-    have_c=$(measure "$X") || stop "cannot measure $X"
+-    [ "$have_c" = "$want_c" ] || stop "$X files/dirs/dirty are [$have_c], not the listed [$want_c]"
+-  done
+-  echo "PRECHECK OK $DD [$want]"
++while IFS='|' read -r DD M; do
++  [ ! -L "$DD" ] && [ -d "$DD" ] || stop "$DD is missing or a link"
++  [ ! -L "$DD/.git" ] && [ -d "$DD/.git" ] || stop "$DD is not a clone (a dir with a .git dir)"
++  [ "$(head_of "$DD")" = "$M" ] || stop "$DD HEAD is not $M"
++  l=$(locked "$DD") || stop "$DD cannot be checked for write permission"
++  [ "$l" = 0 ] || stop "$DD is LOCKED: $l of its directories are not ours or not writable"
++  want_c=$(pinned "$DD") || stop "$DD has no single COUNTS row"
++  have_c=$(measure "$DD") || stop "cannot measure $DD"
++  [ "$have_c" = "$want_c" ] || stop "$DD files/dirs/dirty are [$have_c], not the listed [$want_c]"
++  o=$(others "$DD") || stop "$DD cannot be checked for other paths"
++  [ -z "$o" ] || stop "$DD holds $(wc -l <<< "$o") paths that are neither the commit's nor Python cache files; the first: $(head -n 1 <<< "$o")"
++  u=$(unpushed "$DD") || stop "$DD cannot be checked for commits of its own"
++  [ "$u" = 0 ] || stop "$DD holds $u commits that its remote doesn't"
++  [ ! -e "$DD/.git/worktrees" ] && [ ! -L "$DD/.git/worktrees" ] || stop "another folder is a worktree of $DD"
++  echo "PRECHECK OK $DD"
+ done <<< "$ROWS"
+-# --- removals: producers first, the wrapper last; each a pinned PW literal plus a pinned name
+-while IFS='|' read -r PW M PRODS; do
+-  for NAME in $(for c in $PRODS; do echo "producer-$c"; done) wrapper; do
+-    keep_guard "${PW:?}/deploy/${NAME:?}"
+-    rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}" || stop "rm ${PW}/deploy/${NAME} failed"
+-    [ ! -e "${PW}/deploy/${NAME}" ] && [ ! -L "${PW}/deploy/${NAME}" ] || stop "${PW}/deploy/${NAME} still exists"
+-    echo "REMOVED ${PW}/deploy/${NAME}"
+-  done
+-  n=$(ls -A "${PW:?}/deploy" | wc -l) || stop "cannot count ${PW}/deploy"
+-  echo "REMAINING $n ${PW}/deploy"
+-  [ "$n" -eq 0 ] || stop "$n children remain under ${PW}/deploy"
++# --- removal: the pinned literal, nothing else
++while IFS='|' read -r DD M; do
++  keep_guard "${DD:?}"
++  rm -rf --one-file-system -- "${DD:?}" || stop "rm $DD failed"
++  [ ! -e "$DD" ] && [ ! -L "$DD" ] || stop "$DD still exists"
++  echo "REMOVED $DD"
+ done <<< "$ROWS"
+ echo "end=$(date -u +%FT%TZ) rc=0"
+--- rev10/list_deploy.sh
++++ fs4/list_deploy.sh
+@@ -1,62 +1,56 @@
+ #!/bin/bash
+-# DIR-RULING-PSCRATCH-INODES-1220 (2); rev 10 (the director, 2026-12-23): the READ-ONLY, count-only listing of SIX finished deploy
+-# dirs: the debugs of set A's batch 4 (job 63704021) and of periods139r (job 63709713), and eav139's four verify copies in the runs of
+-# periods139r and set A's batches 2, 3 and 4 (jobs 63717154, 63711736, 63713668, 63719515; a wrapper only). The production deploy of
+-# each of those runs is another folder, not listed. The periods139 verify copy lies inside a KEEP PW and is not listed either.
+-# Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing and prints no
+-# file's contents or names below DD's children: only counts, the wrapper's HEAD commit and, per git child, the number of
+-# status lines (computing them reads the tree; GIT_OPTIONAL_LOCKS=0 keeps it from writing the index). It
+-# touches no path outside the six literal "<PW>/deploy" dirs below.
+-#   DD <PW>/deploy
+-#   LOCKED . <n>                         DD itself: 1 if it is not ours or not open to us (u=rwx), else 0
+-#   CHILD <name> <dir|file|link|other> <dir-with-.git|file-.git|none>     every direct child of DD, sorted
+-#   COUNT <name> <files> <dirs>                                           find -xdev counts (dirs include the child)
+-#   LOCKED <name> <n>                    once per dir child, after its COUNT: its directories (itself too) that are not ours or not u=rwx
+-#   DIRTY <name> <n|nogit>               once per CHILD, after its COUNT and LOCKED: for a git dir, git status --porcelain
+-#                                        --ignored --untracked-files=all | wc -l; else nogit
+-#                                        (GIT_OPTIONAL_LOCKS=0: status takes no lock and never rewrites the index)
+-#   HEAD <sha>                                                            git -C <DD>/wrapper rev-parse HEAD
+-#   end=<UTC> rc=<0|1>                                                    rc 1: a DD missing or a link, an odd name, or an unreadable count
++# The director, 2026-12-25 (plan line 54): the READ-ONLY listing of ONE finished code copy, T0's clone at c235a9d1. The folder
++# itself is the clone. Made from deploy-cleanup-20261220's rev 10 (vs-rev10.diff is the whole difference).
++# NOT this one: the same name without "-deploy" holds T0's results and stays.
++# Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing (GIT_OPTIONAL_LOCKS=0 keeps git
++# status from writing the index) and prints no file's contents. It touches no path outside the one literal below.
++#   DD <the clone>
++#   CLONE <dir-with-.git|file-.git|none>
++#   LOCKED <n>            its directories (itself too) that are not ours or not open to us (u=rwx)
++#   COUNT <files> <dirs>  find -xdev counts of all of it (dirs include the clone itself)
++#   GITDIR <files> <dirs> of these, in .git
++#   HEAD <sha>
++#   DIRTY <n>             lines of git status --porcelain --ignored --untracked-files=all: every path that differs from the commit
++#   OTHER <n>             of these, all but Python cache files (__pycache__/*.pyc), plus what git status doesn't name (see others)
++#   OTHER-PATH <line>     once per such path, the first 2,000
++#   UNPUSHED <n>          commits made or stashed here that no branch or tag of its remote holds
++#   WORKTREES <yes|no>    whether another folder is a worktree of this clone
++#   end=<UTC> rc=<0|1>    rc 1: the clone missing or a link, or a count that cannot be made
+ set -u -o pipefail
+ [ "$#" -eq 1 ] && [ "$1" = list ] || { echo "STOP usage: list"; exit 2; }
+ export LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0
+ locked() {    # locked <dir> [find options]: how many of its directories are not ours or not open to us (u=rwx)
+   find "$1" -xdev "${@:2}" -type d ! \( -user "$(id -u)" -perm -u=rwx \) | wc -l
+ }
++others() {    # others <clone>: a line for every path that is neither the commit's, git's own (.git) nor a Python cache file. What
++              # git status names; and after "-- " what it doesn't: empty directories, and what is no file, directory or link
++  local s h
++  s=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" status --porcelain --no-renames --ignored --untracked-files=all) \
++    && h=$(find "$1" -xdev -path "$1/.git" -prune -o \( -type d -empty -o ! -type f ! -type d ! -type l \) -printf '%P\n') || return 1
++  awk 'NF && !/^([?][?]|!!) ([^"]*\/)?__pycache__\/[^\/"]+[.]pyc$/' <<< "$s" && awk 'NF {print "-- " $0}' <<< "$h"
++}
++unpushed() {  # unpushed <clone>: commits made or stashed in it that no branch or tag of its remote holds
++  git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$1" rev-list --count --branches --reflog HEAD --not --remotes --tags
++}
+ echo "host=$(hostname) start=$(date -u +%FT%TZ)"
+ rc=0
+-for PW in /pscratch/sd/j/josephrb/ensemble-debug-arraysa-setA139b2-20261222T192624Z \
+-  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139r-20261222T210400Z \
+-  /pscratch/sd/j/josephrb/ensemble-arraysa-periods139r-20261222T215543Z/verify-20261222T225441Z \
+-  /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b2-20261222T150600Z/verify-20261222T213659Z \
+-  /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b3-20261222T165400Z/verify-20261222T220632Z \
+-  /pscratch/sd/j/josephrb/ensemble-arraysa-setA139b4-20261222T200502Z/verify-20261222T233958Z; do
+-  DD=$PW/deploy
++for DD in /pscratch/sd/j/josephrb/fs4-20261210b-deploy; do
+   echo "DD $DD"
+-  if [ -L "$PW" ] || [ ! -d "$PW" ] || [ -L "$DD" ] || [ ! -d "$DD" ]; then echo "MISSING-OR-LINK $DD"; rc=1; continue; fi
+-  if k=$(locked "$DD" -maxdepth 0); then echo "LOCKED . $k"; else echo "LOCKED . unreadable"; rc=1; fi
+-  while IFS= read -r -d '' p; do
+-    n=${p##*/}
+-    if ! [[ $n =~ ^[A-Za-z0-9._-]+$ ]]; then echo "CHILD-ODDNAME (not printed)"; rc=1; continue; fi
+-    if [ -L "$p" ]; then t=link; elif [ -d "$p" ]; then t=dir; elif [ -f "$p" ]; then t=file; else t=other; fi
+-    if [ -L "$p/.git" ]; then g=none; elif [ -d "$p/.git" ]; then g=dir-with-.git; elif [ -f "$p/.git" ]; then g=file-.git; else g=none; fi
+-    echo "CHILD $n $t $g"
+-    if [ "$t" = dir ]; then
+-      f=$(find "$p" -xdev ! -type d | wc -l) && d=$(find "$p" -xdev -type d | wc -l) || { echo "COUNT $n unreadable"; echo "LOCKED $n unreadable"; rc=1; continue; }
+-      echo "COUNT $n $f $d"
+-      if k=$(locked "$p"); then echo "LOCKED $n $k"; else echo "LOCKED $n unreadable"; rc=1; fi
+-    fi
+-    if [ "$t" = dir ] && [ "$g" != none ]; then
+-      k=$(git -c core.hooksPath=/dev/null -C "$p" status --porcelain --ignored --untracked-files=all | wc -l) \
+-        || { echo "DIRTY $n unreadable"; rc=1; continue; }
+-      echo "DIRTY $n $k"
+-    else
+-      echo "DIRTY $n nogit"
+-    fi
+-  done < <(find "$DD" -mindepth 1 -maxdepth 1 -print0 | sort -z)
+-  if [ -d "$DD/wrapper/.git" ] && [ ! -L "$DD/wrapper" ]; then
+-    echo "HEAD $(git -c core.hooksPath=/dev/null -C "$DD/wrapper" rev-parse HEAD 2>/dev/null || echo unreadable)"
+-  fi
++  if [ -L "$DD" ] || [ ! -d "$DD" ]; then echo "MISSING-OR-LINK $DD"; rc=1; continue; fi
++  if [ -L "$DD/.git" ]; then g=none; elif [ -d "$DD/.git" ]; then g=dir-with-.git; elif [ -f "$DD/.git" ]; then g=file-.git; else g=none; fi
++  echo "CLONE $g"
++  if k=$(locked "$DD"); then echo "LOCKED $k"; else echo "LOCKED unreadable"; rc=1; fi
++  if f=$(find "$DD" -xdev ! -type d | wc -l) && d=$(find "$DD" -xdev -type d | wc -l); then echo "COUNT $f $d"; else echo "COUNT unreadable"; rc=1; fi
++  [ "$g" = dir-with-.git ] || { echo "NOT-A-CLONE $DD"; rc=1; continue; }
++  if f=$(find "$DD/.git" -xdev ! -type d | wc -l) && d=$(find "$DD/.git" -xdev -type d | wc -l); then echo "GITDIR $f $d"; else echo "GITDIR unreadable"; rc=1; fi
++  if k=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$DD" rev-parse HEAD); then echo "HEAD $k"; else echo "HEAD unreadable"; rc=1; fi
++  if k=$(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$DD" status --porcelain --ignored --untracked-files=all | wc -l); then echo "DIRTY $k"; else echo "DIRTY unreadable"; rc=1; fi
++  if o=$(others "$DD"); then
++    echo "OTHER $(awk 'NF' <<< "$o" | wc -l)"
++    awk 'NF && ++n <= 2000 {print "OTHER-PATH " $0}' <<< "$o"
++  else echo "OTHER unreadable"; rc=1; fi
++  if k=$(unpushed "$DD"); then echo "UNPUSHED $k"; else echo "UNPUSHED unreadable"; rc=1; fi
++  if [ -e "$DD/.git/worktrees" ] || [ -L "$DD/.git/worktrees" ]; then echo "WORKTREES yes"; else echo "WORKTREES no"; fi
+ done
+ echo "end=$(date -u +%FT%TZ) rc=$rc"
+ exit "$rc"

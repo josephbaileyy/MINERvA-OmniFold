@@ -40,6 +40,7 @@ STAT=/usr/bin/stat
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../../..
+STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
 # --- end of the block
 # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
 # portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
@@ -108,7 +109,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f.sh
 SF=$HERE/fetch_f.sh
-SL_SHA=2ea6d8e9a0c51dbf72d2e8ab831e263eec40b997a795ebc79f9caeb3f6eafb4c
+SL_SHA=c74f6a6e78a3372a3856718cda8cb773e874f6d06323dfafffee75840c3aa453
 SF_SHA=1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -209,6 +210,7 @@ power="fleet $pp_host"
 *) echo "REFUSED: power: unsupported OS"; exit 3 ;;
 esac
 # <<< fleet power predicate
+[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE is there: no connection to NERSC"; exit 3; }
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
@@ -285,6 +287,14 @@ if [ -n "$NEED" ]; then
     esac
     out=$(/usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" "$KTABLES") || { echo "$out"; echo "REFUSED: the $k smoke's receipt"; exit 8; }
     echo "$out"
+    if [ "$k" = smoke-r ]; then   # its result, not only its clean end (the director, 2026-12-24): the pass rule, on the same receipt
+      CR=$HERE/check_reval.py
+      cr=$(shasum -a 256 "$CR") || { echo "REFUSED: cannot hash $CR"; exit 8; }
+      [ "${cr%% *}" = 201aff2c3ecce578b3e9274fd64c186189e24fbab2e0932bce56e1234bce869c ] || { echo "REFUSED: $CR is ${cr%% *}, not the pinned one"; exit 8; }
+      rel=$("$GIT" -C "$top" cat-file blob "$hc:$sprel" | awk -v m="M=$M" '$1 == "smoke-r" && $3 == m {sub(/^RECEIPT=/, "", $4); print $4}')
+      "$GIT" -C "$top" cat-file blob "$hc:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: cannot read smoke-r's receipt"; exit 8; }
+      /usr/bin/python3 -I -B "$CR" "$SNAPDIR/blob" smoke-r "$M" || { echo "REFUSED: smoke-r did not give the reference's result"; exit 8; }
+    fi
     j=${out##* jobs=}; [[ $j =~ ^[0-9]+,[0-9]+$ ]] || { echo "REFUSED: the $k check named no jobs"; exit 8; }
     for x in ${j%,*} ${j#*,}; do
       case " $SEEN " in *" $x "*) echo "REFUSED: job $x serves two smoke kinds"; exit 8 ;; esac; SEEN="$SEEN $x"

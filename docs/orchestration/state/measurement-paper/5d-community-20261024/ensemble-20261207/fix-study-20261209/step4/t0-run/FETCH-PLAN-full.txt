@@ -1,0 +1,23 @@
+# FIX STUDY STEP (iv) T0 FULL RUN: THE END FETCH (job 62963719 fs4_t0_full, submitted under DIR-GO-FS4T0FULL-20261210;
+# F1 receipt receipts/f1-sbatch-20261210T164733Z/). The GO request (tier3-design, 2026-12-10). It reads only: it
+# lists the run's files and tars a fixed list of regular files. No compute, no write on the cluster.
+# One connect in one cov2d window (zero reserve), after sacct shows the job ended (any state). Any non-zero rc or STOP
+# line = STOP, no retry; report to cov2d and the director. <TOKEN> = that window's cov2d token. Before it: an unpiped
+# ssh-keygen -L cert check and a curl of NERSC's status. The ssh, with its stdout (the tar) to a local file:
+#   ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov '<REMOTE>' < /dev/null > fetch.tar 2> fetch-stderr.txt
+# The smoke's fetch (receipts/fetch-62955291/, driver fs4_fetch.sh 7d6ab905...) is the form; only the list changes:
+# log-smoke becomes log-full, node-0 becomes every node-<k> (8 nodes), the node STOPs are added, the truth control
+# goes (the full run has none), and the .out is the full job's.
+
+## FETCH (reserve cpu=0 gpu=0 pscratch=0 cfs=0).
+set -u; echo "cov2d window token <TOKEN>" >&2; hostname >&2; OUT=/pscratch/sd/j/josephrb/fs4-20261210; cd "$OUT" || { echo "STOP: no $OUT" >&2; exit 3; }; echo "== sacct" >&2; sacct -j 62963719 -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes >&2; echo "== listing" >&2; ls -laR log-full read >&2; ls -la "$OUT"/*.out >&2; f=(); for p in log-full/DONE log-full/STOP log-full/FAILED log-full/READOUT log-full/SHA256SUMS log-full/env.log log-full/readout.log log-full/node-*/STOP log-full/node-*/*.start log-full/node-*/*.end read/fs4-manifest-full.json read/fs4-readout-full.json fs4_t0_full_62963719.out; do [ -f "$p" ] && [ ! -L "$p" ] && f+=("$p"); done; echo "== fetch ${#f[@]} files" >&2; printf "%s\n" "${f[@]}" >&2; tar -cf - "${f[@]}"; echo "tar_rc=$?" >&2
+
+## PASS = ssh rc 0; fetch-stderr.txt holds exactly one tar_rc= line and it is tar_rc=0; the "== fetch N files" count
+## equals the tar's member count (tar -tf fetch.tar | wc -l), both checked by command before anything is read.
+## Commit unread under receipts/fetch-62963719/: command.txt, preflight.txt, rc.txt, fetch-stderr.txt, tar-list.txt,
+## FETCH-SHA256.txt and root/ (the unpacked members); the tar's own sha256 in FETCH-SHA256.txt, the tar not committed.
+## Expected when the run completed: DONE and READOUT present, no STOP or FAILED, and per node one .start and one .end
+## for each of its shard's rows (shard-8-<k>.tsv), the smoke's finished rows excepted (the gate's exit 4 keeps them).
+## THE READOUT goes to tier3-design and LR, then the director: READOUT's rc and fs4-readout-full.json's verdict. The
+## measured charge is sacct ElapsedRaw x NNodes / 3600: it is what T1's STEP_LEFT subtracts (13.44 less this, less the
+## T1 prep probe's charge).

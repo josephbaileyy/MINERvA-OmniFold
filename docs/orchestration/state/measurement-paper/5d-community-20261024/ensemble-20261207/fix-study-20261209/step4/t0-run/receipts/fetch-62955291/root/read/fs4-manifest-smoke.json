@@ -1,0 +1,2498 @@
+{
+ "code_sha256": {
+  "fs4_manifest.py": "6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2"
+ },
+ "counts": {
+  "T0B0": {
+   "B": 0,
+   "C3": 0,
+   "E": 1,
+   "S": 1
+  },
+  "T0R": {
+   "B": 1,
+   "C3": 2,
+   "E": 1,
+   "S": 2
+  }
+ },
+ "families": {
+  "B": {
+   "credited": null,
+   "fallback_required": false,
+   "rows": 1,
+   "scope": "the smoke's witnesses only; credit is decided by the full manifest",
+   "source": "reused",
+   "why": [],
+   "witness_equal": true,
+   "witnesses": [
+    "nominal"
+   ]
+  },
+  "C3": {
+   "credited": null,
+   "fallback_required": false,
+   "rows": 2,
+   "scope": "the smoke's witnesses only; credit is decided by the full manifest",
+   "source": "reused",
+   "why": [],
+   "witness_equal": true,
+   "witnesses": [
+    "s800000",
+    "s800004"
+   ]
+  },
+  "S": {
+   "credited": null,
+   "fallback_required": false,
+   "rows": 2,
+   "scope": "the smoke's witnesses only; credit is decided by the full manifest",
+   "source": "reused",
+   "why": [],
+   "witness_equal": true,
+   "witnesses": [
+    "j1",
+    "j4"
+   ]
+  }
+ },
+ "label": "pairing and reuse credit only; no gate is read here",
+ "missing": [],
+ "mode": "smoke",
+ "pairs": [
+  {
+   "code_sha256_equal": false,
+   "differ": [],
+   "family": "E",
+   "match": true,
+   "name": "E_sig",
+   "partner_origin": "new"
+  },
+  {
+   "code_sha256_equal": false,
+   "differ": [],
+   "family": "S",
+   "match": true,
+   "name": "j1",
+   "partner_origin": "reused"
+  }
+ ],
+ "products_list_sha256": "72a3544c95e4f454aecae13a3c32a79d7c2256280e8cdf2145d6a8dd07bf7e3c",
+ "records": {
+  "c3_f0b": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b",
+  "c3_inventory": "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256",
+  "fd_sums": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/full/SHA256SUMS",
+  "reused_roots": {
+   "C3": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal",
+   "S_B": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104"
+  }
+ },
+ "refusals": [],
+ "root": "/pscratch/sd/j/josephrb/fs4-20261210",
+ "rows": [
+  {
+   "B": "R",
+   "T": "T0",
+   "arrays": {
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "152d2649a7d4f401571feaca04a76c1457a25842db2ecd3cee13fa9b6a198bc1",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "0ce28c3e34e5ba6d93160335d99fb144e0f1090adbe6f8f2f2a9951dfbd3d8b2",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0R",
+   "code_sha256": {
+    "candidate": "R",
+    "candidate_refine_override": {
+     "n_estimators": 400,
+     "num_leaves": 31
+    },
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+    "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": "probe-closure",
+   "experiment": {
+    "bkg_split_key": 13176610914624709557,
+    "expected_background_source": 119384.78752836664,
+    "expected_signal": 3533555.412441858,
+    "n_bkg_source_c": 311431,
+    "n_bkg_template_d": 310116,
+    "n_half_a": 16428243,
+    "n_half_b": 16420860,
+    "observed_events_outside_window": 65.44928724961775,
+    "pseudo_background_events": 0.0,
+    "pseudo_signal_events": 3533555.412441858,
+    "template_weight_in_window": 0.0,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "E",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "probe-closure",
+    "install": "R",
+    "install_calls": 1,
+    "opened": [
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz"
+    ],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [],
+    "schema": "fs4-t0-product/1",
+    "signal_only": true
+   },
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": null,
+   "key": [
+    "T0R",
+    "E",
+    "E_sig"
+   ],
+   "name": "E_sig",
+   "origin": "new",
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0R/esig/fs4_T0R_esig_s991000.npz",
+   "pin": null,
+   "probe_code_sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+   "pseudo_seed": 991000,
+   "refinement": {
+    "n_observed_rows": 10201536,
+    "n_template_rows": 0,
+    "ran": false,
+    "reason": "no negative weights (signal-only reference)"
+   },
+   "role": "E_sig",
+   "row_identity": "0e7806e9c4abfef4854f29161047ef1ed3ea88fcc4ce2d4ca19cf94bb5d167e2",
+   "settings": {
+    "capacity": null,
+    "detector_bands": [],
+    "development": {
+     "expectation": true,
+     "mc_fraction": "half"
+    },
+    "estimator_seed": null,
+    "iters": 5,
+    "model_bands": [
+     "2p2h",
+     "AGKYxF1pi",
+     "AhtBY",
+     "BhtBY",
+     "CCQEPauliSupViaKF",
+     "CV1uBY",
+     "CV2uBY",
+     "EtaNCEL",
+     "FrAbs_N",
+     "FrAbs_pi",
+     "FrCEx_N",
+     "FrCEx_pi",
+     "FrElas_N",
+     "FrElas_pi",
+     "FrInel_N",
+     "FrPiProd_N",
+     "FrPiProd_pi",
+     "HighQ2",
+     "LowQ2",
+     "MFP_N",
+     "MFP_pi",
+     "MaCCQE",
+     "MaNCEL",
+     "MaRES",
+     "MvRES",
+     "NormDISCC",
+     "NormNCRES",
+     "RDecBR1gamma",
+     "Rvn1pi",
+     "Rvn2pi",
+     "Rvp1pi",
+     "Rvp2pi",
+     "Theta_Delta2Npi",
+     "VecFFCCQEshape"
+    ],
+    "nuisance_draw": null
+   },
+   "sha256": "59ff3a3ee2758ceaef659355bd409498eee04092a5937d9f871fa7d2ba9e9b48",
+   "sha256_is_pinned": null,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2630545839174644
+   },
+   "task_id": "fs4_T0R_E_sig",
+   "truth": {
+    "alternative": null,
+    "hypothesis_sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5p-null-experiment/1"
+  },
+  {
+   "B": "B0",
+   "T": "T0",
+   "arrays": {
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "152d2649a7d4f401571feaca04a76c1457a25842db2ecd3cee13fa9b6a198bc1",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "0ce28c3e34e5ba6d93160335d99fb144e0f1090adbe6f8f2f2a9951dfbd3d8b2",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0B0",
+   "code_sha256": {
+    "candidate": "B0",
+    "candidate_refine_override": {},
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+    "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": "probe-closure",
+   "experiment": {
+    "bkg_split_key": 13176610914624709557,
+    "expected_background_source": 119384.78752836664,
+    "expected_signal": 3533555.412441858,
+    "n_bkg_source_c": 311431,
+    "n_bkg_template_d": 310116,
+    "n_half_a": 16428243,
+    "n_half_b": 16420860,
+    "observed_events_outside_window": 65.44928724961775,
+    "pseudo_background_events": 0.0,
+    "pseudo_signal_events": 3533555.412441858,
+    "template_weight_in_window": 0.0,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "E",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "probe-closure",
+    "install": "B0",
+    "install_calls": 1,
+    "opened": [
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz"
+    ],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [],
+    "schema": "fs4-t0-product/1",
+    "signal_only": true
+   },
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": null,
+   "key": [
+    "T0B0",
+    "E",
+    "E_sig"
+   ],
+   "name": "E_sig",
+   "origin": "new",
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/esig/fs4_T0B0_esig_s991000.npz",
+   "pin": null,
+   "probe_code_sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+   "pseudo_seed": 991000,
+   "refinement": {
+    "n_observed_rows": 10201536,
+    "n_template_rows": 0,
+    "ran": false,
+    "reason": "no negative weights (signal-only reference)"
+   },
+   "role": "E_sig",
+   "row_identity": "0e7806e9c4abfef4854f29161047ef1ed3ea88fcc4ce2d4ca19cf94bb5d167e2",
+   "settings": {
+    "capacity": null,
+    "detector_bands": [],
+    "development": {
+     "expectation": true,
+     "mc_fraction": "half"
+    },
+    "estimator_seed": null,
+    "iters": 5,
+    "model_bands": [
+     "2p2h",
+     "AGKYxF1pi",
+     "AhtBY",
+     "BhtBY",
+     "CCQEPauliSupViaKF",
+     "CV1uBY",
+     "CV2uBY",
+     "EtaNCEL",
+     "FrAbs_N",
+     "FrAbs_pi",
+     "FrCEx_N",
+     "FrCEx_pi",
+     "FrElas_N",
+     "FrElas_pi",
+     "FrInel_N",
+     "FrPiProd_N",
+     "FrPiProd_pi",
+     "HighQ2",
+     "LowQ2",
+     "MFP_N",
+     "MFP_pi",
+     "MaCCQE",
+     "MaNCEL",
+     "MaRES",
+     "MvRES",
+     "NormDISCC",
+     "NormNCRES",
+     "RDecBR1gamma",
+     "Rvn1pi",
+     "Rvn2pi",
+     "Rvp1pi",
+     "Rvp2pi",
+     "Theta_Delta2Npi",
+     "VecFFCCQEshape"
+    ],
+    "nuisance_draw": null
+   },
+   "sha256": "ad0e2b87cd735d75e6949ef0ca606782aefa611933fdd0d6916dfe3723eb0c9f",
+   "sha256_is_pinned": null,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2630545839174644
+   },
+   "task_id": "fs4_T0B0_E_sig",
+   "truth": {
+    "alternative": null,
+    "hypothesis_sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5p-null-experiment/1"
+  },
+  {
+   "B": "B0",
+   "T": "T0",
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "dc8f193748659766bc33917fac425131e38ac1856b4fc3595a288277785edfcb",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "9938c9a3a26bdee6072685b7226885e5dfed9985782f56d8a80423672b203621",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0B0",
+   "code_sha256": {
+    "candidate": "B0",
+    "candidate_refine_override": {},
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+    "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": "probe-stability",
+   "experiment": {
+    "bkg_split_key": 13176608552269727949,
+    "expected_background_source": 119349.28353652808,
+    "expected_signal": 3516952.754882108,
+    "n_bkg_source_c": 311233,
+    "n_bkg_template_d": 310314,
+    "n_half_a": 16423143,
+    "n_half_b": 16425960,
+    "observed_events_outside_window": 101.0,
+    "pseudo_background_events": 118864.0,
+    "pseudo_signal_events": 3519360.0,
+    "template_weight_in_window": 118892.01637707486,
+    "truth_reweight_mean_in_b": 0.9872331823063369
+   },
+   "family": "S",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "probe-stability",
+    "install": "B0",
+    "install_calls": 1,
+    "opened": [],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [
+     {
+      "bin_construct_sample_cnt": 2147483647,
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "deterministic": true,
+      "force_row_wise": true,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 100,
+      "n_jobs": null,
+      "num_leaves": 8,
+      "num_threads": 32,
+      "objective": null,
+      "random_state": 45,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbose": -1
+     }
+    ],
+    "schema": "fs4-t0-product/1",
+    "signal_only": false
+   },
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": 1,
+   "key": [
+    "T0B0",
+    "S",
+    "j1"
+   ],
+   "name": "j1",
+   "origin": "new",
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/stability/fs4_T0B0_b-_j1.npz",
+   "pin": null,
+   "probe_code_sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+   "pseudo_seed": 990000,
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 100,
+     "n_jobs": null,
+     "num_leaves": 8,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.00011704838628278039,
+    "clipped_signed_mass": -15.43953789737642,
+    "g_max": 0.9952361008336196,
+    "g_min": 0.3875090836565085,
+    "n_clipped": 385,
+    "n_eff_refined": 2605380.9892403064,
+    "n_eff_signed_abs": 2633906.1197021985,
+    "n_negative": 310254,
+    "n_observed_rows": 2978984,
+    "n_positive": 2978984,
+    "n_template_rows": 310254,
+    "ran": true,
+    "refined_on_negative_rows": 98664.97334051644,
+    "refined_over_signed": 1.0000003714808035,
+    "refined_sum": 3519232.2909496785,
+    "seconds": 24.936,
+    "signed_sum": 3519230.983622925,
+    "sum_negative": -118892.01637707486,
+    "sum_positive": 3638123.0
+   },
+   "role": "",
+   "row_identity": "7d722133c3213655a202724d7fa5db9e22cead16f4c374cd8744f580cb27a704",
+   "settings": {
+    "bootstrap_seed": null,
+    "capacity": null,
+    "construction": "pseudo",
+    "coords": "float64",
+    "estimator_seed": 42,
+    "iters": 5,
+    "jitter_mode": "edge_safe"
+   },
+   "sha256": "10749618d5415cbb3a60d5a3f1e98681ec248ed6b41d8f43132a9ba8affb0e13",
+   "sha256_is_pinned": null,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2627891403413644
+   },
+   "task_id": "fs4_T0B0_stability_j01",
+   "truth": {
+    "amplitude": 1.0,
+    "eavail_ratio_sha256": "45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2",
+    "truth": "eavail_shape"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5e_trace.py",
+    "s5n_pseudo.py",
+    "s5p_numerics.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5p-numerics/1"
+  },
+  {
+   "B": "R",
+   "T": "T0",
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "88870df4e393ae8a9c9b3570e4936ac661cb62a5215732d40061aea4969c3920",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "9938c9a3a26bdee6072685b7226885e5dfed9985782f56d8a80423672b203621",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0R",
+   "code_sha256": {
+    "candidate": "R",
+    "candidate_refine_override": {
+     "n_estimators": 400,
+     "num_leaves": 31
+    },
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+    "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": null,
+   "experiment": {
+    "bkg_split_key": 13176608552269727949,
+    "expected_background_source": 119349.28353652808,
+    "expected_signal": 3516952.754882108,
+    "n_bkg_source_c": 311233,
+    "n_bkg_template_d": 310314,
+    "n_half_a": 16423143,
+    "n_half_b": 16425960,
+    "observed_events_outside_window": 101.0,
+    "pseudo_background_events": 118864.0,
+    "pseudo_signal_events": 3519360.0,
+    "template_weight_in_window": 118892.01637707486,
+    "truth_reweight_mean_in_b": 0.9872331823063369
+   },
+   "family": "S",
+   "finite": true,
+   "fs4": null,
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": 1,
+   "key": [
+    "T0R",
+    "S",
+    "j1"
+   ],
+   "name": "j1",
+   "origin": "reused",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/stability/stab_control_b-_j1.npz",
+   "pin": {
+    "pins": [
+     "e0f9180380843f8d212ba3113ff839a3e2db56dac937b3b61d5882e55990a59b"
+    ],
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/full/SHA256SUMS"
+    ],
+    "sha256": "e0f9180380843f8d212ba3113ff839a3e2db56dac937b3b61d5882e55990a59b"
+   },
+   "probe_code_sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+   "pseudo_seed": 990000,
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.0003198309152454155,
+    "clipped_signed_mass": -59.801287501170066,
+    "g_max": 0.9985608099281196,
+    "g_min": 0.05546948853500951,
+    "n_clipped": 1052,
+    "n_eff_refined": 2600906.1201604707,
+    "n_eff_signed_abs": 2633906.1197021985,
+    "n_negative": 310254,
+    "n_observed_rows": 2978984,
+    "n_positive": 2978984,
+    "n_template_rows": 310254,
+    "ran": true,
+    "refined_on_negative_rows": 96527.62984844892,
+    "refined_over_signed": 1.0000147589413866,
+    "refined_sum": 3519282.923746738,
+    "seconds": 40.734,
+    "signed_sum": 3519230.983622925,
+    "sum_negative": -118892.01637707486,
+    "sum_positive": 3638123.0
+   },
+   "role": "",
+   "row_identity": "7d722133c3213655a202724d7fa5db9e22cead16f4c374cd8744f580cb27a704",
+   "settings": {
+    "bootstrap_seed": null,
+    "capacity": null,
+    "construction": "pseudo",
+    "coords": "float64",
+    "estimator_seed": 42,
+    "iters": 5,
+    "jitter_mode": "edge_safe"
+   },
+   "sha256": "e0f9180380843f8d212ba3113ff839a3e2db56dac937b3b61d5882e55990a59b",
+   "sha256_is_pinned": true,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2627891403413644
+   },
+   "task_id": null,
+   "truth": {
+    "amplitude": 1.0,
+    "eavail_ratio_sha256": "45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2",
+    "truth": "eavail_shape"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5e_trace.py",
+    "s5n_pseudo.py",
+    "s5p_numerics.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5p-numerics/1"
+  },
+  {
+   "B": "R",
+   "T": "T0",
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "247da69fd3c249429e565d08a6162aa07ea3bd431b6c8bc1a5374f87da8a8c05",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "9938c9a3a26bdee6072685b7226885e5dfed9985782f56d8a80423672b203621",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0R",
+   "code_sha256": {
+    "candidate": "R",
+    "candidate_refine_override": {
+     "n_estimators": 400,
+     "num_leaves": 31
+    },
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+    "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": null,
+   "experiment": {
+    "bkg_split_key": 13176608552269727949,
+    "expected_background_source": 119349.28353652808,
+    "expected_signal": 3516952.754882108,
+    "n_bkg_source_c": 311233,
+    "n_bkg_template_d": 310314,
+    "n_half_a": 16423143,
+    "n_half_b": 16425960,
+    "observed_events_outside_window": 101.0,
+    "pseudo_background_events": 118864.0,
+    "pseudo_signal_events": 3519360.0,
+    "template_weight_in_window": 118892.01637707486,
+    "truth_reweight_mean_in_b": 0.9872331823063369
+   },
+   "family": "S",
+   "finite": true,
+   "fs4": null,
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": 4,
+   "key": [
+    "T0R",
+    "S",
+    "j4"
+   ],
+   "name": "j4",
+   "origin": "reused",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/stability/stab_control_b-_j4.npz",
+   "pin": {
+    "pins": [
+     "e191ce02b06fc06aaf6026518c9056be7dfba6c69b450f53a87df6d6cbd754e2"
+    ],
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/full/SHA256SUMS"
+    ],
+    "sha256": "e191ce02b06fc06aaf6026518c9056be7dfba6c69b450f53a87df6d6cbd754e2"
+   },
+   "probe_code_sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+   "pseudo_seed": 990000,
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.0003107102617688352,
+    "clipped_signed_mass": -61.1585145572486,
+    "g_max": 0.9985217646374693,
+    "g_min": 0.0699330477492186,
+    "n_clipped": 1022,
+    "n_eff_refined": 2600937.849171685,
+    "n_eff_signed_abs": 2633906.1197021985,
+    "n_negative": 310254,
+    "n_observed_rows": 2978984,
+    "n_positive": 2978984,
+    "n_template_rows": 310254,
+    "ran": true,
+    "refined_on_negative_rows": 96544.17153395183,
+    "refined_over_signed": 1.0000152205212776,
+    "refined_sum": 3519284.5481529916,
+    "seconds": 12.196,
+    "signed_sum": 3519230.983622925,
+    "sum_negative": -118892.01637707486,
+    "sum_positive": 3638123.0
+   },
+   "role": "",
+   "row_identity": "8a33a48a0f5b50e01e34c13881d02b1c5ac6ca062b5f5656527cd1710d0dc930",
+   "settings": {
+    "bootstrap_seed": null,
+    "capacity": null,
+    "construction": "pseudo",
+    "coords": "float64",
+    "estimator_seed": 42,
+    "iters": 5,
+    "jitter_mode": "edge_safe"
+   },
+   "sha256": "e191ce02b06fc06aaf6026518c9056be7dfba6c69b450f53a87df6d6cbd754e2",
+   "sha256_is_pinned": true,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2627891403413644
+   },
+   "task_id": null,
+   "truth": {
+    "amplitude": 1.0,
+    "eavail_ratio_sha256": "45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2",
+    "truth": "eavail_shape"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5e_trace.py",
+    "s5n_pseudo.py",
+    "s5p_numerics.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5p-numerics/1"
+  },
+  {
+   "B": "R",
+   "T": "T0",
+   "arrays": {
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "edfea9210ed9ba5dded642831bc7d8f9f32748610c808755b7e5d45ac936207f",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "0ce28c3e34e5ba6d93160335d99fb144e0f1090adbe6f8f2f2a9951dfbd3d8b2",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0R",
+   "code_sha256": {
+    "candidate": "R",
+    "candidate_refine_override": {
+     "n_estimators": 400,
+     "num_leaves": 31
+    },
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+    "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": null,
+   "experiment": {
+    "bkg_split_key": 13176610914624709557,
+    "expected_background_source": 119384.78752836664,
+    "expected_signal": 3533555.412441858,
+    "n_bkg_source_c": 311431,
+    "n_bkg_template_d": 310116,
+    "n_half_a": 16428243,
+    "n_half_b": 16420860,
+    "observed_events_outside_window": 86.48508824917919,
+    "pseudo_background_events": 119384.78752836664,
+    "pseudo_signal_events": 3533555.412441858,
+    "template_weight_in_window": 118863.21708951992,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "B",
+   "finite": true,
+   "fs4": null,
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": null,
+   "key": [
+    "T0R",
+    "B",
+    "nominal"
+   ],
+   "name": "nominal",
+   "origin": "reused",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/closure/nominal/stab_control_nominal_s991000.npz",
+   "pin": {
+    "pins": [
+     "3753f4149fdcda5b7a67fad0eddb5b783e4642636d1574849743b9eb733f6cf4"
+    ],
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/full/SHA256SUMS"
+    ],
+    "sha256": "3753f4149fdcda5b7a67fad0eddb5b783e4642636d1574849743b9eb733f6cf4"
+   },
+   "probe_code_sha256": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+   "pseudo_seed": 991000,
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 5.1649356124712774e-05,
+    "clipped_signed_mass": -61.149047361092755,
+    "g_max": 0.9997384767069131,
+    "g_min": 0.0006318523371407403,
+    "n_clipped": 559,
+    "n_eff_refined": 9001709.133219792,
+    "n_eff_signed_abs": 9078968.180166429,
+    "n_negative": 310070,
+    "n_observed_rows": 10512911,
+    "n_positive": 10512911,
+    "n_template_rows": 310070,
+    "ran": true,
+    "refined_on_negative_rows": 94557.45952812547,
+    "refined_over_signed": 1.000012421381997,
+    "refined_sum": 3534034.394838406,
+    "seconds": 58.337,
+    "signed_sum": 3533990.497792459,
+    "sum_negative": -118863.21708951992,
+    "sum_positive": 3652853.7148819785
+   },
+   "role": "",
+   "row_identity": "a56e6806c24ca7ad23cfa109309084ce535eadddb12a67d1b60a1c9604dc85b0",
+   "settings": {
+    "capacity": null,
+    "detector_bands": [],
+    "development": {
+     "expectation": true,
+     "mc_fraction": "half"
+    },
+    "estimator_seed": null,
+    "iters": 5,
+    "model_bands": [
+     "2p2h",
+     "AGKYxF1pi",
+     "AhtBY",
+     "BhtBY",
+     "CCQEPauliSupViaKF",
+     "CV1uBY",
+     "CV2uBY",
+     "EtaNCEL",
+     "FrAbs_N",
+     "FrAbs_pi",
+     "FrCEx_N",
+     "FrCEx_pi",
+     "FrElas_N",
+     "FrElas_pi",
+     "FrInel_N",
+     "FrPiProd_N",
+     "FrPiProd_pi",
+     "HighQ2",
+     "LowQ2",
+     "MFP_N",
+     "MFP_pi",
+     "MaCCQE",
+     "MaNCEL",
+     "MaRES",
+     "MvRES",
+     "NormDISCC",
+     "NormNCRES",
+     "RDecBR1gamma",
+     "Rvn1pi",
+     "Rvn2pi",
+     "Rvp1pi",
+     "Rvp2pi",
+     "Theta_Delta2Npi",
+     "VecFFCCQEshape"
+    ],
+    "nuisance_draw": null
+   },
+   "sha256": "3753f4149fdcda5b7a67fad0eddb5b783e4642636d1574849743b9eb733f6cf4",
+   "sha256_is_pinned": true,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2630545839174644
+   },
+   "task_id": null,
+   "truth": {
+    "alternative": null,
+    "hypothesis_sha256": "ceea00e77dbf4b64df24141435f131b40fa769f8fb038e9d7bc99758f504bf76"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5n_pseudo.py",
+    "s5p_nullexp.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5p-null-experiment/1"
+  },
+  {
+   "B": "R",
+   "T": "T0",
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "10ab95ac0208e115227dbbd03e713798340211ef6e8885c19a8fd516889545da",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "47db1e82b271deeb4dba54a7cd0f46d71c833db6ce47aace095da3222eb2308f",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0R",
+   "code_sha256": {
+    "candidate": "R",
+    "candidate_refine_override": {
+     "n_estimators": 400,
+     "num_leaves": 31
+    },
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": null,
+   "experiment": {
+    "bkg_split_key": 13173709494662500637,
+    "expected_background_source": 119254.01527936994,
+    "expected_signal": 3532396.623758909,
+    "n_bkg_source_c": 311108,
+    "n_bkg_template_d": 310439,
+    "n_half_a": 16427584,
+    "n_half_b": 16421519,
+    "observed_events_outside_window": 91.0,
+    "pseudo_background_events": 119116.0,
+    "pseudo_signal_events": 3533943.0,
+    "template_weight_in_window": 118991.48443538467,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "C3",
+   "finite": true,
+   "fs4": null,
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": null,
+   "key": [
+    "T0R",
+    "C3",
+    "s800000"
+   ],
+   "name": "s800000",
+   "origin": "reused",
+   "path": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz",
+   "pin": {
+    "pins": [
+     "f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55",
+     "f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55"
+    ],
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b"
+    ],
+    "sha256": "f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55"
+   },
+   "probe_code_sha256": null,
+   "pseudo_seed": 800000,
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.0004062197151369269,
+    "clipped_signed_mass": -72.16992098323354,
+    "g_max": 0.9980802385183211,
+    "g_min": 0.005027111685802904,
+    "n_clipped": 1356,
+    "n_eff_refined": 2686233.5870012455,
+    "n_eff_signed_abs": 2727084.5143053993,
+    "n_negative": 310385,
+    "n_observed_rows": 3027710,
+    "n_positive": 3027710,
+    "n_template_rows": 310385,
+    "ran": true,
+    "refined_on_negative_rows": 94234.7612173094,
+    "refined_over_signed": 1.0000186515898055,
+    "refined_sum": 3534042.429844965,
+    "seconds": 34.859,
+    "signed_sum": 3533976.5155646144,
+    "sum_negative": -118991.48443538467,
+    "sum_positive": 3652968.0
+   },
+   "role": "",
+   "row_identity": "00dc7290ba943f0dd47f71a20be6eee5c043991395e1ec151cf349c65a25fc0d",
+   "settings": {
+    "bkg_mode": "negweight-refined",
+    "bootstrap_seed": null,
+    "data": null,
+    "estimator_seed": 42,
+    "iters": 5,
+    "no_background": false,
+    "permute_seed": null,
+    "prior_matches_truth": false
+   },
+   "sha256": "f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55",
+   "sha256_is_pinned": true,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2123548608823644
+   },
+   "task_id": null,
+   "truth": {
+    "amplitude": 0.0,
+    "eavail_ratio_sha256": null,
+    "truth": "nominal"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5n_pseudo.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5n-unfold/1"
+  },
+  {
+   "B": "R",
+   "T": "T0",
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "ac37bea6e412195271bcc63778d03ba1a283fecf486e781b29f74e8c3ffb812e",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "80b4b94801bad1bdedf810d0df259934804e488ac8377ae3c230ecd6825e2e9c",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "cell": "T0R",
+   "code_sha256": {
+    "candidate": "R",
+    "candidate_refine_override": {
+     "n_estimators": 400,
+     "num_leaves": 31
+    },
+    "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+    "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+    "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+    "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+    "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+    "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+    "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+    "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+   },
+   "entry": null,
+   "experiment": {
+    "bkg_split_key": 13173709483775981665,
+    "expected_background_source": 119166.67478688751,
+    "expected_signal": 3534040.668789834,
+    "n_bkg_source_c": 310895,
+    "n_bkg_template_d": 310652,
+    "n_half_a": 16424354,
+    "n_half_b": 16424749,
+    "observed_events_outside_window": 80.0,
+    "pseudo_background_events": 118962.0,
+    "pseudo_signal_events": 3532753.0,
+    "template_weight_in_window": 119078.31628509426,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "C3",
+   "finite": true,
+   "fs4": null,
+   "inputs": {
+    "bkg_dump_sha256": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "jitter_seed": null,
+   "key": [
+    "T0R",
+    "C3",
+    "s800004"
+   ],
+   "name": "s800004",
+   "origin": "reused",
+   "path": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800004.npz",
+   "pin": {
+    "pins": [
+     "977ed6cc39837ec4a5be1543dbf5797982dd58359175c98a846658c16fa495e1",
+     "977ed6cc39837ec4a5be1543dbf5797982dd58359175c98a846658c16fa495e1"
+    ],
+    "records": [
+     "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256",
+     "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b"
+    ],
+    "sha256": "977ed6cc39837ec4a5be1543dbf5797982dd58359175c98a846658c16fa495e1"
+   },
+   "probe_code_sha256": null,
+   "pseudo_seed": 800004,
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.00030357353701829053,
+    "clipped_signed_mass": -49.88655981483374,
+    "g_max": 0.9972931217135866,
+    "g_min": 0.013709289025052392,
+    "n_clipped": 1013,
+    "n_eff_refined": 2685233.535121772,
+    "n_eff_signed_abs": 2725859.5367206833,
+    "n_negative": 310600,
+    "n_observed_rows": 3026318,
+    "n_positive": 3026318,
+    "n_template_rows": 310600,
+    "ran": true,
+    "refined_on_negative_rows": 94475.48073762376,
+    "refined_over_signed": 1.0000118764576233,
+    "refined_sum": 3532598.637974663,
+    "seconds": 10.852,
+    "signed_sum": 3532556.683714907,
+    "sum_negative": -119078.31628509426,
+    "sum_positive": 3651635.0
+   },
+   "role": "",
+   "row_identity": "406b66640edcee87b7cb36949fd8db1cec0fabd0fb8cf2b4242f9f4d8afc8361",
+   "settings": {
+    "bkg_mode": "negweight-refined",
+    "bootstrap_seed": null,
+    "data": null,
+    "estimator_seed": 42,
+    "iters": 5,
+    "no_background": false,
+    "permute_seed": null,
+    "prior_matches_truth": false
+   },
+   "sha256": "977ed6cc39837ec4a5be1543dbf5797982dd58359175c98a846658c16fa495e1",
+   "sha256_is_pinned": true,
+   "split": {
+    "fixed_split_seed": null,
+    "split_key": 2123559226566688
+   },
+   "task_id": null,
+   "truth": {
+    "amplitude": 0.0,
+    "eavail_ratio_sha256": null,
+    "truth": "nominal"
+   },
+   "writer": [
+    "omnifold_nn_core.py",
+    "s5c_pseudo.py",
+    "s5c_unfold.py",
+    "s5e_candidate.py",
+    "s5e_deform.py",
+    "s5n_pseudo.py",
+    "unfold_2d_omnifold_unbinned.py",
+    "xsec_nd.py"
+   ],
+   "writer_schema": "s5n-unfold/1"
+  }
+ ],
+ "schema": "fs4-t0-manifest/1",
+ "verdict": "BUILT",
+ "witnesses": [
+  {
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "88870df4e393ae8a9c9b3570e4936ac661cb62a5215732d40061aea4969c3920",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "9938c9a3a26bdee6072685b7226885e5dfed9985782f56d8a80423672b203621",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "arrays_compared": [
+    "shape",
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_candidate": "R",
+   "code_sha256": {
+    "equal": true,
+    "new": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "probe_new": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+    "probe_reused": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+    "reused": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "e_bkg": false,
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4"
+   ],
+   "experiment": {
+    "bkg_split_key": 13176608552269727949,
+    "expected_background_source": 119349.28353652808,
+    "expected_signal": 3516952.754882108,
+    "n_bkg_source_c": 311233,
+    "n_bkg_template_d": 310314,
+    "n_half_a": 16423143,
+    "n_half_b": 16425960,
+    "observed_events_outside_window": 101.0,
+    "pseudo_background_events": 118864.0,
+    "pseudo_signal_events": 3519360.0,
+    "template_weight_in_window": 118892.01637707486,
+    "truth_reweight_mean_in_b": 0.9872331823063369
+   },
+   "family": "S",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "probe-stability",
+    "install": "R",
+    "install_calls": 1,
+    "opened": [],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [
+     {
+      "bin_construct_sample_cnt": 2147483647,
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "deterministic": true,
+      "force_row_wise": true,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 400,
+      "n_jobs": null,
+      "num_leaves": 31,
+      "num_threads": 32,
+      "objective": null,
+      "random_state": 45,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbose": -1
+     }
+    ],
+    "schema": "fs4-t0-product/1",
+    "signal_only": false
+   },
+   "meta_differ": [],
+   "name": "j1",
+   "named_but_absent": [
+    "output paths",
+    "host names"
+   ],
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0R/witness/S/fs4_T0R_w_S_b-_j1.npz",
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.0003198309152454155,
+    "clipped_signed_mass": -59.801287501170066,
+    "g_max": 0.9985608099281196,
+    "g_min": 0.05546948853500951,
+    "n_clipped": 1052,
+    "n_eff_refined": 2600906.1201604707,
+    "n_eff_signed_abs": 2633906.1197021985,
+    "n_negative": 310254,
+    "n_observed_rows": 2978984,
+    "n_positive": 2978984,
+    "n_template_rows": 310254,
+    "ran": true,
+    "refined_on_negative_rows": 96527.62984844892,
+    "refined_over_signed": 1.0000147589413866,
+    "refined_sum": 3519282.923746738,
+    "seconds": 34.925,
+    "signed_sum": 3519230.983622925,
+    "sum_negative": -118892.01637707486,
+    "sum_positive": 3638123.0
+   },
+   "reused_is_pinned": true,
+   "reused_pin": "e0f9180380843f8d212ba3113ff839a3e2db56dac937b3b61d5882e55990a59b",
+   "reused_sha256": "e0f9180380843f8d212ba3113ff839a3e2db56dac937b3b61d5882e55990a59b",
+   "reuses": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/stability/stab_control_b-_j1.npz",
+   "row_identity": "7d722133c3213655a202724d7fa5db9e22cead16f4c374cd8744f580cb27a704",
+   "sha256": "14862383a49232c136af3a6c5754d7000b7e69d02332350d42bce0f24d799d4c",
+   "task_id": "fs4_T0R_w_stability_j1"
+  },
+  {
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "247da69fd3c249429e565d08a6162aa07ea3bd431b6c8bc1a5374f87da8a8c05",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "9938c9a3a26bdee6072685b7226885e5dfed9985782f56d8a80423672b203621",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "arrays_compared": [
+    "shape",
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_candidate": "R",
+   "code_sha256": {
+    "equal": true,
+    "new": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "probe_new": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+    "probe_reused": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+    "reused": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "e_bkg": false,
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4"
+   ],
+   "experiment": {
+    "bkg_split_key": 13176608552269727949,
+    "expected_background_source": 119349.28353652808,
+    "expected_signal": 3516952.754882108,
+    "n_bkg_source_c": 311233,
+    "n_bkg_template_d": 310314,
+    "n_half_a": 16423143,
+    "n_half_b": 16425960,
+    "observed_events_outside_window": 101.0,
+    "pseudo_background_events": 118864.0,
+    "pseudo_signal_events": 3519360.0,
+    "template_weight_in_window": 118892.01637707486,
+    "truth_reweight_mean_in_b": 0.9872331823063369
+   },
+   "family": "S",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "probe-stability",
+    "install": "R",
+    "install_calls": 1,
+    "opened": [],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [
+     {
+      "bin_construct_sample_cnt": 2147483647,
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "deterministic": true,
+      "force_row_wise": true,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 400,
+      "n_jobs": null,
+      "num_leaves": 31,
+      "num_threads": 32,
+      "objective": null,
+      "random_state": 45,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbose": -1
+     }
+    ],
+    "schema": "fs4-t0-product/1",
+    "signal_only": false
+   },
+   "meta_differ": [],
+   "name": "j4",
+   "named_but_absent": [
+    "output paths",
+    "host names"
+   ],
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0R/witness/S/fs4_T0R_w_S_b-_j4.npz",
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.0003107102617688352,
+    "clipped_signed_mass": -61.1585145572486,
+    "g_max": 0.9985217646374693,
+    "g_min": 0.0699330477492186,
+    "n_clipped": 1022,
+    "n_eff_refined": 2600937.849171685,
+    "n_eff_signed_abs": 2633906.1197021985,
+    "n_negative": 310254,
+    "n_observed_rows": 2978984,
+    "n_positive": 2978984,
+    "n_template_rows": 310254,
+    "ran": true,
+    "refined_on_negative_rows": 96544.17153395183,
+    "refined_over_signed": 1.0000152205212776,
+    "refined_sum": 3519284.5481529916,
+    "seconds": 31.163,
+    "signed_sum": 3519230.983622925,
+    "sum_negative": -118892.01637707486,
+    "sum_positive": 3638123.0
+   },
+   "reused_is_pinned": true,
+   "reused_pin": "e191ce02b06fc06aaf6026518c9056be7dfba6c69b450f53a87df6d6cbd754e2",
+   "reused_sha256": "e191ce02b06fc06aaf6026518c9056be7dfba6c69b450f53a87df6d6cbd754e2",
+   "reuses": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/stability/stab_control_b-_j4.npz",
+   "row_identity": "8a33a48a0f5b50e01e34c13881d02b1c5ac6ca062b5f5656527cd1710d0dc930",
+   "sha256": "52b08ba1f6b76a721a84279bfb6d75446f397933bef2dc40ba5bc4d6af414f55",
+   "task_id": "fs4_T0R_w_stability_j4"
+  },
+  {
+   "arrays": {
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "edfea9210ed9ba5dded642831bc7d8f9f32748610c808755b7e5d45ac936207f",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "0ce28c3e34e5ba6d93160335d99fb144e0f1090adbe6f8f2f2a9951dfbd3d8b2",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "arrays_compared": [
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_candidate": "R",
+   "code_sha256": {
+    "equal": true,
+    "new": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "probe_new": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+    "probe_reused": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+    "reused": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "e_bkg": true,
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4"
+   ],
+   "experiment": {
+    "bkg_split_key": 13176610914624709557,
+    "expected_background_source": 119384.78752836664,
+    "expected_signal": 3533555.412441858,
+    "n_bkg_source_c": 311431,
+    "n_bkg_template_d": 310116,
+    "n_half_a": 16428243,
+    "n_half_b": 16420860,
+    "observed_events_outside_window": 86.48508824917919,
+    "pseudo_background_events": 119384.78752836664,
+    "pseudo_signal_events": 3533555.412441858,
+    "template_weight_in_window": 118863.21708951992,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "B",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "probe-closure",
+    "install": "R",
+    "install_calls": 1,
+    "opened": [
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz"
+    ],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [
+     {
+      "bin_construct_sample_cnt": 2147483647,
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "deterministic": true,
+      "force_row_wise": true,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 400,
+      "n_jobs": null,
+      "num_leaves": 31,
+      "num_threads": 32,
+      "objective": null,
+      "random_state": 45,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbose": -1
+     }
+    ],
+    "schema": "fs4-t0-product/1",
+    "signal_only": false
+   },
+   "meta_differ": [],
+   "name": "nominal",
+   "named_but_absent": [
+    "output paths",
+    "host names"
+   ],
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0R/witness/B/fs4_T0R_w_B_nominal_s991000.npz",
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 5.1649356124712774e-05,
+    "clipped_signed_mass": -61.149047361092755,
+    "g_max": 0.9997384767069131,
+    "g_min": 0.0006318523371407403,
+    "n_clipped": 559,
+    "n_eff_refined": 9001709.133219792,
+    "n_eff_signed_abs": 9078968.180166429,
+    "n_negative": 310070,
+    "n_observed_rows": 10512911,
+    "n_positive": 10512911,
+    "n_template_rows": 310070,
+    "ran": true,
+    "refined_on_negative_rows": 94557.45952812547,
+    "refined_over_signed": 1.000012421381997,
+    "refined_sum": 3534034.394838406,
+    "seconds": 54.743,
+    "signed_sum": 3533990.497792459,
+    "sum_negative": -118863.21708951992,
+    "sum_positive": 3652853.7148819785
+   },
+   "reused_is_pinned": true,
+   "reused_pin": "3753f4149fdcda5b7a67fad0eddb5b783e4642636d1574849743b9eb733f6cf4",
+   "reused_sha256": "3753f4149fdcda5b7a67fad0eddb5b783e4642636d1574849743b9eb733f6cf4",
+   "reuses": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/closure/nominal/stab_control_nominal_s991000.npz",
+   "row_identity": "a56e6806c24ca7ad23cfa109309084ce535eadddb12a67d1b60a1c9604dc85b0",
+   "sha256": "3caf3039afa245647230fa1eca4bce65fce8ab4a171684e36d769b6fabd7e39a",
+   "task_id": "fs4_T0R_w_B_nominal"
+  },
+  {
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "10ab95ac0208e115227dbbd03e713798340211ef6e8885c19a8fd516889545da",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "47db1e82b271deeb4dba54a7cd0f46d71c833db6ce47aace095da3222eb2308f",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "arrays_compared": [
+    "shape",
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_candidate": "R",
+   "code_sha256": {
+    "equal": false,
+    "new": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "probe_new": null,
+    "probe_reused": null,
+    "reused": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "e_bkg": false,
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4"
+   ],
+   "experiment": {
+    "bkg_split_key": 13173709494662500637,
+    "expected_background_source": 119254.01527936994,
+    "expected_signal": 3532396.623758909,
+    "n_bkg_source_c": 311108,
+    "n_bkg_template_d": 310439,
+    "n_half_a": 16427584,
+    "n_half_b": 16421519,
+    "observed_events_outside_window": 91.0,
+    "pseudo_background_events": 119116.0,
+    "pseudo_signal_events": 3533943.0,
+    "template_weight_in_window": 118991.48443538467,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "C3",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "s5e-candidate",
+    "install": "R",
+    "install_calls": 1,
+    "opened": [],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [
+     {
+      "bin_construct_sample_cnt": 2147483647,
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "deterministic": true,
+      "force_row_wise": true,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 400,
+      "n_jobs": null,
+      "num_leaves": 31,
+      "num_threads": 32,
+      "objective": null,
+      "random_state": 45,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbose": -1
+     }
+    ],
+    "schema": "fs4-t0-product/1",
+    "signal_only": false
+   },
+   "meta_differ": [],
+   "name": "s800000",
+   "named_but_absent": [
+    "output paths",
+    "host names"
+   ],
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0R/witness/C3/nominal_a0_s800000.npz",
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.0004062197151369269,
+    "clipped_signed_mass": -72.16992098323354,
+    "g_max": 0.9980802385183211,
+    "g_min": 0.005027111685802904,
+    "n_clipped": 1356,
+    "n_eff_refined": 2686233.5870012455,
+    "n_eff_signed_abs": 2727084.5143053993,
+    "n_negative": 310385,
+    "n_observed_rows": 3027710,
+    "n_positive": 3027710,
+    "n_template_rows": 310385,
+    "ran": true,
+    "refined_on_negative_rows": 94234.7612173094,
+    "refined_over_signed": 1.0000186515898055,
+    "refined_sum": 3534042.429844965,
+    "seconds": 27.607,
+    "signed_sum": 3533976.5155646144,
+    "sum_negative": -118991.48443538467,
+    "sum_positive": 3652968.0
+   },
+   "reused_is_pinned": true,
+   "reused_pin": "f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55",
+   "reused_sha256": "f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55",
+   "reuses": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz",
+   "row_identity": "00dc7290ba943f0dd47f71a20be6eee5c043991395e1ec151cf349c65a25fc0d",
+   "sha256": "32c9b83508d67eb2f48063d7f4901698d4566643d96b555df0da4a5f522aaf51",
+   "task_id": "fs4_T0R_w_C3_s800000"
+  },
+  {
+   "arrays": {
+    "shape": {
+     "dtype": "int64",
+     "sha256": "5306a143309f041eb20e16974538cd620f6d3c84133a9d1b41f2a74274ddfcd0",
+     "shape": [
+      5
+     ]
+    },
+    "xsec_flat": {
+     "dtype": "float64",
+     "sha256": "ac37bea6e412195271bcc63778d03ba1a283fecf486e781b29f74e8c3ffb812e",
+     "shape": [
+      65856
+     ]
+    },
+    "xtrue_flat": {
+     "dtype": "float64",
+     "sha256": "80b4b94801bad1bdedf810d0df259934804e488ac8377ae3c230ecd6825e2e9c",
+     "shape": [
+      65856
+     ]
+    }
+   },
+   "arrays_compared": [
+    "shape",
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_candidate": "R",
+   "code_sha256": {
+    "equal": false,
+    "new": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "probe_new": null,
+    "probe_reused": null,
+    "reused": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "e_bkg": false,
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4"
+   ],
+   "experiment": {
+    "bkg_split_key": 13173709483775981665,
+    "expected_background_source": 119166.67478688751,
+    "expected_signal": 3534040.668789834,
+    "n_bkg_source_c": 310895,
+    "n_bkg_template_d": 310652,
+    "n_half_a": 16424354,
+    "n_half_b": 16424749,
+    "observed_events_outside_window": 80.0,
+    "pseudo_background_events": 118962.0,
+    "pseudo_signal_events": 3532753.0,
+    "template_weight_in_window": 119078.31628509426,
+    "truth_reweight_mean_in_b": 1.0
+   },
+   "family": "C3",
+   "finite": true,
+   "fs4": {
+    "code_sha256": {
+     "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+     "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+    },
+    "entry": "s5e-candidate",
+    "install": "R",
+    "install_calls": 1,
+    "opened": [],
+    "opened_roots": {
+     "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+    },
+    "refine_fits": [
+     {
+      "bin_construct_sample_cnt": 2147483647,
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "deterministic": true,
+      "force_row_wise": true,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 400,
+      "n_jobs": null,
+      "num_leaves": 31,
+      "num_threads": 32,
+      "objective": null,
+      "random_state": 45,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbose": -1
+     }
+    ],
+    "schema": "fs4-t0-product/1",
+    "signal_only": false
+   },
+   "meta_differ": [],
+   "name": "s800004",
+   "named_but_absent": [
+    "output paths",
+    "host names"
+   ],
+   "path": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0R/witness/C3/nominal_a0_s800004.npz",
+   "refinement": {
+    "classifier_params": {
+     "bin_construct_sample_cnt": 2147483647,
+     "boosting_type": "gbdt",
+     "colsample_bytree": 1.0,
+     "deterministic": true,
+     "force_row_wise": true,
+     "learning_rate": 0.1,
+     "max_depth": -1,
+     "min_child_samples": 20,
+     "min_child_weight": 0.001,
+     "min_split_gain": 0.0,
+     "n_estimators": 400,
+     "n_jobs": null,
+     "num_leaves": 31,
+     "num_threads": 32,
+     "random_state": 45,
+     "reg_alpha": 0.0,
+     "reg_lambda": 0.0,
+     "subsample": 1.0,
+     "subsample_for_bin": 200000,
+     "subsample_freq": 0,
+     "verbose": -1
+    },
+    "clipped_fraction": 0.00030357353701829053,
+    "clipped_signed_mass": -49.88655981483374,
+    "g_max": 0.9972931217135866,
+    "g_min": 0.013709289025052392,
+    "n_clipped": 1013,
+    "n_eff_refined": 2685233.535121772,
+    "n_eff_signed_abs": 2725859.5367206833,
+    "n_negative": 310600,
+    "n_observed_rows": 3026318,
+    "n_positive": 3026318,
+    "n_template_rows": 310600,
+    "ran": true,
+    "refined_on_negative_rows": 94475.48073762376,
+    "refined_over_signed": 1.0000118764576233,
+    "refined_sum": 3532598.637974663,
+    "seconds": 31.675,
+    "signed_sum": 3532556.683714907,
+    "sum_negative": -119078.31628509426,
+    "sum_positive": 3651635.0
+   },
+   "reused_is_pinned": true,
+   "reused_pin": "977ed6cc39837ec4a5be1543dbf5797982dd58359175c98a846658c16fa495e1",
+   "reused_sha256": "977ed6cc39837ec4a5be1543dbf5797982dd58359175c98a846658c16fa495e1",
+   "reuses": "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800004.npz",
+   "row_identity": "406b66640edcee87b7cb36949fd8db1cec0fabd0fb8cf2b4242f9f4d8afc8361",
+   "sha256": "bc785eca245232e2014f4a2e89d923e40d4478aec71b89f0b79afd0efe27e867",
+   "task_id": "fs4_T0R_w_C3_s800004"
+  }
+ ]
+}
