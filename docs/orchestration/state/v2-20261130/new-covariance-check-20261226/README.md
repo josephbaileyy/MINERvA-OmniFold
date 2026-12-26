@@ -1,6 +1,6 @@
 # The new covariance: the second calculation
 
-By limitation-resolver, 26 December 2026. **State: written and tested on made-up numbers. It hasn't read a real file yet. This was committed on 26 December, before the first of the new runs was started.**
+By limitation-resolver, 26 December 2026. **State: written and tested on made-up numbers, and tried on version 2's own members, whose answer is known. It has read no new run. This was committed on 26 December, before the first of them was started.**
 
 **CITABLE FOR:** what the second program calculates, and how it was tested.
 **NOT CITABLE FOR:** any value or uncertainty of version 2.
@@ -30,8 +30,13 @@ In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`)
 
 46 errors were planted one at a time, among them a wrong order of the eigenmodes, a missing scale factor, the central flux in a flux variation, and a limit ten times too wide. The tests caught 45. The last one changes nothing.
 
+## The trial on version 2's own files
+
+`trial_old.py` puts version 2's 2,266 members through the new program (`trial-old-members.txt`). All 49 blocks and sums of the assembly come back within the limit of 1e-13 |f_i f_j|: 43 bit for bit, the others within 1.6% of the limit.
+`C_resp`, `C_PL,5D`, and the other bins weren't part of this trial.
+
 ## What is left
 
 - The columns of the new runs' list aren't final. Only the function `rows` knows them.
-- A run on version 2's real files with the old members, whose result is known: every block must be version 2's.
+- The same trial for `C_resp`, `C_PL,5D`, and the other bins. It needs two lists of members that lie in a closed folder.
 - `C_resp` and `C_PL,5D` are compared with ens-build's within the limit, but not yet bit for bit with version 2's files.
