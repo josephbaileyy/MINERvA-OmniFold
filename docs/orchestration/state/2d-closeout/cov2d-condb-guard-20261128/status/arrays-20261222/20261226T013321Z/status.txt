@@ -1,0 +1,25 @@
+local start 2026-12-26T01:33:29Z token=ACK-COV2D-STATUS-20261226T013321Z ids=63913771 qos=8
+status host=login06 utc=2026-12-26T01:33:32Z ids=63913771 qos=8
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+63913771|enscopy_inputs|cron|xfer|COMPLETED|0:0|2026-12-25T17:16:55|2026-12-25T17:16:57|2026-12-25T17:23:41|00:06:44|01:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.24TiB |    20.00TiB |          91.2% |      9.14M |      10.00M |          91.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== look
+look absent
+== rc 0
+== end
+connect rc 0; local end 2026-12-26T01:33:35Z
