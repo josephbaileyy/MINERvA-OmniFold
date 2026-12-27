@@ -1,0 +1,74 @@
+# GiBUU on carbon: change 2 to the rules (reviewed by ens-build; final text for director binding)
+
+By `gibuu-carbon` (agy), 2026-12-27. Amends `PLAN-gibuu-carbon.md` (`93cd6707bb75d2a9a4d4a72be2de589735099101d30617208428ce50648a5a95`) and `CHANGE-1-free-energies.md` (`88227e08c1f2521ae47fd7ec6a8ed6353755c2367a0238ae54ab95f3146904e9`); neither file's bytes change.
+Replaces the earlier 24-task P+F draft (`7e2fa925...`): `ens-build` showed that the P-F link cannot probe decay-containing DIS events (and that `noPerturbativePotential=.true.` also alters primary QE/RES weights via `scapot2`, `potentialMain.f90:454`, `spectralFunc.f90:232`), and proposed reading `PertParticles_Init` instead. That removes Set F, the P-F link, and the killed-resonance question: **back to 16 tasks**, and **potential-free for every DIS event, not a subset**.
+
+Limits that stay unchanged: `10 MeV`, `5 errors`, `2 MeV`, `0.1`, `2.3`, `0.5 node-hours` (30 min on one debug node), `99%` carbon shares, `45 +- 5 MeV` and `99.9%` on hydrogen.
+Source citations are against `gibuu/GiBUU_2017` and `sjgardiner/GiBUU` (commit `f69b7723`, 2024). GiBUU 2019 source is not publicly readable; the runtime controls verify it behaves the same way.
+
+## Why change 2 is needed
+1. **Slow nucleons dropped on carbon (`IsBelowThreshold`):** In both `GiBUU_2017` (`neutrinoAnalysis.f90:2398-2399, 3726-3727, 3755-3759`) and `sjgardiner/GiBUU` 2024 (`neutrinoAnalysis.f90:3905-3945`), `inclusiveAnalysis=.true.` turns off only `IsBound`, not `IsBelowThreshold`. With `EQS_Type=5` (`U_N(0, rho0)=-75.0 MeV`) and `kineticEnergyDetectionThreshold_nucleon=0.`, nucleons with `T_free < 25.9-48.2 MeV` (`p < 222-305 MeV/c` for `rho/rho0=0.25-1.0`) have `E_med - m_N < 0` and are silently dropped from `FinalEvents.dat`. Setting a negative threshold while `QEp=.true.` makes `pcut = sqrt(E^2 + 2*0.938272*E)` NaN (`neutrinoAnalysis.f90:1217-1221`).
+2. **Residual decay-potential bias in `FinalEvents.dat`:** `GiBUU.f90:556` (2017; `548` in 2024) calls `updateEnergies(pertParticles)` inside `initConfig` **before** `forceDecays` (`GiBUU.f90:910` / `919`), since `RMF_flag=.false.` (`RMF.f90:30`). With `useOffShellPotentialBaryons=.false.` (jobcard L359), parent resonances enter `forceDecays` at `E_{R,med}` (`energyDetermination.f90:796`). Replacing `E_{N,med}` with `E_{N,free}` in `FinalEvents.dat` leaves a residual shift `U_N(p_N) - U_R(p_R)` (e.g. `-12` to `-33 MeV` at `p_N <= 0.5 GeV/c`, `rho/rho0=0.5-1.0`).
+3. **Paired hydrogen seeds:** Tasks `2101-2104` and `2201-2204` share seeds, yet `balance139.py:127` treats them as independent (`sqrt(sum a^2 + sum b^2)`), making the `3-error` settings check too mild.
+
+## Tasks and fixed seeds (16 tasks, one debug node)
+All seeds are fixed beforehand as `seed(t) = t * 7919 + 12345` for base task `t`:
+
+| Set | Tasks | Base `t` (seed) | Target | Card changes vs frozen `gibuu_mefhc_numu.job` |
+|---|---|---|---|---|
+| **C12** | `2001-2008` (8) | `t = task` | C12 | `numTimeSteps=0`, `inclusiveAnalysis=.true.`, `minimumEnergy=0.0`, **`QEp=.false.`**, **`kineticEnergyDetectionThreshold_nucleon=-1.0`**, **`printParticleVectors=.true.`** |
+| **H_new** | `2101-2104` (4) | `t = task` | H | Same 6 changes + `mp3c_card.py`'s 4 hydrogen changes (`target_z=1`, `target_a=1`, `include2p2hQE=F`, `numEnsembles=48000`) |
+| **H_old** | `2201-2204` (4) | `t = task - 100` (same 4 seeds as H_new) | H | `numTimeSteps=0` + `mp3c_card.py`'s 4 hydrogen changes only |
+
+*(Leaving `printParticleVectors=.false.` on `H_old` means the paired `H_new` vs `H_old` check tests all 6 changed output flags together, including `printParticleVectors`.)*
+
+## How `L_init` is computed (from `PertParticles_Init`)
+- `GiBUU.f90:562-566` (2017) / `554-558` (2024) calls `writeParticleVector('PertParticles_Init', pertParticles)` once inside `initConfig`, after the primary vertex (`initNeutrino`) and `updateEnergies(pertParticles)` (which modifies **only** `momentum(0)`, never `momentum(1:3)` or `mass`, `energyDetermination.f90:81`), and **before** `forceDecays` (`:910` / `:919`) and `neutrinoAnalysis` (`IsBound`, `IsBelowThreshold`). `printParticleVectorsFormat` defaults to `1` (ASCII) in both 2017 (`output.f90:153`) and 2024 (`output.f90:154`).
+  - Note: `GiBUU.f90:1106-1109` (2017) / `1123-1126` (2024) also writes `*_Final_*` inside `analysis`, overwriting those files twice; `PertParticles_Init_*` is written once and never overwritten. All `*_Init_*` and `*_Final_*` files stay in node `/tmp` (`$L/$n`), are **not** fetched, and are deleted when `job.sh` exits.
+- **Files read by `balance139.py` on the compute node (never fetched):**
+  - `PertParticles_Init_ALL.dat`: fixed-width pipe-delimited format (`FormatPart2`, `output.f90:416-421` in 2017; `440-445` in 2024). Momentum field 2 is `4e15.7` (8 significant digits: `E, px, py, pz`); field 4 starts with `ScaleCS` then `firstEvent` (`i9`). 2024 appends `3e11.3` only after `parents`, leaving fields 0-4 unchanged.
+  - `PertParticles_Init_2.dat`: `'(2I10,3F10.4,I8)'` (`output.f90:621-622` in 2017; `673-674` in 2024) — `number`, `ensemble`, `mass` (4 decimals, `0.05 MeV` max rounding), `0.0`, `offShellParameter`, `firstEvent`.
+  - Both files iterate the same `(do i; do j; if Id<=0 cycle)` loop; `balance139.py` asserts exact row-for-row match on `(number, ensemble, firstEvent)`.
+- **Exact event mapping to `FinalEvents.dat`:** `neutrinoAnalysis.f90:2395, 2420` inserts each particle into `events(first)` with `first = Particles(i,j)%firstEvent`; `AnaEvent.f90:2725, 2748` writes that index as column 2 (`Event`). With `num_runs_SameEnergy=1` (jobcard L146), `firstEvent == col 2` is exact 1-to-1.
+- **Formula:** for each event with a single muon and positive weight in `FinalEvents.dat` (matched by `firstEvent == col 2`), take `E_nu`, `E_mu`, `w`, `prod_id`, and the struck nucleon (`perweight = 0`) from `FinalEvents.dat`, and sum every hadron row in `PertParticles_Init` with `E_free = sqrt(px^2 + py^2 + pz^2 + m^2)` using `px, py, pz` from `_ALL.dat` and `m` from `_2.dat`:
+  `L_init = E_nu + E(struck nucleon) - E(muon) - sum E_free(primary hadrons)`.
+  Because no decay has occurred and neither `p` nor `m` contains the potential, `L_init` is completely free of nuclear potential artifacts for **every** primary hadron (direct nucleons, `Delta`, `N*`, hyperons, antinucleons, and mesons alike).
+- **Primary-hadron baryon parity (`whole_init`):** DIS events (`prod_id == 34`) with an odd number of rows with `ID in 1..100` in `PertParticles_Init`. (2p2h `35, 36` are excluded as in `CHANGE-1`.)
+- **`QEp=.false.` and `kineticEnergyDetectionThreshold_nucleon=-1.0`:** kept so `FinalEvents.dat` on carbon does not drop slow nucleons (verified in `neutrinoAnalysis.f90`: threshold read only at L1218 guarded by `if (QEp)`, L2012 log, L3756 `IsBelowThreshold`; `tkin` at L2092-2093 clamps `< 0` to `0.`; `QEp`/`pcut` affects only `dsigma_dQ2p`, `AnaEvent.f90:2421-2449`).
+
+## Question 1, `C1`, and controls
+- **Question 1 (`D`) and `C1`:** come from **`L_init`** on the 8 carbon tasks (`2001-2008`), over all `whole_init` DIS events (weighted by GiBUU's own `perweight`, 8-task mean/error, `10 MeV` / `5 errors` / `2 MeV` rules, and `max(L_init, 0)` clipping as in `CHANGE-1`). `L_final` (from `FinalEvents.dat`) and `L_final - L_init` quantiles are printed beside it as diagnostics.
+- **Controls (all tasks; failure gives no answer):**
+  1. All 16 tasks end normally.
+  2. Every `C12` and `H_new` task writes non-empty `PertParticles_Init_ALL.dat` and `PertParticles_Init_2.dat`, with exact row-for-row match on `(number, ensemble, firstEvent)`.
+  3. At least `99%` of non-2p2h events in `FinalEvents.dat` (`C12` and `H_new`) match `PertParticles_Init` on `firstEvent == col 2`.
+  4. Exactly one struck nucleon per event, written at its free energy within `0.1 MeV`.
+  5. **Hydrogen (`H_new`):**
+     - `L_init` unweighted DIS median loss is **`45 +- 5 MeV`** (proves the loss is present before `forceDecays`).
+     - `|median_unw(L_init) - median_unw(L_final)| <= 2 MeV` for whole DIS events (print the event-by-event `|L_init - L_final| <= 1 MeV` share and `q16/50/84` of `L_final - L_init` so radiative decays like `eta -> gamma gamma`, `omega -> pi0 gamma`, `Delta -> N gamma` are visible). **If this check fails, part of the hydrogen DIS loss arises in `forceDecays`, and the run gives "no answer" — not a new rule after the fact.**
+     - `|L_init| <= 1 MeV` in `>= 99.9%` of non-DIS non-2p2h events, AND `|L_init - L_final| <= 1 MeV` in `>= 99%` of non-DIS non-2p2h events (implied by the two `99.9%` limits), AND `L_final` non-DIS balance `>= 99.9%` within `1 MeV`.
+     - Hydrogen cannot test `IsBound` (`neutrinoAnalysis.f90:3722-3727`); it guards against unexpected side effects of the 6 changed flags.
+  6. **Hydrogen settings check (`H_new` vs `H_old`, paired rule — replaces independent error in `balance139.py:127`):**
+     - Match each task pair `(2101+k, 2201+k)` on `(run, event)` key. Per channel: `d = sum_k sum_e (w_new(e) - w_old(e))`, `err = sqrt(sum_k sum_e (w_new(e) - w_old(e))^2)`. Pass iff `d == 0` when `err == 0`, else `|d| <= 3 * err`.
+     - Unweighted DIS median loss (`L_final`): `|m_new - m_old| <= 2 MeV`. Print paired median error, per-channel `new_over_old`, and shared-event count (matching `prod_id`, `w`, `nu`).
+- **Carbon controls (`2001-2008`; if one fails, Q1 stays `NOT SETTLED` and Q2 uses `C2` alone, labelled so):**
+  - `CHANGE-1` controls on `FinalEvents.dat`: `>= 99%` of non-DIS non-2p2h events balance momentum within `1 MeV`, `>= 99%` of non-DIS non-2p2h have 1 baryon row, `>= 99%` of DIS events have an odd number of baryon rows.
+  - Matching controls on `PertParticles_Init`: `>= 99%` of non-DIS non-2p2h events have 1 baryon row and balance momentum within `1 MeV`; `>= 99%` of DIS events have an odd number of baryon rows.
+- **Required planted tests in the package:**
+  1. Synthetic `PertParticles_Init_ALL.dat` + `_2.dat` parser test including negative momenta, adjacent `e15.7` fields, 4-decimal mass, and row-mismatch rejection.
+  2. Missing/empty `PertParticles_Init` fails with no answer.
+  3. Hydrogen `L_init` DIS median off by `> 5 MeV` fails; `|median(L_init) - median(L_final)| = 3 MeV` on H DIS fails; H non-DIS `|L_init - L_final| > 1 MeV` in `> 1%` fails.
+  4. Paired hydrogen settings check detects a small shift hidden by unpaired error, and with `err == 0` passes for `d == 0` and fails for `d != 0`.
+  5. Carbon `L_init` recovers exact injected DIS loss even when `FinalEvents.dat` has a large resonance-decay potential shift, including one event with a `Delta` and one with a hyperon in the potential.
+
+## Limits and caveats
+- `REMAINS` sentence still prints beside Q1: this test does not measure energy lost as a DIS nucleon leaves the nucleus.
+- GiBUU 2019 source is unread; the runtime controls verify `PertParticles_Init` format, `firstEvent` matching, and that `45 +- 5 MeV` on hydrogen is already present before `forceDecays`.
+- If `propagateNoPhoton=.true.` (`insertion.f90:32`) drops primary photons before `PertParticles_Init`, those are absent from both `L_init` and `L_final` (and show up in the `45 +- 5 MeV` hydrogen `L_init` check).
+- `balance139.py` and `shift139.py` use GiBUU `perweight` without Stage G's flux-fix factor `r(E_nu)`.
+
+## Cost estimate (16 tasks, one debug node)
+- Perlmutter CPU node: 128 physical cores, 512 GB RAM, 30 min max (`0.5` node-hours).
+- Measured anchors: 80 hydrogen tasks in parallel took `1:51-1:53 min` (`86-87%` of 1 CPU, `1.84 GB` each; `mp3cprod-60029398.out`, `NOTES-hydrocarbon.md`); `gencmp139` (4-generator rebuild) took `196 s` (`33.4 GB` MaxRSS).
+- `PertParticles_Init` / `RealParticles_Init` / `*_Final_*` stay in node `/tmp`: ~100k–150k pert rows + ~48k real rows per task ≈ `~350-500 MB` per task across all 4 × 7 ASCII files -> `~4-6 GB` total in `/tmp` for the 12 tasks that write them.
+- With 16 tasks in parallel (`OMP_NUM_THREADS = 6`, 96 threads on 128 cores) and `numTimeSteps = 0`: expected total **`~4-8 min` (`~0.07-0.13` node-hours)**, under the `0.5` node-hours cap.

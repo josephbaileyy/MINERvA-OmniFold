@@ -131,6 +131,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-24, limitation-resolver; 2026-12-27, gibuu-carbon (CHANGE-2): does GiBUU lose energy on carbon
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-carbon-20270104":
+        "GiBUU on carbon with rescattering off (login route)",
     # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
         "The removal of T0's finished code copy (login route, list first, then delete)",
