@@ -51498,6 +51498,7 @@ docs/orchestration/state/v2-20261130/ref-g1-139-20261222/make_listing_139.py	tra
 docs/orchestration/state/v2-20261130/ref-g1-139-20261222/replay/replay.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ref-g1-139-20261222/run-20261227/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ref-g1-139-20261222/run-20261227/bars.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/ref-g1-139-20261222/run-20261227/readout.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ref-g1-139-20261222/test_make_listing_139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/rounding139-20261223/rounding-139.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
