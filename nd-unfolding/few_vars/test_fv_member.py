@@ -56,6 +56,7 @@ class Member(unittest.TestCase):
         gen[:500, 0] = rng.integers(20, 300, 500) * 5 / 1000        # on the steps of the fine histogram, where a replica's shift moves events
         reco = (gen * rng.normal(1.0, 0.1, gen.shape)).astype(np.float32)
         pt, pr = rng.random(N_MC) < 0.9, rng.random(N_MC) < 0.8
+        gen[np.flatnonzero(pt)[600:680], 3:] = -9999.0              # events without a true q3 or W
         gen[~pt] = -9999.0
         reco[~pr] = -9999.0
         w = rng.uniform(0.2, 0.4, N_MC)
@@ -117,11 +118,13 @@ class Member(unittest.TestCase):
         self.store = self.d / "store"
         self.store.mkdir()
 
-    def member(self, name, variables, *extra, files=None, writer="s5p_numerics", argv=None, store=True, sha=None, **k):
+    def member(self, name, variables, *extra, files=None, writer="s5p_numerics", argv=None, store=True, sha=None, rows=None, **k):
         """(exit code or the reason for a stop, the record or None)"""
         rec = self.d / f"{name}.json"
         args = ["run", "--variables", variables, "--writer", writer, "--record", str(rec), "--released", str(self.released), "--expect-released-sha256",
-                sha or file_sha(self.released), *(["--weights-dir", str(self.store)] if store else []), *extra,
+                sha or file_sha(self.released)] if rows is None else [
+                "run", "--variables", variables, "--writer", writer, "--record", str(rec), "--rows", str(rows)]
+        args += [*(["--weights-dir", str(self.store)] if store else []), *extra,
                 "--", *(argv or self.argv(files or self.five, self.d / name, **k))]
         with contextlib.redirect_stdout(io.StringIO()):
             try:
@@ -145,6 +148,17 @@ class Member(unittest.TestCase):
             self.assertEqual(r["xsec_sha256"], FV.sha(self.plain(self.two, name, pairs=pairs)))
         a, b = (np.load(self.store / f)["w"] for f in ("data_b-_j-.w.npz", "data_b3_j-.w.npz"))
         self.assertFalse(np.array_equal(a, b))
+
+    def test_a_file_that_was_made_again_with_two_variables(self):
+        """The same bits as from the five-variable file, side grid included. Another number of rows fails, and so does the option with more variables."""
+        want, (rc, r) = self.member("five-file", TWO, store=False)[1], self.member("central", TWO, files=self.two, rows=N_MC)
+        self.assertEqual((rc, r["verdict"], r["controls"]["rows"]), (0, "PASS", {"n": N_MC, "pass": True}))
+        self.assertEqual([r[k] for k in ("w_sha256", "xsec_sha256", "fine_sha256")], [want[k] for k in ("w_sha256", "xsec_sha256", "fine_sha256")])
+        a, b = (np.load(x["side"]["path"])["xsec"] for x in (r, want))
+        self.assertTrue(np.array_equal(a, b))
+        rc, r = self.member("other-rows", TWO, files=self.two, rows=N_MC - 1)
+        self.assertEqual((rc, r["verdict"], r["weights"]), (1, "FAIL", None))
+        self.assertIn("give --released", self.member("five-rows", FIVE, rows=N_MC)[0])
 
     def test_the_stored_file_and_the_side_grid(self):
         rc, r = self.member("central", TWO)
@@ -248,13 +262,15 @@ class Member(unittest.TestCase):
         self.assertEqual(*got)
 
     def test_another_generator(self):
-        """Its weights on the prior are in place before the choice of the variables. Weight 1 gives the central value, and any other weights what
+        """Its weights on the prior are in place before the choice of the variables. An event without a true q3 or W gets the average weight of the others in
+        its bin of pT and p-parallel. Weight 1 gives the central value, and any other weights what
         s5p_numerics gives for an input file that has them already."""
         rng = np.random.default_rng(7)
         keep, pvl_lib.FINE = pvl_lib.FINE, dict(zip(("pt", "pz", "eavail", "q3", "W"), EDGES))
         cells = [len(e) - 1 for e in EDGES]
         try:
             central = self.member("central", TWO)[1]
+            self.assertNotIn("ratio_rule", central)
             for name, r in (("one", np.ones(cells)), ("other", rng.uniform(0.5, 2.0, cells))):
                 ratio, out = self.d / f"{name}-ratio.json", self.d / f"out-{name}"
                 ratio.write_text(json.dumps({"schema": "pvl-ratio/1", "axes": ["pt", "pz", "eavail", "q3", "W"], "r": r.ravel().tolist()}))
@@ -272,6 +288,13 @@ class Member(unittest.TestCase):
             inside = a["pass_truth"] & np.logical_and.reduce([(i >= 0) & (i < n) for i, n in zip(at, cells)])
             weight[inside] = r[tuple(i[inside] for i in at)]
             self.assertGreater(np.count_nonzero(weight != 1), N_MC // 3)
+            none = np.flatnonzero(a["pass_truth"] & (a["MCgen"][:, 3] < -9000))
+            for i in none:
+                same = inside & (at[0] == at[0][i]) & (at[1] == at[1][i])
+                if same.any():
+                    weight[i] = np.sum(weight[same] * a["w_truth"][same]) / np.sum(a["w_truth"][same])
+            self.assertGreater(np.count_nonzero(weight[none] != 1), 60)
+            self.assertEqual((rec["ratio_rule"]["events without a true value"], rec["ratio_rule"]["given the average"]), (np.count_nonzero(a["MCgen"][:, 3] < -9000), np.count_nonzero(weight[none] != 1)))
             type(self).arrays = a | {"w_truth": a["w_truth"] * weight, "w_reco": a["w_reco"] * weight}
             try:
                 want = self.plain(self.inputs("other", range(2)), "other")

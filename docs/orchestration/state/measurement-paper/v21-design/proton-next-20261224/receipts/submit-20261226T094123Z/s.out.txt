@@ -1,0 +1,7 @@
+host=login21 start=2026-12-26T09:41:26Z PW=/pscratch/sd/j/josephrb/pnext-20261226T094126Z
+squeue: [63932442 loop_first PENDING;]
+m3246_g             2359.0            90000.0    171261.0     180000.0
+pinned inputs: 1 listed, 0 missing
+63935217|pnext|PENDING
+SUBMITTED job=63935217 PW=/pscratch/sd/j/josephrb/pnext-20261226T094126Z
+end=2026-12-26T09:41:28Z rc=0

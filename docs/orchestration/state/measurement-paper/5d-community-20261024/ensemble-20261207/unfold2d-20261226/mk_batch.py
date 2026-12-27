@@ -9,6 +9,16 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PK = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/"
+MATCH = r"""done=$(compgen -G "$P/missmap-*/run/log/DONE") && [ "$(wc -l <<< "$done")" -eq 1 ] || stop "there isn't exactly one finished match of the missed events: [$done]"
+MD=${done%/run/log/DONE}; MAP=$MCFS/${MD##*/}/miss_map.npz
+MAPSUM=$(python3 -I -c 'import json, sys
+r = json.load(open(sys.argv[1]))
+print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$MD/run/report.json") || stop "the match's report"
+[[ $MAPSUM =~ ^[0-9a-f]{64}$ ]] && grep -qxF "$MAPSUM  $MAP" "$MD/run/log/SHA256SUMS" || stop "the match's report and its list of sums don't name the same map: [$MAPSUM]"
+[ -f "$MAP" ] && [ ! -L "$MAP" ] || stop "no map $MAP"
+echo "map=$MAP sha256=$MAPSUM"
+"""                                                               # as in ../missed-weights-20261226/runs/submit.tmpl
 # step: title, selection, parts (nodes), time limit, last start of a run in s, node-hours at most, the step before it and that step's parts (0: the central value)
 STEPS = {"first": ("one run of every class", "first", 1, "00:45:00", 900, 0.75, "central", 0),
          "rest": ("all variations", "rest", 3, "03:00:00", 8400, 9, "first", 1),
@@ -35,16 +45,17 @@ def scripts(step):
                     ("ONE held job (fv2d_central,\n# one CPU node, 0:30)", f"ONE held array job (fv2d_{step},\n# {parts} CPU node(s), {limit})", 1),
                     ("J=fv2d_central; ACC=m5425; TL=00:30:00; NODE_H=0.5\n", f"J=fv2d_{step}; ACC=m5425; TL={limit}; NODE_H={hours}\n", 1),
                     ("the weights: 0.13 GB", "the weights: 0.13 GB per run", 1),
+                    ("   # the weights: 0.13 GB per run\n", "   # the weights: 0.13 GB per run\nMCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events\n", 1),
                     ("fv2d-central-*/run/log", f"fv2d-{step}-*/run/log/part-*", 1),
                     ("PW=$P/fv2d-central-", f"PW=$P/fv2d-{step}-", 1),
                     ("met_ fv2d_\"", f"met_ fv2d_{step}\"", 1),
-                    ("nd-unfolding/few_vars/sbatch_central.sh\n", "nd-unfolding/few_vars/fv_batch.py\nnd-unfolding/few_vars/runs.tsv\nnd-unfolding/few_vars/sbatch_batch.sh\nnd-unfolding/few_vars/test_fv_batch.py\n", 1),
-                    ("\nfenced\nsa=$(sacct", f"\n{done}fenced\nsa=$(sacct", 1),
+                    (PK + "sbatch_central.sh\n", f"nd-unfolding/few_vars/fv_batch.py\n{PK}runs.tsv\n{PK}sbatch_batch.sh\nnd-unfolding/few_vars/test_fv_batch.py\n", 1),
+                    ("\nfenced\nsa=$(sacct", f"\n{done}{MATCH}fenced\nsa=$(sacct", 1),
                     ('"$PW/tmp" "$OUT" ||', '"$PW/tmp" "$OUT" "$OUT/log" ||', 1),
-                    ("for t in few_vars/test_fv_member.py:10; do", "for t in few_vars/test_fv_member.py:10 few_vars/test_fv_batch.py:8; do", 1),
+                    ("for t in few_vars/test_fv_member.py:11; do", "for t in few_vars/test_fv_member.py:11 few_vars/test_fv_batch.py:10; do", 1),
                     ("--hold -A", f"--hold --array={tasks} -A", 1),
                     ("job-%j.out", "job-%a.out", 1), ("job-%j.err", "job-%a.err", 1),
-                    ('few_vars/sbatch_central.sh" "$W" "$C" "$OUT" "$STORE")', f'few_vars/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {select} {parts} {last})', 1),
+                    (PK + 'sbatch_central.sh" "$W" "$C" "$OUT" "$STORE")', PK + f'sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {select} {parts} {last} "$MAP" "$MAPSUM")', 1),
                     ('[[ $kv != *" ArrayJobId="* ]]', f'[[ $kv == *" ArrayTaskId={tasks} "* ]]', 1),
                     ("is not one held regular CPU node", f"is not a held array 0-{parts - 1} of single regular CPU nodes", 1))
     ks = "0" if parts == 1 else "{" + ",".join(map(str, range(parts))) + "}"

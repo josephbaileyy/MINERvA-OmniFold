@@ -28,7 +28,7 @@ SUITES_STEP = """\
         run: python3 docs/orchestration/launch_suites.py --jobs 4 --part "${PART:?}" --outputs "${GITHUB_OUTPUT:?}"
 """
 FOLDERS_STEP = """\
-        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit --folder nd-unfolding/loop_tests
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit --folder nd-unfolding/loop_tests --folder nd-unfolding/w_first_fit
 
       - *clean-checkout
 """

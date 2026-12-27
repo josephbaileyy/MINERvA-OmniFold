@@ -13,6 +13,8 @@ BUDGET  each deploy's inodes, counted as the login counts them (find -xdev | wc 
 SPANS  the logins' deploy blocks (git version gate ... inode cap), cut from the scripts and run with REAL git against a
     shared bare clone of this repo at HEAD: they pass, and they STOP on an old git, a cap under the count, a sparse
     index, a CONE block that is not the committed cone, and a producer worktree without its own cone.
+EXACT   login_f's modes smoke-r and submit-r copy by exact patterns (the director, 2026-12-24): make_exact_copy.py's two
+    lists are current, a real copy holds every needed file under the cap, and the generator refuses what it can't place.
 """
 from __future__ import annotations
 
@@ -26,10 +28,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import make_exact_copy as mx  # noqa: E402
 import sparse_deploy as sd  # noqa: E402
+import trace_exact_copy as tx  # noqa: E402
 
 REV = sd.git("rev-parse", "HEAD", cwd=sd.REPO).strip()
 ENUM = re.compile(r"\.r?glob\(|os\.listdir\(|os\.scandir\(|os\.walk\(|\.iterdir\(|glob\.glob\(")
@@ -567,6 +572,66 @@ class Spans(Base):
         rc, out, _ = self.arrays(text=self.atext.replace(line, ""))
         self.assertEqual(rc, 2, out[-1500:])
         self.assertIn("STOP", out)
+
+
+class ExactCopy(Base):
+    HYP = "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"
+
+    def refused(self, text: str, **patched) -> None:
+        with mock.patch.multiple(mx, **patched), self.assertRaises(mx.Refused) as c:
+            mx.needs(REV)
+        self.assertIn(text, str(c.exception))
+
+    def test_the_two_lists_are_current_and_bound(self):
+        for p, text in mx.derive(REV).items():
+            self.assertEqual(sd.show(REV, p), text, p)
+            self.assertIn(p, sd.bound_files(REV, "final"))
+
+    def test_a_real_copy_holds_every_needed_file_under_the_cap(self):
+        need = mx.needs(REV)
+        d, roots = tx.copy(REV)
+        try:
+            self.assertEqual(set(roots), set(need))
+            for c, files in need.items():
+                self.assertEqual([p for p in sorted(files) if not (roots[c] / p).is_file()], [], c)
+                rev = REV if c == "wrapper" else c
+                for folder in mx.LOOKUP:         # modules are found by name: every .py directly there is copied
+                    top = [p for p in sd.git("ls-tree", "--name-only", rev, "--", folder + "/", cwd=sd.REPO).splitlines() if p.endswith(".py")]
+                    self.assertGreater(len(top), 5)
+                    self.assertEqual(sorted(p.name for p in (roots[c] / folder).glob("*.py")), sorted(p.rsplit("/", 1)[1] for p in top), (c, folder))
+            n = sd.count(d.dd)
+            self.assertLessEqual(n, mx.CAP)
+            print(f"  exact copy: deploy={n} cap={mx.CAP} " + " ".join(f"{c[:8]}:{sd.count(r)}" for c, r in roots.items()), file=sys.stderr)
+        finally:
+            d.close()
+
+    def test_the_lists_hold_what_an_older_run_needed(self):
+        need = mx.needs(REV)
+        self.assertIn(self.HYP, need["wrapper"])
+        self.assertIn(self.HYP, need["4f5a613f383d3776db0be64eccc05e2d89af4a86"])
+        self.assertIn("nd-unfolding/pv-ladder/pvl_unfold.py", need["ee299e106ca0a79fc5710666a9bcb3a9587f4677"])
+        for c in set(need) - {"wrapper"}:
+            self.assertIn("nd-unfolding/s5e_trace.py", need[c])
+
+    def test_what_the_run_would_not_notice_is_refused(self):
+        self.refused("the run would not notice", UNNOTICED=(("wrapper", "docs/orchestration/state/s5p/ratios/nullsF/other.json"),))
+        self.refused("the run would not notice", UNNOTICED=(("producers", self.HYP),))       # three producers do not need it
+        real = sd.types
+        c = "ee299e106ca0a79fc5710666a9bcb3a9587f4677"
+        with mock.patch.object(sd, "types", lambda rev, ps: {p: "blob" for p in ps if p == "nd-unfolding/pv-ladder/__init__.py"} or real(rev, ps)), \
+                self.assertRaises(mx.Refused) as e:
+            mx.check_unnoticed({"wrapper": {self.HYP}, c: {"2d-unfolding/x.py"}})
+        self.assertIn("has packages in nd-unfolding", str(e.exception))
+
+    def test_an_import_it_cannot_place_is_refused(self):
+        self.refused("numpy (imported by", NOT_REPO_MODULES=mx.NOT_REPO_MODULES - {"numpy"})
+        self.refused("is outside the copy", LAZY_OUTSIDE=set())
+        self.refused("does not hold", RUNS={**mx.RUNS, "pvl_unfold": ("pv-ladder/other.py",)})
+
+    def test_two_modes_with_different_tables_are_refused(self):
+        modes = sd.final_modes(REV)
+        with mock.patch.object(sd, "final_modes", lambda rev: {**modes, "submit-r": modes["submit"]}), self.assertRaises(mx.Refused):
+            mx.mode_tables(REV)
 
 
 class Static(Base):

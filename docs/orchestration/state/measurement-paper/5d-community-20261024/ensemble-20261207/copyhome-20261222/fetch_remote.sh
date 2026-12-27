@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies pinned files home (copyhome-20261222), read-only: sent on stdin by connect_copyhome.sh as `bash -s <set> [args]`.
-#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members | v1replay | v2added | u1c | order3 | periods139r | tunes139 | covcmp | v2b2 | v2b3 | v2b4   the files of that set in the list below
+#   ms139 | closure | central | pool | native | ptruth | carbon135 | v2members | v1replay | v2added | u1c | order3 | periods139r | tunes139 | jan4 | covcmp | v2b2 | v2b3 | v2b4   the files of that set in the list below
 #   gencmp <PW name> <sha256 of its out.sha256>  the generator rebuild's arrays, pinned by the job's own digest file
 #   gencmpH <PW name> <sha256 of its out.sha256> the same for its hydrogen half; that file's rows are paths below the PW, and
 #                                                they are the whole list (a job that skipped a step has fewer)
@@ -9,7 +9,7 @@
 # list): they are checked by size ONLY, logged as SIZE-ONLY with the sha256 read here, which unpack.py then requires. Only if ALL pass does it write one tar to stdout;
 # otherwise stdout stays empty. The log goes to stderr. It writes, submits, changes and deletes nothing on NERSC.
 # Every read of a listed file is O_NOATIME (dd, tar), so a copy leaves the access times as they were.
-# `dnrepeat` and `run5a` only: a file that is not there is logged as MISSING and the others are still sent (exit 4). A file that is there but
+# `dnrepeat`, `run5a` and `jan4` only: a file that is not there is logged as MISSING and the others are still sent (exit 4). A file that is there but
 # differs from its pin still stops the whole set.
 # `period2d` has no recorded sizes: every size is logged and added up before any file is read, and over 500 MB (500,000,000 bytes) nothing is sent.
 # Exit 0: the whole tar was written; 4: it was, without the MISSING files; 3: a file failed, or tar did; 2: usage.
@@ -19,7 +19,7 @@ P=/pscratch/sd/j/josephrb
 say() { echo "$@" >&2; }
 MODE=${1:-}
 case "$MODE" in
-  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|covcmp|v2b2|v2b3|v2b4) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
+  ms139|closure|central|pool|native|ptruth|carbon135|dnrepeat|run5a|period2d|v2members|v1replay|v2added|u1c|order3|periods139r|tunes139|jan4|covcmp|v2b2|v2b3|v2b4) [ "$#" -eq 1 ] || { say "STOP usage"; exit 2; } ;;
   gencmp) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmp139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpH) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpH139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
   gencmpN) [ "$#" -eq 3 ] && [[ $2 =~ ^gencmpN139-[0-9]{8}T[0-9]{6}Z$ ]] && [[ $3 =~ ^[0-9a-f]{64}$ ]] || { say "STOP usage"; exit 2; } ;;
@@ -1604,13 +1604,17 @@ periods139r	400749c9232193bb4023b6485adaf8b1ecfee99f75bc0148c07547c2eecd702c	865
 periods139r	a50e206209f07c6d99c20416eca992fb9571151f474ee1c91ab344f341d2e3ca	86480	ensemble-arraysa-periods139r-20261222T215543Z/main/task-2/5b_PC_b3010_j-/product/5b_PC_b3010_j-.npz
 tunes139	dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea	541906	tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json
 tunes139	c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1	543993	tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json
+jan4	bf452352da52f12a2788f76c4caf9e8402600ba06d352fc99e9344d87367b108	1182583158	evw2d-20261126/out/weights.npz
+jan4	c179855df6e42a5b8bab1f839aae675c53a5150f132649c855356ad75f26790f	1632624	s5p-20260926/gen5d_fluxfix/genie_mec_xsec5d_full.npz
+jan4	475a2871304db23efedbd5ab42a32d91c7f1d295b6dd0c907c46aa6d81c48070	1637412	s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz
+jan4	48917692ee1295902db3bec34d6c80e368f020ae7924dabbda7e996c461cca18	1720180	s5p-20260926/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz
 @@END
 }
 BAD=0; GONE=0; LIST=()
 check() {   # check <sha256, or - when only the size is> <bytes, or - when only the digest is pinned> <path below $P>
   local f=$P/$3 s n w=OK
   [ "$1$2" != -- ] || { say "FETCH-ERROR $3: no pin"; BAD=1; return; }
-  case "$MODE" in dnrepeat|run5a) if [ ! -e "$f" ] && [ ! -L "$f" ]; then say "MISSING $3"; GONE=$((GONE + 1)); return; fi ;; esac
+  case "$MODE" in dnrepeat|run5a|jan4) if [ ! -e "$f" ] && [ ! -L "$f" ]; then say "MISSING $3"; GONE=$((GONE + 1)); return; fi ;; esac
   if [ ! -f "$f" ] || [ -L "$f" ]; then say "FETCH-ERROR $3: not a regular file"; BAD=1; return; fi
   n=$(stat -c %s -- "$f") && s=$(dd if="$f" iflag=noatime bs=4M status=none | sha256sum) || { say "FETCH-ERROR $3: cannot read"; BAD=1; return; }
   if [ "$1" = - ]; then w=SIZE-ONLY; else [ "${s%% *}" = "$1" ]; fi || { say "FETCH-ERROR $3: sha256 ${s%% *}, not $1"; BAD=1; return; }

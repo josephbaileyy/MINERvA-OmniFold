@@ -33,8 +33,9 @@ nd-unfolding/pv-ladder/pvl_lib.py
 nd-unfolding/pv-ladder/pvl_unfold.py
 nd-unfolding/pv-ladder/readouts/h2_definition.json
 nd-unfolding/ensemble/ensemble_common.py
+nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
-nd-unfolding/few_vars/sbatch_central.sh
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_central.sh
 nd-unfolding/few_vars/test_fv_member.py"
 INPUTS="$P/eav139-b1-run2/out/of_inputs_5d_v2.npz $P/eav139-u1a/lane4/out/bkg/bkg_dump.npz $P/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz"
 umask 077
@@ -98,7 +99,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in few_vars/test_fv_member.py:10; do
+  for t in few_vars/test_fv_member.py:11; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1
@@ -107,8 +108,8 @@ rm -rf -- "$TT"; TT=
 clean "after the tests"
 fenced
 SENT=1
-b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/nd-unfolding/few_vars/sbatch_central.sh" "$W" "$C" "$OUT" "$STORE") \
+b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
+      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_central.sh" "$W" "$C" "$OUT" "$STORE") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b

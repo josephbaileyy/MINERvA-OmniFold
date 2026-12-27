@@ -11,6 +11,7 @@ SHM=/dev/shm
 J=fv2d_rep2000; ACC=m5425; TL=04:00:00; NODE_H=80
 NEED_KIB=204800; NEED_INODES=250                   # 200 MiB, 250 files: the clone, four small products, logs
 CFS=/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226   # the weights: 0.13 GB per run
+MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d small139 purity139 met_ fv2d_rep2000"
 FILES="setup_salloc_env.sh
@@ -33,10 +34,11 @@ nd-unfolding/pv-ladder/pvl_lib.py
 nd-unfolding/pv-ladder/pvl_unfold.py
 nd-unfolding/pv-ladder/readouts/h2_definition.json
 nd-unfolding/ensemble/ensemble_common.py
+nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
 nd-unfolding/few_vars/fv_batch.py
-nd-unfolding/few_vars/runs.tsv
-nd-unfolding/few_vars/sbatch_batch.sh
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/runs.tsv
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh
 nd-unfolding/few_vars/test_fv_batch.py
 nd-unfolding/few_vars/test_fv_member.py"
 INPUTS="$P/eav139-b1-run2/out/of_inputs_5d_v2.npz $P/eav139-u1a/lane4/out/bkg/bkg_dump.npz $P/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz"
@@ -67,6 +69,14 @@ fenced() {   # stops if a queued or running job's name starts with one of FENCE'
 }
 before=$(compgen -G "$P/fv2d-rep300-*/run/log/DONE-*" | wc -l)
 [ "$before" -eq 4 ] || stop "the step before this one, rep300, has $before parts done, not 4"
+done=$(compgen -G "$P/missmap-*/run/log/DONE") && [ "$(wc -l <<< "$done")" -eq 1 ] || stop "there isn't exactly one finished match of the missed events: [$done]"
+MD=${done%/run/log/DONE}; MAP=$MCFS/${MD##*/}/miss_map.npz
+MAPSUM=$(python3 -I -c 'import json, sys
+r = json.load(open(sys.argv[1]))
+print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$MD/run/report.json") || stop "the match's report"
+[[ $MAPSUM =~ ^[0-9a-f]{64}$ ]] && grep -qxF "$MAPSUM  $MAP" "$MD/run/log/SHA256SUMS" || stop "the match's report and its list of sums don't name the same map: [$MAPSUM]"
+[ -f "$MAP" ] && [ ! -L "$MAP" ] || stop "no map $MAP"
+echo "map=$MAP sha256=$MAPSUM"
 fenced
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") || stop "could not read sacct's rows"
@@ -103,7 +113,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in few_vars/test_fv_member.py:10 few_vars/test_fv_batch.py:8; do
+  for t in few_vars/test_fv_member.py:11 few_vars/test_fv_batch.py:10; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1
@@ -112,8 +122,8 @@ rm -rf -- "$TT"; TT=
 clean "after the tests"
 fenced
 SENT=1
-b=$(sbatch --parsable --hold --array=0-19 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/nd-unfolding/few_vars/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" replicas:301-2000 20 12000) \
+b=$(sbatch --parsable --hold --array=0-19 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
+      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" replicas:301-2000 20 12000 "$MAP" "$MAPSUM") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b

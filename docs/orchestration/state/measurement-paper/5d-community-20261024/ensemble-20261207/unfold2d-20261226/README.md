@@ -43,7 +43,7 @@ a replica's shift, before a replica is drawn. It remakes the truth denominator, 
 |---|---|
 | `nd-unfolding/few_vars/fv_member.py` | one unfolding in the chosen variables: starts version 2's own writer, stores and checks the weights, and makes the cross section on the grid with MINERvA's pT edges |
 | `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two; another prior equals the same weights put into the input file, to 1e-12 |
-| `nd-unfolding/few_vars/sbatch_central.sh` | the job |
+| `sbatch_central.sh` | the job |
 | `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
 | `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
 | `mk_launch.py` | makes the launcher `connect_fv2d.sh` from small139's, once the commit is pinned |
@@ -51,7 +51,7 @@ a replica's shift, before a replica is drawn. It remakes the truth denominator, 
 
 ## The other runs
 
-`nd-unfolding/few_vars/runs.tsv` lists them: 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
+`runs.tsv` lists them: 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
 arguments, its input files with their sha256, and the five-variable weight file against which its events are checked. The four runs with other generators come from the
 table `model-spread-139-20261218/tables/model-spread-139.json`; its two closure tests aren't repeated.
 
@@ -73,13 +73,40 @@ must equal the central value bit for bit. After the fetch of `first`, `fv_member
 
 | File | What it is |
 |---|---|
-| `nd-unfolding/few_vars/fv_batch.py` | one node's share: copies the inputs into memory, checks every sha256, runs eight unfoldings side by side, and writes one table and one archive per node. If a run fails, no further run of its class starts on that node |
+| `nd-unfolding/few_vars/fv_batch.py` | one node's share: copies the inputs into memory, checks every sha256, runs eight unfoldings side by side, and writes one table and one archive per node. If a run fails, no further run of its class starts on that node; the replicas stop after a second failure |
 | `nd-unfolding/few_vars/test_fv_batch.py` | its tests, one of them with the real unfolding |
-| `nd-unfolding/few_vars/sbatch_batch.sh` | the array job, one part per node |
+| `sbatch_batch.sh` | the array job, one part per node |
 | `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
+
+**The missed events of the 167 weight variations** get the variation's own truth weights, by the map of `../missed-weights-20261226/match/`, as in the five-variable runs of
+`../missed-weights-20261226/runs/`. The login step takes the map only if exactly one match passed, and its sha256 is compared on every node.
+
+**Events without a true q3 or W,** 2,801 of 32.8 million. In five variables they lie outside every cell. In pT and p∥ they count, so every run needs a rule for them:
+
+| Runs | What these events get |
+|---|---|
+| central value, `weight`, `replica` | their own weight in that run |
+| `shifted`, `response`, `period`, `period-replica` | version 2's event files don't contain them. `../inputs2d-20261226/` makes the files again with pT and p∥ only and all events. **Until those files exist and `runs.tsv` names them, these 54 runs can't start** |
+| `detector-weight` | version 2's files give them the central weight. The same package makes files with their own |
+| `generator` | an assumption, decided by the director on 26 December 2026: the average ratio of the other events in the same bin of true pT and p∥ (`nd-unfolding/one_program/generator_ratio.py`). The record of the run holds the counts under `ratio_rule` |
+
+**GiBUU above p∥ = 10 GeV/c:** its ratio has a cut there, and events above it keep weight 1. In those four p∥ bins this run stays close to the central value by construction. That isn't agreement.
+
+**The known answer of Tune v1 holds with the real files.** In five variables version 2's Tune v1 run and its central value have the same cross section in every bit, although one path turns the weights into 64-bit numbers and
+the other takes them as they are (compared on 27 December 2026).
+
+**What the fetch brings home holds cross sections,** as base64 in its output `s.out`, and pushed branches are public. The output stays on this machine. The repository gets the checksums and the names, until the director
+or Joseph says that the results may be opened.
+
+**Space:** before `rep300` and before `rep2000`, cov2d reads the quota of the project space m3246, and the number goes into the form. After the step, 5,120 GB must still be free (the director's limit).
+
+**If replicas are missing** at the end, because a node failed or two of its runs did, they aren't repeated by these scripts: a part never starts twice. The missing numbers, read from the parts' tables, get a step of their own in
+`mk_batch.py`, with its own check by review and its own signature. Until then the spread is made from the replicas that exist, and their number is stated.
 
 **Time:** in five variables, eight side by side on a CPU node, one unfolding took 689 s (small139's control, job 63727618 step 4). The limits hold for that time; two variables
 should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder with under 250 files.
 
-**Still open:** the commit in `submit_remote.sh` (`C=`). It will hold `s5c_unfold.py` from the commit of the branch
-`lane/one-program-20261226` that review has passed; that change reaches main only later. Until then `mk_launch.py` refuses, so there are no launchers.
+**Still open:**
+- The commit in `submit_remote.sh` (`C=`). `s5c_unfold.py` and `generator_ratio.py` are ibu-chi's, unchanged from a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review.
+  **This branch may not be merged before the director's yes on `s5c_unfold.py`.** Until the commit is set, `mk_launch.py` refuses, so there are no launchers.
+- The rows of the 54 runs with remade event files and of the 8 detector variations in `runs.tsv`. They name version 2's files today.

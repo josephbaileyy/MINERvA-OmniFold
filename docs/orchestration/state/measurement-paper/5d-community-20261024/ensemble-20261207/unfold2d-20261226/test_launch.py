@@ -5,6 +5,7 @@
 
 The login script runs for real on a made-up scratch with stand-in Slurm commands, against a made-up repository that holds the listed files. Then the job
 script runs from that clone: srun runs its command, and a stand-in answers for the programs. Then the fetch and the unpacking."""
+import json
 import os
 import re
 import shutil
@@ -29,6 +30,8 @@ RUNS = ("five", "two", "again", "seed45")
 IN = ("eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_dump.npz",
       "ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz")
 CFS = "/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226"
+MCFS = "/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226"
+MAP = "a1" * 32
 STANDINS = {
     "squeue": 'case "$*" in *"%j %l"*) echo "${ME:-fv2d_central 30:00}" ;; *) echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then echo "$SQ2"; else echo "${SQ:-other_job}"; fi ;; esac',
     "sacct": 'printf "%s" "${SA:-}"',
@@ -40,9 +43,9 @@ STANDINS = {
                 'echo "JobId=777 JobName=fv2d_central Account=m5425 TimeLimit=${TLIM:-00:30:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "srun": 'echo "srun $*" >> "$T/calls"; while [ "${1#-}" != "$1" ]; do if [ "$1" = -c ] || [ "$1" = --mem ]; then shift; fi; shift; done; exec "$@"',
     "python3": '''case "$*" in
-  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-10} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-11} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *"import sys, numpy, lightgbm, ROOT"*) echo "${VERS:-''' + VERS + '''}" ;;
-  *test_fv_batch.py*) echo "Ran ${NTEST2:-8} tests in 1s"; echo OK ;;
+  *test_fv_batch.py*) echo "Ran ${NTEST2:-10} tests in 1s"; echo OK ;;
   *"fv_batch.py --runs "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
     echo "table $k" > "$o/part-$k.tsv"; echo "archive $k" > "$o/part-$k.tar"; [ "${BADPART:-}" != "$k" ] || exit 1 ;;
   *"fv_member.py equal "*) echo "$*" >> "$T/calls"; exit "${EQRC:-0}" ;;
@@ -141,7 +144,7 @@ class Launch(unittest.TestCase):
         return r, pw
 
     def job(self, pw, **env):
-        src = subst((pw / "code/nd-unfolding/few_vars/sbatch_central.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n"),
+        src = subst((pw / "code" / MB.PK / "sbatch_central.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n"),
                     ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"))
         return self.sh(src, str(pw / "code"), self.c, str(pw / "run"), str(self.store(pw)), SLURM_JOB_ID="777", **env)
 
@@ -233,7 +236,18 @@ class Launch(unittest.TestCase):
         (pw / "code/nd-unfolding/x.py").write_text("x")
         self.assertIn("not clean", self.job(pw).stdout)
 
-    def batch(self, step, **env):
+    def match(self, passed=True, named=MAP, name="missmap-20261227T000000Z"):
+        """A finished match of the missed events: its report, its list of sums and the map."""
+        log, m = self.ps / name / "run/log", self.d / "cfs/missed" / name / "miss_map.npz"
+        for x in (log, m.parent):
+            x.mkdir(parents=True, exist_ok=True)
+        m.write_text("map")
+        (log / "DONE").write_text("x")
+        (log.parent / "report.json").write_text(json.dumps({"passed": passed, "sha256": {"miss_map.npz": MAP}}))
+        (log / "SHA256SUMS").write_text(f"{named}  {m}\n")
+        return m
+
+    def batch(self, step, match=True, **env):
         """The login step of a later step, as if the step before it had ended well."""
         title, select, parts, limit, last, hours, before, n = MB.STEPS[step]
         time.sleep(1.1)                                                            # the folders carry the second in their names
@@ -245,7 +259,12 @@ class Launch(unittest.TestCase):
         tasks = "0" if parts == 1 else f"0-{parts - 1}"
         show = STANDINS["scontrol"].replace("JobName=fv2d_central", f"JobName=fv2d_{step}").replace("${TLIM:-00:30:00}", limit).replace("Reason=", "ArrayJobId=777 ArrayTaskId=${TASKS:-" + tasks + "} Reason=")
         (self.d / "bin/scontrol").write_text(f"#!/bin/bash\n{show}\n")
-        return self.sh(self.script(MB.scripts(step)["submit_remote.sh"]), "submit", **env)
+        if match:
+            self.match()
+        return self.sh(self.later(step), "submit", **env)
+
+    def later(self, step):
+        return self.script(subst(MB.scripts(step)["submit_remote.sh"], (f"\nMCFS={MCFS} ", f"\nMCFS={self.d}/cfs/missed ")))
 
     def test_the_later_steps(self):
         for step, (title, select, parts, limit, last, hours, before, n) in MB.STEPS.items():
@@ -257,16 +276,16 @@ class Launch(unittest.TestCase):
             pw = pw.parent
             store = self.store(pw)
             call = [c for c in self.calls() if c.startswith("sbatch ")][-1]
-            for x in (f"--array={'0' if parts == 1 else f'0-{parts - 1}'} -A m5425 -C cpu -N 1", f"-t {limit} -J fv2d_{step}", f"sbatch_batch.sh {pw}/code {self.c} {pw}/run {store} {select} {parts} {last}"):
+            for x in (f"--array={'0' if parts == 1 else f'0-{parts - 1}'} -A m5425 -C cpu -N 1", f"-t {limit} -J fv2d_{step}", f"sbatch_batch.sh {pw}/code {self.c} {pw}/run {store} {select} {parts} {last} {self.d}/cfs/missed/missmap-20261227T000000Z/miss_map.npz {MAP}"):
                 self.assertIn(x, call)
-            job = subst((pw / "code/nd-unfolding/few_vars/sbatch_batch.sh").read_text())
+            job = subst((pw / "code" / MB.PK / "sbatch_batch.sh").read_text())
             run = lambda k, **e: self.sh(job, *call.split("sbatch_batch.sh ")[1].split(), SLURM_JOB_ID="778", SLURM_ARRAY_TASK_ID=str(k), ME=f"fv2d_{step}", **e)
             (self.d / "bin/squeue").write_text('#!/bin/bash\ncase "$*" in *" -j "*) echo "$ME" ;; *) echo "${SQ:-other_job}" ;; esac\n')
             bad = parts - 1 if parts > 1 else None                          # in the steps with several parts the last one fails
             for k in range(parts):
                 j = run(k, **({"BADPART": str(k)} if k == bad else {}))
                 self.assertEqual(j.returncode, 2 if k == bad else 0, j.stdout + j.stderr)
-                self.assertIn(f"--select {select} --part {k}/{parts} --out {pw}/run --store {store} --lanes 8 --last-start {last}", self.calls()[-1])
+                self.assertIn(f"--select {select} --part {k}/{parts} --out {pw}/run --store {store} --lanes 8 --last-start {last} --map {self.d}/cfs/missed/missmap-20261227T000000Z/miss_map.npz --map-sha256 {MAP}", self.calls()[-1])
                 self.assertEqual([(pw / f"run/log/{x}-{k}").exists() for x in ("DONE", "STOP")], [k != bad, k == bad])
                 for x in ("out", "err"):
                     (pw / f"logs/job-{k}.{x}").write_text("x\n")
@@ -283,7 +302,7 @@ class Launch(unittest.TestCase):
             self.assertIn("STOP this test's job has already started", self.batch(step).stdout)
 
     def test_a_later_step_needs_the_one_before_and_an_array(self):
-        r = self.sh(self.script(MB.scripts("first")["submit_remote.sh"]), "submit")
+        r = self.sh(self.later("first"), "submit")
         self.assertIn("STOP the step before this one, central, has 0 parts done, not 1", r.stdout)
         self.assertEqual(self.calls(), [])
         r = self.batch("rest", TASKS="0-5")
@@ -291,6 +310,16 @@ class Launch(unittest.TestCase):
         self.assertEqual(self.calls()[-1], "scancel 777")
         self.assertIn("SUBMITTED", self.batch("rest").stdout)                  # a submission that failed doesn't block the next one
         self.assertIn("STOP the tests did not pass", self.batch("rep300", NTEST2="7").stdout)
+
+    def test_the_map_of_the_missed_events(self):
+        self.assertIn("STOP there isn't exactly one finished match", self.batch("first", match=False).stdout)
+        for change, why in ((lambda: self.match(passed=False), "don't name the same map: [not passed]"), (lambda: self.match(named="b" * 64), "don't name the same map"),
+                            (lambda: self.match().unlink(), "STOP no map "), (lambda: (self.match(), self.match(name="missmap-20261228T000000Z")), "STOP there isn't exactly one finished match")):
+            change()
+            r = self.batch("first", match=False)
+            self.assertIn(why, r.stdout)
+            self.assertEqual(self.calls(), [])
+            self.assertEqual([x for x in self.ps.glob("fv2d-first-*")], [])
 
     def test_the_queue_and_the_room(self):
         for name in ("small139", "purity139", "cov2d_x", "met_main", "fv2d_main"):
