@@ -146,6 +146,13 @@ class Batch(unittest.TestCase):
         rc, got = self.go("rest", lanes=1)
         self.assertEqual((rc, got["s2"][1], got["w2"][1]), (1, "PASS", "PASS"))
         self.assertRegex(got["s3"][1], r"^input: .*s3\.npz has sha256 ")
+        (self.d / "in/s2.npz").write_text("changed")                              # a bad input stops its class like a failed run
+        (self.d / "out/part-0.tsv").unlink()
+        shutil.rmtree(self.d / "store")
+        (self.d / "store").mkdir()
+        rc, got = self.go("rest", lanes=1)
+        self.assertRegex(got["s2"][1], r"^input: .*s2\.npz has sha256 ")
+        self.assertEqual((rc, got["s3"][1], got["w2"][1]), (1, "not started: a run of class shifted failed", "PASS"))
         with self.assertRaises(OSError):                                          # a read that breaks off leaves no cut-off copy
             FB.copy_checked(self.d / "in", self.d / "cut", "0" * 64)
         self.assertFalse((self.d / "cut").exists())

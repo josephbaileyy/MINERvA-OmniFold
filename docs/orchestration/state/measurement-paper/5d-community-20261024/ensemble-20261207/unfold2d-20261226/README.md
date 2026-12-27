@@ -52,7 +52,8 @@ a replica's shift, before a replica is drawn. It remakes the truth denominator, 
 ## The other runs
 
 `runs.tsv` lists them: 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
-arguments, its input files with their sha256, and the five-variable weight file against which its events are checked. The four runs with other generators come from the
+arguments, its input files with their sha256, and the five-variable weight file against which its events are checked. Where `../inputs2d-20261226/` made an input file again, the row names the new one,
+found by the old one's sha256 in that package's records. The four runs with other generators come from the
 table `model-spread-139-20261218/tables/model-spread-139.json`; its two closure tests aren't repeated.
 
 | Class | Runs | What |
@@ -86,8 +87,8 @@ must equal the central value bit for bit. After the fetch of `first`, `fv_member
 | Runs | What these events get |
 |---|---|
 | central value, `weight`, `replica` | their own weight in that run |
-| `shifted`, `response`, `period`, `period-replica` | version 2's event files don't contain them. `../inputs2d-20261226/` makes the files again with pT and p∥ only and all events. **Until those files exist and `runs.tsv` names them, these 54 runs can't start** |
-| `detector-weight` | version 2's files give them the central weight. The same package makes files with their own |
+| `shifted`, `response`, `period`, `period-replica` | version 2's event files don't contain them. `../inputs2d-20261226/` made the files again on 27 December 2026 with pT and p∥ only and all events. `runs.tsv` names them, and each run checks the number of its events |
+| `detector-weight` | version 2's files give them the central weight. The same package made files with their own, which `runs.tsv` names |
 | `generator` | an assumption, decided by the director on 26 December 2026: the average ratio of the other events in the same bin of true pT and p∥ (`nd-unfolding/one_program/generator_ratio.py`). The record of the run holds the counts under `ratio_rule` |
 
 **GiBUU above p∥ = 10 GeV/c:** its ratio has a cut there, and events above it keep weight 1. In those four p∥ bins this run stays close to the central value by construction. That isn't agreement.
@@ -110,7 +111,8 @@ parts of `rep300` wrote DONE, and a part with a failed run doesn't. To go on, th
 **Time:** in five variables, eight side by side on a CPU node, one unfolding took 689 s (small139's control, job 63727618 step 4). The limits hold for that time; two variables
 should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder of under 2 GiB, with under 250 files and folders, in `rep2000` under 400.
 
+**NERSC may delete the files made again from 21 February 2027.** Every sha256 is checked before a run starts, so a missing file stops its class.
+
 **Still open:**
 - The commit in `submit_remote.sh` (`C=`). `s5c_unfold.py` and `generator_ratio.py` are ibu-chi's, unchanged from a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review.
   **This branch may not be merged before the director's yes on `s5c_unfold.py`.** Until the commit is set, `mk_launch.py` refuses, so there are no launchers.
-- The rows of the 54 runs with remade event files and of the 8 detector variations in `runs.tsv`. They name version 2's files today.

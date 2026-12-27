@@ -282,6 +282,12 @@ class Launch(unittest.TestCase):
             job = subst((pw / "code" / MB.PK / "sbatch_batch.sh").read_text())
             run = lambda k, **e: self.sh(job, *call.split("sbatch_batch.sh ")[1].split(), SLURM_JOB_ID="778", SLURM_ARRAY_TASK_ID=str(k), ME=f"fv2d_{step}", **e)
             (self.d / "bin/squeue").write_text('#!/bin/bash\ncase "$*" in *" -j "*) echo "$ME" ;; *) echo "${SQ:-other_job}" ;; esac\n')
+            j = run(77, SQ="small139")                                       # a part of its own, so that part 0 can still start below
+            self.assertEqual((j.returncode, "STOP a job small139* is queued or running" in j.stdout), (2, True), j.stdout + j.stderr)
+            self.assertEqual([(pw / f"run/log/{x}-77").exists() for x in ("DONE", "STOP")], [False, True])
+            self.assertFalse([c for c in self.calls() if "--part 77/" in c])
+            shutil.rmtree(pw / "run/log/part-77")
+            (pw / "run/log/STOP-77").unlink()
             bad = parts - 1 if parts > 1 else None                          # in the steps with several parts the last one fails
             for k in range(parts):
                 j = run(k, **({"BADPART": str(k)} if k == bad else {}))

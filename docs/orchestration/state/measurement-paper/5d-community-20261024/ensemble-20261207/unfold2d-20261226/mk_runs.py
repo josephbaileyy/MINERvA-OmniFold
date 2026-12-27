@@ -4,12 +4,13 @@
     python3 -B mk_runs.py --repo <a clone with main> [--check]
 
 Everything comes from the records of version 2's five-variable runs at the commit M: each run's own arguments, its input files with their sha256, and
-the 5D weight file against which its events are checked. Only the variables and the folders are new. The last row stands for
+the 5D weight file against which its events are checked. Only the variables and the folders are new, and the input files that ../inputs2d-20261226 made
+again with every event (its records at the commit MADE): each record names the old file's sha256, and that is how a run finds its new one. The last row stands for
 all replicas: {B} is the bootstrap, 1 to 2,000, and {J} = {B} + 100 the shift of the coordinates, as in version 2. Columns:
   run, class, first (1: this run goes before the others of its class), writer, variables,
   swap (1: a weight-only variation; its missed events get their own weights, by the map of ../missed-weights-20261226/match), limit and known (not used here),
   shared (JSON: [option, path, sha256] of files that several runs read), own (JSON: [name, path, sha256] of this run's own files),
-  released (JSON: [path, sha256] of a 5D weight file with the same events), argv (JSON: the writer's other arguments)."""
+  released (JSON: [path, sha256] of a 5D weight file with the same events, or {"rows": N} for a file made again), argv (JSON: the writer's other arguments)."""
 import hashlib
 import json
 import re
@@ -19,6 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 M = "5ec87d212933c3481ff21914f05becfc4b30d3dc"
+MADE = "f8608abbe0d14ca86c335c89772f2eb28e208b9f"
 E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 G = E + "model-spread-139-20261218/tables/model-spread-139.json"        # the runs with other generators; its two closure tests are left out
 T, R = E + "arrays-a-20261210/tables/", E + "arrays-a-run-20261211/class-reports-139-20261222/"
@@ -40,6 +42,29 @@ class Records:
 
     def show(self, path):
         return self.git("show", f"{M}:{path}")
+
+    def made(self):
+        """What ../inputs2d-20261226 made: {sha256 of the old event file: (sha256 of its old background file, new event file, new background file, events)}, and
+        {name: file} of the detector weights; a file is [path, sha256]. The job's own records and the list of products must name the same sums."""
+        there = E + "inputs2d-20261226/"
+        lines = [x.split("\t") for x in self.git("show", f"{MADE}:{there}products.tsv").splitlines()]
+        files = {Path(p).name: [p, s] for p, _, s in lines[1:]}
+        events, detector = {}, {}
+        for text in re.findall(r"^== FILE out/\S+\.done$\n(.*?)^== END", self.git("show", f"{MADE}:{there}receipts/fetch-20261227T135552Z/s.out.txt"), re.M | re.S):
+            r = json.loads(text)
+            if r["kind"] == "weights" or r.get("central"):                          # checks: nothing in them is an input
+                continue
+            if any(files[n][1] != s for n, s in r["files"].items()):
+                raise SystemExit(f"a record and products.tsv differ: {sorted(r['files'])}")
+            if r["kind"] == "detector":
+                detector.update({n: files[n] for n in r["files"]})
+                continue
+            bkg, = [n for n in r["files"] if n.endswith("_bkg.npz")]
+            npz, = [n for n in r["files"] if n != bkg]
+            if bkg != npz.replace(".npz", "_bkg.npz") or r["old_npz_sha256"] in events:
+                raise SystemExit(f"not one record per event file: {npz} {bkg}")
+            events[r["old_npz_sha256"]] = (r["old_bkg_sha256"], files[npz], files[bkg], r["simulated"])
+        return events, detector
 
     def argvs(self, folder):
         names = [n for n in self.git("ls-tree", "-r", "--name-only", M, T + folder + "/").split() if n.endswith("/argv.json")]
@@ -81,15 +106,21 @@ def generators(rec):
         yield row(x["attempt"], "generator", name == "tune_v1", "pvl_unfold", [*argv, "--out", "$OUT/product"], CENTRAL, more=[["--ratio", ratio, ratio_sha]])
 
 
-def row(run, kind, first, writer, argv, released, own=(), more=()):
+def row(run, kind, first, writer, argv, released, own=(), more=(), made=None):
     rest, (npz, bkg, npz_sha, bkg_sha, out) = take(argv, "--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--out")
     if out != "$OUT/product" or [x for x in rest if "/" in x or "$" in x]:
         raise SystemExit(f"{run}: another output folder, or a path that isn't listed: {out} {rest}")
+    if kind in CLASSES:                                                             # the file made again with every event, found by the old one's sha256
+        old_bkg, (npz, npz_sha), (bkg, new_bkg_sha), n = made[npz_sha]
+        if old_bkg != bkg_sha:
+            raise SystemExit(f"{run}: its background file isn't the one that was made again")
+        bkg_sha, released = new_bkg_sha, {"rows": n}
     return [run, kind, str(int(first)), writer, "pt,pz", str(int(kind == "weight")), "null", json.dumps({"weights": False, "xsec": None}), json.dumps([["--npz", npz, npz_sha], ["--bkg", bkg, bkg_sha], *more]), json.dumps(list(own)), json.dumps(released), json.dumps(rest)]
 
 
 def table(repo):
     rec, rows = Records(repo), []
+    events, detectors = rec.made()
     sums = {x["name"]: x["sha256"] for x in json.loads(rec.show(E + "inputs-139-20261211/inputs-139.json"))["inputs"]}
     for run, argv in sorted(rec.argvs("attempts-139").items()):
         if run.startswith("anchor-"):
@@ -103,6 +134,8 @@ def table(repo):
         if rest[-2:] != ["--universes", ":".join(tag.rsplit("_", 1))]:
             raise SystemExit(f"{run}: {rest[-2:]}")
         own = [[f"{tag}_{k}.npy", f"{folder}/{tag}_{k}.npy", sums[f"{base}/{tag}_{k}.npy"]] for k in ("wt", "wr", "denom_nd" if detector else "tdw", "bkgw")]
+        if detector:                                                                # with these events' own weights; the other two files stay
+            own[:2] = [[n, *detectors.pop(n)] for n, _, _ in own[:2]]
         fname, = [n for n in sums if n.endswith("/" + Path(flux).name)]
         more = [["--bank", bank + "/cv.npz", sums["bank_v2/cv.npz"]], ["--flux-universe-file", flux, sums[fname]]]
         kind = "detector-weight" if detector else "weight"
@@ -114,7 +147,10 @@ def table(repo):
         runs = sorted(r for r in argvs if r in cols)
         if len(runs) != count or set(cols) - set(runs):
             raise SystemExit(f"{kind}: {len(runs)} runs with arguments and weights, {len(cols)} weight files, not {count}")
-        rows += [row(r, kind, r == first, "s5p_numerics", argvs[r], cols[r]) for r in runs]
+        rows += [row(r, kind, r == first, "s5p_numerics", argvs[r], cols[r], made=events) for r in runs]
+    used = {x[1] for r in rows if r[1] in CLASSES for x in json.loads(r[8])}
+    if detectors or used != {f[0] for x in events.values() for f in x[1:3]}:
+        raise SystemExit(f"files made again that no run reads: {sorted(detectors)}, or {len(used)} of {2 * len(events)} event files")
     others = list(generators(rec))
     if sorted(r[0] for r in others) != [f"ms139_{x}" for x in ("genie_mec", "gibuu", "nuwro", "tune_v1")]:
         raise SystemExit(f"other generators: {[r[0] for r in others]}")
