@@ -6,8 +6,8 @@ project space there, the oldest first, all by 15 January 2027.
 | copy | what | files | bytes | target folder under `ensemble-copy-20261209/` | by |
 |---|---|---:|---:|---|---|
 | `permcopy1` | the periods' 2D unfoldings, the playlist term and four older inputs, the central value's repeat, the pool of the 2D measurement | 49 | 1,601,168,010 | `permanent139-1-20261226` | 31 December (done on the 26th) |
-| `permcopy2` | rows 2 to 5 of `../release-list-20261226/RELEASE-LIST.md`: the central value with its events and weights, closures, order test, shifted inputs, model spread, seeds, periods, universes, set A, detector response, generators, small closures, purity test, converted assembly | 5,070 | 5,057,133,346 | `permanent139-2to5-20261226` | 30 December |
-| `permcopy3` | 14 event files that the 2D run needs: the detector variations' 11 and the three run periods' | 14 | 58,095,346,741 | `permanent139-events2d-20261226` | 30 December |
+| `permcopy2` | rows 2 to 5 of `../release-list-20261226/RELEASE-LIST.md`: the central value with its events and weights, closures, order test, shifted inputs, model spread, seeds, periods, universes, set A, detector response, generators, small closures, purity test, converted assembly | 5,070 | 5,057,133,346 | `permanent139-2to5-20261226` | 30 December (done on the 27th) |
+| `permcopy3` | 14 event files that the 2D run needs: the detector variations' 11 and the three run periods' | 14 | 58,095,346,741 | `permanent139-events2d-20261226` | 30 December (done on the 27th) |
 
 Each is an entry of `COPIES` in `mk_perm.py` and runs as a job of its own, so a missing file stops only its own copy. The per-event weights aren't part of this.
 
@@ -32,6 +32,8 @@ It stops at the first difference, file by file, and if a set doesn't have the nu
 **`staged139`:** the coverage test reads these two files and stops if an access time moves. `copy_inputs.py` opens every source with `O_NOATIME` and stops if it can't. The folder's third file isn't in the list, and no folder is listed at the source.
 
 **Folders:** `permcopy2` makes about 7,600 folders beside its 5,071 files. The program's own estimate of what it adds (10,240) is below that sum (about 12,700). The project had 32.5 million files free on 26 December and keeps 750,000, so it makes no difference here.
+
+**Results:** all three copies are complete. The outputs and the comparison with the lists are in `receipts/`; `python3 -B check_report.py` compares them again.
 
 ## To read the difference
 

@@ -220,6 +220,8 @@ EXTRA_PACKAGES = {
     # 2026-12-27, eav139: version 2 with the factor 1.67 on the measured available energy (plan bound by the director 2026-12-27)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/factor167-20261227":
         "The factor 1.67 on the measured available energy (login route, one CPU job)",
+    "docs/orchestration/state/iterations-20261224/energy-constants-launch":
+        "Science's energy-constants job (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
