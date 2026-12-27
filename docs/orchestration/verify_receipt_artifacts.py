@@ -353,6 +353,9 @@ V2_OWN_SHA = {
     "s1/readout/s1_assembly.json":
         "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
 }
+#: The second set of uncertainties in that folder has one such record of its own: 1 triple.
+V2_OWN_SECOND = ("without-scaling/fd/with-vf/data-product/fd_data_product_vf.json",
+                 "a58fe2a071d1295ee795cb1a5ef7b84751eacb418b514c15cfb5d17aebe6a6a8", "playlist_term.npz")
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -432,7 +435,7 @@ EXEMPT_BARE = frozenset({
     for records, tokens in ((V2_REPLICA_RECORDS, V2_REPLICA_TOKENS), (V2_PLAYLIST_RECORDS, ("playlist_term.npz",)),
                             (V2_MEMBER_RECORDS, V2_MEMBER_TOKENS))
     for rel, _ in records for tok in tokens
-})
+} | {(V2_OWN + V2_OWN_SECOND[0], *V2_OWN_SECOND[1:])})
 
 
 def is_exempt(receipt, name, text):

@@ -677,6 +677,8 @@ def _v2_tokens(kind, folder=V2_DIR):
 V2_PINS = frozenset((V2_DIR + rel, digest, tok) for rel, (digest, kind) in V2_RECORDS.items() for tok in _v2_tokens(kind))
 V2_OWN_PINS = frozenset((V2_OWN_DIR + rel, digest, tok) for rel, (digest, kind) in V2_OWN_RECORDS.items()
                         for tok in _v2_tokens(kind, V2_OWN_DIR))
+V2_OWN_SECOND_PIN = (V2_OWN_DIR + "without-scaling/fd/with-vf/data-product/fd_data_product_vf.json",
+                     "a58fe2a071d1295ee795cb1a5ef7b84751eacb418b514c15cfb5d17aebe6a6a8", "playlist_term.npz")
 
 
 def _read(path):
@@ -703,16 +705,16 @@ class PinnedExemptionInventory(unittest.TestCase):
     2026-12-20's MS139 tables (1 token x 2 files) and 2026-12-20's re-validation table (DIR-OK-EXEMPT-BARE-REVAL-1220,
     2 tokens) and 2026-12-21's KI-113 item (4) replica names (KI113-GUARDS-1221, 100 tokens x 1 file) and
     2026-12-22's run periods' part files (PERIODS-PARTS-1222, 3 tokens and 30 tokens) and 2026-12-23's records of version
-    2's run (V2-EXEMPT-1223, 312 triples in 14 files) and 2026-12-27's same records with the new covariance (312 more).
+    2's run (V2-EXEMPT-1223, 312 triples in 14 files) and 2026-12-27's same records with the new covariance (312 more, and 1 in its second set).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_seven_hundred_ninety_four_pins(self):
-        self.assertEqual(794, len(V.EXEMPT_BARE))
+    def test_exactly_seven_hundred_ninety_five_pins(self):
+        self.assertEqual(795, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
                          | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS | KI113_RB_PINS
-                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS | V2_OWN_PINS,
+                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS | V2_OWN_PINS | {V2_OWN_SECOND_PIN},
                          set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
@@ -755,7 +757,7 @@ class PinnedExemptionInventory(unittest.TestCase):
     def test_the_real_corpus_counts_seven_hundred_ninety_four_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(794, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(795, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):
@@ -940,6 +942,13 @@ class PinnedV2OwnWeightsExemptions(PinnedV2Exemptions):
     """The same for the run with the new covariance (27 December 2026)."""
 
     DIR, RECORDS, PINS = V2_OWN_DIR, V2_OWN_RECORDS, V2_OWN_PINS
+
+    def test_the_second_sets_record_holds_only_at_its_bytes(self):
+        path, _, token = V2_OWN_SECOND_PIN
+        text = _read(path)
+        self.assertTrue(V.is_exempt(path, token, text))
+        self.assertFalse(V.is_exempt(path, token, text + " "))
+        self.assertFalse(V.is_exempt(path, "data_b1_j101.npz", text))
 
 
 def _live_findings_without(pins):
