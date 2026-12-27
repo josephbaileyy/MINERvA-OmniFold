@@ -35,7 +35,7 @@ A = Path("/home/agent/ens-build-data/v2-assembly/real-2")       # version 2's as
 OLD = {A / "assembly.npz": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88",
        A / "inputs.json.txt": "b9434f1a0c42c5abdfe0419046085194d5d02f4b69d80e72b5529e2bc658b6b5",
        Path("/home/agent/ens-build-closed/runs/cresp/cresp.npz"): "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"}
-V1 = Path("/home/agent/ibu-chi-data/copyhome/v1replay-20261222T121940Z/unpacked/evw5d-20261125-r2")       # version 1's files for the replay
+V1 = Path("/home/agent/ibu-chi-data/copyhome/v1replay-20261222T121940Z/unpacked/evw5d-20261125-r2/evw5d")       # version 1's files for the replay
 WORDS = "V2-PROJ FIRST NUMBER GO"
 ONE = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")} | {"OPENBLAS_CORETYPE": "Zen", "PYTHONDONTWRITEBYTECODE": "1"}
 

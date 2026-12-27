@@ -197,6 +197,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-27, ens-build: version 2's new covariance from the missed events' own weights (RULES.md, bound by the director 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/covariance":
+        "Version 2's new covariance (on omni-fleet, no login)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
