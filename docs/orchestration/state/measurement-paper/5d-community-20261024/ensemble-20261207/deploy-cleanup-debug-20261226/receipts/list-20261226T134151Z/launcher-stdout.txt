@@ -1,0 +1,8 @@
+Sat Dec 26 13:41:51 UTC 2026
+blinding: the snapshot names no .tape path
+gates passed: launcher d53605da06b731669ebc87839ed00c4267ae8570164f4f7f804e8d0a7364a95e, mode list, script 2a931c5f27eaa61f01331eb3ee7e1f1d920ce3bd467098d3a92f22256e506520, token ACK-COV2D-CLEAN60LIST-20261226T134120Z, AC, cert 38363s
+OUT=/Users/josephbailey/ibu-chi-data/deploy-cleanup/list-20261226T134151Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+rc=0
+Sat Dec 26 13:42:30 UTC 2026
+
