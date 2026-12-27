@@ -26,6 +26,12 @@ Everything is held to its sha256, and any of these stops it:
 
 `compare` holds ens-build's files against them, at the rules' limits. Every block that is taken over must be version 2's bit for bit, the response and the run periods included. The run periods are compared as the stored fraction of f, before the multiplication. All 34 blocks made again must be there in all four muon binnings.
 
+## The result of 27 December 2026
+
+`members` accepted the 180 runs, with all 13 known answers. `make` wrote the matrices, and `compare` ran once against ens-build's files: **248 arrays compared, none over a limit** (`compare.txt`, `compare-sums.txt`). The director accepted the new covariance on that day. No value had been opened by then.
+
+**What this can't show:** both programs read the same 180 runs and the same inputs, so a fault in those would be in both. One more check of the weights' swap doesn't depend on the comparison: in every cell of the 167 runs, the unfolding's sum of truth weights equals the denominator's, which comes from the other list (`check_runs.py`: the largest |c − 1| is 0).
+
 ## What it doesn't check
 
 - **That the swap of the weights itself was right.** Item 5 shows which weights a run read and that they changed where they should, not that each event got the right one. ens-build's `test_fv_five.py` tests the swap on made-up events.

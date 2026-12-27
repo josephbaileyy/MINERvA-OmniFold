@@ -1,0 +1,15 @@
+The one comparison of the two calculations of version 2's new covariance, 27 December 2026, 14:31:46Z. Output: compare.txt, b708f5cf63d2cbe5e879b5bac8aa5cc26c5b35ba35e538759ac4f3e13152b5ca. All these files are closed.
+
+This program's (commit 9c592e0d3b7b7c8f32eb72675bfea80587233978)
+91d77381d9654493448c520e3bdfd9a17be2d2203c50a21f333440eaaffb93b9  check.json
+cd74b513c9a52e49bf60f795a373092301bd42d3a22f230778d644777dd694e0  cells16.npz
+12963eeeed9c223b7cd11c96a29693d3174703e58fb3dd6d87fc3b04feb3cc8a  bins.npz
+b1a21f7c14a52c2dde88953b8e40288305d8977a65d1d98e22dda485c2cd19fa  compare-1.json
+
+ens-build's
+baa84719c39329a03403f5d8ee6e603c145e23f94f1c96a63dff4341c31a3509  assembly.npz
+910a17fa1e25359f793b9415a8e9a2e927b43b9b7244c44933a93b6247674ee7  vf_block.npz (C_e with the scaling)
+809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753  cresp.npz
+6f6272337d9e208fbbd0f96d15735c7f1b13b16565aa270028910ba76afb2923  run-periods.json
+c1b5257fbf3ed2c8300acbf23f54afd66fdfa3230b14f17fd96cf9241151a748  projection.npz
+c8fff8cb38c75990cad43fbed39eba64558554d12a94fc3b0d81a3ab604d837c  muon_blocks.npz
