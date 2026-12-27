@@ -18,6 +18,8 @@ Each input number is moved by at most half a unit in its last float32 digit, as 
 3. `nr_read.py --out OUT --to RESULT.json`, once
 4. if the result says "open": the job `netround_more` for that method, then `nr_read.py` with `--more` and a new result file
 
+**Memory:** in the first job today's method waits for the networks. In the main job it runs beside them if the memory measured by the first job allows it (`nr_run.py together`).
+
 **An undefined true value** is stored as -9999, and the shift moves it too. `nr_net.defined` therefore looks for it in float32. Without that, every shifted run would differ from the unshifted one for a reason that isn't rounding.
 
 **Another method** needs its name in `nr_design.METHODS` and a branch in `nr_run.unfold`; another background treatment needs its name in `BACKGROUNDS` and a branch in the same place.

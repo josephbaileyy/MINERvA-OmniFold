@@ -139,6 +139,16 @@ class Jobs(Base):
         (d / "STOP").touch()
         self.assertIn("STOP", R.ready(d, "main"))
 
+    def test_memory_decides_whether_the_trees_run_beside_the_networks(self):
+        d = Path(tempfile.mkdtemp(dir=self.dir))
+        self.assertFalse(R.together(d, "first"))
+        nets, trees = ([r for r in D.jobs()["first"] if (r.method == "trees") is x] for x in (False, True))
+        for a, b, want in ((40.0, 40.0, True), (40.0, 40.1, False), (30.0, 90.0, False)):
+            self.made(d, nets, peak_gb=a)
+            self.made(d, nets[-1:], peak_gb=1.0)
+            self.made(d, trees, peak_gb=b)
+            self.assertEqual(R.together(d, "main"), want)
+
     def test_set_aside(self):
         d = Path(tempfile.mkdtemp(dir=self.dir))
         a, b = D.jobs()["first"][:2]

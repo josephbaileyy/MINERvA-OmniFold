@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --account=m5425_g
+#SBATCH --account=m3246_g
 #SBATCH --constraint=gpu&hbm40g
 #SBATCH --qos=regular
 #SBATCH --nodes=1
@@ -8,7 +8,8 @@
 #SBATCH --no-requeue
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
 # The rounding test for networks (plan: nr_design.PLAN_SHA256). One GPU node: four workers with networks, one on each GPU, and
-# one with today's method on 32 of the processors. Runs only on the director's go.
+# one with today's method on 32 of the processors: beside them if the memory measured by the first job allows it, else after them.
+# Runs only on the director's go.
 #   arguments: <job> <deploy> <pin> <OUT> <events> <bkg> [method]; the job's name is netround_<job>, its limit nr_design.LIMITS_S.
 #   first: the background fit, one run of each kind and the repeats.   main: every other run.
 #   more: shifts 11 to 20 for the one method named last.
@@ -28,8 +29,9 @@ case "$JOB:$METHOD" in first:|main:|more:net1|more:net2|more:trees) ;; *) refuse
 which=(--job "$JOB" --out "$OUT"); [ -z "$METHOD" ] || which+=(--method "$METHOD")
 if [ -n "$SLURM_JOB_ID" ]; then
     NAME="$SLURM_JOB_NAME"; TL=$(squeue -h -j "$SLURM_JOB_ID" -o %l 2>/dev/null)
-    trees_env() { source "$D/setup_salloc_env.sh"; }
-    nets_env() { module load pytorch/2.6.0; }
+    CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
+    trees_env() { unset PYTHONPATH; export PYTHONNOUSERSITE=1; eval "$("$CONDA" shell.bash hook)" && conda activate "$HOME/.conda/envs/root_6_28"; }
+    nets_env() { unset PYTHONPATH; export PYTHONNOUSERSITE=1; type module > /dev/null 2>&1 || source /etc/profile; module load pytorch/2.6.0; }
 elif [ -n "$NR_SMOKE" ]; then   # the tests, outside Slurm
     NAME="${NR_NAME:-netround_$JOB}"; TL="${NR_TIMELIMIT:-30:00}"
     trees_env() { export NR_ENV=trees; }
@@ -38,7 +40,8 @@ else
     refuse "not inside a Slurm job"
 fi
 [ "$NAME" = "netround_$JOB" ] || refuse "job name $NAME is not netround_$JOB"
-nr() { ( cd "$D/nd-unfolding/net_rounding" && exec python3 nr_run.py "$@" ); }
+# fs4_row_exit.py: ROOT can crash while a finished program is ending (KNOWN_ISSUES 176), and that isn't the run's own exit code
+nr() { ( cd "$D/nd-unfolding" && exec python3 fs4_row_exit.py net_rounding/nr_run.py "$@" ); }
 in_trees() { ( trees_env > /dev/null 2>&1; nr "$@" ); }
 in_nets() { ( nets_env > /dev/null 2>&1; export CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; nr "$@" ); }
 STOP_AT=$(in_trees stop-at --job "$JOB" --limit "$TL") || refuse "the time limit $TL"
@@ -53,7 +56,7 @@ done < "$OUT/fence.txt"
 hit=$(printf '%s\n' "$sq" | awk -F'|' -v me="$SLURM_JOB_ID" 'index($1, "netround_") == 1 && $3 != me')
 [ -z "$hit" ] || refuse "another job of this test is queued or running: $hit"
 in_trees ready "${which[@]}" || refuse "the folder isn't ready for the $JOB job"
-( trees_env > /dev/null 2>&1; python3 -c "import lightgbm, scipy, numpy" 2>/dev/null ) || refuse "today's environment lacks lightgbm, scipy or numpy"
+( trees_env > /dev/null 2>&1; python3 -c "import ROOT, lightgbm, sklearn, scipy, numpy" 2>/dev/null ) || refuse "today's environment lacks ROOT, lightgbm, sklearn, scipy or numpy"
 ( nets_env > /dev/null 2>&1; python3 -c "import torch, scipy, numpy; assert torch.cuda.device_count() == 4" 2>/dev/null ) || refuse "no PyTorch with four GPUs"
 
 # ---------------------------------------------------------------- from here on it writes, under <OUT> alone
@@ -76,6 +79,7 @@ worker() {  # <name> <trees|nets> <arguments>: 0 the list is done, 3 time is up,
 }
 if [ "$METHOD" != trees ]; then
     for i in 0 1 2 3; do CUDA_VISIBLE_DEVICES=$i worker "gpu$i" nets --device cuda:0 & done
+    [ -n "$METHOD" ] || in_trees together --job "$JOB" --out "$OUT" || { echo "[nr] today's method waits for the networks"; wait; }
 fi
 case "$METHOD" in net*) ;; *) worker trees trees & ;; esac
 wait

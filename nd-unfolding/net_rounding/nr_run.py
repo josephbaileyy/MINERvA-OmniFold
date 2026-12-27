@@ -7,6 +7,7 @@
     nr_run.py check --job first|main --out DIR
     nr_run.py stop-at --job first|main|more --limit H:MM:SS     when the job's workers have to stop; refuses a longer limit
     nr_run.py ready --job first|main|more [--method M] --out DIR     whether the job may start: the one before it passed
+    nr_run.py together --job J --out DIR  whether today's method may run beside the four networks: exit 0 yes, 1 no
     nr_run.py set-aside --out DIR         claims without a product, left by a job that ended early, make room for the next
 
 ``background`` makes today's background fit once, without a shift, and keeps its weights: ``<out>/fixed.npz``.
@@ -293,6 +294,14 @@ def ready(out: Path, job: str, method: str | None = None) -> str | None:
     return None if check(out, job, method)["missing"] else "nothing is left to run"
 
 
+def together(out: Path, job: str) -> bool:
+    """Only with the memory that the first job measured. In that job itself nothing is known yet, so the trees wait."""
+    if job == "first":
+        return False
+    peak = check(out, "first")["peak_gb"]
+    return 4 * max(v for k, v in peak.items() if k.startswith(D.NETS)) + max(v for k, v in peak.items() if k.startswith("trees")) <= D.MEMORY_GB
+
+
 def set_aside(out: Path) -> int:
     """Claims without a product. Only for a time when no worker runs."""
     left = [c for c in sorted((out / "claims").glob("*")) if not (out / "runs" / f"{c.name}.npz").exists()]
@@ -359,7 +368,7 @@ def check(out: Path, job: str, method: str | None = None) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("what", choices=("background", "worker", "check", "stop-at", "ready", "set-aside"))
+    ap.add_argument("what", choices=("background", "worker", "check", "stop-at", "ready", "together", "set-aside"))
     ap.add_argument("--out", type=Path)
     ap.add_argument("--events", type=Path)
     ap.add_argument("--bkg", type=Path)
@@ -381,6 +390,8 @@ def main(argv=None) -> int:
             if why:
                 raise Refused(why)
             return 0
+        if a.what == "together":
+            return 0 if together(a.out, a.job) else 1
         if a.what == "set-aside":
             print(f"{set_aside(a.out)} claims set aside")
             return 0

@@ -17,11 +17,12 @@ PYTHON = """#!/bin/bash
 B={bin}
 say() {{ echo "$NR_ENV|$CUDA_VISIBLE_DEVICES|$CUBLAS_WORKSPACE_CONFIG|$OMP_NUM_THREADS|$*" >> $B/calls; }}
 if [ "$1" = -c ]; then case "$2" in *torch*) exit $(cat $B/torch) ;; *lightgbm*) exit $(cat $B/lightgbm) ;; esac; fi
-if [ -e $B/ready ] && [ "$2" = ready ]; then exit 0; fi
-case "$1 $2" in
-    "nr_run.py background") say "$@"; echo kept > {out}/fixed.npz; exit $(cat $B/background) ;;
-    "nr_run.py worker") say "$@"; exit $(cat $B/worker-$NR_ENV$CUDA_VISIBLE_DEVICES) ;;
-    "nr_run.py check") say "$@"; echo '{{"passed": "?"}}'; exit $(cat $B/check) ;;
+if [ -e $B/ready ] && [ "$3" = ready ]; then exit 0; fi
+if [ -e $B/together ] && [ "$3" = together ]; then exit $(cat $B/together); fi
+case "$1 $2 $3" in
+    "fs4_row_exit.py net_rounding/nr_run.py background") say "${{@:3}}"; echo kept > {out}/fixed.npz; exit $(cat $B/background) ;;
+    "fs4_row_exit.py net_rounding/nr_run.py worker") [ $NR_ENV = trees ] || sleep 0.3; say "${{@:3}}"; exit $(cat $B/worker-$NR_ENV$CUDA_VISIBLE_DEVICES) ;;
+    "fs4_row_exit.py net_rounding/nr_run.py check") say "${{@:3}}"; echo '{{"passed": "?"}}'; exit $(cat $B/check) ;;
 esac
 exec {python} -B "$@"
 """
@@ -107,7 +108,7 @@ class JobScript(unittest.TestCase):
         self.ends("torch", 1)
         self.refused("four GPUs", "first")
         self.ends("lightgbm", 1)
-        self.refused("lacks lightgbm", "first")
+        self.refused("lacks ROOT, lightgbm", "first")
         (self.out / "fence.txt").write_text("\n")
         self.refused("naming the fenced", "first")
         (self.deploy / "file").write_text("b\n")
@@ -125,8 +126,10 @@ class JobScript(unittest.TestCase):
         p = self.sh("first")
         self.assertEqual((p.returncode, p.stdout.splitlines()[-1]), (0, "[nr] done"), p.stderr)
         c = self.calls()
-        self.assertEqual((c[0][0], c[0][4].split()[1]), ("trees", "background"))
-        self.assertEqual((c[-1][0], c[-1][4].split()[1:4]), ("trees", ["check", "--job", "first"]))
+        self.assertEqual((c[0][0], c[0][4].split()[0]), ("trees", "background"))
+        self.assertEqual((c[-1][0], c[-1][4].split()[:3]), ("trees", ["check", "--job", "first"]))
+        self.assertEqual(c[-2][0], "trees")  # after the networks, whose memory isn't known yet
+        self.assertIn("waits for the networks", p.stdout)
         workers = sorted(c[1:-1])
         self.assertEqual([w[:4] for w in workers], [["nets", str(i), ":4096:8", "8"] for i in range(4)] + [["trees", "", "", ""]])
         for w in workers:
@@ -137,8 +140,13 @@ class JobScript(unittest.TestCase):
         (self.bin / "ready").touch()
         (self.out / "claims").mkdir()
         (self.out / "claims/nr_x").touch()  # left by a job that ended early
+        self.ends("together", 1)
         self.assertEqual(self.sh("main", NR_TIMELIMIT="5:30:00").returncode, 0)
-        self.assertEqual(len(self.calls()), 6)  # no background fit
+        self.assertEqual([w[0] for w in self.calls()], ["nets"] * 4 + ["trees"] * 2)  # no background fit
+        (self.bin / "calls").unlink()
+        self.ends("together", 0)
+        self.assertEqual(self.sh("main", NR_TIMELIMIT="5:30:00").returncode, 0)
+        self.assertEqual([w[0] for w in self.calls()], ["trees"] + ["nets"] * 4 + ["trees"])
         self.assertEqual(len(list((self.out / "claims-set-aside").glob("*/nr_x"))), 1)
         for method, who in (("net2", ["nets"] * 4), ("trees", ["trees"])):
             (self.bin / "calls").unlink()
