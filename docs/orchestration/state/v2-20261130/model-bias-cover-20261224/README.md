@@ -64,3 +64,9 @@ The programs read their inputs from this machine's folders. The 222 closure file
 `RESULT.md` here differs from the text that `review` read by one HTML comment, which the repository's check on absence claims asks for.
 
 `share_below08.py`, `mark_bins.py` and `prior_shift.py` also need `spectra_errors.py`, the small module in this folder with the same bin sums (sha256 `52563ad1075312800723c043a389da42dcabd13fa98249b15c69d355f2e7a802`). `review` has read it.
+
+## Repeat with another covariance (`repeat/`)
+`repeat/repeat.py` runs the nine programs above again with another covariance and changes nothing else. It takes the two files that hold the uncertainties (the projections and the sixteen cells) with their sha256, copies the programs into a new folder, replaces the two places and their sums there, and starts them in the same order. It refuses files whose bins, central values or prior differ from those used here. `repeat/old-sums.json` has the sums of the programs, rules and inputs of 24 December. `repeat/test_repeat.py` checks that today's files give all 14 outputs of this folder byte for byte, that twice the uncertainty gives half of every error in units of it, and that fifteen faults are refused, among them one new uncertainty file together with an old one.
+
+## The hadronic spectra of the five generators at 139.57 MeV (`cover_generators.py`)
+The program for `FIVE-TRUTHS-AMENDMENT-2.md`, by the director's ruling of 27 December 2026 (`RECORD.md` of the closures). It counts three times in one sitting: with the amendment's `projection.json`, and with the new covariance with the scaling and without it. It stops unless `RECORD.md` names both new files. `test_cover_generators.py` uses made-up files only (36 tests), and `plant_cover_generators.py` plants 93 faults, each of which a test notices. This folder gets the result when the reading has been made.

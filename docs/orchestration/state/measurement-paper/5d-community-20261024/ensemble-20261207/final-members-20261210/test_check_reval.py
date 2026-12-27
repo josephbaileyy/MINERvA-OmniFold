@@ -144,6 +144,12 @@ class Rule(unittest.TestCase):
         for v in ([], *([f for f in want if f != x] for x in want), sorted(want + ["--alternative"])):
             for p in ("main", "repeat"):
                 self.refused(build("smoke-r", fault("m4e", "development_flags", v, [p])), f"{p}/m4e: the run record has devel")
+        for a in ("m4e", "m5"):                     # the writer always records the key: a record without it is refused
+            for p in ("main", "repeat"):
+                def edit(rel, d, a=a, p=p):
+                    if "/RUN-" in rel and rel.split("/")[:2] == [p, a]:
+                        del d["development_flags"]
+                self.refused(build("smoke-r", edit), f"{p}/{a}: the run record has development_flags ABSENT")
         for a in ("m5", "m6", "m7"):
             self.refused(build("smoke-r", fault(a, "development_flags", want)), f"main/{a}: the run record has devel")
         for a in ("m6", "m7"):

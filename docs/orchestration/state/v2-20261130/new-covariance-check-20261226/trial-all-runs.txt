@@ -1,0 +1,47 @@
+trial_all.py on version 2's own members, 2026-12-26. Four runs, each with the director's yes to the script's sum. v2_newcov_check.py 06f68b6d5a103412fdbe39179d5ce1ca5ff5ceba00e682d898af47f1c8956513 and
+v2_newcov_check_read.py 65d8e7142b7171b7ed2feb35524171821b39ffd25600c8a00933f45ee33d7e16 were the same in all four.
+
+== RUN 1, script bcd19e0af0d27afe4277d161b0ef9b92e63d8056b9ac161093ea8be87dfd266c: stopped before the comparison, at a closed file that was not allowed
+STOP: STOP, a closed file that was not allowed: /home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cresp-hook-20261222/out/cresp139-hook-20261222T070426Z/s.out.txt
+
+== RUN 2, script 2e8f53d0894a9890ab1d91ece63b577c38cffb12118bd19b6080f646a2c0167e: takes public files from the public repository and looks ahead; stopped before the comparison
+closed, and named in a list: /home/agent/ens-build-closed/runs/s1_assembly.npz 2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609
+closed, and named in a list: /home/agent/infra247-closed/runs/5a.json d6eb6f8b2bc4339eb8b38052d9fba51be0af9ea701385190db983fd8cd5ca154
+STOP: 2 closed files or folders that were not allowed
+
+== RUN 3, script 852ad458abb67e1da87507bafd4d8559d4e6312f5f5ca1a42db22189093755e3: one comparison over its limit, a mistake in the trial: run-periods.json stores its matrix as a fraction of f (C_PL5D_rel)
+closed, and named in a list: /home/agent/ens-build-closed/runs/s1_assembly.npz 2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609 (not opened)
+read: {"central": 1, "lateral": 10, "seed": 80, "stat": 2000, "universe": 175, "C_resp, certified": 11, "C_resp, read": 8, "run periods": 3, "period truths": 3, "models": 4, "events": 32849103, "files at their pins": 4606}
+C_resp: 7 stored 16 x 16 matrices; equal within the limit: ['/C_resp']
+C_PL5D: 1 stored 16 x 16 matrices; equal within the limit: NONE
+cells: 55 compared, largest difference over its limit 6.9e+88 (cells/C_PL5D)
+M205: 15 compared, largest difference over its limit 0.026 (M205/histogram plus events)
+P-pT: 15 compared, largest difference over its limit 0.08 (P-pT/f)
+P-pz: 15 compared, largest difference over its limit 0.068 (P-pz/f)
+TOT: 15 compared, largest difference over its limit 0.035 (TOT/f)
+P-Eav: 14 compared, largest difference over its limit 1e-05 (P-Eav/sigma/lateral)
+P-q3: 14 compared, largest difference over its limit 1e-05 (P-q3/sigma/lateral)
+P-W: 14 compared, largest difference over its limit 8.1e-06 (P-W/sigma/lateral)
+J-Eav-q3: 14 compared, largest difference over its limit 1.3e-05 (J-Eav-q3/sigma/lateral)
+J-Eav-W: 14 compared, largest difference over its limit 1.4e-05 (J-Eav-W/sigma/lateral)
+LR: 14 compared, largest difference over its limit 6.3e-06 (LR/V)
+199 compared, 1 over a limit: FAIL | 80 s
+over: cells/C_PL5D
+
+== RUN 4, script 9ba258e29a931dab1dee79c0acf7e382c3211a748dd1b07cac9b787f1778a16a: the same, with that matrix multiplied by f f^T
+closed, and named in a list: /home/agent/ens-build-closed/runs/s1_assembly.npz 2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609 (not opened)
+read: {"central": 1, "lateral": 10, "seed": 80, "stat": 2000, "universe": 175, "C_resp, certified": 11, "C_resp, read": 8, "run periods": 3, "period truths": 3, "models": 4, "events": 32849103, "files at their pins": 4606}
+C_resp: 7 stored 16 x 16 matrices; equal within the limit: ['/C_resp']
+C_PL5D: 1 stored 16 x 16 matrices; equal within the limit: ['/C_PL5D/C_PL5D_rel']
+cells: 55 compared, largest difference over its limit 0.016 (cells/C_total)
+M205: 15 compared, largest difference over its limit 0.026 (M205/histogram plus events)
+P-pT: 15 compared, largest difference over its limit 0.08 (P-pT/f)
+P-pz: 15 compared, largest difference over its limit 0.068 (P-pz/f)
+TOT: 15 compared, largest difference over its limit 0.035 (TOT/f)
+P-Eav: 14 compared, largest difference over its limit 1e-05 (P-Eav/sigma/lateral)
+P-q3: 14 compared, largest difference over its limit 1e-05 (P-q3/sigma/lateral)
+P-W: 14 compared, largest difference over its limit 8.1e-06 (P-W/sigma/lateral)
+J-Eav-q3: 14 compared, largest difference over its limit 1.3e-05 (J-Eav-q3/sigma/lateral)
+J-Eav-W: 14 compared, largest difference over its limit 1.4e-05 (J-Eav-W/sigma/lateral)
+LR: 14 compared, largest difference over its limit 6.3e-06 (LR/V)
+199 compared, 0 over a limit: pass | 106 s

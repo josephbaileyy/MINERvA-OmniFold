@@ -181,14 +181,92 @@ def missing(got, true, prior):
     return top / bottom
 
 
-def covariances(truth):
-    files = {k: REPO / V.COVARIANCE[k][0] for k in V.COVARIANCE}
+def covariances(truth, files=None):
+    files = files or {k: REPO / V.COVARIANCE[k][0] for k in V.COVARIANCE}
     shift = np.zeros(16) if truth == TILT else np.array(json.loads(files["shifts"].read_text())["S"][2])  # genie_mec, nuwro, gibuu
     out = {}
     for name, key in (("without", "C_total_plus_C_resp_plus_C_PL5D"), ("with", "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e")):
         with np.load(files[name]) as z:
             out[name] = z[key] / z["f"][:, None] / z["f"][None, :] - shift[:, None] * shift[None, :]
     return out
+
+
+def another(name, change=lambda which, arrays: None):
+    """Today's three files as another covariance: C_e is four times as large, and the totals grow with it. ``change`` edits the arrays before they are written."""
+    folder = H.ROOT / f"cov-{name}"
+    folder.mkdir(exist_ok=True)
+    files = {"shifts": folder / "shifts.json"}
+    files["shifts"].write_bytes((REPO / V.COVARIANCE["shifts"][0]).read_bytes())
+    with np.load(REPO / V.COVARIANCE["with"][0]) as z:
+        more = 3 * z["C_e"]
+    for which, total in (("without", "C_total_plus_C_resp_plus_C_PL5D"), ("with", "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e")):
+        with np.load(REPO / V.COVARIANCE[which][0]) as z:
+            arrays = {k: np.array(z[k]) for k in ("f", *V.G.KEYS[which])}
+        arrays[total] += more
+        if which == "with":
+            arrays["C_e"] += more
+        change(which, arrays)
+        files[which] = folder / f"{which}.npz"
+        np.savez(files[which], **arrays)
+    return files
+
+
+def options(files, **sums):
+    return {x: y for k, p in files.items() for x, y in ((f"--{k}", p), (f"--{k}-sha256", sums.get(k) or T.sha256_path(p)))}
+
+
+class AnotherCovariance(unittest.TestCase):
+    def test_todays_files_as_arguments_change_nothing(self):
+        out, words, _ = good()
+        rc, said, err, where = call("today", change=options({k: REPO / v[0] for k, v in V.COVARIANCE.items()}))
+        self.assertEqual((rc, err, said, json.loads((where / "readout.json").read_text())), (0, "", words, out))
+
+    def test_only_what_uses_the_uncertainty_changes(self):
+        files, old = another("larger"), good()[0]
+        rc, _, err, where = call("larger", change=options(files))
+        self.assertEqual((rc, err), (0, ""))
+        new, uses = json.loads((where / "readout.json").read_text()), {"chi2", "p", "max_abs_z", "flagged"}
+        self.assertEqual(new["inputs_sha256"], {**old["inputs_sha256"], "covariance": {k: T.sha256_path(files[k]) for k in V.COVARIANCE}})
+        self.assertEqual((new["for_the_note"], new["for_the_note_at_135"], new["code_sha256"]), (old["for_the_note"], old["for_the_note_at_135"], old["code_sha256"]))
+        matrices = {t: covariances(t, files) for t in (GIBUU, TILT)}
+        for (arm, truth, s), name in NAMES.items():
+            arrays, _ = H.load(runs()["runs"] / name)
+            true, a, b = sixteen(arrays["xtrue_flat"]), *(x["table"][f"{arm}/{truth}/s{s}"]["per_k"] for x in (new, old))
+            for x, y, got in zip(a, b, arrays["X16_push"]):
+                rest = lambda r: {k: v for k, v in r.items() if k not in uses and k != "with_the_added_term"}
+                self.assertEqual(rest(x), rest(y))
+                for m, r, before in (("without", x, y), ("with", x["with_the_added_term"], y["with_the_added_term"])):
+                    C, d = matrices[truth][m], got / true - 1
+                    np.testing.assert_allclose([r["chi2"], r["max_abs_z"]], [d @ np.linalg.inv(C) @ d, (np.abs(d) / np.sqrt(np.diag(C))).max()], rtol=1e-6)
+                    self.assertLess(r["chi2"], before["chi2"])
+
+    def test_refusals(self):
+        def refused(text, change):
+            rc, out, err, where = call("other-cov", change=change)
+            self.assertEqual((rc, out, where.exists()), (2, "", False), err)
+            self.assertRegex(err, rf"\AREFUSED: [^\n]*{text}[^\n]*\n\Z")
+        files = another("larger")
+        for k in files:
+            refused("not at its pinned sha256: ", options(files, **{k: "0" * 64}))
+
+        def last_bit(which, arrays):
+            arrays["f"][7] = np.nextafter(arrays["f"][7], 1)
+        refused("f isn't that of version 2's present file: without.npz", options(another("f", last_bit)))
+        refused("f is not the same in both files", options(another("f1", lambda w, a: last_bit(w, a) if w == "with" else None)))
+
+        def asymmetric(which, arrays):
+            arrays["C_resp" if which == "without" else "C_e"][0, 1] *= 1.01
+        refused("not finite and symmetric", options(another("asymmetric", asymmetric)))
+        refused("the shifts are of another covariance", options(another("model", lambda w, a: a.update(C_resp=a["C_resp"] * 1.01) if w == "without" else None)))
+
+    def test_all_three_or_none(self):
+        full = {"--runs": "a", "--list": "b", "--list-sha256": "c", "--pairs": "c", "--events": "d", "--out": "e"}
+        three = {f"--{k}{x}": f"/{k}" for k in V.COVARIANCE for x in ("", "-sha256")}
+        flat = lambda d: [x for pair in d.items() for x in pair]
+        for argv in [flat({**full, **{k: v for k, v in three.items() if k != gone}}) for gone in three] + [["--only-135", *flat(three)], flat({**full, **three, "--with": "with"}),
+                                                                                                        flat({**full, **three}) + ["--with", "/x"]]:
+            rc, out, err = H.quietly(lambda: V.main(argv))
+            self.assertEqual((rc, out, err[:6]), (2, "", "usage:"), argv)
 
 
 class Values(unittest.TestCase):
@@ -586,8 +664,8 @@ class Refusals(unittest.TestCase):
     def test_larger_with_the_added_term(self):
         real = V.matrices
 
-        def swapped():
-            mats, f, ct = real()
+        def swapped(files):
+            mats, f, ct = real(files)
             return {t: {"without": m["with"], "with": m["without"]} for t, m in mats.items()}, f, ct
         self.refused("fault, goes to the director: larger with the added term", V__matrices=swapped)
 

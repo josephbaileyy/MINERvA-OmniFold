@@ -1,0 +1,4 @@
+180 products read; known answers, cross section as in ens-build's list: 13 of 13; the same product file: 9 of 13
+mean flux ratios: 100 of which different: 100 | smallest relative step between two of them is over 1000 times the limit
+files read: 204
+pass

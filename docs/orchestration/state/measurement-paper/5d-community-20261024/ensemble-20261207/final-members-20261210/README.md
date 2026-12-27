@@ -66,8 +66,11 @@ s5p_numerics and s5p_universe (R1).
 - **Code.** Launched at an M whose eight code-set files equal F0's. At main 84e664d7 they are byte-identical to
   7ceea281, F0 R2's C: ens_capture 5bd80211, ensemble_common 6ea6b9fe, ensemble_data cbf4d99c, ess_capture 4755681f,
   evw5d f6f5bbb5, ens_s5p_nullexp c18af2de, ens_s5n_pseudo 313e8dcd, ens_pvl_unfold 4acaf5d7.
-- **Then.** The three PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> code
-  set) and its pin, and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
+- **Ran.** `smoke-r`: `smoke-r-run/README.md`. `submit-r`, 2026-12-27: launch `submit-r-run/submit-r-20261227T040846Z`,
+  jobs 63988577 (main) and 63988579 (repeat), both COMPLETED 0:0; fetch `submit-r-run/fetch-20261227T085234Z`;
+  `check_reval.py` PASS on its `s.out.txt`. m5 has no committed reference identity, as the PASS line says.
+- **Then.** The PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> role -> code
+  set) and its pin (`make_samecode.py` there), and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
 
 ## The exact copy of `smoke-r` and `submit-r` (the director, 2026-12-24)
 
@@ -321,7 +324,7 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 | `deploy-exact-patterns.tsv` | `4f6376ccbdd38b0d87f26a8aa4a5e9e2c36531ead4b17c8602aae727d08188a9` |
 | `deploy-exact-needs.tsv` | `aaf2920ae4f64f2093b78c73f5eadbadea9faa1565aaccc542578df2a550907f` |
 | `check_reval.py` | `5303cb43db5f5daf38cb9e6558780e3a31b5f2f23089b1e8d9a9686d86f69101` |
-| `test_check_reval.py` | `d387c85b11ded07c24ca129765881e11181cb6933190de3868def01d94ca314a` |
+| `test_check_reval.py` | `551ba39a50a592778033e56e5d860bf13cc6bfe8d72140acf6b45c9b243caf19` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
