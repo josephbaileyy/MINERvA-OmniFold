@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Write the files that fetch_remote.sh sent as base64, each checked against the sha256 and size printed with it, and opened by nothing here.
+With a number of parts, a file that the fetch itself calls ABSENT doesn't hold up the others: they are written, the missing ones named, and the exit code is 1.
+A file that is neither there nor called ABSENT means that the output was cut: then nothing is written.
 
     python3 -I -B unpack.py <s.out of the fetch> <new folder> [<number of parts>]      (with the number: the fetch of a step made by mk_batch.py)
 """
@@ -18,7 +20,8 @@ def main(argv):
     want = [f"run/part-{k}.{x}" for k in range(int(argv[2])) for x in ("tsv", "tar")] if argv[2:] else WANT
     found = {m[1]: (base64.b64decode(m[4]), m[2], int(m[3]))
              for m in re.finditer(r"^== base64 (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n([A-Za-z0-9+/=\n]*)== END \1$", text, re.M)}
-    if list(found) != want:
+    absent = [n for n in re.findall(r"^== ABSENT (\S+)$", text, re.M) if n in want] if argv[2:] else []
+    if not found or list(found) != [n for n in want if n not in absent]:
         raise SystemExit(f"STOP: the fetch holds {list(found)}")
     for name, (raw, sha, size) in found.items():
         if hashlib.sha256(raw).hexdigest() != sha or len(raw) != size:
@@ -30,7 +33,9 @@ def main(argv):
         with open(f, "xb") as fh:
             fh.write(raw)
         print(sha, f)
-    return 0
+    for name in absent:
+        print("MISSING", name)
+    return int(bool(absent))
 
 
 if __name__ == "__main__":

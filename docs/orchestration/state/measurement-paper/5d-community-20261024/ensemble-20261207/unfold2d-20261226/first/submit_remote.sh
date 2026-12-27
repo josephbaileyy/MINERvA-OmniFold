@@ -9,7 +9,7 @@ URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 C=0000000000000000000000000000000000000000 # NOT PINNED YET: the commit with these programs and the reviewed s5c_unfold.py
 SHM=/dev/shm
 J=fv2d_first; ACC=m5425; TL=00:45:00; NODE_H=0.75
-NEED_KIB=204800; NEED_INODES=250                   # 200 MiB, 250 files: the clone, four small products, logs
+NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
 CFS=/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226   # the weights: 0.13 GB per run
 MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
@@ -135,6 +135,7 @@ for w in "JobId=$JOB" "JobName=$J" "Account=$ACC" "TimeLimit=$TL" "JobState=PEND
 scontrol release "$JOB" || stop "release $JOB"
 trap '' PIPE TERM INT HUP
 echo "$JOB|$J|PENDING"                             # sacct's form, for cov2d's register step
+echo "job $JOB $J regular $TL array=0 -"           # the task list, for cov2d's guard
 echo "SUBMITTED job=$JOB PW=$PW STORE=$STORE"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0

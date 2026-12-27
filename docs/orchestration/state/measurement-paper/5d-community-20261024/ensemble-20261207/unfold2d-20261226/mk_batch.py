@@ -19,6 +19,7 @@ print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$M
 [ -f "$MAP" ] && [ ! -L "$MAP" ] || stop "no map $MAP"
 echo "map=$MAP sha256=$MAPSUM"
 """                                                               # as in ../missed-weights-20261226/runs/submit.tmpl
+ROOM = {"rep2000": 400}                                            # files and folders on scratch: eight per part and about 100 for the clone; 250 elsewhere
 # step: title, selection, parts (nodes), time limit, last start of a run in s, node-hours at most, the step before it and that step's parts (0: the central value)
 STEPS = {"first": ("one run of every class", "first", 1, "00:45:00", 900, 0.75, "central", 0),
          "rest": ("all variations", "rest", 3, "03:00:00", 8400, 9, "first", 1),
@@ -44,7 +45,9 @@ def scripts(step):
                     ("Derived from prior-norm-20261223/launch.", "Written by mk_batch.py.", 1),
                     ("ONE held job (fv2d_central,\n# one CPU node, 0:30)", f"ONE held array job (fv2d_{step},\n# {parts} CPU node(s), {limit})", 1),
                     ("J=fv2d_central; ACC=m5425; TL=00:30:00; NODE_H=0.5\n", f"J=fv2d_{step}; ACC=m5425; TL={limit}; NODE_H={hours}\n", 1),
+                    ("NEED_INODES=250                  # 2 GiB, 250 files", f"NEED_INODES={ROOM.get(step, 250)}                  # 2 GiB, {ROOM.get(step, 250)} files", 1),
                     ("the weights: 0.13 GB", "the weights: 0.13 GB per run", 1),
+                    ('array=- -"           # the task list, for cov2d\'s guard: "-" is a job without an array', f'array={tasks} -"           # the task list, for cov2d\'s guard', 1),
                     ("   # the weights: 0.13 GB per run\n", "   # the weights: 0.13 GB per run\nMCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events\n", 1),
                     ("fv2d-central-*/run/log", f"fv2d-{step}-*/run/log/part-*", 1),
                     ("PW=$P/fv2d-central-", f"PW=$P/fv2d-{step}-", 1),

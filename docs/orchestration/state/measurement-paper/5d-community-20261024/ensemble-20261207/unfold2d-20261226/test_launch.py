@@ -36,7 +36,7 @@ STANDINS = {
     "squeue": 'case "$*" in *"%j %l"*) echo "${ME:-fv2d_central 30:00}" ;; *) echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then echo "$SQ2"; else echo "${SQ:-other_job}"; fi ;; esac',
     "sacct": 'printf "%s" "${SA:-}"',
     "iris": 'echo "m5425 0.0 4000.0 ${USED:-319.3} 4000.0"',
-    "lfs": 'echo "      /pscratch ${KIB:-19756644761}  21474836480 32212254720       - ${NFILES:-9199750}  10000000 11000000       -"',
+    "lfs": 'echo "      /pscratch ${KIB:-19754752409}  21474836480 32212254720       - ${NFILES:-9199600}  10000000 11000000       -"',
     "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo "$SCRATCH ${OMP_NUM_THREADS:-unset}" > "$T/scratch"; echo "${SBOUT:-777}"; exit "${SBRC:-0}"',
     "scancel": 'echo "scancel $*" >> "$T/calls"',
     "scontrol": 'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${RELRC:-0}"; fi; [ -z "${SIG:-}" ] || kill -TERM "$(cat "$T/pid")"; '
@@ -161,7 +161,7 @@ class Launch(unittest.TestCase):
             self.assertIn(x, c[0])
         self.assertEqual((self.d / "scratch").read_text(), f"{pw} unset\n")          # what the job inherits: its folder, and no thread setting
         self.assertFalse((pw / "code/not-listed.txt").exists())
-        self.assertIn(f"777|fv2d_central|PENDING\nSUBMITTED job=777 PW={pw} STORE={store}\n", r.stdout)
+        self.assertIn(f"777|fv2d_central|PENDING\njob 777 fv2d_central regular 00:30:00 array=- -\nSUBMITTED job=777 PW={pw} STORE={store}\n", r.stdout)
         (self.d / "calls").unlink()
         inputs = [self.ps / x for x in IN]
         for x in inputs:
@@ -272,6 +272,7 @@ class Launch(unittest.TestCase):
                 self.assertEqual((PKG / step / name).read_text(), text)
             r = self.batch(step)
             self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1500:])
+            self.assertIn(f"\njob 777 fv2d_{step} regular {limit} array={'0' if parts == 1 else f'0-{parts - 1}'} -\nSUBMITTED job=777 ", r.stdout)
             pw, = self.ps.glob(f"fv2d-{step}-2*Z/code")
             pw = pw.parent
             store = self.store(pw)
@@ -298,8 +299,34 @@ class Launch(unittest.TestCase):
             r = subprocess.run([sys.executable, "-I", "-B", str(PKG / "unpack.py"), str(out), str(home), str(parts)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual({p.name: p.read_text() for p in home.iterdir()}, {f"part-{k}.{x}": f"{t} {k}\n" for k in range(parts) for x, t in (("tsv", "table"), ("tar", "archive"))})
+            self.a_part_without_files(step, pw, parts, f.stdout)
             (self.d / "bin/squeue").write_text(f"#!/bin/bash\n{STANDINS['squeue']}\n")
             self.assertIn("STOP this test's job has already started", self.batch(step).stdout)
+
+    def a_part_without_files(self, step, pw, parts, whole):
+        """A node that failed before it wrote its table and archive: the other parts still come home. A cut output doesn't."""
+        out, last = self.d / "s.out", parts - 1
+        def unpack(text, to):
+            out.write_text(text)
+            return subprocess.run([sys.executable, "-I", "-B", str(PKG / "unpack.py"), str(out), str(self.d / to), str(parts)], capture_output=True, text=True)
+        r = unpack(whole[:whole.index(f"== base64 run/part-{last}.tar ")], f"cut-{step}")
+        self.assertIn("STOP: the fetch holds", r.stderr)
+        for x in ("tsv", "tar"):
+            (pw / f"run/part-{last}.{x}").unlink()
+        f = self.sh(subst((PKG / step / "fetch_remote.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n")), "fetch", pw.name)
+        self.assertEqual(f.returncode, 3)
+        r = unpack(f.stdout, f"some-{step}")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        if parts == 1:
+            self.assertIn("STOP: the fetch holds []", r.stderr)                    # nothing came: no folder
+        else:
+            self.assertIn(f"MISSING run/part-{last}.tsv\nMISSING run/part-{last}.tar\n", r.stdout)
+            self.assertEqual({p.name for p in (self.d / f"some-{step}").iterdir()}, {f"part-{k}.{x}" for k in range(last) for x in ("tsv", "tar")})
+        self.assertEqual([(self.d / f"{x}-{step}").exists() for x in ("cut", "some")], [False, parts > 1])
+
+    def test_the_room_of_the_large_step(self):
+        self.assertIn("STOP with this run, scratch would be above", self.batch("rep2000", NFILES="9199601").stdout)
+        self.assertIn("SUBMITTED", self.batch("rep300", NFILES="9199601").stdout)
 
     def test_a_later_step_needs_the_one_before_and_an_array(self):
         r = self.sh(self.later("first"), "submit")
@@ -330,7 +357,7 @@ class Launch(unittest.TestCase):
         self.stops("iris: 0.5 node-h is above half", USED="3999.5")
         self.stops("the scratch room is under", NFILES="9999800")
         self.stops("with this run, scratch would be above", NFILES="9199751")
-        self.stops("with this run, scratch would be above", KIB="19756644762")
+        self.stops("with this run, scratch would be above", KIB="19754752410")
         self.assertEqual(self.runs(), [])
 
     def test_the_clone_the_inputs_and_the_tests(self):
@@ -353,18 +380,24 @@ class Launch(unittest.TestCase):
         self.stops("release 777", cancelled="scancel 777", RELRC="1")
         self.stops("signal", cancelled="scancel 777", SIG="1")
 
-    @unittest.skipIf(re.search(r"\nC=0{40} ", (PKG / "submit_remote.sh").read_text()), "the commit isn't pinned yet, so there is no launcher")
-    def test_the_launcher_is_small139s(self):
-        body = MK.generate(REPO)
-        self.assertEqual((PKG / "connect_fv2d.sh").read_bytes(), body)
-        old = subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{self.pin}:{MK.SMALL}"], capture_output=True, check=True).stdout.decode()
-        old, new = old.replace("small139", "fv2d-central").splitlines(), body.decode().splitlines()
-        extra = [x for x in new if "STOPFILE" in x]
-        self.assertEqual([x[:9] for x in extra], ["STOPFILE=", "[ ! -e \"$"])
-        rest = [b for a, b in zip(old, [x for x in new if x not in extra], strict=True) if a != b]
-        self.assertEqual([x[:7] for x in rest], ["# The r", "# by mk", "# submi", "OUTROOT", "SL_SHA=", "SF_SHA="])
-        self.assertEqual(rest[3], "OUTROOT=/Users/josephbailey/ens-build-data/fv2d")
-        self.assertLess(new.index(extra[1]), next(i for i, x in enumerate(new) if x.startswith("step s ")))
+    def test_the_launchers_are_small139s(self):
+        small, pinned = MK.small139(REPO, "HEAD" if self.pin == "0" * 40 else self.pin), self.pin != "0" * 40
+        for step in ("central", *MB.STEPS):
+            p = PKG / MK.name_of(step)
+            body = MK.launcher(step, small, (p.parent / "submit_remote.sh").read_bytes(), (p.parent / "fetch_remote.sh").read_bytes())
+            self.assertEqual(p.read_bytes() if p.exists() else None, body if pinned else None)       # no launcher before the commit is pinned
+            subprocess.run(["bash", "-n"], input=body, check=True)
+            old = small.decode().replace("connect_small139", p.stem).replace("small139", f"fv2d-{step}").splitlines()
+            new = body.decode().splitlines()
+            extra = [x for x in new if "STOPFILE" in x]
+            self.assertEqual([x[:9] for x in extra], ["STOPFILE=", "[ ! -e \"$"])
+            rest = [b for a, b in zip(old, [x for x in new if x not in extra], strict=True) if a != b]
+            self.assertEqual([x[:7] for x in rest], ["# The r", "# by mk", "# submi", "OUTROOT", *([] if step == "central" else ["REPOROO"]), "SL_SHA=", "SF_SHA="])
+            self.assertEqual(rest[3], "OUTROOT=/Users/josephbailey/ens-build-data/fv2d")
+            root = next(x for x in new if x.startswith("REPOROOT=")).removeprefix("REPOROOT=$HERE/")
+            self.assertEqual((p.parent / root).resolve(), ROOT)
+            self.assertIn(f"^fv2d-{step}-[0-9]", body.decode())
+            self.assertLess(new.index(extra[1]), next(i for i, x in enumerate(new) if x.startswith("step s ")))
 
 
 if __name__ == "__main__":

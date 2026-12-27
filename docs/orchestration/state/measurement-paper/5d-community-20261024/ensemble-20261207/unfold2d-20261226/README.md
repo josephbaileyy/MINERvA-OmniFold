@@ -34,7 +34,7 @@ Together at most 102.25 node-hours; the director's limit is 130. Each step needs
 (`/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-central-<time>/`): under a temporary name, flushed, read back, compared bit for bit, then renamed.
 It has version 2's rows in version 2's order, so version 2's event table belongs to it, too. Beside it, as a check of the weights, lies a fine histogram of 115 kB:
 the sum of push weight times truth weight in 900 steps of 0.005 GeV/c in pT times the 16 p∥ bins. Added up to our bins it must equal the program's own unfolded
-sums to 1e-12. It uses the stored coordinates of the events, without a replica's shift, so anyone can make it again from the weights and the event table. On scratch: one new folder with under 250 files and 200 MiB.
+sums to 1e-12. It uses the stored coordinates of the events, without a replica's shift, so anyone can make it again from the weights and the event table. On scratch: one new folder with under 250 files and folders and 2 GiB, most of it the clone's history.
 
 **The change to the program:** `s5c_unfold.select_variables` keeps the chosen variables right before the data are put together: after a variation's weights and
 a replica's shift, before a replica is drawn. It remakes the truth denominator, and refuses unless the events also give the file's own five-variable denominator.
@@ -46,7 +46,7 @@ a replica's shift, before a replica is drawn. It remakes the truth denominator, 
 | `sbatch_central.sh` | the job |
 | `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
 | `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
-| `mk_launch.py` | makes the launcher `connect_fv2d.sh` from small139's, once the commit is pinned |
+| `mk_launch.py` | makes the launchers of all five steps from small139's, once the commit is pinned: `connect_fv2d.sh` here and `<step>/connect_fv2d_<step>.sh` |
 | `test_launch.py` | tests of the scripts of all steps, from the submit to the files at home, on stand-ins |
 
 ## The other runs
@@ -100,11 +100,15 @@ or Joseph says that the results may be opened.
 
 **Space:** before `rep300` and before `rep2000`, cov2d reads the quota of the project space m3246, and the number goes into the form. After the step, 5,120 GB must still be free (the director's limit).
 
-**If replicas are missing** at the end, because a node failed or two of its runs did, they aren't repeated by these scripts: a part never starts twice. The missing numbers, read from the parts' tables, get a step of their own in
+**If replicas are missing** at the end, because a node failed or some of its runs did, they aren't repeated by these scripts: a part never starts twice. `unpack.py` then still
+writes the other parts' files, names the missing ones and ends with exit code 1. The missing numbers, read from the parts' tables, get a step of their own in
 `mk_batch.py`, with its own check by review and its own signature. Until then the spread is made from the replicas that exist, and their number is stated.
 
+**One failed replica in `rep300` holds up `rep2000`,** and that is intended: `rep2000` costs up to 80 node-hours, so somebody looks at the failure first. It starts only if all four
+parts of `rep300` wrote DONE, and a part with a failed run doesn't. To go on, the condition in `mk_batch.py` is changed after that look, with review's check and a signature.
+
 **Time:** in five variables, eight side by side on a CPU node, one unfolding took 689 s (small139's control, job 63727618 step 4). The limits hold for that time; two variables
-should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder with under 250 files.
+should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder of under 2 GiB, with under 250 files and folders, in `rep2000` under 400.
 
 **Still open:**
 - The commit in `submit_remote.sh` (`C=`). `s5c_unfold.py` and `generator_ratio.py` are ibu-chi's, unchanged from a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review.
