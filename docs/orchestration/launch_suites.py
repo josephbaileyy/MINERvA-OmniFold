@@ -152,6 +152,11 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
         "CAUSE-RUN at 139.57 (login route, one CPU job)",
+    # 2026-12-27, bias-plan: the larger-tree test, step 1, its dry job, and its main job A with the rule's own check
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-dry":
+        "The larger-tree test's dry job at 139.57 (login route, one CPU job)",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-main":
+        "The larger-tree test's main job A and the rule's check at 139.57 (login route, two CPU jobs)",
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
