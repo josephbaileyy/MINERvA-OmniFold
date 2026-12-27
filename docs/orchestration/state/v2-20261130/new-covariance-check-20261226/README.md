@@ -1,6 +1,6 @@
 # The new covariance: the second calculation
 
-By limitation-resolver, 26 December 2026. **State: written and tested on made-up numbers, and tried on version 2's own members, whose answer is known. It has read no new run. This was committed on 26 December, before the first of them was started.**
+By limitation-resolver, 26 December 2026, changed on 27 December. **State: written and tested on made-up numbers, and tried on version 2's own members, whose answer is known. It has read no new run, and none had been started when this was committed.**
 
 **CITABLE FOR:** what the second program calculates, and how it was tested.
 **NOT CITABLE FOR:** any value or uncertainty of version 2.
@@ -10,7 +10,29 @@ By limitation-resolver, 26 December 2026. **State: written and tested on made-up
 ## The two files
 
 - `v2_newcov_check.py` holds the arithmetic and opens no file.
-- `v2_newcov_check_read.py` reads version 2's members and the 180 new runs, each held to its sha256. It compares the 13 known answers with version 2's own files bit for bit, and Tune v1's part from the 2,801 events with the central one. Then it writes its matrices into a closed folder, or compares them with ens-build's at the rules' limits. It prints names, counts, sums, and pass or fail, never a value.
+- `v2_newcov_check_read.py` reads version 2's members and the 180 new runs, and compares this program's matrices with ens-build's. It prints names, counts, sums, and pass or fail, never a value.
+
+## What the reader checks
+
+Everything is held to its sha256, and any of these stops it:
+1. **The lists,** before any result is opened: the 180 runs with their classes, each once; the job's own table says the same as the list; every step's check passed; no two of the 167 share a file.
+2. **The 13 known answers,** before any of the 167 is opened: their cross sections equal version 2's own products bit for bit. Tune v1's sums for the 2,801 events without a true q3 or W equal the central ones.
+3. **Each file belongs to its run.** The file with the 2,801 events' sums names its run, its product, the two weight files and its flux universe. All five must fit the list and the product's header. The side file must name this product. Two swapped files therefore stop it.
+4. **Each flux is the right one:** its mean ratio to the central flux is the one in version 2's own header for that universe, and the 100 fluxes all differ.
+5. **No old result under a new name.** The match's report says in which variations the missed events' own weights change nothing. It was made before the runs, and its sum is in the code. There are eight: `EtaNCEL`, `MaNCEL`, `NormDISCC`, `NormNCRES`, both variations of each. Their truth weights and cross sections must be version 2's, bit for bit. In the other 159 both must differ. The number and the names of the equal ones are printed.
+6. **The same settings as version 2** in each variation's header: events, background, estimator, iterations, and all weight files except the truth weights.
+
+`make` then writes this program's matrices into a closed folder. Each block that is taken over is first calculated again and held to version 2's within the limit; after that version 2's own bits are used.
+
+`compare` holds ens-build's files against them, at the rules' limits. Every block that is taken over must be version 2's bit for bit, the response and the run periods included. The run periods are compared as the stored fraction of f, before the multiplication. All 34 blocks made again must be there in all four muon binnings.
+
+## What it doesn't check
+
+- **That the swap of the weights itself was right.** Item 5 shows which weights a run read and that they changed where they should, not that each event got the right one. ens-build's `test_fv_five.py` tests the swap on made-up events.
+- **The limit on the correction factor c** (1e-3 in each fine cell, with the one pair of cells) and **the detector variations' event weights,** bit for bit. The runs themselves check both at NERSC (`fv_member.py`), and ens-build's `check_runs.py` checks those verdicts at home.
+- **That the runs used the map of this very match.** `check_runs.py` does that.
+- **Section 5 of the rules,** the comparison with today's covariance, and with it the `assumed/` matrices in `muon_blocks.npz`.
+- The uncertainties by block in the other bins aren't compared one by one, only their total covariance and, in the muon binnings, the 34 blocks.
 
 ## Three readings, confirmed by ens-build from the rules
 
@@ -22,15 +44,18 @@ By limitation-resolver, 26 December 2026. **State: written and tested on made-up
 
 - It is built on this lane's own projection check (`v2_projection_check.py`, `v2_projection_check_run.py`), which was written from the declaration without ens-build's program.
 - **On 23 December, after that check was finished, this lane read ens-build's correction to the projection program in full** (commit 8410baf5). The assembler and its checker haven't been read. What that commit could have influenced: only `projections`, the step to the other bins. The correction itself changes how the share of left-out events is summed, which this program doesn't calculate. The sixteen cells, the scale factors, and the function that adds the missed events were written from the rules alone.
+- **On 27 December it read the package of the new runs** (#3004 at ea5c568b), for the files' format: `check_runs.py`, `unpack.py`, `README.md`, and parts of `fv_member.py`. That package makes and checks the runs and calculates no covariance. ens-build's covariance programs for the new runs haven't been opened, only the names of their files and keys are known.
 - Both programs use the repository's shared helpers for the grid.
 
 ## Tests
 
-In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`) and 10 of the reader and the comparison (`test_v2_newcov_check_read.py`), all on made-up members. The most important one makes the new members match today's assumption. The result must then be the matrix of the earlier check, in the 205 bins and in every binning without a muon axis, and it is.
+In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`) and 20 of the reader and the comparison (`test_v2_newcov_check_read.py`), all on made-up members. The most important one makes the new members match today's assumption. The result must then be the matrix of the earlier check, in the 205 bins and in every binning without a muon axis, and it is.
 
-46 errors were planted one at a time, among them a wrong order of the eigenmodes, a missing scale factor, the central flux in a flux variation, and a limit ten times too wide. The tests caught 45. The last one changes nothing.
+On 26 December, 46 errors were planted one at a time in the two programs, among them a wrong order of the eigenmodes, a missing scale factor, the central flux in a flux variation, and a limit ten times too wide. The tests caught 45. The last one changes nothing. For the reader as it is now, 70 errors were planted on 27 December (`faults_read.py`, `faults-read.txt`), at least one for each of the checks above. The tests caught 68. One of the other two showed a missing test, a file of a foreign run in an archive; with that test it is caught as well. The last changes nothing: a comparison never returns NaN, it returns infinity.
 
 ## The trial on version 2's own files
+
+**These trials ran on 26 December.** The arithmetic hasn't changed since. The reader has, and its new parts were tried on version 2's own 180 products (`trial_headers.py`, `trial-headers.txt`): the header fields that they need are all there, the 13 known cross sections have the sums that ens-build lists, and the 100 mean flux ratios lie more than 1,000 limits apart.
 
 `trial_old.py` puts version 2's 2,266 members through the new program (`trial-old-members.txt`). All 49 blocks and sums of the assembly come back within the limit of 1e-13 |f_i f_j|: 43 bit for bit, the others within 1.6% of the limit.
 
@@ -43,5 +68,6 @@ In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`)
 
 ## What is left
 
-- The columns of the new runs' list aren't final. Only the function `rows` knows them.
-- The real run reads the same six closed files. The public files that the lists name in a closed checkout are then given to it from the public repository through `--places`.
+- `review` and the director read the change.
+- The real run reads the same six closed files: two lists, the inflation file and the exposure readout with the members, and version 2's response and run periods in `make`. The public files that the lists name in a closed checkout are given to it from the public repository through `--places`.
+- ens-build's covariance program isn't reviewed yet. If a name in its files changes, `compare` changes too, and nothing else.
