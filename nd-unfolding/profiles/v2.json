@@ -257,7 +257,7 @@
    "DEFS": {
     "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/defs.json"
    },
-   "DEFS_SHA256": "$later",
+   "DEFS_SHA256": "1d465190262d4015d28d269c7d793c3893216086c6f787d1b97b1c00427f9110",
    "SCRATCH": "$carry",
    "REBUILD": "$carry",
    "TUNE": {
@@ -380,14 +380,14 @@
     "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
     "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "$later"
+    "s5p_sums": "40ac6913912be48083547b5d7e1969c6eeb5a149fb6d0346b9fd12d89cd6420e"
    },
    "PREDICTIONS": {
     "$tuple": [
      {
       "name": "$carry",
       "path": "g139/genie_cv_ch_ana.npz",
-      "sha256": "$later",
+      "sha256": "170a2bed02a15bf9069b078f6ce9594c09069efebc6c4354ac2a84b00689b30e",
       "meta": {
        "$tuple": [
         "prediction",
@@ -400,7 +400,7 @@
      {
       "name": "$carry",
       "path": "g139/genie_mec_ch_ana.npz",
-      "sha256": "$later",
+      "sha256": "c47e63686766dc802e7974441f6d15ee36e57db967aa2cbceb071a4fb6a4f4d7",
       "meta": {
        "$tuple": [
         "prediction",
@@ -413,7 +413,7 @@
      {
       "name": "$carry",
       "path": "g139/nuwro_carbon_ana.npz",
-      "sha256": "$later",
+      "sha256": "cfe58e8f6c5d39754b4ca16c9db72a5fa2e70dee6ce2a5741dcbcc01702b33c6",
       "meta": {
        "$tuple": [
         "prediction",
@@ -426,7 +426,7 @@
      {
       "name": "$carry",
       "path": "g139/gibuu_carbon_ana.npz",
-      "sha256": "$later",
+      "sha256": "a473c56954aed753a79bfdb6ab95176e59a931d67b9f88d8b46463b2f551049c",
       "meta": {
        "$tuple": [
         "prediction",
@@ -452,7 +452,7 @@
     "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
     "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "$later",
+    "s5p_sums": "40ac6913912be48083547b5d7e1969c6eeb5a149fb6d0346b9fd12d89cd6420e",
     "g_readout": "$later"
    }
   },
@@ -461,7 +461,7 @@
     "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
     "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "$later",
+    "s5p_sums": "40ac6913912be48083547b5d7e1969c6eeb5a149fb6d0346b9fd12d89cd6420e",
     "g_readout": "$later",
     "g_diag_readout": "$later"
    },
@@ -469,7 +469,7 @@
     "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
     "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "$later",
+    "s5p_sums": "40ac6913912be48083547b5d7e1969c6eeb5a149fb6d0346b9fd12d89cd6420e",
     "g_readout": "$later",
     "g_followup_readout": "$later"
    }
@@ -480,7 +480,7 @@
     "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
     "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "$later",
+    "s5p_sums": "40ac6913912be48083547b5d7e1969c6eeb5a149fb6d0346b9fd12d89cd6420e",
     "g_readout": "$later",
     "constraint": "$carry"
    }
@@ -495,7 +495,7 @@
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
     "stage0_inventory": "$carry",
     "stage0c_sums": "$carry",
-    "s5p_sums": "$later",
+    "s5p_sums": "40ac6913912be48083547b5d7e1969c6eeb5a149fb6d0346b9fd12d89cd6420e",
     "d16": "$carry",
     "closure": "$carry",
     "floor": "$carry",
@@ -643,7 +643,7 @@
    "OLD_E_FIG": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2",
    "OLD_E_FIG_SUMS": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/a2/run/receipts/figures-a2.sha256",
    "CHDEFS_SPEC": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json",
-   "CHDEFS_SUMS": "$later",
+   "CHDEFS_SUMS": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
    "OLD_DEP": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/deposit-candidate",
    "CPL_BLOCK_JSON": "$later"
   },
@@ -736,7 +736,7 @@
    "GDEFS": {
     "$tuple": [
      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/defs.json",
-     "$later"
+     "1d465190"
     ]
    },
    "GCH": {
@@ -748,7 +748,7 @@
    "GNAT": {
     "$tuple": [
      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/native.json",
-     "$later"
+     "650bb26b"
     ]
    },
    "E2SENS": "$carry",
