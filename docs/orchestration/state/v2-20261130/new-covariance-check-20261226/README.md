@@ -32,6 +32,10 @@ Everything is held to its sha256, and any of these stops it:
 
 **What this can't show:** both programs read the same 180 runs and the same inputs, so a fault in those would be in both. One more check of the weights' swap doesn't depend on the comparison: in every cell of the 167 runs, the unfolding's sum of truth weights equals the denominator's, which comes from the other list (`check_runs.py`: the largest |c − 1| is 0).
 
+## The set without the scaling
+
+`nd-unfolding/v2_newcov_check_plain.py` makes the same covariance without the added fluctuation term: the full sum in the sixteen cells, and every other binning. This is the second set that ADDITION-2-main-uncertainty.md asks for; the set with the scaling stays the main one. It reads and checks the members as above. All that the scaling doesn't touch must have the same bits as in the first set, and no uncertainty may be larger than there. `compare` then holds it once against the other program's second projection file, at the same limits. Five tests on made-up members; 20 errors planted one at a time, all caught (`faults_plain.py`, `faults-plain.txt`). **Run once on 27 December 2026: 42 arrays compared, 0 over a limit** (`plain-make.txt`, `plain-compare.txt`). Both programs read the same members, so this can't show a fault in the runs themselves.
+
 ## What it doesn't check
 
 - **That the swap of the weights itself was right.** Item 5 shows which weights a run read and that they changed where they should, not that each event got the right one. ens-build's `test_fv_five.py` tests the swap on made-up events.

@@ -1,0 +1,952 @@
+{
+ "schema": "fd-cpl-chain/1",
+ "steps": [
+  {
+   "step": "C chdefs: the predictions' manifest is the profile's",
+   "check": true,
+   "ok": true,
+   "detail": "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS"
+  },
+  {
+   "step": "g",
+   "arm": "with",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:38Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500"
+   }
+  },
+  {
+   "step": "C with g: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240"
+    ],
+    "upstream": {}
+   }
+  },
+  {
+   "step": "g_diag",
+   "arm": "with",
+   "tool": "fd_g_diag",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_diag_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:38Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_diag_readout.json": "2653b5eace41b20542f1bc80e80d5f0dc1963edb34666730cb051c0d75920a12"
+   }
+  },
+  {
+   "step": "C with g_diag: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240"
+    ],
+    "upstream": {
+     "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500"
+    }
+   }
+  },
+  {
+   "step": "g_followup",
+   "arm": "with",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_diag_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_followup_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500",
+    "g_diag_readout": "2653b5eace41b20542f1bc80e80d5f0dc1963edb34666730cb051c0d75920a12"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:39Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_followup_readout.json": "adb36a6e475c660bdaa24e85e7a0ad51f5a3977aacdeea114c71b6738e7a189e"
+   }
+  },
+  {
+   "step": "C with g_followup: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240"
+    ],
+    "upstream": {
+     "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500",
+     "g_diag_readout": "2653b5eace41b20542f1bc80e80d5f0dc1963edb34666730cb051c0d75920a12"
+    }
+   }
+  },
+  {
+   "step": "g_sens2",
+   "arm": "with",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--part",
+    "sens2",
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json",
+    "--g-followup-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_followup_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_sens2_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500",
+    "g_followup_readout": "adb36a6e475c660bdaa24e85e7a0ad51f5a3977aacdeea114c71b6738e7a189e"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:39Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_sens2_readout.json": "4def4d8da6d88e65cbc9a74bfcab411d44c2216f49125e44474df69024149bce"
+   }
+  },
+  {
+   "step": "C with g_sens2: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240"
+    ],
+    "upstream": {
+     "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500",
+     "g_followup_readout": "adb36a6e475c660bdaa24e85e7a0ad51f5a3977aacdeea114c71b6738e7a189e"
+    }
+   }
+  },
+  {
+   "step": "flux_boot",
+   "arm": "with",
+   "tool": "fd_flux_boot",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--extra-block-sha256",
+    "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240",
+    "--extra-block-key",
+    "C_resp_plus_C_PL5D",
+    "--extra-block-name",
+    "C_resp + C_PL5D",
+    "--extra-block-role",
+    "adopted",
+    "--flux-dir",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly",
+    "--flux-constraint",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_flux_boot_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 2.5,
+   "start_utc": "2026-12-27T14:27:39Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_flux_boot_readout.json": "fb1de97c45f7ebda4602ec53aaac6cd25571a17da11ebd3c9551cb160b4a8a76"
+   }
+  },
+  {
+   "step": "C with flux_boot: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240"
+    ],
+    "upstream": {
+     "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500"
+    }
+   }
+  },
+  {
+   "step": "S chdefs with g: Stage G's predictions are its declared five, in order, on their declared cells",
+   "check": true,
+   "ok": true,
+   "detail": [
+    [
+     "genie_cv",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "genie_mec",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "nuwro",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "gibuu",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+     ]
+    ],
+    [
+     "mnvtune_v1",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ]
+   ]
+  },
+  {
+   "step": "S chdefs with g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f",
+   "check": true,
+   "ok": true,
+   "detail": null
+  },
+  {
+   "step": "figures",
+   "arm": "with",
+   "tool": "fd_g_figures",
+   "argv": [
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_diag_readout.json",
+    "--g-followup-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_followup_readout.json",
+    "--g-sens2-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_sens2_readout.json",
+    "--without-f0b",
+    "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--extra-block-npz",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--figures",
+    "ratio",
+    "modes",
+    "sens",
+    "--ratio-form",
+    "data-over-prediction",
+    "--gibuu-axis",
+    "separate",
+    "--out-dir",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures",
+    "--reported-block-name",
+    "C_resp + C_PL5D",
+    "--prediction-set",
+    "gencmp-chdefs"
+   ],
+   "pins": {
+    "definition": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89",
+    "g_readout": "39052848d5e5f9df564ae12513e81aceb1324d4e17b63eddfb4ed11beeab6500",
+    "g_diag_readout": "2653b5eace41b20542f1bc80e80d5f0dc1963edb34666730cb051c0d75920a12",
+    "g_followup_readout": "adb36a6e475c660bdaa24e85e7a0ad51f5a3977aacdeea114c71b6738e7a189e",
+    "g_sens2_readout": "4def4d8da6d88e65cbc9a74bfcab411d44c2216f49125e44474df69024149bce"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 3.3,
+   "start_utc": "2026-12-27T14:27:42Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures/fd_g_fig_ratio.pdf": "dac18e1abcf771def836db45232b643b6f08738f4b4fd532469d2487d9e34ca8",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures/fd_g_fig_ratio.json": "2a88a892f11495a1de7388dbde6a6fa1d45e6aff743b68628ffe1911fd513be8",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures/fd_g_fig_modes.pdf": "981638402ee6d700e9ed8c6f4efc7eaa2839d05489bbad5bc0ac06bd8cd2cca9",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures/fd_g_fig_modes.json": "61b617232cca710a4b0150a13036dcc8e499fa4dcf5e31a5ec6464afc5e250c6",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures/fd_g_fig_sens.pdf": "e3e4957a2e2520b0bfe5003700dd7f2b737e69d490ebfacada5a42e164fbcb0e",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures/fd_g_fig_sens.json": "792976d3f3c5a1a01be98381c4f0a3e85c3c7e96f7dbca2c0197ff447269092a"
+   }
+  },
+  {
+   "step": "figures_check",
+   "arm": "with",
+   "tool": "fd_g_figures_check",
+   "argv": [
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_diag_readout.json",
+    "--g-followup-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_followup_readout.json",
+    "--g-sens2-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/readout/fd_g_sens2_readout.json",
+    "--without-f0b",
+    "carried from version 1 at 135 MeV (director's ruling V2-GROUPD-1222)",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--extra-block-npz",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--figures-dir",
+    "/home/agent/ens-build-closed-3/runs/first-ch/with/figures",
+    "--prediction-set",
+    "gencmp-chdefs"
+   ],
+   "pins": {},
+   "variant": null,
+   "predictions": null,
+   "rc": 0,
+   "wall_s": 0.2,
+   "start_utc": "2026-12-27T14:27:46Z",
+   "outputs": {}
+  },
+  {
+   "step": "g",
+   "arm": "nopl",
+   "tool": "fd_g_compare",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:46Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_readout.json": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5"
+   }
+  },
+  {
+   "step": "C nopl g: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"
+    ],
+    "upstream": {}
+   }
+  },
+  {
+   "step": "g_diag",
+   "arm": "nopl",
+   "tool": "fd_g_diag",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_diag_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:46Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_diag_readout.json": "5b67a8548a65414ca193b5cf2ff7d18505ea386a51eb3a249babf87fe26161f0"
+   }
+  },
+  {
+   "step": "C nopl g_diag: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"
+    ],
+    "upstream": {
+     "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5"
+    }
+   }
+  },
+  {
+   "step": "g_followup",
+   "arm": "nopl",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_readout.json",
+    "--g-diag-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_diag_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_followup_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5",
+    "g_diag_readout": "5b67a8548a65414ca193b5cf2ff7d18505ea386a51eb3a249babf87fe26161f0"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:46Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_followup_readout.json": "1b4bfe86b5a5dc8525fa25689dd55f963562dc29e052c230e1c678c01a983806"
+   }
+  },
+  {
+   "step": "C nopl g_followup: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"
+    ],
+    "upstream": {
+     "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5",
+     "g_diag_readout": "5b67a8548a65414ca193b5cf2ff7d18505ea386a51eb3a249babf87fe26161f0"
+    }
+   }
+  },
+  {
+   "step": "g_sens2",
+   "arm": "nopl",
+   "tool": "fd_g_followup",
+   "argv": [
+    "--part",
+    "sens2",
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_readout.json",
+    "--g-followup-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_followup_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_sens2_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5",
+    "g_followup_readout": "1b4bfe86b5a5dc8525fa25689dd55f963562dc29e052c230e1c678c01a983806"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 0.3,
+   "start_utc": "2026-12-27T14:27:47Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_sens2_readout.json": "c62ce2900ee866f5ac02d186774d90881ece204f342fa2b779e95538a994a55b"
+   }
+  },
+  {
+   "step": "C nopl g_sens2: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"
+    ],
+    "upstream": {
+     "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5",
+     "g_followup_readout": "1b4bfe86b5a5dc8525fa25689dd55f963562dc29e052c230e1c678c01a983806"
+    }
+   }
+  },
+  {
+   "step": "flux_boot",
+   "arm": "nopl",
+   "tool": "fd_flux_boot",
+   "argv": [
+    "--definition",
+    "/home/agent/ens-build-closed-3/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+    "--s1-npz",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/s1/s1_assembly.npz",
+    "--s1-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
+    "--cmodel-json",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
+    "--s5p-sums",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred/SHA256SUMS",
+    "--s5p-root",
+    "/home/agent/ens-build-closed-3/scratch/run-e/pred",
+    "--g-readout",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_g_readout.json",
+    "--extra-block",
+    "/home/agent/ens-build-closed-3/scratch/run-e/inputs/cresp/cresp.npz",
+    "--extra-block-sha256",
+    "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "--extra-block-key",
+    "C_resp",
+    "--extra-block-name",
+    "C_resp",
+    "--extra-block-role",
+    "adopted",
+    "--flux-dir",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly",
+    "--flux-constraint",
+    "/home/agent/ens-build-closed-3/repo/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--out-json",
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_flux_boot_readout.json"
+   ],
+   "pins": {
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
+    "s5p_sums": "8fcfc21480cc4d644e63da30e0dce7e5ab7cf72e999f27fe2e9397a5592e9b6b",
+    "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5",
+    "constraint": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   },
+   "variant": null,
+   "predictions": "/home/agent/ens-build-closed-3/runs/first-ch/pins/predictions-chdefs.json",
+   "rc": 0,
+   "wall_s": 2.2,
+   "start_utc": "2026-12-27T14:27:47Z",
+   "outputs": {
+    "/home/agent/ens-build-closed-3/runs/first-ch/nopl/readout/fd_flux_boot_readout.json": "d7752830fdcd1aa55930fd5d66a15213d1a8384cac22352ab8c98845fd3165fa"
+   }
+  },
+  {
+   "step": "C nopl flux_boot: it names its block's sha256, and each upstream readout's as written",
+   "check": true,
+   "ok": true,
+   "detail": {
+    "block": [
+     "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"
+    ],
+    "upstream": {
+     "g_readout": "1c2a7f0c3c2dee73eeebc2e06ecf92f7d689ae90ef2cfdc59290b38cbafdfdb5"
+    }
+   }
+  },
+  {
+   "step": "S chdefs nopl g: Stage G's predictions are its declared five, in order, on their declared cells",
+   "check": true,
+   "ok": true,
+   "detail": [
+    [
+     "genie_cv",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "genie_mec",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "nuwro",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ],
+    [
+     "gibuu",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+     ]
+    ],
+    [
+     "mnvtune_v1",
+     [
+      "R00",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15"
+     ]
+    ]
+   ]
+  },
+  {
+   "step": "S chdefs nopl g: every prediction's sigma_total_over_f is sqrt(diag(C_rep))/f",
+   "check": true,
+   "ok": true,
+   "detail": null
+  }
+ ]
+}
