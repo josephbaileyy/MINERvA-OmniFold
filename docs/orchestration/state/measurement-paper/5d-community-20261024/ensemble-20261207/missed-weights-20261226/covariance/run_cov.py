@@ -13,9 +13,10 @@ comparisons and figure (added_steps.py). C_resp and C_PL,5D are made again, beca
 ``new`` ends with the comparison with the covariance before it (RULES.md, section 5). It leaves out the projection's checker, which doesn't know the muon
 bins' own values: there limitation-resolver's second calculation takes its place. ``old`` runs the checker too and ends with check_old.py.
 
-The file at PATH_ON_MAIN holds two lines of the director: "V2-PROJ FIRST NUMBER GO" alone, and one with these words, real_run.py's sha256 and
-real-inputs.json's. A step that doesn't end with 0 stops everything. Nothing is repaired or run again in the same folder."""
+The file at PATH_ON_MAIN holds two lines of the director: "V2-PROJ FIRST NUMBER GO" alone, and one with these words and three sha256: real_run.py's,
+real-inputs.json's and OWN.json's, which names the new members. A step that doesn't end with 0 stops everything. Nothing is repaired or run again in the same folder."""
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -127,15 +128,20 @@ def main() -> int:
         if head != git("rev-parse", "FETCH_HEAD"):
             raise SystemExit("STOP: this checkout isn't the newest main")
         go = subprocess.run(["git", "-C", str(REPO), "show", f"{head}:{a.go}"], capture_output=True, check=True).stdout
-        if WORDS not in [x.strip() for x in go.decode().splitlines()]:
+        lines = [x.strip() for x in go.decode().splitlines()]
+        if WORDS not in lines:
             raise SystemExit(f"STOP: {a.go} on main has no line {WORDS}")
+        own = a.own.read_bytes()
+        named = (WORDS, sha(REPO / RR / "real_run.py"), sha(REPO / RR / "real-inputs.json"), hashlib.sha256(own).hexdigest())
+        if sum(all(x in ln for x in named) for ln in lines) != 1:
+            raise SystemExit(f"STOP: {a.go} on main must have one line with {WORDS} and the sha256 of real_run.py, real-inputs.json and {a.own.name}")
     else:
         go = f"The control on version 2's own members. It makes no new number.\n\n{WORDS}\n\ncontrol: {WORDS} {sha(REPO / RR / 'real_run.py')} {sha(REPO / RR / 'real-inputs.json')}\n".encode()
     r = subprocess.run([sys.executable, "-I", "-B", str(REPO / "nd-unfolding/v2_closed.py"), "make", str(a.folder), head, "--source", str(REPO), "--sparse", str(HERE / "sparse.txt")])
     if r.returncode:
         raise SystemExit("STOP v2_closed make")
     st = Cov(a.folder)
-    st.all(json.loads(a.own.read_bytes()) if new else None, go)
+    st.all(json.loads(own) if new else None, go)
     if not new:
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_old.py"), str(st.repo / WAS), str(st.v2.parent)])
         if r.returncode:
