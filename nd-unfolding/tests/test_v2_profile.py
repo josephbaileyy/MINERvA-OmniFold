@@ -21,7 +21,7 @@ READ = [ln.split("\t") for ln in (P.REPO / "docs/orchestration/state/v2-profile-
 V1C = "nd-unfolding/pv-ladder/readouts/cmodel_5d.json"
 # read by a planned step and still version 1's file: the definition and its folder, the stage-1 record, and the closure grades, of which
 # the chains only check the sha256; and the folders and root that hold both kinds
-V1D, V2D = "docs/orchestration/state/measurement-paper/5d-community-20261024", "docs/orchestration/state/v2-5d-20261222"
+V1D, V2D = "docs/orchestration/state/measurement-paper/5d-community-20261024", "docs/orchestration/state/v2-5d-own-weights-20261227"
 B5D = "docs/orchestration/state/ben-b-20261124/blocks5d-20261124"
 CR = "docs/orchestration/state/measurement-scoping/assigned-uncertainties/cresp"
 CONSTRAINT = "sorted_NuEConstraint_FHC_RHC_IMD.txt"

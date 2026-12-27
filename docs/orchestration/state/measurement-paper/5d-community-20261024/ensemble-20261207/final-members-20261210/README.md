@@ -66,8 +66,11 @@ s5p_numerics and s5p_universe (R1).
 - **Code.** Launched at an M whose eight code-set files equal F0's. At main 84e664d7 they are byte-identical to
   7ceea281, F0 R2's C: ens_capture 5bd80211, ensemble_common 6ea6b9fe, ensemble_data cbf4d99c, ess_capture 4755681f,
   evw5d f6f5bbb5, ens_s5p_nullexp c18af2de, ens_s5n_pseudo 313e8dcd, ens_pvl_unfold 4acaf5d7.
-- **Then.** The three PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> code
-  set) and its pin, and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
+- **Ran.** `smoke-r`: `smoke-r-run/README.md`. `submit-r`, 2026-12-27: launch `submit-r-run/submit-r-20261227T040846Z`,
+  jobs 63988577 (main) and 63988579 (repeat), both COMPLETED 0:0; fetch `submit-r-run/fetch-20261227T085234Z`;
+  `check_reval.py` PASS on its `s.out.txt`. m5 has no committed reference identity, as the PASS line says.
+- **Then.** The PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> role -> code
+  set) and its pin (`make_samecode.py` there), and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
 
 ## The exact copy of `smoke-r` and `submit-r` (the director, 2026-12-24)
 

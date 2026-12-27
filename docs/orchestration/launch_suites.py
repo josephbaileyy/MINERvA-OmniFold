@@ -152,9 +152,17 @@ EXTRA_PACKAGES = {
     # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
         "CAUSE-RUN at 139.57 (login route, one CPU job)",
+    # 2026-12-27, bias-plan: the larger-tree test, step 1, its dry job, and its main job A with the rule's own check
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-dry":
+        "The larger-tree test's dry job at 139.57 (login route, one CPU job)",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-main":
+        "The larger-tree test's main job A and the rule's check at 139.57 (login route, two CPU jobs)",
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
+    # 2026-12-26, bias-plan: the measuring stick's first round (declaration: larger-trees-20261224/DECLARATION-stick.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-stick":
+        "The measuring stick's first round, binned fits at 135 (login route, one CPU job)",
     # 2026-12-26, loop-tests: a checked copy of the old cluster file, derived from ens-build's inputs-copy-20261227 (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226":
         "Copy of the old cluster file to the project space (login route, one xfer job)",
@@ -191,12 +199,26 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",
+    # 2026-12-26, ens-build: version 2's weight-only variations and starting shapes again, with those weights (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs":
+        "180 unfoldings with the missed events' own weights (login route, two CPU jobs)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",
+    # 2026-12-26, note-exec: 100 resamplings for the second part of the nominal closure criterion at 139.57 (rules SECOND-PART.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/boot139-20261226":
+        "The resamplings of one nominal pseudo-experiment at 139.57 (login route, one CPU job)",
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-27, ens-build: version 2's new covariance from the missed events' own weights (RULES.md, bound by the director 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/covariance":
+        "Version 2's new covariance (on omni-fleet, no login)",
+    # 2026-12-27, eav139: version 2 with the factor 1.67 on the measured available energy (plan bound by the director 2026-12-27)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/factor167-20261227":
+        "The factor 1.67 on the measured available energy (login route, one CPU job)",
+    "docs/orchestration/state/iterations-20261224/energy-constants-launch":
+        "Science's energy-constants job (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

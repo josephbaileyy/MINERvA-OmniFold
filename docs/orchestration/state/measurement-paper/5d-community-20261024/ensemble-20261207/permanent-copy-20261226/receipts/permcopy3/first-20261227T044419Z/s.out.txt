@@ -1,0 +1,19 @@
+login env: PYTHONPATH unset here
+host=login35 start=2026-12-27T04:44:22Z PW=/pscratch/sd/j/josephrb/permcopy3-20261227T044422Z run=first
+squeue: [ll5d139_main enspilotfr_repeat ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ]
+m3246                 94573     102400         92       42502094    75000000          56
+scratch: [19600860924 9031303 1873975556 968697] KiB used, files used, KiB free, files free
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+== tests rc=0
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.172s
+
+OK
+squeue: [ll5d139_main enspilotfr_repeat ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ]
+63991164|enscopy_perm3|PENDING
+SUBMITTED job=63991164 PW=/pscratch/sd/j/josephrb/permcopy3-20261227T044422Z
+end=2026-12-27T04:44:29Z rc=0
