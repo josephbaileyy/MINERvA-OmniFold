@@ -42518,6 +42518,11 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/blind-answer-6.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/blind-question-6.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/stick-result-20261227/REPORT-stick.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/stick-result-20261227/review/REPORT.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/stick-result-20261227/review/output.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/stick-result-20261227/review/recalc_stick.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/stick-result-20261227/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/ten_iterations_before.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/limitation-plan/external_citations.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/limitation-plan/plan_arithmetic.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
