@@ -1,4 +1,4 @@
-# The scan over an assumed correlation, once more with the new covariance: PREPARED, not run
+# The scan over an assumed correlation, once more with the new covariance: PREPARED; only step 1 has run
 
 The first run is in [`../../v2-5d-20261222/rho-scan/`](../../v2-5d-20261222/rho-scan/README.md) and stays as it is. The director decided on 27 December 2026, before any new value existed, that the scan and its follow-up on the
 placement of the Jacobians run **once** with the covariance in which the missed events carry their own weights (`docs/orchestration/state/v2-5d-own-weights-20261227/`). Both results go into the record, and the note prints the new one.
@@ -20,7 +20,7 @@ The rules are those of [`DECLARATION.md`](../../v2-5d-20261222/rho-scan/DECLARAT
 
 ## Order
 
-1. `run_steps.sh old-inputs Q_R.npz`: comparisons 0, I and II on version 1's inputs, because `rho_scan_139.py` has new bytes. It reads nothing new and can run before the new covariance exists.
+1. `run_steps.sh old-inputs Q_R.npz`: comparisons 0, I and II on version 1's inputs, because `rho_scan_139.py` has new bytes. It reads nothing new. **It ran on 27 December 2026, 09:18Z to 09:23Z, and all three pass** (`old-inputs/`); every table equals the first run's byte for byte.
 2. The new covariance is on main, and limitation-resolver's second calculation agrees. Then `run_steps.sh pins`, committed.
 3. `run_steps.sh blocks`, committed.
 4. limitation-resolver commits its own value at ρ = 0 (`rho0.json`) and its own numbers for the placements, before the scan's output is opened.
