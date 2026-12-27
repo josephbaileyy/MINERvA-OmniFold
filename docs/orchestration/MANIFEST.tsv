@@ -779,6 +779,7 @@ docs/orchestration/SPEC-20260825-f17b-tree-comparison-instrument.md	tracked	LIVE
 docs/orchestration/SPEC-20260906-complete-scalar5d-successor-Z.md	tracked	LIVE	document		20260906	open		route-only	no
 docs/orchestration/TASK-HANDOFF.template.md	tracked	LIVE	template			open		route-only	no
 docs/orchestration/TASK.template.md	tracked	LIVE	template			open		route-only	no
+docs/orchestration/TESTS.tsv	tracked	MACHINE	tabular-data			generated		exact-path-only	no
 docs/orchestration/USER-DECISIONS.md	tracked	LIVE	document			open		route-only	no
 docs/orchestration/VALIDATOR-TOLERANCE-UNITS-20260808.md	tracked	ARCHIVAL	document		20260808	terminal		exact-path-only	yes
 docs/orchestration/VERDICT-20260821-clausec-rerun-production-dimension.md	tracked	ARCHIVAL	verdict		20260821	terminal		exact-path-only	yes
