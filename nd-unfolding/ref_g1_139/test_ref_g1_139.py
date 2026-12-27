@@ -945,7 +945,8 @@ class Reads(unittest.TestCase):
         (src / "bkg.npz").write_bytes(b"bkg bytes")
         cfg = cfg_with(inputs__of_inputs_5d=str(src / "in.npz"), inputs__bkg_dump=str(src / "bkg.npz"), class_verdicts={})
         with mock.patch.object(G.ibu1, "load_inputs", lambda *a: self.fail("opened an input without a replay")):
-            self.assertEqual(G.run_units(cfg, [("central",)], self.tmp / "out", None), G.RC_GATE)  # no replay is pinned
+            open_pin = {**cfg, "replay": {**cfg["replay"], "sha256": None}}
+            self.assertEqual(G.run_units(open_pin, [("central",)], self.tmp / "out", None), G.RC_GATE)  # no replay is pinned
         rec = self.tmp / "replay.json"
         rec.write_text(json.dumps(replay_record()))
         cfg["replay"] = {"path": str(rec), "sha256": G.sha256(rec)}

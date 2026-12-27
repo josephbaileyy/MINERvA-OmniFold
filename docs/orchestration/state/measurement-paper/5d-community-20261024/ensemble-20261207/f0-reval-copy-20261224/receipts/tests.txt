@@ -1,0 +1,15 @@
+Tests of F0's smaller copy, on main 8105845690fb04c2fdb05fe03ad5a6e25e8a97a0 plus this change, in a scratch clone (the folders' git trees are in trees.txt).
+Each row: exit code, seconds, file, what unittest or the trace says. trace-without must fail: a needed file was taken out first.
+
+rc=0 48s f0t-sparse.txt Ran 8 tests in 48.461s OK 
+rc=0 71s f0t-exact.txt Ran 12 tests in 71.659s OK 
+rc=0 2s f0t-reval.txt Ran 14 tests in 1.027s OK 
+rc=0 15s f0t-spread.txt Ran 51 tests in 15.213s OK 
+rc=0 127s f0t-rest.txt Ran 102 tests in 126.859s OK 
+rc=0 273s f0t-lists.txt Ran 40 tests in 273.003s OK 
+rc=0 15s f0t-trace.txt PASS at c265f450e2e140e4c8a297826eff00ba73b63709: 9 steps, 0 with a finding 
+rc=1 17s f0t-trace-without.txt FAIL at c265f450e2e140e4c8a297826eff00ba73b63709: 9 steps, 1 with a finding 
+
+EXACT login_f smoke-r deploy_inodes=1767 cap=2033 {'producer-4f5a613f': 218, 'producer-66cf3129': 203, 'producer-abdc88c5': 190, 'producer-ee299e10': 233, 'wrapper': 922}
+EXACT login_f submit-r deploy_inodes=1767 cap=2033 {'producer-4f5a613f': 218, 'producer-66cf3129': 203, 'producer-abdc88c5': 190, 'producer-ee299e10': 233, 'wrapper': 922}
+exact copy: deploy=1767 cap=2033 wrapper:922 4f5a613f:218 66cf3129:203 abdc88c5:190 ee299e10:233

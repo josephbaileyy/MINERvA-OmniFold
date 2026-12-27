@@ -898,8 +898,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: OK, nothing removed or repointed: the list half-80.sha256 (33a2954b), which the new
 #: closure139-20261222/generators-result-20261225/result.json names as an input. The inventory without that file is
 #: exactly main's 577 (digest 3f338de5). Power-tested: MISMATCH when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 578
-RECEIPT_BINDING_SHA256 = "ef210a9e5e0d3b326c8d44f67992c4044bd461ca22ee2e316279d712449f5acc"
+#: 578 -> 581, digest ef210a9e -> 791ea1f6 (2026-12-26, ibu-chi: the pins of REF-G1-139 after its replay). 3 ADDED, all OK,
+#: nothing removed or repointed: replay/replay.json (91908ee0), and the model-spread unfoldings' class-verify.json.txt (6c9d369b)
+#: and class-manifest.tsv (fd34f7ce), which nd-unfolding/ref_g1_139/config.json now names (they were null). The inventory with
+#: main's config.json is exactly main's 578 (digest ef210a9e). Power-tested: MISMATCH on each of the 3 when its pin is flipped, rc 1.
+RECEIPT_BINDING_COUNT = 581
+RECEIPT_BINDING_SHA256 = "791ea1f64a94d7dea70975ea58608f061fdc0432872482798fb1c85664a3147e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

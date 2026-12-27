@@ -10,11 +10,11 @@
 | `/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json` | 526131 | `99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a` | the same |
 | `/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json` | 548970 | `87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0` | the same |
 | `/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/genie_mec.json` | 545333 | `ed06b388aaa2cef0cb823f307adef44ee6da041dd43595b72cef95d670d53b77` | the same |
-| `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz` | not on record exactly (6.6 GB) | `e61249d25fec83005a2d9e14c9d0cde09522c307e31af83124ce7c501658dbf2` | `loop_first`, several times; test D only |
+| `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz` | not on record exactly (6.6 GB) | `e61249d25fec83005a2d9e14c9d0cde09522c307e31af83124ce7c501658dbf2` | `loop_first`, several times, and `loop_trees` once more in the same way; test D only |
 
-- **Twice** means once for the checksum before anything is written, and once for the copy. Before and after each of the two, the job compares the file's size, times and inode, and stops if any of them moved. For the cluster file it does so once, around all its reads, and then only test D stops.
+- **Twice** means once for the checksum before anything is written, and once for the copy. Before and after each of the two, the job compares the file's size, times and inode, and stops if any of them moved. For the cluster file it does so once, around all its reads, and then only test D stops. `loop_trees` reads it again because of `../NOTE-3-cluster-energies.md`, and not a second time if it is repeated after that.
 - The sizes are those that the missed-event test's submit printed on 23 December 2026.
-- **The code:** `met_probe.check_sources`, `prr_probe.stage` with `ref_g1.copy_noatime`, `lp_prep.open_noatime`.
+- **The code:** `met_probe.check_sources`, `prr_probe.stage` with `ref_g1.copy_noatime`, `lp_prep.open_noatime`, which `lp_repair.py` uses too.
 - **The login steps** read none of these files. The first one asks for their size (`stat`).
 
 **Everything else** is read in the ordinary way, and none of it is a shared input:
