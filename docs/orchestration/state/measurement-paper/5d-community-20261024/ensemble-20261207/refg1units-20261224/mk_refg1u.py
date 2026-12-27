@@ -4,9 +4,9 @@
     python3 -B mk_refg1u.py            writes the files below
     python3 -B mk_refg1u.py --check    compares them; exit 1 on any difference
 
-inputs.sha256        the seven input files that version 2's configuration pins, hashed in full at the login step.
+inputs.sha256        the eight input files that version 2's configuration pins, hashed in full at the login step; the map of the missed events is one.
 weights.tsv          the 700 weight files of the 175 universes: path, size, sha256, from the coverage test's committed list. The login step compares the size;
-                     the program records each sum, and the reader compares them with OmniFold's.
+                     the program records each sum, for truth weights after the change of the missed events' weights, and the reader compares them with OmniFold's.
 cone.txt             patterns for the code copy: every repository file that the units read, from the configuration.
 submit_tail.sh       feat139's, with TAIL's edits. submit_remote.sh: feat139's edits of small139's submit_head.sh, then HEAD's, the sent files, submit_tail.sh.
 connect_refg1u.sh    feat139's launcher with the names changed; its fetch puts s.out into the closed folder.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = "405de2cfccf8b4c057149baff1f611e0bf39a5de"      # the frozen commit: the one that pins the replay's record and the model unfolds' verdict in config.json
+C = ""      # the frozen commit: the one whose config.json pins the map, the lists of changed columns and the listing with OmniFold's new products
 
 
 def load(p):
@@ -34,6 +34,7 @@ R = load(ENS / "refg1replay-20261224/mk_refg1r.py")
 F, W = R.F, R.F.W
 REPO, sha, once, END, edited = W.S.REPO, W.sha, W.once, W.END, R.edited
 CFG = json.loads((REPO / "nd-unfolding/ref_g1_139/config.json").read_text())
+OWN = CFG["inputs"]["missed_weights"]                # amendment 1
 WEIGHTS = ENS / "ll5d139-launch-20261223/inputs/weights139.json"
 SENT = ("inputs.sha256", "weights.tsv", "cone.txt", "made.txt", "run_units.py", "job.sh")
 TITLE = b"REF-G1-139's IBU units for version 2"
@@ -66,14 +67,16 @@ for path, size, _ in rows_w:
     if not ok:
         wrong += 1; print(f"{path}: NOT THERE, NOT OURS OR ANOTHER SIZE")
 print(f"weight files with the pinned size: {len(rows_w) - wrong} of {len(rows_w)}")
-sys.exit(bad or wrong or len(rows) != 7 or len(rows_w) != 700)' "$W/nd-unfolding/joint139" "$PW/inputs.sha256" "$PW/weights.tsv" \\
-  || stop "an input file is missing, not ours, or not the pinned one\"""")]
+sys.exit(bad or wrong or len(rows) != 8 or len(rows_w) != 700)' "$W/nd-unfolding/joint139" "$PW/inputs.sha256" "$PW/weights.tsv" \\
+  || stop "an input file is missing, not ours, or not the pinned one\""""),
+        (b" --licenses=scratch ", b" --licenses=scratch,cfs ")]     # the map is in the project space
 
 
 def inputs():
     i, r = CFG["inputs"], CFG["ratios"]
     rows = [(i[f"{k}_sha256"], i[k]) for k in ("of_inputs_5d", "bkg_dump", "flux_universe_file")] + [(i["bank_cv_sha256"], f"{i['bank']}/cv.npz")]
     rows += [(r["sha256"][v], f"{r['dir']}/{v}.json") for v in CFG["vertices"]]
+    rows += [(OWN["map_sha256"], OWN["map"])] if OWN["map_sha256"] else []
     return "".join(f"{h}  {p}\n" for h, p in rows).encode()
 
 
@@ -92,7 +95,8 @@ def weights():
 
 def cone():
     icfg = json.loads((REPO / CFG["ibu1_config"]).read_text())
-    want = {CFG["definition"]["path"], CFG["listing"]["path"], CFG["replay"]["path"], icfg["contract"]["path"], "nd-unfolding/joint139/noatime139.py"}
+    want = {CFG["definition"]["path"], CFG["listing"]["path"], CFG["replay"]["path"], icfg["contract"]["path"], "nd-unfolding/joint139/noatime139.py", OWN["amendment"], *OWN["code_sha256"]}
+    want |= {f["path"] for f in OWN["columns"]}
     for v in CFG["class_verdicts"].values():
         want |= {v["path"], v.get("manifest", {}).get("path")}
     code = {*CFG["code_sha256"], *icfg["code_sha256"]}
@@ -138,6 +142,7 @@ def generate(commit=None):
         if len(C) != 40:
             raise SystemExit("C, the frozen commit, is not filled in")
         open_ = [k for k, v in {"replay": CFG["replay"], **CFG["class_verdicts"]}.items() if not v["sha256"] or not v.get("manifest", v)["sha256"]]
+        open_ += [k for k, v in {"the map": OWN["map_sha256"], "the lists of changed columns": all(f["sha256"] for f in OWN["columns"])}.items() if not v]
         if open_:
             raise SystemExit(f"still open in config.json: {open_}")
         commit = C

@@ -1,10 +1,14 @@
 # REF-G1-139's IBU units for version 2: launch package
 
-**State:** complete, not reviewed yet, not run. `C`, the frozen commit, is main's 405de2cfccf8b4c057149baff1f611e0bf39a5de. Its `config.json` pins the replay of 26 December, which passed with a difference of 0.0, and
-the class check of the model unfolds. The launcher is `connect_refg1u.sh`. Its first argument is its own sha256.
+**State (27 December 2026):** changed for amendment 1, not run. `review` said yes to the package before this change (79ef964d6084711e59a2fb2565e597ca13c17d0f); the change needs its own review.
+`config.json` now pins OmniFold's map of the missed events, the two lists of its new runs with their checks, and the listing with its 167 new products.
 
-**What runs:** `run_units.py` on one node. It starts `nd-unfolding/ref_g1_139/ref_g1_139.py --config v2` for all 2,180 units of the declaration REF-G1-139: the central value, 2,000 replicas, 175 universes,
+**What runs:** `run_units.py` on one node. It starts `nd-unfolding/ref_g1_139/ref_g1_139_own.py` for all 2,180 units of the declaration REF-G1-139: the central value, 2,000 replicas, 175 universes,
 the CV universe and three generators. The configuration leaves out the closures.
+
+**Amendment 1** (`docs/orchestration/state/v2-20261130/ref-g1-139-20261222/AMENDMENT-1.md`): in the 167 weight-only universes the missed events get their own weights, as in OmniFold's new runs.
+`ref_g1_139_own.py` starts the unchanged program and changes only the copy of the truth weights in the node's memory, with OmniFold's function (`nd-unfolding/few_vars/fv_batch.py`) and map. The changed column must have the
+sha256 that OmniFold's run recorded, or the unit fails. The other 2,013 units are made as before.
 
 ## The job: one whole CPU node of m5425, at most 2:30 h, so at most 2.5 node-hours (the declaration allows 5)
 1. **Measure.** One process makes the first unit of each of the seven kinds. The job takes each unit's time, the peak memory of that process, and the most that its copies of the inputs took in the node's
@@ -22,7 +26,7 @@ In November eight processes made 233 units in 470 s, about 14 s per unit, with a
 about 450 of the node's 512 GB. At November's speed this job takes about 0.4 h, or 0.8 h with the factor of two. Nobody has measured 24 processes with four threads.
 
 ## Where the files lie
-- **Read:** 707 files on scratch and /global/cfs, 63.7 GiB of them weights, with O_NOATIME only. cov2d has checked this list: none is protected (sum b3c0bdc5…, in the tests). **If the list changes, cov2d checks it again.**
+- **Read:** 708 files on scratch and /global/cfs, 63.7 GiB of them weights, with O_NOATIME only. cov2d has checked this list: none is protected (sum b3c0bdc5…, in the tests), except the 708th, the map, which cov2d still has to check. The map is in the project space, so the job asks for the `cfs` licence too. **If the list changes, cov2d checks it again.**
 - **Temporary copies:** in the node's own memory (`/tmp`), never on scratch. Each process holds about 2 GiB at once, so about 48 GiB for 24. The job asks for 80 GiB free there before it starts.
   It deletes this folder at its end, also after an error or at Slurm's time limit. That is the only thing the package deletes.
 - **On scratch:** one new folder `/pscratch/sd/j/josephrb/refg1u-<UTC>` with the sent files, a sparse clone at C (more than 900 files and folders stops it), the logs and one tar. The single units never go there.
@@ -42,7 +46,8 @@ Then `unpack_units.py` unpacks the tar in the closed folder. **Nobody opens a un
 ## Checks
 `tests/test_refg1u.py` runs the login step, the job, the fetch and the unpacking on a made-up scratch folder with stub Slurm commands and a real clone, for all 2,180 units, and loads the real program from
 that clone. Only the program that unfolds is replaced by a stand-in there. On 24 December 98 faults were planted one by one in copies of the package; the tests found each of them.
+`nd-unfolding/ref_g1_139/test_ref_g1_139_own.py` tests the new program on made-up events; 29 planted faults, each found.
 Not tested before the real run: Slurm itself, and the speed and memory of 24 processes on one node.
 
 ## Still to do
-`review` reads the package and runs it once in its closed box (a new kind of job). Then cov2d's fence and the director's signature, one for each step.
+`review` reads the change; cov2d checks the map, the 708th file. Then cov2d's fence and the director's signature, one for each step.

@@ -40,10 +40,10 @@ for path, size, _ in rows_w:
     if not ok:
         wrong += 1; print(f"{path}: NOT THERE, NOT OURS OR ANOTHER SIZE")
 print(f"weight files with the pinned size: {len(rows_w) - wrong} of {len(rows_w)}")
-sys.exit(bad or wrong or len(rows) != 7 or len(rows_w) != 700)' "$W/nd-unfolding/joint139" "$PW/inputs.sha256" "$PW/weights.tsv" \
+sys.exit(bad or wrong or len(rows) != 8 or len(rows_w) != 700)' "$W/nd-unfolding/joint139" "$PW/inputs.sha256" "$PW/weights.tsv" \
   || stop "an input file is missing, not ours, or not the pinned one"
 SENT=1
-JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
+JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"
 JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; stop "sbatch printed [$b]"; }
 echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"

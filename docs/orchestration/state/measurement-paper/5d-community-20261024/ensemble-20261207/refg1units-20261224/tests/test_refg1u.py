@@ -51,7 +51,7 @@ a, out = sys.argv, sys.argv[sys.argv.index("--out") + 1]
 os.makedirs(out, exist_ok=True)
 said = os.environ.get("FAULT", "").split()
 faults = dict(zip(said[::2], said[1::2]))
-open(os.environ["T"] + "/seen", "a").write(os.environ["TMPDIR"] + " " + " ".join([os.environ["OMP_NUM_THREADS"], a[a.index("--config") + 1], a[a.index("--threads") + 1]]) + "\\n")
+open(os.environ["T"] + "/seen", "a").write(os.environ["TMPDIR"] + " " + " ".join([os.environ["OMP_NUM_THREADS"], a[a.index("--threads") + 1], "config" if "--config" in a else "own"]) + "\\n")
 for u in [a[i + 1] for i, x in enumerate(a) if x == "--unit"]:
     n = u.replace("replica:", "replica_b").replace(":", "_")
     bad, what = u, faults.get(u)
@@ -127,7 +127,7 @@ class Remote(unittest.TestCase):
                      "conda": '[ -z "${NOCONDA:-}" ] && echo "conda() { :; }"'}.items():
             fake_bin(self.d / "bin", n, b)
         fake_bin(self.d / "env/bin", "python3", f'case "$*" in *"numpy, scipy"*) echo "${{ENVV:-python 3.11.14 numpy 1.26.4 scipy 1.16.3}}"; exit ;; esac; exec {sys.executable} "$@"')
-        self.files = [self.root / f"i{k}" for k in range(7)]
+        self.files = [self.root / f"i{k}" for k in range(8)]
         self.weights = [self.root / f"w{k}" for k in range(700)]
         for f in self.files + self.weights:
             f.write_text(f.name)
@@ -152,7 +152,7 @@ class Remote(unittest.TestCase):
         src = subst((pw / "job.sh").read_text(), ("^/pscratch/sd/j/josephrb/", f"^{self.ps}/"), ("\nENVP=/global/homes/j/josephrb/.conda/envs/root_6_28\n", f"\nENVP={self.d}/env\n"),
                     ("\nCONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda\n", f"\nCONDA={self.d}/bin/conda\n"),
                     ("mktemp -d /tmp/refg1u.XXXXXX", f"mktemp -d {self.node}/refg1u.XXXXXX"), ('-B "$PW/run_units.py" ', f'-B "{self.d}/runner.py" '))
-        (self.d / "runner.py").write_text(subst((pw / "run_units.py").read_text(), *edits, ('str(code / "nd-unfolding/ref_g1_139/ref_g1_139.py")', repr(str(self.d / "program.py")))))
+        (self.d / "runner.py").write_text(subst((pw / "run_units.py").read_text(), *edits, ('str(code / "nd-unfolding/ref_g1_139/ref_g1_139_own.py")', repr(str(self.d / "program.py")))))
         r = self.sh(src, str(pw), SLURM_JOB_ID="777", **env)
         self.assertEqual(list(self.node.iterdir()), [], "the job left its folder in the node's memory")      # after every end in these tests
         return r
@@ -203,10 +203,10 @@ class Remote(unittest.TestCase):
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout[-2500:])
         pw, c = self.pw(), self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        self.assertEqual(c[0], f"sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t 02:30:00 -J refg1u --chdir {pw} "
+        self.assertEqual(c[0], f"sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t 02:30:00 -J refg1u --chdir {pw} "
                                f"-o {pw}/logs/job-%j.out -e {pw}/logs/job-%j.err {pw}/job.sh {pw}")
         self.assertIn("777|refg1u|PENDING\nSUBMITTED job=777 ", r.stdout)
-        self.assertEqual((r.stdout.count(": OK\n"), [f.name for f in self.files if f.stat().st_atime_ns != OLD]), (7, []))
+        self.assertEqual((r.stdout.count(": OK\n"), [f.name for f in self.files if f.stat().st_atime_ns != OLD]), (8, []))
         self.assertIn("weight files with the pinned size: 700 of 700\n", r.stdout)
         self.assertLess(int(re.search(r"clone files=(\d+)", r.stdout).group(1)), 900)
         j = self.job(pw)
@@ -216,7 +216,7 @@ class Remote(unittest.TestCase):
         self.assertRegex(j.stdout, r"\n24 processes ended after [\d.]+ min; ended by the job at 2\.2 h: 0; with an error: {}\nUNITS 2180 of 2180 PASS; units\.tar sha256=[0-9a-f]{64}\nREFG1U rc=0 ")
         seen = (self.d / "seen").read_text().splitlines()      # the copies of the inputs go to the node's memory, with four threads per process
         self.assertEqual((len(seen), len(set(seen))), (25, 1))
-        self.assertRegex(seen[0], rf"^{self.node}/refg1u\.\w+/tmp 4 v2 4$")
+        self.assertRegex(seen[0], rf"^{self.node}/refg1u\.\w+/tmp 4 4 own$")
         self.assertEqual(sorted(x.name for x in pw.iterdir()), sorted(["code", "logs", "lanes", "tmp", "job.jobid", "units.tar", "sent.sha256", *MK.SENT]))
         r = self.ended(pw, j)
         self.assertEqual((r.returncode, r.stderr.count("== FILE lanes/"), "VALUE" in r.stderr), (0, 25, False), r.stderr[-800:])
@@ -231,10 +231,10 @@ class Remote(unittest.TestCase):
         self.assertEqual(self.job(pw).returncode, 2)     # and the job itself never runs twice
 
     def test_the_code_copy_can_load_the_program(self):
-        """Every module, pin and record that the units need before the inputs, in a clone with only what cone.txt names. The two pins that are still open are left out."""
+        """Every module, pin and record that the units need before the inputs, in a clone with only what cone.txt names. Pins that are still open are left out."""
         code = self.submitted() / "code"
-        r = subprocess.run([sys.executable, "-B", "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); import ref_g1_139 as M; "
-                            "cfg = M.load_config(M.CONFIGS['v2']); v = cfg['class_verdicts']; v['model_unfolds']['sha256'] or v.pop('model_unfolds'); M.check_verdicts(cfg); "
+        r = subprocess.run([sys.executable, "-B", "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); import ref_g1_139 as M, ref_g1_139_own; "
+                            "cfg = M.load_config(M.CONFIGS['v2']); v = cfg['class_verdicts']; [v.pop(k) for k in list(v) if not v[k]['sha256']]; M.check_verdicts(cfg); "
                             "cfg['replay']['sha256'] and M.check_replay(cfg); lib = M.Lib(cfg); c = lib.ibu1_cfg['contract']; "
                             "assert M.sha256(M.REPO / cfg['listing']['path']) == cfg['listing']['sha256']; assert M.sha256(M.REPO / c['path']) == c['expect_sha256']; "
                             "units = M.parse_units(cfg, sys.argv[2].split()); print(len(units), *(M.unit_name(u) for u in units)); "
@@ -577,6 +577,13 @@ class Generated(unittest.TestCase):
         cfg["replay"]["sha256"] = None
         with mock.patch.object(MK, "C", "0" * 40), mock.patch.object(MK, "CFG", cfg):
             self.assertRaisesRegex(SystemExit, "still open in config.json: .'replay'", MK.generate)
+        for k, v in (("the map", {"map_sha256": None}), ("the lists of changed columns", {"columns": [{"sha256": "1" * 64}, {"sha256": None}]})):
+            with mock.patch.object(MK, "C", "0" * 40), mock.patch.object(MK, "OWN", {**MK.OWN, **v}):
+                self.assertRaisesRegex(SystemExit, k, MK.generate)
+
+    def test_the_map_is_one_of_the_input_files(self):
+        with mock.patch.object(MK, "OWN", {**MK.OWN, "map": "/p/miss_map.npz", "map_sha256": "1" * 64}):
+            self.assertEqual(MK.inputs().splitlines()[7:], [b"1" * 64 + b"  /p/miss_map.npz"])
         self.assertEqual(set(MK.generate(HEAD)), {"inputs.sha256", "weights.tsv", "cone.txt", "submit_tail.sh", "submit_remote.sh", "connect_refg1u.sh"})
 
     @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
@@ -587,13 +594,14 @@ class Generated(unittest.TestCase):
     @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
     def test_the_frozen_commit_has_todays_program(self):
         names = [f"nd-unfolding/ref_g1_139/{n}" for n in ("ref_g1_139.py", "ref_g1_139_read.py", "config.json", "config-replay135.json")]
-        for n in (*names, *MK.CFG["code_sha256"], *MK.CFG["ibu1_code_repinned"], *(p[1:] for p in MK.cone().decode().splitlines() if p.endswith(".json"))):
+        for n in (*names, *MK.OWN["code_sha256"], *MK.CFG["code_sha256"], *MK.CFG["ibu1_code_repinned"], *(p[1:] for p in MK.cone().decode().splitlines() if p.endswith(".json"))):
             then = subprocess.run([GIT, "-C", str(REPO), "show", f"{MK.C}:{n}"], capture_output=True, check=True).stdout
             self.assertEqual(hashlib.sha256(then).hexdigest(), sha(REPO / n), n)
 
     def test_the_files_are_those_that_cov2d_checked(self):
-        """707 paths, none protected (cov2d, 2026-12-24). If this sum changes, cov2d must check the new list."""
-        paths = [ln.split(b"\t")[0] for ln in MK.weights().splitlines()] + [ln.split(b"  ")[1] for ln in MK.inputs().splitlines()]
+        """707 paths, none protected (cov2d, 2026-12-24), and the map. If this sum changes, cov2d must check the new list."""
+        with mock.patch.object(MK, "OWN", {**MK.OWN, "map_sha256": None}):
+            paths = [ln.split(b"\t")[0] for ln in MK.weights().splitlines()] + [ln.split(b"  ")[1] for ln in MK.inputs().splitlines()]
         self.assertEqual((len(set(paths)), hashlib.sha256(b"".join(p + b"\n" for p in sorted(paths))).hexdigest()), (707, "b3c0bdc59bab6d61dfac1e4811340de9b2e3afc05415182d354aee4fd1be8fe9"))
 
     def test_nothing_deletes(self):

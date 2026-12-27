@@ -71,7 +71,7 @@ def first_of_each(units):
 
 
 def command(code, node, units):
-    return [sys.executable, "-B", str(code / "nd-unfolding/ref_g1_139/ref_g1_139.py"), "--config", "v2", *(x for u in units for x in ("--unit", u)), "--out", str(node / "units"), "--threads", "4"]
+    return [sys.executable, "-B", str(code / "nd-unfolding/ref_g1_139/ref_g1_139_own.py"), *(x for u in units for x in ("--unit", u)), "--out", str(node / "units"), "--threads", "4"]
 
 
 def start(code, node, units, log):
