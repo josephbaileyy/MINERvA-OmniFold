@@ -1,6 +1,6 @@
 # The NERSC steps of science's energy-constants job
 
-**State:** written and tested, not run (eav139, 2026-12-27). It needs `review`'s closed-box run, cov2d's fence, a merge, and a signed form with one GO for each step.
+**State:** written, tested and merged (#3028), not run (eav139, 2026-12-27). `review`'s closed-box run passed. It needs cov2d's fence and a signed form with one GO for each step.
 
 **What it runs:** science's job `../energy-constants` at M = `87dd0e2c7f4d038c2c7c2cb951b500c986a3e0e6`, unchanged. The job reads which list of energy constants our event files carry; its rules are `RULES.md` and `RULES-ADDITION-1.md` there. One CPU node on m5425, 30 minutes, at most 0.5 node-hours.
 
@@ -21,7 +21,7 @@
 
 ## The fetch
 - **`s.out` is written into `/home/agent/ibu-chi-data/energy-constants-closed/fetch-<UTC>/` from the start.** Only science, `review` and the director read it. It is closed to COVFIX, tune-generator and data-truth.
-- **The committed log** has sacct's rows and each file's name, size and sum. No line of the job's own log is in it. The run time and the size of `result.json` can hint at whether the measured events were read, but not at which constants they carry.
+- **The committed log** has sacct's rows and each file's name, size and sum. No line of the job's own log is in it. The run time and the size of `result.json` can hint at whether the measured events were read. Please conclude nothing from the size: it depends slightly on the answer.
 - **Exit codes:** 0, all 10 files; 5, the job stopped early and what exists was sent; 4, nothing sent (the job has not ended, a file that the job does not write, or a file not at its sum); 3, tar failed.
 
 ## Steps, each one connect on its own GO, `--check-only` first
