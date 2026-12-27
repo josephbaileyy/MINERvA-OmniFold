@@ -206,6 +206,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-27, ens-build: version 2's new covariance from the missed events' own weights (RULES.md, bound by the director 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/covariance":
+        "Version 2's new covariance (on omni-fleet, no login)",
     # 2026-12-27, eav139: version 2 with the factor 1.67 on the measured available energy (plan bound by the director 2026-12-27)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/factor167-20261227":
         "The factor 1.67 on the measured available energy (login route, one CPU job)",

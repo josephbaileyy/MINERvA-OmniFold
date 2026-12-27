@@ -66,17 +66,19 @@ class Steps:
         self.C.git(self.repo, "-c", "core.quotepath=off", "commit", "-q", "-m", f"[v2 closed run] {what}\n\n{self.C.TRAILERS}")
         return p
 
-    def projection(self, inputs: Path) -> None:
-        """``inputs`` is measure's inputs file, already in the clone's version 2 folder."""
+    def projection(self, inputs: Path, checked: bool = True) -> None:
+        """``inputs`` is measure's inputs file, already in the clone's version 2 folder. Without ``checked`` its checker stays out (missed-weights-20261226/covariance)."""
         v, s = self.v2, sha(inputs)
         self.commit("inputs of the projection")
         self.step("measure", "v2_projection.py", "measure", "--inputs", inputs, "--expect-inputs-sha256", s, "--out", v / "projection")
         self.commit("controls of the projection")
-        self.step("check", "v2_projection_check_read.py", "measure", "--inputs", inputs, "--expect-inputs-sha256", s, "--theirs", v / "projection", "--out", v / "check")
+        if checked:
+            self.step("check", "v2_projection_check_read.py", "measure", "--inputs", inputs, "--expect-inputs-sha256", s, "--theirs", v / "projection", "--out", v / "check")
         self.step("compare", "v2_projection_compare.py", "--projection", v / "projection", "--expect-controls-sha256", sha(v / "projection/controls.json"), "--out", v / "comparison")
-        self.step("check-compare", "v2_projection_check_read.py", "compare", "--check", v / "check", "--expect-check-sha256", sha(v / "check/check.json"),
-                  "--theirs", v / "comparison", "--out", v / "check-comparison.json")
+        if checked:
+            self.step("check-compare", "v2_projection_check_read.py", "compare", "--check", v / "check", "--expect-check-sha256", sha(v / "check/check.json"),
+                      "--theirs", v / "comparison", "--out", v / "check-comparison.json")
         four = v / "comparison/four-results.json"
         self.step("figure", "v2_projection_figure.py", "--four-results", four, "--expect-sha256", sha(four), "--out", self.r / "figure")   # not in the clone: git ignores a .png
         self.commit("the projection")
-        self.show(inputs, *sorted(p for x in ("projection", "check", "comparison") for p in (v / x).iterdir()), v / "check-comparison.json", *sorted((self.r / "figure").iterdir()))
+        self.show(inputs, *sorted(p for x in ("projection", *(["check"] if checked else []), "comparison") for p in (v / x).iterdir()), *([v / "check-comparison.json"] if checked else []), *sorted((self.r / "figure").iterdir()))
