@@ -90,6 +90,30 @@ class CheckOld(unittest.TestCase):
             rc, said = self.run_it(change)
             self.assertEqual((rc, said.splitlines()[-1]), (1, "FAIL"), said)
 
+    def test_what_describes_the_run_is_set_aside_and_nothing_beside_it(self):
+        """A record as the chain writes it: paths as keys, durations, counts of searched keys (also as a table's row) and one more program."""
+        was = {"in": {"/home/agent/closed-a/repo/docs/orchestration/state/v2-5d-20261222/f.json": 7}, "wall_s": 1.0, "s": {"keys_searched": {"s1": 364}},
+               "table": [["/s/keys_searched/s1", 364, 364], ["/s/other", 5]], "code_sha256": {"p.py": "a"}}
+        now = {"in": {"/home/agent/control-b/repo/docs/orchestration/state/v2-5d-own-weights-20261227/f.json": 7}, "wall_s": 1.5, "s": {"keys_searched": {"s1": 365}},
+               "table": [["/s/keys_searched/s1", 365, 365], ["/s/other", 5]], "code_sha256": {"p.py": "a", "v2_own_weights.py": "b"}}
+
+        def both(new):
+            with tempfile.TemporaryDirectory() as t:
+                for d, x in (("a", was), ("b", new)):
+                    Path(t, d).mkdir()
+                    Path(t, d, "r.json").write_text(json.dumps(x))
+                r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_old.py"), str(Path(t, "a")), str(Path(t, "b"))], capture_output=True, text=True)
+                return r.returncode, r.stdout
+
+        rc, said = both(now)
+        self.assertEqual(rc, 0, said)
+        self.assertIn("set aside, of the run and not of the result: 5: 3 keys searched, 1 the new program's sha256, 1 wall_s", said)
+        path = next(iter(now["in"]))
+        for change in ({"in": {path: 8}}, {"in": {path.replace("f.json", "g.json"): 7}}, {"table": [["/s/keys_searched/s1", 365, 365], ["/s/other", 6]]}, {"s": {"keys_searched": {}}},
+                       {"code_sha256": {"p.py": "a", "q.py": "b"}}):
+            rc, said = both({**now, **change})
+            self.assertEqual((rc, said.splitlines()[-1]), (1, "FAIL"), said)
+
 
 if __name__ == "__main__":
     unittest.main()

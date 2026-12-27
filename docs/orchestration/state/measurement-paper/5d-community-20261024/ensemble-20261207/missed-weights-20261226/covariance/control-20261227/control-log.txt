@@ -1,0 +1,186 @@
+PASS v2_closed: /home/agent/ens-build-control-20261227, a clone at 03aa4f101092836b8b1765efedb2c8a7b39699b0, branch v2-closed-run
+001 assemble: rc 0, 20 s, output in out/001-assemble.txt, sha256 fbf3a7396d0811f146b84e74b1e0b6d77aa443cbf5b7e05d8aa4dad8fb944001
+     b9434f1a0c42c5abdfe0419046085194d5d02f4b69d80e72b5529e2bc658b6b5  /home/agent/ens-build-control-20261227/repo/docs/v2-own-weights-assembly-inputs.json.txt
+     c4a487083e5c821e66be3f719d24d1ae826ad192d6797c229b49abdd32a97a0a  /home/agent/ens-build-control-20261227/runs/assembly.npz
+     b95510c0968c9a4a79687439a1afa8a98bb5ad45486efea886c46ce0916b5089  /home/agent/ens-build-control-20261227/runs/assembly.json
+002 convert: rc 0, 0 s, output in out/002-convert.txt, sha256 14a7e09fb886d4c209f7ee651fc34e3fce633ade4c0a69235b1ed337c2f9c86a
+     c2363ebff74196ae87ecdb62831c652f7298b8074a9fbaae7a0d5a553c7b3fe1  /home/agent/ens-build-control-20261227/runs/s1_assembly.npz
+     6ea6f65c76f57d7b773a8aa495557a8b2274564c4e6c0c72e5fdf20fcec0889c  /home/agent/ens-build-control-20261227/runs/s1_assembly.json
+003 cresp: rc 0, 0 s, output in out/003-cresp.txt, sha256 d84fa5a3e09e02a7536576db47524a2bc26ea6337c22398ebbe23ae0d5bc7942
+     3e8f46b5eea99e3892834c436f8736b0ee74a87652bd750ecc93e56ae1ab5c67  /home/agent/ens-build-control-20261227/runs/cresp-inputs.json.txt
+     bd0672da5be6629de03fae4673a8f4ed7433c07192546d8eee21e5635e68129c  /home/agent/ens-build-control-20261227/runs/cresp/CRESP-TABLE.md
+     81d9d2a35be812420c1c9163ab2e7a6fbb1694d8126bcadef49e0615cb19e443  /home/agent/ens-build-control-20261227/runs/cresp/cresp.json
+     47094d3c5206d0ecd9d30d954ac212900ae902222b4d46aad53abc429ce713c4  /home/agent/ens-build-control-20261227/runs/cresp/cresp.npz
+     ea2a3e11cc5d3abaf13c0434b2037c2e9efbc87789066fdb4407e1f73f5eacc9  /home/agent/ens-build-control-20261227/runs/cresp/run.json
+take: commit d06c19fd601594ba84038743f098ab9f6429809f, this program 22993808712d370583f173cdba47195f72f7c99361a9e1459ddee17ce96e73ce, inputs 48125fe54508ffd3eff954af24ad9a3e04ee7646a5a77df4971563d047ed0c53
+committed: real-inputs.json of the run
+004 v2_to_s1_layout: rc 0, 0 s, output in out/004-v2_to_s1_layout.txt, sha256 ff483801fe90518a0bf5fb3822cff59f85454577e3aabbf6a590dc373b8b0fb0
+5a: commit in steps.tsv, this program 22993808712d370583f173cdba47195f72f7c99361a9e1459ddee17ce96e73ce, inputs 48125fe54508ffd3eff954af24ad9a3e04ee7646a5a77df4971563d047ed0c53
+committed: 5a-inputs.json of the run
+005 v2_period_offsets: rc 0, 1 s, output in out/005-v2_period_offsets.txt, sha256 1a25bee085b01992e4a7b3a75a241be4aaf3dc91d38729a75c48f803c0e0b279
+committed: 5a.json of the run
+5a: /home/agent/ens-build-control-20261227/runs/5a.json 4281f9e6993518e3623358e04b554d0a86b18ab8a09f89a8997b7cc6e1c559f8
+006 run-periods: rc 0, 1 s, output in out/006-run-periods.txt, sha256 804d81d6a91d860a72453c1d5bcbedbd085620cce8d170ad0082650e97869ec8
+     e5a6cd6d3925907f209919400a272254f887e03d0dc26bb62467e06191f22be7  /home/agent/ens-build-control-20261227/runs/periods-inputs.json.txt
+     c4fdcc133dc7ec148a90be8850ad4ead8e16495af7d1dd038e00534a3b36ed56  /home/agent/ens-build-control-20261227/runs/run-periods.json
+007 stay: rc 0, 0 s, output in out/007-stay.txt, sha256 683f392950ec6ef0c5cd629d25a1296d7fc555a864acfc2173be694ac2146a8e
+audit: commit in steps.tsv, this program 22993808712d370583f173cdba47195f72f7c99361a9e1459ddee17ce96e73ce, inputs 48125fe54508ffd3eff954af24ad9a3e04ee7646a5a77df4971563d047ed0c53
+committed: audit-inputs.json of the run
+008 v2_period_audit: rc 0, 2 s, output in out/008-v2_period_audit.txt, sha256 9247b1f7b91bd45577b66ac4f1d7ef2d5e7261c9be1a51304838afe01e3a6adf
+committed: audit.json of the run
+audit: /home/agent/ens-build-control-20261227/runs/audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179
+numbers: commit in steps.tsv, this program 22993808712d370583f173cdba47195f72f7c99361a9e1459ddee17ce96e73ce, inputs 48125fe54508ffd3eff954af24ad9a3e04ee7646a5a77df4971563d047ed0c53
+1, 2. the given files
+009 v2_place: rc 0, 0 s, output in out/009-v2_place.txt, sha256 7d7f29ed4789bbb8aad42a840d37aeafd6e9ad1be913e87b783008003a8b0ebf
+committed: assembly in its place
+010 v2_place: rc 0, 0 s, output in out/010-v2_place.txt, sha256 584bc394248eae21239fd99a6ac9f5b59b18623713078dd987f8d4ae201aaa25
+committed: assembly-readout in its place
+011 v2_place: rc 0, 0 s, output in out/011-v2_place.txt, sha256 580033b794f46b4b1057326ea513712c7eddee7366d7aa2583c9d1c8448087e0
+committed: cresp in its place
+012 v2_place: rc 0, 0 s, output in out/012-v2_place.txt, sha256 5d969b91ba14472e02717215b177101f59d2cad59b46ca4403ff9ffb592aeb39
+committed: cresp-readout in its place
+013 v2_place: rc 0, 0 s, output in out/013-v2_place.txt, sha256 39bfcbea4b2d3cd353316674fc9f7f7a80eebf1c4a1f7b513f799cb08ac7ea0b
+committed: cresp-table in its place
+014 v2_place: rc 0, 0 s, output in out/014-v2_place.txt, sha256 e2f8d7e224abb3c1cb264a7b0e3c9e63b2bf08857f6973cac7d235b37918301a
+committed: periods in its place
+015 v2_place: rc 0, 0 s, output in out/015-v2_place.txt, sha256 ead9a7afc0185f8cfa6793db495500fffa9ad9c89bed9245a566a44c844c2b52
+committed: audit in its place
+016 v2_place: rc 0, 0 s, output in out/016-v2_place.txt, sha256 2532a984f2e7eaac3f9b0aeb8c8fb8e14f3364cd5440559e067c977fe77f52a7
+committed: flux in its place
+4. the run-period block alone, R.npz, the generator comparisons that need no Stage G, the predictions
+017 v2_profile: rc 0, 0 s, output in out/017-v2_profile.txt, sha256 a6210277c680abd6112d0e5ac3aa686d24b540bcae5c7d640b6a4b3a60d31bab
+018 v2_period_labels: rc 0, 0 s, output in out/018-v2_period_labels.txt, sha256 9eefd3489a37cb3e80262ea3a21a44ad54f47783fa2d0ba81f492bf01d923669
+019 fd_chain_profile: rc 0, 0 s, output in out/019-fd_chain_profile.txt, sha256 1e2b42b5f5215dc8c385e9749ee247b6f536fc32729b755f3aa5c06075cc27c9
+committed: the profile
+     profile 73259b7c649d, 89 digests still to come
+020 fd_chain_profile: rc 0, 0 s, output in out/020-fd_chain_profile.txt, sha256 54c59a548a1ebd9f84ee6ac0fcd75b8b736cf962aac84ab261068839e5699681
+021 v2_result: rc 0, 0 s, output in out/021-v2_result.txt, sha256 e8d943f51676ba21d145caaa1ee67c97122321e53953cff4f1fe4e9c033824b4
+022 fd_gencmp139: rc 0, 0 s, output in out/022-fd_gencmp139.txt, sha256 3f8bc0232e68c763660413820e1e5697c44410d5f6055459ff41b63419a07018
+023 fd_gencmp139: rc 0, 0 s, output in out/023-fd_gencmp139.txt, sha256 fedbb6e58df4855554c12c6df605ee9db1789723663e2f4027b42599753d6e61
+024 v2_place: rc 0, 0 s, output in out/024-v2_place.txt, sha256 3a3f19d8683c5fd7b252cdc39fe42bec63ac94bc5b0b14dd94ff8d78bf5f21a2
+committed: defs in its place
+025 fd_gencmp139: rc 0, 0 s, output in out/025-fd_gencmp139.txt, sha256 91dde8369e3f5c7ddaa0ebc2a9cdc52de4a01bb134113f3f31416cc825889870
+026 v2_place: rc 0, 0 s, output in out/026-v2_place.txt, sha256 d95616b36d0e23d205c9bc55f4827a0bb7e53a477275df887a05a51981671089
+committed: native in its place
+027 fd_g_predictions139: rc 0, 0 s, output in out/027-fd_g_predictions139.txt, sha256 22ab158695c1026e0f38cffb0c300ee82b1bf8d1f1faa38ef359c34ef5788324
+028 v2_place: rc 0, 0 s, output in out/028-v2_place.txt, sha256 c6480dea55eda36330a448a370eadd4329eb2d933d474f9c98dd6a7d28409475
+committed: fig10 in its place
+029 v2_place: rc 0, 0 s, output in out/029-v2_place.txt, sha256 557d21d181f9145aec570ee0ca774ed8a6fe8711832bcddfc7ee2fdb5c49a8ed
+committed: ch-set in its place
+5. first-without, cpl-chain
+030 v2_profile: rc 0, 0 s, output in out/030-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+031 v2_period_labels: rc 0, 0 s, output in out/031-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+032 fd_chain_profile: rc 0, 0 s, output in out/032-fd_chain_profile.txt, sha256 4ccdb6788ed8127c184940af2920b665c819a5cc23fee2951a1ea20c753ec8a6
+committed: the profile
+     profile f57c197fee2c, 75 digests still to come
+033 fd_chain_profile: rc 0, 9 s, output in out/033-fd_chain_profile.txt, sha256 bec1d48e7e10ad648c092015f326b538933305eefce74c71b5d8f78b091d5e18
+034 v2_place: rc 0, 0 s, output in out/034-v2_place.txt, sha256 ad3bd5e4b2203fe4998fe1085e63cb2c5d0019ced4857345f4e9163c923722a6
+committed: first-without in its place
+035 v2_profile: rc 0, 0 s, output in out/035-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+036 v2_period_labels: rc 0, 0 s, output in out/036-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+037 fd_chain_profile: rc 0, 0 s, output in out/037-fd_chain_profile.txt, sha256 cff7538091dc12e1642a7d2a6345dbb630242430921378f3afa50e486407b215
+committed: the profile
+     profile 2ad97c71e3fa, 46 digests still to come
+038 fd_chain_profile: rc 0, 16 s, output in out/038-fd_chain_profile.txt, sha256 44b5aa79c15df54f13ab3fccedf5d1f2a1078a42341e85fbe3a3bee6f9e8c092
+039 v2_place: rc 0, 0 s, output in out/039-v2_place.txt, sha256 cc7cb8ee2a16d4c7064acf3876b613197234bb724159863c5b2293f932d55b42
+committed: cpl-chain in its place
+6. ch
+040 fd_gencmp139: rc 0, 0 s, output in out/040-fd_gencmp139.txt, sha256 a9b35e33ceac1b976708b59b364a1ddcb1516e42c46396c4f20613463cebfcd1
+041 v2_place: rc 0, 0 s, output in out/041-v2_place.txt, sha256 dc3fccdae65b90b696f0616e08ba439d78ff56f04df43262b9a2f7ae87666f02
+committed: ch in its place
+7. V_F
+042 v2_vf_inputs: rc 0, 0 s, output in out/042-v2_vf_inputs.txt, sha256 f9ea94c80339581a5981b04330e8a9eacde5c8f5f600c72fe1c1ae55285e7684
+043 v2_place: rc 0, 0 s, output in out/043-v2_place.txt, sha256 00532b6732add810244164e059d50f5a59130b230ba291ec252ab383cd58ce07
+committed: vf-inputs in its place
+044 v2_profile: rc 0, 0 s, output in out/044-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+045 v2_period_labels: rc 0, 1 s, output in out/045-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+046 fd_chain_profile: rc 0, 0 s, output in out/046-fd_chain_profile.txt, sha256 7b0ba90397468f091ade90df4bdae7832d71ca659d100dbd97acf94479e2e036
+committed: the profile
+     profile 50eb077a6fa4, 18 digests still to come
+047 fd_chain_profile: rc 0, 0 s, output in out/047-fd_chain_profile.txt, sha256 85ada0d65ac5eb375d1786e84b5fec2717a2646182f898dff0ae2f4cbf7f1d50
+048 v2_place: rc 0, 0 s, output in out/048-v2_place.txt, sha256 61cc0af42b727815d6ffbacb3b001912e55b5e0df5de5fc5ff13f185d29050db
+committed: vf-block in its place
+049 v2_profile: rc 0, 0 s, output in out/049-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+050 v2_period_labels: rc 0, 0 s, output in out/050-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+051 fd_chain_profile: rc 0, 0 s, output in out/051-fd_chain_profile.txt, sha256 74425699a3f02cab2b62eb6721a05e84206e3e91758f91ba7ce15af541b45b1f
+committed: the profile
+     profile bbf7cc73b6e4, 17 digests still to come
+052 fd_chain_profile: rc 0, 12 s, output in out/052-fd_chain_profile.txt, sha256 3341f2d4473453d5f2a11ddbd2886e2e1e462712e0964411e753f4da6ecf391c
+053 v2_place: rc 0, 0 s, output in out/053-v2_place.txt, sha256 e39ee97f02b916c0d806f645d4fd4721184bd172f19f9c16ef153ddaf356f6a3
+committed: first-ch in its place
+054 v2_profile: rc 0, 0 s, output in out/054-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+055 v2_period_labels: rc 0, 0 s, output in out/055-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+056 fd_chain_profile: rc 0, 0 s, output in out/056-fd_chain_profile.txt, sha256 c1536c1f7c632b60d78bce53a1255a42bba38f71487d882887d4a860332a60b8
+committed: the profile
+     profile dbe5014cedc2, 3 digests still to come
+057 fd_chain_profile: rc 0, 27 s, output in out/057-fd_chain_profile.txt, sha256 f65c13745f55ee7e60f41aa61e3d62a507bfa331378579d4f01e35e4a081f9cc
+058 v2_place: rc 0, 1 s, output in out/058-v2_place.txt, sha256 1104e7ff31292321dd42dbfc8a11fcf9d6776ee44c12a5b3fca158d2130d4aef
+committed: vf-chain in its place
+059 v2_profile: rc 0, 0 s, output in out/059-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+060 v2_period_labels: rc 0, 0 s, output in out/060-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+061 fd_chain_profile: rc 0, 1 s, output in out/061-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+committed: the profile
+     profile c1c673a4085f, 0 digests still to come
+062 fd_chain_profile: rc 0, 0 s, output in out/062-fd_chain_profile.txt, sha256 2c6e0d56c8da0c7028f803378080ca0808e9a6115d6176d8ad26310e5984bc45
+063 v2_place: rc 0, 0 s, output in out/063-v2_place.txt, sha256 0c0cc1836bec974a594f508b959bc34b4b0ce7971801864489370f81c85e5325
+committed: p2 in its place
+064 v2_profile: rc 0, 0 s, output in out/064-v2_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+065 v2_period_labels: rc 0, 0 s, output in out/065-v2_period_labels.txt, sha256 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+066 fd_chain_profile: rc 0, 1 s, output in out/066-fd_chain_profile.txt, sha256 fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79
+committed: the profile
+     profile c1c673a4085f, 0 digests still to come
+067 v2_place: rc 0, 1 s, output in out/067-v2_place.txt, sha256 d3a0df2e1965f4af3e3bacf073d741ab9218d8f50d5b5f8e4f3bdbaaf14ce2bd
+068 v2_cr: rc 0, 0 s, output in out/068-v2_cr.txt, sha256 34237b6e4a901d9906e7cfe2aaee13e077327a2d29d5c116aa1080b4420d9b18
+DONE: every step ran, and everything is committed in the closed folder
+069 replay: rc 0, 10 s, output in out/069-replay.txt, sha256 5081bed524dc96ff1050338da592d32aa4fbb474de1a2a8b6add9d229c56f401
+committed: inputs of the projection
+070 measure: rc 0, 69 s, output in out/070-measure.txt, sha256 443ebe349886c73607c321d2a4b746966d976725d9449e8e49231d65f827f2a4
+committed: controls of the projection
+071 check: rc 0, 136 s, output in out/071-check.txt, sha256 420f8199987c01c32d0979d89518602ab59096cab725b56d9a5418e69caffea0
+072 compare: rc 0, 17 s, output in out/072-compare.txt, sha256 2c44661f2083dac7f71d375dc57dfac2ad37eced602d567f845fa282f7ee9645
+073 check-compare: rc 0, 20 s, output in out/073-check-compare.txt, sha256 b8cd10820da49193033aa8cb6597d8a6b48ae7ac26c4e5f678f0cf37055b55f2
+074 figure: rc 0, 3 s, output in out/074-figure.txt, sha256 ea5d01c25cc0473d4dbf6f243f5e33d2a7a1d49275943e17d34c4825c0528cfc
+committed: the projection
+     aa10e5a0e4acab270c49325009c3137da99853d778f87a3f93c13dbf9e435c43  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/inputs.json.txt
+     e5cb9b89773e17f3d896ce191bd179a64015c845bfdbb9024698ae1730bacd67  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/check/check.json
+     426ca774ef1624ac37e94fe89ccd8498fdf838e09118e89e0707c074cc1e0f40  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/check/check.npz
+     233f9862031157040910b4a5a6a4fb89ae68b97e68b1232ce829e60b4db4712e  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/comparison/agreement.json
+     1af27bf6d90bbb18f7e2c4958df7b52063ed7eb17378e30b6cbe0e828b55434a  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/comparison/comparison.json
+     cbe29214e6d9ad2b404f7fdfd24178ad4506cd2c9a62c14893b9d034e87db609  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/comparison/four-results.json
+     4172b93d8d3203e27a5d51310e7347f51a0c56a141df67b72e759a70456723e3  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/projection/controls.json
+     33eeadee73a2e88554229954abf22a1515767a17667f34591e17fed120f54903  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/projection/projection.json
+     70266061cb7c7eb26819b1ad74d95706da730f9aae2cd7903302869a6161c481  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/projection/projection.npz
+     126fe1212ba102e1c449583e772a99f22bb114315a668915b0abbd8347a331ba  /home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/check-comparison.json
+     c6a847215b815d499209fca68add796d034bb87931a80fa092e069a83d12e123  /home/agent/ens-build-control-20261227/runs/figure/caption.txt
+     dd648570bc7e63ebe86a3eb764d5c55578f48ea306245ba650cb359d11b8f502  /home/agent/ens-build-control-20261227/runs/figure/muon_four_way_ratio.pdf
+     964561f61b0e4a821c0faee58935e17714ac14bc5a4487ae7c4f580f27d36bb0  /home/agent/ens-build-control-20261227/runs/figure/muon_four_way_ratio.png
+233 files in both; 7898711 numbers compared; 545 differ; 2728 texts differ
+only in version 2's folder: 24: fd/cr139-20261223/cr139.json fd/nuwro-ch-20261223/deposit/predictions-reference.json fd/nuwro-ch-20261223/fd_g_readout.json fd/nuwro-ch-20261223/nuwro_ch_values.json fd/nuwro-ch-20261223/predictions-reference.json fd/with-vf/deposit-candidate/covariance-C_PL5D.csv fd/with-vf/deposit-candidate/covariance-reported.csv fd/with-vf/deposit-candidate/covariance-without-C_PL5D.csv fd/with-vf/deposit-candidate/supplement-covariances.json flux-tail-20261223/flux_phi_t.json flux-tail-20261223/result.json.txt home-made-20261224/assembly.json home-made-20261224/assembly.npz home-made-20261224/cresp-inputs.json.txt home-made-20261224/cresp-run.json.txt home-made-20261224/inputs.json.txt home-made-20261224/periods-inputs.json.txt projection/note-figures/figures.json.txt rho-scan/blocks/blocks.npz rho-scan/blocks/digests.json rho-scan/rho0.json rho0-control/rho0-as-written.json.txt rho0-control/rho0.json shares/shares.json.txt
+only in the control's: 0: 
+DIFFERENT fd/gencmp-e/rerun1/chain/chain.json: 37, largest relative 0.33333333333333326, first /steps/1/outputs//home/agent/ens-build-control-20261227/runs/first-ch/with/readout/fd_g_readout.json
+DIFFERENT fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json: 2, largest relative 0.0027397260273972603, first /r04/item5_search/keys_searched/s1_json
+DIFFERENT fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json: 2, largest relative 0.0027397260273972603, first /r04/item5_search/keys_searched/s1_json
+DIFFERENT fd/gencmp/readout/ch.json: 36, largest relative None, first /inputs//home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json/atime_unchanged
+DIFFERENT fd/gencmp/readout/defs.json: 12, largest relative None, first /inputs//home/agent/ens-build-control-20261227/runs/refs/gibuu_139.npz/atime_unchanged
+DIFFERENT fd/gencmp/readout/native.json: 6, largest relative None, first /inputs//home/agent/ens-build-control-20261227/runs/refs/nuwro_139.npz/atime_unchanged
+DIFFERENT fd/readout/fd_g_followup_readout.json: 2, largest relative 0.0027397260273972603, first /r04/item5_search/keys_searched/s1_json
+DIFFERENT fd/receipts-ct/5b/addition/run/chain.json: 82, largest relative 0.33333333333333326, first /steps/10/outputs//home/agent/ens-build-control-20261227/runs/cpl-chain/without/readout/fd_g_followup_readout.json
+DIFFERENT fd/receipts-v2/first-without/chain.json: 40, largest relative 0.33333333333333326, first /steps/0/outputs//home/agent/ens-build-control-20261227/runs/first-without/without/readout/fd_g_readout.json
+DIFFERENT fd/receipts-v2/vf-chain/chain.json: 207, largest relative 0.5, first /steps/1/outputs//home/agent/ens-build-control-20261227/runs/vf-chain/vf/block/vf_block.json
+DIFFERENT fd/with-cpl/readout/fd_g_followup_readout.json: 2, largest relative 0.0027397260273972603, first /r04/item5_search/keys_searched/s1_json
+DIFFERENT fd/with-cpl/table/fd_cpl_table.json: 4, largest relative 0.0027397260273972603, first /leaves/g_followup/811/1
+DIFFERENT fd/with-vf/p2/gch.vf.json: 36, largest relative None, first /inputs//home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json/atime_unchanged
+DIFFERENT fd/with-vf/p2/gdefs.vf.json: 12, largest relative None, first /inputs//home/agent/ens-build-control-20261227/runs/refs/gibuu_139.npz/atime_unchanged
+DIFFERENT fd/with-vf/p2/gnat.vf.json: 6, largest relative None, first /inputs//home/agent/ens-build-control-20261227/runs/refs/nuwro_139.npz/atime_unchanged
+DIFFERENT fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json: 2, largest relative 0.0027397260273972603, first /r04/item5_search/keys_searched/s1_json
+DIFFERENT fd/with-vf/readout/vf-with-E/fd_g_followup_readout.json: 2, largest relative 0.0027397260273972603, first /r04/item5_search/keys_searched/s1_json
+DIFFERENT fd/with-vf/table/fd_vf_table.json: 48, largest relative None, first /inputs_sha256//home/agent/ens-build-control-20261227/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json
+DIFFERENT projection/comparison/agreement.json: 1, largest relative None, first /code_sha256/v2_own_weights.py
+DIFFERENT projection/comparison/comparison.json: 1, largest relative None, first /code_sha256/v2_own_weights.py
+DIFFERENT projection/comparison/four-results.json: 1, largest relative None, first /code_sha256/v2_own_weights.py
+DIFFERENT projection/projection/controls.json: 1, largest relative None, first /code_sha256/v2_own_weights.py
+DIFFERENT projection/projection/projection.json: 1, largest relative None, first /code_sha256/v2_own_weights.py
+DIFFERENT projection/replay.json.txt: 1, largest relative None, first /code_sha256/v2_own_weights.py
+DIFFERENT s1/readout/s1_assembly.json: 1, largest relative None, first /meta/converted_from/code_sha256/v2_own_weights.py
+FAIL
+STOP check_old: the control doesn't give version 2's numbers
