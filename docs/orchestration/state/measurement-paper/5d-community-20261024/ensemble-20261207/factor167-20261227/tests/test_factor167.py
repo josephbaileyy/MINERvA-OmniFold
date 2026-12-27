@@ -379,7 +379,7 @@ class Remote(unittest.TestCase):
             self.assertEqual(m["eavail_moved_out"], {"c117": dict.fromkeys(moved, 0), "data167": {"data": 2, "background": 0, "signal": 0}}.get(n, moved), n)
 
     def test_the_real_import_guard_accepts_the_added_programs(self):
-        """The producer commit's own mnv_guarded_run.py, not a stand-in, starts entry139.py and lets it import everything."""
+        """The producer commit's own mnv_guarded_run.py, not a stand-in, starts entry167.py and lets it import everything."""
         self.assertEqual(self.submit().returncode, 0)
         w = self.pw() / "code"
         r = subprocess.run([sys.executable, "-B", str(w / "nd-unfolding/mnv_guarded_run.py"), "--expect-root", str(w), "--inventory", str(self.d / "inv"), "--label", "t", "--",
