@@ -51218,6 +51218,8 @@ docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-read.t
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-tune.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults_plain.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults_read.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/plain-compare.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/plain-make.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-all-dry.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-all-runs.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-headers.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
