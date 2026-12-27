@@ -4,8 +4,8 @@
 # It works in the first job's folder PW and its clone; it makes no clone and no new folder.
 # In order, all before the first write: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room; the first job's
 # folder, clone, lists and records, that its own submit got past the test files, and that the job ended well. Then the job's own Python; for the
-# networks their queue, with the number of training seeds that the first job's times allow; ONE held job (one CPU node),
-# read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
+# networks their queue, with the number of training seeds that the first job's times allow; the job script, and for loop_trees the repair of test D
+# that it calls, both sent along; ONE held job (one CPU node), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. No input or
 # product is opened here. Derived from the missed-event test's launch-rest/submit_remote.sh.
 P=/pscratch/sd/j/josephrb
 C=0b3b4b55e62a881079455f7b4001a5053a36a2dd         # the clone's commit, as in the first job
@@ -19,9 +19,10 @@ MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on sc
 FENCE="cov2d met_"                                  # fence.txt's names; loop_ is always added
 umask 077
 [ "$#" -eq 3 ] && [ "$1" = submit ] && [[ $2 =~ ^loop139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP usage: submit <PW name> <trees|nets>"; exit 2; }
-case "$3" in   # this job's limit and node-hours; the job of this test that may be in the queue beside it
-  trees) TL=01:30:00; NODE_H=1.5; BESIDE=loop_nets ;;
-  nets)  TL=02:00:00; NODE_H=2; BESIDE=loop_trees ;;
+case "$3" in   # this job's limit and node-hours; the job of this test that may be in the queue beside it. The two have each other's limits:
+  # loop_trees also repairs test D (NOTE-3), and the sum stays as it was
+  trees) TL=02:00:00; NODE_H=2; BESIDE=loop_nets ;;
+  nets)  TL=01:30:00; NODE_H=1.5; BESIDE=loop_trees ;;
   *) echo "STOP usage: submit <PW name> <trees|nets>"; exit 2 ;;
 esac
 M=$3; J=loop_$M; PW=$P/$2; W=$PW/code; OUT=$PW/run; JOB=; SENT=
@@ -79,7 +80,7 @@ clean() {   # clean <when>: the clone is at C, holds exactly the pinned files, a
 clean "before"
 F=$OUT/log-first   # sbatch_lp.sh asks for DONE and rates.json again, before it writes
 [ -s "$F/DONE" ] && grep -q '"controls_pass": true' "$F/DONE" && [ ! -e "$F/STOP" ] && [ ! -e "$F/FAILED" ] && [ -s "$OUT/stage.json" ] || stop "the first job did not end well"
-want=9; [ ! -e "$OUT/prep/NO-D" ] || { want=8; echo "test D stopped in the first job: $(cat "$OUT/prep/NO-D")"; }
+want=9; ! grep -qF '"tests_stopped": ["D"]' "$F/DONE" || { want=8; echo "test D stopped in the first job: $(cat "$OUT/prep/NO-D" "$OUT/prep/NO-D.first" 2>/dev/null)"; }
 n=0; while IFS= read -r t; do [ -s "$F/$t.end" ] || stop "the first job's run $t never ended"; n=$((n + 1)); done < "$F/todo.txt"
 [ "$n" -eq "$want" ] || stop "the first job had $n runs, not $want"
 seeds=$(sed -n 's/^ "net_seeds": \([0-9]\),\{0,1\}$/\1/p' "$OUT/rates.json")
@@ -93,16 +94,452 @@ env=$(job_env versions && python3 -c 'import sys, numpy, scipy, lightgbm; print(
 echo "$env"
 [ "$env" = "$ENV_WANT" ] || stop "the environment is not version 2's central's: $ENV_WANT"
 lp() { ( job_env "$1" && cd "$W" && python3 -B nd-unfolding/loop_tests/lp_probe.py "$@" ); }
-lim=$(lp limit "$M") && [ "0$lim" = "$TL" ] || nopy limit "lp_probe.py's limit is [$lim], not $TL"
+lim=$(lp limit "${BESIDE#loop_}") && [ "0$lim" = "$TL" ] || nopy limit "lp_probe.py's limit of $BESIDE is [$lim], not $TL"
 # The networks' queue is new. After an earlier submit that stopped it is there already; the job compares either with the declared one, line for line.
 [ "$M" = trees ] || [ -e "$OUT/queues/nets.tsv" ] || lp tasks --run-dir "$OUT" --job nets || nopy tasks "the networks' queue"
 [ "$(grep -vc '^#' "$OUT/queues/$M.tsv")" = "$runs" ] || stop "the $M queue is not $runs runs"
 echo "runs=$runs training seeds=$seeds"; ( cd "$OUT" && sha256sum "queues/$M.tsv" rates.json ) || stop "the run folder's files"
+# The job script is sent along and checked; all other code is the clone's at C. C's own job script leaves at once if a run fails and none is left
+# to start, and Slurm then kills the runs still going. After an earlier submit that stopped, the file is there already.
+JS=$PW/job-$M.sh
+[ -e "$JS" ] || ( set -C; cat > "$JS" ) <<'@@END-OF-SENT-FILE@@' || stop "write $JS"
+#!/bin/bash
+#SBATCH --account=m5425
+#SBATCH --constraint=cpu
+#SBATCH --qos=regular
+#SBATCH --nodes=1
+#SBATCH --exclusive
+#SBATCH --no-requeue
+#SBATCH --export=ALL,HOME=/global/homes/j/josephrb
+# The loop tests (declaration: DECL below). One CPU node, eight runs at once. Runs only on the director's go.
+# After larger_trees/sbatch_lt.sh.
+#   arguments: <mode> <deploy> <pin> <OUT> [repeat]; the job's name is loop_<mode>, its limit `lp_probe.py limit <mode>`, but
+#   trees and nets have each other's: since 26 December 2026 trees also tries test D's cluster summaries again.
+#   first: copies the inputs, control 3 and the cluster summaries, one run of each kind that costs a different time, the
+#          controls, the times for the other jobs.
+#   trees: every other run without a network; before them, if the first job stopped test D, lp_repair.py beside <OUT>.
+#   nets:  every other run with one. Both after a first job whose controls passed; they may run side by side.
+#   repeat: once per job, on its own signed line, after a technical failure: a run killed by a signal, or one with an I/O
+#          or memory error. Finished runs stay; the first log is kept as log-<mode>-first with whatever the unfinished runs
+#          left. A job that stopped at a check, also one inside a run, is not repeated.
+# A wrong pin, mode, name, limit, fence, manifest, queue, torch folder or number of files refuses (exit 2) before anything is
+# written. After a refused gate or a failed run nothing further starts ($L/ABORT), and the job waits for the runs still going:
+# with exit 255, xargs would leave at once and Slurm would kill them. Writes only under <OUT>. Nothing printed or logged here is
+# a bias, a gain or a spread.
+set -o pipefail   # NOT set -u
+MODE="${1:?first|trees|nets}"; D="${2:?deploy}"; PIN="${3:?pin}"; OUT="${4:?out}"; REPEAT="${5:-}"
+DECL=89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2
+FILES_MAX=3000   # files of all three jobs together, the code copy included
+TORCH=/global/common/software/m5425/josephrb/torch-2.16.0-cpu-py311
+TORCH_LIST=75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45   # of the list of its files, as c4-timing-20261223/job.sh
+PY="$D/nd-unfolding/loop_tests/lp_probe.py"
+REPAIR="$(dirname "$OUT")/lp_repair.py"   # sent along like this script: newer than the deploy
+REPAIR_SHA=29cf5e80be46d4a6ff79d5dabf246e9afb238ba132c6585f318cbc9a61d31c3c
+refuse() { echo "[lp] refusing: $*" >&2; exit 2; }
+head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null)
+dirty=$(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null | wc -l)
+[ "$head_sha" = "$PIN" ] && [ "$dirty" -eq 0 ] || refuse "deploy HEAD=$head_sha (pinned $PIN), $dirty modified tracked files"
+case "$MODE" in first|trees|nets) ;; *) refuse "mode $MODE" ;; esac
+case "$REPEAT" in
+    "") ;;
+    repeat) ;;
+    *) refuse "the fifth argument is repeat or nothing" ;;
+esac
+source "$D/setup_salloc_env.sh" > /dev/null 2>&1   # the environment before any python3 call
+case "$MODE" in trees) OF=nets ;; nets) OF=trees ;; *) OF=first ;; esac
+LIMIT=$(python3 "$PY" limit "$OF") || refuse "no declared limit for $MODE"
+LANES_MAX=8
+if [ -n "$SLURM_JOB_ID" ]; then
+    NAME="$SLURM_JOB_NAME"; TL=$(squeue -h -j "$SLURM_JOB_ID" -o %l 2>/dev/null)
+    TIME_BIN=/usr/bin/time
+elif [ -n "$LP_SMOKE" ]; then   # the tests, outside Slurm, on made-up files
+    NAME="${LP_NAME:-loop_$MODE}"; TL="${LP_TIMELIMIT:-$LIMIT}"; LANES_MAX="${LP_LANES:-8}"
+    TIME_BIN="${LP_TIME_BIN:-/usr/bin/time}"
+else
+    refuse "not inside a Slurm job"
+fi
+[ "$NAME" = "loop_$MODE" ] || refuse "job name $NAME is not loop_$MODE"
+# the limit in every form Slurm prints it; 0 within, 4 above, 3 unreadable. The gate counts with the job's own limit, which
+# may be shorter than the declared one.
+LIMIT_H=$(python3 - "$TL" "$LIMIT" <<'EOF'
+import sys
+def sec(t):
+    d, dash, rest = t.partition("-")
+    f = rest.split(":") if dash else t.split(":")
+    if (dash and not d.isdigit()) or not all(x.isdigit() for x in f) or len(f) > 3:
+        raise ValueError(t)
+    f = [int(x) for x in f]
+    if dash:
+        h, m, s = f + [0] * (3 - len(f))
+        return int(d) * 86400 + h * 3600 + m * 60 + s
+    if len(f) == 1:
+        return f[0] * 60
+    if len(f) == 2:
+        return f[0] * 60 + f[1]
+    return f[0] * 3600 + f[1] * 60 + f[2]
+try:
+    tl, lim = sec(sys.argv[1]), sec(sys.argv[2])
+except ValueError:
+    sys.exit(3)
+print(tl / 3600)
+sys.exit(0 if tl <= lim else 4)
+EOF
+)
+trc=$?
+[ "$trc" -ne 3 ] || refuse "could not read the Slurm TimeLimit '$TL'"
+[ "$trc" -ne 4 ] || refuse "Slurm TimeLimit $TL exceeds the declared $LIMIT"
+[ "$trc" -eq 0 ] || refuse "the TimeLimit check failed (rc $trc)"
+# The director's go names the fenced families; nothing starts while any is queued or running. Fails closed.
+grep -q '[^[:space:]]' "$OUT/fence.txt" 2>/dev/null || refuse "no $OUT/fence.txt naming the fenced job-name prefixes"
+sq=$(squeue -h -u "${USER:-josephrb}" -o '%j|%T|%i' 2>/dev/null) || refuse "squeue failed"
+while IFS= read -r pre || [ -n "$pre" ]; do
+    [ -n "$pre" ] || continue
+    hit=$(printf '%s\n' "$sq" | awk -F'|' -v p="$pre" 'index($1, p) == 1')
+    [ -z "$hit" ] || refuse "fenced jobs ($pre*) are queued or running: $hit"
+done < "$OUT/fence.txt"
+hit=$(printf '%s\n' "$sq" | awk -F'|' -v n="$NAME" -v me="$SLURM_JOB_ID" '$1 == n && $3 != me')
+[ -z "$hit" ] || refuse "another $NAME job is queued or running: $hit"
+
+done_ok() {  # <part>: its receipt says that every run ended and the controls passed
+    python3 - "$OUT/log-$1/DONE" "$DECL" <<'EOF'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except (OSError, ValueError):
+    sys.exit(1)
+sys.exit(0 if d.get("controls_pass") is True and d.get("declaration_sha256") == sys.argv[2] else 1)
+EOF
+}
+L="$OUT/log-$MODE"
+if [ -z "$REPEAT" ]; then
+    [ ! -e "$L" ] || refuse "$L exists"
+else
+    [ -e "$L" ] || refuse "there is no first $MODE job"
+    [ ! -e "$L/DONE" ] || refuse "the $MODE job finished"
+    [ ! -e "$L-first" ] || refuse "$MODE was already repeated once"
+    [ ! -e "$L/STOP" ] || refuse "$MODE stopped at a check: ask the director"
+    [ -s "$OUT/stage.json" ] || refuse "the first job never finished copying the inputs"
+    [ "$MODE" != first ] || [ -s "$OUT/prep/extras.npz.sha256" ] || [ -e "$OUT/prep/NO-D" ] || refuse "the first job never finished the cluster summaries"
+fi
+if [ "$MODE" = first ]; then
+    [ -s "$OUT/manifest.json" ] || refuse "no $OUT/manifest.json"
+    if [ -z "$REPEAT" ]; then
+        for x in stage stage.json prep runs rates.json; do [ ! -e "$OUT/$x" ] || refuse "$OUT/$x exists"; done
+    fi
+else
+    done_ok first && [ -s "$OUT/rates.json" ] || refuse "no first job whose controls passed"
+    [ "$MODE" != trees ] || [ ! -e "$OUT/prep/NO-D" ] || [ "$(sha256sum < "$REPAIR")" = "$REPAIR_SHA  -" ] || refuse "$REPAIR is not the reviewed one"
+fi
+n_files=$(find "$D" "$OUT" -type f | wc -l)
+n_q=$(grep -vc '^#' "$OUT/queues/$MODE.tsv" 2>/dev/null) || refuse "no $OUT/queues/$MODE.tsv"
+[ $((n_files + 6 * n_q + 40)) -le "$FILES_MAX" ] || refuse "$n_files files are there: this job could pass the limit of $FILES_MAX"
+( cd "$D" && python3 "$PY" preflight --run-dir "$OUT" --job "$MODE" ) || refuse "the preflight"
+python3 -c "import lightgbm, scipy, numpy" 2>/dev/null || refuse "the environment lacks lightgbm, scipy or numpy"
+if [ -n "$LP_SMOKE" ] && [ -z "$SLURM_JOB_ID" ]; then
+    TORCH="${LP_TORCH:-}"
+elif [ "$MODE" != trees ]; then   # the networks' library is the installed one, file for file
+    list=$(set -o pipefail; cd "$TORCH" 2>/dev/null && find . -type f -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum) \
+        && [ "${list%% *}" = "$TORCH_LIST" ] || refuse "$TORCH is not the installed torch"
+    PYTHONPATH="$TORCH" python3 -c "import torch, lightgbm; assert torch.__version__ == '2.16.0+cpu'" 2>/dev/null || refuse "torch does not import"
+fi
+
+# ---------------------------------------------------------------- from here on it writes, under <OUT> alone
+stop() { echo "$1" > "$L/STOP"; echo "[lp] STOP: $1" >&2; exit 1; }
+receipt() {  # <controls_pass>
+    local d='[]'
+    [ ! -e "$OUT/prep/NO-D" ] || d='["D"]'
+    echo "{\"job\": \"$MODE\", \"tasks\": $n_todo, \"ended\": $n_end, \"controls_pass\": $1, \"tests_stopped\": $d, \"slurm_job\": \"$SLURM_JOB_ID\", \"declaration_sha256\": \"$DECL\"}" > "$L/DONE"
+}
+probe() { ( cd "$D" && python3 "$PY" "$@" --run-dir "$OUT" ); }
+T0=$(python3 -c "import time; print(time.time())")
+echo "[lp] mode=$MODE job=$SLURM_JOB_ID host=$(hostname) pin=$PIN limit=$LIMIT start=$(date -u +%FT%TZ)"
+if [ -n "$REPEAT" ]; then   # the finished runs' marks are taken over, what the others left is set aside
+    mv "$L" "$L-first" && mkdir -p "$L/tasks" "$L-first/leftovers" || exit 1
+    for e in "$L-first"/*.end; do
+        [ -e "$e" ] || continue
+        id=$(basename "$e" .end)
+        cp "$e" "$L-first/$id.start" "$L/" && cp "$L-first/tasks/$id.time" "$L/tasks/" || stop "the first job's marks of $id are not whole"
+    done
+    left=$(probe leftovers --job "$MODE") || stop "the leftovers can't be listed"
+    while IFS= read -r x; do [ -z "$x" ] || mv "$x" "$L-first/leftovers/" || exit 1; done <<< "$left"
+else
+    mkdir -p "$L/tasks" || exit 1
+fi
+if [ "$MODE" = first ] && [ -z "$REPEAT" ]; then
+    probe stage > "$L/stage.log" 2>&1 || stop "copying the inputs was refused"
+    "$TIME_BIN" -v -o "$L/prepare.time" bash -c 'cd "$1" && exec python3 "$2" prepare --run-dir "$3"' _ "$D" "$PY" "$OUT" > "$L/prepare.log" 2>&1
+    r=$?
+    [ "$r" -eq 0 ] || [ "$r" -eq 3 ] || stop "the cluster summaries were not made (rc=$r)"
+    [ "$r" -eq 0 ] || echo "[lp] test D stopped at control 3, the other tests go on: $(cat "$OUT/prep/NO-D")"
+else
+    probe verify-stage > "$L/verify-stage.log" 2>&1 || stop "a copied input changed"
+fi
+if [ "$MODE" = trees ] && [ -e "$OUT/prep/NO-D" ]; then   # whatever happens in it, the other tests' runs follow
+    python3 "$REPAIR" --run-dir "$OUT" --code "$D" --log "$L" --t0 "$T0" --limit-h "$LIMIT_H" --time-bin "$TIME_BIN"
+    r=$?
+    [ ! -e "$OUT/prep/NO-D" ] || echo "[lp] test D doesn't run (rc=$r), the other tests go on"
+    [ "$r" -eq 0 ] || [ -e "$OUT/prep/NO-D" ] || stop "test D's mark is gone, but its repair failed (rc=$r)"
+fi
+
+probe todo --job "$MODE" > "$L/todo.txt" || stop "the runs can't be listed"
+Q="$OUT/queues/$MODE.tsv"
+export D OUT Q L T0 LIMIT_H MODE TIME_BIN PY TORCH
+xargs -P "$LANES_MAX" -I{} bash -c '
+    id="$1"
+    [ ! -e "$L/ABORT" ] || exit 0
+    python3 "$PY" gate --run-dir "$OUT" --task "$id" --job "$MODE" --t0 "$T0" --limit-h "$LIMIT_H"
+    g=$?
+    [ "$g" -eq 4 ] && exit 0
+    [ "$g" -eq 0 ] || { echo "$id: the gate said $g" >> "$L/ABORT"; exit 1; }
+    cols=(); while IFS= read -r x; do cols+=("$x"); done < <(awk -F "\t" -v id="$id" \
+        '"'"'$1 == id { for (i = 1; i <= NF; i++) print $i }'"'"' "$Q")
+    [ "${#cols[@]}" -gt 4 ] || { echo "$id: not in the queue" >> "$L/ABORT"; exit 1; }
+    case "$id" in   # torch is on the path of the networks alone
+        lp_net*) export PYTHONPATH="$TORCH${PYTHONPATH:+:$PYTHONPATH}" MKL_DYNAMIC=FALSE ;;
+    esac
+    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 "nd-unfolding/${cols[3]}" "${cols[@]:4}" ) \
+        > "$L/tasks/$id.log" 2>&1
+    r=$?
+    if [ "$r" -ne 0 ]; then   # 75 or a signal is technical; anything else is a check, or a fault in the code
+        [ "$r" -eq 75 ] || [ "$r" -ge 128 ] || echo "run $id stopped at a check or a fault in the code (rc=$r)" >> "$L/STOP"
+        echo "$id: rc=$r" >> "$L/ABORT"
+        exit 1
+    fi
+    python3 -c "import time; print(time.time())" > "$L/$id.end.tmp" && mv "$L/$id.end.tmp" "$L/$id.end"' _ {} < "$L/todo.txt"
+rc=$?
+echo "[lp] $MODE queue rc=$rc end=$(date -u +%FT%TZ)"
+probe sums --job "$MODE" || { echo "sums" > "$L/FAILED"; exit 1; }
+[ ! -e "$L/STOP" ] || { echo "[lp] STOP: see $L/STOP" >&2; exit 1; }
+n_todo=$(grep -c . "$L/todo.txt"); n_end=0
+while IFS= read -r id; do [ -e "$L/$id.end" ] && n_end=$((n_end + 1)); done < "$L/todo.txt"
+if [ "$rc" -ne 0 ] || [ "$n_end" -ne "$n_todo" ]; then
+    echo "rc=$rc ended=$n_end of $n_todo; first: $(head -n 1 "$L/ABORT" 2>/dev/null)" > "$L/FAILED"; echo "[lp] STOP: $n_end of $n_todo tasks ended (rc=$rc)" >&2; exit 1
+fi
+probe controls --job "$MODE" > "$L/controls.log" 2>&1
+cc=$?
+[ "$cc" -le 1 ] && [ -s "$L/controls.json" ] || stop "the controls did not run (rc=$cc)"
+if [ "$cc" -eq 1 ]; then
+    receipt false
+    echo "[lp] a control did not pass; see $L/controls.log: ask the director" >&2; exit 1
+fi
+if [ "$MODE" = first ]; then
+    probe rates --t0 "$T0" > "$L/rates.log" 2>&1
+    r=$?
+    [ "$r" -le 1 ] && [ -s "$OUT/rates.json" ] || stop "the times can't be read"
+    [ "$r" -eq 0 ] || stop "the other jobs don't fit into the limits or the node's memory; see $L/rates.log: ask the director"
+fi
+receipt true
+echo "[lp] done"
+@@END-OF-SENT-FILE@@
+is "$JS" 95eddc59098fbdc319ec65cb753db6fda3d1f2e2ed97cf1876268a50ffed2a24 || stop "$JS is not the reviewed job script"
+if [ "$M" = trees ]; then
+RP=$PW/lp_repair.py
+[ -e "$RP" ] || ( set -C; cat > "$RP" ) <<'@@END-OF-SENT-FILE@@' || stop "write $RP"
+#!/usr/bin/env python3
+"""Test D's second try at the cluster summaries, inside ``loop_trees`` (NOTE-3-cluster-energies.md, sha256 in ``NOTE``).
+
+    lp_repair.py --run-dir RUN --code DEPLOY --log RUN/log-trees --t0 SECONDS --limit-h HOURS --time-bin /usr/bin/time
+
+The first job stopped test D because a cluster's energy was negative or undefined. This program is sent along with the job script;
+everything else it uses is the deploy's own code, unchanged. sbatch_lp.sh calls it before it lists its runs, if prep/NO-D is there.
+
+THE RULE. A stored cluster whose energy is negative or not finite counts as not there: the clusters behind it move up, and it adds
+nothing to the energy sum or to the number. That holds only if at most 1 in 1,000 detected events has such a cluster; over the
+limit nothing is written, and test D stays stopped. All else is ``lp_prep``'s, as strict as before: the file's sha256, the same
+events, the shapes, and the order of falling energy, which is checked after the clusters have moved up.
+
+THE STEPS, each of which a repeated job takes up where it was left:
+1. the summaries, prep/extras.npz, and the counts, prep/repair.json. The counts are never made twice.
+2. the run of test D that the first job left out, alone, with its marks in log-first
+3. the time: do all of loop_trees' runs still fit? The same projection as the gate's.
+4. this run's line in log-first/SHA256SUMS; the old list stays beside it as SHA256SUMS.first
+5. prep/NO-D becomes prep/NO-D.first. This is the last step because loop_nets may be running, and while NO-D is there its
+   controls don't ask for the left-out run.
+
+EXIT CODES. 0: test D goes on. 3: it stays stopped, NO-D is still there, and the job makes the other tests' runs.
+MEASURES: counts, a time, and digests. It prints nothing else. CANNOT AUTHORIZE: a run, or another limit.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import numpy as np
+
+NOTE = "6ca13244ac1d683ef37d9219751c074fba1b0847961e2a6ba6149711d02a2f4e"
+ONE_IN = 1000  # detected events; the director fixed it before anyone had counted
+LEFT_OUT = "lp_clusters_gibuu_s997000"
+
+
+class Stays(RuntimeError):
+    """Test D stays stopped; the message says why."""
+
+
+def without_bad(block: np.ndarray, count: dict) -> np.ndarray:
+    """The block's energies, where bad ones are gone and those behind them have moved up. Adds to ``count``."""
+    e = block[:, :, 0].astype(np.float64)
+    undefined = ~np.isfinite(e)
+    negative = ~undefined & (np.where(undefined, 0.0, e) < 0)
+    bad = undefined | negative
+    hit = bad.any(axis=1)
+    count["undefined"] += int(undefined.sum())
+    count["negative"] += int(negative.sum())
+    count["events"].append(hit)
+    if hit.any():
+        order = np.argsort(bad[hit], axis=1, kind="stable")
+        e[hit] = np.take_along_axis(np.where(bad[hit], 0.0, e[hit]), order, axis=1)
+    return e
+
+
+def write_new(path: Path, text: str) -> None:
+    part = path.with_name(path.name + ".tmp")
+    part.write_text(text)
+    part.replace(path)
+
+
+def set_aside(files, to: Path) -> None:
+    for f in files:
+        if f.exists():
+            to.mkdir(parents=True, exist_ok=True)
+            os.rename(f, to / f.name)
+
+
+def summaries(L, run: Path, log: Path) -> dict:
+    """Step 1. The counts' record; raises ``Stays`` if test D can't go on."""
+    import lp_prep as P
+    out, record = run / L.EXTRAS, run / "prep" / "repair.json"
+    if not record.exists():
+        sha = out.with_name(out.name + ".sha256")
+        set_aside((out.with_name(out.name + ".partial"), out, sha), log / "leftovers")  # of a job that was killed here
+        events = L.check_stage(L.read_json(run / "stage.json"))["of_inputs_5d"]
+        count, made, old = {"negative": 0, "undefined": 0, "events": []}, None, P.clusters
+        P.clusters = lambda block: old(without_bad(block, count)[:, :, None])
+        try:
+            made = P.prepare(Path(L.CLOUDS), L.CLOUDS_SHA256, events, L.M.pin_of("of_inputs_5d"))
+        except P.PrepError as e:
+            rec = {"note_sha256": NOTE, "pass": False, "why": str(e)}
+        finally:
+            P.clusters = old
+        if made:
+            arrays, more = made
+            det, hit = P.whole(events, "pass_reco").astype(bool), np.concatenate(count["events"])
+            n, of = int((hit & det).sum()), int(det.sum())
+            ok = n * ONE_IN <= of
+            rec = {"note_sha256": NOTE, "pass": ok, "why": None if ok else f"more than 1 in {ONE_IN} detected events has a bad cluster",
+                   "negative": count["negative"], "undefined": count["undefined"], "events_with_one": int(hit.sum()),
+                   "detected_with_one": n, "detected": of}
+            if ok:
+                part = out.with_name(out.name + ".partial")
+                with open(part, "xb") as fh:
+                    np.savez(fh, **arrays, record=json.dumps({**more, "bad_clusters": rec}))
+                part.rename(out)
+                write_new(sha, f"{L.sha256_path(out)}  {out.name}\n")
+        write_new(record, json.dumps(rec, indent=1) + "\n")
+    rec = L.read_json(record)
+    print("[lp] cluster energies: " + json.dumps(rec), flush=True)
+    if rec["pass"] is not True or rec["note_sha256"] != NOTE:
+        raise Stays(rec["why"])
+    return rec
+
+
+def of_left_out(L, run: Path) -> tuple[Path, Path]:
+    task = next(t for t in L.D.FIRST if t.tid == LEFT_OUT)
+    return L.product_path(run / "runs", task), run / "log-first" / f"{LEFT_OUT}.end"
+
+
+def put_back(L, run: Path, log: Path) -> None:
+    """Nothing of the left-out run may stay among the products if no list names it."""
+    f, end = of_left_out(L, run)
+    set_aside([f, end, *(sorted(f.parent.glob(f.name + ".partial-*")) if f.parent.exists() else ())], log / "leftovers")
+
+
+def left_out_run(L, run: Path, code: Path, log: Path, time_bin: str) -> None:
+    """Step 2, with the first job's queue line, as the job script starts every run."""
+    f, end = of_left_out(L, run)
+    if end.exists():
+        return
+    put_back(L, run, log)
+    line, = (x.split("\t") for x in (run / "queues" / "first.tsv").read_text().splitlines() if x.split("\t")[0] == LEFT_OUT)
+    marks = run / "log-first"
+    write_new(marks / f"{LEFT_OUT}.start", f"{time.time()}\n")
+    with open(marks / "tasks" / f"{LEFT_OUT}.log", "w") as fh:
+        rc = subprocess.run([time_bin, "-v", "-o", str(marks / "tasks" / f"{LEFT_OUT}.time"), "python3", f"nd-unfolding/{line[3]}", *line[4:]],
+                            cwd=code, stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT).returncode
+    if rc or not f.exists():
+        print("".join((marks / "tasks" / f"{LEFT_OUT}.log").read_text().splitlines(True)[-15:]), file=sys.stderr)
+        raise Stays(f"the left-out run {LEFT_OUT} failed (rc={rc})")
+    write_new(end, f"{time.time()}\n")
+    print(f"[lp] {LEFT_OUT} start={(marks / f'{LEFT_OUT}.start').read_text().strip()} end={end.read_text().strip()}", flush=True)
+
+
+def time_is_left(L, run: Path, t0: float, limit_h: float) -> None:
+    """Step 3: with test D's runs, would the gate let the job start?"""
+    known = L.read_json(run / "rates.json")["seconds"]
+    queue = [(t.tid, t.kind, known[L.D.rate_of(t.kind)]) for t in L.D.tasks_of("trees")]
+    wall = L.L.project(time.time(), t0, queue, L.P.read_log(run / "log-trees"), {k: s for _, k, s in queue}, L.D.LANES)
+    print(f"[lp] loop_trees with test D: {wall:.2f} h projected of {limit_h:.2f}", flush=True)
+    if not wall <= L.P_FRACTION * limit_h:
+        raise Stays("no time is left for test D's runs")
+
+
+def name_it(L, run: Path) -> None:
+    """Step 4."""
+    f, _ = of_left_out(L, run)
+    sums, old = run / "log-first" / "SHA256SUMS", run / "log-first" / "SHA256SUMS.first"
+    row, text = f"{L.sha256_path(f)}  {f.relative_to(run)}\n", sums.read_text()
+    if row not in text.splitlines(True):
+        if str(f.relative_to(run)) in text or old.exists():
+            raise Stays("the first job's list names another file for the left-out run")
+        write_new(old, text)
+        write_new(sums, text + row)
+    print(f"[lp] log-first/SHA256SUMS rows={len(sums.read_text().splitlines())} sha256={L.sha256_path(sums)}", flush=True)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
+    for name in ("run-dir", "code", "log"):
+        ap.add_argument(f"--{name}", type=Path, required=True)
+    for name in ("t0", "limit-h"):
+        ap.add_argument(f"--{name}", type=float, required=True)
+    ap.add_argument("--time-bin", required=True)
+    a = ap.parse_args(argv)
+    sys.path.insert(0, str(a.code / "nd-unfolding" / "loop_tests"))
+    import lp_probe as L
+    run, stopped = a.run_dir, a.run_dir / "prep" / "NO-D"
+    try:
+        if not stopped.is_file():
+            raise Stays("there is no prep/NO-D")
+        summaries(L, run, a.log)
+        left_out_run(L, run, a.code, a.log, a.time_bin)
+        time_is_left(L, run, a.t0, a.limit_h)
+        name_it(L, run)
+        stopped.rename(stopped.with_name("NO-D.first"))
+    except Exception as e:  # noqa: BLE001  whatever it is, the other tests' runs go on
+        if not isinstance(e, Stays):
+            traceback.print_exc()
+        put_back(L, run, a.log)
+        print(f"[lp] test D stays stopped: {e}", flush=True)
+        return 3
+    print("[lp] test D goes on", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+@@END-OF-SENT-FILE@@
+is "$RP" 29cf5e80be46d4a6ff79d5dabf246e9afb238ba132c6585f318cbc9a61d31c3c || stop "$RP is not the reviewed repair"
+fi
 clean "before the submission"
 fenced
 SENT=1
 b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/nd-unfolding/loop_tests/sbatch_lp.sh" "$M" "$W" "$C" "$OUT") \
+      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$JS" "$M" "$W" "$C" "$OUT") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b
