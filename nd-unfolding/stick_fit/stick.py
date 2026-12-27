@@ -269,9 +269,17 @@ def fit(setup: Setup, out: Path, workers: int) -> dict:
     jobs = {(g, t, ev): (lambda g=g, t=t, ev=ev: fit_counts(did, base[g], ys[(t, ev)], ks))
             for g in ("T2", "middle", "wide") if g in base for t in truths for ev in EVENTS}  # longest first
     arrays = {f"X__{t}__{ev}": x for (t, ev), x in X.items()}
+    # what a job that hits its limit leaves: the truths and the record first, then every fit as it ends. ``read`` never uses it
+    parts = out / "parts"
+    parts.mkdir()
+    write(parts / "truths.npz", arrays)
+    (parts / "start.json").write_text(json.dumps(rec, indent=1) + "\n")
     for (g, t, ev), traj, sec in run_jobs(jobs, workers):
-        arrays[f"F__{g}__{t}__{ev}"] = to_cells(did, setup.worlds[g], base[g], traj, base[g]["comp"])
+        F = arrays[f"F__{g}__{t}__{ev}"] = to_cells(did, setup.worlds[g], base[g], traj, base[g]["comp"])
         rec["seconds"][f"{g}/{t}/{ev}"] = sec
+        name = f"{g}__{t}__{ev}.npz"
+        write(parts / f"unfinished-{name}", {"F": F, "seconds": np.asarray(sec)})
+        (parts / f"unfinished-{name}").rename(parts / name)  # so a file with its final name is whole
     write(out / "fit.npz", arrays)
     rec["fit_npz_sha256"] = P.sha256_path(out / "fit.npz")
     (out / "fit.json").write_text(json.dumps(rec, indent=1) + "\n")

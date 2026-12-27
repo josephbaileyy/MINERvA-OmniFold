@@ -1,0 +1,133 @@
+verdict	file	place	code	note
+GIT	nd-unfolding/ensemble/ensemble_data.py	06351d64:412	if os.path.islink(path) or not path.is_file():	stops
+GIT	nd-unfolding/ensemble/ensemble_data.py	06351d64:419	if os.path.islink(dotgit) or not (dotgit.is_dir() or dotgit.is_file()):	the clone's own git files
+GIT	nd-unfolding/ensemble/ensemble_data.py	06351d64:421	if dotgit.is_dir():	the clone's own git files
+GIT	nd-unfolding/ensemble/ensemble_data.py	06351d64:429	if os.path.lexists(gitdir / "commondir"):	the clone's own git files
+GIT	nd-unfolding/ensemble/ensemble_data.py	06351d64:435	if os.path.lexists(common / "objects" / "info" / "alternates"):	the clone's own git files
+GIT	nd-unfolding/ensemble/ensemble_data.py	06351d64:438	if os.path.lexists(config) and re.search(r"(?im)^\s*\[\s*include|fsmonitor|^\s*worktree\s*=",	the clone's own git files
+IN COPY	E/pilot-c-20261209/run_pilot_c.py	06351d64:205	if p.suffix == ".json" and p.is_absolute() and p.resolve().is_relative_to(wrapper) and p.is_file():	blinding scan of a JSON an argument names: null-genie_cv-F.json, m4e's hypothesis; its absence also stops the writer that opens it
+IN COPY	nd-unfolding/ensemble/ens_capture.py	06351d64:741	if (root / "2d-unfolding").is_dir() and root / "2d-unfolding" not in dirs:	2d-unfolding is in every producer copy
+INPUT	nd-unfolding/s5p_nullexp.py	06351d64:180,4f5a613f:180	if (d / f"{tag}_wr.npy").exists():	chooses the folder that holds a band; a staged input, not a file of the copy: the login stops if a listed one is missing
+INPUT	nd-unfolding/s5p_nullexp.py	06351d64:304,66cf3129:194,4f5a613f:304	flux_ids = sorted(int(p.stem.split("_")[1]) for p in a.bank.glob("Flux_*_wr.npy"))	the bank is listed, so a missing bank file changes the universes; a staged input, not a file of the copy: the login stops if a listed one is missing
+INPUT	nd-unfolding/s5p_nullexp.py	06351d64:75,66cf3129:71,4f5a613f:75	return sorted({p.stem.removesuffix("_bkgw") for p in bank.glob("*_bkgw.npy")	the bank is listed, so a missing bank file changes the universes; a staged input, not a file of the copy: the login stops if a listed one is missing
+INPUT	nd-unfolding/s5p_universe.py	06351d64:86,66cf3129:86,4f5a613f:86	return ("wt", "wr", "denom_nd", "bkgw") if (bank / f"{tag}_denom_nd.npy").exists() else ("wt", "wr", "tdw", "bkgw")	chooses the set of files by what is there; a staged input, not a file of the copy: the login stops if a listed one is missing
+INPUT	nd-unfolding/uq_math.py	06351d64:35,ee299e10:35,66cf3129:35,4f5a613f:35	if not (bank / f"sig_{band}_t_{idx}.npy").is_file()]	lists the bank; a staged input, not a file of the copy: the login stops if a listed one is missing
+INPUT	nd-unfolding/uq_math.py	06351d64:42,ee299e10:42,66cf3129:42,4f5a613f:42	for path in bank.glob(f"{prefix}*.npy"):	lists the bank; a staged input, not a file of the copy: the login stops if a listed one is missing
+NOT CALLED	2d-unfolding/unfold_2d_omnifold_unbinned.py	06351d64:1319,ee299e10:1319	except (OSError, TypeError):	file_sha256 serves run_provenance in the driver's main; these modes import functions only
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:134	if not path.is_dir():	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:201	if p.suffix == ".json" and p.is_absolute() and p.resolve().is_relative_to(wrapper) and p.is_file():	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:247	hits = sorted(p for p in out.glob(spec["record"]) if p.is_file()) if out.is_dir() else []	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:247	hits = sorted(p for p in out.glob(spec["record"]) if p.is_file()) if out.is_dir() else []	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:269	if path.is_file():	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:335	p1 = sorted(str(p.relative_to(first)) for p in first.glob(pattern) if p.is_file())	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:335	p1 = sorted(str(p.relative_to(first)) for p in first.glob(pattern) if p.is_file())	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:336	p2 = sorted(str(p.relative_to(again)) for p in again.glob(pattern) if p.is_file())	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:336	p2 = sorted(str(p.relative_to(again)) for p in again.glob(pattern) if p.is_file())	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:403	if root.exists():	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:434	"sha256": sha256_file(table) if rc == 0 and table.is_file() else None}	the job runs run_pilot_c.py
+NOT CALLED	E/pilot-20261208/run_pilot.py	06351d64:456	except (Refused, OSError, ValueError, KeyError) as exc:	the job runs run_pilot_c.py
+NOT CALLED	nd-unfolding/ensemble/ens_capture.py	06351d64:1292	if os.path.islink(d) or not os.path.isdir(d):	the check of input folders runs only in the reference-free mode (C-INPUT); it would refuse
+NOT CALLED	nd-unfolding/ensemble/ens_capture.py	06351d64:1299	for root, dirnames, filenames in os.walk(d, followlinks=False, onerror=stop):	the check of input folders runs only in the reference-free mode (C-INPUT); it would refuse
+NOT CALLED	nd-unfolding/project_cov_nd.py	06351d64:423,ee299e10:423,66cf3129:423,4f5a613f:423	if not os.path.exists(args.adoption_exception):	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5c_coverage.py	06351d64:69,ee299e10:69,66cf3129:69,4f5a613f:69	if not f.exists():	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5e_deform.py	06351d64:121,ee299e10:121,66cf3129:121,4f5a613f:121,abdc88c5:121	if a.out.exists():	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5e_trace.py	06351d64:484,ee299e10:484,66cf3129:484,4f5a613f:484	if a.out.exists():	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5p_stage1_inspect.py	06351d64:157	files += sorted((root / sub).glob(pat))	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5p_stage1_inspect.py	06351d64:244	if a.out.exists():	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5p_stage1_inspect.py	06351d64:281	receipt["sigma_boot_dev_700000"] = sigma_rel(sorted((a.s5e_runs / "cand/dev/sigma").glob("boot_b*.npz")), maps, vol)	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5p_stage1_inspect.py	06351d64:282	data_boot = sorted((a.s5e_runs / "cand/assess/data/boot").glob("boot_b*.npz"))	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5p_truths.py	06351d64:313,66cf3129:280,4f5a613f:313	if a.out.exists():	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/s5p_truths.py	06351d64:330,66cf3129:297,4f5a613f:330	if a.rho_out is None or a.only_cells is None or a.rho_out.exists():	a function or a main program that these modes don't call
+NOT CALLED	nd-unfolding/seed_offset_policy.py	06351d64:425,ee299e10:425,66cf3129:425,4f5a613f:425	if not os.path.exists(full):	only declared_offset() is called; it reads an environment variable
+OUTPUT	E/pilot-20261208/pilot_refs.py	06351d64:118	except (Refused, OSError, KeyError, tarfile.TarError) as exc:	references from the tape: size and sha256 checked, a failure refuses
+OUTPUT	E/pilot-20261208/pilot_refs.py	06351d64:65	if local.exists():	references from the tape: size and sha256 checked, a failure refuses
+OUTPUT	E/pilot-20261208/pilot_refs.py	06351d64:69	if r.returncode != 0 or not local.is_file():	references from the tape: size and sha256 checked, a failure refuses
+OUTPUT	E/pilot-20261208/pilot_refs.py	06351d64:79	if not info.isfile() or info.size != ref["bytes"]:	references from the tape: size and sha256 checked, a failure refuses
+OUTPUT	E/pilot-20261208/pilot_refs.py	06351d64:89	except BaseException:	references from the tape: size and sha256 checked, a failure refuses
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:254	hits = sorted(p for p in out.glob(spec["record"]) if p.is_file()) if out.is_dir() else []	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:254	hits = sorted(p for p in out.glob(spec["record"]) if p.is_file()) if out.is_dir() else []	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:276	if path.is_file():	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:342	p1 = sorted(str(p.relative_to(first)) for p in first.glob(pattern) if p.is_file())	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:342	p1 = sorted(str(p.relative_to(first)) for p in first.glob(pattern) if p.is_file())	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:343	p2 = sorted(str(p.relative_to(again)) for p in again.glob(pattern) if p.is_file())	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:343	p2 = sorted(str(p.relative_to(again)) for p in again.glob(pattern) if p.is_file())	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:410	if root.exists():	the run's own output, reference or temporary file
+OUTPUT	E/pilot-c-20261209/run_pilot_c.py	06351d64:441	"sha256": sha256_file(table) if rc == 0 and table.is_file() else None}	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1188	except (OSError, ValueError, ec.Refused):	an unreadable debug marker in the output folder counts as none (_debug_pw_marker)
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1346	if out.exists() or out.is_symlink():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1655	if sums.exists() or marker.exists() or rec_path.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:173	except OSError:	a failed clean-up of the own temporary file is ignored (_unlink_quietly), or no debug marker in the output folder (_debug_pw_marker)
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1742	have = {p.name for p in Path(remade).glob(pattern) if p.is_file() and not p.is_symlink()}	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1742	have = {p.name for p in Path(remade).glob(pattern) if p.is_file() and not p.is_symlink()}	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1743	odd = sorted(p.name for p in Path(remade).glob(pattern) if not (p.is_file() and not p.is_symlink()))	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:1743	odd = sorted(p.name for p in Path(remade).glob(pattern) if not (p.is_file() and not p.is_symlink()))	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:452	if dest.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:851	if out.exists() and (not out.is_dir() or any(out.iterdir())):	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:851	if out.exists() and (not out.is_dir() or any(out.iterdir())):	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:859	return {q.name for q in where.glob("*.npz")} | {f"{SIDE_DIR}/{q.name}" for q in (where / SIDE_DIR).glob("*.npz")}	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:891	row = {"product": name, "has_product": p.exists(), "has_side": s.exists(),	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_capture.py	06351d64:892	"stop": stop_path(p).exists()}	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_pvl_unfold.py	06351d64:178	if o.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_pvl_unfold.py	06351d64:88	if out.exists() or cap.side_path(out).exists() or cap.stop_path(out).exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_s5n_pseudo.py	06351d64:123	if out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_s5n_pseudo.py	06351d64:125	if cap.side_path(out).exists() or cap.stop_path(out).exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_s5n_pseudo.py	06351d64:241	if o.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ens_s5p_nullexp.py	06351d64:190	if o.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ensemble_data.py	06351d64:1107	stray = sorted(p.name for p in writer_out.iterdir() if p != target)	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ensemble_data.py	06351d64:111	if os.path.lexists(path):	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ensemble_data.py	06351d64:1156	extra = sorted(q.relative_to(out).as_posix() for q in writer_out.rglob("*")	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ensemble_data.py	06351d64:1157	if not q.is_dir() and q.relative_to(out).as_posix() not in digests)	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ensemble_data.py	06351d64:1307	if work.is_dir():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/ensemble/ensemble_data.py	06351d64:267	if not real.is_dir() or real == Path(real.anchor):	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:469	return sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file() or p.is_symlink())	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:469	return sorted(str(p.relative_to(out)) for p in out.rglob("*") if p.is_file() or p.is_symlink())	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:480	parsed = parse_sums(sums_path.read_bytes().decode("ascii")) if sums_path.is_file() else None	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:484	acc["no_links"] = not any((out / f).is_symlink() for f in files)	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:485	acc["rehash_equal"] = all((out / p).is_file() and ess.sha256_file(out / p) == h for p, h in digests.items())	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:501	if out.is_symlink() or not out.is_dir() or (out / DONE).is_symlink() or (out / SUMS).is_symlink():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:506	except (OSError, ValueError, UnicodeDecodeError):	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:525	except (OSError, ValueError):	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/evw5d/evw5d.py	06351d64:782	if a.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/pv-ladder/pvl_unfold.py	06351d64:115,ee299e10:115	if a.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5c_pseudo.py	06351d64:210,ee299e10:210,66cf3129:210,4f5a613f:210,abdc88c5:210	if not batch and a.bootstrap_seeds is None and a.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5c_pseudo.py	06351d64:251,ee299e10:251,66cf3129:251,4f5a613f:251,abdc88c5:251	if target.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5c_pseudo.py	06351d64:307,ee299e10:306,66cf3129:306,4f5a613f:306,abdc88c5:306	if out.exists():  # another process finished it first: keep the first product, never overwrite	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5c_unfold.py	06351d64:279,ee299e10:161,66cf3129:161,4f5a613f:161,abdc88c5:161	if a.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5n_pseudo.py	06351d64:356,ee299e10:351,66cf3129:351,4f5a613f:351,abdc88c5:351	if out.exists():  # another process finished first: keep the first product	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5n_pseudo.py	06351d64:401,ee299e10:396,66cf3129:396,4f5a613f:396,abdc88c5:396	if not many and a.out.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5n_pseudo.py	06351d64:472,ee299e10:467,66cf3129:467,4f5a613f:467,abdc88c5:467	if target.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5p_nullexp.py	06351d64:313,66cf3129:201,4f5a613f:313	if target.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5p_numerics.py	06351d64:180,66cf3129:180,4f5a613f:180	if target.exists():	the run's own output, reference or temporary file
+OUTPUT	nd-unfolding/s5p_universe.py	06351d64:192,66cf3129:187,4f5a613f:192	if target.exists():	the run's own output, reference or temporary file
+SAME	nd-unfolding/ensemble/ens_capture.py	06351d64:681	for cur, subdirs, files in os.walk(d, followlinks=False):	tamper scan of the files that are there; an absent file cannot be imported
+SAME	nd-unfolding/ensemble/ens_capture.py	06351d64:708	for f in list(d.glob("*.py")) + [q for q in d.iterdir() if (q / "__init__.py").is_file()]:	module names of the producer folders: every direct .py is copied; no package lies directly there
+SAME	nd-unfolding/ensemble/ens_capture.py	06351d64:708	for f in list(d.glob("*.py")) + [q for q in d.iterdir() if (q / "__init__.py").is_file()]:	module names of the producer folders: every direct .py is copied; no package lies directly there
+SAME	nd-unfolding/ensemble/ens_capture.py	06351d64:763	names = {f.stem for d in allowed for f in d.glob("*.py")} | {q.name for d in allowed for q in d.iterdir()	module names of the producer folders: every direct .py is copied; no package lies directly there
+SAME	nd-unfolding/ensemble/ens_capture.py	06351d64:764	if (q / "__init__.py").is_file()}	module names of the producer folders: every direct .py is copied; no package lies directly there
+STOPS	E/final-members-20261210/check_input_roots_f.py	06351d64:154	except (Refused, OSError, ValueError, KeyError, TypeError) as exc:	prints a refusal
+STOPS	E/final-members-20261210/check_presubmit_f.py	06351d64:57	if outside(root, "input root") and not os.path.isdir(root):	a missing root, read or fence is a refusal
+STOPS	E/final-members-20261210/check_presubmit_f.py	06351d64:63	if outside(path, f"{a['attempt']}: read") and not os.path.isfile(path):	a missing root, read or fence is a refusal
+STOPS	E/final-members-20261210/check_presubmit_f.py	06351d64:75	except Exception as exc:           # a fence that will not load is a refusal, not a pass	a missing root, read or fence is a refusal
+STOPS	E/pilot-c-20261209/check_input_roots.py	06351d64:150	except (Refused, OSError, ValueError, KeyError, TypeError) as exc:	prints a refusal
+STOPS	E/pilot-c-20261209/run_pilot_c.py	06351d64:138	if not path.is_dir():	a producer copy is missing
+STOPS	E/pilot-c-20261209/run_pilot_c.py	06351d64:463	except (Refused, OSError, ValueError, KeyError) as exc:	prints a refusal
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:1238	except Exception as exc:          # the writer's own refusal, a capture refusal, or any crash	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:1467	except (OSError, ValueError, TypeError, AttributeError, KeyError, zipfile.BadZipFile, RecursionError) as exc:	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:148	except BaseException:                   # e.g. a directory: the descriptor is closed, never leaked (HIGH read 1)	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:1530	except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:1598	except Exception as exc:	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:1813	except (ec.Refused, OSError) as exc:	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:336	except Exception as exc:                # any failure: STOP, no side file, the job ends	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:457	except BaseException:	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:679	if d.is_symlink() or d.resolve() != root.resolve() / d.relative_to(root):	an absent file stops the run
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:738	missing = [str(d) for d in dirs if not d.is_dir()]	a producer folder is missing
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:832	except Exception as exc:                            # a failed check FAILS the run, never crashes it	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:903	except Exception as exc:                    # an unreadable file FAILS its row (read 1, M6)	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ens_capture.py	06351d64:913	except Exception:                           # C-LINK on a malformed meta FAILS, never raises (MAJOR 6)	read one by one: the row or the run fails, or the error is raised again
+STOPS	nd-unfolding/ensemble/ensemble_common.py	06351d64:517	if r.returncode != 0 or listed[:1] != [e["receipt"]] or path.is_symlink() or not path.is_file():	a receipt the input manifest names
+STOPS	nd-unfolding/ensemble/ensemble_data.py	06351d64:1166	except OSError as exc:	a Stop
+STOPS	nd-unfolding/ensemble/ensemble_data.py	06351d64:1304	except (Stop, RuntimeError, ImportError, *READ_ERRORS) as exc:	a Stop
+STOPS	nd-unfolding/ensemble/ensemble_data.py	06351d64:30	if (root / "nd-unfolding/ensemble/ensemble_common.py").is_file():	ImportError
+STOPS	nd-unfolding/flux_universe.py	06351d64:108,ee299e10:108,66cf3129:108,4f5a613f:108	if not path or not os.path.exists(path):	RuntimeError on a missing flux file
+STOPS	nd-unfolding/flux_universe.py	06351d64:259,ee299e10:259,66cf3129:259,4f5a613f:259	if not os.path.exists(path):	RuntimeError on a missing flux file
+STOPS	nd-unfolding/flux_universe.py	06351d64:277,ee299e10:277,66cf3129:277,4f5a613f:277	except (RuntimeError, ValueError, OSError) as exc:	RuntimeError on a missing flux file

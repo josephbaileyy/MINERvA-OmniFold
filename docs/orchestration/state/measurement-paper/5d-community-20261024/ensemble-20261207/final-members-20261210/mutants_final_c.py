@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 108
+EXPECTED_TESTS = 122
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -30,16 +30,43 @@ MUTATIONS = [
      """'[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds""", """'true || stop "the deploy holds""",
      "SparseDeploy.test_a_deploy_over_the_cap_stops_before_the_presubmit_and_sbatch"),
     ("the wrapper's cone is set without --no-sparse-index", "gen",
-     'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
-     'sparse-checkout set --cone --stdin < "$PW/cone-wrapper.txt"',
+     'git -C "$W" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET"',
+     'git -C "$W" sparse-checkout set $HOW --stdin < "$SET"',
      "SparseDeploy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
     ("the wrapper is a full clone, not --no-checkout", "gen",
      """'git clone --quiet --no-checkout "$URL" "$W\"""", """'git clone --quiet "$URL" "$W\"""",
      "SparseDeploy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
     ("each producer gets the wrapper's cone", "gen",
-     'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt"',
-     'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
+     '"$DD/producer-$c" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET"',
+     '"$DD/producer-$c" sparse-checkout set $HOW --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
      "SparseDeploy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
+    # smoke-r's and submit-r's exact copy, and submit-r's wait for smoke-r's result (the director, 2026-12-24)
+    ("a needed file may be missing from its copy", "gen", '[ -z "$miss" ] || stop "needed', 'true || stop "needed',
+     "ExactCopy.test_a_needed_file_left_out_stops_with_its_name"),
+    ("a link counts as a needed file", "gen", '[ -f "$d/$f" ] && [ ! -L "$d/$f" ] ||', '[ -f "$d/$f" ] ||',
+     "ExactCopy.test_a_link_in_place_of_a_needed_file_stops"),
+    ("the wrapper's needed files are looked up in a producer", "gen", '; [ "$c" = wrapper ] && d=$W', "",
+     "ExactCopy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
+    ("the PATTERNS block is not compared with the clone's file", "gen",
+     'cmp -s "$PW/exact-patterns.tsv" "$W/$HF/deploy-exact-patterns.tsv" ||', "true ||",
+     "ExactCopy.test_patterns_that_are_not_the_committed_ones_stop"),
+    ("the list of needed files may lack a producer", "gen",
+     r"""[ "$(cut -f1 "$need" | sort -u)" = "$(printf \'%s\\n\' $PRODUCERS wrapper | sort -u)" ] ||""", "true ||",
+     "ExactCopy.test_a_producer_without_patterns_or_needs_stops"),
+    ("a copy without patterns is made whole or empty", "gen", '[ -s "$SET" ] || stop', "true || stop",
+     "ExactCopy.test_a_producer_without_patterns_or_needs_stops"),
+    ("submit-r copies by folders", "gen", 'EXACT_MODES, EXACT_CAP = ("smoke-r", "submit-r"), 2033', 'EXACT_MODES, EXACT_CAP = ("smoke-r",), 2033',
+     "ExactCopy.test_the_cone_blocks_are_the_bound_cone_files_and_the_cap_the_measured_one"),
+    ("the exact copy keeps the folder modes' cap", "gen", "EXACT=1; DEPLOY_INODE_CAP={EXACT_CAP} ;;", "EXACT=1 ;;",
+     "ExactCopy.test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch"),
+    ("submit-r ignores smoke-r's result", "gen", '/usr/bin/python3 -I -B "$CR" "$SNAPDIR/blob" smoke-r "$M" ||', "true ||",
+     "SmokeGate.test_submit_r_needs_smoke_rs_result"),
+    ("the pass rule's sha is not checked", "gen", '[ "${cr%% *}" = @CR_SHA@ ] ||', "true ||",
+     "SmokeGate.test_submit_r_needs_smoke_rs_result"),
+    ("the launcher runs on while the stop file is there", "gen", '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] ||', "true ||",
+     "DerivedDiffs.test_the_launcher_refuses_while_the_stop_file_is_there"),
+    ("a stop file that is a dangling link counts as none", "gen", ' && [ ! -L "$STOPFILE" ]', "",
+     "DerivedDiffs.test_the_launcher_refuses_while_the_stop_file_is_there"),
     ("the CONE blocks are not compared with the clone's cone files", "gen",
      """'cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt\"""",
      """'true""", "SparseDeploy.test_a_cone_block_that_is_not_the_committed_cone_stops"),
@@ -170,8 +197,7 @@ MUTATIONS = [
     ("an unlisted change in the launcher", "connect_f.sh", "WALL=1800", "WALL=1900",
      "DerivedDiffs.test_only_allowlisted_lines_differ"),
     ("the launcher pins the fetch as the login", "gen",
-     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch), tables_doc).encode()})',
-     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(fetch), sha(fetch), tables_doc).encode()})',
+     "pins = (sha(login), sha(fetch), tables_doc)", "pins = (sha(fetch), sha(fetch), tables_doc)",
      "DerivedDiffs.test_launcher_pins_the_login_and_fetch"),
     # codex-school read 1's fixes
     ("the receipt's digest is not checked against the pin", "gen", "if sha(blob) != P_RECEIPT_SHA:", "if False:",

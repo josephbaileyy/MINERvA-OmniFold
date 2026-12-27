@@ -658,7 +658,7 @@ class Producers(WithReceipt, unittest.TestCase):
 
 
 GATE_RUN = r'''set -u
-HERE=$1; M=$2; MODE=$3; GIT=/usr/bin/git
+HERE=$1; M=$2; MODE=$3; GIT=/usr/bin/git; SNAPDIR=$1
 {gate}
 echo GATE-OK
 '''
@@ -724,10 +724,23 @@ def fetch_receipt(kind, m, jids=None, prefix=None, pw=None, roster=None, m_rep=N
             + after_end)
 
 
+def reval_receipt(identity=None):
+    """The real December submit's fetch turned into a passing smoke-r receipt at M = "a" * 40 (test_check_reval.build);
+    identity(member) may give a member another product identity."""
+    t = load("test_check_reval", HERE / "test_check_reval.py")
+    t.M = SmokeGate.M
+
+    def edit(path, d):
+        a = path.split("/")[-3] if "/RUN-" in path else None
+        if a and identity and identity(a):
+            d["side_files"][0]["product_identity_sha256"] = identity(a)
+    return t.build("smoke-r", edit).decode()
+
+
 class SmokeGate(unittest.TestCase):
     M = "a" * 40
 
-    def gate(self, mode, lines, receipts=None, commit=True, commit_receipts=True, dirty=None, checker=None):
+    def gate(self, mode, lines, receipts=None, commit=True, commit_receipts=True, dirty=None, checker=None, reval=None):
         """lines: smoke-pass.txt lines; a "{sha:PATH}" in a line is replaced by PATH's sha256 in receipts (or in
         dirty, the receipts rewritten on disk after the commit). checker: other bytes for the pinned checker."""
         src = mf.LAUNCHER.read_text()
@@ -737,8 +750,10 @@ class SmokeGate(unittest.TestCase):
             env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
             git = lambda *a: subprocess.run(["git", "-C", t, *a], check=True, env=env, capture_output=True)  # noqa: E731
             subprocess.run(["git", "init", "-q", t], check=True, env=env)
-            pkg = Path(t, "pkg")
+            pkg = Path(t, "final-members-20261210")      # check_reval.py finds the login and the receipt rule there
             pkg.mkdir()
+            (pkg / "check_reval.py").write_bytes(reval or mf.CHECK_REVAL.read_bytes())
+            (pkg / "login_f.sh").write_bytes(mf.LOGIN.read_bytes())
             (pkg / mf.SMOKE_CHECK.name).write_bytes(checker or mf.SMOKE_CHECK.read_bytes())
             for rel, text in receipts.items():
                 Path(t, rel).parent.mkdir(parents=True, exist_ok=True)
@@ -750,7 +765,7 @@ class SmokeGate(unittest.TestCase):
             if commit_receipts and receipts:
                 git("add", *receipts)
             if commit:
-                git("add", "pkg/smoke-pass.txt")
+                git("add", f"{pkg.name}/smoke-pass.txt")
             git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "t", "--allow-empty")
             for rel, body in (dirty or {}).items():
                 Path(t, rel).write_text(body)
@@ -759,7 +774,7 @@ class SmokeGate(unittest.TestCase):
         return r.returncode, r.stdout
 
     def ok(self, kinds, **kw):
-        rec = {f"run/{k}/s.out": fetch_receipt(k, self.M, **kw) for k in kinds}
+        rec = {f"run/{k}/s.out": reval_receipt() if k == "smoke-r" else fetch_receipt(k, self.M, **kw) for k in kinds}
         return [f"{k} PASS M={self.M} RECEIPT=run/{k}/s.out SHA256={{sha:run/{k}/s.out}}" for k in kinds], rec
 
     def test_each_submit_needs_its_smokes(self):
@@ -772,6 +787,24 @@ class SmokeGate(unittest.TestCase):
         self.assertEqual(self.gate("submit", *self.ok(["smoke-r"]))[0], 8)
         self.assertEqual(self.gate("submit-p", *self.ok(["smoke"]))[0], 8)
         self.assertEqual(self.gate("submit-p", *self.ok(["smoke", "smoke-p"]))[0], 0)
+
+    def test_submit_r_needs_smoke_rs_result(self):
+        """The director, 2026-12-24: not only its clean end. The receipt below is complete and passes the receipt rule."""
+        lines, rec = self.ok(["smoke-r"])
+        (rel, text), = rec.items()
+        rc, out = self.gate("submit-r", lines, rec)
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"smoke-r PASS M=a{40} .* identity equal for m6, m7, m4e")
+        rc, out = self.gate("submit-r", lines, {rel: reval_receipt(lambda a: "0" * 64 if a == "m6" else None)})
+        self.assertEqual(rc, 8, out)
+        self.assertIn("main/m6: product identity", out)
+        self.assertIn("smoke-r did not give the reference's result", out)
+        self.assertIn("smoke smoke-r: PASS", out)                                        # the receipt rule alone would let it through
+        rc, out = self.gate("submit-r", lines, {rel: fetch_receipt("smoke-r", self.M)})   # no run records at all
+        self.assertEqual(rc, 8, out)
+        rc, out = self.gate("submit-r", lines, rec, reval=mf.CHECK_REVAL.read_bytes() + b"#\n")
+        self.assertEqual(rc, 8, out)
+        self.assertIn("not the pinned one", out)
 
     def test_another_m_or_uncommitted_refuses(self):
         lines, rec = self.ok(["smoke"])
@@ -1037,27 +1070,54 @@ SPARSE_LINES = (
     "cat > \"$PW/cone-wrapper.txt\" <<'CONE'", "cat > \"$PW/cone-producer.txt\" <<'CONE'", "CONE",
     '[ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (make_final_c.py was not run)"',
     'git clone --quiet --no-checkout "$URL" "$W" \\',
-    '  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \\',
+    '  && git -C "$W" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET" \\',
     '  && git -C "$W" checkout --quiet --detach "$M" || stop clone',
     'sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"',
     'xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"',
     r'''echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"''',
-    '[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"',
+    '[ "$sl" = "$(cat "$SET")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"',
     'cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt" \\',
     '''  || stop "a CONE block is not the clone's deploy-cone file"''',
     '  git -C "$W" worktree add --quiet --no-checkout --detach "$DD/producer-$c" "$c" \\',
-    '    && git -C "$DD/producer-$c" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \\',
+    '    && git -C "$DD/producer-$c" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET" \\',
     '    && git -C "$DD/producer-$c" checkout --quiet --detach "$c" || stop "worktree $c"',
     '  sl=$(git -C "$DD/producer-$c" sparse-checkout list) || stop "git sparse-checkout list $c"',
     '  xs=$(git -C "$DD/producer-$c" config --get index.sparse) || stop "producer $c has no index.sparse setting"',
     r'''  echo "producer cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"''',
-    '  [ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"',
+    '  [ "$sl" = "$(cat "$SET")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"',
     '''ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy's inodes"''',
     'echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"',
     '[ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"',
 )
+#: the lines the exact copy of smoke-r and submit-r (the director, 2026-12-24) adds, exactly
+EXACT_LINES = (
+    'EXACT=0; case "$MODE" in smoke-r|submit-r) EXACT=1; DEPLOY_INODE_CAP=2033 ;; esac   # 1767 measured (wrapper 922 + 4 producers), 1694 when it was set (+20%)',
+    "cat > \"$PW/exact-patterns.tsv\" <<'PATTERNS'", "PATTERNS",
+    'copyset() {   # copyset <wrapper|commit> <its folders file>: the folders, or with EXACT=1 its patterns, and the flag',
+    "  HOW=--cone; SET=$2",
+    r"""  [ "$EXACT" = 0 ] || { HOW=--no-cone; SET=$PW/exact-$1.txt; awk -F'\t' -v c="$1" '$1 == c {print $2}' "$PW/exact-patterns.tsv" > "$SET"; }""",
+    '  [ -s "$SET" ] || stop "nothing to copy for $1"', "}",
+    'copyset wrapper "$PW/cone-wrapper.txt"', '  copyset "$c" "$PW/cone-producer.txt"',
+    """cmp -s "$PW/exact-patterns.tsv" "$W/$HF/deploy-exact-patterns.tsv" || stop "the PATTERNS block is not the clone's deploy-exact-patterns.tsv\"""",
+    'if [ "$EXACT" = 1 ]; then   # every file these modes read must be in its copy; the list is bound',
+    "  need=$W/$HF/deploy-exact-needs.tsv; miss=; n=0",
+    r'''  [ "$(cut -f1 "$need" | sort -u)" = "$(printf '%s\n' $PRODUCERS wrapper | sort -u)" ] || stop "deploy-exact-needs.tsv is not of these producers"''',
+    r"""  while IFS=$'\t' read -r c f; do""", '    d=$DD/producer-$c; [ "$c" = wrapper ] && d=$W',
+    '    n=$((n + 1)); [ -f "$d/$f" ] && [ ! -L "$d/$f" ] || miss="$miss $c:$f"',
+    '  done < "$need" || stop "read deploy-exact-needs.tsv"',
+    '  [ -z "$miss" ] || stop "needed files are not in the copy:$miss"',
+    '  echo "exact copy: $n needed files present"', "fi",
+)
 
 
+#: what connect_f.sh adds for the stop file and for smoke-r's result (the director, 2026-12-24), as patterns of a whole line's start
+RESULT_LINES = (
+    r"^STOPFILE=/home/agent/director-tools/hub/NERSC-STOP$", r'^\[ ! -e "\$STOPFILE" \] && \[ ! -L "\$STOPFILE" \] \|\| ',
+    # submit-r waits for smoke-r's result (the director, 2026-12-24)
+    r'^    if \[ "\$k" = smoke-r \]; then   # its result', r"^    fi$", r"^      CR=\$HERE/check_reval.py$", r'^      cr=\$\(shasum -a 256 "\$CR"\)',
+    r'^      \[ "\$\{cr%% \*\}" = [0-9a-f]{64} \] \|\|', r'^      rel=\$\("\$GIT" -C "\$top" cat-file blob "\$hc:\$sprel" \| awk ',
+    r'^      "\$GIT" -C "\$top" cat-file blob "\$hc:\$rel" >\| "\$SNAPDIR/blob"', r'^      /usr/bin/python3 -I -B "\$CR" "\$SNAPDIR/blob" smoke-r "\$M"',
+)
 ALLOW = {   # derived file: (parent, the regexes every changed line must match)
     "login_f.sh": ("login_c.sh", [
         r"^# ", r"^#$", r"^HF=", r"^TABLES_[A-Z]+=", r'^  [a-z-]+\) J=enspilotf', r"^          TABLES=\$TABLES_",
@@ -1066,7 +1126,7 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r"^FLUX_SCHEDULED=0$", r"^[0-9a-f]{64}  \S+$",
         r'^\[ "\$MODE" = submit-p \] && \[ -e "\$P/ensemble-final-20261211" \]', r'^"\$PYL" -I -B "\$W/\$HF/check_presubmit_f.py"',
         # the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): its lines exactly, the cap and its comment, the cones
-        *(f"^{re.escape(x)}$" for x in SPARSE_LINES), r"^DEPLOY_INODE_CAP=\d+ +# ", r"^ {44}# ",
+        *(f"^{re.escape(x)}$" for x in SPARSE_LINES + EXACT_LINES), r"^(wrapper|[0-9a-f]{40})\t/[A-Za-z0-9_./*-]+$", r"^DEPLOY_INODE_CAP=\d+ +# ", r"^ {44}# ",
         r"^(2d-unfolding|nd-unfolding|docs/orchestration/state/[A-Za-z0-9_./-]+)$",
         r"^done$",                  # the producer loop's end, which the diff pairs with the lines the loop gains
         # pilot-c lines that go: its full clone and full producer worktree (the sparse deploy)
@@ -1098,6 +1158,7 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r'^    echo "\$out"$', r'^    j=\$\{out##\* jobs=\}; \[\[', r'^    for x in \$\{j%,\*\} \$\{j#\*,\}; do$',
         r'^      case " \$SEEN " in \*" \$x "\*\) echo "REFUSED: job \$x serves two smoke kinds"', r"^    done$",
         r"^  SEEN=$", r"^  done$",
+        *RESULT_LINES,
         r'^  echo "smoke: (\[\$NEED\] )?passed', r"^  first=\$\(/usr/bin/head", r'^  \[ "\$first" = "smoke PASS'],
     ),
     "check_input_roots_f.py": ("check_input_roots.py", [r"^\"\"\"", r"^GENERATED|^the period member|^nothing else|^$",
@@ -1135,6 +1196,23 @@ class DerivedDiffs(unittest.TestCase):
         for ln in re.search(r"<<'SUMS'\n(.*?)\nSUMS\n", login, re.S)[1].splitlines():
             digest, path = ln.split("  ", 1)
             self.assertEqual(sha((REPO / path).read_bytes()), digest, path)
+
+    def test_the_launcher_refuses_while_the_stop_file_is_there(self):
+        """The two lines cut from the launcher, run on a stop file that is absent, a file, and a dangling link."""
+        src = mf.LAUNCHER.read_text()
+        const, = re.findall(r"^STOPFILE=.*$", src, re.M)
+        self.assertEqual(const, "STOPFILE=/home/agent/director-tools/hub/NERSC-STOP")
+        line, = re.findall(r'^\[ ! -e "\$STOPFILE" \].*$', src, re.M)
+        self.assertLess(src.index(line), src.index('step s "$HOST_L"'))
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t, "STOP")
+            run = lambda: subprocess.run(["bash", "-c", f"STOPFILE={shlex.quote(str(f))}\n{line}\necho ON"], capture_output=True, text=True)  # noqa: E731
+            self.assertEqual((run().returncode, run().stdout), (0, "ON\n"))
+            f.symlink_to("nowhere")
+            self.assertEqual(run().returncode, 3)
+            f.unlink()
+            f.write_text("")
+            self.assertEqual(run().returncode, 3)
 
     def test_launcher_pins_the_login_and_fetch(self):
         src = mf.LAUNCHER.read_text()
@@ -1856,7 +1934,7 @@ exec @GIT@ "$@"
 
 
 class SparseDeploy(unittest.TestCase):
-    """login_f.sh's sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): the WHOLE login, run in mode smoke-r with REAL
+    """login_f.sh's sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): the WHOLE login, run in mode smoke with REAL
     git against a shared bare clone of this repo (M = HEAD, so commit first: the login checks its bound blobs at M),
     and fake squeue/sacct/iris/lfs/sbatch/scontrol/scancel. PYL is a shim that runs the real python but stubs the three
     steps that read pscratch or HPSS (check_presubmit_f, run_pilot_c's preflight, pilot_refs); git is a shim that logs
@@ -1884,8 +1962,11 @@ class SparseDeploy(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def login(self, text=None, gitv=None):
-        """(rc, output, the logged calls, the deploy dir) of one whole run of the login in mode smoke-r."""
+    MODE = "smoke"
+
+    def login(self, text=None, gitv=None, mode=None):
+        """(rc, output, the logged calls, the deploy dir) of one whole run of the login in this class's mode."""
+        mode = mode or self.MODE
         text = self.text if text is None else text
         run = Path(tempfile.mkdtemp(prefix="run-", dir=self.tmp))
         # each run's deploy is ~0.9 GB of checked-out files; removed when its test ends, not at tearDownClass (the
@@ -1902,13 +1983,13 @@ class SparseDeploy(unittest.TestCase):
         (run / "login.sh").write_text(text)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "SBATCH_", "SALLOC_", "SRUN_", "SLURM_"))}
         env.update(PATH=f"{self.tmp / 'bin'}{os.pathsep}{env['PATH']}", T_LOG=str(run / "calls.log"), T_DIR=str(run),
-                   T_TL=mf.MODES["smoke-r"][6], GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
+                   T_TL=mf.MODES[mode][6], GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
         if gitv is not None:
             env["T_GITV"] = gitv
-        r = subprocess.run(["bash", "--noprofile", "--norc", str(run / "login.sh"), self.head, "smoke-r"], cwd=run,
+        r = subprocess.run(["bash", "--noprofile", "--norc", str(run / "login.sh"), self.head, mode], cwd=run,
                            env=env, capture_output=True, text=True, timeout=600)
         calls = (run / "calls.log").read_text().splitlines() if (run / "calls.log").exists() else []
-        return r.returncode, r.stdout + r.stderr, calls, run / "p" / mf.MODES["smoke-r"][1] / "deploy"
+        return r.returncode, r.stdout + r.stderr, calls, run / "p" / mf.MODES[mode][1] / "deploy"
 
     def stopped_before_the_jobs(self, rc, out, calls, why):
         self.assertEqual(rc, 2, out[-3000:])
@@ -1918,10 +1999,12 @@ class SparseDeploy(unittest.TestCase):
     def test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch(self):
         rc, out, calls, dd = self.login()
         self.assertEqual(rc, 0, out[-3000:])
-        self.assertIn("SUBMITTED mode=smoke-r", out)
+        self.assertIn("SUBMITTED mode=smoke ", out)
+        np = len(re.search(r"^producers: (.*)$", out, re.M)[1].split())
+        self.assertNotIn("exact copy", out)
         cw, cp = mf.CONE_W.read_text().splitlines(), mf.CONE_P.read_text().splitlines()
         self.assertIn(f"wrapper cone=[{' '.join(cw)} ] index.sparse=false", out)
-        self.assertEqual(out.count(f"producer cone=[{' '.join(cp)} ] index.sparse=false"), 4)   # m5, m6, m7, m4e
+        self.assertEqual(out.count(f"producer cone=[{' '.join(cp)} ] index.sparse=false"), np)
         n = int(re.search(r"^deploy_inodes=(\d+) cap=\d+$", out, re.M)[1])
         self.assertLess(n, mf.DEPLOY_INODE_CAP)
         self.assertGreater(n, 5000)
@@ -1930,13 +2013,13 @@ class SparseDeploy(unittest.TestCase):
         clones = [c for c in calls[:first_job] if c.startswith("git clone ")]
         adds = [c for c in calls[:first_job] if " worktree add " in c]
         sets = [c for c in calls[:first_job] if " sparse-checkout set " in c]
-        self.assertEqual((len(clones), len(adds), len(sets)), (1, 4, 5))
+        self.assertEqual((len(clones), len(adds), len(sets)), (1, np, np + 1))
         for c in clones + adds:
             self.assertIn(" --no-checkout ", c)
         for c in sets:
             self.assertIn(" sparse-checkout set --cone --no-sparse-index --stdin", c)
         self.assertEqual(len([c for c in calls if c.startswith("sbatch")]), 2)
-        print(f"  SPARSE login_f smoke-r deploy_inodes={n} cap={mf.DEPLOY_INODE_CAP}", file=sys.stderr)
+        print(f"  SPARSE login_f smoke deploy_inodes={n} cap={mf.DEPLOY_INODE_CAP}", file=sys.stderr)
 
     def test_a_deploy_over_the_cap_stops_before_the_presubmit_and_sbatch(self):
         line = f"DEPLOY_INODE_CAP={mf.DEPLOY_INODE_CAP} "
@@ -1966,17 +2049,17 @@ class SparseDeploy(unittest.TestCase):
 
     def test_a_sparse_index_stops(self):
         for which in ('"$W" sparse-checkout set', '"$DD/producer-$c" sparse-checkout set'):
-            old = f"{which} --cone --no-sparse-index --stdin"
+            old = f"{which} $HOW --no-sparse-index --stdin"
             self.assertEqual(self.text.count(old), 1, which)
             with self.subTest(which=which):
-                rc, out, calls, dd = self.login(self.text.replace(old, f"{which} --cone --sparse-index --stdin"))
+                rc, out, calls, dd = self.login(self.text.replace(old, f"{which} $HOW --sparse-index --stdin"))
                 self.stopped_before_the_jobs(rc, out, calls, "")
                 self.assertIn("index is sparse", out)
 
     def test_a_producer_with_the_wrappers_cone_stops(self):
-        old = '--no-sparse-index --stdin < "$PW/cone-producer.txt"'
+        old = '"$DD/producer-$c" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET"'
         self.assertEqual(self.text.count(old), 1)
-        rc, out, calls, dd = self.login(self.text.replace(old, '--no-sparse-index --stdin < "$PW/cone-wrapper.txt"'))
+        rc, out, calls, dd = self.login(self.text.replace(old, old.replace("$SET", "$PW/cone-wrapper.txt")))
         self.stopped_before_the_jobs(rc, out, calls, "producer ")
         self.assertIn("is not the bound cone, or its index is sparse", out)
 
@@ -2001,6 +2084,96 @@ class SparseDeploy(unittest.TestCase):
         self.assertLess(cap, t.index('"$PYL" -I -B "$W/$HF/check_presubmit_f.py"'))
         self.assertLess(cap, t.index("$(sbatch "))
         self.assertNotIn('git clone --quiet "$URL"', t)
+
+
+class ExactCopy(SparseDeploy):
+    """smoke-r and submit-r (the director, 2026-12-24): exact patterns, at most 2,033 inodes, and every needed file in its
+    copy before the presubmit and any sbatch. The same whole login, in mode smoke-r; the inherited faults run in it too."""
+    MODE = "smoke-r"
+    CMP = 'cmp -s "$PW/exact-patterns.tsv" "$W/$HF/deploy-exact-patterns.tsv" || stop "the PATTERNS block is not the clone\'s deploy-exact-patterns.tsv"\n'
+    M5 = "4f5a613f383d3776db0be64eccc05e2d89af4a86"
+
+    def test_the_sparse_deploy_passes_under_the_cap_and_reaches_sbatch(self):
+        rows = [x.split("\t") for x in mf.EXACT_P.read_text().splitlines()]
+        needs = [x.split("\t") for x in mf.EXACT_N.read_text().splitlines()]
+        for mode in mf.EXACT_MODES:
+            rc, out, calls, dd = self.login(mode=mode)
+            self.assertEqual(rc, 0, out[-3000:])
+            self.assertIn(f"SUBMITTED mode={mode} ", out)
+            self.assertIn(f"exact copy: {len(needs)} needed files present", out)
+            n = int(re.search(rf"^deploy_inodes=(\d+) cap={mf.EXACT_CAP}$", out, re.M)[1])
+            self.assertLessEqual(n * 1.1, mf.EXACT_CAP, "the copy grew: measure it again and tell cov2d")
+            for c in dict.fromkeys(x[0] for x in rows):
+                got = subprocess.run(["git", "-C", str(dd / ("wrapper" if c == "wrapper" else f"producer-{c}")), "sparse-checkout", "list"],
+                                     capture_output=True, text=True, check=True).stdout.splitlines()
+                self.assertEqual(got, [p for k, p in rows if k == c])
+            first_job = next(i for i, c in enumerate(calls) if c.startswith("sbatch"))
+            sets = [c for c in calls[:first_job] if " sparse-checkout set " in c]
+            self.assertEqual(len(sets), 5)
+            for c in sets:
+                self.assertIn(" sparse-checkout set --no-cone --no-sparse-index --stdin", c)
+            self.assertEqual(len([c for c in calls if c.startswith("sbatch")]), 2)
+            parts = {d.name[:17]: sum(1 for _ in d.rglob("*")) + 1 for d in sorted(dd.iterdir())}
+            print(f"  EXACT login_f {mode} deploy_inodes={n} cap={mf.EXACT_CAP} {parts}", file=sys.stderr)
+
+    def test_a_needed_file_left_out_stops_with_its_name(self):
+        """The compare with the committed patterns is switched off, so that the needed list alone has to notice."""
+        self.assertEqual(self.text.count(self.CMP), 1)
+        for row, name in ((f"{self.M5}\t/docs/orchestration/state/s5p/ratios/nullsF/\n", f"{self.M5}:docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"),
+                          ("ee299e106ca0a79fc5710666a9bcb3a9587f4677\t/nd-unfolding/pv-ladder/\n", "ee299e106ca0a79fc5710666a9bcb3a9587f4677:nd-unfolding/pv-ladder/pvl_unfold.py"),
+                          ("wrapper\t/nd-unfolding/evw5d/\n", None), ("wrapper\t/docs/orchestration/state/s5p/ratios/nullsF/\n", "wrapper:docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json")):
+            self.assertEqual(self.text.count(row), 1, row)
+            with self.subTest(row=row):
+                rc, out, calls, dd = self.login(self.text.replace(row, "").replace(self.CMP, ""))
+                self.stopped_before_the_jobs(rc, out, calls, "needed files are not in the copy: " if name else "bound blobs differ")
+                if name:
+                    self.assertIn(name, out)
+
+    def test_a_link_in_place_of_a_needed_file_stops(self):
+        old = 'if [ "$EXACT" = 1 ]; then   # every file'
+        self.assertEqual(self.text.count(old), 1)
+        f = f'"$DD/producer-{self.M5}/nd-unfolding/s5p_nullexp.py"'
+        rc, out, calls, dd = self.login(self.text.replace(old, f"mv {f} {f}x; ln -s s5p_nullexp.pyx {f}\n{old}"))
+        self.stopped_before_the_jobs(rc, out, calls, f"needed files are not in the copy: {self.M5}:nd-unfolding/s5p_nullexp.py")
+
+    def test_patterns_that_are_not_the_committed_ones_stop(self):
+        row = "wrapper\t/nd-unfolding/ess_e/\n"
+        rc, out, calls, dd = self.login(self.text.replace(row, row + "wrapper\t/nd-unfolding/pet/\n"))
+        self.stopped_before_the_jobs(rc, out, calls, "the PATTERNS block is not the clone's")
+
+    def test_a_producer_without_patterns_or_needs_stops(self):
+        rows = re.findall(rf"^{self.M5}\t/.*\n", self.text, re.M)
+        text = self.text
+        for x in rows:
+            text = text.replace(x, "")
+        rc, out, calls, dd = self.login(text.replace(self.CMP, ""))
+        self.stopped_before_the_jobs(rc, out, calls, f"nothing to copy for {self.M5}")
+        old = 'need=$W/$HF/deploy-exact-needs.tsv; '
+        rc, out, calls, dd = self.login(self.text.replace(old, f'need=$PW/n.tsv; grep -v "^{self.M5}" "$W/$HF/deploy-exact-needs.tsv" > "$need"; '))
+        self.stopped_before_the_jobs(rc, out, calls, "deploy-exact-needs.tsv is not of these producers")
+
+    def test_a_deploy_over_the_cap_stops_before_the_presubmit_and_sbatch(self):
+        rc, out, calls, dd = self.login(self.text.replace(f"DEPLOY_INODE_CAP={mf.EXACT_CAP} ;;", "DEPLOY_INODE_CAP=500 ;;"))
+        self.stopped_before_the_jobs(rc, out, calls, "the deploy holds")
+
+    def test_an_empty_cone_block_stops_before_the_clone(self):
+        i, j = self.text.index("<<'PATTERNS'\n") + 12, self.text.index("\nPATTERNS\n") + 1
+        rc, out, calls, dd = self.login(self.text[:i] + "\n" + self.text[j:])
+        self.stopped_before_the_jobs(rc, out, calls, "nothing to copy for wrapper")
+        self.assertFalse((dd / "wrapper").exists())
+
+    def test_the_cone_blocks_are_the_bound_cone_files_and_the_cap_the_measured_one(self):
+        sys.path.insert(0, str(HERE.parent / "sparse-deploy-20261220"))
+        import make_exact_copy as mx
+        self.assertEqual((mx.CAP, set(mx.MODES), f"{REPO}/{mx.PATTERNS}", f"{REPO}/{mx.NEEDS}"),
+                         (mf.EXACT_CAP, set(mf.EXACT_MODES), str(mf.EXACT_P), str(mf.EXACT_N)))
+        self.assertEqual({str(REPO / p): t for p, t in mx.derive(self.head).items()}, {str(p): p.read_text() for p in (mf.EXACT_P, mf.EXACT_N)})
+        sums = dict(reversed(ln.split("  ", 1)) for ln in re.search(r"<<'SUMS'\n(.*?)\nSUMS\n", self.text, re.S)[1].splitlines())
+        for p in (mf.EXACT_P, mf.EXACT_N):
+            self.assertEqual(sums[p.relative_to(REPO).as_posix()], sha(p.read_bytes()))
+        t = self.text
+        self.assertLess(t.index("needed files are not in the copy"), t.index('"$PYL" -I -B "$W/$HF/check_presubmit_f.py"'))
+        self.assertLess(t.index("needed files are not in the copy"), t.index("$(sbatch "))
 
 
 if __name__ == "__main__":

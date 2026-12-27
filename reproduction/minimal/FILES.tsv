@@ -1,0 +1,85 @@
+# The minimal set: README.md says what the columns mean. export.py copies these files; it stops if one has changed.
+path	job	checked	sha256
+# Input tables, from the experiment's files (need ROOT and MINERvA's software)
+MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	event loop: writes the selected events with all variables and weights	read	c723e4a75be2cbb865368e05d085a9cb698ee4fb0575b7d1d7a5cd64b3ee9e5b
+MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h	event loop: how each variable is calculated from an event	read	e43d14805b226c4d28caf9df729f3e78a037d1eb3c14e8070d69dea2d6af1d2e
+MINERvA101/MINERvA-101-Cross-Section/cuts/MaxPtMu.h	event loop: the upper limit in pT	read	ae4adeb3a5ff0e2f8cab46a4dd9dc40d7b42da6b936311d776fdb7612e2d73ca
+MINERvA101/MINERvA-101-Cross-Section/CMakeLists.txt	event loop: how it is built	read	d77791ad0e866704d70ab5cf3db0c0c3c7a5aed0218c144c20f86081ad6814b0
+nd-unfolding/nn_dump_inputs.py	START: central table: events, weights, bins, flux	read	f1e72d92614897c00de0a8281daf4016be7b5ffe9b18379cea2612c0862d8d44
+nd-unfolding/s5c_dump_bkg.py	START: background table	read	c4e87d18a4003e6795ca78eba8d704c41060ef91c41e838a9cff69939db20982
+nd-unfolding/sweep_bank_5d.py	START: table of event weights for the weight variations (--dump)	read	6b1938d4dc02f4ba54a7e66c72b189cb2fbdf34d36fdf568bfc603a519f4053a
+nd-unfolding/s5p_input_dumps.py	START: tables for the detector variations	read	7e925087b45b99dd94b75e45a09b5ef6dca826f594c86307c6c7d09f15058807
+nd-unfolding/eavail139_patch.py	START: corrects the pion mass in the available energy, 135 to 139.57 MeV	own test	5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7
+nd-unfolding/eavail_pion_mass.py	the available energy's two definitions	own test	f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85
+nd-unfolding/unfold_nd_omnifold_unbinned.py	reads the event loop's files for any list of variables	own test	c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267
+nd-unfolding/seed_offset_policy.py	rule for random seeds, loaded by the reader above	read	2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22
+# Unfolding
+nd-unfolding/s5p_numerics.py	START: central result, bootstrap replicas, seeds, detector variations, run periods, response term	ran	7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185
+nd-unfolding/s5p_universe.py	START: weight variations	ran	805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80
+nd-unfolding/s5c_unfold.py	the unfolding, from the table to the cross section	ran	1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de
+nd-unfolding/omnifold_nn_core.py	the OmniFold loop	ran	24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582
+nd-unfolding/s5n_pseudo.py	puts data and background together, draws replicas, writes results	ran	029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945
+nd-unfolding/s5c_pseudo.py	made-up experiments and replicas	ran	b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c
+nd-unfolding/s5e_candidate.py	the chosen settings of the trees	ran	bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7
+nd-unfolding/s5e_trace.py	the classifiers and the refinement of the background weights	ran	c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1
+nd-unfolding/s5e_deform.py	changed truths, loaded by s5n_pseudo.py	ran	6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f
+nd-unfolding/s5p_truths.py	changed truths, loaded by s5p_numerics.py	ran	40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913
+nd-unfolding/s5p_stage1_inspect.py	the fine grid	ran	26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71
+nd-unfolding/xsec_nd.py	from unfolded events to the cross section	ran	454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5
+nd-unfolding/flux_universe.py	the flux of a flux variation	read	75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c
+nd-unfolding/writer_temp.py	names of temporary files	ran	6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc
+2d-unfolding/unfold_2d_omnifold_unbinned.py	the refinement of the background weights; the bins of pT and p_parallel	ran	74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56
+# The same runs with the weight of every event
+nd-unfolding/ensemble/ensemble_data.py	START: repeats a stored result bit for bit and stores every event's weight	ran	cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6
+nd-unfolding/ensemble/ensemble_common.py	shared pieces	ran	6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70
+nd-unfolding/ensemble/fixval/ens_data_fix.py	START: the same for replicas and seeds, with the right completeness (KNOWN_ISSUES 113)	own test	579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad
+nd-unfolding/ensemble/fixval/ens_identity.py	checks which stored result belongs to a run	own test	29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7
+nd-unfolding/ensemble/fixval/fixval_core.py	shared pieces	own test	0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8
+nd-unfolding/ensemble/periodfix/ens_period_fix.py	START: the same for the run periods	own test	b2c0c24526b6ac3db67887e8c49a3d778c6fff7ac99a78f3d0409660ab0ef484
+nd-unfolding/ensemble/ens_capture.py	collects the weights on the common grid	own test	5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f
+nd-unfolding/ess_e/ess_capture.py	collects the weights of the last iteration	ran	4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da
+nd-unfolding/evw5d/evw5d.py	layout of the table of event weights	ran	f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990
+nd-unfolding/pv-ladder/readouts/h2_definition.json	the sixteen reporting cells	ran	b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json	list of folders no program may write into; ensemble_data.py doesn't start without it	ran	f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a
+# Uncertainties
+nd-unfolding/v2_s1_assemble.py	START: covariance from replicas, seeds and variations	ran	3c508df079c859e586155a0f2762066524a59e25784c69b276c3191e085a36f1
+nd-unfolding/v2_union_cells.py	common grid and reporting cells	ran	bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-20261222/binning-cells16.json	names the sixteen reporting cells for the assembly	ran	f91d54185bed8a4d8d91d9257d7dbd13d81cc6f0e8344f8c8c48f206a7cf833e
+nd-unfolding/v2_to_s1_layout.py	START: writes the assembly in version 1's layout for the next steps	ran	fb432e11e194c83088fcdb87ef63044ffe2b732b3714d841c37c054d23ac917a
+nd-unfolding/s1_assemble.py	version 1's assembly; its functions are used on	ran	b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7
+nd-unfolding/v2_cresp.py	START: the response term	ran	aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61
+nd-unfolding/build_cresp.py	the response term's formula	ran	fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22
+nd-unfolding/v2_run_periods.py	START: the run-period block	own test	1b1aed8767776549d42232b02d27b185ca370960d7fe609afafba9010fe36863
+nd-unfolding/fd_ct_periods.py	the run periods' formula	own test	ec6bc7f5b292195c7b3488ad9903c2ad7a5dc22746349e7c3fbb9737e283ed3e
+nd-unfolding/fd_ct_5b_audit.py	the run periods' block, calculated a second way	own test	d969d1ffbd06fec7254db029a5785080d4bd28613a3a9763fab5face99a8cdb6
+nd-unfolding/fd_ct_period_inputs.py	input tables per run period	own test	4d005f265ea6abf4ee7cfec988fe7c06553556ca7984387929f77409dfc244b1
+nd-unfolding/fd_ct_readers.py	readers of the stored results	own test	f4cc51c8fdba141b4ae3e289ee983d755c0cd5b90a82d40fe71d2e56a4447464
+nd-unfolding/fd_f0_regrade.py	checks of stored files, loaded by fd_ct_readers.py	own test	0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2
+nd-unfolding/fd_chain_profile.py	START: runs the next two with version 2's inputs	ran	d6492baaa981a31639b61c91d6c8ad892fd018ecc61c2252ee41f87699825356
+nd-unfolding/profiles/v1.json	the base that version 2's profile is derived from, not a result	ran	67e04a69737c13bacc17db5f1b7d5b56ddd5157bf756acd8ced50f64760066fe
+nd-unfolding/profiles/v2.json	version 2's inputs and checksums for it	ran	5a4fe589cdc1c760caa65bb6371f90b65453fb95028d2413fff0b1a0270e7464
+docs/orchestration/state/v2-profile-20261222/product_notes.json	two notes that go into the released tables; the runner stops without them	ran	fa2437c2bb7a2312bf2a9ddb9987a551360e6721b2f58e9b6fc4f6bc6f3600a9
+nd-unfolding/fd_chain_omit.py	steps that version 2 leaves out, by name	ran	7df77ca30070ea2749b1f365d0cd0962fcb279e383b4709a344a245a8d942e89
+nd-unfolding/fd_cpl_addition.py	adds the run-period block	own test	7c5fe70882599c1d1da0b0061397ccd162eca9c5baa2d27619c0ff5be9fd2685
+nd-unfolding/v2_vf_inputs.py	START: inputs of the fluctuation block	own test	57ef10bd38ea2c635adc0a72c1e557186e46712af1b14364a93375887cb17d2f
+nd-unfolding/fd_vf_addition.py	adds the fluctuation block	own test	3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487
+nd-unfolding/b5d/b5d_build.py	the fluctuation block's formula	own test	60745a0e28f2c06c8f2d1b06385076e1ed8251cb21c0fb3fe18f9229d6e54fab
+nd-unfolding/v2_run_zen.py	one kind of processor code, so that numbers repeat	own test	16c466822d456c7a917af5adf71520271c4830e4ead3c697c0a8fa49c55ee9e9
+nd-unfolding/fd_data_product.py	reads and writes the covariance tables	ran	1a42264faf4d8f3977a1eb5d66fa75604066200ac06e9034188860f9ff6ba8df
+nd-unfolding/fd_deposit_candidate.py	layout of the released files	own test	d50c11ebc1ebc6a99c3004d6844dea7eb6dce065abdc99713edd8f9d4675468a
+nd-unfolding/fd_g_compare.py	chi-square and pseudo-inverse; loaded by the two programs above	ran	0a3c09cdf2e27821c488c8a0d783af1537714144cce5415c6cb226ec8096df1f
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/build_cmodel139.py	START: the model term for version 2	read	7565e1ff9b575a03e89d8c53153b711abe5c51c973e4fcad856cd0c1724399c5
+nd-unfolding/pv-ladder/build_cmodel5d.py	the model term's formula	own test	aaa81575b211f50e007fa75d318fd8d4f48bfb98ac5ae62b398dbf33db37d4ca
+nd-unfolding/pv-ladder/pvl_lib.py	shared pieces of the model term	own test	f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481
+nd-unfolding/pv-ladder/pvl_analyze.py	reads the model term's runs	own test	cca3a82f450e190af3f1bd890b6b46d4278974f9e0057d15180338fa4ece46bc
+2d-unfolding/pv2d/cmodel/build_cmodel.py	the model term's functions	own test	caba2265675a8097b5dd06a055124ec988a3b83e34eb7deebdc7b8ac4b397eae
+2d-unfolding/pv2d/pv2d_lib.py	shared pieces	own test	03aedc97c0941bccc5e58a0b4c344ca309a6623b858b0f5be90974e6a5c19abb
+2d-unfolding/pv2d/report_tables.py	tables, loaded by the model term	own test	df703220c6d38532bee1d679a3972d6f179fd8e1b897ee3c67c7f7e721630e11
+nd-unfolding/v2_result.py	START: result and covariance in one file	own test	33466b3891ad7f2ce3ecb7853fdb3751d2fd644050cab60ae3ce37ab146e2e69
+nd-unfolding/v2_projection.py	START: projections to fewer variables	own test	18e62d6fd742843f4e16a487f7a04c7d0d0c654fb3d112b55a90811ffb86b58a
+nd-unfolding/fd_gencmp139.py	layout of the result file	own test	fe3507105f0be3d19134ddb143a29962753a3e05e15638bde615f3d59f91fc92
+nd-unfolding/fd_gencmp.py	loaded by fd_gencmp139.py	own test	4ebaa7cbc580a75d84ad6a95243e95fa5d301ef137ca02e6ed8a64150a148df4
+# Tests that make the made-up members for small_case/covariance.py
+nd-unfolding/tests/test_v2_s1_assemble.py	made-up replicas, seeds and variations	ran	e5b8d91502f005d5ca01ea57e613a23ff9537dc30ade95fe8dac261021f2cd2f
+nd-unfolding/tests/test_v2_cresp.py	made-up members of the response term	ran	3bed1bc674d034c2979ef91987f0ceffacb6719ad1508a8e7fc37891df5cd31d
+nd-unfolding/tests/test_build_cresp.py	the same, loaded by the test above	ran	ea0dd6dbdeb9f12f6434bb17f1596e1fc4b5a6846b4d04908711a7dd6a9000d1

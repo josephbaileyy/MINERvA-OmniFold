@@ -30,3 +30,18 @@ The four files, each with the sum in the row above:
 - files: `half-80.sha256`, beside this file. It lists the 80 half-simulation files, 16 for each generator, each with its sum.
 
 **This row doesn't start the reading either.** The director gives the start separately. If one of the four files changes before that, the check of the row is repeated.
+
+## The closures with the five truths that change one to five observables
+
+Added by the director on 26 December 2026, after the two lists were rebuilt from the bound task list and the fetched sums:
+
+```
+GRADE-SHAPES BOUND 2026-12-26 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 8ed77ee4f6eedea695c2041ea501ce3c7c8945cd5dac1dcb00828e8a89ec3071 ratios 857766a3a5c7418d21e86c42414913bd9d147c4f0303053a99eb7071c55fbe16
+```
+
+The five files, each with the sum in the row above:
+- without, with and shifts: the same three files as for the first row
+- files: `shapes-81.sha256`, beside this file. It lists the 80 pseudo-experiments, 20 for each of four truths, and the NuWro closure file, each with its sum.
+- ratios: `shapes-ratios.sha256`, beside this file. It lists the five ratio files that define the truths.
+
+**This row doesn't start the reading either.** The director gives the start separately. If one of the five files changes before that, the check of the row is repeated.

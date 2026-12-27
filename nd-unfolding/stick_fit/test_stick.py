@@ -136,6 +136,36 @@ class FirstRound(unittest.TestCase):
         self.assertFalse((self.d / "fit" / "scratch").exists())
         self.assertEqual(len([k for k in self.a if k.startswith("F__")]), 66)
 
+    def test_every_fit_is_saved_as_it_ends(self):
+        parts = self.d / "fit" / "parts"
+        fits = {k[3:]: v for k, v in self.a.items() if k.startswith("F__")}
+        self.assertEqual({p.name for p in parts.iterdir()}, {f"{k}.npz" for k in fits} | {"truths.npz", "start.json"})
+        for k, want in fits.items():
+            with np.load(parts / f"{k}.npz") as z:
+                self.assertTrue(np.array_equal(z["F"], want))
+                self.assertEqual(float(z["seconds"]), self.rec["seconds"][k.replace("__", "/")])
+        with np.load(parts / "truths.npz") as z:
+            self.assertEqual(set(z.files), {k for k in self.a if k.startswith("X__")})
+            self.assertTrue(all(np.array_equal(z[k], self.a[k]) for k in z.files))
+        start = json.loads((parts / "start.json").read_text())
+        self.assertEqual(start, {**{k: v for k, v in self.rec.items() if k != "fit_npz_sha256"}, "seconds": {}})
+
+    def test_a_fit_that_fails_leaves_the_finished_ones(self):
+        def two_then_stop(jobs, workers):
+            for n in list(jobs)[:2]:
+                yield n, jobs[n](), 0.0
+            raise KeyboardInterrupt
+        out = self.d / "stopped"
+        out.mkdir()
+        with mock.patch.object(S, "run_jobs", two_then_stop), self.assertRaises(KeyboardInterrupt):
+            S.fit(self.setup, out, 1)
+        done = sorted(p.name for p in (out / "parts").iterdir())
+        self.assertEqual(done, ["T2__nominal__same.npz", "T2__nominal__two.npz", "start.json", "truths.npz"])
+        for n in done[:2]:
+            with np.load(out / "parts" / n) as z:
+                self.assertTrue(np.array_equal(z["F"], self.a[f"F__{n[:-4]}"]))
+        self.assertFalse((out / "fit.npz").exists())
+
     def test_the_wide_grid_is_fd_prrs_fit_bitwise(self):
         for t in self.e:
             got = self.a[f"F__wide__{t}__two"]

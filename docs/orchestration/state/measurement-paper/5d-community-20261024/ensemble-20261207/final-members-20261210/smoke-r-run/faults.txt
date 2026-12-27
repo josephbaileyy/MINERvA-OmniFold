@@ -1,0 +1,13 @@
+0	control	passes	rc=0	FAIL [] ERROR []
+1	the check is off	noticed	rc=1	FAIL ['test_development_flags', 'test_record_fields'] ERROR []
+2	the old rule: m4e must have none	noticed	rc=1	FAIL ['test_development_flags', 'test_identity', 'test_pilot_code_is_refused', 'test_record_fields', 'test_the_other_kinds_identity', 'test_flags_are_the_tables'] ERROR ['test_good']
+3	one flag missing	noticed	rc=1	FAIL ['test_development_flags', 'test_identity', 'test_pilot_code_is_refused', 'test_record_fields', 'test_the_other_kinds_identity', 'test_flags_are_the_tables'] ERROR ['test_good']
+4	one flag too many	noticed	rc=1	FAIL ['test_development_flags', 'test_identity', 'test_pilot_code_is_refused', 'test_record_fields', 'test_the_other_kinds_identity', 'test_flags_are_the_tables'] ERROR ['test_good']
+5	m4e may have any flags	noticed	rc=1	FAIL ['test_development_flags', 'test_record_fields'] ERROR []
+6	m4e may also have fewer	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+7	m4e may also have more	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+8	m5 may have m4e's flags	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+9	m6 and m7 may have the key	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+10	a missing key is accepted	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+11	only the main pass is checked	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+11 faults and the control: 12 of 12 as wanted

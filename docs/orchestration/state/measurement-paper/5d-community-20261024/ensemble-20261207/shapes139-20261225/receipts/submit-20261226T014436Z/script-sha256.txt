@@ -1,0 +1,1 @@
+4a06b8a2792f6f4e2a1708c6985f6b26674349fde4418775c6d40b732dd86758  /home/agent/director-tools/hub/shapes139-20261225/submit_remote.sh (sent as its verified snapshot)

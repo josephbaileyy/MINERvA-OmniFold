@@ -26,7 +26,7 @@ from pathlib import Path
 
 ND = Path(__file__).resolve().parent
 REPO = ND.parent
-V2 = "docs/orchestration/state/v2-5d-20261222"             # as v2_profile.py has it; a test compares them
+V2 = "docs/orchestration/state/v2-5d-own-weights-20261227"      # as v2_profile.py has it; a test compares them
 PROFILE = "nd-unfolding/profiles/v2.json"
 BRANCH = "v2-closed-run"
 FOLDERS = ("scratch", "runs", "out", "tmp")
