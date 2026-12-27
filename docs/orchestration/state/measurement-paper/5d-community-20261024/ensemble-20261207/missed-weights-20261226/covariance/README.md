@@ -59,8 +59,8 @@ takes its place. In the control nothing is new, so the checker runs there.
 (04:17Z to 04:24Z, every step with exit code 0, the old checker included): 233 files that both folders hold, 7,898,537 numbers compared, none differs. The covariance tables of the sixteen cells are equal byte for byte.
 
 The comparison was run twice. As first written, `check_old.py` said FAIL with 545 differences. All of them were in the records and none in a result: folder names inside keys, durations, counts of the keys a search went through, and the
-sha256 of `v2_own_weights.py`, which version 2 didn't have. After that it was changed to compare the same file with the same file in spite of the folder's name, and to set the other three aside on a line of their own (51 of them). It was then run
-again on the same results. The chain itself was not run again.
+sha256 of `v2_own_weights.py`, which version 2 didn't have. After that it was changed to compare the same file with the same file in spite of the folder's name, and to set the other three aside on a line of their own (51 of them). The second comparison read
+the same results of that one run.
 
 24 files are only in version 2's folder. They were made later by programs of their own (the correlation scan, the flux study, the note's figures, NuWro's CH prediction, CR139 and the supplement tables of the deposit), and this chain doesn't make them.
 
