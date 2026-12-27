@@ -32,7 +32,7 @@ import numpy as np
 AXES = ("pt", "pz", "eavail", "q3", "W")
 MUON_AXES = {"pt", "pz"}
 UNDEFINED = -9999
-OWN_TERMS = ("flux", "interaction")      # with own weights for the events without a true q3 or W, if constants.json has their factors
+OWN_TERMS = ("flux", "interaction")      # with own weights for the events without a true q3 or W, by the factors in constants.json
 WARN_SHARE = 0.05
 OUTSIDE_MAX = 0.01      # more of a bin's cross section outside the sixteen cells than this: no scaling
 AS_OURS = "scaling as in our result"
@@ -179,7 +179,15 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
     if need - set(held):
         stop(f"{len(need - set(held))} unfoldings are missing, e.g. {sorted(need - set(held))[0]}")
     # in muon bins these unfoldings have their own part from the events without a true q3 or W; all others get the bin's factor below
-    own = k.get("own_factor_by_pt", {}) if muon_only else {}
+    own = {}
+    if muon_only:
+        if "own_factor_by_pt" not in k:
+            stop("constants.json doesn't hold the factors for the events without a true q3 or W of flux and interaction")
+        own = k["own_factor_by_pt"]
+        if own is None:                         # said so in the file, never by default
+            print("TRIAL: every term gets the bin's factor for the events without a true q3 or W, as in the covariance before January 2027. "
+                  "Not for the released covariance", flush=True)
+            own = {}
     if own and set(own) != {m for t in OWN_TERMS for names in g[t].values() for m in names}:
         stop("constants.json has own factors for other unfoldings than those of flux and interaction")
     n_rep = sum(m in held for m in g["statistics"])

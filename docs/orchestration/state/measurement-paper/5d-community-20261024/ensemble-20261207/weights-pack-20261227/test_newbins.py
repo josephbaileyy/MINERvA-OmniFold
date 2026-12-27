@@ -40,7 +40,7 @@ def second_way(folder: Path, edges: dict | None):
     row = np.digitize(ev["pt"][~on].astype(float), k["pt_edges_fine"]) - 1
     muon = bool(edges) and set(edges) <= {"pt", "pz"}
     if muon:
-        for m, factor in k.get("own_factor_by_pt", {}).items():
+        for m, factor in (k.get("own_factor_by_pt") or {}).items():
             x[m] = x[m] + hist(w[m][~on] * np.array(factor)[row], ~on)
     extra = hist(w["central"][~on] * np.array(k["factor_by_pt"])[row], ~on) if muon else 0
     row = np.digitize(ev["pt"][on].astype(float), k["pt_edges_fine"]) - 1
@@ -109,7 +109,7 @@ class Test(unittest.TestCase):
         m = sum(e[q] * r[q] for q in e); n2 = sum(v * v for v in e.values())
         want["run_periods"] = n2 / (1 - n2) * sum(e[q] * np.outer(c * (r[q] - m) / m, c * (r[q] - m) / m) for q in e)
         if edges and set(edges) <= {"pt", "pz"}:           # flux and interaction hold these events themselves; the others get the bin's factor
-            own = ("flux", "interaction") if "own_factor_by_pt" in k else ()
+            own = ("flux", "interaction") if k.get("own_factor_by_pt") else ()
             want = {t: C if t in own else C * np.outer(s, s) for t, C in want.items()}
         else:
             np.testing.assert_allclose(s, 1, rtol=1e-12)
@@ -166,15 +166,29 @@ class Test(unittest.TestCase):
         new, said = self.go(MUON, "own")
         self.assertIn("except for flux and interaction", said)
         had = self.go(HAD, "had")[0]["V_total"]
-        self.other_constants(lambda k: k.pop("own_factor_by_pt"))
+        self.other_constants(lambda k: k.update(own_factor_by_pt=None))
         old, said, share = self.compare(MUON, "none")
         self.assertNotIn("except for", said)
+        self.assertIn("TRIAL", said)
         self.assertGreater(share.max(), .05)
         for t in ("flux", "interaction", "statistics", "detector", "shifted_kinematics", "response", "normalization", "starting_shape", "run_periods", "scaling"):
             differ = np.nanmax(np.abs(new[f"V_{t}"] - old[f"V_{t}"])) / np.nanmax(np.abs(old[f"V_{t}"]))    # nan: no scaling there
             self.assertTrue(differ > 1e-3 if t in ("flux", "interaction") else differ == 0, (t, differ))
         np.testing.assert_array_equal(new["f"], old["f"])
+        # the package's own test has to notice the old way: far beyond its limits D and F (1e-9 of the two uncertainties) and E (1e-4 of the term's own)
+        sd = {t: np.sqrt(np.diag(new[f"V_{t}"])) for t in ("flux", "interaction", "without_scaling")}
+        q = np.outer(sd["without_scaling"], sd["without_scaling"])
+        for t in sd:
+            self.assertGreater(np.nanmax(np.abs(new[f"V_{t}"] - old[f"V_{t}"]) / q), 1e-6, t)
+            self.assertGreater(np.nanmax(np.abs(np.sqrt(np.diag(old[f"V_{t}"])) / sd[t] - 1)), 1e-3, t)
         np.testing.assert_array_equal(self.go(HAD, "had")[0]["V_total"], had)
+
+    def test_the_old_way_is_never_the_default(self):
+        self.other_constants(lambda k: k.pop("own_factor_by_pt"))
+        with self.assertRaises(SystemExit) as e:
+            self.go(MUON, "x")
+        self.assertIn("doesn't hold the factors", str(e.exception))
+        self.go(HAD, "y")
 
     def test_own_factors_for_other_unfoldings_are_refused(self):
         self.other_constants(lambda k: k["own_factor_by_pt"].pop("Flux_3"))

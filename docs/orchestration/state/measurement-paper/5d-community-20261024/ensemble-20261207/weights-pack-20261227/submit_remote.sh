@@ -4007,7 +4007,7 @@ import numpy as np
 AXES = ("pt", "pz", "eavail", "q3", "W")
 MUON_AXES = {"pt", "pz"}
 UNDEFINED = -9999
-OWN_TERMS = ("flux", "interaction")      # with own weights for the events without a true q3 or W, if constants.json has their factors
+OWN_TERMS = ("flux", "interaction")      # with own weights for the events without a true q3 or W, by the factors in constants.json
 WARN_SHARE = 0.05
 OUTSIDE_MAX = 0.01      # more of a bin's cross section outside the sixteen cells than this: no scaling
 AS_OURS = "scaling as in our result"
@@ -4154,7 +4154,15 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
     if need - set(held):
         stop(f"{len(need - set(held))} unfoldings are missing, e.g. {sorted(need - set(held))[0]}")
     # in muon bins these unfoldings have their own part from the events without a true q3 or W; all others get the bin's factor below
-    own = k.get("own_factor_by_pt", {}) if muon_only else {}
+    own = {}
+    if muon_only:
+        if "own_factor_by_pt" not in k:
+            stop("constants.json doesn't hold the factors for the events without a true q3 or W of flux and interaction")
+        own = k["own_factor_by_pt"]
+        if own is None:                         # said so in the file, never by default
+            print("TRIAL: every term gets the bin's factor for the events without a true q3 or W, as in the covariance before January 2027. "
+                  "Not for the released covariance", flush=True)
+            own = {}
     if own and set(own) != {m for t in OWN_TERMS for names in g[t].values() for m in names}:
         stop("constants.json has own factors for other unfoldings than those of flux and interaction")
     n_rep = sum(m in held for m in g["statistics"])
@@ -4804,7 +4812,7 @@ bb8de67c2e657033278c93fbea9dbabb4c76c3058a82ba06f3f800d0b8127043  list.tsv
 85a970a3a6208735f8a877f40f297442c837cc0cd4cdbc99b9c6d8ee2826536d  made_up.py
 4d6c5d9fb7e702a81331dfd4897d90c78a611aefe8509967c4467022d208ee25  minos-0.npy
 ea273addfd89db488d8c7522fd83dc951823eef899ed634f2fdfa8b989edd7fb  minos-1.npy
-43d2f83664a5bd2e312d446c0d6170cd5fe3f724d0624fc8c1dd4af33d44930f  newbins.py
+f96af49e3b8da28e1d9c1830b5f3c975d373d79837a2722f075f2616f979181e  newbins.py
 cd121ae0aea42787b4c4d2ba196ac684381f38657109277f6e78f51c6c23ab2e  pack_weights.py
 5abcbafad5ad29b3eda5dfb509eb10463e648784236782e719e02662338a09ba  test_pack.py
 782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl

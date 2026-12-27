@@ -70,6 +70,7 @@ def make(repo: Path, inflation: tuple[Path, str], side: tuple[Path, str], out: P
     k = {"groups": groups(sa), "flux_weights": va.flux_weights(raw["flux"]).tolist(), "normalization": NORMALIZATION,
          "period_exposure": rp.exposure_shares(raw["exposure"]), "region_of_fine_cell": fine_map.tolist(), "scaling_16": added.tolist(),
          "factor_by_pt": vp.per_weight(middle, phi, float(n["n_nucleons"]), float(n["data_pot"])).tolist(), "pt_edges_fine": edges[0].tolist(),
+         "own_factor_by_pt": None,       # until the new files of flux and interaction are there: newbins.py then calls muon bins a trial
          "limits": {a: [e[0], e[-1]] for a, e in zip(AXES, edges)}, "fine_edges": {a: e.tolist() for a, e in zip(AXES, edges)},
          "sources": {**{a: {"path": p, "sha256": s} for a, (p, s) in PINS.items()}, "scaling": {"path": inflation[0].name, "sha256": inflation[1]},
                      "exposure_and_nucleons": {"path": side[0].name, "sha256": side[1]}}}
