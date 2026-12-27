@@ -51,10 +51,10 @@ room=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/)
 T=$(mktemp -d "${TMPDIR:-/tmp}/netround.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-3f8b9ea639247d43300ff34af8a1c20592bf7c570973035e316af73b424f9891  nd-unfolding/net_rounding/sbatch_nr.sh
+6e37541e5c116f3bf0024c69de74cf68d00d1a3fb42bf78bdbdd2d92411083e6  nd-unfolding/net_rounding/sbatch_nr.sh
 d408b4dbcab5287806cdb47825f24da90ca6432d94c35c3fbdf9bd8d6dbe7ad6  nd-unfolding/net_rounding/nr_design.py
 5044f6035259d14faee0e04720629ea74900f74b5f683757016119afb37db517  nd-unfolding/net_rounding/nr_net.py
-86010dfe0db6a68dd4726e16255eb77e6e7d4f41d971a22d467ef0e5d9cdbabd  nd-unfolding/net_rounding/nr_run.py
+b2c6d80f835c58cd882cf26065655dfcbf94dfc338a7e960fb1698e9558eb17c  nd-unfolding/net_rounding/nr_run.py
 45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2  docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
 74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56  2d-unfolding/unfold_2d_omnifold_unbinned.py
 f797dff22648d2218390df09fff31c44a92689160c22a136ae483db3ac339e43  nd-unfolding/fs4_row_exit.py
@@ -127,7 +127,8 @@ submit() {   # one sbatch and Slurm's readback; on any mismatch the job is cance
     stop 5 "job $id does not show:$bad (sbatch rc $rc)"
   fi
   squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'
-  echo "SUBMITTED JobId=$id JobName=$THIS_JOB QOS=$QUEUE NumNodes=$NODES TimeLimit=$SLURM_TIME_LIMIT"
+  echo "job $id $THIS_JOB $QUEUE $SLURM_TIME_LIMIT array=-"
+  echo "SUBMITTED JobId=$id JobName=$THIS_JOB QOS=$QUEUE NumNodes=$NODES TimeLimit=$SLURM_TIME_LIMIT folder=$WORK_FOLDER"
 }
 
 if [ "$MODE" = deploy ]; then
@@ -145,7 +146,7 @@ else
   bound_ok
   [ -d "$STAGE_FOLDER" ] && [ ! -L "$STAGE_FOLDER" ] || stop 3 "no stage $STAGE_FOLDER (deploy first)"
   [ ! -e "$WORK_FOLDER" ] && [ ! -L "$WORK_FOLDER" ] || stop 3 "$WORK_FOLDER exists: the first job runs once"
-  for f in "$NPZ" "$BKG"; do [ -s "$f" ] || stop 4 "no input $f"; done   # the job itself checks their sums
+  for f in "$NPZ" "$BKG"; do [ -s "$f" ] || stop 4 "no input $f"; done   # looks only; the job copies them without moving their access times
   none_queued
   ir=$(iris 2>&1) || stop 6 "iris failed"
   awk -v n="$NODE_H" '$1 == "m3246_g" {k++; ok = ($4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ && n <= ($5 - $4) / 2); print} END {exit !(k == 1 && ok)}' <<< "$ir" \

@@ -13,7 +13,8 @@
 #   arguments: <job> <deploy> <pin> <OUT> <events> <bkg> [method]; the job's name is netround_<job>, its limit nr_design.LIMITS_S.
 #   first: the background fit, one run of each kind and the repeats.   main: every other run.
 #   more: shifts 11 to 20 for the one method named last.
-# A wrong pin, job, name, limit, fence or folder refuses (exit 2) before anything is written. Writes only under <OUT>. A job that
+# A wrong pin, job, name, limit, fence or folder refuses (exit 2) before anything is written. Writes only under <OUT>, and copies the two
+# inputs into the node's memory without moving their access times; the copies go when the job ends. A job that
 # ends early can be followed by another of the same name on its own signed line: finished runs stay. After a STOP file nothing starts.
 # Prints counts, times and memory, and whether the controls passed; never how much a result moved.
 set -o pipefail   # NOT set -u
@@ -65,7 +66,10 @@ mkdir "$L" || refuse "$L exists"
 stop() { echo "$1" >> "$OUT/STOP"; echo "[nr] STOP: $1" >&2; }
 echo "[nr] job=$JOB $METHOD slurm=$SLURM_JOB_ID host=$(hostname) pin=$PIN limit=$TL start=$(date -u +%FT%TZ)"
 in_trees set-aside --out "$OUT" || { stop "the claims can't be set aside"; exit 1; }
-files=(--events "$EVENTS" --bkg "$BKG")
+NODE=$(mktemp -d "${NR_NODE:-/dev/shm}/netround.XXXXXX") || { stop "no folder in the node's memory"; exit 1; }
+trap 'rm -rf -- "${NODE:?}"' EXIT
+in_trees copy --events "$EVENTS" --bkg "$BKG" --node "$NODE" > "$L/copy.log" 2>&1 || { stop "an input can't be copied"; exit 1; }
+files=(--events "$NODE/events.npz" --bkg "$NODE/bkg.npz")
 if [ "$JOB" = first ]; then
     in_trees background --out "$OUT" "${files[@]}" > "$L/background.log" 2>&1 || { stop "the background fit failed"; exit 1; }
     echo "[nr] background fit done $(date -u +%FT%TZ)"

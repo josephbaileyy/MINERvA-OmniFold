@@ -20,6 +20,7 @@ if [ "$1" = -c ]; then case "$2" in *torch*) exit $(cat $B/torch) ;; *lightgbm*)
 if [ -e $B/ready ] && [ "$3" = ready ]; then exit 0; fi
 if [ -e $B/together ] && [ "$3" = together ]; then exit $(cat $B/together); fi
 case "$1 $2 $3" in
+    "fs4_row_exit.py net_rounding/nr_run.py copy") echo "${{@:3}}" >> $B/copies; exit $(cat $B/copy) ;;
     "fs4_row_exit.py net_rounding/nr_run.py background") say "${{@:3}}"; echo kept > {out}/fixed.npz; exit $(cat $B/background) ;;
     "fs4_row_exit.py net_rounding/nr_run.py worker") [ $NR_ENV = trees ] || sleep 0.3; say "${{@:3}}"; exit $(cat $B/worker-$NR_ENV$CUDA_VISIBLE_DEVICES) ;;
     "fs4_row_exit.py net_rounding/nr_run.py check") say "${{@:3}}"; echo '{{"passed": "?"}}'; exit $(cat $B/check) ;;
@@ -34,7 +35,8 @@ class JobScript(unittest.TestCase):
         self.addCleanup(t.cleanup)
         d = Path(t.name).resolve()
         self.deploy, self.out, self.bin = d / "deploy", d / "out", d / "bin"
-        for x in (self.deploy, self.out, self.bin):
+        self.node = d / "node"
+        for x in (self.deploy, self.out, self.bin, self.node):
             x.mkdir()
         (self.deploy / "file").write_text("a\n")
         git = ["git", "-C", str(self.deploy), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null"]
@@ -44,7 +46,7 @@ class JobScript(unittest.TestCase):
         os.symlink(HERE.parent, self.deploy / "nd-unfolding")
         self.tool("python3", PYTHON.format(bin=self.bin, out=self.out, python=sys.executable))
         self.squeue("")
-        for f in ("torch", "lightgbm", "background", "check", "worker-trees", *(f"worker-nets{i}" for i in range(4))):
+        for f in ("torch", "lightgbm", "copy", "background", "check", "worker-trees", *(f"worker-nets{i}" for i in range(4))):
             self.ends(f, 0)
         for f in ("events", "bkg"):
             (self.bin / f).write_text("x")
@@ -61,12 +63,13 @@ class JobScript(unittest.TestCase):
         (self.bin / name).write_text(str(rc))
 
     def sh(self, job, *more, pin=None, **env):
-        e = {**os.environ, "NR_SMOKE": "1", "PATH": f"{self.bin}:{os.environ['PATH']}", **env}
+        e = {**os.environ, "NR_SMOKE": "1", "NR_NODE": str(self.node), "PATH": f"{self.bin}:{os.environ['PATH']}", **env}
         for k in ("SLURM_JOB_ID", "CUDA_VISIBLE_DEVICES", "CUBLAS_WORKSPACE_CONFIG", "OMP_NUM_THREADS", *(k for k in env if not env[k])):
             e.pop(k, None)
         before = sorted(self.out.rglob("*"))
         p = subprocess.run(["bash", str(SCRIPT), job, str(self.deploy), pin or self.pin, str(self.out), str(self.bin / "events"),
                             str(self.bin / "bkg"), *more], capture_output=True, text=True, env=e, timeout=60)
+        self.assertEqual(list(self.node.iterdir()), [])  # the copies are gone, however the job ended
         if p.returncode == 2:  # a refusal writes nothing
             self.assertEqual(sorted(self.out.rglob("*")), before)
         return p
@@ -82,8 +85,9 @@ class JobScript(unittest.TestCase):
 
     def test_text(self):
         text = SCRIPT.read_text()
-        for word in ("ssh", "sbatch", "srun", "salloc", "scancel", "rm", "mv"):
+        for word in ("ssh", "sbatch", "srun", "salloc", "scancel", "mv"):
             self.assertEqual(re.findall(rf"(?<![\w/]){word}(?![\w.])", text), [], word)
+        self.assertEqual(re.findall(r"\brm\b.*", text), ["""rm -rf -- "${NODE:?}"' EXIT"""])
         self.assertEqual(sum(D.LIMITS_S[j] for j in ("first", "main")), 6 * 3600)
         self.assertEqual(sum(D.LIMITS_S.values()), 10 * 3600)
 
@@ -132,8 +136,14 @@ class JobScript(unittest.TestCase):
         self.assertIn("waits for the networks", p.stdout)
         workers = sorted(c[1:-1])
         self.assertEqual([w[:4] for w in workers], [["nets", str(i), ":4096:8", "8"] for i in range(4)] + [["trees", "", "", ""]])
+        copies = (self.bin / "copies").read_text().splitlines()
+        node = copies[0].split()[-1]
+        self.assertEqual(copies, [f"copy --events {self.bin}/events --bkg {self.bin}/bkg --node {node}"])
+        self.assertEqual(Path(node).parent, self.node)
+        for w in c[:-1]:  # nothing but the copy gets the inputs' own paths
+            self.assertIn(f"--events {node}/events.npz --bkg {node}/bkg.npz", w[4])
         for w in workers:
-            self.assertIn(f"--kind {w[0]} --job first --out {self.out} --events {self.bin}/events --bkg {self.bin}/bkg --stop-at ", w[4])
+            self.assertIn(f"--kind {w[0]} --job first --out {self.out} --events ", w[4])
             self.assertEqual(w[4].endswith("--device cuda:0"), w[0] == "nets")
 
     def test_main_and_more(self):
@@ -168,6 +178,12 @@ class JobScript(unittest.TestCase):
         p = self.sh("first")
         self.assertEqual((p.returncode, (self.out / "STOP").read_text()), (1, "worker gpu2 ended with 137\n"))
         self.assertNotIn("[nr] done", p.stdout)
+
+    def test_copy_fails(self):
+        self.ends("copy", 5)
+        self.assertEqual(self.sh("first").returncode, 1)
+        self.assertEqual(self.calls(), [])
+        self.assertIn("copied", (self.out / "STOP").read_text())
 
     def test_background_fails(self):
         self.ends("background", 5)

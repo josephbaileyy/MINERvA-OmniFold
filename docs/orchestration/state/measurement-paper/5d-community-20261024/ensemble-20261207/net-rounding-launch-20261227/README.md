@@ -17,7 +17,7 @@ The main job (128 runs) follows in a second state of this package, with its time
 
 **If the first job runs out of time,** finished runs stay, no STOP file is written, and the rest needs a new signed line. If a run or control fails, a STOP file keeps every later job from starting.
 
-**Inputs** (read, never copied or changed; the program checks their sums):
+**Inputs.** The job copies both once into its node's memory, opening them with `O_NOATIME`, so that their access times don't move, and stops if that is refused or a sum differs. Everything after that reads the copies, which go when the job ends:
 - `/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz`, `3fcf34c2…`; its measured events are never read
 - `/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz`, `d1ea28f5…`
 

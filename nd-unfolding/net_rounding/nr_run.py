@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The rounding test's runs: one simulated experiment, unfolded with shifted inputs (plan: nr_design.PLAN_SHA256).
 
+    nr_run.py copy --events F --bkg F --node DIR           the one place that opens the two input files; the rest gets the copies
     nr_run.py background --events F --bkg F --out DIR                     (needs the trees' environment)
     nr_run.py worker --kind nets|trees --job first|main --events F --bkg F --out DIR --device cuda:0|cpu --stop-at EPOCH
     nr_run.py more --method net1|net2|trees ...                           (the added shifts, for one method)
@@ -76,6 +77,21 @@ def code() -> dict:
 
 
 # --------------------------------------------------------------------------------------------------------------- the inputs
+def copy_checked(src: Path, dst: Path, want: str) -> None:
+    """As ``few_vars/fv_batch.py``: other jobs watch the inputs' access times. O_NOATIME fails where a normal read would move one."""
+    h, fd = hashlib.sha256(), os.open(src, os.O_RDONLY | os.O_NOATIME)
+    try:
+        with os.fdopen(fd, "rb") as s, open(dst, "xb") as d:
+            while block := s.read(1 << 24):
+                h.update(block)
+                d.write(block)
+        if h.hexdigest() != want:
+            raise Refused(f"{src} isn't its pinned file")
+    except (OSError, Refused):
+        dst.unlink(missing_ok=True)
+        raise
+
+
 def load(events: Path, bkg: Path, pins=(D.EVENTS_SHA256, D.BKG_SHA256)) -> tuple[dict, dict]:
     if (sha(events), sha(bkg)) != tuple(pins):
         raise Refused("an input isn't its pinned file")
@@ -368,10 +384,11 @@ def check(out: Path, job: str, method: str | None = None) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("what", choices=("background", "worker", "check", "stop-at", "ready", "together", "set-aside"))
+    ap.add_argument("what", choices=("copy", "background", "worker", "check", "stop-at", "ready", "together", "set-aside"))
     ap.add_argument("--out", type=Path)
     ap.add_argument("--events", type=Path)
     ap.add_argument("--bkg", type=Path)
+    ap.add_argument("--node", type=Path)
     ap.add_argument("--kind", choices=tuple(STAGES))
     ap.add_argument("--job", choices=("first", "main", "more"))
     ap.add_argument("--method", choices=D.METHODS)
@@ -389,6 +406,10 @@ def main(argv=None) -> int:
             why = ready(a.out, a.job, a.method)
             if why:
                 raise Refused(why)
+            return 0
+        if a.what == "copy":
+            copy_checked(a.events, a.node / "events.npz", D.EVENTS_SHA256)
+            copy_checked(a.bkg, a.node / "bkg.npz", D.BKG_SHA256)
             return 0
         if a.what == "together":
             return 0 if together(a.out, a.job) else 1

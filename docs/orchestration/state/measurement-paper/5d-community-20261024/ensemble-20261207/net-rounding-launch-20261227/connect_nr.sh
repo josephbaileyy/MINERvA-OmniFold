@@ -89,7 +89,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login.sh
 SF=$HERE/fetch.sh
-SL_SHA=a09d291c9344c11c6ad8de28cf736c06c730ef3c2176c150077f38610ecde44d
+SL_SHA=311619fcd6895ffd0c2ef91e767c01a3d195017b472ff7a380834bc9351a5160
 SF_SHA=769f3b2ab92db3bf0a52e97ef619e7f44f6fb293569d83188afb252d5e34ba8f
 # Checks 1 and 2: the arguments, and a token of this mode's own family.
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}

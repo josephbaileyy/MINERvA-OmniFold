@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import tempfile
 import time
 import types
@@ -63,6 +64,34 @@ class Inputs(Base):
             R.load(self.events, self.bkg)
         with self.assertRaises(R.Refused):
             R.load(self.events, self.events, self.pins)
+
+    def test_copy(self):
+        d = Path(tempfile.mkdtemp(dir=self.dir))
+        flags, real = [], os.open
+        with mock.patch.object(R.os, "open", lambda p, f, *a, **k: flags.append(f) or real(p, f, *a, **k)):
+            R.copy_checked(self.events, d / "a", self.pins[0])
+        self.assertTrue(flags[0] & os.O_NOATIME)
+        self.assertEqual(R.sha(d / "a"), self.pins[0])
+        with self.assertRaisesRegex(R.Refused, "pinned"):
+            R.copy_checked(self.events, d / "b", self.pins[1])
+        with mock.patch.object(R.os, "open", side_effect=PermissionError), self.assertRaises(PermissionError):
+            R.copy_checked(self.events, d / "b", self.pins[0])  # no way round it
+        self.assertFalse((d / "b").exists())
+        with mock.patch.multiple(D, EVENTS_SHA256=self.pins[0], BKG_SHA256=self.pins[1]):
+            n = d / "node"
+            n.mkdir()
+            self.assertEqual(R.main(["copy", "--events", str(self.events), "--bkg", str(self.bkg), "--node", str(n)]), 0)
+        self.assertEqual((R.sha(n / "events.npz"), R.sha(n / "bkg.npz")), self.pins)
+
+    def test_access_time_stays(self):
+        src = Path(tempfile.mkdtemp(dir=self.dir)) / "src"
+        src.write_bytes(b"x" * 100)
+        os.utime(src, (1e9, 1.5e9))
+        R.copy_checked(src, src.with_name("a"), R.hashlib.sha256(b"x" * 100).hexdigest())
+        self.assertEqual(src.stat().st_atime, 1e9)
+        src.read_bytes()
+        if src.stat().st_atime == 1e9:
+            self.skipTest("this file system doesn't record a normal read")
 
     def test_shift(self):
         a, _, ta = R.experiment(self.inputs, self.back, None)
