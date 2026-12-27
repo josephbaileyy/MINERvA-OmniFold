@@ -1,4 +1,4 @@
-"""usage: python3 -I -B test_repeat.py EMPTY_FOLDER.  Today's files give today's bytes; twice the uncertainty gives half of every error in units of it; eleven faults are refused."""
+"""usage: python3 -I -B test_repeat.py EMPTY_FOLDER.  Today's files give today's bytes; twice the uncertainty gives half of every error in units of it; fifteen faults are refused."""
 import copy, csv, hashlib, io, json, re, subprocess, sys
 from pathlib import Path
 import numpy as np
@@ -39,4 +39,15 @@ F = [("central value", lambda v: bump(v, "f_B"), None, "f_B"), ("prior", lambda 
 for name, fp, fc, word in F:
     c, e = run(*files("fault", fp or (lambda v: None), fc or (lambda r: None)), "fault"); ok(c == 1 and "STOP" in e and word in e and not (T/"fault").exists(), "refused: " + name)
 c, e = run(P, C, "fault", ps="0"*64); ok(c == 1 and "sha256" in e, "refused: wrong sum"); c, e = run(P, C, "today"); ok(c == 1 and "exists" in e, "refused: folder exists")
+none = {v: [] for v in ("P-Eav", "P-q3", "P-W", "J-Eav-W", "J-Eav-q3")}; ok(j["parts of the uncertainty that differ from today's"] == none, "today's files: no part differs")
+k = json.loads((T/"double/RUN.json").read_text()); ok(all(sorted(n for n, y in V["views"][v]["sigma_by_block"].items() if any(y)) == x for v, x in k["parts of the uncertainty that differ from today's"].items()) and len(k["cell columns that differ from today's"]) == 8, "twice: every part that isn't zero (seed is) and all eight columns differ")
+def flux(v):
+    for x in none:
+        b = v[x]["sigma_by_block"]; b["flux"] = [1.1*s for s in b["flux"]]; v[x]["sigma"] = [sum(y[i]**2 for y in b.values())**.5 for i in range(len(b["flux"]))]
+fp, fc = files("flux", flux, twice_c); ok(run(fp, fc, "flux")[0] == 0 and set(map(tuple, json.loads((T/"flux/RUN.json").read_text())["parts of the uncertainty that differ from today's"].values())) == {("flux",)}, "only the flux part changed: named alone")
+for a, b, what in ((fp, C, "new projection with today's cells"), (P, fc, "today's projection with new cells")): c, e = run(a, b, "fault"); ok(c == 1 and "one of the two" in e and not (T/"fault").exists(), "refused: " + what)
+S = json.loads((B/"old-sums.json").read_text()); G = T/"changed"; G.mkdir(); (G/"repeat.py").write_bytes((B/"repeat.py").read_bytes())
+for name in [x for x in S if x.startswith("../")]:
+    (G/"old-sums.json").write_text(json.dumps(S | {name: "0"*64})); r = subprocess.run([sys.executable, "-I", "-B", str(G/"repeat.py"), "--projection", str(P), "--projection-sha256", sha(P), "--cells", str(C), "--cells-sha256", sha(C), "--out", str(T/"fault")], capture_output=True, text=True)
+    ok(r.returncode == 1 and "sha256 of" in r.stderr and Path(name).name in r.stderr and not (T/"fault").exists(), "refused: another " + Path(name).name)
 print(n, "checks pass")

@@ -26,7 +26,10 @@ def same_but_uncertainty(new_p, new_c):
     need(list(x[0]) == list(y[0]), "columns of the cell file"); fixed = [k for k in x[0] if "sigma" not in k.lower()]
     for p, q in zip(x, y):
         for k in SUMS["cell columns that must not change"]: need(k in fixed and p[k] == q[k], f"{k} of {p['cell']} isn't today's")
-    return [k for k in x[0] if any(p[k] != q[k] for p, q in zip(x, y))]
+    parts = {v: sorted(k for k in {*a[v]["sigma_by_block"], *b[v]["sigma_by_block"]} if differs(a[v]["sigma_by_block"].get(k), b[v]["sigma_by_block"].get(k)))
+             for v in ("P-Eav", "P-q3", "P-W", "J-Eav-W", "J-Eav-q3")}
+    return [k for k in x[0] if any(p[k] != q[k] for p, q in zip(x, y))], parts
+def differs(x, y): return x is None or y is None or any(abs(p-q) > 1e-12*max(abs(p), abs(q)) for p, q in zip(x, y))
 def swap(text, pairs, name):
     for a, b, n in pairs: need(text.count(a) == n, f"{name}: {a[:60]!r} found {text.count(a)} times, not {n}"); text = text.replace(a, b)
     return text
@@ -37,8 +40,12 @@ def main():
     need(all(p.is_absolute() for p in (P, C, OUT)), "full paths only"); need(not OUT.exists(), "the output folder exists")
     for f, s in ((P, a.projection_sha256), (C, a.cells_sha256)): need(len(s) == 64 and sha(f) == s, f"sha256 of {f}")
     for n, s in SUMS.items():
-        if n != "projection.json" and not n.startswith("cell columns"): need(sha(OLD/n) == s, f"sha256 of {OLD/n}")
-    need(sha(OLD_P) == E673, "sha256 of today's projection.json"); changed = same_but_uncertainty(P, C)
+        if n != "projection.json" and not n.startswith(("cell columns", "../")): need(sha(OLD/n) == s, f"sha256 of {OLD/n}")
+    for n, s in SUMS.items():                                    # read by the programs from the hub: the bin sums and the list of the 222 files
+        if n.startswith("../"): need(sha(H/n[3:]) == s, f"sha256 of {H/n[3:]}")
+    need(sha(OLD_P) == E673, "sha256 of today's projection.json"); changed, parts = same_but_uncertainty(P, C)
+    need((a.projection_sha256 == E673) == (a.cells_sha256 == E92A), "one of the two files is today's and the other is new")
+    print("parts of the uncertainty that differ from today's:", json.dumps(parts), "| columns of the cell file:", json.dumps(changed), flush=True)
     OUT.mkdir(mode=0o700); (OUT/"in").mkdir()
     for n in SUMS:
         if n.startswith("in/") or n.endswith(".md"): shutil.copyfile(OLD/n, OUT/n)
@@ -67,6 +74,6 @@ def main():
     run("after_result.py", "after-result-1.txt"); run("after_thin.py", "after-thin-1.txt"); run("share_below08.py", "share-below08-1.txt")
     run("mark_bins.py", "mark-bins-1.txt", OUT/"marks.json"); run("prior_shift.py", "prior-shift-1.txt")
     res = [f"{x}-1.{y}" for x in ("cover", "spectra", "second") for y in ("txt", "json")] + ["sentences-2.txt", "sentences-2.json", "after-result-1.txt", "after-thin-1.txt", "share-below08-1.txt", "mark-bins-1.txt", "marks.json", "prior-shift-1.txt"]
-    (OUT/"RUN.json").write_text(json.dumps({"projection": {"file": str(P), "sha256": PS}, "cells": {"file": str(C), "sha256": CS}, "cell columns that differ from today's": changed, "outputs": {n: sha(OUT/n) for n in res},
+    (OUT/"RUN.json").write_text(json.dumps({"projection": {"file": str(P), "sha256": PS}, "cells": {"file": str(C), "sha256": CS}, "cell columns that differ from today's": changed, "parts of the uncertainty that differ from today's": parts, "outputs": {n: sha(OUT/n) for n in res},
         "same bytes as on 24 December": [n for n in res if (OLD/n).read_bytes() == (OUT/n).read_bytes()]}, indent=1) + "\n"); print("all nine programs ended without an error")
 if __name__ == "__main__": main()
