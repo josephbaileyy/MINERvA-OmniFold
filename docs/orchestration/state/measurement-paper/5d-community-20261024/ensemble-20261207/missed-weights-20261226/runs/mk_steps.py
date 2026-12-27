@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[7] / "nd-unfolding/few_vars"))
 import fv_batch  # noqa: E402
 
-COMMIT = "0" * 40                                        # the commit with these programs; zeros: not pinned yet
+COMMIT = "3072e4d736ecda5e63f9c535ccb60e19add5c14f"  # the commit with these programs
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs"
 SMALL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/connect_small139.sh"
 SMALL_SHA = "7286b2782bda7c112e50ecdb91d30291c40bc5f6a5c8d1ebee12719a6df3d1fe"  # the bytes that submitted small139
