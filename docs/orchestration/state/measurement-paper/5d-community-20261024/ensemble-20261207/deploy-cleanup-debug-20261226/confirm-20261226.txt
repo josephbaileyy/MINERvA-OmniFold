@@ -1,0 +1,11 @@
+The test folder of 11 December, before its deletion. 26 December 2026.
+
+ensemble-debug-arraysa-universes-20261211T022921Z: FINISHED, nothing reads it
+
+- ens-build, whose run it was, 26 December: that line. It searched version 2's coming packages (the match of the missed events, the weight-only variations, the
+  four starting-shape unfoldings, the new 2D run), the permanent copies, and all of main at 4fa9bfd705b3a9d022fea34aa1f4c47e3d35227b. None of them reads the
+  folder or links into it. It has no job queued or running. Its packages have made no link into the folder, neither in our NERSC home nor in the project space.
+- cov2d, 26 December: no queued or running job reads the folder, among them the coverage test's main run, the proton run, the added features, and the loop
+  tests. Neither do the joint run and the re-validation of F0. None of the programs of the queued and planned jobs names it.
+- Links from our NERSC home: none leads into the folder (cov2d, 26 December, 13:12Z, a search through all of it).
+- Links from the project space: NOT searched, because protected files lie there. The director accepted this on 26 December.

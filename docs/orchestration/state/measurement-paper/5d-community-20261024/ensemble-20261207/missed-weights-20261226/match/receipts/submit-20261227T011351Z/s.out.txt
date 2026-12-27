@@ -1,0 +1,23 @@
+login env: PYTHONPATH unset here
+host=login39 start=2026-12-27T01:13:54Z PW=/pscratch/sd/j/josephrb/missmap-20261227T011354Z
+squeue: [ll5d139_main ]
+m5425                 29.3            10100.0       514.0      10100.0
+scratch: [19596003800 9025892 1878832680 974108] KiB used, files used, KiB free, files free
+clone head=a4ee6c992d1b2f51e67bf9ee72661d3e7fac19c1 clean, files and folders=71
+inputs: 335 files, 46050094008 bytes, in /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2
+== missed_event/test_miss_map.py rc=0
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 1.625s
+
+OK
+== missed_event/test_miss_job.py rc=0
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.091s
+
+OK
+squeue: [ll5d139_main ]
+63976918|missmap|PENDING
+SUBMITTED job=63976918 PW=/pscratch/sd/j/josephrb/missmap-20261227T011354Z STORE=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z
+end=2026-12-27T01:15:21Z rc=0

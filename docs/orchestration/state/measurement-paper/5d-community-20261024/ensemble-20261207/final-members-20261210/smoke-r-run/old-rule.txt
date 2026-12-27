@@ -1,0 +1,2 @@
+REFUSED: smoke-r: Refuse: main/m4e: the run record has development_flags ['--expectation', '--mc-fraction', '--no-nuisance']
+exit code 1

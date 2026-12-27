@@ -22,6 +22,13 @@ OLD_M, OLD_PW, M = "07d8a932f1511d632035bf8e659b518098e0bfb7", "ensemble-final-2
 CSR = cr.load()
 
 
+def table_flags(member):
+    """The flags the writer records for the member's command in the committed table (ens_s5p_nullexp.py:48, :63)."""
+    row = [m for m in json.loads((cr.FM / "tables/reval-members.json").read_text())["attempts"] if m["attempt"] == member][0]
+    argv = row["cmd"][row["cmd"].index("--") + 1:]
+    return sorted(f for f in ("--no-nuisance", "--expectation", "--mc-fraction", "--alternative") if f in argv)
+
+
 def build(kind, edit=None, raw=None):
     """edit(path, record) may change a JSON FILE section; raw(text) the free lines' text."""
     prefix, pw, roster, tables = cr.mode(kind)
@@ -58,7 +65,7 @@ def build(kind, edit=None, raw=None):
                 a = path[len(pw) + 1:].split("/")[1]
                 d["writer"], d["role"] = cr.MEMBERS[a]
                 if d["writer"] == "s5p_nullexp":
-                    d["development_flags"] = []
+                    d["development_flags"] = table_flags(a)
                 d["class"], d["code_sha256"] = cr.CLASS, dict(cr.CODE[d["writer"]])
                 if a in cr.IDENTITY[kind]:
                     d["side_files"][0]["product_identity_sha256"] = cr.IDENTITY[kind][a]
@@ -131,6 +138,23 @@ class Rule(unittest.TestCase):
         for a in cr.MEMBERS:
             self.refused(build("smoke-r", fault(a, "development_flags", ["x"])), f"main/{a}: the run record has devel")
 
+    def test_development_flags(self):
+        want = table_flags("m4e")
+        self.assertEqual(want, ["--expectation", "--mc-fraction", "--no-nuisance"])
+        for v in ([], *([f for f in want if f != x] for x in want), sorted(want + ["--alternative"])):
+            for p in ("main", "repeat"):
+                self.refused(build("smoke-r", fault("m4e", "development_flags", v, [p])), f"{p}/m4e: the run record has devel")
+        for a in ("m4e", "m5"):                     # the writer always records the key: a record without it is refused
+            for p in ("main", "repeat"):
+                def edit(rel, d, a=a, p=p):
+                    if "/RUN-" in rel and rel.split("/")[:2] == [p, a]:
+                        del d["development_flags"]
+                self.refused(build("smoke-r", edit), f"{p}/{a}: the run record has development_flags ABSENT")
+        for a in ("m5", "m6", "m7"):
+            self.refused(build("smoke-r", fault(a, "development_flags", want)), f"main/{a}: the run record has devel")
+        for a in ("m6", "m7"):
+            self.refused(build("smoke-r", fault(a, "development_flags", [])), f"main/{a}: the run record has devel")
+
     def test_side_files(self):
         self.refused(build("smoke-r", fault("m5", "side_files", [])), "main/m5: 0 side files")
 
@@ -160,6 +184,12 @@ class Rule(unittest.TestCase):
 
 
 class Sources(unittest.TestCase):
+    def test_flags_are_the_tables(self):
+        root = next(p for p in HERE.parents if (p / "nd-unfolding").is_dir())
+        writer = (root / "nd-unfolding/ensemble/ens_s5p_nullexp.py").read_text()
+        self.assertIn('DEV_FLAGS = ("--no-nuisance", "--expectation", "--mc-fraction", "--alternative")', writer)
+        self.assertEqual(cr.FLAGS, {a: table_flags(a) for a, (w, _) in cr.MEMBERS.items() if w == "s5p_nullexp"})
+
     def test_code_and_identities_are_f0s(self):
         t = (E / "arrays-a-run-20261211/f0-fetch-20261220T142728Z/s.out.txt").read_text()
         rows = [json.loads(x) for x in re.findall(r'"[\w.\-]+\.npz": (\{\s*"attempt".*?"writer": "\w+"\s*\})', t, re.S)]
