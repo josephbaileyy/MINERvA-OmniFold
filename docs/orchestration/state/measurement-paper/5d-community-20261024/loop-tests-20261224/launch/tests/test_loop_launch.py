@@ -477,7 +477,7 @@ class Launchers(unittest.TestCase):
             t, n = re.subn(rf"\n{k}=/\S+\n", f"\n{k}={self.d}/{v}\n", t)
             self.assertEqual(n, 1, k)
         t, n = re.subn(r"\nSTOPFILE=/\S+\n", f"\nSTOPFILE={self.d}/stop\n", t)
-        self.assertEqual(n, name == "connect_loop_rest.sh")
+        self.assertEqual(n, name != "connect_loop_first.sh")  # the first job was sent before the stop file came; every later launcher has it
         self.assertEqual(t.count("bad=$(safe_dir "), 2)  # it refuses /tmp, where this test lives
         (self.q / name).write_text(t.replace("bad=$(safe_dir ", "bad=$(true "))
         return self.q / name
