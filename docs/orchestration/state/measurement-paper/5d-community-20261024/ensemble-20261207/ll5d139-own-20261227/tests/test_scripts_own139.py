@@ -128,12 +128,13 @@ class Chain(Own):
         f.write_text(raw)
         n = len(self.calls())
         used = {"T_SA": "1|ll5d139_own_trial|COMPLETED|3700|1\n"}
-        self.assertIn("would pass 15", self.said(self.good(self.bash("login_own139.sh", "all", self.M, self.t_sha, pw.name, **used), 2)))
+        self.assertIn("would pass 18.5", self.said(self.good(self.bash("login_own139.sh", "all", self.M, self.t_sha, pw.name, **used), 2)))
         self.assertEqual(len(self.calls()), n)
         used = {"T_SA": "1|ll5d139_own_trial|COMPLETED|1500|1\n2|other|RUNNING|90000|9\n"}
         self.good(self.bash("login_own139.sh", "all", self.M, self.t_sha, pw.name, **used))
         a = self.calls()[-1]
-        self.assertEqual((a[a.index("-t") + 1], a[a.index("-J") + 1], "--array=0-3" in a), ("03:30:00", "ll5d139_own_all", True))
+        self.assertEqual((a[a.index("-t") + 1], a[a.index("-J") + 1], "--array=0-3" in a), ("04:30:00", "ll5d139_own_all", True))
+        self.assertIn("14500", a)                                                  # the last start: 1,570 s for the slowest run and 130 s before the first one
         crash = co.share(self.t, self.own, "all", 2)[5]
         self.assertIn("a job cov2d* is queued", self.said(self.good(self.job(0, T_SQ="cov2d_x\n"), 2)))
         self.assertFalse((pw / "own/all-0").exists())
@@ -170,7 +171,7 @@ class Refusals(Own):
                 self.refused(*args, why="usage")
         self.refused("all", *t[1:], "ll5d139-own-20270101T000000Z", why="STOP no ")
         for env, why in (({"T_SQ": "ll5d139_main\n"}, "is queued or running"), ({"T_SQ": "x\nmet_a\n"}, "is queued or running"), ({"T_SA": "1|cov2d_x|RUNNING|5|1\n"}, "cov2d job is unended"),
-                         ({"T_SA": "1|ll5d139_own_trial|TIMEOUT|52000|1\n"}, "would pass 15"), ({"T_SA": "1|ll5d139_own_trial|TIMEOUT||1\n"}, "would pass 15"),
+                         ({"T_SA": "1|ll5d139_own_trial|TIMEOUT|65000|1\n"}, "would pass 18.5"), ({"T_SA": "1|ll5d139_own_trial|TIMEOUT||1\n"}, "would pass 18.5"),
                          ({"T_INO": "9.17", "T_INOP": "91.7%"}, "pscratch quota"), ({"T_TIB": "18.40", "T_TIBP": "92.0%"}, "pscratch quota"),
                          ({"SBATCH_QOS": "x"}, "Slurm input variable"), ({"ENS_DRY_RUN": "1"}, "ENS_DRY_RUN")):
             with self.subTest(env=env):
