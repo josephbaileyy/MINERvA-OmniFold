@@ -205,6 +205,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: version 2's weight-only variations and starting shapes again, with those weights (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs":
         "180 unfoldings with the missed events' own weights (login route, two CPU jobs)",
+    # 2026-12-27, coverage-139: the coverage test's weight-only variations again, with those weights (the director, 26 December 2026); it also runs nd-unfolding/tests/test_own139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227":
+        "350 unfoldings of the coverage test with the missed events' own weights (login route, two CPU jobs)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",
@@ -220,6 +223,8 @@ EXTRA_PACKAGES = {
     # 2026-12-27, eav139: version 2 with the factor 1.67 on the measured available energy (plan bound by the director 2026-12-27)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/factor167-20261227":
         "The factor 1.67 on the measured available energy (login route, one CPU job)",
+    "docs/orchestration/state/iterations-20261224/energy-constants-launch":
+        "Science's energy-constants job (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
@@ -259,6 +264,7 @@ SLOW = {
     _E + "c2-dev-20261223/tests/test_c2dev.py": 130,
     _E + "ll5d-launch-20261209/test_verify_ll5d_class.py": 130,
     _E + "final-members-20261210/test_final_c.py": 120,
+    _E + "ll5d139-own-20261227/tests/test_scripts_own139.py": 190,
     _E + "ll5d139-launch-20261223/tests/test_scripts139.py": 100,
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,
