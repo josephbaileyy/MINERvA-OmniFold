@@ -63,7 +63,7 @@ fetched files and the output of `check_runs.py`. The files themselves follow onc
 |---|---|
 | `nd-unfolding/few_vars/fv_member.py` | one unfolding: starts version 2's own writer, checks, and stores the weights. It can also unfold in fewer variables; that needs a change to `s5c_unfold.py` which isn't on main yet, comes with #2973 and isn't used here |
 | `nd-unfolding/few_vars/fv_batch.py` | one node's share: copies, sums, the map, eight runs side by side, one table and one archive |
-| `nd-unfolding/few_vars/test_fv_five.py`, `test_fv_batch.py` | their tests: the first with the real unfolding on made-up events. A run with own weights equals, bit for bit, version 2's unchanged program on a bank whose weights were right from the start; without the change the limit on c stops it, and with a map shifted by one event too |
+| `nd-unfolding/few_vars/test_fv_five.py`, `test_fv_batch.py` | their tests: the first with the real unfolding on made-up events. A run with own weights equals, bit for bit, version 2's unchanged program on a bank whose weights were right from the start; without the change the limit on c stops it, and with a map shifted by one event too. Four rows of the real list (a flux, a model and a detector variation, and a starting shape) run to their end with the real options and made-up files |
 | `runs.tsv`, `mk_runs.py` | the 180 runs: version 2's own arguments and input sums, from its records |
 | `known.tsv`, `known_answers.py` | the 13 known cross sections as sha256, from version 2's copies at home |
 | `job.sh` | the array job, one part per node |
@@ -76,5 +76,5 @@ fetched files and the output of `check_runs.py`. The files themselves follow onc
 **Commands:** `trial/connect_fv5d_trial.sh <its sha256> <window token> submit`, later `… fetch fv5d-trial-<UTC>`; then the same with `all`. With `--check-only` they stop before they connect. Then
 `unpack.py <s.out> <new folder> <parts>` and `check_runs.py --step trial|all --files <folder> --copies /home/agent/ibu-chi-data/copyhome --match <the match's report.json> --out members.tsv`.
 
-**Tests:** `python3 -B test_launch.py` (with `FV_REAL=1` and lightgbm it also runs the programs' tests from the listed files alone), `python3 -I -B test_check.py`,
-`python3 -I -B nd-unfolding/few_vars/test_fv_batch.py` and `…/test_fv_five.py` (needs lightgbm).
+**Tests:** `python3 -B test_launch.py` (it also checks that no program of ours is missing from the job's list of files; with `FV_REAL=1`, lightgbm and ROOT it runs the programs' tests from the listed files alone, as the login step does), `python3 -I -B test_check.py`,
+`python3 -I -B nd-unfolding/few_vars/test_fv_batch.py` and `…/test_fv_five.py` (needs lightgbm and ROOT).

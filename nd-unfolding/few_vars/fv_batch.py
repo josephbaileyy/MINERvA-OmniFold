@@ -75,10 +75,14 @@ def select(path, what):
 def copy_checked(src, dst, want):
     """Copies without moving the source's access time (O_NOATIME fails instead of reading normally) and compares the sha256."""
     h, fd = hashlib.sha256(), os.open(src, os.O_RDONLY | os.O_NOATIME)
-    with os.fdopen(fd, "rb") as s, open(dst, "xb") as d:
-        while block := s.read(1 << 24):
-            h.update(block)
-            d.write(block)
+    try:
+        with os.fdopen(fd, "rb") as s, open(dst, "xb") as d:
+            while block := s.read(1 << 24):
+                h.update(block)
+                d.write(block)
+    except OSError:                                                # a cut-off copy must not be there for the next run
+        Path(dst).unlink(missing_ok=True)
+        raise
     if h.hexdigest() != want:
         dst.unlink()
         raise Bad(f"{src} has sha256 {h.hexdigest()}")

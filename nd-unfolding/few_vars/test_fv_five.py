@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of fv_member.py with all five variables, and of the weight swap in fv_batch.py, on made-up events with version 2's own unfolding programs
-(needs lightgbm; no real input, no NERSC).
+(needs lightgbm and ROOT; no real input, no NERSC).
 
     python3 -I -B test_fv_five.py
 
@@ -34,6 +34,7 @@ common = FV.common
 N, N_DATA, N_BKG, N_NONE = 6000, 3000, 400, 60
 EDGES = [np.asarray(common.OUR_PT), np.array([1.5, 3.0, 5.0, 60.0]), np.array([0.0, 0.4, 3.0]), np.array([0.0, 0.8, 5.0]), np.array([0.0, 1.8, 5.0])]
 FIVE = "pt,pz,eavail,q3,W"
+REAL = HERE.parents[1] / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/runs.tsv"
 SHAPE = tuple(len(e) - 1 for e in EDGES)
 
 
@@ -219,6 +220,55 @@ class Five(unittest.TestCase):
             shared += [["--ratio", *self.pin(ratio)]]
             argv = ["--rung", "L-5D-PV", "--arm", "e", "--features", "all", "--estimator-seed", "42", "--threads", "1", "--iters", "2"]
         return [run, "weight" if swap else run, str(first), writer, FIVE, *map(json.dumps, (swap, limit, known or {"weights": False, "xsec": None}, shared, own, self.pin(released or self.released), argv))]
+
+    def real_row(self, run, own, flux):
+        """A row of the real list with made-up files in place of the real ones. Its options stay, except for the number of threads."""
+        c = self.real[run]
+        kind = {"--npz": self.f, "--bkg": self.b, "--bank": self.bank / "cv.npz", "--flux-universe-file": flux, "--ratio": self.d / "one.json"}
+        c[7] = json.dumps({"weights": False, "xsec": None})
+        c[8] = json.dumps([[n, *self.pin(kind[n])] for n, _, _ in json.loads(c[8])])
+        c[9] = json.dumps([[n, *self.pin(own[n.removesuffix(".npy").removeprefix(run.removeprefix("S1_") + "_")])] for n, _, _ in json.loads(c[9])])
+        c[10] = json.dumps(self.pin(self.released))
+        argv = json.loads(c[11])
+        argv[argv.index("--threads") + 1] = "1"
+        return [*c[:2], "1", *c[3:11], json.dumps(argv)]
+
+    def test_every_kind_of_run_from_the_real_list(self):
+        """A flux, a model and a detector variation and a starting shape, each to its end, with the real list's options. The login step runs this in the job's own
+        clone, so a program file that is missing there stops the submit."""
+        import ROOT
+        ROOT.gROOT.SetBatch(True)
+        self.real = {x.split("\t")[0]: x.split("\t") for x in REAL.read_text().splitlines()[1:]}
+        cv = np.linspace(5e-8, 7e-8, len(EDGES[0]) - 1)
+        mine = cv * np.linspace(0.9, 1.2, cv.size)
+        flux = self.d / "flux.root"
+        f = ROOT.TFile.Open(str(flux), "RECREATE")
+        one, many = ROOT.TH1D("hFluxCV", "", cv.size, 0, cv.size), ROOT.TH2D("hFluxUniv", "", cv.size, 0, cv.size, 100, 0, 100)
+        for b in range(cv.size):
+            one.SetBinContent(b + 1, cv[b])
+            for u in range(100):
+                many.SetBinContent(b + 1, u + 1, mine[b] if u == 3 else cv[b])
+        one.Write()
+        many.Write()
+        f.Close()
+        (self.d / "one.json").write_text(json.dumps({"schema": "pvl-ratio/1", "axes": ["pt", "pz", "eavail", "q3", "W"], "r": np.ones(SHAPE).ravel().tolist()}))
+        own = {k: self.bank / f"Band_0_{k}.npy" for k in ("wt", "wr", "tdw", "bkgw")}
+        plain = {**own, "wt": self.d / "wt.npy", "denom_nd": self.d / "denom.npy"}
+        np.save(plain["wt"], self.w.astype(np.float32))
+        np.save(plain["denom_nd"], np.histogramdd(self.gen, bins=EDGES, weights=self.w)[0])
+        runs = {"S1_Flux_3": ("own-weights", own), "S1_MaRES_0": ("own-weights", own), "S1_GEANT_Neutron_0": ("detector", plain), "ms139_nuwro": ("starting-shape", {})}
+        rc, got = self.batch([self.real_row(r, files, flux) for r, (_, files) in runs.items()], self.map)
+        self.assertEqual((rc, {r: (x["class"], x["state"]) for r, x in got.items()}), (0, {r: (c, "PASS") for r, (c, _) in runs.items()}))
+        with tarfile.open(self.d / "out/part-0.tar") as t:
+            names = t.getnames()
+        x, z = {}, {}
+        for r in runs:
+            name, = [n for n in names if n.startswith(f"{r}/product/") and n.endswith(".npz")]
+            with np.load(io.BytesIO(self.in_tar(name))) as p, np.load(io.BytesIO(self.in_tar(f"{r}/record.added.npz"))) as q:
+                x[r], z[r] = p["xsec_flat"].reshape(SHAPE), (str(q["run"]), int(q["flux_universe"]), q["flux"].tolist())
+        self.assertEqual(z, {r: (r, 3 if r == "S1_Flux_3" else -1, (mine if r == "S1_Flux_3" else cv).tolist()) for r in runs})
+        # the flux and the model variation have the same made-up weights, so they differ by the flux alone
+        np.testing.assert_allclose(x["S1_Flux_3"] * (mine / cv)[:, None, None, None, None], x["S1_MaRES_0"], rtol=1e-12, atol=0)
 
     def batch(self, rows, the_map=None, map_sha=None, select="first"):
         (self.d / "runs.tsv").write_text("\n".join("\t".join(r) for r in [FB.COLUMNS, *rows]) + "\n")

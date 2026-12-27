@@ -6,7 +6,7 @@
 # then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=e0ef8258e550fea34e90bdd59cad1edc6199afe9 # the commit with these programs
+C=0000000000000000000000000000000000000000 # NOT PINNED YET: the commit with these programs
 SHM=/dev/shm
 J=fv5d_trial; ACC=m5425; TL=00:45:00; NODE_H=0.75
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -15,6 +15,7 @@ MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on sc
 FENCE="cov2d small139 purity139 met_ missmap fv5d_"
 FILES="setup_salloc_env.sh
 2d-unfolding/unfold_2d_omnifold_unbinned.py
+nd-unfolding/flux_universe.py
 nd-unfolding/omnifold_nn_core.py
 nd-unfolding/s1_assemble.py
 nd-unfolding/s5c_pseudo.py
@@ -113,7 +114,7 @@ echo "inputs: $n files, $sum bytes"
 TT=$(mktemp -d "$SHM/fv5d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in few_vars/test_fv_five.py:8 few_vars/test_fv_batch.py:9; do
+  for t in few_vars/test_fv_five.py:9 few_vars/test_fv_batch.py:9; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1

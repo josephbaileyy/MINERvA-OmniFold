@@ -145,6 +145,9 @@ class Batch(unittest.TestCase):
         rc, got = self.go("rest", lanes=1)
         self.assertEqual((rc, got["s2"][1], got["w2"][1]), (1, "PASS", "PASS"))
         self.assertRegex(got["s3"][1], r"^input: .*s3\.npz has sha256 ")
+        with self.assertRaises(OSError):                                          # a read that breaks off leaves no cut-off copy
+            FB.copy_checked(self.d / "in", self.d / "cut", "0" * 64)
+        self.assertFalse((self.d / "cut").exists())
 
     def test_no_time_left(self):
         rc, got = self.go("replicas:2-6", last=-1)

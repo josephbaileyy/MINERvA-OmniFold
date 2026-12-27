@@ -6,6 +6,7 @@
 The login script runs for real on a made-up scratch with stand-in Slurm commands, against a made-up repository that holds the listed files. Then the job
 script runs from that clone, with a stand-in for fv_batch.py, whose own tests are in nd-unfolding/few_vars. Then the fetch and the unpacking.
 FV_REAL=1 also runs those programs' tests from the clone's listed files alone, as the login step does (needs lightgbm)."""
+import ast
 import hashlib
 import json
 import os
@@ -37,7 +38,7 @@ STANDINS = {
     "scontrol": 'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${RELRC:-0}"; fi; [ -z "${SIG:-}" ] || kill -TERM "$(cat "$T/pid")"; '
                 'echo "JobId=777 ArrayJobId=777 ArrayTaskId=${ARR:-$AR} JobName=$JN Account=m5425 TimeLimit=${TLIM:-$TL0} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "python3": '''case "$*" in
-  *test_fv_five.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-8} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *test_fv_five.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-9} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *test_fv_batch.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; echo "Ran ${NTEST2:-9} tests in 1s"; echo OK ;;
   *"import sys, numpy, lightgbm, ROOT"*) echo "${VERS:-''' + VERS + '''}" ;;
   *"fv_batch.py --runs "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
@@ -233,7 +234,7 @@ class Launch(unittest.TestCase):
     def test_the_clone_the_inputs_and_the_tests(self):
         self.inputs()
         self.stops("the tests did not pass", TRC="1")
-        self.stops("the tests did not pass", NTEST="7")
+        self.stops("the tests did not pass", NTEST="8")
         self.stops("the tests did not pass", NTEST2="8")
         self.stops("the tests did not pass", TOUT="OK (skipped=1)")
         self.stops("after the tests: the clone is not clean", LITTER="1")
@@ -253,6 +254,21 @@ class Launch(unittest.TestCase):
             self.stops("job 777 is not a held array", cancelled="scancel 777", **x)
         self.stops("release 777", cancelled="scancel 777", RELRC="1")
         self.stops("signal", cancelled="scancel 777", SIG="1")
+
+    def test_no_program_of_ours_is_missing_from_the_list(self):
+        """Every import of one of our programs, also inside a function, names a listed file. The one exception stands in s5e_trace.py's own main, which no run calls."""
+        listed = {f for f in re.search(r'\nFILES="([^"]*)"\n', self.text["trial"])[1].split() if f.endswith(".py")}
+        names, at = {Path(x).stem for x in listed}, "HEAD" if MK.COMMIT == "0" * 40 else MK.COMMIT
+        ours = {Path(x).stem for d in {str(Path(f).parent) for f in listed}
+                for x in subprocess.run([GIT, "-C", REPO, "ls-tree", "--name-only", at, d + "/"], capture_output=True, text=True, check=True).stdout.splitlines() if x.endswith(".py")}
+        self.assertGreater(len(ours), 100)
+        gone = set()
+        for f in listed:
+            for node in ast.walk(ast.parse((self.repo / f).read_text())):
+                for n in [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []:
+                    if n.split(".")[0] in ours - names:
+                        gone.add((Path(f).name, n))
+        self.assertEqual(gone, {("s5e_trace.py", "s5c_coverage")})
 
     def test_the_generated_files(self):
         for args in (["mk_runs.py", "--check"], ["mk_steps.py", "--repo", REPO, "--check"]):
