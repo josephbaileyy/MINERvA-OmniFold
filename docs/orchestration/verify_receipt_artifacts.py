@@ -320,6 +320,39 @@ V2_MEMBER_RECORDS = (
     ("s1/readout/s1_assembly.json",
      "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"),
 )
+#: 2026-12-27, V2-EXEMPT-1223 again for the run with the new covariance (ens-build; the director's OK): the same 14 records and the same
+#: 312 names in a second folder, each pinned at its new bytes. Where the files are: v2-5d-own-weights-20261227/untracked-inputs.tsv.
+V2_OWN = "docs/orchestration/state/v2-5d-own-weights-20261227/"
+V2_OWN_SHA = {
+    "fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json":
+        "1b4bfe86b5a5dc8525fa25689dd55f963562dc29e052c230e1c678c01a983806",
+    "fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json":
+        "adb36a6e475c660bdaa24e85e7a0ad51f5a3977aacdeea114c71b6738e7a189e",
+    "fd/readout/fd_g_followup_readout.json":
+        "32e06072bbeb312b9c8cba7bfc4cc157e06550757db26a7122749f86ba0d2d50",
+    "fd/with-cpl/readout/fd_g_followup_readout.json":
+        "aa82f6ada28c19fde43e6a06e90f27564ae976ccc32b6536e94a48475bb9e940",
+    "fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json":
+        "41e8bc5bf0a9dadd346b2771db18c939f232e09a354aec8e1e16896fd82a8baa",
+    "fd/with-vf/readout/vf-with-E/fd_g_followup_readout.json":
+        "ae0d55eea41a4f013f9dd84fb4d8c3bdefab99009e5e020a423f8edc67c88964",
+    "fd/with-cpl/block/cpl_block.json":
+        "e5fa7d838bc6c7c836e18d65945dc085a7ddb54cbbbc99c2d2581ca415084c9e",
+    "fd/with-cpl/data-product/fd_data_product_cpl.json":
+        "50308175bd79ca050298f9146a85a1fd2a44108b1e684ae3eee8a853e2b80ccc",
+    "fd/with-cpl/deposit-candidate/deposit.json":
+        "e6a2a591b80ddcc0998528d3e79e7b3d33878e54a1f297cdd9ed4c09cca49fb0",
+    "fd/with-cpl/table/fd_cpl_table.json":
+        "dd6fc79116f7d6b090928043a5fd2e8b2a1dd6ecc1b58ac8f6dadefc2aa1323c",
+    "fd/with-vf/data-product/fd_data_product_vf.json":
+        "a72401959aec3d5e81586671235e4acb650c6cc29ab48d624895a2cadd4b690e",
+    "fd/with-vf/deposit-candidate/deposit.json":
+        "1584a6002db31c65fcc5a8cd2ff141ed3f26592d3cb1b18ba39900e07e62caf1",
+    "run-inputs/5a.json":
+        "18f3f235d405dfaf399521e6c9b264cceb17f9e8e610026d74fe665f91453332",
+    "s1/readout/s1_assembly.json":
+        "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+}
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -394,6 +427,11 @@ EXEMPT_BARE = frozenset({
     for records, tokens in ((V2_REPLICA_RECORDS, V2_REPLICA_TOKENS), (V2_PLAYLIST_RECORDS, ("playlist_term.npz",)),
                             (V2_MEMBER_RECORDS, V2_MEMBER_TOKENS))
     for rel, digest in records for tok in tokens
+} | {
+    (V2_OWN + rel, V2_OWN_SHA[rel], tok)
+    for records, tokens in ((V2_REPLICA_RECORDS, V2_REPLICA_TOKENS), (V2_PLAYLIST_RECORDS, ("playlist_term.npz",)),
+                            (V2_MEMBER_RECORDS, V2_MEMBER_TOKENS))
+    for rel, _ in records for tok in tokens
 })
 
 
