@@ -11,7 +11,7 @@ files, into the project space. After reading back, they are also the permanent c
 |---|---|
 | Columns | the central unfolding; 2,000 statistical replicas; 10 with shifted kinematics; 8 for the detector response; 3 run periods and their 3 simulated truths: `list.tsv` |
 | Not in this job | the 179 other unfoldings (flux, interaction, detector, starting shapes): their files come from `../missed-weights-20261226/runs` |
-| Read | weights and results on scratch, about 268 GB; each file is compared with its sha256 and keeps its access time |
+| Read | weights, results and event tables on scratch, about 295 GB; each file is compared with its sha256 and keeps its access time |
 | Written | `/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227`, a new folder, about 210 GB in fewer than 120 files |
 | On scratch | one folder `wpack-<UTC>`, under 40 files and 20 MiB |
 | Job | `weights_pack`, account m5425, two CPU nodes, limit 1 hour: at most 2 node-hours |
@@ -55,7 +55,7 @@ or if less than 5,350 GB or 750,100 files are free in the project space.
 | `job.sh`, `submit.tmpl.sh`, `fetch_remote.sh` | the job, the login step, the read-only fetch |
 | `submit_remote.sh`, `connect_wpack.sh` | written by `mk_launch.py`: the login step with the package's files in it, and the launcher that ran for `../inputs-copy-20261227` with the changes listed there |
 | `made_up.py`, `test_pack.py`, `test_newbins.py`, `test_launch.py` | tests on made-up events; `test_pack.py` runs again on the login node before the job is submitted |
-| `faults.py` | plants one fault at a time (26 in `newbins.py`, 16 in the packing, 20 in the launch); the tests have to notice each |
+| `faults.py` | plants one fault at a time (31 in `newbins.py`, 16 in the packing, 20 in the launch); the tests have to notice each |
 
 **Tests:** `python3 -B test_launch.py`, `test_pack.py`, `test_newbins.py`; they need numpy and h5py. With `WP_WHEEL=<the wheel>` and Python 3.11.14 with numpy 1.26.4, `test_launch.py` uses the real wheel.
 

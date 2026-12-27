@@ -14,7 +14,8 @@ Needs numpy and h5py. PACKAGE is the folder with events.h5, factors.h5, constant
 files for the statistical replicas missing, the program uses those that are there and says how many.
 
 RESULT.npz: f (integrated over each bin, cm^2 per nucleon), V_total, V_without_scaling, one matrix V_<term> per term, labels (one
-per bin; what each means is in the README), quantity, X (every unfolding's values) with names, share_undefined (the part of f from
+per bin; what each means is in the README), quantity, X (every unfolding's values, in muon bins with the events without a true
+q3 or W only for flux and interaction) with names, share_undefined (the part of f from
 events without a true q3 or W) and share_outside_cells. A bin without an uncertainty has nan in its rows and columns.
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ import numpy as np
 AXES = ("pt", "pz", "eavail", "q3", "W")
 MUON_AXES = {"pt", "pz"}
 UNDEFINED = -9999
+OWN_TERMS = ("flux", "interaction")      # with own weights for the events without a true q3 or W, if constants.json has their factors
 WARN_SHARE = 0.05
 OUTSIDE_MAX = 0.01      # more of a bin's cross section outside the sixteen cells than this: no scaling
 AS_OURS = "scaling as in our result"
@@ -72,11 +74,14 @@ def bins_from_edges(ev, edges: dict, limits: dict) -> tuple[np.ndarray, int]:
 
 
 def column_sums(job) -> list[tuple[str, np.ndarray]]:
-    """For each unfolding of one file: its value in every bin, from the events of the fine grid."""
-    path, package, number_file, n = job
+    """For each unfolding of one file: its value in every bin. It comes from the events of the fine grid; for the unfoldings named in
+    `own`, the events without a true q3 or W are added, with that unfolding's own weights and factor per pt row."""
+    path, package, number_file, n, own, pt_edges = job
     number = np.load(number_file, mmap_mode="r")
     with h5py.File(package / "events.h5") as ev:
         cell = ev["cell"][:]
+        off = np.flatnonzero((number >= 0) & (cell < 0))
+        row_off = bin_of(ev["pt"][:][off], pt_edges)
     use = (number >= 0) & (cell >= 0)
     b, c = np.asarray(number[use]), cell[use]
     out = []
@@ -89,12 +94,17 @@ def column_sums(job) -> list[tuple[str, np.ndarray]]:
             w = f[name][:]
             if w.shape != cell.shape:
                 stop(f"{path.name}: {name} has {w.size} rows; the event table has {cell.size}")
-            w = w[use].astype(np.float64)
+            w_off, w = w[off].astype(np.float64), w[use].astype(np.float64)
             if not np.all(np.isfinite(w)):
                 stop(f"{path.name}: {name} has no value for an event of the fine grid")
             phi = np.zeros(n_fine)
             phi[cells] = fa["phi"][row[name]]
-            out.append((name, np.bincount(b, weights=w * phi[c], minlength=n)))
+            x = np.bincount(b, weights=w * phi[c], minlength=n)
+            if name in own:
+                if not np.all(np.isfinite(w_off)):
+                    stop(f"{path.name}: {name} has no own weight for an event without a true q3 or W")
+                x += np.bincount(number[off], weights=w_off * np.array(own[name])[row_off], minlength=n)
+            out.append((name, x))
     return out
 
 
@@ -168,6 +178,10 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
     need |= {m for t in ("flux", "interaction", "detector", "shifted_kinematics", "response") for names in g[t].values() for m in names}
     if need - set(held):
         stop(f"{len(need - set(held))} unfoldings are missing, e.g. {sorted(need - set(held))[0]}")
+    # in muon bins these unfoldings have their own part from the events without a true q3 or W; all others get the bin's factor below
+    own = k.get("own_factor_by_pt", {}) if muon_only else {}
+    if own and set(own) != {m for t in OWN_TERMS for names in g[t].values() for m in names}:
+        stop("constants.json has own factors for other unfoldings than those of flux and interaction")
     n_rep = sum(m in held for m in g["statistics"])
     print(f"{len(held)} unfoldings, {n_rep} of {len(g['statistics'])} statistical replicas", flush=True)
     if n_rep <= n:
@@ -177,7 +191,7 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
     x: dict[str, np.ndarray] = {}
     try:
         with ProcessPoolExecutor(processes) as pool:
-            for part in pool.map(column_sums, [(p, package, tmp, n) for p in files]):
+            for part in pool.map(column_sums, [(p, package, tmp, n, own, k["pt_edges_fine"]) for p in files]):
                 x.update(part)
     finally:
         tmp.unlink()
@@ -189,7 +203,7 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
         phi = np.zeros(int(fa.attrs["fine_cells"]))
         phi[fa["cells"][:]] = fa["phi"][list(fa["names"].asstr()[:]).index("central")]
         value = np.where(cell >= 0, w * phi[cell], 0.0)
-        # the events without a true q3 or W: in the central value of muon bins, never in the spread
+        # the events without a true q3 or W: in the central value of muon bins; in the spread only of the unfoldings in `own`
         off = cell < 0
         plain = w * np.array(k["factor_by_pt"])[bin_of(ev["pt"][:], k["pt_edges_fine"])]     # as our muon bins: the same factor for all
         extra_value = plain[off]
@@ -203,9 +217,10 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
         f = every
         s = np.divide(f, g_b, out=np.full(n, np.nan), where=g_b > 0)
         share = np.divide(extra, f, out=np.zeros(n), where=f > 0)
-        V = {t: m * np.outer(s, s) for t, m in V.items()}
+        V = {t: m if own and t in OWN_TERMS else m * np.outer(s, s) for t, m in V.items()}
         for i in np.flatnonzero(share > WARN_SHARE):
-            print(f"WARNING: bin {i}: {100 * share[i]:.1f} % comes from events without a true q3 or W; their relative uncertainty is taken from the bin's other events")
+            print(f"WARNING: bin {i}: {100 * share[i]:.1f} % comes from events without a true q3 or W; their relative uncertainty is taken from the bin's other events"
+                  + (", except for flux and interaction" if own else ""))
     else:
         f, share = g_b, np.zeros(n)
         left = extra_value.sum() / (value.sum() + extra_value.sum())

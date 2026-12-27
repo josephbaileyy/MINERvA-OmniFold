@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 REPO = os.environ.get("WP_REPO") or str(HERE.parents[6])
 NB = [
     ("the 2,801 events left out", "        f = every\n", "        f = every - extra\n"),
-    ("the 2,801 events put in, uncertainty not scaled", "V = {t: m * np.outer(s, s) for t, m in V.items()}", "V = dict(V)"),
+    ("the 2,801 events put in, uncertainty not scaled", "V = {t: m if own and t in OWN_TERMS else m * np.outer(s, s) for t, m in V.items()}", "V = dict(V)"),
     ("muon bins summed with the fine cells' factors", "        f = every\n", "        f = g_b + extra\n"),
     ("flux mean without its weights", 'k["flux_weights"] if term == "flux" else None', "None"),
     ("a period not divided by its own truth", 'x[f"truth_{p}"], out=', 'x["truth_PA"], out='),
@@ -22,6 +22,11 @@ NB = [
     ("muon-only step left out", "    if muon_only:", "    if False:"),
     ("muon-only step in bins that use eavail", "muon = set(edges) <= MUON_AXES", 'muon = set(edges) <= MUON_AXES | {"eavail"}'),
     ("muon-only step in all bins", "muon = set(edges) <= MUON_AXES", "muon = True"),
+    ("own weights without q3 or W left out", "            if name in own:\n", "            if False:\n"),
+    ("own weights with the central factor", "np.array(own[name])[row_off]", 'np.array(own["MaRES_0"])[row_off]'),
+    ("own weights and the bin's factor too", "m if own and t in OWN_TERMS else m * np.outer(s, s)", "m * np.outer(s, s)"),
+    ("own weights added for all unfoldings that have none", "if own and t in OWN_TERMS else", "if t in OWN_TERMS else"),
+    ("own factors for some unfoldings accepted", "    if own and set(own) != {", "    if False and set(own) != {"),
     ("bin numbers for events without q3 or W accepted", "not muon_only and inside:", "False:"),
     ("no limit on the share outside the cells", "outside > OUTSIDE_MAX", "outside > 2"),
     ("untested quantity not named", 'else f"; {UNTESTED}"', 'else ""'),
@@ -103,7 +108,7 @@ def one(job):
     program, test, (what, old, new) = job
     with tempfile.TemporaryDirectory() as t:
         if old is None:
-            r = subprocess.run([sys.executable, str(HERE / test)], cwd=t, capture_output=True, text=True, env={**os.environ, "TMPDIR": t}, timeout=300)
+            r = subprocess.run([sys.executable, "-B", str(HERE / test)], cwd=t, capture_output=True, text=True, env={**os.environ, "TMPDIR": t}, timeout=300)
             return what, "passes" if r.returncode == 0 and r.stderr.rstrip().endswith("OK") else "BROKEN"
         for name in ("newbins.py", "made_up.py", "pack_weights.py", test):
             shutil.copy(HERE / name, t)

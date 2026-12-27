@@ -39,6 +39,9 @@ def second_way(folder: Path, edges: dict | None):
     x = {m: hist(w[m][on] * phi[i][where], on) for i, m in enumerate(names)}
     row = np.digitize(ev["pt"][~on].astype(float), k["pt_edges_fine"]) - 1
     muon = bool(edges) and set(edges) <= {"pt", "pz"}
+    if muon:
+        for m, factor in k.get("own_factor_by_pt", {}).items():
+            x[m] = x[m] + hist(w[m][~on] * np.array(factor)[row], ~on)
     extra = hist(w["central"][~on] * np.array(k["factor_by_pt"])[row], ~on) if muon else 0
     row = np.digitize(ev["pt"][on].astype(float), k["pt_edges_fine"]) - 1
     f = hist(w["central"][on] * np.array(k["factor_by_pt"])[row], on) + extra if muon else x["central"]
@@ -105,24 +108,29 @@ class Test(unittest.TestCase):
         e = k["period_exposure"]; r = {q: x["period_" + q] / x["truth_" + q] for q in e}
         m = sum(e[q] * r[q] for q in e); n2 = sum(v * v for v in e.values())
         want["run_periods"] = n2 / (1 - n2) * sum(e[q] * np.outer(c * (r[q] - m) / m, c * (r[q] - m) / m) for q in e)
+        if edges and set(edges) <= {"pt", "pz"}:           # flux and interaction hold these events themselves; the others get the bin's factor
+            own = ("flux", "interaction") if "own_factor_by_pt" in k else ()
+            want = {t: C if t in own else C * np.outer(s, s) for t, C in want.items()}
+        else:
+            np.testing.assert_allclose(s, 1, rtol=1e-12)
         total = sum(want.values())
         W = np.zeros((c.size, 16)); reg = np.array(k["region_of_fine_cell"])[ev["cell"][on]]
         for R in range(16):
             u = np.where(reg == R, value, 0.0)
             W[:, R] = (np.eye(16)[R] * u.sum() if edges is None else np.histogramdd(np.array([ev[a][on].astype(float) for a in edges]).T, bins=list(edges.values()), weights=u)[0].ravel()) / u.sum()
-        want["scaling"] = W @ np.array(k["scaling_16"]) @ W.T
+        want["scaling"] = W @ np.array(k["scaling_16"]) @ W.T * np.outer(s, s)
         out = 1 - hist_in(value, reg, ev, on, edges) / c
         np.testing.assert_allclose(z["share_outside_cells"], out, atol=1e-12)
         sig = np.sqrt(np.diag(total + want["scaling"]))
         no = out > .01
         want.update(total=total + want["scaling"], without_scaling=total)
         for t, C in want.items():
-            got, C = z["V_" + t], C * np.outer(s, s)
+            got = z["V_" + t]
             if t in ("scaling", "total"):
                 self.assertTrue(np.isnan(got[no]).all() and np.isnan(got[:, no]).all(), t)
-                got, C, q = got[~no][:, ~no], C[~no][:, ~no], (sig * s)[~no]
+                got, C, q = got[~no][:, ~no], C[~no][:, ~no], sig[~no]
             else:
-                q = sig * s
+                q = sig
             self.assertTrue(np.isfinite(got).all(), t)
             self.assertLess((np.abs(got - C) / np.outer(q, q)).max(), 1e-9, t)
         for i in range(c.size):
@@ -143,6 +151,37 @@ class Test(unittest.TestCase):
         with h5py.File(self.p / "events.h5") as f:
             ev = {a: f[a][:] for a in (*newbins.AXES, "cell")}
         return ev, np.where(ev["cell"] >= 0, np.array(k["region_of_fine_cell"])[ev["cell"]], -1), k
+
+    def other_constants(self, change):
+        """The package with changed constants, for one test."""
+        p = self.p / "constants.json"
+        old = p.read_text()
+        self.addCleanup(p.write_text, old)
+        k = json.loads(old)
+        change(k)
+        p.write_text(json.dumps(k))
+
+    def test_own_weights_without_q3_or_W(self):
+        """With own factors flux and interaction change in muon bins and nothing else does; without them every term gets the bin's factor."""
+        new, said = self.go(MUON, "own")
+        self.assertIn("except for flux and interaction", said)
+        had = self.go(HAD, "had")[0]["V_total"]
+        self.other_constants(lambda k: k.pop("own_factor_by_pt"))
+        old, said, share = self.compare(MUON, "none")
+        self.assertNotIn("except for", said)
+        self.assertGreater(share.max(), .05)
+        for t in ("flux", "interaction", "statistics", "detector", "shifted_kinematics", "response", "normalization", "starting_shape", "run_periods", "scaling"):
+            differ = np.nanmax(np.abs(new[f"V_{t}"] - old[f"V_{t}"])) / np.nanmax(np.abs(old[f"V_{t}"]))    # nan: no scaling there
+            self.assertTrue(differ > 1e-3 if t in ("flux", "interaction") else differ == 0, (t, differ))
+        np.testing.assert_array_equal(new["f"], old["f"])
+        np.testing.assert_array_equal(self.go(HAD, "had")[0]["V_total"], had)
+
+    def test_own_factors_for_other_unfoldings_are_refused(self):
+        self.other_constants(lambda k: k["own_factor_by_pt"].pop("Flux_3"))
+        with self.assertRaises(SystemExit) as e:
+            self.go(MUON, "x")
+        self.assertIn("own factors for other unfoldings", str(e.exception))
+        self.go(HAD, "y")                                     # bins with E_avail don't use them
 
     def test_published_muon_bins(self):
         z, said, share = self.compare(MUON, "muon")

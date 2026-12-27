@@ -39,7 +39,7 @@ def make(folder: Path, seed: int = 1, n: int = 40000) -> None:
         for a in AX:
             f[a] = x[a]
         f["w_prior"], f["cell"] = prior, cell.astype(np.int32)
-    names, columns = [], {}
+    names, columns, own = [], {}, {}
     def add(name, w, scale=1.0):
         w = w.astype(np.float32)
         s = np.bincount(cell[cell >= 0], weights=w[cell >= 0].astype(float), minlength=size)
@@ -59,7 +59,9 @@ def make(folder: Path, seed: int = 1, n: int = 40000) -> None:
         for band in GROUPS[g].values():
             for m in band:
                 a, c = r.normal(0, .05, 2)
-                add(m, base * np.exp(a * np.clip(x["q3"], 0, 3) + c * x["pt"]), 1 + r.normal(0, .02))
+                scale = 1 + r.normal(0, .02)
+                add(m, base * np.exp(a * np.clip(x["q3"], 0, 3) + c * x["pt"]), scale)
+                own[m] = per_event * scale                              # what one weight counts without a true q3 or W
     add("tune_v1", base)
     for m in GROUPS["starting_shape"]:
         add(m, base * np.exp(r.normal(0, .1) * np.clip(x["W"], 0, 3)))
@@ -83,6 +85,7 @@ def make(folder: Path, seed: int = 1, n: int = 40000) -> None:
     A = r.normal(size=(16, 16)) * 1e-41
     (folder / "constants.json").write_text(json.dumps({"groups": GROUPS, "flux_weights": r.uniform(.2, 1, 6).tolist(), "normalization": .014,
                "period_exposure": {"PA": .5, "PB": .3, "PC": .2}, "region_of_fine_cell": region.tolist(),
+               "own_factor_by_pt": {m: own[m].tolist() for g in ("flux", "interaction") for band in GROUPS[g].values() for m in band},
                "scaling_16": (A @ A.T * 1e-2).tolist(), "factor_by_pt": per_event.tolist(), "pt_edges_fine": EDGES["pt"],
                "limits": {a: [EDGES[a][0], EDGES[a][-1]] for a in AX}}))
 
