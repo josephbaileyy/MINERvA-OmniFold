@@ -3,7 +3,7 @@
 
     python3 -I -B test_fv_member.py
 
-They need an s5c_unfold.py with the setting for the variables, and are skipped without it. The login step asks for "OK" with nothing skipped."""
+They need lightgbm, and are skipped without it. The login step asks for "OK" with nothing skipped."""
 import contextlib
 import hashlib
 import io
@@ -27,7 +27,7 @@ try:
     import s5c_unfold
     import s5p_numerics
     import s5p_universe
-    READY = hasattr(s5c_unfold, "select_variables")
+    READY = True
 except ImportError:
     READY = False
 common = FV.common
@@ -45,7 +45,7 @@ def events(rng, n):
                             0.9 + rng.exponential(0.8, n)]).astype(np.float32)
 
 
-@unittest.skipUnless(READY, "no lightgbm, or s5c_unfold.py has no select_variables")
+@unittest.skipUnless(READY, "no lightgbm")
 class Member(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

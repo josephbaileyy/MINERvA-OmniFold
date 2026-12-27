@@ -8,7 +8,7 @@
 
 ``run`` starts the writer that made version 2's member of the same kind (``s5p_numerics``,
 ``s5p_universe``, or ``pvl_unfold`` for the other generators) with its own arguments. One thing is
-put in: right before ``s5n_pseudo.build_data``, ``s5c_unfold.select_variables`` keeps only the chosen variables. A variation's weights and a replica's
+put in: right before ``s5n_pseudo.build_data``, ``one_program/chosen_variables.select_variables`` keeps only the chosen variables. A variation's weights and a replica's
 shift of the coordinates are in place by then; the replica is drawn afterwards. With all five variables nothing changes.
 
 The weight per event is the driver's histogram weight, push weight times truth weight, as float32, over the truth-passing rows of the input file: the same
@@ -102,7 +102,8 @@ def unfold_once(writer, variables, argv):
     own = main if writer == "pvl_unfold" else driver           # pvl_unfold has an unfold of its own, and its own name for the extraction
     need(main.onc is onc if own is main else True, "pvl_unfold has another omnifold_nn_core")
     rule = importlib.import_module("generator_ratio").filled(main.L, variables) if own is main and variables == MUON else contextlib.nullcontext([None])
-    names = FIVE if variables == FIVE else driver.file_variables(Path(one_option(argv, "--npz")))
+    chosen = None if variables == FIVE else importlib.import_module("chosen_variables")
+    names = FIVE if chosen is None else chosen.file_variables(Path(one_option(argv, "--npz")))
     build, loop, unfold, load, extract = pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd
     built, loops, unfolds, stored, sums, comps, models = [], [], [], [], [], [], []
     make = onc.make_estimators
@@ -124,7 +125,7 @@ def unfold_once(writer, variables, argv):
 
     def build_selected(inputs, bkg):
         # select_variables refuses unless the file's truth-passing rows give its own truth denominator in every 5D cell
-        out = build(inputs, bkg) if variables == FIVE else build(*driver.select_variables(inputs, bkg, variables, names))
+        out = build(inputs, bkg) if chosen is None else build(*chosen.select_variables(inputs, bkg, variables, names))
         built.append(len(out["edges"]))
         return out
 
@@ -356,7 +357,8 @@ def run(a, argv):
     ok = all(c["pass"] for c in controls.values())
     record.update(controls=controls, verdict="PASS" if ok else "FAIL", seconds=round(time.monotonic() - t0, 1),
                   peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, slurm_job=os.environ.get("SLURM_JOB_ID"),
-                  code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / "one_program/generator_ratio.py")})
+                  code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / "one_program/generator_ratio.py",
+                                                                    HERE.parent / "one_program/chosen_variables.py")})
     common.write_json_atomic(a.record, record)
     print(json.dumps({k: record[k] for k in ("verdict", "variables", "n_rows", "w_sha256", "xsec_sha256", "weights", "controls", "seconds", "peak_rss_kib")}))
     return 0 if ok else 1

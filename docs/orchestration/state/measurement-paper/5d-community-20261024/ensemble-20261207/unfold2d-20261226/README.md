@@ -11,7 +11,7 @@ five-variable result (decided by Joseph, 26 December 2026).
 | `first` | the first run of each of the eight classes below | 1, 0:45 | 0.75 | `central` DONE |
 | `rest` | the other 226 variations | 3, 3:00 | 9 | `first` DONE |
 | `rep300` | the replicas 2 to 300 | 4, 3:00 | 12 | `first` DONE |
-| `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE, and only after Joseph's choice of the estimator |
+| `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE |
 
 Together at most 102.25 node-hours; the director's limit is 130. Each step needs a signature of its own.
 
@@ -36,8 +36,9 @@ It has version 2's rows in version 2's order, so version 2's event table belongs
 the sum of push weight times truth weight in 900 steps of 0.005 GeV/c in pT times the 16 p∥ bins. Added up to our bins it must equal the program's own unfolded
 sums to 1e-12. It uses the stored coordinates of the events, without a replica's shift, so anyone can make it again from the weights and the event table. On scratch: one new folder with under 250 files and folders and 2 GiB, most of it the clone's history.
 
-**The change to the program:** `s5c_unfold.select_variables` keeps the chosen variables right before the data are put together: after a variation's weights and
+**The choice of variables:** `nd-unfolding/one_program/chosen_variables.py` keeps the chosen variables right before the data are put together: after a variation's weights and
 a replica's shift, before a replica is drawn. It remakes the truth denominator, and refuses unless the events also give the file's own five-variable denominator.
+`s5c_unfold.py` itself stays as it is on main, because the programs of other tests accept only those bytes.
 
 | File | What it is |
 |---|---|

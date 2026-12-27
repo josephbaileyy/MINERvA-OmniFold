@@ -101,7 +101,7 @@ def test_refusals():
 def test_with_version_2s_own_code():
     """The rule goes in before prior_inputs: the others keep their weights bit for bit, the bin's total grows by one
     common factor for both kinds, and the denominator that the selection makes in 2D holds the filled weights."""
-    import s5c_unfold
+    import chosen_variables
     inputs, r = small()
     plain, _ = pvl_lib.prior_inputs(inputs, r)
     own = pvl_lib.prior_inputs
@@ -112,7 +112,7 @@ def test_with_version_2s_own_code():
     assert np.array_equal(ui["w_truth"][others], plain["w_truth"][others]) and np.array_equal(ui["denom_nd"], plain["denom_nd"])
     assert ui["w_truth"][2] == 7 * 0.875 and ui["w_reco"][2] == 14 * 0.875
     ui = {**ui, "MCreco": inputs["MCgen"], "measured": inputs["MCgen"], "measured_weights": None}
-    two, _ = s5c_unfold.select_variables(ui, {"bkg_reco": np.zeros((1, 5)), "bkg_w": np.ones(1)}, ("pt", "pz"), ("pt", "pz", "eavail", "q3", "W"))
+    two, _ = chosen_variables.select_variables(ui, {"bkg_reco": np.zeros((1, 5)), "bkg_w": np.ones(1)}, ("pt", "pz"), ("pt", "pz", "eavail", "q3", "W"))
     assert np.allclose(two["denom_nd"], [[2 + 1.5 + 7 * 0.875, 4], [0, 6 + 15]], rtol=1e-14)
 
 

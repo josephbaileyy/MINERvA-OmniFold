@@ -6,7 +6,7 @@
 # 20 CPU node(s), 04:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=19c7028c2bc3cd3341b7d060b04a30f1bcf9c760 # the commit with these programs and the reviewed s5c_unfold.py
+C=19c7028c2bc3cd3341b7d060b04a30f1bcf9c760 # the commit with these programs
 SHM=/dev/shm
 J=fv2d_rep2000; ACC=m5425; TL=04:00:00; NODE_H=80
 NEED_KIB=2097152; NEED_INODES=400                  # 2 GiB, 400 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -34,6 +34,7 @@ nd-unfolding/pv-ladder/pvl_lib.py
 nd-unfolding/pv-ladder/pvl_unfold.py
 nd-unfolding/pv-ladder/readouts/h2_definition.json
 nd-unfolding/ensemble/ensemble_common.py
+nd-unfolding/one_program/chosen_variables.py
 nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
 nd-unfolding/few_vars/fv_batch.py
