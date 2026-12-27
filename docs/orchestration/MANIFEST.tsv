@@ -51210,6 +51210,7 @@ docs/orchestration/state/v2-20261130/muon-joint-20261226/run_once.sh	tracked	MAC
 docs/orchestration/state/v2-20261130/muon-joint-20261226/try-terms-runs.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/try_terms.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-read-tune.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-read.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-tune.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults_read.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
