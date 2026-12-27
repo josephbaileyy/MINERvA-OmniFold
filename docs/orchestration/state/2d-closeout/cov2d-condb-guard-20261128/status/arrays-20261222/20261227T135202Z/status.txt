@@ -1,0 +1,36 @@
+local start 2026-12-27T13:52:08Z token=ACK-COV2D-STATUS-20261227T135202Z ids=64007637 qos=8
+status host=login27 utc=2026-12-27T13:52:11Z ids=64007637 qos=8
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64007637|inputs2d|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-27T03:22:53|2026-12-27T04:45:05|2026-12-27T05:00:20|00:15:15|02:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.28TiB |    20.00TiB |          91.4% |      9.04M |      10.00M |          90.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== look
+look-file regular file 374 atime=2026-11-27 02:08:11.000000000 +0000 mtime=2025-12-18 07:30:06.000000000 +0000 /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/event/MichelEvent.h readable
+look-sha 8c42b494801235ff0a4f8fa6f315995f8ce117b17afde233d4792a35422a54c3 /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/event/MichelEvent.h
+look-file regular file 3973 atime=2026-11-23 20:58:06.000000000 +0000 mtime=2025-12-18 07:30:06.000000000 +0000 /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/systematics/Systematics.h readable
+look-sha 1bdfa4f028e7e5f3d4e39a60d2cadc0c05b366fd12ff345d5183177a9b555086 /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/systematics/Systematics.h
+look-file regular file 773 atime=2026-11-27 02:08:11.000000000 +0000 mtime=2025-12-18 07:30:06.000000000 +0000 /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/cuts/MaxPzMu.h readable
+look-sha c50f6b5ae4e95e85de3f7a50b704232ead767231c1604951a597e9faafb3e56c /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/cuts/MaxPzMu.h
+look-file regular file 374 atime=2026-11-26 15:46:30.000000000 +0000 mtime=2025-12-18 07:30:06.000000000 +0000 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/MINERvA-101-Cross-Section/event/MichelEvent.h readable
+look-sha 8c42b494801235ff0a4f8fa6f315995f8ce117b17afde233d4792a35422a54c3 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/MINERvA-101-Cross-Section/event/MichelEvent.h
+look-file regular file 3973 atime=2026-11-26 15:46:30.000000000 +0000 mtime=2025-12-18 07:30:06.000000000 +0000 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/MINERvA-101-Cross-Section/systematics/Systematics.h readable
+look-sha 1bdfa4f028e7e5f3d4e39a60d2cadc0c05b366fd12ff345d5183177a9b555086 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/MINERvA-101-Cross-Section/systematics/Systematics.h
+look-file regular file 773 atime=2026-11-26 15:46:30.000000000 +0000 mtime=2025-12-18 07:30:06.000000000 +0000 /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/MINERvA-101-Cross-Section/cuts/MaxPzMu.h readable
+look-sha c50f6b5ae4e95e85de3f7a50b704232ead767231c1604951a597e9faafb3e56c /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/MINERvA-101-Cross-Section/cuts/MaxPzMu.h
+== rc 0
+== end
+connect rc 0; local end 2026-12-27T13:52:14Z
