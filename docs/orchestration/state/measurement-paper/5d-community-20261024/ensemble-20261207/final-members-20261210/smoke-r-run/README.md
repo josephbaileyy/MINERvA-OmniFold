@@ -1,8 +1,8 @@
 # F0's re-validation, trial run (`smoke-r`): the output, and a pass rule that had to be corrected
 
 **State on 26 December 2026:** the pass rule signed before the run refused the output. The reason is an error in the rule,
-not in the run. The rule was corrected with the director's agreement. This folder does not yet hold the corrected rule's
-verdict, and `smoke-pass.txt` has no line for this run yet.
+not in the run. The rule was corrected with the director's agreement (#2995). The corrected rule was then run on the same,
+unchanged output and gives PASS. The line for this run is in `smoke-pass.txt`.
 
 ## The run
 
@@ -25,7 +25,7 @@ flags. The writer records them (`nd-unfolding/ensemble/ens_s5p_nullexp.py:48`, `
 pass for m4e. Its tests did not notice, because their made-up output gave m4e an empty list too.
 
 **What was known when the correction was proposed.** eav139 had already changed this one line in memory and run the rest of
-the rule on the output (`diagnosis.py`). Everything else held: the code equals F0's for all four members, and the product
+the rule on the output (`diagnosis.py`; what it printed is in `diagnosis.txt`). Everything else held: the code equals F0's for all four members, and the product
 identity equals the reference for m6, m7 and m4e. So the correction was not proposed blind to the outcome. The director judged it
 by the committed table and the writer, not by the outcome.
 
@@ -33,8 +33,9 @@ by the committed table and the writer, not by the outcome.
 
 - m4e must have exactly `--expectation`, `--mc-fraction` and `--no-nuisance`; m5 an empty list; m6 and m7 no such key.
 - The tests now take the expected flags from the committed table. Two tests are new; all 16 pass.
-- `faults_rule.py` plants ten faults in the new line, one at a time, among them the old rule, a missing flag, an extra flag
-  and m5 with m4e's flags. The tests notice all ten (`faults.txt`).
+- `faults_rule.py` plants eleven faults in the new line, one at a time, among them the old rule, a missing flag, an extra
+  flag, a missing key and m5 with m4e's flags. The tests notice all eleven (`faults.txt`). launch-kit asked for the
+  missing-key case when reading #2995; its test and `diagnosis.txt` were added afterwards.
 - The launcher `connect_f.sh` pins the rule, so its sha256 changed too, to
   `442fb1599809720b4cba0741bacbfb8bb3e46229323fef8b6b66fe4197e53fac`. Only that pin differs. `login_f.sh` and the code on
   the cluster are unchanged, so the trial does not run again.
