@@ -95,8 +95,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_stat139.sh
 SF=$HERE/fetch_stat139.sh
-SL_SHA=b290c72ada18b5e3d1f0ec44d7b702492a14fb6b921682efefffca79ecc4dd35
-SF_SHA=8dfdf04c3e39adfbc7677f2365e36a2706b8b9f1f95c6da1577a7cce0de61047
+SL_SHA=cfb9c053c531f61129764dc3ec71a42bcae64f4230720c3f2185a2351c3aebfd
+SF_SHA=fd0373bc800ef3b0579d521cba27901779c633634e8705ff023fa84106379f67
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

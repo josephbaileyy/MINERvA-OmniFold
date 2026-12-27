@@ -3,7 +3,8 @@
 
     class_stat139.py --run DIR --table F:SHA --list F:SHA --main-class F:SHA --main-run DIR --out NEW.json --flat NEW_DIR
 
-DIR/stat/ holds the folders trial-0, all-0, all-1, ... and again-0 if a call had to be made again. A call is checked as a member of the main run is
+DIR/stat/ holds the folders trial-0, all-0 to all-11, and rest-0, rest-1, ... if some calls had to be made afterwards. Each has rows.jsonl, where the node's driver
+wrote one line for every call that ended; so a part that was cut off keeps the calls that had ended. A call is checked as a member of the main run is
 (class139.check_member), but it holds several products. Beyond that:
   8 controls    replicas 1 to 4 of either tune equal the main run's bit for bit, product and side file, but for the job's own fields. If one differs, the old
                 and the new replicas are not mixed, and nothing here is used (DECLARATION JOINT205-139, section 1)
@@ -38,6 +39,34 @@ need = t139.need
 def calls_of(s: dict, step: str, k: int) -> list[dict]:
     """One node's calls: the trial's, or task k's."""
     return s["trial"] if step == "trial" else s["tasks"][k]
+
+
+def rows_of(root: Path, step: str, k: int, t_sha: str, s_sha: str) -> tuple[dict, dict]:
+    """(the folder's first line, {call: its line}) of rows.jsonl. A last line that was cut short is no line. No file: the part was cut off before its first."""
+    f = root / "rows.jsonl"
+    lines = [json.loads(x) for x in f.read_text().split("\n")[:-1]] if f.is_file() else []
+    if not lines:
+        return {}, {}
+    h = lines[0]
+    need((h.get("schema"), h.get("pass"), h.get("index"), h.get("table_sha256"), h.get("list_sha256")) == (c139.SCHEMA_RUN, f"stat-{step}", k, t_sha, s_sha),
+         "its record is another one's")
+    rows = {x["name"]: x for x in lines[1:]}
+    need(len(rows) == len(lines) - 1, "a call is written down twice")
+    return h, rows
+
+
+def rest_of(stat: Path, s: dict, t_sha: str, s_sha: str) -> list[dict]:
+    """The calls that have not passed in the trial or in `all`, in the list's order: never started, cut off, or crashed after every check had passed. Raises if a
+    call failed in any other way."""
+    passed, broken = set(), []
+    for step, k in [("trial", 0), *(("all", k) for k in range(len(s["tasks"])))]:
+        for n, x in rows_of(stat / f"{step}-{k}", step, k, t_sha, s_sha)[1].items():
+            if x["verdict"] == "PASS":
+                passed.add(n)
+            elif not x.get("may_run_again"):
+                broken.append(n)
+    need(not broken, f"{len(broken)} calls failed, and may not run again: {broken[:5]}. Stop and ask the director")
+    return [c for x in (s["trial"], *s["tasks"]) for c in x if c["name"] not in passed]
 
 
 def is_control(c: dict) -> bool:
@@ -104,24 +133,20 @@ def check_call(out: Path, c: dict, t: dict, s: dict, t_sha: str, main_run: Path)
 def verify(run: Path, main_run: Path, t: dict, t_sha: str, s: dict, s_sha: str, code: dict) -> tuple[dict, list[str]]:
     todo = {c["name"]: c for x in (s["trial"], *s["tasks"]) for c in x}
     done, failed, roots = {}, [], set()
-    for step, k in [("trial", 0), *(("all", k) for k in range(len(s["tasks"]))), ("again", 0)]:
+    for step, k in [("trial", 0), *((x, k) for x in ("all", "rest") for k in range(len(s["tasks"])))]:
         root = run / "stat" / f"{step}-{k}"
-        if step == "again" and not root.exists():
-            continue
+        if not root.exists():
+            continue                                                # its calls are missing then, if no other folder has them
         roots.add(root.name)
         try:
-            rec = json.loads((root / "launch-run.json").read_text())
-            need((rec.get("schema"), rec.get("pass"), rec.get("index"), rec.get("table_sha256"), rec.get("list_sha256")) == (c139.SCHEMA_RUN, f"stat-{step}", k, t_sha, s_sha),
-                 "its record is another one's")
-            names = list(rec["members"])
-            need(step == "again" or sorted(names) == sorted(c["name"] for c in calls_of(s, step, k)), "its calls are not this node's")
+            rec, rows = rows_of(root, step, k, t_sha, s_sha)
+            need(step == "rest" or set(rows) <= {c["name"] for c in calls_of(s, step, k)}, "its calls are not this node's")
         except c139.BROKEN as exc:
             failed.append(f"{root.name}: {type(exc).__name__}: {exc}"[:400])
             continue
-        for n in names:
-            x = rec["members"][n]
+        for n, x in rows.items():
             if x["verdict"] != "PASS":
-                if step == "again" or not x.get("may_run_again"):
+                if not x.get("may_run_again"):
                     failed.append(f"{root.name} {n}: {x.get('why')}"[:400])
                 continue
             try:

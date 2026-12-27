@@ -10,7 +10,9 @@ import io
 import json
 import os
 import shutil
+import signal
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -67,6 +69,8 @@ def stand_in(argv: list[str]) -> int:
     what = what if whom in ("", c["name"]) else ""
     if what == "dies":
         return 7
+    if what == "hangs":                                                        # until the test's time limit, as a call in a part that is cut off
+        time.sleep(60)
     fake_call(Path(opt("--out")), c, t, s, os.environ["SLURMD_NODENAME"], os.environ["SLURM_JOB_ID"], argv=w, value=1.0 if what == "differs" else 0.0)
     if what == "litter":
         for i in range(20):
@@ -119,8 +123,8 @@ class List(Made):
             got[c["truth"]] += c["items"]
         for t in st.TUNES:
             self.assertEqual(sorted(got[t]), sorted([1, 2, 3, 4, *range(51, 2001)]))
-        self.assertEqual((len(self.s["trial"]), len(self.s["tasks"]), {len(x) for x in self.s["tasks"][:-1]}), (8, 49, {8}))
-        self.assertLessEqual(max(len(c["items"]) for x in self.s["tasks"] for c in x), 10)
+        self.assertEqual((len(self.s["trial"]), [len(x) for x in self.s["tasks"]]), (8, [65] * 8 + [64] * 4))
+        self.assertLessEqual(max(len(c["items"]) for x in self.s["tasks"] for c in x), 5)
 
     def test_the_roster_has_each_calls_real_command(self):
         c = self.s["tasks"][3][1]
@@ -155,7 +159,7 @@ class List(Made):
         with contextlib.redirect_stdout(io.StringIO()) as o:
             rc = [st.main(["list", "--table", f"{self.table}:{self.t_sha}", "--out", str(out)]) for _ in range(2)]
         said = json.loads(o.getvalue().splitlines()[0])
-        self.assertEqual((rc, said["replicas"], said["tasks"], said["list_sha256"]), ([0, 2], 3908, 49, ec.sha256_file(out / "stat139.json")))
+        self.assertEqual((rc, said["replicas"], said["tasks"], said["list_sha256"]), ([0, 2], 3908, 12, ec.sha256_file(out / "stat139.json")))
         self.assertEqual((out / st.ROSTER).read_bytes(), self.sroster)
 
 
@@ -187,7 +191,7 @@ class RealCommand(te.CommandLine):
         return self.child(f"stat-{name}", argv, {te.cap.DRY_RUN_ENV: "1"}, module="stat139")
 
     def test_each_route_reaches_the_estimator_with_its_real_arguments(self):
-        for truth, items in (("g18", "51,52,53"), ("ar23", "1991,1992,1993,1994,1995,1996,1997,1998,1999,2000"), ("ar23", "1,2,3,4")):
+        for truth, items in (("g18", "51,52,53"), ("ar23", "1993,1994,1995,1996,1997"), ("ar23", "1,2,3,4")):
             with self.subTest(items=items):
                 first = items.split(",")[0]
                 r = self.dry(first, self.argv(items, self.pw / f"s-{truth}-{first}", truth))
@@ -228,7 +232,7 @@ class Driver(Made):
         self.srun.write_text('#!/bin/sh\n[ "$1 $2" = "--exact --job-name" ] || exit 77\nshift 3\nexec "$@"\n')
         self.srun.chmod(0o755)
 
-    def drive(self, step, part=0, what="", job="100", only=None):
+    def drive(self, step, part=0, what="", job="100", nodes=None, last="1000"):
         real, cwd, out = ds.parse, os.getcwd(), io.StringIO()
 
         def parse(argv):
@@ -237,7 +241,7 @@ class Driver(Made):
             return a
         env = {"SLURMD_NODENAME": "n1", "SLURM_JOB_ID": job, "L139_TABLE": str(self.table), "L139_LIST": str(self.listf), "L139_DO": what}
         argv = ["--step", step, "--part", str(part), "--pw", str(self.pw), "--wrapper", str(self.repo), "--producer", "/producer", "--main", str(self.main),
-                "--table", f"{self.table}:{self.t_sha}", "--list", f"{self.listf}:{self.s_sha}", *(["--only", only] if only else [])]
+                "--table", f"{self.table}:{self.t_sha}", "--list", f"{self.listf}:{self.s_sha}", "--last-start", last, *(["--nodes", str(nodes)] if nodes else [])]
         try:
             with mock.patch.object(ds, "parse", parse), mock.patch.object(ds.d139, "deploy", lambda a: {"made-up": True}), mock.patch.dict(os.environ, env), \
                     contextlib.redirect_stdout(out):
@@ -256,14 +260,77 @@ class Driver(Made):
         r = self.rec("trial-0")
         self.assertEqual((r["verdict"], sum(x["replicas"] for x in r["members"].values()), r["main_run"]), ("PASS", 32, self.main.name))
         self.assertEqual(self.drive("trial"), 2)                                               # once
-        n = self.s["tasks"][48][1]["name"]
-        self.assertEqual(self.drive("all", 48, what=f"rc@{n}"), 1)                             # it passed every check and then crashed: the others count
-        r = self.rec("all-48")
-        self.assertEqual({k: x["verdict"] for k, x in r["members"].items()}, {c["name"]: "FAIL" if c["name"] == n else "PASS" for c in self.s["tasks"][48]})
-        self.assertEqual(self.drive("again", only=self.s["tasks"][48][0]["name"]), 2)          # it passed
-        self.assertEqual(self.drive("again", only=n), 0, self.said)
-        self.assertEqual(self.drive("again", only=n), 2)                                       # once
-        self.assertEqual(self.drive("all", 49), 2)                                             # there is no such task
+        n = self.s["tasks"][11][1]["name"]
+        self.assertEqual(self.drive("all", 11, what=f"rc@{n}"), 1)                             # it passed every check and then crashed: the others count, and go on
+        r = self.rec("all-11")
+        self.assertEqual({k: x["verdict"] for k, x in r["members"].items()}, {c["name"]: "FAIL" if c["name"] == n else "PASS" for c in self.s["tasks"][11]})
+        head, rows = cs.rows_of(self.pw / "stat/all-11", "all", 11, self.t_sha, self.s_sha)
+        self.assertEqual((head["node"], {k: x["verdict"] for k, x in rows.items()}), ("n1", {k: x["verdict"] for k, x in r["members"].items()}))
+        self.assertEqual(self.drive("all", 12), 2)                                             # there is no such part
+        for k in range(11):                                                                    # the other parts, by their lines alone
+            self.lines(k, self.s["tasks"][k])
+        self.assertEqual(self.drive("rest", nodes=2), 2)                                       # one call needs one node
+        self.assertEqual(self.drive("rest", nodes=1), 0, self.said)
+        self.assertEqual(list(self.rec("rest-0")["members"]), [n])
+        self.assertEqual(self.drive("rest", nodes=1), 2)                                       # once
+
+    def lines(self, k, calls, tail=""):
+        d = self.pw / "stat" / f"all-{k}"
+        d.mkdir()
+        head = {"schema": c139.SCHEMA_RUN, "pass": "stat-all", "index": k, "table_sha256": self.t_sha, "list_sha256": self.s_sha}
+        (d / "rows.jsonl").write_text("".join(json.dumps(x) + "\n" for x in (head, *({"name": c["name"], "verdict": "PASS"} for c in calls))) + tail)
+
+    def test_the_calls_of_a_part_follow_each_other(self):
+        self.assertEqual(self.drive("trial"), 0, self.said)
+        most, real = [], ds.rp.launch
+
+        def launch(*a, **k):
+            most.append(sum(p.poll() is None for p in procs))
+            x = real(*a, **k)
+            procs.append(x[0])
+            return x
+        procs = []
+        with mock.patch.object(ds.rp, "launch", launch):
+            self.assertEqual(self.drive("all", 8), 0, self.said)
+        self.assertEqual((len(most), max(most)), (64, 7))                                      # never more than eight at a time
+
+    def test_nothing_starts_late_or_after_a_failure(self):
+        self.assertEqual(self.drive("trial"), 0, self.said)
+        self.assertEqual(self.drive("all", 9, last="-1"), 1)
+        x = self.rec("all-9")["members"]
+        self.assertEqual({(v["why"], v["may_run_again"]) for v in x.values()}, {("not started: no time left", True)})
+        self.assertEqual(cs.rows_of(self.pw / "stat/all-9", "all", 9, self.t_sha, self.s_sha)[1], {})
+        bad = self.s["tasks"][10][2]["name"]
+        self.assertEqual(self.drive("all", 10, what=f"dies@{bad}"), 1)
+        x = self.rec("all-10")["members"]
+        self.assertFalse(x[bad]["may_run_again"])
+        self.assertGreater(sum(v.get("why") == "not started: another call failed" for v in x.values()), 0)
+        with self.assertRaisesRegex(bd.Refusal, "1 calls failed.*" + bad):
+            ds.rest(self.pw, self.s, self.t_sha, self.s_sha, 1)
+
+    def test_a_part_that_is_cut_off_keeps_what_had_ended(self):
+        self.assertEqual(self.drive("trial"), 0, self.said)
+        slow = self.s["tasks"][3][5]["name"]
+        pid = os.fork()
+        if not pid:                                                                            # the driver in a process of its own, which is killed as Slurm does it
+            os.setsid()
+            os._exit(self.drive("all", 3, what=f"hangs@{slow}"))
+        f, t0 = self.pw / "stat/all-3/rows.jsonl", time.monotonic()
+        while (not f.exists() or f.read_text().count("\n") < 65) and time.monotonic() - t0 < 50:
+            time.sleep(0.1)
+        os.killpg(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+        self.assertFalse((self.pw / "stat/all-3/launch-run.json").exists())
+        for k in set(range(12)) - {3, 7}:                                                      # part 7 never started
+            self.lines(k, self.s["tasks"][k], tail='{"name": "cut sho')
+        got = ds.rest(self.pw, self.s, self.t_sha, self.s_sha, 2)
+        self.assertEqual(sorted(c["name"] for x in got for c in x), sorted([slow, *(c["name"] for c in self.s["tasks"][7])]))
+        self.assertEqual([len(x) for x in got], [33, 33])
+        with self.assertRaisesRegex(bd.Refusal, "66 calls are missing, which takes 2 nodes and not 1"):
+            ds.rest(self.pw, self.s, self.t_sha, self.s_sha, 1)
+        (self.pw / "stat/all-0/rows.jsonl").write_text((self.pw / "stat/all-1/rows.jsonl").read_text())
+        with self.assertRaisesRegex(bd.Refusal, "another one's"):
+            ds.rest(self.pw, self.s, self.t_sha, self.s_sha, 2)
 
     def test_a_control_that_differs_and_a_call_that_dies(self):
         self.assertEqual(self.drive("trial", what="differs@stat-g18-1-4"), 1)
@@ -274,7 +341,7 @@ class Driver(Made):
         self.pw = self.new()
         self.assertEqual(self.drive("trial", what="dies@stat-ar23-51-54"), 1)
         self.assertFalse(self.rec("trial-0")["members"]["stat-ar23-51-54"]["may_run_again"])
-        self.assertEqual(self.drive("again", only="stat-ar23-51-54"), 2)
+        self.assertEqual(self.drive("rest", nodes=12), 2)
 
     def test_the_calls_go_through_the_check_of_protected_paths_first(self):
         with mock.patch.object(ds.d139, "no_blinded", side_effect=[None, bd.Refusal("a protected path")]) as f:      # the first pass, then the calls
@@ -288,19 +355,26 @@ class Driver(Made):
         self.assertEqual(self.drive("trial", what="litter"), 1)
         self.assertIn("over the cap", self.rec("trial-0")["why"])
 
-    def test_the_trials_slowest_call_decides(self):
+    def test_the_trials_times_decide(self):
         self.assertEqual(self.drive("trial"), 0, self.said)
         f = self.pw / "stat/trial-0/launch-run.json"
         r = json.loads(f.read_text())
         for x in r["members"].values():
             x["seconds"] = 4 * 900.0
         f.write_text(json.dumps(r))
-        self.assertEqual(ds.trial_ok(self.pw, self.t_sha, self.s_sha), 900)
-        r["members"]["stat-g18-51-54"]["seconds"] = 4 * 1151.0                                 # the mean would still be far below
-        f.write_text(json.dumps(r))
+        self.assertEqual(ds.trial_ok(self.pw, self.t_sha, self.s_sha), (900, 900))
+        ok = ["ok", "--pw", str(self.pw), "--table", f"{self.table}:{self.t_sha}", "--list", f"{self.listf}:{self.s_sha}"]
         with contextlib.redirect_stdout(io.StringIO()) as o:
-            self.assertEqual(ds.main(["trial-ok", "--pw", str(self.pw), "--table-sha", self.t_sha, "--list-sha", self.s_sha]), 2)
-        self.assertIn("1151 s per replica", o.getvalue())
+            self.assertEqual((ds.main(ok), ds.main([*ok, "--nodes", "12"])), (0, 0))           # nothing of `all` is there
+        self.assertIn("[65, 65, 65, 65, 65, 65, 65, 65, 64, 64, 64, 64] on 12 nodes", o.getvalue())
+        for each, one, why in ((900, 1571, "1571 s in the slowest"), (1101, 1101, "1101 s on average")):       # the first with a mean far below its limit
+            for x in r["members"].values():
+                x["seconds"] = 4.0 * each
+            r["members"]["stat-g18-51-54"]["seconds"] = 4.0 * one
+            f.write_text(json.dumps(r))
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                self.assertEqual(ds.main(ok), 2)
+            self.assertIn(why, o.getvalue())
         with self.assertRaises(bd.Refusal):
             ds.trial_ok(self.pw, self.t_sha, "0" * 64)
 
@@ -318,15 +392,15 @@ class Class(Made):
         cls.mainclass.write_text(json.dumps({"schema": c139.SCHEMA, "verdict": "PASS", "table_sha256": cls.t_sha, "code": CODE}))
 
     @classmethod
-    def node(cls, run, step, k, edit=lambda c: {}):
+    def node(cls, run, step, k, edit=lambda c: {}, calls=None):
         root, rows = run / "stat" / f"{step}-{k}", {}
-        for c in cs.calls_of(cls.s, step, k):
+        for c in calls or cs.calls_of(cls.s, step, k):
             fake_call(root / c["name"], c, cls.t, cls.s, f"n{step}{k}", f"7{k}", **edit(c))
             done = json.loads(next((root / c["name"]).glob("RUN-*.done")).read_text())["products"]
             of = lambda m, x: done[m["product"] if x == "products" else f"ensemble-union/{m['name']}.union.npz"]  # noqa: E731
             rows[c["name"]] = {"verdict": "PASS", **{x: {m["product"]: of(m, x) for m in st.members(c)} for x in ("products", "unions")}}
-        (root / "launch-run.json").write_text(json.dumps({"schema": c139.SCHEMA_RUN, "pass": f"stat-{step}", "index": k, "table_sha256": cls.t_sha, "list_sha256": cls.s_sha,
-                                                          "verdict": "PASS", "node": f"n{step}{k}", "slurm_job": f"7{k}", "members": rows}))
+        head = {"schema": c139.SCHEMA_RUN, "pass": f"stat-{step}", "index": k, "table_sha256": cls.t_sha, "list_sha256": cls.s_sha, "node": f"n{step}{k}", "slurm_job": f"7{k}"}
+        (root / "rows.jsonl").write_text("".join(json.dumps(x) + "\n" for x in (head, *({"name": n, **x} for n, x in rows.items()))))
 
     def check(self, run):
         d = self.new()
@@ -347,11 +421,11 @@ class Class(Made):
 
     def test_each_fault_fails(self):
         def linked():
-            """The whole run by links, but for task 48 and the trial, which each case makes itself."""
+            """The whole run by links, but for part 11 and the trial, which each case makes itself."""
             run = self.new() / "run"
-            shutil.copytree(self.run_, run, copy_function=os.link, ignore=lambda d, ns: [n for n in ns if n in ("trial-0", "all-48")])
+            shutil.copytree(self.run_, run, copy_function=os.link, ignore=lambda d, ns: [n for n in ns if n in ("trial-0", "all-11")])
             return run
-        some = self.s["tasks"][48][0]["name"]
+        some = self.s["tasks"][11][0]["name"]
         only = lambda n, **k: (lambda c: k if c["name"] == n else {})  # noqa: E731
         for what, trial, last, why in (
                 ("a control differs", only("stat-ar23-1-4", value=1.0), only(""), "the control ll5d_ar23_stat_1 differs"),
@@ -371,23 +445,42 @@ class Class(Made):
             with self.subTest(what=what):
                 run = linked()
                 self.node(run, "trial", 0, trial)
-                self.node(run, "all", 48, last)
+                self.node(run, "all", 11, last)
                 rc, v, flat = self.check(run)
                 self.assertEqual((rc, v["verdict"], flat.exists()), (1, "FAIL", False))
                 self.assertRegex(" ".join(v["failed"]), why)
         run = linked()
         self.node(run, "trial", 0)
-        rc, v, _ = self.check(run)
-        self.assertRegex(" ".join(v["failed"]), "all-48: FileNotFoundError.*calls have not passed")
-        self.node(run, "all", 48)
-        rf = run / "stat/all-48/launch-run.json"
-        kept, x = rf.read_text(), json.loads(rf.read_text())
-        x["members"][some]["products"][f"ll5d_ar23_stat_{self.s['tasks'][48][0]['items'][0]}.npz"] = "0" * 64
-        rf.write_text(json.dumps(x))
-        self.assertRegex(" ".join(self.check(run)[1]["failed"]), "not the ones checked on the node")
+        rc, v, _ = self.check(run)                                                             # part 11 never ran
+        self.assertRegex(" ".join(v["failed"]), "^64 calls have not passed")
+        self.node(run, "all", 11)
+        root = run / "stat/all-11"
+        rf = root / "rows.jsonl"
+        kept = rf.read_text()
+        head, first, second, *others = kept.splitlines(True)
+        x = json.loads(first)
+        self.assertEqual(x["name"], some)
+
+        def says(text, why):
+            rf.write_text(text)
+            rc, v, _ = self.check(run)
+            self.assertEqual(rc, 1)
+            self.assertRegex(" ".join(v["failed"]), why)
+        says(head + json.dumps({**x, "products": {**x["products"], next(iter(x["products"])): "0" * 64}}) + "\n" + second + "".join(others), "not the ones checked on the node")
+        says(kept + first, "written down twice")
+        says(kept + json.dumps({"name": self.s["tasks"][10][0]["name"], "verdict": "FAIL", "may_run_again": True}) + "\n", "all-11: Refusal: its calls are not this node's")
+        says(head + json.dumps({**x, "verdict": "FAIL", "why": "it died", "may_run_again": False}) + "\n" + second + "".join(others), f"all-11 {some}: it died")
+        says(json.dumps({**json.loads(head), "index": 10}) + "\n" + first + second + "".join(others), "all-11: Refusal: its record is another one's")
+        says(head + second + "".join(others) + first[:-9], "^1 calls have not passed: .'" + some)     # cut off while it wrote its last line
+        self.node(run, "rest", 0, calls=[self.s["tasks"][11][0]])                              # and made afterwards: all is there
+        rc, v, flat = self.check(run)
+        self.assertEqual((rc, v["failed"], len(v["products"])), (0, [], 3900))
+        self.assertEqual(len(list((flat / "unfolds").iterdir())), 3900)
+        says(kept, f"rest-0 {some}: Refusal: .*passed twice")
+        shutil.rmtree(run / "stat/rest-0")
         rf.write_text(kept)
-        (run / "stat/all-49").mkdir()
-        f = next((run / "stat/all-48" / some).glob("ll5d_*.npz"))
+        (run / "stat/all-12").mkdir()
+        f = next((root / some).glob("ll5d_*.npz"))
         f.write_bytes(f.read_bytes() + b"x")
         rc, v, _ = self.check(run)
         self.assertRegex(" ".join(v["failed"]), "not at the done marker's sha256.*doesn't know")
