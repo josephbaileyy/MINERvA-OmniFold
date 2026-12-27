@@ -132,7 +132,7 @@ sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$@" 2>&1); then
   [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
 }
 # --- end of quota_ok
-new='[0-9]{8}T[0-9]{6}Z'; 
+new='[0-9]{8}T[0-9]{6}Z';
 ok=
 case "$MODE" in
   trial) [ "$#" -eq 3 ] && ok=1 ;;
