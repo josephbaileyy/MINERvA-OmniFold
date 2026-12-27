@@ -48,17 +48,54 @@ def test_outside_the_bins():
     assert out[2] == 1 and facts["outside the bins or not truth-passing, ratio 1"] == 2
 
 
+def test_an_event_outside_the_grid_is_no_other():
+    """q3 above the grid, or E_avail below it: ratio 1, kept, counted, and not in the average. The upper edge is still inside."""
+    inputs, r = small()
+    more = np.array([[0.5, 2, .5, 150, .5], [0.6, 3, -1, .5, .5], [0.7, 3, 100, 100, 100]], np.float32)
+    inputs = {**inputs, "MCgen": np.vstack([inputs["MCgen"], more]), "pass_truth": np.append(inputs["pass_truth"], [True] * 3),
+              "w_truth": np.append(inputs["w_truth"], [6.0, 2.0, 4.0])}
+    out, facts = gr.fill(inputs, np.append(r, [1.0, 1.0, 1.5]))
+    assert out[2] == (1 * 2.0 + 3 * 0.5 + 4 * 1.5) / 8 and out[7:].tolist() == [1.0, 1.0, 1.5]
+    assert facts["outside the grid in another variable, ratio 1, not in the average"] == 2
+    assert facts["their share of the bins' truth weight"] == 8 / 34 and facts["given the average"] == 2
+    with pytest.raises(ValueError, match="outside the grid"):
+        gr.fill(inputs, np.append(r, [1.2, 1.0, 1.5]))
+
+
+def test_the_grid_is_the_one_of_version_2s_ratio():
+    """row_weight itself, on version 2's own edges, gives a ratio other than 1 to exactly the rows that fill() averages."""
+    names, e = ("pt", "pz", "eavail", "q3", "W"), [np.asarray(pvl_lib.FINE[a], float) for a in ("pt", "pz", "eavail", "q3", "W")]
+    rng = np.random.default_rng(5)
+    gen = np.column_stack([rng.uniform(x[0] - 0.1 * (x[-1] - x[0]), x[-1] + 0.1 * (x[-1] - x[0]), 5000) for x in e])
+    for k, x in enumerate(e):
+        gen[k, :], gen[k + 5, :] = [y[0] for y in e], [y[-1] for y in e]
+        gen[k + 10, :] = [y[0] for y in e]
+        gen[k + 10, k] = x[-1]
+    gen = gen.astype(np.float32)
+    ratio = {"schema": pvl_lib.RATIO_SCHEMA, "axes": names, "r": np.full(int(np.prod([len(x) - 1 for x in e])), 2.0)}
+    r = pvl_lib.row_weight(gen, names, ratio, np.ones(5000, bool))
+    lost = gen[0].copy()
+    lost[4] = -9999
+    lost[0], lost[1] = (e[0][0] + e[0][1]) / 2, (e[1][0] + e[1][1]) / 2
+    inputs = {"MCgen": np.vstack([gen, lost]), "pass_truth": np.ones(5001, bool), "w_truth": np.ones(5001), "edges": e}
+    out, facts = gr.fill(inputs, np.append(r, 1.0))
+    muon = np.logical_and.reduce([(gen[:, k] >= np.float32(e[k][0])) & (gen[:, k] <= np.float32(e[k][-1])) for k in (0, 1)])
+    assert out[-1] == 2.0 and facts["outside the grid in another variable, ratio 1, not in the average"] == (muon & (r == 1)).sum() > 100
+
+
 def test_refusals():
     inputs, r = small()
-    for i, v in ((2, 1.5), (0, 0.0), (0, np.nan)):
+    for i, v, why in ((2, 1.5, "without a true value"), (0, 0.0, "positive"), (0, np.nan, "positive")):
         x = r.copy()
         x[i] = v
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=why):
             gr.fill(inputs, x)
     with pytest.raises(ValueError):
         gr.fill(inputs, r[:-1])
-    with pytest.raises(ValueError):
-        gr.fill({**inputs, "MCgen": inputs["MCgen"][:, :2]}, r)
+    with pytest.raises(ValueError, match="all its variables"):
+        gr.fill({**inputs, "MCgen": inputs["MCgen"][:, :2], "edges": EDGES[:2]}, np.ones(7))
+    with pytest.raises(ValueError, match="edges"):
+        gr.fill({**inputs, "edges": EDGES[:4]}, r)
 
 
 def test_with_version_2s_own_code():

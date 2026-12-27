@@ -10,8 +10,8 @@ P = "generator_ratio.py"
 MUTS = {
     "1 the plain average": ("(w * r)[others], n), total", "r[others], n), np.bincount(bin_[others], minlength=n)"),
     "2 the selected weight": ('np.asarray(inputs["w_truth"], float)', 'np.asarray(inputs["w_reco"], float) ** 2'),
-    "3 the events themselves are in the average": ("inside & ~without, inside & without", "inside, inside & without"),
-    "4 events that fail the true cuts count": ("zip(at, edges)]) & passed", "zip(at, edges)])"),
+    "3 the events themselves are in the average": ("inside & grid, inside & without", "inside & (grid | without), inside & without"),
+    "4 events that fail the true cuts count": ("covered[1] & passed", "covered[1]"),
     "5 pT and p_parallel swapped in the bin number": ("at[0] * (len(edges[1]) - 1) + at[1]", "at[1] * (len(edges[1]) - 1) + at[0]"),
     "6 the upper edge is outside": ("at[k][gen[:, k] == e[-1]] = len(e) - 2", "pass"),
     "7 an empty bin gives 0": ("out=np.ones(n)", "out=np.zeros(n)"),
@@ -26,6 +26,12 @@ MUTS = {
     "16 the filled ratios aren't used": ("r, f = fill(inputs, r)", "_, f = fill(inputs, r)"),
     "17 only q3 is looked at": ("gen[:, 2:] < -9000", "gen[:, 2:4] < -9000"),
     "18 a file with two variables passes": ("gen.shape[1] < 3 or not", "not"),
+    "19 events outside the grid are in the average": ("inside & grid, inside & without", "inside & ~without, inside & without"),
+    "20 only one more variable is looked at": ("covered[2:])", "covered[2:3])"),
+    "21 a ratio outside the grid passes": ("if np.any(r[inside & ~grid] != 1):", "if False:"),
+    "22 events outside the grid aren't counted": ("int(beyond.sum())", "0"),
+    "23 their share is of all events": ("w[beyond].sum() / w[inside].sum()", "w[beyond].sum() / w.sum()"),
+    "24 a missing list of edges passes": ("if len(edges) != gen.shape[1]:", "if False:"),
 }
 
 
