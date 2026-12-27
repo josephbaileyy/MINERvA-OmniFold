@@ -161,6 +161,14 @@ class Case(unittest.TestCase):
             self.assertIn(words, str(e.exception))
         self.assertFalse((self.t / "out").exists())
 
+    def test_each_file_must_have_its_sha256(self):
+        for i in (0, 1):
+            f = [(ROOT / W.BEFORE[k][0], W.BEFORE[k][1]) for k in ("data_product", "stage_g")]
+            f[i] = (f[i][0], "0" * 64)
+            with self.assertRaises(SystemExit) as e:
+                W.build(*f, self.t / "out")
+            self.assertIn("is not the pinned file", str(e.exception))
+
     def files(self, dp, sg):
         a = []
         for n, k, d in (("dp.json", "data-product", dp), ("sg.json", "stage-g", sg)):
