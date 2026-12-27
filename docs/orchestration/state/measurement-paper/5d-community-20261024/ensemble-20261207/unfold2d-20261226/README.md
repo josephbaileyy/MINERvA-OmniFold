@@ -113,6 +113,6 @@ should need less. The weights of all runs take about 294 GB in the project space
 
 **NERSC may delete the files made again from 21 February 2027.** Every sha256 is checked before a run starts, so a missing file stops its class.
 
-**Still open:**
-- The commit in `submit_remote.sh` (`C=`). `s5c_unfold.py` and `generator_ratio.py` are ibu-chi's, unchanged from a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review.
-  **This branch may not be merged before the director's yes on `s5c_unfold.py`.** Until the commit is set, `mk_launch.py` refuses, so there are no launchers.
+**The commit that runs:** `19c7028c2bc3cd3341b7d060b04a30f1bcf9c760` (`C=` in every `submit_remote.sh`). Its `s5c_unfold.py` and `generator_ratio.py` are ibu-chi's, unchanged from
+a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review; the director said yes to `s5c_unfold.py`. The five launchers carry the
+sha256 of their two scripts, and `test_launch.py` compares all of them with what `mk_batch.py` and `mk_launch.py` write.

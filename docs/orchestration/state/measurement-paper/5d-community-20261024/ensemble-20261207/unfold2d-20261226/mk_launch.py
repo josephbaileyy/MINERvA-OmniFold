@@ -42,9 +42,10 @@ def launcher(step, small, submit, fetch):
                      (b"/ibu-chi-data/small139\n", b"/ens-build-data/fv2d\n"),
                      (root + b"\n", root + (b"" if step == "central" else b"/..") + b"\nSTOPFILE=/home/agent/director-tools/hub/NERSC-STOP\n"),
                      (b"by mk_small139.py from arrays-a's connect_arrays_a.sh; do not hand-edit. Its gates, snapshot and step are unchanged.",
-                      b"by mk_launch.py from small139's launcher; do not hand-edit. One gate more: the hub's NERSC-STOP file."), (GATE, STOPGATE + GATE)):
+                      b"by mk_launch.py from @SOURCE@'s launcher; do not hand-edit. One gate more: the hub's NERSC-STOP file."), (GATE, STOPGATE + GATE)):
         con = once(con, old, new)
     con = con.replace(b"connect_small139", name_of(step).split("/")[-1].removesuffix(".sh").encode()).replace(b"small139", b"fv2d-" + step.encode())
+    con = once(con, b"@SOURCE@", b"small139-20261222")
     for var, body in (("SL_SHA", submit), ("SF_SHA", fetch)):
         con = once(con, re.search(rf"\n{var}=[0-9a-f]{{64}}\n".encode(), con).group(0), f"\n{var}={sha(body)}\n".encode())
     return con
