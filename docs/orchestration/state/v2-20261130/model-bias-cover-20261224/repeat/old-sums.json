@@ -19,6 +19,8 @@
  "in/vf135.csv": "ad08a7ea7adaf85adeb1253d2323d25b169e9363c3f74e537ac8a406a015b800",
  "in/vf139.csv": "e92a6c23cb3ce1b860c0d5e9fc9f383cd5de60093ff8388b4d57e5e182e6fc24",
  "projection.json": "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2",
+ "../spectra-errors-20261224/spectra_errors.py": "52563ad1075312800723c043a389da42dcabd13fa98249b15c69d355f2e7a802",
+ "../v2-projection-20261222/CLOSURE-FILES.tsv": "b898e901b5d0a855f9d2b6c573a20c0ce05784831f94f60ab0642fbe2ab4fa2e",
  "cell columns that must not change": [
   "cell",
   "pt_lo",
