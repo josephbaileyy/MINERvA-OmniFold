@@ -1,8 +1,8 @@
-PRELIMINARY, not released. COVFIX, tune-generator, data-truth and science lanes: do NOT open or read this file. It holds results that you must stay blind to.
+PRELIMINARY, not released. COVFIX, tune-generator and data-truth lanes: do NOT open or read this file. It holds results that you must stay blind to.
 
 # Why the transfer's error grows with exact weights, and how the regressor does where few events are detected
 
-bias-plan, 25 December 2026. Draft 2, after `review`. One read by WHY-PLAN.md (`aaa52824…`), simulated data only. **Closed to COVFIX, tune-generator, data-truth and science.** Output: `why.json.txt` `4542675b200ba0586ca4d6b8c6c74cd7208f60ff6a449d78d372551171983fa8`. 64 files, all with the listed checksums; 80 of 80 rows agree with the readout on main (largest distance 6e-15 percent).
+bias-plan, 25 December 2026. Draft 2, after `review`. One read by WHY-PLAN.md (`aaa52824…`), simulated data only. **Closed to COVFIX, tune-generator and data-truth.** Output: `why.json.txt` `4542675b200ba0586ca4d6b8c6c74cd7208f60ff6a449d78d372551171983fa8`. 64 files, all with the listed checksums; 80 of 80 rows agree with the readout on main (largest distance 6e-15 percent).
 
 ## By the rules fixed before the read
 

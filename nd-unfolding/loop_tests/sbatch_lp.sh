@@ -8,17 +8,19 @@
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
 # The loop tests (declaration: DECL below). One CPU node, eight runs at once. Runs only on the director's go.
 # After larger_trees/sbatch_lt.sh.
-#   arguments: <mode> <deploy> <pin> <OUT> [repeat]; the job's name is loop_<mode>, its limit `lp_probe.py limit <mode>`.
+#   arguments: <mode> <deploy> <pin> <OUT> [repeat]; the job's name is loop_<mode>, its limit `lp_probe.py limit <mode>`, but
+#   trees and nets have each other's: since 26 December 2026 trees also tries test D's cluster summaries again.
 #   first: copies the inputs, control 3 and the cluster summaries, one run of each kind that costs a different time, the
 #          controls, the times for the other jobs.
-#   trees: every other run without a network.   nets: every other run with one. Both after a first job whose controls passed;
-#          they may run side by side.
+#   trees: every other run without a network; before them, if the first job stopped test D, lp_repair.py beside <OUT>.
+#   nets:  every other run with one. Both after a first job whose controls passed; they may run side by side.
 #   repeat: once per job, on its own signed line, after a technical failure: a run killed by a signal, or one with an I/O
 #          or memory error. Finished runs stay; the first log is kept as log-<mode>-first with whatever the unfinished runs
 #          left. A job that stopped at a check, also one inside a run, is not repeated.
 # A wrong pin, mode, name, limit, fence, manifest, queue, torch folder or number of files refuses (exit 2) before anything is
-# written. A refused gate or a failed task exits 255, so xargs starts nothing further. Writes only under <OUT>. Nothing printed
-# or logged here is a bias, a gain or a spread.
+# written. After a refused gate or a failed run nothing further starts ($L/ABORT), and the job waits for the runs still going:
+# with exit 255, xargs would leave at once and Slurm would kill them. Writes only under <OUT>. Nothing printed or logged here is
+# a bias, a gain or a spread.
 set -o pipefail   # NOT set -u
 MODE="${1:?first|trees|nets}"; D="${2:?deploy}"; PIN="${3:?pin}"; OUT="${4:?out}"; REPEAT="${5:-}"
 DECL=89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2
@@ -26,6 +28,8 @@ FILES_MAX=3000   # files of all three jobs together, the code copy included
 TORCH=/global/common/software/m5425/josephrb/torch-2.16.0-cpu-py311
 TORCH_LIST=75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45   # of the list of its files, as c4-timing-20261223/job.sh
 PY="$D/nd-unfolding/loop_tests/lp_probe.py"
+REPAIR="$(dirname "$OUT")/lp_repair.py"   # sent along like this script: newer than the deploy
+REPAIR_SHA=29cf5e80be46d4a6ff79d5dabf246e9afb238ba132c6585f318cbc9a61d31c3c
 refuse() { echo "[lp] refusing: $*" >&2; exit 2; }
 head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null)
 dirty=$(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null | wc -l)
@@ -37,7 +41,8 @@ case "$REPEAT" in
     *) refuse "the fifth argument is repeat or nothing" ;;
 esac
 source "$D/setup_salloc_env.sh" > /dev/null 2>&1   # the environment before any python3 call
-LIMIT=$(python3 "$PY" limit "$MODE") || refuse "no declared limit for $MODE"
+case "$MODE" in trees) OF=nets ;; nets) OF=trees ;; *) OF=first ;; esac
+LIMIT=$(python3 "$PY" limit "$OF") || refuse "no declared limit for $MODE"
 LANES_MAX=8
 if [ -n "$SLURM_JOB_ID" ]; then
     NAME="$SLURM_JOB_NAME"; TL=$(squeue -h -j "$SLURM_JOB_ID" -o %l 2>/dev/null)
@@ -118,6 +123,7 @@ if [ "$MODE" = first ]; then
     fi
 else
     done_ok first && [ -s "$OUT/rates.json" ] || refuse "no first job whose controls passed"
+    [ "$MODE" != trees ] || [ ! -e "$OUT/prep/NO-D" ] || [ "$(sha256sum < "$REPAIR")" = "$REPAIR_SHA  -" ] || refuse "$REPAIR is not the reviewed one"
 fi
 n_files=$(find "$D" "$OUT" -type f | wc -l)
 n_q=$(grep -vc '^#' "$OUT/queues/$MODE.tsv" 2>/dev/null) || refuse "no $OUT/queues/$MODE.tsv"
@@ -163,19 +169,26 @@ if [ "$MODE" = first ] && [ -z "$REPEAT" ]; then
 else
     probe verify-stage > "$L/verify-stage.log" 2>&1 || stop "a copied input changed"
 fi
+if [ "$MODE" = trees ] && [ -e "$OUT/prep/NO-D" ]; then   # whatever happens in it, the other tests' runs follow
+    python3 "$REPAIR" --run-dir "$OUT" --code "$D" --log "$L" --t0 "$T0" --limit-h "$LIMIT_H" --time-bin "$TIME_BIN"
+    r=$?
+    [ ! -e "$OUT/prep/NO-D" ] || echo "[lp] test D doesn't run (rc=$r), the other tests go on"
+    [ "$r" -eq 0 ] || [ -e "$OUT/prep/NO-D" ] || stop "test D's mark is gone, but its repair failed (rc=$r)"
+fi
 
 probe todo --job "$MODE" > "$L/todo.txt" || stop "the runs can't be listed"
 Q="$OUT/queues/$MODE.tsv"
 export D OUT Q L T0 LIMIT_H MODE TIME_BIN PY TORCH
 xargs -P "$LANES_MAX" -I{} bash -c '
     id="$1"
+    [ ! -e "$L/ABORT" ] || exit 0
     python3 "$PY" gate --run-dir "$OUT" --task "$id" --job "$MODE" --t0 "$T0" --limit-h "$LIMIT_H"
     g=$?
     [ "$g" -eq 4 ] && exit 0
-    [ "$g" -eq 0 ] || exit 255
+    [ "$g" -eq 0 ] || { echo "$id: the gate said $g" >> "$L/ABORT"; exit 1; }
     cols=(); while IFS= read -r x; do cols+=("$x"); done < <(awk -F "\t" -v id="$id" \
         '"'"'$1 == id { for (i = 1; i <= NF; i++) print $i }'"'"' "$Q")
-    [ "${#cols[@]}" -gt 4 ] || exit 255
+    [ "${#cols[@]}" -gt 4 ] || { echo "$id: not in the queue" >> "$L/ABORT"; exit 1; }
     case "$id" in   # torch is on the path of the networks alone
         lp_net*) export PYTHONPATH="$TORCH${PYTHONPATH:+:$PYTHONPATH}" MKL_DYNAMIC=FALSE ;;
     esac
@@ -184,7 +197,8 @@ xargs -P "$LANES_MAX" -I{} bash -c '
     r=$?
     if [ "$r" -ne 0 ]; then   # 75 or a signal is technical; anything else is a check, or a fault in the code
         [ "$r" -eq 75 ] || [ "$r" -ge 128 ] || echo "run $id stopped at a check or a fault in the code (rc=$r)" >> "$L/STOP"
-        exit 255
+        echo "$id: rc=$r" >> "$L/ABORT"
+        exit 1
     fi
     python3 -c "import time; print(time.time())" > "$L/$id.end.tmp" && mv "$L/$id.end.tmp" "$L/$id.end"' _ {} < "$L/todo.txt"
 rc=$?
@@ -194,7 +208,7 @@ probe sums --job "$MODE" || { echo "sums" > "$L/FAILED"; exit 1; }
 n_todo=$(grep -c . "$L/todo.txt"); n_end=0
 while IFS= read -r id; do [ -e "$L/$id.end" ] && n_end=$((n_end + 1)); done < "$L/todo.txt"
 if [ "$rc" -ne 0 ] || [ "$n_end" -ne "$n_todo" ]; then
-    echo "rc=$rc ended=$n_end of $n_todo" > "$L/FAILED"; echo "[lp] STOP: $n_end of $n_todo tasks ended (rc=$rc)" >&2; exit 1
+    echo "rc=$rc ended=$n_end of $n_todo; first: $(head -n 1 "$L/ABORT" 2>/dev/null)" > "$L/FAILED"; echo "[lp] STOP: $n_end of $n_todo tasks ended (rc=$rc)" >&2; exit 1
 fi
 probe controls --job "$MODE" > "$L/controls.log" 2>&1
 cc=$?

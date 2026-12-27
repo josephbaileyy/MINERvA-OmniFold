@@ -59,8 +59,25 @@ class Refuses(unittest.TestCase):
         self.stop("isn't clean", *old)
         self.assertFalse([a for a in self.ran if "make" in a])
 
+    def lines(self, own=None):
+        sums = [R.sha(R.REPO / R.RR / n) for n in ("real_run.py", "real-inputs.json")] + [own or R.sha(self.own)]
+        return f"text\n{R.WORDS}\n\nthe director: {R.WORDS} {' '.join(sums)}\n".encode()
+
+    def test_the_directors_line_names_own_json(self):
+        new = ("--folder", FREE, "--members", "new", "--own", str(self.own), "--go", "docs/GO.md")
+        right = self.lines()
+        for go in (f"{R.WORDS}\n".encode(), self.lines("0" * 64), right.replace(R.sha(self.own).encode(), b""),
+                   right.replace(R.sha(R.REPO / R.RR / "real_run.py").encode(), b"0" * 64), right + right,
+                   right.replace(R.sha(self.own).encode(), b"") + R.sha(self.own).encode() + b"\n"):               # its sum on a line of its own
+            self.go = go
+            self.stop("must have one line with", *new)
+        self.go = right
+        self.own.write_text('{"another": 1}')
+        self.stop("must have one line with", *new)
+        self.assertFalse([a for a in self.ran if "make" in a])
+
     def test_with_everything_right_it_makes_the_folder(self):
-        self.go = b"text\nV2-PROJ FIRST NUMBER GO\n"
+        self.go = self.lines()
         for argv in (("--folder", FREE, "--members", "new", "--own", str(self.own), "--go", "docs/GO.md"), ("--folder", FREE, "--members", "old")):
             self.ran = []
             self.stop("v2_closed make", *argv)
@@ -83,12 +100,36 @@ class CheckOld(unittest.TestCase):
 
     def test_equal_numbers_pass_and_any_other_fails(self):
         rc, said = self.run_it()
-        self.assertEqual((rc, said.splitlines()[0]), (0, "3 files in both; 7 numbers compared; 0 differ; 1 texts differ"))
+        self.assertEqual((rc, said.splitlines()[0]), (0, "3 files in both; 7 numbers and 0 yes/no or empty values compared; 0 differ"))
+        self.assertIn("\n  sha: 1 texts in 1 files, first r.json /sha\n", said)
         for change in (lambda p: np.savez(p / "m.npz", v=np.array([1.0, np.nan, np.nextafter(3, 4)]), n=np.array("x")), lambda p: np.savez(p / "m.npz", v=np.array([1.0, 2.0, 3.0]), n=np.array("x")),
                        lambda p: (p / "r.json").write_text(json.dumps({"x": [1.5, {}], "sha": "b"})), lambda p: (p / "t.csv").write_text("cell,value\n1,0.26\n"),
                        lambda p: (p / "r.json").write_text(json.dumps({"x": [1.5, {"y": "2"}], "sha": "b"}))):
             rc, said = self.run_it(change)
             self.assertEqual((rc, said.splitlines()[-1]), (1, "FAIL"), said)
+
+    def test_yes_no_and_empty_values_fail_and_texts_are_named_by_kind(self):
+        """``pass`` that turns, an empty value that gets one, and the kinds of texts that may differ."""
+        was = {"pass": True, "none": None, "sum": "a" * 64, "at": "b" * 40, "when": "2026-12-22T12:19:40Z", "p": "/home/agent/one/repo/f", "verdict": "PASS"}
+        fine = {**was, "sum": "c" * 64, "at": "d" * 40, "when": "2026-12-27T04:17:00Z", "p": "/home/agent/two/repo/f"}
+
+        def both(new):
+            with tempfile.TemporaryDirectory() as t:
+                for d, x in (("a", was), ("b", new)):
+                    Path(t, d).mkdir()
+                    Path(t, d, "r.json").write_text(json.dumps({**x, "n": 1}))
+                    np.savez(Path(t, d, "m.npz"), ok=np.array([x["pass"], True]))
+                r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "check_old.py"), str(Path(t, "a")), str(Path(t, "b"))], capture_output=True, text=True)
+                return r.returncode, r.stdout
+
+        rc, said = both(fine)
+        self.assertEqual(rc, 0, said)
+        self.assertIn("1 numbers and 4 yes/no or empty values compared; 0 differ\ntexts that differ: 4: 1 commit, 1 same path in the other folder, 1 sha256, 1 time\n", said)
+        for change in ({"pass": False}, {"pass": "True"}, {"pass": 1}, {"none": False}, {"none": "x"}, {"sum": None}):
+            rc, said = both({**fine, **change})
+            self.assertEqual((rc, said.splitlines()[-1]), (1, "FAIL"), said)
+        rc, said = both({**fine, "verdict": "FAIL"})
+        self.assertIn("\n  verdict: 1 texts in 1 files, first r.json /verdict\n", said)
 
     def test_what_describes_the_run_is_set_aside_and_nothing_beside_it(self):
         """A record as the chain writes it: paths as keys, durations, counts of searched keys (also as a table's row) and one more program."""

@@ -4,6 +4,9 @@
     t3p139_read.py --runs RUNS --list LIST --list-sha256 SUM --pairs HALF --events EVENTS.npz --out DIR
     t3p139_read.py --only-135
 
+With another covariance, six more: --without FILE --without-sha256 SUM --with FILE --with-sha256 SUM --shifts FILE --shifts-sha256 SUM. Without them, the
+files of ``COVARIANCE`` are read. The cells' values f must be those of ``COVARIANCE``, bit for bit: only the uncertainty may change.
+
 RUNS holds the 36 products as <variant>/<truth>/t3p_<variant>_<truth>_s<split>.npz. LIST has a line "<sha256>  <variant>/<truth>/<file>" for each; its own
 sum is in the director's start. HALF holds the five half-simulation files of section 3, EVENTS is version 2's event file.
 
@@ -262,17 +265,22 @@ def priors(events: Path, M16: np.ndarray) -> dict:
 
 
 # ------------------------------------------------------------------------------------------- the covariance
-def matrices() -> tuple[dict, np.ndarray, dict]:
-    """{truth: {"without", "with"}} relative to the cells' values, the values f for the leak guard, and C-CT."""
+def matrices(files: dict | None = None) -> tuple[dict, np.ndarray, dict]:
+    """{truth: {"without", "with"}} relative to the cells' values, the values f for the leak guard, and C-CT. ``files`` replaces COVARIANCE."""
+    files = files or COVARIANCE
     try:
         fd = G.load("fd_f0_regrade", rn.ND / "fd_f0_regrade.py", G.FD_SHA)
     except (OSError, ValueError):
         raise Refusal("missing, or not at its pinned sha256: fd_f0_regrade.py")
-    data = {k: pinned(*v) for k, v in COVARIANCE.items()}
+    data = {k: pinned(*v) for k, v in files.items()}
     name, sha = rn.PINNED["fd_f0_readout.json"]
     check = G.check_135(fd, pinned(name, sha), G.read_pins(G.PINNED_135))
-    cov = G.covariance({k: (Path(COVARIANCE[k][0]).name, d) for k, d in data.items()})
-    f, _ = G.read_matrices(data["without"], G.KEYS["without"], "cpl_block.npz")
+    cov = G.covariance({k: (Path(files[k][0]).name, d) for k, d in data.items()})
+    f, _ = G.read_matrices(data["without"], G.KEYS["without"], Path(files["without"][0]).name)
+    if files is not COVARIANCE:
+        today, _ = G.read_matrices(pinned(*COVARIANCE["without"]), G.KEYS["without"], Path(COVARIANCE["without"][0]).name)
+        if f.tobytes() != today.tobytes():
+            raise Refusal(f"f isn't that of version 2's present file: {Path(files['without'][0]).name}")
     out = {}
     for truth, left in LEFT_OUT.items():
         s = np.zeros(16) if left is None else cov["S"][G.VERTICES.index(left)]
@@ -323,7 +331,8 @@ def read(a) -> tuple[dict, str]:
     import fd_f0_regrade as F  # the pinned one, which matrices() loads again from its checked bytes
     with N.at_139():
         listed, list_data = read_list(a.list, a.list_sha256)
-        mats, f, ct = matrices()
+        files = given_covariance(a) or COVARIANCE
+        mats, f, ct = matrices(files)
         M16 = T._cell_matrix()
         prods = products(a.runs, listed)
         controls = check_truths(prods, a.pairs)
@@ -356,11 +365,18 @@ def read(a) -> tuple[dict, str]:
                "table": {f"{arm}/{t}/s{s}": v for (arm, t, s), v in q.items()}}
     F.LeakGuard(f, integrals).check("readout", out)
     out["inputs_sha256"] = {"list": rn.digest(list_data), "products": listed, "pairs": {str(s): h for s, h in N.PAIRS.items()}, "events": N.EVENTS[1],
-                            "covariance": {k: v[1] for k, v in COVARIANCE.items()}, "readout_135": READOUT_135[1]}
+                            "covariance": {k: v[1] for k, v in files.items()}, "readout_135": READOUT_135[1]}
     out["code_sha256"] = code_used()
     words = text(out)
     rn.write(a.out, {"readout.json": json.dumps(out, indent=1, allow_nan=False) + "\n", "readout.txt": words})
     return out, words
+
+
+def given_covariance(a) -> dict | None:
+    """The three files of the command line with their sums, as in COVARIANCE, or None. main() has seen to it that it is all or none."""
+    if a.without is None:
+        return None
+    return {k: (str(getattr(a, k)), getattr(a, f"{k}_sha256")) for k in COVARIANCE}
 
 
 def start() -> tuple[dict, dict]:
@@ -424,7 +440,13 @@ def main(argv=None) -> int:
     for name in ("--runs", "--list", "--pairs", "--events", "--out"):
         ap.add_argument(name, type=Path, action=G.Once)
     ap.add_argument("--list-sha256", action=G.Once)
+    for k in COVARIANCE:
+        ap.add_argument(f"--{k}", type=Path, action=G.Once)
+        ap.add_argument(f"--{k}-sha256", action=G.Once)
     a = ap.parse_args(argv)
+    cov = [getattr(a, n) for k in COVARIANCE for n in (k, f"{k}_sha256")]
+    if any(x is not None for x in cov) and (a.only_135 or None in cov or not all(x.is_absolute() for x in cov[::2])):
+        ap.error("another covariance: give all three files, as full paths, and their three sums, and not with --only-135")
     given = [getattr(a, k) is not None for k in ("runs", "list", "list_sha256", "pairs", "events", "out")]
     if any(given) if a.only_135 else not all(given):
         ap.error("give either --only-135 alone or all six of the others")
