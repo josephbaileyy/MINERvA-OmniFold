@@ -1,0 +1,63 @@
+# Version 2's per-event weights, packed for the release
+
+**State:** written and tested on made-up data, not started. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+Packing publishes nothing. The route and the publication are Joseph's decision.
+
+A user who wants the uncertainty in bins of their own needs the weight of every event in every unfolding that makes version 2's covariance. These files lie
+on scratch at NERSC, one per unfolding, and NERSC may delete them from about 5 February 2027. This job packs those that are final today, 2,025 columns in 42
+files, into the project space. After reading back, they are also the permanent copy (the director, 26 December 2026).
+
+| | |
+|---|---|
+| Columns | the central unfolding; 2,000 statistical replicas; 10 with shifted kinematics; 8 for the detector response; 3 run periods and their 3 simulated truths: `list.tsv` |
+| Not in this job | the 179 other unfoldings (flux, interaction, detector, starting shapes): their files come from `../missed-weights-20261226/runs` |
+| Read | weights and results on scratch, about 268 GB; each file is compared with its sha256 and keeps its access time |
+| Written | `/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227`, a new folder, about 210 GB in fewer than 120 files |
+| On scratch | one folder `wpack-<UTC>`, under 40 files and 20 MiB |
+| Job | `weights_pack`, account m5425, two CPU nodes, limit 1 hour: at most 2 node-hours |
+
+**Measured here on the real central file:** one column takes 4 s to pack and 1.4 s to read back, with 1.1 GB of memory; 131 MB become 102 MB. The event table takes 42 s.
+With 21 processes on each node that gives about 5 minutes for packing if the disks keep up. How fast they are with 42 files at once isn't measured, so the limit is an hour.
+Each process is held to 16 GiB of address space, so a node can't run out of memory.
+
+## What the job does
+
+1. **prepare:** one node writes `events.h5` (the event table: entry number, true p_T, p∥, E_avail, q3, W, prior weight, number of the fine cell). The other finds, for each
+   of the 21 other event tables, which rows of the central table it has. The columns of `own-tables.h5` belong to these tables. If one isn't a part of the central table, it stops.
+2. **pack:** each node packs every second file, each in a process of its own. Every column is lossless: single precision as version 2 wrote it, compressed. The three truths are the prior weights of their tables,
+   in double precision. An event that an unfolding's own table lacks gets `not a number` if it has no true q3 or W; in a run period, an event of another period gets 0; any other missing event stops the job.
+   Beside each file it keeps one factor per unfolding and fine cell, the cross section over the sum of the stored weights.
+3. **verify:** each node reads the files that the **other** node wrote and compares every column with its source, bit for bit. So nothing is read back from the memory of the node that wrote it.
+4. It writes `SHA256SUMS` and takes away the write permission.
+
+It ends with `run/DONE` or `run/STOP`; without either it was cut short. It never replaces a file and never goes on from an earlier try: if the target folder is there, it stops.
+What to do with a folder that a broken job left is the director's decision. No log holds a value of the measurement.
+
+**One download:** the login step fetches the h5py wheel (4.5 MB) from the Python package index and takes it only with the sha256 in `mk_launch.py`, because no record shows h5py in
+version 2's Python at NERSC. It isn't installed: each node unpacks it into its memory and removes it.
+
+## Commands
+
+    connect_wpack.sh <its sha256> <window token> submit
+    connect_wpack.sh <its sha256> <window token> fetch wpack-<UTC>
+
+Each adds `--check-only` to stop before it connects. The login step refuses while a job named `cov2d*` or `weights_pack*` is queued or running, if a listed input is missing,
+or if less than 5,350 GB or 750,100 files are free in the project space.
+
+## Files
+
+| file | what it is |
+|---|---|
+| `pack_weights.py` | the program: rows, events, pack, verify, and later the common file of factors |
+| `list.tsv`, `central-table.txt` | written by `mk_list.py` from ens-build's list of 26 December 2026 (sha256 `88358cf95e5d89838de0b42373fcca1d1a561896c4bc298fc1ec10a7c3f7bedf`) and the records on main |
+| `edges.npz`, `minos-0.npy`, `minos-1.npy` | the fine grid's edges, and version 2's correction for the MINOS energy scale per p_T row; written by `mk_constants.py` from version 2's records |
+| `newbins.py` | the user's program: cross section and covariance in new bins, from the packed files |
+| `job.sh`, `submit.tmpl.sh`, `fetch_remote.sh` | the job, the login step, the read-only fetch |
+| `submit_remote.sh`, `connect_wpack.sh` | written by `mk_launch.py`: the login step with the package's files in it, and the launcher that ran for `../inputs-copy-20261227` with the changes listed there |
+| `made_up.py`, `test_pack.py`, `test_newbins.py`, `test_launch.py` | tests on made-up events; `test_pack.py` runs again on the login node before the job is submitted |
+| `faults.py` | plants one fault at a time (26 in `newbins.py`, 16 in the packing, 20 in the launch); the tests have to notice each |
+
+**Tests:** `python3 -B test_launch.py`, `test_pack.py`, `test_newbins.py`; they need numpy and h5py. With `WP_WHEEL=<the wheel>` and Python 3.11.14 with numpy 1.26.4, `test_launch.py` uses the real wheel.
+
+For a closed box, `python3 -B mk_launch.py --repo <clone> --made-up <folder> --out <new folder>` writes the login step, the launcher and the fetch with made-up `list.tsv`,
+`central-table.txt`, `edges.npz` and `minos-*.npy` and the real paths. Commands they need: `squeue`, `sacct`, `iris`, `cfsquota`, `lfs`, `curl`, `sbatch`, `scontrol`, `scancel`, `srun`, and the Python named in `job.sh`.
