@@ -48,7 +48,7 @@ the second F0 fetch AND eav139's final gate sha. The login's f0-mode sha and dif
 
 ## Tests
 
-`test_verify_f0_class.py` (19 tests) builds the F0 layout on the consumer's fixture (`F0Fixture`, from
+`test_verify_f0_class.py` (27 tests) builds the F0 layout on the consumer's fixture (`F0Fixture`, from
 `test_class_verify_f0.py`) and makes one change per case. The guard's view of this tool is tested in
 `../verify-arrays-20261211/tests/test_verify_guard_f0.py`: stub cases, plus one end-to-end case of the real chain
 under the guard.
@@ -59,12 +59,16 @@ under the guard.
 
 The tool passes `samecode-validation.json` to the consumer as `--expect-code-sha256`: writer -> {role -> {file ->
 sha256}}, each F0 (writer, role)'s PASSING 135 validation code set (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i),
-DIR-RULING-F0-ROLE-1220). Both the file and its pin `SAMECODE_SHA` come from the re-validation's PASS run records
-(final-members-20261210 `submit-r`: m5, m6, m7, m4e), committed with its receipt. Until then SAMECODE_SHA is None and
-the tool refuses before writing anything. `f0-class.json` gains `samecode_sha256` and `code_error`. Tests: `SameCode`,
-27 OK at d2429ff0.
+DIR-RULING-F0-ROLE-1220). `make_samecode.py` writes
+both the file and its pin `SAMECODE_SHA` from the re-validation's PASS run records (final-members-20261210 `submit-r`,
+jobs 63988577 and 63988579; receipt `submit-r-run/fetch-20261227T085234Z/s.out.txt`). It runs that package's pass rule
+`check_reval.py` on the receipt first, then takes writer, role and code set from each record; none is typed (the
+director's C2 on #2452). The map holds exactly four entries: s5p_nullexp/null (m5), s5n_pseudo/pseudo (m6),
+pvl_unfold/closure (m7), s5p_nullexp/expectation (m4e). `test_make_samecode.py` asserts that set.
+`f0-class.json` gains `samecode_sha256` and `code_error`.
 
-OPEN, binding on whoever fills SAMECODE_SHA (the director's C2 on #2452, 2026-12-20): the generator of
-`samecode-validation.json` takes writer AND role from each re-validation PASS run record (`writer`, `role`), never
-typed. The map holds exactly four entries and nothing else: s5p_nullexp/null (m5), s5n_pseudo/pseudo (m6),
-pvl_unfold/closure (m7), s5p_nullexp/expectation (m4e). A test asserts that set. It lands with the generator.
+    python3 -B make_samecode.py --check
+    python3 -B test_make_samecode.py
+
+After any change here: `git add`, then `../sparse-deploy-20261220/make_deploy_needs.py`, `git add` the list, then
+`../verify-arrays-20261211/fill_verify_pins.py`.
