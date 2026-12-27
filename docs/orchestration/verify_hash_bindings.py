@@ -902,8 +902,11 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: nothing removed or repointed: replay/replay.json (91908ee0), and the model-spread unfoldings' class-verify.json.txt (6c9d369b)
 #: and class-manifest.tsv (fd34f7ce), which nd-unfolding/ref_g1_139/config.json now names (they were null). The inventory with
 #: main's config.json is exactly main's 578 (digest ef210a9e). Power-tested: MISMATCH on each of the 3 when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 581
-RECEIPT_BINDING_SHA256 = "791ea1f64a94d7dea70975ea58608f061fdc0432872482798fb1c85664a3147e"
+#: 581 -> 584, digest 791ea1f6 -> 456e0dcd (2026-12-27, ens-build: version 2's run with the new covariance). 3 ADDED, all OK, nothing removed or
+#: repointed; the list is in state/v2-5d-own-weights-20261227/binding-delta.txt. The inventory without that folder is exactly main's 581
+#: (digest 791ea1f6). Power-tested: MISMATCH on each added file when its pin is flipped, rc 1.
+RECEIPT_BINDING_COUNT = 584
+RECEIPT_BINDING_SHA256 = "456e0dcd7a9a09add67052f406b6ba508c2cd13e0f9e3a0a3efc8c663153f7a8"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
