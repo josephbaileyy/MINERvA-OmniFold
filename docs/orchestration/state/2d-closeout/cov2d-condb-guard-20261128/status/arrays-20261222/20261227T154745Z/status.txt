@@ -1,0 +1,40 @@
+local start 2026-12-27T15:47:53Z token=ACK-COV2D-STATUS-20261227T154745Z ids=64017701,64017870,64017995,64018248 qos=9
+status host=login15 utc=2026-12-27T15:47:56Z ids=64017701,64017870,64017995,64018248 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64017701|stick_fit|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-27T06:00:05|Unknown|Unknown|00:00:00|01:00:00|None
+64017870|boot139|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-27T06:05:36|Unknown|Unknown|00:00:00|02:30:00|None
+64017995|factor167|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-27T06:11:03|Unknown|Unknown|00:00:00|00:30:00|JobHeldUser
+64018248|lt_dry|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-27T06:21:25|Unknown|Unknown|00:00:00|02:15:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+64017701|stick_fit|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|1:00:00
+64017870|boot139|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|2:30:00
+64018248|lt_dry|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|2:15:00
+64017995|factor167|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|30:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+64017701|stick_fit|PENDING|None|N/A
+64017870|boot139|PENDING|None|N/A
+64017995|factor167|PENDING|None|N/A
+64018248|lt_dry|PENDING|None|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.28TiB |    20.00TiB |          91.4% |      9.04M |      10.00M |          90.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64017701|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+step 64017870|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+step 64017995|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+step 64018248|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+== rc 0
+== end
+connect rc 0; local end 2026-12-27T15:47:57Z
