@@ -42,7 +42,7 @@ class Own(ts.Login):
         git(cls.src, "sparse-checkout", "add", f"/{rel}/")
         shutil.copytree(PKG, cls.src / rel, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
         git(cls.src, "add", "--sparse", ".")
-        git(cls.src, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "made up, 2")
+        git(cls.src, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", "made up, 2")  # empty once the package itself is committed
         cls.M = git(cls.src, "rev-parse", "HEAD")
         cls.own = json.loads((PKG / "own139.json").read_text())
         cls.own_sha = ec.sha256_file(PKG / "own139.json")
