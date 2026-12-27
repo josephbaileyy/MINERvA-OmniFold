@@ -1,7 +1,7 @@
 # Copying pinned files home from NERSC, read-only (limitation-resolver, 2026-12-22)
 
-One launcher and twenty-four sets of files from scratch, a second launcher for two archives on tape, and a third for the results of small139 and purity139 (last two sections). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
-only if all of them pass (`dnrepeat` and `run5a` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
+One launcher and twenty-five sets of files from scratch, a second launcher for two archives on tape, and a third for the results of small139 and purity139 (last two sections). Each run of the first makes one connect, checks every file against its pinned sha256 and size (138 files of `native`: size only), and sends one tar
+only if all of them pass (`dnrepeat`, `run5a` and `jan4` may go without a file that is no longer there, see below). It writes, submits and deletes nothing on NERSC, and its reads leave the access times unchanged. Each finished copy has a receipt under `receipts/`, landed after the copy.
 
 | set | files | size | what for |
 |---|---|---|---|
@@ -28,6 +28,7 @@ only if all of them pass (`dnrepeat` and `run5a` may go without a file that is n
 | `v2b4` | 1,340 | 0.50 GB | the same for batch 4 (b1331 to b2000), the last one |
 | `periods139r` | 30 | 2.7 MB | the 30 run-period replicas (10 per period) with the fix of KNOWN_ISSUES 113, for version 2's run-period block: the products only. **Accepted, inputs only** |
 | `tunes139` | 2 | 1.1 MB | a safety copy of the bridged truth ratios (`out/prep/bridged/`) of the GENIE v3 tunes G18 and AR23 at 139.57 MeV. The coverage test's jobs read the originals on scratch (`../tunes139-20261222/`, job 63728341). **Not for `tune-generator` or COVFIX** |
+| `jan4` | 4 | 1.19 GB | the 2D weights per event (`evw2d-20261126/out/weights.npz`), for `science`; and three generator grids at 135 MeV (GENIE with MEC, NuWro, GiBUU), for note-exec. Its own section is at the end |
 | `covcmp` | 9,938 | 4.5 GB | LL5D's completeness-fix reruns at 135, for the projection half of V2-COVCMP: the union histogram and the product of each of tier3-design's 4,969 members. All or none. It has its own remote script, `fetch_covcmp.sh`, and is not in `files.tsv`: its rows come from the two tables in `docs/orchestration/state/v2-20261130/v2-covcmp-20261222/projection/`. 18 files have no recorded size and are checked by sha256 alone |
 
 **The 138 event files in `native` (`nuwro.root`) are checked by size only.** No record holds their sha256, so a wrong file of the right
@@ -192,7 +193,7 @@ python3 -I -B unpack_events139.py <OUT>/s.out <new directory>
 
 **Why:** the first look at neutrons and the electromagnetic calorimeter needs MINERvA's calorimeter constants by detector part, one file for data and one for
 simulation, and two files with tunings. The other 34 belong to MINERvA's own two corrections for neutrons (`NeutronInelasticReweighter.h` and
-`MnvHadronReweight.cxx` in MAT-MINERvA), which may be tested later; the director wanted them in the same read. **State: not run yet.** It needs its own form, the director's signature and cov2d's window.
+`MnvHadronReweight.cxx` in MAT-MINERvA), which may be tested later; the director wanted them in the same read. **State: run once, on 26 December.** Its receipts come to `receipts/` with the pull request of the branch `receipts/nersc-20261224-key3`.
 
 ```
 connect_calib4.sh <sha256 of this file> <cov2d window token> calib4 [--check-only]
@@ -212,3 +213,26 @@ python3 -I -B unpack_calib4.py <OUT> <new directory>
 - **No earlier sums exist for the 38 files themselves.** What vouches for them is the archive's sha256; the log gives theirs, and `unpack_calib4.py` checks them at home.
 - **The files stay out of git** and of every public folder, and so does `s.out`. In git go the log, with names, sizes and sums, and the sha256 of `s.out`.
 - **Limits:** the remote command stops after 25 minutes, and the key must have 45 minutes left.
+
+## Four files for January: the set `jan4` (limitation-resolver, 2026-12-26)
+
+**State: written and tested here, needs its own form, the director's signature and cov2d's window.**
+
+| file on scratch | bytes | for |
+|---|---|---|
+| `evw2d-20261126/out/weights.npz` | 1,182,583,158 | `science`: the 2D weights per event, read by its programs only |
+| `s5p-20260926/gen5d_fluxfix/genie_mec_xsec5d_full.npz` | 1,632,624 | note-exec: comparisons at 135 MeV |
+| `s5p-20260926/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz` | 1,637,412 | the same |
+| `s5p-20260926/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz` | 1,720,180 | the same |
+
+- **Digests and sizes** come from the committed record of the weights run and from the archive list of the grids; the grids' sizes were read on NERSC in the block check of 25 November. A test
+  compares them with a second record (`run.json`, `nd-unfolding/pv-ladder/config.json`).
+- **A file that is gone is reported and the others are sent** (exit 4), because the grids are from 27 September and scratch may have purged them. Both groups are also on tape, but reading
+  tape is a separate step with its own form. A file that is there but differs stops all four.
+- **When:** the weights were written on 26 November, so with the 56 days that this project counts, scratch keeps them until 21 January.
+- **None of the four goes into git.** They are 135 MeV files.
+
+```
+connect_copyhome.sh <sha256 of this file> <cov2d window token> jan4 [--check-only]
+python3 -I -B unpack.py jan4 <OUT>/s.out <new directory> <OUT>/s.err
+```
