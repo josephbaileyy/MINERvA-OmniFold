@@ -70,6 +70,9 @@ LA = [  # (what, file, old, new, test case)
     ("packed files stay writable", "job.sh", "-exec chmod 0440 {} +", "-exec true {} +", "from_the_submit_to_the_fetch"),
     ("the unpacked wheel stays in memory", "job.sh", """trap 'rm -rf -- "${LIB:?}"' EXIT\n""", "", "from_the_submit_to_the_fetch"),
     ("another wheel accepted", "submit.tmpl.sh", "sha256sum -c --strict SHA256SUMS ||", "true ||", "the_files_sent_and_their_tests"),
+    ("a wheel that is cut short accepted", "submit.tmpl.sh", '&& [ "$(stat -c %s h5py.whl)" = "$WHEEL_BYTES" ] ', "", "the_files_sent_and_their_tests"),
+    ("the script reads its own lines as the wheel", "submit.tmpl.sh", "\n{\nP=", "\nP=", "from_the_submit_to_the_fetch"),
+    ("the launcher doesn't compare the wheel", "mk_launch.py", '[ "${w%% *}" = "$WHEEL_SHA" ] ||', "true ||", "the_launcher_sends_the_wheel_after_the_script"),
     ("a missing input accepted", "submit.tmpl.sh", '[ -f "$f" ] && [ -r "$f" ] || stop "no input $f"; ', "", "the_files_sent_and_their_tests"),
     ("failed tests accepted", "submit.tmpl.sh", '[ "$rc" -eq 0 ] && grep -q "^Ran $NTESTS tests " "$PW/logs/tests.log" && ', "", "the_files_sent_and_their_tests"),
     ("the queue looked at only once", "submit.tmpl.sh", "TT=\nfenced\nSENT=1\n", "TT=\nSENT=1\n", "the_queue_the_quotas_and_the_room"),
@@ -100,7 +103,7 @@ def launch(job):
         r = subprocess.run([sys.executable, "-B", str(d / "mk_launch.py"), "--repo", REPO], capture_output=True, text=True, env=env, timeout=60)
         if r.returncode:
             return what, "NOT WRITTEN"
-        r = subprocess.run([sys.executable, "-B", str(d / "test_launch.py"), f"Launch.test_{case}"], cwd=t, capture_output=True, text=True, env=env, timeout=300)
+        r = subprocess.run([sys.executable, "-B", str(d / "test_launch.py"), f"{'Committed' if 'wheel_after' in case else 'Launch'}.test_{case}"], cwd=t, capture_output=True, text=True, env=env, timeout=300)
         return what, "noticed" if r.returncode == 1 and "FAILED (failures=" in r.stderr else "MISSED"
 
 

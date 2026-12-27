@@ -17,7 +17,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pack_weights import COLUMNS, sha
+try:
+    from pack_weights import COLUMNS, sha
+except ImportError:          # no h5py: only the names are usable
+    COLUMNS = sha = None
 
 E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 TABLES = {  # which record names the event tables of which runs

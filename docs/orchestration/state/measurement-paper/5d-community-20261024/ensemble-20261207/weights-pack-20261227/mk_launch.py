@@ -6,7 +6,8 @@
 
 submit_remote.sh   submit.tmpl.sh with the package's files, their sums and the number of tests. Programs go as text, the data files in base64,
                    the list compressed. --check unpacks the list again and compares it, so another version of the compressor doesn't matter.
-connect_wpack.sh   the launcher that ran for inputs-copy-20261227, with its name, title, output folder, mode, and script sums changed"""
+connect_wpack.sh   the launcher that ran for inputs-copy-20261227, with its name, title, output folder, mode, and script sums changed. New: in the mode submit
+                   the h5py wheel follows the script on stdin. It lies outside git (4.5 MB) and is held to its sha256 here and again at NERSC."""
 import base64
 import gzip
 import hashlib
@@ -22,11 +23,21 @@ MODEL_SHA = "33b321175748832c60e405ec997442fac37a897f31ba048c265494bee909eab5"
 TEXT = ["job.sh", "made_up.py", "newbins.py", "pack_weights.py", "test_pack.py"]
 DATA = ["central-table.txt", "edges.npz", "list.tsv", "minos-0.npy", "minos-1.npy"]
 WHEEL_SHA = "782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a"
+SENT_WHEEL = b'''[ "$MODE" = submit ] && {   # the h5py wheel follows the script on stdin
+  cat -- "$WHEEL" >> "$SNAP" || { echo "REFUSED: cannot copy $WHEEL"; exit 3; }
+  w=$(tail -c "+$(( $(wc -c < "$SCRIPT") + 1 ))" "$SNAP" | shasum -a 256) || { echo "REFUSED: cannot hash the snapshot of the wheel"; exit 3; }
+  [ "${w%% *}" = "$WHEEL_SHA" ] || { echo "REFUSED: $WHEEL is ${w%% *}, not the pinned $WHEEL_SHA"; exit 3; }
+}
+'''
 EDITS = [
     (b"The copy of version 2's 62 input files", b"The per-event weights of version 2, packed for the release", 1),
     (b"(inputs-copy-20261227)", b"(weights-pack-20261227)", 1),
     (b"by mk_launch.py from small139's launcher; do not hand-edit. One gate more: the hub's NERSC-STOP file.",
-     b"by mk_launch.py from inputs-copy-20261227's launcher; do not hand-edit. Its gates, snapshot and step are unchanged.", 1),
+     b"by mk_launch.py from inputs-copy-20261227's launcher; do not hand-edit. Its gates and its step are unchanged; new: the wheel in the snapshot.", 1),
+    (b"/hub/NERSC-STOP\n", b"/hub/NERSC-STOP\nWHEEL=/Users/josephbailey/ibu-chi-data/wpack-sent/h5py-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\nWHEEL_SHA=" + WHEEL_SHA.encode() + b"\n", 1),
+    (b'snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3\n', b'snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3\n' + SENT_WHEEL, 1),
+    (b"script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent.",
+     b"script goes on stdin as the private snapshot whose bytes were hashed against its pin; after submit's script comes the h5py wheel, held to its own; nothing else is sent.", 1),
     (b"first and repeat make one new PW on scratch, write the package's files there and submit ONE xfer job on m3246; fetch prints its logs. The",
      b"submit makes one new PW on scratch, writes the package's files there and submits ONE CPU job on m5425; fetch prints its logs. The", 1),
     (b"<cov2d window token> first|repeat [--check-only]", b"<cov2d window token> submit [--check-only]", 1),

@@ -1,10 +1,10 @@
 #!/bin/bash
 # The per-event weights of version 2, packed for the release: the launcher (weights-pack-20261227): ONE attached connect to saul per call. GENERATED
-# by mk_launch.py from inputs-copy-20261227's launcher; do not hand-edit. Its gates, snapshot and step are unchanged.
+# by mk_launch.py from inputs-copy-20261227's launcher; do not hand-edit. Its gates and its step are unchanged; new: the wheel in the snapshot.
 #   connect_wpack.sh <sha256 of this file named in the GO> <cov2d window token> submit [--check-only]
 #   connect_wpack.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
 # submit makes one new PW on scratch, writes the package's files there and submits ONE CPU job on m5425; fetch prints its logs. The
-# script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with
+# script goes on stdin as the private snapshot whose bytes were hashed against its pin; after submit's script comes the h5py wheel, held to its own; nothing else is sent. ssh runs with
 # NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha, inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): the snapshot, all sent code included and in plain text, is scanned for a
 # ".tape" path component before the connect; a hit, or a scan that cannot run, refuses (exit 6).
@@ -29,6 +29,8 @@ SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 REPOROOT=$HERE/../../../../../../..
 STOPFILE=/home/agent/director-tools/hub/NERSC-STOP
+WHEEL=/Users/josephbailey/ibu-chi-data/wpack-sent/h5py-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+WHEEL_SHA=782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a
 # --- end of the block
 # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
 # portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
@@ -97,7 +99,7 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=3558a26bff54417bafc02a4c4f64fad7941b055725a549b44a2f5abf69c8cad2
+SL_SHA=17642ef4e84c96b2b70b2628f4f61a426d101c2f554575f13228cecbec05bb49
 SF_SHA=658d14e250d26fa6b39ce5619d3a2f361127bd2fc3ad045eed600d03c5d0cf75
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
@@ -146,6 +148,11 @@ snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes
   [ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is ${s%% *}, not the pinned $3"; return 3; }
 }
 snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3
+[ "$MODE" = submit ] && {   # the h5py wheel follows the script on stdin
+  cat -- "$WHEEL" >> "$SNAP" || { echo "REFUSED: cannot copy $WHEEL"; exit 3; }
+  w=$(tail -c "+$(( $(wc -c < "$SCRIPT") + 1 ))" "$SNAP" | shasum -a 256) || { echo "REFUSED: cannot hash the snapshot of the wheel"; exit 3; }
+  [ "${w%% *}" = "$WHEEL_SHA" ] || { echo "REFUSED: $WHEEL is ${w%% *}, not the pinned $WHEEL_SHA"; exit 3; }
+}
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
 # >>> fleet power predicate: rendered from docs/orchestration/fleet-power/power_linux.sh sha256 80966cfabac077300511384c3e11ea66407fcdbf87aab46c83560d7337c3c1e4; do not hand-edit
 pp_os=$(/usr/bin/uname -s) || pp_os=

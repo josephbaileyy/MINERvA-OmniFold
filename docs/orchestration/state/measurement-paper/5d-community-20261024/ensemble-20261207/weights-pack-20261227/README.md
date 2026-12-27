@@ -33,8 +33,9 @@ Each process is held to 16 GiB of address space, so a node can't run out of memo
 It ends with `run/DONE` or `run/STOP`; without either it was cut short. It never replaces a file and never goes on from an earlier try: if the target folder is there, it stops.
 What to do with a folder that a broken job left is the director's decision. No log holds a value of the measurement.
 
-**One download:** the login step fetches the h5py wheel (4.5 MB) from the Python package index and takes it only with the sha256 in `mk_launch.py`, because no record shows h5py in
-version 2's Python at NERSC. It isn't installed: each node unpacks it into its memory and removes it.
+**The h5py wheel:** no record shows h5py in version 2's Python at NERSC. So the launcher sends the wheel (4.5 MB, from the Python package index) after the script on the same connection.
+It lies outside git, in `/Users/josephbailey/ibu-chi-data/wpack-sent/`, and is compared with the sha256 in `mk_launch.py` before the connection and again at NERSC. It isn't installed: each node unpacks it
+into its memory and removes it. Nothing is downloaded.
 
 ## Commands
 
@@ -53,11 +54,13 @@ or if less than 5,350 GB or 750,100 files are free in the project space.
 | `edges.npz`, `minos-0.npy`, `minos-1.npy` | the fine grid's edges, and version 2's correction for the MINOS energy scale per p_T row; written by `mk_constants.py` from version 2's records |
 | `newbins.py` | the user's program: cross section and covariance in new bins, from the packed files |
 | `job.sh`, `submit.tmpl.sh`, `fetch_remote.sh` | the job, the login step, the read-only fetch |
-| `submit_remote.sh`, `connect_wpack.sh` | written by `mk_launch.py`: the login step with the package's files in it, and the launcher that ran for `../inputs-copy-20261227` with the changes listed there |
-| `made_up.py`, `test_pack.py`, `test_newbins.py`, `test_launch.py` | tests on made-up events; `test_pack.py` runs again on the login node before the job is submitted |
-| `faults.py` | plants one fault at a time (33 in `newbins.py`, 16 in the packing, 20 in the launch); the tests have to notice each |
+| `submit_remote.sh`, `connect_wpack.sh` | written by `mk_launch.py`: the login step with the package's files in it, and the launcher that ran for `../inputs-copy-20261227` with the changes listed there, the wheel among them |
+| `mk_constants.py` | the constants for the user's program; with ens-build's `own.json` also the factors that flux and interaction use for events without a true q3 or W |
+| `made_up.py`, `test_pack.py`, `test_newbins.py`, `test_constants.py`, `test_launch.py` | tests on made-up events and files; `test_pack.py` runs again on the login node before the job is submitted |
+| `faults.py` | plants one fault at a time (33 in `newbins.py`, 16 in the packing, 23 in the launch); the tests have to notice each |
 
 **Tests:** `python3 -B test_launch.py`, `test_pack.py`, `test_newbins.py`; they need numpy and h5py. With `WP_WHEEL=<the wheel>` and Python 3.11.14 with numpy 1.26.4, `test_launch.py` uses the real wheel.
 
 For a closed box, `python3 -B mk_launch.py --repo <clone> --made-up <folder> --out <new folder>` writes the login step, the launcher and the fetch with made-up `list.tsv`,
-`central-table.txt`, `edges.npz` and `minos-*.npy` and the real paths. Commands they need: `squeue`, `sacct`, `iris`, `cfsquota`, `lfs`, `curl`, `sbatch`, `scontrol`, `scancel`, `srun`, and the Python named in `job.sh`.
+`central-table.txt`, `edges.npz` and `minos-*.npy` and the real paths. Commands they need: `squeue`, `sacct`, `iris`, `cfsquota`, `lfs`, `sbatch`, `scontrol`, `scancel`, `srun`, and the Python named in `job.sh`. The login step reads the wheel after the script:
+`cat submit_remote.sh <the wheel> | bash -s submit`.

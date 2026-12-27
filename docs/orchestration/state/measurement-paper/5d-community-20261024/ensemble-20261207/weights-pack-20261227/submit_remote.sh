@@ -1,16 +1,18 @@
 #!/bin/bash
 # The per-event weights of version 2 for the release, packed: the login step, sent on stdin as `bash -s submit`. submit_remote.sh is written by
-# mk_launch.py from submit.tmpl.sh and carries the package's files; the list and three small number files are in base64. There is no clone.
-# One download, from the Python package index: the h5py wheel (4.5 MB), taken only if its sha256 is the one below. Nothing is installed.
+# mk_launch.py from submit.tmpl.sh and carries the package's files; the list and three small number files are in base64. There is no clone and no
+# download. The h5py wheel (4.5 MB) follows this script on stdin: the braces make bash read the whole script first, and then the script reads the
+# wheel. Nothing is installed.
 # In order: the queue against the fence, cov2d's jobs, the m5425 balance, the room in the project space and on scratch, that the target folder isn't there,
 # all before the first write; one new run folder with the files, each checked against its sum; every listed input is there; the programs' tests on
 # made-up files; ONE held job (weights_pack, two CPU nodes), read back, then released. It opens no input and writes nothing in the project space.
 # Any failure from sbatch on cancels that job, by name if sbatch gave no number.
+{
 P=/pscratch/sd/j/josephrb
 SHM=/dev/shm
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227
-WHEEL=https://files.pythonhosted.org/packages/03/71/c99f662d4832c8835453cf3476f95daa28372023bda4aa1fca9e97c24f09/h5py-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+WHEEL_BYTES=4509058
 J=weights_pack; ACC=m5425; TL=01:00:00; NODE_H=2
 NEED_KIB=20480; NEED_INODES=40                     # 20 MiB, 40 files on scratch; it writes 8 MB in about 25
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
@@ -4817,7 +4819,7 @@ cd121ae0aea42787b4c4d2ba196ac684381f38657109277f6e78f51c6c23ab2e  pack_weights.p
 5abcbafad5ad29b3eda5dfb509eb10463e648784236782e719e02662338a09ba  test_pack.py
 782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl
 END-OF-SHA256SUMS
-curl --fail --silent --show-error --max-time 120 --output h5py.whl "$WHEEL" || stop "the download of the h5py wheel"
+timeout 300 head -c "$WHEEL_BYTES" > h5py.whl && [ "$(stat -c %s h5py.whl)" = "$WHEEL_BYTES" ] || stop "the h5py wheel did not follow the script whole"
 sha256sum -c --strict SHA256SUMS || stop "a file of the package did not arrive as sent"
 s=$(sha256sum < SHA256SUMS) && SUMS=${s%% *} && [[ $SUMS =~ ^[0-9a-f]{64}$ ]] || stop "SHA256SUMS"
 chmod 0400 ./* && chmod 0500 job.sh . || stop "chmod"
@@ -4851,3 +4853,4 @@ echo "$JOB|$J|PENDING"                             # sacct's form, for cov2d's r
 echo "SUBMITTED job=$JOB PW=$PW STORE=$STORE"
 echo "end=$(date -u +%FT%TZ) rc=0"
 exit 0
+}

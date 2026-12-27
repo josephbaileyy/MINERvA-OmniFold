@@ -3,7 +3,7 @@
 
     python3 -B test_launch.py        (outside the repository: WP_REPO=<a clone with main>)
 
-The login step runs for real on a made-up scratch with stand-in Slurm, quota and download commands; it runs the packing program's own tests. Then the job
+The login step runs for real on a made-up scratch with stand-in Slurm and quota commands; it runs the packing program's own tests. Then the job
 script runs as Slurm would start it, on made-up unfoldings, with both tasks side by side, and the fetch prints its report.
 WP_WHEEL=<the real wheel>, with a Python 3.11.14 and numpy 1.26.4, runs it with the real wheel and version check; otherwise a wheel is made of the h5py here."""
 import csv
@@ -40,7 +40,6 @@ STANDINS = {
     "iris": 'echo "Project  Role  x  Used  Allocated"; echo "m5425  user  1  ${USED:-100.0}  ${ALLOC:-200.0}"',
     "cfsquota": '[ "$*" = m3246 ] || exit 9; echo "Project  Usage  Quota"; echo "${CFS:-m3246   94350   102400   92   39302257   75000000   52}"; exit "${CFSRC:-0}"',
     "lfs": 'echo "      /pscratch ${KIB:-19756829081}  21474836480 32212254720       - ${NFILES:-9199960}  10000000 11000000       -"',
-    "curl": 'for a in "$@"; do last=$a; done; echo "curl $last" >> "$T/web"; [ "${WEB:-0}" = 0 ] || exit "$WEB"; while [ "$1" != --output ]; do shift; done; cat "$T/wheel.whl" ${EXTRA:-} > "$2"',
     "sbatch": 'echo "sbatch $*" >> "$T/calls"; echo "${SBOUT:-777}"; exit "${SBRC:-0}"',
     "scancel": 'echo "scancel $*" >> "$T/calls"',
     "scontrol": 'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${RELRC:-0}"; fi; [ -z "${SIG:-}" ] || kill -TERM "$(cat "$T/pid")"; '
@@ -92,7 +91,6 @@ class Launch(unittest.TestCase):
         for n, b in STANDINS.items():
             (self.d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
             (self.d / "bin" / n).chmod(0o755)
-        (self.d / "wheel.whl").write_bytes(self.wheel)
         self.store, src = self.cfs / "unbinned", self.made["src"]
         rows = [dict(r) for r in self.made["rows"]]
         for r in rows:                                                              # the scale's file comes with the package, as in the real list
@@ -116,13 +114,16 @@ class Launch(unittest.TestCase):
 
     def script(self, *edits):
         text = subst(MK.submit(self.files).decode(), (f"\nP={PS}\n", f"\nP={self.ps}\n"), (f"\nSHM={SHM}\n", f"\nSHM={self.shm}\n"), (f"\nSTORE={STORE}\n", f"\nSTORE={self.store}\n"),
+                     ("\nWHEEL_BYTES=4509058\n", f"\nWHEEL_BYTES={len(self.wheel)}\n"),
                      (f"{MK.WHEEL_SHA}  h5py.whl\n", f"{hashlib.sha256(self.wheel).hexdigest()}  h5py.whl\n"), ("umask 077\n", f"umask 077\necho $$ > {self.d}/pid\n"))
         return subst(text.replace(f"\nPY={PY}\n", f"\nPY={sys.executable}\n"), *edits)
 
     def sh(self, argv, src=None, **env):
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "SBATCH_", "PYTHON"))}
-        return subprocess.run(argv, input=src, capture_output=True, text=True, timeout=300,
-                              env={**clean, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), "HOME": str(self.d), **env})
+        r = subprocess.run(argv, input=src, capture_output=True, timeout=300,
+                           env={**clean, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), "HOME": str(self.d), **env})
+        r.stdout, r.stderr = r.stdout.decode(errors="replace"), r.stderr.decode(errors="replace")
+        return r
 
     def calls(self):
         return (self.d / "calls").read_text().splitlines() if (self.d / "calls").exists() else []
@@ -138,14 +139,14 @@ class Launch(unittest.TestCase):
     FAST = ('timeout 300 "$PY" -s -B "$PW/code/test_pack.py"', f"printf 'Ran {NTESTS} tests in 0s\\n\\nOK\\n'")
 
     def submitted(self, *edits):
-        r = self.sh(["bash", "-s", "submit"], self.script(*edits))
+        r = self.sh(["bash", "-s", "submit"], self.script(*edits).encode() + self.wheel)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1500:])
         return r, Path(re.search(r"\nSUBMITTED job=777 PW=(\S+) ", r.stdout)[1])
 
-    def stops(self, why, *edits, cancelled=None, keep=False, slow=False, **env):
+    def stops(self, why, *edits, cancelled=None, keep=False, slow=False, wheel=None, **env):
         if not keep:
             self.clear()
-        r = self.sh(["bash", "-s", "submit"], self.script(*(() if slow else (self.FAST,)), *edits), **env)
+        r = self.sh(["bash", "-s", "submit"], self.script(*(() if slow else (self.FAST,)), *edits).encode() + (self.wheel if wheel is None else wheel), **env)
         self.assertEqual(r.returncode, 2, r.stdout[-1500:] + r.stderr[-800:])
         self.assertIn(f"STOP {why}", r.stdout)
         self.assertNotIn("SUBMITTED", r.stdout)
@@ -163,7 +164,7 @@ class Launch(unittest.TestCase):
         return r
 
     def fetch(self, pw):
-        return self.sh(["bash", "-s", "fetch", pw.name], subst((PKG / "fetch_remote.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n"), (f"\nSTORE={STORE}\n", f"\nSTORE={self.store}\n")))
+        return self.sh(["bash", "-s", "fetch", pw.name], src=subst((PKG / "fetch_remote.sh").read_text(), (f"\nP={PS}\n", f"\nP={self.ps}\n"), (f"\nSTORE={STORE}\n", f"\nSTORE={self.store}\n")).encode())
 
     def again(self, pw):
         """The run folder and the target as before the job."""
@@ -178,7 +179,6 @@ class Launch(unittest.TestCase):
             os.utime(r["path"], (10 ** 9, 10 ** 9))
         r, pw = self.submitted()
         self.assertRegex(r.stdout, r"Ran \d+ tests in \S+\n\nOK\n")
-        self.assertIn(MK.HERE.joinpath("submit.tmpl.sh").read_text().split("\nWHEEL=")[1].split("\n")[0], (self.d / "web").read_text())
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
         for x in ("--hold", "-A m5425", "-q regular", "-C cpu", "-N 2", "--exclusive", "--licenses=scratch,cfs", "--no-requeue", "-t 01:00:00", "-J weights_pack", f"{pw}/code/job.sh {pw} "):
@@ -287,8 +287,9 @@ class Launch(unittest.TestCase):
         self.assertEqual(list(self.ps.glob("wpack-*")), [])
 
     def test_the_files_sent_and_their_tests(self):
-        self.stops("the download of the h5py wheel", WEB="22")
-        self.stops("a file of the package did not arrive as sent", EXTRA=str(self.d / "bin/lfs"))         # another wheel than the pinned one
+        for x in (b"", self.wheel[:-1]):
+            self.stops("the h5py wheel did not follow the script whole", wheel=x)
+        self.stops("a file of the package did not arrive as sent", wheel=self.wheel[:-1] + bytes([self.wheel[-1] ^ 1]))        # another wheel
         self.stops("a file of the package did not arrive as sent", ("CHUNK = 1 << 20\n", "CHUNK = 1 << 21\n"))
         self.stops("the tests did not pass", (f"NTESTS={self.NTESTS}\n", "NTESTS=99\n"))
         gone = Path(self.rows[1]["product"])
@@ -315,6 +316,28 @@ class Launch(unittest.TestCase):
 
 
 class Committed(unittest.TestCase):
+    def test_the_launcher_sends_the_wheel_after_the_script(self):
+        """The launcher's own lines, run on small files."""
+        con = (PKG / "connect_wpack.sh").read_text()
+        a, b = con.index('snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3\n'), con.index('\n[ -x "$SSH" ]') + 1
+        self.assertIn(MK.SENT_WHEEL.decode(), con[a:b])
+        with tempfile.TemporaryDirectory() as t:
+            script, wheel, snap = (Path(t, x) for x in ("script", "wheel", "snap"))
+            script.write_bytes(b"{\nhead -c 300 | sha256sum\nexit 0\n}\n")
+            wheel.write_bytes(bytes(range(256)) + b"\n" * 44)
+            digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+            def run(mode, want):
+                snap.write_bytes(script.read_bytes())
+                return subprocess.run(["bash", "-uc", f"MODE={mode} SCRIPT={script} SNAP={snap} WHEEL={wheel} WHEEL_SHA={want}\n{MK.SENT_WHEEL.decode()}echo on"], capture_output=True, text=True)
+            self.assertEqual(run("fetch", digest).stdout, "on\n")
+            self.assertEqual(snap.read_bytes(), script.read_bytes())
+            r = run("submit", "0" * 64)
+            self.assertEqual((r.returncode, "REFUSED" in r.stdout), (3, True))
+            self.assertEqual(run("submit", digest).stdout, "on\n")
+            self.assertEqual(snap.read_bytes(), script.read_bytes() + wheel.read_bytes())
+            r = subprocess.run(["bash", "-s", "submit"], input=snap.read_bytes(), capture_output=True)
+            self.assertEqual(r.stdout.decode(), digest + "  -\n")                    # the script's own command gets the wheel, not its later lines
+
     def test_the_scripts(self):
         self.assertEqual(MK.main(["--repo", REPO, "--check"]), 0)
         sub, con = ((PKG / n).read_text() for n in ("submit_remote.sh", "connect_wpack.sh"))
