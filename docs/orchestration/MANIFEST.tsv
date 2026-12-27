@@ -51218,6 +51218,11 @@ docs/orchestration/state/v2-20261130/muon-joint-20261226/README.md	tracked	MACHI
 docs/orchestration/state/v2-20261130/muon-joint-20261226/mutants.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/mutate.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/preflight.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/run-20261227/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/run-20261227/bins.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/run-20261227/directions.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/run-20261227/readout.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/muon-joint-20261226/run-20261227/stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/run_once.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/try-terms-runs.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/try_terms.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
