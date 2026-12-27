@@ -45,13 +45,17 @@ import reglib  # noqa: E402
 SCOPE = (re.compile(r"docs/orchestration/.+\.md"), re.compile(r"docs/analysis-note/[^/]+\.tex"))
 # Generated renderings are mechanical, not prose; their generator's own --check governs them.
 GENERATED = {"docs/analysis-note/records_results_index.tex", "docs/analysis-note/records_estimators.tex"}
-# Files that a program of a finished run wrote, each at exactly these bytes: {path: sha256}. Such a file can't carry a search
-# line or a waiver, because the run's receipts pin its sha256. At any other bytes it is judged like every other record.
+# Files that a program of a finished run wrote, and pages of rules that were bound before their runs, each at exactly these bytes:
+# {path: sha256}. Such a file can't carry a search
+# line or a waiver, because the run's receipts, or the director's word that bound it, pin its sha256. At any other bytes it is judged like every other record.
 # 2026-12-23, the director's ruling on #2738: version 2's table of the added fluctuation term. Its line 3 says that the effect
 # of the pion mass on the band factors, and that of the later completeness fix, has not been measured. The search behind both
 # statements is in docs/orchestration/state/v2-5d-20261222/README.md.
+# 2026-12-27, the director's ruling: the rules of version 2's new covariance, bound on 26 December 2026 before any of its runs.
 PINNED = {"docs/orchestration/state/v2-5d-20261222/fd/with-vf/table/fd_vf_table.md":
-          "24c98fc7b76be2818a9270e58cb675812e35b675678fe18b749d0d10a15dff02"}
+          "24c98fc7b76be2818a9270e58cb675812e35b675678fe18b749d0d10a15dff02",
+          "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/RULES.md":
+          "1a5acd5ea50bacdb924e941736e8e30467afcd3288f61db4466110aeedefb204"}
 CODE_SPAN = re.compile(r"`[^`]*`")
 TEX_COMMENT = re.compile(r"(?<!\\)%.*")
 W = r"[\w$\\{}().,'`-]+"  # one word of prose, TeX or markdown
