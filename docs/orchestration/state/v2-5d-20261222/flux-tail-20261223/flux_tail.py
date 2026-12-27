@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """What MINERvA's published 2019 flux would change in version 2's generator comparison. Descriptive, PRELIMINARY.
 
-Usage: flux_tail.py REPO OUT.json      (REPO: a checkout or clone; committed inputs are read from HEAD with git show)
+Usage: flux_tail.py REPO OUT.json [FOLDER SHA256]      (REPO: a checkout or clone; committed inputs are read from HEAD with git show)
+FOLDER: another result folder with version 2's layout, here the one with the covariance of 27 December 2026
+(docs/orchestration/state/v2-5d-own-weights-20261227/); SHA256: of its fd/with-vf/deposit-candidate/covariance.csv.
 Every other input is pinned by sha256 in PINS. NuWro is on carbon (as deposited) and run directly
 on hydrocarbon (NUWRO-CH-1223). No NEUT sample is read.
 Stops if the deposited chi2 values are not reproduced.
@@ -38,7 +40,7 @@ PINS = {
         "nuwro_C12": """5fe72448d0c2fd8b8a6eb243864e3e41d569d4f1b828683b05026ef36ce80e43 6447c25ed0eaf7e188e250cb6236a41a099e92647635286b838317631227ea96
                         173ee2dc96f75f8393abcf2da7aa69d7b1f05c480b10fe8a3cc8b254a718841a 453cdb0355e5dd306d357fbd315fb1dbb65d621666ce2acde5462117c7fb0900
                         67a39ecf81e4a1faa4fef89e70bc7114628c5a124a7223b06e4d3085d08a7bd3"""}.items() for s, h in zip(SEEDS, hs.split())}}
-V2 = "docs/orchestration/state/v2-5d-20261222/"
+V2, C_SHA = (sys.argv[3].rstrip("/") + "/", sys.argv[4]) if len(sys.argv) > 3 else ("docs/orchestration/state/v2-5d-20261222/", None)
 DEP = V2 + "fd/with-vf/deposit-candidate/"
 H2 = "nd-unfolding/pv-ladder/readouts/h2_definition.json"
 ANC = "2d-unfolding/minerva_paper_anc/"
@@ -140,6 +142,7 @@ muon = {"p_parallel_edges": pz, "minerva_tune_v1_over_minerva_result": by(tune[c
 fmap, vol = np.asarray(sa.fine_map(tmp / "h2.json")).ravel(), np.asarray(sa.s1.fine_volume()).ravel()
 rows = list(csv.reader(io.StringIO(git(DEP + "cells.csv").decode())))
 f16 = np.array([float(x[rows[0].index("f_cm2_per_nucleon")]) for x in rows[1:]])
+stop(C_SHA in (None, hashlib.sha256(git(DEP + "covariance.csv")).hexdigest()), "not the named covariance")
 C16 = np.array([[float(x) for x in row[1:]] for row in list(csv.reader(io.StringIO(git(DEP + "covariance.csv").decode())))[1:]])
 sig = np.sqrt(np.diag(C16))
 native = json.loads(git(V2 + "fd/with-vf/p2/gnat.vf.json"))["analysis_definitions"]["native_chi2"]["reported"]
