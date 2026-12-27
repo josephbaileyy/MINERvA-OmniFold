@@ -1,6 +1,6 @@
 """The launch scripts of LL5D-139's repeated blocks against stand-ins for Slurm, ssh and the unfoldings. Chain runs the whole way once: the login's trial with its real
 sparse checkouts and its real table, the job script with the real driver, the login's other step, its four parts, the fetch, and the check at home. An
-unfolding is a stand-in that writes a run's files. Nothing connects anywhere.
+unfolding is a stand-in that writes a run's files. Nothing connects anywhere. Programs runs nd-unfolding/tests/test_own139.py, which no automatic check runs by itself.
 
     python3 -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227/tests/test_scripts_own139.py
 """
@@ -192,6 +192,13 @@ class Refusals(Own):
                 self.refused("trial", self.M, self.t_sha, why=why, **env)
                 self.assertEqual(self.calls("scancel")[-1], gone)
         self.assertNotIn("release", [c[0] for c in self.calls("scontrol")])
+
+
+class Programs(unittest.TestCase):
+    def test_the_programs_own_tests(self):
+        r = subprocess.run([sys.executable, "-B", to.__file__], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-6000:])
+        self.assertRegex(r.stderr, r"Ran 18 tests in [0-9.]+s\n\nOK\n$")                 # no skip
 
 
 class Texts(unittest.TestCase):
