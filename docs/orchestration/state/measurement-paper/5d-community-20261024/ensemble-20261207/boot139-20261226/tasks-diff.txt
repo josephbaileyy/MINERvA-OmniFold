@@ -1,0 +1,500 @@
+boot_b819001: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 16 (k5_b1)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 1:5
+      + 819001:819005
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819006: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 17 (k5_b6)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 6:10
+      + 819006:819010
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819011: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 18 (k5_b11)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 11:15
+      + 819011:819015
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819016: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 19 (k5_b16)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 16:20
+      + 819016:819020
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819021: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 20 (k5_b21)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 21:25
+      + 819021:819025
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819026: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 21 (k5_b26)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 26:30
+      + 819026:819030
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819031: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 26 (k5_b31)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 31:35
+      + 819031:819035
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819036: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 27 (k5_b36)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 36:40
+      + 819036:819040
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819041: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 28 (k5_b41)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 41:45
+      + 819041:819045
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819046: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 29 (k5_b46)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 46:50
+      + 819046:819050
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819051: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 30 (k5_b51)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 51:55
+      + 819051:819055
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819056: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 31 (k5_b56)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 56:60
+      + 819056:819060
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819061: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 32 (k5_b61)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 61:65
+      + 819061:819065
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819066: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 33 (k5_b66)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 66:70
+      + 819066:819070
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819071: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 34 (k5_b71)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 71:75
+      + 819071:819075
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819076: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 35 (k5_b76)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 76:80
+      + 819076:819080
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819081: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 36 (k5_b81)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 81:85
+      + 819081:819085
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819086: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 37 (k5_b86)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 86:90
+      + 819086:819090
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819091: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 38 (k5_b91)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 91:95
+      + 819091:819095
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
+boot_b819096: docs/orchestration/state/s5e/cand-dev-tasks.tsv line 39 (k5_b96)
+    program
+      - s5e_candidate.py
+      + entry139.py, which runs s5e_candidate.py
+    --npz
+      - (the 135 MeV inputs, sha256 07fccc1a...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+    --bkg
+      - (the 135 MeV background dump, sha256 2addac8f...; path not printed)
+      + /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+    --expect-npz-sha256
+      - 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+      + 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f
+    --expect-bkg-sha256
+      - 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
+      + d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a
+    --pseudo-seed
+      - 700000
+      + 819000
+    --bootstrap-seeds
+      - 96:100
+      + 819096:819100
+    --out
+      - /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma
+      + @PW@/out/boot
