@@ -1,0 +1,36 @@
+BASELINE rc 0: 27 passed in 12.11s
+KILLED 1 any number of rows on top: 1 failed, 13 passed in 5.12s
+KILLED 2 a column isn't compared: 1 failed, 4 passed in 2.51s
+KILLED 3 rows after the last old one are lost: 1 failed, 20 passed in 7.48s
+KILLED 4 selection flag not compared: 1 failed in 1.41s
+KILLED 5 weights compared in single precision: 1 failed in 1.41s
+KILLED 6 too few on top is fine: 1 failed, 13 passed in 4.85s
+KILLED 7 the central file may gain rows: 1 failed, 14 passed in 5.28s
+KILLED 8 data against today's file not checked: 1 failed, 9 passed in 3.80s
+KILLED 9 data against the central file not checked: 1 failed, 12 passed in 4.71s
+KILLED 10 a run period must have the central data: 1 failed, 12 passed in 4.71s
+KILLED 11 exposure not checked: 1 failed, 10 passed in 4.14s
+KILLED 12 edges not checked: 1 failed, 11 passed in 4.28s
+KILLED 13 denominator not checked: 1 failed, 16 passed in 5.84s
+KILLED 14 the third variables stay: 1 failed in 1.42s
+KILLED 15 background not compared: 1 failed, 12 passed in 4.50s
+KILLED 16 no POT scale: 1 failed in 1.43s
+KILLED 17 selected weight in place of the true: 1 failed in 1.43s
+KILLED 18 measured muon in place of the true: 1 failed in 1.44s
+KILLED 19 finished files not checked: 1 failed, 19 passed in 7.32s
+KILLED 20 a file without its record is overwritten: 1 failed, 19 passed in 7.32s
+KILLED 21 detector: today's weights not compared: 1 failed, 23 passed in 8.41s
+KILLED 22 detector: the lost events keep the central weight: 1 failed, 21 passed in 7.78s
+KILLED 23 detector: weights that aren't numbers pass: 1 failed, 23 passed in 8.33s
+KILLED 24 detector: rows not aligned with the central file: 1 failed, 24 passed in 8.59s
+KILLED 25 detector: the older set always equals: 1 failed, 22 passed in 8.02s
+KILLED 26 detector: true and selected weights swapped: 1 failed, 21 passed in 7.62s
+KILLED 27 check: not finite isn't counted: 1 failed, 25 passed in 8.77s
+KILLED 28 check: negative isn't reported: 1 failed, 25 passed in 8.83s
+KILLED 29 check: the others are all events: 1 failed, 25 passed in 8.89s
+KILLED 30 check: ratio to the wrong central weight: 1 failed, 25 passed in 9.01s
+KILLED 31 any number of lost events: 1 failed, 15 passed in 5.58s
+KILLED 32 a missing branch passes: 1 failed, 18 passed in 7.15s
+KILLED 33 background not compared with its own weights: 1 failed, 12 passed in 4.60s
+KILLED 34 the background file names another event file: 1 failed in 1.42s
+killed 34 of 34

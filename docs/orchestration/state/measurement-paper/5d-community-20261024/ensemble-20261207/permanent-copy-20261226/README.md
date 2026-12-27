@@ -5,28 +5,45 @@ project space there, the oldest first, all by 15 January 2027.
 
 | copy | what | files | bytes | target folder under `ensemble-copy-20261209/` | by |
 |---|---|---:|---:|---|---|
-| `permcopy1` | the periods' 2D unfoldings, the playlist term and four older inputs, the central value's repeat, the pool of the 2D measurement | 49 | 1,601,168,010 | `permanent139-1-20261226` | 31 December |
+| `permcopy1` | the periods' 2D unfoldings, the playlist term and four older inputs, the central value's repeat, the pool of the 2D measurement | 49 | 1,601,168,010 | `permanent139-1-20261226` | 31 December (done on the 26th) |
+| `permcopy2` | rows 2 to 5 of `../release-list-20261226/RELEASE-LIST.md`: the central value with its events and weights, closures, order test, shifted inputs, model spread, seeds, periods, universes, set A, detector response, generators, small closures, purity test, converted assembly | 5,070 | 5,057,133,346 | `permanent139-2to5-20261226` | 30 December |
+| `permcopy3` | 14 event files that the 2D run needs: the detector variations' 11 and the three run periods' | 14 | 58,095,346,741 | `permanent139-events2d-20261226` | 30 December |
 
-The other groups follow as more entries of `COPIES` in `mk_perm.py`. The per-event weights aren't part of this: their copy first needs six more tests.
+Each is an entry of `COPIES` in `mk_perm.py` and runs as a job of its own, so a missing file stops only its own copy. The per-event weights aren't part of this.
 
 **Nothing in the method is new.** `mk_perm.py` takes the package that copied the 62 input files (`../inputs-copy-20261227`, #2920, at its merge commit) and
 changes only the title, the names of job and folders, the target folder and the list. `copy_inputs.py`, which does all reading and writing, stays the same byte
 for byte. What the job checks and when it stops is described in that package's README.
 
-**The list** takes each file's sha256 from the pinned list of our copies at home (`../copyhome-20261222/files.tsv`), and its size from the receipt of the fetch
-that brought it home. The two must agree, file by file.
+**The list** takes each file's sha256 from the record that pinned it, and its size from the receipt of a reading at NERSC, which must show the same sha256.
+It stops at the first difference, file by file, and if a set doesn't have the number of files and bytes on record.
+
+| sets | pinned in | receipt |
+|---|---|---|
+| all but the ones below | `../copyhome-20261222/files.tsv` | the fetch home |
+| `v2b2`, `v2b3`, `v2b4` | `../copyhome-20261222/fetch_v2batches.sh` | the fetch home |
+| `events139` | `../copyhome-20261222/fetch_events139.sh` | the fetch home |
+| `gencmp`, `gencmpH`, `gencmpN`, `small139`, `purity139` | the job's own sum file. It isn't in the repository, but its sha256 is in the fetch's command. `mk_perm.py` writes the file again from the receipt, and it must have that sha256 | the fetch home |
+| `staged139` | `../ll5d139-launch-20261223/stage139.sh` | the step that put the two files there |
+| `events2d` | the checks of the jobs `mp1` and `b5` (`v2-20261130/eavail139/binding3/config-p-*.json`) | the inventory of 1 December (`v2-20261130/eavail139/inventory/run-20261201`) |
+
+**`small139` and `purity139` stay closed.** Only their paths, sums and sizes are here, and copying doesn't open them.
+
+**`staged139`:** the coverage test reads these two files and stops if an access time moves. `copy_inputs.py` opens every source with `O_NOATIME` and stops if it can't. The folder's third file isn't in the list, and no folder is listed at the source.
+
+**Folders:** `permcopy2` makes about 7,600 folders beside its 5,071 files. The program's own estimate of what it adds (10,240) is below that sum (about 12,700). The project had 32.5 million files free on 26 December and keeps 750,000, so it makes no difference here.
 
 ## To read the difference
 
-    python3 -B mk_perm.py --repo <clone> permcopy1 --out <new folder>
+    python3 -B mk_perm.py --repo <clone> <copy> --out <new folder>
     diff -r ../inputs-copy-20261227 <new folder>
 
 `--out` writes the whole derived package, also for a closed box with made-up files (`mk_launch.py --list` works there as before). `--check` compares the four
-committed files of `permcopy1/` with what the program writes.
+committed files of a copy with what the program writes.
 
 ## Commands
 
-    connect_permcopy1.sh <its sha256> <window token> first
-    connect_permcopy1.sh <its sha256> <window token> fetch permcopy1-<UTC>
+    connect_<copy>.sh <its sha256> <window token> first
+    connect_<copy>.sh <its sha256> <window token> fetch <copy>-<UTC>
 
 Each adds `--check-only` to stop before it connects. Each step needs the director's signature. **If the job stops halfway, nobody starts it again:** the director decides.

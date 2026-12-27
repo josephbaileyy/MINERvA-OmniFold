@@ -17,6 +17,8 @@
 #      DIR-OK-SPARSE-DEPLOY-DESIGN-1220's shape): git 2.36 or later, cone mode, no sparse index, the wrapper's cone
 #      deploy-cone-wrapper.txt and each worktree's own cone deploy-cone-producer.txt (both bound; the CONE blocks
 #      are their bytes), set before each checkout; the deploy's inodes at most DEPLOY_INODE_CAP, before 6;
+#      smoke-r and submit-r (the director, 2026-12-24): exact patterns instead of folders (deploy-exact-patterns.tsv,
+#      bound), a cap of their own, and every file of deploy-exact-needs.tsv (bound) must be in its copy, before 6;
 #   6. the PREFLIGHT (run_pilot.py --pass preflight): the exact ROSTER, committed inputs, producer code pins, every read
 #      fenced before it is touched, receipted reads by size and mtime_ns;
 #   7. if the Flux member is scheduled: the staged flux file's sha256; then the tape references of members 5-7
@@ -68,6 +70,7 @@ case "$MODE" in
   *) echo "STOP mode must be one of submit|submit-p|p-only|smoke|smoke-p|submit-r|smoke-r"; exit 2 ;;
 esac
 [ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no committed stage receipt at generation)"; exit 2; }
+EXACT=0; case "$MODE" in smoke-r|submit-r) EXACT=1; DEPLOY_INODE_CAP=2033 ;; esac   # 1767 measured (wrapper 922 + 4 producers), 1694 when it was set (+20%)
 DD=$PW/deploy; W=$DD/wrapper
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
 for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done
@@ -121,9 +124,46 @@ docs/orchestration/state/s5p/ratios/nullsF
 nd-unfolding
 CONE
 # --- end CONE
+# --- PATTERNS (written by make_final_c.py from deploy-exact-patterns.tsv; its --check fails on any drift)
+cat > "$PW/exact-patterns.tsv" <<'PATTERNS'
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-cpl/data-product/
+wrapper	/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/
+wrapper	/docs/orchestration/state/s5p/ratios/nullsF/
+wrapper	/nd-unfolding/ensemble/
+wrapper	/nd-unfolding/ess_e/
+wrapper	/nd-unfolding/evw5d/
+wrapper	/nd-unfolding/pv-ladder/
+wrapper	/nd-unfolding/*.py
+wrapper	/2d-unfolding/*.py
+wrapper	/setup_salloc_env.sh
+4f5a613f383d3776db0be64eccc05e2d89af4a86	/docs/orchestration/state/s5p/ratios/nullsF/
+4f5a613f383d3776db0be64eccc05e2d89af4a86	/nd-unfolding/*.py
+4f5a613f383d3776db0be64eccc05e2d89af4a86	/2d-unfolding/*.py
+66cf3129a10742c633842ca5c5ef0840a3039562	/nd-unfolding/*.py
+66cf3129a10742c633842ca5c5ef0840a3039562	/2d-unfolding/*.py
+abdc88c52b909cfc1eb658ae97bd9defc8f640e7	/nd-unfolding/*.py
+abdc88c52b909cfc1eb658ae97bd9defc8f640e7	/2d-unfolding/*.py
+ee299e106ca0a79fc5710666a9bcb3a9587f4677	/nd-unfolding/pv-ladder/
+ee299e106ca0a79fc5710666a9bcb3a9587f4677	/nd-unfolding/*.py
+ee299e106ca0a79fc5710666a9bcb3a9587f4677	/2d-unfolding/*.py
+PATTERNS
+# --- end PATTERNS
 [ -s "$PW/cone-wrapper.txt" ] && [ -s "$PW/cone-producer.txt" ] || stop "a CONE block is empty (make_final_c.py was not run)"
+copyset() {   # copyset <wrapper|commit> <its folders file>: the folders, or with EXACT=1 its patterns, and the flag
+  HOW=--cone; SET=$2
+  [ "$EXACT" = 0 ] || { HOW=--no-cone; SET=$PW/exact-$1.txt; awk -F'\t' -v c="$1" '$1 == c {print $2}' "$PW/exact-patterns.tsv" > "$SET"; }
+  [ -s "$SET" ] || stop "nothing to copy for $1"
+}
+copyset wrapper "$PW/cone-wrapper.txt"
 git clone --quiet --no-checkout "$URL" "$W" \
-  && git -C "$W" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt" \
+  && git -C "$W" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET" \
   && git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
 echo "wrapper porcelain=[$st] head=$h"
@@ -131,12 +171,14 @@ echo "wrapper porcelain=[$st] head=$h"
 sl=$(git -C "$W" sparse-checkout list) || stop "git sparse-checkout list"
 xs=$(git -C "$W" config --get index.sparse) || stop "the wrapper has no index.sparse setting"
 echo "wrapper cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
-[ "$sl" = "$(cat "$PW/cone-wrapper.txt")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"
+[ "$sl" = "$(cat "$SET")" ] && [ "$xs" = false ] || stop "the wrapper is not the bound cone, or its index is sparse"
 cat > "$PW/bound.sha256" <<'SUMS'
 a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py
 8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_presubmit_f.py
 2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/deploy-cone-producer.txt
 dcc8615f64f9f5e7f8bb55798decbebd82ea1a56f7ffef41a01faaa4ac3523a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/deploy-cone-wrapper.txt
+aaf2920ae4f64f2093b78c73f5eadbadea9faa1565aaccc542578df2a550907f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/deploy-exact-needs.tsv
+4f6376ccbdd38b0d87f26a8aa4a5e9e2c36531ead4b17c8602aae727d08188a9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/deploy-exact-patterns.tsv
 e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt
 a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/attempts/mP/argv.json
 736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json
@@ -180,6 +222,7 @@ SUMS
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
 cmp -s "$PW/cone-wrapper.txt" "$W/$HF/deploy-cone-wrapper.txt" && cmp -s "$PW/cone-producer.txt" "$W/$HF/deploy-cone-producer.txt" \
   || stop "a CONE block is not the clone's deploy-cone file"
+cmp -s "$PW/exact-patterns.tsv" "$W/$HF/deploy-exact-patterns.tsv" || stop "the PATTERNS block is not the clone's deploy-exact-patterns.tsv"
 TF=(); RT=()
 for t in $TABLES; do
   [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
@@ -194,8 +237,9 @@ assert c and all(re.fullmatch(r"[0-9a-f]{40}", x) for x in c), c
 print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
 echo "producers: $PRODUCERS"
 for c in $PRODUCERS; do
+  copyset "$c" "$PW/cone-producer.txt"
   git -C "$W" worktree add --quiet --no-checkout --detach "$DD/producer-$c" "$c" \
-    && git -C "$DD/producer-$c" sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-producer.txt" \
+    && git -C "$DD/producer-$c" sparse-checkout set $HOW --no-sparse-index --stdin < "$SET" \
     && git -C "$DD/producer-$c" checkout --quiet --detach "$c" || stop "worktree $c"
   st=$(git -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(git -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"
   echo "producer $c porcelain=[$st] head=$h"
@@ -203,8 +247,18 @@ for c in $PRODUCERS; do
   sl=$(git -C "$DD/producer-$c" sparse-checkout list) || stop "git sparse-checkout list $c"
   xs=$(git -C "$DD/producer-$c" config --get index.sparse) || stop "producer $c has no index.sparse setting"
   echo "producer cone=[$(tr '\n' ' ' <<< "$sl")] index.sparse=$xs"
-  [ "$sl" = "$(cat "$PW/cone-producer.txt")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"
+  [ "$sl" = "$(cat "$SET")" ] && [ "$xs" = false ] || stop "producer $c is not the bound cone, or its index is sparse"
 done
+if [ "$EXACT" = 1 ]; then   # every file these modes read must be in its copy; the list is bound
+  need=$W/$HF/deploy-exact-needs.tsv; miss=; n=0
+  [ "$(cut -f1 "$need" | sort -u)" = "$(printf '%s\n' $PRODUCERS wrapper | sort -u)" ] || stop "deploy-exact-needs.tsv is not of these producers"
+  while IFS=$'\t' read -r c f; do
+    d=$DD/producer-$c; [ "$c" = wrapper ] && d=$W
+    n=$((n + 1)); [ -f "$d/$f" ] && [ ! -L "$d/$f" ] || miss="$miss $c:$f"
+  done < "$need" || stop "read deploy-exact-needs.tsv"
+  [ -z "$miss" ] || stop "needed files are not in the copy:$miss"
+  echo "exact copy: $n needed files present"
+fi
 ni=$(set -o pipefail; find "$DD" -xdev | wc -l) || stop "count the deploy's inodes"
 echo "deploy_inodes=$ni cap=$DEPLOY_INODE_CAP"
 [ "$ni" -le "$DEPLOY_INODE_CAP" ] || stop "the deploy holds $ni inodes, over the cap $DEPLOY_INODE_CAP"

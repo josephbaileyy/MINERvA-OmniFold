@@ -9,7 +9,7 @@
 | B1-RESULT.md | How far do the results lean toward the starting simulation after 1 to 200 iterations, for known truths? | B1-RULES.md |
 | ITER-CHECK-RESULT.md | Why does the misfit for GiBUU fall in I2 but hardly in the note's record? | ITER-CHECK-RULES.md |
 | C1-RESULT.md | Does one change of the energies, the muon, the spread or the background in the simulation give our measured counts? | C1-RULES.md, C1-NOTE-BEFORE-COUNTS.md |
-| none yet; not run | C6a: C1's search with the simulated energy of neutrons and in the electromagnetic calorimeter changed | C6A-RULES.md (26 December, fixed before the run) |
+| none yet; not run | C6a: C1's search with the simulated energy of neutrons and in the electromagnetic calorimeter changed | C6A-RULES.md, C6A-RULES-ADDITION-1.md (26 December, both fixed before the run) |
 
 **Checked:** `review` confirmed the numbers and readings of all five pages: I1, B1 and ITER-CHECK with programs of their own, from the same files; I2, I3 and C1 from the output files, without repeating the unfolding or the search.
 
