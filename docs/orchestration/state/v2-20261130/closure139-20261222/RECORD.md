@@ -34,3 +34,11 @@
 3. **A wrong source in `FIVE-SHAPES.md`, found by `review`.** It names `cand-assess-tasks.tsv` for the 135 MeV runs of all four truths. The 135 MeV result of `stage0c_gibuu` that was graded comes from lines 5 to 9 of `stage0/tasks-0c.tsv` instead, with four pseudo-experiments per line and the ratio file with the repaired flux. The settings are the same, so nothing changes for the new runs, and the bound text stays as it is. The package's `tasks-diff.txt` therefore shows the older GiBUU ratio file as the old value, not the one that was graded.
 4. **`W3` has cells without a usable ratio.** Of its 1,568 cells, 310 have no usable content in one of the two generators and get the ratio 1 (308 at 135 MeV), and another 45 lie at the cut of 0.25 or 4 (45 at 135 MeV). So `W3` has NuWro's shape only where both generators have content, and within that cut. `review` recalculated the ratio files of `W1`, `W2` and `W3` and got the same.
 5. **The ratio files:** `W1` `ff55827429afbcd30f84e7c1c3f6c156098a83f166cdd49fdd2d922aca70b7db`, `W2` `3d210c75c157d19f67c021a3da52a95a80aaa8e8ecd21b6896687e26bd49794e`, `W3` `09ba8e3f131658ec5cbbacbd2f0aafdcdc6292688867aa75ac7159443fe6ebb2`. `read_grades.py` stops if the bound list names any other file.
+
+**Two uncertainty files for the hadronic spectra of the five generators (the director, 2026-12-27, before the new covariance exists and before the reading).** Version 2's covariance will be replaced in January. `FIVE-TRUTHS-AMENDMENT-2.md` names today's `projection.json` (sha256 `e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2`) and allows another file only if its sha256 is written here before `setup139.py shifts` runs. That step has already run, and nobody has made the reading. The ruling:
+1. The spectra are read in one sitting, after the new covariance is accepted.
+2. They are counted first with today's file, exactly as the amendment says, and then with the new one, with the same limits and words.
+3. Both results go into the record, whatever they show. The note uses the new one.
+4. The new file's sha256 is written here before the reading. Its bins, values and starting simulation must be those of today's file; only the uncertainty may differ.
+
+The author of the amendment (tier3-design) is recused from changes to its rules, so `review` takes a second look at this ruling and at the program.
