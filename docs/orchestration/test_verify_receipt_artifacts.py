@@ -754,7 +754,7 @@ class PinnedExemptionInventory(unittest.TestCase):
         self.assertEqual(30, len(missing))
         self.assertEqual(sorted(tok for _, _, tok in PERIODS139R_PART_PINS), missing)
 
-    def test_the_real_corpus_counts_seven_hundred_ninety_four_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_seven_hundred_ninety_five_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
         self.assertEqual(795, r["bare_states"].get("EXEMPT"))
