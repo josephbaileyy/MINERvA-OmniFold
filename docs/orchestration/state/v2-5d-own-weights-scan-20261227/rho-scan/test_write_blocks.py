@@ -1,4 +1,5 @@
-"""write_blocks.py on the made-up new covariance of nd-unfolding/tests/test_v2_own_weights.py: it passes there, and each check stops it when its committed value is changed."""
+"""write_blocks.py on the made-up new covariance of nd-unfolding/tests/test_v2_own_weights.py: it passes there, and each check stops it when its committed value is changed.
+Then blocks_without_scaling.py on its output."""
 import contextlib
 import io
 import json
@@ -13,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[4] / "nd-unfolding/tests")]
 import test_v2_own_weights as to  # noqa: E402
 import test_v2_projection as tp  # noqa: E402
+import blocks_without_scaling as less  # noqa: E402
 import write_blocks as wb  # noqa: E402
 
 
@@ -96,6 +98,44 @@ class Blocks(to.Projection):
         real = tp.pj.scaled_max
         with mock.patch.object(tp.pj, "scaled_max", lambda *q: real(*q) + 2e-10):
             self.stops("STOP")                          # the projection's own control 2 fails first: nothing is written
+
+    def test_the_second_sets_blocks(self):
+        self.go_blocks()
+        with np.load(self.base / "b.npz") as z:
+            b = {k: z[k] for k in z.files}
+        a = self.arrays()
+        at = self.base / "second/projection"
+        at.mkdir(parents=True, exist_ok=True)
+
+        def go(pins=None, **changed):
+            np.savez(at / "projection.npz", **{**a, "M205/V": a["M205/V"] - b["inflation"], **changed})
+            (self.base / "second.json").write_text(json.dumps({"folder": str(at.parent), "sha256": {"projection/projection.npz": pins or tp.sha(at / "projection.npz")}}))
+            tp.commit(self.base, "digests.json", "second.json")
+            out = self.base / "second-blocks/blocks.npz"
+            out.parent.mkdir(exist_ok=True)
+            out.unlink(missing_ok=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                less.main(self.base / "b.npz", self.base / "second.json", out)
+            return out
+
+        with np.load(out := go()) as z:
+            new = {k: z[k] for k in z.files}
+        self.assertFalse(new["inflation"].any())
+        self.assertEqual({k: v.tobytes() for k, v in new.items() if k != "inflation"}, {k: v.tobytes() for k, v in b.items() if k != "inflation"})
+        said = json.loads(out.with_name("digests.json").read_text())
+        self.assertEqual((said["file"], sorted(said["arrays"])), (tp.sha(out), sorted(b)))
+        for why, k in (("misses the second set's total", {"M205/V": a["M205/V"]}), ("misses the second set's total", {"M205/V_stat": a["M205/V_stat"] * (1 + 1e-9)}),
+                       ("not the declared one", {"pins": "0" * 64})):
+            with self.assertRaises(SystemExit) as c:
+                go(**k)
+            self.assertIn(why, str(c.exception))
+            self.assertFalse(out.exists())
+        raw = (self.base / "b.npz").read_bytes()
+        np.savez(self.base / "b.npz", **{**b, "C_resp": 2 * b["C_resp"]})
+        with self.assertRaises(SystemExit) as c:
+            go()
+        self.assertIn("not the committed ones", str(c.exception))
+        (self.base / "b.npz").write_bytes(raw)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ FOUR = ("inputs.json.txt", "projection/projection.npz", "projection/projection.j
 STUB = '''import sys, pathlib
 a = sys.argv
 pathlib.Path(a[a.index("--out-tsv") + 1]).write_text("made up\\n")
-print("ran", *[x for x in a[1:] if x.startswith("--")])
+print("ran", *[x if x.startswith("--") else pathlib.Path(x).parent.name + "/" + pathlib.Path(x).name for x in a[1:]])
 '''
 
 
@@ -57,12 +57,18 @@ try:
     for n in FOUR:
         (N / n).parent.mkdir(parents=True, exist_ok=True)
         (N / n).write_text(n + "\n")
-    sh("git", "add", "-f", "--sparse", str(N))
-    (D / "pins.json").unlink(missing_ok=True)
-    for n in ("old-inputs", "blocks", "scan"):
+    LESS = N.parent / "without-scaling/projection"             # and the second set's three
+    for n in FOUR[1:]:
+        (LESS / n).parent.mkdir(parents=True, exist_ok=True)
+        (LESS / n).write_text("without " + n + "\n")
+    sh("git", "add", "-f", "--sparse", str(N), str(LESS))
+    for n in ("pins.json", "pins-without-scaling.json"):
+        (D / n).unlink(missing_ok=True)
+    for n in ("old-inputs", "blocks", "blocks-without-scaling", "scan"):
         shutil.rmtree(D / n, ignore_errors=True)
     (D / "rho_scan_139.py").write_text(STUB)
-    (D / "rho0.json").write_text("{}\n")
+    for n in ("rho0.json", "rho0-without-scaling.json"):
+        (D / n).write_text("{}\n")
     commit("stubs")
     start = sh("git", "rev-parse", "HEAD").stdout.strip()
 
@@ -93,6 +99,8 @@ try:
     rc, said = step("pins")
     pins = json.loads((D / "pins.json").read_text())
     assert rc == 0 and pins == {"folder": str(N.relative_to(W)) + "/", "sha256": {n: hashlib.sha256(f"{n}\n".encode()).hexdigest() for n in FOUR}}, (said, pins)
+    pins = json.loads((D / "pins-without-scaling.json").read_text())
+    assert pins == {"folder": str(LESS.relative_to(W)) + "/", "sha256": {n: hashlib.sha256(f"without {n}\n".encode()).hexdigest() for n in FOUR[1:]}}, pins
     commit("pins")
     refused("pins.json exists", "pins")
     start = sh("git", "rev-parse", "HEAD").stdout.strip()
@@ -103,6 +111,7 @@ try:
     refused("the blocks were not written", "blocks")
     assert (D / "blocks/blocks.txt").read_text().splitlines()[-2:] == ["STOP (check 3): made up", "rc 1"]
     reset()
+    refused("blocks/digests.json is not committed", "blocks-without-scaling")
 
     def ready(blocks="digests", **last):
         """Steps 3 and 4 as if done, and committed."""
@@ -113,7 +122,9 @@ try:
             (D / f"old-inputs/compare-{n}.txt").write_text(f"a note\ncomparison {n}: " + last.get("c" + n, "PASS") + "\n")
         (D / "blocks").mkdir()
         if blocks == "digests":
-            (D / "blocks/digests.json").write_text("{}\n")
+            for n in ("blocks", "blocks-without-scaling"):
+                (D / n).mkdir(exist_ok=True)
+                (D / n / "digests.json").write_text("{}\n")
         else:
             (D / "blocks/blocks.txt").write_text(blocks)
         commit("steps 3 and 4")
@@ -133,16 +144,44 @@ try:
         refused("a program has changed since comparison I", "scan")
     ready(blocks="Traceback (most recent call last):\nrc 1\n")
     refused("neither committed digests nor a committed refusal", "scan")
+    for gone, why in (("blocks-without-scaling/digests.json", "the second set's blocks are not committed"), ("rho0-without-scaling.json", "rho0-without-scaling.json is not committed"),
+                      ("rho0.json", "rho0.json is not committed")):
+        ready()
+        (D / gone).unlink()
+        commit("one file less")
+        refused(why, "scan")
+        assert not (D / "scan").exists()
     for why in ("STOP (check 3): made up\nrc 1\n", "refused: made up\nrc 1\n"):
         ready(blocks=why)
         rc, said = step("scan")
-        assert rc == 0 and "--without-blocks" in (D / "scan/out/run.txt").read_text(), said
+        assert rc == 0 and all("--without-blocks" in (D / f"scan/{x}/run.txt").read_text() for x in ("out", "without-scaling")), said
     ready()
     rc, said = step("scan")
     ran = (D / "scan/out/run.txt").read_text()
-    assert rc == 0 and ran == "ran --pins --blocks --rho0 --out-tsv\n" and ran.strip() not in said, said           # it runs, and shows nothing of its output
+    want = lambda s, to: f"ran --pins rho-scan/pins{s}.json --blocks blocks{s}/blocks.npz --rho0 rho-scan/rho0{s}.json --out-tsv {to}/scan.tsv\n"
+    assert rc == 0 and ran == want("", "out") and (D / "scan/without-scaling/run.txt").read_text() == want("-without-scaling", "without-scaling"), ran
+    assert "ran --pins" not in said, said           # it runs, and shows nothing of its output
     commit("the scan")
     refused("a scan is already committed", "scan")
+
+    # --- the placement: both readings, each with its own files; if one fails, the other still runs and the exit code says so
+    (D / "placement.py").write_text(STUB + 'sys.exit(7 if "pins.json" in " ".join(a) and pathlib.Path(__file__).with_name("fail").exists() else 0)\n')
+    commit("a stub")
+    before = sh("git", "rev-parse", "HEAD").stdout.strip()
+    for fail in (False, True):
+        if fail:
+            sh("git", "reset", "-q", "--hard", before)
+            sh("git", "clean", "-fdxq", REL)
+            (D / "fail").write_text("x")
+            commit("it fails")
+        r = sh("bash", f"{REL}/run_placement.sh", ok=False)
+        assert r.returncode == (7 if fail else 0) and "ran --pins" not in r.stdout, (r.stdout, r.stderr)
+        for s, at, frm in (("", "placement", "out"), ("-without-scaling", "without-scaling", "without-scaling")):
+            to = D / "placement" / ("" if at == "placement" else at)
+            assert (to / "run.txt").read_text() == (f"ran --pins rho-scan/pins{s}.json --blocks blocks{s}/blocks.npz --rho0 rho-scan/rho0{s}.json --run {frm}/run.txt "
+                                                    f"--scan {frm}/scan.tsv --out-tsv {at}/placement.tsv\n"), (to / "run.txt").read_text()
+    commit("the placement")
+    assert sh("bash", f"{REL}/run_placement.sh", ok=False).returncode == 3
     shutil.rmtree(D / "scan")
     sh("git", "rm", "-rq", "--cached", f"{REL}/scan")
     commit("the scan removed")

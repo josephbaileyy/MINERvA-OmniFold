@@ -14,14 +14,18 @@ The rules are those of [`DECLARATION.md`](../../v2-5d-20261222/rho-scan/DECLARAT
 | `write_blocks.py` | the same; and **in the 205 muon bins, the 34 blocks of the weight-only variations are the ones that the projection made from the variations' own values** (`muon_blocks`). The first run's formula, the sixteen-cell block scaled by f/g, no longer gives them. It still gives all other blocks. Checks 1 to 5 are unchanged and compare with the new projection |
 | `placement.py`, `run_placement.sh` | `pins.json`; the scan's output must be the committed one, instead of the first run's sha256 |
 | `run_steps.sh` | a new step `pins`, which writes `pins.json` from the committed files; the declaration is read in its old place |
+| `blocks_without_scaling.py` | new: the second set's blocks, which are the first set's with the added term at zero |
 | `compare_old.py`, `fifty_digits.py` | byte-equal |
 
 `rho_lib.py` and version 1's script are the same files as before.
 
+**Two readings in the one run.** The director's `ADDITION-2-main-uncertainty.md` (a09d60c4a50456db485a1bacdba1b0056d22343401fd15110d90f8c27fb904c2, 27 December 2026, written before any new value was opened) asks for every number twice: first with the
+scaling, then without it. The program, families, cutoffs, placements and limits are the same for both. The second set's projection is `../../v2-5d-own-weights-20261227/without-scaling/projection/`, made by `nd-unfolding/v2_without_scaling.py`.
+
 ## Order
 
 1. `run_steps.sh old-inputs Q_R.npz`: comparisons 0, I and II on version 1's inputs, because `rho_scan_139.py` has new bytes. It reads nothing new. **It ran on 27 December 2026, 09:18Z to 09:23Z, and all three pass** (`old-inputs/`); every table equals the first run's byte for byte.
-2. The new covariance is on main, and limitation-resolver's second calculation agrees. Then `run_steps.sh pins`, committed.
-3. `run_steps.sh blocks`, committed.
-4. limitation-resolver commits its own value at ρ = 0 (`rho0.json`) and its own numbers for the placements, before the scan's output is opened.
+2. The new covariance is on main, and limitation-resolver's second calculation agrees. Its second set and both comparisons with MINERvA are there, too. Then `run_steps.sh pins`, committed.
+3. `run_steps.sh blocks`, committed; `run_steps.sh blocks-without-scaling`, committed.
+4. limitation-resolver commits its own values at ρ = 0 (`rho0.json` and, for the second set, `rho0-without-scaling.json`) and its own numbers for the placements, before the scan's output is opened.
 5. `run_steps.sh scan`, once; committed, then read. After it `run_placement.sh`, once; committed, then read.
