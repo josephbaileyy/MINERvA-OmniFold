@@ -1,0 +1,34 @@
+{
+ "match": {
+  "path": "/Users/josephbailey/ens-build-data/missmap/report/report-63976918.json",
+  "sha256": "7c6daed904110abab29d40d61c060dfd8f04cbe87d871abd252b82ad2d46cf00"
+ },
+ "before": {
+  "path": "/home/agent/ens-build-data/v2-assembly/real-2/assembly.npz",
+  "sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88"
+ },
+ "steps": [
+  {
+   "members": {
+    "path": "/home/agent/ens-build-data/own-weights-20261227/trial-members.tsv",
+    "sha256": "7be5525b2cae844ed288de97cb39b15b68b9161288d714ff5259326eba01fa5c"
+   },
+   "check": {
+    "path": "/home/agent/ens-build-data/own-weights-20261227/trial-members.tsv.check.json",
+    "sha256": "89d203e2570576458cc56f992dc7790ca9f6112e1deaf8ea321967e683ee6e83"
+   },
+   "root": "/home/agent/ens-build-data/own-weights-20261227/own/step-0"
+  },
+  {
+   "members": {
+    "path": "/home/agent/ens-build-data/own-weights-20261227/all-members.tsv",
+    "sha256": "add22a0a3c32be866d0e44901162df8ae4ff43cda95af2cce0d319b2b70f3bea"
+   },
+   "check": {
+    "path": "/home/agent/ens-build-data/own-weights-20261227/all-members.tsv.check.json",
+    "sha256": "7311beec73a3d30c4bea00c0958d2ca9698b5e3f44ee41227c3aa862e222ee23"
+   },
+   "root": "/home/agent/ens-build-data/own-weights-20261227/own/step-1"
+  }
+ ]
+}
