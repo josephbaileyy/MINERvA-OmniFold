@@ -1,0 +1,6 @@
+controls passed: 1 2 3 4 5 and the two terms; files read at their sha256: 10003
+e91d3356ea96fbfbd6d11a6c630cf48fe4b1479f918a34ced7b660d41d3302b1  readout.json
+e3f5758082fc77271c9df2b5d726f12d7dbd66e3ea0c8916be794a9c899746f4  bins.tsv
+c29410ae9917e1ded5e7e2c8c87e9b1e38429ef3ce648d11c8d16853e57c4dc1  directions.tsv
+565b50dabc299393c9977282a04471248123fc725a2c7f3973878d30fa092b70  controls.json
+WRITTEN: values only in the files
