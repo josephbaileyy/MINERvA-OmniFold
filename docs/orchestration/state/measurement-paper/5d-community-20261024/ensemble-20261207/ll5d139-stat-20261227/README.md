@@ -14,7 +14,7 @@ main run used GPU nodes and this one uses CPU nodes. Whether both give the same 
 
 ## How a new replica runs
 
-LL5D's writer takes many replicas in one call, reads its inputs once and unfolds them in order. A call here has ten, or four in the trial. It leaves two files per replica and eight per call.
+LL5D's writer takes many replicas in one call, reads its inputs once and unfolds them in order. A call here has five, or four in the trial. It leaves two files per replica and eight per call.
 
 The writer knows 50 replicas. Its own amendment A2 (`ens_ll5d_b.py`) opens 51 to 2,000 for one call, and only if the call's arguments are those of the same tune's replica 1, but for the numbers and the
 output folder. `nd-unfolding/ensemble/ll5d139/stat139.py` passes that reference, and takes it only at the sum that the main run's roster has for replica 1. So a new replica can't run with other arguments
@@ -27,22 +27,28 @@ than the 50 old ones. The rule that gives each number its seeds is the writer's 
 | Step | What | Nodes, time limit | Node-hours at most | Starts only after |
 |---|---|---|---|---|
 | `trial` | hashes the inputs once, then 8 calls of 4 replicas: 2 with the controls, 6 with new ones | 1 CPU, 1:45 | 1.75 | review, cov2d's fence and the signature |
-| `all` | the other 388 calls, eight side by side | 49 CPU, 3:30 | 171.5 | a good trial whose slowest call took 1,150 s per replica at most |
-| `parts` | parts of `all` that ended before they made their folder, for example because a protected job was in the queue | 1 CPU each, 3:30 | 3.5 each | `all` was submitted |
-| `again` | up to 8 calls that passed every check and then crashed as Python ended (KNOWN_ISSUES 132) | 1 CPU, 3:30 | 3.5 | all 49 parts have a record. Once |
+| `all` | the other 776 calls: 64 or 65 per node, eight side by side | 12 CPU, 14:45 | 177 | a good trial: 1,100 s per replica on average at most, and 1,570 s in the slowest call |
+| `rest` | every call that has not passed by then: never started, cut off, or crashed as Python ended after every check had passed (KNOWN_ISSUES 132) | as many CPU nodes as the missing calls take, 14:45 | 14.75 each | `all` has ended. Once |
 
-**The limit is 200 node-hours on m5425,** with the repeated blocks' 14.75 (the director, 26 December). `trial` and `all` make 188 with them. The login adds up what the jobs `ll5d139_own_*` and
-`ll5d139_stat_*` used, from `sacct`, and refuses a step that could pass 200. I expect about 150 in all (estimate, from 1,071 s per unfolding in the main run).
+**Why the parts are long.** In the trial of the repeated blocks (`../ll5d139-own-20261227`, 27 December) two of eight runs side by side on one CPU node were slow: 1,408 s and 1,188 s, against 971 to 983 s
+for the other six. The cause isn't known. So a node here has no fixed round of eight. As soon as one call ends, the next one starts, and a slow run costs only its own time.
 
-If a call takes longer than 1,150 s per replica in the trial, `all` is refused and the director is asked: ten would take 11,500 s, and a part ends at 12,600 s.
+**The limit is 200 node-hours on m5425,** with the repeated blocks' 18.43 at most (the director, 26 and 27 December). `trial` and `all` make 197.2 with them. The login adds up what the jobs `ll5d139_own_*`
+and `ll5d139_stat_*` used, from `sacct`, and refuses a step that could pass 200. I expect about 150 for `all` (a simulation with that trial's eight times). With runs up to 5% slower than in that
+trial no call is left over; with 10% to 15% slower ones a few are, for `rest`.
 
-**A part that passes its time limit leaves a folder without a record.** This package has no step for it. The log goes to the director first.
+Nothing starts after 45,100 s. That leaves 7,850 s for a last call, five replicas of 1,570 s each. The time limit and the last start stand in the login script, not in the code on scratch, so
+a change after the trial needs no new trial.
 
-**Room on scratch, as the login asks for it and as cov2d reserves it:** `trial` 5 GiB and 3,500 files, `all` 10 GiB and 14,000 files, `parts` 256 MiB and 300 files each, `again` 1 GiB and 500 files.
-The limits are 18.5 TiB and 9,200,000 files, with 30,000 kept spare. Each part counts its own files and fails above its cap. The trial shows the real numbers.
+**A part that is cut off keeps what had ended.** The driver writes one line into `rows.jsonl` for every call that ends, after its check. Only the calls that were running are lost, and `rest` makes them.
+`rest` refuses if a call failed in any other way, for example out of memory or with a check that didn't pass. Then the log goes to the director first.
 
-A call counts only if every check of `class_stat139.check_call` passes, on the node right after the call and again at home. All of a node's calls start together, so one that fails doesn't stop
-another. No program here prints a cross section or a coverage.
+**A part that refuses at its start,** for example because a protected job is in the queue, leaves no folder. `rest` makes its calls too.
+
+**Room on scratch, as the login asks for it:** `trial` 5 GiB and 3,500 files, `all` 10 GiB and 17,500 files, `rest` 1 GiB and 1,500 files per node. The limits are 18.5 TiB and 9,200,000 files, with
+30,000 kept spare. Each part counts its own files and fails above its cap. The trial shows the real numbers.
+
+A call counts only if every check of `class_stat139.check_call` passes, on the node right after the call and again at home. No program here prints a cross section or a coverage.
 
 ## What the jobs read
 
@@ -60,7 +66,7 @@ The sha256 of `connect_stat139.sh` and the commit M are in the signed form. The 
     connect_stat139.sh <sha> <token> fetch logs ll5d139-stat-<UTC>
     connect_stat139.sh <sha> <token> fetch products ll5d139-stat-<UTC>
 
-`parts` takes numbers after the folder, as in `3,41`; `again` takes names of calls, as in `stat-g18-63-72`.
+`rest` takes the number of nodes after the folder. It is the number of missing calls over 65, rounded up; with any other number the login refuses and prints the right one.
 
 Submits and logs land in `/Users/josephbailey/lr-data/ll5d139-stat`, which stays open. The tar of the products lands in `/home/agent/lr-data/ll5d139-stat-products`. That folder must be there with mode 700 and stand
 on both closed lists before the first `fetch products`. The launcher checks the first and can't check the second.

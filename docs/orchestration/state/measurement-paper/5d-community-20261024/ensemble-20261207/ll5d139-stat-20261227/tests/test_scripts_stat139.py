@@ -1,5 +1,5 @@
 """The launch scripts of LL5D-139's new statistical replicas against stand-ins for Slurm, ssh and the unfoldings. Chain runs the way: the login's trial with its real
-sparse checkouts, its real table and list, the job script with the real driver, the login's other steps, three of the 49 parts, and the fetch. The check at home over
+sparse checkouts, its real table and list, the job script with the real driver, the login's other steps, parts 0 and 11 of 12, the step for the rest, and the fetch. The check at home over
 all 3,908 replicas is tested in nd-unfolding/tests/test_stat139.py, which Programs runs, because no automatic check runs it by itself. Nothing connects anywhere.
 
     python3 -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-stat-20261227/tests/test_scripts_stat139.py
@@ -117,7 +117,7 @@ class Chain(Stat):
             self.assertEqual(a[a.index(k) + 1], v)
         self.assertTrue({"--hold", "--exclusive", "--no-requeue", "--licenses=scratch,cfs"} <= set(a))
         self.assertEqual(self.calls("scontrol")[-1], ["release", "1001"])
-        self.assertIn(b"\njob 1001 ll5d139_stat_trial regular 01:45:00 array=-\n", r.stdout)
+        self.assertIn(b"\njob 1001 ll5d139_stat_trial regular 01:45:00 array=- last_start=60\n", r.stdout)
         self.assertEqual(json.loads((pw / "list/stat139.json").read_text()), self.s)
         go = lambda mode, *more, **env: self.bash("login_stat139.sh", mode, self.M, self.t_sha, pw.name, *more, **env)  # noqa: E731
         self.good(go("all"), 2, "is not good")                                 # no trial yet
@@ -126,42 +126,44 @@ class Chain(Stat):
         f = pw / "stat/trial-0/launch-run.json"
         raw = f.read_text()
         rec = json.loads(raw)
-        rec["members"]["stat-ar23-59-62"]["seconds"] = 4 * 1151.0
+        rec["members"]["stat-ar23-59-62"]["seconds"] = 4 * 1571.0
         f.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
         self.good(go("all"), 2, "ask the director")
         f.write_text(raw)
-        self.good(go("parts", "3"), 2, "all has not been submitted")
+        self.good(go("rest", "12"), 2, "all has not been submitted")
         n = len(self.calls())
-        own = "9|ll5d139_own_all_|COMPLETED|11520|1\n" * 4                      # 12.8 node-hours of the repeated blocks count too
-        self.good(go("all", T_SA=own + "1|ll5d139_stat_trial|COMPLETED|56700|1\n"), 2, "would pass 200")
+        own = "9|ll5d139_own_all_|COMPLETED|16200|1\n" * 4 + "8|ll5d139_own_trial|COMPLETED|1541|1\n"         # the repeated blocks' 18.43 node-hours at most count too
+        self.good(go("all", T_SA=own + "1|ll5d139_stat_trial|COMPLETED|16500|1\n"), 2, "would pass 200")
         self.assertEqual(len(self.calls()), n)
         self.good(go("all", T_SA=own + "1|ll5d139_stat_trial|COMPLETED|6300|1\n2|ll5d139_main|COMPLETED|900000|9\n"))
         a = self.calls()[-1]
-        self.assertEqual((a[a.index("-t") + 1], a[a.index("-J") + 1], "--array=0-48" in a), ("03:30:00", "ll5d139_stat_all", True))
+        self.assertEqual((a[a.index("-t") + 1], a[a.index("-J") + 1], "--array=0-11" in a, a[-1]), ("14:45:00", "ll5d139_stat_all", True, "45100"))
         self.good(self.job(0, T_SQ="cov2d_x\n"), 2, "a job cov2d* is queued")
         self.assertFalse((pw / "stat/all-0").exists())
-        crash = self.s["tasks"][48][1]["name"]
-        self.good(self.job(48, "c48", L139_DO=f"rc@{crash}"), 1)
-        self.good(go("all"), 2, "use parts")
-        self.good(go("parts", "0,48"), 2, "part 48 has been started before")
-        self.good(go("again", crash), 2, "part 0 has no record")
-        self.good(go("parts", "7,0,8", T_PARTS="0,7"), 2, "does not show the parts 7,0,8")
+        crash = self.s["tasks"][11][1]["name"]
+        self.good(self.job(11, "c11", L139_DO=f"rc@{crash}"), 1)
+        self.good(go("all"), 2, "use rest")
+        self.good(self.bash("fetch_stat139.sh", "products", pw.name), 3, "stat/all-0 is not a PASS, and no rest passed")
+        for k in range(1, 11):                                                 # the other parts by their lines only: the check at home has its own test
+            (pw / "stat" / f"all-{k}").mkdir()
+            head = {"schema": c139.SCHEMA_RUN, "pass": "stat-all", "index": k, "table_sha256": self.t_sha, "list_sha256": self.s_sha}
+            (pw / "stat" / f"all-{k}/rows.jsonl").write_text("".join(json.dumps(x) + "\n" for x in (head, *({"name": c["name"], "verdict": "PASS"} for c in self.s["tasks"][k]))))
+        self.good(go("rest", "1"), 2, "66 calls are missing, which takes 2 nodes and not 1")   # all of part 0, and the crash
+        self.good(go("rest", "2", T_SQ="ll5d139_stat_all\n"), 2, "is queued or running")
+        self.good(go("rest", "2", T_SA="1|ll5d139_stat_all|COMPLETED|615600|1\n"), 2, "would pass 200")      # 171 used, and 29.5 asked for
+        self.good(go("rest", "2", T_PARTS="0"), 2, "does not show the parts 0-1")
         self.assertEqual(self.calls("scancel")[-1:], [[self.calls("scontrol")[-1][-1]]])       # the job that reads back wrong is taken away, not released
-        self.good(go("parts", "7,0,8", T_PARTS="0,7-8"))
+        jobs = pw / "jobs.txt"
+        self.good(go("rest", "2"), 2, "rest was submitted before")             # even then: the director decides
+        jobs.write_text("".join(x for x in jobs.read_text().splitlines(True) if "_rest" not in x))
+        self.good(go("rest", "2"))
         a = self.calls()[-1]
-        self.assertEqual((a[a.index("-t") + 1], a[a.index("-J") + 1], "--array=7,0,8" in a), ("03:30:00", "ll5d139_stat_parts", True))
-        self.good(self.job(7, "c7"))
-        self.good(self.bash("fetch_stat139.sh", "products", pw.name), 3, "stat/all-0 has no record")
-        for k in range(48):                                                    # the other parts' records only: the check at home has its own test
-            if k != 7:
-                (pw / "stat" / f"all-{k}").mkdir()
-                (pw / "stat" / f"all-{k}/launch-run.json").write_text('{\n "members": {},\n "verdict": "PASS"\n}\n')
-        self.good(self.bash("fetch_stat139.sh", "products", pw.name), 3)       # one call crashed at its end and hasn't run again
-        self.good(go("again", crash))
-        self.good(self.job(None, "c9"))
-        self.good(go("again", crash), 2, "were repeated here before")
+        self.assertEqual((a[a.index("-t") + 1], a[a.index("-J") + 1], "--array=0-1" in a, a[-2:]), ("14:45:00", "ll5d139_stat_rest", True, ["45100", "2"]))
+        self.good(self.job(0, "d0"))
+        self.good(self.bash("fetch_stat139.sh", "products", pw.name), 0)       # part 1 of rest has no folder: the check at home finds what is missing
+        self.good(self.job(1, "d1"))
         r = self.good(self.bash("fetch_stat139.sh", "logs", pw.name))
-        for x in (b"stat/all-48/launch-run.json", b"stat/again-0/launch-run.json", b"== FAILED-MEMBER stat/all-48/logs/" + crash.encode()):
+        for x in (b"stat/all-11/launch-run.json", b"stat/all-3/rows.jsonl", b"stat/rest-1/rows.jsonl", b"== FAILED-MEMBER stat/all-11/logs/" + crash.encode()):
             self.assertIn(x, r.stdout)
         self.assertNotIn(b"PK\x03\x04", r.stdout)
         r = self.good(self.bash("fetch_stat139.sh", "products", pw.name))
@@ -171,10 +173,11 @@ class Chain(Stat):
         code = json.loads(next((home / "stat/trial-0/stat-g18-1-4/ensemble-union").glob("*.json")).read_text())
         code = {k: code.get(k) for k in ("code_sha256", "ll5d139_code_sha256", "fixval_code_sha256")}
         done, failed = cs.verify(home, self.ps / MAIN, self.t, self.t_sha, self.s, self.s_sha, code)
-        self.assertEqual((len(done), done[crash]["root"].name, done["stat-g18-1-4"]["root"].name), (8 + 8 + len(self.s["tasks"][48]), "again-0", "trial-0"))
-        made_up = [f"all-{k}: Refusal: its record is another one's" for k in range(48) if k != 7]
-        self.assertEqual(failed[:-1], made_up)                                 # part 7, part 48, the trial and the repeat are all good
-        self.assertIn(f"{388 - 8 - 4} calls have not passed", failed[-1])
+        self.assertEqual(len(done), 8 + len(self.s["tasks"][11]) + len(self.s["tasks"][0]))     # the trial, parts 11 and 0, all good; the others have lines only
+        self.assertRegex(done[crash]["root"].name, "^rest-[01]$")
+        self.assertEqual(done["stat-g18-1-4"]["root"].name, "trial-0")
+        self.assertEqual(len(failed), 10 * 65 - 3 + 1)                         # parts 1 to 10 hold no files here: 7 parts of 65 calls and 3 of 64
+        self.assertIn(f"{776 - 65 - 64} calls have not passed", failed[-1])
         self.assertEqual(self.calls("scancel"), [["1003"]])                                  # only the one above
 
 
@@ -185,13 +188,11 @@ class Refusals(Stat):
     def test_before_a_folder_is_made(self):
         t = ("trial", self.M, self.t_sha)
         before = sorted(self.ps.iterdir())
-        for args in ((), t[:2], (*t, "x"), ("trial", "x", self.t_sha), ("all", *t[1:]), ("all", *t[1:], "../x"), ("all", *t[1:], MAIN), ("again", *t[1:], FOLDER), ("again", *t[1:], FOLDER, "a;b"),
-                     ("parts", *t[1:], FOLDER), ("parts", *t[1:], FOLDER, "1-3"), ("parts", *t[1:], FOLDER, "01"), ("main", *t[1:])):
+        for args in ((), t[:2], (*t, "x"), ("trial", "x", self.t_sha), ("all", *t[1:]), ("all", *t[1:], "../x"), ("all", *t[1:], MAIN), ("rest", *t[1:], FOLDER), ("rest", *t[1:], FOLDER, "a;b"),
+                     ("rest", *t[1:], FOLDER, "0"), ("rest", *t[1:], FOLDER, "13"), ("all", *t[1:], FOLDER, "2"), ("parts", *t[1:], FOLDER, "3"), ("main", *t[1:])):
             with self.subTest(args=args):
                 self.refused(*args, why="usage")
         self.refused("all", *t[1:], FOLDER, why="STOP no ")
-        self.refused("parts", *t[1:], FOLDER, "4,49", why="there is no part 49")
-        self.refused("parts", *t[1:], FOLDER, "4,5,4", why="named twice")
         for env, why in (({"T_SQ": "ll5d139_own_all\n"}, "is queued or running"), ({"T_SQ": "x\nmet_a\n"}, "is queued or running"), ({"T_SA": "1|cov2d_x|RUNNING|5|1\n"}, "cov2d job is unended"),
                          ({"T_SA": "1|ll5d139_stat_trial|TIMEOUT|714000|1\n"}, "would pass 200"), ({"T_SA": "1|ll5d139_own_trial|TIMEOUT||1\n"}, "would pass 200"),
                          ({"T_INO": "9.17", "T_INOP": "91.7%"}, "pscratch quota"), ({"T_TIB": "18.50", "T_TIBP": "92.5%"}, "pscratch quota"),
@@ -223,7 +224,7 @@ class Programs(unittest.TestCase):
     def test_the_programs_own_tests(self):
         r = subprocess.run([sys.executable, "-B", tst.__file__], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-6000:])
-        self.assertRegex(r.stderr, r"Ran 15 tests in [0-9.]+s\n\nOK\n$")                 # no skip
+        self.assertRegex(r.stderr, r"Ran 18 tests in [0-9.]+s\n\nOK\n$")                 # no skip
 
 
 class Texts(unittest.TestCase):
@@ -232,7 +233,11 @@ class Texts(unittest.TestCase):
         for a, b in (("cancel() {\n", "# --- quota_ok:"), ("# --- quota_ok:", "# --- end of quota_ok\n")):
             self.assertEqual(new[new.index(a):new.index(b)], old[old.index(a):old.index(b)])
         self.assertIn(f"LIM=({19864223744 * 1024} 9200000 30000)", new)
-        n = len(st.t139.chunks(st.plan()[1], st.LANES))
+        n = st.PARTS
+        for mode in ("all", "rest"):                                           # a call that starts last has the time that the trial's limit allows it
+            h, m, last = map(int, re.search(rf"^  {mode}\) +TL=(\d+):(\d+):00; LAST=(\d+);", new, re.M).groups())
+            self.assertGreaterEqual(h * 3600 + m * 60 - 150 - st.ITEMS * tst.ds.SLOWEST, last)
+            self.assertEqual(n * (h + m / 60), 177)
         for f in ("login_stat139.sh", "fetch_stat139.sh"):
             self.assertRegex((PKG / f).read_text(), rf"LASTPART={n - 1}\b")
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_launch_stat139.py"), "--check"], capture_output=True, text=True)
@@ -309,7 +314,7 @@ class Launcher(ts.Launcher):
         self.assertEqual(len((self.d / "ssh.log").read_text().splitlines()), 1)
 
     def test_one_call_sends_the_snapshot_of_its_script(self):
-        for args, script, out in ((("login", "parts", "1" * 40, "2" * 64, FOLDER, "3,41"), "login_stat139.sh", "login"), (("fetch", "logs", FOLDER), "fetch_stat139.sh", "fetch")):
+        for args, script, out in ((("login", "rest", "1" * 40, "2" * 64, FOLDER, "2"), "login_stat139.sh", "login"), (("fetch", "logs", FOLDER), "fetch_stat139.sh", "fetch")):
             self.assertEqual(self.go(self.sha, ts.TOKEN, *args, "--check-only").returncode, 0)
             r = self.go(self.sha, ts.TOKEN, *args)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

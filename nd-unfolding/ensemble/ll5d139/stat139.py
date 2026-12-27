@@ -5,7 +5,7 @@
     stat139.py --base-roster F --expect-base-roster-sha256 H run <ens_ll5d_139's arguments>          (one call: several replicas of one tune in a row)
 
 THE LIST. Replicas 51 to 2,000 of either tune, and 1 to 4 again as controls. LL5D's writer takes many items in one call, reads its inputs once and unfolds
-them in order; a call here has ten (four in the trial). It leaves two files per replica and eight per call, where a call per replica left ten or more.
+them in order; a call here has five (four in the trial). It leaves two files per replica and eight per call, where a call per replica left ten or more.
 Everything else is the main run's: the world file, the pins, the producer's code, ens_ll5d_139.py.
 
 THE RUNNER. LL5D's writer has 50 replicas. ens_ll5d_b's own amendment A2 opens 51 to 2,000 for one call, and only if the call's arguments are those of the
@@ -35,7 +35,8 @@ SCHEMA, SCHEMA_RUN = "ll5d139-stat/1", "ll5d139-stat-run/1"
 TUNES = ("g18", "ar23")
 OLD, LAST = 50, 2000                                                # the main run has 1 to 50; the declaration wants 2,000
 CONTROLS = (1, 2, 3, 4)
-TRIAL_CALLS, TRIAL_ITEMS, ITEMS, LANES = 3, 4, 10, 8                # the trial's node: 2 control calls and 3 new ones per tune, four replicas each
+TRIAL_CALLS, TRIAL_ITEMS, ITEMS, LANES = 3, 4, 5, 8                 # the trial's node: 2 control calls and 3 new ones per tune, four replicas each
+PARTS = 12                                                          # nodes of the large step, each with 64 or 65 calls, eight side by side
 ROSTER = "roster139.tsv"
 OPTS = ("--base-roster", "--expect-base-roster-sha256")
 USAGE = " ".join(f"{o} V" for o in OPTS) + " run <ens_ll5d_139's arguments> | list --table F:SHA --out NEW_DIR"
@@ -77,7 +78,7 @@ def build(t: dict, t_sha: str) -> tuple[dict, bytes]:
     need(len({r[3] for r in rows}) == len(rows) == 2 * (LAST - OLD + len(CONTROLS)), "a replica is listed twice, or is missing")
     roster = ("\n".join([f"# {ec.SCHEMA_ROSTER}", "\t".join(ec.ROSTER_COLUMNS), *("\t".join(r) for r in rows)]) + "\n").encode()
     return {"schema": SCHEMA, "table_sha256": t_sha, "base_roster_sha256": t["roster_sha256"], "roster_sha256": ec.sha256_bytes(roster),
-            "trial": trial, "tasks": t139.chunks(rest, LANES)}, roster
+            "trial": trial, "tasks": [rest[k::PARTS] for k in range(PARTS)]}, roster
 
 
 def read_list(path: Path, want: str, t: dict, t_sha: str) -> dict:

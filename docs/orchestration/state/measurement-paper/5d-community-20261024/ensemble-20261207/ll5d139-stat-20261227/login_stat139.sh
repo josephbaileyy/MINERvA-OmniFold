@@ -1,9 +1,9 @@
 #!/bin/bash
 # The login step of LL5D-139's new statistical replicas (README.md beside this file), sent on stdin by connect_stat139.sh. One call submits one job:
 #   trial <M> <table sha>                                     one CPU node, 8 calls of 4 replicas, in a new folder
-#   all   <M> <table sha> <stat folder>                       49 CPU nodes, the other 388 calls, in the trial's folder. Only after a good trial
-#   parts <M> <table sha> <stat folder> <k>[,<k>...]          parts of `all` that ended before they made their folder, one CPU node each
-#   again <M> <table sha> <stat folder> <name>[,<name>...]    one CPU node, up to 8 calls that passed every check and then crashed at Python's end. Once
+#   all   <M> <table sha> <stat folder>                       12 CPU nodes, the other 776 calls, in the trial's folder. Only after a good trial
+#   rest  <M> <table sha> <stat folder> <nodes>               every call that has not passed by then, once `all` has ended: never started, cut off, or crashed at Python's
+#                                                             end. The number of nodes must be the one that the missing calls take. Once
 # Order: arguments; the queue against the fence, no unended cov2d job; the node-hours used and asked for (200 at most, the repeated blocks' included); balance;
 # quota (absolute limits); the main run's folder; the deploy (sparse, at M and at the producer M'); the table and the list, made there and compared with their sha256;
 # the trial's result; then sbatch, the job HELD, read back, and released. From sbatch on, any way out but the last line cancels what this call submitted. It deletes no file.
@@ -17,13 +17,13 @@ C=nd-unfolding/ensemble/ll5d139
 J=ll5d139_stat
 ACC=m5425
 MAIN=ll5d139-main-20261226T094923Z   # the main run
-LIST_SHA=bae6214e404a33e738f3a543471b0e45dd7d928a98f092038261e04c1ce45e4b   # stat139.json, made from the table by stat139.py
+LIST_SHA=5cdd78f4f58a3af007c56e02e6c35f3f259e26c4701dcdcfc1bb27474622a6ca   # stat139.json, made from the table by stat139.py
 FENCE="cov2d small139 purity139 met_ missmap fv5d_ ll5d139"   # ens-build's fence, and this test's own jobs
 HOURS=200                            # node-hours on m5425 for all steps together, with the repeated blocks' (the director, 26 December 2026)
 LIM=(20340965113856 9200000 30000)   # pscratch: 18.5 TiB (the director, 27 December 2026) and 9,200,000 files, 30,000 files kept spare
 DEPLOY_CAP=3000                      # files and folders of a new folder's checkouts and tables, as in login139.sh
 umask 077
-LASTPART=48                          # the list has 49 tasks
+LASTPART=11                          # the list has 12 parts
 MODE=$1; M=$2; JOBS=(); DONE=; TRY=   # TRY: the name of a job whose sbatch has not given its number yet
 cancel() {
   trap '' PIPE TERM INT HUP
@@ -132,29 +132,23 @@ sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$@" 2>&1); then
   [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
 }
 # --- end of quota_ok
-new='[0-9]{8}T[0-9]{6}Z'; run='stat-(g18|ar23)-[0-9]+-[0-9]+'; part='(0|[1-9][0-9]?)'
+new='[0-9]{8}T[0-9]{6}Z'; 
 ok=
 case "$MODE" in
   trial) [ "$#" -eq 3 ] && ok=1 ;;
   all)   [ "$#" -eq 4 ] && ok=1 ;;
-  parts) [ "$#" -eq 5 ] && [[ $5 =~ ^$part(,$part)*$ ]] && ok=1 ;;
-  again) [ "$#" -eq 5 ] && [[ $5 =~ ^$run(,$run)*$ ]] && ok=1 ;;
+  rest)  [ "$#" -eq 5 ] && [[ $5 =~ ^([1-9]|1[0-2])$ ]] && ok=1 ;;
 esac
 [ "$MODE" = trial ] || [[ $4 =~ ^ll5d139-stat-$new$ ]] || ok=
 [ -n "$ok" ] && [[ $M =~ ^[0-9a-f]{40}$ && $3 =~ ^[0-9a-f]{64}$ ]] || { echo "STOP usage: see the top of login_stat139.sh"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the login environment"
 for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) stop "Slurm input variable $v in the login environment" ;; esac; done
-if [ "$MODE" = parts ]; then
-  IFS=, read -r -a K <<< "$5"
-  [ -z "$(printf '%s\n' "${K[@]}" | sort | uniq -d)" ] || stop "a part is named twice"
-  for k in "${K[@]}"; do [ "$k" -le "$LASTPART" ] || stop "there is no part $k"; done
-fi
-# each step's time limit, largest node-hours, scratch bytes and new files (README.md has the estimates)
+# each step's time limit, last start of a call in seconds after the first one's, largest node-hours, scratch bytes and new files (README.md has the estimates).
+# 14:45:00 is 53,100 s; less 150 s for the start and 7,850 s for a call that starts last (five replicas of 1,570 s each)
 case "$MODE" in
-  trial) TL=01:45:00; NODE_H=1.75;  NEED_B=5368709120;  NEED_I=3500;  ARR= ;;
-  all)   TL=03:30:00; NODE_H=171.5; NEED_B=10737418240; NEED_I=14000; ARR=0-$LASTPART ;;
-  parts) TL=03:30:00; NODE_H=$(( ${#K[@]} * 35 / 10 )).$(( ${#K[@]} * 35 % 10 )); NEED_B=$(( ${#K[@]} * 268435456 )); NEED_I=$(( ${#K[@]} * 300 )); ARR=$5 ;;
-  again) TL=03:30:00; NODE_H=3.5;   NEED_B=1073741824;  NEED_I=500;   ARR= ;;
+  trial) TL=01:45:00; LAST=60;    NODE_H=1.75; NEED_B=5368709120;  NEED_I=3500;  ARR= ;;
+  all)   TL=14:45:00; LAST=45100; NODE_H=177;  NEED_B=10737418240; NEED_I=17500; ARR=0-$LASTPART ;;
+  rest)  TL=14:45:00; LAST=45100; NODE_H=$(awk -v n="$5" 'BEGIN {print n * 14.75}'); NEED_B=$(( $5 * 1073741824 )); NEED_I=$(( $5 * 1500 )); ARR=0-$(( $5 - 1 )) ;;
 esac
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 if [ "$MODE" = trial ]; then PW=$P/ll5d139-stat-$TS; else PW=$P/$4; [ -d "$PW" ] && [ ! -L "$PW" ] || stop "no $PW"; fi
@@ -206,16 +200,13 @@ if [ "$MODE" = trial ]; then (cd "$W" && "$PYL" -I -B "$C/stat139.py" list --tab
 s=$(sha256sum "$PW/list/stat139.json") && [ "${s%% *}" = "$LIST_SHA" ] || stop "the list is ${s%% *}, not $LIST_SHA"
 count "(files and folders, before the job)"
 [ "$MODE" != trial ] || [ "$N" -le "$DEPLOY_CAP" ] || stop "the new folder has $N files, over its cap of $DEPLOY_CAP"
-if [ "$MODE" != trial ]; then "$PYL" -I -B "$W/$C/drive_stat139.py" trial-ok --pw "$PW" --table-sha "$3" --list-sha "$LIST_SHA" || stop "the trial"; fi
-if [ "$MODE" = all ]; then
-  ! grep -q " ${J}_all$" "$PW/jobs.txt" || stop "all was submitted before: use parts"
-  K=($(seq 0 "$LASTPART"))
+if [ "$MODE" = rest ]; then
+  grep -q " ${J}_all$" "$PW/jobs.txt" || stop "all has not been submitted"
+  ! grep -q " ${J}_rest$" "$PW/jobs.txt" || stop "rest was submitted before"
 fi
-if [ "$MODE" = parts ]; then grep -q " ${J}_all$" "$PW/jobs.txt" || stop "all has not been submitted"; fi
-case "$MODE" in all|parts) for k in "${K[@]}"; do [ ! -e "$PW/stat/all-$k" ] || stop "part $k has been started before"; done ;; esac
-if [ "$MODE" = again ]; then
-  [ ! -e "$PW/stat/again-0" ] || stop "runs were repeated here before"
-  for k in $(seq 0 "$LASTPART"); do [ -f "$PW/stat/all-$k/launch-run.json" ] || stop "part $k has no record"; done
+if [ "$MODE" != trial ]; then "$PYL" -I -B "$W/$C/drive_stat139.py" ok --pw "$PW" --table "$TABLE" --list "$PW/list/stat139.json:$LIST_SHA" ${5:+--nodes "$5"} || stop "the calls so far"; fi
+if [ "$MODE" = all ]; then
+  ! grep -q " ${J}_all$" "$PW/jobs.txt" || stop "all was submitted before: use rest"
 fi
 JOB=$PW/job_stat139-$TS-$$.sh
 git -C "$W" show "$M:$HERE/job_stat139.sh" > "$JOB" && chmod 0500 "$JOB" || stop "the job script"
@@ -223,7 +214,7 @@ fenced
 NAME=${J}_$MODE; o=(); [ -z "$ARR" ] || o=(--array="$ARR"); out=%x_%j.out; [ -z "$ARR" ] || out=%x_%A_%a.out
 TRY=$NAME
 ID=$(sbatch --parsable -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs --hold -q regular -t "$TL" -J "$NAME" -o "$PW/logs/$out" "${o[@]}" \
-  "$JOB" "$PW" "$M" "${MODE/parts/all}" "$TABLE" "$P/$MAIN" "$LIST_SHA" $([ "$MODE" != again ] || echo "$5")) || stop "sbatch $NAME"
+  "$JOB" "$PW" "$M" "$MODE" "$TABLE" "$P/$MAIN" "$LIST_SHA" "$LAST" ${5:+"$5"}) || stop "sbatch $NAME"
 ID=${ID%%;*}
 [[ $ID =~ ^[0-9]+$ ]] || stop "sbatch $NAME printed [$ID]"
 JOBS+=("$ID"); TRY=; echo "$ID $NAME" >> "$PW/jobs.txt" || stop "jobs.txt"
@@ -235,7 +226,7 @@ if [ -n "$ARR" ]; then
 fi
 [[ $kv =~ \ QOS=regular(_[0-9]+)?\  ]] || stop "job $ID is not in regular"
 [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $ID is not one node per part"
-echo "job $ID $NAME regular $TL array=${ARR:--}$([ "$MODE" != again ] || echo " $5")"
+echo "job $ID $NAME regular $TL array=${ARR:--} last_start=$LAST"
 count "(files and folders, at the end of this call)"
 scontrol release "${JOBS[@]}" || stop "release"
 echo "SUBMITTED mode=$MODE jobs=${JOBS[*]} PW=$PW"
