@@ -13,8 +13,10 @@ one, go into the values file.
 It stops, with nothing written, unless
   P1  today's covariance gives every chi2 of the committed record again, to 1e-10: all five predictions and NuWro on carbon;
   P2  the new data product has the same cells, the same result f, and the same C_model_abs, C_resp and C_PL5D, bit for bit
-      (hub new-covariance-rules-20261227, section 1), and its reported matrix is C_e_infl + C_model_abs + C_resp + C_PL5D, to 1e-12;
-  P3  the new Stage G readout differs from the one before only where the covariance enters, and its chi2 follow from the new data product, to 1e-10.
+      (hub new-covariance-rules-20261227, section 1), and its reported matrix is C_e_infl + C_model_abs + C_resp + C_PL5D and C_e_infl is C_e + DeltaC_e, to 1e-12;
+  P3  the new Stage G readout differs from the one before only where the covariance enters, and its chi2, pulls and uncertainties follow from the new data product, to 1e-10
+      (p-values to 1e-8);
+  P4  the new C_e is another one than before, so that today's files can't pass as the new ones.
 
 It writes fd_g_readout.json, predictions-reference.json and nuwro_ch_values.json, in the form and under the names of that record. It prints no
 result, only the sha256 of what it wrote.
@@ -68,11 +70,21 @@ def all_chi2(p: dict) -> list:
     return N.chi2(p) + N.chi2(p["variant"])
 
 
+def words(p: dict) -> list:
+    """What goes with each chi2: its size, the matrix's name, size and rank."""
+    return [{k: v for k, v in e[q].items() if k not in ("chi2", "p")} for e in (p, p["variant"]) for q in ("total", "shape_only")]
+
+
 def follows(readout: dict, dp: dict, what: str) -> None:
     for name, p in by_name(readout).items():
         need(p["reported_covariance"] == N.COV and p["variant"]["covariance"] == "C_total" and p["f"] == [dp["f"][N.D.CELLS.index(c)] for c in p["cells"]],
              f"{what}: {name} has another covariance's name or another result")
-        need(close(all_chi2(with_covariance(p, dp)), all_chi2(p), 1e-10), f"{what}: {name}'s chi2 don't follow from the data product")
+        q = with_covariance(p, dp)
+        need(close(all_chi2(q), all_chi2(p), 1e-10), f"{what}: {name}'s chi2 don't follow from the data product")
+        for a, b in ((q, p), (q["variant"], p["variant"])):
+            need(close(a["pulls"], b["pulls"], 1e-10) and close(a["sigma_total_over_f"], b["sigma_total_over_f"], 1e-10)
+                 and close([a[k]["p"] for k in ("total", "shape_only")], [b[k]["p"] for k in ("total", "shape_only")], 1e-8) and words(q) == words(p),
+                 f"{what}: {name}'s pulls, uncertainties or p-values don't follow from the data product")
 
 
 def same_but_covariance(new: dict, old: dict) -> None:
@@ -84,6 +96,7 @@ def same_but_covariance(new: dict, old: dict) -> None:
     M = {k: np.asarray(v, float) for k, v in new["matrices"].items()}
     C, s = M[N.COV_KEY], np.sqrt(np.diag(M[N.COV_KEY]))
     need(bool(np.all(np.isfinite(C))) and bool(np.all(np.abs(C - sum(M[k] for k in PARTS)) <= 1e-12 * np.outer(s, s))), "P2: the reported matrix isn't the sum of its parts")
+    need(bool(np.all(np.abs(M["C_e"] + M["DeltaC_e"] - M["C_e_infl"]) <= 1e-12 * np.outer(s, s))), "P2: C_e and DeltaC_e don't add up to C_e_infl")
 
 
 def build(dp_file: tuple, g_file: tuple, out: Path) -> dict:
@@ -137,6 +150,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True, help="a new directory")
     a = ap.parse_args(argv)
     need(not a.out.exists(), f"{a.out} exists")
+    new, old = (json.loads(N.pinned(p, s))["matrices"]["C_e"] for p, s in ((a.data_product, a.data_product_sha256), (N.REPO / BEFORE["data_product"][0], BEFORE["data_product"][1])))
+    need(new != old, "P4: this data product has the C_e of the covariance before, so it isn't the new one")
     build((a.data_product, a.data_product_sha256), (a.stage_g, a.stage_g_sha256), a.out)
     print("\n".join(f"{sha(p.read_bytes())}  {p.name}" for p in sorted(a.out.iterdir())), flush=True)
     return 0

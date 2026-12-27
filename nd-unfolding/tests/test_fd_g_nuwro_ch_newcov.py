@@ -1,6 +1,8 @@
 """Tests of fd_g_nuwro_ch_newcov.py: with today's covariance it gives today's record again, with a made-up one it follows that one, and changed inputs stop it."""
+import contextlib
 import copy
 import hashlib
+import io
 import json
 import sys
 import tempfile
@@ -126,8 +128,14 @@ class Case(unittest.TestCase):
             "P3: genie_mec's chi2": [sg_(lambda s: s["predictions"][1]["total"].update(chi2=s["predictions"][1]["total"]["chi2"] * (1 + 1e-8))),
                                      sg_(lambda s: s["predictions"][1]["variant"]["shape_only"].update(chi2=1.0)),
                                      sg_(lambda s: s["predictions"][1]["shape_only"].update(chi2=1.0))],
+            "P3: gibuu's pulls": [sg_(lambda s: s["predictions"][3]["pulls"].__setitem__(2, 0.1)), sg_(lambda s: s["predictions"][3]["sigma_total_over_f"].__setitem__(2, 0.1)),
+                                  sg_(lambda s: s["predictions"][3]["total"].update(p=0.5)), sg_(lambda s: s["predictions"][3]["variant"]["shape_only"].update(p=0.5)),
+                                  sg_(lambda s: s["predictions"][3]["variant"]["pulls"].__setitem__(2, 0.1)), sg_(lambda s: s["predictions"][3]["variant"]["sigma_total_over_f"].__setitem__(2, 0.1)),
+                                  sg_(lambda s: s["predictions"][3]["total"].update(ndf=16)), sg_(lambda s: s["predictions"][3]["variant"]["total"].update(matrix_rank=7))],
+            "P2: C_e and DeltaC_e": [dp_(lambda d: d["matrices"]["C_e"][4].__setitem__(4, 1.001 * d["matrices"]["C_e"][4][4])), dp_(lambda d: d["matrices"].update(DeltaC_e=OLD["data_product"]["matrices"]["DeltaC_e"]))],
             "P3: genie_cv's chi2": [sg_(lambda s: s.update(predictions=copy.deepcopy(OLD["stage_g"]["predictions"]))),           # the covariance before, by mistake
-                                    dp_(lambda d: d["matrices"]["C_e"][4].__setitem__(4, 1.001 * d["matrices"]["C_e"][4][4]))],
+                                    lambda dp, sg: dp.update(matrices={**dp["matrices"], "C_e": OLD["data_product"]["matrices"]["C_e"],
+                                                                       "DeltaC_e": (np.array(dp["matrices"]["C_e_infl"]) - np.array(OLD["data_product"]["matrices"]["C_e"])).tolist()})],
         }
         for words, changes in cases.items():
             for n, change in enumerate(changes):
@@ -152,6 +160,23 @@ class Case(unittest.TestCase):
                 W.main(a + [str(out)])
             self.assertIn(words, str(e.exception))
         self.assertFalse((self.t / "out").exists())
+
+    def files(self, dp, sg):
+        a = []
+        for n, k, d in (("dp.json", "data-product", dp), ("sg.json", "stage-g", sg)):
+            (self.t / n).write_text(json.dumps(d))
+            a += [f"--{k}", str(self.t / n), f"--{k}-sha256", hashlib.sha256((self.t / n).read_bytes()).hexdigest()]
+        return a + ["--out", str(self.t / "out")]
+
+    def test_the_command_line_takes_new_files_only(self):
+        with self.assertRaises(SystemExit) as e:
+            W.main(self.files(OLD["data_product"], OLD["stage_g"]))
+        self.assertIn("P4", str(e.exception))
+        self.assertFalse((self.t / "out").exists())
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(W.main(self.files(*made_up())), 0)
+        self.assertEqual(said.getvalue().split(), [x for p in sorted((self.t / "out").iterdir()) for x in (hashlib.sha256(p.read_bytes()).hexdigest(), p.name)])
 
 
 if __name__ == "__main__":
