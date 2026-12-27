@@ -1,6 +1,19 @@
 # The match of the missed events with their true weights
 
-**State:** written and tested on made-up data, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** it ran once, on 27 December 2026, and **passed** (job 63976918, 130 s). It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+
+**The result**
+
+| What | Result |
+|---|---|
+| Events matched | 32,849,103 in 12 playlists, one to one; 8,999,007 of them missed |
+| The 167 variations | all checks passed |
+| Before, with the central weight in missed events | in one of 16 regions the summed weights of MaRES_1 are off by up to 11.9 %, those of MaRES_0 by 11.4 %: the two largest |
+| After, with the events' own weights | every fine cell agrees exactly with the truth list, in all 167 variations |
+| Variations in which nothing changes | 8: EtaNCEL, MaNCEL, NormDISCC and NormNCRES, both directions each. There the missed events' own weights are the central ones |
+
+The report has sha256 `7c6daed904110abab29d40d61c060dfd8f04cbe87d871abd252b82ad2d46cf00`, and the map in the project space `c780ae74510818d07ace197a37f365a356116ef9997e9f7c16976979608400e2`
+(`missmap-20261227T011354Z/miss_map.npz`). Submit and fetch are in `receipts/`; both were committed before anybody read them. The report itself is inside the fetch's `s.out.txt`, and `unpack.py` writes it out.
 
 **Why:** a simulated event that the reconstruction missed carries the central weight in every variation (`runEventLoopOmniFold.cpp`, `AppendTruthOnlyMisses`).
 Its own varied weight stands in the list of all true events, in another row order. This job finds the row of every event in that list.
