@@ -18,7 +18,7 @@ NEED_KIB=20480; NEED_INODES=40                     # 20 MiB, 40 files on scratch
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 CFS_GB=5370; CFS_FILES=750120                      # free in the project space before: 250 GB for this job, and 5,120 GB and 750,000 files stay free
 FENCE="cov2d weights_pack"
-NTESTS=5
+NTESTS=6
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
 JOB=; SENT=; TT=
@@ -108,7 +108,7 @@ END-OF-edges.npz
 #   job.sh <run folder> <sha256 of code/SHA256SUMS> prepare|pack|verify|factors      one task per node, started below by srun
 # prepare: node 0 writes the events, node 1 finds the rows of the unfoldings that have an event table of their own. pack: each node packs every second
 # file, each in a process of its own. verify: each node compares the files that the OTHER node wrote with their sources, bit for bit, so nothing is
-# read back from the memory of the node that wrote it. factors: node 0 puts the factors of all unfoldings into one file. Every source is compared with its sha256 and keeps its access time.
+# read back from the memory of the node that wrote it. factors: node 0 puts the factors of all unfoldings into one file. Every source is compared with its sha256; those on scratch keep their access time.
 # It writes into one new folder in the project space and never replaces a file. It leaves run/DONE or run/STOP; without either it was cut short.
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227
@@ -4603,7 +4603,7 @@ LIST is a tab-separated file with the header COLUMNS; paths in full. One row per
 truth (kind truth: the column is the prior weight of its own table). `product` may be ARCHIVE.tar!MEMBER, a file inside an archive. `table` is "central" or the full path of the file's own table.
 `scale` is "-" or a .npy with one number per pT row of the fine grid, multiplied into the factors (the MINOS energy scale).
 A file whose checksum, length, order, or type isn't the listed one stops the program; nothing is overwritten. Each source is read once
-into memory: the bytes that are compared with the checksum are the bytes that are used. Its access time stays as it was.
+into memory: the bytes that are compared with the checksum are the bytes that are used. A file on scratch keeps its access time.
 """
 from __future__ import annotations
 
@@ -4643,12 +4643,16 @@ def sha(path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+SCRATCH = "/pscratch/"           # files here are read without a new access time; whether the project space allows that from a node is unknown
+
+
 def pinned(path: str, digest: str):
     """The npz or npy, after its checksum was compared. ARCHIVE.tar!MEMBER is a file inside an archive; the checksum is the member's."""
     if not os.path.isabs(path):
         stop(f"{path} isn't a full path")
     file, _, member = path.partition("!")
-    with open(file, "rb", opener=lambda p, flags: os.open(p, flags | os.O_NOATIME)) as f:
+    keep = os.O_NOATIME if file.startswith(SCRATCH) else 0
+    with open(file, "rb", opener=lambda p, flags: os.open(p, flags | keep)) as f:
         if member:
             with tarfile.open(fileobj=f, mode="r:") as t:
                 found = [m for m in t if m.name == member]
@@ -4913,8 +4917,9 @@ if __name__ == "__main__":
 END-OF-pack_weights.py
 ( set -o pipefail; cat > test_pack.py ) <<'END-OF-test_pack.py' || stop "could not write test_pack.py"
 """pack_weights.py on made-up source files, and then newbins.py on what it packed. python3 test_pack.py"""
-import contextlib, csv, hashlib, io, json, sys, tarfile, tempfile, unittest
+import contextlib, csv, hashlib, io, json, os, sys, tarfile, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 try:
     import h5py
 except ImportError:                                          # the hosted runner has none; the login step counts the tests that ran
@@ -5081,8 +5086,9 @@ class Test(unittest.TestCase):
         with self.assertRaises(SystemExit):
             call("pack", self.L, self.out, "w0.h5")                 # nothing is overwritten
 
-    def test_the_access_time_stays(self):
-        import os
+    def test_the_access_time_stays_on_scratch(self):
+        on_scratch = mock.patch.object(pw, "SCRATCH", f"{self.d}/")
+        on_scratch.start(); self.addCleanup(on_scratch.stop)
         r = self.s["rows"][0]
         os.utime(r["path"], (10 ** 9, 10 ** 9))
         pw.pinned(r["path"], r["sha256"])["w"]
@@ -5092,6 +5098,18 @@ class Test(unittest.TestCase):
         os.utime(tar, (10 ** 9, 10 ** 9))
         pw.pinned(r["product"], r["product_sha256"])["xsec_flat"]
         self.assertEqual(os.stat(tar).st_atime, 10 ** 9)
+
+    def test_a_file_elsewhere_is_opened_as_usual(self):
+        """A stand-in for a project space that refuses to keep the access time."""
+        real = os.open
+        def refuses(path, flags, *a, **k):
+            if flags & os.O_NOATIME:
+                raise PermissionError(1, "Operation not permitted", path)
+            return real(path, flags, *a, **k)
+        r = next(r for r in self.s["rows"] if "!" in r["product"])
+        with mock.patch.object(pw, "SCRATCH", f"{self.d}/other/"), mock.patch.object(os, "open", refuses):
+            pw.pinned(r["path"], r["sha256"])["w"]
+            pw.pinned(r["product"], r["product_sha256"])["xsec_flat"]
 
     def test_another_order_is_noticed(self):
         self.t.cleanup(); self.d.mkdir(); self.s = sources(self.d, "back"); self.out.mkdir()
@@ -5205,14 +5223,14 @@ END-OF-test_pack.py
 ( set -o pipefail; cat > SHA256SUMS ) <<'END-OF-SHA256SUMS' || stop "could not write SHA256SUMS"
 76c1ddcb441f2e5ee4ec6b4c24b1f36b4a8a1ee8ae3fc1048d47aa4bd9b9e786  central-table.txt
 f2fa29529bd33859513c4b7bb22d921fdf115fa74d0605dd133953832aa75e91  edges.npz
-0356ebc117be94e7d7eba82b57b8681dac5b71bdc41eb8b4ddd7a652c65eb58c  job.sh
+248d6c4b173ba9541e4c40dcd40872e48b8629aefde6382ca48cfd85d7dd6f24  job.sh
 55bf8483fbdf2301993dcaa1771004af199bbc1432478e245b5af9944fd435be  list.tsv
 85a970a3a6208735f8a877f40f297442c837cc0cd4cdbc99b9c6d8ee2826536d  made_up.py
 4d6c5d9fb7e702a81331dfd4897d90c78a611aefe8509967c4467022d208ee25  minos-0.npy
 ea273addfd89db488d8c7522fd83dc951823eef899ed634f2fdfa8b989edd7fb  minos-1.npy
 e69abfef8acee53e196cd37b20cc8e5538a0661574e0bfd54fb69b3f82972591  newbins.py
-90a99b0adccfd0f4313c2efeac16c59084cce743058c97738ca264e0bf320e78  pack_weights.py
-14286eb8e249a9d0039a279254b2314f49171d0071abb8e0755e7f43f772d40f  test_pack.py
+f0ea5d1c09b7cd0b155cc74e4cbcf2f7610cdc722dfdc42f90cbaf3dc97d340e  pack_weights.py
+80a3bee8a7560721413e7e1d8495aefa171b2122848946bfdc111b8fea0cb7f5  test_pack.py
 782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl
 END-OF-SHA256SUMS
 timeout 300 head -c "$WHEEL_BYTES" > h5py.whl && [ "$(stat -c %s h5py.whl)" = "$WHEEL_BYTES" ] || stop "the h5py wheel did not follow the script whole"

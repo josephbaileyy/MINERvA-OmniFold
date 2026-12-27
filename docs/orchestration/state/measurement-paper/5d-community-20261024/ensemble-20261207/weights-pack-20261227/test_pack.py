@@ -1,6 +1,7 @@
 """pack_weights.py on made-up source files, and then newbins.py on what it packed. python3 test_pack.py"""
-import contextlib, csv, hashlib, io, json, sys, tarfile, tempfile, unittest
+import contextlib, csv, hashlib, io, json, os, sys, tarfile, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 try:
     import h5py
 except ImportError:                                          # the hosted runner has none; the login step counts the tests that ran
@@ -167,8 +168,9 @@ class Test(unittest.TestCase):
         with self.assertRaises(SystemExit):
             call("pack", self.L, self.out, "w0.h5")                 # nothing is overwritten
 
-    def test_the_access_time_stays(self):
-        import os
+    def test_the_access_time_stays_on_scratch(self):
+        on_scratch = mock.patch.object(pw, "SCRATCH", f"{self.d}/")
+        on_scratch.start(); self.addCleanup(on_scratch.stop)
         r = self.s["rows"][0]
         os.utime(r["path"], (10 ** 9, 10 ** 9))
         pw.pinned(r["path"], r["sha256"])["w"]
@@ -178,6 +180,18 @@ class Test(unittest.TestCase):
         os.utime(tar, (10 ** 9, 10 ** 9))
         pw.pinned(r["product"], r["product_sha256"])["xsec_flat"]
         self.assertEqual(os.stat(tar).st_atime, 10 ** 9)
+
+    def test_a_file_elsewhere_is_opened_as_usual(self):
+        """A stand-in for a project space that refuses to keep the access time."""
+        real = os.open
+        def refuses(path, flags, *a, **k):
+            if flags & os.O_NOATIME:
+                raise PermissionError(1, "Operation not permitted", path)
+            return real(path, flags, *a, **k)
+        r = next(r for r in self.s["rows"] if "!" in r["product"])
+        with mock.patch.object(pw, "SCRATCH", f"{self.d}/other/"), mock.patch.object(os, "open", refuses):
+            pw.pinned(r["path"], r["sha256"])["w"]
+            pw.pinned(r["product"], r["product_sha256"])["xsec_flat"]
 
     def test_another_order_is_noticed(self):
         self.t.cleanup(); self.d.mkdir(); self.s = sources(self.d, "back"); self.out.mkdir()

@@ -11,7 +11,7 @@ LIST is a tab-separated file with the header COLUMNS; paths in full. One row per
 truth (kind truth: the column is the prior weight of its own table). `product` may be ARCHIVE.tar!MEMBER, a file inside an archive. `table` is "central" or the full path of the file's own table.
 `scale` is "-" or a .npy with one number per pT row of the fine grid, multiplied into the factors (the MINOS energy scale).
 A file whose checksum, length, order, or type isn't the listed one stops the program; nothing is overwritten. Each source is read once
-into memory: the bytes that are compared with the checksum are the bytes that are used. Its access time stays as it was.
+into memory: the bytes that are compared with the checksum are the bytes that are used. A file on scratch keeps its access time.
 """
 from __future__ import annotations
 
@@ -51,12 +51,16 @@ def sha(path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+SCRATCH = "/pscratch/"           # files here are read without a new access time; whether the project space allows that from a node is unknown
+
+
 def pinned(path: str, digest: str):
     """The npz or npy, after its checksum was compared. ARCHIVE.tar!MEMBER is a file inside an archive; the checksum is the member's."""
     if not os.path.isabs(path):
         stop(f"{path} isn't a full path")
     file, _, member = path.partition("!")
-    with open(file, "rb", opener=lambda p, flags: os.open(p, flags | os.O_NOATIME)) as f:
+    keep = os.O_NOATIME if file.startswith(SCRATCH) else 0
+    with open(file, "rb", opener=lambda p, flags: os.open(p, flags | keep)) as f:
         if member:
             with tarfile.open(fileobj=f, mode="r:") as t:
                 found = [m for m in t if m.name == member]

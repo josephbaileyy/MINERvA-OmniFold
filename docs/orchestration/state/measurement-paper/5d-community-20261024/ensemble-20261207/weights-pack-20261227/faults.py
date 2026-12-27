@@ -45,7 +45,9 @@ NB = [
 ]
 PW = [
     ("checksum of a source not compared", "if hashlib.sha256(raw).hexdigest() != digest:", "if False:"),
-    ("the access time moves", "flags | os.O_NOATIME", "flags"),
+    ("the access time moves", "flags | keep", "flags"),
+    ("the access time kept everywhere", "if file.startswith(SCRATCH) else 0", "if True else 0"),
+    ("the access time kept nowhere", "if file.startswith(SCRATCH) else 0", "if False else 0"),
     ("a column with too few rows accepted", "        if w.size != n:", "        if False:"),
     ("weights of another central table accepted", 'if r["table_sha256"] != central[0]:', "if False:"),
     ("the events of a weight file not compared", 'if m["entry_sha256"] != central[1]:', "if False:"),

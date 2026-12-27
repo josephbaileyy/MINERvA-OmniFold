@@ -4,7 +4,7 @@
 #   job.sh <run folder> <sha256 of code/SHA256SUMS> prepare|pack|verify|factors      one task per node, started below by srun
 # prepare: node 0 writes the events, node 1 finds the rows of the unfoldings that have an event table of their own. pack: each node packs every second
 # file, each in a process of its own. verify: each node compares the files that the OTHER node wrote with their sources, bit for bit, so nothing is
-# read back from the memory of the node that wrote it. factors: node 0 puts the factors of all unfoldings into one file. Every source is compared with its sha256 and keeps its access time.
+# read back from the memory of the node that wrote it. factors: node 0 puts the factors of all unfoldings into one file. Every source is compared with its sha256; those on scratch keep their access time.
 # It writes into one new folder in the project space and never replaces a file. It leaves run/DONE or run/STOP; without either it was cut short.
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227

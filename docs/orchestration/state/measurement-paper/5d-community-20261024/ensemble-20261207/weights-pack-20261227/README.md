@@ -10,7 +10,7 @@ files, into the project space. After reading back, they are also the permanent c
 | | |
 |---|---|
 | Columns | the central unfolding; 2,000 statistical replicas; 10 with shifted kinematics; 8 for the detector response; 3 run periods and their 3 simulated truths; and 179 from `../missed-weights-20261226/runs`: flux 100, interaction 67, detector 8, starting shapes 4. `list.tsv` |
-| Read | weights, results and event tables, about 320 GB on scratch and in the project space. The results of the 179 are read from inside the archives of their run. Each file is compared with its sha256 and keeps its access time |
+| Read | weights, results and event tables, about 320 GB on scratch and in the project space. The results of the 179 are read from inside the archives of their run. Each file is compared with its sha256. Those on scratch keep their access time; those in the project space are opened as usual, because no record shows that a node may keep it there |
 | Written | `/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227`, a new folder, about 230 GB in fewer than 130 files |
 | On scratch | one folder `wpack-<UTC>`, under 40 files and 20 MiB |
 | Job | `weights_pack`, account m5425, two CPU nodes, limit 1 hour: at most 2 node-hours |
@@ -57,7 +57,7 @@ or if less than 5,370 GB or 750,120 files are free in the project space.
 | `submit_remote.sh`, `connect_wpack.sh` | written by `mk_launch.py`: the login step with the package's files in it, and the launcher that ran for `../inputs-copy-20261227` with the changes listed there, the wheel among them |
 | `mk_constants.py` | the constants for the user's program; with ens-build's `own.json` also the factors that flux and interaction use for events without a true q3 or W |
 | `made_up.py`, `test_pack.py`, `test_newbins.py`, `test_constants.py`, `test_launch.py` | tests on made-up events and files; `test_pack.py` runs again on the login node before the job is submitted |
-| `faults.py` | plants one fault at a time (34 in `newbins.py`, 21 in the packing, 24 in the launch); the tests have to notice each |
+| `faults.py` | plants one fault at a time (34 in `newbins.py`, 23 in the packing, 24 in the launch); the tests have to notice each |
 
 **Tests:** `python3 -B test_launch.py`, `test_pack.py`, `test_newbins.py`; they need numpy and h5py. With `WP_WHEEL=<the wheel>` and Python 3.11.14 with numpy 1.26.4, `test_launch.py` uses the real wheel.
 

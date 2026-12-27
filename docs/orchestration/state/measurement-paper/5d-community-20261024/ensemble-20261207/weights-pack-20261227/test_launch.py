@@ -104,6 +104,7 @@ class Launch(unittest.TestCase):
             "central-table.txt": f"{self.made['central'][1]}  {self.made['central'][0]}\n".encode()}
         self.files["job.sh"] = subst(self.files["job.sh"].decode(), (f"\nPY={PY}\n", f"\nPY={sys.executable}\n"), (f"\nSTORE={STORE}\n", f"\nSTORE={self.store}\n"),
                                      (f"\nSHM={SHM}\n", f"\nSHM={self.shm}\n"), (f'\nWANT="{WANT}"\n', f'\nWANT="{self.want()}"\n'), ("xargs -P 21", "xargs -P 2")).encode()
+        self.files["pack_weights.py"] = subst(self.files["pack_weights.py"].decode(), ('\nSCRATCH = "/pscratch/" ', f'\nSCRATCH = "{self.top}/" ')).encode()
 
     def want(self):
         return WANT if os.environ.get("WP_WHEEL") else f"python {sys.version.split()[0]} numpy {np.__version__} h5py {h5py.__version__}"
@@ -305,7 +306,7 @@ class Launch(unittest.TestCase):
             finally:
                 (self.d / "away").rename(gone)
         good = self.files["pack_weights.py"]
-        self.files["pack_weights.py"] = subst(good.decode(), ("flags | os.O_NOATIME", "flags | 0")).encode()     # a program that moves the access times
+        self.files["pack_weights.py"] = subst(good.decode(), ("flags | keep", "flags | 0")).encode()     # a program that moves the access times
         self.stops("the tests did not pass", slow=True)
 
     def test_the_submission(self):
