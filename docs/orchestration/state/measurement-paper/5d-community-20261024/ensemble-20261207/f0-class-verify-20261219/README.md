@@ -72,3 +72,17 @@ pvl_unfold/closure (m7), s5p_nullexp/expectation (m4e). `test_make_samecode.py` 
 
 After any change here: `git add`, then `../sparse-deploy-20261220/make_deploy_needs.py`, `git add` the list, then
 `../verify-arrays-20261211/fill_verify_pins.py`.
+
+## Result for rows 1-4 (hadronic-energy, eav139, 2026-12-27): SCOPED_PASS
+
+Job 64027195 (COMPLETED 0:0, 107 s) ran at `5733a132786c93203f823e6c8436e300b98a1283` on `eav139-f0-submit-20261218T203236Z`:
+
+- **Verdict:** SCOPED_PASS, 222 of 222 members verified, 0 missing, 0 failed. `f0_rc` 0, `code_error` null, and the census of the production
+  folder is the same before and after. It holds for rows 1-4 (222 of 8,545), never for the F0 class.
+- **What was missing before:** job 63539428 of 20 December also verified 222 of 222, but ended SCOPED_INCOMPLETE, because C-SAMECODE had no
+  reference. It has one now, `samecode-validation.json` at `7d9dbdd8c9f1fca41abed8838f01a78ddec6c81bd5a34efec0d70d8126f96475`.
+- **Limit on m5:** in the re-validation, m5's product identity was not compared, because no reference for it is committed. m5's code set was
+  compared and equals F0's, and its product is the same in both passes. m5 is the first member of row 5, which this check doesn't cover.
+  <!-- absence-ok: the statement of the signed form, GO-FORM-F0CLASS.md, repeated -->
+- **Files:** `receipts/f0-20261227T190237Z` (submit) and `receipts/fetch-20261227T191236Z` (`s.out.txt` holds `f0-class.json`,
+  sha256 `20919016ff9f3d0702fc2c0155b541b96e98b71c295bdf13f940a99946b7289a`). Both were committed before they were read.

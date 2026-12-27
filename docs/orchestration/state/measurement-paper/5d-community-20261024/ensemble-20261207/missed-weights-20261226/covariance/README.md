@@ -19,6 +19,8 @@ the new covariance is adopted whatever it shows, and only a failed check stops i
 **The 2,801 events without a true q3 or W** get their own part in the 34 blocks. All other terms keep the assumption that they vary like the rest. Both ways are kept side by side
 (`muon_blocks.npz`, with the old way under `assumed/`).
 
+The muon bins mix two precisions: for the 167 variations the sums of the 2,801 events use the weights before they are rounded to float32, and for the central value the weights as stored. The effect is at most 6e-8 of these events' own part (director, 27 December 2026).
+
 ## The steps
 
 1. `check_runs.py` in `../runs` passes for both steps and writes a `members.tsv` for each.

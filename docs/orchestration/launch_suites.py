@@ -196,6 +196,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: a second copy of version 2's input files, before its release (the director, 24 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-copy-20261227":
         "Copy of version 2's input files to the project space (login route, one xfer job)",
+    # 2026-12-27, note-exec: version 2's per-event weights packed for the release (plan approved by the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261227":
+        "Version 2's per-event weights, packed for the release (login route, one CPU job)",
     # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
         "Permanent copies of version 2's files (login route, one xfer job each)",
@@ -205,6 +208,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: version 2's weight-only variations and starting shapes again, with those weights (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs":
         "180 unfoldings with the missed events' own weights (login route, two CPU jobs)",
+    # 2026-12-27, coverage-139: the coverage test's weight-only variations again, with those weights (the director, 26 December 2026); it also runs nd-unfolding/tests/test_own139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227":
+        "350 unfoldings of the coverage test with the missed events' own weights (login route, two CPU jobs)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",
@@ -261,6 +267,7 @@ SLOW = {
     _E + "c2-dev-20261223/tests/test_c2dev.py": 130,
     _E + "ll5d-launch-20261209/test_verify_ll5d_class.py": 130,
     _E + "final-members-20261210/test_final_c.py": 120,
+    _E + "ll5d139-own-20261227/tests/test_scripts_own139.py": 190,
     _E + "ll5d139-launch-20261223/tests/test_scripts139.py": 100,
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,

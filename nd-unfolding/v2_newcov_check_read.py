@@ -39,6 +39,7 @@ V, R, need, Stop = N.V, N.R, N.need, N.V.Stop
 OWN, DETECTOR, OLD, SHAPE = "own-weights", "detector", "old-weights", "starting-shape"
 SHAPES = ("tune_v1", *V.VERTICES)
 LOST = 2801
+LIMIT_ROUND = 6.0e-8                                                 # 2^-24 is 5.96e-8: rounding to float32 (the director, 27 December 2026)
 STEPS = {"trial": 8, "all": 172}
 # the match's report of 27 December 2026, made before any of the runs: it says in which variations no weight changes
 MATCH_SHA256 = "7c6daed904110abab29d40d61c060dfd8f04cbe87d871abd252b82ad2d46cf00"
@@ -159,6 +160,18 @@ def added(d: dict, run: str, flux, n_nucleons: float, data_pot: float, own_flux:
     return N.added_integrals(d["sum"], d["flux"], n_nucleons, data_pot)
 
 
+def tune_v1_is_central(d: dict, exact, central, n_nucleons: float, data_pot: float) -> None:
+    """Tune v1's bin integrals for the events without a true q3 or W are the central ones, each pair compared in the same precision: ``sum``
+    comes from the weights before they are rounded, ``sum_stored`` and ``sum_released`` from the run's and version 2's float32 weights, as
+    ``central`` does. Rounding a positive weight to float32 changes it, and so a sum of them, by at most 2^-24 of itself."""
+    need({"sum_stored", "sum_released"} <= set(d), "Tune v1's file has no sums of the stored weights")
+    kept, was = (N.added_integrals(d[k], d["flux"], n_nucleons, data_pot) for k in ("sum_stored", "sum_released"))
+    need(all(np.array_equal(x > 0, central > 0) for x in (exact, kept, was)), "Tune v1's sums fill other bins than the central's")
+    need(np.all(np.abs(kept - central) <= N.LIMIT_VALUE * central), "Tune v1's sums of its stored weights aren't the central's")
+    need(np.all(np.abs(was - central) <= N.LIMIT_VALUE * central), "Tune v1's sums of the released weights aren't the central's")
+    need(np.all(np.abs(exact - kept) <= LIMIT_ROUND * kept), "Tune v1's sums differ from those of its stored weights by more than rounding")
+
+
 def xsec(p: dict) -> bytes:
     return np.ascontiguousarray(p["xsec_flat"]).tobytes()
 
@@ -218,7 +231,7 @@ def new_members(files, runs, old: dict, z: dict) -> tuple[dict, dict]:
         count = d["events"] if count is None else count
         need(np.array_equal(count, d["events"]), f"{run}: its {LOST} events lie in other bins")
         if what == "tune_v1":
-            need(np.array_equal(a > 0, central > 0) and np.all(np.abs(a - central) <= 1e-12 * central), "Tune v1's sums aren't the central's")
+            tune_v1_is_central(d, a, central, nn, pot)
         if kind == OWN:
             new[f"universe/{what}"][i], new[f"added/{what}"][i] = x, a
     need(own_flux.pop("old_S1_Flux_0") == own_flux["S1_Flux_0"], "Flux 0 has two fluxes")

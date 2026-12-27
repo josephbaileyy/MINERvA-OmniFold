@@ -120,6 +120,7 @@ class Reader(unittest.TestCase):
 
     def test_what_is_printed(self):
         _, text, _ = self.case(control=1e-12, a=1)
+        text = text.replace(str(self.d), "")                        # the folder's random name may hold "sd"
         self.assertNotRegex(text, r"\||sd|%")                       # case 1: no size at all
         res, text, _ = self.case(data=0.01, a=1)
         self.assertNotRegex(text, r"\| cell|largest|%")             # case 2: only how little line 8 moves
