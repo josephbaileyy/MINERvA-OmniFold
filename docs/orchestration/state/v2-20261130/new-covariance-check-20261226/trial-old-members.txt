@@ -1,0 +1,5 @@
+2026-12-26, version 2's own members through v2_newcov_check.py (sha256 06f68b6d5a103412fdbe39179d5ce1ca5ff5ceba00e682d898af47f1c8956513), by trial_old.py (sha256 c7f20248b9c38e739507658098ba6f7e40edfc4dc7779c334c84ce77a5a74bcd), one thread, 21 s
+files 4568 members 2266 blocks compared 49 largest difference over the limit 0.016
+f: pass | over the limit: none | in version 2's file, not compared: ['C_model_frac']
+bit for bit equal: 43 of 49 | 21 s
+taken over: pass; C_e over the limit x 1.2e-05
