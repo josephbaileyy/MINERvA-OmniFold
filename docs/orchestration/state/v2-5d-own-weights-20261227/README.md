@@ -30,8 +30,8 @@ The rule (section 6 of the declaration V2-PROJ) asks for three things: the total
 **New over earlier uncertainty, both with the scaling:** 0.995 to 1.009 in the sixteen cells; 0.967 to 1.055 in the 205 muon bins, median 1.001. The largest change of a correlation between two
 of the sixteen cells is 0.037. Every binning is in `projection/new-beside-old/comparison.md`. That comparison is a description. It has no limit, and nothing followed from it for the adoption.
 
-**Why the shape χ² with our covariance moves by 16 % while the uncertainties hardly change:** about half of it comes from the 50 combinations of bins that our covariance knows best, and these hold only
-0.04 % of the variance. Small changes there count strongly. The change comes from the 167 new runs, not from the 2,801 events without a true q3 or W, and no single row in pT or column in p∥ causes it
+**Why the shape χ² with our covariance moves by 16 % while the uncertainties hardly change:** about half of the χ² and about 70 % of its change (378 of 532, before
+the correction for the finite number of replicas) come from the 50 combinations of bins that our covariance knows best, and these hold only 0.04 % of the variance. Small changes there count strongly. The change comes from the 167 new runs, not from the 2,801 events without a true q3 or W, and no single row in pT or column in p∥ causes it
 (`projection/shape-chi2/`). These χ² have no pass or fail.
 
 ## What this is
