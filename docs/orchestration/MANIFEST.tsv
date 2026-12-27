@@ -11298,6 +11298,13 @@ docs/orchestration/state/iterations-20261224/energy-constants-launch/README.md	t
 docs/orchestration/state/iterations-20261224/energy-constants-launch/connect_constants.sh	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/energy-constants-launch/fetch_remote.sh	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/energy-constants-launch/mk_connect.py	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/remote-commands.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/s-rc.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/s.err.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/script-sha256.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/utc.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
+docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/fetch-20261227T235455Z/window.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/submit-20261227T191110Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/submit-20261227T191110Z/remote-commands.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
 docs/orchestration/state/iterations-20261224/energy-constants-launch/receipts/submit-20261227T191110Z/s-rc.txt	tracked	MACHINE	state-artifact	iterations-20261224		generated		exact-path-only	yes
