@@ -70,7 +70,7 @@ class Cov(Steps):
         d = json.loads((A / "inputs.json.txt").read_bytes())
         if own:
             d["classes"]["universe"]["own_weights"] = own
-        inp = self.place("docs/v2-assembly-inputs.json.txt", (json.dumps(d, indent=1) + "\n").encode() if own else (A / "inputs.json.txt").read_bytes(), "inputs file of the assembly")
+        inp = self.place("docs/v2-own-weights-assembly-inputs.json.txt", (json.dumps(d, indent=1) + "\n").encode() if own else (A / "inputs.json.txt").read_bytes(), "inputs file of the assembly")
 
         npz = r / "assembly.npz"
         self.step("assemble", "v2_s1_assemble.py", "--inputs", inp, "--expect-inputs-sha256", sha(inp), "--out", npz)
