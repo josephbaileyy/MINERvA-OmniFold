@@ -8,6 +8,9 @@ A second round of new unfolding methods is planned. The final method must resist
 | `blind-answer-6.md` | the answer, unchanged. **It counts wherever a text here is shorter** | `9d15c4e520f24884399db69363209b209b1f1bc1342656c21fc76c3a749c3a7e` |
 | `BOTH-CONDITIONS.md` | how the answer is applied. **Bound,** although its first lines still say "DRAFT 2" and "not bound" | `d1467f50188c85c4ced3d0bba477c716167fae83934ec61ae947c157db16506f` |
 | `ADDENDUM-1-first-tests.md` | what changes in the rules of the first tests: they no longer ask for a gain of 10% | `bf0245e701378e3b88bf387ad034f08ba8d4e2374b0ba995e920abe089b55a77` |
+| `RULES-first-tests.md` | common set, families, test 0, and the first tests of candidates 1, 3 and 1 + 3. **Bound,** although its first line still says "DRAFT 5, not bound" | `b1b7b75b68ed4ac46df8426feab917205c98a33cf5db9b24e4a4bdb6ee5a0f5e` |
+| `RULES-candidate-10.md` | candidate 10, smooth fits with one best solution: definition and first test. **Bound** | `1e17ab85c9c0c0cdae55859f0b26b9f7a0201fcb6a02d4f313a958b7c3228aa5` |
+| `RULES-10-combinations.md` | 1 + 10 and 3 + 10: the same for both combinations. **Bound,** with caps of 7 and 4 node-hours | `a452558996ea8433a4f0a0b2656cbd051c1741e42fe9c8c7a9cba8d8d6c6214a` |
+| `LIST.md` | the list of candidates, as it stood on 27 December. A list, not a rule | `26f06e6a9b55b43fd44858051fcbc890e03ecdad93f5e84717fd80d868eb9653` |
 
-- **Not in this repository yet:** the rules of the first tests themselves (`RULES-first-tests.md`, `b1b7b75b68ed4ac46df8426feab917205c98a33cf5db9b24e4a4bdb6ee5a0f5e`) and the list of candidates. They come before the first of these tests runs.
 - **If no method meets both conditions,** today's method stays, and the publication says that it fails the rounding test.
