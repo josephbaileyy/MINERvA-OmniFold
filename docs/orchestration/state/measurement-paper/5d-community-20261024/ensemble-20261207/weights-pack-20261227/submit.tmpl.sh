@@ -16,7 +16,7 @@ WHEEL_BYTES=4509058
 J=weights_pack; ACC=m5425; TL=01:00:00; NODE_H=2
 NEED_KIB=20480; NEED_INODES=40                     # 20 MiB, 40 files on scratch; it writes 8 MB in about 25
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
-CFS_GB=5350; CFS_FILES=750100                      # free in the project space before: 230 GB for this job, and 5,120 GB and 750,000 files stay free
+CFS_GB=5370; CFS_FILES=750120                      # free in the project space before: 250 GB for this job, and 5,120 GB and 750,000 files stay free
 FENCE="cov2d weights_pack"
 NTESTS=@@NTESTS@@
 umask 077
@@ -72,7 +72,7 @@ chmod 0400 ./* && chmod 0500 job.sh . || stop "chmod"
 cd / || stop "cd"
 n=0
 while IFS= read -r f; do case $f in "$STORE"/*) ;; *) [ -f "$f" ] && [ -r "$f" ] || stop "no input $f"; n=$((n + 1)) ;; esac
-done < <(cut -d' ' -f 3 "$PW/code/central-table.txt"; tail -n +2 "$PW/code/list.tsv" | awk -F'\t' '{print $4; print $8; if ($6 != "central") print $6; if ($10 != "-") print $10}' | LC_ALL=C sort -u)
+done < <(cut -d' ' -f 3 "$PW/code/central-table.txt"; tail -n +2 "$PW/code/list.tsv" | awk -F'\t' '{print $4; sub(/!.*/, "", $8); print $8; if ($6 != "central") print $6; if ($10 != "-") print $10}' | LC_ALL=C sort -u)
 echo "inputs: $n files are there"; [ "$n" -gt 2 ] || stop "the list of the inputs"
 TT=$(mktemp -d "$SHM/wpack-test.XXXXXX") || { TT=; stop "mktemp"; }
 mkdir "$TT/lib" "$TT/tmp" && "$PY" -I -m zipfile -e "$PW/code/h5py.whl" "$TT/lib" || stop "the h5py wheel can't be unpacked"

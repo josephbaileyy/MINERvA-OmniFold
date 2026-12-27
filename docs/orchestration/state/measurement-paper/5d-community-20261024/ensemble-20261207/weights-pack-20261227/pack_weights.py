@@ -8,7 +8,7 @@
     python3 pack_weights.py factors LIST OUT_DIR                         OUT_DIR/factors.h5 from all parts
 
 LIST is a tab-separated file with the header COLUMNS; paths in full. One row per unfolding (kind w) or per run period's simulated
-truth (kind truth: the column is the prior weight of its own table). `table` is "central" or the full path of the file's own table.
+truth (kind truth: the column is the prior weight of its own table). `product` may be ARCHIVE.tar!MEMBER, a file inside an archive. `table` is "central" or the full path of the file's own table.
 `scale` is "-" or a .npy with one number per pT row of the fine grid, multiplied into the factors (the MINOS energy scale).
 A file whose checksum, length, order, or type isn't the listed one stops the program; nothing is overwritten. Each source is read once
 into memory: the bytes that are compared with the checksum are the bytes that are used. Its access time stays as it was.
@@ -21,6 +21,7 @@ import io
 import json
 import os
 import sys
+import tarfile
 from pathlib import Path
 
 import h5py
@@ -40,17 +41,30 @@ def stop(msg: str):
     raise SystemExit(f"pack_weights: {msg}")
 
 
+def say(line: str) -> None:
+    """One write per line: 21 processes share a log, and print() writes the line's end on its own."""
+    sys.stdout.write(line + "\n")
+
+
 def sha(path) -> str:
     with open(path, "rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def pinned(path: str, digest: str):
-    """The npz or npy, after its checksum was compared."""
+    """The npz or npy, after its checksum was compared. ARCHIVE.tar!MEMBER is a file inside an archive; the checksum is the member's."""
     if not os.path.isabs(path):
         stop(f"{path} isn't a full path")
-    with open(path, "rb", opener=lambda p, flags: os.open(p, flags | os.O_NOATIME)) as f:
-        raw = f.read()
+    file, _, member = path.partition("!")
+    with open(file, "rb", opener=lambda p, flags: os.open(p, flags | os.O_NOATIME)) as f:
+        if member:
+            with tarfile.open(fileobj=f, mode="r:") as t:
+                found = [m for m in t if m.name == member]
+                if len(found) != 1 or not found[0].isfile():
+                    stop(f"{path}: the archive holds {len(found)} such files, not one")
+                raw = t.extractfile(found[0]).read()
+        else:
+            raw = f.read()
     if hashlib.sha256(raw).hexdigest() != digest:
         stop(f"{path}: another checksum than listed")
     return np.load(io.BytesIO(raw), allow_pickle=False)
@@ -124,8 +138,8 @@ def cmd_rows(listing: Path, table: str, digest: str, out: Path) -> None:
     central = {k: central[k] for k in ("entry", *TRUTH)}
     tables = sorted({(r["table"], r["table_sha256"]) for r in rows if r["table"] != "central"})
     odd = (central["truth_q3"] == -9999) | (central["truth_W"] == -9999)
-    print(f"central: {odd.size} rows, {int(odd.sum())} without a true q3 or W")
-    bad = 0
+    say(f"central: {odd.size} rows, {int(odd.sum())} without a true q3 or W")
+    bad, period = 0, {r["table"] for r in rows if r["name"].startswith(("period_", "truth_"))}
     for path, own in tables:
         t = pinned(path, own)
         t = {k: t[k] for k in ("entry", *TRUTH)}
@@ -134,8 +148,13 @@ def cmd_rows(listing: Path, table: str, digest: str, out: Path) -> None:
             got = place(central, t)
         missing = "-" if got is None else odd.size - got.size
         only = got is not None and got.size == odd.size - odd.sum() and not np.any(odd[got])
-        print(f"{Path(path).name}: {t['entry'].size} rows, {'NOT the central rows' if got is None else 'the central rows'}, missing {missing}, "
+        say(f"{Path(path).name}: {t['entry'].size} rows, {'NOT the central rows' if got is None else 'the central rows'}, missing {missing}, "
               f"exactly the ones without a true q3 or W: {only}")
+        if got is not None and path not in period:      # a run period lacks the other periods' events; any other table may only lack these
+            gone = ~odd
+            gone[got] = False
+            if gone.any():
+                stop(f"{Path(path).name}: {int(gone.sum())} events with a true q3 and W have no row")
         if got is None:
             bad += 1
         else:
@@ -146,22 +165,25 @@ def cmd_rows(listing: Path, table: str, digest: str, out: Path) -> None:
 
 def cmd_events(table: str, digest: str, out: Path) -> None:
     t = pinned(table, digest)
+    if t["entry"].dtype != np.uint32:                            # the weight files give this column's checksum as 32-bit numbers
+        stop("the event table's entry isn't a 32-bit number")
     with h5py.File(new(out / "events.h5"), "x") as f:
         for c, name in (("entry", "entry"), *SHORT.items(), ("w_prior", "w_prior"), ("fine_index", "cell")):
             f.create_dataset(name, data=t[c], **packed(t[c].size))
-        f.attrs.update(source_sha256=digest, input_file=json.loads(str(t["meta"]))["input_npz_sha256"])
+        f.attrs.update(source_sha256=digest, entry_sha256=hashlib.sha256(t["entry"].astype("<u4").tobytes()).hexdigest(), input_file=json.loads(str(t["meta"]))["input_npz_sha256"])
     with h5py.File(out / "events.h5") as f:
         for c, name in (("entry", "entry"), *SHORT.items(), ("w_prior", "w_prior"), ("fine_index", "cell")):
             if f[name].dtype != t[c].dtype or f[name][:].tobytes() != t[c].tobytes():
                 stop(f"events.h5: {name} differs when read back")
-    print(f"events.h5: {t['entry'].size} events, read back")
+    say(f"events.h5: {t['entry'].size} events, read back")
 
 
 # ----------------------------------------------------------------------------------------------------------- the columns
 
-def source(r: dict, out: Path, cell: np.ndarray, central: str) -> np.ndarray:
+def source(r: dict, out: Path, cell: np.ndarray, central: tuple[str, str]) -> np.ndarray:
     """The row's column on the central rows. Events without a true q3 or W that its table lacks: `not a number`. A run period has
-    only its own events, so the others are zero there; in every other table a missing event of the fine grid is a fault."""
+    only its own events, so the others are zero there; in every other table a missing event of the fine grid is a fault.
+    `central`: the checksums of the central table and of its list of events, from events.h5."""
     n = cell.size
     z = pinned(r["path"], r["sha256"])
     if r["kind"] == "w":
@@ -175,8 +197,10 @@ def source(r: dict, out: Path, cell: np.ndarray, central: str) -> np.ndarray:
     if not np.all(np.isfinite(w)) or np.any(w < 0):
         stop(f"{r['name']}: a weight is negative or not finite")
     if r["table"] == "central":
-        if r["table_sha256"] != central:
+        if r["table_sha256"] != central[0]:
             stop(f"{r['name']}: its table isn't the one of events.h5")
+        if m["entry_sha256"] != central[1]:
+            stop(f"{r['name']}: its events aren't those of events.h5, or in another order")
         if w.size != n:
             stop(f"{r['name']}: {w.size} rows, not {n}")
         return w
@@ -229,7 +253,7 @@ def of_file(listing: Path, name: str) -> list[dict]:
 def cmd_pack(listing: Path, out: Path, name: str) -> None:
     rows = of_file(listing, name)
     with h5py.File(out / "events.h5") as f:
-        cell, central = f["cell"][:], f.attrs["source_sha256"]
+        cell, central = f["cell"][:], (f.attrs["source_sha256"], f.attrs["entry_sha256"])
     volume = fine_volume([np.load(out / "edges.npz")[f"edges_{i}"] for i in range(5)])
     part, phis = new(out / "weights" / (name + ".part")), {}
     final = new(out / "weights" / name)
@@ -241,7 +265,7 @@ def cmd_pack(listing: Path, out: Path, name: str) -> None:
             phis[r["name"]] = factor(r, w, cell, volume)
     np.savez_compressed(new(out / "factor-parts" / (name + ".npz")), names=np.array(list(phis)), phi=np.array(list(phis.values())))
     os.rename(part, final)
-    print(f"{name}: {len(rows)} columns, {final.stat().st_size} bytes")
+    say(f"{name}: {len(rows)} columns, {final.stat().st_size} bytes")
 
 
 def cmd_verify(listing: Path, out: Path, name: str) -> None:
@@ -250,12 +274,19 @@ def cmd_verify(listing: Path, out: Path, name: str) -> None:
         if sorted(f) != sorted(r["name"] for r in rows):
             stop(f"{name} doesn't hold the listed columns")
         with h5py.File(out / "events.h5") as e:
-            cell, central = e["cell"][:], e.attrs["source_sha256"]
-        for r in rows:
+            cell, central = e["cell"][:], (e.attrs["source_sha256"], e.attrs["entry_sha256"])
+        volume = fine_volume([np.load(out / "edges.npz")[f"edges_{i}"] for i in range(5)])
+        with np.load(out / "factor-parts" / (name + ".npz"), allow_pickle=False) as z:
+            names, phi = z["names"].tolist(), z["phi"]
+        if names != [r["name"] for r in rows] or len(phi) != len(rows):
+            stop(f"{name}: its factors are for other unfoldings")
+        for r, given in zip(rows, phi):
             d, w = f[r["name"]], source(r, out, cell, central)
             if d.attrs["source_sha256"] != r["sha256"] or d.dtype != w.dtype or d[:].tobytes() != w.tobytes():
                 stop(f"{name}: {r['name']} isn't its source bit for bit")
-    print(f"SAME {name} {sha(out / 'weights' / name)} {len(rows)}")
+            if factor(r, w, cell, volume).tobytes() != given.tobytes():
+                stop(f"{name}: {r['name']} has other factors than its source gives")
+    say(f"SAME {name} {sha(out / 'weights' / name)} {len(rows)}")
 
 
 def cmd_factors(listing: Path, out: Path) -> None:
@@ -272,7 +303,7 @@ def cmd_factors(listing: Path, out: Path) -> None:
         f["names"], f["cells"] = np.array(want, dtype=h5py.string_dtype()), cells
         f.create_dataset("phi", data=phi[:, cells], shuffle=True, compression="gzip")
         f.attrs["fine_cells"] = phi.shape[1]
-    print(f"factors.h5: {len(want)} unfoldings, {cells.size} cells")
+    say(f"factors.h5: {len(want)} unfoldings, {cells.size} cells")
 
 
 def main(argv: list[str]) -> int:

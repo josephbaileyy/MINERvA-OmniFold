@@ -4,20 +4,19 @@
 Packing publishes nothing. The route and the publication are Joseph's decision.
 
 A user who wants the uncertainty in bins of their own needs the weight of every event in every unfolding that makes version 2's covariance. These files lie
-on scratch at NERSC, one per unfolding, and NERSC may delete them from about 5 February 2027. This job packs those that are final today, 2,025 columns in 42
+on scratch at NERSC, one per unfolding, and NERSC may delete them from about 5 February 2027. This job packs all 2,204 columns in 47
 files, into the project space. After reading back, they are also the permanent copy (the director, 26 December 2026).
 
 | | |
 |---|---|
-| Columns | the central unfolding; 2,000 statistical replicas; 10 with shifted kinematics; 8 for the detector response; 3 run periods and their 3 simulated truths: `list.tsv` |
-| Not in this job | the 179 other unfoldings (flux, interaction, detector, starting shapes): their files come from `../missed-weights-20261226/runs` |
-| Read | weights, results and event tables on scratch, about 295 GB; each file is compared with its sha256 and keeps its access time |
-| Written | `/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227`, a new folder, about 210 GB in fewer than 120 files |
+| Columns | the central unfolding; 2,000 statistical replicas; 10 with shifted kinematics; 8 for the detector response; 3 run periods and their 3 simulated truths; and 179 from `../missed-weights-20261226/runs`: flux 100, interaction 67, detector 8, starting shapes 4. `list.tsv` |
+| Read | weights, results and event tables, about 320 GB on scratch and in the project space. The results of the 179 are read from inside the archives of their run. Each file is compared with its sha256 and keeps its access time |
+| Written | `/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261227`, a new folder, about 230 GB in fewer than 130 files |
 | On scratch | one folder `wpack-<UTC>`, under 40 files and 20 MiB |
 | Job | `weights_pack`, account m5425, two CPU nodes, limit 1 hour: at most 2 node-hours |
 
 **Measured here on the real central file:** one column takes 4 s to pack and 1.4 s to read back, with 1.1 GB of memory; 131 MB become 102 MB. The event table takes 42 s.
-With 21 processes on each node that gives about 5 minutes for packing if the disks keep up. How fast they are with 42 files at once isn't measured, so the limit is an hour.
+With 21 processes on each node that gives about 5 minutes for packing if the disks keep up. How fast they are with 42 processes at once isn't measured, so the limit is an hour.
 Each process is held to 16 GiB of address space, so a node can't run out of memory.
 
 ## What the job does
@@ -25,10 +24,11 @@ Each process is held to 16 GiB of address space, so a node can't run out of memo
 1. **prepare:** one node writes `events.h5` (the event table: entry number, true p_T, p∥, E_avail, q3, W, prior weight, number of the fine cell). The other finds, for each
    of the 21 other event tables, which rows of the central table it has. The columns of `own-tables.h5` belong to these tables. If one isn't a part of the central table, it stops.
 2. **pack:** each node packs every second file, each in a process of its own. Every column is lossless: single precision as version 2 wrote it, compressed. The three truths are the prior weights of their tables,
-   in double precision. An event that an unfolding's own table lacks gets `not a number` if it has no true q3 or W; in a run period, an event of another period gets 0; any other missing event stops the job.
+   in double precision. An event that an unfolding's own table lacks gets `not a number` if it has no true q3 or W; in a run period, an event of another period gets 0; any other missing event stops the job, already in step 1.
    Beside each file it keeps one factor per unfolding and fine cell, the cross section over the sum of the stored weights.
-3. **verify:** each node reads the files that the **other** node wrote and compares every column with its source, bit for bit. So nothing is read back from the memory of the node that wrote it.
-4. It writes `SHA256SUMS` and takes away the write permission.
+3. **verify:** each node reads the files that the **other** node wrote and compares every column with its source, bit for bit, and calculates its factors again. So nothing is read back from the memory of the node that wrote it.
+4. **factors:** one node puts the factors of all unfoldings into `factors.h5`.
+5. It writes `SHA256SUMS` and takes away the write permission.
 
 It ends with `run/DONE` or `run/STOP`; without either it was cut short. It never replaces a file and never goes on from an earlier try: if the target folder is there, it stops.
 What to do with a folder that a broken job left is the director's decision. No log holds a value of the measurement.
@@ -43,21 +43,21 @@ into its memory and removes it. Nothing is downloaded.
     connect_wpack.sh <its sha256> <window token> fetch wpack-<UTC>
 
 Each adds `--check-only` to stop before it connects. The login step refuses while a job named `cov2d*` or `weights_pack*` is queued or running, if a listed input is missing,
-or if less than 5,350 GB or 750,100 files are free in the project space.
+or if less than 5,370 GB or 750,120 files are free in the project space.
 
 ## Files
 
 | file | what it is |
 |---|---|
-| `pack_weights.py` | the program: rows, events, pack, verify, and later the common file of factors |
-| `list.tsv`, `central-table.txt` | written by `mk_list.py` from ens-build's list of 26 December 2026 (sha256 `88358cf95e5d89838de0b42373fcca1d1a561896c4bc298fc1ec10a7c3f7bedf`) and the records on main |
+| `pack_weights.py` | the program: rows, events, pack, verify, factors |
+| `list.tsv`, `central-table.txt` | written by `mk_list.py` from ens-build's lists of 26 December (sha256 `88358cf95e5d89838de0b42373fcca1d1a561896c4bc298fc1ec10a7c3f7bedf`) and 27 December 2026 (the 179; `d2459772c4b062d2de8d3ba86375972199176f05ad41004f7ba02285a74993db`), and the records on main |
 | `edges.npz`, `minos-0.npy`, `minos-1.npy` | the fine grid's edges, and version 2's correction for the MINOS energy scale per p_T row; written by `mk_constants.py` from version 2's records |
 | `newbins.py` | the user's program: cross section and covariance in new bins, from the packed files |
 | `job.sh`, `submit.tmpl.sh`, `fetch_remote.sh` | the job, the login step, the read-only fetch |
 | `submit_remote.sh`, `connect_wpack.sh` | written by `mk_launch.py`: the login step with the package's files in it, and the launcher that ran for `../inputs-copy-20261227` with the changes listed there, the wheel among them |
 | `mk_constants.py` | the constants for the user's program; with ens-build's `own.json` also the factors that flux and interaction use for events without a true q3 or W |
 | `made_up.py`, `test_pack.py`, `test_newbins.py`, `test_constants.py`, `test_launch.py` | tests on made-up events and files; `test_pack.py` runs again on the login node before the job is submitted |
-| `faults.py` | plants one fault at a time (33 in `newbins.py`, 16 in the packing, 23 in the launch); the tests have to notice each |
+| `faults.py` | plants one fault at a time (34 in `newbins.py`, 21 in the packing, 24 in the launch); the tests have to notice each |
 
 **Tests:** `python3 -B test_launch.py`, `test_pack.py`, `test_newbins.py`; they need numpy and h5py. With `WP_WHEEL=<the wheel>` and Python 3.11.14 with numpy 1.26.4, `test_launch.py` uses the real wheel.
 

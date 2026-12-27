@@ -39,6 +39,7 @@ NB = [
     ("run periods without the factor for their number", "v2 / (1 - v2) *", "v2 *"),
     ("starting shape against the central value", 'x[g["shape_reference"]], out', 'x["truth_PA"], out'),
     ("last edge outside", "i[x == e[-1]] = e.size - 2", "pass"),
+    ("no warning for a ratio to nothing", "np.flatnonzero((x[n] <= 0) & (f > 0))", "()"),
     ("missing unfoldings accepted", "if need - set(held):", "if False:"),
     ("empty bins get numbers", "empty, alone = g_b <= 0", "empty, alone = g_b < 0"),
 ]
@@ -46,7 +47,8 @@ PW = [
     ("checksum of a source not compared", "if hashlib.sha256(raw).hexdigest() != digest:", "if False:"),
     ("the access time moves", "flags | os.O_NOATIME", "flags"),
     ("a column with too few rows accepted", "        if w.size != n:", "        if False:"),
-    ("weights of another central table accepted", 'if r["table_sha256"] != central:', "if False:"),
+    ("weights of another central table accepted", 'if r["table_sha256"] != central[0]:', "if False:"),
+    ("the events of a weight file not compared", 'if m["entry_sha256"] != central[1]:', "if False:"),
     ("an own table's column read in the central order", "    full[rows] = w\n", "    full[: w.size] = w\n"),
     ("the MINOS scale left out", "phi = phi * np.repeat(c, volume.size // c.size)", "pass"),
     ("the MINOS scale divided", "phi = phi * np.repeat(c, volume.size // c.size)", "phi = phi / np.repeat(c, volume.size // c.size)"),
@@ -56,8 +58,12 @@ PW = [
     ("missing events without q3 or W become zero", "np.where(cell >= 0, 0, np.nan)", "np.where(cell >= 0, 0, 0.0)"),
     ("the weight file's table not compared", 'or m["table_sha256"] != r["table_sha256"]', ""),
     ("the bin volume left out", 'np.float64) * volume.ravel()', "np.float64) * np.ones(volume.size)"),
+    ("an own table that lacks a usual event accepted", "            if gone.any():", "            if False:"),
+    ("the factors aren't read back", "if factor(r, w, cell, volume).tobytes() != given.tobytes():", "if False:"),
+    ("a line and its end written apart", 'sys.stdout.write(line + "\\n")', 'print(line)'),
     ("reading back compares nothing", "or d[:].tobytes() != w.tobytes()", ""),
     ("one unfolding packed twice accepted", "if len(set(once)) != len(once):", "if False:"),
+    ("two files of one name in an archive accepted", "if len(found) != 1 or not found[0].isfile():", "if not found:"),
     ("overwrites", "    if os.path.lexists(path):", "    if False:"),
 ]
 LA = [  # (what, file, old, new, test case)
@@ -74,6 +80,7 @@ LA = [  # (what, file, old, new, test case)
     ("the script reads its own lines as the wheel", "submit.tmpl.sh", "\n{\nP=", "\nP=", "from_the_submit_to_the_fetch"),
     ("the launcher doesn't compare the wheel", "mk_launch.py", '[ "${w%% *}" = "$WHEEL_SHA" ] ||', "true ||", "the_launcher_sends_the_wheel_after_the_script"),
     ("a missing input accepted", "submit.tmpl.sh", '[ -f "$f" ] && [ -r "$f" ] || stop "no input $f"; ', "", "the_files_sent_and_their_tests"),
+    ("a missing archive accepted", "submit.tmpl.sh", 'sub(/!.*/, "", $8); print $8;', 'if ($8 !~ /!/) print $8;', "the_files_sent_and_their_tests"),
     ("failed tests accepted", "submit.tmpl.sh", '[ "$rc" -eq 0 ] && grep -q "^Ran $NTESTS tests " "$PW/logs/tests.log" && ', "", "the_files_sent_and_their_tests"),
     ("the queue looked at only once", "submit.tmpl.sh", "TT=\nfenced\nSENT=1\n", "TT=\nSENT=1\n", "the_queue_the_quotas_and_the_room"),
     ("a full project space accepted", "submit.tmpl.sh", "$3 - $2 >= g && ", "", "the_queue_the_quotas_and_the_room"),

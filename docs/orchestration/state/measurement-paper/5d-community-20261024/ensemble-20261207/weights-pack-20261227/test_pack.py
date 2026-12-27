@@ -1,5 +1,5 @@
 """pack_weights.py on made-up source files, and then newbins.py on what it packed. python3 test_pack.py"""
-import contextlib, csv, hashlib, io, json, sys, tempfile, unittest
+import contextlib, csv, hashlib, io, json, sys, tarfile, tempfile, unittest
 from pathlib import Path
 try:
     import h5py
@@ -16,6 +16,7 @@ import made_up, newbins, pack_weights as pw  # noqa: E402
 
 LONG = {v: k for k, v in pw.SHORT.items()}
 sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+entries = lambda n: hashlib.sha256(np.arange(n, dtype="<u4").tobytes()).hexdigest()      # of the made-up tables' entry column
 
 
 def sources(d: Path, period_order=None) -> dict:
@@ -61,7 +62,7 @@ def sources(d: Path, period_order=None) -> dict:
             path, digest = t[0], t[1]
         else:
             path = str(src / f"{name}.w.npz")
-            np.savez(path, w=w.astype(np.float32), meta=np.array(json.dumps({"n_rows": int(w.size), "table_sha256": t[1]})))
+            np.savez(path, w=w.astype(np.float32), meta=np.array(json.dumps({"n_rows": int(w.size), "table_sha256": t[1], "entry_sha256": entries(w.size)})))
             digest = sha(path)
         use = ev["cell"][t[2]] >= 0
         full = np.zeros(size); full[cells] = phi[i]
@@ -70,8 +71,12 @@ def sources(d: Path, period_order=None) -> dict:
         sc = ("-", "-")
         if name == "lat_BeamAngleX_1":
             x = x / np.repeat(scale, size // scale.size); sc = (str(src / "scale.npy"), sha(src / "scale.npy"))
-        prod = str(src / f"{name}.npz"); np.savez(prod, xsec_flat=x)
-        rows.append(dict(zip(pw.COLUMNS, (name, where[name], "truth" if name.startswith("truth_") else "w", path, digest, "central" if t is central else t[0], t[1], prod, sha(prod), *sc))))
+        prod = str(src / f"{name}.npz"); np.savez(prod, xsec_flat=x); digest_p = sha(prod)
+        if name.startswith(("Flux_", "MaRES_")):                     # these results lie in an archive, as those of the new runs do
+            with tarfile.open(src / "part-0.tar", "a") as a:
+                a.add(prod, f"S1_{name}/product/{name}.npz")
+            Path(prod).unlink(); prod = f"{src / 'part-0.tar'}!S1_{name}/product/{name}.npz"
+        rows.append(dict(zip(pw.COLUMNS, (name, where[name], "truth" if name.startswith("truth_") else "w", path, digest, "central" if t is central else t[0], t[1], prod, digest_p, *sc))))
     write(d / "list.tsv", rows)
     return {"rows": rows, "central": central, "src": src, "wanted": pk}
 
@@ -81,8 +86,14 @@ def write(path, rows):
         w = csv.DictWriter(f, pw.COLUMNS, delimiter="\t", lineterminator="\n"); w.writeheader(); w.writerows(rows)
 
 
+class Lines(io.StringIO):
+    def write(self, s):
+        assert s.endswith("\n") and s.count("\n") == 1, f"not one whole line at once: {s!r}"       # else the lines of 21 processes mix
+        return super().write(s)
+
+
 def call(*a) -> str:
-    said = io.StringIO()
+    said = Lines()
     with contextlib.redirect_stdout(said):
         pw.main([str(v) for v in a])
     return said.getvalue()
@@ -99,15 +110,29 @@ class Test(unittest.TestCase):
         for p in [*self.out.glob("weights/*"), *self.out.glob("factor-parts/*")]:
             p.unlink()
 
+    def other_events(self, r):
+        """The same weights with a header that names another list of events."""
+        with np.load(r["path"]) as z:
+            np.savez(self.d / "e.w.npz", w=z["w"], meta=np.array(json.dumps({"n_rows": int(z["w"].size), "table_sha256": r["table_sha256"], "entry_sha256": "1" * 64})))
+        return {"path": str(self.d / "e.w.npz"), "sha256": sha(self.d / "e.w.npz")}
+
     def other_table(self, r):
         """The same weights with a header, and a list, that name another central table."""
         with np.load(r["path"]) as z:
-            np.savez(self.d / "o.w.npz", w=z["w"], meta=np.array(json.dumps({"n_rows": int(z["w"].size), "table_sha256": "1" * 64})))
+            np.savez(self.d / "o.w.npz", w=z["w"], meta=np.array(json.dumps({"n_rows": int(z["w"].size), "table_sha256": "1" * 64, "entry_sha256": entries(z["w"].size)})))
         return {"path": str(self.d / "o.w.npz"), "sha256": sha(self.d / "o.w.npz"), "table_sha256": "1" * 64}
+
+    def twice(self, r):
+        """The same archive with a second member of the same name."""
+        tar, member = r["product"].split("!")
+        (self.d / "two.tar").write_bytes(Path(tar).read_bytes())
+        with tarfile.open(self.d / "two.tar", "a") as a:
+            a.addfile(tarfile.TarInfo(member))
+        return {"product": f"{self.d / 'two.tar'}!{member}"}
 
     def one_row_less(self, r):
         with np.load(r["path"]) as z:
-            np.savez(self.d / "l.w.npz", w=z["w"][1:], meta=np.array(json.dumps({"n_rows": int(z["w"].size - 1), "table_sha256": r["table_sha256"]})))
+            np.savez(self.d / "l.w.npz", w=z["w"][1:], meta=np.array(json.dumps({"n_rows": int(z["w"].size - 1), "table_sha256": r["table_sha256"], "entry_sha256": entries(z["w"].size)})))
         return {"path": str(self.d / "l.w.npz"), "sha256": sha(self.d / "l.w.npz")}
 
     def ready(self):
@@ -148,6 +173,11 @@ class Test(unittest.TestCase):
         os.utime(r["path"], (10 ** 9, 10 ** 9))
         pw.pinned(r["path"], r["sha256"])["w"]
         self.assertEqual(os.stat(r["path"]).st_atime, 10 ** 9)
+        r = next(r for r in self.s["rows"] if "!" in r["product"])
+        tar = r["product"].split("!")[0]
+        os.utime(tar, (10 ** 9, 10 ** 9))
+        pw.pinned(r["product"], r["product_sha256"])["xsec_flat"]
+        self.assertEqual(os.stat(tar).st_atime, 10 ** 9)
 
     def test_another_order_is_noticed(self):
         self.t.cleanup(); self.d.mkdir(); self.s = sources(self.d, "back"); self.out.mkdir()
@@ -163,10 +193,13 @@ class Test(unittest.TestCase):
         for why, name, k in (                                       # each case may stop for its own reason only
                 ("MaRES_1.w.npz: another checksum", "MaRES_0", {"path": b["path"]}),
                 ("MaRES_1.npz: another checksum", "MaRES_0", {"product": b["product"]}),
+                ("holds 0 such files", "MaRES_0", {"product": a["product"] + "x"}),
+                ("holds 2 such files", "MaRES_0", self.twice(a)),
                 ("one checksum stands for two", "MaRES_0", {"path": b["path"], "sha256": b["sha256"]}),
                 ("isn't the one of events.h5", "lat_BeamAngleX_0", {"table": "central"}),
                 ("39999 rows, not 40000", "MaRES_0", self.one_row_less(a)),
                 ("scale.npy: another checksum", "lat_BeamAngleX_1", {"scale_sha256": "0" * 64}),
+                ("its events aren't those of events.h5", "MaRES_0", self.other_events(a)),
                 ("isn't a full path", "MaRES_0", {"path": "x.npz"}),
                 ("isn't the one of events.h5", "MaRES_0", self.other_table(a)),
                 ("column of the listed table", "MaRES_0", {"table_sha256": "0" * 64}),
@@ -192,6 +225,19 @@ class Test(unittest.TestCase):
             f["MaRES_0"][7] = np.nextafter(x[7], np.float32(9))     # one last bit
         with self.assertRaises(SystemExit):
             call("verify", self.L, self.out, "w0.h5")
+        with h5py.File(self.out / "weights/w0.h5", "a") as f:
+            f["MaRES_0"][7] = x[7]
+        self.assertTrue(call("verify", self.L, self.out, "w0.h5").startswith("SAME"))
+        part = self.out / "factor-parts/w0.h5.npz"
+        with np.load(part) as z:
+            names, phi = z["names"], z["phi"]
+        at = tuple(np.argwhere(phi > 0)[0])
+        phi[at] = np.nextafter(phi[at], 1)
+        for n, why in ((names, "other factors than its source gives"), (names[::-1], "factors are for other unfoldings")):
+            np.savez_compressed(part, names=n, phi=phi)
+            with self.assertRaises(SystemExit) as e:
+                call("verify", self.L, self.out, "w0.h5")
+            self.assertIn(why, str(e.exception))
 
     def test_events_without_a_row(self):
         """Without a true q3 or W: not a number. Of another period: zero. Any other missing event: stop."""
@@ -220,7 +266,11 @@ class Test(unittest.TestCase):
         r["path"] = str(self.d / "short.w.npz"); np.savez(r["path"], w=w, meta=np.array(json.dumps({"n_rows": int(w.size), "table_sha256": r["table_sha256"]})))
         r["sha256"] = sha(r["path"])
         r["file"] = "w9.h5"; write(self.d / "short.tsv", [r])
-        self.assertIn("ones without a true q3 or W: False", call("rows", self.d / "short.tsv", *self.s["central"][:2], self.out))
+        with self.assertRaises(SystemExit) as e:
+            call("rows", self.d / "short.tsv", *self.s["central"][:2], self.out)
+        self.assertIn("short.table.npz: 1 events with a true q3 and W have no row", str(e.exception))
+        write(self.d / "period.tsv", [{**r, "name": "period_PX"}])                  # a run period may lack them; then the packing itself has to stop
+        self.assertIn("ones without a true q3 or W: False", call("rows", self.d / "period.tsv", *self.s["central"][:2], self.out))
         with self.assertRaises(SystemExit) as e:
             call("pack", self.d / "short.tsv", self.out, "w9.h5")
         self.assertIn("1 events of the fine grid have no row", str(e.exception))
@@ -229,7 +279,7 @@ class Test(unittest.TestCase):
         good, odd = np.flatnonzero(c["fine_index"] >= 0), np.flatnonzero(c["fine_index"] < 0)
         keep = np.sort(np.append(np.delete(good, 11), odd[0]))
         r["table"] = str(self.d / "swap.table.npz"); np.savez(r["table"], **{k: c[k] if k == "meta" else c[k][keep] for k in c.files})
-        r["table_sha256"] = sha(r["table"]); write(self.d / "swap.tsv", [r])
+        r["table_sha256"] = sha(r["table"]); write(self.d / "swap.tsv", [{**r, "name": "period_PX"}])
         said = call("rows", self.d / "swap.tsv", *self.s["central"][:2], self.out)
         self.assertIn(f"{good.size} rows, the central rows, missing {odd.size}, exactly the ones without a true q3 or W: False", said)
         np.testing.assert_array_equal(np.load(self.out / "rows" / f"swap.table.npz.{r['table_sha256'][:12]}.npy"), keep)

@@ -188,7 +188,7 @@ class Launch(unittest.TestCase):
         j = self.job()
         self.assertEqual(j.returncode, 0, j.stdout + j.stderr + "".join(p.read_text() for p in (pw / "run").glob("*.log")))
         steps = (self.d / "steps").read_text().splitlines()
-        self.assertEqual([s.split()[-1] for s in steps], ["prepare", "pack", "verify"])
+        self.assertEqual([s.split()[-1] for s in steps], ["prepare", "pack", "verify", "factors"])
         self.assertTrue(all("-N 2 -n 2 --ntasks-per-node=1" in s for s in steps))
         logs = {f"{s}-{n}": (pw / f"run/{s}-{n}.log").read_text() for s in ("pack", "verify") for n in (0, 1)}
         names = {k: set(re.findall(r"\bw\d\.h5", v)) for k, v in logs.items()}
@@ -204,8 +204,12 @@ class Launch(unittest.TestCase):
                 np.testing.assert_array_equal(got, np.load(r["path"])["w"])
             else:
                 np.testing.assert_array_equal(np.isnan(got), cell < 0)
+        with h5py.File(self.made["wanted"] / "factors.h5") as f, h5py.File(self.store / "factors.h5") as g:
+            self.assertEqual(f["names"][:].tolist(), g["names"][:].tolist())
+            np.testing.assert_array_equal(f["cells"][:], g["cells"][:])
+            np.testing.assert_allclose(g["phi"][:], f["phi"][:], rtol=1e-6)
         said = (self.store / "SHA256SUMS").read_text().splitlines()
-        self.assertEqual(sorted(x.split("  ")[1] for x in said), sorted(str(p.relative_to(self.store)) for p in self.store.rglob("*") if p.is_file() and p.name not in ("SHA256SUMS", "list.tsv")))
+        self.assertEqual(sorted(x.split("  ")[1] for x in said), sorted(str(p.relative_to(self.store)) for p in self.store.rglob("*") if p.is_file() and p.name != "SHA256SUMS"))
         self.assertTrue(all(hashlib.sha256((self.store / x.split("  ")[1]).read_bytes()).hexdigest() == x[:64] for x in said))
         self.assertEqual({p.stat().st_mode & 0o777 for p in self.store.rglob("*") if p.is_file()}, {0o440})
         f = self.fetch(pw)
@@ -244,6 +248,7 @@ class Launch(unittest.TestCase):
         bad(r"job=777 verify\n[\s\S]*w1\.h5: \S+ isn't its source bit for bit", change)          # changed between packing and reading back
         bad(r"job=777 verify\n[\s\S]*No such file", f"rm -f {w}/w0.h5")
         bad(r"job=777 pack\n[\s\S]*events\.h5", f"rm -f {self.store}/events.h5", step="pack")
+        bad(r"job=777 factors\n[\s\S]*the parts don't hold the listed unfoldings", f"cp {self.store}/factor-parts/w1.h5.npz {self.store}/factor-parts/w2.h5.npz", step="factors")
         r = next(r for r in self.rows if r["name"] == "MaRES_0")
         good = Path(r["path"]).read_bytes()
         try:
@@ -275,7 +280,7 @@ class Launch(unittest.TestCase):
         self.stops("a cov2d job or an earlier one", SA="9|weights_pack|PENDING\n")
         self.stops("iris: 2 node-h", USED="196.1")
         self.stops("iris: 2 node-h", ALLOC="many")
-        for x in ("nothing", "m3246 97051 102400 92 39302257 75000000 52", "m3246 94350 102400 92 74249901 75000000 52"):
+        for x in ("nothing", "m3246 97031 102400 92 39302257 75000000 52", "m3246 94350 102400 92 74249881 75000000 52"):
             self.stops("the project space has less than", CFS=x)
         self.stops("the project space has less than", CFSRC="1")
         self.stops("the scratch room is under", NFILES="9999980")
@@ -292,12 +297,13 @@ class Launch(unittest.TestCase):
         self.stops("a file of the package did not arrive as sent", wheel=self.wheel[:-1] + bytes([self.wheel[-1] ^ 1]))        # another wheel
         self.stops("a file of the package did not arrive as sent", ("CHUNK = 1 << 20\n", "CHUNK = 1 << 21\n"))
         self.stops("the tests did not pass", (f"NTESTS={self.NTESTS}\n", "NTESTS=99\n"))
-        gone = Path(self.rows[1]["product"])
-        gone.rename(self.d / "away")
-        try:
-            self.stops(f"no input {gone}")
-        finally:
-            (self.d / "away").rename(gone)
+        archive = next(r["product"] for r in self.rows if "!" in r["product"]).split("!")[0]
+        for gone in (Path(next(r["product"] for r in self.rows if "!" not in r["product"])), Path(archive)):
+            gone.rename(self.d / "away")
+            try:
+                self.stops(f"no input {gone}")
+            finally:
+                (self.d / "away").rename(gone)
         good = self.files["pack_weights.py"]
         self.files["pack_weights.py"] = subst(good.decode(), ("flags | os.O_NOATIME", "flags | 0")).encode()     # a program that moves the access times
         self.stops("the tests did not pass", slow=True)
@@ -347,18 +353,26 @@ class Committed(unittest.TestCase):
     def test_the_list(self):
         with open(PKG / "list.tsv", newline="") as f:
             rows = {r["name"]: r for r in csv.DictReader(f, delimiter="\t")}
-        self.assertEqual(len(rows), 2025)
+        self.assertEqual(len(rows), 2204)
         stat = [n for n in rows if n.startswith("stat_")]
         self.assertEqual(stat, [f"stat_{i}" for i in range(1, 2001)])
         for i in range(1, 2001):                                                   # each replica by its number, in path, result and file
             r, tag = rows[f"stat_{i}"], f"data_b{i}_j{i + 100}"
             self.assertTrue(r["path"].endswith(f"/{tag}/product/ensemble-columns/{tag}.w.npz") and r["product"].endswith(f"/{tag}/product/{tag}.npz"), r)
             self.assertEqual((r["file"], r["table"], r["scale"]), (f"statistics-{(i + 49) // 50:02d}.h5", "central", "-"))
+        new = {n for n, r in rows.items() if "!" in r["product"]}                    # the unfoldings with the missed events' own weights
+        self.assertEqual((len(new), sum(n.startswith("Flux_") for n in new)), (179, 100))
+        for n in new:
+            r = rows[n]
+            run = ("ms139_" if r["file"] == "starting-shapes.h5" else "S1_") + n
+            self.assertRegex(r["path"], rf"^/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/fv5d-(trial|all)-[0-9TZ]+/(own-weights|detector|starting-shape)/{run}\.w\.npz$")
+            self.assertRegex(r["product"], rf"^{PS}/fv5d-(trial|all)-[0-9TZ]+/run/part-\d+\.tar!{run}/product/{run}\.npz$")
+            self.assertEqual((r["table"], r["scale"]), ("central", "-"))
         for k in ("path", "sha256", "product", "product_sha256"):
-            self.assertEqual(len({r[k] for r in rows.values()}), 2025, k)
+            self.assertEqual(len({r[k] for r in rows.values()}), 2204, k)
         for r in rows.values():
             for k in ("path", "product", "table"):
-                self.assertTrue(r[k].startswith((PS + "/ensemble-", PS + "/eav139-")) or r[k] == "central", r[k])
+                self.assertTrue(r[k].startswith((PS + "/ensemble-", PS + "/eav139-")) or r[k] == "central" or r["name"] in new, r[k])
             self.assertIn(r["scale"], ("-", STORE + "/minos-0.npy", STORE + "/minos-1.npy"))
         self.assertEqual({n for n, r in rows.items() if r["scale"] != "-"}, {"lat_Muon_Energy_MINOS_0", "lat_Muon_Energy_MINOS_1"})
         for i in (0, 1):

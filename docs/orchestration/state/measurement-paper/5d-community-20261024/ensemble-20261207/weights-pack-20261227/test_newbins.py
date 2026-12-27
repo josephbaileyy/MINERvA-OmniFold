@@ -251,6 +251,17 @@ class Test(unittest.TestCase):
         s = np.sqrt(np.diag(z["V_scaling"])[:2]) / z["f"][:2]
         self.assertAlmostEqual(s[0], s[1], places=12)                                 # inside one cell: the cell's own
 
+    def test_a_ratio_to_nothing_gets_a_warning(self):
+        k = json.loads((self.p / "constants.json").read_text())
+        with h5py.File(self.p / "factors.h5") as f:
+            x = {s.decode(): np.array([2., 3., 0.]) * (1 + 1e-3 * i) for i, s in enumerate(f["names"][:])}
+        for name, term in ((None, ""), ("truth_PB", "run-period"), ("tune_v1", "starting-shape")):
+            y = {**x, name: x[name] * [1, 0, 1]} if name else x
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                newbins.terms(y, k)
+            self.assertEqual(said.getvalue(), f"WARNING: bin 1 holds no weight of {name}: its {term} term means nothing\n" if name else "")
+
     def test_a_bin_with_only_undefined_events_has_no_uncertainty(self):
         ev, region, _ = self.events()
         number = np.where(ev["cell"] < 0, 1, 0)

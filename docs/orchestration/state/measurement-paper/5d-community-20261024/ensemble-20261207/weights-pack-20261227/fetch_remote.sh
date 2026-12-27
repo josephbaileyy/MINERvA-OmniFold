@@ -16,7 +16,7 @@ send() {   # send <path under PW>
   else echo "== ABSENT $1"; fi
 }
 for f in code/SHA256SUMS logs/tests.log logs/job-"$id".out logs/job-"$id".err run/STOP run/DONE run/prepare-0.log run/prepare-1.log \
-         run/pack-0.log run/pack-1.log run/verify-0.log run/verify-1.log run/STORE.sha256; do send "$f"; done
+         run/pack-0.log run/pack-1.log run/verify-0.log run/verify-1.log run/factors-0.log run/STORE.sha256; do send "$f"; done
 echo "== SIZES"
 if [ -d "$STORE" ]; then ( set -o pipefail; find "$STORE" -type f -printf '%s %m %P\n' | LC_ALL=C sort -k3 ) || { echo "FETCH-ERROR the list of sizes"; RC=3; }
 else echo "no $STORE"; fi

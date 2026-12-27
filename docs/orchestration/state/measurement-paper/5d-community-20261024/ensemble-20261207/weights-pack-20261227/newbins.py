@@ -127,6 +127,9 @@ def terms(x: dict, k: dict) -> dict[str, np.ndarray]:
         out[term] = sum(spread(np.array([x[n] for n in names]), k["flux_weights"] if term == "flux" else None)
                         for names in g[term].values())
     out["normalization"] = k["normalization"] ** 2 * ff
+    for n in (g["shape_reference"], *(f"truth_{p}" for p in k["period_exposure"])):
+        for i in np.flatnonzero((x[n] <= 0) & (f > 0)):              # a ratio to nothing: version 2's own program refuses such a bin
+            print(f"WARNING: bin {i} holds no weight of {n}: its {'starting-shape' if n == g['shape_reference'] else 'run-period'} term means nothing", flush=True)
     s = np.array([np.divide(x[n], x[g["shape_reference"]], out=np.ones(f.size), where=x[g["shape_reference"]] > 0) - 1
                   for n in g["starting_shape"]])
     out["starting_shape"] = s.T @ s * ff
