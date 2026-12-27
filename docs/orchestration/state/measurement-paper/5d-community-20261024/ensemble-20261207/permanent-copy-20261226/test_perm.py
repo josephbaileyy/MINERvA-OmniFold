@@ -4,9 +4,10 @@
     python3 -B test_perm.py
 
 For each copy: the committed files are what mk_perm.py writes; the derived package passes the tests of the package it comes from, from the submit to the
-fetch; and the program that copies is byte for byte the one that copied the 62 input files."""
+fetch; the program that copies is byte for byte the one that copied the 62 input files; and the fetched reports fit the lists."""
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parent
 REPO = str(PKG.parents[6])
 sys.path.insert(0, str(PKG))
+import check_report as CR  # noqa: E402
 import mk_perm as MP  # noqa: E402
 
 COPY_INPUTS = "f1a09193d2a62bac966cfe9c503b87a43483b904d9b09f999f5e74e4ce6604b2"
@@ -80,6 +82,40 @@ class Perm(unittest.TestCase):
         for i in (1, 2):                                                                       # names of jobs, folders and copies are all different
             self.assertEqual(len({v[i] for v in MP.COPIES.values()}), len(MP.COPIES))
         self.assertTrue(all(v[1].startswith("enscopy_") for v in MP.COPIES.values()))
+
+
+
+class Report(unittest.TestCase):
+    def test_the_fetched_reports_fit_the_lists_and_each_fault_is_noticed(self):
+        r = subprocess.run([sys.executable, "-B", str(PKG / "check_report.py")], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (0, (PKG / "receipts/COMPARED.txt").read_text()), r.stderr)
+        copy, raw = "permcopy3", (PKG / CR.FETCHES["permcopy3"] / "s.out.txt").read_bytes()
+        listed, dest = (PKG / copy / "files.tsv").read_bytes(), CR.TARGET + MP.COPIES[copy][2]
+        self.assertEqual(CR.problems(raw, b"0\n", listed, dest)[0], [])
+        head, body = re.search(rb"== cat run/REPORT-63991164\.tsv sha256=(\w{64}) bytes=\d+\n", raw), CR.block(raw, b"run/REPORT-63991164.tsv")
+        sums = body.splitlines()[5].split(b"\t")[6]
+
+        def put(new):                                                     # another report, with the right size and sum of its own
+            digest = hashlib.sha256(new).hexdigest().encode()
+            line = b"== cat run/REPORT-63991164.tsv sha256=%s bytes=%d\n" % (digest, len(new))
+            return raw[:head.start()] + line + new + raw[head.end() + len(body):]
+        rows = body.splitlines(keepends=True)
+        for why, out, code, want in (("a sum read at the source", put(body.replace(sums, b"0" * 64, 1)), b"0", "the sums differ"),
+                                     ("a missing row", put(b"".join(rows[:-1])), b"0", "rows are not the list's"),
+                                     ("a swapped pair", put(b"".join([*rows[:-2], rows[-1], rows[-2]])), b"0", "rows are not the list's"),
+                                     ("another target", put(body.replace(b"\t/global/cfs", b"\t/global/xfs", 1)), b"0", "another source, target or result"),
+                                     ("a moved access time", raw.replace(b"access_times_moved=0", b"access_times_moved=1"), b"0", None),
+                                     ("a STOP file", raw.replace(b"== ABSENT run/STOP", b"== cat run/STOP"), b"0", "STOP file"),
+                                     ("a failed job", raw.replace(b"|COMPLETED|0:0|", b"|FAILED|1:0|"), b"0", "COMPLETED"),
+                                     ("a failed fetch", raw, b"3", "didn't end with 0")):
+            with self.subTest(why):
+                self.assertNotEqual((out, code), (raw, b"0"))
+                try:
+                    bad = CR.problems(out, code, listed, dest)[0]
+                except ValueError as e:
+                    bad = [str(e)]
+                self.assertTrue(bad and (want is None or any(want in b for b in bad)), bad)
+        self.assertTrue(CR.problems(raw, b"0", listed + b"\n", dest)[0])
 
 
 if __name__ == "__main__":

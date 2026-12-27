@@ -1,6 +1,6 @@
 # Version 2's variations with the missed events' own weights
 
-**State:** written and tested on made-up data, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** all 180 runs are done, home and checked (27 December 2026, `check-20261227/`). The results stay closed until the new covariance is checked. This folder authorizes nothing.
 
 **Why:** in every weight-only variation of version 2, an event that the reconstruction missed carried its central weight. Here it carries its own, taken from the list of
 all true events by the map of `../match`. From these runs comes version 2's new covariance. **The rules are in RULES.md**, a page outside this folder until the director says how it comes in unchanged
@@ -45,6 +45,20 @@ compares the map's sha256 once more.
 - The step `all` refuses to start unless the trial wrote DONE, which it does only if all eight runs passed, the six known answers among them.
 - If one of the 13 known answers is wrong, everything stops and no new result is opened (RULES.md, section 3).
 - A run that has started is never continued or repeated by these scripts. The one repeat that RULES.md allows after a technical failure would be a package of its own, with its own review.
+
+**The full job** (63997134, 27 December 2026) passed: all four parts COMPLETED, 71 minutes each. `check_runs.py` says PASS for the 172 runs: the seven known cross sections equal version 2's bit for bit, and of the new
+ones exactly the eight that the match named beforehand equal version 2's old ones. `check-20261227/` holds both steps' check output, their `members.tsv`, `own.json.txt` (which names the files for the covariance) and the
+sha256 of the fetched and unpacked files.
+
+**The trial** (job 63991705, 27 December 2026) passed: all six known cross sections bit for bit, 938 s, 15.75 GiB at most. `members.tsv` has the sha256
+7be5525b2cae844ed288de97cb39b15b68b9161288d714ff5259326eba01fa5c.
+
+**The side files of the four starting shapes aren't equal to version 2's in every bit, and needn't be.** The product (the cross section) is equal bit for bit. The side file
+`record.union.npz` holds the same cross section with some pT bins split in two (`SLIVER_PAIRS` in `nd-unfolding/ensemble/ens_capture.py`: at 0.075, 0.325 and 0.475 GeV). Version 2's program filled it with the
+weights in double precision, as they stood in memory (`side()` in `ens_capture.py`). `fv_member.py` fills it with the stored weights, which are in single precision (`DTYPE`). In a whole bin the rounding cancels,
+because both parts are scaled to the product's value there. Between the two parts of a split bin it doesn't. Measured in the trial for all four shapes: a relative difference of at most 6.03e-8, about one rounding
+step of single precision (2^-24 = 5.96e-8), only in the six split bins; everywhere else at most 4.0e-14. The covariance doesn't use these four side files: the part from the starting shapes is taken over from
+version 2.
 
 **The limit on c** has one exception, named in RULES.md: the cells (1,3,2,1,1) and (1,4,2,1,1) share an edge in p∥ with one event on it, so they count together.
 

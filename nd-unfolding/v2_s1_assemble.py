@@ -15,6 +15,9 @@ The block formulas are ``s1_assemble``'s own functions (``mat_cov``, ``seed_bloc
 arithmetic is what runs. Each block's lower triangle is then mirrored, so the blocks and their sums equal their transposes
 bit for bit: ``mat_cov`` is a general matrix product, whose rounding need not be symmetric.
 
+With a block ``own_weights`` in the class ``universe``, the 167 weight-only variations are the runs with the missed events' own weights, and f and every
+block without them must equal version 2's bit for bit (``v2_own_weights.py``). Without it nothing changes.
+
     python3 v2_s1_assemble.py --inputs INPUTS.json --expect-inputs-sha256 SHA --out OUT.npz
 
 Exit 0 when the outputs are written. Any refusal exits 1 with its reason and writes nothing.
@@ -38,6 +41,7 @@ _ND = Path(__file__).resolve().parent
 if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
 import s1_assemble as sa  # noqa: E402
+import v2_own_weights as ow  # noqa: E402
 import v2_union_cells as uc  # noqa: E402
 from v2_union_cells import exact_keys, is_sha256, pinned_bytes, refuse, strict_json  # noqa: E402
 
@@ -102,7 +106,10 @@ def check_inputs(d: dict) -> dict:
     elif not isinstance(d["classes"], dict) or not d["classes"] or not set(d["classes"]) <= set(CLASSES):
         refuse(f"inputs: classes are not among {list(CLASSES)}")
     for name, c in d["classes"].items():
-        exact_keys(c, ("rosters", "manifests"), f"inputs: class {name}")
+        own = name == "universe" and "own_weights" in c
+        exact_keys(c, ("rosters", "manifests", *(["own_weights"] if own else [])), f"inputs: class {name}")
+        if own:
+            ow.check_spec(c["own_weights"])
         if not isinstance(c["manifests"], list) or not c["manifests"] or not isinstance(c["rosters"], list) \
                 or bool(c["rosters"]) == (name == "central"):
             refuse(f"inputs: class {name} needs a manifest, and a roster unless it is the central")
@@ -163,6 +170,8 @@ def load_class(name: str, c: dict, base: Path, definition: str) -> tuple[dict, s
             members[stem] = {
                 "product": below(root, row["product"], row["member"]), "product_sha256": row["product_sha256"],
                 "side": below(root, row["side"], row["member"]), "side_sha256": row["side_sha256"]}
+    if name == "universe" and "own_weights" in c:
+        members = ow.replace(c["own_weights"], base, members)
     if name == "central":
         return members, None
     stems: set[str] = set()
@@ -220,8 +229,8 @@ def expected(d: dict) -> dict[str, list[dict]]:
                     for band in sa.LATERAL_BANDS for i in (0, 1)]}
 
 
-def check_meta(klass: str, w: dict, m: dict, d: dict, pins: dict[str, str]) -> None:
-    """FORMAT.md section 3, checks 6-9, on the product's metadata."""
+def check_meta(klass: str, w: dict, m: dict, d: dict, pins: dict[str, str], own: dict[str, str] | None = None) -> None:
+    """FORMAT.md section 3, checks 6-9, on the product's metadata. ``own``: weight files whose digest isn't in the input manifests."""
     stem, s, bad = w["stem"], w["seed"], []
 
     def need(key, want):
@@ -254,7 +263,7 @@ def check_meta(klass: str, w: dict, m: dict, d: dict, pins: dict[str, str]) -> N
             bad.append(f"weight files {sorted(got)}, not {sorted(keys)}")
         else:
             bad += [f"weight file {k} is not the pinned one" for k in sorted(keys)
-                    if got[k] != pin_for(pins, f"{where}/{w['band']}_{w['i']}_{k}.npy")]
+                    if got[k] != ((own or {}).get(k) or pin_for(pins, f"{where}/{w['band']}_{w['i']}_{k}.npy"))]
         if (m.get("alignment") or {}).get("sentinel_rows") != SENTINEL_ROWS:
             bad.append("alignment evidence missing")
         if w["band"] == sa.FLUX and not (m.get("flux_universe_file") and "flux_ratio_mean" in (m.get("universe_info") or {})):
@@ -379,7 +388,7 @@ def readout(f: np.ndarray, blocks: dict, totals: dict, labels: list[str]) -> dic
 # ----------------------------------------------------------------------------------------------------------- the run
 
 def code_digests() -> dict[str, str]:
-    files = (Path(__file__), Path(uc.__file__), Path(sa.__file__), Path(uc.s1.__file__), Path(uc.common.__file__))
+    files = (Path(__file__), Path(ow.__file__), Path(uc.__file__), Path(sa.__file__), Path(uc.s1.__file__), Path(uc.common.__file__))
     return {p.resolve().relative_to(_ND).as_posix(): sa.sha256(p.resolve()) for p in files}
 
 
@@ -408,13 +417,17 @@ def read_all(d: dict, base: Path, binning: uc.Binning, have: dict, pins: dict[st
     x, used, worst, seen = {}, {}, {}, {}
     for klass, (members, _) in have.items():
         worst[klass] = {"members": 0, "union_max_rel": 0.0}
+        equal, own = [], [k for k, row in members.items() if "own" in row]
         for e in expected(d)[klass]:
             row = members.get(e["stem"])
             if row is None:                                   # plumbing mode only (check_members)
                 continue
             r = uc.read_member(e["stem"], row["product"], row["product_sha256"], row["side"], row["side_sha256"],
                                d["definition"])
-            check_meta(klass, e, r["meta"], d, pins)
+            mine = row.get("own")
+            check_meta(klass, e, r["meta"], d, pins, mine and {"wt": mine["own_wt_sha256"]})
+            if mine and ow.check_member(e["stem"], row, r, d["definition"]):
+                equal.append(e["stem"])
             for sha in (row["product_sha256"], row["side_sha256"], r["side_meta"]["product_identity_sha256"]):
                 if seen.setdefault(sha, e["stem"]) != e["stem"]:
                     refuse(f"{e['stem']} and {seen[sha]} are one product")
@@ -428,6 +441,8 @@ def read_all(d: dict, base: Path, binning: uc.Binning, have: dict, pins: dict[st
             used[e["stem"]] = {"product": row["product_sha256"], "side": row["side_sha256"]}
             worst[klass]["members"] += 1
             worst[klass]["union_max_rel"] = max(worst[klass]["union_max_rel"], r["union_max_rel"])
+        if own:
+            worst[klass]["own_weights"] = {"runs": len(own), "equal_to_version_2": equal}
     return x, used, worst
 
 
@@ -466,6 +481,8 @@ def run(inputs: Path, expect_sha256: str, out: Path) -> dict:
     frac, C_abs = model_block(pinned_bytes(d["cmodel"], base, "cmodel"), d["cmodel"], f)
     totals = {"C_e": C_e, "C_model_abs": C_abs, "C_total": C_e + C_abs}
     arrays = {"f": f, **blocks, "C_model_frac": frac, **totals}
+    if "own_weights" in d["classes"]["universe"]:
+        ow.check_unchanged(d["classes"]["universe"]["own_weights"], base, arrays)
     missing = ["C_resp", "C_PL,5D", "V_F", "inflation D", "C_ML", "envelope h", sa.DROPPED]
     for name in ("C_e", "C_total"):
         require_psd(totals[name], name)
@@ -482,7 +499,10 @@ def run(inputs: Path, expect_sha256: str, out: Path) -> dict:
            **readout(f, blocks, totals, binning.labels)}
     write_new(out, raw)
     write_new(js, (json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n").encode())
-    return {"wrote": [str(out), str(js)], "sha256": doc["assembly_sha256"], "blocks": len(blocks)}
+    said = {"wrote": [str(out), str(js)], "sha256": doc["assembly_sha256"], "blocks": len(blocks)}
+    if "own_weights" in worst["universe"]:
+        said["own_weights"] = worst["universe"]["own_weights"]
+    return said
 
 
 def main(argv=None) -> int:

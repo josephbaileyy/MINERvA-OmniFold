@@ -22,7 +22,7 @@ import fd_chain_profile as P  # noqa: E402
 import fd_g_predictions139 as G  # noqa: E402
 
 V1 = "docs/orchestration/state/measurement-paper/5d-community-20261024"
-V2 = "docs/orchestration/state/v2-5d-20261222"             # version 2's own FD, laid out like version 1's
+V2 = "docs/orchestration/state/v2-5d-own-weights-20261227"      # version 2's own FD, laid out like version 1's. Until 27 December 2026 it was state/v2-5d-20261222
 S = P.SCRATCH
 PRED = f"{V2}/predictions"
 CMODEL = V1 + "/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"

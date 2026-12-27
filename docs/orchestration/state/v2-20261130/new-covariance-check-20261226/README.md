@@ -16,7 +16,7 @@ By limitation-resolver, 26 December 2026, changed on 27 December. **State: writt
 
 Everything is held to its sha256, and any of these stops it:
 1. **The lists,** before any result is opened: the 180 runs with their classes, each once; the job's own table says the same as the list; every step's check passed; no two of the 167 share a file.
-2. **The 13 known answers,** before any of the 167 is opened: their cross sections equal version 2's own products bit for bit. Tune v1's sums for the 2,801 events without a true q3 or W equal the central ones.
+2. **The 13 known answers,** before any of the 167 is opened: their cross sections equal version 2's own products bit for bit. Tune v1's sums for the 2,801 events without a true q3 or W are the central ones, in three comparisons per muon bin: the same bins are filled; the sums of the stored weights, the run's and version 2's, equal the central sums to 1e-12; the sum of the unrounded weights equals that of the stored ones to 6.0e-8, the most that rounding to single precision can do (2^-24).
 3. **Each file belongs to its run.** The file with the 2,801 events' sums names its run, its product, the two weight files and its flux universe. All five must fit the list and the product's header. The side file must name this product. Two swapped files therefore stop it.
 4. **Each flux is the right one:** its mean ratio to the central flux is the one in version 2's own header for that universe, and the 100 fluxes all differ.
 5. **No old result under a new name.** The match's report says in which variations the missed events' own weights change nothing. It was made before the runs, and its sum is in the code. There are eight: `EtaNCEL`, `MaNCEL`, `NormDISCC`, `NormNCRES`, both variations of each. Their truth weights and cross sections must be version 2's, bit for bit. In the other 159 both must differ. The number and the names of the equal ones are printed.
@@ -25,6 +25,12 @@ Everything is held to its sha256, and any of these stops it:
 `make` then writes this program's matrices into a closed folder. Each block that is taken over is first calculated again and held to version 2's within the limit; after that version 2's own bits are used.
 
 `compare` holds ens-build's files against them, at the rules' limits. Every block that is taken over must be version 2's bit for bit, the response and the run periods included. The run periods are compared as the stored fraction of f, before the multiplication. All 34 blocks made again must be there in all four muon binnings.
+
+## The result of 27 December 2026
+
+`members` accepted the 180 runs, with all 13 known answers. `make` wrote the matrices, and `compare` ran once against ens-build's files: **248 arrays compared, none over a limit** (`compare.txt`, `compare-sums.txt`). The director accepted the new covariance on that day. No value had been opened by then.
+
+**What this can't show:** both programs read the same 180 runs and the same inputs, so a fault in those would be in both. One more check of the weights' swap doesn't depend on the comparison: in every cell of the 167 runs, the unfolding's sum of truth weights equals the denominator's, which comes from the other list (`check_runs.py`: the largest |c − 1| is 0).
 
 ## What it doesn't check
 
@@ -52,6 +58,8 @@ Everything is held to its sha256, and any of these stops it:
 In `nd-unfolding/tests/`: 14 tests of the arithmetic (`test_v2_newcov_check.py`) and 20 of the reader and the comparison (`test_v2_newcov_check_read.py`), all on made-up members. The most important one makes the new members match today's assumption. The result must then be the matrix of the earlier check, in the 205 bins and in every binning without a muon axis, and it is.
 
 On 26 December, 46 errors were planted one at a time in the two programs, among them a wrong order of the eigenmodes, a missing scale factor, the central flux in a flux variation, and a limit ten times too wide. The tests caught 45. The last one changes nothing. For the reader as it is now, 70 errors were planted on 27 December (`faults_read.py`, `faults-read.txt`), at least one for each of the checks above. The tests caught 68. One of the other two showed a missing test, a file of a foreign run in an archive; with that test it is caught as well. The last changes nothing: a comparison never returns NaN, it returns infinity.
+
+**A comparison that was wrong, 27 December.** The first real start of `members` stopped at the known answers, before any of the 167 was opened: "Tune v1's sums aren't the central's". The program had compared the run's sums of unrounded weights with sums of version 2's weights, which are stored in single precision, and asked for 1e-12. The made-up runs had no rounded weights, so no test showed it. On the director's word, a small program (`tune_sums.py`, `tune-sums.txt`) then opened only this one file of the new runs. All three comparisons above hold: the stored weights' sums agree to 8.2e-16, and the unrounded ones to 3.5e-8. Their limits were fixed before it ran. The reader now makes these three comparisons, the made-up runs have rounded weights, and 11 errors planted in the new lines are all caught (`faults-tune.txt`). All 80 errors were then planted in the reader as it is now: 79 are caught (`faults-read-tune.txt`). The last is again the one that changes nothing.
 
 ## The trial on version 2's own files
 
