@@ -3,7 +3,7 @@
 #   trial <M> <table sha>                                     one CPU node, 8 runs, in a new folder
 #   all   <M> <table sha> <own folder>                        four CPU nodes, the other 342 runs, in the trial's folder. Only after a good trial
 #   again <M> <table sha> <own folder> <name>[,<name>...]     one CPU node, runs that passed every check and then crashed at Python's end. Once
-# Order: arguments; the queue against the fence, no unended cov2d job; the node-hours used and asked for (15 at most in all); balance; quota (absolute limits); the main run's
+# Order: arguments; the queue against the fence, no unended cov2d job; the node-hours used and asked for (18.5 at most in all); balance; quota (absolute limits); the main run's
 # folder and the map; the deploy (sparse, at M and at the producer M'); the table, made there and compared with the sha256 in the GO; the trial's result; then
 # sbatch, the job HELD, read back, and released. From sbatch on, any way out but the last line cancels what this call submitted. It deletes no file.
 P=/pscratch/sd/j/josephrb
@@ -19,7 +19,7 @@ MAIN=ll5d139-main-20261226T094923Z   # the main run
 OWN_SHA=fd22be9b6c3e3c8997bb7f8fc6865fc7fa54d9c5f48fc4208a419b33efd315b8   # own139.json: the map and each variation's sums
 MAP=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz
 FENCE="cov2d small139 purity139 met_ missmap fv5d_ ll5d139"   # ens-build's fence, and this test's own jobs
-HOURS=15                             # node-hours on m5425 for all steps together (the director, 26 December 2026)
+HOURS=18.5                           # node-hours on m5425 for all steps together (the director, 27 December 2026; 15 before the trial)
 LIM=(20231013951078 9200000 30000)   # pscratch: 18.4 TiB and 9,200,000 files, 30,000 files kept spare: login139.sh's
 DEPLOY_CAP=3000                      # files and folders of a new folder's checkouts and tables, as in login139.sh
 umask 077
@@ -145,7 +145,7 @@ for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SL
 # each step's time limit, last start, largest node-hours, scratch bytes and new files (README.md has the estimates)
 case "$MODE" in
   trial) TL=00:45:00; LAST=60;    NODE_H=0.75; NEED_B=5368709120; NEED_I=3500; ARR= ;;
-  all)   TL=03:30:00; LAST=11200; NODE_H=14;   NEED_B=2147483648; NEED_I=6000; ARR=0-3 ;;
+  all)   TL=04:30:00; LAST=14500; NODE_H=18;   NEED_B=2147483648; NEED_I=6000; ARR=0-3 ;;
   again) TL=00:45:00; LAST=1200;  NODE_H=0.75; NEED_B=1073741824; NEED_I=500;  ARR= ;;
 esac
 TS=$(date -u +%Y%m%dT%H%M%SZ)
