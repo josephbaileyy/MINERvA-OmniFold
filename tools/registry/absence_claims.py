@@ -52,10 +52,16 @@ GENERATED = {"docs/analysis-note/records_results_index.tex", "docs/analysis-note
 # of the pion mass on the band factors, and that of the later completeness fix, has not been measured. The search behind both
 # statements is in docs/orchestration/state/v2-5d-20261222/README.md.
 # 2026-12-27, the director's ruling: the rules of version 2's new covariance, bound on 26 December 2026 before any of its runs.
+# 2026-12-26, the director's ruling: the blind reader's answers 4 and 5, bound at exactly these bytes. The sentences that the
+# patterns match ("If the first round had no final test ...", "Nothing computed here enters the second round.") state rules,
+# not results.
+_BLIND = "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/blind-rule/"
 PINNED = {"docs/orchestration/state/v2-5d-20261222/fd/with-vf/table/fd_vf_table.md":
           "24c98fc7b76be2818a9270e58cb675812e35b675678fe18b749d0d10a15dff02",
           "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/RULES.md":
-          "1a5acd5ea50bacdb924e941736e8e30467afcd3288f61db4466110aeedefb204"}
+          "1a5acd5ea50bacdb924e941736e8e30467afcd3288f61db4466110aeedefb204",
+          _BLIND + "blind-answer-4.md": "8e78c02e4d73048e651da0f8e576d400c647be45bec2cc4f5a4d39c19bc791e0",
+          _BLIND + "blind-answer-5.md": "32d64f71285860531fec5785db44e3923252aadb213bbe22cf531584ade2a3da"}
 CODE_SPAN = re.compile(r"`[^`]*`")
 TEX_COMMENT = re.compile(r"(?<!\\)%.*")
 W = r"[\w$\\{}().,'`-]+"  # one word of prose, TeX or markdown
@@ -480,8 +486,8 @@ def self_test() -> int:
             expect(f"pinned file {path[-28:]} in the index has the pinned sha256",
                    hashlib.sha256(real.encode("utf-8")).hexdigest() == digest, True)
             expect("... and is silent at these bytes", bool(judge(here, path, real, every)), False)
-            f = judge(here, path, real.replace("C_e", "C_E", 1), every)
-            expect("... one changed byte: its claim is judged", bool(f), True, f[0][-90:] if f else "")
+            f = judge(here, path, real + " ", every)
+            expect("... one byte added: its claim is judged", bool(f), True, f[0][-90:] if f else "")
             f = judge(here, path[:-len(".md")] + "2.md", real, every)
             expect("... the same bytes at another path: judged", bool(f), True)
             expect("... another file at the pinned path: judged", bool(judge(here, path, "It was never measured.\n", [1])), True)

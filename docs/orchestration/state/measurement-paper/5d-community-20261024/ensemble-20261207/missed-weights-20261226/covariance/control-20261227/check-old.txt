@@ -1,0 +1,7 @@
+233 files in both; 7898537 numbers and 8593 yes/no or empty values compared; 0 differ
+texts that differ: 2373: 12 commit, 1298 same path in the other folder, 983 sha256, 78 time
+  path: 2 texts in 1 files, first projection/inputs.json.txt /assembly/inputs/path
+only in version 2's folder: 24: fd/cr139-20261223/cr139.json fd/nuwro-ch-20261223/deposit/predictions-reference.json fd/nuwro-ch-20261223/fd_g_readout.json fd/nuwro-ch-20261223/nuwro_ch_values.json fd/nuwro-ch-20261223/predictions-reference.json fd/with-vf/deposit-candidate/covariance-C_PL5D.csv fd/with-vf/deposit-candidate/covariance-reported.csv fd/with-vf/deposit-candidate/covariance-without-C_PL5D.csv fd/with-vf/deposit-candidate/supplement-covariances.json flux-tail-20261223/flux_phi_t.json flux-tail-20261223/result.json.txt home-made-20261224/assembly.json home-made-20261224/assembly.npz home-made-20261224/cresp-inputs.json.txt home-made-20261224/cresp-run.json.txt home-made-20261224/inputs.json.txt home-made-20261224/periods-inputs.json.txt projection/note-figures/figures.json.txt rho-scan/blocks/blocks.npz rho-scan/blocks/digests.json rho-scan/rho0.json rho0-control/rho0-as-written.json.txt rho0-control/rho0.json shares/shares.json.txt
+only in the control's: 0: 
+set aside, of the run and not of the result: 51: 16 keys searched, 7 the new program's sha256, 28 wall_s
+PASS
