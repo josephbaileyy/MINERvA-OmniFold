@@ -6,7 +6,7 @@
 # then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=405de2cfccf8b4c057149baff1f611e0bf39a5de
+C=080ff78be654074aa74095ae551493186c2aa5bc
 J=refg1u; ACC=m5425
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=02:30:00; NODE_H=2.5                            # one node; the declaration's limit is 5 node-hours; run_units.py stops itself after 2.2
@@ -51,7 +51,7 @@ put() {   # put <name> <sha256>: one sent file from stdin, an exclusive create, 
   s=$(sha256sum < "$f") && [ "${s%% *}" = "$2" ] || stop "$1 is ${s%% *}, not $2"
   printf '%s  %s\n' "$2" "$1" >> "$PW/sent.sha256" || stop "sent.sha256"
 }
-put inputs.sha256 1a40a4ec7e3299a2c82483662689b843cadd70853f50a658cc301433aba9f28c <<'@@END-OF-SENT-FILE@@'
+put inputs.sha256 c9fd448b37752b465dede06efc704c8bb82d96d41572b071aca7058571a47e61 <<'@@END-OF-SENT-FILE@@'
 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f  /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
 d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a  /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
 5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb  /pscratch/sd/j/josephrb/eav139-u1a/lane6/stage/flux_integral_universes_MEFHC.root
@@ -59,6 +59,7 @@ a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd  /pscratch/sd/j
 ed06b388aaa2cef0cb823f307adef44ee6da041dd43595b72cef95d670d53b77  /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/genie_mec.json
 87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0  /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json
 99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a  /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json
+c780ae74510818d07ace197a37f365a356116ef9997e9f7c16976979608400e2  /global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz
 @@END-OF-SENT-FILE@@
 put weights.tsv 008d8744121c26131b3be305acf4349814fb9f21ca1360a11870f0474c5e4bb3 <<'@@END-OF-SENT-FILE@@'
 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy	2486316	4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956
@@ -762,7 +763,7 @@ put weights.tsv 008d8744121c26131b3be305acf4349814fb9f21ca1360a11870f0474c5e4bb3
 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/VecFFCCQEshape_1_wr.npy	131396540	47d125a6e835bb26ae59bee96156dbd14eeaf9f51d18cd49365eb452ccda060b
 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/VecFFCCQEshape_1_wt.npy	131396540	9258412f6c1f02e55b81a98ea7d36f61f42a9c1f46e82197a1cc684d2d7672b7
 @@END-OF-SENT-FILE@@
-put cone.txt a06e0ab2cd78302a555558dc294d56924b991e4567d9aa6607a91dbb615d2eea <<'@@END-OF-SENT-FILE@@'
+put cone.txt b9d101cc2c6c71085f266cf7d48a0cd8ab13f2dfecc102fba07e78ef0af70f90 <<'@@END-OF-SENT-FILE@@'
 /nd-unfolding/*.py
 /nd-unfolding/ibu1/
 /nd-unfolding/pv-ladder/
@@ -770,18 +771,24 @@ put cone.txt a06e0ab2cd78302a555558dc294d56924b991e4567d9aa6607a91dbb615d2eea <<
 /docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/setA-join-verdict.json.txt
 /docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-verify.json.txt
 /docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-verify.json.txt
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/all-members.tsv
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/all-members.tsv.check.json
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/trial-members.tsv
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/trial-members.tsv.check.json
 /docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/class-verify-20261224T175930Z/class-manifest.tsv
 /docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/class-verify-20261224T175930Z/class-verify.json.txt
 /docs/orchestration/state/next-preparation-20261009/d-id/did.py
 /docs/orchestration/state/s5c/contract.json
+/docs/orchestration/state/v2-20261130/ref-g1-139-20261222/AMENDMENT-1.md
 /docs/orchestration/state/v2-20261130/ref-g1-139-20261222/listing-139.json
 /docs/orchestration/state/v2-20261130/ref-g1-139-20261222/replay/replay.json
+/nd-unfolding/few_vars/fv_batch.py
 /nd-unfolding/joint139/noatime139.py
 @@END-OF-SENT-FILE@@
 put made.txt 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b <<'@@END-OF-SENT-FILE@@'
 
 @@END-OF-SENT-FILE@@
-put run_units.py a9975327b75b43c42b8b5a5b9fc6aea99d29023886a5df773b7ab4d444e568c3 <<'@@END-OF-SENT-FILE@@'
+put run_units.py df9200729badcc5c5ebe3c48d19b73637e09aff15f8631b71838be600a0811ce <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """Make the IBU units of REF-G1-139 on one node (refg1units-20261224). job.sh starts it; standard library only.
 
@@ -855,7 +862,7 @@ def first_of_each(units):
 
 
 def command(code, node, units):
-    return [sys.executable, "-B", str(code / "nd-unfolding/ref_g1_139/ref_g1_139.py"), "--config", "v2", *(x for u in units for x in ("--unit", u)), "--out", str(node / "units"), "--threads", "4"]
+    return [sys.executable, "-B", str(code / "nd-unfolding/ref_g1_139/ref_g1_139_own.py"), *(x for u in units for x in ("--unit", u)), "--out", str(node / "units"), "--threads", "4"]
 
 
 def start(code, node, units, log):
@@ -1021,7 +1028,7 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put job.sh 6295908fbb23aa9852257346e6622944448192aea19ce9420d209ab77f575e5a <<'@@END-OF-SENT-FILE@@'
+put job.sh 48a06b1da9e61ab11e044065b79ec1ba236d708c43ecd7dcee882b884866ce05 <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # REF-G1-139's IBU units for version 2 (refg1units-20261224): job.sh <PW>, one whole CPU node on m5425. It starts run_units.py once, which makes every unit with
 # nd-unfolding/ref_g1_139/ref_g1_139.py. The units and the copies of the inputs are in the node's memory (/tmp); only the logs and one tar go to <PW>.
@@ -1030,7 +1037,7 @@ umask 077
 PW=$1
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
-C=405de2cfccf8b4c057149baff1f611e0bf39a5de
+C=080ff78be654074aa74095ae551493186c2aa5bc
 ENV_WANT="python 3.11.14 numpy 1.26.4 scipy 1.16.3"   # what REF-G1's addendum A1 ran with
 ROOM_KIB=83886080                                      # 80 GiB: 24 times 2 GiB of copies and the units; the program itself needs up to 24 times 13.5 GB beside it
 [[ $PW =~ ^/pscratch/sd/j/josephrb/refg1u-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
@@ -1108,10 +1115,10 @@ for path, size, _ in rows_w:
     if not ok:
         wrong += 1; print(f"{path}: NOT THERE, NOT OURS OR ANOTHER SIZE")
 print(f"weight files with the pinned size: {len(rows_w) - wrong} of {len(rows_w)}")
-sys.exit(bad or wrong or len(rows) != 7 or len(rows_w) != 700)' "$W/nd-unfolding/joint139" "$PW/inputs.sha256" "$PW/weights.tsv" \
+sys.exit(bad or wrong or len(rows) != 8 or len(rows_w) != 700)' "$W/nd-unfolding/joint139" "$PW/inputs.sha256" "$PW/weights.tsv" \
   || stop "an input file is missing, not ours, or not the pinned one"
 SENT=1
-JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
+JOB=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"
 JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; stop "sbatch printed [$b]"; }
 echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"

@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = ""      # the frozen commit: the one whose config.json pins the map, the lists of changed columns and the listing with OmniFold's new products
+C = "080ff78be654074aa74095ae551493186c2aa5bc"      # the frozen commit: the one whose config.json pins the map, the lists of changed columns and the listing with OmniFold's new products
 
 
 def load(p):
