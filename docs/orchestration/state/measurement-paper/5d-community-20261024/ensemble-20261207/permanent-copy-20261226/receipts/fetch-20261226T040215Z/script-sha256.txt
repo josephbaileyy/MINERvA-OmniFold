@@ -1,0 +1,1 @@
+66c1a85a7842447dec35679d424a8e5ff69969efbb055ac325d4a0c1125cc151  /home/agent/ens-build-wt/permcopy1-run-20261226/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226/permcopy1/fetch_remote.sh (sent as its verified snapshot)
