@@ -51211,6 +51211,7 @@ docs/orchestration/state/v2-20261130/muon-joint-20261226/try-terms-runs.txt	trac
 docs/orchestration/state/v2-20261130/muon-joint-20261226/try_terms.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-read.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults-tune.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/faults_read.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-all-dry.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial-all-runs.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -51221,6 +51222,8 @@ docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial_all_dry
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial_headers.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/trial_old.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/try_look_ahead.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/tune-sums.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/new-covariance-check-20261226/tune_sums.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/new-covariance-check-20261226/why_periods.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig11-label-20261224/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/note-fig11-label-20261224/drop_label.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
