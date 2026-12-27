@@ -152,12 +152,12 @@
   "s1_assemble": "$carry",
   "fd_data_product": {
    "PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
-    "cresp_npz": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
-    "cresp_json": "24fe375ce000ce2b8507b252424c575c5808fd81d2cc8419a1230f3b0bb830a2",
-    "cresp_report": "bd0672da5be6629de03fae4673a8f4ed7433c07192546d8eee21e5635e68129c",
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
+    "cresp_npz": "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "cresp_json": "35eafd2cfb6d027455dbad29c5648feb92963260ead373ba99c62a300d98aa06",
+    "cresp_report": "21714a6299de10f0afd721b92ac6862fb1aa1e473d82d645fc979ad0bd2ec49d",
+    "g_readout": "$later",
     "definition": "$carry",
     "stage1": "$carry"
    }
@@ -177,14 +177,14 @@
     "not_citable_for": "$carry"
    },
    "PINS": {
-    "data_product": "00d5f3a3eecf75f77474e02cc1d501f6324ba8e2f609e41ecff4ec0b4ddf50e2",
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54"
+    "data_product": "$later",
+    "g_readout": "$later"
    },
    "DEFAULT": {
     "$fields": {
      "pins": {
-      "data_product": "00d5f3a3eecf75f77474e02cc1d501f6324ba8e2f609e41ecff4ec0b4ddf50e2",
-      "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54"
+      "data_product": "$later",
+      "g_readout": "$later"
      },
      "sources": "$carry"
     }
@@ -202,62 +202,62 @@
      "a coverage or calibration statement"
     ]
    },
-   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "FD": "docs/orchestration/state/v2-5d-own-weights-20261227",
    "PINS": {
-    "audit": "2914ca0f7b897d9b8e6caac46d0b4ee2797a80ee855aea4f128167cacdbb02b6",
-    "periods": "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c",
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "cresp_npz": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0",
-    "data_product": "00d5f3a3eecf75f77474e02cc1d501f6324ba8e2f609e41ecff4ec0b4ddf50e2"
+    "audit": "82126637f089651cec807c5738c64f3843e21907022f6fd88461039f360d5650",
+    "periods": "6f6272337d9e208fbbd0f96d15735c7f1b13b16565aa270028910ba76afb2923",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "cresp_npz": "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753",
+    "data_product": "$later"
    },
    "COMMITTED": {
     "f0b": "$carry",
     "f1": "$carry",
     "g": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json",
-      "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json",
+      "$later"
      ]
     },
     "g_diag": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_diag_readout.json",
-      "df3f76730a7a200c553438c4f3271293245060243509dfaecf5547f3a0cd9357"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_diag_readout.json",
+      "$later"
      ]
     },
     "g_followup": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_followup_readout.json",
-      "bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_followup_readout.json",
+      "$later"
      ]
     },
     "g_sens2": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_sens2_readout.json",
-      "4adaca41decafef71f8096679146749388f8975bdf0bb9925dd305ba90b73c70"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_sens2_readout.json",
+      "$later"
      ]
     },
     "flux_boot": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_flux_boot_readout.json",
-      "66c14fbba89ddd2be075fc2726837535aa983352a56d16febf820480b573a3ef"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_flux_boot_readout.json",
+      "$later"
      ]
     },
     "data_product": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/data-product/fd_data_product.json",
-      "00d5f3a3eecf75f77474e02cc1d501f6324ba8e2f609e41ecff4ec0b4ddf50e2"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/data-product/fd_data_product.json",
+      "$later"
      ]
     }
    }
   },
   "fd_gencmp_e": {
-   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "FD": "docs/orchestration/state/v2-5d-own-weights-20261227",
    "INPUTS": "$carry",
    "DEFS": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/defs.json"
    },
-   "DEFS_SHA256": "80d5c5ed902c7000ff3411af5cded5f97049b2c986bd6ba5bc1dc295e795aae2",
+   "DEFS_SHA256": "$later",
    "SCRATCH": "$carry",
    "REBUILD": "$carry",
    "TUNE": {
@@ -268,36 +268,36 @@
     "cells": "$carry",
     "label": "$carry"
    },
-   "BLOCK_SHA256": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+   "BLOCK_SHA256": "$later",
    "COMMITTED_WITH": {
     "g": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
-      "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_readout.json",
+      "$later"
      ]
     },
     "g_diag": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_diag_readout.json",
-      "8606cf42fd0fb6e10944be65b9e85a08471ea702eff5da4e33f13f67ddbfb21b"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_diag_readout.json",
+      "$later"
      ]
     },
     "g_followup": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_followup_readout.json",
-      "83cbe7f05f2a33f882a727caf20029ea4a313462628db947d3efa7df32d001db"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_followup_readout.json",
+      "$later"
      ]
     },
     "g_sens2": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_sens2_readout.json",
-      "1036ddc3dc9d23508ac167fa373c67ecb1b977511c9885efd8b38a0ec8689552"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_sens2_readout.json",
+      "$later"
      ]
     },
     "flux_boot": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_flux_boot_readout.json",
-      "84c5d457ebf7f1c6f48581393564aae8ec852806836ac0ed72b3a44491da8e9a"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_flux_boot_readout.json",
+      "$later"
      ]
     },
     "f0b": "$carry"
@@ -306,32 +306,32 @@
     "nopl": {
      "g": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json",
-       "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json",
+       "$later"
       ]
      },
      "g_diag": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_diag_readout.json",
-       "df3f76730a7a200c553438c4f3271293245060243509dfaecf5547f3a0cd9357"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_diag_readout.json",
+       "$later"
       ]
      },
      "g_followup": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_followup_readout.json",
-       "bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_followup_readout.json",
+       "$later"
       ]
      },
      "g_sens2": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_sens2_readout.json",
-       "4adaca41decafef71f8096679146749388f8975bdf0bb9925dd305ba90b73c70"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_sens2_readout.json",
+       "$later"
       ]
      },
      "flux_boot": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_flux_boot_readout.json",
-       "66c14fbba89ddd2be075fc2726837535aa983352a56d16febf820480b573a3ef"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_flux_boot_readout.json",
+       "$later"
       ]
      },
      "f0b": "$carry"
@@ -339,55 +339,55 @@
     "with": {
      "g": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
-       "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_readout.json",
+       "$later"
       ]
      },
      "g_diag": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_diag_readout.json",
-       "8606cf42fd0fb6e10944be65b9e85a08471ea702eff5da4e33f13f67ddbfb21b"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_diag_readout.json",
+       "$later"
       ]
      },
      "g_followup": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_followup_readout.json",
-       "83cbe7f05f2a33f882a727caf20029ea4a313462628db947d3efa7df32d001db"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_followup_readout.json",
+       "$later"
       ]
      },
      "g_sens2": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_sens2_readout.json",
-       "1036ddc3dc9d23508ac167fa373c67ecb1b977511c9885efd8b38a0ec8689552"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_sens2_readout.json",
+       "$later"
       ]
      },
      "flux_boot": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_flux_boot_readout.json",
-       "84c5d457ebf7f1c6f48581393564aae8ec852806836ac0ed72b3a44491da8e9a"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_flux_boot_readout.json",
+       "$later"
       ]
      },
      "f0b": "$carry"
     }
    },
    "FIGURES": {
-    "nopl": "docs/orchestration/state/v2-5d-20261222/fd/figures",
-    "with": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/figures"
+    "nopl": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/figures",
+    "with": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/figures"
    }
   },
   "fd_g_compare": {
    "PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "6b59b906a53e40a546527a80a85b8cb8318dbd177a33b81555380c762d977291"
+    "s5p_sums": "$later"
    },
    "PREDICTIONS": {
     "$tuple": [
      {
       "name": "$carry",
       "path": "g139/genie_cv_ch_ana.npz",
-      "sha256": "f1c34d3e09738c7f83089a7bc385086707c4de59bdc8b58ca71677c6e3287b41",
+      "sha256": "$later",
       "meta": {
        "$tuple": [
         "prediction",
@@ -400,7 +400,7 @@
      {
       "name": "$carry",
       "path": "g139/genie_mec_ch_ana.npz",
-      "sha256": "6eca4efb9bc69fa87b2dc2300212a47991476623265bef652ea378c20fa754a0",
+      "sha256": "$later",
       "meta": {
        "$tuple": [
         "prediction",
@@ -413,7 +413,7 @@
      {
       "name": "$carry",
       "path": "g139/nuwro_carbon_ana.npz",
-      "sha256": "a8c18d6848784994554f62bd1f88abe952395aeda0265b0315bafe8051ea1deb",
+      "sha256": "$later",
       "meta": {
        "$tuple": [
         "prediction",
@@ -426,7 +426,7 @@
      {
       "name": "$carry",
       "path": "g139/gibuu_carbon_ana.npz",
-      "sha256": "42402d7955e6b4fb58dc80514b56a9c700d08103e3c610cd6fc8325314636c06",
+      "sha256": "$later",
       "meta": {
        "$tuple": [
         "prediction",
@@ -449,39 +449,39 @@
   },
   "fd_g_diag": {
    "PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "6b59b906a53e40a546527a80a85b8cb8318dbd177a33b81555380c762d977291",
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54"
+    "s5p_sums": "$later",
+    "g_readout": "$later"
    }
   },
   "fd_g_followup": {
    "PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "6b59b906a53e40a546527a80a85b8cb8318dbd177a33b81555380c762d977291",
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
-    "g_diag_readout": "df3f76730a7a200c553438c4f3271293245060243509dfaecf5547f3a0cd9357"
+    "s5p_sums": "$later",
+    "g_readout": "$later",
+    "g_diag_readout": "$later"
    },
    "SENS2_PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "6b59b906a53e40a546527a80a85b8cb8318dbd177a33b81555380c762d977291",
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
-    "g_followup_readout": "bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120"
+    "s5p_sums": "$later",
+    "g_readout": "$later",
+    "g_followup_readout": "$later"
    }
   },
   "fd_flux_boot": {
    "INDEX_SHA256": "$carry",
    "PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
-    "s5p_sums": "6b59b906a53e40a546527a80a85b8cb8318dbd177a33b81555380c762d977291",
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
+    "s5p_sums": "$later",
+    "g_readout": "$later",
     "constraint": "$carry"
    }
   },
@@ -489,13 +489,13 @@
    "INPUT_NPZ_SHA256": "$carry",
    "BKG_SHA256": "$carry",
    "PINS": {
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "s1_json": "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "s1_json": "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870",
     "cmodel_npz": "$carry",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc",
     "stage0_inventory": "$carry",
     "stage0c_sums": "$carry",
-    "s5p_sums": "6b59b906a53e40a546527a80a85b8cb8318dbd177a33b81555380c762d977291",
+    "s5p_sums": "$later",
     "d16": "$carry",
     "closure": "$carry",
     "floor": "$carry",
@@ -511,10 +511,10 @@
   },
   "fd_g_figures": {
    "PINS": {
-    "g_readout": "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54",
-    "g_diag_readout": "df3f76730a7a200c553438c4f3271293245060243509dfaecf5547f3a0cd9357",
-    "g_followup_readout": "bf96bab9bd0306f5938e412bc07b9cf75ebed5d75d4a496a42e428aa145a7120",
-    "g_sens2_readout": "4adaca41decafef71f8096679146749388f8975bdf0bb9925dd305ba90b73c70",
+    "g_readout": "$later",
+    "g_diag_readout": "$later",
+    "g_followup_readout": "$later",
+    "g_sens2_readout": "$later",
     "f0b_readout": "$carry",
     "definition": "$carry"
    },
@@ -529,26 +529,26 @@
      "a coverage or calibration statement: the factors were measured on pseudo-experiments at two generator tunes (G18 and AR23), so a coverage test at those tunes that includes this block is partly circular"
     ]
    },
-   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "FD": "docs/orchestration/state/v2-5d-own-weights-20261227",
    "B5D": "$carry",
    "SCRATCH": "$carry",
    "RUN_E": {
     "$path": "/pscratch/sd/j/josephrb/run-e"
    },
-   "VF_BLOCK_NPZ": "c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b",
+   "VF_BLOCK_NPZ": "$later",
    "PINS": {
-    "v_f_csv": "dd93251d7ac8cb43f19dfff2127b72ecde43aa5e841b6253d0339f1a256bd3b8",
-    "blocks5d_json": "a0515e644799d52fdf73f8f3e533aaa5f0daebbcea02216f41956626cca5eae8",
-    "c_e_csv": "3be730d2ef46dbf39e1ea4250ba0824596bf8441a3d324cd50d0c0a3edcc7c24",
-    "data_product_cpl": "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9",
-    "cpl_block_npz": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b"
+    "v_f_csv": "$later",
+    "blocks5d_json": "$later",
+    "c_e_csv": "$later",
+    "data_product_cpl": "$later",
+    "cpl_block_npz": "$later"
    },
    "SOURCES": {
-    "v_f_csv": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/inputs/V_F.csv",
-    "blocks5d_json": "docs/orchestration/state/v2-5d-20261222/fd/with-vf/inputs/vf_inputs.json",
-    "c_e_csv": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv",
-    "data_product_cpl": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
-    "cpl_block_npz": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+    "v_f_csv": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/inputs/V_F.csv",
+    "blocks5d_json": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/inputs/vf_inputs.json",
+    "c_e_csv": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv",
+    "data_product_cpl": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "cpl_block_npz": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz"
    },
    "OLD_F0": "$carry",
    "OLD_S": {
@@ -557,8 +557,8 @@
      "f1": "$carry",
      "g": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json",
-       "501796d3bd1a862267dfb2ad3eff398965b6faaed82db57368401c6095b4cfda"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_readout.json",
+       "$later"
       ]
      }
     },
@@ -567,91 +567,91 @@
      "f1": "$carry",
      "g": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json",
-       "17be4f1f1751aac72cfdd916674d20a9b629c82c44d74f87f3b7cf1ae4a02d54"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json",
+       "$later"
       ]
      }
     }
    },
-   "_CE": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain",
+   "_CE": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain",
    "OLD_E": {
     "with": {
      "g": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
-       "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+       "$later"
       ]
      },
      "g_diag": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
-       "e4d625db6e1abf3964eeae7ca61112ce417ba40776bd4adcf203a7e69cb04884"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_diag_readout.json",
+       "$later"
       ]
      },
      "g_followup": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
-       "6f17db498e30809c6cc3ae97f9380acf17df5560b2ba226c36c2b74580be4b82"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json",
+       "$later"
       ]
      },
      "g_sens2": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json",
-       "ed4bcdb84caa715330e662c7e2d29499dd62bea3cdc22613b75d9c9db7e9c407"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_sens2_readout.json",
+       "$later"
       ]
      },
      "flux_boot": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json",
-       "db15f91ec28698080a6298b0b13f5b65c3d741386332eca20098d16b6d2d96f4"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_flux_boot_readout.json",
+       "$later"
       ]
      }
     },
     "nopl": {
      "g": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
-       "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+       "$later"
       ]
      },
      "g_diag": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json",
-       "14993aa787c510d1125993ab0ec005b365f5447e8a9dc942005d3b238cf147f7"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_diag_readout.json",
+       "$later"
       ]
      },
      "g_followup": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json",
-       "284569092af3e1887c80b47be684abae803453af6c6d1de14e826c24da0c8112"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json",
+       "$later"
       ]
      },
      "g_sens2": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json",
-       "8eca2f9810c1b4f1554863ff4e9fb12d930a2a35057c97292783e9b504251e46"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_sens2_readout.json",
+       "$later"
       ]
      },
      "flux_boot": {
       "$tuple": [
-       "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json",
-       "081f87c67052a4ba836cd49fb0333a6deefa77d2cb0c59524c6fd21147a83c7a"
+       "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_flux_boot_readout.json",
+       "$later"
       ]
      }
     }
    },
-   "OLD_E_FIG": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2",
-   "OLD_E_FIG_SUMS": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/a2/run/receipts/figures-a2.sha256",
-   "CHDEFS_SPEC": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json",
-   "CHDEFS_SUMS": "32b8685da57993d3c2a07829c30334a9579af443c4771baf021eea5955a2c591",
-   "OLD_DEP": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/deposit-candidate",
-   "CPL_BLOCK_JSON": "b435cc86cc940b044d5533a66199d421e671a8fe1b1d7154a86e343958fd00e5"
+   "OLD_E_FIG": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/figures-a2",
+   "OLD_E_FIG_SUMS": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/a2/run/receipts/figures-a2.sha256",
+   "CHDEFS_SPEC": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/pins/predictions-chdefs.json",
+   "CHDEFS_SUMS": "$later",
+   "OLD_DEP": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/deposit-candidate",
+   "CPL_BLOCK_JSON": "$later"
   },
   "fd_vf_p2": {
    "N_ROWS": "$carry",
    "N_BYTES": "$carry",
    "FD": {
-    "$path": "docs/orchestration/state/v2-5d-20261222/fd"
+    "$path": "docs/orchestration/state/v2-5d-own-weights-20261227/fd"
    },
    "XK": "$carry",
    "CHECK": "$carry",
@@ -672,24 +672,24 @@
      "$carry"
     ]
    },
-   "D5": "docs/orchestration/state/v2-5d-20261222",
+   "D5": "docs/orchestration/state/v2-5d-own-weights-20261227",
    "P2_OUT": "$carry",
    "VF_DP": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf.json",
-     "c1b18eeffdaa08d9"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/data-product/fd_data_product_vf.json",
+     "$later"
     ]
    },
    "OLD_DP_NOPL": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/data-product/fd_data_product.json",
-     "00d5f3a3"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/data-product/fd_data_product.json",
+     "$later"
     ]
    },
    "OLD_DP_CPL": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
-     "9f40bf2c"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json",
+     "$later"
     ]
    },
    "EAV_DIR": "$carry",
@@ -700,55 +700,55 @@
    "E1_OLD": {
     "with": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
-      "78d954eb"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+      "$later"
      ]
     },
     "nopl": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
-      "d7ac3863"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_readout.json",
+      "$later"
      ]
     }
    },
    "E1_VF": {
     "with": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-with-E/fd_g_readout.json",
-      "83d6fd60"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/readout/vf-with-E/fd_g_readout.json",
+      "$later"
      ]
     },
     "nopl": {
      "$tuple": [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json",
-      "7d9c904a"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/readout/vf-nopl-E/fd_g_readout.json",
+      "$later"
      ]
     }
    },
    "CPL_BLOCK": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
-     "49d031a7"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+     "$later"
     ]
    },
    "GOVER": "$carry",
    "CR": "$carry",
    "GDEFS": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/defs.json",
-     "80d5c5ed"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/defs.json",
+     "$later"
     ]
    },
    "GCH": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/ch.json",
-     "d18752ea"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/ch.json",
+     "$later"
     ]
    },
    "GNAT": {
     "$tuple": [
-     "docs/orchestration/state/v2-5d-20261222/fd/gencmp/readout/native.json",
-     "e08833f8"
+     "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/native.json",
+     "$later"
     ]
    },
    "E2SENS": "$carry",
@@ -762,7 +762,7 @@
     "s1_assembly.npz": {
      "$tuple": [
       "$carry",
-      "2f9486e5800c8130"
+      "a6b7aec29ab41c65"
      ]
     }
    },
@@ -784,27 +784,27 @@
   },
   "valid_region": {
    "DECL_DIR": "$carry",
-   "FD": "docs/orchestration/state/v2-5d-20261222",
+   "FD": "docs/orchestration/state/v2-5d-own-weights-20261227",
    "INPUTS": {
     "I1": "$carry",
     "I2": "$carry",
-    "I3": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
-    "I4": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
+    "I3": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_readout.json",
+    "I4": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json",
     "I5": "$carry",
-    "I6": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json"
+    "I6": "docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json"
    }
   },
   "prr_read": {
-   "FD": "docs/orchestration/state/v2-5d-20261222/fd",
+   "FD": "docs/orchestration/state/v2-5d-own-weights-20261227/fd",
    "INPUT_PINS": {
     "$dict": [
      [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz",
-      "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz",
+      "$later"
      ],
      [
-      "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json",
-      "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9"
+      "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json",
+      "$later"
      ],
      "$carry",
      [
@@ -820,7 +820,7 @@
   "prr_ibu": "$carry",
   "rsn_regrade": {
    "FD": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd"
    },
    "F1_READOUT": "$carry",
    "F1_PREP_SUMS": "$carry",
@@ -831,14 +831,14 @@
     "table": "$carry",
     "f1_readout": "$carry",
     "f1_prep_sums": "$carry",
-    "s1_npz": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609",
-    "extra_block": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b",
+    "s1_npz": "a6b7aec29ab41c659315ab25dddaae8eb49216311ecce2d766846c8c8807b403",
+    "extra_block": "$later",
     "cmodel_json": "473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc"
    }
   },
   "rsn_read": {
    "FD": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd"
    },
    "I0": "$carry",
    "F1_READOUT": "$carry",
@@ -850,7 +850,7 @@
    "FROZEN_NUWRO": "$carry",
    "FROZEN_GIBUU": "$carry",
    "FD": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227"
    },
    "P1": "$carry",
    "INPUTS": "$carry",
@@ -861,16 +861,16 @@
     "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
    },
    "BLOCK": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz"
    },
    "DATA_PRODUCT": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json"
    },
    "READOUT_REPORTED": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/readout/fd_g_readout.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_readout.json"
    },
    "READOUT_NOPL": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_g_readout.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json"
    },
    "NUWRO_NPZ": "$carry",
    "GIBUU_NPZ": "$carry",
@@ -879,7 +879,7 @@
   },
   "fd_gencmp_e2": {
    "FD": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227"
    },
    "INPUTS": "$carry",
    "PVL": "$carry",
@@ -894,20 +894,20 @@
    "CH_VERTICES": "$carry",
    "STEP_A_SHA256": "$carry",
    "E1": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/gencmp-e/rerun1/chain/chdefs"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp-e/rerun1/chain/chdefs"
    },
    "E1_SHA256": {
-    "with": "78d954ebeef30ba539d92b58ff421ca6f4b9d9f373321f3e05daa1c02e101f5f",
-    "nopl": "d7ac3863478381431845edf6bc5ba13118bd48084f90bc7c0cde93fbdfc19d4f"
+    "with": "$later",
+    "nopl": "$later"
    },
    "DP": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json"
    },
-   "DP_SHA256": "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9",
+   "DP_SHA256": "$later",
    "BLOCK": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz"
    },
-   "BLOCK_SHA256": "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b"
+   "BLOCK_SHA256": "$later"
   },
   "fd_xcov_steps": {
    "P": "$carry",
@@ -928,28 +928,28 @@
    },
    "DET_RECEIPT": "$carry",
    "FD": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227"
    },
    "S1DIR": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly"
    },
    "S1_JSON": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json"
    },
    "SF1": "$carry",
    "CR": "$carry",
    "CPL_BLOCK": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz"
    },
    "DP": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json"
    },
    "CMODEL5": {
     "$repo": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json"
    },
    "CMODEL2": "$carry",
    "PERIODS5": {
-    "$repo": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json"
+    "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_periods.json"
    },
    "PL_JSON": "$carry",
    "DEFINITION": "$carry",
@@ -958,15 +958,15 @@
      "$carry",
      [
       {
-       "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz"
+       "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz"
       },
-      "49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b"
+      "$later"
      ],
      [
       {
-       "$repo": "docs/orchestration/state/v2-5d-20261222/fd/with-cpl/data-product/fd_data_product_cpl.json"
+       "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json"
       },
-      "9f40bf2cd01c30864f4046f6a58d5530e6f26ec902a1b994cb5d7e4f414387b9"
+      "$later"
      ],
      [
       {
@@ -977,16 +977,16 @@
      "$carry",
      [
       {
-       "$repo": "docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json"
+       "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_periods.json"
       },
-      "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c"
+      "6f6272337d9e208fbbd0f96d15735c7f1b13b16565aa270028910ba76afb2923"
      ],
      "$carry",
      [
       {
-       "$repo": "docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json"
+       "$repo": "docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json"
       },
-      "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"
+      "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870"
      ],
      "$carry",
      "$carry",
@@ -1005,18 +1005,18 @@
  "paths": {
   "definition": "$carry",
   "s1_npz": "$P/s1/s1_assembly.npz",
-  "s1_json": "$D/docs/orchestration/state/v2-5d-20261222/s1/readout/s1_assembly.json",
+  "s1_json": "$D/docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly.json",
   "cmodel_json": "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json",
   "cmodel_npz": "$carry",
-  "s5p_sums": "$D/docs/orchestration/state/v2-5d-20261222/predictions/fig10-SHA256SUMS",
+  "s5p_sums": "$D/docs/orchestration/state/v2-5d-own-weights-20261227/predictions/fig10-SHA256SUMS",
   "s5p_root": "$P/predictions/fig10",
   "cresp": "$P/cresp/cresp.npz",
-  "cresp_json": "$D/docs/orchestration/state/v2-5d-20261222/cresp/cresp.json",
-  "cresp_report": "$D/docs/orchestration/state/v2-5d-20261222/cresp/CRESP-REPORT.md",
+  "cresp_json": "$D/docs/orchestration/state/v2-5d-own-weights-20261227/cresp/cresp.json",
+  "cresp_report": "$D/docs/orchestration/state/v2-5d-own-weights-20261227/cresp/CRESP-REPORT.md",
   "stage1": "$carry",
   "constraint": "$D/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
-  "audit": "$D/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_audit.json",
-  "periods": "$D/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json"
+  "audit": "$D/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json",
+  "periods": "$D/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_periods.json"
  },
  "flags": "$carry",
  "inline": {
