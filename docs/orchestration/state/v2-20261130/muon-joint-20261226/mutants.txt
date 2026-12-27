@@ -1,0 +1,27 @@
+0 v2_muon_joint.py 'z.var(axis=0, ddof=1)' -> caught: v2_covcmp.Stop: control 3: shift and scatter don't add up to the average chi2
+1 v2_muon_joint.py 'b = m ** 2 - var / n' -> caught: v2_covcmp.Stop: control 3: shift and scatter don't add up to the average chi2
+2 v2_muon_joint.py '(n * E - E.sum(axis=0)) / (n - 1)' -> caught: AssertionError: 198 != 195
+3 v2_muon_joint.py 'math.sqrt(phi)' -> caught: AssertionError: 9.061502144084747e-78 not less than 8.304056922939453e-90
+4 v2_muon_joint.py 'lam, U = lam[::-1], U[:, ::-1]\n    need(lam[-1] > ' -> caught: AssertionError: 1.7171978111209893e-76 not less than 8.304056922939453e-90
+5 v2_muon_joint.py 'STILL_LOW = 188' -> caught: AssertionError: 0.029974524917503242 not less than 0.025
+6 v2_muon_joint.py 'count[t] <= STILL_LOW' -> caught: AssertionError: 'often enough (generous test)' != 'still too rarely'
+7 v2_muon_joint.py 'for t in v.TUNES) else "often' -> caught: AssertionError: 'often enough (generous test)' != 'still too rarely'
+8 v2_muon_joint.py '1 - ALPHA / FAMILIES[family]' -> caught: AssertionError: {'muon': 1.08, 'single': 1.08, 'pairs': 1.08} != {'muon': 1.152, 'single':
+9 v2_muon_joint.py 'w @ (X - w @ X) ** 2' -> caught: AssertionError: 2.8713002006276893 != 2.1490936600751005 within 12 places (0.7222065405525
+10 v2_muon_joint.py 'HALVES * abs(B)' -> MISSED
+11 v2_muon_joint.py 'n // 2:].mean(axis=0))' -> caught: AssertionError: 5.068872825758232 != 5.100258396997153 within 3.5160547712098935e-08 delta
+12 v2_muon_joint_run.py 'if k != "model"))' -> caught: AssertionError: 0.9988015111387307 != 1 within 6 places (0.0011984888612692757 difference)
+13 v2_muon_joint_run.py 'if k == "stat" or k.startswith("band:")))' -> caught: AssertionError: 0.10160121296097846 not less than 1e-07 : (('muon', 130), 'scatter_over_un
+14 v2_muon_joint_run.py 'w @ D[t] @ w.T' -> caught: AssertionError: 1.0063085880980625 != 1 within 6 places (0.006308588098062451 difference)
+15 v2_muon_joint_run.py 'sharing(seen(got, t, key)[shown], drawn(got, t, ke' -> caught: AssertionError: 0.10160121296097846 not less than 1e-07 : (('muon', 130), 'scatter_over_un
+16 v2_muon_joint_run.py 'fractions(z, "own", cells), lists' -> caught: AssertionError: 0.9963144567129816 != 1 within 6 places (0.0036855432870184224 difference)
+17 v2_muon_joint_run.py 'J.split((r["after"] - r["T"])[:, use]' -> caught: AssertionError: 1.0031723467889742 != 1 within 6 places (0.0031723467889741563 difference)
+18 v2_muon_joint_run.py 'J.with_terms(r["after"]' -> caught: AssertionError: 1.0036956018989474 != 1 within 6 places (0.003695601898947354 difference)
+19 v2_muon_joint_run.py '/ (1 + r["noise_free"][use])' -> caught: AssertionError: 1.003167371872857 != 1 within 6 places (0.0031673718728570943 difference)
+20 v2_muon_joint_run.py 'seen(got, t, "parts")[cells], drawn(got, t, "parts' -> caught: AssertionError: 0.0 != -0.08138663013202563 within 8 places (0.08138663013202563 differenc
+21 v2_muon_joint_run.py 'fine * scale[self.pt]\n        p = h' -> MISSED
+22 v2_muon_joint_run.py 'by[t][part] = {k: x[use[shown]] if' -> caught: AssertionError: 3 != 0 : STOP IndexError at v2_muon_joint.py:217
+23 v2_muon_joint_run.py 'v.judged(cells)\n            number' -> caught: AssertionError: 0 != 7
+
+After this run, test_when_the_split_is_uncertain was added; run against number 10, it fails as it must (caught).
+Number 21 changes no output: the scaled lateral members are not used in the split by cells.
