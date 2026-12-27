@@ -5,6 +5,7 @@ unfolding is a stand-in that writes a run's files. Nothing connects anywhere.
     python3 -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227/tests/test_scripts_own139.py
 """
 import contextlib
+import difflib
 import importlib.util
 import io
 import json
@@ -113,6 +114,7 @@ class Chain(Own):
             self.assertEqual(a[a.index(k) + 1], v)
         self.assertTrue({"--hold", "--exclusive", "--no-requeue", "--licenses=scratch,cfs"} <= set(a))
         self.assertEqual(self.calls("scontrol")[-1], ["release", "1001"])
+        self.assertIn(b"\njob 1001 ll5d139_own_trial regular 00:45:00 array=- last-start=60", r.stdout)                     # cov2d's guard can't read an empty array=
         self.assertIn("is not good", self.said(self.good(self.bash("login_own139.sh", "all", self.M, self.t_sha, pw.name), 2)))       # no trial yet
         self.good(self.job())
         self.assertIn("already ran a trial", self.said(self.good(self.bash("login_own139.sh", "trial", self.M, self.t_sha), 2)))
@@ -205,9 +207,10 @@ class Texts(unittest.TestCase):
 
     def test_the_launcher(self):
         new, old = (PKG / "connect_own139.sh").read_text().splitlines(), (MAINPKG / "connect139.sh").read_text().splitlines()
-        code = lambda ls: [x for x in ls[ls.index("set -u"):] if not re.match(r"S[LF](_SHA)?=", x)]  # noqa: E731
-        self.assertEqual(code(new), code(old))
-        self.assertEqual(sum(bool(re.match(r"S[LF](_SHA)?=", x)) for x in new), 4)
+        new, old = new[new.index("set -u"):], old[old.index("set -u"):]
+        gone = [x[2:] for x in difflib.ndiff(old, new) if x.startswith("- ")]
+        self.assertEqual(sorted(re.sub(r"=.*", "", x) for x in gone if re.match("[A-Z_]+=", x)), ["OUTROOT", "SF", "SF_SHA", "SL", "SL_SHA"])
+        self.assertEqual([x.strip() for x in gone if not re.match("[A-Z_]+=", x)], ['< "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"'])
 
 
 class Unpack(unittest.TestCase):
@@ -251,11 +254,28 @@ class Launcher(ts.Launcher):
             shutil.copy(PKG / f, self.pkg)
         blk = lambda s: s[s.index("# --- environment-bound constants"):s.index("# --- end of the block")]  # noqa: E731
         src, made = (PKG / "connect_own139.sh").read_text(), (self.pkg / "connect139.sh").read_text()
-        (self.pkg / "connect_own139.sh").write_text(src.replace(blk(src), blk(made)))
+        (self.pkg / "connect_own139.sh").write_text(src.replace(blk(src), blk(made) + f"PRODUCTS={self.d}/products\n"))
+        (self.d / "products").mkdir(mode=0o700)
         self.sha = ec.sha256_file(self.pkg / "connect_own139.sh")
 
     def go(self, *args, launcher="connect_own139.sh", **env):
         return super().go(*args, launcher=launcher, **env)
+
+    def test_the_tar_goes_to_the_closed_folder_only(self):
+        a = (self.sha, ts.TOKEN, "fetch", "products", "ll5d139-own-20270101T000000Z")
+        r = self.go(*a)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        (shut,), (out,) = (list((self.d / x).glob("fetch-*")) for x in ("products", "out"))
+        self.assertEqual(([p.name for p in shut.iterdir()], shut.stat().st_mode & 0o777), (["s.out"], 0o700))
+        self.assertTrue((out / "s.err").exists() and not (out / "s.out").exists())
+        (self.d / "products").chmod(0o750)
+        for args in (a, (*a, "--check-only")):
+            r = self.go(*args)
+            self.assertEqual((r.returncode, "not " in r.stdout and " 700" in r.stdout), (3, True), r.stdout + r.stderr)
+        self.assertEqual(self.go(self.sha, ts.TOKEN, "fetch", "logs", a[-1], "--check-only").returncode, 0)          # the logs don't need it
+        (self.d / "products").rmdir() if not shut.exists() else shutil.rmtree(self.d / "products")
+        self.assertEqual(self.go(*a).returncode, 3)
+        self.assertEqual(len((self.d / "ssh.log").read_text().splitlines()), 1)
 
     def test_one_call_sends_the_snapshot_of_its_script(self):
         for args, script, out in ((("login", "trial", "1" * 40, "2" * 64), "login_own139.sh", "login"), (("fetch", "logs", "ll5d139-own-20270101T000000Z"), "fetch_own139.sh", "fetch")):

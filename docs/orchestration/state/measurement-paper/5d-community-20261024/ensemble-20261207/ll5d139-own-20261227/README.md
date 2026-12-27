@@ -39,12 +39,22 @@ change the main run's code. `drive_own139.py` keeps its way of working: eight ru
 
 The limit is 15 node-hours on m5425 in all. The login script adds up what the earlier steps used, from `sacct`, and refuses a step that could pass it. I expect 11 to 13:
 a run took 1,071 s on average on the main run's nodes, with four side by side, and ens-build's runs took 689 to 938 s on CPU nodes with eight side by side.
-Above 1,100 s in the trial, `all` is refused, and the director is asked. Scratch: about 3,000 files for the checkouts and 5,000 for the runs, 6 GB at most.
+Above 1,100 s in the trial, `all` is refused, and the director is asked.
+
+**Room on scratch, as the login asks for it and as cov2d reserves it:** `trial` 5 GiB and 3,500 files, `all` 2 GiB and 6,000 files, `again` 1 GiB and 500 files. That is 8 GiB and 10,000 files in all.
 
 If a part ends before all its runs are done, this package has no step for the rest. The log goes to the director first.
 
 A run counts only if `class139.py`'s checks of a member pass, the record of its weights fits, and the comparison in the table above holds. The node checks this right after each run, and
 `class_own139.py` checks all of it again at home. As soon as one run fails, nothing new starts on that node. No program here prints a cross section or a coverage.
+
+## What the jobs read
+
+- The main run's input files, by its own lists (`../ll5d139-launch-20261223/inputs`), and ens-build's map. `own139.py` opens the map without moving its access time.
+- In the main run's folder, `ll5d139-main-20261226T094923Z`: the files in `main-reads139.txt` and no others, that is the records of the tasks with a block, and the product and the side file of each of the 350 blocks. The jobs also
+  look whether `first/launch-run.json` is there. `drive_own139.py` and `class_own139.py` open these files in the normal way, so their access times can move. Nothing compares those times, and nothing is written there.
+
+A product's header holds no path and no commit, only the job number, times and memory as fields that differ between runs. `class139.py` leaves those out when it compares a control with the main run's member.
 
 ## Commands
 
@@ -56,6 +66,9 @@ The sha256 of `connect_own139.sh` and the commit M are in the signed form. The t
     connect_own139.sh <sha> <token> fetch logs ll5d139-own-<UTC>
     connect_own139.sh <sha> <token> fetch products ll5d139-own-<UTC>
 
+Submits and logs land in `/Users/josephbailey/lr-data/ll5d139-own`, which stays open. The tar of the products lands in `/home/agent/lr-data/ll5d139-own-products`. That folder must be there with mode 700 and stand on
+both closed lists before the first `fetch products`. The launcher checks the first and can't check the second.
+
 At home, `unpack_own139.py` unpacks the tar and `class_own139.py` writes a new class verdict: 1,060 members, of which 334 are the new ones, and a new flat folder. The main run's grading programs
 read both without a change. That second grading gets a form of its own, and it doesn't replace the first: both stand in the record.
 
@@ -65,7 +78,8 @@ read both without a change. That second grading gets a form of its own, and it d
 |---|---|
 | `own139.json`, `mk_own139.py` | the 175 variations with their kind and sums, and the program that makes the list from five committed files, each at its sha256 |
 | `login_own139.sh`, `job_own139.sh`, `fetch_own139.sh` | the main run's three scripts with this package's steps |
-| `connect_own139.sh`, `mk_launch_own139.py` | the launcher, made from the main run's `connect139.sh`; only the two scripts and the header differ |
+| `connect_own139.sh`, `mk_launch_own139.py` | the launcher, made from the main run's `connect139.sh`; the header, the two scripts and the output folders differ |
+| `main-reads139.txt`, `mk_main_reads139.py` | the files of the main run's folder that the jobs open, and the program that makes the list |
 | `sparse_own139.txt` | what the checkout on scratch holds besides the main run's lists |
 | `unpack_own139.py` | unpacks the products at home |
 | `../../../../../../../nd-unfolding/ensemble/ll5d139/{own139,drive_own139,class_own139}.py` | the swap, the node's driver, the check |

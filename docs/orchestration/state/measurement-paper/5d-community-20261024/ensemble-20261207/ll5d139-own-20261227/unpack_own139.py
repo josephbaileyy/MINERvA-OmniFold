@@ -3,7 +3,7 @@
 
     python3 -I -B unpack_own139.py TAR SHA256 FOLDER
 
-TAR     <lr-data>/ll5d139/fetch-<UTC>/s.out of `fetch products`, by either of its two full names
+TAR     <lr-data>/ll5d139-own-products/fetch-<UTC>/s.out of `fetch products`, by either of its two full names
 SHA256  the tar's sha256 as the runner of the fetch reports it; a tar that was cut short can't pass
 FOLDER  /home/agent/lr-data-ll5d139-main/own-run, there and empty (`mkdir -m 700` has made it)
 The tar may hold plain files and folders only, under own/, with plain relative names, each once, and 3 GB at most. 28 GB must stay free on
@@ -19,7 +19,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-TAR = re.compile(r"(/home/agent|/Users/josephbailey)/lr-data/ll5d139/fetch-\d{8}T\d{6}Z/s\.out")
+TAR = re.compile(r"(/home/agent|/Users/josephbailey)/lr-data/ll5d139-own-products/fetch-\d{8}T\d{6}Z/s\.out")
 FOLDER = "/home/agent/lr-data-ll5d139-main/own-run"
 TOP = {"own"}
 MAX_BYTES = 3_000_000_000                                   # fetch_own139.sh's own limit

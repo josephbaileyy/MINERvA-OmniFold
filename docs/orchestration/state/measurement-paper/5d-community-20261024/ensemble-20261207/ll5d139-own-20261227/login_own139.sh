@@ -218,7 +218,7 @@ kv=$(scontrol show job "$ID") || stop "scontrol show $ID"; kv=" $(tr '\n' ' ' <<
 for w in "JobName=$NAME" "Account=$ACC" "TimeLimit=$TL" "JobState=PENDING" ${ARR:+"ArrayTaskId=$ARR"}; do [[ $kv == *" $w "* ]] || stop "job $ID does not show $w"; done
 [[ $kv =~ \ QOS=regular(_[0-9]+)?\  ]] || stop "job $ID is not in regular"
 [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $ID is not one node per part"
-echo "job $ID $NAME regular $TL array=$ARR last-start=$LAST $5"
+echo "job $ID $NAME regular $TL array=${ARR:--} last-start=$LAST $5"
 count "(files and folders, at the end of this call)"
 scontrol release "${JOBS[@]}" || stop "release"
 echo "SUBMITTED mode=$MODE jobs=${JOBS[*]} PW=$PW"

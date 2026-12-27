@@ -62,6 +62,16 @@ def original(run: Path, t: dict, t_sha: str, name: str) -> tuple[Path, dict]:
     return d, rec
 
 
+def reads(t: dict, own: dict) -> list[str]:
+    """Every file of the main run's folder that ``original`` and ``check_run`` open, relative to it."""
+    todo, out = wanted(t, own), set()
+    for k, names in enumerate(t["tasks"]):
+        for n in names:
+            if n in todo:
+                out |= {f"main/task-{k}/launch-run.json", f"main/task-{k}/{n}/{n}.npz", f"main/task-{k}/{n}/ensemble-union/{n}.union.npz"}
+    return sorted(out)
+
+
 def check_run(out: Path, m: dict, t: dict, own: dict, own_sha: str, old: Path) -> dict:
     """One repeated block. ``old``: the main run's folder of the same block. Raises on the first thing wrong."""
     got = c139.check_member(out, m, t)

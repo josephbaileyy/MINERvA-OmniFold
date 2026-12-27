@@ -227,6 +227,12 @@ class RealCommand(te.CommandLine):
                 self.assertEqual((said["own139"], said["universe"], said["kind"]), ("PASS", item, kind))
                 self.assertEqual(said["changed_events"] > 0, kind == "own")
 
+    def test_a_run_that_loads_no_weights_is_a_stop(self):
+        with mock.patch.object(own139.e139, "run_main", lambda rest: 0), contextlib.redirect_stdout(io.StringIO()) as o:
+            rc = own139.main(self.argv("Flux_3", self.pw / "none"))
+        self.assertEqual(rc, te.e139.RC_STOP)
+        self.assertIn("loaded 0 variations' weights", o.getvalue())
+
     def test_refusals(self):
         d = json.loads(self.own.read_text())
         d["universes"]["Flux_3"]["own_wt_sha256"] = "0" * 64
@@ -353,7 +359,29 @@ class Driver(Blocks):
         cmd = do.command(a, self.t, self.list, m, census, Path("/o"))
         old = do.t139.member_cmd(self.t, m, self.repo, Path("/p"), self.tables, census, Path("/o"))
         self.assertEqual(cmd[cmd.index("run"):], old[1:])
-        self.assertEqual(cmd[0], str(self.repo / "nd-unfolding/ensemble/ll5d139/own139.py"))
+        self.assertEqual(cmd[:cmd.index("run")], [str(self.repo / "nd-unfolding/ensemble/ll5d139/own139.py"), "--own", str(self.listf), "--expect-own-sha256", self.list_sha,
+                                                  "--map", self.list["map"]["path"]])
+
+    def test_the_listed_files_of_the_main_run_are_enough(self):
+        few = self.new() / "main-run"
+        listed = co.reads(self.t, self.list)
+        self.assertEqual(len([x for x in listed if x.endswith(".npz")]), 700)
+        for rel in ["first/launch-run.json", *listed]:
+            (few / rel).parent.mkdir(parents=True, exist_ok=True)
+            os.link(self.main / rel, few / rel)
+        with mock.patch.object(type(self), "main", few):
+            self.assertEqual(self.drive("trial"), 0, self.said)
+            (few / "first/launch-run.json").unlink()
+            self.pw = self.new()
+            self.assertEqual(self.drive("trial"), 2)
+        with mock.patch.object(type(self), "main", self.pw):
+            self.assertEqual(self.drive("trial"), 2)
+
+    def test_a_slow_trial_stops_the_rest(self):
+        self.assertEqual(self.drive("trial"), 0, self.said)
+        with mock.patch.object(do, "MEAN_MAX", 0.0):
+            self.assertEqual(self.drive("all"), 2)
+        self.assertIn("Stop and ask the director", self.said)
 
     def test_the_parts_are_all_runs_once(self):
         names = [n for s, k in [("trial", 0), *(("all", k) for k in range(4))] for n in co.share(self.t, self.list, s, k)]
@@ -457,6 +485,25 @@ class Merge(Blocks):
             do_it(run)
             with self.subTest(what=what):
                 self.assertRegex(" | ".join(self.verify(run)[1]), why)
+        # one product's sum in the node's record; one run with another own139.py; other code; a changed file of the main run
+        run = self.new() / "run"
+        shutil.copytree(self.done_run, run)
+        f = run / "own/all-1/launch-run.json"
+        d = json.loads(f.read_text())
+        d["members"][n]["product_sha256"] = "0" * 64
+        f.write_text(json.dumps(d))
+        self.assertRegex(" | ".join(self.verify(run)[1]), "not the ones checked on the node")
+        run = self.new() / "run"
+        shutil.copytree(self.done_run, run)
+        edit(side(run), own139_sha256="d" * 64)
+        self.assertRegex(" | ".join(self.verify(run)[1]), "different versions of own139.py")
+        self.assertRegex(" | ".join(co.verify(self.done_run, self.main, self.t, self.t_sha, self.list, self.list_sha, {"x": "0"})[1]), "other code than the main run")
+        old = self.new() / "main-run"
+        shutil.copytree(self.main, old)
+        k = next(i for i, ns in enumerate(self.t["tasks"]) if n in ns)
+        with open(old / "main" / f"task-{k}" / n / f"{n}.npz", "ab") as fh:
+            fh.write(b"x")
+        self.assertRegex(" | ".join(co.verify(self.done_run, old, self.t, self.t_sha, self.list, self.list_sha, tl139.CODE)[1]), "not at its record's sha256")
         run = self.new() / "run"
         shutil.copytree(self.done_run, run)
         again(run, True)
