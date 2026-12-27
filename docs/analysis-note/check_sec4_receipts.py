@@ -4341,7 +4341,9 @@ BEN_FREEZE_PINS = {
     # it goes in our simulation. Was db9c2cc7....
     # Re-pinned 2026-12-25 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md): which ten truths the closure tests use, and why. Was 9f60afd3....
     # Re-pinned 2026-12-26 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the sentence on the five truths. Was 55d372ee....
-    "sec2_datasets.tex": "b0c5e048047550efa0282ea25cbc30c7809247cbac5ad312fa33ddc085b67952",
+    # Re-pinned 2026-12-27 (Joseph's yes of 2026-12-26, DECISION-20261224-joseph-sec2-scale-factor.md, last entry): what the factor of 1.17 is for, and his
+    # reply to Ben. Was b0c5e048....
+    "sec2_datasets.tex": "e22b4f86ac7c025d88c13e15af42c5e8b8473e53883ce146cf9253e8bc2c4899",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
@@ -6461,6 +6463,7 @@ V2_PINS = {
     "fd-reported": ("measurement-paper/5d-community-20261024/fd/with-vf/readout/vf-with-S/fd_f0b_readout.json", "432243e15469bc4e120ab2bddd0ab37ae687764b76832d5d9fa6a7f28eaf90bc"),
     "k117": ("eavail-k-check-20261214/v2-run-20261224/k-check-v2.json.txt", "ae35208ecf7538c6e9a8b383bdbd65240b9fae48a4311410a5e6486b3ebb43a6"),
     "k117-low": ("eavail-k-check-20261214/v2-lowq3-run-20261224/k-check-v2-lowq3.json.txt", "28d4c63a6bce4a69298bbdc6bbb636fb77ecb39c35d839beb323b16dfbd28640"),
+    "k117-theses": ("eavail-k-check-20261214/THESES-20261226.md", "9173f0aae3fc2d68ee0838223aa1beebd2d07e0ce4fc4173b1ae0fbecde016ff"),
     "k117-readme": ("eavail-k-check-20261214/README.md", "499478be2d35f31c3d307da8551a8189b9af482fcf1647801c5686df81f45e74"),
     "hcov": ("v2-20261130/hadronic-cov135-20261224/run-135/readout.json.txt", "f5feb52eb0c5da7610d49e8ee3d5b086388c79f749705e53f7c7b04cf021a358"),
     "hcov-bins": ("v2-20261130/hadronic-cov135-20261224/run-135/bins.tsv", "77c46b8300fb40b1211352c45d5dafb2f9ded775f33345b4f2ac05e20ba5e899"),
@@ -8052,7 +8055,10 @@ def _k117() -> bool:
 
 def _k117_origin() -> bool:
     t = " ".join(v2rec("k117-readme").split())
-    return "**Where 1.17 comes from (looked up 2026-12-24):** we found no derivation. - MINERvA's public code sets `Eavailable_scale = 1.17`" in t
+    p = " ".join(v2rec("k117-theses").split())
+    return ("**Where 1.17 comes from (looked up 2026-12-24):** we found no derivation. - MINERvA's public code sets `Eavailable_scale = 1.17`" in t
+            and "an unbiasing calorimetric correction of a factor of 1.17 applied." in p and "Three samples in q3: 0–0.4, 0.4–0.8, 0.8–1.2 GeV." in p
+            and "No source shows the fit, the sample, or an uncertainty." in p)
 
 
 # How each graded truth is made: FD-PLAN.md, section 1, rows 1 to 5 (hybrid = the generator's cross section in each fine bin; ratio = the prior times a ratio to GENIE)
@@ -8298,8 +8304,8 @@ FOLD_CLAIMS = (
      "Events with no defined true $q_3$ or $W$, $0.010\\%$ of the cross section, are in none of the spectra.", _hc_missing),
     ("HCOV-9 Fig. 6: the outlined bin at the two tunes (bins.tsv)", "sec5_xsec.tex",
      "and too high by $18\\%$ and $22\\%$ at the two GENIE tunes of Table~\\ref{tab:hadronic-coverage-bins}.", _hc_excess_bin),
-    ("K117-1 Sec. 2: where the factor of 1.17 comes from (eavail-k-check-20261214/README.md)", "sec2_datasets.tex",
-     "The value comes from MINERvA's public analysis code; we found no published derivation of it.", _k117_origin),
+    ("K117-1 Sec. 2: where the factor of 1.17 comes from and what it is for (eavail-k-check-20261214/README.md, THESES-20261226.md)", "sec2_datasets.tex",
+     "The value comes from MINERvA's public analysis code. A thesis on MINERvA data applies it as ``an unbiasing calorimetric correction'' to events with $q_3<1.2~\\mathrm{GeV}/c$~\\cite{Mahbub:2021}, but we found no published derivation of it.", _k117_origin),
     ("K117-2 Sec. 2: the true sum over the reconstructed one with the factor (k-check-v2.json.txt, k-check-v2-lowq3.json.txt)", "sec2_datasets.tex",
      "In our simulation, the factor works better at low momentum transfer: for $q_3<1.2~\\mathrm{GeV}/c$, the true $E_{\\mathrm{avail}}$ summed over the selected signal events is $0.4\\%$ or $11\\%$ larger than the reconstructed sum with this factor, depending on whether the true or the reconstructed $q_3$ selects the events. Over all selected signal events, it is $43\\%$ larger.", _k117),
     ("K117-3 Sec. 2: why this alone does not bias the cross section (limitation-resolver's words, 2026-12-24; no record to compute)", "sec2_datasets.tex",
@@ -9866,6 +9872,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("HCOV-6", SD, "too high by $18\\%$ and $23\\%$ at the two tunes", "too low by $18\\%$ and $23\\%$ at the two tunes"),
             ("HCOV-7", SD, "and $30\\%$ in a bin of the two", "and $47\\%$ in a bin of the two"), ("HCOV-8", SD, "$0.010\\%$ of the cross section, are", "$0.10\\%$ of the cross section, are"),
             ("HCOV-9", S5, "too high by $18\\%$ and $22\\%$", "too high by $18\\%$ and $23\\%$"),
+            ("K117-1", "sec2_datasets.tex", "$q_3<1.2~\\mathrm{GeV}/c$~\\cite{Mahbub:2021}", "all $q_3$~\\cite{Mahbub:2021}"),
             ("K117-1", "sec2_datasets.tex", "we found no published derivation of it", "its published derivation is not repeated here"),
             ("K117-2", "sec2_datasets.tex", "is $0.4\\%$ or $11\\%$ larger", "is $11\\%$ or $0.4\\%$ larger"), ("K117-2", "sec2_datasets.tex", "events, it is $43\\%$ larger", "events, it is $43\\%$ smaller"),
             ("K117-2", "sec2_datasets.tex", "the factor works better at low", "the factor works at low"),
@@ -10024,6 +10031,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-16", "bias-ibu2d", lambda d: _ibu2_plant(d, "EW", "A7_gibuu", "30", "first", 0.7), "a ratio above the limit relative to the truth"),
             ("K117-2", "k117", js("global", "k_sum", 1.17 * 1.44), "44% over all events"),
             ("K117-2", "k117-low", js("selections", "reconstructed q3", "global", "k_sum", 1.17 * 1.12), "12% by the reconstructed q3"),
+            ("K117-1", "k117-theses", lambda t: t.replace("0.8–1.2 GeV", "0.8–2.0 GeV"), "the thesis goes up to 2 GeV"),
             ("K117-1", "k117-readme", lambda t: t.replace("we found no derivation", "its derivation"), "a derivation is known"),
             ("TRUTHS-1", "fd-reported", lambda d: {**d, "truths": [{**x, "graded": x["graded"] and (x.get("name") or x["truth"]) != "W3"} for x in d["truths"]]}, "one truth is not graded"),
             ("TRUTHS-2", "fd-uninflated", lambda d: {**d, "triggers": {**d["triggers"], "listed": d["triggers"]["listed"][1:]}}, "only one is flagged"),

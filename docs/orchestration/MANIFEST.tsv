@@ -10338,6 +10338,7 @@ docs/orchestration/state/data-survey-20261022/scripts/release_inventory.py	track
 docs/orchestration/state/declaration-v-5d-covering-search-20260822.sh	tracked	MACHINE	state-artifact		20260822	open		exact-path-only	no
 docs/orchestration/state/delta-plan-20261217/DELTA-PLAN-DRAFT.md	tracked	MACHINE	state-artifact	delta-plan-20261217		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/README.md	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
+docs/orchestration/state/eavail-k-check-20261214/THESES-20261226.md	tracked	MACHINE	state-artifact	eavail-k-check-20261214	20261226	generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/eavail_k_check.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/k_check_v2_events.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/k_check_v2_lowq3.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
