@@ -1,0 +1,58 @@
+c117: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.17 --factor-data 1.17 --window scaled --
+      - @PW@/out/control
+      + @PW@/out/c117
+m167: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.67 --factor-data 1.67 --window scaled --
+      - @PW@/out/control
+      + @PW@/out/m167
+m167_r1: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.67 --factor-data 1.67 --window scaled --
+      - --pairs=-:-
+      + --pairs=-:1
+      - @PW@/out/control
+      + @PW@/out/m167_r1
+m167_r2: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.67 --factor-data 1.67 --window scaled --
+      - --pairs=-:-
+      + --pairs=-:2
+      - @PW@/out/control
+      + @PW@/out/m167_r2
+m167_r3: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.67 --factor-data 1.67 --window scaled --
+      - --pairs=-:-
+      + --pairs=-:3
+      - @PW@/out/control
+      + @PW@/out/m167_r3
+m167_r4: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.67 --factor-data 1.67 --window scaled --
+      - --pairs=-:-
+      + --pairs=-:4
+      - @PW@/out/control
+      + @PW@/out/m167_r4
+same_r1: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.67 --factor-data 1.67 --window stored --
+      - --pairs=-:-
+      + --pairs=-:1
+      - @PW@/out/control
+      + @PW@/out/same_r1
+data167: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/tasks-139.tsv (ctrl_central)
+    program
+      - s5p_numerics.py
+      + entry167.py --factor-mc 1.17 --factor-data 1.67 --window scaled --
+      - @PW@/out/control
+      + @PW@/out/data167
