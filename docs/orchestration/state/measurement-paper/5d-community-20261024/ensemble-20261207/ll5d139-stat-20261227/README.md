@@ -41,6 +41,7 @@ Nothing starts after 45,100 s. That leaves 7,850 s for a last call, five replica
 a change after the trial needs no new trial.
 
 **A part that is cut off keeps what had ended.** The driver writes one line into `rows.jsonl` for every call that ends, after its check. Only the calls that were running are lost, and `rest` makes them.
+**A part that was cut off is completed only by `rest`, with the same seeds, and nobody reads a coverage number before all parts are there** (the director, 27 December).
 `rest` refuses if a call failed in any other way, for example out of memory or with a check that didn't pass. Then the log goes to the director first.
 
 **A part that refuses at its start,** for example because a protected job is in the queue, leaves no folder. `rest` makes its calls too.
