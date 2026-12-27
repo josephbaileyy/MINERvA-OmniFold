@@ -14,6 +14,9 @@ outcome was read (`OUTCOME-20261108-rs1-rounding-mechanism.md`).
 
 The director read both receipts' READMEs and their tables on main.
 
+**Added 2026-12-26 (a pointer; nothing in this record changes):** the 96 single runs of stage 2 were read once more under rules
+of their own, `ensemble/single-runs-result-20261226/README.md`. That folder is closed to some lanes; its README names them.
+
 ## The readings, as the records state them
 
 **Stage 1 (declaration §4): `STAB_PASS`.** N = 96, 10 pairs, against FD-STAB's bars of 0.3 (median) and 1.0
