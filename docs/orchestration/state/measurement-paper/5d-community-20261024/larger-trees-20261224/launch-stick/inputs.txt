@@ -1,0 +1,16 @@
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage.json
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage-a4.json
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/of_inputs_5d.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/bkg_dump.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/bank/cv.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/pvl/prep/ratios/L-5D-PV/nuwro.json
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/fd-stab/stab_control_nominal_s991000.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/fd-stab/stab_control_A7_gibuu_s991000.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-genie_cv-F.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-genie_mec-F.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-gibuu_cv-F.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-nuwro_cv-F.npz
+/pscratch/sd/j/josephrb/fd-prr-20261108/queues/cap.tsv
+/pscratch/sd/j/josephrb/fd-prr-20261108/queues/dry.tsv
+/pscratch/sd/j/josephrb/fd-prr-20261108/queues/iter.tsv
+/pscratch/sd/j/josephrb/fd-prr-20261108/queues/misc.tsv
