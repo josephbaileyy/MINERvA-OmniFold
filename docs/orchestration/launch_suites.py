@@ -134,6 +134,12 @@ EXTRA_PACKAGES = {
     # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
         "The removal of T0's finished code copy (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
+        "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: the event files that the new 2D run needs (the director approved list, price and limit 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs2d-20261226":
+        "The 2D run's input files (login route, one CPU job)",
     # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
         "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
@@ -158,6 +164,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, loop-tests: their products, copied home for the one read
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home":
         "Copy of the unfolding-loop tests' products home, read-only (login route)",
+    # 2026-12-25, loop-tests: the test without W in the first fit, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w":
+        "The unfolding loop without W in its first fit (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
@@ -179,6 +188,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
         "Permanent copies of version 2's files (login route, one xfer job each)",
+    # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
+        "The match of the missed events with their true weights (login route, one CPU job)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",

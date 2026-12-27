@@ -1,0 +1,8 @@
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-20261211T022918Z/s.out	the receipt of the test's launch: it made the folder	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/debug-verdict-20261211.txt	the test's verdict, from its receipts on main	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261211T024754Z/remote-commands.txt	the command that fetched the test's logs and file list; it has run	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261211T024754Z/s.out	the fetched logs and the list of files outside the two checkouts	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261211T051000Z/s.out	the production run's logs: they quote the test's receipt, which let that run start	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/submit-20261211T033146Z/remote-commands.txt	the production run's submission: it read the test's receipt on 11 December; it has run	OK
+docs/orchestration/state/pscratch-listing-20261212/listing-20261212T111213Z/listing.json	a listing of our scratch space on 12 December	OK
+docs/orchestration/state/pscratch-listing-20261212/listing-20261212T111213Z/listing.txt	the same listing as text	OK

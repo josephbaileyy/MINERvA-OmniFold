@@ -1,0 +1,24 @@
+{
+ "program_sha256": "78c424dd895fca93f0f40b8614995e43bae46933c264e66ce1803d59b7e45761",
+ "after_iterations": 5,
+ "B0": {
+  "A7_gibuu": {
+   "rho_R1": 0.020997124739217176,
+   "rho_R2": 0.042078619566464304,
+   "cells_with_a_change_of_1_percent": 16,
+   "below_0.05": {
+    "rho_R1": true,
+    "rho_R2": true
+   }
+  },
+  "q3": {
+   "rho_R1": 0.011389278643479826,
+   "rho_R2": 0.03417619650540118,
+   "cells_with_a_change_of_1_percent": 16,
+   "below_0.05": {
+    "rho_R1": true,
+    "rho_R2": true
+   }
+  }
+ }
+}

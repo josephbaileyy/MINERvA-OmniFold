@@ -290,7 +290,7 @@ if [ -n "$NEED" ]; then
     if [ "$k" = smoke-r ]; then   # its result, not only its clean end (the director, 2026-12-24): the pass rule, on the same receipt
       CR=$HERE/check_reval.py
       cr=$(shasum -a 256 "$CR") || { echo "REFUSED: cannot hash $CR"; exit 8; }
-      [ "${cr%% *}" = 201aff2c3ecce578b3e9274fd64c186189e24fbab2e0932bce56e1234bce869c ] || { echo "REFUSED: $CR is ${cr%% *}, not the pinned one"; exit 8; }
+      [ "${cr%% *}" = 5303cb43db5f5daf38cb9e6558780e3a31b5f2f23089b1e8d9a9686d86f69101 ] || { echo "REFUSED: $CR is ${cr%% *}, not the pinned one"; exit 8; }
       rel=$("$GIT" -C "$top" cat-file blob "$hc:$sprel" | awk -v m="M=$M" '$1 == "smoke-r" && $3 == m {sub(/^RECEIPT=/, "", $4); print $4}')
       "$GIT" -C "$top" cat-file blob "$hc:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: cannot read smoke-r's receipt"; exit 8; }
       /usr/bin/python3 -I -B "$CR" "$SNAPDIR/blob" smoke-r "$M" || { echo "REFUSED: smoke-r did not give the reference's result"; exit 8; }
