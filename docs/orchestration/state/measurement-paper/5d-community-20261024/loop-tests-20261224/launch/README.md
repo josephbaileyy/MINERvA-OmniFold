@@ -1,6 +1,6 @@
 # The loop tests: submit and fetch of their three jobs
 
-**State:** draft, tested on stand-ins, not run (loop-tests, 2026-12-25). It authorizes nothing: each connection needs the director's GO and cov2d's window.
+**State:** the first job has run (`../runs/RUN-first.md`). The package of the two later ones was corrected after that and is tested on stand-ins, not run (loop-tests, 2026-12-26). It authorizes nothing: each connection needs the director's GO and cov2d's window.
 The rules of the tests are in their declaration, sha256 `89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2`. The job script is `nd-unfolding/loop_tests/sbatch_lp.sh`; this folder only brings it to NERSC and brings its logs back.
 
 **What runs:** 86 unfolds of simulated truths, on m5425 CPU nodes, 4.5 node-hours at most.
@@ -8,28 +8,36 @@ The rules of the tests are in their declaration, sha256 `89884156b7b750d6241990b
 | Job | Runs | Limit | Needs |
 |---|---|---|---|
 | `loop_first` | 9, one of each kind that costs a different time | 1:00 | nothing |
-| `loop_trees` | 61 without a network | 1:30 | a first job that ended well |
-| `loop_nets` | 16 with a network, or 10 | 2:00 | the same; the first job's times decide between three and two training seeds |
+| `loop_trees` | 61 without a network, and test D's repair before them | 2:00 | a first job that ended well |
+| `loop_nets` | 16 with a network, or 10 | 1:30 | the same; the first job's times decide between three and two training seeds |
 
 `loop_trees` and `loop_nets` may be in the queue at the same time. Each connection submits one job or fetches one job's logs.
 
 | File | What it is |
 |---|---|
 | `submit_head.sh`, `submit_tail.sh` | the first job's login step, by hand: queue, balance and scratch limits; the clone; six test files with the job's Python; the manifest and two queues; one held job, checked, then released |
-| `submit_rest.in.sh` | the later jobs' login step, by hand: the same limits; the first job's folder, clone and records; the networks' queue; one held job |
+| `submit_rest.in.sh` | the later jobs' login step, by hand: the same limits; the first job's folder, clone and records; the networks' queue; the job script and test D's repair; one held job |
 | `fetch_remote.sh` | the read-only fetch for each of the three jobs: logs, times, checksums, sizes. It opens no product |
 | `run_tests.py` | the missed-event test's, unchanged: shows each failed test with its error |
 | `files.txt`, `inputs.txt`, `fence.txt` | the 58 files of the clone; the six inputs; job names that must not be queued or running |
 | `mk_loop.py` | writes `code.sha256`, `submit_remote.sh`, `submit_rest.sh`, `connect_loop_first.sh` and `connect_loop_rest.sh` |
 
 - **`C` in `submit_head.sh` is the first of #2943's commits of 25 December,** with the code of #2936 and the exception in control 5 (`../README.md`). It reaches main when #2943 is merged. If `C` or the tests change, `submit_tail.sh` needs their numbers; `test_the_constants` compares all six numbers with commit `C`.
+- **The later jobs run a newer job script than the first one.** If a run fails and none is left to start, `C`'s script leaves at once, and Slurm kills the runs still going. review found it on 26 December, before the first submit; it can cost running time, not give a wrong result, so the first job went as signed. The later jobs' login step sends the corrected `sbatch_lp.sh` along as `job-trees.sh` or `job-nets.sh`; all other code stays the clone's at `C`. `mk_loop.py` pins its sha256.
+- **Test D's repair,** by `../NOTE-3-cluster-energies.md`. The first job stopped test D because a cluster's energy was negative or undefined.
+  - **How:** `loop_trees` calls `nd-unfolding/loop_tests/lp_repair.py` before its own runs. The login step sends it along too, as `lp_repair.py`; the job script asks for its sha256.
+  - **What it does:** it repeats the preparation without the bad clusters and prints how many there are. Then it makes the run that the first job left out, adds its line to `log-first/SHA256SUMS`, and renames `prep/NO-D` to `prep/NO-D.first`. The old list stays as `SHA256SUMS.first`.
+  - **If more than 1 in 1,000 detected events has a bad cluster,** or if any step fails, `NO-D` stays, and the job makes the 38 runs of the other tests.
+  - **`loop_nets` may run at the same time:** the mark goes last, so its controls never ask for a run that isn't there yet.
+- **The two later jobs have swapped their limits.** `C`'s `lp_design.py` says 1:30 for `loop_trees` and 2:00 for `loop_nets`. With the repair, `loop_trees` needs about 1.5 hours; `loop_nets` needs about 0.8. The sum stays at 4.5 node-hours with the first job. The login step and the job script each ask `lp_probe.py` for the other job's limit.
+- **The later jobs' launcher refuses** if `/home/agent/director-tools/hub/NERSC-STOP` exists. The first job's doesn't look for it.
 - **The old cluster file** isn't in `inputs.txt`. Only test D needs it. The login step prints its size, or that it is missing, and goes on. The job checks its sha256, and without it only test D stops.
 - **Scratch, upper limits for each job.** The first submit asks for the room of all three, each later one for the last two together. The first job's sizes must confirm the figures.
 
   | Job | Room | Files and folders | What it is |
   |---|---|---|---|
   | `loop_first` | 5 GiB | 300 | copies of the six inputs 3.5, clone 0.8, cluster summaries 0.3, products 0.1 |
-  | `loop_trees` | 1 GiB | 450 | products 0.7, logs |
+  | `loop_trees` | 1 GiB | 450 | cluster summaries 0.3, products 0.1, logs |
   | `loop_nets` | 0.5 GiB | 200 | products 0.1, logs |
 - **Every file read at NERSC** is in `READS.md`, with how it is opened.
 - **For the box run before the first signature:** `BOX.md`.

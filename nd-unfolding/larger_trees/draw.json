@@ -1,0 +1,14 @@
+{
+ "commit": "09a19eea393c5374e70ade6df095ff289eb3356f",
+ "held_back": [
+  "tilt_eavail",
+  "tilt_q3_neg"
+ ],
+ "development": {
+  "D1": "bump_low_q3",
+  "D2": "prod_pz_w",
+  "D3": "tilt_W",
+  "D4": "prod_pt_eavail"
+ },
+ "strengths_sha256": "dac592ebd3e6214c1a8dbf1645a422342149b94940cde2cb21aa0a4029b338ec"
+}
