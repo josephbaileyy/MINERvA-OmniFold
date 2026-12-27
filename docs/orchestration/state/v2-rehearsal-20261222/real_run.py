@@ -19,7 +19,6 @@ attempt is a new closed folder. Each program's own words stay in DIR/out, so the
 condition also stops. Run it with OPENBLAS_CORETYPE=Zen and one thread; v2_run_zen.py checks that for every program.
 """
 import argparse
-import csv
 import hashlib
 import json
 import os
@@ -33,6 +32,7 @@ sys.path[:0] = [str(ND)]
 import v2_closed as C  # noqa: E402
 import v2_period_audit as PA  # noqa: E402
 import v2_profile as M  # noqa: E402
+import v2_s1_assemble as VA  # noqa: E402
 
 FD, RUN = R / M.V2 / "fd", R / M.V2 / "run-inputs"
 GO = "V2-PROJ FIRST NUMBER GO"
@@ -212,17 +212,13 @@ class Run:
         flux.mkdir()
         shutil.copyfile(new.with_suffix(".json"), flux / "s1_assembly.json")
         want = json.loads((flux / "s1_assembly.json").read_bytes())["meta"]["inputs_sha256"]
-        left = {f"S1_Flux_{u}.npz" for u in range(100)}
-        for m in d["classes"]["universe"]["manifests"]:
-            rows = [ln for ln in (i.parent / m["path"]).read_text().splitlines() if not ln.startswith("#")]
-            for row in csv.DictReader(rows, delimiter="\t"):
-                if row["member"] in left:
-                    shutil.copyfile(i.parent / m["root"] / row["product"], flux / row["member"])
-                    if not sha(flux / row["member"]) == row["product_sha256"] == want[row["member"]]:
-                        stop(f"{row['member']} isn't the assembly's")
-                    left.remove(row["member"])
-        if left:
-            stop(f"{len(left)} flux universes aren't in the assembly's manifests")
+        members, _ = VA.load_class("universe", d["classes"]["universe"], i.parent, "139")
+        for name in (f"S1_Flux_{u}" for u in range(100)):
+            if name not in members:
+                stop(f"{name} isn't in the assembly's lists")
+            shutil.copyfile(members[name]["product"], flux / f"{name}.npz")
+            if not sha(flux / f"{name}.npz") == members[name]["product_sha256"] == want[f"{name}.npz"]:
+                stop(f"{name}.npz isn't the assembly's")
 
     def about(self) -> dict:
         """What 5A's inputs file and the audit's have in common."""

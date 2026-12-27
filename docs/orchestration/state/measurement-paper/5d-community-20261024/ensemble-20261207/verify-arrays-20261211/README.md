@@ -1190,7 +1190,7 @@ it from the bound files, their imports, the guard's constants, the class tables'
 names beside itself; nobody edits it. The program refuses, with the name, an import that leads out of the ten folders or
 is found nowhere. So a new import of that kind also fails GitHub's checks. The list is a bound file. After the checkout and before any job, the login stops with the names of the listed paths that the copy
 lacks. In f0 mode it also looks for the gate receipt the GO names, which no list can hold. A file that isn't committed
-yet isn't on the list: `samecode-validation.json` joins it with its commit, and until then f0 refuses in the job.
+yet isn't on the list. `samecode-validation.json`, which f0 mode needs, is on it since 2026-12-27.
 
 **After a change** to a bound file, an import or a class table: `git add` it, run `make_deploy_needs.py`, `git add` the
 list, then run `fill_verify_pins.py`. `tests/test_deploy_needs.py` runs in GitHub's checks and fails on a stale list, a

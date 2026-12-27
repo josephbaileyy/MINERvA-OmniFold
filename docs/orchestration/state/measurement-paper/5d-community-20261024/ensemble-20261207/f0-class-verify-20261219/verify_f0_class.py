@@ -55,9 +55,9 @@ F0_MEMBERS_SHA = "75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c
 #: C-SAMECODE's per-(writer, role) reference (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i), DIR-RULING-F0-ROLE-1220):
 #: writer -> {role -> {file -> sha256}}, each (writer, role)'s PASSING 135 validation code set, generated from the
 #: re-validation (pilot members 5/6/7 and a row-4 expectation member) at the current code and committed with its
-#: receipt. None until then: the tool refuses (no verdict without the reference).
+#: receipt. make_samecode.py writes the map and this pin; with None the tool refuses (no verdict without the reference).
 SAMECODE = HERE / "samecode-validation.json"
-SAMECODE_SHA = None
+SAMECODE_SHA = "7d9dbdd8c9f1fca41abed8838f01a78ddec6c81bd5a34efec0d70d8126f96475"
 SCHEMA = "ensemble-f0-class/1"
 PW_RE = re.compile(r"eav139-f0-submit-[0-9]{8}T[0-9]{6}Z")
 # applied ONLY by fullmatch (run()), so the pattern needs no ^/$; the same names as the three verify scripts'
