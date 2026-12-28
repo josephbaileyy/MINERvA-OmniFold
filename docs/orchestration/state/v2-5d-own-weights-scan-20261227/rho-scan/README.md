@@ -29,3 +29,7 @@ scaling, then without it. The program, families, cutoffs, placements and limits 
 3. `run_steps.sh blocks`, committed; `run_steps.sh blocks-without-scaling`, committed.
 4. limitation-resolver commits its own values at ρ = 0 (`rho0.json` and, for the second set, `rho0-without-scaling.json`) and its own numbers for the placements, before the scan's output is opened.
 5. `run_steps.sh scan`, once; committed, then read. After it `run_placement.sh`, once; committed, then read.
+
+**The scan was started twice.** The first start, on 28 December 2026 at 05:01Z, ended after half a second with an error: MINERvA's published file wasn't in the partial checkout. It read no covariance and computed no value. Its output is in
+`scan-stopped-20261228/`, and it was committed before anyone read it. The programs are unchanged. The director allowed one more start on the same day, after the program's own controls (`--controls-only`) had shown for both sets that every input is there.
+Before the second start, ens-build had seen limitation-resolver's distance at zero correlation for the set with the scaling (`rho0.json`), but none of its results for the scan or the placements.
