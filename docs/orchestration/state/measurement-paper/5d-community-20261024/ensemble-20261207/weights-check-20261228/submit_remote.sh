@@ -57,6 +57,67 @@ echo "scratch: [$room] KiB used, files used, KiB free, files free"
 [ $(( BASH_REMATCH[1] + NEED_KIB )) -le "$MAX_KIB" ] && [ $(( BASH_REMATCH[2] + NEED_INODES )) -le "$MAX_INODES" ] \
   || stop "with this run, scratch would be above $MAX_KIB KiB or $MAX_INODES files"   # what other lanes have reserved is in cov2d's sum, not here
 mkdir "$PW" "$PW/code" "$PW/code/comparison" "$PW/logs" "$PW/run" && cd "$PW/code" || stop "could not make $PW"
+( set -o pipefail; cat > check_factors.py ) <<'END-OF-check_factors.py' || stop "could not write check_factors.py"
+#!/usr/bin/env python3
+"""factors.h5 against the packing job's own parts of it, bit for bit.
+
+    python3 check_factors.py FACTORS.h5 PARTS_FOLDER UNFOLDINGS PARTS
+
+The packing job made each unfolding's factors, compared them with a second calculation from the source, and left them in factor-parts/<file>.npz (`names`, and
+`phi` on every fine cell). It wrote factors.h5 from these parts afterwards, and nothing has read it since. For every unfolding: its row of factors.h5, put back on
+the fine grid, is its row of the parts. `cells` are the fine cells in which any unfolding has a factor. It prints counts and names, never a factor. Its end is 0,
+or 2 at the first fault."""
+import sys
+from pathlib import Path
+
+import h5py
+import numpy as np
+
+
+def stop(why):
+    print("STOP", why)
+    raise SystemExit(2)
+
+
+def main(argv):
+    if len(argv) != 4:
+        stop("usage")
+    want, files = int(argv[2]), int(argv[3])
+    with h5py.File(argv[0]) as f:
+        names, cells, phi, size = f["names"].asstr()[:].tolist(), f["cells"][:], f["phi"][:], int(f.attrs["fine_cells"])
+    if len(names) != want or len(set(names)) != want or phi.shape != (want, cells.size) or phi.dtype != np.float64:
+        stop(f"factors.h5 holds {len(set(names))} unfoldings and factors {phi.dtype} {phi.shape}, not {want} on {cells.size} cells")
+    if cells.dtype.kind not in "iu" or cells.size == 0 or np.any(np.diff(cells.astype(np.int64)) <= 0) or cells[0] < 0 or cells[-1] >= size:
+        stop("the cells aren't a rising list of fine cells")
+    row, seen, used = {n: i for i, n in enumerate(names)}, set(), np.zeros(size, bool)
+    parts = sorted(Path(argv[1]).iterdir())
+    if len(parts) != files:
+        stop(f"{len(parts)} parts, not {files}")
+    for p in parts:
+        with np.load(p, allow_pickle=False) as z:
+            inside, part = z["names"].tolist(), z["phi"]
+        if part.shape != (len(inside), size) or part.dtype != np.float64:
+            stop(f"{p.name}: factors {part.dtype} {part.shape}, not on the {size} fine cells")
+        for n, x in zip(inside, part):
+            if n not in row or n in seen:
+                stop(f"{p.name}: {n} is not in factors.h5, or in two parts")
+            seen.add(n)
+            full = np.zeros(size)
+            full[cells] = phi[row[n]]
+            if full.tobytes() != x.tobytes():
+                stop(f"{n}: {int(np.sum(full.view(np.uint64) != x.view(np.uint64)))} fine cells differ from {p.name}")
+            used |= x != 0
+    if len(seen) != want:
+        stop(f"the parts hold {len(seen)} unfoldings, not {want}")
+    if not np.array_equal(np.flatnonzero(used), cells):
+        stop("the cells aren't those with a factor")
+    print(f"SAME {want} unfoldings in {files} parts, {cells.size} of {size} fine cells")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+END-OF-check_factors.py
 ( set -o pipefail; cat > compare.py ) <<'END-OF-compare.py' || stop "could not write compare.py"
 #!/usr/bin/env python3
 """Compares a result of newbins.py with ours in the same bins, to check your setup.
@@ -14511,7 +14572,8 @@ END-OF-constants.json
 # The packed per-event weights of version 2, checked as a user would use them: one CPU node, sent by submit_remote.sh.
 #   job.sh <run folder> <sha256 of code/SHA256SUMS> <sha256 of the packing job's SHA256SUMS>
 # It reads the packed files in the project space and writes only into its run folder on scratch. In this order: newbins.py once with 8 processes on files that
-# this node hasn't read yet, for the time and the memory that the README names; every packed file against its sum; newbins.py for the other nine binnings;
+# this node hasn't read yet, for the time and the memory that the README names; every packed file against its sum; check_factors.py, factors.h5 against the packing
+# job's parts; newbins.py for the other nine binnings;
 # compare.py on all ten; an outside user's own program on all ten. The logs hold no value of the measurement. It leaves run/DONE or run/STOP; without either
 # it was cut short. A difference that compare.py finds doesn't stop the job: DONE names it, and the results go home for the strict comparison.
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -14519,7 +14581,7 @@ STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
 SHM=/dev/shm
 WANT="python 3.11.14 numpy 1.26.4 h5py 3.13.0"
 FEW=8; MANY=47; OWN=64                              # processes: a user's machine; one for each file; the outside user's program
-UNFOLDINGS=2204; EVENTS=32849103
+UNFOLDINGS=2204; EVENTS=32849103; FILES=47
 BINNINGS="eavail pt_pz pt pz total q3 W eavail_q3 eavail_W sixteen"
 PW=$1; SUMS=$2; STORE_SUMS=$3
 umask 077
@@ -14560,6 +14622,9 @@ newbins eavail "$FEW" || end STOP "newbins.py eavail"
 t0=$SECONDS
 tr '\n' '\0' < "$R/store.sha256" | (cd "$STORE" && xargs -0 -P 24 -n 1 bash -c 'sha256sum -c --quiet --strict <<< "$1"' _) > "$R/sums.log" 2>&1 || end STOP "a packed file is not at its sum"
 say "sums: all $(wc -l < "$R/store.sha256") files right, $((SECONDS - t0)) s"
+t0=$SECONDS
+"$PY" -s -B "$C/check_factors.py" "$STORE/factors.h5" "$STORE/factor-parts" "$UNFOLDINGS" "$FILES" > "$R/factors.log" 2>&1 || end STOP "check_factors.py"
+say "factors: $(tail -n 1 "$R/factors.log"), $((SECONDS - t0)) s"
 for b in $BINNINGS; do [ "$b" = eavail ] || newbins "$b" "$MANY" || end STOP "newbins.py $b"; done
 different=
 for b in $BINNINGS; do
@@ -15234,6 +15299,7 @@ if __name__ == "__main__":
     sys.exit(main())
 END-OF-ownbins.py
 ( set -o pipefail; cat > SHA256SUMS ) <<'END-OF-SHA256SUMS' || stop "could not write SHA256SUMS"
+d186948fad2512ab0f16658ec517aa8c4dc3e2a1ec898d10688ed8548858f94d  check_factors.py
 310a7e4536d40235ce7a2098f429511e8f0811f8b23a6bac64457f4d9754278b  compare.py
 7399d075265fb12d586604061016a831db6999b92244a072b237091821e15d80  comparison/W.json
 c9450552fdc3c6c651cd4af887841e94e8918aa21ff7414ece78b53a444d1344  comparison/W.npz
@@ -15255,7 +15321,7 @@ f3be2f1716850c8b693402439b916f788504c411a77492dd11f059f5998478ee  comparison/pz.
 da8122e8912759a0683f94a6930b4568b36f59f67f4a137b5874c457f8b730b6  comparison/total.json
 155f8382c90ff9be6d4fe58dc6e97640a350f315d92d959c4cf952576620a657  comparison/total.npz
 3fcde11480f70e4d6e4e322cb00ebbced76f49e70b78ff6bba3f1133f38ea714  constants.json
-317fbb4ebd8c96425d9aa3a5d69274356c08e0fc107aa92b33b9f7428b0996b5  job.sh
+750f8cc85671587e7798246a47c5c964ead3cc51c9b1b2094e239f74c1a7c427  job.sh
 20cd88c1c7ac7d0e6a78637ba0d11a0472b3045c03a2bb269713526d08873f9c  newbins.py
 af54d73628f3d8eb57ce39a449cc65dcec7458dd030809ecb7aa9ae80729ea5f  ownbins.py
 782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl

@@ -21,7 +21,7 @@ C = "a195ff125d34afd14b8ee0091c5dfc4c9d9bd537"
 MODEL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261227/connect_wpack.sh"
 MODEL_SHA = "985083731efefc72034269b88e555e027d08613100d296cba5b0d55a7abc8b14"
 BINNINGS = ["W", "eavail", "eavail_W", "eavail_q3", "pt", "pt_pz", "pz", "q3", "sixteen", "total"]
-TEXT = ["compare.py", "job.sh", "newbins.py", "ownbins.py"] + [f"comparison/{b}.json" for b in BINNINGS if b != "sixteen"]
+TEXT = ["check_factors.py", "compare.py", "job.sh", "newbins.py", "ownbins.py"] + [f"comparison/{b}.json" for b in BINNINGS if b != "sixteen"]
 DATA = ["constants.json"] + [f"comparison/{b}.npz" for b in BINNINGS]
 PACKED = "constants.json"
 WHEEL_SHA = "782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a"
