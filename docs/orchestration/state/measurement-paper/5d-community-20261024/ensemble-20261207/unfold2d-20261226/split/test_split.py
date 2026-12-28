@@ -32,7 +32,7 @@ class Split(T.Launch):
     def setUpClass(cls):
         cls.addClassCleanup(setattr, T.MB, "scripts", T.MB.scripts)
         cls.addClassCleanup(setattr, T.MB, "PIN", T.MB.PIN)
-        made = MS.scripts()
+        made, cls.whole = MS.scripts(), MS.files(T.REPO)                          # before the generator is replaced below
         T.MB.scripts, T.MB.PIN = lambda step: made, MS.PIN                       # the made-up repository gets this job's files at this job's commit
         super().setUpClass()
         cls.made = made
@@ -145,7 +145,7 @@ class Split(T.Launch):
         self.assertEqual(plain(like[2]), plain(like[200]))
 
     def test_the_files_here_are_the_generators(self):
-        for name, body in MS.files(T.REPO).items() if not ZERO else [(k, v.encode()) for k, v in self.made.items()]:
+        for name, body in self.whole.items():
             self.assertEqual((PKG / name).read_bytes(), body, name)
         self.assertEqual((PKG / "connect_fv2d_split.sh").exists(), not ZERO)
         if not ZERO:
