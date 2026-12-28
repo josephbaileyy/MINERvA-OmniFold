@@ -18,6 +18,7 @@ def test_by_hand():
     ft, fr, pr, pt, w = (np.array(x) for x in zip(*e))
     f, v = b.measure(ft, fr, pr.astype(bool), pt.astype(bool), w, np.arange(2), 2)
     assert v["stability"].tolist() == [3 / 4, 2 / 8] and v["purity"].tolist() == [1.0, 2 / 6]
+    assert f["filling"]["signal"] == 9 and f["filling"]["below_10"] == {"bins": 2, "share_of_signal": 1.0}    # reconstructed bins, truth or not
     assert f["stability"]["overall"] == 5 / 12 and f["purity"]["overall"] == 5 / 9
 
 
@@ -27,6 +28,13 @@ def test_spread():
     assert b.spread(v, w, np.array([True, True, False])) == {"bins": 2, "share_of_signal": 0.2, "q16": 0.1, "q50": 0.1, "q84": 0.9}
     f, _ = b.figures(np.array([5.0, 9.0]), np.array([10.0, 9.0]), np.array([10.0, 9.0]))   # 10 events and 9: the rule keeps only the first
     assert f["at_least_10"]["bins"] == 1 and f["at_least_10"]["q50"] == 0.5 and f["every_bin_with_signal"]["bins"] == 2 and f["overall"] == 14 / 19
+
+
+def test_filling():
+    f = b.filling(np.array([0.0, 9.9, 10.0, 19.9, 20.0, 40.2]))
+    assert f["filled_bins"] == 5 and np.isclose(f["mean_per_filled_bin"], 20) and f["median_per_filled_bin"] == 19.9
+    assert f["below_10"]["bins"] == 1 and np.isclose(f["below_10"]["share_of_signal"], 0.099)
+    assert f["below_20"]["bins"] == 3 and np.isclose(f["below_20"]["share_of_signal"], 0.398)
 
 
 def test_grids():

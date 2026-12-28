@@ -10,6 +10,8 @@ The definitions and weights of h2_definition.py (signal only, w_reco):
 The median and the 16% and 84% points are over bins, each bin weighted by its own denominator: the smallest value at which the weight of the bins up to it
 reaches that share. Support rule for them: a bin counts if its denominator has at least MIN_EVENTS effective simulated events, (sum w)^2 / sum w^2. The share
 of the signal in the bins left out is written down. The same numbers without the rule, and with 100 events, stand beside them.
+"filling": the signal expected in each reconstructed bin at the data's exposure (w_reco is scaled to it; no background, no data). Filled bins hold at least one
+simulated event; how many of them, and which share of the signal, expect fewer than 10 and fewer than 20 events.
 Each grid is given twice: over the whole range, and over the fine bins that belong to the sixteen regions ("in_regions"), so that all grids see the same bins.
 
 CONTROL, or nothing is written: the regions' purity and stability equal the committed ones at 139.57 MeV (sec2_counts_139.json), relative 1e-9.
@@ -33,6 +35,7 @@ REGIONS = counts.REPO / "docs/orchestration/state/v2-20261130/sec2-139-20261223/
 REGIONS_SHA = "47adc862e787425e9866d29561cb94f254179f59826302a5f9223f11fdfd5157"
 MIN_EVENTS = 10
 QUANTILES = (0.16, 0.5, 0.84)
+FEW = (10, 20)
 
 
 def grids(readout: dict) -> dict:
@@ -63,6 +66,12 @@ def figures(same, total, square) -> dict:
             "every_bin_with_signal": spread(value, total, ok)}, value
 
 
+def filling(total) -> dict:
+    ok = total > 0
+    return {"filled_bins": int(ok.sum()), "signal": float(total.sum()), "mean_per_filled_bin": float(total[ok].mean()), "median_per_filled_bin": float(np.median(total[ok])),
+            **{f"below_{m}": {"bins": int((ok & (total < m)).sum()), "share_of_signal": float(total[total < m].sum() / total.sum())} for m in FEW}}
+
+
 def measure(ft, fr, pr, pt, w, cmap, n: int):
     ct, cr = (np.where(f >= 0, cmap[np.maximum(f, 0)], -1) for f in (ft, fr))
     origin, reco = pr & pt & (ct >= 0), pr & (cr >= 0)
@@ -71,6 +80,8 @@ def measure(ft, fr, pr, pt, w, cmap, n: int):
     for name, c, sel in (("stability", ct, origin), ("purity", cr, reco)):
         total, square = (np.bincount(c[sel], weights=x[sel], minlength=n) for x in (w, w * w))
         out[name], values[name] = figures(same, total, square)
+        if name == "purity":
+            out["filling"] = filling(total)
     return out, values
 
 
