@@ -7,7 +7,7 @@ Authority: ``docs/orchestration/AUTHORIZATION-20260925-negweight-refined-success
 s5c F2 configuration (``s5c_unfold.unfold(..., "deterministic", ...)``). The background treatment is
 the driver's: ``unfold_nd_omnifold_unbinned.py`` builds the signed sample {observed events at +w} U
 {background template at -w}, restricted to the analysis window on every axis, refines it with
-``unfold_2d_omnifold_unbinned.refine_stay_positive`` (called here, not re-implemented) using an
+``one_program.without_root.refine_stay_positive`` using an
 LGBMClassifier with ``random_state = estimator_seed + 3``, and feeds the refined non-negative sample
 to step 1. The only difference from the driver is that the refinement classifier also carries the
 F2 configuration's parameters, which the driver does not pass (they are recorded as evidence).
@@ -47,12 +47,12 @@ from pathlib import Path
 import numpy as np
 
 _ND = Path(__file__).resolve().parent
-_2D = _ND.parent / "2d-unfolding"
 for _p in (str(_ND),):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import s5c_pseudo  # noqa: E402
 import s5c_unfold  # noqa: E402
+from one_program import without_root  # noqa: E402
 from writer_temp import temp_name  # noqa: E402
 
 TRUTHS = ("nominal", "eavail_shape", "q3_given_eavail_w")
@@ -239,28 +239,25 @@ def refine_params(estimator_seed: int, threads: int) -> dict:
 
 
 @contextmanager
-def recorded_classifier(u2d, record: list):
+def recorded_classifier(refinement, record: list):
     """Record the parameters of every classifier refine_stay_positive builds."""
-    original = u2d._make_bkg_classifier
+    original = refinement._make_bkg_classifier
 
     def factory(estimator, params, device):
         clf = original(estimator, params, device)
         record.append(clf.get_params())
         return clf
 
-    u2d._make_bkg_classifier = factory
+    refinement._make_bkg_classifier = factory
     try:
         yield
     finally:
-        u2d._make_bkg_classifier = original
+        refinement._make_bkg_classifier = original
 
 
 def load_u2d():
-    if str(_2D) not in sys.path:
-        sys.path.insert(0, str(_2D))
-    import unfold_2d_omnifold_unbinned as u2d  # imports ROOT, as the driver does
-
-    return u2d
+    """Return the shared refinement module for callers using the original loader."""
+    return without_root
 
 
 def refine(feat: np.ndarray, signed_w: np.ndarray, estimator_seed: int, threads: int, refine_fn=None) -> tuple[np.ndarray, dict]:
@@ -269,10 +266,10 @@ def refine(feat: np.ndarray, signed_w: np.ndarray, estimator_seed: int, threads:
     record: list = []
     t0 = time.time()
     if refine_fn is None:
-        u2d = load_u2d()
-        with recorded_classifier(u2d, record):
-            w_ref, g, frac = u2d.refine_stay_positive(feat, signed_w, estimator="lgbm", device="cpu",
-                                                      params=params, verbose=False)
+        refinement = load_u2d()
+        with recorded_classifier(refinement, record):
+            w_ref, g, frac = refinement.refine_stay_positive(
+                feat, signed_w, estimator="lgbm", device="cpu", params=params, verbose=False)
     else:  # unit tests: an injected refinement with the same signature
         w_ref, g, frac = refine_fn(feat, signed_w, params)
         record.append(dict(DRIVER_CLASSIFIER_DEFAULTS, **params))
@@ -344,7 +341,7 @@ def sha256_path(path: Path) -> str:
 
 def code_digests() -> dict:
     files = [Path(__file__).resolve(), _ND / "s5c_pseudo.py", _ND / "s5c_unfold.py", _ND / "omnifold_nn_core.py",
-             _ND / "xsec_nd.py", _2D / "unfold_2d_omnifold_unbinned.py"]
+             _ND / "xsec_nd.py", Path(without_root.__file__).resolve()]
     return {f.name: sha256_path(f) for f in files}
 
 

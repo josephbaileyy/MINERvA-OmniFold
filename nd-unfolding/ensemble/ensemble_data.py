@@ -534,13 +534,15 @@ def read_pins_by(writer, args, protected, pin):
 def code_pins(meta, repo, writer):
     digests = meta["code_sha256"]
     required = {f"{writer}.py", "s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py",
-                "omnifold_nn_core.py", "xsec_nd.py", "unfold_2d_omnifold_unbinned.py"}
-    if not required <= digests.keys():
+                "omnifold_nn_core.py", "xsec_nd.py"}
+    # the refinement: in one_program/without_root.py, and in records written before it moved there, in the 2D driver
+    refinement = {"without_root.py": "nd-unfolding/one_program", "unfold_2d_omnifold_unbinned.py": "2d-unfolding"}
+    if not required <= digests.keys() or not refinement.keys() & digests.keys():
         raise Stop("C-PINS: reference does not identify all required producer modules")
     pins = {}
     for name, digest in digests.items():
         if re.fullmatch(r"[a-zA-Z0-9_]+\.py", name):
-            directory = "2d-unfolding" if name == "unfold_2d_omnifold_unbinned.py" else "nd-unfolding"
+            directory = refinement.get(name, "nd-unfolding")
             pins[repo / directory / name] = digest
     inspect = repo / "nd-unfolding/s5p_stage1_inspect.py"
     pins[inspect] = evw.ess.CODE_SHA["nd-unfolding/s5p_stage1_inspect.py"]
