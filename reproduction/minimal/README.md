@@ -21,7 +21,7 @@ python3 reproduction/minimal/small_case/run_case.py --root /some/new/folder --ou
 The second command needs numpy, scipy, scikit-learn and LightGBM, but no ROOT. It takes one to three minutes with one thread. Its last
 line is PASS or FAIL. It also fails if a program opens a file that isn't on the list.
 
-The small case has one run of each kind that version 2's five-variable result needs:
+The small case has one run of each kind that version 2 and the unbinned two-variable result need:
 
 | Case | Kind of run |
 |---|---|
@@ -31,6 +31,7 @@ The small case has one run of each kind that version 2's five-variable result ne
 | `shifted`, `response` | a detector variation; a member of the response term |
 | `period` | one run period |
 | `start` | another starting shape, for the model term |
+| `muon_...` | the same kinds of runs in two variables, p_T and p_∥, through `few_vars/fv_member.py` |
 | `covariance`, `covariance_own` | the covariance from made-up results; the same with the missed events' own weights in the 167 weight variations |
 
 `seed_replica` gives the same numbers as `replica`: these trees draw nothing at random, so their seed changes nothing. The case shows only
@@ -97,7 +98,7 @@ The set holds programs and settings, no result files. Some programs carry a few 
 - **The rest of the event loop.** The four files here are this project's changes to MINERvA's public tutorial
   (<https://github.com/MinervaExpt/MINERvA-101-Cross-Section>). They can't be built alone: ten header files (such as `util/Variable.h`
   and `systematics/Systematics.h`) and the folders `playlists` and `util` come from there, and MAT, MAT-MINERvA and the other packages from
-  the main README's section "Setup". Which version of the tutorial was used isn't recorded. Its version of 29 May 2026 (`5fdc3f86`) has all
+  the section "Setup" of `docs/REPOSITORY_MAP.md`. Which version of the tutorial was used isn't recorded. Its version of 29 May 2026 (`5fdc3f86`) has all
   ten, and none of them uses `util/Binning.h`.
 - **The real inputs.** They are the experiment's files and stay with it. Several programs accept only these files, by checksum. That
   is on purpose and wasn't changed.
@@ -112,10 +113,10 @@ The set holds programs and settings, no result files. Some programs carry a few 
 
 ## The two-variable result
 
-The same programs make it: the input table then has two columns instead of five. In the small case the central result, a bootstrap
-replica and a detector variation run without any change.
+`nd-unfolding/few_vars/fv_member.py` starts the same programs. It takes the five-variable table and keeps only p_T and p_∥, right before data and
+background are put together, so all weights and all events stay. For the shifted tables and the run periods, which were made again with
+two variables, it gets the number of events instead (`--rows`). The cases `muon_...` run every kind.
 
-One step doesn't yet: `s5p_universe.py`, the weight variations. It insists on 2,801 events without a true q3 or W, the number in the
-five-variable table, and stops for a table without these variables. The small case checks that it stops. `ensemble_data.py`,
-which stores the weight of every event, asks for five variables too. Both need a small change before the two-variable result
-has all its uncertainties. No program of version 2 is changed before its release.
+The cases `two_...` use the older programs directly, on a table that holds only these two variables. The central result, a replica and a
+detector variation give the same numbers as `muon_...`, bit for bit. `two_varied` must be refused: `s5p_universe.py` insists on 2,801 events
+without a true q3 or W, the number in the five-variable table. That program is version 2's and stays as it is.
