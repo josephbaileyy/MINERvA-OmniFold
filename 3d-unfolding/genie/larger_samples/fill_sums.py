@@ -111,7 +111,8 @@ def slice_name(generator, lo, hi):
 def cmd_fill(a):
     name = slice_name(a.generator, *a.slice)
     ROOT, g5 = R.gfr.import_root(), analysis()
-    pools = [np.load(a.pools / f"pool_b{b}.npy", allow_pickle=False) for b in range(len(R.kin.ENU_BINS_GEV) - 1)]
+    # 1.6 GB in all: one copy in the node's memory for all processes
+    pools = [np.load(a.pools / f"pool_b{b}.npy", mmap_mode="r", allow_pickle=False) for b in range(len(R.kin.ENU_BINS_GEV) - 1)]
     part, types, weights, population = read(ROOT, g5, a.generator, str(a.flat))
     if part.n != a.asked:
         stop(f"{part.n} events, not {a.asked}")
