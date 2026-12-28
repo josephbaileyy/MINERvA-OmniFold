@@ -9,7 +9,11 @@ Writes into OUT_DIR (which must not exist):
   background.npz         background events with their weights
   bank/cv.npz            the same events in the form of the weight bank, with the true values that are undefined as NaN
   bank/2p2h_0_*.npy      one varied set of event weights
+  bank/Flux_0_*.npy, flux.npz   one variation of the neutrino flux: event weights, and its own integrated flux
   shifted.npz, shifted_background.npz   the same case with every muon momentum scaled by 1.01, as a detector variation
+  response.npz, response_background.npz   the same case with every simulated measured E_avail scaled by 0.98 (the response term)
+  period.npz, period_background.npz   a part of the events with the same part of the exposure, as one run period
+  start.json             another starting shape for the unfolding: one factor per bin
   two*.npz, two_bank/    all of this again with two variables only, pT and p_parallel (the unbinned 2D result)
   SHA256SUMS
 
@@ -92,7 +96,7 @@ def events(rng, shift):
         "pass_reco": accepted, "pass_truth": np.ones(N_SIM, bool), "w_truth": w_truth, "w_reco": w_reco,
         "measured_weights": np.ones(len(measured)), "denom_nd": histogram(gen, w_truth, edges),
         "flux": np.full(len(edges[0]) - 1, 6.0e-4), "data_pot": np.array(1.0e21), "n_nucleons": np.array(3.0e30),
-        "nedges": np.array(len(edges)), **{f"edges_{i}": e for i, e in enumerate(edges)},
+        "nedges": np.array(len(edges)), "axes": np.array(list(EDGES)[2:]), **{f"edges_{i}": e for i, e in enumerate(edges)},
     }
     back = {"bkg_reco": background.astype(np.float32), "bkg_w": w_background, "bkg_nd": histogram(background, w_background, edges)}
     return central, back, in_bank
@@ -104,8 +108,39 @@ def first_two(central, back):
     keep = {k: v for k, v in central.items() if not k.startswith("edges_")}
     for key in ("MCgen", "MCreco", "measured"):
         keep[key] = central[key][:, :2]
-    keep.update(denom_nd=histogram(keep["MCgen"], central["w_truth"], edges), nedges=np.array(2), edges_0=edges[0], edges_1=edges[1])
+    keep.update(denom_nd=histogram(keep["MCgen"], central["w_truth"], edges), nedges=np.array(2), axes=np.array([], dtype="<U1"), edges_0=edges[0], edges_1=edges[1])
     return keep, {"bkg_reco": back["bkg_reco"][:, :2], "bkg_w": back["bkg_w"], "bkg_nd": histogram(back["bkg_reco"][:, :2], back["bkg_w"], edges)}
+
+
+def response(central, back):
+    """The simulated events with another measured E_avail; the measured events and the truth stay."""
+    edges = [central[f"edges_{i}"] for i in range(5)]
+    reco, background = central["MCreco"].copy(), back["bkg_reco"].copy()
+    reco[:, 2] *= np.float32(0.98)
+    background[:, 2] *= np.float32(0.98)
+    return {**central, "MCreco": reco}, {**back, "bkg_reco": background, "bkg_nd": histogram(background, back["bkg_w"], edges)}
+
+
+def period(central, back, part=0.4):
+    """The first 40 % of the simulated, measured and background events, with 40 % of the exposure."""
+    edges = [central[f"edges_{i}"] for i in range(5)]
+    simulated, measured, background = (int(part * len(x)) for x in (central["MCgen"], central["measured"], back["bkg_w"]))
+    keep = dict(central)
+    for key in ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco"):
+        keep[key] = central[key][:simulated]
+    for key in ("measured", "measured_weights"):
+        keep[key] = central[key][:measured]
+    keep.update(denom_nd=histogram(keep["MCgen"], keep["w_truth"], edges), data_pot=central["data_pot"] * part)
+    x, w = back["bkg_reco"][:background], back["bkg_w"][:background]
+    return keep, {"bkg_reco": x, "bkg_w": w, "bkg_nd": histogram(x, w, edges)}
+
+
+def starting_shape():
+    """One factor per bin of the five variables; it changes with E_avail and W."""
+    middle = [(np.array(e[:-1]) + np.array(e[1:])) / 2 for e in EDGES.values()]
+    e, w = middle[2][:, None, None], middle[4][None, None, :]
+    factor = np.broadcast_to(1.0 + 0.15 * np.tanh(e - 0.5) - 0.10 * np.tanh(w - 1.8), [len(m) for m in middle])
+    return {"schema": "pvl-ratio/1", "axes": list(EDGES), "r": factor.ravel().tolist()}
 
 
 def save_pair(out, name, background_name, central, back):
@@ -131,6 +166,13 @@ def main(out: Path) -> int:
         np.save(out / f"bank/2p2h_0_{key}.npy", value.astype(np.float32))
         if key != "tdw":
             np.save(out / f"two_bank/2p2h_0_{key}.npy", value.astype(np.float32))
+    factor = 1.0 + 0.08 * np.tanh(central["MCgen"][:, 1] / 10.0)          # a flux variation: more events at high p_parallel, and more flux
+    for key, value in {"wt": central["w_truth"] * factor, "wr": central["w_reco"] * factor, "tdw": central["w_truth"] * factor, "bkgw": back["bkg_w"] * 1.03}.items():
+        np.save(out / f"bank/Flux_0_{key}.npy", value.astype(np.float32))
+    save(out / "flux.npz", hFluxCV=central["flux"], hFluxUniv=(central["flux"] * np.linspace(1.02, 1.05, len(central["flux"])))[:, None])
+    (out / "start.json").write_text(json.dumps(starting_shape()))
+    save_pair(out, "response.npz", "response_background.npz", *response(central, back))
+    save_pair(out, "period.npz", "period_background.npz", *period(central, back))
     two_edges = [two["edges_0"], two["edges_1"]]          # the other form the program accepts: the filled denominator itself
     np.save(out / "two_bank/2p2h_0_denom_nd.npy", histogram(two["MCgen"], varied["tdw"], two_edges))
     central, back, _ = events(np.random.default_rng(SEED), 1.01)

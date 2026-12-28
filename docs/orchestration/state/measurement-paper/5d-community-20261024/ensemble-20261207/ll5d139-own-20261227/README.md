@@ -1,6 +1,6 @@
 # LL5D-139's variations with the missed events' own weights
 
-**State:** the package is written and tested on made-up files. Nothing has run. This folder authorizes nothing: each step needs the director's signature and its own window of cov2d.
+**State:** the trial ran on 27 December 2026 (job 64032922) and is good: all eight runs passed, and the four controls equal the main run's. The large step hasn't run. This folder authorizes nothing: each step needs the director's signature and its own window of cov2d.
 
 **Why:** in the coverage test at 139.57 MeV, as in the measurement, an event that the reconstruction missed carried its central weight in every weight-only variation. Here it carries its own, by
 ens-build's map from the missed events to the list of all true events (`../missed-weights-20261226/match`). The director decided on 26 December 2026, before any reading of the
@@ -34,11 +34,12 @@ change the main run's code. `drive_own139.py` keeps its way of working: eight ru
 | Step | What | Nodes, time limit | Node-hours at most | Starts only after |
 |---|---|---|---|---|
 | `trial` | hashes the inputs once, then 8 runs: 4 `own`, 2 `same`, 2 `detector` | 1 CPU, 0:45 | 0.75 | review, cov2d's fence and the signature |
-| `all` | the other 342 runs | 4 CPU, 3:30 | 14 | a good trial with a mean of 1,100 s per run at most |
+| `all` | the other 342 runs | 4 CPU, 4:30 | 18 | a good trial with a mean of 1,100 s per run at most |
 | `again` | runs that passed every check and then crashed as Python ended (KNOWN_ISSUES 132) | 1 CPU, 0:45 | 0.75 | all four parts have a record. Once |
 
-The limit is 15 node-hours on m5425 in all. The login script adds up what the earlier steps used, from `sacct`, and refuses a step that could pass it. I expect 11 to 13:
+The limit is 18.5 node-hours on m5425 in all (the director, 27 December, after the trial; before it, 15). The login script adds up what the earlier steps used, from `sacct`, and refuses a step that could pass it. I expect 13 to 15:
 a run took 1,071 s on average on the main run's nodes, with four side by side, and ens-build's runs took 689 to 938 s on CPU nodes with eight side by side.
+The trial on 27 December took 1,057 s on average. Its slowest run took 1,408 s, so a part of `all` has 4 h 30 min instead of 3 h 30, and starts nothing after 14,500 s.
 Above 1,100 s in the trial, `all` is refused, and the director is asked.
 
 **Room on scratch, as the login asks for it and as cov2d reserves it:** `trial` 5 GiB and 3,500 files, `all` 2 GiB and 6,000 files, `again` 1 GiB and 500 files. That is 8 GiB and 10,000 files in all.

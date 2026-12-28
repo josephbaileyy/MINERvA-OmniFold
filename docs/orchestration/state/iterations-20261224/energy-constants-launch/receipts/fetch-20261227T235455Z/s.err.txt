@@ -1,0 +1,17 @@
+host=login13 start=2026-12-27T23:54:58Z W=/pscratch/sd/j/josephrb/energy-constants-r1
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64027530|energy_constants|m5425|regular_1|COMPLETED|0:0|2026-12-27T11:51:00|2026-12-27T11:51:28|28|nid006996|
+64027530.batch|batch|m5425||COMPLETED|0:0|2026-12-27T11:51:00|2026-12-27T11:51:28|28|nid006996|0
+64027530.extern|extern|m5425||COMPLETED|0:0|2026-12-27T11:51:00|2026-12-27T11:51:30|30|nid006996|
+== FILE SHA256SUMS sha256=2fae9123a5a6e3dc88b2a76f5a27ce32c7c4b4130cbe86d03627dd2bf3eace34 bytes=573
+== FILE config.json sha256=4566d8e6f887d048cb27ba983e891fd3feb39c60987dee72e6497307e140f711 bytes=338
+== FILE logs/python.txt sha256=27ea4d1f8be7d3067eaeb1948e84998ba63f434ce0f476987c978926bb95244c bytes=48
+== FILE logs/rc sha256=9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa bytes=2
+== FILE logs/run.log sha256=2f88bfddc56cc05e46d2d0e62f5e7f8cadaab033cf43e04b56983308b032a4fc bytes=204
+== FILE logs/time.txt sha256=d7e06de5be8a472d6d2b3656a5889af8b815abffe489da4d6497b666a75d7cfd bytes=1060
+== FILE out/q0-table.json sha256=a3f427a58296de5d51ebf867dd35f75c1d388cbf78ad344f2e82799b61a19e68 bytes=148
+== FILE out/result.json sha256=804a7950d334a904bd700c0dff7b5ed1e115c32fa6354891d8a20aef4373b6cd bytes=25422
+== FILE slurm-64027530.out sha256=71622e537030ebb0a7928861c76eaf72a539eed04658e0e80342047e0ff3e32a bytes=152
+== FILE slurm-64027530.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+SENT 10 of 10 files
+end=2026-12-27T23:54:58Z rc=0
