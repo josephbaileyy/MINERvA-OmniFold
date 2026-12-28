@@ -1,6 +1,6 @@
 """The four regional shares with version 2's uncertainties with the missed events' own weights: nd-unfolding/v2_regional_shares.py, unchanged, on the new projection.
 
-    run_shares.py FOLDER OUT      FOLDER holds projection.npz (not committed; its sha256 is in ../projection/projection/controls.json) and projection.json
+    run_shares.py FOLDER OUT      FOLDER holds projection.npz (its sha256 is in ../projection/projection/controls.json) and projection.json
 
 Only the two input checksums are replaced. MEASURES: the shares, their uncertainties and z. CANNOT AUTHORIZE: a statement on their coverage."""
 import hashlib

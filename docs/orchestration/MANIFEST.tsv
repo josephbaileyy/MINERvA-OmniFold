@@ -395,6 +395,7 @@ docs/orchestration/DECISION-20261224-joseph-sec2-scale-factor.md	tracked	LIVE	do
 docs/orchestration/DECISION-20261224-same-rules-for-all-models.md	tracked	LIVE	document		20261224	open		route-only	no
 docs/orchestration/DECISION-20261225-joseph-sec2-closure-truths.md	tracked	LIVE	document		20261225	open		route-only	no
 docs/orchestration/DECISION-20261228-four-equal-directors.md	tracked	LIVE	document		20261228	open		route-only	no
+docs/orchestration/DECISION-20261228-joseph-sec2-mec-factor-regions-w.md	tracked	LIVE	document		20261228	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -52566,6 +52567,9 @@ docs/orchestration/state/v2-5d-own-weights-20261227/home-made/cresp-run.json.txt
 docs/orchestration/state/v2-5d-own-weights-20261227/home-made/cresp.npz	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/home-made/inputs.json.txt	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/home-made/s1_assembly.npz	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/pairs/README.md	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/pairs/pairs.json.txt	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/pairs/pairs.py	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/predictions/fig10-SHA256SUMS	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/predictions/fig10-predictions.json	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/projection/GO.md	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes

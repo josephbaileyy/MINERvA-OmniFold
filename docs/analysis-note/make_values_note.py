@@ -39,8 +39,10 @@ PINS = {
     "dp135": ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json",
               "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8"),
     # the sixteen cells with the prior and with the q3 tilt as the truth, at 139.57 MeV (GRADE-PRIOR-TILT)
-    "tilt": ("docs/orchestration/state/v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json",
-             "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
+    "tilt": ("docs/orchestration/state/v2-20261130/model-bias-cover-20261224/new-covariance-20261228/tilt.json.txt",
+             "b77c12af943c2eacca29f9c7bf260b0a821d856410a3a21571a7ecb2452aeaf9"),
+    # the four muon results compared two at a time (Table tab:muon-pairs)
+    "pairs": (V2 + "pairs/pairs.json.txt", "79745f4aa3639677c9964dffb11e980be6d7b111b0519bb6dadf698970c5047b"),
 }
 CELLS = [f"R{k:02d}" for k in range(16)]
 TOTAL = mvp.REPORTED[0]
@@ -56,7 +58,6 @@ KEPT = {
     r"ll5d-(njoint-(max|min)|ntoys)|prr-rho-e-(gibuu|q3)|trig-[pz]": "tests on the 135 MeV version, which the text names, and their criteria",
     r"\\lrval\{(cov2d-ntoys|ibumse-(mse|sd)-pct|q-ncells)\}": "the separate 2D result, its tests and its bins: these do not use E_avail",
     r"\\jt(Alpha|Ncells|NcellsGiBUU|Ntests)": "the coarse-grid generator tests, on the 135 MeV version, which the text names",
-    r"\\nw(Stat|Syst)Ratio": "the refined weights' effect on the separate 2D result's covariance",
     r"\\sigTwoDpaper|\\uqPaper(Integral)?|\\tuneVoneTot": "the published measurement and its prediction",
 }
 READERS = {"fvval", "lrval", "fpeval"}                                   # these print a value by its name, or compute with one
@@ -106,12 +107,22 @@ def closure(d: dict) -> dict:
     return {"tilt139-max-pct": f"{100 * abs(t['tilt']['cells'][top]['mean']):.1f}", "tilt139-max-z": f"{abs(z['tilt', 'with']['z'][top]):.1f}"}
 
 
+def pairs(d: dict) -> dict:
+    """Table tab:muon-pairs, with the scaling: the median and integral differences in percent, and the bins beyond once and twice our uncertainty."""
+    assert d["schema"] == "muon-pairs/1" and len(d["with the scaling"]) == 6, "not the six pairs"
+    v = {}
+    for name, x in d["with the scaling"].items():
+        v[f"pair-{name}-med"], v[f"pair-{name}-int"] = f"{x['median_pct']:.1f}", f"{abs(x['integral_pct']):.1f}"
+        v[f"pair-{name}-n1"], v[f"pair-{name}-n2"] = map(str, x["beyond_ours"])
+    return v
+
+
 def note_values(root: Path = ROOT, pins: dict | None = None, projection: dict | None = None) -> dict:
     d = load(root, PINS if pins is None else pins)
     v = cells(d["dp"], d["dp135"])
     more = mvp.from_committed(root, d["dp"], d["g"], d["s1"], v, projection)
     assert more, "no projected readout is pinned"
-    return {**v, **more, **closure(d["tilt"])}
+    return {**v, **more, **closure(d["tilt"]), **pairs(d["pairs"])}
 
 
 def render(v: dict) -> str:
@@ -202,13 +213,17 @@ def self_test() -> int:
         plant(bad)
         refused(what, lambda: closure(bad))
 
+    six = {"schema": "muon-pairs/1", "with the scaling": {k: {"median_pct": 1.26, "integral_pct": -0.14, "beyond_ours": [11, 2]} for k in ("a-b", "a-c", "a-d", "b-c", "b-d", "c-d")}}
+    say([pairs(six)[f"pair-a-b-{k}"] for k in ("med", "int", "n1", "n2")] == ["1.3", "0.1", "11", "2"], "a pair: rounded, the integral difference without its sign")
+    refused("five pairs", lambda: pairs({**six, "with the scaling": dict(list(six["with the scaling"].items())[1:])}))
+
     with tempfile.TemporaryDirectory() as folder:
         def put(name: str, doc: dict) -> tuple[str, str]:
             raw = json.dumps(doc).encode()
             (Path(folder) / name).write_bytes(raw)
             return name, hashlib.sha256(raw).hexdigest()
         dp, g, s1 = made_up()
-        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure())}
+        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure()), "pairs": put("pairs.json", six)}
         g["inputs_sha256"] = {"s1_json": pins["s1"][1]}
         carbon = json.loads(json.dumps(g))                                # NuWro is a carbon prediction there, and lies above the data
         carbon["predictions"][3].update(label="NuWro 21.09; C12 target; no correction to CH applied; analysis definitions", g=[1.5 * x for x in dp["f"]])

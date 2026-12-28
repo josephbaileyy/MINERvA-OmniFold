@@ -313,9 +313,9 @@ LISTED_CLAIMS = [
     # one uncertainty in the main text (2026-12-26): the hybrid stands out with either, the tilt only against the smaller one
     ("sec4_closure.tex", "Only one truth, the GiBUU hybrid, stands out", {"kind": "both"}),
     ("sec4_closure.tex", "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
-     {"kind": "both", "through": "Two cells are biased by more than twice their uncertainty"}),
+     {"kind": "both", "through": "Two regions are biased by more than twice their uncertainty"}),
     ("sec4_closure.tex", "The $q_3$ tilt, which moves weight from low to high",
-     {"kind": "cleared", "through": "and the tilt would have stood out"}),
+     {"kind": "cleared", "through": "and the tilt would stand out"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
