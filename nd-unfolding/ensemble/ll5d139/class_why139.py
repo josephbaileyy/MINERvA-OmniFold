@@ -90,7 +90,7 @@ def reads(t: dict, s: dict) -> list[str]:
 def header_of(c: dict) -> dict:
     """What the change must have left in each product's header."""
     out = {"iters": int(c["kind"]) if c["kind"].isdigit() else why139.ITERATIONS, "why139": None if c["kind"] == "same" else c["kind"]}
-    return out | ({"draw": None} if c["kind"] == "A" else {})
+    return out | ({"draw": None, "universes": []} if c["kind"] == "A" else {})
 
 
 def check_call(out: Path, c: dict, t: dict, s: dict, t_sha: str, main_run: Path) -> dict:

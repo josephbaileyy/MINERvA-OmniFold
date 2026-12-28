@@ -1,7 +1,7 @@
 """The runs that explain the coverage test at 139.57 MeV: why139.py (list and runner), drive_why139.py (node driver) and class_why139.py (check and class verdict),
-over made-up files. OmniFold isn't run.
+over made-up files. The unfolding itself runs only in RealWriter, which needs ROOT and LightGBM and is skipped without them.
 
-    python3 -B nd-unfolding/tests/test_why139.py [Changes|AccessTimes|RealCommand|List|Driver|Class ...]
+    python3 -B nd-unfolding/tests/test_why139.py [Changes|AccessTimes|RealCommand|RealWriter|List|Driver|Class ...]
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_ens_ll5d_139 as te  # noqa: E402  (sets the import paths)
+import test_fd_1b as t1b  # noqa: E402
 import test_ll5d139 as t5  # noqa: E402
 import test_ll5d as tl  # noqa: E402
 import test_ll5d_b as tb  # noqa: E402
@@ -45,7 +46,7 @@ def fake_call(out: Path, c: dict, t: dict, s: dict, node: str, job: str, *, valu
     for m in w.members(c):
         rng = np.random.default_rng(int(sha(m["name"].encode())[:8], 16))
         head = {**c139.expected_meta(m), "input_npz_sha256": t["input_npz_sha256"], "pins_sha256": t["world"]["pins"]["sha256"], "slurm_job": job, "seconds_unfold": rng.random(),
-                "iters": int(c["kind"]) if c["kind"].isdigit() else 5, **({} if c["kind"] == "same" else {"why139": c["kind"]}), **({"draw": {"flux": 1}} if c["kind"] == "C" else {}),
+                "iters": int(c["kind"]) if c["kind"].isdigit() else 5, **({} if c["kind"] == "same" else {"why139": c["kind"]}), **({"C": {"draw": {"flux": 1}}, "A": {"universes": []}}.get(c["kind"], {})),
                 **(meta or {})}
         arrays = {"hist": rng.random(16) + value, "meta": np.array(json.dumps(head))}
         np.savez(out / m["product"], **arrays)
@@ -159,7 +160,9 @@ class Changes(t5.Chain139):
         full, mf, ef = self.make(None, "toy", TOY, "A-plain")
         cent, _, _ = self.make(None, "central", "T", "A-central")
         got, m, exp = self.make("A", "toy", TOY, "A")
-        self.assertEqual((m["why139"], m["reading"], m.get("draw")), ("A", "all", None))
+        self.assertEqual((m["why139"], m["reading"], m.get("draw"), m["universes"]), ("A", "all", None, []))
+        x = cap.extraction_of("ll5d_b", {"role": "toy", "item": TOY, **m})     # what the capture reads from the header after the unfolding
+        self.assertEqual((x["universes"], x["flux_universe"]), ([], None))
         np.testing.assert_array_equal(got["xtrue_flat"], cent["xtrue_flat"])
         self.assertFalse(np.array_equal(full["xtrue_flat"], cent["xtrue_flat"]))
         self.equal(exp, ef, ("w_truth", "w_reco", "denom_nd", "tmpl_w", "flux"))   # the same random weights of the simulated events
@@ -268,6 +271,70 @@ class RealCommand(te.CommandLine):
     test_the_real_record_has_the_fields_that_the_class_check_reads = None
     test_the_options = None
     test_the_step_runner_binds_proves_and_leaves_its_receipt = None
+
+
+def has(*names) -> bool:
+    return subprocess.run([sys.executable, "-c", "; ".join(f"import {x}" for x in names)], capture_output=True).returncode == 0
+
+
+@unittest.skipUnless(has("ROOT", "lightgbm"), "needs ROOT and LightGBM")
+class RealWriter(RealCommand):
+    """Every kind once through its real command to the end: LL5D's writer, LightGBM, the capture with ROOT, and then the class check on what it left. The world is
+    RealCommand's with our pT edges, which the capture asks for. After review's program of 28 December 2026, which found that A's products had no ``universes``."""
+
+    @classmethod
+    def setUpClass(cls):
+        edges = [np.array(ec.OUR_PT), *t1b.EDGES[1:]]
+        n = len(edges[0]) - 1
+
+        def world(root):
+            with mock.patch.multiple(t1b, EDGES=edges, SHAPE=(n, *t1b.SHAPE[1:])):
+                x = t1b.World(root)
+            z = dict(np.load(x.inputs))
+            np.savez(x.inputs, **{**z, "flux": np.linspace(1e-4, 2e-4, n)})     # RealChain puts the background's link to this file right afterwards
+            return x
+        with mock.patch.object(tl, "ToyWorld", world):
+            super().setUpClass()
+        toy = [f"all_{s}" for s in list(bd.TOY_SEEDS["g18"])[:2]]
+        cls.items = {"central": ["T"], "toy": toy}
+        (cls.tmp / "real").mkdir()
+
+    def one(self, kind, role, items):
+        """(folder, arguments) of one finished call. No kind: LL5D's own launcher, as in the main run."""
+        name = f"real-{kind or 'main'}-{role}"
+        out = self.tmp / "real" / name                                          # not under the folder for dry runs
+        a = self.argv(kind or "same", role, ",".join(items), out)
+        r = self.child(name, a if kind else a[2:], module="why139" if kind else "ens_ll5d_139")
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-1500:])
+        return out, a
+
+    def test_every_kind_passes_to_the_end(self):
+        load = lambda p: {k: v for k, v in np.load(p, allow_pickle=False).items()}  # noqa: E731
+        main = {role: self.one(None, role, self.items[role][:1])[0] for role in ("central", "toy")}
+        true = load(main["central"] / "ll5d_g18_central_T.npz")["xtrue_flat"]
+        real = c139.expected_meta
+        for kind, role in ((k, r) for k, roles in w.KINDS.items() for r in roles):
+            with self.subTest(kind=kind, role=role):
+                items = self.items[role][:1] if kind == "same" else self.items[role]
+                out, a = self.one(kind, role, items)
+                c, opt, wargv = w.call(kind, "g18", role, items), lambda o: a[a.index(o) + 1], a[a.index("--") + 1:]  # noqa: E731,B023
+                p = {i: load(out / f"ll5d_g18_{role}_{i}.npz") for i in items}
+                m = {i: json.loads(str(z["meta"])) for i, z in p.items()}
+                h = m[items[0]]
+                t = {"pins": {"sha256": opt("--expect-pins-sha256")}, "input_npz_sha256": h["input_npz_sha256"],
+                     "world": {"pins": {"sha256": h["pins_sha256"]}, "inputs": {"sha256": opt("--expect-input-manifest-sha256")}}}
+                with mock.patch.object(t139, "writer_argv", lambda *k: wargv), mock.patch.object(c139, "expected_meta", lambda x: {**real(x), "threads": 1}), \
+                     mock.patch.object(cw.co, "original", lambda *k: (main[role], None)):                    # noqa: B023
+                    got = cw.check_call(out, c, t, {"roster_sha256": opt("--expect-roster-sha256")}, "t", None)       # "same" is compared bit for bit here
+                self.assertEqual(len(got["products"]), len(items))
+                if kind == "A":
+                    for i in items:
+                        np.testing.assert_array_equal(p[i]["xtrue_flat"], true)
+                        u = json.loads(str(load(out / f"ensemble-union/ll5d_g18_toy_{i}.union.npz")["meta"]))["normalization"]["extraction"]
+                        self.assertEqual((u["source"], u["universes"], u["flux_universe"]), ("product-meta", [], None))
+
+    test_each_route_reaches_the_estimator_with_its_real_arguments = None
+    test_refusals = None
 
 
 TABLE_SHA = "0a4f41762a11d5e14485d5b866e47c87fc5d24e922c41f4d73fdcd70bc009f20"      # the main run's
@@ -541,9 +608,12 @@ class Class(Made):
     def test_A_has_no_draw(self):
         run = self.new() / "run"
         self.node(run, "D", 0)
-        one = self.s["runs"]["A"][0][0]["name"]
-        self.node(run, "A", 0, lambda c: {"meta": {"draw": {"flux": 1}}} if c["name"] == one else {})
-        self.assertRegex(" ".join(self.check(run, "A")[1]["failed"]), f"A-0 {one}: .*'draw'")
+        one, two, three = (c["name"] for c in self.s["runs"]["A"][0][:3])
+        faults = {one: {"draw": {"flux": 1}}, two: {"universes": ["Flux_1"]}, three: {"universes": None}}
+        self.node(run, "A", 0, lambda c: {"meta": faults[c["name"]]} if c["name"] in faults else {})
+        failed = " ".join(self.check(run, "A")[1]["failed"])
+        for name, key in ((one, "draw"), (two, "universes"), (three, "universes")):
+            self.assertRegex(failed, f"A-0 {name}: [^:]*: [^:]*: the product's header has other values of ..{key}")
 
     def test_the_lines(self):
         run = self.new() / "run"

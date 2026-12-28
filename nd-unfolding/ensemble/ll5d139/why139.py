@@ -171,6 +171,7 @@ def product(b, kind: str, a, world: dict, role: str, item: str, unfold_fn=None) 
         meta["reading"] = reading
         if kind == "A":
             exp, x_true = mc.toy_experiment(inputs, bkg, inputs, bkg, r, seed)
+            meta["universes"] = []                                  # the capture takes the flux from this list, and refuses a pseudo-experiment without one
         else:
             d = toys.draw_for_seed(seed, mc.via_noatime(toys.flux_probabilities, a.flux_constraint), world["groups"])
             tags = ll5d.reading_draws([mc.draw_universes(d)], reading)[0]

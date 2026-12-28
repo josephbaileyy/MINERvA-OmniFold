@@ -78,6 +78,10 @@ At home, `unpack_why139.py` unpacks a run's tar, 2 GB at most, into the folder t
 | `unpack_why139.py` | unpacks the products at home |
 | `../../../../../../../nd-unfolding/ensemble/ll5d139/{why139,drive_why139,class_why139}.py` | the list and the runner, the node's driver, the check |
 
-Tests, all on made-up files: `python3 -B` with `nd-unfolding/tests/test_why139.py` (what each run changes, compared with the writer's own unfoldings; the real command line up to the first training step; one
-fault at a time) and `tests/test_scripts_why139.py` (the scripts, with stand-ins for Slurm and for the unfolding; it also runs the first file). Together about two minutes.
-Not tested: any step at NERSC, a real unfolding with a change, and its time with 20 iterations.
+Tests, all on made-up files, with `python3 -B`:
+- `nd-unfolding/tests/test_why139.py`: what each run changes, compared with the writer's own unfoldings; the real command line up to the first training step; one fault at a time. Half a minute.
+  Its class `RealWriter` runs every kind to the end, with LightGBM, the capture and the class check. It takes another minute, needs ROOT and LightGBM, and is skipped without them.
+  So give it a Python that has both, before any change goes to NERSC.
+- `tests/test_scripts_why139.py`: the scripts, with stand-ins for Slurm and for the unfolding. It also runs the first file. Two minutes.
+
+Not tested: any step at NERSC, an unfolding of the real files with a change, and its time with 20 iterations.

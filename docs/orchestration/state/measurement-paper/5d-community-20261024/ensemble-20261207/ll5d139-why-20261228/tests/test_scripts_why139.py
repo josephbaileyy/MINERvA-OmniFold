@@ -212,7 +212,8 @@ class Programs(unittest.TestCase):
     def test_the_programs_own_tests(self):
         r = subprocess.run([sys.executable, "-B", tst.__file__], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-6000:])
-        self.assertRegex(r.stderr, r"Ran 24 tests in [0-9.]+s\n\nOK\n$")                 # no skip
+        skipped = "" if tst.has("ROOT", "lightgbm") else r" \(skipped=1\)"                # RealWriter; nothing else may be skipped
+        self.assertRegex(r.stderr, rf"Ran 25 tests in [0-9.]+s\n\nOK{skipped}\n$")
 
 
 class Texts(unittest.TestCase):
