@@ -51513,6 +51513,16 @@ docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share-below08-1.t
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/share_below08.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/compare.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/recalc-finer.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result-scaled.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result-scaled.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result-unscaled.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result-unscaled.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra-result-20261228/review-finer.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/spectra_errors.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/model-bias-cover-20261224/test_cover_generators.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/muon-joint-20261226/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
