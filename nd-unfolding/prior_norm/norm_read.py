@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The starting-normalization test, step 2: the one reading of its four unfolds (DECLARATION.md, sections 3 and 4).
 
-    norm_read.py --products FOLDER --weights WEIGHTS_JSON SHA256 --central NPZ --deposit FOLDER --definition H2_JSON --out NEW_JSON
+    norm_read.py --products FOLDER --weights WEIGHTS_JSON SHA256 --central NPZ --deposit FOLDER --second FOLDER --definition H2_JSON --out NEW_JSON
 
 For each scale (0.8 and 1.25): the change of the cross section against the arm at scale 1, in each of the sixteen regions and in their sum, over the
-reported total uncertainty. The noise arm is read in the same way and printed beside it. Controls come first, and a failed one means no reading:
+reported total uncertainty. The noise arm is read in the same way and printed beside it. AMENDMENT-1.md: the uncertainty is version 2's new one, with the
+scaling (--deposit); it alone decides. The same reading with the uncertainty without the scaling (--second) is made and printed in the same sitting. Controls come first, and a failed one means no reading:
 nothing but the failure is printed and no file is written.
 CANNOT AUTHORIZE: a change to version 2, a claim, or note text."""
 from __future__ import annotations
@@ -25,8 +26,10 @@ import norm_weights as nw  # noqa: E402
 import s1_assemble as sa  # noqa: E402
 
 CENTRAL_SHA256 = "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365"
-CELLS_SHA256 = "6a4a4430f4f96014e6fa5163a81943a6481f87a05046666d9db27547d0443017"
-COVARIANCE_SHA256 = "511b93d99a79600f25059e6d256bf62922baa9564bcdf8ad5bbb3ea971c9a9e9"
+CELLS_SHA256 = "aac9e77eeaab54d0c02d5f8ac050f37712460876b904986cb3b40c8390ab4063"            # v2-5d-own-weights-20261227/fd/with-vf/deposit-candidate
+COVARIANCE_SHA256 = "0a11564d748e463c6f76d96ddd65bc6570ec397ee0a7c901ae690747589c52fb"
+SECOND_CELLS_SHA256 = "191a56fa293248de91fce567311dabee0c069078d8753d4e50a0b4ff20a63b02"     # .../fd/with-cpl/deposit-candidate: without the scaling
+SECOND_COVARIANCE_SHA256 = "d4e25a6a8c6506ff5d84af8fdd0a4998d8416cb9b74c825429cb3a9a37d37f70"
 DEFINITION_SHA256 = "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
 CELLS = [f"R{i:02d}" for i in range(16)]
 LIMIT = 0.1                      # of the reported total uncertainty: the director, 2026-12-23
@@ -130,6 +133,7 @@ def main(argv=None) -> int:
     ap.add_argument("--weights", nargs=2, required=True, metavar=("WEIGHTS_JSON", "SHA256"))
     ap.add_argument("--central", type=Path, required=True)
     ap.add_argument("--deposit", type=Path, required=True)
+    ap.add_argument("--second", type=Path, required=True)
     ap.add_argument("--definition", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
@@ -142,17 +146,23 @@ def main(argv=None) -> int:
     weights = json.loads(pinned(Path(a.weights[0]), a.weights[1]))
     central, _ = product(pinned(a.central, CENTRAL_SHA256))
     f, C = reported(pinned(a.deposit / "cells.csv", CELLS_SHA256), pinned(a.deposit / "covariance.csv", COVARIANCE_SHA256))
+    f2, C2 = reported(pinned(a.second / "cells.csv", SECOND_CELLS_SHA256), pinned(a.second / "covariance.csv", SECOND_COVARIANCE_SHA256))
+    need(np.array_equal(f, f2), "the two sets don't have the same sixteen values")
     pinned(a.definition, DEFINITION_SHA256)
     L = sa.functional_matrix(sa.fine_map(a.definition))
     checks = controls(arms, weights, central, L, f)
-    result = {"schema": "prior-norm-readout/1", "status": "PRELIMINARY", "controls": checks, **read(arms, L, f, C),
+    result = {"schema": "prior-norm-readout/1", "status": "PRELIMINARY", "controls": checks, **read(arms, L, f, C), "without_scaling": read(arms, L, f, C2),
               "sha256": {**{names[t]: hashlib.sha256(b).hexdigest() for t, b in raw.items()}, "weights.json": a.weights[1], "central": CENTRAL_SHA256,
-                         "cells.csv": CELLS_SHA256, "covariance.csv": COVARIANCE_SHA256},
+                         "cells.csv": CELLS_SHA256, "covariance.csv": COVARIANCE_SHA256,
+                         "without_scaling": {"cells.csv": SECOND_CELLS_SHA256, "covariance.csv": SECOND_COVARIANCE_SHA256}},
               "code_sha256": {p.name: nw.sha256(p) for p in (Path(__file__).resolve(), Path(nw.__file__).resolve(), Path(sa.__file__).resolve())}}
     with open(a.out, "x") as fh:
         fh.write(json.dumps(result, indent=1, sort_keys=True, allow_nan=False) + "\n")
     print("Change over the reported total uncertainty (first three columns) and in percent of the value. PRELIMINARY.\n" + table(result))
     print(f"largest: {result['largest_change_over_sigma']}; limit {LIMIT}; {result['outcome']}")
+    second = result["without_scaling"]
+    print("\nThe same with the uncertainty without the scaling. It doesn't decide.\n" + table(second))
+    print(f"largest: {second['largest_change_over_sigma']}; the limit would give: {second['outcome']}")
     return 0
 
 

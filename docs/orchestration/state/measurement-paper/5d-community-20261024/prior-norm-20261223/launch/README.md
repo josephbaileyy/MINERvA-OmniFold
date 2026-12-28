@@ -33,6 +33,9 @@ Not measured: writing the weight files, about 2.1 GiB, which one process does be
 
     python3 -I -B <this folder>/unpack.py <s.out> <new folder F>
     python3 -I -B nd-unfolding/prior_norm/norm_read.py --products F/products --weights F/weights.json <its sha256> --central <version 2's central product> \
-        --deposit docs/orchestration/state/v2-5d-20261222/fd/with-vf/deposit-candidate --definition nd-unfolding/pv-ladder/readouts/h2_definition.json --out <new file>
+        --deposit docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/deposit-candidate --second docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/deposit-candidate \
+        --definition nd-unfolding/pv-ladder/readouts/h2_definition.json --out <new file>
+
+Both uncertainties are read in one sitting (`../AMENDMENT-1.md`); the first alone decides.
 
 **Not tested here:** the connection, the clone from GitHub, NERSC's own Python setup, and a real fit.
