@@ -58,7 +58,7 @@ it as orientation and a map, never as evidence.
 ## Which program made which result
 
 One row for each main cross section and covariance, version 2 (139.57 MeV, preliminary), and one for the 3D
-closure test. The commit is the one the program ran at, not today's: read it with `git show COMMIT:PATH`.
+closure test. The commit is the one the program ran at, not today's: read it with `git show COMMIT:PATH`, in a full clone (not `--depth 1`).
 Commands are shortened to the options that define the result. The linked record has the inputs, their
 checksums, and the whole command, except in two rows: for the covariance of the separate 2D unfolding it is the
 decision to adopt the result, and for the 3D closure test the version of the program is not on record.

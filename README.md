@@ -29,7 +29,8 @@ python3 -m venv /tmp/unfold
 /tmp/unfold/bin/python reproduction/minimal/small_case/run_case.py --root /tmp/minimal --out /tmp/small-example
 ```
 
-The last line is `PASS` or `FAIL`. [More about it](reproduction/minimal/README.md).
+The last line is `PASS` or `FAIL`. [More about it](reproduction/minimal/README.md). `--depth 1` leaves the history out: where a
+page reads an older file with `git show`, clone without it.
 
 ## Where to go
 
