@@ -10,10 +10,11 @@
 P=/pscratch/sd/j/josephrb
 STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
 WHEEL_BYTES=4509058
-J=weights_check; ACC=m5425; TL=01:00:00; NODE_H=1
+J=weights_check; ACC=m5425; TL=04:00:00; NODE_H=4
 NEED_KIB=204800; NEED_INODES=120                   # 200 MiB, 120 files on scratch; it writes about 60 MB in about 100
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d weights_pack weights_check"
+FIRST=wcheck-20261228T151956Z                      # the first try, job 64077201, cut off at its limit of one hour; its folder stays as it is
 umask 077
 [ "$#" -eq 2 ] && [ "$1" = submit ] && [[ $2 =~ ^[0-9a-f]{64}$ ]] || { echo "STOP usage: submit <sha256 of SHA256SUMS>"; exit 2; }
 STORE_SUMS=$2
@@ -31,7 +32,7 @@ for v in $(compgen -e); do case "$v" in
 esac; done
 PW=$P/wcheck-$(date -u +%Y%m%dT%H%M%SZ)
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW STORE=$STORE"
-old=$(compgen -G "$P/wcheck-*/job.jobid")
+old=$(compgen -G "$P/wcheck-*/job.jobid" | grep -vxF "$P/$FIRST/job.jobid")
 [ -z "$old" ] || stop "this job was already submitted: $old"
 [ -d "$STORE" ] && [ ! -L "$STORE" ] || stop "no $STORE"
 x=$(sha256sum < "$STORE/SHA256SUMS") && [ "${x%% *}" = "$STORE_SUMS" ] || stop "the packing job's SHA256SUMS is not the one that came home"
@@ -118,6 +119,75 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 END-OF-check_factors.py
+( set -o pipefail; cat > check_sums.py ) <<'END-OF-check_sums.py' || stop "could not write check_sums.py"
+#!/usr/bin/env python3
+"""Every packed file against its sum: check_sums.py <the packed files' folder> <SHA256SUMS> <files at a time> <seconds for one file>
+
+It reads in pieces of 4 MiB. On 28 December 2026 sha256sum, which reads 32 KiB at a time, hadn't finished the 204 GB in 53 minutes on a compute node.
+Each file gets one line when it ends, with its size and time. A file that takes longer than its limit is named and left, and the others go on.
+The last line starts with SAME, exit code 0, only if every file was read and is at its sum; otherwise with STOP, exit code 2."""
+import hashlib
+import os
+import queue
+import re
+import sys
+import threading
+import time
+
+PIECE = 4 << 20
+
+
+def read(path, name, ended):
+    try:
+        h, n = hashlib.sha256(), 0
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            while b := os.read(fd, PIECE):
+                h.update(b)
+                n += len(b)
+        finally:
+            os.close(fd)
+        ended.put((name, h.hexdigest(), n))
+    except OSError as x:
+        ended.put((name, f"can't be read: {x.strerror}", 0))
+
+
+def main(folder, listing, at_once, limit):
+    rows = [re.fullmatch(r"([0-9a-f]{64})  (\S+)", x) for x in open(listing).read().splitlines()]
+    if not rows or None in rows or len({m[2] for m in rows}) != len(rows):
+        print("STOP the list isn't one of sums and different names")
+        return 2
+    want = {m[2]: m[1] for m in rows}
+    path = {n: os.path.join(folder, n) for n in want}
+    todo = sorted(want, key=lambda n: (-(os.path.getsize(path[n]) if os.path.exists(path[n]) else 0), n))     # the large ones first
+    total, count, begun, ended = 0, {"OK": 0, "DIFFERS": 0, "TIMEOUT": 0}, {}, queue.Queue()
+
+    def say(what, name, rest):
+        count[what] += 1
+        print(what, name, rest, f"{time.monotonic() - begun.pop(name):.0f} s", flush=True)
+
+    while todo or begun:
+        while todo and len(begun) < at_once:
+            n = todo.pop(0)
+            begun[n] = time.monotonic()
+            threading.Thread(target=read, args=(path[n], n, ended), daemon=True).start()
+        try:
+            n, got, size = ended.get(timeout=0.5)
+            if n in begun:                                                        # otherwise its time was up before
+                total += size
+                say("OK" if got == want[n] else "DIFFERS", n, f"{size} bytes" if len(got) == 64 else got)
+        except queue.Empty:
+            pass
+        for n in [n for n, t in begun.items() if time.monotonic() - t > limit]:
+            say("TIMEOUT", n, "not finished after")
+    good = count["OK"] == len(want)
+    print(f"{'SAME' if good else 'STOP'} {count['OK']} of {len(want)} files at their sums, {count['DIFFERS']} not, {count['TIMEOUT']} out of time, {total} bytes", flush=True)
+    return 0 if good else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4])))      # the threads are daemons: a hanging one doesn't hold up the end
+END-OF-check_sums.py
 ( set -o pipefail; cat > compare.py ) <<'END-OF-compare.py' || stop "could not write compare.py"
 #!/usr/bin/env python3
 """Compares a result of newbins.py with ours in the same bins, to check your setup.
@@ -14571,26 +14641,25 @@ END-OF-constants.json
 #!/bin/bash
 # The packed per-event weights of version 2, checked as a user would use them: one CPU node, sent by submit_remote.sh.
 #   job.sh <run folder> <sha256 of code/SHA256SUMS> <sha256 of the packing job's SHA256SUMS>
-# It reads the packed files in the project space and writes only into its run folder on scratch. In this order: newbins.py once with 8 processes on files that
-# this node hasn't read yet, for the time and the memory that the README names; every packed file against its sum; check_factors.py, factors.h5 against the packing
-# job's parts; newbins.py for the other nine binnings;
-# compare.py on all ten; an outside user's own program on all ten. The logs hold no value of the measurement. It leaves run/DONE or run/STOP; without either
-# it was cut short. A difference that compare.py finds doesn't stop the job: DONE names it, and the results go home for the strict comparison.
+# It reads the packed files in the project space and writes only into its run folder on scratch. In this order: newbins.py for all ten binnings;
+# compare.py on all ten; an outside user's own program on all ten; check_factors.py, factors.h5 against the packing job's parts; every packed file against its
+# sum, last, because it is the one step whose speed isn't known. The logs hold no value of the measurement. It leaves run/DONE or run/STOP; without either
+# it was cut short. run/RESULTS says that everything before the checksums is done; then the results can go home without them, as "checksums open". A difference that compare.py finds doesn't stop the job: DONE names it, and the results go home for the strict comparison.
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
 SHM=/dev/shm
 WANT="python 3.11.14 numpy 1.26.4 h5py 3.13.0"
-FEW=8; MANY=47; OWN=64                              # processes: a user's machine; one for each file; the outside user's program
+MANY=47; OWN=64; PER_FILE=3000                      # processes: one for each file; the outside user's program. Seconds for the checksum of one file
 UNFOLDINGS=2204; EVENTS=32849103; FILES=47
 BINNINGS="eavail pt_pz pt pz total q3 W eavail_q3 eavail_W sixteen"
 PW=$1; SUMS=$2; STORE_SUMS=$3
 umask 077
-C=$PW/code; R=$PW/run; LIB=; WATCH=
+C=$PW/code; R=$PW/run; LIB=; WATCH=; OPEN=
 say() { echo "$(date -u +%T) $*"; }
 end() { [ -z "$WATCH" ] || kill "$WATCH" 2>/dev/null; [ -z "$LIB" ] || rm -rf -- "${LIB:?}"; echo "$2" >> "$R/$1"; echo "$1 $2"; echo "end=$(date -u +%FT%TZ)"; [ "$1" = DONE ] && exit 0; exit 2; }
 [ "$#" -eq 3 ] && [ -d "$R" ] && [ -d "$C" ] || { echo "STOP usage, or no run folder"; exit 2; }
 [[ ${SLURM_JOB_ID:-} =~ ^[0-9]+$ ]] || end STOP "not inside a job"
-trap 'end STOP "signal"' TERM INT
+trap 'end STOP "${OPEN}signal"' TERM INT
 s=$(sha256sum < "$C/SHA256SUMS") && [ "${s%% *}" = "$SUMS" ] || end STOP "code/SHA256SUMS is not the submitted one"
 (cd "$C" && sha256sum -c --quiet --strict SHA256SUMS) || end STOP "a file of the package differs"
 unset "${!PYTHON@}"
@@ -14618,14 +14687,7 @@ newbins() {   # newbins <binning> <processes>: one result, its log, its time and
   say "newbins $1: rc=$rc, $2 processes, $((SECONDS - t0)) s, at most $(( $(cat "$R/memory-$1.txt" 2>/dev/null || echo 0) / 1024 )) MiB"
   return "$rc"
 }
-newbins eavail "$FEW" || end STOP "newbins.py eavail"
-t0=$SECONDS
-tr '\n' '\0' < "$R/store.sha256" | (cd "$STORE" && xargs -0 -P 24 -n 1 bash -c 'sha256sum -c --quiet --strict <<< "$1"' _) > "$R/sums.log" 2>&1 || end STOP "a packed file is not at its sum"
-say "sums: all $(wc -l < "$R/store.sha256") files right, $((SECONDS - t0)) s"
-t0=$SECONDS
-"$PY" -s -B "$C/check_factors.py" "$STORE/factors.h5" "$STORE/factor-parts" "$UNFOLDINGS" "$FILES" > "$R/factors.log" 2>&1 || end STOP "check_factors.py"
-say "factors: $(tail -n 1 "$R/factors.log"), $((SECONDS - t0)) s"
-for b in $BINNINGS; do [ "$b" = eavail ] || newbins "$b" "$MANY" || end STOP "newbins.py $b"; done
+for b in $BINNINGS; do newbins "$b" "$MANY" || end STOP "newbins.py $b"; done
 different=
 for b in $BINNINGS; do
   "$PY" -s -B "$C/compare.py" "$R/theirs/$b.npz" "$C/comparison/$b.npz" > "$R/compare-$b.log" 2>&1; rc=$?
@@ -14638,6 +14700,13 @@ t0=$SECONDS
 say "ownbins: $((SECONDS - t0)) s"
 (cd "$R" && LC_ALL=C sha256sum theirs/*.npz own/*) > "$R/products.sha256" && [ "$(grep -c '  theirs/' "$R/products.sha256")" -eq 10 ] && [ "$(grep -c '  own/.*[.]npz$' "$R/products.sha256")" -eq 10 ] \
   || end STOP "the results aren't ten and ten"
+t0=$SECONDS
+"$PY" -s -B "$C/check_factors.py" "$STORE/factors.h5" "$STORE/factor-parts" "$UNFOLDINGS" "$FILES" > "$R/factors.log" 2>&1 || end STOP "check_factors.py"
+say "factors: $(tail -n 1 "$R/factors.log"), $((SECONDS - t0)) s"
+echo "job=$SLURM_JOB_ID different:${different:- none}" > "$R/RESULTS" || end STOP "run/RESULTS"
+OPEN="checksums: "; t0=$SECONDS
+"$PY" -s -B "$C/check_sums.py" "$STORE" "$R/store.sha256" "$MANY" "$PER_FILE" > "$R/sums.log" 2>&1 || end STOP "$OPEN$(tail -n 1 "$R/sums.log")"
+say "sums: $(tail -n 1 "$R/sums.log"), $((SECONDS - t0)) s"
 end DONE "job=$SLURM_JOB_ID different:${different:- none}"
 END-OF-job.sh
 ( set -o pipefail; cat > newbins.py ) <<'END-OF-newbins.py' || stop "could not write newbins.py"
@@ -15300,6 +15369,7 @@ if __name__ == "__main__":
 END-OF-ownbins.py
 ( set -o pipefail; cat > SHA256SUMS ) <<'END-OF-SHA256SUMS' || stop "could not write SHA256SUMS"
 d186948fad2512ab0f16658ec517aa8c4dc3e2a1ec898d10688ed8548858f94d  check_factors.py
+86be325c3605c13cf5e23d66db414e26097a512923aa406a57b9e733841e7cdb  check_sums.py
 310a7e4536d40235ce7a2098f429511e8f0811f8b23a6bac64457f4d9754278b  compare.py
 7399d075265fb12d586604061016a831db6999b92244a072b237091821e15d80  comparison/W.json
 c9450552fdc3c6c651cd4af887841e94e8918aa21ff7414ece78b53a444d1344  comparison/W.npz
@@ -15321,7 +15391,7 @@ f3be2f1716850c8b693402439b916f788504c411a77492dd11f059f5998478ee  comparison/pz.
 da8122e8912759a0683f94a6930b4568b36f59f67f4a137b5874c457f8b730b6  comparison/total.json
 155f8382c90ff9be6d4fe58dc6e97640a350f315d92d959c4cf952576620a657  comparison/total.npz
 3fcde11480f70e4d6e4e322cb00ebbced76f49e70b78ff6bba3f1133f38ea714  constants.json
-750f8cc85671587e7798246a47c5c964ead3cc51c9b1b2094e239f74c1a7c427  job.sh
+aa09071ba0ebd24a1513ad367acf627a1043370e9eac249311f0126dfdcf9a9c  job.sh
 20cd88c1c7ac7d0e6a78637ba0d11a0472b3045c03a2bb269713526d08873f9c  newbins.py
 af54d73628f3d8eb57ce39a449cc65dcec7458dd030809ecb7aa9ae80729ea5f  ownbins.py
 782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl
