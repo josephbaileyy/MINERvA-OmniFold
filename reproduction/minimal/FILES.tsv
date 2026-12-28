@@ -35,7 +35,7 @@ nd-unfolding/few_vars/fv_member.py	START: the same runs with chosen variables, f
 nd-unfolding/one_program/chosen_variables.py	keeps only the chosen variables of the five-variable table	ran	5083039503f4387ade559f996148ffd520d97bd8e8e39134abcc9c0cf16abc22
 nd-unfolding/one_program/paired_replica.py	a replica with chosen variables gives each event the number of the five-variable replica	ran	2a7fa8e88b4285932f0f530794e67c93740bfdd21fd66334d6b557fddb8bf9d0
 nd-unfolding/one_program/generator_ratio.py	two variables: another starting shape for events without a true q3 or W	ran	0c07b916967f4475f907e480417d5635e9a0e279b9d01eb97a7c6d001806a951
-nd-unfolding/few_vars/fv_batch.py	START: many such runs on one computer; gives the missed events their own weights	own test	6eb1998686c48e71a8040cabe05eae795fa16b180231dab4fa2450b8e28ccd80
+nd-unfolding/few_vars/fv_batch.py	START: many such runs on one computer; gives the missed events their own weights	own test	d262cb78e208015b937193ab084d8ef70dad42accda14e2df095951f0c3ce0f8
 # The same runs with the weight of every event
 nd-unfolding/ensemble/ensemble_data.py	START: repeats a stored result bit for bit and stores every event's weight	ran	cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6
 nd-unfolding/ensemble/ensemble_common.py	shared pieces	ran	6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70

@@ -1,6 +1,6 @@
 # The run in pT and p∥
 
-**State:** `central` was submitted on 28 December 2026; the later steps have only run on made-up events and stand-ins. This page authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** `central` is done, `first` is done (both on 28 December 2026, all checks passed); the later steps have only run on made-up events and stand-ins. This page authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 
 **Why:** the note's next version gets a cross section in the muon variables with all uncertainties, made by the same program, inputs and settings as the
 five-variable result (decided by Joseph, 26 December 2026).
@@ -9,11 +9,12 @@ five-variable result (decided by Joseph, 26 December 2026).
 |---|---|---|---|---|
 | `central` | the central value and three checks | 1, 0:30 | 0.5 | the director's signature |
 | `first` | the comparison of the replicas' weights, then the first run of each of the nine classes below | 1, 1:00 | 1.0 | `central` DONE |
-| `rest` | the other 226 variations | 3, 3:00 | 9 | `first` DONE |
-| `rep300` | the replicas 2 to 300 | 4, 3:00 | 12 | `first` DONE |
-| `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE |
+| `rest` | 197 more variations | 3, 3:30 | 10.5 | `first` DONE |
+| `periods` | the other 29 replicas of the run periods | 1, 1:45 | 1.75 | `first` DONE, and the rule below |
+| `rep300` | the replicas 2 to 300 | 4, 4:00 | 16 | `first` DONE |
+| `rep2000` | the replicas 301 to 2,000 | 20, 4:30 | 90 | `rep300` DONE |
 
-Together at most 102.5 node-hours; the director's limit is 130. Each step needs a signature of its own.
+Together at most 119.75 node-hours; the director's limit is 130. By the expected times below they use about 55. Each step needs a signature of its own.
 
 ## The central value
 
@@ -55,7 +56,7 @@ Each run prints its cells above 1e-6. The made-up events of the tests now have s
 | `sbatch_central.sh` | the job |
 | `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
 | `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
-| `mk_launch.py` | makes the launchers of all five steps from small139's, once the commit is pinned: `connect_fv2d.sh` here and `<step>/connect_fv2d_<step>.sh` |
+| `mk_launch.py` | makes the launchers of all steps from small139's, once the commit is pinned: `connect_fv2d.sh` here and `<step>/connect_fv2d_<step>.sh` |
 | `test_launch.py` | tests of the scripts of all steps, from the submit to the files at home, on stand-ins |
 
 ## The other runs
@@ -95,13 +96,14 @@ So the difference between the 2D result and the five-variable one can be calcula
 | events that only the 2D run uses | 128 | 0 |
 | with another weight if only the seed were the same | about 2.82 million | 0 |
 
-The background file has no copy at home, so the step `first` makes the same comparison with it on the node, before any run starts. If one weight differs, nothing starts.
+The background file has no copy at home, so the step `first` made the same comparison with it on the node, before any run started: no weight differed.
 
 **The ten replicas of each run period aren't paired.** Their files were made again with pT and p∥ only and with more events, so a run can't see which of its events version 2 used. In a difference between the 2D result and
-the five-variable one, the noise of the run-period part doesn't cancel. If a rule for such a difference needs it paired, that has to be settled before `rest` runs.
+the five-variable one, the noise of the run-period part doesn't cancel. If a rule for such a difference needs it paired, that has to be settled before they run.
+**So they have a step of their own, `periods`** (since 28 December 2026), and `rest` doesn't wait for that rule. The first of the 30 ran in `first`.
 
 **A check with a known answer:** Tune v1 is the simulation's own prior, with weight 1 for every event. So the run `ms139_tune_v1`, which goes in the step `first`,
-must equal the central value bit for bit. After the fetch of `first`, `fv_member.py equal` compares the two records; `rest` gets its signature only if they are equal.
+must equal the central value bit for bit. **It does** (`fv_member.py equal`, 28 December 2026), and version 2's replica 1 in five variables came out bit for bit, too.
 
 | File | What it is |
 |---|---|
@@ -109,7 +111,7 @@ must equal the central value bit for bit. After the fetch of `first`, `fv_member
 | `nd-unfolding/few_vars/test_fv_batch.py` | its tests, one of them with the real unfolding |
 | `nd-unfolding/one_program/paired_replica.py`, `check_paired_events.py`, `test_paired_replica.py` | the replicas' weights, their comparison with version 2's on the real files, and the tests of both |
 | `sbatch_batch.sh` | the array job, one part per node; in `first` with the comparison before the runs |
-| `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
+| `mk_batch.py`, `first/`, `rest/`, `periods/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
 
 **The clone holds only the listed files.** Review's trial on 28 December 2026 found one missing: `flux_universe.py`, which `s5p_universe.py` imports inside a function and only for a flux variation. The
 central value isn't one, so its list stays as it was. Since then `test_launch.py` follows every import and every path written out in the listed programs, also inside functions, and fails if a project
@@ -141,14 +143,24 @@ or Joseph says that the results may be opened.
 writes the other parts' files, names the missing ones and ends with exit code 1. The missing numbers, read from the parts' tables, get a step of their own in
 `mk_batch.py`, with its own check by review and its own signature. Until then the spread is made from the replicas that exist, and their number is stated.
 
-**One failed replica in `rep300` holds up `rep2000`,** and that is intended: `rep2000` costs up to 80 node-hours, so somebody looks at the failure first. It starts only if all four
+**One failed replica in `rep300` holds up `rep2000`,** and that is intended: `rep2000` costs up to 90 node-hours, so somebody looks at the failure first. It starts only if all four
 parts of `rep300` wrote DONE, and a part with a failed run doesn't. To go on, the condition in `mk_batch.py` is changed after that look, with review's check and a signature.
 
-**Time:** in five variables, eight side by side on a CPU node, one unfolding took 689 s (small139's control, job 63727618 step 4). The limits hold for that time; two variables
-should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder of under 2 GiB, with under 250 files and folders, in `rep2000` under 400.
+**Time, measured in `first`** (job 64085263, eight side by side on one CPU node): 604 to 650 s for a run in pT and p∥, 710 s in five variables, about half for run period A, which has half the events. The first runs started
+130 s after the job. Each limit is at least twice the expected time, counted with 650 s per run, and a node as slow as that would still start its last run in time:
+
+| Step | Runs per node | One after the other | Expected | Limit | Last start of a run |
+|---|---:|---:|---:|---:|---:|
+| `rest` | 66 | 9 | 1:39 | 3:30 | 10,800 s |
+| `periods` | 29 | 4 | 0:44 | 1:45 | 4,200 s |
+| `rep300` | 75 | 10 | 1:49 | 4:00 | 12,000 s |
+| `rep2000` | 85 | 11 | 2:00 | 4:30 | 13,800 s |
+
+The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder of under 2 GiB, with under 250 files and folders, in `rep2000` under 400.
 
 **NERSC may delete the files made again from 21 February 2027.** Every sha256 is checked before a run starts, so a missing file stops its class.
 
-**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` for the central value (`C=` in `submit_remote.sh`), and `917b51ca62010cad1514e8cebc01a030dcc52a5b` for the later steps (`PIN` in `mk_batch.py`), which need the paired replicas. `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
-a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review; there the two functions stood in `s5c_unfold.py`. The five launchers carry the
+**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` for the central value (`C=` in `submit_remote.sh`), `917b51ca62010cad1514e8cebc01a030dcc52a5b` for `first`, and
+`16626bc44081ef1899048703a3f7b0190731d772` for the later steps (`PINS` and `PIN` in `mk_batch.py`), which need the paired replicas. Between the last two only the selection of `periods` is new. `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
+a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review; there the two functions stood in `s5c_unfold.py`. The launchers carry the
 sha256 of their two scripts, and `test_launch.py` compares all of them with what `mk_batch.py` and `mk_launch.py` write.
