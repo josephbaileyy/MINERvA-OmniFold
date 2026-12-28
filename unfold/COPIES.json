@@ -1,0 +1,288 @@
+{
+ "about": "Each file named here is its old file with the listed whole lines replaced, and nothing else. unfold/copies.py checks it.",
+ "copies": {
+  "unfold/chosen_variables.py": {
+   "from": "nd-unfolding/one_program/chosen_variables.py",
+   "changes": [
+    [
+     "sys.path.insert(0, str(Path(__file__).resolve().parent.parent))",
+     "sys.path.insert(0, str(Path(__file__).resolve().parent))"
+    ]
+   ]
+  },
+  "unfold/ens_capture.py": {
+   "from": "nd-unfolding/ensemble/ens_capture.py",
+   "changes": [
+    [
+     "    root = _HERE.parents[1]",
+     "    root = _HERE.parents[0]"
+    ],
+    [
+     "                    (_ensemble_data.evw, _HERE.parent / \"evw5d\" / \"evw5d.py\")):",
+     "                    (_ensemble_data.evw, _HERE / \"evw5d.py\")):"
+    ],
+    [
+     "if Path(_ensemble_data.evw.ESS_PATH).resolve() != (_HERE.parent / \"ess_e\" / \"ess_capture.py\").resolve():",
+     "if Path(_ensemble_data.evw.ESS_PATH).resolve() != (_HERE / \"ess_capture.py\").resolve():"
+    ],
+    [
+     "RECEIPT_REPO = _HERE.parents[1]",
+     "RECEIPT_REPO = _HERE.parents[0]"
+    ],
+    [
+     "RELEASE = _HERE.parents[1] / (\"docs/orchestration/state/measurement-paper/5d-community-20261024/\"",
+     "RELEASE = _HERE.parents[0] / (\"docs/orchestration/state/measurement-paper/5d-community-20261024/\""
+    ],
+    [
+     "    if (root / \"2d-unfolding\").is_dir() and root / \"2d-unfolding\" not in dirs:",
+     "    if (root / \"unfold\").is_dir() and root / \"unfold\" not in dirs:"
+    ],
+    [
+     "        dirs.append(root / \"2d-unfolding\")",
+     "        dirs.append(root / \"unfold\")"
+    ],
+    [
+     "    own = _HERE.parent.resolve()",
+     "    own = _HERE.resolve()"
+    ]
+   ]
+  },
+  "unfold/ens_data_fix.py": {
+   "from": "nd-unfolding/ensemble/fixval/ens_data_fix.py",
+   "changes": [
+    [
+     "_ENS = _HERE.parent",
+     "_ENS = _HERE"
+    ],
+    [
+     "ED_SHA256 = \"cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6\"",
+     "ED_SHA256 = \"a4ab37c269711bed62bfacde4b1910dc1164d69e2408d4d9ee87f6fdf1a69adb\""
+    ]
+   ]
+  },
+  "unfold/ens_identity.py": {
+   "from": "nd-unfolding/ensemble/fixval/ens_identity.py",
+   "changes": []
+  },
+  "unfold/ens_period_fix.py": {
+   "from": "nd-unfolding/ensemble/periodfix/ens_period_fix.py",
+   "changes": [
+    [
+     "_FIXVAL = _HERE.parent / \"fixval\"",
+     "_FIXVAL = _HERE"
+    ],
+    [
+     "EDF_SHA256 = \"579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad\"",
+     "EDF_SHA256 = \"babb31d43ff50a08f5b13145d9a8a63f5ee5130158fc6f89eed2c638d49ff53d\""
+    ]
+   ]
+  },
+  "unfold/ensemble_common.py": {
+   "from": "nd-unfolding/ensemble/ensemble_common.py",
+   "changes": []
+  },
+  "unfold/ensemble_data.py": {
+   "from": "nd-unfolding/ensemble/ensemble_data.py",
+   "changes": [
+    [
+     "        if (root / \"nd-unfolding/ensemble/ensemble_common.py\").is_file():",
+     "        if (root / \"unfold/ensemble_common.py\").is_file():"
+    ],
+    [
+     "    raise ImportError(\"ensemble_data.py must sit at nd-unfolding/ensemble/ in the repository\")",
+     "    raise ImportError(\"ensemble_data.py must sit at unfold/ in the repository\")"
+    ],
+    [
+     "ND = REPO / \"nd-unfolding\"",
+     "ND = REPO / \"unfold\""
+    ],
+    [
+     "for directory in (ND / \"ensemble\", ND / \"evw5d\", ND, REPO / \"2d-unfolding\"):",
+     "for directory in (ND,):"
+    ],
+    [
+     "            directory = \"2d-unfolding\" if name == \"unfold_2d_omnifold_unbinned.py\" else \"nd-unfolding\"",
+     "            directory = \"unfold\""
+    ],
+    [
+     "    inspect = repo / \"nd-unfolding/s5p_stage1_inspect.py\"",
+     "    inspect = repo / \"unfold/s5p_stage1_inspect.py\""
+    ],
+    [
+     "        code[a.producer_repo / \"nd-unfolding/flux_universe.py\"] = FLUX_READER_SHA",
+     "        code[a.producer_repo / \"unfold/flux_universe.py\"] = FLUX_READER_SHA",
+     2
+    ],
+    [
+     "        sys.path[:0] = [str(a.producer_repo / sub) for sub in (\"nd-unfolding\", \"2d-unfolding\")]",
+     "        sys.path[:0] = [str(a.producer_repo / \"unfold\")]"
+    ],
+    [
+     "                hash_pin(a.producer_repo / rel, evw.ess.CODE_SHA[rel])",
+     "                hash_pin(a.producer_repo / \"unfold\" / name, evw.ess.CODE_SHA[rel])"
+    ]
+   ]
+  },
+  "unfold/ess_capture.py": {
+   "from": "nd-unfolding/ess_e/ess_capture.py",
+   "changes": [
+    [
+     "    for p in (deploy / \"nd-unfolding\", deploy / \"2d-unfolding\"):",
+     "    raise Failed(\"this copy in unfold/ does not run: use nd-unfolding/ess_e/ess_capture.py at the code commit it names\")\n    for p in ():"
+    ]
+   ]
+  },
+  "unfold/evw5d.py": {
+   "from": "nd-unfolding/evw5d/evw5d.py",
+   "changes": [
+    [
+     "ESS_PATH = HERE.parent / \"ess_e\" / \"ess_capture.py\"",
+     "ESS_PATH = HERE / \"ess_capture.py\""
+    ],
+    [
+     "ESS_SHA = \"4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da\"   # the ESS run's tool (README.md:6)",
+     "ESS_SHA = \"c91801578c01d30eb7073d7e58cc09c89d8afa55561253834595afabb6a40002\"   # the ESS run's tool (README.md:6)"
+    ]
+   ]
+  },
+  "unfold/fixval_core.py": {
+   "from": "nd-unfolding/ensemble/fixval/fixval_core.py",
+   "changes": [
+    [
+     "_ENS = _HERE.parent",
+     "_ENS = _HERE"
+    ],
+    [
+     "WRAPPER_ROOT = _HERE.parents[2]",
+     "WRAPPER_ROOT = _HERE.parents[0]"
+    ],
+    [
+     "            for p in sorted(_HERE.glob(\"*.py\")) if not p.name.startswith(\"test_\")}",
+     "            for p in (_HERE / n for n in (\"ens_data_fix.py\", \"ens_identity.py\", \"fixval_core.py\"))}"
+    ]
+   ]
+  },
+  "unfold/flux_universe.py": {
+   "from": "nd-unfolding/flux_universe.py",
+   "changes": []
+  },
+  "unfold/fv_batch.py": {
+   "from": "nd-unfolding/few_vars/fv_batch.py",
+   "changes": []
+  },
+  "unfold/fv_member.py": {
+   "from": "nd-unfolding/few_vars/fv_member.py",
+   "changes": [
+    [
+     "sys.path[:0] = [str(HERE.parent), str(HERE.parent / \"ensemble\"), str(HERE.parent / \"pv-ladder\"), str(HERE.parent / \"one_program\")]",
+     "sys.path[:0] = [str(HERE)]"
+    ],
+    [
+     "                  code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / \"one_program/generator_ratio.py\",",
+     "                  code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE / \"generator_ratio.py\","
+    ],
+    [
+     "                                                                    HERE.parent / \"one_program/chosen_variables.py\", HERE.parent / \"one_program/paired_replica.py\")})",
+     "                                                                    HERE / \"chosen_variables.py\", HERE / \"paired_replica.py\")})"
+    ]
+   ]
+  },
+  "unfold/generator_ratio.py": {
+   "from": "nd-unfolding/one_program/generator_ratio.py",
+   "changes": []
+  },
+  "unfold/omnifold_nn_core.py": {
+   "from": "nd-unfolding/omnifold_nn_core.py",
+   "changes": []
+  },
+  "unfold/paired_replica.py": {
+   "from": "nd-unfolding/one_program/paired_replica.py",
+   "changes": [
+    [
+     "sys.path.insert(0, str(Path(__file__).resolve().parent.parent))",
+     "sys.path.insert(0, str(Path(__file__).resolve().parent))"
+    ]
+   ]
+  },
+  "unfold/pvl_lib.py": {
+   "from": "nd-unfolding/pv-ladder/pvl_lib.py",
+   "changes": [
+    [
+     "    nd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))",
+     "    nd = os.path.dirname(os.path.abspath(__file__))"
+    ]
+   ]
+  },
+  "unfold/pvl_unfold.py": {
+   "from": "nd-unfolding/pv-ladder/pvl_unfold.py",
+   "changes": [
+    [
+     "_ND = _HERE.parent",
+     "_ND = _HERE"
+    ]
+   ]
+  },
+  "unfold/s5c_pseudo.py": {
+   "from": "nd-unfolding/s5c_pseudo.py",
+   "changes": []
+  },
+  "unfold/s5c_unfold.py": {
+   "from": "nd-unfolding/s5c_unfold.py",
+   "changes": []
+  },
+  "unfold/s5e_candidate.py": {
+   "from": "nd-unfolding/s5e_candidate.py",
+   "changes": []
+  },
+  "unfold/s5e_deform.py": {
+   "from": "nd-unfolding/s5e_deform.py",
+   "changes": []
+  },
+  "unfold/s5e_trace.py": {
+   "from": "nd-unfolding/s5e_trace.py",
+   "changes": []
+  },
+  "unfold/s5n_pseudo.py": {
+   "from": "nd-unfolding/s5n_pseudo.py",
+   "changes": [
+    [
+     "_2D = _ND.parent / \"2d-unfolding\"",
+     "_2D = _ND"
+    ]
+   ]
+  },
+  "unfold/s5p_numerics.py": {
+   "from": "nd-unfolding/s5p_numerics.py",
+   "changes": []
+  },
+  "unfold/s5p_stage1_inspect.py": {
+   "from": "nd-unfolding/s5p_stage1_inspect.py",
+   "changes": []
+  },
+  "unfold/s5p_truths.py": {
+   "from": "nd-unfolding/s5p_truths.py",
+   "changes": []
+  },
+  "unfold/s5p_universe.py": {
+   "from": "nd-unfolding/s5p_universe.py",
+   "changes": []
+  },
+  "unfold/unfold_2d_omnifold_unbinned.py": {
+   "from": "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "changes": [
+    [
+     "    _OF_PY = \"/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/python\"",
+     "    _OF_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), \"unbinned_unfolding\", \"python\")"
+    ]
+   ]
+  },
+  "unfold/writer_temp.py": {
+   "from": "nd-unfolding/writer_temp.py",
+   "changes": []
+  },
+  "unfold/xsec_nd.py": {
+   "from": "nd-unfolding/xsec_nd.py",
+   "changes": []
+  }
+ }
+}
