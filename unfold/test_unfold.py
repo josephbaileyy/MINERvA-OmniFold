@@ -19,7 +19,8 @@ RUNNER = ROOT / "reproduction/minimal/small_case/run_case.py"
 DATA = ("nd-unfolding/pv-ladder/readouts/h2_definition.json",
         "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json")
 CASES = ("central", "replica", "seed_replica", "varied", "flux", "shifted", "response", "period", "start",
-         "two_central", "two_replica", "two_shifted")
+         "two_central", "two_replica", "two_shifted",
+         "muon_central", "muon_replica", "muon_seed_replica", "muon_varied", "muon_flux", "muon_start", "muon_shifted", "muon_period")
 
 
 def alone(target):

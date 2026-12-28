@@ -13,7 +13,7 @@ except ImportError:                                          # the hosted runner
     raise unittest.SkipTest("h5py isn't installed here")
 import numpy as np
 HERE = Path(__file__).resolve().parent
-PACK = HERE.parent / "weights-pack-20261227"
+PACK = HERE.parent / "weights-pack-20261228"
 sys.path.insert(0, str(HERE))
 import newbins  # noqa: E402  (before the packing folder's tests, which then take this one)
 

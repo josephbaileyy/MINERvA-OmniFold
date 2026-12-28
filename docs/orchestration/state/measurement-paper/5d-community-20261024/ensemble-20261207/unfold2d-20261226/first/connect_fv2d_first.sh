@@ -1,5 +1,5 @@
 #!/bin/bash
-# The run in pT and p-parallel at 139.57 MeV, one run of every class: the launcher (unfold2d-20261226): ONE attached connect to saul per call. GENERATED
+# The run in pT and p-parallel at 139.57 MeV, one run of every class, and the five-variable check: the launcher (unfold2d-20261226): ONE attached connect to saul per call. GENERATED
 # by mk_launch.py from small139-20261222's launcher; do not hand-edit. One gate more: the hub's NERSC-STOP file.
 #   connect_fv2d_first.sh <sha256 of this file named in the GO> <cov2d window token> submit [--check-only]
 #   connect_fv2d_first.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
@@ -97,8 +97,8 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=8a5c06e81134fa4e05651c4a6a55b00deea57720c47e1ddc986017cca808dabb
-SF_SHA=4dbb1c42a69f101380d888e5c8b7df105e6b7f1fdcb9da030c3e039b7a1382d2
+SL_SHA=7c195f5e5a5f04f5811310afedbbc1199b07fb54be814337041a05de0c3e618d
+SF_SHA=3e7d42b770dbc6b42bfd55c7559ae588d519db36aa8296018f887bfef29c3e74
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

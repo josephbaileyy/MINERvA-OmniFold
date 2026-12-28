@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE.parent / "weights-pack-20261227"
+PACK = HERE.parent / "weights-pack-20261228"
 spec = importlib.util.spec_from_file_location("pack_faults", PACK / "faults.py")
 pack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pack)

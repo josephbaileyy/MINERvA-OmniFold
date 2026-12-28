@@ -10,7 +10,9 @@ one thread. The last line is PASS (exit 0) or FAIL (exit 1).
 Cases, one for each kind of run. Five variables: central, replica (one bootstrap replica), seed_replica (the same replica with
 another random seed of the trees), varied (one set of event weights), flux (a variation of the neutrino flux), shifted (one
 detector variation), response (one member of the response term), period (one run period), start (another starting shape).
-Two variables: two_central, two_replica, two_shifted; two_varied must be refused (see README.md).
+Two variables, from a table that holds only pT and p_parallel: two_central, two_replica, two_shifted; two_varied must be refused
+(see README.md). Two variables through few_vars/fv_member.py, as in the unbinned two-variable result: muon_*, one for each kind of
+run. They read the five-variable table and the weight of every event from wrapped_central, so central runs before them.
 With --unfold the programs are those of unfold/, one folder; the covariance isn't there yet.
 covariance: the assembly of the covariance on made-up results. covariance_own: the same with the missed events' own weights.
 wrapped_*: the same runs through ensemble/ensemble_data.py, which also stores the weight of every event.
@@ -70,6 +72,10 @@ def cases(inputs):
     start = inputs / "start.json"
     out["start"] = ("pvl_unfold", [*files("central.npz", "background.npz"), "--rung", "L-5D-PV", "--arm", "e", "--features", "all", "--ratio", start,
                                    "--expect-ratio-sha256", sha(start)], "start.npz")
+    for name in ("central", "replica", "seed_replica", "varied", "flux", "start"):
+        out[f"muon_{name}"] = out[name]
+    out["muon_shifted"] = out["two_shifted"]
+    out["muon_period"] = ("s5p_numerics", [*base("two_period.npz", "two_period_background.npz"), *data, first, "--tag", "5b_PA"], "5b_PA_b-_j-.npz")
     return out
 
 
@@ -101,11 +107,21 @@ class Case:
         target.mkdir()
         folder = self.root / ("unfold" if self.unfold else "nd-unfolding")
         program = ["-c", REPLICA, folder] if name.endswith("replica") else [self.program(WRITERS[writer])]
+        if name.startswith("muon_"):
+            program = [self.program("nd-unfolding/few_vars/fv_member.py"), "run", "--variables", "pt,pz", "--writer", writer,
+                       "--record", self.out / f"{name}.json", *self.rows(name), "--"]
         code, last = self.run(name, *program, *arguments, "--out", target / product if writer == "pvl_unfold" else target)
         if code or not (target / product).is_file():
             return None, f"exit {code}: {last[0][:300]}"
         with np.load(target / product, allow_pickle=False) as z:
             return z["xsec_flat"].astype(float), ""
+
+    def rows(self, name):
+        """Which events the table must hold: those of the central five-variable weights, or a stated number for another table."""
+        if name in ("muon_shifted", "muon_period"):
+            return ["--rows", len(np.load(self.out / "inputs" / ("two_shifted.npz" if name == "muon_shifted" else "two_period.npz"))["MCgen"])]
+        stored = self.out / "wrapped_central/product/ensemble-columns/data_b-_j-.w.npz"
+        return ["--released", stored, "--expect-released-sha256", sha(stored)]
 
     def wrapped(self, name, writer, arguments, product, inputs):
         """The same run through ensemble_data.py: it repeats the stored result bit for bit and stores every event's weight."""
@@ -186,6 +202,8 @@ def main():
     chosen, table = [n for n in a.only.split(",") if n], cases(inputs)
     if set(chosen) - set(table) - {"covariance"}:
         raise SystemExit(f"unknown case (covariance runs both of its parts): {sorted(set(chosen) - set(table) - {'covariance'})}")
+    if any(n.startswith("muon_") for n in chosen) and "central" not in chosen:
+        chosen.append("central")
     for name, (writer, arguments, product) in table.items():
         if chosen and name not in chosen:
             continue

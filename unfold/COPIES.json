@@ -1,6 +1,15 @@
 {
  "about": "Each file named here is its old file with the listed whole lines replaced, and nothing else. unfold/copies.py checks it.",
  "copies": {
+  "unfold/chosen_variables.py": {
+   "from": "nd-unfolding/one_program/chosen_variables.py",
+   "changes": [
+    [
+     "sys.path.insert(0, str(Path(__file__).resolve().parent.parent))",
+     "sys.path.insert(0, str(Path(__file__).resolve().parent))"
+    ]
+   ]
+  },
   "unfold/ens_capture.py": {
    "from": "nd-unfolding/ensemble/ens_capture.py",
    "changes": [
@@ -157,9 +166,43 @@
    "from": "nd-unfolding/flux_universe.py",
    "changes": []
   },
+  "unfold/fv_batch.py": {
+   "from": "nd-unfolding/few_vars/fv_batch.py",
+   "changes": []
+  },
+  "unfold/fv_member.py": {
+   "from": "nd-unfolding/few_vars/fv_member.py",
+   "changes": [
+    [
+     "sys.path[:0] = [str(HERE.parent), str(HERE.parent / \"ensemble\"), str(HERE.parent / \"pv-ladder\"), str(HERE.parent / \"one_program\")]",
+     "sys.path[:0] = [str(HERE)]"
+    ],
+    [
+     "                  code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / \"one_program/generator_ratio.py\",",
+     "                  code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE / \"generator_ratio.py\","
+    ],
+    [
+     "                                                                    HERE.parent / \"one_program/chosen_variables.py\", HERE.parent / \"one_program/paired_replica.py\")})",
+     "                                                                    HERE / \"chosen_variables.py\", HERE / \"paired_replica.py\")})"
+    ]
+   ]
+  },
+  "unfold/generator_ratio.py": {
+   "from": "nd-unfolding/one_program/generator_ratio.py",
+   "changes": []
+  },
   "unfold/omnifold_nn_core.py": {
    "from": "nd-unfolding/omnifold_nn_core.py",
    "changes": []
+  },
+  "unfold/paired_replica.py": {
+   "from": "nd-unfolding/one_program/paired_replica.py",
+   "changes": [
+    [
+     "sys.path.insert(0, str(Path(__file__).resolve().parent.parent))",
+     "sys.path.insert(0, str(Path(__file__).resolve().parent))"
+    ]
+   ]
   },
   "unfold/pvl_lib.py": {
    "from": "nd-unfolding/pv-ladder/pvl_lib.py",

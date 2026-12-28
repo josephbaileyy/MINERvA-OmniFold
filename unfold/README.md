@@ -1,6 +1,6 @@
 # The unfolding programs in one folder
 
-These are copies of programs that sit in `nd-unfolding/`, `nd-unfolding/pv-ladder/` and `2d-unfolding/`. Version 2 was made with
+These are copies of programs that sit in `nd-unfolding/`, its subfolders and `2d-unfolding/`. Version 2 was made with
 the files in those places, not with these: its cross section at commit `abdc88c5`, the other results at the commits in the table
 "Which program made which result". Its records keep pointing there.
 
@@ -12,4 +12,4 @@ fails on main. On the small example's invented events a folder with only these f
 results made with the programs in this folder, not those that version 2 stored with the older files.
 
 `ess_capture.py` and `evw5d.py` are here for what the other programs import from them; their own commands still expect the old
-folders and the code commit they name. Not here yet: the runs with chosen variables.
+folders and the code commit they name.

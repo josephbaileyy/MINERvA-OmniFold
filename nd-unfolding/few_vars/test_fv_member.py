@@ -26,6 +26,7 @@ import pvl_lib  # noqa: E402
 
 try:
     import s5c_unfold
+    import s5n_pseudo
     import s5p_numerics
     import s5p_universe
     READY = True
@@ -122,11 +123,19 @@ class Member(unittest.TestCase):
         self.store = self.d / "store"
         self.store.mkdir()
 
-    def member(self, name, variables, *extra, files=None, writer="s5p_numerics", argv=None, store=True, sha=None, rows=None, **k):
+    def released_for(self, files):
+        """The released weight file as if it belonged to this event file, which has the same simulated events."""
+        with np.load(self.released) as z:
+            w, meta = z["w"], json.loads(str(z["meta"]))
+        path = files[0].with_suffix(".w.npz")
+        np.savez(path, w=w, meta=np.array(json.dumps({**meta, "input_npz_sha256": files[2]})))
+        return path
+
+    def member(self, name, variables, *extra, files=None, writer="s5p_numerics", argv=None, store=True, sha=None, rows=None, released=None, **k):
         """(exit code or the reason for a stop, the record or None)"""
-        rec = self.d / f"{name}.json"
-        args = ["run", "--variables", variables, "--writer", writer, "--record", str(rec), "--released", str(self.released), "--expect-released-sha256",
-                sha or file_sha(self.released)] if rows is None else [
+        rec, released = self.d / f"{name}.json", released or self.released
+        args = ["run", "--variables", variables, "--writer", writer, "--record", str(rec), "--released", str(released), "--expect-released-sha256",
+                sha or file_sha(released)] if rows is None else [
                 "run", "--variables", variables, "--writer", writer, "--record", str(rec), "--rows", str(rows)]
         args += [*(["--weights-dir", str(self.store)] if store else []), *extra,
                 "--", *(argv or self.argv(files or self.five, self.d / name, **k))]
@@ -145,13 +154,59 @@ class Member(unittest.TestCase):
         self.assertEqual(r["xsec_sha256"], FV.sha(np.load(self.base / "plain-v2/data_b-_j-.npz")["xsec_flat"]))
 
     def test_two_variables_equal_a_file_that_never_had_more(self):
-        """The same bits as the unchanged program on a file with pT and p-parallel only, for the central and for a replica."""
-        for name, pairs in (("central", "-:-"), ("replica", "3:-")):
-            rc, r = self.member(name, TWO, pairs=pairs)
-            self.assertEqual((rc, r["verdict"]), (0, "PASS"))
-            self.assertEqual(r["xsec_sha256"], FV.sha(self.plain(self.two, name, pairs=pairs)))
+        """The same bits as the unchanged program on a file with pT and p-parallel only, for the central and for a replica. The replica's data and
+        background all lie inside the five-variable range: with others, the two draw different numbers, and that is what paired_replica.py is for."""
+        rc, r = self.member("central", TWO)
+        self.assertEqual((rc, r["verdict"]), (0, "PASS"))
+        self.assertEqual(r["xsec_sha256"], FV.sha(self.plain(self.two, "central")))
+        keep, keep_bkg, cls = self.arrays, self.bkg, type(self)
+        inside = lambda x: np.column_stack([x[:, :2], *(np.clip(x[:, k], EDGES[k][0], EDGES[k][-1] - 0.01) for k in (2, 3, 4))]).astype(x.dtype)  # noqa: E731
+        cls.arrays, cls.bkg = {**keep, "measured": inside(keep["measured"])}, {**keep_bkg, "bkg_reco": inside(keep_bkg["bkg_reco"])}
+        try:
+            five, two = self.inputs("inside", range(5)), self.inputs("inside-two", range(2))
+        finally:
+            cls.arrays, cls.bkg = keep, keep_bkg
+        rc, r = self.member("replica", TWO, files=five, pairs="3:-", released=self.released_for(five))
+        self.assertEqual((rc, r["verdict"], r["replica"]["rows"]["data"]["only_fewer_variables"]), (0, "PASS", 0))
+        self.assertEqual(r["xsec_sha256"], FV.sha(self.plain(two, "replica", pairs="3:-")))
         a, b = (np.load(self.store / f)["w"] for f in ("data_b-_j-.w.npz", "data_b3_j-.w.npz"))
         self.assertFalse(np.array_equal(a, b))
+
+    def test_a_replica_is_paired_with_the_five_variable_one(self):
+        """With data and background that only two variables use: what the unfolding gets, by the events' own names, in both results."""
+        keep, keep_bkg, cls = self.arrays, self.bkg, type(self)
+        measured, reco = keep["measured"].copy(), keep_bkg["bkg_reco"].copy()
+        measured[::50, 4] = reco[::40, 2] = -9999.0
+        cls.arrays, cls.bkg = {**keep, "measured": measured}, {**keep_bkg, "bkg_reco": reco}
+        try:
+            five, two = self.inputs("gaps", range(5)), self.inputs("gaps-two", range(2))
+        finally:
+            cls.arrays, cls.bkg = keep, keep_bkg
+        paired, plain, got = FV.importlib.import_module("paired_replica"), s5n_pseudo.bootstrap_replica, {}
+        draw = paired.replica
+        released = self.released_for(five)
+        try:
+            paired.replica = lambda *a: got.setdefault("two", draw(*a))
+            s5n_pseudo.bootstrap_replica = lambda *a: got.setdefault("five", plain(*a))
+            rc2, r2 = self.member("two", TWO, files=five, pairs="3:103", released=released)
+            rc5, r5 = self.member("five", FIVE, files=five, pairs="3:103", store=False, released=released)
+        finally:
+            paired.replica, s5n_pseudo.bootstrap_replica = draw, plain
+        self.assertEqual((rc2, r2["verdict"], rc5, r5["verdict"]), (0, "PASS", 0, "PASS"))
+        (small, record), big = got["two"], got["five"]
+        for x, n in (("obs", "obs_counts"), ("tmpl", "tmpl_w")):
+            of = {tuple(e): v for e, v in zip(small[x], small[n])}
+            self.assertEqual([of[tuple(e)] for e in big[x][:, :2]], big[n].tolist())
+            self.assertGreater(len(small[x]), len(big[x]))
+        self.assertEqual(small["w_truth"].tobytes(), big["w_truth"].tobytes())
+        self.assertEqual(r2["replica"], {"paired_with_five_variables": True, **json.loads(json.dumps(record))})
+        self.assertEqual(r2["replica"]["rows"]["data"]["only_fewer_variables"], len(small["obs"]) - len(big["obs"]))
+        self.assertEqual(r5["replica"], {"paired_with_five_variables": True, "replica": 3})
+        self.assertEqual(json.loads(str(np.load(r2["weights"]["path"])["meta"]))["replica"], r2["replica"])
+        rc, r = self.member("made-again", TWO, files=two, rows=N_MC, pairs="3:-")
+        self.assertEqual((rc, r["replica"]), (0, {"paired_with_five_variables": False, "replica": 3}))
+        self.assertIs(s5n_pseudo.bootstrap_replica, plain)
+        self.assertNotIn("replica", self.member("central", TWO)[1])
 
     def test_a_file_that_was_made_again_with_two_variables(self):
         """The same bits as from the five-variable file, side grid included. Another number of rows fails, and so does the option with more variables."""
