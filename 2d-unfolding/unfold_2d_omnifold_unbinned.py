@@ -28,8 +28,8 @@ import ROOT
 _ND = str(Path(__file__).resolve().parents[1] / "nd-unfolding")
 if _ND not in sys.path:
     sys.path.insert(0, _ND)
-from one_program import without_root  # noqa: E402
-from one_program.without_root import PT_EDGES, PZ_EDGES, _make_bkg_classifier  # noqa: E402
+import without_root  # noqa: E402
+from without_root import PT_EDGES, PZ_EDGES, _make_bkg_classifier  # noqa: E402
 
 ROOT.gROOT.SetBatch(True)
 

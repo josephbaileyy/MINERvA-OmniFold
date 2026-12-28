@@ -128,7 +128,7 @@ class WithoutRoot(unittest.TestCase):
         self.assertEqual((xs.shape, xs.dtype, xs.tobytes()), (old.shape, old.dtype, old.tobytes()))
 
     def test_root_driver_keeps_bins_and_refinement(self):
-        from one_program import without_root
+        import without_root
 
         batch = []
         root_stub = types.SimpleNamespace(gROOT=types.SimpleNamespace(SetBatch=batch.append))
@@ -154,7 +154,7 @@ class WithoutRoot(unittest.TestCase):
 
     def test_actual_refinement_classifier_is_checked(self):
         import s5n_pseudo
-        from one_program import without_root
+        import without_root
 
         class WrongThreads(TreeStandIn):
             def __init__(self, **params):
@@ -173,10 +173,10 @@ class WithoutRoot(unittest.TestCase):
 
     def test_product_code_checksums(self):
         recorded = json.loads(str(self.product()["meta"]))["code_sha256"]
-        paths = [ND / name for name in (
+        paths = [DRIVER] + [ND / name for name in (
             "s5p_numerics.py", "s5n_pseudo.py", "s5c_pseudo.py", "s5c_unfold.py",
             "omnifold_nn_core.py", "xsec_nd.py", "s5e_candidate.py", "s5e_deform.py",
-            "s5e_trace.py", "one_program/without_root.py",
+            "s5e_trace.py", "without_root.py",
         )]
         self.assertEqual({k: v for k, v in recorded.items() if k.endswith(".py")},
                          {path.name: sha(path) for path in paths})
@@ -187,10 +187,10 @@ class WithoutRoot(unittest.TestCase):
 
         meta = json.loads(str(self.product()["meta"]))
         pins = ensemble_data.code_pins(meta, REPO, "s5p_numerics")
-        self.assertIn(ND / "one_program/without_root.py", pins)
+        self.assertIn(ND / "without_root.py", pins)
         ensemble_data.verify_pins({path: pin for path, pin in pins.items() if path.name != "s5p_stage1_inspect.py"})
         with self.assertRaisesRegex(ensemble_data.Stop, "all required producer modules"):
-            ensemble_data.code_pins({"code_sha256": {k: v for k, v in meta["code_sha256"].items() if k != "without_root.py"}},
+            ensemble_data.code_pins({"code_sha256": {k: v for k, v in meta["code_sha256"].items() if k != DRIVER.name}},
                                     REPO, "s5p_numerics")
 
     def test_reader_accepts_legacy_code_record(self):

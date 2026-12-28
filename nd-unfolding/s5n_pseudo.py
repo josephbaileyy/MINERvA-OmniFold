@@ -7,7 +7,7 @@ Authority: ``docs/orchestration/AUTHORIZATION-20260925-negweight-refined-success
 s5c F2 configuration (``s5c_unfold.unfold(..., "deterministic", ...)``). The background treatment is
 the driver's: ``unfold_nd_omnifold_unbinned.py`` builds the signed sample {observed events at +w} U
 {background template at -w}, restricted to the analysis window on every axis, refines it with
-``one_program.without_root.refine_stay_positive`` using an
+``without_root.refine_stay_positive`` (the function the driver imports) using an
 LGBMClassifier with ``random_state = estimator_seed + 3``, and feeds the refined non-negative sample
 to step 1. The only difference from the driver is that the refinement classifier also carries the
 F2 configuration's parameters, which the driver does not pass (they are recorded as evidence).
@@ -47,12 +47,13 @@ from pathlib import Path
 import numpy as np
 
 _ND = Path(__file__).resolve().parent
+_2D = _ND.parent / "2d-unfolding"
 for _p in (str(_ND),):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import s5c_pseudo  # noqa: E402
 import s5c_unfold  # noqa: E402
-from one_program import without_root  # noqa: E402
+import without_root  # noqa: E402
 from writer_temp import temp_name  # noqa: E402
 
 TRUTHS = ("nominal", "eavail_shape", "q3_given_eavail_w")
@@ -340,8 +341,10 @@ def sha256_path(path: Path) -> str:
 
 
 def code_digests() -> dict:
+    # the 2D driver stays listed although these runs no longer load it: the readers of a product's code record
+    # (ensemble/ensemble_data.py, v2_run_periods.py) require its name, and it imports the same refinement
     files = [Path(__file__).resolve(), _ND / "s5c_pseudo.py", _ND / "s5c_unfold.py", _ND / "omnifold_nn_core.py",
-             _ND / "xsec_nd.py", Path(without_root.__file__).resolve()]
+             _ND / "xsec_nd.py", _2D / "unfold_2d_omnifold_unbinned.py", _ND / "without_root.py"]
     return {f.name: sha256_path(f) for f in files}
 
 

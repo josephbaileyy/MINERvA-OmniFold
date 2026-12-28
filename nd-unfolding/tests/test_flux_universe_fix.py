@@ -703,15 +703,14 @@ class KernelsTakeAFluxOverride(unittest.TestCase):
 
     def test_ref_edges_match_the_2d_grid(self):
         """Keep the hard-coded fixture grid honest against 2d-unfolding."""
-        src = open(os.path.join(os.path.dirname(ND), "2d-unfolding",
-                                "unfold_2d_omnifold_unbinned.py")).read()
+        src = open(os.path.join(ND, "without_root.py")).read()  # the 2D driver imports its bins from here
         tree = ast.parse(src)
         for node in tree.body:
             if (isinstance(node, ast.Assign)
                     and getattr(node.targets[0], "id", None) == "PT_EDGES"):
                 np.testing.assert_allclose(ast.literal_eval(node.value), REF_PT_EDGES)
                 return
-        raise AssertionError("PT_EDGES not found in the 2D driver")
+        raise AssertionError("PT_EDGES not found in without_root.py")
 
 
 class EavailWFluxBlockIsPerUniverse(unittest.TestCase):
