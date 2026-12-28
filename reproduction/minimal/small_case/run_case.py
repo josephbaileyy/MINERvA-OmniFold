@@ -7,9 +7,11 @@ FOLDER is what export.py wrote. Nothing else of the repository is used: every fi
 that is neither in FOLDER, nor in NEW_DIR, nor part of Python and its packages makes the check fail. One process at a time,
 one thread. The last line is PASS (exit 0) or FAIL (exit 1).
 
-Cases: five variables: central, replica (one bootstrap replica), varied (one set of event weights), shifted (one detector
-variation). Two variables: two_central, two_replica, two_shifted; two_varied must be refused (see README.md).
-covariance: the assembly of the covariance on made-up results.
+Cases, one for each kind of run. Five variables: central, replica (one bootstrap replica), seed_replica (the same replica with
+another random seed of the trees), varied (one set of event weights), flux (a variation of the neutrino flux), shifted (one
+detector variation), response (one member of the response term), period (one run period), start (another starting shape).
+Two variables: two_central, two_replica, two_shifted; two_varied must be refused (see README.md).
+covariance: the assembly of the covariance on made-up results. covariance_own: the same with the missed events' own weights.
 wrapped_*: the same runs through ensemble/ensemble_data.py, which also stores the weight of every event.
 """
 import argparse
@@ -25,7 +27,8 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 EXPECTED = HERE / "expected.json"
 RELATIVE_LIMIT = 1e-9        # same program, same packages: the numbers repeat; the limit only allows another processor's rounding
-WRITERS = {"s5p_numerics": "nd-unfolding/s5p_numerics.py", "s5p_universe": "nd-unfolding/s5p_universe.py"}
+WRITERS = {"s5p_numerics": "nd-unfolding/s5p_numerics.py", "s5p_universe": "nd-unfolding/s5p_universe.py",
+           "pvl_unfold": "nd-unfolding/pv-ladder/pvl_unfold.py"}
 # A bootstrap replica must run inside s5c_unfold.completeness_forwarding() (KNOWN_ISSUES 113). In production
 # ensemble/fixval/ens_data_fix.py does this; it accepts only the real stored files, so the small case does it here.
 REPLICA = ("import sys\nsys.path.insert(0, sys.argv[1])\nimport s5c_unfold, s5p_numerics\n"
@@ -43,9 +46,12 @@ def starts():
 
 
 def cases(inputs):
-    def base(events, background):
+    def files(events, background):
         return ["--npz", inputs / events, "--bkg", inputs / background, "--expect-npz-sha256", sha(inputs / events),
-                "--expect-bkg-sha256", sha(inputs / background), "--config", "R", "--iters", "5", "--threads", "1"]
+                "--expect-bkg-sha256", sha(inputs / background), "--iters", "5", "--threads", "1"]
+
+    def base(events, background):
+        return [*files(events, background), "--config", "R"]
 
     data, first, shift = ["--construction", "data"], "--pairs=-:-", "lat_Muon_Energy_MINOS_0"
     out = {}
@@ -54,6 +60,15 @@ def cases(inputs):
         out[two + "replica"] = ("s5p_numerics", [*base(events, background), *data, "--pairs=1:101", "--tag", "data"], "data_b1_j101.npz")
         out[two + "varied"] = ("s5p_universe", [*base(events, background), "--bank", inputs / bank, "--universes", "2p2h:0", "--tag", "S1"], "S1_2p2h_0.npz")
         out[two + "shifted"] = ("s5p_numerics", [*base(two + "shifted.npz", two + "shifted_background.npz"), *data, first, "--tag", shift], f"{shift}_b-_j-.npz")
+    five = base("central.npz", "background.npz")
+    out["seed_replica"] = ("s5p_numerics", [*five, *data, "--pairs=1:101", "--estimator-seed", "45", "--tag", "S1seed45"], "S1seed45_b1_j101.npz")
+    out["flux"] = ("s5p_universe", [*five, "--bank", inputs / "bank", "--universes", "Flux:0", "--flux-universe-file", inputs / "flux.npz", "--tag", "S1"],
+                   "S1_Flux_0.npz")
+    for name, tag in (("response", "mp1s1_em_m1"), ("period", "5b_PA")):
+        out[name] = ("s5p_numerics", [*base(f"{name}.npz", f"{name}_background.npz"), *data, first, "--tag", tag], f"{tag}_b-_j-.npz")
+    start = inputs / "start.json"
+    out["start"] = ("pvl_unfold", [*files("central.npz", "background.npz"), "--rung", "L-5D-PV", "--arm", "e", "--features", "all", "--ratio", start,
+                                   "--expect-ratio-sha256", sha(start)], "start.npz")
     return out
 
 
@@ -81,7 +96,7 @@ class Case:
         target = self.out / name
         target.mkdir()
         program = ["-c", REPLICA, self.root / "nd-unfolding"] if name.endswith("replica") else [self.root / WRITERS[writer]]
-        code, last = self.run(name, *program, *arguments, "--out", target)
+        code, last = self.run(name, *program, *arguments, "--out", target / product if writer == "pvl_unfold" else target)
         if code or not (target / product).is_file():
             return None, f"exit {code}: {last[0][:300]}"
         with np.load(target / product, allow_pickle=False) as z:
@@ -163,7 +178,7 @@ def main():
             bad.append("profile")
     chosen, table = [n for n in a.only.split(",") if n], cases(inputs)
     if set(chosen) - set(table) - {"covariance"}:
-        raise SystemExit(f"unknown case: {sorted(set(chosen) - set(table) - {'covariance'})}")
+        raise SystemExit(f"unknown case (covariance runs both of its parts): {sorted(set(chosen) - set(table) - {'covariance'})}")
     for name, (writer, arguments, product) in table.items():
         if chosen and name not in chosen:
             continue
@@ -186,17 +201,18 @@ def main():
             bad.append(name)
     if not chosen or "covariance" in chosen:
         code, last = case.run("covariance", HERE / "covariance.py", root, out / "covariance")
-        good = code == 0
-        if good:
-            with np.load(out / "covariance/covariance.npz") as z:
-                value = z["xsec_flat"]
-            stored["covariance"] = summary(value)
-            good, line = (True, "covariance: written") if a.write_expected else compare("covariance", value, expected["covariance"])
-        else:
-            line = f"covariance: exit {code}: {last[0][:300]}"
-        print(line, flush=True)
-        if not good:
-            bad.append("covariance")
+        for name, key in (("covariance", "xsec_flat"), ("covariance_own", "own_flat")):
+            good = code == 0
+            if good:
+                with np.load(out / "covariance/covariance.npz") as z:
+                    value = z[key]
+                stored[name] = summary(value)
+                good, line = (True, f"{name}: written") if a.write_expected else compare(name, value, expected[name])
+            else:
+                line = f"{name}: exit {code}: {last[0][:300]}"
+            print(line, flush=True)
+            if not good:
+                bad.append(name)
     foreign, opened = strangers(case.log, (root, out, HERE))
     if not a.only:
         foreign = sorted({*foreign, *strangers(out / "opened-loading.txt", (root, out, HERE))[0]})
