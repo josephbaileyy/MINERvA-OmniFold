@@ -11,7 +11,8 @@ prints PASS or FAIL, and any FAIL exits 1:
   4. no "[funding statement pending]" in the printed note;
   5. no undefined citation or reference in main_note.log;
   6. FROZEN-NUMBERS passes: each section the rc11 READMEs cite still resolves by its label in main_note.aux
-     (check_frozen_numbers.py). Its number may change (Joseph, 2026-12-02).
+     (check_frozen_numbers.py). Its number may change (Joseph, 2026-12-02);
+  7. no "[date pending]" on the title page (the director, 2026-12-26).
 Before reading the PDF and the log, it checks that main_note.pdf is newer than every .tex in main_note.tex's input
 closure. A stale build fails closed.
 
@@ -72,6 +73,7 @@ def checks(d: Path) -> list[tuple[str, bool, str]]:
     rows.append(("5. no undefined citation or reference", not bad, f"{len(bad)} line(s), first: {bad[0][:100]!r}" if bad else "none"))
     fails = check_frozen_numbers.check(d, quiet=True)
     rows.append(("6. FROZEN-NUMBERS passes", not fails, "; ".join(fails) if fails else "the cited labels resolve to sections"))
+    rows.append(("7. no '[date pending]'", "[date pending]" not in text.lower(), "found" if "[date pending]" in text.lower() else "none"))
     return rows
 
 
@@ -118,6 +120,7 @@ def self_test() -> int:
         ("4. funding statement pending", "main_note.tex", lambda t: t.replace("Text cites", "[funding statement pending] Text cites")),
         ("5. undefined citation", "main_note.tex", lambda t: t.replace(r"~\cite{a}", r"~\cite{a,missing}")),
         ("6. cited label gone", "main_note.tex", lambda t: t.replace(r"\label{sec:coverage-tunes}", "")),
+        ("7. date pending", "main_note.tex", lambda t: t.replace("Text cites", "[date pending] Text cites")),
     ]
     bad = 0
     for name, f, edit in plants:

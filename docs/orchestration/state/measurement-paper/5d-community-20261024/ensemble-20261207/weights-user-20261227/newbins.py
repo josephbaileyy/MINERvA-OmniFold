@@ -18,13 +18,16 @@ files for the statistical replicas missing, the program uses those that are ther
 RESULT.npz: f (integrated over each bin, cm^2 per nucleon), V_total, V_without_scaling, one matrix V_<term> per term, labels (one
 per bin; what each means is in the README), quantity, edges_<variable> for each variable of BINS.json, X (every unfolding's
 values, in muon bins with the events without a true q3 or W only for flux and interaction) with names, share_undefined (the part
-of f from events without a true q3 or W) and share_outside_cells. A bin without an uncertainty has nan in its whole row and column.
+of f from events without a true q3 or W), share_outside_cells, and share_cut_cells: the part of f in fine cells that your bins
+cut, where the division between the bins follows the event weights alone. A bin without an uncertainty has nan in its whole row and column.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -129,9 +132,12 @@ def terms(x: dict, k: dict) -> dict[str, np.ndarray]:
         out[term] = sum(spread(np.array([x[n] for n in names]), k["flux_weights"] if term == "flux" else None)
                         for names in g[term].values())
     out["normalization"] = k["normalization"] ** 2 * ff
+    undefined = []
     for n in (g["shape_reference"], *(f"truth_{p}" for p in k["period_exposure"])):
+        term = "starting_shape" if n == g["shape_reference"] else "run_periods"
         for i in np.flatnonzero((x[n] <= 0) & (f > 0)):              # a ratio to nothing: our own program refuses such a bin
-            print(f"WARNING: bin {i} holds no weight of {n}: its {'starting-shape' if n == g['shape_reference'] else 'run-period'} term means nothing", flush=True)
+            print(f"WARNING: bin {i} holds no simulated events of {n}: V_{term} and the totals are nan there", flush=True)
+            undefined.append((term, i))
     s = np.array([np.divide(x[n], x[g["shape_reference"]], out=np.ones(f.size), where=x[g["shape_reference"]] > 0) - 1
                   for n in g["starting_shape"]])
     out["starting_shape"] = s.T @ s * ff
@@ -141,6 +147,8 @@ def terms(x: dict, k: dict) -> dict[str, np.ndarray]:
     v2 = sum(v * v for v in share.values())
     d = {p: np.divide(r[p], mean, out=np.ones(f.size), where=mean > 0) - 1 for p in share}
     out["run_periods"] = v2 / (1 - v2) * sum(share[p] * np.outer(d[p], d[p]) for p in share) * ff
+    for term, i in undefined:
+        out[term][i, :] = out[term][:, i] = np.nan
     return out
 
 
@@ -152,12 +160,28 @@ def scaling(region, number, n, value, k: dict) -> tuple[np.ndarray, np.ndarray, 
     pair = number[both] * 16 + region[both]
     part = np.bincount(pair, weights=value[both], minlength=16 * n).reshape(n, 16)
     whole = np.bincount(region[in_cell], weights=value[in_cell], minlength=16)
+    if not np.all(whole > 0):
+        stop(f"cell {int(np.argmin(whole > 0))} of the sixteen has no cross section: this package isn't complete")
     W = part / whole
     events = np.bincount(pair, minlength=16 * n).reshape(n, 16)
     sums = np.all((events == 0) | (events == np.bincount(region[in_cell], minlength=16)), axis=1)
     beside = np.bincount(number[in_bin & ~in_cell], weights=value[in_bin & ~in_cell], minlength=n)
     outside = np.divide(beside, beside + part.sum(axis=1), out=np.zeros(n), where=beside + part.sum(axis=1) > 0)
     return W @ np.array(k["scaling_16"]) @ W.T, sums & (beside == 0), outside
+
+
+def cut_cells(cell, number, value, n: int, fine_cells: int) -> np.ndarray:
+    """The part of each bin's cross section in fine cells whose events don't all have the same bin number."""
+    on = cell >= 0
+    c, b, v = cell[on], number[on], value[on]
+    one = np.full(fine_cells, -1, np.int64)
+    one[c] = b                                       # the number of one event of the cell; a cell is cut if another event has another
+    cut = np.zeros(fine_cells, bool)
+    cut[c[b != one[c]]] = True
+    here = b >= 0
+    whole = np.bincount(b[here], weights=v[here], minlength=n)
+    here &= cut[c]
+    return np.divide(np.bincount(b[here], weights=v[here], minlength=n), whole, out=np.zeros(n), where=whole > 0)
 
 
 def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path, processes: int, by_number: bool = False,
@@ -200,15 +224,16 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
     print(f"{len(held)} unfoldings, {n_rep} of {len(g['statistics'])} statistical replicas", flush=True)
     if n_rep <= n:
         print(f"WARNING: {n_rep} replicas for {n} bins: the statistical matrix can't be inverted", flush=True)
-    tmp = out.with_suffix(".bins.npy")
-    np.save(tmp, number.astype(np.int64))
+    handle, tmp = tempfile.mkstemp(suffix=".bins.npy", dir=out.parent)         # a new name, so that no file of yours is touched
+    os.close(handle)
     x: dict[str, np.ndarray] = {}
     try:
+        np.save(tmp, number.astype(np.int64))
         with ProcessPoolExecutor(processes) as pool:
             for part in pool.map(column_sums, [(p, package, tmp, n, own, k["pt_edges_fine"]) for p in files]):
                 x.update(part)
     finally:
-        tmp.unlink()
+        os.unlink(tmp)
     V = terms(x, k)
     with h5py.File(package / "events.h5") as ev, h5py.File(package / "factors.h5") as fa:
         cell = ev["cell"][:]
@@ -226,6 +251,7 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
         every = np.bincount(number[number >= 0], weights=plain[number >= 0], minlength=n)
         region = np.where(cell >= 0, np.array(k["region_of_fine_cell"])[cell], -1)
         V["scaling"], whole_cells, outside = scaling(region, number, n, value, k)
+        share_cut = cut_cells(cell, number, value, n, phi.size)
     g_b = x["central"]
     if muon_only:
         f = every
@@ -239,6 +265,10 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
         f, share = g_b, np.zeros(n)
         left = extra_value.sum() / (value.sum() + extra_value.sum())
         print(f"events without a true q3 or W are left out: {100 * left:.4f} % of the total cross section")
+    if share_cut.any():
+        i = int(np.argmax(share_cut))
+        print(f"your bins cut fine cells: in {np.count_nonzero(share_cut)} of {n} bins, at most {100 * share_cut[i]:.1f} % of the cross section (bin {i}) lies in such cells. "
+              "There the division between the bins follows the event weights alone; see share_cut_cells and the README")
     empty, alone = g_b <= 0, outside > OUTSIDE_MAX
     other = "" if set(quantity.split(",")) <= set(AXES) else f"; {UNTESTED}"
     labels = [EMPTY if empty[i] else NO_SCALING + other if alone[i] else (AS_OURS if whole_cells[i] and share[i] == 0 else CARRIED + other)
@@ -248,7 +278,7 @@ def run(package: Path, number, n: int, muon_only: bool, quantity: str, out: Path
     for m, none in ((base, empty), (V["scaling"], empty | alone), (total, empty | alone)):
         m[none, :] = m[:, none] = np.nan
     result = {"f": f, "V_total": total, "V_without_scaling": base, **{f"V_{t}": m for t, m in V.items()},
-              "labels": np.array(labels), "quantity": np.array(quantity), "share_undefined": share, "share_outside_cells": outside,
+              "labels": np.array(labels), "quantity": np.array(quantity), "share_undefined": share, "share_outside_cells": outside, "share_cut_cells": share_cut,
               "names": np.array(sorted(x)), "X": np.array([x[m] for m in sorted(x)]),
               **{f"edges_{a}": np.asarray(edges[a], float) for a in AXES if a in (edges or {})}}
     several = "," in quantity and edges

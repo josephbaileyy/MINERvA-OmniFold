@@ -406,8 +406,92 @@ class Rest(Base):
             self.stops(m, f"job 777 does not show TimeLimit={LIMIT[m]}", cancelled="scancel 777", TLIM="03:00:00")
         self.stops("trees", "job 777 is not one held regular CPU node", cancelled="scancel 777", WHY="Priority")
 
+    STOP = "run lp_opL_nominal_s997000 stopped at a check or a fault in the code (rc=2)\n"
+
+    def stopped_trees(self):
+        """What loop_trees left at NERSC on 27 December 2026, made up."""
+        self.log2 = self.out / "log-trees"
+        (self.log2 / "tasks").mkdir(parents=True)
+        (self.log2 / "STOP").write_text(self.STOP)
+        (self.log2 / "SHA256SUMS").write_text("made up\n")
+        (self.pw / "job-trees.jobid").write_text("5\n")
+        (self.out / "prep").mkdir()
+        (self.out / "prep/extras.npz.sha256").write_text("made up\n")
+
+    def again(self, **env):
+        return self.sh(self.rest(), "submit", self.pw.name, "trees2", **{"JN": "loop_trees2", "TLIM": "02:00:00", **env})
+
+    def test_the_second_trees_job(self):
+        self.stopped_trees()
+        prep = self.out / "prep"
+
+        def stops(why, cancelled=None, writes=False, **env):
+            (self.d / "calls").unlink(missing_ok=True)
+            (self.d / "asked").unlink(missing_ok=True)
+            before = self.files()
+            self.stopped(self.again(**env), why, cancelled)
+            if not (cancelled or writes):
+                self.assertEqual(self.files(), before)
+        for f, text, why in ((self.log2 / "STOP", self.STOP + "run lp_x stopped\n", "loop_trees did not stop at the known check alone"),
+                             (self.log2 / "STOP", None, "loop_trees did not stop at the known check alone"),
+                             (self.log2 / "DONE", "x\n", "loop_trees did not stop at the known check alone"),
+                             (self.log2 / "SHA256SUMS", None, "loop_trees did not stop at the known check alone"),
+                             (self.pw / "job-trees.jobid", None, f"no {self.pw}/job-trees.jobid"),
+                             (prep / "NO-D", "x\n", "test D was not repaired"), (prep / "extras.npz.sha256", None, "test D was not repaired")):
+            keep = f.read_bytes() if f.exists() else None
+            f.unlink(missing_ok=True) if text is None else f.write_text(text)
+            stops(why)
+            f.unlink(missing_ok=True) if keep is None else f.write_bytes(keep)
+        for name in ("loop_trees", "loop_trees2", "loop_first", "met_x"):
+            stops("fenced jobs are queued or running: 5 " + name, SQ=f"5 {name} PENDING\n")
+        moved = self.out / "log-trees-first"
+        moved.mkdir()
+        stops(f"this job was submitted before: {moved}")
+        moved.rmdir()
+        (self.pw / "lp_from_one.py").write_text("x\n")
+        stops(f"{self.pw}/lp_from_one.py is not the reviewed check", writes=True)
+        (self.pw / "lp_from_one.py").unlink()
+        stops("sbatch failed", cancelled="scancel -u josephrb -n loop_trees2", SBRC="1")
+        (self.d / "calls").unlink()
+        r = self.again(SQ="1 other_job RUNNING\n2 loop_nets PENDING\n")
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-800:])
+        c = self.calls()
+        self.assertEqual((len(c), c[1]), (2, "release 777"))
+        for x in ("-t 02:00:00", "-J loop_trees2 ", f"{self.pw}/job-trees2.sh trees {self.w} {self.fake_c} {self.out} again"):
+            self.assertIn(x, c[0])
+        self.assertIn("runs=61 training seeds=3\n", r.stdout)
+        self.assertEqual((self.pw / "job-trees2.jobid").read_text(), "777\n")
+        self.assertEqual((self.pw / "lp_from_one.py").read_bytes(), (PKG.parents[6] / LP / "lp_from_one.py").read_bytes())
+        self.assertFalse((self.pw / "lp_repair.py").exists())
+        self.assertIn(f"STOP this job was submitted before: {self.pw}/job-trees2.jobid", self.again().stdout)
+        # the real job script takes the call; it refuses at the made-up stage record
+        job = (self.pw / "job-trees2.sh").read_text()
+        (self.log / "DONE").write_text(json.dumps({"controls_pass": True, "declaration_sha256": re.search(r"\nDECL=(\S+)", job).group(1)}))
+        j = self.sh(job, "trees", str(self.w), self.fake_c, str(self.out), "again", LP_SMOKE="1", PYTHONDONTWRITEBYTECODE="1")
+        # sent on stdin the script looks for lp_from_one.py beside <OUT>, where the login step put it
+        self.assertEqual(j.returncode, 2, j.stdout + j.stderr)
+        self.assertIn("[lp] refusing: the preflight", j.stderr)
+
+    def test_the_fetch_of_the_second_trees_job(self):
+        self.stopped_trees()
+        self.log2.rename(self.out / "log-trees-first")
+        (self.log2 / "tasks").mkdir(parents=True)
+        (self.pw / "job-trees2.jobid").write_text("9\n")
+        said = '[lp] from one: {"task": "made up"}\n'
+        for x, text in (("out", said), ("err", "")):
+            (self.pw / f"logs/job-9.{x}").write_text(text)
+        (self.log2 / "finished.log").write_text("made up: finished\n")
+        t = self.queue("trees")[0]
+        (self.log2 / f"{t}.start").write_text("1\n")
+        (self.log2 / "tasks" / f"{t}.log").write_text("the last error\n")
+        r = self.sh(self.rest("fetch_rest.sh"), "fetch", self.pw.name, "trees2")
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr)
+        for x in ("job=loop_trees2\n", said, "made up: finished\n", f"-- {t}, last lines of its log\nthe last error\n", "== ABSENT run/log-trees/STOP\n",
+                  " run/log-trees-first/STOP\n"):
+            self.assertIn(x, r.stdout)
+
     def test_the_fetch(self):
-        src, secret = self.rest("fetch_remote.sh"), "NOT PRINTED\n"
+        old, new, secret = self.rest("fetch_remote.sh"), self.rest("fetch_rest.sh"), "NOT PRINTED\n"
         (self.out / "queues/nets.tsv").write_text("# made up\nlp_a\tx\nlp_b\tx\n")
         time = "\tMaximum resident set size (kbytes): 123\n\tExit status: 0\n"
         for m, job in (("first", "777"), ("trees", "778"), ("nets", "779")):
@@ -431,7 +515,11 @@ class Rest(Base):
             (self.pw / x).write_text(secret)
         (self.out / "prep/NO-D").write_text("why D stopped\n")
         for m in ("first", "trees", "nets"):
-            r = self.sh(src, "fetch", self.pw.name, m)
+            r = self.sh(old if m == "first" else new, "fetch", self.pw.name, m)
+            if m != "first":  # the later jobs' own one prints what the first one's did, and finished.log
+                was = self.sh(old, "fetch", self.pw.name, m)
+                cut = lambda t: [x for x in t.splitlines() if not x.startswith(("host=", "end=20")) and "finished.log" not in x]  # noqa: E731
+                self.assertEqual((was.returncode, cut(was.stdout)), (0, cut(r.stdout)))
             self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr)
             self.assertNotIn(secret.strip(), r.stdout)
             self.assertEqual(r.stdout.count("start=1 end=2 Maximum resident set size (kbytes)=123;Exit status=0;\n"), len(self.queue(m)) - 1)
@@ -440,17 +528,17 @@ class Rest(Base):
             for x in ("why D stopped\n", '"net_seeds": 3', "== FILE sent.sha256 "):
                 self.assertEqual(x in r.stdout, m == "first", x)
         (self.pw / "logs/job-778.err").unlink()
-        self.assertEqual(self.sh(src, "fetch", self.pw.name, "trees").returncode, 3)
+        self.assertEqual(self.sh(new, "fetch", self.pw.name, "trees").returncode, 3)
         (self.pw / "job-nets.jobid").unlink()
-        self.assertIn("STOP no job id", self.sh(src, "fetch", self.pw.name, "nets").stdout)
-        self.assertEqual(self.sh(src, "fetch", self.pw.name, "all").returncode, 2)
+        self.assertIn("STOP no job id", self.sh(new, "fetch", self.pw.name, "nets").stdout)
+        self.assertEqual([self.sh(x, "fetch", self.pw.name, m).returncode for x, m in ((old, "all"), (new, "all"), (new, "first"), (old, "trees2"))], [2] * 4)
 
 
 @unittest.skipUnless(sys.platform == "linux", "the stand-ins are for the fleet's launcher")
 class Launchers(unittest.TestCase):
     CALLS = {"connect_loop_first.sh": [(("submit",), "submit_remote.sh", "submit", 60), (("fetch", GOOD), "fetch_remote.sh", f"fetch {GOOD} first", 10)],
-             "connect_loop_rest.sh": [((s, GOOD, m), {"submit": "submit_rest.sh", "fetch": "fetch_remote.sh"}[s], f"{s} {GOOD} {m}", k)
-                                      for s, k in (("submit", 60), ("fetch", 10)) for m in LIMIT]}
+             "connect_loop_rest.sh": [((s, GOOD, m), {"submit": "submit_rest.sh", "fetch": "fetch_rest.sh"}[s], f"{s} {GOOD} {m}", k)
+                                      for s, k in (("submit", 60), ("fetch", 10)) for m in (*LIMIT, "trees2")]}
 
     def setUp(self):
         """A stand-in for ssh, the certificate, the window, the host list and the folder check: the rest is the real launcher."""
@@ -468,7 +556,7 @@ class Launchers(unittest.TestCase):
                      "ssh-keygen": 'echo "        Valid: from 2020-01-01T00:00:00 to 2099-01-01T00:00:00"'}.items():
             (self.d / "bin" / n).write_text(f"#!/bin/bash\n{b}\n")
             (self.d / "bin" / n).chmod(0o755)
-        for x in ("submit_remote.sh", "submit_rest.sh", "fetch_remote.sh"):
+        for x in ("submit_remote.sh", "submit_rest.sh", "fetch_remote.sh", "fetch_rest.sh"):
             shutil.copy(PKG / x, self.q / x)
 
     def launcher(self, name):
@@ -513,7 +601,7 @@ class Launchers(unittest.TestCase):
         first, rest = (self.launcher(n) for n in self.CALLS)
         self.assertIn("not a loop139 PW name", self.call(first, "fetch", "loop139-x; ls").stdout)
         self.assertIn("not a loop139 PW name", self.call(rest, "submit", "loop139-x; ls", "nets").stdout)
-        self.assertIn("the job is trees or nets", self.call(rest, "submit", GOOD, "first").stdout)
+        self.assertIn("the job is trees, nets or trees2", self.call(rest, "submit", GOOD, "first").stdout)
         (self.d / "stop").touch()
         for s in ("submit", "fetch"):
             self.assertIn(f"REFUSED: {self.d}/stop exists", self.call(rest, s, GOOD, "nets").stdout)

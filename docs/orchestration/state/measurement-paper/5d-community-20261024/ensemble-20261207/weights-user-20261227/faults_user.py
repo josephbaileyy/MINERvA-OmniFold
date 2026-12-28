@@ -5,11 +5,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE.parent / "weights-pack-20261227"
+PACK = HERE.parent / "weights-pack-20261228"
 spec = importlib.util.spec_from_file_location("pack_faults", PACK / "faults.py")
 pack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pack)
 NEW = [
+    ("a number where a run period has no events", "            undefined.append((term, i))\n", ""),
+    ("only the diagonal is nan", "out[term][i, :] = out[term][:, i] = np.nan", "out[term][i, i] = np.nan"),
+    ("the wrong term is nan", '"starting_shape" if n == g["shape_reference"] else "run_periods"', '"run_periods" if n == g["shape_reference"] else "starting_shape"'),
     ("bins in the order of the file", "    for a in AXES:\n        if a not in edges:\n", "    for a in edges:\n        if a not in edges:\n"),
     ("the edges aren't stored", "for a in AXES if a in (edges or {})}", "for a in ()}"),
     ("the edges stored under another name", 'f"edges_{a}": np.asarray(edges[a], float)', 'f"edges_{a}": np.asarray(list(edges.values())[0], float)'),
@@ -17,6 +20,13 @@ NEW = [
     ("too small a --bins accepted", "elif a.bins < n:", "elif False:"),
     ("--bins without --bin-numbers accepted", "(a.muon_only or a.bins is not None) and not", "a.muon_only and not"),
     ("the number of bins found isn't said", "            if a.bins is None:\n                print(", "            if a.bins is None:\n                str("),
+    ("the bin numbers under the result's name", 'handle, tmp = tempfile.mkstemp(suffix=".bins.npy", dir=out.parent)         #', 'tmp = out.with_suffix(".bins.npy"); handle = os.open(os.devnull, 0)         #'),
+    ("the temporary file stays", "        os.unlink(tmp)\n", "        pass\n"),
+    ("one of the sixteen without cross section", "    if not np.all(whole > 0):\n", "    if False:\n"),
+    ("cut cells aren't seen", "    cut[c[b != one[c]]] = True\n", ""),
+    ("every cell counts as cut", "    cut[c[b != one[c]]] = True\n", "    cut[c] = True\n"),
+    ("only the odd events of a cut cell count", "    here &= cut[c]\n", "    here &= b != one[c]\n"),
+    ("a cut against no bin isn't seen", "    c, b, v = cell[on], number[on], value[on]\n", "    on &= number >= 0\n    c, b, v = cell[on], number[on], value[on]\n"),
     ("edges in single precision", "np.asarray(x, np.float64), np.asarray(edges, np.float64)", "np.asarray(x, np.float32), np.asarray(edges, np.float32)"),
 ]
 

@@ -1,0 +1,42 @@
+{
+ "schema": "ibu-features-139/1",
+ "what": "compare",
+ "compared_iterations": {
+  "IBU5": 5,
+  "IBU2": 10
+ },
+ "events_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+ "code_sha256": {
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+  "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
+  "nd-unfolding/s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
+  "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+  "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "nd-unfolding/writer_temp.py": "6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc",
+  "nd-unfolding/pv-ladder/pvl_lib.py": "f8a7d2c2fcd37b025ae3c028088d496b1aea7519d347febb3d63da6511015481",
+  "nd-unfolding/pv-ladder/pvl_unfold.py": "59ab0e1154ca287082f6d206d0a344769ef435faef5670b90373312a97636ec1",
+  "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+  "nd-unfolding/winj139/w_injection_139.py": "daa85ded220a23207c7f82023a4c0b51c3e5c751256f1c06c8b0886b29f8a6e1",
+  "2d-unfolding/uq/bottom_line_test.py": "0d2cd53bd74b26b73d1576d9be0f1d5997aed6b8514f52c09ef812fdf325987a",
+  "nd-unfolding/features139/muon_bins_205.json": "d2e0ad605031e8db652bbfee7efee7d67c53b84f1eac35e4ae4d67deecc5f2e7",
+  "nd-unfolding/ibu_features139/ibu_features139.py": "cf230915a85ebb6171cdeffae7420a8f8e785537383cf56bbbccf6b82f5a0fe4",
+  "nd-unfolding/features139/features_139.py": "1d0e8f9909361bb4c86a7c9428f6dd690617f9e42852a6d4d854219dbf87a75f",
+  "nd-unfolding/ibu_limits/ibu_limits.py": "9f45f03329c25c5dc09c8368edcd0101796d1e122db50aaa51986320f1a8af89"
+ },
+ "mine_sha256": "fe4cf2a1fbc258a8725abc2cd09dfbd55275246d5d459bf270d3f42e7db5836f",
+ "apart": {
+  "pT": 2.220446049250313e-16,
+  "pparallel": 4.440892098500626e-16,
+  "Eavail": 0.0,
+  "q3": 1.1102230246251565e-16,
+  "W": 2.220446049250313e-16,
+  "res005": 0.0,
+  "res010": 0.0,
+  "res030": 0.0
+ },
+ "wrong": [],
+ "pass": true
+}

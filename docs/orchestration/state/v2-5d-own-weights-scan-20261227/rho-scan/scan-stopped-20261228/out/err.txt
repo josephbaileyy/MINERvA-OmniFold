@@ -1,0 +1,23 @@
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: scipy.libs/libscipy_openblas-68440149.so 0.3.28 core Haswell threads 1; numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/194001756937/scratchpad/scan/nd-unfolding/v2_run_zen.py", line 62, in <module>
+    raise SystemExit(main(sys.argv[1:]))
+                     ^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/194001756937/scratchpad/scan/nd-unfolding/v2_run_zen.py", line 55, in main
+    runpy.run_path(argv[0], run_name="__main__")
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-1000/s/194001756937/scratchpad/scan/docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/rho_scan_139.py", line 845, in <module>
+    main()
+  File "/tmp/claude-1000/s/194001756937/scratchpad/scan/docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/rho_scan_139.py", line 306, in main
+    I = old_inputs(a, uproot) if old else new_inputs(a, uproot)
+                                          ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/194001756937/scratchpad/scan/docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/rho_scan_139.py", line 135, in new_inputs
+    rel = uproot.open(io.BytesIO(read_verified(a.release, SHA["release"])))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/194001756937/scratchpad/scan/docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/rho_scan_139.py", line 66, in read_verified
+    b = open(path, "rb").read()
+        ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/194001756937/scratchpad/scan/docs/orchestration/state/precharge-20261125/inputs/replay/release.root'
