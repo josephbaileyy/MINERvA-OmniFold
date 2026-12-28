@@ -59,4 +59,4 @@ the correction for the finite number of replicas) come from the 50 combinations 
 - **What `fd/with-vf/table/fd_vf_table.md` says about the three factors** is the text of the program that writes it. The search behind it is in `../v2-5d-20261222/README.md`.
 - **Made from both sets after the merge:** the note's figures (`projection/note-figures/`), the shares by source (`shares-by-source/`), the supplement's covariance files
   (`fd/with-vf/deposit-candidate/SUPPLEMENT-COVARIANCES.md`) and the effect of MINERvA's 2019 flux (`flux-tail/`). For the second set they are below `without-scaling/`.
-- **Still to come:** the scan over an assumed correlation.
+- **The scan over an assumed correlation,** once for each set: `../v2-5d-own-weights-scan-20261227/rho-scan/`.

@@ -8,7 +8,7 @@
 #SBATCH --export=ALL,HOME=/global/homes/j/josephrb
 # The loop tests (declaration: DECL below). One CPU node, eight runs at once. Runs only on the director's go.
 # After larger_trees/sbatch_lt.sh.
-#   arguments: <mode> <deploy> <pin> <OUT> [repeat]; the job's name is loop_<mode>, its limit `lp_probe.py limit <mode>`, but
+#   arguments: <mode> <deploy> <pin> <OUT> [repeat|again]; the job's name is loop_<mode>, its limit `lp_probe.py limit <mode>`, but
 #   trees and nets have each other's: since 26 December 2026 trees also tries test D's cluster summaries again.
 #   first: copies the inputs, control 3 and the cluster summaries, one run of each kind that costs a different time, the
 #          controls, the times for the other jobs.
@@ -17,6 +17,9 @@
 #   repeat: once per job, on its own signed line, after a technical failure: a run killed by a signal, or one with an I/O
 #          or memory error. Finished runs stay; the first log is kept as log-<mode>-first with whatever the unfinished runs
 #          left. A job that stopped at a check, also one inside a run, is not repeated.
+#   again: trees only, once, on its own signed line, job name loop_trees2: the one exception to that. The job stopped at a check
+#          whose limit was below the rounding of LightGBM (README.md beside the declaration, 28 December 2026). As repeat, but only
+#          after exactly that stop, and the runs and the controls go through lp_from_one.py beside <OUT>, which has the new limit.
 # A wrong pin, mode, name, limit, fence, manifest, queue, torch folder or number of files refuses (exit 2) before anything is
 # written. After a refused gate or a failed run nothing further starts ($L/ABORT), and the job waits for the runs still going:
 # with exit 255, xargs would leave at once and Slurm would kill them. Writes only under <OUT>. Nothing printed or logged here is
@@ -30,6 +33,9 @@ TORCH_LIST=75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45   # 
 PY="$D/nd-unfolding/loop_tests/lp_probe.py"
 REPAIR="$(dirname "$OUT")/lp_repair.py"   # sent along like this script: newer than the deploy
 REPAIR_SHA=29cf5e80be46d4a6ff79d5dabf246e9afb238ba132c6585f318cbc9a61d31c3c
+ONE="$(dirname "$OUT")/lp_from_one.py"   # likewise; only for "again"
+ONE_SHA=0fb24af86f3ef272ae61ce08cb57c6aafa79fe0a81b2b6c3549528b3addf52df
+KNOWN_STOP="run lp_opL_nominal_s997000 stopped at a check or a fault in the code (rc=2)"
 refuse() { echo "[lp] refusing: $*" >&2; exit 2; }
 head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null)
 dirty=$(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null | wc -l)
@@ -38,8 +44,10 @@ case "$MODE" in first|trees|nets) ;; *) refuse "mode $MODE" ;; esac
 case "$REPEAT" in
     "") ;;
     repeat) ;;
-    *) refuse "the fifth argument is repeat or nothing" ;;
+    again) [ "$MODE" = trees ] || refuse "only trees may run again" ;;
+    *) refuse "the fifth argument is repeat, again or nothing" ;;
 esac
+WANT_NAME="loop_$MODE"; [ "$REPEAT" != again ] || WANT_NAME=loop_trees2
 source "$D/setup_salloc_env.sh" > /dev/null 2>&1   # the environment before any python3 call
 case "$MODE" in trees) OF=nets ;; nets) OF=trees ;; *) OF=first ;; esac
 LIMIT=$(python3 "$PY" limit "$OF") || refuse "no declared limit for $MODE"
@@ -48,12 +56,12 @@ if [ -n "$SLURM_JOB_ID" ]; then
     NAME="$SLURM_JOB_NAME"; TL=$(squeue -h -j "$SLURM_JOB_ID" -o %l 2>/dev/null)
     TIME_BIN=/usr/bin/time
 elif [ -n "$LP_SMOKE" ]; then   # the tests, outside Slurm, on made-up files
-    NAME="${LP_NAME:-loop_$MODE}"; TL="${LP_TIMELIMIT:-$LIMIT}"; LANES_MAX="${LP_LANES:-8}"
+    NAME="${LP_NAME:-$WANT_NAME}"; TL="${LP_TIMELIMIT:-$LIMIT}"; LANES_MAX="${LP_LANES:-8}"
     TIME_BIN="${LP_TIME_BIN:-/usr/bin/time}"
 else
     refuse "not inside a Slurm job"
 fi
-[ "$NAME" = "loop_$MODE" ] || refuse "job name $NAME is not loop_$MODE"
+[ "$NAME" = "$WANT_NAME" ] || refuse "job name $NAME is not $WANT_NAME"
 # the limit in every form Slurm prints it; 0 within, 4 above, 3 unreadable. The gate counts with the job's own limit, which
 # may be shorter than the declared one.
 LIMIT_H=$(python3 - "$TL" "$LIMIT" <<'EOF'
@@ -112,7 +120,12 @@ else
     [ -e "$L" ] || refuse "there is no first $MODE job"
     [ ! -e "$L/DONE" ] || refuse "the $MODE job finished"
     [ ! -e "$L-first" ] || refuse "$MODE was already repeated once"
-    [ ! -e "$L/STOP" ] || refuse "$MODE stopped at a check: ask the director"
+    if [ "$REPEAT" = again ]; then
+        [ "$(cat "$L/STOP" 2>/dev/null)" = "$KNOWN_STOP" ] || refuse "$MODE did not stop at the known check alone"
+        [ "$(sha256sum < "$ONE")" = "$ONE_SHA  -" ] || refuse "$ONE is not the reviewed one"
+    else
+        [ ! -e "$L/STOP" ] || refuse "$MODE stopped at a check: ask the director"
+    fi
     [ -s "$OUT/stage.json" ] || refuse "the first job never finished copying the inputs"
     [ "$MODE" != first ] || [ -s "$OUT/prep/extras.npz.sha256" ] || [ -e "$OUT/prep/NO-D" ] || refuse "the first job never finished the cluster summaries"
 fi
@@ -145,7 +158,8 @@ receipt() {  # <controls_pass>
     [ ! -e "$OUT/prep/NO-D" ] || d='["D"]'
     echo "{\"job\": \"$MODE\", \"tasks\": $n_todo, \"ended\": $n_end, \"controls_pass\": $1, \"tests_stopped\": $d, \"slurm_job\": \"$SLURM_JOB_ID\", \"declaration_sha256\": \"$DECL\"}" > "$L/DONE"
 }
-probe() { ( cd "$D" && python3 "$PY" "$@" --run-dir "$OUT" ); }
+AGAIN=""; [ "$REPEAT" != again ] || AGAIN="$ONE"
+probe() { ( cd "$D" && if [ -n "$AGAIN" ]; then python3 "$AGAIN" "$D" "$@" --run-dir "$OUT"; else python3 "$PY" "$@" --run-dir "$OUT"; fi ); }
 T0=$(python3 -c "import time; print(time.time())")
 echo "[lp] mode=$MODE job=$SLURM_JOB_ID host=$(hostname) pin=$PIN limit=$LIMIT start=$(date -u +%FT%TZ)"
 if [ -n "$REPEAT" ]; then   # the finished runs' marks are taken over, what the others left is set aside
@@ -157,6 +171,10 @@ if [ -n "$REPEAT" ]; then   # the finished runs' marks are taken over, what the 
     done
     left=$(probe leftovers --job "$MODE") || stop "the leftovers can't be listed"
     while IFS= read -r x; do [ -z "$x" ] || mv "$x" "$L-first/leftovers/" || exit 1; done <<< "$left"
+    if [ -n "$AGAIN" ]; then   # what the stopped job finished is still what its own list says
+        ( cd "$OUT" && sha256sum -c --quiet --strict "$L-first/SHA256SUMS" ) > "$L/finished.log" 2>&1 || stop "a finished product is not the listed one"
+        echo "[lp] again: $(grep -c . "$L-first/SHA256SUMS") finished runs stay, checked against $L-first/SHA256SUMS"
+    fi
 else
     mkdir -p "$L/tasks" || exit 1
 fi
@@ -178,7 +196,7 @@ fi
 
 probe todo --job "$MODE" > "$L/todo.txt" || stop "the runs can't be listed"
 Q="$OUT/queues/$MODE.tsv"
-export D OUT Q L T0 LIMIT_H MODE TIME_BIN PY TORCH
+export D OUT Q L T0 LIMIT_H MODE TIME_BIN PY TORCH AGAIN
 xargs -P "$LANES_MAX" -I{} bash -c '
     id="$1"
     [ ! -e "$L/ABORT" ] || exit 0
@@ -192,7 +210,8 @@ xargs -P "$LANES_MAX" -I{} bash -c '
     case "$id" in   # torch is on the path of the networks alone
         lp_net*) export PYTHONPATH="$TORCH${PYTHONPATH:+:$PYTHONPATH}" MKL_DYNAMIC=FALSE ;;
     esac
-    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 "nd-unfolding/${cols[3]}" "${cols[@]:4}" ) \
+    prog=("nd-unfolding/${cols[3]}"); [ -z "$AGAIN" ] || prog=("$AGAIN" "$D")
+    ( cd "$D" && "$TIME_BIN" -v -o "$L/tasks/$id.time" python3 "${prog[@]}" "${cols[@]:4}" ) \
         > "$L/tasks/$id.log" 2>&1
     r=$?
     if [ "$r" -ne 0 ]; then   # 75 or a signal is technical; anything else is a check, or a fault in the code
@@ -203,6 +222,7 @@ xargs -P "$LANES_MAX" -I{} bash -c '
     python3 -c "import time; print(time.time())" > "$L/$id.end.tmp" && mv "$L/$id.end.tmp" "$L/$id.end"' _ {} < "$L/todo.txt"
 rc=$?
 echo "[lp] $MODE queue rc=$rc end=$(date -u +%FT%TZ)"
+[ -z "$AGAIN" ] || grep -hs "^\[lp\] from one: " "$L"/tasks/*.log   # the distances from 1, of refused runs too
 probe sums --job "$MODE" || { echo "sums" > "$L/FAILED"; exit 1; }
 [ ! -e "$L/STOP" ] || { echo "[lp] STOP: see $L/STOP" >&2; exit 1; }
 n_todo=$(grep -c . "$L/todo.txt"); n_end=0

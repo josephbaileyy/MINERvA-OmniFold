@@ -170,16 +170,15 @@ def test_the_lost_events_come_back_and_nothing_else_changes(world):
 
 
 def test_the_unfolding_program_reads_the_new_file(world):
+    import chosen_variables
     import s5c_unfold
     d, *_ = world
     assert run(d) == 0
     z, b = s5c_unfold.load_inputs(d / "new.npz"), dict(np.load(d / "new_bkg.npz"))
     assert len(z["edges"]) == 2 and z["MCgen"].shape[1] == 2
-    if not hasattr(s5c_unfold, "select_variables"):       # not on main before REF-G1-139 has been read
-        return
-    names = s5c_unfold.file_variables(d / "new.npz")
+    names = chosen_variables.file_variables(d / "new.npz")
     assert names == ("pt", "pz")
-    assert s5c_unfold.select_variables(z, b, names, names)[0] is z
+    assert chosen_variables.select_variables(z, b, names, names)[0] is z
 
 
 def test_the_central_file_comes_out_as_it_is(world):
