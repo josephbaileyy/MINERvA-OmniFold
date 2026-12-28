@@ -11,7 +11,7 @@ Cases, one for each kind of run. Five variables: central, replica (one bootstrap
 another random seed of the trees), varied (one set of event weights), flux (a variation of the neutrino flux), shifted (one
 detector variation), response (one member of the response term), period (one run period), start (another starting shape).
 Two variables: two_central, two_replica, two_shifted; two_varied must be refused (see README.md).
-With --unfold the programs are those of unfold/, one folder; the wrapped runs and the covariance aren't there yet.
+With --unfold the programs are those of unfold/, one folder; the covariance isn't there yet.
 covariance: the assembly of the covariance on made-up results. covariance_own: the same with the missed events' own weights.
 wrapped_*: the same runs through ensemble/ensemble_data.py, which also stores the weight of every event.
 """
@@ -109,7 +109,7 @@ class Case:
 
     def wrapped(self, name, writer, arguments, product, inputs):
         """The same run through ensemble_data.py: it repeats the stored result bit for bit and stores every event's weight."""
-        ensemble, reference = self.root / "nd-unfolding/ensemble/ensemble_data.py", self.out / name / product
+        ensemble, reference = self.program("nd-unfolding/ensemble/ensemble_data.py"), self.out / name / product
         kind = {"central": "central (CV) result", "varied": "universes", "shifted": "laterals"}[name]
         stem = self.out / f"wrapped_{name}"
         Path(f"{stem}-arguments.json").write_text(json.dumps([*map(str, arguments), "--out", str(self.out / "unused")]))
@@ -161,7 +161,6 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--only", default="")
     ap.add_argument("--unfold", action="store_true")
-    ap.add_argument("--bare", action="store_true", help="no runs through ensemble_data.py")
     ap.add_argument("--write-expected", action="store_true")
     a = ap.parse_args()
     root, out = a.root.resolve(), a.out.resolve()
@@ -201,7 +200,7 @@ def main():
             stored[name] = summary(value)
             good, line = (True, f"{name}: written") if a.write_expected else compare(name, value, expected[name])
             print(line, flush=True)
-            if name in ("central", "varied", "shifted") and not (a.unfold or a.bare):
+            if name in ("central", "varied", "shifted"):
                 problem = case.wrapped(name, writer, arguments, product, inputs)
                 print(f"wrapped_{name}: " + (problem or "the same numbers bit for bit, with every event's weight"), flush=True)
                 good = good and not problem

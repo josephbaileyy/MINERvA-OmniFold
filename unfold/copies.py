@@ -19,13 +19,14 @@ def listed(root):
 
 
 def made(root, entry):
-    """The copy's bytes: the older file with each listed line replaced. A line that isn't there exactly once is refused."""
+    """The copy's bytes: the older file with each listed line replaced. A line that isn't there the listed number of times (once, if none is given) is refused."""
     lines = (root / entry["from"]).read_bytes().split(b"\n")
-    for before, after in entry["changes"]:
+    for before, after, *count in entry["changes"]:
         at = [i for i, line in enumerate(lines) if line == before.encode()]
-        if len(at) != 1:
-            raise ValueError(f"{entry['from']}: the line {before!r} is there {len(at)} times, not once")
-        lines[at[0]] = after.encode()
+        if len(at) != (count[0] if count else 1):
+            raise ValueError(f"{entry['from']}: the line {before!r} is there {len(at)} times, not {count[0] if count else 1}")
+        for i in at:
+            lines[i] = after.encode()
     return b"\n".join(lines)
 
 

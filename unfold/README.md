@@ -8,4 +8,5 @@ the files in those places, not with these: its cross section at commit `abdc88c5
 fails on main. On the small example's invented events a folder with only these files gives the older files' numbers bit for bit
 (`test_unfold.py`). One run on real data is still to be compared.
 
-Not here yet: the programs that store every event's weight, and the runs with chosen variables.
+`ess_capture.py` and `evw5d.py` are here for what the other programs import from them; their own commands still expect the old
+folders and the code commit they name. Not here yet: the runs with chosen variables.
