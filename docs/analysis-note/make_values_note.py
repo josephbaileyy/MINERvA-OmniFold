@@ -49,14 +49,12 @@ KEPT = {
     r"box-R\d\d-(pt|pz|eavail|q3|W)": "the cells' boundaries: the same in both versions (compared below)",
     r"h2-(edges-(W|eavail|q3)|mid-(pt|pz)|nboxes|nmerge|nsupported|lowstab-(cells|max|min)|stab-rest-(max|min))":
         "how the cells were made, on the 135 MeV simulation: the cells did not change",
-    r"vf-phi-[13]": "the scaling factors, from pseudo-experiments of the 135 MeV version and carried over",
     r"cmodel-gibuu-enu|f1-tune-(ar23|g18)": "names and range of generator samples",
     r"c2c1-(der|dibu)": "the separate 2D result and the binned unfolding: neither uses E_avail",
     r"t2a-(bias|spread)-ndf-(ar23|g18)": "the joint test of the separate 2D result (App. A.5): it does not use E_avail",
     r"rp-pb-(reco|unf|unf-se)": "the run periods in the muon variables: these do not use E_avail",
     r"ll5d-(njoint-(max|min)|ntoys)|prr-rho-e-(gibuu|q3)|trig-[pz]": "tests on the 135 MeV version, which the text names, and their criteria",
     r"\\lrval\{(cov2d-ntoys|ibumse-(mse|sd)-pct|q-ncells)\}": "the separate 2D result, its tests and its bins: these do not use E_avail",
-    r"\\lrval\{rg1-(T|bar1|lev1)\}": "OmniFold against the binned unfolding, on the 135 MeV version, which the text has to name",
     r"\\jt(Alpha|Ncells|NcellsGiBUU|Ntests)": "the coarse-grid generator tests, on the 135 MeV version, which the text names",
     r"\\nw(Stat|Syst)Ratio": "the refined weights' effect on the separate 2D result's covariance",
     r"\\sigTwoDpaper|\\uqPaper(Integral)?|\\tuneVoneTot": "the published measurement and its prediction",
@@ -247,11 +245,11 @@ def self_test() -> int:
             (Path(folder) / "main.tex").write_text("\\input{values_x}\n" + body)
             return unaccounted(printed(Path(folder) / "main.tex"), {})
         say(prints("\\lrval{q-ncells} and \\lrval{q-new}") == ["\\lrval{q-new}"], "an \\lrval name without a reason is reported, one with a reason is not")
-        say(prints("\\fpeval{100*\\lrval{rg1-lev1}+\\lrval{rg1-lev9}}") == ["\\lrval{rg1-lev9}"], "also inside a computation")
+        say(prints("\\fpeval{100*\\lrval{ibumse-sd-pct}+\\lrval{ibumse-new}}") == ["\\lrval{ibumse-new}"], "also inside a computation")
         for how in ("\\newcommand{\\sigNew}{1}", "\\newcommand*\\sigNew{1}", "\\providecommand{\\sigNew}{1}", "\\def\\sigNew{1}"):
             say(prints("\\tuneVoneTot{} \\sigNew{} \\alpha", "\\newcommand{\\tuneVoneTot}{1}\n" + how) == ["\\sigNew"], f"a new command is reported, one with a reason is not: {how}")
         say(prints("\\sigNewer", "\\newcommand{\\sigNew}{1}") == [] and prints("% \\sigNew \\lrval{x}", "\\newcommand{\\sigNew}{1}") == [], "a longer command name and a comment are not taken for it")
-    say(unaccounted(["f-R00", "vf-phi-1", "vf-phi-2", "box-R03-W", "h2-new"], {"f-R00": "1"}) == ["h2-new", "vf-phi-2"], "a name neither made here nor kept is reported")
+    say(unaccounted(["f-R00", "vf-phi-1", "box-R03-W", "h2-new"], {"f-R00": "1"}) == ["h2-new", "vf-phi-1"], "a name neither made here nor kept is reported")
     say(order_problem("\\input{values}\n\\input{values_note}\n") is None, "values_note last")
     say(all(order_problem(x) for x in ("\\input{values_note}\\input{values_fived16}", "\\input{values}", "\\input{values}%\\input{values_note}")), "values_note early, missing or commented out")
     print(f"VALUES-NOTE SELF-TEST :: {'PASS' if ok else 'FAIL'}")

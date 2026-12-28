@@ -749,8 +749,7 @@ def rvf_before_is_crep0(d: dict, sources: dict[str, str]) -> bool:
 
 REGRADE_VF_CLAIMS = (
     ("REGRADE-VF: the mean offset is still resolved at both tunes (bias_resolved yes, B > 3 SE_boot, rule (i))",
-     "sec4_closure.tex", "Bias is part of the cause: inflating the covariance to match the spread of the "
-     "pseudo-experiments leaves the mean offset clearly nonzero at both tunes.",  # Sec. 4 rewrite 2026-12-24 (tier3-design)
+     "sec4_closure.tex", "Even with the scaling, a clear mean offset remains, so bias is part of the cause.",
      lambda d, s: regrade_vf_ok(d) and all(rvf_resolved(rvf(d, t, "rule_i")) for t in ("ar23", "g18"))),
     ("REGRADE-VF: offset larger than scatter at AR23, smaller at G18 (bias_vs_fluctuation, rule (i), 3 SE_boot)",
      "records_r12_sec4.tex", "It contributes more of the mean $\\chi^2/\\mathrm{ndf}$ than the scatter at the first tune, and less at the second.",
@@ -850,7 +849,7 @@ C2_CLAIMS = (
 # records copy. The rewritten Sec. 3.3 still states that IBU reproduces the published statistical covariance; that
 # sentence gets its own row on the same record fact as the first C2 row.
 C2_NOTE_CLAIMS = (
-    ("C2 (trim 2026-12-08): Sec. 3.3 says ten-iteration IBU on the same inputs reproduces the published statistical covariance",
+    ("C2 (trim 2026-12-08): Sec. 5.1 says ten-iteration IBU on the same inputs reproduces the published statistical covariance",
      "This points to the unfolding method, since ten-iteration IBU on the same resampled inputs reproduces their statistical covariance.",
      C2_CLAIMS[0][2]),
 )
@@ -858,7 +857,7 @@ C2_NOTE_CLAIMS = (
 
 def c2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     t, d = text("records_r11_trim.tex", sources), c2_records()
-    n = text("sec3_strategy.tex", sources)
+    n = text("sec5_xsec.tex", sources)
     return ([(lab, t.count(s) == 1 and fact(d), f"sentence found {t.count(s)} time(s) | record {fact(d)}")
              for lab, s, fact in C2_CLAIMS]
             + [(lab, n.count(s) == 1 and fact(d), f"sentence found {n.count(s)} time(s) | record {fact(d)}")
@@ -2090,7 +2089,7 @@ AUDIT1_CLAIMS = (
      "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
      "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
     ("audit 1 item 4: sec:result-uses, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
-     "sec3_strategy.tex", "the NuWro total-rate decision depends on the target correction.", lambda d, s: _a1_nuwro(d)),
+     "sec5_xsec.tex", "the NuWro total-rate decision depends on the target correction.", lambda d, s: _a1_nuwro(d)),
     ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
      "records_r11_trim.tex",
      "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
@@ -2463,7 +2462,7 @@ _B3_OOFVC_SIG = "Our results instead subtract events outside the phase space as 
 _B3_OOFVC_BKG = ("Counting the out-of-phase-space events as signal brings our binned IBU closer still but moves the separate 2D unfolding further "
                  "away, so that choice does not explain the difference between them.")
 # Sec. 4 rewrite 2026-12-08; "that version's" since 2026-12-22, because the tested covariance is the 135 MeV version's.
-_B3_CT4 = "the joint regions built from the \\SI{135}{MeV} version's uninflated covariance contain the truth in only"
+_B3_CT4 = "Without the uncertainty scaling of Sec.~\\ref{sec:uq-summed-scaling} and the terms for the energy response and the run periods, its $68\\%$ joint region contained the truth only"
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
 
 
@@ -3252,7 +3251,7 @@ def _d03(d: dict, s: dict) -> bool:
     dev = max(abs(float(x) - 1.0) for x in r[0].split(","))
     want = (f"${float(m[0]):.2f}\\%$ for available energy in 3D and at most ${100 * dev:.1f}\\%$ for "
             "momentum transfer in 4D")
-    return text("sec4_closure.tex", s).count(want) == 1
+    return text("records_r18_sec3to6_20261228.tex", s).count(want) == 1
 
 
 def _a4_gibuu(d: dict) -> bool:
@@ -3406,8 +3405,8 @@ AUDIT4_CLAIMS = (
      "primer_body.tex",
      "of their own uncertainty, in which the flux variations count equally.",
      lambda d, s: _a4_pins(d, "B4-21p")),
-    ("D03 sec4_closure: VALIDATION_LEDGER.md:1846; ND_OMNIFOLD_RUN_LOG.md:566 (at the evidence tag)",
-     "sec4_closure.tex",
+    ("D03 records_r18: VALIDATION_LEDGER.md:1846; ND_OMNIFOLD_RUN_LOG.md:566 (at the evidence tag)",
+     "records_r18_sec3to6_20261228.tex",
      "The residuals are $1.84\\%$ for available energy in 3D and at most $1.1\\%$ for momentum transfer in 4D. For both, we set no limit in advance.",
      lambda d, s: _a4_pins(d, "D03") and _d03(d, s)),
 )
@@ -3841,11 +3840,9 @@ def _r7_several() -> bool:
 def _r7_validity(s: dict[str, str]) -> bool:
     """The last paragraph of sec:result-uses states, after the sixteen-cell paragraph, that the covariances give no calibrated
     significance (2026-12-23; before, the sixteen-cell paragraph said it of its own covariance)."""
-    t = text("sec3_strategy.tex", s)
-    lead = "The sixteen-cell cross section supports comparison with generator predictions."
-    i = t.find(lead)
-    j = t.find("For the hadronic spectra, tested on ", i) if i >= 0 else -1
-    return t.count(lead) == 1 and j > i and Q10_NOSIG in t[i:j] and "\\subsection" not in t[i:j]
+    t = text("sec5_xsec.tex", s)
+    i, j = t.find("\\label{sec:result-uses}"), t.find("\\label{sec:sixteen-cell-refold}")
+    return t.count("\\label{sec:result-uses}") == 1 and 0 <= t.find("\\label{sec:sixteen-cell-results}") < i < j and Q10_NOSIG in t[i:j] and "\\subsection" not in t[i:j]
 
 
 def _r7_hybrid() -> bool:
@@ -3965,7 +3962,7 @@ R7_CLAIMS = (
      lambda s: _r7_several()),
     ("R7-S1c: no comparison with the prior or a generator carries a calibrated significance (sec:result-uses, its last paragraph; for all "
      "three results since the shorter text, 2026-12-23)",
-     "sec3_strategy.tex", 'The covariances give no calibrated significance for comparisons with the prior or with generators.',
+     "sec5_xsec.tex", 'The covariances give no calibrated significance for comparisons with the prior or with generators.',
      _r7_validity),
     ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_combined_values.json)",
      "records_r13_sec5.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
@@ -3988,7 +3985,7 @@ R7_CLAIMS = (
      "(app:bias-prior-stability, the records copy)", "records_noteapp_supplementary.tex", 'Coarsening the reporting grid leaves substantial dependence on the starting model. In a precision study with generator-sized departures, all three grids miss the $5\\%$ model-component and $75\\%$ recovery targets, including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells.',
      _r7_coarse),
     ("R7-S5: Sec. 3.1, the missed-event test in simulation: at most 2.1% in the last iteration, with exact weights; 0.59% as used, so the same bound holds "
-     "(bias-plan's read, recounted)", "sec3_strategy.tex",
+     "(bias-plan's read, recounted)", "sec4_closure.tex",
      "To test how well the regressor predicts the weights, we used four alternative truths that change the weights only through the five observables, so missed and selected events need the same weights. In the last iteration, the regressor added an error of at most $2.1\\%$ of the cross section in any of the sixteen regions, whether the first step's weights were learned or exact.",
      _r7_transfer),
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed events (Tier 3 MO); most of their error is inherited from the first classifier "
@@ -3997,18 +3994,12 @@ R7_CLAIMS = (
      "In the sixteen cells, the GiBUU hybrid result points to the missed events. In a simulation test with a related GiBUU truth, most of their error is already in the weights that the first classifier gives to selected events, and a better transfer would remove less than half of it.", _r7_points),
     # appended (not inserted): the self-tests map the first rows by position
     ("R7-S5c: Sec. 3.1, the assumption on missed events costs less than 0.5% over the variations of the interaction model (bias-plan's read, "
-     "part B)", "sec3_strategy.tex",
+     "part B)", "sec4_closure.tex",
      "To test whether they need different weights, we varied the interaction model within its uncertainties (Sec.~\\ref{sec:systematics}), which changes weights according to more than the five observables. The resulting error is less than $0.5\\%$ of the cross section in any of the sixteen regions.",
      _r7_assumption),
     ("R7-S5d: Sec. 3.1, the error of missed events where the regressor has to extrapolate (bias-plan's read, fine bins with fewer than 20 selected "
-     "events)", "sec3_strategy.tex",
+     "events)", "sec4_closure.tex",
      "Where there are very few selected events to learn from, the regressor has to extrapolate. In our simulation tests, the error from missed events there was less than $0.1\\%$ of the cross section in any of the sixteen regions.", _r7_extrapolation),
-    ("R7-S3 Sec. 4.4 (rewrite 2026-12-08): the true-weight substitutions point to the missed events at GiBUU and the "
-     "truth-level step at the tilt (Tier 3 readout b0362c38; labels)", "sec4_closure.tex",
-     "To find why OmniFold recovers only part of the change to GiBUU and to the $q_3$ tilt in the sixteen cells of the \\SI{135}{MeV} version, we repeated the unfolding with the true weights, which are known only in "
-     "simulation, once for the events that fail the selection and once for all events that enter the second classifier. For GiBUU, this points to the weights given to events that fail the selection. For the tilt, part of the loss remains even when the second classifier, which "
-     "learns the event weights at truth level, is given the true weights.",
-     lambda s: _r7_hybrid() and _r7_tilt() and _r7_mechanisms(s)),
 )
 
 
@@ -4212,23 +4203,23 @@ READABILITY_CLAIMS = [
      "less than the reported uncertainty.", _highpt_margins),
     # Re-bound 2026-12-23 (version 2, #2775): the caption's test at 139.57 MeV. The 135 MeV test's row is below, on its records copy.
     ("Fig. 2 caption: at 139.57 MeV no cell in (b) beyond 3.6 standard errors, the largest offset 3.57 (closure139 153 quantities, "
-     "result.json 1517766f, n = 40)", "sec3_strategy.tex",
+     "result.json 1517766f, n = 40)", "sec4_closure.tex",
      "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the limit in the first part of the nominal closure "
      "criterion; the largest offset is 3.57.", lambda s: _closure153_meets(s)),
     # Retired 2026-12-23 (version 2): Sec. 6 (F), the quadrant sums against the separate 2D result. The sentence is gone.
     # Re-bound 2026-12-24 (version 2, #2872): the W injection test at 139.57 MeV. The labels keep their old section numbers.
-    ("Sec. 4.3 (E2): W within its recovery criterion at 139.57 MeV, residual 0.179 of the injected feature against the limit 0.20, 0.179 to "
-     "0.180 for five seeds (result_139.json.txt ad376d1a), and 0.180 at 135 MeV (closure_5d_w_bottom_line.json 5141558b)", "sec4_closure.tex",
+    ("Records r18, Sec. 4.3 (E2): W within its recovery criterion at 139.57 MeV, residual 0.179 of the injected feature against the limit 0.20, 0.179 to "
+     "0.180 for five seeds (result_139.json.txt ad376d1a), and 0.180 at 135 MeV (closure_5d_w_bottom_line.json 5141558b)", "records_r18_sec3to6_20261228.tex",
      "For $W$ in 5D, tested at \\SI{139.57}{MeV}, the residual is 0.179 of the injected feature, within the limit of 0.20. Five seeds give 0.179 to "
      "0.180, and the same test at \\SI{135}{MeV} gave 0.180.", _w_recovery),
     # Retired 2026-12-25: "at both masses, it leaves the same residual" left Sec. 4 with the shorter paragraph (Joseph); the row above keeps both numbers.
-    ("Sec. 4.2 (W peak): the peak bin, raised by 23%, is 4.1% low with 4.6% allowed, its neighbors are 3.1% and 2.6% high, and its joint cells "
-     "are 2.2% to 9.2% low, up to 9.4% with other seeds (result_139.json.txt ad376d1a)", "sec4_closure.tex",
+    ("Records r18, Sec. 4.2 (W peak): the peak bin, raised by 23%, is 4.1% low with 4.6% allowed, its neighbors are 3.1% and 2.6% high, and its joint cells "
+     "are 2.2% to 9.2% low, up to 9.4% with other seeds (result_139.json.txt ad376d1a)", "records_r18_sec3to6_20261228.tex",
      "In the peak bin, $W$ from 1.1 to $1.4~\\mathrm{GeV}$, the injection raised the spectrum by $23\\%$. The unfolded spectrum stays $4.1\\%$ below the truth there, "
      "with $4.6\\%$ allowed, and the bins on either side are $3.1\\%$ and $2.6\\%$ too high. Single joint cells can be further off. In the same $W$ bin, the "
      "$(E_{\\mathrm{avail}},W)$ cells stay $2.2\\%$ to $9.2\\%$ low, and up to $9.4\\%$ with other seeds. We set no limit for them.",
      _w_peak),
-    ("Sec. 6 (W peak): 4.1% low, 4.6% allowed, joint cells up to 9.4% low (result_139.json.txt ad376d1a)", "sec6_conclusions.tex",
+    ("Records r18, Sec. 6 (W peak): 4.1% low, 4.6% allowed, joint cells up to 9.4% low (result_139.json.txt ad376d1a)", "records_r18_sec3to6_20261228.tex",
      "In the five-axis $W$ injection test, the $W$ spectrum stayed $4.1\\%$ low in the "
      "peak bin, within the $4.6\\%$ allowed (Sec.~\\ref{sec:higher-dimensional-closure}). The joint $(E_{\\mathrm{avail}},W)$ cells there stayed up to $9.4\\%$ low, and no limit was "
      "set for them.", _w_peak),
@@ -4241,23 +4232,17 @@ READABILITY_CLAIMS = [
      "$0.09\\%$, at 2.9 standard errors (R02).", lambda s: _nominal139(s)),
     # 2026-12-23 (version 2): Sec. 3.2, Fig. 2 and Sec. 6 at 139.57 MeV. The words are tier3-design's (NOTE-SENTENCES-FIG2-139.md
     # 34afe1a4) and the director's. Their conditions are RULES.md's, section 2. The numbers are in CHECKS ("Sec. 3.2 (139.57 MeV)").
-    ("Fig. 2 (139.57 MeV): the background causes the purity bias, less than a tenth of it is left without background "
-     "(purity139 bias-139.json e8af6486, 9 and 4 pseudo-experiments)", "sec3_strategy.tex",
-     "In five dimensions, the purity bias disappears when the background is removed, so the background causes it.", lambda s: _purity139_cause(s)),
-    ("Fig. 2 (139.57 MeV): Sec. 3.2's largest offset is below the limit by less than 0.05 standard errors (result.json 1517766f)",
-     "sec3_strategy.tex", "standard errors, just under the closure criterion's limit of", lambda s: _closure153_just_under(s)),
+    ("Sec. 4.4 (139.57 MeV): the background causes the purity bias, less than a tenth of it is left without background (purity139 bias-139.json e8af6486, 9 and 4 pseudo-experiments)", "sec4_closure.tex",
+     "This bias disappears in simulation without background, so the background causes it.", lambda s: _purity139_cause(s)),
     # 2026-12-24 (director's place 17): the criterion's second part. The words are tier3-design's. The ratios are recomputed.
-    ("Fig. 2 (139.57 MeV): Sec. 3.2, the second part concerns three quantities and none of the sixteen cells (result.json 1517766f and f6cda105)",
-     "sec3_strategy.tex", "It concerns three of the tested quantities and none of the sixteen cells. With the standard deviations from \\SI{135}{MeV}, the "
-     "largest of the three ratios is 0.49, against the limit of 0.5, which is too close to tell.", lambda s: _second_part_open(s)),
     ("Fig. 2 (139.57 MeV): the caption, the second part was not evaluated (result.json 1517766f, s5e assess_receipt 84266e30)",
-     "sec3_strategy.tex", "was not evaluated at \\SI{139.57}{MeV}, because this bootstrap exists only at \\SI{135}{MeV}. With the standard deviations from "
+     "sec4_closure.tex", "was not evaluated at \\SI{139.57}{MeV}, because this bootstrap exists only at \\SI{135}{MeV}. With the standard deviations from "
      "\\SI{135}{MeV}, the largest ratio is 0.49 against a limit of 0.5, too close to tell.", lambda s: _second_part_open(s)),
     ("Records: the 153 quantities' second part, three ratios and why it is open (result.json 1517766f, s5e assess_receipt 84266e30)",
      "records_noteapp_statmethods.tex", "their mean residuals are 0.49, 0.44 and 0.46 of one standard deviation, just under the second part's limit of one half.",
      lambda s: _second_part_open(s)),
     ("Fig. 2 (139.57 MeV): the caption's title, both conditions of RULES.md section 2 (bias-139.json e8af6486, result.json 1517766f)",
-     "sec3_strategy.tex", "At nominal truth, negative-weight subtraction removes the background bias that binned purity subtraction leaves at "
+     "sec4_closure.tex", "At nominal truth, negative-weight subtraction removes the background bias that binned purity subtraction leaves at "
      "high $W$.", lambda s: _fig2_139_removed(s)),
     ("Fig. 2 (139.57 MeV): Sec. 6 on the test with all five observables (bias-139.json e8af6486, result.json 1517766f)",
      "sec6_conclusions.tex", "At nominal truth, the negative-weight background subtraction removes most of the bias of purity subtraction in the "
@@ -4266,8 +4251,8 @@ READABILITY_CLAIMS = [
     # Sec. 3.3 with the shorter text, in Joseph's simpler form.
     ("Sec. 3.3: the 135 MeV version used 135 MeV for the charged-pion mass, this one 139.57 MeV, said at its first use "
      "(DECISION-20261222-joseph-sec2-pion-mass.md; Eq. (1))", "sec3_strategy.tex",
-     "These were made with an earlier version of this analysis (the \\SI{135}{MeV} version), which used \\SI{135}{MeV} instead of \\SI{139.57}{MeV} for the "
-     "charged-pion mass in the available energy.",
+     "The pseudo-experiments were made with an earlier version of this analysis (the \\SI{135}{MeV} version), which used \\SI{135}{MeV} instead of \\SI{139.57}{MeV} for the "
+     "charged-pion mass in the available energy; we expect this to have little effect on the scaling, but have not measured it.",
      lambda s: (_pion_constants(s) and "\\SI{135}{MeV} version" not in "".join(
          text(f, s) for f in ("main_note.tex", "sec_intro.tex", "sec2_datasets.tex"))
          and text("sec3_strategy.tex", s).find("\\SI{135}{MeV} version")
@@ -4276,6 +4261,8 @@ READABILITY_CLAIMS = [
     ("Q12: records, no final-estimator quantity beyond 3.6 standard errors in the 135 MeV version, some low-capacity ones are (s5e "
      "assess_receipt 84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "records_r11_trim.tex",
      "The sixteen-cell estimator passes the same criterion in 40 fresh pseudo-experiments,", _q12_final_meets),
+    ("Sec. 4.4: the two methods on the real data, 21% in a cell and 2.5 of our uncertainties (values_fived16.tex, ibu16-*)", "sec4_closure.tex",
+     "On the real data, the two methods' results differ by up to $21\\%$ in a cell, and by up to 2.5 times our uncertainty. Our reported uncertainty does not include this difference between the methods.", lambda s: _ibu_on_data(s)),
 ]
 
 
@@ -4343,7 +4330,8 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-26 (Joseph's yes, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the sentence on the five truths. Was 55d372ee....
     # Re-pinned 2026-12-27 (Joseph's yes of 2026-12-26, DECISION-20261224-joseph-sec2-scale-factor.md, last entry): what the factor of 1.17 is for, and his
     # reply to Ben. Was b0c5e048....
-    "sec2_datasets.tex": "e22b4f86ac7c025d88c13e15af42c5e8b8473e53883ce146cf9253e8bc2c4899",
+    # Re-pinned 2026-12-27 (Joseph, DECISION-20261225-joseph-sec2-closure-truths.md, last entry): the closure truths, shorter. Was e22b4f86....
+    "sec2_datasets.tex": "303ba02d296f3599bc954bd33a0dea35a8d231f717555aeb912656b73f465c3d",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     "sec3_strategy.tex": "69ad03952990020ff17d4d787fbdf483a7516311bea184ab3c69a7201a1aec95",
     # Re-pinned 2026-12-23 (the same decision file): the abstract's comparison with MINERvA and its sentence on the
@@ -4372,7 +4360,7 @@ def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
     out["main_note.tex"] = ("\n".join(lines[t0[0]:t1[0] + 1]) + "\n" if len(t0) == 1 and len(t1) == 1 and t0[0] < t1[0]
                             else None)
     if out["main_note.tex"] is not None:  # the day on the title page is not frozen (the director, 2026-12-24): it follows the release
-        out["main_note.tex"] = re.sub(r"(\\newcommand\{\\notedate\}\{)\d{1,2} [A-Z][a-z]+ 20\d\d\}", r"\1DAY}", out["main_note.tex"])
+        out["main_note.tex"] = re.sub(r"(\\newcommand\{\\notedate\}\{)(?:\d{1,2} [A-Z][a-z]+ 20\d\d|\\textbf\{\[date pending\]\})\}", r"\1DAY}", out["main_note.tex"])
     return out
 
 
@@ -4572,11 +4560,11 @@ def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
     caught, ok = 0, True
     S3, S6 = "sec3_strategy.tex", "sec6_conclusions.tex"
     names = [r[0] for r in evaluate(base)]
-    key = {"low": "Sec. 3.2 (139.57 MeV): purity bias", "bkg": "Sec. 3.2 (139.57 MeV): background over", "plane": "Sec. 3.2 (139.57 MeV): largest residual in",
-           "all": "Sec. 3.2 (139.57 MeV): largest residual over", "t": "Sec. 3.2 (139.57 MeV): the largest offset", "cells": "Fig. 2 caption (139.57 MeV): the cells",
-           "a": "Fig. 2 caption (139.57 MeV): the pseudo-experiments of (a)", "b": "Fig. 2 caption (139.57 MeV): the pseudo-experiments of (b)",
-           "caption": "Fig. 2 caption: at 139.57 MeV", "cause": "Fig. 2 (139.57 MeV): the background", "under": "Fig. 2 (139.57 MeV): Sec. 3.2's",
-           "second": "Fig. 2 (139.57 MeV): Sec. 3.2, the second", "seccap": "Fig. 2 (139.57 MeV): the caption, the second", "secrec": "Records: the 153 quantities' second",
+    key = {"low": "Sec. 4.4 (139.57 MeV): purity bias", "bkg": "Sec. 4.4 (139.57 MeV): background over", 
+           "all": "Sec. 4.4 (139.57 MeV): largest residual over", "cells": "Background figure, caption (139.57 MeV): the cells",
+           "a": "Background figure, caption (139.57 MeV): the pseudo-experiments of (a)", "b": "Background figure, caption (139.57 MeV): the pseudo-experiments of (b)",
+           "caption": "Fig. 2 caption: at 139.57 MeV", "cause": "Sec. 4.4 (139.57 MeV): the background causes",
+           "seccap": "Fig. 2 (139.57 MeV): the caption, the second", "secrec": "Records: the 153 quantities' second",
            "title": "Fig. 2 (139.57 MeV): the caption's title", "pion": "Sec. 3.3: the 135 MeV version",
            "sec6": "Fig. 2 (139.57 MeV): Sec. 6"}
     lab = {}
@@ -4599,22 +4587,17 @@ def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             (S3, "which used \\SI{135}{MeV} instead", "which used \\SI{139.57}{MeV} instead", "pion"),
             (S3, "instead of \\SI{139.57}{MeV} for the", "instead of \\SI{134.98}{MeV} for the", "pion"),
             (S3, "for the charged-pion mass in the", "for the neutral-pion mass in the", "pion"),
-            (S3, "The 2D muon cross section supports a benchmark", "Unlike the \\SI{135}{MeV} version, the 2D muon cross section supports a benchmark", "pion"),
+            (S3, "Events that fail the selection are treated approximately.", "Events that fail the selection are treated approximately, as in the \\SI{135}{MeV} version.", "pion"),
             (S2, "(E_{\\pi^\\pm}-139.57\\,\\mathrm{MeV})", "(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})", "pion"),
-            (S3, "so the background causes it. With", "so the background causes most of it. With", "cause"),
-            (S3, "low in most of the highest-$W$ column", "low in all of the highest-$W$ column", "low"),
-            (S3, "of the truth in every cell of the plane", "of the truth in most cells of the plane", "plane"),
-            (S3, "no tested quantity, the joint cells included, is", "no tested quantity, the joint cells excepted, is", "all"),
-            (S3, "standard errors, just under the closure", "standard errors, well under the closure", "t under"),
-            (S3, "limit of 3.6 (Fig", "limit of 4.6 (Fig", "t"),
-            (S3, "criterion; the largest offset is 3.57.", "criterion; the largest offset is 3.47.", "caption"),
-            (S3, "No cell in (b) differs", "One cell in (b) differs", "caption"),
-            (S3, "the largest of the three ratios is 0.49", "the largest of the three ratios is 0.39", "second"),
-            (S3, "and none of the sixteen cells. With", "and one of the sixteen cells. With", "second"),
-            (S3, "the largest ratio is 0.49 against", "the largest ratio is 0.51 against", "seccap"),
-            (S3, "was not evaluated at \\SI{139.57}", "was met at \\SI{139.57}", "seccap"),
+            ("sec4_closure.tex", "without background, so the background causes it.", "without background, so the background causes most of it.", "cause"),
+            ("sec4_closure.tex", "low in most of the highest-$W$ column", "low in all of the highest-$W$ column", "low"),
+            ("sec4_closure.tex", "no tested quantity, including the joint cells, is", "no tested quantity, except the joint cells, is", "all"),
+            ("sec4_closure.tex", "criterion; the largest offset is 3.57.", "criterion; the largest offset is 3.47.", "caption"),
+            ("sec4_closure.tex", "No cell in (b) differs", "One cell in (b) differs", "caption"),
+            ("sec4_closure.tex", "the largest ratio is 0.49 against", "the largest ratio is 0.51 against", "seccap"),
+            ("sec4_closure.tex", "was not evaluated at \\SI{139.57}", "was met at \\SI{139.57}", "seccap"),
             ("records_noteapp_statmethods.tex", "are 0.49, 0.44 and 0.46 of", "are 0.49, 0.46 and 0.44 of", "secrec"),
-            (S3, "subtraction removes the background bias", "subtraction reduces the background bias", "title"),
+            ("sec4_closure.tex", "subtraction removes the background bias", "subtraction reduces the background bias", "title"),
             (S6, "in a separate test with all five observables, at high $W$", "in a separate test on the \\SI{135}{MeV} version of this analysis, at high $W$", "sec6"),
             (S6, "removes most of the bias of purity", "removes all of the bias of purity", "sec6")):
         t = text(f, base)
@@ -4650,20 +4633,20 @@ def _fig2_139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("purity139", "other seeds", lambda d: d["seeds"]["bkg"].__setitem__(0, 72999), "low cause"),
             ("purity139", "the 135 MeV definition", lambda d: d.update(definition="135"), "low bkg cause title sec6"),
             ("purity139", "background 14.6% of the signal", lambda d: d.update(background_over_signal_high_W=0.146), "bkg"),
-            ("closure153", "EW37 off by 0.16%", quantity("EW37", mean=-0.0016), "plane all"),
+            ("closure153", "EW37 off by 0.16%", quantity("EW37", mean=-0.0016), "all"),
             ("closure153", "a joint cell off by 0.2%", quantity("J40", mean=0.002, standard_error=0.001), "all"),
-            ("closure153", "the plane's largest residual 0.13%", quantity("EW37", mean=-0.0012), "plane all"),
-            ("closure153", "EW21 above half its standard deviation", quantity("EW21", mean=0.00058, standard_error=0.000163), "second seccap secrec"),
-            ("closure153", "a fourth quantity beyond three standard errors", quantity("EW14", standard_error=0.00014), "second seccap secrec"),
-            ("closure", "R02 beyond three standard errors", lambda d: d["cells"][2].update(standard_error=0.00029, t=d["cells"][2]["mean"] / 0.00029), "second seccap secrec"),
-            ("closure153", "EW21 beyond the limit", quantity("EW21", mean=0.00058), "t caption under title sec6"),
-            ("closure153", "J40 beyond the limit, no cell of the plane", quantity("J40", mean=0.002, standard_error=0.0005), "t caption under title sec6"),
-            ("closure153", "EW21 at 3.42 standard errors", quantity("EW21", mean=0.00054), "t caption under"),
-            ("closure153", "EW35 1% low", quantity("EW35", mean=-0.01, standard_error=0.004), "plane all title sec6"),
-            ("closure153", "the limit 3.0", lambda d: d.update(limit=3.0), "t caption under"),
-            ("closure153", "a stored t that is not mean over error", lambda d: d["quantities"][3].update(t=1.0), "plane all t cells b caption"),
+            ("closure153", "the plane's largest residual 0.13%", quantity("EW37", mean=-0.0012), "all"),
+            ("closure153", "EW21 above half its standard deviation", quantity("EW21", mean=0.00058, standard_error=0.000163), "seccap secrec"),
+            ("closure153", "a fourth quantity beyond three standard errors", quantity("EW14", standard_error=0.00014), "seccap secrec"),
+            ("closure", "R02 beyond three standard errors", lambda d: d["cells"][2].update(standard_error=0.00029, t=d["cells"][2]["mean"] / 0.00029), "seccap secrec"),
+            ("closure153", "EW21 beyond the limit", quantity("EW21", mean=0.00058), "caption title sec6"),
+            ("closure153", "J40 beyond the limit, no cell of the plane", quantity("J40", mean=0.002, standard_error=0.0005), "caption title sec6"),
+            ("closure153", "EW21 at 3.42 standard errors", quantity("EW21", mean=0.00054), "caption"),
+            ("closure153", "EW35 1% low", quantity("EW35", mean=-0.01, standard_error=0.004), "all title sec6"),
+            ("closure153", "the limit 3.0", lambda d: d.update(limit=3.0), "caption"),
+            ("closure153", "a stored t that is not mean over error", lambda d: d["quantities"][3].update(t=1.0), "all cells b caption"),
             ("closure153", "39 pseudo-experiments", lambda d: d.update(n=39), "b caption"),
-            ("closure153", "152 quantities", lambda d: d["quantities"].pop(), "plane all t caption"),
+            ("closure153", "152 quantities", lambda d: d["quantities"].pop(), "all caption"),
             ("closure153", "a miss that the record counts and the quantities do not show", lambda d: d["misses"].update(number=1), "caption title"),
             ("closure153", "another declaration", lambda d: d["inputs_sha256"].update({"DECLARATION.md": "0" * 64}), "caption all")):
         d = copy.deepcopy(v2rec(rec))
@@ -5222,8 +5205,7 @@ def _r11_nuwro(s: dict[str, str]) -> bool:
 def _r11_count(s: dict[str, str]) -> bool:
     return ((_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
             and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("records_r12_sec4.tex", s)
-            and "the joint regions built from the \\SI{135}{MeV} version's uninflated covariance contain the truth in only \\fvval{ll5d-njoint-min} to "
-                "\\fvval{ll5d-njoint-max} of \\fvval{ll5d-ntoys} pseudo-experiments." in text("sec4_closure.tex", s))
+            and "We tested the \\SI{135}{MeV} version with \\fvval{ll5d-ntoys} pseudo-experiments at each of the held-out tunes of Sec.~\\ref{sec:particle-level-simulations}. Without the uncertainty scaling of Sec.~\\ref{sec:uq-summed-scaling} and the terms for the energy response and the run periods, its $68\\%$ joint region contained the truth only \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} times, not the expected 200 or so." in text("sec4_closure.tex", s))
 
 def _r11_four(s: dict[str, str]) -> bool:
     """The paragraph's "four regions" are exactly the regions the v1.3 and v1.2 records carry (the director's scope
@@ -5379,8 +5361,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "56a7e046acb5ae696ba2e5b1a7d14ea737ce2cb8c0d9fa110464db1a049a8824"
-CPUB_NSITES = 2595
+CPUB_SHA = "128325f998bf00587b46479ce88690f26c2192a86de14c7affd90895e61cc2ea"
+CPUB_NSITES = 2616
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -5564,23 +5546,18 @@ CHECKS = [
     # sentences (bound there); the VL151 "other cells" value left the note and is bound to its verbatim records copy.
     # 2026-12-23 (version 2): Sec. 3.2 and Fig. 2 give the tests at 139.57 MeV (#2767, #2775), recomputed from each pseudo-experiment or
     # quantity. "Within" and "no more than" are bounds, so their mode is "below". The 135 MeV rows read the records' copies.
-    ("Sec. 3.2 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)", "sec3_strategy.tex",
-     r"the purity result is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
+    ("Sec. 4.4 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)", "sec4_closure.tex",
+     r"the result is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
      lambda: _of(_purity139() if _purity139_low() else None, "low", "high"), "round"),
-    ("Sec. 3.2 (139.57 MeV): background over signal at reconstructed W of 3 GeV or more (bias-139.json e8af6486)", "sec3_strategy.tex",
-     r"where background is about \$([0-9.]+)\\%\$ of the signal", lambda: _of(_purity139(), "background_percent"), "round"),
-    ("Sec. 3.2 (139.57 MeV): largest residual in the (E_avail, W) plane (result.json 1517766f)", "sec3_strategy.tex",
-     r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane", lambda: _of(_closure153(), "plane_percent"), "below"),
-    ("Sec. 3.2 (139.57 MeV): largest residual over the 153 quantities (result.json 1517766f)", "sec3_strategy.tex",
-     r"no tested quantity, the joint cells included, is off by more than \$([0-9.]+)\\%\$\.", lambda: _of(_closure153(), "all_percent"), "below"),
-    ("Sec. 3.2 (139.57 MeV): the largest offset in standard errors, and the limit (result.json 1517766f)", "sec3_strategy.tex",
-     r"the largest offset is ([0-9.]+) standard errors, just under the closure criterion's limit of ([0-9.]+) \(Fig",
-     lambda: _of(_closure153(), "all_t", "limit"), "round"),
-    ("Fig. 2 caption (139.57 MeV): the cells (result.json 1517766f)", "sec3_strategy.tex",
+    ("Sec. 4.4 (139.57 MeV): background over signal at reconstructed W of 3 GeV or more (bias-139.json e8af6486)", "sec4_closure.tex",
+     r"where the background is about \$([0-9.]+)\\%\$ of the signal", lambda: _of(_purity139(), "background_percent"), "round"),
+    ("Sec. 4.4 (139.57 MeV): largest residual over the 153 quantities (result.json 1517766f)", "sec4_closure.tex",
+     r"no tested quantity, including the joint cells, is off from the truth by more than \$([0-9.]+)\\%\$ \(Fig", lambda: _of(_closure153(), "all_percent"), "below"),
+    ("Background figure, caption (139.57 MeV): the cells (result.json 1517766f)", "sec4_closure.tex",
      r"with simulated backgrounds in the ([0-9]+) \$\(E_\{\\mathrm\{avail\}\},W\)\$ cells", lambda: _of(_closure153(), "cells"), "round"),
-    ("Fig. 2 caption (139.57 MeV): the pseudo-experiments of (a) (bias-139.json e8af6486)", "sec3_strategy.tex",
+    ("Background figure, caption (139.57 MeV): the pseudo-experiments of (a) (bias-139.json e8af6486)", "sec4_closure.tex",
      r"\(a, ([0-9]+) pseudo-experiments\)", lambda: _of(_purity139(), "n"), "round"),
-    ("Fig. 2 caption (139.57 MeV): the pseudo-experiments of (b) (result.json 1517766f)", "sec3_strategy.tex",
+    ("Background figure, caption (139.57 MeV): the pseudo-experiments of (b) (result.json 1517766f)", "sec4_closure.tex",
      r"\(b, ([0-9]+)\), on one color scale", lambda: _of(_closure153(), "n"), "round"),
     ("purity bias, highest-W cells (VL149)", "records_r11_trim.tex",
      r"the highest-\$W\$ column of the \$E_\{\\mathrm\{avail\}\}\$--\$W\$ plane is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low",
@@ -6351,42 +6328,39 @@ TRIM_IBUB = (r"but a smaller median absolute bias \(\$([0-9.]+)\\%\$--\$([0-9.]+
              r"\$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$\)")
 # 2026-12-23 (version 2): the sentence says that the ratio is the separate 2D unfolding's, which is what the record holds.
 TRIM_C2_RATIO = ("In the separate 2D unfolding, the median ratio of our statistical uncertainty to theirs, bin by bin, is 0.425.")
-TRIM_BKG = ("We repeated the measurement on 20 pseudo-experiments and unfolded each both ways. In the 14 of the 205 bins where the two results differ "
-            "from each other by more than one statistical standard deviation, the purity result is off from the truth by up "
-            "to 5.9 statistical standard deviations and the negative-weight result by at most 0.44. These bins are the "
-            "whole lowest-$p_\\parallel$ row and five cells along the high-$p_T$, low-$p_\\parallel$ edge.")
+TRIM_BKG = ("The two results differ by more than one statistical standard deviation in 14 of the 205 bins, all at the edges of the measured region. In those bins, the purity result is off from the truth by up to 5.9 standard deviations, and the negative-weight result by at most 0.44.")
 TRIM_R08 = ("are the whole lowest-$\\pPar$ row ($1.5$--\\SI{2.0}{GeV/c}) and five cells along the high-$\\pT$, low-$\\pPar$ "
             "boundary. In them, the purity estimate's mean residual against the truth is $+0.78$ to $+5.89\\,\\sigma_{\\mathrm{stat}}$",
             "the refined estimate's mean residual is within $\\pm0.44\\,\\sigma_{\\mathrm{stat}}$ in every cell.")
 
 
 def trim_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    s3 = text("sec3_strategy.tex", sources)
+    s4, s5 = text("sec4_closure.tex", sources), text("sec5_xsec.tex", sources)  # moved from Sec. 3 on 2026-12-26 (Joseph)
     out = []
-    # (1) Sec. 3.3's IBU/OmniFold median absolute bias ranges: min and max over the two tunes and K=5, 10 (IBUB readouts,
+    # (1) Sec. 5.1's IBU/OmniFold median absolute bias ranges: min and max over the two tunes and K=5, 10 (IBUB readouts,
     # the same records ibub_claims binds; records_noteapp_supplementary.tex prints the comparison in words).
-    m = re.findall(TRIM_IBUB, s3)
+    m = re.findall(TRIM_IBUB, s5)
     rs = ibub()
     ibu = [rs[t]["readings"][k]["summary"]["IBU"]["median_abs_rel_pct"] for t in rs for k in ("K5", "K10")]
     of = [rs[t]["readings"][k]["summary"]["OF"]["median_abs_rel_pct"] for t in rs for k in ("K5", "K10")]
     want = (f"{min(ibu):.2f}", f"{max(ibu):.2f}", f"{min(of):.2f}", f"{max(of):.2f}")
     runs = all(r["verdict"] == "PASS" and not r["controls_failed"] and not r["stop"] for r in rs.values())
-    out.append(("trim: Sec. 3.3's IBU and OmniFold median absolute bias ranges over both tunes and K=5, 10 (IBUB readouts)",
+    out.append(("trim: Sec. 5.1's IBU and OmniFold median absolute bias ranges over both tunes and K=5, 10 (IBUB readouts)",
                 len(m) == 1 and m[0] == want and runs, f"printed {m} | records {want}, runs PASS {runs}"))
     # (2) the median binwise statistical-SD ratio, ours over the published statistical covariance (C2 c2_eff.json)
     d = c2_records()
     r = d["eff"]["median_sigma_ratio_of_over_statonly"]
-    out.append(("trim: Sec. 3.3's median binwise statistical-SD ratio 0.425 (C2 c2_eff.json)",
-                s3.count(TRIM_C2_RATIO) == 1 and c2_ok(d) and f"{r:.3f}" == "0.425",
-                f"sentence found {s3.count(TRIM_C2_RATIO)} time(s) | record {r:.4f}"))
+    out.append(("trim: Sec. 5.1's median binwise statistical-SD ratio 0.425 (C2 c2_eff.json)",
+                s5.count(TRIM_C2_RATIO) == 1 and c2_ok(d) and f"{r:.3f}" == "0.425",
+                f"sentence found {s5.count(TRIM_C2_RATIO)} time(s) | record {r:.4f}"))
     # (3) retired 2026-12-23 (version 2): the budget prose is generated, like Table tab:uq-budget
     # (4) Sec. 3.2's paired background test: 20 pseudo-experiments, 14 of 205 bins, purity up to 5.9, negative weight at
     # most 0.44 statistical SDs, and where the bins lie (RE1-REPORT-2.md, the B4-9 and B4-10 pins; records r08:34)
     a = a4()
     r08 = re.sub(r"\s+", " ", (HERE / "records_r08_negweight.tex").read_text())
     rec = _a4_pins(a, "B4-9") and _a4_pins(a, "B4-10") and all(x in r08 for x in TRIM_R08)
-    out.append(("trim: Sec. 3.2's paired background test, bins, extremes and locations (RE1-REPORT-2.md; records r08)",
-                s3.count(TRIM_BKG) == 1 and rec, f"sentence found {s3.count(TRIM_BKG)} time(s) | record {rec}"))
+    out.append(("trim: Sec. 4.4's paired background test, bins, extremes and locations (RE1-REPORT-2.md; records r08)",
+                s4.count(TRIM_BKG) == 1 and rec, f"sentence found {s4.count(TRIM_BKG)} time(s) | record {rec}"))
     return out
 
 
@@ -6454,6 +6428,19 @@ V2_PINS = {
     "iterations": (T3_REL, T3_SHA),  # Tier 3's readout, for the bias at each number of iterations
     "tilt139": ("v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json", "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
     "gen139": ("v2-20261130/closure139-20261222/generators-result-20261225/result.json", "36c51e5fa0ac2c8e4cc28a49d19c861c03056940ce71fe6d09462eb460e97a22"),
+    "scale139": ("v2-5d-20261222/fd/with-vf/data-product/fd_data_product_vf.json", "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"),
+    "prr-vf": ("measurement-paper/5d-community-20261024/fd/with-vf/p2/prr.vf.json", "fc9afee77250940de23500947230d04670a23ce9f763d21ea71b4667b4d3feb5"),
+    "stat205": ("v2-5d-20261222/stat-ratio-20261227/stat205.json.txt", "bc5547b16516b65f849a269fab009b27f3baa45762690efacdc1c4a92d25a390"),
+    "sum205": ("v2-5d-20261222/stat-ratio-20261227/sum205.json.txt", "ad555587a70bf5358c3849a09e5b01c67f0e5b6b5b388c90faf9126adce4776f"),
+    "proj-cmp": ("v2-5d-20261222/projection/comparison/comparison.json", "ada1ceeb23b625bc3400cc74ce1ef778efe2cfa55ff58a949f887b9afea55d78"),
+    "feat-of": ("v2-20261130/features139-20261224/readout-20261226/numbers.json.txt", "6ef89549c9a4397487618ca4e2f7460e98f8273124ce55443f1b83fa30af0b87"),
+    "feat-second": ("v2-20261130/features139-20261224/readout-20261226/second.json.txt", "62dc4ff30d35285bceeebaf4114561b2341fa4810d06def8bbf875e962ab6c32"),
+    "feat-ibu": ("v2-20261130/features139-20261224/readout-20261226/ibu-run.json.txt", "fe4cf2a1fbc258a8725abc2cd09dfbd55275246d5d459bf270d3f42e7db5836f"),
+    "feat-compare": ("v2-20261130/features139-20261224/readout-20261226/ibu-compare.json.txt", "6338771ac18531487064183d90b0e76dd92f826632f6c74849b7714e2d17d34e"),
+    "feat-rules": ("v2-20261130/features139-20261224/RULES.md.txt", "57cd4380c60c9ecd74e938991c9ee5fedf77c1591cf2bb45e829bd3ffc828a49"),
+    "feat-sigma": ("v2-5d-20261222/projection/projection/projection.json", "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2"),
+    "shapes139": ("v2-20261130/closure139-20261222/shapes-result-20261226/result.json.txt", "c2a09e7087f59424921f943586ac50070584a3247f72f0677ed6c5a8d3f66ab5"),
+    "truew139": ("v2-20261130/true-weights-139-20261225/readout-20261226/readout.json.txt", "db9d9dd957d3e067c9a1a462b99efd57efe4fa89922d4b3809db0b25e8533d5f"),
     "gibuu-range": ("v2-20261130/gibuu-range-20261225/gibuu-range.json", "21b821cd37fcf98a233055c7ffa38c24241e0063e748dac70f3cecf602810fa7"),
     "ibu-w139": ("ibu-limits-bc-20261224/b139.json.txt", "e5395e01b1250431b7f7accabc85f165191c7ec8a16e67cc69406db796adc81d"),
     "iter-check": ("iterations-20261224/iter-check-1.json.txt", "d7e508d50440f955c1a4131c79145a0be60997849479932a58c8d6ad760d4684"),
@@ -6804,6 +6791,36 @@ def _s5r_flux(s: dict[str, str]) -> bool:
     return f"{100 * (1 - float(ours) * 1e-4 / (float(ref7) * 1e-8)):.1f}" == "1.2"
 
 
+def _s5r_int(s: dict[str, str]) -> dict[str, float]:
+    return {k: float(v) for k, v in re.findall(r"namedef[{]fv@vp-int-(dpct|unc|ratio-fluxcorr)[}][{]([0-9.]+)[}]", s["values_note.tex"])}
+
+
+def _s5r_flux_swapped(s: dict[str, str]) -> bool:
+    """Our cross section with Ref. [7]'s flux integral, over theirs, is below 1, and what is missing prints as 0.3%."""
+    return _s5r_flux(s) and f"{100 * (1 - _s5r_int(s)['ratio-fluxcorr']):.1f}" == "0.3"
+
+
+def _s5r_integrals(s: dict[str, str]) -> bool:
+    """The difference is below a quarter of our uncertainty and of theirs (their total uncertainty on the integral is a macro of the note)."""
+    v = _s5r_int(s)
+    p = [float(x) for f in s for x in re.findall(r"newcommand[{]?[\\\\]uqPaperIntegral[}]?[{]([0-9.]+)[}]", s[f])]
+    return len(p) == 1 and 0 < v["dpct"] < min(v["unc"], p[0]) / 4
+
+
+def _s5r_edges(s: dict[str, str]) -> bool:
+    """The lowest and highest pT bins and the two highest p-parallel bins each differ by more than any other bin of the two projections."""
+    o = v2rec("proj-cmp")["with_minerva_1D"]
+    a, b = ([abs(x - 1) for x in o[k]["ratio"]] for k in ("P-pT", "P-pz"))
+    lim = float(re.search(r"fv@vp-proj-peak-max[}][{]([0-9.]+)[}]", s["values_note.tex"])[1]) / 100
+    return (len(a), len(b)) == (14, 16) and max(a[1:-1] + b[:-2]) <= lim < min(a[0], a[-1], *b[-2:])
+
+
+def _s5r_stat205(s: dict[str, str]) -> bool:
+    """Both ratios print from the record: 2,000 replicas, and ours is smaller in at least 200 of the 205 bins."""
+    a, b = v2rec("stat205"), v2rec("sum205")
+    return (f"{a['median_ratio']:.3f}", f"{b['sum']:.3f}", a["replicas"]) == ("0.354", "0.911", 2000) and a["bins_below_1"] >= 200
+
+
 def _s5r_fig5(s: dict[str, str]) -> bool:
     """With every selected nu_mu CC event counted, wherever it is reconstructed and also outside the phase space ("both"), our efficiency is
     within the plan's 0.0075 of Fig. 5 in every one of the 205 bins but one. No other counting agrees, and both rules' tests support them."""
@@ -7128,7 +7145,7 @@ def _q10_band(s: dict[str, str]) -> bool:
         rel, sig, f = d["relative_sigma_reported_pct"], d["sigma_1e-40"], d["f_1e-40"]
         return (_q10_installed() and d["covariance"] == "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
                 and list(rel) == CELLS16 and all(abs(rel[c] - 100 * sig[c] / f[c]) <= 1e-9 * rel[c] for c in CELLS16)
-                and text("sec3_strategy.tex", s).count(Q10_NOSIG) == 1)
+                and text("sec5_xsec.tex", s).count(Q10_NOSIG) == 1)
     except (KeyError, TypeError, AttributeError, ZeroDivisionError):
         return False
 
@@ -7147,14 +7164,20 @@ def _s5r_closer(s: dict[str, str]) -> bool:
 S5R_CLAIMS = (
     # Retired 2026-12-23 (version 2), because the sentence is gone or is now generated (make_values_note.py --check):
     # S5R-1, 2, 8, 12-17, 27, 30, 32-39, P1-P9 and P11.
-    ("S5R-3 Sec. 5.1: our flux 1.2% below Ref. [7]'s, within its 3.9% (N2's record)",
-     "Our flux integral is $1.2\\%$ below the value quoted in Ref.~\\cite{MINERvA:2021owq}, within that value's $3.9\\%$ "
-     "uncertainty. Dividing by the flux integral of Ref.~\\cite{MINERvA:2021owq} instead of ours would bring the ratio to "
-     "\\fvval{vp-int-ratio-fluxcorr}.", _s5r_flux),
+    ("S5R-3 Sec. 5.1: our flux 1.2% below Ref. [7]'s, within its 3.9% (N2's record)", 
+     "Our flux integral is $1.2\\%$ below the value quoted in Ref.~\\cite{MINERvA:2021owq}, within that value's $3.9\\%$ uncertainty.", _s5r_flux),
+    ("S5R-70 Sec. 5.1: with Ref. [7]'s flux integral, ours would be 0.3% lower (values_note.tex, vp-int-ratio-fluxcorr)", 
+     "With the flux integral of Ref.~\\cite{MINERvA:2021owq} instead of ours, our cross section would be $\\fpeval{100*(1-\\fvval{vp-int-ratio-fluxcorr})}\\%$ below theirs.", _s5r_flux_swapped),
+    ("S5R-71 Sec. 5.1: the integrals differ by much less than either uncertainty (values_note.tex)", 
+     "The integrated cross sections differ by $\\fvval{vp-int-dpct}\\%$ ($\\fvval{vp-int}$ against $\\num{\\sigTwoDpaper}\\,\\mathrm{cm}^2$ per nucleon), much less than either uncertainty ($\\fvval{vp-int-unc}\\%$ for ours and $\\uqPaperIntegral\\%$ for Ref.~\\cite{MINERvA:2021owq}).", _s5r_integrals),
+    ("S5R-72 Sec. 5.1: the four edge bins, and only they, differ by more than the limit for the rest (comparison.json)", 
+     "Our $p_T$ and $p_\\parallel$ spectra are both within $\\fvval{vp-proj-peak-max}\\%$ of Ref.~\\cite{MINERvA:2021owq} in every bin except four at the edges: the lowest and highest $p_T$ bins and the two highest $p_\\parallel$ bins (Fig.~\\ref{fig:muon-projections}). Those four differ by up to $\\fvval{vp-proj-edge-max}\\%$, the most at $\\fvval{vp-proj-edge-bin}$.", _s5r_edges),
+    ("S5R-73 Sec. 5.1: our statistical uncertainty over Ref. [7]'s, median of the 205 bins and their sum (stat-ratio-20261227)", 
+     "Bin by bin, the statistical uncertainty of our result is much smaller than that of Ref.~\\cite{MINERvA:2021owq}, with a median ratio of $0.354$. The difference is less extreme for the integrated cross section, where the ratio is $0.911$.", _s5r_stat205),
     ("S5R-4 Sec. 5.1: no tested construction reproduces 6.32e-8, so the 1.2% stays unexplained (R9-6, R9-7's record)",
      # Ben's review round 2026-12-18 (Codex bcdd194, Joseph-approved 12-15): was "None of the flux constructions we
      # tested (Sec.~\\ref{sec:minerva-data}) reproduces the quoted value, so the $1.2\\%$ itself remains unexplained."
-     "The origin of the $1.2\\%$ difference remains unclear.", lambda s: _r9_none_rounds(s) and _r9_gap(s)),
+     "The origin of this $1.2\\%$ difference remains unclear.", lambda s: _r9_none_rounds(s) and _r9_gap(s)),
     ("S5R-5 App. A.4: the distances per bin of ten-iteration IBU and of the separate 2D unfolding (OOFVC score.json, K = 10, as "
      "the macros print)",
      "Our binned IBU, with ten iterations as in Ref.~\\cite{MINERvA:2021owq} and run on the inputs of the separate 2D unfolding, has a distance "
@@ -7209,9 +7232,9 @@ S5R_CLAIMS = (
      lambda s: bool(_sh139()) and not any("W" in v2rec("shares")["notes"]["definitions"][k] for k in ("a", "a1", "a2"))),
     # 2026-12-23, the shorter text: without "so these z values are not calibrated significances", which Sec. 3.1.1 now says of every
     # comparison with the prior (tier3-design's sentence A). If Sec. 3.1.1 loses that sentence, the longer one has to come back.
-    ("S5R-58 Sec. 5.3: the reported covariance, and no coverage test (shares.json's notes; tier3-design's sentence A, only with Sec. 3.1.1's)",
+    ("S5R-58 Sec. 5.3: the reported covariance, and no coverage test (shares.json's notes; tier3-design's sentence A, only with Sec. 5.3's general one)",
      "The uncertainty on each share comes from the reported covariance and has no coverage test of its own.",
-     lambda s: bool(_sh139()) and text("sec3_strategy.tex", s).count(Q10_NOSIG) == 1),
+     lambda s: bool(_sh139()) and text("sec5_xsec.tex", s).count(Q10_NOSIG) == 1),
     ("S5R-59 Sec. 5.3: NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
      "For the sixteen cells, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $88.3$ on hydrocarbon "
      "and $83.5$ for a separate sample on carbon. Neither is a calibrated significance (Sec.~\\ref{sec:result-uses}), and neither takes into account that our "
@@ -8066,6 +8089,169 @@ _FD_TRUTHS = {"hybrid": {"A7_nuwro", "A7_gibuu", "A7_genie_mec", "A7_genie_cv"},
               "tilt": {"q3"}, "prior": {"nominal", "A7_mnvtune"}}
 
 
+def _scaling_size() -> bool:
+    """What the scaling adds: 2.5% to 15% to the total uncertainty of a cell, and, from the largest factor on the variance, up to 73% to a combination of cells."""
+    m = v2rec("scale139")["matrices"]
+    a, d = m["C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"], m["DeltaC_e"]
+    r = [100 * ((a[i][i] / (a[i][i] - d[i][i])) ** 0.5 - 1) for i in range(16)]
+    return len(a) == 16 and (f"{min(r):.1f}", f"{max(r):.0f}") == ("2.5", "15") and f"{100 * (2.9774 ** 0.5 - 1):.0f}" == "73"
+
+
+def _ibu_other_truths() -> bool:
+    """135 MeV, five iterations, one split, the reported covariance: IBU overshoots by 12% and 13% of the change where OmniFold falls short; it flags the GiBUU
+    hybrid and two NuWro truths, those two by the probability alone, below 1%; OmniFold flags only the hybrid."""
+    d = v2rec("prr-vf")
+    i = {k.split("/")[1]: x for k, x in d["ibu"].items() if k.startswith("K5/") and k.endswith("/s991000")}
+    o = {k.split("/")[1]: x for k, x in d["table"].items() if k.startswith("B0/") and k.endswith("/s991000")}
+    n = ("A7_nuwro", "closure_nuwro")
+    return (len(i) == len(o) == 12 and [f"{-100 * i[k]['rho']:.0f}" for k in ("A7_gibuu", "q3")] == ["12", "13"] and min(o[k]["rho"] for k in ("A7_gibuu", "q3")) > 0
+            and {k for k, x in i.items() if x["grade"]["flagged"]} == {"A7_gibuu", *n} and {k for k, x in o.items() if x["grade"]["flagged"]} == {"A7_gibuu"}
+            and all(0 < i[k]["grade"]["p"] < 0.01 and not i[k]["grade"]["cells_abs_z_gt_2"] for k in n))
+
+
+def _ibu_on_data(s: dict[str, str]) -> bool:
+    """The largest difference between the two methods in a cell, as a share of ours and in our reported standard deviations."""
+    v = [abs(float(_fv(s, f"ibu16-dof-R{k:02d}"))) for k in range(16)]
+    return f"{max(v):.0f}" == "21" and _fv(s, "ibu16-dsig-max") == "2.5"
+
+
+_FEAT = ("pT", "pparallel", "Eavail", "q3", "W")
+
+
+def _feat() -> tuple[dict, dict] | None:
+    """OmniFold's and binned IBU's (fine bins, five iterations) tests with an added feature at 139.57 MeV; None unless both calculations of
+    OmniFold's agree, no control failed, both methods had the same truth, and every printed ratio is its two root mean squares'."""
+    a, b, i = v2rec("feat-of"), v2rec("feat-second"), v2rec("feat-ibu")
+    f, g, h = a["features"], b["features"], {k: i["results"][k]["IBU5"]["5"] for k in _FEAT}
+    near = lambda x, y: len(x) == len(y) and all(p is q is None or None not in (p, q) and abs(p - q) < 1e-9 for p, q in zip(x, y))  # None: an empty cell
+    good = (tuple(f) == tuple(g) == _FEAT and a["limit"] == 0.2 and i["pass"] is True and i["wrong"] == [] and v2rec("feat-compare")["pass"] is True
+            and all(a["checks"][k]["valid"] is True and a["checks"][k]["wrong"] == [] and near(f[k]["unfolded_over_true"], g[k]["unfolded_over_true"])
+                    and abs(f[k]["ratio"] - g[k]["residual_rms"] / g[k]["feature_rms"]) < 1e-9 for k in _FEAT)
+            and all(near(sum(f[k][z], []), sum(g[k][z], [])) for k in ("Eavail", "W") for z in ("residuals_eavail_q3", "residuals_eavail_W")))
+    return (f, h) if good else None
+
+
+def _feat_shapes() -> bool:
+    """The features as bound before the run; in p_parallel, (p/5)^0.1 at 1.5 and 60 GeV/c."""
+    t = v2rec("feat-rules")
+    return _feat() is not None and all(t.count(x) == 1 for x in (
+        "| p_T | 1 + 0.2 exp(−((p_T − 0.40)/0.10)²) |", "| E_avail | 1 + 0.3 exp(−((E_avail − 0.30)/0.15)²) |", "| q3 | 1 + 0.3 exp(−((q3 − 0.30)/0.15)²) |",
+        "| W | 1 + 0.3 exp(−((W − 1.23)/0.15)²) |", "| p_parallel | (max(p_parallel, 10⁻⁶) / 5)^0.1 |")) and [
+        f"{100 * ((p / 5) ** 0.1 - 1):+.0f}" for p in (1.5, 60)] == ["-11", "+28"]
+
+
+def _feat_shares() -> bool:
+    x = _feat()
+    return x is not None and [f"{100 * x[0][k]['ratio']:.0f}" for k in _FEAT] == ["9", "2", "17", "5", "18"] and all(x[0][k]["ratio"] < 0.2 for k in _FEAT)
+
+
+def _feat_elsewhere() -> bool:
+    """The largest residual in a spectrum of an observable that has no feature, rounded up to a tenth of a percent."""
+    x = _feat()
+    if x is None:
+        return False
+    own = {"pT": "pT", "pparallel": "pparallel", "Eavail": "eavail", "q3": "q3", "W": "W"}
+    top = max(abs(v["value"]) for k in _FEAT for s, v in x[0][k]["largest_residual"].items() if s != own[k])
+    return 0.011 < top <= 0.012
+
+
+def _feat_w_peak() -> bool:
+    """The W bin from 1.1 to 1.4 GeV; 4.6% is the limit times the feature."""
+    x = _feat()
+    if x is None:
+        return False
+    w = x[0]["W"]
+    u = [100 * (v - 1) for v in w["unfolded_over_true"][:3]]
+    return w["feature_bins"] == [1] and [f"{v:.1f}" for v in (100 * w["feature_rms"], *u)] == ["23.1", "3.1", "-4.2", "2.7"] and f"{20 * w['feature_rms']:.1f}" == "4.6" and -u[1] < 20 * w["feature_rms"]
+
+
+def _feat_w_cells() -> bool:
+    x = _feat()
+    if x is None:
+        return False
+    c = [[-100 * r[1] for r in y["W"]["residuals_eavail_W"]] for y in x]
+    return all(len(v) == 7 for v in c) and [(f"{min(v):.1f}", f"{max(v):.1f}") for v in c] == [("2.2", "9.4"), ("1.9", "15.5")]
+
+
+def _feat_five(y: dict) -> list[float]:
+    """How far below the truth, in percent: E_avail 0.2 to 0.4 GeV with W 1.8-2.2, 2.2-3 and above 3 GeV, then with q3 1.2-2 and above 2 GeV/c."""
+    e = y["Eavail"]
+    return [-100 * v for v in (*e["residuals_eavail_W"][2][3:], *e["residuals_eavail_q3"][2][5:])]
+
+
+def _feat_e_cells() -> bool:
+    x, t = _feat(), v2rec("feat-ibu")["tests"]
+    if x is None:
+        return False
+    a, b = _feat_five(x[0]), _feat_five(x[1])
+    up = [100 * (t["Eavail"]["true_spectra"][s][k] / t["res005"]["true_spectra"][s][k] - 1) for s, r in (("eavail_W", range(15, 18)), ("eavail_q3", range(19, 21))) for k in r]
+    return len(a) == len(b) == 5 and {f"{v:.0f}" for v in up} == {"26"} and [f"{v:.0f}" for v in (min(a), max(a), min(b), max(b))] == ["16", "19", "15", "20"]
+
+
+def _feat_e_sigma() -> bool:
+    """Against the reported relative uncertainty: two of the five cells beyond it, the largest 1.8 times, rounded up."""
+    x, v = _feat(), v2rec("feat-sigma")["views"]
+    if x is None:
+        return False
+    s = []
+    for name, lab in (("J-Eav-W", ("eavail2/W3", "eavail2/W4", "eavail2/W5")), ("J-Eav-q3", ("eavail2/q35", "eavail2/q36"))):
+        s += [100 * v[name]["sigma"][k] / v[name]["f_B"][k] for k in (v[name]["labels"].index(z) for z in lab)]
+    r = [p / q for p, q in zip(_feat_five(x[0]), s)]
+    return sum(z > 1 for z in r) == 2 and 1.7 < max(r) <= 1.8
+
+
+def _feat_resolution() -> bool:
+    a, b, t = v2rec("feat-of")["resolution"], v2rec("feat-second")["resolution"], v2rec("feat-rules")
+    k = ("res005", "res010", "res030")
+    m = [a[x]["residual"]["median_absolute_muon205"] for x in k]
+    top = max(abs(a["res030"]["residual"]["largest"][s]["value"]) for s in ("eavail", "q3", "W"))
+    return (t.count("1 + A exp(−((Δp_T − 0.10)/0.05)²), A = 0.05, 0.10, 0.30 | **nominal, unchanged** |") == 1 and all(abs(b[x]["residual"]["median_absolute_muon205"] - y) < 1e-9 for x, y in zip(k, m))
+            and [f"{100 * y:.2f}" for y in m] == ["0.56", "1.12", "3.35"] and 0.047 < top <= 0.048)
+
+
+def _shapes139() -> bool:
+    """The other five of the ten truths at 139.57 MeV, the ratio truths: none is flagged, with either covariance, with or without its own generator left out."""
+    t = {x["name"]: x["grades"] for x in v2rec("shapes139")["truths"]}
+    return set(t) == _FD_TRUTHS["ratio"] and all(
+        len(v) == 4 and {x["matrix"] for x in v} == {"with", "without"} and all(len(x["z"]) == 16 and max(map(abs, x["z"])) <= 2 and x["probability"] >= 0.01 for x in v)
+        for v in t.values())
+
+
+def _truew() -> tuple[dict, dict]:
+    d = v2rec("truew139")
+    return d["for_the_note"], d["readings"]
+
+
+def _truew_missing() -> bool:
+    """The missing share of the change from the prior to the truth after five iterations, at truth level and, after the second step, at detector level."""
+    m, b = _truew()[0]["sec_4_1_missing_fractions"], v2rec("truew139")["table"]
+    five = [next(x for x in b[f"B0/{k}/s2170400"]["per_k"] if x["k"] == 5) for k in ("A7_gibuu", "q3")]
+    return ([f"{100 * m[k]['rho']:.0f}" for k in ("A7_gibuu", "q3")] == [f"{100 * x['rho']:.0f}" for x in five] == ["12", "18"]
+            and [f"{100 * x['rho_R2']:.0f}" for x in five] == ["4", "3"])
+
+
+def _truew_iterations() -> bool:
+    """6 to 50 iterations: the largest share of the root-mean-square bias removed, recomputed, is below 5% for both truths."""
+    x = [_truew()[0]["sec_3_1_five_to_fifty"][k] for k in ("A7_gibuu", "q3")]
+    gone = [1 - y["smallest_rms_b_6_to_50"] / y["rms_b_5"] for y in x]
+    return all(0 < v < 0.05 and abs(v - y["share_removed"]) < 1e-12 for v, y in zip(gone, x)) and f"{100 * max(gone):.0f}" == "5"
+
+
+def _truew_gibuu() -> bool:
+    """Of the four single changes, only the missed events' true weights lower the loss, and by more than half of it."""
+    n, r = _truew()
+    b = r["resolution"]["A7_gibuu"]["MO"]
+    return (r["TR-1"]["A7_gibuu"] == {"MU": "no effect", "MW": "no effect", "MO": "lowers the limit", "SO": "no effect"} and b["Delta"] < -b["bar"]
+            and -b["Delta"] > 0.5 * b["rho_B0_50"] and n["sec_4_4_gibuu_missed_events"]["outcome"] == "lowers the limit")
+
+
+def _truew_tilt() -> bool:
+    """With the true weights for every event, the tilt's loss is smaller but stays above the limit."""
+    n, r = _truew()
+    x = n["sec_4_4_tilt_second_classifier"]
+    return x["limit"] < x["rho_OP"] < r["resolution"]["q3"]["MO"]["rho_B0_50"] and r["TR-2"] == {"A7_gibuu": "step 2 carries the truth", "q3": "step 2 does not carry the truth"}
+
+
 def _fd_ten() -> bool:
     """Sec. 4.1: the graded truths are the ten above and the prior twice, with either covariance; two are flagged with the uninflated one, one of them with the reported one."""
     want, listed = sorted(set().union(*_FD_TRUTHS.values())), []
@@ -8140,13 +8326,6 @@ FOLD_CLAIMS = (
      "five-observable result does not (Sec.~\\ref{sec:results-refold}).", lambda: _fold_misfit() and _fold_g("IBU") < _fold_limit()),
     ("FOLD-14 Sec. 6, second paragraph: what small differences in the muon spectra do not show", "sec6_conclusions.tex",
      "Small differences in the muon spectra should therefore not be read as evidence for or against a model.", _fold_misfit),
-    ("FOLD-15 Sec. 3.3: shape comparisons are limited by the misfit", "sec3_strategy.tex",
-     "The 2D muon cross section supports a benchmark of the integral with propagated uncertainties. Comparisons of its shape are limited by its misfit to the "
-     "measured muon counts (Sec.~\\ref{sec:results-refold}).", _fold_misfit),
-    ("FOLD-16 Sec. 4.3: on the real data the measured counts are not matched, neither for the muons nor in the sixteen cells", "sec4_closure.tex",
-     "On the real data, the five-observable result does not match the measured counts, neither for the muons (Sec.~\\ref{sec:results-refold}) nor "
-     "in the sixteen cells (Sec.~\\ref{sec:sixteen-cell-refold}).",
-     lambda: _fold_misfit() and _hf_cells()),
     ("FOLD-18 App. A.4: the sixteen cells and the spectra are not reproduced; the five cells (fold-hadronic read-1.json, recounted from its rows)", "appD_reproducibility.tex",
      "We made the same comparison in the sixteen reported cells and in the hadronic spectra, with limits fixed in advance (Table~\\ref{tab:refold-hadronic}). Our "
      "result does not reproduce the counts in any of them. In the sixteen cells, the difference is larger than the reported uncertainty in R10 and R11, and larger "
@@ -8170,8 +8349,8 @@ FOLD_CLAIMS = (
      "At both held-out tunes, the joint regions of both contain the truth less often than the minimum that we set in advance for each, and the test cannot rank the two methods (Appendix~\\ref{app:closure-checks}).", _ibu_joint_fails),
     ("FOLD-43 App. A.5: whose IBU it is (Joseph, 2026-12-24; the words are tier3-design's)", "appD_reproducibility.tex",
      "This IBU is our own unfolding, not MINERvA's published result, and the rest of its covariance is built the same way.", _ibu_joint_fails),
-    ("IBU-5D-BINS Sec. 4.3: the 5D binned IBU has two true bins in each observable (H2_EDGES, used by ref_g1.py; the words are tier3-design's)", "sec4_closure.tex",
-     "5D binned IBU, with only two true bins in each observable, moves too far.", _ibu5d_two_bins),
+    ("IBU-5D-BINS Sec. 4.4: the 5D binned IBU has two true bins in each observable (H2_EDGES, used by ref_g1.py)", "sec4_closure.tex",
+     "We use the coarsest bins that fit these cells, two true bins in each observable.", _ibu5d_two_bins),
     ("FOLD-39 Sec. 6: the binned IBU fails a similar test, and what was not tested (the words are tier3-design's)", "sec6_conclusions.tex",
      "2D binned IBU on the muon momenta fails a similar test (Appendix~\\ref{sec:muon-cross-section-validation}). We have not tested the coverage of 5D binned IBU in the "
      "sixteen cells.", _ibu_joint_fails),
@@ -8208,14 +8387,6 @@ FOLD_CLAIMS = (
      "All three were fitted to these counts, so a small value does not show that a result is closer to the truth.", _fold_misfit),
     ("FOLD-36 App. A.4: one bin of the (E_avail, W) spectrum is left out (read-1.json)", "appD_reproducibility.tex",
      "In $(E_{\\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out.", lambda: len(_hf("E_avail x W")["left"]) == 1 and not any(_hf(k)["left"] for k in HF_SETS if k != "E_avail x W")),
-    ("FOLD-25 Sec. 3.3: the sixteen cells, five of them beyond half of the reported uncertainty", "sec3_strategy.tex",
-     "The comparison is subject to prior and algorithm dependence, to the run-period step, and to the misfit to the measured counts, which in five "
-     "cells is larger than half of the reported uncertainty (Sec.~\\ref{sec:sixteen-cell-refold}).",
-     _hf_cells),
-    ("FOLD-26 Sec. 3.3: the spectra", "sec3_strategy.tex",
-     "They support comparisons with the prior and with generators as ratios. In some bins, these are limited by the misfit to the measured counts "
-     "(Sec.~\\ref{sec:hadronic-refold}).",
-     _hf_spectra),
     ("FOLD-27 Sec. 5.3, table of the sixteen cells: the caption names the five cells", "sec5_xsec.tex",
      "In R10 and R11, our result misses the measured counts by more than the uncertainty given here, and in R02, R03, and R07 by more than half of "
      "it (Sec.~\\ref{sec:sixteen-cell-refold}).",
@@ -8242,9 +8413,6 @@ FOLD_CLAIMS = (
      "Passed through the simulated detector, they do not reproduce the measured counts (Secs.~\\ref{sec:results-refold} "
      "and~\\ref{sec:sixteen-cell-refold}).",
      _hf_no_fit),
-    ("FOLD-33 Sec. 4.3, last sentence: comparisons with models only within the limits of Sec. 5.3", "sec4_closure.tex",
-     "The central values therefore support comparisons with models, within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but a fit",
-     _hf_cells),
     ("BIAS-1 Sec. 5.2: the bins beyond twice the uncertainty with two other generators (second-1.txt, second count)", "sec5_xsec.tex",
      "With NuWro or the GiBUU hybrid as the truth, it is more than twice the uncertainty, taken relative to the unfolded cross section, in $6$ of the $42$ bins of $(E_{\\mathrm{avail}},W)$, and in $2$ and $6$ of the $34$ bins of $(E_{\\mathrm{avail}},q_3)$.", _bias_counts),
     ("BIAS-2 Sec. 5.2: the worst region, and what it means there", "sec5_xsec.tex",
@@ -8279,7 +8447,7 @@ FOLD_CLAIMS = (
      "The outlined bin in panel~(a) came out too low by more than twice our uncertainty in both of the simulated tests counted in Sec.~\\ref{sec:part-higher-dimensional}, and too high by $18\\%$ and $22\\%$ at the two GENIE tunes of Table~\\ref{tab:hadronic-coverage-bins}. It should not be used to exclude a larger or a smaller cross section. Other bins can be too low or too high.", _bias_outlined),
     ("BIAS-7c App. A.3: the rule for the outlines", "appD_reproducibility.tex",
      "The outlines in Figs.~\\ref{fig:q3excess} and~\\ref{fig:eavailWexcess} use this count. We chose their rule after seeing the results as well, and by the count fixed beforehand no bin would be outlined.", _bias_first_none),
-    ("BIAS-8 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
+    ("BIAS-8 records (Sec. 4 until 28 December 2026): what the change of the pion mass does to the prior (prior-shift-1.txt)", "records_r18_sec3to6_20261228.tex",
      "In the prior, this change moves the bins of the hadronic spectra by at most about $5\\%$, or $0.4$ times their uncertainty.", _bias_prior),
     ("BIAS-9 App. A.5: the feature injected in pT, against the records document's own row (text with text: no result file with these numbers is known)", "appD_reproducibility.tex",
      "In the bins where it is largest, the Gaussian feature changes the cross section by $17.2\\%$ (root mean square), and the residual there is $1.69\\%$.", _gauss_pt),
@@ -8288,8 +8456,6 @@ FOLD_CLAIMS = (
     ("HCOV-2 Sec. 5.2: q3 alone, and no shortfall found in the rest (readout.json.txt, bins.tsv)", "sec5_xsec.tex",
      "For $q_3$ alone, the joint region also contains it too rarely, in 163 and 165 of the 300, where our error model predicts about 204. For $E_{\\mathrm{avail}}$ alone and $W$ alone, and in the single bins of $q_3$, we found no shortfall, but the test can miss a small one, and it does not look for coverage that is too high.", _hc_one_d),
     # Sec. 4's overview said this too until 2026-12-25, when Joseph cut it: HCOV-1, HCOV-2 and this row keep all four outcomes in the main text (the director)
-    ("HCOV-10 Sec. 3.3: the joint regions of the five hadronic spectra (readout.json.txt, bins.tsv)", "sec3_strategy.tex",
-     "For the hadronic spectra, tested on an earlier version of the analysis, the joint region never covers it in $(E_{\\mathrm{avail}},q_3)$ and $(E_{\\mathrm{avail}},W)$ and covers it too rarely in $q_3$; in $E_{\\mathrm{avail}}$ alone and $W$ alone we found no shortfall (Sec.~\\ref{sec:hadronic-coverage}).", lambda: _hc_two_d() and _hc_one_d()),
     ("HCOV-3 App. A.4: the table of the joint tests, rebuilt from the record", "appD_reproducibility.tex",
      " ".join(_HC_JOINT.split()), lambda: _hc_joint_table() == _HC_JOINT),
     ("HCOV-4 App. A.4: the table of the ten bins, rebuilt from the record", "appD_reproducibility.tex",
@@ -8311,32 +8477,44 @@ FOLD_CLAIMS = (
     ("K117-3 Sec. 2: why this alone does not bias the cross section (limitation-resolver's words, 2026-12-24; no record to compute)", "sec2_datasets.tex",
      "This does not by itself bias the unfolded cross section, because the same factor is applied to data and simulation, and the unfolding corrects from reconstructed to true $E_{\\mathrm{avail}}$ using the simulation.", _k117),
     ("TRUTHS-1 Sec. 2: the ten truths tested, and why (fd_f0b_readout.json with either covariance; FD-PLAN.md, section 1; Joseph's words, checked by tier3-design)", "sec2_datasets.tex",
-     "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the predictions of the other four simulations above, with a separate NuWro 21.09 sample generated on carbon in place of the hydrocarbon one. These test whether we could recover the truth if it looked like one of these generators. Five apply the difference between one of these generators and GENIE without MEC to Tune~v1, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$. Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\\ref{sec:fived16-fd}).", _fd_ten),
+     "For closure tests, we use ten truths that differ from Tune~v1. Four reweight Tune~v1 in each fine bin to the other four simulations above, with NuWro 21.09 generated on carbon, to test recovery if the truth looked like one of these generators. Five multiply Tune~v1 by the ratio of one of these generators to GENIE without MEC, to test realistic changes in selected distributions. The last, an artificial $q_3$ tilt, tests the recovery of $q_3$. Because $q_3$ is correlated with $E_{\\mathrm{avail}}$ and $W$, we hold their distribution fixed and move weight from low to high $q_3$.", _fd_ten),
+    ("TRUTHS-4 Sec. 2: what the ten truths change, and what they do not test (they are weights in bins of the five observables)", "sec2_datasets.tex",
+     "All ten only change how often each combination of the five observables occurs. They do not test other differences between events, such as the number of neutrons, which affect how the detector responds.", _fd_ten),
     ("GIBUU-1 Sec. 4.1: the GiBUU hybrid above p_parallel = 10 GeV/c (gibuu-range.json; KNOWN_ISSUES 82)", "sec4_closure.tex",
-     "The GiBUU hybrid has the prior's events inside the bins and, in each fine bin, GiBUU's cross section, which above $p_\\parallel=\\SI{10}{GeV/c}$ is only about $40\\%$ of the prior's, mainly because our GiBUU sample ends at a neutrino energy of \\SI{20}{GeV}.", _gibuu_hybrid_high),
+     "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events in each fine bin to GiBUU's cross section. Fine bins with too few events for this are grouped and rescaled together. Above $p_\\parallel=\\SI{10}{GeV/c}$, GiBUU's cross section is only about $40\\%$ of Tune~v1's, mainly because our GiBUU sample ends at a neutrino energy of \\SI{20}{GeV}.", _gibuu_hybrid_high),
+    ("SCALE-1 Sec. 3.3: the size of the scaling (fd_data_product_vf.json; the factors: records_r11_trim.tex)", "sec3_strategy.tex",
+     "raises the total uncertainty of a single cell by about $2.5\\%$ to $15\\%$, and the statistical and systematic uncertainty of some combinations of cells by up to $73\\%$.", _scaling_size),
     ("TRUTHS-3 Sec. 4.1: the ten truths are those of Sec. 2 (the same readouts)", "sec4_closure.tex",
      "\\textbf{Other truths.} We next test the ten other truths of Sec.~\\ref{sec:particle-level-simulations}.", _fd_ten),
-    ("TRUTHS-2 Sec. 4.1: against the reported uncertainty only the GiBUU hybrid stands out, in both versions (the same readouts; the two result.json at 139.57 MeV)", "sec4_closure.tex",
-     "One of the ten truths, the GiBUU hybrid, stands out. We repeated five of the ten in the reported version, the four fine-bin truths and the $q_3$ tilt, and again only the hybrid stands out.", lambda: _fd_ten() and _tilt139() and _gen139()),
+    ("TRUTHS-2 Sec. 4.1: what stands out means, and only the GiBUU hybrid does, of all ten at 139.57 MeV (the three result files) and at 135 MeV", "sec4_closure.tex",
+     "We say that a truth stands out if the $\\chi^2$ probability of its biases is below $\\fvval{trig-p}$, or if the bias in any cell is more than twice its uncertainty. Only one truth, the GiBUU hybrid, stands out with the reported uncertainty.", lambda: _fd_ten() and _tilt139() and _gen139() and _shapes139()),
     ("GEN-1 Sec. 4.1: the hybrid's two cells against the full reported uncertainty (generators-result-20261225/result.json)", "sec4_closure.tex",
      "Two cells are biased by more than twice their uncertainty. Both have low $p_T$, high available energy, low momentum transfer, and low mass. The unfolded cross section is too high by $36\\%$ in the one at low $p_\\parallel$ and by $27\\%$ in the one at high $p_\\parallel$, or 2.6 and 3.7 times the uncertainty.", _gen139),
-    ("ONE-1 App. A.5: the limits, and what the smaller uncertainty shows (the same records)", "appD_reproducibility.tex",
-     "\\textbf{Which other truths stand out.} A truth stands out when the $\\chi^2$ probability of its biases falls below $\\fvval{trig-p}$ or any cell has $|z|>\\fvval{trig-z}$, where $z$ is the bias of a cell divided by its uncertainty. We set these limits in advance. In Sec.~\\ref{sec:val-departure}, we use the reported uncertainty. With the smaller one, from before we enlarged it to match the spread of pseudo-experiments, the hybrid still stands out and so does the $q_3$ tilt. The $\\chi^2$ probability of the tilt's biases is $0.12$ with the reported uncertainty and $2\\times10^{-6}$ with the smaller one. No cell of the tilt has $|z|>\\fvval{trig-z}$ with either.", lambda: _fd_ten() and _tilt139() and _gen139()),
+    ("ONE-1 Sec. 4.1: the tilt with the uncertainty from before the scaling (the same records)", "sec4_closure.tex",
+     "The $\\chi^2$ probability of its biases over all cells is $0.12$. Before we enlarged the uncertainty to match the spread of pseudo-experiments, it was $2\\times10^{-6}$, and the tilt would have stood out.", lambda: _fd_ten() and _tilt139()),
     ("ONE-2 App. A.3: the uncertainty for the ten truths was chosen after the results (DECLARATION.md, section 4)", "appD_reproducibility.tex",
-     "For the ten other truths of Sec.~\\ref{sec:val-departure}, we had planned to judge the biases by the uncertainty from before we enlarged it to match the spread of pseudo-experiments. After seeing the results, we judge them by the reported uncertainty. The $q_3$ tilt stands out only with the former.", lambda: _fd_ten() and _tilt139()),
-    ("ONE-3 Sec. 4.4: which truths stand out with IBU (records_noteapp_supplementary.tex, Dependence on the prior and algorithm)", "sec4_closure.tex",
-     "With IBU, in the \\SI{135}{MeV} version, the GiBUU hybrid stands out as well, as do other truths that do not stand out with OmniFold.", _fd_ten),
+     "For the ten other truths of Sec.~\\ref{sec:val-departure}, we set the limits for a truth to stand out in advance, and had planned to judge the biases by the uncertainty from before we enlarged it to match the spread of pseudo-experiments. After seeing the results, we judge them by the reported uncertainty. The $q_3$ tilt stands out only with the former, the GiBUU hybrid with both.", lambda: _fd_ten() and _tilt139() and _gen139()),
+    ("ONE-3 Sec. 4.4: how far IBU overshoots, and which truths stand out with it (prr.vf.json)", "sec4_closure.tex",
+     "While OmniFold moves too little toward the truth when unfolding the GiBUU hybrid and the $q_3$ tilt, IBU moves too far, overshooting by $12\\%$ and $13\\%$ of the change. With IBU, the GiBUU hybrid also stands out, as do two truths made from NuWro.", _ibu_other_truths),
+    ("ONE-4 Sec. 4.4: the two NuWro truths with IBU, by the probability (the same file)", "sec4_closure.tex",
+     "Using OmniFold's uncertainties, differences this large across the sixteen cells would occur by chance less than $1\\%$ of the time for either NuWro truth.", _ibu_other_truths),
     ("TILT-1 Sec. 6: with the true weights, part of the loss at the q3 tilt remains (Tier 3 readout b0362c38; tier3-design's words)", "sec6_conclusions.tex",
      "For the $q_3$ tilt, part of the loss remains even when the second classifier, which learns the event weights at truth level, is given the true weights.", _tilt_left),
-    ("ITER-1 Sec. 3.1: at 40 iterations or more, at most 37% of the bias is gone, for five truths (Tier 3 readout b0362c38, iter-check-1.json.txt)", "sec3_strategy.tex",
-     "More iterations did not cure this bias: in noise-free simulation with an earlier version of this analysis, even going from five to 40 iterations or more removed at most $37\\%$ of the typical bias in the sixteen regions for each of the five truths we tested (Sec.~\\ref{sec:method-dependence}).", _iterations_five),
+    ("ITER-1 Sec. 4.4, where part of the change is lost: at most 5% of the bias goes with more iterations, up to fifty (true-weights-139 readout.json.txt)", "sec4_closure.tex",
+     "and going up to fifty iterations removes at most $5\\%$ of the typical bias.", _truew_iterations),
+    ("TRUEW-1 Sec. 4.4, where part of the change is lost: 12% and 18% at truth level, 4% and 3% at detector level (the same file)", "sec4_closure.tex",
+     "In the sixteen cells, the unfolded central values miss $12\\%$ and $18\\%$ of the change at truth level, but only $4\\%$ and $3\\%$ at detector level.", _truew_missing),
+    ("TRUEW-2 Sec. 4.4, where part of the change is lost: true weights for the missed events help with GiBUU (the same file)", "sec4_closure.tex",
+     "For GiBUU, replacing them only for the missed events brings the result much closer to the truth.", _truew_gibuu),
+    ("TRUEW-3 Sec. 4.4, where part of the change is lost: the tilt still falls short with true weights for all events (the same file)", "sec4_closure.tex",
+     "For the tilt, the result still falls short with true weights for both missed and selected events, so the loss arises partly in the second step itself.", _truew_tilt),
     ("ITER-3 records, iterations: 4 to 7% for GiBUU in all five observables, 22% for E_avail alone (iter-check-1.json.txt)", "records_r02_method.tex",
      "going from five to twenty iterations removes 4 to 7\\% of it, against 22\\% for each of the two changes in the available energy alone, in the same measure (root mean square).", _iter_check),
     ("TILT-2 Sec. 4.1: the q3 tilt (prior-tilt-result-20261224/result.json; tier3-design's words)", "sec4_closure.tex",
-     "The $q_3$ tilt leaves a bias of up to $\\fvval{tilt139-max-pct}\\%$, or \\fvval{tilt139-max-z} times the uncertainty, at high $p_T$, high $p_\\parallel$, high available energy, and low momentum transfer. It stands out only against the smaller uncertainty that we had before enlarging it to match the spread of pseudo-experiments.", lambda: _tilt139() and _fd_ten()),
+     "The $q_3$ tilt, which moves weight from low to high $q_3$, does not stand out. Its largest bias is \\fvval{tilt139-max-pct}\\%, or \\fvval{tilt139-max-z} times the uncertainty, at high $p_T$, high $p_\\parallel$, high available energy, and low momentum transfer.", lambda: _tilt139() and _fd_ten()),
     ("TILT-3 the largest bias at the tilt, generated: 13.0%", "values_note.tex", "\\@namedef{fv@tilt139-max-pct}{13.0}", _tilt139),
     ("TILT-4 the same in reported uncertainties, generated: 1.5", "values_note.tex", "\\@namedef{fv@tilt139-max-z}{1.5}", _tilt139),
-    ("TILT-5 Sec. 4: the tests with hadronic observables that used the reported pion mass (the same record, and row W-139's)", "sec4_closure.tex",
+    ("TILT-5 records (Sec. 4 until 28 December 2026): the tests with hadronic observables that used the reported pion mass (the same record, and row W-139's)", "records_r18_sec3to6_20261228.tex",
      "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or another generator's cross section as the truth, and the test with a feature injected in $W$ (Sec.~\\ref{sec:higher-dimensional-closure}).", lambda: _tilt139() and _gen139()),
     ("TILT-6 records: the prior as the truth against the reported uncertainty (the same record, truth nominal)", "records_noteapp_supplementary.tex",
      "Compared with the reported uncertainty, every mean residual is small: the largest $|z|$ is 0.008 (R01). The limits for a bias, also set in advance, are $|z|>2$ in any cell or a $\\chi^2$ probability below 0.01. Neither is reached: the probability is 1.0.", _prior139),
@@ -8344,10 +8522,34 @@ FOLD_CLAIMS = (
      "With the prior as the truth, which we tested twice, the largest $|z|$ is 0.01 or less in each test and under either covariance. The $q_3$ tilt gives $\\chi^2=57.0$, $p=1.7\\times10^{-6}$ and a largest $|z|$ of 1.57 under the uninflated covariance, "
      "and $\\chi^2=22.9$, $p=0.12$ and 1.50 under the reported one.", lambda: _tilt139() and _gen139()),
     ("GEN-4 records: the four generators at 139.57 MeV (the same file)", "records_noteapp_supplementary.tex", "The GiBUU hybrid is flagged under both. With GiBUU left out of the model-spread term, it gives $\\chi^2=231.1$, $p=3.9\\times10^{-40}$ under the uninflated covariance and $\\chi^2=109.2$, $p=6.2\\times10^{-16}$ under the reported one, with $|z|>\\fvval{trig-z}$ in R02 (4.22, 3.91) and R06 (4.47, 3.84). NuWro and GENIE with and without MEC stay within the criteria under both. The closest is NuWro, with $p=0.024$ and a largest $|z|$ of 1.27 (R07) under the uninflated covariance.", _gen139),
-    ("IBUW-1 Sec. 4.3: a finely binned 5D IBU in the same W test, 4.2% low in the bin, 1.9% to 15.5% in its cells (b139.json.txt e5395e01)", "sec4_closure.tex",
+    ("IBUW-1 records (Sec. 4.3 until 28 December 2026): a finely binned 5D IBU in the same W test, 4.2% low in the bin, 1.9% to 15.5% in its cells (b139.json.txt e5395e01)", "records_r18_sec3to6_20261228.tex",
      "We set no limit for them. A 5D binned IBU with fine bins leaves the $W$ spectrum $4.2\\%$ low in that bin and these cells $1.9\\%$ to $15.5\\%$ low. The 5D binned IBU that we compare with the sixteen cells (Sec.~\\ref{sec:fived16-ibu}) has only two bins in $W$ and cannot resolve this feature.", _ibu_w139),
+    ("FEAT-1 Sec. 4.3: the five added features (features139 readout-20261226)", "sec4_closure.tex",
+     "We raised the truth by up to 20\\% around $p_T=0.40~\\mathrm{GeV}/c$, and by up to 30\\% around $E_{\\mathrm{avail}}=0.30~\\mathrm{GeV}$, $q_3=0.30~\\mathrm{GeV}/c$, or $W=1.23~\\mathrm{GeV}$. In $p_\\parallel$, we changed it smoothly, from $-11\\%$ at the lowest momentum to $+28\\%$ at the highest.", _feat_shapes),
+    ("FEAT-2 Sec. 4.3: what the unfolding misses of each feature, limit 20% (features139 readout-20261226)", "sec4_closure.tex",
+     "In the bins where a feature is large, the unfolded spectrum typically differs from the truth by 9\\% of the feature for $p_T$, 2\\% for $p_\\parallel$, 17\\% for $E_{\\mathrm{avail}}$, 5\\% for $q_3$, and 18\\% for $W$, within the limit of 20\\% that we set in advance.", _feat_shares),
+    ("FEAT-3 Sec. 4.3: the spectra of the other observables (features139 readout-20261226)", "sec4_closure.tex",
+     "In the spectra of the other observables, the difference is at most 1.2\\%.", _feat_elsewhere),
+    ("FEAT-4 Sec. 4.3: the W feature in the W spectrum (features139 readout-20261226)", "sec4_closure.tex",
+     "The feature in $W$ raises the bin from 1.1 to 1.4~GeV by 23\\%. The unfolded spectrum stays 4.2\\% below the truth there, and the bins on either side are 3.1\\% and 2.7\\% too high.", _feat_w_peak),
+    ("FEAT-5 Sec. 4.3: the W feature in the joint cells, with binned IBU (features139 readout-20261226)", "sec4_closure.tex",
+     "With the feature in $W$, the unfolding leaves the $(E_{\\mathrm{avail}},W)$ cells of the peak bin 2.2\\% to 9.4\\% low, and binned IBU with fine bins leaves them 1.9\\% to 15.5\\% low.", _feat_w_cells),
+    ("FEAT-6 Sec. 4.3: the E_avail feature in five joint cells, with binned IBU (features139 readout-20261226)", "sec4_closure.tex",
+     "When we add an invented feature in $E_{\\mathrm{avail}}$, little of it arrives in the cells with $E_{\\mathrm{avail}}$ from 0.2 to 0.4~GeV and $W$ above 1.8~GeV or $q_3$ above 1.2~GeV/$c$. The truth rises there by 26\\%, and the unfolded result stays 16\\% to 19\\% below it, or 15\\% to 20\\% with binned IBU.", _feat_e_cells),
+    ("FEAT-7 Sec. 4.3: the same against the reported uncertainty (projection.json e673fd94)", "sec4_closure.tex",
+     "In two of these five cells, that is more than the reported uncertainty, up to 1.8 times.", _feat_e_sigma),
+    ("FEAT-8 Sec. 4.3: the changed resolution (features139 readout-20261226)", "sec4_closure.tex",
+     "we raised the weight of pseudo-data events whose reconstructed $p_T$ is about \\SI{0.1}{GeV/c} above the true value, by up to $5\\%$, $10\\%$, or $30\\%$, without changing the truth. The median error in the muon bins grows roughly in proportion: $0.56\\%$, $1.12\\%$, and $3.35\\%$. The largest change also causes an error of up to 4.8\\% in a hadronic spectrum.", _feat_resolution),
+    ("FEAT-9 Sec. 4: the tests with the reported pion mass", "sec4_closure.tex",
+     "The tests in this section that involve hadronic observables use the reported pion mass, \\SI{139.57}{MeV}, except those of coverage, of the summed muon cross section, of binned IBU in the sixteen cells, and of changes to the classifiers' inputs, capacity, or training statistics, which used the \\SI{135}{MeV} version.", lambda: _tilt139() and _gen139() and _feat_shapes()),
+    ("FEAT-10 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
+     "In the prior, changing the mass moves the bins of the hadronic spectra by at most about $5\\%$, or $0.4$ times their uncertainty.", _bias_prior),
+    ("FEAT-11 Sec. 6: the W feature (features139 readout-20261226)", "sec6_conclusions.tex",
+     "In the five-axis $W$ injection test, the $W$ spectrum stayed $4.2\\%$ low in the peak bin, within the $4.6\\%$ allowed (Sec.~\\ref{sec:higher-dimensional-closure}). The joint $(E_{\\mathrm{avail}},W)$ cells there stayed up to $9.4\\%$ low, and no limit was set for them.", lambda: _feat_w_peak() and _feat_w_cells()),
+    ("FEAT-12 Sec. 6: the E_avail feature at high W (features139 readout-20261226)", "sec6_conclusions.tex",
+     "A feature in $E_{\\mathrm{avail}}$ was mostly missing in the cells with high $W$.", _feat_e_cells),
     ("IBUW-2 Sec. 6: with that IBU the cells are low too (the same file)", "sec6_conclusions.tex", "and no limit was set for them. A 5D binned IBU with fine bins leaves them low too.", _ibu_w139),
-    ("DPT-1 Sec. 4.3: the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "sec4_closure.tex",
+    ("DPT-1 records (Sec. 4.3 until 28 December 2026): the largest distortion of the resolution, 3.43% (2D_OMNIFOLD_STUDY_STATUS.md, closure_hidden_var.py)", "records_r18_sec3to6_20261228.tex",
      "the median error of the unfolded cross section grows approximately linearly with the size of the distortion, up to $3.43\\%$ for the largest one (Appendix~\\ref{app:closure-checks}).", _hidden_dpt),
     ("E3b Sec. 4.1: 40 pseudo-experiments, and every cell within one hundredth of its reported uncertainty (prior-tilt's result.json)", "sec4_closure.tex",
      "Averaged over 40 pseudo-experiments, each of the sixteen reporting cells differs from the truth by less than one hundredth of its measurement uncertainty.", _prior139),
@@ -8360,7 +8562,7 @@ FOLD_CLAIMS = (
      "they reproduce the separate 2D unfolding on those edges, which Sec.~\\ref{sec:results-xsec} compares with our result, to \\num{5.1e-12}.", _tier1_is_2d),
     ("AGY-G Sec. 5.1: 42 of the 205 bins beyond the uncertainty of Ref. [7], as in Sec. 1 (four-results.json, recounted)", "sec5_xsec.tex",
      "Bin by bin, $\\fvval{vp-bins10}\\%$ of the 205 bins are within $10\\%$, and 42 differ by more than the uncertainty of Ref.~\\cite{MINERvA:2021owq}.", lambda: _v2_beyond({})),
-    ("AGY-9 Sec. 3.3: IBU's five or ten iterations in the pseudo-experiments (mse_ibub.json)", "sec3_strategy.tex",
+    ("AGY-9 Sec. 3.3: IBU's five or ten iterations in the pseudo-experiments (mse_ibub.json)", "sec5_xsec.tex",
      "The two methods are closer in pseudo-experiments at two alternative tunes. These include systematic variations as well as the statistical fluctuations of the data, so their spread is not the statistical uncertainty alone. There, IBU with five or ten iterations has a median per-bin spread up to about \\lrval{ibumse-sd-pct}\\% larger and a median mean squared error up to about \\lrval{ibumse-mse-pct}\\% larger than OmniFold's, but a smaller median absolute bias ($0.45\\%$--$0.60\\%$ against $0.67\\%$--$0.85\\%$).", lambda: _ibu_mse({p.name: p.read_text() for p in HERE.glob("values*.tex")})),
     ("AGY-23 App. D: no bin of the three one-dimensional spectra is too low (the table's own refusal)", "appD_reproducibility.tex",
      "In these three spectra, the count of every bin is above its limit, so none is too low.", lambda: bool(_hc_single_table())),
@@ -8540,7 +8742,9 @@ def load() -> dict[str, str]:
                                                "records_r12_sec4.tex",
                                                # the Sec. 5 rewrite (2026-12-08): the earlier Sec. 5 and the
                                                # replaced statmethods paragraph, verbatim
-                                               "records_r13_sec5.tex")}
+                                               "records_r13_sec5.tex",
+                                               # the paragraphs of Secs. 3 to 6 and App. A replaced on 2026-12-28, verbatim
+                                               "records_r18_sec3to6_20261228.tex")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -9092,7 +9296,7 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\section{Measurement Strategy}", True),
             ("the marker removed", s3, BEN_MARKER + "\n", "\n", True),
             ("a second marker appended after the marker", s3, None, "\n" + BEN_MARKER + "\n", True),
-            ("another day of the release on the title page", mn, "\\newcommand{\\notedate}{29 December 2026}", "\\newcommand{\\notedate}{2 January 2027}", False),
+            ("another day of the release on the title page", mn, "\\newcommand{\\notedate}{\\textbf{[date pending]}}", "\\newcommand{\\notedate}{2 January 2027}", False),
             ("the version on the title page", mn, "\\newcommand{\\noteversion}{Version 1}", "\\newcommand{\\noteversion}{Version 2}", True),
             ("after the marker: a sentence inserted right after it", s3, BEN_MARKER + "\n",
              BEN_MARKER + "\n\nThis sentence is planted after the marker.\n", False)):
@@ -9147,7 +9351,7 @@ def _r9_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("7", "records_r13_sec5.tex", "These tests leave the $1.2\\%$ gap unexplained.", "These tests explain the $1.2\\%$ gap."),
             # Sec. 5 rewrite 2026-12-08: the absence list reads the note body, so the planted phrase follows the new sentence there
             # Ben's review round 2026-12-18: the Sec. 5.1 sentence now reads "The origin of the $1.2\\%$ difference remains unclear."
-            ("GONE", "sec5_xsec.tex", "The origin of the $1.2\\%$ difference remains unclear.", "The origin of the $1.2\\%$ difference remains unclear. About a third of the difference comes from the flux constraint."),
+            ("GONE", "sec5_xsec.tex", "The origin of this $1.2\\%$ difference remains unclear.", "The origin of this $1.2\\%$ difference remains unclear. About a third of the difference comes from the flux constraint."),
             ("1", bib, "title   = {{Neutrino flux predictions for the NuMI beam}}", "title   = {{Neutrino flux predictions for the BNB}}"),
             ("3", bib, "eprint  = {1906.00111}", "eprint  = {1906.00112}"),
             ("3", "records_r11_trim.tex", "The exposure was taken with forward horn current.", "The exposure was taken with reverse horn current.")):
@@ -9427,7 +9631,6 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     caught, ok = 0, True
     lab = {k: R7_CLAIMS[i][0] for i, k in enumerate(("S1", "S1c", "S1b", "S2", "S3a", "S3b", "S3c", "S3d", "S5", "S5b", "S5c", "S5d"))}
     lab["GONE"] = "R7-GONE: the replaced R7 wording is absent from the body"
-    lab["S3n"] = R7_CLAIMS[-1][0]  # the Sec. 4 rewrite's true-weight sentences (2026-12-08)
 
     def expect(what, trial, keys) -> None:
         nonlocal caught, ok
@@ -9447,23 +9650,19 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S3a", "records_r12_sec4.tex", "lowers $\\rho$ about as much as giving every event", "lowers $\\rho$ less than giving every event"),
             ("S3b", "records_r12_sec4.tex", "true weights for every event remove only part of the shortfall", "true weights for every event remove all of the shortfall"),
             ("S3c", "records_r12_sec4.tex", "The two truths therefore point to different limits", "The two truths therefore establish different limits"),
-            ("S3n", "sec4_closure.tex", "For GiBUU, this points to the weights given to events that fail the selection.",
-             "For GiBUU, this points to the second classifier."),
-            ("S3n", "sec4_closure.tex", "we repeated the unfolding with the true weights", "we replaced one step of the unfolding at a time with the true weights"),
-            ("S3n", "sec4_closure.tex", "For the tilt, part of the loss remains even when", "For the tilt, none of the loss remains when"),
             ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
-            ("S5", "sec3_strategy.tex", "four alternative truths that change the weights only through the five observables", "four alternative truths"),
-            ("S5", "sec3_strategy.tex", "an error of at most $2.1\\%$ of the cross section", "an error of at most $0.59\\%$ of the cross section"),
-            ("S5", "sec3_strategy.tex", ", whether the first step's weights were learned or exact", ""),
-            ("S5", "sec3_strategy.tex", "In the last iteration, the regressor added an error", "The regressor added an error"),
-            ("S5d", "sec3_strategy.tex", "less than $0.1\\%$ of the cross section", "less than $0.05\\%$ of the cross section"),
-            ("S5c", "sec3_strategy.tex", "The resulting error is less than $0.5\\%$", "The resulting error is less than $0.05\\%$"),
+            ("S5", "sec4_closure.tex", "four alternative truths that change the weights only through the five observables", "four alternative truths"),
+            ("S5", "sec4_closure.tex", "an error of at most $2.1\\%$ of the cross section", "an error of at most $0.59\\%$ of the cross section"),
+            ("S5", "sec4_closure.tex", ", whether the first step's weights were learned or exact", ""),
+            ("S5", "sec4_closure.tex", "In the last iteration, the regressor added an error", "The regressor added an error"),
+            ("S5d", "sec4_closure.tex", "less than $0.1\\%$ of the cross section", "less than $0.05\\%$ of the cross section"),
+            ("S5c", "sec4_closure.tex", "The resulting error is less than $0.5\\%$", "The resulting error is less than $0.05\\%$"),
             ("S5b", s6, "the GiBUU hybrid result points to the missed events.", "the GiBUU hybrid result points to the truth-level step."),
             ("S5b", s6, "In a simulation test with a related GiBUU truth, most", "In a simulation test with the same truth, most"),
             ("S5b", s6, "would remove less than half of it", "would remove most of it"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
             ("GONE", "sec5_xsec.tex", "Our binned IBU is closer to Ref.~\\cite{MINERvA:2021owq} than our result and the separate 2D unfolding are.", "The two results share data and much of the flux model, so the comparison is descriptive."),
-            ("S1c", "sec3_strategy.tex", "The covariances give no calibrated significance for comparisons",
+            ("S1c", "sec5_xsec.tex", "The covariances give no calibrated significance for comparisons",
              "The covariances give calibrated significance for comparisons"),
             ("S3c", "records_r12_sec4.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
             ("S3d", sc, "Coarsening the reporting grid leaves substantial dependence on the starting model.", "Coarsening the reporting grid removes the dependence on the starting model."),
@@ -9740,13 +9939,13 @@ def _trim_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """Trim round 2026-12-08: each new row fails when its printed number or sentence changes."""
     caught, ok = 0, True
     labs = [r[0] for r in trim_claims(base)]
-    plants = ((0, "sec3_strategy.tex", "($0.45\\%$--$0.60\\%$ against", "($0.46\\%$--$0.60\\%$ against"),
-              (0, "sec3_strategy.tex", "against $0.67\\%$--$0.85\\%$)", "against $0.67\\%$--$0.86\\%$)"),
-              (1, "sec3_strategy.tex", "bin by bin, is 0.425.", "bin by bin, is 0.452."),
-              (1, "sec3_strategy.tex", "In the separate 2D unfolding, the median ratio", "In the five-observable result, the median ratio"),
-              (2, "sec3_strategy.tex", "up to 5.9 statistical", "up to 5.8 statistical"),
-              (2, "sec3_strategy.tex", "by at most 0.44.", "by at most 0.4."),
-              (2, "sec3_strategy.tex", "five cells along the high-$p_T$", "six cells along the high-$p_T$"))
+    plants = ((0, "sec5_xsec.tex", "($0.45\\%$--$0.60\\%$ against", "($0.46\\%$--$0.60\\%$ against"),
+              (0, "sec5_xsec.tex", "against $0.67\\%$--$0.85\\%$)", "against $0.67\\%$--$0.86\\%$)"),
+              (1, "sec5_xsec.tex", "bin by bin, is 0.425.", "bin by bin, is 0.452."),
+              (1, "sec5_xsec.tex", "In the separate 2D unfolding, the median ratio", "In the five-observable result, the median ratio"),
+              (2, "sec4_closure.tex", "up to 5.9 standard", "up to 5.8 standard"),
+              (2, "sec4_closure.tex", "by at most 0.44.", "by at most 0.4."),
+              (2, "sec4_closure.tex", "205 bins, all at the edges", "205 bins, most of them at the edges"))
     for k, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
             ok = False; print(f"  NOT FOUND   trim mutation {old_s!r}"); continue
@@ -9829,7 +10028,6 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
             ("FOLD-23", S6, "in R10 and R11 of the sixteen cells and in two", "in R10 of the sixteen cells and in two"),
             ("FOLD-24", S6, "In R02, R03, R07, R10, and R11, neither", "In R02, R03, R07, and R10, neither"),
-            ("FOLD-25", S3, "which in five cells is larger than half", "which in five cells is smaller than half"), ("FOLD-26", S3, "In some bins, these are limited", "In no bin are these limited"),
             ("FOLD-27", S5, "by more than the uncertainty given here, and in R02, R03, and R07 by more than half of it", "by more than the uncertainty given here"),
             ("FOLD-28", S5, "If it has the same misfit, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
@@ -9859,13 +10057,12 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-7", S5, "and should not be used to exclude a larger cross section. Other bins can be too low or too high.", "and exclude a larger cross section."),
             ("BIAS-7b", S5, "It should not be used to exclude a larger or a smaller cross section.", "It should not be used to exclude a larger cross section."),
             ("BIAS-7c", SD, "We chose their rule after seeing the results as well", "We chose their rule before seeing the results"),
-            ("BIAS-8", S4, "by at most about $5\\%$", "by at most about $1\\%$"),
+            ("BIAS-8", "records_r18_sec3to6_20261228.tex", "by at most about $5\\%$", "by at most about $1\\%$"),
             ("BIAS-9", SD, "the residual there is $1.69\\%$", "the residual there is $0.046\\%$"),
             ("HCOV-1", S5, "the joint region never contains the truth, and in each", "the joint region rarely contains the truth, and in each"),
             ("HCOV-1", S5, "all five at one tune and three of them at the other", "all five at both tunes"),
             ("HCOV-2", S5, "in 163 and 165 of the 300", "in 165 and 163 of the 300"), ("HCOV-2", S5, "predicts about 204", "predicts about 214"),
             ("HCOV-2", S5, "we found no shortfall, but the test can miss a small one", "we found no shortfall"),
-            ("HCOV-10", S3, "and covers it too rarely in $q_3$; in", "; in $q_3$,"), ("HCOV-10", S3, "the joint region never covers it in $(E_{\\mathrm{avail}},q_3)$ and", "the joint region never covers it in"),
             ("HCOV-3", SD, "0.61/0.74", "0.61/0.61"), ("HCOV-3", SD, "\\textbf{165} & 68.0 & 181", "165 & 68.0 & 181"),
             ("HCOV-4", SD, "$+22.7\\pm0.5$ & 2.32", "$+22.7\\pm0.5$ & 1.32"), ("HCOV-4", SD, "$-27.4\\pm0.3$", "$+27.4\\pm0.3$"),
             ("HCOV-5", SD, "$W$ & AR23 & 3--100 & 202", "$W$ & AR23 & 3--100 & 212"),
@@ -9878,34 +10075,33 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("K117-2", "sec2_datasets.tex", "the factor works better at low", "the factor works at low"),
             ("K117-3", "sec2_datasets.tex", "This does not by itself bias", "This does not bias"),
             ("TRUTHS-1", "sec2_datasets.tex", "we use ten truths that differ from Tune~v1. Four reweight", "we use twelve truths that differ from Tune~v1. Six reweight"),
-            ("TRUTHS-1", "sec2_datasets.tex", "Because these truths rest on few models, they do not span", "These truths span"), ("TRUTHS-3", S4, "test the ten other truths", "test the nine other truths"),
-            ("TRUTHS-1", "sec2_datasets.tex", "GENIE without MEC to Tune~v1, to test", "GENIE with MEC to Tune~v1, to test"),
+            ("TRUTHS-4", "sec2_datasets.tex", "They do not test other differences", "They also test other differences"), ("TRUTHS-3", S4, "test the ten other truths", "test the nine other truths"),
+            ("TRUTHS-1", "sec2_datasets.tex", "these generators to GENIE without MEC, to test", "these generators to GENIE with MEC, to test"),
             ("TRUTHS-1", "sec2_datasets.tex", "move weight from low to high $q_3$", "move weight from high to low $q_3$"),
-            ("GIBUU-1", S4, "only about $40\\%$ of the prior's", "only about $60\\%$ of the prior's"), ("GIBUU-1", S4, "ends at a neutrino energy of \\SI{20}{GeV}", "ends at a neutrino energy of \\SI{50}{GeV}"),
-            ("TRUTHS-2", S4, "One of the ten truths, the GiBUU hybrid, stands out", "None of the ten truths stands out"), ("TRUTHS-2", S4, "and again only the hybrid stands out", "and none stands out"),
+            ("SCALE-1", S3, "by about $2.5\\%$ to $15\\%$", "by about $2.5\\%$ to $5\\%$"), ("GIBUU-1", S4, "only about $40\\%$ of Tune", "only about $60\\%$ of Tune"), ("GIBUU-1", S4, "ends at a neutrino energy of \\SI{20}{GeV}", "ends at a neutrino energy of \\SI{50}{GeV}"), 
+            ("TRUTHS-2", S4, "Only one truth, the GiBUU hybrid, stands out", "No truth stands out"), ("TRUTHS-2", S4, "more than twice its uncertainty. Only", "more than three times its uncertainty. Only"), 
             ("GEN-1", S4, "2.6 and 3.7 times the uncertainty", "1.6 and 1.7 times the uncertainty"), ("GEN-1", S4, "is too high by $36\\%$", "is too low by $36\\%$"),
-            ("ONE-1", "appD_reproducibility.tex", "the hybrid still stands out and so does the $q_3$ tilt", "only the hybrid stands out"), ("ONE-1", "appD_reproducibility.tex", "is $0.12$ with the reported uncertainty and", "is $0.012$ with the reported uncertainty and"),
-            ("ONE-2", "appD_reproducibility.tex", "After seeing the results, we judge them", "As planned, we judge them"), ("ONE-3", S4, "as do other truths that do not stand out with OmniFold", "but no other truth does"),
+            ("ONE-1", S4, "over all cells is $0.12$", "over all cells is $0.012$"), ("ONE-1", S4, "and the tilt would have stood out", "and the tilt would not have stood out"), 
+            ("ONE-2", "appD_reproducibility.tex", "After seeing the results, we judge them", "As planned, we judge them"), ("ONE-2", "appD_reproducibility.tex", "the GiBUU hybrid with both", "the GiBUU hybrid with neither"), ("ONE-3", S4, "overshooting by $12\\%$ and $13\\%$", "overshooting by $2\\%$ and $3\\%$"), ("ONE-3", S4, "as do two truths made from NuWro", "but no other truth does"), ("ONE-4", S4, "by chance less than $1\\%$ of", "by chance more than $1\\%$ of"), 
             ("TILT-1", S6, "tilt, part of the loss remains even when", "tilt, none of the loss remains when"),
-            ("ITER-1", S3, "removed at most $37\\%$ of the", "removed at most $27\\%$ of the"), ("ITER-1", S3, "from five to 40 iterations or more", "from five to 20 iterations or more"),
-            ("ITER-1", S3, "More iterations did not cure", "More iterations cured"), ("ITER-1", S3, "for each of the five truths we tested", "for every truth"),
+            ("ITER-1", S4, "removes at most $5\\%$ of the typical", "removes at most $2\\%$ of the typical"), ("TRUEW-1", S4, "miss $12\\%$ and $18\\%$ of", "miss $18\\%$ and $12\\%$ of"), ("TRUEW-1", S4, "only $4\\%$ and $3\\%$ at detector", "only $2\\%$ and $1\\%$ at detector"), ("TRUEW-2", S4, "replacing them only for the missed events brings", "replacing them only for the selected events brings"), ("TRUEW-3", S4, "the result still falls short with true weights", "the result no longer falls short with true weights"), 
             ("ITER-3", "records_r02_method.tex", "removes 4 to 7\\% of it, against 22", "removes 22\\% of it, against 7"),
-            ("TILT-2", S4, "It stands out only against the smaller uncertainty", "It does not stand out against the smaller uncertainty"), ("TILT-2", S4, "at high $p_T$, high $p_\\parallel$, high available", "at low $p_T$, high $p_\\parallel$, high available"),
+            ("TILT-2", S4, "to high $q_3$, does not stand out", "to high $q_3$, stands out"), ("TILT-2", S4, "at high $p_T$, high $p_\\parallel$, high available", "at low $p_T$, high $p_\\parallel$, high available"), 
             ("TILT-3", "values_note.tex", "{fv@tilt139-max-pct}{13.0}", "{fv@tilt139-max-pct}{3.0}"), ("TILT-4", "values_note.tex", "{fv@tilt139-max-z}{1.5}", "{fv@tilt139-max-z}{0.5}"),
-            ("TILT-5", S4, "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or", "So do all tests, those with the prior, the $q_3$ tilt, or"),
+            ("TILT-5", "records_r18_sec3to6_20261228.tex", "So do the tests of the sixteen cells with the prior, the $q_3$ tilt, or", "So do all tests, those with the prior, the $q_3$ tilt, or"),
             ("GEN-4", "records_noteapp_supplementary.tex", "$p=0.024$ and a largest", "$p=0.24$ and a largest"),
             ("TILT-6", "records_noteapp_supplementary.tex", "the largest $|z|$ is 0.008 (R01)", "the largest $|z|$ is 0.08 (R01)"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
-            ("IBUW-1", S4, "$1.9\\%$ to $15.5\\%$ low", "$1.9\\%$ to $11.2\\%$ low"), ("IBUW-1", S4, "has only two bins in $W$ and cannot", "has only two bins in $W$ but can"),
-            ("IBUW-2", "sec6_conclusions.tex", "with fine bins leaves them low too", "with fine bins recovers them"),
-            ("DPT-1", S4, "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
+            ("IBUW-1", "records_r18_sec3to6_20261228.tex", "$1.9\\%$ to $15.5\\%$ low", "$1.9\\%$ to $11.2\\%$ low"), ("IBUW-1", "records_r18_sec3to6_20261228.tex", "has only two bins in $W$ and cannot", "has only two bins in $W$ but can"),
+            ("FEAT-1", S4, "by up to 30\\% around", "by up to 20\\% around"), ("FEAT-1", S4, "to $+28\\%$ at the highest", "to $+11\\%$ at the highest"), ("FEAT-2", S4, "17\\% for $E_{\\mathrm{avail}}$, 5\\%", "10\\% for $E_{\\mathrm{avail}}$, 5\\%"), ("FEAT-2", S4, "20\\% that we set in advance", "20\\% that we set afterwards"), ("FEAT-3", S4, "is at most 1.2\\%", "is at most 1.1\\%"), ("FEAT-4", S4, "stays 4.2\\% below", "stays 1.2\\% below"), ("FEAT-5", S4, "1.9\\% to 15.5\\% low", "1.9\\% to 9.4\\% low"), ("FEAT-6", S4, "stays 16\\% to 19\\% below", "stays 6\\% to 9\\% below"), ("FEAT-7", S4, "up to 1.8 times", "up to 1.1 times"), ("FEAT-7", S4, "In two of these five cells", "In one of these five cells"), ("FEAT-8", S4, "and $3.35\\%$. The", "and $1.35\\%$. The"), ("FEAT-8", S4, "error of up to 4.8\\%", "error of up to 1.8\\%"), ("FEAT-9", S4, "of the summed muon cross section, of binned IBU", "of binned IBU"), ("FEAT-10", S4, "by at most about $5\\%$", "by at most about $1\\%$"), ("FEAT-11", "sec6_conclusions.tex", "stayed $4.2\\%$ low", "stayed $1.2\\%$ low"), ("FEAT-11", "sec6_conclusions.tex", "low, and no limit was set for them", "low, within their limit"), ("FEAT-12", "sec6_conclusions.tex", "was mostly missing", "was recovered"), ("IBUW-2", "sec6_conclusions.tex", "with fine bins leaves them low too", "with fine bins recovers them"),
+            ("DPT-1", "records_r18_sec3to6_20261228.tex", "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "shows no clear trend with $q_3$", "rises with $q_3$"), ("FOLD-34", S5, "but this rise is about as large as its uncertainty", "but this rise is smaller than its uncertainty"),
-            ("AGY-9", "sec3_strategy.tex", "IBU with five or ten iterations has", "IBU with ten iterations has"), ("AGY-23", "appD_reproducibility.tex", "is above its limit, so none is too low", "is below its limit"),
+            ("AGY-9", "sec5_xsec.tex", "IBU with five or ten iterations has", "IBU with ten iterations has"), ("AGY-23", "appD_reproducibility.tex", "is above its limit, so none is too low", "is below its limit"),
             ("AGY-A", S5, "only up to $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$, so we compare it", "only up to $E_\\nu=50~\\mathrm{GeV}$, so we compare it"),
             ("AGY-B", "appD_reproducibility.tex", "\\num{1327} are inverse", "\\num{1474} are inverse"), ("AGY-B", "appD_reproducibility.tex", "have a negative $W^2$", "have no $W$ on record"),
             ("AGY-C", "appD_reproducibility.tex", "reproduce the separate 2D unfolding on", "reproduce our result on"), ("AGY-G", S5, "and 42 differ by more", "and 24 differ by more"),
-            ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), ("FOLD-33", S4, ", within the limits that Sec.~\\ref{sec:sixteen-cell-refold} gives, but", ", but"),
+            ("FOLD-32", SD, "they do not reproduce the measured counts", "they reproduce the measured counts"), 
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
              "larger than the statistical uncertainties allow. ", ""),
             ("FOLD-13", S6, "Our 2D binned IBU, fitted", "Our 5D binned IBU, fitted"),
@@ -9913,11 +10109,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-37", SD, "By an estimate that we made after seeing the results, changes", "Changes"), ("FOLD-37", SD, ", if their effects add up", ""),
             ("FOLD-38", S4, "of both contain the truth less often than the minimum", "of both contain the truth more often than the minimum"),
             ("FOLD-43", SD, "is our own unfolding, not MINERvA's published result", "is MINERvA's published result"),
-            ("IBU-5D-BINS", S4, ", with only two true bins in each observable, moves too far.", " moves too far."),
+            ("IBU-5D-BINS", S4, "cells, two true bins in each observable", "cells, four true bins in each observable"), 
             ("FOLD-39", S6, " We have not tested the coverage of 5D binned IBU in the sixteen cells.", ""),
             ("FOLD-14", S6, "should therefore not be read as evidence", "can therefore be read as evidence"),
-            ("FOLD-15", S3, "Comparisons of its shape are limited by its misfit to the measured muon counts", "It also supports shape comparisons"),
-            ("FOLD-16", S4, "the five-observable result does not match the measured counts, neither", "the five-observable result matches the measured counts, but neither"),
             ("FOLD-17", "values_note.tex", "Our result differs from the separate 2D unfolding by no more than the limits", "Our result agrees with the separate 2D unfolding within limits")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   {key}: {old[:60]}"); continue
@@ -9986,21 +10180,32 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
                 ("FOLD-19", ("E_avail x W", "eavail 1.5-3, W 1.4-1.8", 1, 15.0), "15.0% in the named bin"), ("FOLD-19", ("E_avail x W", "eavail 0-0.1, W 0-1.1", 1, 17.5), "a larger misfit elsewhere"),
                 ("FOLD-20", ("q3", "q3 0-0.2", 1, 5.0), "a q3 bin beyond half"), ("FOLD-20", ("E_avail x W", "eavail 1.5-3, W 3-100", 1, -9.0), "one bin beyond the whole"),
                 ("FOLD-21", ("sixteen", "R07", 1, 1.0), "R07 below half"), ("FOLD-22", ("E_avail", "eavail 3-100", 1, 1.0), "no E_avail bin beyond half"),
-                ("FOLD-23", ("sixteen", "R05", 1, 9.0), "R05 beyond the whole"), ("FOLD-24", ("sixteen", "R03", 1, 1.0), "R03 below half"), ("FOLD-25", ("sixteen", "R02", 1, 1.0), "R02 below half"),
-                ("FOLD-26", ("E_avail x W", "eavail 3-100, W 2.2-3", 1, 1.0), "one bin beyond the whole"), ("FOLD-27", ("sixteen", "R11", 1, 10.0), "R11 within the reported uncertainty"),
+                ("FOLD-23", ("sixteen", "R05", 1, 9.0), "R05 beyond the whole"), ("FOLD-24", ("sixteen", "R03", 1, 1.0), "R03 below half"), 
+                ("FOLD-27", ("sixteen", "R11", 1, 10.0), "R11 within the reported uncertainty"),
                 ("FOLD-29", ("E_avail x W", "eavail 3-100, W 2.2-3", 1, -11.6), "both bins below our result"), ("FOLD-29", ("E_avail x W", "eavail 3-100, W 3-100", 1, -4.0), "another sum over the region"),
-                ("FOLD-30", ("sixteen", "R07", 1, 8.1), "another misfit in R07 than the generator's"), ("FOLD-33", ("sixteen", "R10", 1, 1.0), "R10 below half"),
-                ("FOLD-16", ("sixteen", "R10", 1, 1.0), "R10 below half"))),
+                ("FOLD-30", ("sixteen", "R07", 1, 8.1), "another misfit in R07 than the generator's"), 
+                )),
             ("FOLD-28", "fold-hadron", js("sets", "W", "reading", "fits"), "the W spectrum fits"), ("FOLD-31", "fold-hadron", js("sets", "sixteen", "reading", "fits"), "the sixteen cells fit"),
-            ("ITER-1", "iterations", lambda d: {**d, "table": {**d["table"], "B0/q3/s991000": {"per_k": [{**x, "rms_b": x["rms_b"] * (0.8 if x["k"] == 50 else 1)}
-                                                                for x in d["table"]["B0/q3/s991000"]["per_k"]]}}}, "fifty iterations remove a fifth of the bias at the tilt"),
             ("GIBUU-1", "gibuu-range", lambda d: {**d, "ratio above 10 GeV/c": 0.46}, "46% above 10 GeV/c"),
             ("GIBUU-1", "gibuu-range", lambda d: {**d, "ratio below 10 GeV/c": 0.41}, "as low below 10 GeV/c"),
+            ("FEAT-1", "feat-rules", lambda t: t.replace("1 + 0.2 exp", "1 + 0.3 exp", 1), "a larger feature in pT"),
+            ("FEAT-2", "feat-of", lambda d: {**d, "features": {**d["features"], "Eavail": {**d["features"]["Eavail"], "ratio": 0.102}}}, "a ratio that is not its two parts'"),
+            ("FEAT-3", "feat-of", lambda d: {**d, "features": {**d["features"], "W": {**d["features"]["W"], "largest_residual": {**d["features"]["W"]["largest_residual"], "q3": {"value": 0.02, "bin": [1]}}}}}, "2% in another spectrum"),
+            ("FEAT-4", "feat-ibu", lambda d: {**d, "pass": False}, "a control of the IBU run failed"),
+            ("FEAT-5", "feat-ibu", lambda d: {**d, "results": {**d["results"], "W": {"IBU5": {"5": d["results"]["W"]["IBU5"]["10"]}}}}, "ten iterations instead of five"),
+            ("FEAT-6", "feat-compare", lambda d: {**d, "pass": False}, "the two methods had different truths"),
+            ("FEAT-7", "feat-sigma", lambda d: {**d, "views": {**d["views"], "J-Eav-W": {**d["views"]["J-Eav-W"], "sigma": [2 * x for x in d["views"]["J-Eav-W"]["sigma"]]}}}, "twice the uncertainty"),
+            ("FEAT-8", "feat-second", lambda d: {**d, "resolution": {**d["resolution"], "res030": d["resolution"]["res010"]}}, "the second calculation disagrees"),
             ("IBUW-1", "ibu-w139", lambda d: {**d, "pass": False}, "a control of the IBU run failed"),
             ("IBUW-2", "ibu-w139", lambda d: {**d, "results": {**d["results"], "5": d["results"]["10"]}}, "ten iterations instead of five"),
-            ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "gibuu": {**d["I2's runs"]["gibuu"], "rms b, 40": 0.02}}}, "44% is gone at 40 iterations"),
-            ("ITER-1", "iter-check", lambda d: {**d, "I2's runs": {**d["I2's runs"], "w3": {**d["I2's runs"]["w3"], "rms b, 20": 0.034, "ratio 20/5": 0.034 / d["I2's runs"]["w3"]["rms b, 5"]}}}, "the third truth improves too"),
             ("ITER-3", "iter-check", lambda d: {**d, "the record": {k: x for k, x in d["the record"].items() if k != "B0/A7_gibuu/s994001"}}, "one split of GiBUU is missing"),
+            ("SCALE-1", "scale139", lambda d: {**d, "matrices": {**d["matrices"], "DeltaC_e": [[2 * x for x in y] for y in d["matrices"]["DeltaC_e"]]}}, "twice the added variance"),
+            ("ITER-1", "truew139", lambda d: {**d, "for_the_note": {**d["for_the_note"], "sec_3_1_five_to_fifty": {**d["for_the_note"]["sec_3_1_five_to_fifty"], "q3": {"rms_b_5": 0.06, "smallest_rms_b_6_to_50": 0.05, "at": 9, "share_removed": 1 / 6}}}}, "a sixth is gone for the tilt"),
+            ("ONE-3", "prr-vf", lambda d: {**d, "ibu": {k: ({**x, "grade": {**x["grade"], "flagged": False}} if k == "K5/closure_nuwro/s991000" else x) for k, x in d["ibu"].items()}}, "only one NuWro truth is flagged"),
+            ("TRUEW-1", "truew139", lambda d: {**d, "for_the_note": {**d["for_the_note"], "sec_4_1_missing_fractions": {"A7_gibuu": {"rho": 0.18}, "q3": {"rho": 0.12}}}}, "the two shares swapped"),
+            ("TRUEW-2", "truew139", lambda d: {**d, "readings": {**d["readings"], "TR-1": {**d["readings"]["TR-1"], "A7_gibuu": {**d["readings"]["TR-1"]["A7_gibuu"], "MO": "no effect"}}}}, "true weights for the missed events have no effect"),
+            ("TRUEW-3", "truew139", lambda d: {**d, "for_the_note": {**d["for_the_note"], "sec_4_4_tilt_second_classifier": {**d["for_the_note"]["sec_4_4_tilt_second_classifier"], "rho_OP": 0.04}}}, "nothing is left at the tilt"),
+            ("TRUTHS-2", "shapes139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "probability": 0.001} for y in x["grades"]]} if x["name"] == "W3" else x for x in d["truths"]]}, "a second truth is flagged"),
             ("TILT-2", "tilt139", lambda d: {**d, "truths": [d["truths"][0], {**d["truths"][1], "grades": [{**x, "probability": 0.001, "verdict": "exceeds"} if x["matrix"] == "with" else x
                                                              for x in d["truths"][1]["grades"]]}]}, "the tilt is flagged with the reported covariance too"),
             ("TILT-6", "tilt139", lambda d: {**d, "truths": [{**d["truths"][0], "grades": [{**x, "z": [0.05, *x["z"][1:]]} for x in d["truths"][0]["grades"]]}, d["truths"][1]]}, "a cell of the prior 0.05 off"),
@@ -10071,7 +10276,8 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
     S5, VN, SD = "sec5_xsec.tex", "values_note.tex", "appD_reproducibility.tex"
     plants = (("S5R-3", S5, "within that value's $3.9\\%$ uncertainty", "within that value's $1.9\\%$ uncertainty"),
               ("S5R-3", S5, "Our flux integral is $1.2\\%$ below", "Our flux integral is $1.3\\%$ below"),
-              ("S5R-4", S5, "The origin of the $1.2\\%$ difference remains unclear", "The origin of the $1.2\\%$ difference is clear"),
+              ("S5R-4", S5, "The origin of this $1.2\\%$ difference remains unclear", "The origin of this $1.2\\%$ difference is clear"),
+              ("S5R-70", S5, "\\%$ below theirs", "\\%$ above theirs"), ("S5R-71", S5, "much less than either uncertainty", "less than half of either uncertainty"), ("S5R-72", S5, "in every bin except four at the edges", "in every bin except two at the edges"), ("S5R-73", S5, "where the ratio is $0.911$", "where the ratio is $0.411$"),
               ("S5R-5", SD, " These distances describe the differences and are not tests.", ""),
               ("S5R-5", SD, "with ten iterations as in", "with four iterations as in"),
               ("S5R-5", SD, "The separate 2D unfolding has $\\fvval{c2c1-der}$", "The separate 2D unfolding has $\\fvval{c2c1-dibu}$"),
@@ -10094,7 +10300,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-56", S5, "($z=-1.31$) and at 0.114", "($z=1.31$) and at 0.114"),
               ("S5R-57", S5, "so they do not test its $W$ intervals separately", "so they test its $W$ intervals separately"),
               ("S5R-58", S5, "and has no coverage test of its own.", "and has a coverage test of its own."),
-              ("S5R-58", "sec3_strategy.tex", "or with generators. In pseudo-experiments", "or with other generators. In pseudo-experiments"),
+              ("S5R-58", S5, "with the prior or with generators. A fit", "with the prior or with other generators. A fit"),
               ("S5R-59", S5, "is $88.3$ on hydrocarbon", "is $83.8$ on hydrocarbon"),
               ("S5R-59", S5, "Neither is a calibrated significance", "Both are calibrated significances"),
               ("S5R-60", S5, "still uses predictions on carbon", "uses predictions on hydrocarbon"),
@@ -10168,7 +10374,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-45", S5, "Open markers, on carbon:", "Open markers, on hydrocarbon:"),
               ("S5R-45", S5, "(only R00--R03 and R08--R11)", "(only R00--R07)"),
               ("S5R-46", S5, "_i$, not a calibrated significance (Sec.", "_i$, a calibrated significance (Sec."),
-              ("S5R-46", "sec3_strategy.tex", "The covariances give no calibrated significance for comparisons",
+              ("S5R-46", "sec5_xsec.tex", "The covariances give no calibrated significance for comparisons",
                "The covariances give a calibrated significance for comparisons"),
               ("S5R-43", "records_r07_statistics.tex", "The null calibration below, not the metric, sets each test's size.",
                "The metric, not the null calibration below, sets each test's size."),
@@ -11378,22 +11584,22 @@ def self_test() -> int:
     # 2026-12-19 rows E2 and E3 (F left on 2026-12-23, with its sentence): each printed number reworded. The two W
     # records (139.57 and 135 MeV) altered, or their bytes changed (sha pin).
     i_w, i_c, i_p, i_6 = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
-                               for p in ("Sec. 4.3 (E2):", "Records (E3):", "Sec. 4.2 (W peak):", "Sec. 6 (W peak):"))
+                               for p in ("Records r18, Sec. 4.3 (E2):", "Records (E3):", "Records r18, Sec. 4.2 (W peak):", "Records r18, Sec. 6 (W peak):"))
     for what, i, f, old, new in (
-            ("Sec. 4.3 (E2): residual 0.180", i_w, "sec4_closure.tex", "the residual is 0.179 of", "the residual is 0.180 of"),
-            ("Sec. 4.3 (E2): seeds to 0.181", i_w, "sec4_closure.tex", "give 0.179 to 0.180, and", "give 0.179 to 0.181, and"),
-            ("Sec. 4.3 (E2): 0.179 at 135 MeV", i_w, "sec4_closure.tex", "\\SI{135}{MeV} gave 0.180.", "\\SI{135}{MeV} gave 0.179."),
-            ("Sec. 4.3 (E2): limit 0.25", i_w, "sec4_closure.tex", "feature, within the limit of 0.20.", "feature, within the limit of 0.25."),
+            ("Records r18, Sec. 4.3 (E2): residual 0.180", i_w, "records_r18_sec3to6_20261228.tex", "the residual is 0.179 of", "the residual is 0.180 of"),
+            ("Records r18, Sec. 4.3 (E2): seeds to 0.181", i_w, "records_r18_sec3to6_20261228.tex", "give 0.179 to 0.180, and", "give 0.179 to 0.181, and"),
+            ("Records r18, Sec. 4.3 (E2): 0.179 at 135 MeV", i_w, "records_r18_sec3to6_20261228.tex", "\\SI{135}{MeV} gave 0.180.", "\\SI{135}{MeV} gave 0.179."),
+            ("Records r18, Sec. 4.3 (E2): limit 0.25", i_w, "records_r18_sec3to6_20261228.tex", "feature, within the limit of 0.20.", "feature, within the limit of 0.25."),
             ("Records (E3): 3.5 standard errors", i_c, "records_noteapp_supplementary.tex", "beyond 3.6 standard errors)",
              "beyond 3.5 standard errors)"),
-            ("Sec. 4.2 (W peak): 20% low", i_p, "sec4_closure.tex", "stays $4.1\\%$ below the truth", "stays $20\\%$ below the truth"),
-            ("Sec. 4.2 (W peak): the bins beside it too low", i_p, "sec4_closure.tex", "$3.1\\%$ and $2.6\\%$ too high", "$3.1\\%$ and $2.6\\%$ too low"),
-            ("Sec. 4.2 (W peak): the other seeds left out", i_p, "sec4_closure.tex", " low, and up to $9.4\\%$ with other seeds", " low"),
-            ("Sec. 4.2 (W peak): 20% allowed", i_p, "sec4_closure.tex", "with $4.6\\%$ allowed", "with $20\\%$ allowed"),
-            ("Sec. 4.2 (W peak): the claim that the shift averages out is back", i_p, "sec4_closure.tex",
+            ("Records r18, Sec. 4.2 (W peak): 20% low", i_p, "records_r18_sec3to6_20261228.tex", "stays $4.1\\%$ below the truth", "stays $20\\%$ below the truth"),
+            ("Records r18, Sec. 4.2 (W peak): the bins beside it too low", i_p, "records_r18_sec3to6_20261228.tex", "$3.1\\%$ and $2.6\\%$ too high", "$3.1\\%$ and $2.6\\%$ too low"),
+            ("Records r18, Sec. 4.2 (W peak): the other seeds left out", i_p, "records_r18_sec3to6_20261228.tex", " low, and up to $9.4\\%$ with other seeds", " low"),
+            ("Records r18, Sec. 4.2 (W peak): 20% allowed", i_p, "records_r18_sec3to6_20261228.tex", "with $4.6\\%$ allowed", "with $20\\%$ allowed"),
+            ("Records r18, Sec. 4.2 (W peak): the claim that the shift averages out is back", i_p, "sec4_closure.tex",
              "We use simulated signal without background, and", "The shift averages out in the $W$ projection. We use simulated signal without background, and"),
-            ("Sec. 6 (W peak): the cells meet a limit", i_6, "sec6_conclusions.tex", "low, and no limit was set for them", "low, within their limit"),
-            ("Sec. 6 (W peak): 4.1% read as the allowed offset", i_6, "sec6_conclusions.tex", "within the $4.6\\%$ allowed", "within the $4.1\\%$ allowed")):
+            ("Records r18, Sec. 6 (W peak): the cells meet a limit", i_6, "records_r18_sec3to6_20261228.tex", "low, and no limit was set for them", "low, within their limit"),
+            ("Records r18, Sec. 6 (W peak): 4.1% read as the allowed offset", i_6, "records_r18_sec3to6_20261228.tex", "within the $4.6\\%$ allowed", "within the $4.1\\%$ allowed")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   {what}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -11589,8 +11795,8 @@ def self_test() -> int:
              "by more than the variation among bootstrap replicas."),
             ("records_r11_trim.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
              "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
-            ("sec3_strategy.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
-            ("sec3_strategy.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
+            ("sec5_xsec.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
+            ("sec5_xsec.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
             ("records_r11_trim.tex", "and passes both the truth and reconstruction selections is reconstructed",
              "and passes the truth selection is reconstructed"),
             ("records_r11_trim.tex", "of the reconstruction-weighted signal that originates in the cell",
