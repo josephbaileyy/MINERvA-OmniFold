@@ -6,7 +6,7 @@
 # 4 CPU node(s), 03:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=2225561d1a104fc87d1df1ce43916f54fe3c85d4 # the commit with these programs
+C=0000000000000000000000000000000000000000 # the commit with these programs
 SHM=/dev/shm
 J=fv2d_rep300; ACC=m5425; TL=03:00:00; NODE_H=12
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -37,6 +37,9 @@ nd-unfolding/ensemble/ensemble_common.py
 nd-unfolding/one_program/chosen_variables.py
 nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
+nd-unfolding/one_program/paired_replica.py
+nd-unfolding/one_program/check_paired_events.py
+nd-unfolding/one_program/test_paired_replica.py
 nd-unfolding/few_vars/fv_batch.py
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/runs.tsv
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh
@@ -114,7 +117,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in few_vars/test_fv_member.py:17 few_vars/test_fv_batch.py:10; do
+  for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1

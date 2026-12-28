@@ -19,9 +19,11 @@ print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$M
 [ -f "$MAP" ] && [ ! -L "$MAP" ] || stop "no map $MAP"
 echo "map=$MAP sha256=$MAPSUM"
 """                                                               # as in ../missed-weights-20261226/runs/submit.tmpl
+CENTRAL_PIN = "C=2225561d1a104fc87d1df1ce43916f54fe3c85d4 # the commit with these programs\n"      # the central value's: it runs without paired_replica.py
+PIN = "0" * 40                                                     # the commit with the programs of the steps below
 ROOM = {"rep2000": 400}                                            # files and folders on scratch: eight per part and about 100 for the clone; 250 elsewhere
 # step: title, selection, parts (nodes), time limit, last start of a run in s, node-hours at most, the step before it and that step's parts (0: the central value)
-STEPS = {"first": ("one run of every class", "first", 1, "00:45:00", 900, 0.75, "central", 0),
+STEPS = {"first": ("one run of every class, and the five-variable check", "first", 1, "01:00:00", 1800, 1.0, "central", 0),
          "rest": ("all variations", "rest", 3, "03:00:00", 8400, 9, "first", 1),
          "rep300": ("the replicas 2 to 300", "replicas:2-300", 4, "03:00:00", 8400, 12, "first", 1),
          "rep2000": ("the replicas 301 to 2,000", "replicas:301-2000", 20, "04:00:00", 12000, 80, "rep300", 4)}
@@ -43,6 +45,7 @@ def scripts(step):
     submit = change((HERE / "submit_remote.sh").read_text(),
                     ("# The run in pT and p-parallel, first step: the login step", f"# The run in pT and p-parallel, {title}: the login step", 1),
                     ("Derived from prior-norm-20261223/launch.", "Written by mk_batch.py.", 1),
+                    (CENTRAL_PIN, f"C={PIN} # the commit with these programs\n", 1),
                     ("ONE held job (fv2d_central,\n# one CPU node, 0:30)", f"ONE held array job (fv2d_{step},\n# {parts} CPU node(s), {limit})", 1),
                     ("J=fv2d_central; ACC=m5425; TL=00:30:00; NODE_H=0.5\n", f"J=fv2d_{step}; ACC=m5425; TL={limit}; NODE_H={hours}\n", 1),
                     ("NEED_INODES=250                  # 2 GiB, 250 files", f"NEED_INODES={ROOM.get(step, 250)}                  # 2 GiB, {ROOM.get(step, 250)} files", 1),
@@ -52,10 +55,11 @@ def scripts(step):
                     ("fv2d-central-*/run/log", f"fv2d-{step}-*/run/log/part-*", 1),
                     ("PW=$P/fv2d-central-", f"PW=$P/fv2d-{step}-", 1),
                     ("met_ fv2d_\"", f"met_ fv2d_{step}\"", 1),
-                    (PK + "sbatch_central.sh\n", f"nd-unfolding/few_vars/fv_batch.py\n{PK}runs.tsv\n{PK}sbatch_batch.sh\nnd-unfolding/few_vars/test_fv_batch.py\n", 1),
+                    (PK + "sbatch_central.sh\n", "".join(f"nd-unfolding/one_program/{x}.py\n" for x in ("paired_replica", "check_paired_events", "test_paired_replica"))
+                     + f"nd-unfolding/few_vars/fv_batch.py\n{PK}runs.tsv\n{PK}sbatch_batch.sh\nnd-unfolding/few_vars/test_fv_batch.py\n", 1),
                     ("\nfenced\nsa=$(sacct", f"\n{done}{MATCH}fenced\nsa=$(sacct", 1),
                     ('"$PW/tmp" "$OUT" ||', '"$PW/tmp" "$OUT" "$OUT/log" ||', 1),
-                    ("for t in few_vars/test_fv_member.py:17; do", "for t in few_vars/test_fv_member.py:17 few_vars/test_fv_batch.py:10; do", 1),
+                    ("for t in few_vars/test_fv_member.py:17; do", "for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do", 1),
                     ("--hold -A", f"--hold --array={tasks} -A", 1),
                     ("job-%j.out", "job-%a.out", 1), ("job-%j.err", "job-%a.err", 1),
                     (PK + 'sbatch_central.sh" "$W" "$C" "$OUT" "$STORE")', PK + f'sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {select} {parts} {last} "$MAP" "$MAPSUM")', 1),

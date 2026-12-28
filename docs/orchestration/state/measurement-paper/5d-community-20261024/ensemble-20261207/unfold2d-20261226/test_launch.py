@@ -43,7 +43,9 @@ STANDINS = {
                 'echo "JobId=777 JobName=fv2d_central Account=m5425 TimeLimit=${TLIM:-00:30:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "srun": 'echo "srun $*" >> "$T/calls"; while [ "${1#-}" != "$1" ]; do if [ "$1" = -c ] || [ "$1" = --mem ]; then shift; fi; shift; done; exec "$@"',
     "python3": '''case "$*" in
-  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-17} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *check_paired_events.py*) echo "$*" >> "$T/calls"; echo "${PAIRED:-SAME WEIGHTS}"; exit "${PRC:-0}" ;;
+  *test_paired_replica.py*) echo "Ran ${NTEST3:-8} tests in 1s"; echo OK ;;
+  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; n=17; [ ! -e "${3%/few_vars/*}/one_program/paired_replica.py" ] || n=18; echo "Ran ${NTEST:-$n} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *"import sys, numpy, lightgbm, ROOT"*) echo "${VERS:-''' + VERS + '''}" ;;
   *test_fv_batch.py*) echo "Ran ${NTEST2:-10} tests in 1s"; echo OK ;;
   *"fv_batch.py --runs "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
@@ -76,7 +78,8 @@ class Launch(unittest.TestCase):
         cls.pin = re.search(r"\nC=([0-9a-f]{40}) ", cls.text)[1]
         for f in {*cls.files, *more}:                                                        # the bytes that the job will run, not this checkout's
             (cls.repo / f).parent.mkdir(parents=True, exist_ok=True)
-            here, rev = Path(REPO) / f, "HEAD" if cls.pin == "0" * 40 else cls.pin          # before the commit is pinned: this checkout's
+            pin = MB.PIN if f in more else cls.pin                                           # the later steps have a commit of their own
+            here, rev = Path(REPO) / f, "HEAD" if pin == "0" * 40 else pin                  # before the commit is pinned: this checkout's
             (cls.repo / f).write_bytes(here.read_bytes() if rev == "HEAD" and here.exists() else
                                        subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{rev}:{f}"], capture_output=True, check=True).stdout)
         (cls.repo / "not-listed.txt").write_text("the clone must not hold this file\n")
@@ -309,6 +312,24 @@ class Launch(unittest.TestCase):
             (self.d / "bin/squeue").write_text(f"#!/bin/bash\n{STANDINS['squeue']}\n")
             self.assertIn("STOP this test's job has already started", self.batch(step).stdout)
 
+    def test_the_replicas_are_compared_before_the_first_step(self):
+        self.assertEqual(self.batch("first").returncode, 0)
+        pw, = (x.parent for x in self.ps.glob("fv2d-first-2*Z/code"))
+        call = [c for c in self.calls() if c.startswith("sbatch ")][-1].split("sbatch_batch.sh ")[1].split()
+        job = (pw / "code" / MB.PK / "sbatch_batch.sh").read_text()
+        (self.d / "bin/squeue").write_text('#!/bin/bash\ncase "$*" in *" -j "*) echo "$ME" ;; *) echo other_job ;; esac\n')
+        run = lambda k, **e: self.sh(job, *call, SLURM_JOB_ID="778", SLURM_ARRAY_TASK_ID=str(k), ME="fv2d_first", **e)
+        for k, bad in enumerate(({"PAIRED": "DIFFERENT WEIGHTS", "PRC": "1"}, {"PAIRED": "DIFFERENT WEIGHTS"}, {"PRC": "2"}), 5):
+            j = run(k, **bad)
+            self.assertEqual((j.returncode, "STOP the replicas aren't paired" in j.stdout, (pw / f"run/log/STOP-{k}").exists()), (2, True, True), j.stdout + j.stderr)
+            self.assertFalse([c for c in self.calls() if "fv_batch.py --runs" in c])
+        j = run(0)
+        self.assertEqual((j.returncode, "SAME WEIGHTS" in j.stdout), (0, True), j.stdout + j.stderr)
+        names = ["check_paired_events.py" if "check_paired" in c else "fv_batch.py" for c in self.calls() if "check_paired" in c or "fv_batch.py --runs" in c]
+        self.assertEqual(names[-2:], ["check_paired_events.py", "fv_batch.py"])
+        first = json.loads((PKG / "runs.tsv").read_text().splitlines()[1].split("\t")[8])               # the same two files as the five-variable check
+        self.assertIn(" ".join(x for f in first for x in f[1:]), next(c for c in self.calls() if "check_paired" in c))
+
     def a_part_without_files(self, step, pw, parts, whole):
         """A node that failed before it wrote its table and archive: the other parts still come home. A cut output doesn't."""
         out, last = self.d / "s.out", parts - 1
@@ -387,8 +408,9 @@ class Launch(unittest.TestCase):
         self.stops("signal", cancelled="scancel 777", SIG="1")
 
     def test_the_launchers_are_small139s(self):
-        small, pinned = MK.small139(REPO, "HEAD" if self.pin == "0" * 40 else self.pin), self.pin != "0" * 40
+        small = MK.small139(REPO, "HEAD" if self.pin == "0" * 40 else self.pin)
         for step in ("central", *MB.STEPS):
+            pinned = (self.pin if step == "central" else MB.PIN) != "0" * 40
             p = PKG / MK.name_of(step)
             body = MK.launcher(step, small, (p.parent / "submit_remote.sh").read_bytes(), (p.parent / "fetch_remote.sh").read_bytes())
             self.assertEqual(p.read_bytes() if p.exists() else None, body if pinned else None)       # no launcher before the commit is pinned
