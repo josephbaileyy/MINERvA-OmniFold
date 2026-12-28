@@ -24,6 +24,9 @@ Version 2 has no weights with these rows. The file's sha256 fixes them, and N is
 ``--weights-dir`` is a folder outside scratch. The file is written there under a temporary name, flushed, read back and compared bit for bit, and only
 then gets its final name, which must be new. Without it the weights are compared by checksum only and not kept.
 
+``--vary data`` or ``--vary simulation,background`` (all five variables, a replica of ``s5p_numerics``): ``one_program/part_replica.py`` draws the replica, and
+only the named streams vary. ``replica`` in the record names them. Such a run keeps no weights, so ``--weights-dir`` is refused with it.
+
 With pT and p-parallel alone there is also a fine histogram, stored beside the weights in the same way: the sum of push weight times truth weight, in
 double precision, in 900 steps of 0.005 GeV/c in pT times the grid's p-parallel bins. Our pT edges and MINERvA's lie on its steps. Added up to our bins it
 must equal the sums that the program itself unfolded. It and the grid with MINERvA's edges use the coordinates as they stand in the input file, without
@@ -96,7 +99,7 @@ def one_option(argv, name):
     return argv[at[0] + 1]
 
 
-def unfold_once(writer, variables, argv):
+def unfold_once(writer, variables, argv, vary=None):
     """Runs the writer's main with the selection in place. Returns the file's variables and truth coordinates, what its one unfolding received and
     gave, the push weights, the unfolded sums and the correction factors per bin, before flux and normalization, and the last second classifier; what the
     replica drew, or None without one; and, for another generator in pT and p-parallel only, the counts of one_program/generator_ratio.py, else None. That rule gives the events without a true q3 or W
@@ -110,6 +113,7 @@ def unfold_once(writer, variables, argv):
     names = FIVE if chosen is None else chosen.file_variables(Path(one_option(argv, "--npz")))
     paired = importlib.import_module("paired_replica") if chosen is not None and names == FIVE else None
     build, loop, unfold, load, extract = pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd
+    part = importlib.import_module("part_replica") if vary is not None else None
     bootstrap, used, drawn = pseudo.bootstrap_replica, [], []
     built, loops, unfolds, stored, sums, comps, models = [], [], [], [], [], [], []
     make = onc.make_estimators
@@ -140,6 +144,8 @@ def unfold_once(writer, variables, argv):
     def draw(exp, b):
         if paired is not None:
             rep, facts = paired.replica(exp, b, used[-1])
+        elif part is not None:
+            rep, facts = part.part_replica(exp, b, vary), {"replica": b, "varied": part.names(vary)}
         else:
             rep, facts = bootstrap(exp, b), {"replica": b}
         drawn.append({"paired_with_five_variables": variables == FIVE or paired is not None, **facts})
@@ -168,6 +174,7 @@ def unfold_once(writer, variables, argv):
     need(counts == [1] * 5, f"{counts} data sets, loops, unfoldings, input files and extractions, not one of each")
     need(len(models) == 1, f"{len(models)} sets of estimators, not one")
     need(len(drawn) <= 1, f"{len(drawn)} replicas in one run")
+    need(vary is None or len(drawn) == 1, "--vary is for a replica, and this run drew none")
     need(built[0] == len(variables), f"the data have {built[0]} variables, not {len(variables)}")
     return names, stored[0][:, [names.index(v) for v in variables]], *unfolds[0], loops[0], sums[0], comps[0], models[0], drawn[0] if drawn else None, facts[0]
 
@@ -302,8 +309,10 @@ def run(a, argv):
     variables = tuple(a.variables.split(","))
     need(not a.record.exists(), f"{a.record} exists")
     need((a.released is None) != (a.rows is None) and (a.rows is None or variables == MUON and not a.must_equal_released), "give --released, or --rows for a file in pT and p-parallel")
+    vary = a.vary.split(",") if a.vary is not None else None
+    need(vary is None or (variables == FIVE and a.writer == "s5p_numerics" and a.weights_dir is None), "--vary is for a replica in all five variables that keeps no weights")
     meta0, w0 = released_header(a.released, a.expect_released_sha256) if a.rows is None else ({"definition": "139", "table_sha256": None}, None)
-    names, stored, d, xs, push, own_sums, comp, model, drawn, ratio_rule = unfold_once(a.writer, variables, argv)
+    names, stored, d, xs, push, own_sums, comp, model, drawn, ratio_rule = unfold_once(a.writer, variables, argv, vary)
     product, product_sha, saved = product_of(argv)
     controls = {"product": {"pass": same_bits(np.ravel(xs, order="C"), saved["xsec_flat"])}}
 
@@ -377,7 +386,8 @@ def run(a, argv):
     record.update(controls=controls, verdict="PASS" if ok else "FAIL", seconds=round(time.monotonic() - t0, 1),
                   peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, slurm_job=os.environ.get("SLURM_JOB_ID"),
                   code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / "one_program/generator_ratio.py",
-                                                                    HERE.parent / "one_program/chosen_variables.py", HERE.parent / "one_program/paired_replica.py")})
+                                                                    HERE.parent / "one_program/chosen_variables.py", HERE.parent / "one_program/paired_replica.py",
+                                                                    HERE.parent / "one_program/part_replica.py")})
     common.write_json_atomic(a.record, record)
     print(json.dumps({k: record[k] for k in ("verdict", "variables", "n_rows", "w_sha256", "xsec_sha256", "weights", "controls", "seconds", "peak_rss_kib")}))
     return 0 if ok else 1
@@ -406,6 +416,7 @@ def main(argv):
     ap.add_argument("--expect-released-sha256")
     ap.add_argument("--rows", type=int)
     ap.add_argument("--weights-dir", type=Path)
+    ap.add_argument("--vary")
     ap.add_argument("--must-equal-released", action="store_true")
     ap.add_argument("--expect-xsec-sha256")
     ap.add_argument("--completeness-limit", type=float)
