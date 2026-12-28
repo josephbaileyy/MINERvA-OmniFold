@@ -1,0 +1,1192 @@
+{
+ "what": "binned IBU, simulation only; closed",
+ "inputs": {
+  "npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "bins": "d2e0ad605031e8db652bbfee7efee7d67c53b84f1eac35e4ae4d67deecc5f2e7",
+  "projection": "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2"
+ },
+ "checks": {
+  "unchanged_65856": 6.483702463810914e-14,
+  "unchanged_224": 9.370282327836321e-14,
+  "W_feature_in_events": 0.23102403408203576
+ },
+ "truth_share_never_seen_5D": 1.078234752120722e-05,
+ "largest_over_the_four_tests": {
+  "abs_residual": 0.011466143930914496,
+  "residual": 0.011466143930914496,
+  "spectrum": "W",
+  "bin": 1,
+  "test": "Eavail"
+ },
+ "tests": {
+  "pT": {
+   "data_without_a_true_bin": {
+    "share": 0.00010598119284077185,
+    "mean_abs_change": 1.0941422978427255e-05
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.0024333214127170155,
+    "largest_abs_residual_muon205": 0.06776920861315117,
+    "feature": 0.1719556650598868,
+    "left": 0.02374747620691217,
+    "ratio": 0.13810231956383448,
+    "bins": [
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ],
+    "judged_in": "muon205",
+    "median_abs_residual_judged": 0.0024333214127170155,
+    "largest_in_each_other_spectrum": {
+     "pparallel": {
+      "abs_residual": 0.0002598702955525223,
+      "residual": 0.0002598702955525223,
+      "spectrum": "pparallel",
+      "bin": 0
+     },
+     "Eavail": {
+      "abs_residual": 7.142889497524507e-05,
+      "residual": 7.142889497524507e-05,
+      "spectrum": "Eavail",
+      "bin": 0
+     },
+     "q3": {
+      "abs_residual": 0.0021554209623704246,
+      "residual": -0.0021554209623704246,
+      "spectrum": "q3",
+      "bin": 0
+     },
+     "W": {
+      "abs_residual": 0.00014556281953059802,
+      "residual": -0.00014556281953059802,
+      "spectrum": "W",
+      "bin": 0
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.0021554209623704246,
+     "residual": -0.0021554209623704246,
+     "spectrum": "q3",
+     "bin": 0
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.002073141783942023,
+    "largest_abs_residual_muon205": 0.055522900626092664,
+    "feature": 0.1719556650598868,
+    "left": 0.01815969819533302,
+    "ratio": 0.10560686203044582,
+    "bins": [
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ],
+    "judged_in": "muon205",
+    "median_abs_residual_judged": 0.002073141783942023,
+    "largest_in_each_other_spectrum": {
+     "pparallel": {
+      "abs_residual": 0.00026110624880781863,
+      "residual": -0.00026110624880781863,
+      "spectrum": "pparallel",
+      "bin": 15
+     },
+     "Eavail": {
+      "abs_residual": 5.536750645829258e-05,
+      "residual": 5.536750645829258e-05,
+      "spectrum": "Eavail",
+      "bin": 2
+     },
+     "q3": {
+      "abs_residual": 0.0013566971730420985,
+      "residual": 0.0013566971730420985,
+      "spectrum": "q3",
+      "bin": 2
+     },
+     "W": {
+      "abs_residual": 0.00011579163922126323,
+      "residual": -0.00011579163922126323,
+      "spectrum": "W",
+      "bin": 0
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.0013566971730420985,
+     "residual": 0.0013566971730420985,
+     "spectrum": "q3",
+     "bin": 2
+    }
+   },
+   "IBU2_5": {
+    "median_abs_residual_muon205": 0.0032605190490451186,
+    "largest_abs_residual_muon205": 0.07265683771574205,
+    "feature": 0.17195566474955556,
+    "left": 0.02417230281667439,
+    "ratio": 0.14057287878174926,
+    "bins": [
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   },
+   "IBU2_10": {
+    "median_abs_residual_muon205": 0.00281187665096283,
+    "largest_abs_residual_muon205": 0.061529931547424255,
+    "feature": 0.17195566474955556,
+    "left": 0.018698857260853678,
+    "ratio": 0.10874231615508327,
+    "bins": [
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94,
+     95
+    ]
+   }
+  },
+  "pparallel": {
+   "data_without_a_true_bin": {
+    "share": 0.00012261543523951158,
+    "mean_abs_change": 0.12754589471787584
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.0007675401774339674,
+    "largest_abs_residual_muon205": 0.08175155253575894,
+    "feature": 0.1856125543516324,
+    "left": 0.007070120316543304,
+    "ratio": 0.03809074413764795,
+    "bins": [
+     13,
+     14,
+     15,
+     29,
+     30,
+     31,
+     32,
+     45,
+     46,
+     47,
+     48,
+     61,
+     62,
+     63,
+     64,
+     77,
+     78,
+     79,
+     80,
+     93,
+     94,
+     95,
+     96,
+     109,
+     110,
+     111,
+     125,
+     126,
+     127,
+     141,
+     142,
+     143,
+     156,
+     157,
+     158,
+     170,
+     171,
+     172,
+     183,
+     184,
+     185,
+     194,
+     195,
+     196,
+     202,
+     203,
+     204
+    ],
+    "judged_in": "muon205",
+    "median_abs_residual_judged": 0.0007675401774339674,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.0053363121253284795,
+      "residual": -0.0053363121253284795,
+      "spectrum": "pT",
+      "bin": 13
+     },
+     "Eavail": {
+      "abs_residual": 0.0001541265958144855,
+      "residual": 0.0001541265958144855,
+      "spectrum": "Eavail",
+      "bin": 4
+     },
+     "q3": {
+      "abs_residual": 0.0015879506112117525,
+      "residual": 0.0015879506112117525,
+      "spectrum": "q3",
+      "bin": 0
+     },
+     "W": {
+      "abs_residual": 0.0005308093671461123,
+      "residual": 0.0005308093671461123,
+      "spectrum": "W",
+      "bin": 5
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.0053363121253284795,
+     "residual": -0.0053363121253284795,
+     "spectrum": "pT",
+     "bin": 13
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.0010686277107988529,
+    "largest_abs_residual_muon205": 0.08203476206877947,
+    "feature": 0.1856125543516324,
+    "left": 0.008962381633791162,
+    "ratio": 0.04828542802558733,
+    "bins": [
+     13,
+     14,
+     15,
+     29,
+     30,
+     31,
+     32,
+     45,
+     46,
+     47,
+     48,
+     61,
+     62,
+     63,
+     64,
+     77,
+     78,
+     79,
+     80,
+     93,
+     94,
+     95,
+     96,
+     109,
+     110,
+     111,
+     125,
+     126,
+     127,
+     141,
+     142,
+     143,
+     156,
+     157,
+     158,
+     170,
+     171,
+     172,
+     183,
+     184,
+     185,
+     194,
+     195,
+     196,
+     202,
+     203,
+     204
+    ],
+    "judged_in": "muon205",
+    "median_abs_residual_judged": 0.0010686277107988529,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.0025432774758198384,
+      "residual": -0.0025432774758198384,
+      "spectrum": "pT",
+      "bin": 13
+     },
+     "Eavail": {
+      "abs_residual": 0.00015033007170361934,
+      "residual": 0.00015033007170361934,
+      "spectrum": "Eavail",
+      "bin": 0
+     },
+     "q3": {
+      "abs_residual": 0.00201695590472295,
+      "residual": 0.00201695590472295,
+      "spectrum": "q3",
+      "bin": 0
+     },
+     "W": {
+      "abs_residual": 0.00028560365144025823,
+      "residual": 0.00028560365144025823,
+      "spectrum": "W",
+      "bin": 5
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.0025432774758198384,
+     "residual": -0.0025432774758198384,
+     "spectrum": "pT",
+     "bin": 13
+    }
+   },
+   "IBU2_5": {
+    "median_abs_residual_muon205": 0.0007673354314302605,
+    "largest_abs_residual_muon205": 0.13796965279770168,
+    "feature": 0.18558215118871346,
+    "left": 0.005867345112608543,
+    "ratio": 0.03161589126446863,
+    "bins": [
+     13,
+     14,
+     15,
+     29,
+     30,
+     31,
+     32,
+     45,
+     46,
+     47,
+     48,
+     61,
+     62,
+     63,
+     64,
+     77,
+     78,
+     79,
+     80,
+     93,
+     94,
+     95,
+     96,
+     109,
+     110,
+     111,
+     125,
+     126,
+     127,
+     141,
+     142,
+     143,
+     156,
+     157,
+     158,
+     170,
+     171,
+     172,
+     183,
+     184,
+     185,
+     194,
+     195,
+     196,
+     202,
+     203,
+     204
+    ]
+   },
+   "IBU2_10": {
+    "median_abs_residual_muon205": 0.0010596267252711566,
+    "largest_abs_residual_muon205": 0.13867798070556014,
+    "feature": 0.18558215118871346,
+    "left": 0.006440860945878663,
+    "ratio": 0.034706252215651524,
+    "bins": [
+     13,
+     14,
+     15,
+     29,
+     30,
+     31,
+     32,
+     45,
+     46,
+     47,
+     48,
+     61,
+     62,
+     63,
+     64,
+     77,
+     78,
+     79,
+     80,
+     93,
+     94,
+     95,
+     96,
+     109,
+     110,
+     111,
+     125,
+     126,
+     127,
+     141,
+     142,
+     143,
+     156,
+     157,
+     158,
+     170,
+     171,
+     172,
+     183,
+     184,
+     185,
+     194,
+     195,
+     196,
+     202,
+     203,
+     204
+    ]
+   }
+  },
+  "Eavail": {
+   "data_without_a_true_bin": {
+    "share": 0.00010548865944779692,
+    "mean_abs_change": 0.01598305201486122
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.00027309755066318164,
+    "largest_abs_residual_muon205": 0.004471110234916642,
+    "feature": 0.20183894398887917,
+    "left": 0.033010930294464454,
+    "ratio": 0.1635508472353248,
+    "bins": [
+     1,
+     2
+    ],
+    "judged_in": "Eavail",
+    "median_abs_residual_judged": 0.006918400502176292,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.00045494118377065185,
+      "residual": 0.00045494118377065185,
+      "spectrum": "pT",
+      "bin": 8
+     },
+     "pparallel": {
+      "abs_residual": 0.00014620043480384481,
+      "residual": -0.00014620043480384481,
+      "spectrum": "pparallel",
+      "bin": 15
+     },
+     "q3": {
+      "abs_residual": 0.00953119915892775,
+      "residual": 0.00953119915892775,
+      "spectrum": "q3",
+      "bin": 3
+     },
+     "W": {
+      "abs_residual": 0.011466143930914496,
+      "residual": 0.011466143930914496,
+      "spectrum": "W",
+      "bin": 1
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.011466143930914496,
+     "residual": 0.011466143930914496,
+     "spectrum": "W",
+     "bin": 1
+    },
+    "asked_cells": {
+     "cells": [
+      {
+       "view": "J-Eav-W",
+       "cell": 15,
+       "residual": -0.19371456862329772,
+       "arrives": 0.01704413125432991,
+       "true_feature": 0.2613946521615367,
+       "label": "eavail2/W3",
+       "over_uncertainty": 1.154362327190303
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 16,
+       "residual": -0.19609749113434327,
+       "arrives": 0.01400967187298141,
+       "true_feature": 0.26135900894723596,
+       "label": "eavail2/W4",
+       "over_uncertainty": 0.3786616224769891
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 17,
+       "residual": -0.2022203562155538,
+       "arrives": 0.005867257151733529,
+       "true_feature": 0.2608334456619841,
+       "label": "eavail2/W5",
+       "over_uncertainty": 0.5548068687093992
+      },
+      {
+       "view": "J-Eav-q3",
+       "cell": 19,
+       "residual": -0.15436439123880108,
+       "arrives": 0.06643711410518582,
+       "true_feature": 0.26110715189423805,
+       "label": "eavail2/q35",
+       "over_uncertainty": 1.7087854028179321
+      },
+      {
+       "view": "J-Eav-q3",
+       "cell": 20,
+       "residual": -0.1931402828012062,
+       "arrives": 0.01780391943038473,
+       "true_feature": 0.2614385099852725,
+       "label": "eavail2/q36",
+       "over_uncertainty": 0.7064896715880115
+      }
+     ],
+     "smallest_abs_residual": 0.15436439123880108,
+     "largest_abs_residual": 0.2022203562155538,
+     "largest_over_uncertainty": 1.7087854028179321
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.00029554368526762964,
+    "largest_abs_residual_muon205": 0.005374944710442309,
+    "feature": 0.20183894398887917,
+    "left": 0.025539678718286166,
+    "ratio": 0.12653494025262707,
+    "bins": [
+     1,
+     2
+    ],
+    "judged_in": "Eavail",
+    "median_abs_residual_judged": 0.007518436112052829,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.000419121287238422,
+      "residual": 0.000419121287238422,
+      "spectrum": "pT",
+      "bin": 0
+     },
+     "pparallel": {
+      "abs_residual": 0.00014855314108808138,
+      "residual": -0.00014855314108808138,
+      "spectrum": "pparallel",
+      "bin": 13
+     },
+     "q3": {
+      "abs_residual": 0.012456603339292771,
+      "residual": 0.012456603339292771,
+      "spectrum": "q3",
+      "bin": 3
+     },
+     "W": {
+      "abs_residual": 0.01187733206537045,
+      "residual": 0.01187733206537045,
+      "spectrum": "W",
+      "bin": 1
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.012456603339292771,
+     "residual": 0.012456603339292771,
+     "spectrum": "q3",
+     "bin": 3
+    },
+    "asked_cells": {
+     "cells": [
+      {
+       "view": "J-Eav-W",
+       "cell": 15,
+       "residual": -0.18912648689130684,
+       "arrives": 0.0228315130147434,
+       "true_feature": 0.2613946521615367,
+       "label": "eavail2/W3",
+       "over_uncertainty": 1.127021540469302
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 16,
+       "residual": -0.1928977406557968,
+       "arrives": 0.018045705965479053,
+       "true_feature": 0.26135900894723596,
+       "label": "eavail2/W4",
+       "over_uncertainty": 0.3724829472643732
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 17,
+       "residual": -0.20067878041082166,
+       "arrives": 0.007810927485363051,
+       "true_feature": 0.2608334456619841,
+       "label": "eavail2/W5",
+       "over_uncertainty": 0.5505774386900497
+      },
+      {
+       "view": "J-Eav-q3",
+       "cell": 19,
+       "residual": -0.15263498374961182,
+       "arrives": 0.06861808225834176,
+       "true_feature": 0.26110715189423805,
+       "label": "eavail2/q35",
+       "over_uncertainty": 1.6896411801812556
+      },
+      {
+       "view": "J-Eav-q3",
+       "cell": 20,
+       "residual": -0.1890196665610091,
+       "arrives": 0.023001823440640168,
+       "true_feature": 0.2614385099852725,
+       "label": "eavail2/q36",
+       "over_uncertainty": 0.6914168303761475
+      }
+     ],
+     "smallest_abs_residual": 0.15263498374961182,
+     "largest_abs_residual": 0.20067878041082166,
+     "largest_over_uncertainty": 1.6896411801812556
+    }
+   }
+  },
+  "q3": {
+   "data_without_a_true_bin": {
+    "share": 0.00010818069512162359,
+    "mean_abs_change": 2.484573223050282e-15
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.0002194805376225517,
+    "largest_abs_residual_muon205": 0.021919096783684644,
+    "feature": 0.20114322530094686,
+    "left": 0.00848345452898767,
+    "ratio": 0.04217618821759907,
+    "bins": [
+     0,
+     1
+    ],
+    "judged_in": "q3",
+    "median_abs_residual_judged": 0.00164729466819713,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.001169480604377604,
+      "residual": 0.001169480604377604,
+      "spectrum": "pT",
+      "bin": 2
+     },
+     "pparallel": {
+      "abs_residual": 0.00016262996296734222,
+      "residual": 0.00016262996296734222,
+      "spectrum": "pparallel",
+      "bin": 11
+     },
+     "Eavail": {
+      "abs_residual": 0.005279963691802392,
+      "residual": 0.005279963691802392,
+      "spectrum": "Eavail",
+      "bin": 0
+     },
+     "W": {
+      "abs_residual": 0.0020983156048662854,
+      "residual": -0.0020983156048662854,
+      "spectrum": "W",
+      "bin": 0
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.005279963691802392,
+     "residual": 0.005279963691802392,
+     "spectrum": "Eavail",
+     "bin": 0
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.0002154654906516562,
+    "largest_abs_residual_muon205": 0.02102060563835817,
+    "feature": 0.20114322530094686,
+    "left": 0.0056990053816011604,
+    "ratio": 0.028333071487117757,
+    "bins": [
+     0,
+     1
+    ],
+    "judged_in": "q3",
+    "median_abs_residual_judged": 0.0010896882291580035,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.0008617157586896518,
+      "residual": 0.0008617157586896518,
+      "spectrum": "pT",
+      "bin": 3
+     },
+     "pparallel": {
+      "abs_residual": 9.297495768345598e-05,
+      "residual": 9.297495768345598e-05,
+      "spectrum": "pparallel",
+      "bin": 11
+     },
+     "Eavail": {
+      "abs_residual": 0.004576127290063736,
+      "residual": 0.004576127290063736,
+      "spectrum": "Eavail",
+      "bin": 0
+     },
+     "W": {
+      "abs_residual": 0.002000890482307116,
+      "residual": -0.002000890482307116,
+      "spectrum": "W",
+      "bin": 0
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.004576127290063736,
+     "residual": 0.004576127290063736,
+     "spectrum": "Eavail",
+     "bin": 0
+    }
+   }
+  },
+  "W": {
+   "data_without_a_true_bin": {
+    "share": 0.00010442415307500478,
+    "mean_abs_change": 0.0075939636303025745
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.0003802096676306377,
+    "largest_abs_residual_muon205": 0.011105534253295746,
+    "feature": 0.23102405183852226,
+    "left": 0.04155184649804755,
+    "ratio": 0.17985939631554398,
+    "bins": [
+     1
+    ],
+    "judged_in": "W",
+    "median_abs_residual_judged": 0.016028752036378158,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.0014435691525757077,
+      "residual": -0.0014435691525757077,
+      "spectrum": "pT",
+      "bin": 12
+     },
+     "pparallel": {
+      "abs_residual": 0.0004134294239319658,
+      "residual": -0.0004134294239319658,
+      "spectrum": "pparallel",
+      "bin": 15
+     },
+     "Eavail": {
+      "abs_residual": 0.014488265848055404,
+      "residual": 0.014488265848055404,
+      "spectrum": "Eavail",
+      "bin": 2
+     },
+     "q3": {
+      "abs_residual": 0.0060378626990822415,
+      "residual": 0.0060378626990822415,
+      "spectrum": "q3",
+      "bin": 1
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.014488265848055404,
+     "residual": 0.014488265848055404,
+     "spectrum": "Eavail",
+     "bin": 2
+    },
+    "asked_cells": {
+     "cells": [
+      {
+       "view": "J-Eav-W",
+       "cell": 1,
+       "residual": -0.09724092446193311,
+       "arrives": 0.11275213416767094,
+       "true_feature": 0.23261251458972354,
+       "label": "eavail0/W1",
+       "over_uncertainty": 0.5120797317017194
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 7,
+       "residual": -0.039122954007456356,
+       "arrives": 0.1970164323925454,
+       "true_feature": 0.245754009199044,
+       "label": "eavail1/W1",
+       "over_uncertainty": 0.2734311439826295
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 13,
+       "residual": -0.01897003528935548,
+       "arrives": 0.2226454223300569,
+       "true_feature": 0.24628754096280558,
+       "label": "eavail2/W1",
+       "over_uncertainty": 0.16573694015427876
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 19,
+       "residual": -0.042911003152973026,
+       "arrives": 0.16619419097307708,
+       "true_feature": 0.2184804075847835,
+       "label": "eavail3/W1",
+       "over_uncertainty": 0.6347353317985176
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 25,
+       "residual": -0.08138666700166397,
+       "arrives": 0.11342704016062344,
+       "true_feature": 0.21207367688254553,
+       "label": "eavail4/W1",
+       "over_uncertainty": 0.5643086961243519
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 31,
+       "residual": -0.1120168250539385,
+       "arrives": 0.07730288399885343,
+       "true_feature": 0.213201910119853,
+       "label": "eavail5/W1",
+       "over_uncertainty": 0.4907330726563155
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 37,
+       "residual": -0.15511046202844214,
+       "arrives": 0.02787093057283152,
+       "true_feature": 0.21657433827454176,
+       "label": "eavail6/W1",
+       "over_uncertainty": 0.7083444181770852
+      }
+     ],
+     "smallest_abs_residual": 0.01897003528935548,
+     "largest_abs_residual": 0.15511046202844214,
+     "largest_over_uncertainty": 0.7083444181770852
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.0003830654821188606,
+    "largest_abs_residual_muon205": 0.010473515613853235,
+    "feature": 0.23102405183852226,
+    "left": 0.031204051130176658,
+    "ratio": 0.1350684090329573,
+    "bins": [
+     1
+    ],
+    "judged_in": "W",
+    "median_abs_residual_judged": 0.01259560251164249,
+    "largest_in_each_other_spectrum": {
+     "pT": {
+      "abs_residual": 0.0010830307673319606,
+      "residual": 0.0010830307673319606,
+      "spectrum": "pT",
+      "bin": 11
+     },
+     "pparallel": {
+      "abs_residual": 0.00022157892491359021,
+      "residual": -0.00022157892491359021,
+      "spectrum": "pparallel",
+      "bin": 15
+     },
+     "Eavail": {
+      "abs_residual": 0.015162945928501426,
+      "residual": 0.015162945928501426,
+      "spectrum": "Eavail",
+      "bin": 2
+     },
+     "q3": {
+      "abs_residual": 0.005937039820786971,
+      "residual": 0.005937039820786971,
+      "spectrum": "q3",
+      "bin": 1
+     }
+    },
+    "largest_in_the_other_spectra": {
+     "abs_residual": 0.015162945928501426,
+     "residual": 0.015162945928501426,
+     "spectrum": "Eavail",
+     "bin": 2
+    },
+    "asked_cells": {
+     "cells": [
+      {
+       "view": "J-Eav-W",
+       "cell": 1,
+       "residual": -0.09411317787549833,
+       "arrives": 0.11660743375257554,
+       "true_feature": 0.23261251458972354,
+       "label": "eavail0/W1",
+       "over_uncertainty": 0.4956087279378721
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 7,
+       "residual": -0.03775786437671502,
+       "arrives": 0.19871699827295752,
+       "true_feature": 0.245754009199044,
+       "label": "eavail1/W1",
+       "over_uncertainty": 0.26389050399666913
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 13,
+       "residual": -0.009393727833658216,
+       "arrives": 0.2345802550005216,
+       "true_feature": 0.24628754096280558,
+       "label": "eavail2/W1",
+       "over_uncertainty": 0.08207089148991724
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 19,
+       "residual": -0.02889928356277227,
+       "arrives": 0.18326719677030856,
+       "true_feature": 0.2184804075847835,
+       "label": "eavail3/W1",
+       "over_uncertainty": 0.4274753558094064
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 25,
+       "residual": -0.06875495229844741,
+       "arrives": 0.1287376090462824,
+       "true_feature": 0.21207367688254553,
+       "label": "eavail4/W1",
+       "over_uncertainty": 0.47672449202073375
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 31,
+       "residual": -0.1005640508029716,
+       "arrives": 0.0911974115962979,
+       "true_feature": 0.213201910119853,
+       "label": "eavail5/W1",
+       "over_uncertainty": 0.440559760781873
+      },
+      {
+       "view": "J-Eav-W",
+       "cell": 37,
+       "residual": -0.14884534061364585,
+       "arrives": 0.03549291651224684,
+       "true_feature": 0.21657433827454176,
+       "label": "eavail6/W1",
+       "over_uncertainty": 0.6797334287870921
+      }
+     ],
+     "smallest_abs_residual": 0.009393727833658216,
+     "largest_abs_residual": 0.14884534061364585,
+     "largest_over_uncertainty": 0.6797334287870921
+    }
+   }
+  },
+  "res005": {
+   "data_without_a_true_bin": {
+    "share": 0.00011046773361067848,
+    "mean_abs_change": 0.01096359371794124
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.005558048280711603,
+    "largest_abs_residual_muon205": 0.014460255216616424,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.008002747753558248,
+     "residual": 0.008002747753558248,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.005585967412037096,
+    "largest_abs_residual_muon205": 0.015070055954471195,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.008014243274776067,
+     "residual": 0.008014243274776067,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   },
+   "IBU2_5": {
+    "median_abs_residual_muon205": 0.005703141255522626,
+    "largest_abs_residual_muon205": 0.014840195114897092
+   },
+   "IBU2_10": {
+    "median_abs_residual_muon205": 0.005886065862015455,
+    "largest_abs_residual_muon205": 0.016709565476730415
+   }
+  },
+  "res010": {
+   "data_without_a_true_bin": {
+    "share": 0.00011087116002858217,
+    "mean_abs_change": 0.022385434529341025
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.01111583472272426,
+    "largest_abs_residual_muon205": 0.028928673453639586,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.016005096187602152,
+     "residual": 0.016005096187602152,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.011171752285046521,
+    "largest_abs_residual_muon205": 0.03014795251847846,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.016027503727428893,
+     "residual": 0.016027503727428893,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   },
+   "IBU2_5": {
+    "median_abs_residual_muon205": 0.011406429451734423,
+    "largest_abs_residual_muon205": 0.02968762170279793
+   },
+   "IBU2_10": {
+    "median_abs_residual_muon205": 0.011771688227347754,
+    "largest_abs_residual_muon205": 0.03300412913819917
+   }
+  },
+  "res030": {
+   "data_without_a_true_bin": {
+    "share": 0.00011243076058882241,
+    "mean_abs_change": 0.07237810459344904
+   },
+   "IBU5_5": {
+    "median_abs_residual_muon205": 0.033344494352145926,
+    "largest_abs_residual_muon205": 0.08687807290215477,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.0480107236099494,
+     "residual": 0.0480107236099494,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   },
+   "IBU5_10": {
+    "median_abs_residual_muon205": 0.03351323986777022,
+    "largest_abs_residual_muon205": 0.0905316697871652,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.04807130851512009,
+     "residual": 0.04807130851512009,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   },
+   "IBU2_5": {
+    "median_abs_residual_muon205": 0.033412383012535685,
+    "largest_abs_residual_muon205": 0.08914505523025595
+   },
+   "IBU2_10": {
+    "median_abs_residual_muon205": 0.03531000363822123,
+    "largest_abs_residual_muon205": 0.09427229738184673
+   }
+  }
+ },
+ "program_sha256": "8d7e96cf0e75a82077554b00d16069b2304a5465d0c8f4bae230eb88ef30cf58"
+}
