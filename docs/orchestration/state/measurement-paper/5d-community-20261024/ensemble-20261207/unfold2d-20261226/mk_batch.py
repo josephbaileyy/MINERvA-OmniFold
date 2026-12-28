@@ -20,7 +20,7 @@ print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$M
 echo "map=$MAP sha256=$MAPSUM"
 """                                                               # as in ../missed-weights-20261226/runs/submit.tmpl
 CENTRAL_PIN = "C=2225561d1a104fc87d1df1ce43916f54fe3c85d4 # the commit with these programs\n"      # the central value's: it runs without paired_replica.py
-PIN = "fb643e8d2fe371e02c6f58b310cc353d6fe78ba6"  # the commit with the programs of the steps below
+PIN = "917b51ca62010cad1514e8cebc01a030dcc52a5b"  # the commit with the programs of the steps below
 THREADS = "  export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1\n"
 FLUX = """  python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
 """                                                               # only a flux variation imports it, and none of the tests runs one
