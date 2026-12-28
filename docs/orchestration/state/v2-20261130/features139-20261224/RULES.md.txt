@@ -1,0 +1,102 @@
+# Added features and changed resolution with the reported estimator, 139.57 MeV: rules (draft 4)
+
+tier3-design, 24 December 2026, for the director's FEATURES-139-1224. **Draft, not bound.** Nothing has been run or written as a program yet. Draft 1 (000cacf3…) was read by limitation-resolver; draft 2 (55803912…) by note-exec, who tried the calls on made-up events. This draft has their changes.
+**Simulation only.** No result here changes the measurement, its error bars or a rule for the sixteen cells. Keep results from COVFIX and tune-generator.
+**CANNOT AUTHORIZE:** a job, a fetch, or a sentence of the note.
+
+## 1. Question
+The note's tests with an added feature in p_T, p_parallel, E_avail and q3, and those with a changed p_T resolution, used separate unfoldings with fewer observables. Does the reported five-observable unfolding, at 139.57 MeV, recover the same features, and how much does it move with the resolution?
+
+**What I had seen before writing this:**
+- all earlier results of these tests: residual over feature 0.098 for p_T (2D) and 0.102 for E_avail (3D), the q3 residual (4D), the medians for p_T, p_parallel and the changed resolution;
+- the W test at 135 and 139.57 MeV, with all its bins;
+- some of version 2's central values in the sixteen cells, and version 2's ratios to the simulation that the note prints. None of them is used here.
+
+**I know no result of this job.** The limit of 0.20 below is the one that was set in advance for W. I chose to use it for the other four features although I knew that two of the earlier residuals are about half as large.
+
+## 2. What is unfolded
+**Input:** `of_inputs_5d_v2.npz` (3fcf34c2…) and the background file `bkg_dump.npz` (d1ea28f5…). The second is opened only because `pvl_unfold.py` asks for it; no background is added. The job checks both full sha256s first and opens the files without changing their access times. For control 1, a small launcher installs that protection (`noatime139.install()`) and then calls `pvl_unfold.py`.
+
+**Simulated data:** made by `pvl_lib.closure_inputs`, unchanged: simulated signal with a true and a reconstructed event inside the reconstructed bins, weight `w_reco × f`. No statistical noise.
+
+**Unfolding:** `pvl_unfold.measured_negweight` and `pvl_unfold.unfold`, unchanged, all five observables, five iterations, estimator seed 42, 32 threads, as in the reported result. Without background there is nothing to subtract, so the refinement of the negative weights doesn't run; the product's record must say so.
+
+| no. | name | factor f for each event | truth to compare with |
+|---|---|---|---|
+| 1 | control A | `pvl_unfold.py --closure` itself, rung L-5D-PV, arm e, all features, factor 1 in every bin (`tune_v1.json`, 13bb1eae4ce0db4023bb29a5b98ca8b7e1e22288a1547f6a31a735fa1445435b) | – |
+| 2 | control B | the new program, f = 1 | nominal |
+| 3 | p_T | 1 + 0.2 exp(−((p_T − 0.40)/0.10)²) | nominal × f |
+| 4 | p_parallel | (max(p_parallel, 10⁻⁶) / 5)^0.1 | nominal × f |
+| 5 | E_avail | 1 + 0.3 exp(−((E_avail − 0.30)/0.15)²) | nominal × f |
+| 6 | q3 | 1 + 0.3 exp(−((q3 − 0.30)/0.15)²) | nominal × f |
+| 7 | W | 1 + 0.3 exp(−((W − 1.23)/0.15)²) | nominal × f |
+| 8, 9, 10 | resolution | 1 + A exp(−((Δp_T − 0.10)/0.05)²), A = 0.05, 0.10, 0.30 | **nominal, unchanged** |
+
+- Units are GeV and GeV/c. All variables in f are the true ones, for each event and not for each bin. Δp_T is reconstructed minus true p_T. f = 1 where the variable has no value (−9999) and for events without a true event. The 10⁻⁶ is that of the old 2D program: without it, an event with p_parallel at or below zero would drop out of the simulated data without a message. The program counts these events and **stops if any factor isn't a finite number above zero.**
+- **The 205 muon bins** are the bin numbers in `muon_bins_205.json` (d2e0ad605031e8db652bbfee7efee7d67c53b84f1eac35e4ae4d67deecc5f2e7), which holds no cross section.
+- **The formulas are those of the earlier tests:** `unfold_2d_omnifold_unbinned.py` (p_T, p_parallel, Δp_T and their defaults), `3d-unfolding/README.md` (E_avail), `unfold_nd_omnifold_unbinned.py` with its defaults, as the retired 4D launcher called it (q3), and the declaration of the W test.
+- For 8 to 10, the factor multiplies only the simulated data. The truth comes from a call with f = 1.
+
+## 3. Checks before anything is read
+The job runs in this order and stops at the first failure. Then no feature is unfolded, or, if it fails later, nothing is read, and it goes to the director.
+1. **Controls 1 and 2 give the same bytes** in the unfolded and in the true cross section, all bins. Both run on the same node, with the same number of threads.
+2. **The features are right, without training:**
+   - W: from sums of `w_truth` and `w_truth × f` alone, the added feature is 0.231024 (six digits), in the bin 1.1 to 1.4 GeV only, as in the W test.
+   - 3 to 7: the true spectrum with the feature, over the nominal one, equals the mean of f in every bin, each event weighted with `w_truth` over the completeness of its five-dimensional bin. This needs a flux that is the same number in every p_T bin, so the program checks that first. The program calculates this a second time without `closure_inputs` (relative 1e-9).
+   - 3 to 7: the feature's size (section 4) is at least 0.05. If it is smaller, that test is invalid; the others go on.
+   - 8 to 10: the true cross section has the same bytes as control 2.
+3. **The settings in each product** are those of section 2, and the record says that the refinement didn't run. The sums of `omnifold_nn_core.py`, `s5c_unfold.py`, `s5e_trace.py`, `xsec_nd.py`, `s5n_pseudo.py` and `s5e_candidate.py` are those of main at the commit that is run, and the job checks them. **Four equal the reported central value's own record** (product 91a5ae1c…, job 63016699). Two have changed since:
+   - `s5c_unfold.py`: 510d749a… then, 1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de now;
+   - `s5n_pseudo.py`: 8981f97b… then, 029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945 now.
+
+   Both changes give bootstrap replicas the central value's completeness (KNOWN_ISSUES 113); the second also renames temporary files. This job makes no replicas, and in note-exec's trial of control 1 on made-up events, old and new gave the same bytes. Any other sum stops the job.
+
+## 4. How the features are judged (3 to 6)
+**The spectrum:** the unfolded five-observable cross section summed to E_avail (7 bins) or q3 (7 bins). For p_T and p_parallel it is summed to the 205 muon bins, because the reported muon spectrum has both momenta. **These sums aren't exactly the reported muon bins:** three p_T edges are the unfolding's own (0.07, 0.33 and 0.47 instead of 0.075, 0.325 and 0.475 GeV/c), and the 2,801 events without a true q3 or W are left out. Both hold for the unfolded and for the true spectrum, so the comparison is consistent. The records say this beside the result.
+
+**The ratio:** `bottom_line_ratio` from `2d-unfolding/uq/bottom_line_test.py`, unchanged, as for W: the residual over the added feature, both as root mean squares over the bins where the feature is larger than its own root mean square over all bins.
+
+**Rule, for each feature by itself: it meets the criterion if the ratio is below 0.20.** Otherwise it misses it. No average over the features, and no joint verdict.
+
+**Printed as well, without a rule:**
+- unfolded over true in every bin of the judged spectrum, and the median absolute residual over all its bins, for comparison with the earlier tests;
+- for each feature, the largest residual in each of the other spectra (p_T, p_parallel, E_avail, q3, W), so that a feature that leaks into another observable is seen;
+- the residuals in (E_avail, q3) and (E_avail, W), for features 5 to 7.
+
+## 5. The W test, repeated (7)
+**Question:** do the reported estimator's functions give the same as the program of the W test of 23 December?
+- **What this doesn't compare:** purity weights with negative weights. Neither test has background, so there is nothing to subtract in either.
+- **What differs:** the W test gave its three fits the seeds s, s + 1 and s + 2, and here all three get 42. It dropped the 2,801 events without a true q3 or W before the fit, and here they stay. It used LightGBM's usual mode, and here the repeatable one with all rows for the bin search. It set the completeness to 1, and here it is the reported one.
+- **They agree if the two ratios differ by at most 0.010.** The other ratio is that of seed 42 at 139.57 MeV in `w-injection-139-result-20261224/result_139.json.txt`.
+- **Why 0.010:** it is the limit that the W test's declaration set for its own control, three times √2 × 0.0023, from the scatter between seeds in the data. It doesn't cover the other differences above. If the two disagree, any of them can be the cause, and that alone isn't a fault of the estimator. I know the W test's result, but this limit is older than it.
+- The rule of the W test, below 0.20, applies here too.
+- **If they agree,** the note may say that the reported unfolding, without background, gives the same as the W test. **If they don't,** the note prints the result of this job for W and says that the two differ.
+
+## 6. The changed resolution (8 to 10)
+**No criterion.** An unfolding can't know that the resolution of the data differs from the simulation, so some residual is expected. The job measures how large it is.
+- **Printed:** for each A, the mean factor, the median and the largest absolute residual over the 205 muon bins, and the largest residual in each of E_avail, q3 and W. The same numbers for control 2, which has no change.
+- **The shift:** unfolded with the change over unfolded in control 2, minus 1, in the same bins, with the same median and maxima. The residual also contains what the unfolding leaves over without any change; the shift doesn't.
+- **The note gives** the three median residuals beside those of the separate 2D unfolding, which are residuals too, and for A = 0.30 the median shift in the muon bins and the largest shift in a hadronic spectrum, whatever they are.
+
+## 7. What the note says
+Prepared before the run. Same place and size of type for either outcome. X and M are the numbers.
+- **All of 3 to 6 meet:** "With the reported five-observable unfolding, at 139.57 MeV, the residuals are X_1, X_2, X_3 and X_4 of the features added in p_T, p_parallel, E_avail and q3 (root mean square over the bins where the feature is large), within the limit of 0.20. In the earlier tests, they were 0.098 for p_T and 0.102 for E_avail. In the spectra of the other observables, the largest residual is L."
+- **One or more miss:** the same with "The feature added in … misses the limit: the residual is X of it." The features that meet it are named too, and the last two sentences stay. Then Sec. 5.2 and Sec. 6 name the spectrum that missed.
+- **W, the two agree:** "For W, the reported unfolding gives X, and the test above gave Y." If X is 0.20 or more, it says that W misses the limit with the reported unfolding.
+- **W, they differ by more than 0.010:** "For W, the reported unfolding gives X, and the test above gave Y. The two differ by more than we had allowed (0.010), and we do not know why." X is then the number for the reported unfolding.
+- **Resolution:** "With the same changes of the p_T resolution, the five-observable result differs from the truth by a median of M_1, M_2 and M_3 in the muon bins. The largest change shifts it by a median of S there, and by up to H in a hadronic spectrum."
+- **An invalid test:** "We could not make this test for …, because the added feature was too small."
+- **A failed control:** the note keeps today's sentences and says that we have not made these tests with the reported unfolding.
+
+## 8. What the tests can't show
+- The simulated data come from the same events as the simulation that unfolds them, without noise. So they say nothing about statistical errors or coverage.
+- Five smooth features, one place each. Other generators as the truth are the harder test, and their result stands beside this one in the note.
+- There is no background, so the subtraction itself isn't tested.
+- One seed for each unfolding.
+- Nothing about binned IBU.
+
+## 9. Running it
+- **note-exec** writes the program and its tests on made-up data. No file of the estimator is changed. **limitation-resolver** runs it at NERSC with its own form and the director's GO. One CPU job on one node, limit 2 node-hours, by 8 January. First both controls, then the other eight in two groups of four side by side. From earlier runs of `pvl_unfold.py`, note-exec expects about 0.7 node-hours.
+- One repeat only if the job itself fails (node, time limit), never because of a result.
+- **Reading, 9 January:** the program writes numbers without words; a second program by a lane that didn't write the first recalculates every ratio from the saved cross sections before anyone uses them. The director opens the results.
+- **For the job's form,** limitation-resolver needs from note-exec by about 4 January: the program's commit and sha256, the full NERSC paths of both input files, and a measured time for one unfolding with 32 threads.

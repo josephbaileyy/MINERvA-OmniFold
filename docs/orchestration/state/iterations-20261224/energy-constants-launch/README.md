@@ -1,6 +1,6 @@
 # The NERSC steps of science's energy-constants job
 
-**State:** written, tested and merged (#3028), not run (eav139, 2026-12-27). `review`'s closed-box run passed. It needs cov2d's fence and a signed form with one GO for each step.
+**State:** run once and fetched once (job 64027530, eav139, 2026-12-27). Both steps are used up; the launch outputs are in `receipts/`. The result is not in the repository: science, `review` and the director read it.
 
 **What it runs:** science's job `../energy-constants` at M = `87dd0e2c7f4d038c2c7c2cb951b500c986a3e0e6`, unchanged. The job reads which list of energy constants our event files carry; its rules are `RULES.md` and `RULES-ADDITION-1.md` there. One CPU node on m5425, 30 minutes, at most 0.5 node-hours.
 

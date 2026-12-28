@@ -1,0 +1,127 @@
+# The run in pT and p∥
+
+**State:** written and tested on made-up events and stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+
+**Why:** the note's next version gets a cross section in the muon variables with all uncertainties, made by the same program, inputs and settings as the
+five-variable result (decided by Joseph, 26 December 2026).
+
+| Step | What | Nodes, limit | Node-hours at most | Starts only after |
+|---|---|---|---|---|
+| `central` | the central value and three checks | 1, 0:30 | 0.5 | the director's signature |
+| `first` | the first run of each of the eight classes below | 1, 0:45 | 0.75 | `central` DONE |
+| `rest` | the other 226 variations | 3, 3:00 | 9 | `first` DONE |
+| `rep300` | the replicas 2 to 300 | 4, 3:00 | 12 | `first` DONE |
+| `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE |
+
+Together at most 102.25 node-hours; the director's limit is 130. Each step needs a signature of its own.
+
+## The central value
+
+**What runs:** one job, `fv2d_central`, on one CPU node of m5425 for at most 30 minutes (0.5 node-hours). Four unfoldings of the data side by side:
+
+| Run | Variables | Training seed | Must equal, bit for bit | Weights kept |
+|---|---|---|---|---|
+| `five` | pT, p∥, E_avail, q3, W | 42 | version 2's released central weights (sha256 db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5) | no |
+| `two` | pT, p∥ | 42 | – | yes, in the project space |
+| `again` | pT, p∥ | 42 | `two` | no |
+| `seed45` | pT, p∥ | 45 | `two` | no |
+
+- `five` shows that the program with the setting for the variables, on these nodes, still gives the released result. Version 2 ran on GPU nodes of m3246.
+- `seed45` replaces the 80 runs with other seeds of the five-variable result: in version 2's settings the seed changes nothing.
+- If one check fails, the job writes STOP and nothing after it starts. Nobody repeats it; it goes to the director.
+
+**What every run writes:** the weight of every event, one file of 0.13 GB, straight into the project space
+(`/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-central-<time>/`): under a temporary name, flushed, read back, compared bit for bit, then renamed.
+It has version 2's rows in version 2's order, so version 2's event table belongs to it, too. Beside it, as a check of the weights, lies a fine histogram of 115 kB:
+the sum of push weight times truth weight in 900 steps of 0.005 GeV/c in pT times the 16 p∥ bins. Added up to our bins it must equal the program's own unfolded
+sums to 1e-12. It uses the stored coordinates of the events, without a replica's shift, so anyone can make it again from the weights and the event table. On scratch: one new folder with under 250 files and folders and 2 GiB, most of it the clone's history.
+
+**The choice of variables:** `nd-unfolding/one_program/chosen_variables.py` keeps the chosen variables right before the data are put together: after a variation's weights and
+a replica's shift, before a replica is drawn. It remakes the truth denominator, and refuses unless the events also give the file's own five-variable denominator (next paragraph).
+`s5c_unfold.py` itself stays as it is on main, because the programs of other tests accept only those bytes.
+
+**How well the events must give the file's denominator:** within 1e-3 in every five-variable cell (the limit of `COMPLETENESS-1222`), more than 1e-6 off in at most 100 cells, and within 1e-6 for the sum over all cells.
+In version 2's event file 34 of its cells are off by more than 1e-6, the largest by 4.3e-4, and the sum is within its limit. The 34 are 17 pairs of neighbouring cells, one a little too high and the other too low. That is
+consistent with 17 single simulated events that lie on a bin edge and are counted on different sides of it in the two sums. About 1,100 of the 32.8 million events have a true value within 1e-6 (relative) of an inner edge.
+The 2D result doesn't use these cells: its denominator is made from the events themselves.
+**This rule was changed on 28 December 2026, after the check had stopped twice** on version 2's event file, at home and before anything ran at NERSC. The first version demanded 1e-6 in every cell, which no file with such events
+can meet. The second allowed 1e-3 and at most ten cells, because the records name only the three largest. The director then set today's three limits; the one on the sum is what notices missing or doubled events.
+Each run prints its cells above 1e-6. The made-up events of the tests now have such an event, too.
+
+| File | What it is |
+|---|---|
+| `nd-unfolding/few_vars/fv_member.py` | one unfolding in the chosen variables: starts version 2's own writer, stores and checks the weights, and makes the cross section on the grid with MINERvA's pT edges |
+| `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two; another prior equals the same weights put into the input file, to 1e-12. The three limits on the file's denominator are tested with events on an edge |
+| `sbatch_central.sh` | the job |
+| `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
+| `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
+| `mk_launch.py` | makes the launchers of all five steps from small139's, once the commit is pinned: `connect_fv2d.sh` here and `<step>/connect_fv2d_<step>.sh` |
+| `test_launch.py` | tests of the scripts of all steps, from the submit to the files at home, on stand-ins |
+
+## The other runs
+
+`runs.tsv` lists them: 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
+arguments, its input files with their sha256, and the five-variable weight file against which its events are checked. Where `../inputs2d-20261226/` made an input file again, the row names the new one,
+found by the old one's sha256 in that package's records. The four runs with other generators come from the
+table `model-spread-139-20261218/tables/model-spread-139.json`; its two closure tests aren't repeated.
+
+| Class | Runs | What |
+|---|---|---|
+| `weight` | 167 | event weights, normal kind |
+| `detector-weight` | 8 | event weights whose denominator comes as a finished histogram |
+| `shifted` | 10 | event files with shifted muon variables |
+| `response` | 11 | event files with a changed detector response |
+| `period` | 3 | the run periods |
+| `period-replica` | 30 | ten replicas of each period |
+| `generator` | 4 | the prior reweighted to MINERvA Tune v1, GENIE with MEC, NuWro or GiBUU, in five variables as before; only then the choice of pT and p∥ |
+| `replica` | 2,000 | bootstrap b with the coordinates' shift 100 + b, as in version 2 |
+
+The 80 runs with other seeds aren't repeated: `seed45` above stands for them.
+
+**A check with a known answer:** Tune v1 is the simulation's own prior, with weight 1 for every event. So the run `ms139_tune_v1`, which goes in the step `first`,
+must equal the central value bit for bit. After the fetch of `first`, `fv_member.py equal` compares the two records; `rest` gets its signature only if they are equal.
+
+| File | What it is |
+|---|---|
+| `nd-unfolding/few_vars/fv_batch.py` | one node's share: copies the inputs into memory, checks every sha256, runs eight unfoldings side by side, and writes one table and one archive per node. If a run fails, no further run of its class starts on that node; the replicas stop after a second failure |
+| `nd-unfolding/few_vars/test_fv_batch.py` | its tests, one of them with the real unfolding |
+| `sbatch_batch.sh` | the array job, one part per node |
+| `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
+
+**The missed events of the 167 weight variations** get the variation's own truth weights, by the map of `../missed-weights-20261226/match/`, as in the five-variable runs of
+`../missed-weights-20261226/runs/`. The login step takes the map only if exactly one match passed, and its sha256 is compared on every node.
+
+**Events without a true q3 or W,** 2,801 of 32.8 million. In five variables they lie outside every cell. In pT and p∥ they count, so every run needs a rule for them:
+
+| Runs | What these events get |
+|---|---|
+| central value, `weight`, `replica` | their own weight in that run |
+| `shifted`, `response`, `period`, `period-replica` | version 2's event files don't contain them. `../inputs2d-20261226/` made the files again on 27 December 2026 with pT and p∥ only and all events. `runs.tsv` names them, and each run checks the number of its events |
+| `detector-weight` | version 2's files give them the central weight. The same package made files with their own, which `runs.tsv` names |
+| `generator` | an assumption, decided by the director on 26 December 2026: the average ratio of the other events in the same bin of true pT and p∥ (`nd-unfolding/one_program/generator_ratio.py`). The record of the run holds the counts under `ratio_rule` |
+
+**GiBUU above p∥ = 10 GeV/c:** its ratio has a cut there, and events above it keep weight 1. In those four p∥ bins this run stays close to the central value by construction. That isn't agreement.
+
+**The known answer of Tune v1 holds with the real files.** In five variables version 2's Tune v1 run and its central value have the same cross section in every bit, although one path turns the weights into 64-bit numbers and
+the other takes them as they are (compared on 27 December 2026).
+
+**What the fetch brings home holds cross sections,** as base64 in its output `s.out`, and pushed branches are public. The output stays on this machine. The repository gets the checksums and the names, until the director
+or Joseph says that the results may be opened.
+
+**Space:** before `rep300` and before `rep2000`, cov2d reads the quota of the project space m3246, and the number goes into the form. After the step, 5,120 GB must still be free (the director's limit).
+
+**If replicas are missing** at the end, because a node failed or some of its runs did, they aren't repeated by these scripts: a part never starts twice. `unpack.py` then still
+writes the other parts' files, names the missing ones and ends with exit code 1. The missing numbers, read from the parts' tables, get a step of their own in
+`mk_batch.py`, with its own check by review and its own signature. Until then the spread is made from the replicas that exist, and their number is stated.
+
+**One failed replica in `rep300` holds up `rep2000`,** and that is intended: `rep2000` costs up to 80 node-hours, so somebody looks at the failure first. It starts only if all four
+parts of `rep300` wrote DONE, and a part with a failed run doesn't. To go on, the condition in `mk_batch.py` is changed after that look, with review's check and a signature.
+
+**Time:** in five variables, eight side by side on a CPU node, one unfolding took 689 s (small139's control, job 63727618 step 4). The limits hold for that time; two variables
+should need less. The weights of all runs take about 294 GB in the project space; on scratch each step leaves one folder of under 2 GiB, with under 250 files and folders, in `rep2000` under 400.
+
+**NERSC may delete the files made again from 21 February 2027.** Every sha256 is checked before a run starts, so a missing file stops its class.
+
+**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` (`C=` in every `submit_remote.sh`). `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
+a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review; there the two functions stood in `s5c_unfold.py`. The five launchers carry the
+sha256 of their two scripts, and `test_launch.py` compares all of them with what `mk_batch.py` and `mk_launch.py` write.
