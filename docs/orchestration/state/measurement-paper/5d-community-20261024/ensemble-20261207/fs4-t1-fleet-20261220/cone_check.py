@@ -43,7 +43,7 @@ import make_t1_fleet as mk  # noqa: E402
 M = mk.DEPLOY_M
 #: what the two jobs run: the pilot's and the runner's programs, and the runner's own `import s5c_coverage, s1_assemble`
 ENTRIES = ("fs4_t1_queue", "fs4_t1_pilot", "fs4_t1_entry", "fs4_t1_members", "fs4_t0_entry", "fs4_t0_queue",
-           "estimator_stability_probe", "s5e_candidate", "fs4t1_manifest", "fs4t1_readout", "s5c_coverage", "s1_assemble")
+           "estimator_stability_probe", "s5e_candidate", "fs4t1_manifest", "fs4t1_readout", "fs4t1_tie_check", "s5c_coverage", "s1_assemble")
 #: where a module of the repo may lie: the programs' sys.path entries, and the other code folders, so that a name found
 #: only in one of those is reported
 CODE_DIRS = ("nd-unfolding", "2d-unfolding", "unbinned_unfolding/python", "nd-unfolding/pv-ladder", "nd-unfolding/tests",

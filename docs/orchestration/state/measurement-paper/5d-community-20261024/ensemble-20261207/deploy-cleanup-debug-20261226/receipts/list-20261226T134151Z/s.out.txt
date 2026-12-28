@@ -1,0 +1,22 @@
+host=login33 start=2026-12-26T13:41:54Z
+FOLDER /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z
+KIND deploy 79108 LOCKED 0
+KIND debug 56 LOCKED 0
+KIND logs 5 LOCKED 0
+KIND job 2 LOCKED 0
+KIND tables 2 LOCKED 0
+KIND top 4 LOCKED 0
+KIND all 79177 LOCKED 0
+OUTSIDE 0
+HEAD wrapper 87277f098637c26f3431ec92467e1909e93faef1
+DIRTY wrapper 0
+OTHER wrapper 0
+UNPUSHED wrapper 0
+HEAD producer 4231b14de5ea693e92cb31b1358a816b5c2f6625
+DIRTY producer 0
+OTHER producer 0
+UNPUSHED producer 0
+WORKTREE /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/deploy/producer-4231b14de5ea693e92cb31b1358a816b5c2f6625/.git
+LINKS-IN 0
+BORROWERS 0
+end=2026-12-26T13:42:29Z rc=0

@@ -1,7 +1,7 @@
-# IMD QUERY: GENIE's interaction tags and final states for the 1,327 q3-undefined rows (package, not run)
+# IMD QUERY: GENIE's interaction tags and final states for the 1,327 q3-undefined rows (ran on 2026-12-10)
 
-**By** the `ibu-chi` lane (Claude Opus 5.5), 2026-12-10, at the director's request (pull-forward work). **Status: a
-package, ready to run, with no NERSC contact so far.** It runs once, on the director's GO naming `connect_imd.sh`'s
+**By** the `ibu-chi` lane (Claude Opus 5.5), 2026-12-10, at the director's request (pull-forward work). **Status:
+RAN on 2026-12-10 at 15:55Z, once** (DIR-GO-IMD-20261210). Record: `run-20261210/`. As planned before the run: it runs once, on the director's GO naming `connect_imd.sh`'s
 sha256, inside a cov2d window. The director gave it the lowest window priority, after T0's smoke.
 
 It tests the hypothesis in [`../README.md`](../README.md): the 1,327 EVW5D rows whose truth q3 is undefined are inverse

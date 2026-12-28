@@ -1,0 +1,75 @@
+# FIX STUDY STEP (iv) T0 SMOKE (STEP4-T0-INTERFACE-SPEC.md §5, AMENDMENT-1 §A; the compute-director's QOS ruling of
+# 2026-12-10) at M=ce85acbeb54ba9b50c19e9befcc021a39101cbaf, main's merge commit holding #1975 (W1-W3) and #1972 (W4/W5). The GO request (tier3-design, 2026-12-10).
+# Three connects, each in its own cov2d window, in this order. Any non-zero rc or STOP line = STOP, no retry; report to
+# cov2d and the director. <TOKEN> = that window's cov2d token. Before each: an unpiped ssh-keygen -L cert check and a
+# curl of NERSC's status. Every ssh:
+#   ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov '<REMOTE>' < /dev/null > <local file> 2>&1
+# Roots: OUT=/pscratch/sd/j/josephrb/fs4-20261210 (new; spec §9 "the new root and family"), D=$OUT-deploy (new).
+# Read, never written: /pscratch/sd/j/josephrb/ensemble-stage-20261208/{inputs,bank,bank_detector} (spec §2.1-2.2),
+# /pscratch/sd/j/josephrb/pv-ladder-20261024 (the truth control's F0b product and ratio, as FD-STAB's dry run),
+# and, by the readout only (O_NOATIME), the 5 reused products the smoke's witnesses name: 3 under
+# /pscratch/sd/j/josephrb/fd-stab-a1r-20261104/runs/control/ and 2 under /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/.
+# LR's GO condition (delta read ACCEPTED, 2026-12-10): the deploy must sit outside every forbid root of the entry's
+# audit hook (the pinned records' originals and their parents, which include /pscratch/sd/j/josephrb/MINERvA-OmniFold/
+# nd-unfolding). D=$OUT-deploy is a fresh directory outside all of them (LR computed the list: staged roots and ROOT clear);
+# never deploy into /pscratch/sd/j/josephrb/MINERvA-OmniFold.
+# Job family: fs4_ (new: cov2d's family notice and ack before C3). Job name: fs4_t0_smoke.
+
+## C1 DEPLOY (reserve cpu=0 gpu=0 pscratch=2G cfs=0). Writes only the deploy dir.
+set -u; echo "cov2d window token <TOKEN>"; hostname; OUT=/pscratch/sd/j/josephrb/fs4-20261210; D=$OUT-deploy; M=ce85acbeb54ba9b50c19e9befcc021a39101cbaf; for p in "$OUT" "$D"; do [ ! -e "$p" ] || { echo "STOP: $p exists"; exit 3; }; done; git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git "$D" || { echo "STOP: clone"; exit 3; }; git -C "$D" -c advice.detachedHead=false checkout -q "$M" || { echo "STOP: checkout"; exit 3; }; [ "$(git -C "$D" rev-parse HEAD)" = "$M" ] || { echo "STOP: HEAD"; exit 9; }; git -C "$D" merge-base --is-ancestor "$M" origin/main || { echo "STOP: not on origin/main"; exit 9; }; echo "porcelain_ignored=$(git -C "$D" --no-optional-locks status --porcelain --ignored | wc -l)"; ( cd "$D" && sha256sum setup_salloc_env.sh nd-unfolding/sbatch_fs4_t0.sh nd-unfolding/fs4_t0_entry.py nd-unfolding/fs4_t0_queue.py nd-unfolding/fs4_t0_queue.sha256 nd-unfolding/fs4_manifest.py nd-unfolding/fs4_readout.py nd-unfolding/sbatch_fd_stab.sh nd-unfolding/estimator_stability_probe.py nd-unfolding/s5e_candidate.py nd-unfolding/s5n_pseudo.py nd-unfolding/s5p_nullexp.py nd-unfolding/s5p_numerics.py ); du -sh "$D"
+## PASS = porcelain_ignored=0 and each sha256 equal to the blob at M below (git show M:<file> | sha256sum):
+##   ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
+##   71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  nd-unfolding/sbatch_fs4_t0.sh
+##   75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af  nd-unfolding/fs4_t0_entry.py
+##   29ce2977b08a6007f3d361bee452a8fe5aaf6c79fabbc46588dffc403b9ea543  nd-unfolding/fs4_t0_queue.py
+##   54cf2ee91ed41522144f60e13c9aa4603653ac5468016017ab503d32e282d1be  nd-unfolding/fs4_t0_queue.sha256
+##   6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  nd-unfolding/fs4_manifest.py
+##   992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  nd-unfolding/fs4_readout.py
+##   8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df  nd-unfolding/sbatch_fd_stab.sh
+##   37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  nd-unfolding/estimator_stability_probe.py
+##   bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  nd-unfolding/s5e_candidate.py
+##   8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  nd-unfolding/s5n_pseudo.py
+##   789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  nd-unfolding/s5p_nullexp.py
+##   7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  nd-unfolding/s5p_numerics.py
+
+## C2 QUEUE + PRE-CHECK (reserve cpu=0 gpu=0 pscratch=1G cfs=0; 0 node-h, no submission). Creates only $OUT.
+set -u; echo "cov2d window token <TOKEN>"; hostname; [ -z "${SLURM_JOB_ID-}" ] || { echo "STOP: inside a job"; exit 3; }; OUT=/pscratch/sd/j/josephrb/fs4-20261210; D=$OUT-deploy; [ ! -e "$OUT" ] || { echo "STOP: $OUT exists"; exit 3; }; /usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin /bin/bash --noprofile --norc -c 'source "$1/setup_salloc_env.sh" > /dev/null 2>&1 && cd "$1" && python3 -c "import lightgbm, scipy, numpy" && python3 -B nd-unfolding/fs4_t0_queue.py --root "$2" --out "$2"' _ "$D" "$OUT"; echo "queue_rc=$?"; ( cd "$OUT" && sha256sum -c "$D/nd-unfolding/fs4_t0_queue.sha256" ); echo "sums_rc=$?"; /usr/bin/python3 -I -c 'import hashlib, os, sys
+a = sys.argv[1:]
+for p, w in zip(a[::2], a[1::2]):
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NOATIME); h = hashlib.sha256()
+    while True:
+        b = os.read(fd, 1 << 24)
+        if not b: break
+        h.update(b)
+    os.close(fd); g = h.hexdigest(); print(g, p, "ok" if g == w else "MISMATCH")
+    if g != w: sys.exit(4)' /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182; echo "pins_rc=$?"; ls -la "$OUT"
+## PASS = queue_rc=0, sums_rc=0 (all 13 files OK against the deploy's committed nd-unfolding/fs4_t0_queue.sha256,
+## made at this root; the rows name only the root, so the bytes do not depend on --out), and pins_rc=0. The job checks
+## the same list again before it runs anything. Pins: the npz and bkg, spec §2.1 (step (ii)'s connect
+## log); F0b, FD-STAB pins/pins-check.json f0b_product (fff9030e...), the product FD-STAB's dry truth control read.
+
+## C3 SBATCH SMOKE (reserve cpu=0.5 node-h: debug, 1 node exclusive, --time=00:30:00 from the header; release --register).
+echo "cov2d window token <TOKEN>"; OUT=/pscratch/sd/j/josephrb/fs4-20261210; D=$OUT-deploy; M=ce85acbeb54ba9b50c19e9befcc021a39101cbaf; out=$(/usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin sbatch --job-name=fs4_t0_smoke --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" smoke "$D" "$M" "$OUT" 0.35 /pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz 2>&1); rc=$?; echo "$out"; echo "sbatch_rc=$rc"; id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p'); [ -n "$id" ] && { scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|QOS|NumNodes|TimeLimit)='; squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'; }
+## CAP_LEFT=0.35 (1 node). The job refuses unless CAP_LEFT x 3600 <= TimeLimit (1800 s) - time spent - the 300 s
+## readout reserve, at start and again at T0: 1260 s fits with up to 240 s spent before T0 (FD-STAB's dry run spent
+## 82 s from its sacct Start, 2026-11-04T16:21:11 PT, to its T0 stamp 00:22:33Z, env checks and truth control included).
+## The bound gate prices an unfinished one-unfold row at UNIT_S = 657 s of one lane until its kind has a finished
+## task: the first projection is 8 rows on 8 lanes = 657 s = 0.18 node-h; at step (iii)'s measured 526-791 s it stays
+## near 0.22, under 0.35. --time=00:30:00 bounds the charge at 0.5 node-h regardless. The job reads back QOS (debug or
+## debug_*) and TimeLimit (00:30:00) itself and refuses otherwise; C3's readback below is the connect's own check.
+## PASS = sbatch_rc=0, JobName=fs4_t0_smoke, QOS=debug, NumNodes=1, TimeLimit=00:30:00. Any other value: scancel the
+## job at once and STOP. Then ONE message to cov2d: job id + pushed COMMIT:PATH of the "JobId=<id> JobName=fs4_t0_smoke"
+## line; cov2d releases --register. A status check is scheduled at start + 10 min (squeue/sacct + $OUT/log-smoke listing).
+
+## RESERVES: the 300 s (smoke) and 600 s (full) readout reserves have no measured basis yet. The smoke times them:
+## sacct End minus the job .out's "[stab] queue rc=0 end=<UTC>" stamp = products SHA256SUMS + manifest + readout (an
+## upper bound on the readout; readout.log itself carries no timestamps). The full run's GO quotes it against the 600 s.
+## AFTER THE SMOKE (no compute; a read+fetch connect in its own window): fetch $OUT/log-smoke/ (DONE or STOP/FAILED,
+## READOUT, SHA256SUMS, truth-control.json, truth-control.fs4.json (the audit record), truth-control.log, env.log,
+## node-0/*.start|*.end, readout.log), $OUT/read/fs4-manifest-smoke.json and
+## fs4-readout-smoke.json, and the job's .out; commit them unread under step4/t0-run/receipts/. The director reads
+## READOUT and fs4-readout-smoke.json's verdict. PASS (READOUT=0) is the full run's precondition; the full run's GO
+## (sbatch --qos=regular --nodes=8 --time=0:45 ... full "$D" "$M" "$OUT" <CAP_LEFT> regular 00:45:00; CAP_LEFT at
+## most 8 x (2700 - 600 - spent)/3600 = 4.48 at FD-STAB's 82 s) is a separate request.
+## P1 (#1966): the smoke's readout reads only the 5 witnessed reused products; the other 105 are read by the full
+## run's manifest, so P1's probe (its own GO) belongs before the full run, not before the smoke.

@@ -44,6 +44,9 @@ STEP (iii)'S CREDIT (spec §4; the limitation-resolver's rulings A-C of 2026-12-
   (``refinement.seconds``, ``pilot_fb.gate_seconds``) and the wrapper's block ``fs4``.
 If any fails, the family is not credited: the 21 must be rerun (the 222 line). A list that holds (T1,R) S rows for
 the 21 names is that fallback: the credited products are then not read, and the list must not hold the witness.
+members.json maps every row of the queue, the 20 fallback rows (jitters 1-20) included, whichever list is read. So the
+main list leaves exactly those 20 tasks without a product line (FALLBACK_TASKS, by name), and the fallback list none;
+any other unlisted task, or a missing one of the 20, refuses.
 
 PAIRING: rows of the two T1 cells pair by (family, name); each T1 row also pairs with T0's row of the same B factor
 (T0's committed full manifest), so that every T-contrast reads paired rows. A pair that differs refuses.
@@ -95,6 +98,7 @@ STEP3_SUMS_SHA256 = "88e6c2bc98e7680b7aef7c32d7c92ea7337bfaa06c6ff7dec4576f58a29
 STEP3_ROOT = "/pscratch/sd/j/josephrb/pfbs-20261210"
 STEP3_EDGES = f"{STEP3_ROOT}/edges"
 CREDIT_SEEDS = (None,) + tuple(range(1, 21))  # PILOT-FB-S's E1 base and jitters 1-20
+FALLBACK_TASKS = tuple(f"fs4_T1R_stability_j{s:02d}" for s in CREDIT_SEEDS[1:])  # fs4_t1_queue.py's 20 fallback rows
 WITNESS_NAME = "base"
 # Q2's closed list, plus the director's step (iii) timing keys (LR ruling B). fs4 is in Q2's list already.
 EXCLUDED = M.EXCLUDED + (("pilot_fb", "gate_seconds"),)
@@ -427,9 +431,15 @@ def build(root, products: list, members_path, t0_manifest: dict, repo, fd_root=N
 
     listed = [p for p in products if not p["witness"]]
     wit_lines = [p for p in products if p["witness"]]
-    unknown = sorted(set(member_rows) - {p["task_id"] for p in products})
+    credit_names = [s_name(s) for s in CREDIT_SEEDS]
+    fallback = [p for p in listed if (p["cell"], p["family"]) == ("T1R", "S") and p["name"] in credit_names]
+    unlisted = set(member_rows) - {p["task_id"] for p in products}
+    expected = set() if fallback else set(FALLBACK_TASKS)  # the main list leaves out the 20 fallback rows, and only them
+    unknown, lacking = sorted(unlisted - expected), sorted(expected - unlisted)
     if unknown:
         refusals.append(f"members.json maps tasks with no product line: {unknown}")
+    if lacking:
+        refusals.append(f"the main list must leave out exactly the 20 fallback rows of members.json; not so for: {lacking}")
     for line in products:
         why = member_problems(line)
         tag = f"{line['cell']}/{line['family']}/{line['name']}" + ("(witness)" if line["witness"] else "")
@@ -459,8 +469,6 @@ def build(root, products: list, members_path, t0_manifest: dict, repo, fd_root=N
         rows.append(r)
 
     # step (iii)'s credit: the 21, unless the list holds them (the fallback)
-    credit_names = [s_name(s) for s in CREDIT_SEEDS]
-    fallback = [p for p in listed if (p["cell"], p["family"]) == ("T1R", "S") and p["name"] in credit_names]
     s_members = sorted({p["member"] for p in products if p["family"] == "S"})
     if len(s_members) > 1:
         refusals.append(f"the S family is one member (one input); the list gives it {len(s_members)}")

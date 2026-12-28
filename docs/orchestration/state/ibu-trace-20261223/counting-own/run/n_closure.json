@@ -1,0 +1,32 @@
+{
+ "schema": "ibu-n-closure/1",
+ "controls": {
+  "made_up_response": {
+   "without N": 3.3306690738754696e-16,
+   "N, against M/(M+O)": 3.3306690738754696e-16,
+   "N with the data outside": 3.3306690738754696e-16
+  },
+  "saved_results_differ_by_the_same_factor": 4.440892098500626e-16,
+  "pass": true
+ },
+ "own_simulation_with_N": {
+  "total": -0.006654033073998145,
+  "column_40_60": -0.0665274850233204,
+  "lowest": {
+   "cell": [
+    13,
+    15
+   ],
+   "change": -0.14317046446663728
+  },
+  "cells_low_by_more_than": {
+   "0.01": 56,
+   "0.02": 35,
+   "0.05": 11
+  },
+  "cells_above_half_uncertainty": 16
+ },
+ "change_by_R": {
+  "correlation_of_the_2D_unfolding_with_IBU_over_the_cells": 0.30386623557980436
+ }
+}

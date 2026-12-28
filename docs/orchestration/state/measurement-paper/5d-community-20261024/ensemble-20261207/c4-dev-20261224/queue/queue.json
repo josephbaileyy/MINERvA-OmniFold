@@ -1,0 +1,20 @@
+{
+ "account": "m3246_g",
+ "after_k1_sha256": null,
+ "b0_k1_reuse": {
+  "reason": "no committed SHA256SUMS for s5e dev/k1_B0 (FSD \u00a74.2 first condition)",
+  "result": "rerun"
+ },
+ "eavail_ratio": null,
+ "k1_products_sha256sums": null,
+ "prep_sha256": "05e52bba5dff3fdf9d6bc93733004f5674bdb00b3725309abd3bf3976f36d35c",
+ "rows": 140,
+ "schema": "smooth-dev-queue/1",
+ "smoke_rows": 4,
+ "stage": "K1",
+ "threads_env": {
+  "MKL_NUM_THREADS": "32",
+  "OMP_NUM_THREADS": "32",
+  "OPENBLAS_NUM_THREADS": "32"
+ }
+}

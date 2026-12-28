@@ -17,7 +17,7 @@ if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
 
 CONFIG_TYPES = {
-    "schema": str, "npz_sha256": str, "bkg_sha256": str, "eavail_ratio_sha256": str,
+    "schema": str, "npz_sha256": str, "bkg_sha256": str, "eavail_ratio_sha256": type(None),
     "iters": int, "threads": int, "estimator_seed": int, "capacity": type(None),
     "refine_config": str, "edge_set": str, "max_bin": int, "offset": float, "lightgbm": str,
 }
@@ -49,14 +49,17 @@ def json_object(pairs):
     return obj
 
 
-def read_config(spec: str) -> tuple[dict, str]:
+def load_config(spec: str) -> tuple[object, str]:
     path, sep, want = spec.rpartition(":")
     if not sep or not path or not re.fullmatch(r"[0-9a-f]{64}", want):
         raise Refusal("--config requires PATH:SHA256")
     raw = Path(path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != want:
         raise Refusal("C1 config SHA256 mismatch")
-    config = json.loads(raw, object_pairs_hook=json_object)
+    return json.loads(raw, object_pairs_hook=json_object), want
+
+
+def check_config(config) -> None:
     if not isinstance(config, dict) or config.keys() != CONFIG_TYPES.keys():
         raise Refusal("C1 config has missing or extra keys")
     for key, kind in CONFIG_TYPES.items():
@@ -65,10 +68,15 @@ def read_config(spec: str) -> tuple[dict, str]:
     for key, value in CONFIG_VALUES.items():
         if config[key] != value:
             raise Refusal(f"C1 config requires {key} = {value!r}")
-    for key in ("npz_sha256", "bkg_sha256", "eavail_ratio_sha256"):
+    for key in ("npz_sha256", "bkg_sha256"):
         if not re.fullmatch(r"[0-9a-f]{64}", config[key]):
             raise Refusal(f"C1 config has an invalid {key}")
-    return config, want
+
+
+def read_config(spec: str) -> tuple[dict, str]:
+    config, digest = load_config(spec)
+    check_config(config)
+    return config, digest
 
 
 def parse_runner_args(argv: list[str]) -> argparse.Namespace:
@@ -95,7 +103,7 @@ def parse_runner_args(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--construction", choices=("data", "pseudo"), required=True)
     ap.add_argument("--truth", default="nominal")
     ap.add_argument("--amplitude", type=float, default=0.0)
-    ap.add_argument("--eavail-ratio", type=Path, required=True)
+    ap.add_argument("--eavail-ratio", type=Path)
     ap.add_argument("--pseudo-seed", type=int)
     ap.add_argument("--pseudo-seeds")
     ap.add_argument("--fixed-split-seed", type=int)
@@ -113,12 +121,11 @@ def check_data_rule(ns: argparse.Namespace, config: dict) -> None:
         "expect_npz_sha256": config["npz_sha256"], "expect_bkg_sha256": config["bkg_sha256"],
         "iters": config["iters"], "threads": config["threads"], "estimator_seed": config["estimator_seed"],
         "config": config["refine_config"],
+        "eavail_ratio": None,  # a truth reweight that only pseudo-data uses
     }
     for key, value in expected.items():
         if getattr(ns, key) != value:
             raise Refusal(f"data rule requires --{key.replace('_', '-')} = {value!r}")
-    if sha256_path(ns.eavail_ratio) != config["eavail_ratio_sha256"]:
-        raise Refusal("data rule requires the pinned --eavail-ratio SHA256")
 
 
 @contextmanager

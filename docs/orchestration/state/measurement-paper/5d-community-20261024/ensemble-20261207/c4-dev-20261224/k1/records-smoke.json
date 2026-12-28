@@ -1,0 +1,49 @@
+{
+ "node_hours": 0.212,
+ "rows": {
+  "B0_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.4,
+   "result": "product",
+   "seconds": 427,
+   "started": true
+  },
+  "h2_w128_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 549,
+   "started": true
+  },
+  "h3_w128_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 569,
+   "started": true
+  },
+  "h3_w32_k1_s700000": {
+   "cpus": "nid003433 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 482,
+   "started": true
+  }
+ },
+ "schema": "c4-dev-records/1",
+ "software": "python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0 torch 2.16.0+cpu sympy 1.14.0 mpmath 1.3.0 threads 32 MKL_DYNAMIC not set; sha256 of the torch folder's list of files 75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45",
+ "stage": "smoke",
+ "stop": []
+}

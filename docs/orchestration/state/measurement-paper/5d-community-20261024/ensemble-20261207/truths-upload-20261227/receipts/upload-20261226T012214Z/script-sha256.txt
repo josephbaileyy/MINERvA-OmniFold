@@ -1,0 +1,6 @@
+ff5842b504a20dc80dd4c2b62aa1434d64a8cbf96fed26d2e3ba54c835da4797  /home/agent/ens-build-wt/upload-run-20261227/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/upload.sh (sent as its verified snapshot)
+1affc9c7b5ba5659ec5d938d4daaa41173e7c92cbd15bc2d654ee8cf9ef232ca  /Users/josephbailey/fs4-data/ptruth/ptruth-20261222T092229Z/s.out (sent behind it)
+0059a5a088e91bc4abfbb1819bf1ec82d0cbf9abf499b3a94706d79eebf4c063  /Users/josephbailey/fs4-data/ptruth/build-20261222/truth_ALL.union.npz (sent behind it)
+ee63628aea120118830c47c84c4fe25b2d54cf985552294a612cdb7fdceaaacb  /Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PA.union.npz (sent behind it)
+77001f71e1093c8b27659e6553e454bb99f855aeff717cf0122b2198580eab97  /Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PB.union.npz (sent behind it)
+419826948e575f8d305d19e27c896c2f92833170b3b2a6fae1548074b0287ed4  /Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PC.union.npz (sent behind it)

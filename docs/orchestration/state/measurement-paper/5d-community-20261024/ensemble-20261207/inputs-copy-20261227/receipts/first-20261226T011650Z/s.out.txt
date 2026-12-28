@@ -1,0 +1,19 @@
+login env: PYTHONPATH unset here
+host=login36 start=2026-12-26T01:16:53Z PW=/pscratch/sd/j/josephrb/incopy-20261226T011653Z run=first
+squeue: [ ]
+m3246                 94453     102400         92       42482391    75000000          56
+scratch: [19587709480 9143529 1887127000 856471] KiB used, files used, KiB free, files free
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+== tests rc=0
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.192s
+
+OK
+squeue: [ ]
+63913771|enscopy_inputs|PENDING
+SUBMITTED job=63913771 PW=/pscratch/sd/j/josephrb/incopy-20261226T011653Z
+end=2026-12-26T01:16:55Z rc=0

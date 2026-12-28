@@ -310,10 +310,12 @@ LISTED_CLAIMS = [
     # verbatim in records_r12_sec4.tex and stay bound there (the rewritten tilt and no-change sentences name no truth label)
     # clearer wording (2026-12-24, #2853): each statement now runs over several sentences, so "through" gives the clause
     # that ends it and the rule reads the passage from the anchor's sentence to there. The tilt is named here again.
-    ("sec4_closure.tex", "When the truth differs from the prior, the bias exceeds our criteria",
-     {"kind": "both", "through": "The limit on $|z|$ is exceeded in R02 and R06"}),
-    ("sec4_closure.tex", "In the second, the $q_3$ tilt, we change the momentum transfer",
-     {"kind": "cleared", "through": "It exceeds the criteria only with the uninflated covariance"}),
+    # one uncertainty in the main text (2026-12-26): the hybrid stands out with either, the tilt only against the smaller one
+    ("sec4_closure.tex", "Only one truth, the GiBUU hybrid, stands out", {"kind": "both"}),
+    ("sec4_closure.tex", "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
+     {"kind": "both", "through": "Two cells are biased by more than twice their uncertainty"}),
+    ("sec4_closure.tex", "The $q_3$ tilt, which moves weight from low to high",
+     {"kind": "cleared", "through": "and the tilt would have stood out"}),
     ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
     ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
@@ -2539,17 +2541,17 @@ def self_test():
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
              lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),
             ("calls the first test's truth the NuWro hybrid", "sec4_closure.tex",
-             "When the truth differs from the prior, the bias exceeds our criteria",
-             lambda t: t.replace("We call it the GiBUU hybrid.", "We call it the NuWro hybrid.", 1)),
+             "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
+             lambda t: t.replace("For the GiBUU hybrid, we rescale", "For the NuWro hybrid, not the GiBUU hybrid, we rescale", 1)),
             ("moves the tilt into the test that exceeds the criteria with the reported covariance", "sec4_closure.tex",
-             "When the truth differs from the prior, the bias exceeds our criteria",
-             lambda t: t.replace("We call it the GiBUU hybrid.", "We call it the GiBUU hybrid. The $q_3$ tilt does so too.", 1)),
-            ("says that the tilt exceeds the criteria with the reported covariance", "sec4_closure.tex",
-             "In the second, the $q_3$ tilt, we change the momentum transfer",
-             lambda t: t.replace("only with the uninflated covariance", "with the reported covariance", 1)),
+             "For the GiBUU hybrid, we rescale the MINERvA Tune~v1 events",
+             lambda t: t.replace("ends at a neutrino energy of \\SI{20}{GeV}.", "ends at a neutrino energy of \\SI{20}{GeV}. The $q_3$ tilt is flagged in the same way.", 1)),
             ("names the GiBUU hybrid in the test with the tilt", "sec4_closure.tex",
-             "In the second, the $q_3$ tilt, we change the momentum transfer",
-             lambda t: t.replace("we change the momentum transfer at fixed $(E_{\\mathrm{avail}},W)$.", "we change the momentum transfer at fixed $(E_{\\mathrm{avail}},W)$, starting from the GiBUU hybrid.", 1)),):
+             "The $q_3$ tilt, which moves weight from low to high",
+             lambda t: t.replace("which moves weight from low to high $q_3$, does", "which moves weight from low to high $q_3$ in the GiBUU hybrid, does", 1)),
+            ("says that two truths stand out", "sec4_closure.tex",
+             "Only one truth, the GiBUU hybrid, stands out",
+             lambda t: t.replace("Only one truth, the GiBUU hybrid, stands out", "Only one truth, the GiBUU hybrid, stands out, and so does the $q_3$ tilt,", 1)),):
         planted = dict(texts, **{name: edit(texts[name])})
         if planted[name] == texts[name]:
             print(f"  FAIL the plant that {what} did not apply"); ok = False

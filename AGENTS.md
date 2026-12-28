@@ -7,7 +7,7 @@ changing code, launching compute, or deciding a gate, open the routed canonical 
 1. **Never open, list or search a folder marked as closed:** one that the private list you got at the start names, or that the safe search refuses or leaves out; don't open it directly either. Search this repository only with `bash ~/director-tools/hub/repo_grep_safe.sh -n -e PATTERN -- FOLDER`, never `git grep`, `rg`, `grep -r` or `find`. With neither list nor script, ask first.
 2. **Use the NERSC key only in a step with a signed GO, and only through that step's launcher.** The launcher uses the key; never open, copy or pass on the file yourself.
 3. **If you meet something closed by accident,** stop reading, don't repeat what you saw, and say in your report that it happened. Give the path only to the director.
-4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money unless Joseph has allowed it.
+4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money unless Joseph has allowed it. Check this yourself before anything goes out: no saved login, key or personal data in a prompt, message, search or pull request, and no closed result in a title, commit message or shared page. If no check has run, the record says "NOT CHECKED", not "PASS". Never contact mathjobs.com, not even in a test.
 
 **Prompts to other models and new lanes.**
 - Ask a neutral question instead of giving an order.
@@ -107,13 +107,13 @@ There is no standing authorization here for a new scientific analysis. Read `doc
 
 1. Do not repeat the completed `OI-126` containment, tail-geometry, target-factor, extraction, or signal-MC occupancy probes; their surviving conclusions and retractions are already recorded.
 2. Treat independent verification of the existing `C_stat` construction as distinct from scientific adoption or pairing, and perform it only under the exact current authorization.
-3. Launch new compute only on the compute-director's go for the named decision ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md) items 1, 4, 6), and only if the run states both the quantity it measures and what a terminal result cannot authorize.
+3. Launch new compute only on the results-director's go for the named decision ([DECISION-20261228](docs/orchestration/DECISION-20261228-four-equal-directors.md) points 1 and 8), and only if the run states both the quantity it measures and what a terminal result cannot authorize.
 
 ## Decisions reserved for Joseph
 
 - Four acts come to Joseph at least once before they happen ([DECISION-20261130c](docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md) and Joseph's grant of 2026-12-12): publishing or posting under Joseph's name (arXiv, the Zenodo publish, journal submission, public pages); contact with anyone outside the agent lanes (coauthors, MINERvA, NERSC or NCSA staff, any email, ticket or message to a person); spending money; and NERSC requests (quota, allocation, tickets).
 - Everything else, including the `OI-126` pairing, publication adoptions, `C_ML`, Gate-6 compute and resource commitments, is decided by the directors and lanes, each with a DECISION record; Joseph can veto or revert any.
-- Compute, NERSC and launch decisions are the compute-director's ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md)); a disagreement between directors about science, claims or wording goes to Joseph via desk (its item 3).
+- Four directors have equal authority, each with the final say in its own area ([DECISION-20261228](docs/orchestration/DECISION-20261228-four-equal-directors.md)): results-director (runs, NERSC, merges, where numbers come from), note-director (the note), science-director (what results mean), ops-director (accounts, machine, tools). A director outside a dispute settles it within 24 hours; Joseph is told and can overrule anything.
 
 ## Minimal integrity rules
 

@@ -1,0 +1,301 @@
+{
+ "schema": "s18-eavail-k-check/1",
+ "k0_stored": 1.17,
+ "weight": "w_truth",
+ "rows_total": 32849103,
+ "rows_used": 20401970,
+ "excluded": {
+  "non_finite": 0,
+  "sim_pass_false": 12444811,
+  "sim_eavail_sentinel": 0,
+  "weight_out_of_range": 0,
+  "outside_truth_box": 0,
+  "truth_negative": 0,
+  "raw_not_positive": 2322
+ },
+ "global": {
+  "rows": 20401970,
+  "sum_w": 3599951.1112714526,
+  "k_sum": 1.6724761740355847,
+  "k_fit0": 1.7070661418522017,
+  "k_median": 1.3596317321161497,
+  "k_mean": 1.599499079852394,
+  "mean_t": 1.8121034546111068
+ },
+ "k_sum_over_k0_minus_1": 0.4294668154150296,
+ "true_bins": [
+  {
+   "bin": [
+    0.0,
+    0.1
+   ],
+   "rows": 2009530,
+   "sum_w": 290896.6235397869,
+   "k_sum": 0.22260448647190917,
+   "k_fit0": 0.030309861384493215,
+   "k_median": 0.7557294231285054,
+   "k_mean": 0.8084894919909662,
+   "mean_t": 0.04405605694098917
+  },
+  {
+   "bin": [
+    0.1,
+    0.2
+   ],
+   "rows": 1507066,
+   "sum_w": 288033.52477842325,
+   "k_sum": 0.7084045868980006,
+   "k_fit0": 0.24397497464783097,
+   "k_median": 1.0099639739238169,
+   "k_mean": 1.035285519622203,
+   "mean_t": 0.15075971420573236
+  },
+  {
+   "bin": [
+    0.2,
+    0.4
+   ],
+   "rows": 2961590,
+   "sum_w": 537097.2500028769,
+   "k_sum": 0.8966248286593649,
+   "k_fit0": 0.4588038721353981,
+   "k_median": 1.0922859905059996,
+   "k_mean": 1.1704248372039832,
+   "mean_t": 0.295625201163942
+  },
+  {
+   "bin": [
+    0.4,
+    0.8
+   ],
+   "rows": 4124921,
+   "sum_w": 705769.6000924968,
+   "k_sum": 1.1392807666629756,
+   "k_fit0": 0.7450146490893454,
+   "k_median": 1.2657227682884424,
+   "k_mean": 1.4381718230454703,
+   "mean_t": 0.5808927077909569
+  },
+  {
+   "bin": [
+    0.8,
+    1.5
+   ],
+   "rows": 3765882,
+   "sum_w": 631471.5670269814,
+   "k_sum": 1.3768006214408326,
+   "k_fit0": 1.0318827090374663,
+   "k_median": 1.476551640888965,
+   "k_mean": 1.701589922345542,
+   "mean_t": 1.102228057682198
+  },
+  {
+   "bin": [
+    1.5,
+    3.0
+   ],
+   "rows": 3456352,
+   "sum_w": 606755.0570021737,
+   "k_sum": 1.6384017928175054,
+   "k_fit0": 1.3494520397308094,
+   "k_median": 1.683899952861801,
+   "k_mean": 1.9988953341092401,
+   "mean_t": 2.1477145424400987
+  },
+  {
+   "bin": [
+    3.0,
+    100.0
+   ],
+   "rows": 2576629,
+   "sum_w": 539927.4888287102,
+   "k_sum": 2.006059297388442,
+   "k_fit0": 1.8234885733418569,
+   "k_median": 1.9325800409234137,
+   "k_mean": 2.396135212786333,
+   "mean_t": 7.2219438363064254
+  }
+ ],
+ "raw_bins": [
+  {
+   "bin": [
+    0.0,
+    0.1
+   ],
+   "rows": 1726651,
+   "sum_w": 244680.43408991199,
+   "k_sum": 1.472390841488579,
+   "k_fit0": 1.4811881884869278,
+   "k_median": 1.0666577705485214,
+   "k_mean": 1.534374908358698,
+   "mean_t": 0.07924550275188884
+  },
+  {
+   "bin": [
+    0.1,
+    0.2
+   ],
+   "rows": 1913488,
+   "sum_w": 369807.6861396283,
+   "k_sum": 1.5899878195216308,
+   "k_fit0": 1.588615269317569,
+   "k_median": 1.1539294393534794,
+   "k_mean": 1.59102069400266,
+   "mean_t": 0.2419200946642397
+  },
+  {
+   "bin": [
+    0.2,
+    0.4
+   ],
+   "rows": 4058714,
+   "sum_w": 711168.312716715,
+   "k_sum": 1.5500070259989105,
+   "k_fit0": 1.5494723389666014,
+   "k_median": 1.2368750620298008,
+   "k_mean": 1.550695212610385,
+   "mean_t": 0.45774869400985274
+  },
+  {
+   "bin": [
+    0.4,
+    0.8
+   ],
+   "rows": 5252910,
+   "sum_w": 874927.8787210443,
+   "k_sum": 1.5720151072302075,
+   "k_fit0": 1.5743789267170338,
+   "k_median": 1.3492966868422835,
+   "k_mean": 1.5695643694406012,
+   "mean_t": 0.907650586127372
+  },
+  {
+   "bin": [
+    0.8,
+    1.5
+   ],
+   "rows": 4023462,
+   "sum_w": 701136.6563635736,
+   "k_sum": 1.6138310003995933,
+   "k_fit0": 1.6149509243954525,
+   "k_median": 1.4841320837393537,
+   "k_mean": 1.612606636480566,
+   "mean_t": 1.7770645920536914
+  },
+  {
+   "bin": [
+    1.5,
+    3.0
+   ],
+   "rows": 2387685,
+   "sum_w": 464453.6523056565,
+   "k_sum": 1.658086928016058,
+   "k_fit0": 1.6645294453419992,
+   "k_median": 1.5412989862093396,
+   "k_mean": 1.65205463611698,
+   "mean_t": 3.3938408628922425
+  },
+  {
+   "bin": [
+    3.0,
+    100.0
+   ],
+   "rows": 1039060,
+   "sum_w": 233776.49093491898,
+   "k_sum": 1.7749083732627542,
+   "k_fit0": 1.726483803271803,
+   "k_median": 1.6705734339083245,
+   "k_mean": 1.7978451613447723,
+   "mean_t": 10.57727413988041
+  }
+ ],
+ "slope_true_bins": {
+  "bins_used": 5,
+  "per_gev": 0.8509349127723718,
+  "intercept": 0.5298038059892265,
+  "change_0_to_1p5": 2.4091981875730673
+ },
+ "edges": [
+  0.0,
+  0.1,
+  0.2,
+  0.4,
+  0.8,
+  1.5,
+  3.0,
+  100.0
+ ],
+ "declared": "The premise (PLAN-20260923-issue26-issue5-studies.md \u00a71.1, read from runEventLoopOmniFold.cpp): the stored\n``sim_eavail`` is ``1.17 x (tracker + ECAL recoil - muon fuzz)`` for reco-passing signal rows (else -9999), and the truth\n``MC_eavail`` (GetEAvailableTrue) is untouched by 1.17. So ``raw = sim_eavail / 1.17`` is exact and carries no 1.17\ninformation, and ``k = MC_eavail / raw`` is the MC calorimetric scale this selection implies.",
+ "other_weight": {
+  "weight": "w_reco",
+  "global": {
+   "rows": 20401970,
+   "sum_w": 3533606.8728233175,
+   "k_sum": 1.672820569415161,
+   "k_fit0": 1.7074593354204333,
+   "k_median": 1.3592619098348222,
+   "k_mean": 1.5992487273382934,
+   "mean_t": 1.8124492301114339
+  }
+ },
+ "input": {
+  "path": "/home/agent/ibu-chi-data/copyhome/events139-unpacked/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "stat": {
+   "size": 1548458731,
+   "atime_ns": 1798003504364661325,
+   "mtime_ns": 1798001072232312041
+  }
+ },
+ "columns": {
+  "MC": [
+   "MCgen",
+   0,
+   "<f4"
+  ],
+  "MC_pz": [
+   "MCgen",
+   1,
+   "<f4"
+  ],
+  "MC_eavail": [
+   "MCgen",
+   2,
+   "<f4"
+  ],
+  "sim_eavail": [
+   "MCreco",
+   2,
+   "<f4"
+  ],
+  "sim_pass": [
+   "pass_reco",
+   null,
+   "|b1"
+  ],
+  "pass_truth": [
+   "pass_truth",
+   null,
+   "|b1"
+  ],
+  "w_truth": [
+   "w_truth",
+   null,
+   "<f8"
+  ],
+  "w_reco": [
+   "w_reco",
+   null,
+   "<f8"
+  ]
+ },
+ "rows_note": "The rows are not the same as the README's. pass_reco also asks for finite reconstructed pT and p_parallel inside the reported ranges, so reconstructed events outside the ranges are missing here. The file holds only events inside the true or the reconstructed ranges. Values that are not finite are stored as -9999: a reconstructed E_avail like that is counted under sim_eavail_sentinel, a true one under truth_negative, and a true pT or p_parallel under outside_truth_box; none is used. Both weights carry one common exposure factor, which cancels in every ratio. pT, p_parallel and E_avail are stored in single precision. True E_avail uses a charged-pion mass of 139.57 MeV.",
+ "box_check": {
+  "rows_reconstructed": 20404292,
+  "in_the_box_only_here": 0,
+  "in_the_box_only_in_the_file": 0
+ },
+ "analysis_sha256": "386419d6b37681c42a117215920c41efc59484a8fe92b32c9871d250610ec1a1",
+ "code_sha256": "d21ab95fa25bd10f7ec49006582dd4694161d58909ee8a29bef6d3f81d372fa6",
+ "wall_s": 84.16
+}

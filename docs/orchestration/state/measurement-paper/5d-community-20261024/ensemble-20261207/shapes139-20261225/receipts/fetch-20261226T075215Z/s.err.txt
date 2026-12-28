@@ -1,0 +1,417 @@
+host=login40 start=2026-12-26T07:52:18Z PW=/pscratch/sd/j/josephrb/shapes139-20261226T014439Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63914802|shapes139|m5425|regular_1|COMPLETED|0:0|2026-12-25T19:20:25|2026-12-25T20:17:32|3427|nid006242|
+63914802.batch|batch|m5425||COMPLETED|0:0|2026-12-25T19:20:25|2026-12-25T20:17:32|3427|nid006242|1003312K
+63914802.extern|extern|m5425||COMPLETED|0:0|2026-12-25T19:20:25|2026-12-25T20:17:32|3427|nid006242|
+63914802.0|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:49:03|1689|nid006242|11017564K
+63914802.1|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:49:00|1686|nid006242|11204596K
+63914802.2|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:49:00|1686|nid006242|11313108K
+63914802.3|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:49:09|1695|nid006242|10975200K
+63914802.4|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:48:56|1682|nid006242|11004248K
+63914802.5|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:48:50|1676|nid006242|10799544K
+63914802.6|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:48:52|1678|nid006242|11106532K
+63914802.7|bash|m5425||COMPLETED|0:0|2026-12-25T19:20:54|2026-12-25T19:48:50|1676|nid006242|10947116K
+63914802.8|bash|m5425||COMPLETED|0:0|2026-12-25T19:48:53|2026-12-25T20:15:58|1625|nid006242|11652936K
+63914802.9|bash|m5425||COMPLETED|0:0|2026-12-25T19:48:53|2026-12-25T20:16:05|1632|nid006242|10943372K
+63914802.10|bash|m5425||COMPLETED|0:0|2026-12-25T19:48:53|2026-12-25T20:15:54|1621|nid006242|11412884K
+63914802.11|bash|m5425||COMPLETED|0:0|2026-12-25T19:48:58|2026-12-25T20:16:14|1636|nid006242|10832832K
+63914802.12|bash|m5425||COMPLETED|0:0|2026-12-25T19:49:03|2026-12-25T20:17:22|1699|nid006242|10902420K
+63914802.13|bash|m5425||COMPLETED|0:0|2026-12-25T19:49:03|2026-12-25T20:17:17|1694|nid006242|10816816K
+63914802.14|bash|m5425||COMPLETED|0:0|2026-12-25T19:49:03|2026-12-25T20:17:18|1695|nid006242|10872356K
+63914802.15|bash|m5425||COMPLETED|0:0|2026-12-25T19:49:13|2026-12-25T20:17:31|1698|nid006242|10853760K
+== FILE logs/job-63914802.out sha256=45e7710699d5051e3254fdb3b544bad09033c891ecb9def325bd06c8ca43a085 bytes=7179
+host=nid006242 job=63914802 start=2026-12-26T03:20:33Z
+aa3adfd75d50fcdbefb2a2cc79c5715b42fce60e934b4b37612d3732483f0ec1  entry139.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  noatime139.py
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK aeavail_gibuu_s818000 rc=0 seconds=1686
+TASK aeavail_gibuu_s818005 rc=0 seconds=1686
+TASK aeavail_gibuu_s818010 rc=0 seconds=1695
+TASK aeavail_gibuu_s818015 rc=0 seconds=1688
+TASK aW1_s818100 rc=0 seconds=1676
+TASK aW1_s818105 rc=0 seconds=1676
+TASK aW1_s818110 rc=0 seconds=1678
+TASK aW1_s818115 rc=0 seconds=1682
+TASK aW2_s818200 rc=0 seconds=1625
+TASK aW2_s818205 rc=0 seconds=1620
+TASK aW2_s818210 rc=0 seconds=1632
+TASK aW2_s818215 rc=0 seconds=1636
+TASK aW3_s818300 rc=0 seconds=1699
+TASK aW3_s818305 rc=0 seconds=1694
+TASK aW3_s818310 rc=0 seconds=1695
+TASK aW3_s818315 rc=0 seconds=1698
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818000.npz task=aeavail_gibuu_s818000 bytes=184098
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818001.npz task=aeavail_gibuu_s818000 bytes=184187
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818002.npz task=aeavail_gibuu_s818000 bytes=184113
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818003.npz task=aeavail_gibuu_s818000 bytes=184274
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818004.npz task=aeavail_gibuu_s818000 bytes=183995
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818005.npz task=aeavail_gibuu_s818005 bytes=184177
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818006.npz task=aeavail_gibuu_s818005 bytes=184170
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818007.npz task=aeavail_gibuu_s818005 bytes=184216
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818008.npz task=aeavail_gibuu_s818005 bytes=184155
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818009.npz task=aeavail_gibuu_s818005 bytes=184093
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818010.npz task=aeavail_gibuu_s818010 bytes=184042
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818011.npz task=aeavail_gibuu_s818010 bytes=184184
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818012.npz task=aeavail_gibuu_s818010 bytes=184219
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818013.npz task=aeavail_gibuu_s818010 bytes=184157
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818014.npz task=aeavail_gibuu_s818010 bytes=184254
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818015.npz task=aeavail_gibuu_s818015 bytes=184186
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818016.npz task=aeavail_gibuu_s818015 bytes=184232
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818017.npz task=aeavail_gibuu_s818015 bytes=184109
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818018.npz task=aeavail_gibuu_s818015 bytes=183961
+OK out/shapes/stage0c_gibuu/eavail_shape_a1_s818019.npz task=aeavail_gibuu_s818015 bytes=184187
+OK out/shapes/W1/eavail_shape_a1_s818100.npz task=aW1_s818100 bytes=184074
+OK out/shapes/W1/eavail_shape_a1_s818101.npz task=aW1_s818100 bytes=184196
+OK out/shapes/W1/eavail_shape_a1_s818102.npz task=aW1_s818100 bytes=184206
+OK out/shapes/W1/eavail_shape_a1_s818103.npz task=aW1_s818100 bytes=184084
+OK out/shapes/W1/eavail_shape_a1_s818104.npz task=aW1_s818100 bytes=184119
+OK out/shapes/W1/eavail_shape_a1_s818105.npz task=aW1_s818105 bytes=184116
+OK out/shapes/W1/eavail_shape_a1_s818106.npz task=aW1_s818105 bytes=184030
+OK out/shapes/W1/eavail_shape_a1_s818107.npz task=aW1_s818105 bytes=184032
+OK out/shapes/W1/eavail_shape_a1_s818108.npz task=aW1_s818105 bytes=184055
+OK out/shapes/W1/eavail_shape_a1_s818109.npz task=aW1_s818105 bytes=184108
+OK out/shapes/W1/eavail_shape_a1_s818110.npz task=aW1_s818110 bytes=184151
+OK out/shapes/W1/eavail_shape_a1_s818111.npz task=aW1_s818110 bytes=183975
+OK out/shapes/W1/eavail_shape_a1_s818112.npz task=aW1_s818110 bytes=184071
+OK out/shapes/W1/eavail_shape_a1_s818113.npz task=aW1_s818110 bytes=184081
+OK out/shapes/W1/eavail_shape_a1_s818114.npz task=aW1_s818110 bytes=184017
+OK out/shapes/W1/eavail_shape_a1_s818115.npz task=aW1_s818115 bytes=184093
+OK out/shapes/W1/eavail_shape_a1_s818116.npz task=aW1_s818115 bytes=184111
+OK out/shapes/W1/eavail_shape_a1_s818117.npz task=aW1_s818115 bytes=183956
+OK out/shapes/W1/eavail_shape_a1_s818118.npz task=aW1_s818115 bytes=184016
+OK out/shapes/W1/eavail_shape_a1_s818119.npz task=aW1_s818115 bytes=184136
+OK out/shapes/W2/ratio_nd_a1_s818200.npz task=aW2_s818200 bytes=184215
+OK out/shapes/W2/ratio_nd_a1_s818201.npz task=aW2_s818200 bytes=184087
+OK out/shapes/W2/ratio_nd_a1_s818202.npz task=aW2_s818200 bytes=184192
+OK out/shapes/W2/ratio_nd_a1_s818203.npz task=aW2_s818200 bytes=184160
+OK out/shapes/W2/ratio_nd_a1_s818204.npz task=aW2_s818200 bytes=184105
+OK out/shapes/W2/ratio_nd_a1_s818205.npz task=aW2_s818205 bytes=184350
+OK out/shapes/W2/ratio_nd_a1_s818206.npz task=aW2_s818205 bytes=184196
+OK out/shapes/W2/ratio_nd_a1_s818207.npz task=aW2_s818205 bytes=184139
+OK out/shapes/W2/ratio_nd_a1_s818208.npz task=aW2_s818205 bytes=184212
+OK out/shapes/W2/ratio_nd_a1_s818209.npz task=aW2_s818205 bytes=184146
+OK out/shapes/W2/ratio_nd_a1_s818210.npz task=aW2_s818210 bytes=184064
+OK out/shapes/W2/ratio_nd_a1_s818211.npz task=aW2_s818210 bytes=184193
+OK out/shapes/W2/ratio_nd_a1_s818212.npz task=aW2_s818210 bytes=184127
+OK out/shapes/W2/ratio_nd_a1_s818213.npz task=aW2_s818210 bytes=184123
+OK out/shapes/W2/ratio_nd_a1_s818214.npz task=aW2_s818210 bytes=184258
+OK out/shapes/W2/ratio_nd_a1_s818215.npz task=aW2_s818215 bytes=184136
+OK out/shapes/W2/ratio_nd_a1_s818216.npz task=aW2_s818215 bytes=184174
+OK out/shapes/W2/ratio_nd_a1_s818217.npz task=aW2_s818215 bytes=184093
+OK out/shapes/W2/ratio_nd_a1_s818218.npz task=aW2_s818215 bytes=184143
+OK out/shapes/W2/ratio_nd_a1_s818219.npz task=aW2_s818215 bytes=184246
+OK out/shapes/W3/ratio_nd_a1_s818300.npz task=aW3_s818300 bytes=184146
+OK out/shapes/W3/ratio_nd_a1_s818301.npz task=aW3_s818300 bytes=184084
+OK out/shapes/W3/ratio_nd_a1_s818302.npz task=aW3_s818300 bytes=184184
+OK out/shapes/W3/ratio_nd_a1_s818303.npz task=aW3_s818300 bytes=184031
+OK out/shapes/W3/ratio_nd_a1_s818304.npz task=aW3_s818300 bytes=184078
+OK out/shapes/W3/ratio_nd_a1_s818305.npz task=aW3_s818305 bytes=184071
+OK out/shapes/W3/ratio_nd_a1_s818306.npz task=aW3_s818305 bytes=184193
+OK out/shapes/W3/ratio_nd_a1_s818307.npz task=aW3_s818305 bytes=184065
+OK out/shapes/W3/ratio_nd_a1_s818308.npz task=aW3_s818305 bytes=183951
+OK out/shapes/W3/ratio_nd_a1_s818309.npz task=aW3_s818305 bytes=184041
+OK out/shapes/W3/ratio_nd_a1_s818310.npz task=aW3_s818310 bytes=184168
+OK out/shapes/W3/ratio_nd_a1_s818311.npz task=aW3_s818310 bytes=184038
+OK out/shapes/W3/ratio_nd_a1_s818312.npz task=aW3_s818310 bytes=184023
+OK out/shapes/W3/ratio_nd_a1_s818313.npz task=aW3_s818310 bytes=183882
+OK out/shapes/W3/ratio_nd_a1_s818314.npz task=aW3_s818310 bytes=184055
+OK out/shapes/W3/ratio_nd_a1_s818315.npz task=aW3_s818315 bytes=184033
+OK out/shapes/W3/ratio_nd_a1_s818316.npz task=aW3_s818315 bytes=183945
+OK out/shapes/W3/ratio_nd_a1_s818317.npz task=aW3_s818315 bytes=184046
+OK out/shapes/W3/ratio_nd_a1_s818318.npz task=aW3_s818315 bytes=184214
+OK out/shapes/W3/ratio_nd_a1_s818319.npz task=aW3_s818315 bytes=183828
+PRODUCTS 80 of 80 pass
+SHAPES139 rc=0 end=2026-12-26T04:17:32Z
+
+== END logs/job-63914802.out
+== FILE logs/job-63914802.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-63914802.err
+== FILE sent.sha256 sha256=c99f66e6f3e0464d5159e6bef634cbee6eb32c4a391c15f96d1a6d40a60fc777 bytes=1384
+883ef16c6f4ea311101a4608d974e74c7726cbbd9f67f4db409a8d4039dbbbd1  INPUTS-S139.sha256
+03d1b368c484951a89945028ee9b65daba1e8f7dc45ee31037a2a75618b4ede2  tasks-139.tsv
+d6777d3d3916c58300c4567c440050c1edd4a1236c1727461d0a07e6b7261ad3  cone.txt
+62bc6a8f3d05eb1c2664fff234292784e651feb41e90b4aff923d04b27d5ecac  code.sha256
+c515583ab9f5d8e60e4abe9905e6ab2c4f18f20fcc270a02678f0e494185248d  ratios.sha256
+479829e4ef73c3bd80347b5835fbeb7d4f0281a6937f6e516d0ed0ddba90424c  added.txt
+991c3240b0460fe1aa5ad7d9b03960aa9153adf491d93468e66165ce3cc77200  job.sh
+d6c389bce8e691e7ed9549adef86f7f5889249eb1e89ae73e70a4a1d28074fd0  check139.py
+aa3adfd75d50fcdbefb2a2cc79c5715b42fce60e934b4b37612d3732483f0ec1  entry139.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  noatime139.py
+e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4  ratio_guard139.py
+ed48bd95723bd2908e9af40dc388f9e5a61e455d986e6cfe9110abd52990438b  s5e_candidate139.py
+216ec78db1feecc704982f804af6991dd6e3e41202743f5616b3a3fbe647ce7c  eavail-ratio-gibuu-over-genie-def139.json
+ff55827429afbcd30f84e7c1c3f6c156098a83f166cdd49fdd2d922aca70b7db  w1-nuwro-over-genie-eavail-def139.json
+3d210c75c157d19f67c021a3da52a95a80aaa8e8ecd21b6896687e26bd49794e  w2-genie-mec-over-cv-eavailW-def139.json
+09ba8e3f131658ec5cbbacbd2f0aafdcdc6292688867aa75ac7159443fe6ebb2  w3-nuwro-over-genie-pt-pz-eavail-def139.json
+
+== END sent.sha256
+== FILE products.sha256 sha256=83f1205ab4fd0ead33fe7c8608b755984e59d5c3317c5ff9122eb08685c14e95 bytes=8700
+c5a0859b4659293f8deb48eddbbea22fcf8557bd663197c5ded6240b271eecfa  out/shapes/stage0c_gibuu/eavail_shape_a1_s818000.npz
+ebf485ff51e3cbe260f69fad452b8b81c8624e20ef82bf6f527c5fadcabb4e8f  out/shapes/stage0c_gibuu/eavail_shape_a1_s818001.npz
+acc761e0c49e13d3ccbc9514e00971461c433881293556c318c038884a6cb497  out/shapes/stage0c_gibuu/eavail_shape_a1_s818002.npz
+193194c051c76c68fb3917d24e513818274d6ff20279ee1047cbfbdaa90469c1  out/shapes/stage0c_gibuu/eavail_shape_a1_s818003.npz
+32385eccdce5bfe5c650a4eada47747933f15f0c3d2b9382bb64459c97f79f8e  out/shapes/stage0c_gibuu/eavail_shape_a1_s818004.npz
+ee166ff5906cb916089a28a370f45b756365d82ba6be6e4e0d6fafb5418ed93e  out/shapes/stage0c_gibuu/eavail_shape_a1_s818005.npz
+b7a4d785308a9a6595f8b66e51077f6d263725913915b38417d0692ca3961b5b  out/shapes/stage0c_gibuu/eavail_shape_a1_s818006.npz
+f852550ff5bbcc6d1fab04d2121a50838947636506588744b29cc1e139b15652  out/shapes/stage0c_gibuu/eavail_shape_a1_s818007.npz
+5b99008e8f2c07822bb891ee2027197dfeb24b372989f3eb6cef0ebf920c031d  out/shapes/stage0c_gibuu/eavail_shape_a1_s818008.npz
+8f150d5d8b0056ff9a919dfc3940e54886c7af75242ff89a0a959391bfd60d41  out/shapes/stage0c_gibuu/eavail_shape_a1_s818009.npz
+1b237ad0f25e0d3d6de175c525b15055a0100b638bbdb2b0803d60a390b250ee  out/shapes/stage0c_gibuu/eavail_shape_a1_s818010.npz
+34d2329ef28560a997223e8cdfc90f487001dd26a854449d4d561dad6a0a08f1  out/shapes/stage0c_gibuu/eavail_shape_a1_s818011.npz
+76370c7458917ba05b3574118d8d8913b84f70f8e7848bd878f169edb4dca3cd  out/shapes/stage0c_gibuu/eavail_shape_a1_s818012.npz
+dfaafdec604e22467ba4b7f09d3721cdffaa56a4cdeab2fddea658f9145a4d05  out/shapes/stage0c_gibuu/eavail_shape_a1_s818013.npz
+751047c08479d8bb18a58cb1dd0fa939ea1c7187a064ba828b641a1feb6ecdb4  out/shapes/stage0c_gibuu/eavail_shape_a1_s818014.npz
+783253b1ca1ec0aa5e256e76770499e1f8a6a5b739e32339e89b2a6f03fe5b19  out/shapes/stage0c_gibuu/eavail_shape_a1_s818015.npz
+6ad58b895528dc8ed673e20f2815aebd080af8adca3cf09f015748ade1c1d4fc  out/shapes/stage0c_gibuu/eavail_shape_a1_s818016.npz
+c9b4827f81ec21b791bd197cc5cc5743d262f07b255b9e9acee93dd2a979590a  out/shapes/stage0c_gibuu/eavail_shape_a1_s818017.npz
+a73093c679f121e7029c77de4064cabfb24e3728a3293f7dcc328511716e3e57  out/shapes/stage0c_gibuu/eavail_shape_a1_s818018.npz
+155521e7b6408354d1a1bba8a6414e025a7f59140a6b1aeb95d4c22abf23e1c4  out/shapes/stage0c_gibuu/eavail_shape_a1_s818019.npz
+ffd9e383f1f2ebbbe3188208c8d3c815fcbd3040957fc0488e051a680799bec2  out/shapes/W1/eavail_shape_a1_s818100.npz
+727d3be3971363e0a77d15188bf158c69e1adfca3a617c0471eb4288eb02b695  out/shapes/W1/eavail_shape_a1_s818101.npz
+f21441760a0925281271115d1d5edd0b1bf28e31ff7271c5679f106d84bb6553  out/shapes/W1/eavail_shape_a1_s818102.npz
+43602a32c43de9aa68194a3393643edb1e2434d2fcd27acbab75699b70eabd52  out/shapes/W1/eavail_shape_a1_s818103.npz
+f7245cebf4db963f751de577cfd010f0cd918472615ab3d71c078886b852558e  out/shapes/W1/eavail_shape_a1_s818104.npz
+b44c62ec0102572e96f0872abf3e2d5e52d434c1dbefb4e205d1123842759473  out/shapes/W1/eavail_shape_a1_s818105.npz
+e279d9fb28cd93be5d9536028ff56831e6125a06f92bee1f1f0cdf736b4860eb  out/shapes/W1/eavail_shape_a1_s818106.npz
+ecb433429884b000057f06e2ed44847fdb2596360377bd85a17f10830111a2be  out/shapes/W1/eavail_shape_a1_s818107.npz
+c0ce95cb81dcb66a8c1d8701f716a1b3b2d3efa22e7b87295e41052ba126851d  out/shapes/W1/eavail_shape_a1_s818108.npz
+e97fcdd79dae154fe1ae1d9a5b685ded4f45232c9c42c3e42ae0e389264ff651  out/shapes/W1/eavail_shape_a1_s818109.npz
+4e0bbc761b875388b54e7da6b134f8294f8097e3fb335f0dd56b34a73cf88b31  out/shapes/W1/eavail_shape_a1_s818110.npz
+3b2d2140258f016baba9f4d339c7cfec639529a65ca93ffb23108101eefbde01  out/shapes/W1/eavail_shape_a1_s818111.npz
+e24264afbd75405294c327d82c1aacab26c104fd02fc91aff48fe868c1bedf19  out/shapes/W1/eavail_shape_a1_s818112.npz
+08a844df59ff969d4e0435377e735941a50bb8d403074e040f770dc83983473d  out/shapes/W1/eavail_shape_a1_s818113.npz
+e353f42b1f604610d30e26995b32562dc2feffae5774eca50c4d6f66e0d9ff1d  out/shapes/W1/eavail_shape_a1_s818114.npz
+88fc7c9cb9eaac1573e2682ad5f5296bc1586579be29980e386a81b860710825  out/shapes/W1/eavail_shape_a1_s818115.npz
+2c35cf41ad17f00f2c5186367cf58f3e56887511cc822781b634deff4e6dd90f  out/shapes/W1/eavail_shape_a1_s818116.npz
+3f3bce4ae4dc174617e72295ab1d3583b681f0a80e5c4d69456e6a9832a5771f  out/shapes/W1/eavail_shape_a1_s818117.npz
+97273f09505a40d14df4af0f5d02a62900b40b305a399a1839b7493a93179cfe  out/shapes/W1/eavail_shape_a1_s818118.npz
+d48ea4eaaca2ee7173c87c0fa82bd791b2050d350eced8d06cc8856b3f4a19d7  out/shapes/W1/eavail_shape_a1_s818119.npz
+11c29db33ee836b5cad73ce335b2d948b4372ad2677582b676c0e3ce0b508adc  out/shapes/W2/ratio_nd_a1_s818200.npz
+ed78cdb11c121f6c65eed6ab4c8b218c5b4ff153ee062bfe00f03cbf09392b32  out/shapes/W2/ratio_nd_a1_s818201.npz
+9cd970ceefea96aed92abfd974dcaa39e12a2cddde69263a1c6bcf81cfd99b7e  out/shapes/W2/ratio_nd_a1_s818202.npz
+a2fc5412a1f170603d576b7ae9a94879c7978186e463f0178c5a4757ed62465e  out/shapes/W2/ratio_nd_a1_s818203.npz
+91c37adf7c307c6164a6870d4c2c50dd453b17d8c13dd054f6a00e1466e5fd0a  out/shapes/W2/ratio_nd_a1_s818204.npz
+94824331b0bc09f016d741dddba1e02e7a75a7707ac7235886cab3677a85bd75  out/shapes/W2/ratio_nd_a1_s818205.npz
+92911a271b238b6de6298881f46f66a5e9e34308213bc4f2e037dd4fb1c40f88  out/shapes/W2/ratio_nd_a1_s818206.npz
+464f76d912e0b6d290b42c309d90b4dcf9f9be28ff1ff4bf01223f220bcaeb88  out/shapes/W2/ratio_nd_a1_s818207.npz
+aaa42a1cf85a65308dfd0cccb47b7f6ba609c90bcaf2adb27296feb922753a03  out/shapes/W2/ratio_nd_a1_s818208.npz
+8431cd5793c09f49b52c8a1cc15029124e2473681e8acee431417cf573246454  out/shapes/W2/ratio_nd_a1_s818209.npz
+8974fa9df03fdbe75d82198b28206062d4e7a45889b4f859a7d9ce76b2046faf  out/shapes/W2/ratio_nd_a1_s818210.npz
+00035b5856096ff487e7cceca2568aca3832b3038706be9cbd8c92eb5c4653df  out/shapes/W2/ratio_nd_a1_s818211.npz
+837ae6cd5712eb419b51ca6c85ee8447f1ea648aa77478889cfeb03d85e6f80b  out/shapes/W2/ratio_nd_a1_s818212.npz
+6cd2fbe5546857355dd57bb4061c980f7e46f62e5be10f35200ef58370ed97ed  out/shapes/W2/ratio_nd_a1_s818213.npz
+9df671dfba26a3abd23f95283aada47bdb38a49e77e8a351fd31df9e18196512  out/shapes/W2/ratio_nd_a1_s818214.npz
+e7c7d4247075deb47b2b05e5eff8e753ceb4eb0610f8464a9070bcb22634c37c  out/shapes/W2/ratio_nd_a1_s818215.npz
+daa5b40bc1542522a6ec2be19b98851c319ceda243ca2e4f855ee89948022ba5  out/shapes/W2/ratio_nd_a1_s818216.npz
+130eef09f973e88132e0a9f9482f17e6362f81de185ddb871fbe69b81dd53a3a  out/shapes/W2/ratio_nd_a1_s818217.npz
+f219230dac9e0c6a9082daa69c8ba1e8f48b29e0f1b8cc337e8602a1ac39c849  out/shapes/W2/ratio_nd_a1_s818218.npz
+a5d9ce613a54a54ce22a8f06c749409cfa4dadbf0c1e8bda433ae0a3d103841b  out/shapes/W2/ratio_nd_a1_s818219.npz
+ed2a31742884f5f88fa16e9b612c760fba2b2189320efa593636815c76a27b0a  out/shapes/W3/ratio_nd_a1_s818300.npz
+599690ceca139fe1fb052c9a33cfd8eb300ea71b3db5836ff7f40d7a05d6e82a  out/shapes/W3/ratio_nd_a1_s818301.npz
+5ca53231b34138e9bdf85245b82cfa141aa113149f09d81cb0545c50855b89a6  out/shapes/W3/ratio_nd_a1_s818302.npz
+e273632a96d8ec79d54c6793e1de459eee7602da47dd5dff17abc05916c523bf  out/shapes/W3/ratio_nd_a1_s818303.npz
+9077dee11f95264397d26b6ab991951658a103ea1b5ac62f24bd8c393829fb8f  out/shapes/W3/ratio_nd_a1_s818304.npz
+dfdcb5b15e4d9fa29d6f235c437468aa9ce8d115bfa3d27460173ba5412da307  out/shapes/W3/ratio_nd_a1_s818305.npz
+8c317bcbf457b62e3094bb2861de7ed591be4a2acd0afc1ec72c96f7769d635e  out/shapes/W3/ratio_nd_a1_s818306.npz
+e62eb18352a20a87b6f32a1491dc8648eebede10ca472557b09c467869012977  out/shapes/W3/ratio_nd_a1_s818307.npz
+a53ec2577eabab42b2756f21b85d6de8621fbe9b02dbea05760ff944e23e4394  out/shapes/W3/ratio_nd_a1_s818308.npz
+8db6900c3c29268f1865da388da541e9a67b87e215b27b9d577fe0d6a043ba02  out/shapes/W3/ratio_nd_a1_s818309.npz
+10b3752dcc932ea9e85d1432d98ee6d4b83fc1a51532797bdb880cf1b6a62db0  out/shapes/W3/ratio_nd_a1_s818310.npz
+4d98c7b6a889acdc57d7251d70d91287bcbbbe2ae1bad62e38d1651b13f25aad  out/shapes/W3/ratio_nd_a1_s818311.npz
+a86fdb49cd53a3de592beac419734ac8b198dc5294aaea58bf62c98cd9581db9  out/shapes/W3/ratio_nd_a1_s818312.npz
+877e61b137e5542627d58fde903b1581ade2fe9fb9b1aae11e282bbe0bc6468f  out/shapes/W3/ratio_nd_a1_s818313.npz
+68eb667a0afa54706cbc859a36472ac1795cf120cf4832b8793b94f5d601380a  out/shapes/W3/ratio_nd_a1_s818314.npz
+92765f112b51ea47950674c743bc6a3540540432b9718fbe1f8c12f1e8c821e1  out/shapes/W3/ratio_nd_a1_s818315.npz
+12808954864a7d9f01f9fe20a4159ed205f0140f763fdcdc4381cb6934908c08  out/shapes/W3/ratio_nd_a1_s818316.npz
+3d96f0c9aac9b4b5cc43ad08e86f4f70225c97387031b027a1b2ff08f070bf95  out/shapes/W3/ratio_nd_a1_s818317.npz
+8e975e8978be7e52e71b72f0700820013df8b4f73ba8be3a1fe00eec29d13667  out/shapes/W3/ratio_nd_a1_s818318.npz
+ef5699fd248140cdfecc750f4aae5329ab62868cd4eddbab230724b96d85d8fe  out/shapes/W3/ratio_nd_a1_s818319.npz
+
+== END products.sha256
+== STEPS
+aeavail_gibuu_s818000 rc=0 seconds=1686
+aeavail_gibuu_s818005 rc=0 seconds=1686
+aeavail_gibuu_s818010 rc=0 seconds=1695
+aeavail_gibuu_s818015 rc=0 seconds=1688
+aW1_s818100 rc=0 seconds=1676
+aW1_s818105 rc=0 seconds=1676
+aW1_s818110 rc=0 seconds=1678
+aW1_s818115 rc=0 seconds=1682
+aW2_s818200 rc=0 seconds=1625
+aW2_s818205 rc=0 seconds=1620
+aW2_s818210 rc=0 seconds=1632
+aW2_s818215 rc=0 seconds=1636
+aW3_s818300 rc=0 seconds=1699
+aW3_s818305 rc=0 seconds=1694
+aW3_s818310 rc=0 seconds=1695
+aW3_s818315 rc=0 seconds=1698
+== SIZES
+407 INPUTS-S139.sha256
+336 added.txt
+5968 check139.py
+3328 code.sha256
+56 cone.txt
+2321 eavail-ratio-gibuu-over-genie-def139.json
+905 entry139.py
+10744 inventory/aW1_s818100.jsonl
+10744 inventory/aW1_s818105.jsonl
+10744 inventory/aW1_s818110.jsonl
+10744 inventory/aW1_s818115.jsonl
+10744 inventory/aW2_s818200.jsonl
+10744 inventory/aW2_s818205.jsonl
+10744 inventory/aW2_s818210.jsonl
+10744 inventory/aW2_s818215.jsonl
+10744 inventory/aW3_s818300.jsonl
+10744 inventory/aW3_s818305.jsonl
+10744 inventory/aW3_s818310.jsonl
+10744 inventory/aW3_s818315.jsonl
+10754 inventory/aeavail_gibuu_s818000.jsonl
+10754 inventory/aeavail_gibuu_s818005.jsonl
+10754 inventory/aeavail_gibuu_s818010.jsonl
+10754 inventory/aeavail_gibuu_s818015.jsonl
+9 job.jobid
+3899 job.sh
+0 logs/job-63914802.err
+7179 logs/job-63914802.out
+19280 logs/task-aW1_s818100.err
+806 logs/task-aW1_s818100.out
+19280 logs/task-aW1_s818105.err
+803 logs/task-aW1_s818105.out
+19280 logs/task-aW1_s818110.err
+804 logs/task-aW1_s818110.out
+19280 logs/task-aW1_s818115.err
+805 logs/task-aW1_s818115.out
+19280 logs/task-aW2_s818200.err
+784 logs/task-aW2_s818200.out
+19280 logs/task-aW2_s818205.err
+784 logs/task-aW2_s818205.out
+19280 logs/task-aW2_s818210.err
+786 logs/task-aW2_s818210.out
+19280 logs/task-aW2_s818215.err
+782 logs/task-aW2_s818215.out
+19280 logs/task-aW3_s818300.err
+789 logs/task-aW3_s818300.out
+19280 logs/task-aW3_s818305.err
+787 logs/task-aW3_s818305.out
+19280 logs/task-aW3_s818310.err
+785 logs/task-aW3_s818310.out
+19280 logs/task-aW3_s818315.err
+788 logs/task-aW3_s818315.out
+19290 logs/task-aeavail_gibuu_s818000.err
+804 logs/task-aeavail_gibuu_s818000.out
+19290 logs/task-aeavail_gibuu_s818005.err
+807 logs/task-aeavail_gibuu_s818005.out
+19290 logs/task-aeavail_gibuu_s818010.err
+808 logs/task-aeavail_gibuu_s818010.out
+19290 logs/task-aeavail_gibuu_s818015.err
+806 logs/task-aeavail_gibuu_s818015.out
+1927 noatime139.py
+184074 out/shapes/W1/eavail_shape_a1_s818100.npz
+184196 out/shapes/W1/eavail_shape_a1_s818101.npz
+184206 out/shapes/W1/eavail_shape_a1_s818102.npz
+184084 out/shapes/W1/eavail_shape_a1_s818103.npz
+184119 out/shapes/W1/eavail_shape_a1_s818104.npz
+184116 out/shapes/W1/eavail_shape_a1_s818105.npz
+184030 out/shapes/W1/eavail_shape_a1_s818106.npz
+184032 out/shapes/W1/eavail_shape_a1_s818107.npz
+184055 out/shapes/W1/eavail_shape_a1_s818108.npz
+184108 out/shapes/W1/eavail_shape_a1_s818109.npz
+184151 out/shapes/W1/eavail_shape_a1_s818110.npz
+183975 out/shapes/W1/eavail_shape_a1_s818111.npz
+184071 out/shapes/W1/eavail_shape_a1_s818112.npz
+184081 out/shapes/W1/eavail_shape_a1_s818113.npz
+184017 out/shapes/W1/eavail_shape_a1_s818114.npz
+184093 out/shapes/W1/eavail_shape_a1_s818115.npz
+184111 out/shapes/W1/eavail_shape_a1_s818116.npz
+183956 out/shapes/W1/eavail_shape_a1_s818117.npz
+184016 out/shapes/W1/eavail_shape_a1_s818118.npz
+184136 out/shapes/W1/eavail_shape_a1_s818119.npz
+184215 out/shapes/W2/ratio_nd_a1_s818200.npz
+184087 out/shapes/W2/ratio_nd_a1_s818201.npz
+184192 out/shapes/W2/ratio_nd_a1_s818202.npz
+184160 out/shapes/W2/ratio_nd_a1_s818203.npz
+184105 out/shapes/W2/ratio_nd_a1_s818204.npz
+184350 out/shapes/W2/ratio_nd_a1_s818205.npz
+184196 out/shapes/W2/ratio_nd_a1_s818206.npz
+184139 out/shapes/W2/ratio_nd_a1_s818207.npz
+184212 out/shapes/W2/ratio_nd_a1_s818208.npz
+184146 out/shapes/W2/ratio_nd_a1_s818209.npz
+184064 out/shapes/W2/ratio_nd_a1_s818210.npz
+184193 out/shapes/W2/ratio_nd_a1_s818211.npz
+184127 out/shapes/W2/ratio_nd_a1_s818212.npz
+184123 out/shapes/W2/ratio_nd_a1_s818213.npz
+184258 out/shapes/W2/ratio_nd_a1_s818214.npz
+184136 out/shapes/W2/ratio_nd_a1_s818215.npz
+184174 out/shapes/W2/ratio_nd_a1_s818216.npz
+184093 out/shapes/W2/ratio_nd_a1_s818217.npz
+184143 out/shapes/W2/ratio_nd_a1_s818218.npz
+184246 out/shapes/W2/ratio_nd_a1_s818219.npz
+184146 out/shapes/W3/ratio_nd_a1_s818300.npz
+184084 out/shapes/W3/ratio_nd_a1_s818301.npz
+184184 out/shapes/W3/ratio_nd_a1_s818302.npz
+184031 out/shapes/W3/ratio_nd_a1_s818303.npz
+184078 out/shapes/W3/ratio_nd_a1_s818304.npz
+184071 out/shapes/W3/ratio_nd_a1_s818305.npz
+184193 out/shapes/W3/ratio_nd_a1_s818306.npz
+184065 out/shapes/W3/ratio_nd_a1_s818307.npz
+183951 out/shapes/W3/ratio_nd_a1_s818308.npz
+184041 out/shapes/W3/ratio_nd_a1_s818309.npz
+184168 out/shapes/W3/ratio_nd_a1_s818310.npz
+184038 out/shapes/W3/ratio_nd_a1_s818311.npz
+184023 out/shapes/W3/ratio_nd_a1_s818312.npz
+183882 out/shapes/W3/ratio_nd_a1_s818313.npz
+184055 out/shapes/W3/ratio_nd_a1_s818314.npz
+184033 out/shapes/W3/ratio_nd_a1_s818315.npz
+183945 out/shapes/W3/ratio_nd_a1_s818316.npz
+184046 out/shapes/W3/ratio_nd_a1_s818317.npz
+184214 out/shapes/W3/ratio_nd_a1_s818318.npz
+183828 out/shapes/W3/ratio_nd_a1_s818319.npz
+184098 out/shapes/stage0c_gibuu/eavail_shape_a1_s818000.npz
+184187 out/shapes/stage0c_gibuu/eavail_shape_a1_s818001.npz
+184113 out/shapes/stage0c_gibuu/eavail_shape_a1_s818002.npz
+184274 out/shapes/stage0c_gibuu/eavail_shape_a1_s818003.npz
+183995 out/shapes/stage0c_gibuu/eavail_shape_a1_s818004.npz
+184177 out/shapes/stage0c_gibuu/eavail_shape_a1_s818005.npz
+184170 out/shapes/stage0c_gibuu/eavail_shape_a1_s818006.npz
+184216 out/shapes/stage0c_gibuu/eavail_shape_a1_s818007.npz
+184155 out/shapes/stage0c_gibuu/eavail_shape_a1_s818008.npz
+184093 out/shapes/stage0c_gibuu/eavail_shape_a1_s818009.npz
+184042 out/shapes/stage0c_gibuu/eavail_shape_a1_s818010.npz
+184184 out/shapes/stage0c_gibuu/eavail_shape_a1_s818011.npz
+184219 out/shapes/stage0c_gibuu/eavail_shape_a1_s818012.npz
+184157 out/shapes/stage0c_gibuu/eavail_shape_a1_s818013.npz
+184254 out/shapes/stage0c_gibuu/eavail_shape_a1_s818014.npz
+184186 out/shapes/stage0c_gibuu/eavail_shape_a1_s818015.npz
+184232 out/shapes/stage0c_gibuu/eavail_shape_a1_s818016.npz
+184109 out/shapes/stage0c_gibuu/eavail_shape_a1_s818017.npz
+183961 out/shapes/stage0c_gibuu/eavail_shape_a1_s818018.npz
+184187 out/shapes/stage0c_gibuu/eavail_shape_a1_s818019.npz
+8700 products.sha256
+6139 ratio_guard139.py
+431 ratios.sha256
+1958 s5e_candidate139.py
+1384 sent.sha256
+30 status/aW1_s818100
+30 status/aW1_s818105
+30 status/aW1_s818110
+30 status/aW1_s818115
+30 status/aW2_s818200
+30 status/aW2_s818205
+30 status/aW2_s818210
+30 status/aW2_s818215
+30 status/aW3_s818300
+30 status/aW3_s818305
+30 status/aW3_s818310
+30 status/aW3_s818315
+40 status/aeavail_gibuu_s818000
+40 status/aeavail_gibuu_s818005
+40 status/aeavail_gibuu_s818010
+40 status/aeavail_gibuu_s818015
+8528 tasks-139.tsv
+2283 w1-nuwro-over-genie-eavail-def139.json
+3897 w2-genie-mec-over-cv-eavailW-def139.json
+61722 w3-nuwro-over-genie-pt-pz-eavail-def139.json
+== PRODUCTS
+SENT 80 products
+end=2026-12-26T07:52:19Z rc=0

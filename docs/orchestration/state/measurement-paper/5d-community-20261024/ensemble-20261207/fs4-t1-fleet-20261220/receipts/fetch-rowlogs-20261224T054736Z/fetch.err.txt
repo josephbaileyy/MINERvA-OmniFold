@@ -1,0 +1,8 @@
+fs4-t1 fetch: kind=rowlogs ids=63796800 since=2026-12-24T02:16:53Z host=login36 start=2026-12-24T05:47:39Z
+== sacct: the set's jobs
+63796800|fs4t1_run_1|FAILED|1:0|2026-12-24T04:32:32|2026-12-24T04:47:51|919|10|2026-12-24T02:17:03
+chain-verdict: stopped behind 63796800 fs4t1_run_1 FAILED 1:0: 0 successor(s) cancelled
+288809 log-run-1/node-0/tasks/fs4_T1R_stability_j50.log
+3611 log-run-1/node-0/tasks/fs4_T1R_stability_j51.log
+== fetch 2 files
+tar_rc=0

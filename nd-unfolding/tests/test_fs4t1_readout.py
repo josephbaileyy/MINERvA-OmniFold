@@ -395,6 +395,9 @@ class Fx:
         doc = json.loads(json.dumps(self.members))
         doc["rows"] = {line.split("\t")[4]: line.split("\t")[7] for line in products.read_text().splitlines()
                        if line and not line.startswith("#")}
+        if not any(line.startswith("T1R\tS\tj1\t") for line in products.read_text().splitlines()):
+            # the real file maps the whole queue: beside the main list's 202 rows, the 20 fallback rows
+            doc["rows"].update({t: member_digest("S") for t in T.FALLBACK_TASKS})
         if edit:
             edit(doc)
         p = self.t1 / "members.json"
@@ -1242,6 +1245,26 @@ class L11Refusals(Base):
         f = self.fx()
         man = self.build_lines(f, self.edit_line(f, "T1B0\tC3\ts800007\t", 8, "edges/other"))
         has(self, man["refusals"], "T1B0/C3/s800007: edges 'edges/other' are not member")
+
+    def test_the_main_list_leaves_out_exactly_the_20_fallback_rows(self):
+        """The readout job 63818826 stopped here: members.json maps all 222 rows, the main list has 202."""
+        self.assertEqual(len(T.FALLBACK_TASKS), 20)
+        self.built(self.fx().manifest())
+        one = T.FALLBACK_TASKS[6]
+        man = self.fx().manifest(members_edit=lambda doc: doc["rows"].pop(one))
+        self.assertEqual(man["refusals"], ["the main list must leave out exactly the 20 fallback rows of members.json; "
+                                           f"not so for: {[one]}"])
+        def swap(doc):  # still 20 unlisted tasks, one of them another: the names decide, not the number
+            doc["rows"]["fs4_T1R_stability_j21"] = doc["rows"].pop(one)
+        man = self.fx().manifest(members_edit=swap)
+        self.assertEqual((man["verdict"], len(man["refusals"])), ("STOP", 2))
+        has(self, man["refusals"], "members.json maps tasks with no product line: ['fs4_T1R_stability_j21']")
+        has(self, man["refusals"], f"not so for: {[one]}")
+
+    def test_the_fallback_list_leaves_no_row_out(self):
+        man = self.fx().manifest(credit=False, witness=False,
+                                 members_edit=lambda doc: doc["rows"].update({T.FALLBACK_TASKS[0]: member_digest("S")}))
+        self.assertEqual(man["refusals"], [f"members.json maps tasks with no product line: {[T.FALLBACK_TASKS[0]]}"])
 
     def test_the_wrapper_block_is_checked_key_by_key(self):
         for edit, want in ((lambda m: m.pop("fs4"), "no meta['fs4'] block of schema fs4-t1-product/1"),

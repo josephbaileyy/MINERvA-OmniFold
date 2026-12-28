@@ -20,6 +20,10 @@ sys.path.insert(0, str(HERE))
 import fs4_c1_data as c1
 import fs4_t1_members as members
 
+COMMITTED = (HERE.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
+             / "fix-study-20261209/step4/c1-g5/c1-config-v1.json")
+COMMITTED_SHA256 = "f4aa7ebaa66f2e2cccb6033d816d22eff461034bbf7b351603d6f0861c3b732c"
+
 
 class C1DataTests(unittest.TestCase):
     def setUp(self):
@@ -29,11 +33,9 @@ class C1DataTests(unittest.TestCase):
         self.index = self.edges / "INDEX.json"
         self.receipt = self.edges / "c1-data-edges.json"
         self.out = self.root / "dstrad.json"
-        ratio = self.root / "ratio.json"
-        ratio.write_bytes(b"{}\n")
         self.config = {
             "schema": "c1-config/1", "npz_sha256": "a" * 64, "bkg_sha256": "b" * 64,
-            "eavail_ratio_sha256": self.sha(ratio), "iters": 7, "threads": 3, "estimator_seed": 11,
+            "eavail_ratio_sha256": None, "iters": 7, "threads": 3, "estimator_seed": 11,
             "capacity": None, "refine_config": "R", "edge_set": "E1", "max_bin": 255,
             "offset": 0.0, "lightgbm": "4.6.0",
         }
@@ -41,7 +43,7 @@ class C1DataTests(unittest.TestCase):
         self.argv = [
             "--npz", str(self.root / "inputs.npz"), "--bkg", str(self.root / "background.npz"),
             "--expect-npz-sha256", self.config["npz_sha256"], "--expect-bkg-sha256", self.config["bkg_sha256"],
-            "--eavail-ratio", str(ratio), "--construction", "data", "--pairs=-:-", "--iters", "7",
+            "--construction", "data", "--pairs=-:-", "--iters", "7",
             "--threads=3", "--estimator-seed", "11", "--tag", "fixture",
         ]
         self.calls = []
@@ -212,6 +214,20 @@ class C1DataTests(unittest.TestCase):
             self.assert_refuses("prep", 2, argv=without_threads)
         self.assertEqual(self.calls, [])
 
+    def test_the_committed_config_is_accepted_and_a_ratio_file_refused(self):
+        spec = f"{COMMITTED}:{COMMITTED_SHA256}"
+        config, digest = c1.read_config(spec)
+        self.assertEqual(digest, COMMITTED_SHA256)
+        self.assertIsNone(config["eavail_ratio_sha256"])
+        argv = ["--npz", "n", "--bkg", "b", "--expect-npz-sha256", config["npz_sha256"],
+                "--expect-bkg-sha256", config["bkg_sha256"], "--construction", "data", "--pairs=-:-",
+                "--iters", "5", "--threads=32", "--estimator-seed", "42", "--tag", "fixture"]
+        c1.check_data_rule(c1.parse_runner_args(argv), config)
+        ratio = self.root / "ratio.json"
+        ratio.write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(c1.Refusal, "--eavail-ratio = None"):
+            c1.check_data_rule(c1.parse_runner_args([*argv, f"--eavail-ratio={ratio}"]), config)
+
     def test_f2_nondecimal_slurm_refused_before_runner(self):
         for mode in ("prep", "dstrad"):
             for value in ("", "many", "3.5", "3_2"):
@@ -231,7 +247,7 @@ class C1DataTests(unittest.TestCase):
             with self.subTest(wrong_type=key):
                 self.assert_refuses("prep", 2, spec=self.config_spec(self.config | {key: wrong_type}))
         changes = {"schema": "c1-config/2", "refine_config": "S", "edge_set": "E2", "max_bin": 254,
-                   "offset": 0.5, "npz_sha256": "bad", "bkg_sha256": "bad", "eavail_ratio_sha256": "bad",
+                   "offset": 0.5, "npz_sha256": "bad", "bkg_sha256": "bad", "eavail_ratio_sha256": "c" * 64,
                    "edges_sha256": "a" * 64, "index_sha256": "b" * 64, "extra": None}
         for key, value in changes.items():
             with self.subTest(key=key):

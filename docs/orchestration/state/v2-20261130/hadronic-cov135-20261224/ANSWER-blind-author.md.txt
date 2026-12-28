@@ -1,0 +1,75 @@
+I worked from the page alone and opened no other file. The only computation was a set of exact binomial critical counts, which use none of your results.
+
+# Decisions for version A
+
+## 1. Joint tests
+
+**All five spectra are candidates. The limit for "low" is 0.025 / 5 = 0.005 for each, at each truth.**
+
+- **Replicas:** the largest possible requirement is 49 + 32 = 81, and version A has 2,000. The sample-size reason for excluding the pairs from version B is gone. Leaving them out of A would then be a choice, not a consequence of the rule.
+- **Other gates:** a spectrum gets its test only if it also passes the rank gate, the eigenvalue gate and the "not evaluated" gate, at both truths. The χ² uses the bins that are not on A's empty list. If a gate fails there is no joint test: no bins are merged or dropped, and no pseudo-inverse is used.
+- **The divisor stays 5 even if a gate fails.** Otherwise a failure in one spectrum would loosen the limit for the others.
+- **Why not 0.025 / 3:** that would match B for E, Q and W, but would leave A's five tests under-corrected. The cost is small. At a target of 68.27%, "low" means at most 183 of 300 covered with /5, against 184 with /3.
+
+## 2. Single bins
+
+**Use the same limits as version B: 0.025 / 20 for each bin of E, Q and W, and 0.025 / 91 for each bin of the pairs.**
+
+- **The bins are the same**, and the number of replicas does not change how many tests are made.
+- **The divisors count all bins, including empty ones.** This is what B does (91 = 49 + 42, although only 76 are not empty). It is slightly conservative, and it means the empty list cannot move the limit.
+- **State the error rate.** "At either truth" doubles the chance of a false "low". It is at most about 5% per family and 15% per version over the three families. The limits do not correct for having two versions.
+
+## 3. Empty bins
+
+**Version A gets its own list, made with the recipe that made B's list and with only the constant in E changed.** B's list itself must not be copied, because changing E can move events into or out of bins.
+
+- **Allowed input:** simulated truth-level content only. The recipe may not use unfolded values, error bars, pseudo-experiments or coverage.
+- **If B's recipe is unwritten or uses anything else:** a bin is empty only if it has zero generated events in the nominal simulation and in both truths. I cannot see the recipe from this page, so someone must check this.
+- **Check:** the script must reproduce B's list exactly when run with B's constant (15 empty bins in E with Q, none elsewhere). If it does not, resolve that before any coverage is computed.
+- **Freeze:** commit A's list before any coverage is computed.
+- **Sparse bins are tested.** "Few events" is not "empty", and a threshold would invite tuning.
+- **Contradictions are printed:** a listed bin with a central value that is not zero stays untested and is named in the paper. An unlisted bin with a central value of zero follows B's rule: "not evaluated", and no joint test for that spectrum.
+
+# Decision for both versions
+
+## 4. What the paper may say
+
+Always print the covered count out of 300, the target and the limit, for each truth. The test is one-sided, so "not low" never means "correct", "validated" or "covers".
+
+| case | the paper may say | it may not say |
+|---|---|---|
+| **No bin low, joint low** | "The joint region under-covers at truth *t* (*k*/300, target *p*). No shortfall was detected in single bins at this sensitivity." Add that a χ² or p-value from this covariance is not supported at its nominal level for this spectrum. | That the correlations are the cause. Small shortfalls in many bins or non-Gaussian tails could do the same. |
+| **Some bins low, joint not** | Name each low bin, its truth and its count: "the error bar of this bin under-covers at truth *t*". Then: "no joint shortfall was detected at this sensitivity". | That the joint result clears the bins, or that the low bins are chance. The limit already allows for the number of bins. |
+| **No bin low, no joint test** | "No shortfall was detected in the *n* tested bins at this sensitivity. Joint coverage was not tested, because …" Give the reason and the number of untested bins. | Anything about the coverage of the correlations or of a χ². A's joint result may not stand in for B's. |
+| **A and B differ** | Give both outcomes side by side with equal prominence. Each applies only to its own version. | That one overrides the other, that the constant caused the difference, or that A is "better". |
+
+The reason for the last row is that "low" against "not low" is not a test of a difference: 183 and 184 can fall on opposite sides. The versions also differ in replica number and joint limit, not only in the constant.
+
+**Sensitivity:** give a number whenever "at this sensitivity" is used. For a target of 68.27%:
+
+| test | "low" means at most | true coverage found with 80% probability |
+|---|---|---|
+| Joint, /3 (B) | 184 / 300 | about 59.1% |
+| Joint, /5 (A) | 183 / 300 | about 58.8% |
+| Bin, /20 | 179 / 300 | about 57.4% |
+| Bin, /91 | 175 / 300 | about 56.1% |
+
+So a true coverage of 62%, for example, would usually be missed.
+
+# Still undecided
+
+The first three matter most.
+
+1. **The target's exact value.** "Close to 68.27%" is not a number. Lowering it by one percentage point moves each critical count by about three. Fix the method, the precision and the value for each test and truth beforehand.
+2. **Noise in the covariance from 50 replicas.**
+   - If σ were purely statistical, 50 replicas would leave it uncertain by about 10%. That moves a bin's coverage by about 5 points, the same in all 300 pseudo-experiments. For 2,000 replicas it is about 0.8 points.
+   - The binomial limit does not include this, so B could be low, or escape being low, for this reason alone.
+   - Decide now whether the target includes it. If it does not, say so in the paper.
+3. **The 68.27% region of the χ².** An inverse covariance from 50 replicas is biased. For seven bins the usual correction factor is about 0.84. Fix whether the boundary is a plain χ² quantile, a corrected one or a simulated one, and use the same method for the target.
+4. **Failed pseudo-experiments.** I suggest one rerun with the same settings, after which a failure counts as not covered. The denominator stays 300, and the number of failures is printed.
+5. **Adding or repeating pseudo-experiments.** I suggest none after any coverage has been seen. If a bug forces a rerun, publish both results.
+6. **Independence.** The binomial assumes 300 independent pseudo-experiments. State whether they share simulated events or trained networks.
+7. **Which version is the main result**, and whether both are always published. Decide before either is seen, and compute both before opening either.
+8. **Over-coverage.** Nothing tests for it. Either say so, or fix a rule now. Adding one later would be a choice made after the result.
+9. **One truth low, the other not.** By the rule this is "low". The paper should name the truth and not average the two.
+10. **What "low" leads to.** Central values and error bars stay fixed, but the place and prominence of the statement do not. I suggest that every "low" appears in the main text beside the spectrum, and in the abstract or conclusions if those quote that spectrum's uncertainty or χ².

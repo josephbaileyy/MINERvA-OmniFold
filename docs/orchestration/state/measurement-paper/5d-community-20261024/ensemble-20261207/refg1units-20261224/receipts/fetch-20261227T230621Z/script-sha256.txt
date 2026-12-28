@@ -1,0 +1,1 @@
+0c1d3362bf0ee05c78ef7d0d23730211f6ad6a175494276ede0932e37aceb159  /home/agent/run-refg1u-817c4da2/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1units-20261224/fetch_remote.sh (sent as its verified snapshot)

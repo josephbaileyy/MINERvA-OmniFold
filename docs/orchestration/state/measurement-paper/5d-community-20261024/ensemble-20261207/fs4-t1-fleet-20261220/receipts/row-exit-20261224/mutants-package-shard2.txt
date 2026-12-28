@@ -1,0 +1,20 @@
+baseline head=23a80d1621c47a6715739e086658c39a583c23c0 rc=0 failed=[] seconds=262.6
+baseline census: clone (156, []), live (156, [])
+BASELINE PASS
+dexists	KILLED	rc=1 by=test_cov2d_states_names_and_a_failed_sacct seconds=14.2	login_t1.sh: deploy over an existing deploy
+rundep	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=19.7	login_t1.sh: the run jobs each afterok on the first job, not on the one before
+run3n	KILLED	rc=1 by=test_perlmutters_real_readback_passes seconds=24.5	login_t1.sh: run 3 submitted on 7 nodes
+qmain	KILLED	rc=1 by=test_a_parser_that_prints_ok_and_fails_stops seconds=9.6	login_t1.sh: the main chain submits without the quota gate
+fmainlogs	KILLED	rc=1 by=test_no_t0_log_full_fetches_no_t0_times seconds=6.2	fetch_t1.sh: run job 3's log left out of the main fetch
+asstate	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=12.9	login_t1.sh: run_1 set aside whatever its job's state
+aslater	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=13.1	login_t1.sh: run_1 set aside though a later job has started
+aslink	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=13.7	login_t1.sh: a linked product moved
+asside	KILLED	rc=1 by=test_aside_compares_and_moves_run_1_and_nothing_else seconds=12.9	login_t1.sh: the sidecars left behind
+asatime	KILLED	rc=1 by=test_aside_compares_and_moves_run_1_and_nothing_else seconds=13.2	login_t1.sh: comparing changes the access times
+rsprod	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=37.9	login_t1.sh: the rest submitted with a product there
+rsledger	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=29.5	login_t1.sh: the rest submitted on another ledger
+rsqueued	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=21.5	login_t1.sh: the rest submitted with a job queued
+frold	KILLED	rc=1 by=test_a_rest_fetch_takes_the_main_sets_files seconds=3.6	fetch_t1.sh: a rest fetch takes any state of the old run_1
+crform	KILLED	rc=1 by=test_aside_sends_no_step_and_submit_rest_sends_one seconds=11.9	connect_fs4_t1.sh: submit-rest takes the fallback's form
+gwrapper	KILLED	rc=1 by=test_check_is_ok_at_head seconds=0.3	make_t1_fleet.py: the row-exit wrapper left unbound
+mutants: 16 killed, 0 survived, 0 invalid, 0 undone, of 16

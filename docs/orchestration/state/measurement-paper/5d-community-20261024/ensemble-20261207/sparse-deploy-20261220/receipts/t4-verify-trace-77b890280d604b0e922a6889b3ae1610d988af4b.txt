@@ -1,0 +1,39 @@
+# t4_sparse_suites.py --rev 77b890280d604b0e922a6889b3ae1610d988af4b (git version 2.43.0)
+## cone verify + test support ['nd-unfolding/evw5d', 'nd-unfolding/ess_e', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests', 'docs/orchestration/fleet-power', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-checker-20261222']: 4666 inodes; sparse-checkout list = ['docs/orchestration/fleet-power', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/v2-assembly-checker-20261222', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/parts', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests', 'docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207', 'nd-unfolding/ensemble', 'nd-unfolding/ess_e', 'nd-unfolding/evw5d', 'nd-unfolding/pv-ladder/readouts']
+the copy holds every needed path
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard.py: rc=0 Ran 110 tests in 51.986s | OK (skipped=1)
+    715 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_verify.py: rc=0 Ran 20 tests in 2.177s | OK
+    270 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_f0.py: rc=0 Ran 25 tests in 4.205s | OK
+    382 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_latredump.py: rc=0 Ran 22 tests in 1.030s | OK
+    139 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_ll5d.py: rc=0 Ran 26 tests in 2.616s | OK
+    212 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_roster139.py: rc=0 Ran 16 tests in 4.041s | OK
+    158 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_scripts_second_reader.py: rc=0 Ran 14 tests in 0.570s | OK
+    89 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_f0.py: rc=0 Ran 13 tests in 8.686s | OK
+    57 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_ll5d.py: rc=0 Ran 30 tests in 10.914s | OK
+    57 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_verify_guard_second_reader.py: rc=0 Ran 43 tests in 18.034s | OK
+    73 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_class_manifest_latredump.py: rc=0 Ran 26 tests in 3.928s | OK
+    0 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_periods_parts.py: rc=0 Ran 16 tests in 0.156s | OK
+    24 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_login_sparse_config.py: rc=0 Ran 9 tests in 6.378s | OK
+    388 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/test_d01_census.py: rc=0 Ran 14 tests in 2.905s | OK
+    54 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/test_class_verify_roster139.py: rc=0 Ran 132 tests in 48.659s | OK
+    665 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-class-verify-20261219/test_verify_f0_class.py: rc=0 Ran 27 tests in 0.907s | OK
+    16 programs besides the tests, 0 paths opened outside the cone
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/test_class_verify_f0.py: rc=1 Ran 78 tests in 23.596s | FAILED (failures=1)
+    128 programs besides the tests, 0 paths opened outside the cone
+    UNEXPECTED: test_the_census_of_readers
+T4 FAIL

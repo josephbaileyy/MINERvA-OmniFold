@@ -1,0 +1,22 @@
+no fault: 7 tests, failed: []
+CAUGHT	any small difference is equal	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only, test_it_agrees_with_the_readouts_own_two_comparisons
+CAUGHT	values printed	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only, test_equal_and_it_reads_the_118_products_and_t0s_two_files_only, test_it_agrees_with_the_readouts_own_two_comparisons
+CAUGHT	the largest difference is the first	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only
+CAUGHT	an absolute difference	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only
+CAUGHT	not finite accepted	test_what_stops_it_prints_no_value (case='a value is not finite')
+CAUGHT	T0's files not held to their sha256	test_what_stops_it_prints_no_value (case='another manifest'), test_what_stops_it_prints_no_value (case='another readout')
+CAUGHT	other functionals accepted	test_what_stops_it_prints_no_value (case='other functionals')
+CAUGHT	another normalization of sigma	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only, test_equal_and_it_reads_the_118_products_and_t0s_two_files_only, test_it_agrees_with_the_readouts_own_two_comparisons
+CAUGHT	the other cell's closures	test_a_changed_closure_file_stops_it, test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only, test_equal_and_it_reads_the_118_products_and_t0s_two_files_only, test_it_agrees_with_the_readouts_own_two_comparisons
+CAUGHT	17 closures accepted	test_what_stops_it_prints_no_value (case='17 closures')
+CAUGHT	the closures' maxima left out	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only
+CAUGHT	the sigma result left out	test_it_agrees_with_the_readouts_own_two_comparisons, test_what_stops_it_prints_no_value (case='a value is not finite')
+CAUGHT	the thread count not checked	test_another_thread_count_reads_nothing (name='MKL_NUM_THREADS'), test_another_thread_count_reads_nothing (name='OMP_NUM_THREADS'), test_another_thread_count_reads_nothing (name='OPENBLAS_NUM_THREADS')
+CAUGHT	one thread variable not looked at	test_another_thread_count_reads_nothing (name='MKL_NUM_THREADS')
+CAUGHT	no time limit	test_it_ends_itself
+CAUGHT	a longer time limit	test_it_ends_itself
+CAUGHT	the text of an error printed	test_a_changed_closure_file_stops_it, test_what_stops_it_prints_no_value, test_what_stops_it_prints_no_value (case='a module ends the program'), test_what_stops_it_prints_no_value (case='a module raises')
+CAUGHT	a module's SystemExit passes through	test_what_stops_it_prints_no_value (case='a module ends the program')
+CAUGHT	not equal, exit 0	test_closures_not_equal_print_the_count_and_the_largest_relative_difference_only, test_it_agrees_with_the_readouts_own_two_comparisons
+CAUGHT	not made, exit 0	test_what_stops_it_prints_no_value (case='17 closures'), test_what_stops_it_prints_no_value (case='a value is not finite'), test_what_stops_it_prints_no_value (case='another manifest'), test_what_stops_it_prints_no_value (case='another readout'), test_what_stops_it_prints_no_value (case='other functionals')
+20 of 20 caught

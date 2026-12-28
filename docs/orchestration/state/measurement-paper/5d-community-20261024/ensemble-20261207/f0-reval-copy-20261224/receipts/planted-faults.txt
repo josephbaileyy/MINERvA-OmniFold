@@ -1,0 +1,24 @@
+15 faults in make_final_c.py, 7 in make_exact_copy.py
+caught	controls pass/pass	the wrapper's cone is set without --no-sparse-index	AssertionError: 2 != 0 : host=omni-fleet start=2026-12-24T23:45:45Z M=c265f450e2e140e4c8a297826eff00ba73b63709
+caught	controls pass/pass	a link counts as a needed file	AssertionError: 0 != 2 : chestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json: OK
+caught	controls pass/pass	the list of needed files may lack a producer	AssertionError: 0 != 2 : chestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json: OK
+caught	controls pass/pass	the exact copy keeps the folder modes' cap	TypeError: 'NoneType' object is not subscriptable
+caught	controls pass/pass	the launcher runs on while the stop file is there	ValueError: not enough values to unpack (expected 1, got 0)
+caught	controls pass/pass	exact-unnoticed-unchecked	AssertionError: Refused not raised
+caught	controls pass/pass	exact-import-not-found-ignored	AssertionError: Refused not raised
+caught	controls pass/pass	exact-writer-imports-dropped
+caught	controls pass/pass	each producer gets the wrapper's cone	AssertionError: 2 != 0 : s/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json: OK
+caught	controls pass/pass	the wrapper's needed files are looked up in a producer	AssertionError: 2 != 0 : 5d-community-20261024/ensemble-20261207/pilot-c-20261209/run_pilot_c.py wrapper:docs/orchestration/state/measurement-paper/5d
+caught	controls pass/pass	a copy without patterns is made whole or empty	AssertionError: 'STOP nothing to copy for 4f5a613f383d3776db0be64eccc05e2d89af4a86' not found in 'host=omni-fleet start=2026-12-24T23:46:29Z M=c265f45
+caught	controls pass/pass	submit-r ignores smoke-r's result	AssertionError: Regex didn't match: 'smoke-r PASS M=a{40} .* identity equal for m6, m7, m4e' not found in 'smoke smoke-r: PASS at M=aaaaaaaaaaaaaaaaaa
+caught	controls pass/pass	a stop file that is a dangling link counts as none	AssertionError: 0 != 3
+caught	controls pass/pass	exact-packages-unchecked	AssertionError: Refused not raised
+caught	controls pass/pass	exact-two-tables-accepted	AssertionError: Refused not raised
+caught	controls pass/pass	a needed file may be missing from its copy	AssertionError: 0 != 2 : t-20261208/tables/lr-members.json: OK
+caught	controls pass/pass	the PATTERNS block is not compared with the clone's file	AssertionError: "STOP the PATTERNS block is not the clone's" not found in 'host=omni-fleet start=2026-12-24T23:46:25Z M=c265f450e2e140e4c8a297826eff00
+caught	controls pass/pass	submit-r copies by folders	AssertionError: Tuples differ: (2033, {'submit-r', 'smoke-r'}, '/tmp/claude-1000/s[338 chars]tsv') != (2033, {'smoke-r'}, '/tmp/claude-1000/s/80622475
+caught	controls pass/pass	the pass rule's sha is not checked	AssertionError: 0 != 8 : smoke smoke-r: PASS at M=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (receipt at 385eab09c9273f26b427fe8ce61b424293675269 bound
+caught	controls pass/pass	the launcher pins the fetch as the login	AssertionError: 'SL_SHA=c74f6a6e78a3372a3856718cda8cb773e874f6d06323dfafffee75840c3aa453\n' not found in '#!/bin/bash\n# The FINAL-MEMBERS job\'s lapt
+caught	controls pass/pass	exact-lazy-import-unreviewed	AssertionError: Refused not raised
+caught	controls pass/pass	exact-start-files-unchecked	RuntimeError: git show ee299e106ca0a79fc5710666a9bcb3a9587f4677:nd-unfolding/pv-ladder/other.py: rc 128: fatal: path 'nd-unfolding/pv-ladder/other.py'
+22 of 22 caught; controls all pass; copies unchanged at the end: True

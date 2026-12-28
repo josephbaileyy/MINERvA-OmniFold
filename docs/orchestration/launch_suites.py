@@ -32,12 +32,14 @@ If two lanes take the same row in a test on GitHub, its mkdir is the likely caus
     python3 docs/orchestration/launch_suites.py                # run all (what record-checks runs)
     python3 docs/orchestration/launch_suites.py --list         # the plan only
     python3 docs/orchestration/launch_suites.py --jobs 4       # suites in parallel (each suite stays serial)
+    python3 docs/orchestration/launch_suites.py --jobs 4 --part 1/2    # one half of the suites (record-checks runs both)
     python3 docs/orchestration/launch_suites.py --self-test    # planted cases, including end-to-end planted repos
     python3 docs/orchestration/launch_suites.py --folder D --folder E   # only these folders' suites (code folders, not packages)
     python3 docs/orchestration/launch_suites.py --root D --no-extras   # judge another checkout (the planted repos)
     python3 docs/orchestration/launch_suites.py --disk-budget-mb N     # another per-suite TMPDIR budget (local use)
 """
 import argparse
+import hashlib
 import os
 import re
 import signal
@@ -99,6 +101,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, estimators: C4's timing fit (the director's ruling C4-INSTALL-1222: its own GO)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c4-timing-20261223":
         "C4's timing fit (login route, one debug job)",
+    # 2026-12-24, estimators: C4's development runs K1 (every stage needs its own GO)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c4-dev-20261224":
+        "C4's development runs (login route, GPU nodes in CPU mode)",
     # 2026-12-23, bias-plan: the first run of the missed-event test (declaration: missed-event-20261222/DECLARATION.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch":
         "The missed-event test's first run at 139.57 (login route, one CPU job)",
@@ -111,24 +116,139 @@ EXTRA_PACKAGES = {
     # 2026-12-23, coverage-139: the coverage test at 139.57 MeV (declaration LL5D-139)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-launch-20261223":
         "The coverage test at 139.57 (login route, CPU and GPU jobs)",
+    # 2026-12-24, ens-build: five files that exist on one machine only, to the project folder (the director, 2026-12-24)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227":
+        "Five files to the project folder (login route, one login step)",
     # 2026-12-23, note-exec: the setup runs of the joint generator tests at 139.57 (declaration JOINT-139, bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-setup-20261223":
         "The joint tests' setup runs at 139.57 (login route, a fixed list of CPU jobs)",
+    # 2026-12-23, note-exec: the same tests' power and calibration run
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/joint139-main-20261223":
+        "The joint tests' power and calibration run at 139.57 (login route, a fixed list of CPU jobs)",
     # 2026-12-23, note-exec: the injected W shape at 139.57 (declaration bound by the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/winj139-20261223":
         "The injected W shape at 139.57 (login route, one shared CPU job)",
+    # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
+        "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
+        "The removal of T0's finished code copy (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
+        "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: the event files that the new 2D run needs (the director approved list, price and limit 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs2d-20261226":
+        "The 2D run's input files (login route, one CPU job)",
+    # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
+        "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
+    # 2026-12-24, ibu-chi: REF-G1-139's IBU units for version 2 (the same declaration)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1units-20261224":
+        "The IBU comparison's units at 139.57 MeV (login route, one CPU job)",
+    # 2026-12-24, ens-build: the starting-normalization test (declaration: prior-norm-20261223/DECLARATION.md); its first test also runs nd-unfolding/prior_norm's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch":
+        "The starting-normalization test at 139.57 (login route, one CPU job)",
     # 2026-12-23, bias-plan: the missed-event test's results, copied home for the one final read (the director, 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/copy-home":
         "Copy of the missed-event test's results home, read-only (login route)",
     # 2026-12-23, bias-plan: folds of existing results and unfolds of fake data (CAUSE-RUN-1223, the director 2026-12-23)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/cause-run-20261223/launch":
         "CAUSE-RUN at 139.57 (login route, one CPU job)",
+    # 2026-12-27, bias-plan: the larger-tree test, step 1, its dry job, and its main job A with the rule's own check
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-dry":
+        "The larger-tree test's dry job at 139.57 (login route, one CPU job)",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-main":
+        "The larger-tree test's main job A and the rule's check at 139.57 (login route, two CPU jobs)",
+    # 2026-12-28, bias-plan: the missed-event test at the other eight closure truths, its dry job
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-dry":
+        "The second missed-event test's dry job at 139.57 (login route, one CPU job)",
+    # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
+        "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
+    # 2026-12-26, bias-plan: the measuring stick's first round (declaration: larger-trees-20261224/DECLARATION-stick.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-stick":
+        "The measuring stick's first round, binned fits at 135 (login route, one CPU job)",
+    # 2026-12-26, loop-tests: a checked copy of the old cluster file, derived from ens-build's inputs-copy-20261227 (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/cluster-copy-20261226":
+        "Copy of the old cluster file to the project space (login route, one xfer job)",
+    # 2026-12-25, loop-tests: first cheap tests of changes to the unfolding loop (loop-tests-20261224/DECLARATION.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch":
+        "The unfolding-loop tests at 139.57 (login route, three CPU jobs)",
+    # 2026-12-25, loop-tests: their products, copied home for the one read
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/copy-home":
+        "Copy of the unfolding-loop tests' products home, read-only (login route)",
+    # 2026-12-25, loop-tests: the test without W in the first fit, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w":
+        "The unfolding loop without W in its first fit (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
+    # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
+    "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
+        "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
+    # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
+    "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
+        "The small proton run (login route, one debug job)",
+    # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
+        "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-28, note-exec: the interaction types of the simulated signal in the sixteen regions (asked for by the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/interaction-types-20261228":
+        "Interaction types of the simulated signal in the sixteen regions (login route, one small job)",
+    # 2026-12-24, ens-build: a second copy of version 2's input files, before its release (the director, 24 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-copy-20261227":
+        "Copy of version 2's input files to the project space (login route, one xfer job)",
+    # 2026-12-27, note-exec: version 2's per-event weights packed for the release (plan approved by the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261227":
+        "Version 2's per-event weights, packed for the release (login route, one CPU job)",
+    # 2026-12-28, note-exec: the same with negative weights kept in two variations; the first job stopped at them (the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261228":
+        "Version 2's per-event weights, packed for the release, second version (login route, one CPU job)",
+    # 2026-12-28, note-exec: the weights upload's files at NERSC, and its state brought home (asked for by ops and the director for the release)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-place-20261228":
+        "Files of the weights upload, placed at NERSC (login route, no job)",
+    # 2026-12-28, note-exec: the users' programs on the real packed files, before the release (plan approved by the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228":
+        "Check of the packed per-event weights as a user would use them (login route, one CPU job)",
+    # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
+        "Permanent copies of version 2's files (login route, one xfer job each)",
+    # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
+        "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
+    # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
+        "The match of the missed events with their true weights (login route, one CPU job)",
+    # 2026-12-26, ens-build: version 2's weight-only variations and starting shapes again, with those weights (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs":
+        "180 unfoldings with the missed events' own weights (login route, two CPU jobs)",
+    # 2026-12-27, coverage-139: the coverage test's weight-only variations again, with those weights (the director, 26 December 2026); it also runs nd-unfolding/tests/test_own139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227":
+        "350 unfoldings of the coverage test with the missed events' own weights (login route, two CPU jobs)",
+    # 2026-12-27, coverage-139: 1,950 more statistical replicas per tune for the joint test of the 205 muon bins (the director, 26 December 2026); it also runs nd-unfolding/tests/test_stat139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-stat-20261227":
+        "3,908 statistical replicas for the joint test of the 205 muon bins at 139.57 MeV (login route, two CPU jobs)",
+    # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
+        "The physics truths at 139.57 (login route, one CPU job)",
+    # 2026-12-26, note-exec: 100 resamplings for the second part of the nominal closure criterion at 139.57 (rules SECOND-PART.md)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/boot139-20261226":
+        "The resamplings of one nominal pseudo-experiment at 139.57 (login route, one CPU job)",
+    # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
+        "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-27, ens-build: version 2's new covariance from the missed events' own weights (RULES.md, bound by the director 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/covariance":
+        "Version 2's new covariance (on omni-fleet, no login)",
+    # 2026-12-27, eav139: version 2 with the factor 1.67 on the measured available energy (plan bound by the director 2026-12-27)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/factor167-20261227":
+        "The factor 1.67 on the measured available energy (login route, one CPU job)",
+    "docs/orchestration/state/iterations-20261224/energy-constants-launch":
+        "Science's energy-constants job (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
@@ -148,7 +268,38 @@ EXCLUDED = {
         "and fails at import ('No module named awkward', record-checks run 50871253252 at cb0e697a). Its receipts "
         "run on omni-fleet: 75 tests OK at cf540e39 and 96 of 96 mutants killed (tests-out.txt, "
         "mutants-produce-out.txt)", "tier3-design", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/tests/test_pn_read.py": (
+        "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
+        "(22 tests OK, 2026-12-24), as do 38 planted faults, all caught (mutants.txt)", "fs4-readout", "2027-01-31"),
 }
+
+# Rough seconds of the slow suites on a hosted runner (medians of 30 logs, 22 to 24 December 2026), only to make the
+# parts of --part about equally long. A wrong, missing or outdated row costs time and never a test: partition() places
+# every suite, listed or not.
+_D = "docs/orchestration/state/measurement-paper/5d-community-20261024/"
+SLOW = {
+    _E + "c4-dev-20261224/tests/test_c4dev.py": 550,      # comes with #2861: 534 s in its hosted run 51487314112
+    _E + "arrays-a-20261210/tests/test_seeds139.py": 490,
+    _E + "f0-20261213/launch/tests/test_f0_launch.py": 420,
+    _E + "c3p-dev-20261223/tests/test_c3pdev.py": 390,
+    _E + "f0-20261213/gates/test_f0_preverdict.py": 240,
+    _E + "arrays-a-20261210/tests/test_arrays_a_scripts.py": 170,
+    _D + "missed-event-20261222/launch/tests/test_met_launch.py": 150,
+    _E + "c2-dev-20261223/tests/test_c2dev.py": 130,
+    _E + "ll5d-launch-20261209/test_verify_ll5d_class.py": 130,
+    _E + "final-members-20261210/test_final_c.py": 120,
+    _E + "ll5d139-own-20261227/tests/test_scripts_own139.py": 190,
+    _E + "ll5d139-stat-20261227/tests/test_scripts_stat139.py": 200,
+    _E + "ll5d139-launch-20261223/tests/test_scripts139.py": 100,
+    _E + "copyhome-20261222/tests/test_copyhome.py": 80,
+    _E + "arrays-a-20261210/tests/test_setA139.py": 80,
+    _E + "c4-dev-20261224/tests/test_programs.py": 80,    # comes with #2861: about 75 s on omni-fleet
+    _D + "true-weights-139-20261225/launch/tests/test_truew139.py": 200,
+    _D + "cause-run-20261223/launch/tests/test_cause_launch.py": 70,
+    _D + "missed-event-20261222/copy-home/tests/test_met_copy.py": 60,
+    _E + "f0-20261213/launch/tests/test_f0_connect.py": 60,
+}
+SLOW_DEFAULT = 15   # the median suite outside the table takes about this long
 
 SUITE_TIMEOUT = 900
 # Per-suite TMPDIR budget in MiB (the director, 2026-12-21). #2465's CI died of ENOSPC twice: two test classes kept
@@ -195,6 +346,9 @@ def plan(actives, extras, tracked, excluded, kind="ACTIVE"):
         tests = sorted(f for f in tracked if f.startswith(d + "/") and re.fullmatch(r"test_[^/]*\.py", f.rsplit("/", 1)[1]))
         if not tests:
             fails.append(f"{d}: {label} package has no tracked test_*.py")
+        # a package folder can lie inside another one (F0's launch folder does): its files belong to the first row that
+        # names them and run once. Until 24 December 2026 two of F0's files ran twice in every check.
+        tests = [t for t in tests if t not in discovered]
         discovered += tests
         packages.append((d, label, [t for t in tests if t not in excluded]))
     exrows = []
@@ -207,6 +361,28 @@ def plan(actives, extras, tracked, excluded, kind="ACTIVE"):
         else:
             exrows.append((f, why, owner, date))
     return packages, discovered, exrows, fails
+
+
+def partition(suites, n, slow=SLOW):
+    """-> n lists, longest suites first, each suite given to the part with the least time so far; the same in every job"""
+    parts, load = [[] for _ in range(n)], [0] * n
+    for f in sorted(suites, key=lambda f: (-slow.get(f, SLOW_DEFAULT), f)):
+        i = load.index(min(load))
+        parts[i].append(f)
+        load[i] += slow.get(f, SLOW_DEFAULT)
+    return parts
+
+
+def part_faults(suites, parts):
+    """every suite is in exactly one part, and no part holds anything else"""
+    placed = [f for p in parts for f in p]
+    return ([f"{f}: in {placed.count(f)} parts, not in exactly one" for f in sorted(set(suites)) if placed.count(f) != 1]
+            + [f"{f}: in a part but not in the plan" for f in sorted(set(placed) - set(suites))])
+
+
+def digests(files):
+    """one short name per file, small enough for a job output: the final job of record-checks compares these lists"""
+    return " ".join(hashlib.sha256(f.encode()).hexdigest()[:16] for f in sorted(files))
 
 
 def reconcile(discovered, ran, excluded):
@@ -435,6 +611,9 @@ def self_test():
     row = ("macOS only", "owner-lane", "2026-12-21")
     pk, disc, ex, f = plan([A], {B: "b"}, tr, {})
     expect("plan-clean", not f and [t for _, _, ts in pk for t in ts] == ["p/a/sub/test_y.py", "p/a/test_x.py", "p/b/test_z.py"])
+    pk, disc, ex, f = plan(["p/a/sub"], {A: "a"}, tr, {})
+    expect("plan-folder-inside-another-runs-once", not f and disc == ["p/a/sub/test_y.py", "p/a/test_x.py"]
+           and [t for _, _, ts in pk for t in ts] == disc)
     expect("plan-empty-actives", plan([], {}, tr, {})[3])
     expect("plan-active-without-tests", plan(["p/c"], {}, tr, {})[3])
     expect("plan-extra-without-tests", plan([A], {"p/c": "c"}, tr, {})[3])
@@ -451,6 +630,18 @@ def self_test():
     expect("reconcile-clean", reconcile(["a", "b", "c"], {"a", "b"}, {"c": row}) == [])
     expect("reconcile-unlisted-suite-not-run", reconcile(["a", "b", "new"], {"a", "b"}, {}) != [])
     expect("pins-parse", active_dirs("# c\nACTIVE d/e/connect.sh\nFROZEN x y\nACTIVE  \n") == ["d/e"])
+    # --part: every suite in exactly one part, whatever the table says; a fault in the split fails
+    many = [f"p/test_{i}.py" for i in range(23)]
+    for n in (1, 2, 3):
+        ps = partition(many, n, {many[3]: 500, many[9]: 400, "p/test_gone.py": 900})
+        expect(f"part-{n}-places-every-suite-once", not part_faults(many, ps) and sorted(sum(ps, [])) == sorted(many)
+               and all(ps) and partition(many[::-1], n, {many[3]: 500, many[9]: 400}) == ps)
+    ps = partition(many, 2, {many[3]: 500, many[9]: 400})
+    expect("part-slowest-two-in-different-parts-and-first", {ps[0][0], ps[1][0]} == {many[3], many[9]})
+    expect("part-suite-in-neither-part-found", part_faults(many, [ps[0], ps[1][1:]]) == [f"{ps[1][0]}: in 0 parts, not in exactly one"])
+    expect("part-suite-in-both-parts-found", part_faults(many, [ps[0] + ps[1][:1], ps[1]]) == [f"{ps[1][0]}: in 2 parts, not in exactly one"])
+    expect("part-stranger-found", part_faults(many, [ps[0] + ["p/test_new.py"], ps[1]]) == ["p/test_new.py: in a part but not in the plan"])
+    expect("slow-table-has-no-odd-value", all(isinstance(v, int) and 0 < v < SUITE_TIMEOUT for v in SLOW.values()))
     ok = "....\n----------------------------------------------------------------------\nRan 4 tests in 0.1s\n\nOK\n"
     expect("parse-ok", parse(ok, 0) == (4, 0, True, ""))
     expect("parse-skips", parse(ok.replace("\nOK\n", "\nOK (skipped=2)\n"), 0) == (4, 2, True, ""))
@@ -475,6 +666,30 @@ def self_test():
     expect("e2e-folder-red-suite-turns-the-run-red", r.returncode == 1 and "FAIL code/test_code.py" in r.stdout)
     r = _run_planted({"test_green.py": "self.assertTrue(True)"}, "--folder", "pkg", "--folder", "gone")
     expect("e2e-folder-without-tests-turns-the-run-red", r.returncode == 1 and "FAIL gone: " in r.stdout)
+    # --part end to end: the two halves run every suite once between them, and a red suite reddens its own half
+    four = {f"test_{c}.py": "self.assertTrue(True)" for c in "abc"} | {"test_red.py": "self.assertTrue(False)"}
+    halves, outs = [], []
+    for k in "12":
+        with tempfile.TemporaryDirectory(prefix="lso", dir=private_base()) as d:
+            halves.append(_run_planted(four, "--part", f"{k}/2", "--outputs", f"{d}/out"))
+            outs.append(dict(x.split("=", 1) for x in Path(d, "out").read_text().splitlines()))
+    names = {f"pkg/{t}" for t in four}
+    expect("e2e-halves-report-one-plan", outs[0]["plan"] == outs[1]["plan"] == digests(names))
+    expect("e2e-halves-ran-every-suite-once", sorted((outs[0]["ran"] + " " + outs[1]["ran"]).split()) == sorted(digests(names).split())
+           and [o["tests"] for o in outs] == ["2", "2"])
+    red = [("pkg/test_red.py" in r.stdout.split("OTHER-PART pkg/test_red.py")[0]) for r in halves]
+    expect("e2e-a-red-suite-reddens-its-own-half-only", sorted(red) == [False, True]
+           and [r.returncode for r in halves] == [1 if x else 0 for x in red])
+    r = _run_planted({"test_a.py": "self.assertTrue(True)"}, "--part", "2/2")
+    expect("e2e-empty-part-fails", r.returncode == 1 and "FAIL part 2/2 is empty" in r.stdout)
+    for bad_part in ("0/2", "3/2", "2", "1/0"):
+        expect(f"e2e-part-{bad_part}-refused", _run_planted({"test_a.py": "self.assertTrue(True)"}, "--part", bad_part).returncode == 2)
+    expect("e2e-part-with-folder-refused", _run_planted({"test_a.py": "self.assertTrue(True)"}, "--part", "1/2", "--folder", "pkg").returncode == 2)
+    # a red suite is named while the others still run
+    r = _run_planted({"test_red.py": "self.fail('planted early')", "test_slow.py": "import time; time.sleep(3)"}, "--jobs", "2", "--sample-s", "0.1")
+    expect("e2e-failure-printed-at-once", r.returncode == 1
+           and re.search(r"(?m)^FAILED-NOW after [01]s pkg/test_red\.py  :: exit 1$", r.stdout)
+           and "planted early" in r.stdout.split("LAUNCH-SUITES")[0])
     skv = "test_a (m.T.test_a) ... skipped 'no tool'\ntest_b (m.T.test_b) ... ok\ntest_c (m.T.test_c) ... skipped 'no tool'\n"
     expect("skip-reasons-counted", skip_reasons(skv + "test_d (m.T.test_d) ... skipped 'other'\n")
            == [(2, "no tool"), (1, "other")])
@@ -584,6 +799,8 @@ def main():
     ap.add_argument("--root", help="judge this checkout instead of the one holding this file (planted repos)")
     ap.add_argument("--no-extras", action="store_true", help="EXTRA_PACKAGES and EXCLUDED off (planted repos)")
     ap.add_argument("--folder", action="append", default=[], help="run only the suites of this folder, not the packages (repeatable)")
+    ap.add_argument("--part", help="K/N: run only part K of N; every suite is in exactly one part")
+    ap.add_argument("--outputs", help="append plan=, ran= and tests= to this file (record-checks: $GITHUB_OUTPUT)")
     ap.add_argument("--disk-budget-mb", type=int, default=DISK_BUDGET_MB, help="per-suite TMPDIR budget, MiB")
     ap.add_argument("--sample-s", type=float, default=SAMPLE_S, help="TMPDIR sampling period, seconds")
     ap.add_argument("--suite-timeout", type=int, default=SUITE_TIMEOUT, help="per-suite timeout, seconds")
@@ -600,6 +817,19 @@ def main():
     else:
         pk, discovered, ex, fails = plan(active_dirs((REPO / PINS).read_text()), extras, tracked, excluded)
     suites = [t for _, _, ts in pk for t in ts]
+    planned, elsewhere = list(suites), set()
+    if a.part:
+        m = re.fullmatch(r"([1-9]\d?)/([1-9]\d?)", a.part)
+        if not m or int(m[1]) > int(m[2]) or a.folder:
+            ap.error(f"--part wants K/N with 1 <= K <= N, and no --folder; got {a.part!r}")
+        parts = partition(suites, int(m[2]))
+        fails += part_faults(planned, parts)
+        suites = parts[int(m[1]) - 1]
+        elsewhere = set(planned) - set(suites)
+        for f in sorted(elsewhere):
+            print(f"OTHER-PART {f}")
+        if not suites:
+            fails.append(f"part {a.part} is empty")
     for d, label, ts in pk:
         print(f"PACKAGE {d} [{label}] suites={len(ts)}")
     for f, why, owner, date in ex:
@@ -622,10 +852,17 @@ def main():
         print(f"WARN DISK-PLAN :: free {gib(free_start)} is below budget x jobs: suites inside their budgets can still "
               f"fill this disk together")
     t0 = time.monotonic()
+
+    def one(f):
+        r = run_suite(f, base, a.disk_budget_mb, a.sample_s, a.suite_timeout)
+        if not r[3]:      # say so now: the table below comes only after the last suite
+            print(f"FAILED-NOW after {time.monotonic() - t0:.0f}s {f}  :: {r[4]}\n  | "
+                  + "\n  | ".join(r[6].splitlines()[-40:]), flush=True)
+        return r
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        results = list(pool.map(lambda f: run_suite(f, base, a.disk_budget_mb, a.sample_s, a.suite_timeout), suites))
+        results = list(pool.map(one, suites))
     wall = time.monotonic() - t0
-    fails += reconcile(discovered, {r[0] for r in results}, excluded)
+    fails += reconcile(discovered, {r[0] for r in results} | elsewhere, excluded)
     tests = skipped = 0
     for f, n, sk, ok, why, dt, out, disk in results:
         tests += n
@@ -642,6 +879,9 @@ def main():
             print("  | " + "\n  | ".join(out.splitlines()[-40:]))
     for x in fails:
         print(f"FAIL {x}")
+    if a.outputs:
+        with open(a.outputs, "a") as fh:
+            fh.write(f"plan={digests(planned)}\nran={digests(r[0] for r in results)}\ntests={tests}\n")
     cpu = sum(r[5] for r in results)
     if results:
         top = max(results, key=lambda r: r[7]["peak"])
@@ -650,7 +890,8 @@ def main():
               f"{gib(free_bytes(base))} end")
     verdict = "FAIL" if fails else "OK"
     print(f"LAUNCH-SUITES :: {verdict} :: packages={len(pk)} discovered={len(discovered)} suites={len(suites)} "
-          f"tests={tests} skipped={skipped} excluded={len(ex)} wall={wall:.0f}s suite-seconds={cpu:.0f} jobs={a.jobs}")
+          f"tests={tests} skipped={skipped} excluded={len(ex)} wall={wall:.0f}s suite-seconds={cpu:.0f} jobs={a.jobs}"
+          + (f" part={a.part} planned={len(planned)}" if a.part else ""))
     return 1 if fails else 0
 
 

@@ -41,6 +41,7 @@ The criterion (s5e's C3): over the 20 pseudo-experiments, none of the 153 report
 
 - **B0 reproduces its earlier run:** the five numbers match `s5e/cand/dev_receipt.json`, so its committed numbers stay the reference.
 - **A second calculation,** written separately from the results and the committed functionals, gives the same counts, medians and maxima for all ten.
+- **No coverage of C2:** in `table.json` all pulls, and with them `cov68`, `cov95` and their pooled values, are formed with B0's sigma, not with a setting's own. The mean pulls serve K1's rule; the coverages decide nothing. The results index lists them as "coverage68" and "coverage95" all the same.
 - **Within the grid** the residuals are smallest at the smallest c and the largest D. Both are the grid's edge. The settings were fixed before any result was seen; this is an observation, not a proposal.
 - **The runs:** 200 of 200 rows with a result, all with exit code 0, no refusal, no redo. Smoke and `main` (job 63752872, 43 minutes on 10 nodes) used 7.27 node-hours. A row of `main` took 919 s on average, 2.5 times as long as in the smoke: 8 rows shared a node instead of 4.
 

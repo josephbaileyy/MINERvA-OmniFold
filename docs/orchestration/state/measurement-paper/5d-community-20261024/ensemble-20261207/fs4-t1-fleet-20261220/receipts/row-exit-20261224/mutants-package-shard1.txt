@@ -1,0 +1,20 @@
+baseline head=23a80d1621c47a6715739e086658c39a583c23c0 rc=0 failed=[] seconds=262.1
+baseline census: clone (156, []), live (156, [])
+BASELINE PASS
+inlink	KILLED	rc=1 by=test_submit_checks_t0s_read_files seconds=26.9	login_t1.sh: an input pin read through a link
+runktl	KILLED	rc=1 by=test_submit_rest_sends_run_1_to_3_and_the_readout seconds=31.6	login_t1.sh: the run jobs not told their TimeLimit
+runk	KILLED	rc=1 by=test_submit_rest_sends_run_1_to_3_and_the_readout seconds=32.1	login_t1.sh: every run job told it is job 0
+runn8	KILLED	rc=1 by=test_each_readback_field_is_checked seconds=17.0	login_t1.sh: run jobs 0-2 still on 8 nodes
+fbprep	KILLED	rc=1 by=test_submit_fallback_refusals seconds=27.4	login_t1.sh: the fallback without prep's DONE (infra-247 F4)
+asqueue	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=15.0	login_t1.sh: run_1 set aside with a job queued
+asrun0	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=17.3	login_t1.sh: run_1 set aside though run_0 isn't done
+asqsums	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=15.8	login_t1.sh: run_1 set aside by a changed product list
+ascompare	KILLED	rc=1 by=test_aside_compares_and_moves_run_1_and_nothing_else seconds=12.0	login_t1.sh: a product that isn't its sidecar's called the same
+asdelete	KILLED	rc=1 by=test_aside_compares_and_moves_run_1_and_nothing_else seconds=12.3	login_t1.sh: run_1's files deleted, not moved
+rslogs	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=29.5	login_t1.sh: the rest submitted with run_1's log there
+rsside	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=27.1	login_t1.sh: a sidecar without its product not seen
+rsquota	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=19.7	login_t1.sh: the rest submitted without the quota gate
+rsrun0	KILLED	rc=1 by=test_each_set_carries_its_own_need_and_limit seconds=19.1	login_t1.sh: run_0 submitted again
+frlogs	KILLED	rc=1 by=test_a_rest_fetch_takes_the_main_sets_files seconds=3.4	fetch_t1.sh: prep's and run_0's logs left out of the rest fetch
+crset	KILLED	rc=1 by=test_a_rest_fetch_unpacks_the_main_sets_names seconds=5.3	connect_fs4_t1.sh: a rest fetch's read/ files expected under another name
+mutants: 16 killed, 0 survived, 0 invalid, 0 undone, of 16

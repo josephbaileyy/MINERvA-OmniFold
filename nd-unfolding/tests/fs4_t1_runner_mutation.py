@@ -7,7 +7,7 @@ make the NAMED test fail. Exit 0 only if the unmutated suite passes in the mirro
 skipped), every test is named by a mutation or listed in EXEMPT with its reason, and every mutation is killed by its
 named test. Each mutant runs only its named test (unittest -k).
 
-    nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py [--only LABEL] [--jobs 1]
+    nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py [--only LABEL ...] [--jobs 1]
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 58
+EXPECTED_TESTS = 60
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -42,7 +42,7 @@ MUTATIONS = [
     ("a docs row may change code", DER, '        if tuple(classes) == ("docs",):', "        if False:",
      "test_a_hunk_outside_the_classes_is_refused"),
     ("the lanes' pipeline edited", JOB, '    [ "$g" -eq 0 ] || exit 255\n', '    [ "$g" -eq 0 ] || exit 0\n',
-     "test_the_lanes_are_the_parents_pipeline_byte_for_byte"),
+     "test_the_lanes_are_the_parents_pipeline_but_for_the_row_exit"),
     ("the header's nodes reverted", JOB, "#SBATCH --nodes=8\n", "#SBATCH --nodes=1\n",
      "test_the_header_is_debug_8_nodes_30_minutes"),
     ("the header's QOS is regular", JOB, "#SBATCH --qos=debug\n", "#SBATCH --qos=regular\n",
@@ -248,6 +248,13 @@ MUTATIONS = [
      "test_the_charge_guard_fails_closed"),
     ("STEP_LEFT not checked as a decimal", JOB, "[[ $STEP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && ", "",
      "test_step_left_is_a_positive_decimal"),
+    # 7. a row's end (T1-EXIT-1224)
+    ("a row's exit routines run again", JOB, "python3 nd-unfolding/fs4_row_exit.py ", "python3 ",
+     "test_a_row_that_crashes_in_an_exit_routine_is_done"),
+    ("a failed row is passed over", JOB, '> "$L/tasks/$id.log" 2>&1 || exit 255', '> "$L/tasks/$id.log" 2>&1 || true',
+     "test_a_row_that_fails_still_stops_the_job"),
+    ("the wrapper gives 0 for every end", "fs4_row_exit.py", "        os._exit(rc)\n", "        os._exit(0)\n",
+     "test_a_row_that_fails_still_stops_the_job"),
 ]
 
 
@@ -264,10 +271,10 @@ def run_suite(nd: Path, test: str | None = None) -> tuple:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default=None)
+    ap.add_argument("--only", nargs="+", default=None)
     ap.add_argument("--jobs", type=int, default=1)
     a = ap.parse_args(argv)
-    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
+    todo = [m for m in MUTATIONS if not a.only or any(o in m[0] for o in a.only)]
     if not todo:
         print(f"MUTATION CHECK :: FAIL (no mutation matches --only {a.only!r})")
         return 1

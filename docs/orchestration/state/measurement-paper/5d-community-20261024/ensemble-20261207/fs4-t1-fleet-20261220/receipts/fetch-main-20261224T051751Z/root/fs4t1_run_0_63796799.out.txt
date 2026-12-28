@@ -1,0 +1,3 @@
+[stab] mode=run job=63796799 host=nid001580 pin=391e1176719eacf0de3b286e0ecfe979cd507289 nodes=10 lanes=8 cap_left=6.0 cap_node=0.6 start=2026-12-24T04:15:25Z
+[stab] queue rc=0 end=2026-12-24T04:30:55Z
+[stab] done; {"mode": "run", "tasks": 50, "ended": 50, "rc": 0, "job": "63796799", "run": "0", "members_sha256": "5d54103493ef19d384a125a2542a9a96a1bdb771126faab1a4591738db23be5c", "sums_sha256": "e4100d4b8434bd98ac0876e570acd5d9980bdb60a37f3c4d6bbd78d55cfa103c"}

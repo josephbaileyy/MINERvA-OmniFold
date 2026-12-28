@@ -1,0 +1,4 @@
+blinding: the snapshot names no .tape path
+gates passed: launcher 3e517a77fe9be06975b3fcc268359e0d1ae6e56261d910843766edce51ce4ae2, mode fetch, script 0af465f1b7f268e1b409c6350d7403c3146883e7962daaa4bb183620eac94d28, token ACK-COV2D-REFG1RFETCH-20261226T024218Z, AC, cert 77884s
+OUT=/Users/josephbailey/ibu-chi-data/refg1r/fetch-20261226T024310Z
+step s ssh_rc=0 (output not shown: commit OUT first)

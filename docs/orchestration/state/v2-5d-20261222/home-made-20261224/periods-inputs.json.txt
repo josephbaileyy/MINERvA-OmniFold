@@ -1,0 +1,81 @@
+{
+ "assembly": {
+  "path": "/home/agent/ens-build-closed/runs/s1_assembly.npz",
+  "sha256": "2f9486e5800c813074e34c4b33f51eb0afc17c8803f6affad08a0484e6fda609"
+ },
+ "cresp": {
+  "path": "/home/agent/ens-build-closed/runs/cresp/cresp.npz",
+  "sha256": "aff31b77096f9e88870fa5dbfc303c9b7da4f3b01270112c0709d465580737e0"
+ },
+ "definition": "139",
+ "exposure": {
+  "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json",
+  "sha256": "a5b17895b1189543d773e94717e14cd9b1409535e366c96788f94bf6f40759db"
+ },
+ "h2_definition": {
+  "path": "/home/agent/ens-build-closed/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+  "sha256": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+ },
+ "parts": {
+  "centrals": {
+   "manifest": {
+    "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-manifest.tsv",
+    "sha256": "0befc96231410caf9acbf5d939e1292ac990934a625d53c805d4b8c2e2bc9db9"
+   },
+   "members_table": {
+    "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139.json",
+    "sha256": "d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74"
+   },
+   "report": {
+    "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139-centrals/class-verify.json.txt",
+    "sha256": "7f1c760e7bde177414b25430b4ade52da235bfea747431469bf1056c6f17e1ba"
+   },
+   "root": "/home/agent/ibu-chi-data/copyhome/v2added-20261222T125204Z/unpacked/ensemble-arraysa-periods139-20261219T061733Z"
+  },
+  "replicas": {
+   "manifest": {
+    "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-manifest.tsv",
+    "sha256": "ddf9d0ff158737bd81d132b801f90783d30ea3b83c131f7cab8c51a309eec590"
+   },
+   "members_table": {
+    "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-periods139r.json",
+    "sha256": "73f5119af093ef8766f3731e3c05e7c0e40dd38484f10d69ed645ea76e8b1a93"
+   },
+   "report": {
+    "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/periods139r-replicas/class-verify.json.txt",
+    "sha256": "26b3ea57c7a99c866d2645f9b9315e89430a7020ff78d1616ecf26e5d8942828"
+   },
+   "root": "/home/agent/ibu-chi-data/copyhome/periods139r-20261223T002924Z/unpacked/ensemble-arraysa-periods139r-20261222T215543Z"
+  }
+ },
+ "readout_5a": {
+  "path": "/home/agent/infra247-closed/runs/5a.json",
+  "sha256": "d6eb6f8b2bc4339eb8b38052d9fba51be0af9ea701385190db983fd8cd5ca154"
+ },
+ "rosters": [
+  {
+   "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv",
+   "sha256": "77e037c90fac3016316409b3c7ccda0d816dc49be36d01f46f4e97ca4f80344c"
+  }
+ ],
+ "schema": "v2-run-periods-inputs/1",
+ "source_assembly_sha256": "6a47fe0df2efba7bbb402601e718bccdb4cac2d4f43ec035bd76a7002d295c88",
+ "truths": {
+  "PA": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/fine-truths/truth_PA.npz",
+   "sha256": "6db8c577535755b75cb5f8b0197d5f78874d9f1471a23a75f3ec9cff4d739322"
+  },
+  "PB": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/fine-truths/truth_PB.npz",
+   "sha256": "29db53754de4d998dc982696a7bef1a5ff3a68b7b21629cf72014cd83a7f083b"
+  },
+  "PC": {
+   "path": "/Users/josephbailey/fs4-data/ptruth/fine-truths/truth_PC.npz",
+   "sha256": "80a9412f87757fa80287d17ee2640cfac95903865d5f3e7f070d6ee42a900820"
+  }
+ },
+ "verdict": {
+  "path": "/home/agent/ens-build-closed/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-join-139-20261222/periods-join-verdict.json.txt",
+  "sha256": "5a3ba06ca2b3d0ab46268aaa9cd653c56a53b6efa06a2358f68ebbbeb2549cc3"
+ }
+}

@@ -1,0 +1,4 @@
+blinding: the snapshot names no .tape path
+gates passed: launcher 9126ef31c579051e64d161bcd5d3c82172cdce50638ab70bad89f88ac2f31b07, mode delete, script 1b9f542a6c2af8edfb0ec3cf6000d581b193aae7a0fb4d4c665d97f61fff6cfb, token ACK-COV2D-CLEAN54DELETE-20261226T035542Z, AC, cert 73517s
+OUT=/Users/josephbailey/ibu-chi-data/deploy-cleanup/delete-20261226T035557Z
+step s ssh_rc=0 (output not shown: commit OUT first)

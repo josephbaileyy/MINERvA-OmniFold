@@ -1,0 +1,9 @@
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/login_t0.sh	`D=$OUT-deploy`: T0's launch script made the clone and started the runs from it. All its runs have ended	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/README.md	says where the clone is	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/FULL-GO-REQUEST-20261220.txt	the request for the full run: says that it uses the clone, and its size	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/STEP-A-REPIN-20261217-A2.txt	quotes the clone's size from its receipt	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/deploy-20261217T132728Z/s.out.txt	the receipt of its creation	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z/root/log-smoke/env.log.txt	a run's log: two setup files under the clone that it didn't find	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-full-20261220T062512Z/root/log-full/env.log.txt	a run's log: two setup files under the clone that it didn't find	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/README.md	the plan: the clone goes to `$OUT-deploy`	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-rerun/STEP-A-PLAN.md	the plan: `D` is `$OUT-deploy`	OK

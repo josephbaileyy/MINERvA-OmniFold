@@ -1,0 +1,34 @@
+# Nominal closure, second part at 139.57 MeV: outcome A, reworded sentences
+
+test-design (tier3-design), 28 December 2026, on the director's order. Replaces FILLED.md (5243a235…).
+CLOSED to COVFIX, tune-generator, data-truth and bias-plan; not for the hub. PRELIMINARY.
+**The outcome stays A and no limit moves.** The bound words are those of OUTCOMES-20261226b.md (b1a8d3a0…). They are changed here because they assumed that the resamplings and the 40 pseudo-experiments scatter about equally, and at 139.57 MeV they don't. This came up after the reading. Both versions stay on record.
+Sources: note-exec's reading (dc9978c1…, both calculations agree) and loop-tests' answer on the spreads (5f2ddc05…).
+
+## Main text: no change
+The paragraph that Joseph approved on 26 December (A11) says that no tested quantity is off from the truth by more than 0.15%. That compares with the truth itself and doesn't depend on either spread. The bound sentences with "[R] times the statistical uncertainty of a single measurement" and "know it to about 7%" are **not used**.
+
+## Caption of the figure with the background residuals
+From "No cell in (b) differs from zero by more than 3.6 standard errors" to the end:
+> The largest offset in (b) is 3.57 times the standard error of its mean.
+
+The bound second sentence ("No cell in (b) is off by more than 0.46 times the statistical uncertainty of a single measurement") is **left out**. It is correct, but it would reassure more than it should: the uncertainty from the resamplings is about twice the scatter of these pseudo-experiments. This leaves out a favorable number, not an unfavorable one.
+
+## Records document, "Nominal closure of the reported version"
+1. "we apply only the first part of the criterion" becomes "we apply both parts of the criterion", and the first part's rule follows as today.
+2. These go: "which we have only at \SI{135}{MeV}, so it was not evaluated", "It also needs $|t|>3$, so it could have added failures only among …", and the two last sentences ("Each such standard deviation … too close to tell." and "We therefore cannot say …").
+<!-- absence-ok: it names sentences of the note that are to go; it isn't a claim that something was not evaluated -->
+3. These stay: the numbers of quantities with $|t|$ between 3 and 3.6 and the largest $|t|$ of the sixteen cells. The three ratios stay too, introduced by "Before this run, we had estimated the ratios with the standard deviations from \SI{135}{MeV}:".
+4. Added at the end:
+
+> For the second part, we took the bootstrap standard deviations from 100 resamplings of one nominal pseudo-experiment, made as at \SI{135}{MeV} but with the inputs of the reported version and with one fault corrected: at \SI{135}{MeV}, each resampled result had been divided by its own resampled completeness. We knew the mean residuals before this run; the rule is older. Each standard deviation is uncertain by about 7\%. No quantity with $|t|>3$ has a mean residual above half its standard deviation; the largest ratio among them is 0.45. The 153 quantities and the sixteen cells meet the full criterion. For the 153 quantities, this is close enough to the limit that another set of resamplings could have given the opposite answer. None of the sixteen cells has $|t|>3$, so the second part is met there whatever the standard deviations are.
+>
+> The second part is a weaker test than we assumed when we fixed it. With 40 pseudo-experiments, the ratio of a mean residual to its bootstrap standard deviation is nearly $|t|/\sqrt{40}$ times the spread of the pseudo-experiments over that standard deviation. We expected these two to be about equal. In the 153 quantities, however, the pseudo-experiments scatter only half as much as the resamplings (median; 0.88 times as much in the sixteen cells), so that even $|t|=3.6$ would typically give a ratio of only 0.29. Measured against the spread of the pseudo-experiments instead, two of the three quantities with $|t|>3$ would be above one half. We noticed the difference only after the result. The likely reason, which we have not tested with a run of its own, is that the corrected code keeps the fluctuations in the number of resampled simulated events. The earlier code divided them out, and the 40 pseudo-experiments do not have them. At \SI{135}{MeV}, with the earlier code, the two spreads agree (median ratio 0.97). For the size of the offsets, we therefore rely on the first part.
+
+## What happened to the two sentences in question
+- **"lands near the limit of one half by construction":** gone. It holds only for equal spreads.
+- **"could have given the opposite answer":** stays. It rests on the 7% alone, not on equal spreads: for 0.45 to become 0.5, the standard deviation would have to be 10% smaller. The bound rule for this sentence (0.43 or more) is met.
+- **New, and unfavorable:** "two of the three … would be above one half". This is arithmetic from the values of $t$ on record: $|t|/\sqrt{40}$ is 0.57, 0.54 and 0.49 for 3.57, 3.42 and 3.08. Without it, a reader couldn't see that the pass depends on which spread is used.
+
+## Before it goes to main
+The three median ratios (0.50, 0.88, 0.97) need a committed source: loop-tests' `measured.json` with its page, in the same pull request or before.

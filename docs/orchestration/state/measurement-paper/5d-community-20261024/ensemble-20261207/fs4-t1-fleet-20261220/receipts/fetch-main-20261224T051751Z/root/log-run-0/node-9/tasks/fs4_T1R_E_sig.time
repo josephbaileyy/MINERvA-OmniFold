@@ -1,0 +1,23 @@
+	Command being timed: "python3 nd-unfolding/fs4_t1_entry.py run --root /pscratch/sd/j/josephrb/fs4-t1-20261222 --task-id fs4_T1R_E_sig -- --install R --signal-only -- estimator_stability_probe.py --candidate control closure -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 5 --threads 32 --bank /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank --detector-dir /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector --hypothesis docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json --pseudo-seeds 991000:991000 --no-nuisance --expectation --mc-fraction half --tag fs4_T1R_esig --out /pscratch/sd/j/josephrb/fs4-t1-20261222/runs/T1R/esig"
+	User time (seconds): 6753.95
+	System time (seconds): 63.33
+	Percent of CPU this job got: 1000%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 11:21.17
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 28925388
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 421
+	Minor (reclaiming a frame) page faults: 8004925
+	Voluntary context switches: 203210
+	Involuntary context switches: 71980
+	Swaps: 0
+	File system inputs: 1835910
+	File system outputs: 2961080
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

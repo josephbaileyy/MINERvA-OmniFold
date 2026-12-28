@@ -30,9 +30,13 @@
 % \ensuremath restores math for the (usual) numeric argument. Needed because most call sites are numbers already inside $...$, where \sout alone fails.
 \newcommand{\dead}[1]{\mbox{\textcolor{gray}{\sout{\ensuremath{#1}}}}}
 % Reviewer-comment macros. Defined HERE rather than in main_note.tex because all three external drivers input this file: they were note-local, and the paper build would have failed with Undefined control sequence the first time a commented paragraph was distilled into paper_body.tex. Definitions are verbatim from main_note.tex; xcolor is loaded above, which is what these need.
-\newcommand{\bpn}[1]{\textcolor{blue}{\textbf{[BPN: #1]}}}
-\newcommand{\jrb}[1]{\textcolor{violet}{\textbf{[JRB: #1]}}}
-\newcommand{\gk}[1]{\textcolor{orange}{\textbf{[GK: #1]}}}
+\newcommand{\bpn}[1]{\bencomment{\textcolor{blue}{\textbf{[BPN: #1]}}}}
+\newcommand{\jrb}[1]{\bencomment{\textcolor{violet}{\textbf{[JRB: #1]}}}}
+\newcommand{\gk}[1]{\bencomment{\textcolor{orange}{\textbf{[GK: #1]}}}}
+% Comments print only where the file show-comments.tex exists (on Overleaf; never in this repository, which is the release version). Otherwise a comment prints nothing, and the space before it goes too (Joseph, DECISION-20261224-joseph-comments-hidden-in-release.md).
+\newif\ifshowcomments
+\IfFileExists{show-comments.tex}{\showcommentstrue}{\showcommentsfalse}
+\newcommand{\bencomment}[1]{\ifshowcomments#1\else\ifhmode\unskip\fi\fi}
 % biblatex + biber: clickable arXiv/doi links, "et al." rendering.
 \usepackage[backend=biber, style=numeric-comp, sorting=none, giveninits=true,
             maxbibnames=3, minbibnames=1, doi=true, eprint=true, isbn=false, url=false]{biblatex}

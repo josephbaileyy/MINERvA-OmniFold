@@ -1,0 +1,34 @@
+# Example package for the launch kit's tests: an invented job that never runs at NERSC.
+# It is committed unwritten: no launcher, and login.sh.txt has an empty SUMS block. The tests write both in a temporary
+# folder. So `launch_kit.py --check` on this file reports a difference, as it should.
+title: Example proton study
+launcher: connect_example.sh
+login: login.sh.txt
+fetch: fetch.sh
+host: saul.nersc.gov
+remote_user: example_user
+output_folder: /Users/example/example-out
+snap_folder: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/example-snap
+remote_base: /pscratch/sd/e/example_user
+deploy_folder: example-deploy
+stage_folder: example-stage
+work_folder: example-work
+queue: debug
+nodes: 1
+rows_per_node: 2
+memory: 4G
+slurm_time_limit: 00:10:00
+
+bound: computes docs/orchestration/launch-kit/example/job.sh
+
+fetch_allow: {work}/status.json
+fetch_allow: {work}/result.txt
+fetch_allow: {work}/logs/*
+fetch_allow: {stage}/slurm-{job}.out
+fetch_allow: {stage}/slurm-{job}.err
+
+row: signal mem=256M time=5s where=perlmutter-cpu
+
+mode: deploy family=ACK-COV2D-EXDEPLOY- arg=commit script=login job=- remote=1500 local=1800
+mode: submit family=ACK-COV2D-EXSUBMIT- arg=commit script=login job=ex_proton remote=1500 local=1800
+mode: fetch family=ACK-COV2D-EXFETCH- arg=job_id script=fetch job=- remote=900 local=1200

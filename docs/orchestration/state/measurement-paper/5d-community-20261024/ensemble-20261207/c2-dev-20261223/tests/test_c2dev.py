@@ -51,6 +51,8 @@ if "BREAK" in open("/pscratch/fake").read() and "D128_c0.01/k1" in out and out.e
     sys.stderr.write("MemoryError\\n"); sys.exit(1)
 if "SLEEP" in open("/pscratch/fake").read():
     import time; time.sleep(60)
+if "SLOW" in open("/pscratch/fake").read():
+    import time; time.sleep(2)
 import pathlib
 pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
 with open(out, "xb") as fh:
@@ -207,7 +209,7 @@ class Launch(unittest.TestCase):
         self.assertRegex(self.submit("main"), r"mkdir on this login node: mkdir \(GNU coreutils\) [0-9.]+\n")
         for a in ("10", "regular", "01:00:00", "8", "260"):
             self.assertIn(a, self.args)
-        self.say(left=264)                                    # time for a few rows only: the others don't start
+        self.say(left=290, fake="SLOW")                       # rows can start for 30 s and take 2 s or more: a few run, on a slow machine too, the others don't start
         got = self.job("main", lanes=1)
         rec = self.records("main")
         done = [r for r, d in rec["rows"].items() if d.get("result")]
@@ -241,7 +243,7 @@ class Launch(unittest.TestCase):
         self.make(*base, "8.9")
         self.submit("redo1")
         self.assertEqual(self.args[self.args.index("-N") + 1], "2")
-        self.say(left=3500)
+        self.say(left=3500, fake="")
         got = self.job("redo1", lanes=2)
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
         self.assertIn("K1 COMPLETE: 200 rows", got.stdout)

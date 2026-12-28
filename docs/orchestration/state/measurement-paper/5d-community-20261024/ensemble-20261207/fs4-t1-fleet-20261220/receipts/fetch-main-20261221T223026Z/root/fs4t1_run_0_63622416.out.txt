@@ -1,0 +1,51 @@
+[stab] mode=run job=63622416 host=nid001196 pin=ceed9166b35bb783aef4f9ad012c6f40bfefd0d2 nodes=8 lanes=8 cap_left=4.8 cap_node=0.6 start=2026-12-21T17:42:40Z
+xargs: bash: exited with status 255; aborting
+[2026-12-21T17:49:41.692] error: Detected 1 oom_kill event in StepId=63622416.10. Some of the step tasks have been OOM Killed.
+srun: error: nid001196: task 0: Out Of Memory
+srun: Terminating StepId=63622416.10
+xargs: bash: exited with status 255; aborting
+[2026-12-21T17:49:56.187] error: Detected 1 oom_kill event in StepId=63622416.8. Some of the step tasks have been OOM Killed.
+xargs: bash: exited with status 255; aborting
+[2026-12-21T17:49:57.007] error: Detected 1 oom_kill event in StepId=63622416.9. Some of the step tasks have been OOM Killed.
+srun: error: nid001197: task 0: Out Of Memory
+srun: Terminating StepId=63622416.8
+srun: error: nid001433: task 0: Out Of Memory
+srun: Terminating StepId=63622416.9
+xargs: bash: exited with status 255; aborting
+[2026-12-21T17:50:22.208] error: Detected 1 oom_kill event in StepId=63622416.12. Some of the step tasks have been OOM Killed.
+srun: error: nid001436: task 0: Out Of Memory
+srun: Terminating StepId=63622416.12
+[stab] queue rc=1 end=2026-12-21T18:13:40Z
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j21.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j22.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j23.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j24.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j25.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j26.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j27.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j28.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j29.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j30.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j31.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j32.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j33.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j34.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j35.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j36.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j37.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j38.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j39.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j40.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j41.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j42.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j43.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j44.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j45.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j46.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j47.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j48.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j49.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j50.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j51.npz: No such file or directory
+sha256sum: runs/T1R/stability/fs4_T1R_b-_j-.npz: No such file or directory
+[stab] STOP: {"reason": "a task failed on node 0 (lanes rc=124): every node stops", "node": 0}

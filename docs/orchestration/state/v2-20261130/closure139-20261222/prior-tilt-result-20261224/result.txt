@@ -1,0 +1,158 @@
+CLOSURE-139, grades, read prior-tilt, 139.57 MeV
+The test is the matrix "without" (without the added fluctuation term). "with" stands beside it.
+Limits: |z| > 2 in a cell, or probability < 0.01 (16 degrees of freedom).
+
+nominal, B = 40
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)
+R00     0.0163          0.0250    0.65   0.00   0.00
+R01     0.0607          0.0403    1.51   0.01   0.01
+R02     0.0888          0.0302    2.94   0.01   0.01
+R03     0.0779          0.0289    2.69   0.01   0.01
+R04    -0.0160          0.0140   -1.15  -0.00  -0.00
+R05    -0.0024          0.0267   -0.09  -0.00  -0.00
+R06     0.0500          0.0185    2.71   0.01   0.01
+R07     0.0470          0.0195    2.40   0.01   0.00
+R08     0.0102          0.0291    0.35   0.00   0.00
+R09     0.0289          0.0275    1.05   0.00   0.00
+R10     0.0425          0.0229    1.85   0.00   0.00
+R11     0.0684          0.0350    1.95   0.01   0.01
+R12    -0.0096          0.0236   -0.40  -0.00  -0.00
+R13     0.0048          0.0391    0.12   0.00   0.00
+R14    -0.0182          0.0238   -0.77  -0.00  -0.00
+R15     0.0210          0.0206    1.02   0.00   0.00
+(1) without, left out: nothing, test: chi2 = 0.00, probability = 1.0, cells with |z| > 2: none: within
+(2) with, left out: nothing, beside: chi2 = 0.00, probability = 1.0, cells with |z| > 2: none: within
+
+tilt, B = 20
+
+cell   mean (%)  std. error (%)       t   z(1)   z(2)   z(3)   z(4)
+R00    -1.6454          0.0470  -34.99  -0.23  -0.22  -0.23  -0.22
+R01    -0.0506          0.0677   -0.75  -0.01  -0.01  -0.01  -0.01
+R02     4.6186          0.0750   61.60   0.34   0.33   0.34   0.33
+R03    12.6142          0.0874  144.34   1.01   0.95   1.01   0.95
+R04    -0.9513          0.0418  -22.78  -0.20  -0.19  -0.20  -0.19
+R05    -2.0065          0.0851  -23.59  -0.26  -0.25  -0.27  -0.26
+R06     6.4741          0.0680   95.28   1.01   0.88   1.02   0.89
+R07     9.9900          0.0974  102.53   1.17   1.04   1.20   1.06
+R08    -7.1599          0.0566  -126.50  -1.10  -1.05  -1.13  -1.07
+R09    -0.7523          0.0663  -11.35  -0.11  -0.11  -0.12  -0.12
+R10    10.3784          0.0787  131.93   1.19   1.14   1.20   1.14
+R11     1.5324          0.0680   22.53   0.12   0.11   0.12   0.12
+R12    -4.3804          0.0362  -120.92  -0.63  -0.61  -0.63  -0.61
+R13    -1.9515          0.0765  -25.52  -0.17  -0.16  -0.18  -0.17
+R14    -0.1609          0.0530   -3.03  -0.03  -0.03  -0.03  -0.03
+R15    12.9699          0.0608  213.19   1.57   1.50   1.58   1.50
+(1) without, left out: nothing, test: chi2 = 57.01, probability = 1.7e-06, cells with |z| > 2: none: exceeds
+(2) with, left out: nothing, beside: chi2 = 22.94, probability = 0.12, cells with |z| > 2: none: within
+(3) without, left out: nuwro, no trigger: chi2 = 57.08, probability = 1.6e-06, cells with |z| > 2: none
+(4) with, left out: nuwro, no trigger: chi2 = 23.02, probability = 0.11, cells with |z| > 2: none
+
+without: 2 truths graded, 1 exceed
+with: 2 truths graded, 0 exceed
+
+135 MeV check:
+q3, without, left out: nothing: largest |z| 1.553, probability 9.9e-06, cells with |z| > 2: none
+q3, with, left out: nothing: largest |z| 1.484, probability 0.13, cells with |z| > 2: none
+nominal, without, left out: nothing: largest |z| 0.009, probability 1.0, cells with |z| > 2: none
+nominal, with, left out: nothing: largest |z| 0.009, probability 1.0, cells with |z| > 2: none
+A7_gibuu, without, left out: gibuu: largest |z| 4.534, probability 5.4e-28, cells with |z| > 2: R02 R06
+A7_gibuu, with, left out: gibuu: largest |z| 3.968, probability 1.0e-12, cells with |z| > 2: R02 R06
+
+repeated seeds: none
+permission: GRADE-PRIOR-TILT BOUND 2026-12-24 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc
+sha256 of ADDED-LINES.md: e91f51ec5a04e24ea27ead3c09d6cdaaa2b9cb06c78636b0e38e61c228578d2b
+sha256 of the declaration: 534643a6ecf5b1cfacd25fcf76712473ce7ea18cb01b0ef17f06174b0717ea04
+sha256 of the inputs:
+853f0a1f32964063f6f316923b7d40da86fb60ba434d79e8b4806910807f168e  tasks-139.tsv
+cac9a8e9a5c9a3e9614b329cfaa7d0817a509db21a168a31043ec571e46689f7  code.sha256
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  h2_definition.json
+6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b  fd_f0_readout.json
+d9aa32fdb64357760348c9ccbc32fbea81d517f0f0786eedf17ab4946eaca59f  cpl_block.npz
+cef8460a1dcc0db64f536af0099db1e1523ed2601d5c8ecc682afc0f9440c99b  vf_block.npz
+3cfdc6a5b8c6cea5f99b4678e27f6ca5f7973ee57a79b9d139798f0751cfcd60  cmodel_5d.json
+f305b7f39e462522a6d460eb0f860b361e21a06e7712205184190f99bc5320b8  out/closure/nominal/nominal_a0_s816000.npz
+9743bfd8a2d0816a3a820e14f1c2f68dbac6dd50d1bdbc43995446d0f67f26a7  out/closure/nominal/nominal_a0_s816001.npz
+07159bd5b894d00870966472fa0114b241941f0ffaef29bfd28d42e2e0270e5a  out/closure/nominal/nominal_a0_s816002.npz
+2380929d809c5efd067850e349bfe13070ad1307791336cd17aa77c917e7b985  out/closure/nominal/nominal_a0_s816003.npz
+36fe448292107591662c2ddce09f7962d34a7b738164b1095b2acffa32c1e463  out/closure/nominal/nominal_a0_s816004.npz
+5d85e8c9d1defa9b587d10ab5cc02c0de81b577d0d411baaeceed38d5bcbc6d5  out/closure/nominal/nominal_a0_s816005.npz
+54106caf8b3c4334740d47ef7b9a23a2ae30fd7cb24e9ea8ee6809c5a0bfa59f  out/closure/nominal/nominal_a0_s816006.npz
+0ed58a528a123742bae92be68504bb3f5253e4ddaa4f1eda9c5c1909adec2918  out/closure/nominal/nominal_a0_s816007.npz
+01c7be7eb487b54dfffa298dbf37533ef502c9aa2f72746e5b95f8629a902c08  out/closure/nominal/nominal_a0_s816008.npz
+bb0bc3d58295f4a997dddbe0d50a572ee354da34e496e83e8369814edf4c7907  out/closure/nominal/nominal_a0_s816009.npz
+eb9c5c856bb05207d1f209352c08ac1818ccb0bd753499f9a68591ccb379d974  out/closure/nominal/nominal_a0_s816010.npz
+bba59f2473fc29b03ef9dc97a999372968737593a2d2ea53d592d55acdd73fd3  out/closure/nominal/nominal_a0_s816011.npz
+a0600b0d773af74d4950c7568145a1fc40d110ba222af06bcb28210733f6cf26  out/closure/nominal/nominal_a0_s816012.npz
+9c87fc6381dde4e45d9a35452c8b007287d81c8bd8f2a5977c3471312d8217a4  out/closure/nominal/nominal_a0_s816013.npz
+6fbc51172bcb9352279d42226d1815bc596f1233c763bcbffed0548d880e40e1  out/closure/nominal/nominal_a0_s816014.npz
+47ffd70b3b2fddd02ce5d74d9674983d29203814c2194122b92247166ea81583  out/closure/nominal/nominal_a0_s816015.npz
+639f2673e8410dc4e4b45783d33894762fb98c963d0af7702e64b95a0c5d9c00  out/closure/nominal/nominal_a0_s816016.npz
+1b6b2500305a0e0ef489bca9e32ae291fbacfbbb086c9b414ddf585b10a7e942  out/closure/nominal/nominal_a0_s816017.npz
+91f1d610fc5e2982af3c7469bd442c6f29f911b061518e55f4e48d6da105106c  out/closure/nominal/nominal_a0_s816018.npz
+25e2613b43a6f19ad1cc863506524c0b4a210c1514626c3fa55970bed0a3da30  out/closure/nominal/nominal_a0_s816019.npz
+0acc21ddbf32672d505c78c27384724446ce2fac6636d8f295f59c9ae155d45c  out/closure/nominal/nominal_a0_s816020.npz
+2b6c981cdc1adb1f82ac84fbae13b129b6751e979fe6c99300509f0d1df9f356  out/closure/nominal/nominal_a0_s816021.npz
+58eed4562f9cb812c837add6e370d0d01b7a4820c8161c8e5bfc0427cd6eeb80  out/closure/nominal/nominal_a0_s816022.npz
+45c7e4e99af29907a6a675394a1fb071ba6917132a98320a9951507c5691e509  out/closure/nominal/nominal_a0_s816023.npz
+37ef49130d95ded2d55dc97f57915ddbc672722836367da361fddf296d83d00a  out/closure/nominal/nominal_a0_s816024.npz
+ca79c10bda1170de05c79c5c4eb1a996d6b4465471e5ad4c0d13608c7a8c4adb  out/closure/nominal/nominal_a0_s816025.npz
+b28f745c4f1e3e68b8eb1311a8d0107c29b1ced4122fbabef766de8ee4a943c3  out/closure/nominal/nominal_a0_s816026.npz
+a63b29b8a7dd6eb4dae3e6a01a4ae9d9afb26e02a1fc8b99896cf2980864f482  out/closure/nominal/nominal_a0_s816027.npz
+d19641762d62a21ebadae8761aba840a2ded0e8482915791cbea7a26a1511983  out/closure/nominal/nominal_a0_s816028.npz
+0a5bb3b1fbf25af17e824d5cfb13a87ad29fe316a02305abb33536a9d47c8b36  out/closure/nominal/nominal_a0_s816029.npz
+97130f44fbb51b6330e5ff6d3dc015a0b29b8c01dcac2daef314bf72a268352d  out/closure/nominal/nominal_a0_s816030.npz
+31f6f751ded24b7c1461e3241c1d4d87e11795ed996bae5afcc8ba48915cb0ca  out/closure/nominal/nominal_a0_s816031.npz
+1164c669b800546f2f1e29646ec418d62e09cbff8c21725a59c4b3e320857836  out/closure/nominal/nominal_a0_s816032.npz
+a4ec434f225728dab0d8a94dad0b69d3bd96b69029bf31c6ef0c6004336d442c  out/closure/nominal/nominal_a0_s816033.npz
+bad51e60bc9a6cc1882bfbefe20c48e44262e6ed3f43ac24f1f2a07c36118276  out/closure/nominal/nominal_a0_s816034.npz
+e4f18baf981550058b671f4c9cab48c542dfb21c9ddf18316c27c9501499635b  out/closure/nominal/nominal_a0_s816035.npz
+47215f460138ecf8df2a2f655ba00eda59550c6dd8a51ee5020de0d71124cc54  out/closure/nominal/nominal_a0_s816036.npz
+55d905933e8af9a5dfc8c09e1668742f13b6b8ab23dbd8ee8bf1bc2c2e304cf3  out/closure/nominal/nominal_a0_s816037.npz
+5ad2cbb7a683ebd068a9314eca24266f5a07378c67ad67b359a8a851b50c8f5e  out/closure/nominal/nominal_a0_s816038.npz
+2f6a5bf41469c0438408a13639e68fbe094502a01897b30516ac34ad4584e5e2  out/closure/nominal/nominal_a0_s816039.npz
+c1ca6e0faece6b8d3862cd5a471a705477780ae58ce32e7d66f9f8eae9fe1012  out/closure/q3/q3_given_eavail_w_a0.3_s817000.npz
+9e7f4816f7f91a79f29e052f43f5fd66ef550969af7d4e7acd5a5475eabfecae  out/closure/q3/q3_given_eavail_w_a0.3_s817001.npz
+72dfe4adbe46f968e35344e38e5117b9290583e0a60926ea14c52b2f3a073838  out/closure/q3/q3_given_eavail_w_a0.3_s817002.npz
+dff1909d336384f03a63b37635f29c69e7a65f527e59e006b6149d0c1cac5a1b  out/closure/q3/q3_given_eavail_w_a0.3_s817003.npz
+96743b9eb98355506920bd09bf22aecc22d01e51b32095b90ed9828b23404f03  out/closure/q3/q3_given_eavail_w_a0.3_s817004.npz
+a811bfd0547a5370ffa3dff083b25a1ffd268d5f2ac923a92a2bc0fe3dc56b46  out/closure/q3/q3_given_eavail_w_a0.3_s817005.npz
+d2daeeabd7e4c113176f46a6474333d12ce286fec35bf136e7d0e1044f683a31  out/closure/q3/q3_given_eavail_w_a0.3_s817006.npz
+c60afb96a4a3050d8d64939ef35b30a0df7bd170882d8728be7a247a0a983900  out/closure/q3/q3_given_eavail_w_a0.3_s817007.npz
+e9638e80787dd10a86025f4bf35814cb16f2280e25470e588b26273c0129b22f  out/closure/q3/q3_given_eavail_w_a0.3_s817008.npz
+27546ad34e5b6fcd7148786b0b7ad42ea717e9a76694d63865d2295debdea8dc  out/closure/q3/q3_given_eavail_w_a0.3_s817009.npz
+558a8830d9eb262da949bd7ade49fbfef22390c505d4f48b8ff7367521bd916b  out/closure/q3/q3_given_eavail_w_a0.3_s817010.npz
+fa2e0599254ddcebf5f967e0aa341c4c82338eee3a523e799eb2269ef42329b5  out/closure/q3/q3_given_eavail_w_a0.3_s817011.npz
+ebad0f7db586fcd7d218becc69ec565bc4c23831a0b2108c8bdd2eaf3be8e851  out/closure/q3/q3_given_eavail_w_a0.3_s817012.npz
+f3cbc6dc91fa4db6ea541e3247ba69f40e519de9f04e87d66f0a4ac591000150  out/closure/q3/q3_given_eavail_w_a0.3_s817013.npz
+08ebda3cdd42b49ff5267f0ed523305ff0dbeb774e6cca850b0553c806b8b4a1  out/closure/q3/q3_given_eavail_w_a0.3_s817014.npz
+2e3ab348c53d443eb1ed0e972d97ba4d09e29e525ae488de18bad308cc5293e9  out/closure/q3/q3_given_eavail_w_a0.3_s817015.npz
+20d7fc411d202d94d8f19b0f811656cab32f767d63d7bb1d21c1d928c51b767a  out/closure/q3/q3_given_eavail_w_a0.3_s817016.npz
+c22bdba28810603ef17ced0ef3c61ede448c7932dfe4e17b2aa971406c1f0b32  out/closure/q3/q3_given_eavail_w_a0.3_s817017.npz
+f91799dd8af22b02ede295a36d2499e491b9a6639a07983249e978c73d761b66  out/closure/q3/q3_given_eavail_w_a0.3_s817018.npz
+0011a22d450c769f3bd91e1c968fc59fe7438b4a0bd322462402bfe9fc1bb8fc  out/closure/q3/q3_given_eavail_w_a0.3_s817019.npz
+49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b  docs/orchestration/state/v2-5d-20261222/fd/with-cpl/block/cpl_block.npz
+c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b  docs/orchestration/state/v2-5d-20261222/fd/with-vf/block/vf_block.npz
+473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/readout/cmodel_5d_139.json
+996f7a4aafaa9ba11d6beacb25cadba94fc106597a217a3d7fd466211fbc1f0f  /home/agent/lr-runs/results139/small139/small139-20261223T021656Z/products.sha256
+code_sha256 of the products:
+c25b7534fb4044ca6f72e933763e46d0670639878effdeef1980f09ef48e5af1  s5n_pseudo.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  s5c_unfold.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  omnifold_nn_core.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  xsec_nd.py
+8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e  unfold_2d_omnifold_unbinned.py
+bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f  s5e_deform.py
+R  candidate
+{"n_estimators": 400, "num_leaves": 31}  candidate_refine_override
+sha256 of the code:
+bd3a8941ad97580d5b46afda8fce72b7056ae2ccfc1944deaf537201375af7fd  nd-unfolding/closure139/read_grades.py
+26f0937c0951e24c0e295ec6ad8dcfc8fc8580fc98e8f4e3c5d75b4c0d91c07c  nd-unfolding/closure139/read_nominal.py
+0dfa722c2b74abed09fb255ccb7c0e80e6c55eb922ea1326dd74e6c880697aa2  nd-unfolding/fd_f0_regrade.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  nd-unfolding/omnifold_nn_core.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  nd-unfolding/s1_assemble.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  nd-unfolding/s5c_pseudo.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  nd-unfolding/xsec_nd.py

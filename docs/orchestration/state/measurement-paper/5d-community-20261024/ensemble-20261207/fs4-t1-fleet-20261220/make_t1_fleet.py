@@ -38,23 +38,24 @@ BEGIN = "cat > \"$T/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\nNB="
 CBEGIN = "cat > \"$T/cone.txt\" <<'CONE'\n"
 CEND = "CONE\n\ncone_ok() {"
-#: the deploy commit: erratum 8's queue and pilot. The deploy mode requires it on origin/main, so it works only once this
-#: package's pull request is merged, with a merge commit. The first pilot's was f29eab3b (erratum 7), the first T1 run's
-#: ceed9166 (erratum 6)
-DEPLOY_M = "391e1176719eacf0de3b286e0ecfe979cd507289"
-#: the T1 job's sha256 the GO expects: erratum 7's (PR #2620), unchanged by erratum 8. The Bound
+#: the deploy commit: the repaired list check (#2926) and the check before the readout (T1-READOUT-1227). The deploy mode requires it on origin/main, so it works only once this
+#: package's pull request is merged, with a merge commit. Before it: 94ef0dae
+#: (the row-exit wrapper, T1-EXIT-1224: the chain whose readout failed), 391e1176 (the second pilot, and the chain whose run_1
+#: failed), f29eab3b (the first pilot, erratum 7), ceed9166 (the first T1 run, erratum 6)
+DEPLOY_M = "bfa77df55266517d02b05c46f61ce3f5fb92f077"
+#: the T1 job's sha256 the GO expects: erratum 7's with the one line of T1-EXIT-1224. The Bound
 #: tests require the job at DEPLOY_M to be these bytes and its per-mode QOS/TimeLimit to be the login's
-JOB_SHA256 = "33962234292798d9062ecc7eba16f0de4daa07f28f3dbdeed9b62fe0ead9b437"
+JOB_SHA256 = "3630d89794b0b8de1e14dd9d2f265bc4469245ce8775c2ad902789595baa8e16"
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 STEP4 = f"{ENS}/fix-study-20261209/step4"
 #: T0 FULL's committed fetch receipt: the readout job checks T0's two read/ files at these bytes
 T0_RECEIPT = f"{ENS}/fs4-t0-fleet-20261214/receipts/fetch-full-20261220T062512Z"
 T0_READ = ("read/fs4-manifest-full.json", "read/fs4-readout-full.json")
 #: the job, its parent, the queue's sums and the environment, in that order
-CORE = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t1.sh", "nd-unfolding/sbatch_fs4_t0.sh",
+CORE = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t1.sh", "nd-unfolding/fs4_row_exit.py", "nd-unfolding/sbatch_fs4_t0.sh",
         "nd-unfolding/fs4_t1_queue.sha256", "nd-unfolding/fs4_t1_entry.py", "nd-unfolding/fs4_t1_members.py",
         "nd-unfolding/fs4_t1_queue.py", "nd-unfolding/fs4t1_manifest.py", "nd-unfolding/fs4t1_readout.py",
-        "nd-unfolding/sbatch_fs4_t1_pilot.sh", "nd-unfolding/fs4_t1_pilot.py"]
+        "nd-unfolding/fs4t1_tie_check.py", "nd-unfolding/sbatch_fs4_t1_pilot.sh", "nd-unfolding/fs4_t1_pilot.py"]
 #: the rest of the T1 path's nd-unfolding import closure (roots: the five T1 modules and the gate)
 CLOSURE = ["adopt_unified_5d", "eavail_pion_mass", "estimator_stability_analyze", "estimator_stability_probe",
            "fb_pilot_edges", "fb_pilot_gates", "fb_pilot_probe", "fb_pilot_s", "fd_f0_regrade", "flux_universe",

@@ -10,7 +10,7 @@ depends on the measurement, under the same names, so in the note it replaces the
 the reason why the older value still holds; otherwise --check fails. So the two versions cannot be mixed by omission. That covers all three ways in
 which the note prints a value: \\fvval{name}, \\lrval{name}, and the commands that the other values files define.
 
-The numbers come from three committed files, pinned below by sha256, and from the readouts that make_values_projection.py pins."""
+The numbers come from committed files, pinned below by sha256, and from the readouts that make_values_projection.py pins."""
 from __future__ import annotations
 
 import hashlib
@@ -38,6 +38,9 @@ PINS = {
     # the 135 MeV data product: only to see that the sixteen cells and their boxes are the same
     "dp135": ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json",
               "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8"),
+    # the sixteen cells with the prior and with the q3 tilt as the truth, at 139.57 MeV (GRADE-PRIOR-TILT)
+    "tilt": ("docs/orchestration/state/v2-20261130/closure139-20261222/prior-tilt-result-20261224/result.json",
+             "264cc3f75df900711d9de6c0de8a3a5b7e6462d116e4faaff384dfe87ebbfdc8"),
 }
 CELLS = [f"R{k:02d}" for k in range(16)]
 TOTAL = mvp.REPORTED[0]
@@ -46,13 +49,12 @@ KEPT = {
     r"box-R\d\d-(pt|pz|eavail|q3|W)": "the cells' boundaries: the same in both versions (compared below)",
     r"h2-(edges-(W|eavail|q3)|mid-(pt|pz)|nboxes|nmerge|nsupported|lowstab-(cells|max|min)|stab-rest-(max|min))":
         "how the cells were made, on the 135 MeV simulation: the cells did not change",
-    r"vf-phi-[13]": "the scaling factors, from pseudo-experiments of the 135 MeV version and carried over",
     r"cmodel-gibuu-enu|f1-tune-(ar23|g18)": "names and range of generator samples",
     r"c2c1-(der|dibu)": "the separate 2D result and the binned unfolding: neither uses E_avail",
+    r"t2a-(bias|spread)-ndf-(ar23|g18)": "the joint test of the separate 2D result (App. A.5): it does not use E_avail",
     r"rp-pb-(reco|unf|unf-se)": "the run periods in the muon variables: these do not use E_avail",
-    r"ll5d-(njoint-(max|min)|ntoys)|prr-rho-e-(gibuu|q3)|t2a-bias-ndf-(ar23|g18)|trig-[pz]": "tests on the 135 MeV version, which the text names, and their criteria",
+    r"ll5d-(njoint-(max|min)|ntoys)|prr-rho-e-(gibuu|q3)|trig-[pz]": "tests on the 135 MeV version, which the text names, and their criteria",
     r"\\lrval\{(cov2d-ntoys|ibumse-(mse|sd)-pct|q-ncells)\}": "the separate 2D result, its tests and its bins: these do not use E_avail",
-    r"\\lrval\{rg1-(T|bar1|lev1)\}": "OmniFold against the binned unfolding, on the 135 MeV version, which the text has to name",
     r"\\jt(Alpha|Ncells|NcellsGiBUU|Ntests)": "the coarse-grid generator tests, on the 135 MeV version, which the text names",
     r"\\nw(Stat|Syst)Ratio": "the refined weights' effect on the separate 2D result's covariance",
     r"\\sigTwoDpaper|\\uqPaper(Integral)?|\\tuneVoneTot": "the published measurement and its prediction",
@@ -91,12 +93,25 @@ def cells(dp: dict, old: dict) -> dict:
     return v
 
 
+def closure(d: dict) -> dict:
+    """Sec. 4.1 and App. A.5: the tilt's largest bias, in percent and in reported uncertainties.
+    The sentences also say that the tilt is flagged with the uninflated covariance only, and that its largest bias is in R15."""
+    t = {x["name"]: x for x in d["truths"]}
+    z = {(n, g["matrix"]): g for n in t for g in t[n]["grades"] if g["left_out"] is None}
+    assert set(z) == {(n, m) for n in ("nominal", "tilt") for m in ("with", "without")}, "not the two truths under the two covariances"
+    assert all([c["name"] for c in x["cells"]] == CELLS for x in t.values()) and all(len(g["z"]) == 16 for g in z.values()), "not the sixteen cells"
+    top = max(range(16), key=lambda i: abs(t["tilt"]["cells"][i]["mean"]))
+    assert CELLS[top] == "R15" and all(max(range(16), key=lambda i: abs(z["tilt", m]["z"][i])) == top for m in ("with", "without")), "the tilt's largest bias is not R15's"
+    assert (z["tilt", "without"]["verdict"], z["tilt", "with"]["verdict"]) == ("exceeds", "within"), "the tilt is not flagged with the uninflated covariance only"
+    return {"tilt139-max-pct": f"{100 * abs(t['tilt']['cells'][top]['mean']):.1f}", "tilt139-max-z": f"{abs(z['tilt', 'with']['z'][top]):.1f}"}
+
+
 def note_values(root: Path = ROOT, pins: dict | None = None, projection: dict | None = None) -> dict:
     d = load(root, PINS if pins is None else pins)
     v = cells(d["dp"], d["dp135"])
     more = mvp.from_committed(root, d["dp"], d["g"], d["s1"], v, projection)
     assert more, "no projected readout is pinned"
-    return {**v, **more}
+    return {**v, **more, **closure(d["tilt"])}
 
 
 def render(v: dict) -> str:
@@ -154,6 +169,12 @@ def self_test() -> int:
         except AssertionError as exc:
             say(True, f"{what} is refused: {str(exc)[:90]}")
 
+    def made_up_closure() -> dict:
+        def one(name: str, mean: list, grades: list) -> dict:
+            return {"name": name, "cells": [{"name": c, "mean": m} for c, m in zip(CELLS, mean)], "grades": [{"matrix": m, "left_out": None, "z": z, "verdict": w} for m, z, w in grades]}
+        return {"truths": [one("nominal", [0.0002] * 16, [("without", [0.002] * 16, "within"), ("with", [0.001] * 15 + [-0.011], "within")]),
+                           one("tilt", [0.01] * 15 + [-0.1234], [("without", [0.3] * 15 + [-1.7], "exceeds"), ("with", [0.2] * 15 + [-1.26], "within")])]}
+
     def made_up() -> tuple[dict, dict, dict]:
         dp, g, s1, _ = mvp.made_up_cells()
         return {**dp, "h2": {"boxes": 1}}, g, s1
@@ -173,13 +194,21 @@ def self_test() -> int:
         plant(bad)
         refused(what, lambda: cells(bad, dp))
 
+    say(closure(made_up_closure()) == {"tilt139-max-pct": "12.3", "tilt139-max-z": "1.3"}, "the closure values: rounded")
+    for what, plant in (("a larger bias in another cell", lambda x: x["truths"][1]["cells"][3].update(mean=0.2)), ("a larger z in another cell", lambda x: x["truths"][1]["grades"][1]["z"].__setitem__(4, 2.0)),
+                        ("a tilt also flagged with the reported covariance", lambda x: x["truths"][1]["grades"][1].update(verdict="exceeds")),
+                        ("a tilt that is not flagged", lambda x: x["truths"][1]["grades"][0].update(verdict="within")), ("a missing covariance", lambda x: x["truths"][0]["grades"].pop())):
+        bad = made_up_closure()
+        plant(bad)
+        refused(what, lambda: closure(bad))
+
     with tempfile.TemporaryDirectory() as folder:
         def put(name: str, doc: dict) -> tuple[str, str]:
             raw = json.dumps(doc).encode()
             (Path(folder) / name).write_bytes(raw)
             return name, hashlib.sha256(raw).hexdigest()
         dp, g, s1 = made_up()
-        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp)}
+        pins = {"dp": put("dp.json", dp), "s1": put("s1.json", s1), "dp135": put("old.json", dp), "tilt": put("tilt.json", made_up_closure())}
         g["inputs_sha256"] = {"s1_json": pins["s1"][1]}
         carbon = json.loads(json.dumps(g))                                # NuWro is a carbon prediction there, and lies above the data
         carbon["predictions"][3].update(label="NuWro 21.09; C12 target; no correction to CH applied; analysis definitions", g=[1.5 * x for x in dp["f"]])
@@ -216,11 +245,11 @@ def self_test() -> int:
             (Path(folder) / "main.tex").write_text("\\input{values_x}\n" + body)
             return unaccounted(printed(Path(folder) / "main.tex"), {})
         say(prints("\\lrval{q-ncells} and \\lrval{q-new}") == ["\\lrval{q-new}"], "an \\lrval name without a reason is reported, one with a reason is not")
-        say(prints("\\fpeval{100*\\lrval{rg1-lev1}+\\lrval{rg1-lev9}}") == ["\\lrval{rg1-lev9}"], "also inside a computation")
+        say(prints("\\fpeval{100*\\lrval{ibumse-sd-pct}+\\lrval{ibumse-new}}") == ["\\lrval{ibumse-new}"], "also inside a computation")
         for how in ("\\newcommand{\\sigNew}{1}", "\\newcommand*\\sigNew{1}", "\\providecommand{\\sigNew}{1}", "\\def\\sigNew{1}"):
             say(prints("\\tuneVoneTot{} \\sigNew{} \\alpha", "\\newcommand{\\tuneVoneTot}{1}\n" + how) == ["\\sigNew"], f"a new command is reported, one with a reason is not: {how}")
         say(prints("\\sigNewer", "\\newcommand{\\sigNew}{1}") == [] and prints("% \\sigNew \\lrval{x}", "\\newcommand{\\sigNew}{1}") == [], "a longer command name and a comment are not taken for it")
-    say(unaccounted(["f-R00", "vf-phi-1", "vf-phi-2", "box-R03-W", "h2-new"], {"f-R00": "1"}) == ["h2-new", "vf-phi-2"], "a name neither made here nor kept is reported")
+    say(unaccounted(["f-R00", "vf-phi-1", "box-R03-W", "h2-new"], {"f-R00": "1"}) == ["h2-new", "vf-phi-1"], "a name neither made here nor kept is reported")
     say(order_problem("\\input{values}\n\\input{values_note}\n") is None, "values_note last")
     say(all(order_problem(x) for x in ("\\input{values_note}\\input{values_fived16}", "\\input{values}", "\\input{values}%\\input{values_note}")), "values_note early, missing or commented out")
     print(f"VALUES-NOTE SELF-TEST :: {'PASS' if ok else 'FAIL'}")

@@ -1,0 +1,8 @@
+unmutated suite: 60 tests OK, none skipped, in the mirrored tree
+KILLED    a line outside the table changed                 by test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed
+KILLED    the bound parent edited                          by test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed
+KILLED    the lanes' pipeline edited                       by test_the_lanes_are_the_parents_pipeline_but_for_the_row_exit
+KILLED    a row's exit routines run again                  by test_a_row_that_crashes_in_an_exit_routine_is_done
+KILLED    a failed row is passed over                      by test_a_row_that_fails_still_stops_the_job
+KILLED    the wrapper gives 0 for every end                by test_a_row_that_fails_still_stops_the_job
+MUTATION CHECK :: PASS (6 mutations)

@@ -1,0 +1,1369 @@
+{
+ "node_hours": 4.87,
+ "rows": {
+  "B0_k1_s700001": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 373,
+   "started": true
+  },
+  "B0_k1_s700002": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 397,
+   "started": true
+  },
+  "B0_k1_s700003": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 325,
+   "started": true
+  },
+  "B0_k1_s700004": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.24,
+   "result": "product",
+   "seconds": 356,
+   "started": true
+  },
+  "B0_k1_s700005": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.26,
+   "result": "product",
+   "seconds": 373,
+   "started": true
+  },
+  "B0_k1_s700006": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.22,
+   "result": "product",
+   "seconds": 386,
+   "started": true
+  },
+  "B0_k1_s700007": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.19,
+   "result": "product",
+   "seconds": 388,
+   "started": true
+  },
+  "B0_k1_s700008": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.16,
+   "result": "product",
+   "seconds": 348,
+   "started": true
+  },
+  "B0_k1_s700009": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 407,
+   "started": true
+  },
+  "B0_k1_s700010": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 379,
+   "started": true
+  },
+  "B0_k1_s700011": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 350,
+   "started": true
+  },
+  "B0_k1_s700012": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 409,
+   "started": true
+  },
+  "B0_k1_s700013": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 389,
+   "started": true
+  },
+  "B0_k1_s700014": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.18,
+   "result": "product",
+   "seconds": 369,
+   "started": true
+  },
+  "B0_k1_s700015": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.2,
+   "result": "product",
+   "seconds": 379,
+   "started": true
+  },
+  "B0_k1_s700016": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.17,
+   "result": "product",
+   "seconds": 365,
+   "started": true
+  },
+  "B0_k1_s700017": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.18,
+   "result": "product",
+   "seconds": 350,
+   "started": true
+  },
+  "B0_k1_s700018": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 353,
+   "started": true
+  },
+  "B0_k1_s700019": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 326,
+   "started": true
+  },
+  "h2_w128_k1_s700001": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 573,
+   "started": true
+  },
+  "h2_w128_k1_s700002": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 559,
+   "started": true
+  },
+  "h2_w128_k1_s700003": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 559,
+   "started": true
+  },
+  "h2_w128_k1_s700004": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 547,
+   "started": true
+  },
+  "h2_w128_k1_s700005": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 539,
+   "started": true
+  },
+  "h2_w128_k1_s700006": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 530,
+   "started": true
+  },
+  "h2_w128_k1_s700007": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 548,
+   "started": true
+  },
+  "h2_w128_k1_s700008": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.53,
+   "result": "product",
+   "seconds": 536,
+   "started": true
+  },
+  "h2_w128_k1_s700009": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 544,
+   "started": true
+  },
+  "h2_w128_k1_s700010": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 593,
+   "started": true
+  },
+  "h2_w128_k1_s700011": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.45,
+   "result": "product",
+   "seconds": 559,
+   "started": true
+  },
+  "h2_w128_k1_s700012": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 530,
+   "started": true
+  },
+  "h2_w128_k1_s700013": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.57,
+   "result": "product",
+   "seconds": 489,
+   "started": true
+  },
+  "h2_w128_k1_s700014": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 511,
+   "started": true
+  },
+  "h2_w128_k1_s700015": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 602,
+   "started": true
+  },
+  "h2_w128_k1_s700016": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 489,
+   "started": true
+  },
+  "h2_w128_k1_s700017": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 512,
+   "started": true
+  },
+  "h2_w128_k1_s700018": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 474,
+   "started": true
+  },
+  "h2_w128_k1_s700019": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 500,
+   "started": true
+  },
+  "h2_w32_k1_s700000": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.22,
+   "result": "product",
+   "seconds": 449,
+   "started": true
+  },
+  "h2_w32_k1_s700001": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 432,
+   "started": true
+  },
+  "h2_w32_k1_s700002": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 471,
+   "started": true
+  },
+  "h2_w32_k1_s700003": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.28,
+   "result": "product",
+   "seconds": 461,
+   "started": true
+  },
+  "h2_w32_k1_s700004": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 506,
+   "started": true
+  },
+  "h2_w32_k1_s700005": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 481,
+   "started": true
+  },
+  "h2_w32_k1_s700006": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 507,
+   "started": true
+  },
+  "h2_w32_k1_s700007": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 461,
+   "started": true
+  },
+  "h2_w32_k1_s700008": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.0,
+   "result": "product",
+   "seconds": 496,
+   "started": true
+  },
+  "h2_w32_k1_s700009": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.26,
+   "result": "product",
+   "seconds": 462,
+   "started": true
+  },
+  "h2_w32_k1_s700010": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.13,
+   "result": "product",
+   "seconds": 453,
+   "started": true
+  },
+  "h2_w32_k1_s700011": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 406,
+   "started": true
+  },
+  "h2_w32_k1_s700012": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.2,
+   "result": "product",
+   "seconds": 407,
+   "started": true
+  },
+  "h2_w32_k1_s700013": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.27,
+   "result": "product",
+   "seconds": 411,
+   "started": true
+  },
+  "h2_w32_k1_s700014": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.24,
+   "result": "product",
+   "seconds": 419,
+   "started": true
+  },
+  "h2_w32_k1_s700015": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.27,
+   "result": "product",
+   "seconds": 486,
+   "started": true
+  },
+  "h2_w32_k1_s700016": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.2,
+   "result": "product",
+   "seconds": 394,
+   "started": true
+  },
+  "h2_w32_k1_s700017": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.19,
+   "result": "product",
+   "seconds": 421,
+   "started": true
+  },
+  "h2_w32_k1_s700018": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 413,
+   "started": true
+  },
+  "h2_w32_k1_s700019": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 448,
+   "started": true
+  },
+  "h2_w64_k1_s700000": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.45,
+   "result": "product",
+   "seconds": 474,
+   "started": true
+  },
+  "h2_w64_k1_s700001": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 438,
+   "started": true
+  },
+  "h2_w64_k1_s700002": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 468,
+   "started": true
+  },
+  "h2_w64_k1_s700003": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 452,
+   "started": true
+  },
+  "h2_w64_k1_s700004": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.31,
+   "result": "product",
+   "seconds": 435,
+   "started": true
+  },
+  "h2_w64_k1_s700005": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 475,
+   "started": true
+  },
+  "h2_w64_k1_s700006": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 489,
+   "started": true
+  },
+  "h2_w64_k1_s700007": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 465,
+   "started": true
+  },
+  "h2_w64_k1_s700008": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 508,
+   "started": true
+  },
+  "h2_w64_k1_s700009": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 476,
+   "started": true
+  },
+  "h2_w64_k1_s700010": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.25,
+   "result": "product",
+   "seconds": 468,
+   "started": true
+  },
+  "h2_w64_k1_s700011": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 472,
+   "started": true
+  },
+  "h2_w64_k1_s700012": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 520,
+   "started": true
+  },
+  "h2_w64_k1_s700013": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 515,
+   "started": true
+  },
+  "h2_w64_k1_s700014": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.31,
+   "result": "product",
+   "seconds": 589,
+   "started": true
+  },
+  "h2_w64_k1_s700015": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.39,
+   "result": "product",
+   "seconds": 536,
+   "started": true
+  },
+  "h2_w64_k1_s700016": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 571,
+   "started": true
+  },
+  "h2_w64_k1_s700017": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.2,
+   "result": "product",
+   "seconds": 540,
+   "started": true
+  },
+  "h2_w64_k1_s700018": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 568,
+   "started": true
+  },
+  "h2_w64_k1_s700019": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.38,
+   "result": "product",
+   "seconds": 499,
+   "started": true
+  },
+  "h3_w128_k1_s700001": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 614,
+   "started": true
+  },
+  "h3_w128_k1_s700002": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 615,
+   "started": true
+  },
+  "h3_w128_k1_s700003": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.45,
+   "result": "product",
+   "seconds": 618,
+   "started": true
+  },
+  "h3_w128_k1_s700004": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 607,
+   "started": true
+  },
+  "h3_w128_k1_s700005": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 598,
+   "started": true
+  },
+  "h3_w128_k1_s700006": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 595,
+   "started": true
+  },
+  "h3_w128_k1_s700007": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 601,
+   "started": true
+  },
+  "h3_w128_k1_s700008": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 568,
+   "started": true
+  },
+  "h3_w128_k1_s700009": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 615,
+   "started": true
+  },
+  "h3_w128_k1_s700010": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 655,
+   "started": true
+  },
+  "h3_w128_k1_s700011": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 637,
+   "started": true
+  },
+  "h3_w128_k1_s700012": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.62,
+   "result": "product",
+   "seconds": 624,
+   "started": true
+  },
+  "h3_w128_k1_s700013": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 619,
+   "started": true
+  },
+  "h3_w128_k1_s700014": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 655,
+   "started": true
+  },
+  "h3_w128_k1_s700015": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 610,
+   "started": true
+  },
+  "h3_w128_k1_s700016": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.47,
+   "result": "product",
+   "seconds": 594,
+   "started": true
+  },
+  "h3_w128_k1_s700017": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 602,
+   "started": true
+  },
+  "h3_w128_k1_s700018": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 593,
+   "started": true
+  },
+  "h3_w128_k1_s700019": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.48,
+   "result": "product",
+   "seconds": 613,
+   "started": true
+  },
+  "h3_w32_k1_s700001": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 489,
+   "started": true
+  },
+  "h3_w32_k1_s700002": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 527,
+   "started": true
+  },
+  "h3_w32_k1_s700003": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.32,
+   "result": "product",
+   "seconds": 481,
+   "started": true
+  },
+  "h3_w32_k1_s700004": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.3,
+   "result": "product",
+   "seconds": 476,
+   "started": true
+  },
+  "h3_w32_k1_s700005": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 461,
+   "started": true
+  },
+  "h3_w32_k1_s700006": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.24,
+   "result": "product",
+   "seconds": 520,
+   "started": true
+  },
+  "h3_w32_k1_s700007": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.24,
+   "result": "product",
+   "seconds": 455,
+   "started": true
+  },
+  "h3_w32_k1_s700008": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.08,
+   "result": "product",
+   "seconds": 439,
+   "started": true
+  },
+  "h3_w32_k1_s700009": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 416,
+   "started": true
+  },
+  "h3_w32_k1_s700010": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.11,
+   "result": "product",
+   "seconds": 452,
+   "started": true
+  },
+  "h3_w32_k1_s700011": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 459,
+   "started": true
+  },
+  "h3_w32_k1_s700012": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.41,
+   "result": "product",
+   "seconds": 456,
+   "started": true
+  },
+  "h3_w32_k1_s700013": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 424,
+   "started": true
+  },
+  "h3_w32_k1_s700014": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.23,
+   "result": "product",
+   "seconds": 454,
+   "started": true
+  },
+  "h3_w32_k1_s700015": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.18,
+   "result": "product",
+   "seconds": 478,
+   "started": true
+  },
+  "h3_w32_k1_s700016": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.23,
+   "result": "product",
+   "seconds": 450,
+   "started": true
+  },
+  "h3_w32_k1_s700017": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.24,
+   "result": "product",
+   "seconds": 468,
+   "started": true
+  },
+  "h3_w32_k1_s700018": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.34,
+   "result": "product",
+   "seconds": 498,
+   "started": true
+  },
+  "h3_w32_k1_s700019": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 449,
+   "started": true
+  },
+  "h3_w64_k1_s700000": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 503,
+   "started": true
+  },
+  "h3_w64_k1_s700001": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.44,
+   "result": "product",
+   "seconds": 545,
+   "started": true
+  },
+  "h3_w64_k1_s700002": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 488,
+   "started": true
+  },
+  "h3_w64_k1_s700003": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 455,
+   "started": true
+  },
+  "h3_w64_k1_s700004": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.23,
+   "result": "product",
+   "seconds": 531,
+   "started": true
+  },
+  "h3_w64_k1_s700005": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 539,
+   "started": true
+  },
+  "h3_w64_k1_s700006": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.35,
+   "result": "product",
+   "seconds": 500,
+   "started": true
+  },
+  "h3_w64_k1_s700007": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.42,
+   "result": "product",
+   "seconds": 510,
+   "started": true
+  },
+  "h3_w64_k1_s700008": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.28,
+   "result": "product",
+   "seconds": 530,
+   "started": true
+  },
+  "h3_w64_k1_s700009": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 540,
+   "started": true
+  },
+  "h3_w64_k1_s700010": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.36,
+   "result": "product",
+   "seconds": 586,
+   "started": true
+  },
+  "h3_w64_k1_s700011": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.37,
+   "result": "product",
+   "seconds": 569,
+   "started": true
+  },
+  "h3_w64_k1_s700012": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.49,
+   "result": "product",
+   "seconds": 514,
+   "started": true
+  },
+  "h3_w64_k1_s700013": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.46,
+   "result": "product",
+   "seconds": 532,
+   "started": true
+  },
+  "h3_w64_k1_s700014": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.29,
+   "result": "product",
+   "seconds": 562,
+   "started": true
+  },
+  "h3_w64_k1_s700015": {
+   "cpus": "nid003813 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.28,
+   "result": "product",
+   "seconds": 556,
+   "started": true
+  },
+  "h3_w64_k1_s700016": {
+   "cpus": "nid003857 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.33,
+   "result": "product",
+   "seconds": 533,
+   "started": true
+  },
+  "h3_w64_k1_s700017": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.43,
+   "result": "product",
+   "seconds": 511,
+   "started": true
+  },
+  "h3_w64_k1_s700018": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.5,
+   "result": "product",
+   "seconds": 518,
+   "started": true
+  },
+  "h3_w64_k1_s700019": {
+   "cpus": "nid003864 128",
+   "cut_off": false,
+   "exit_code": 0,
+   "half": false,
+   "peak_gib": 10.45,
+   "result": "product",
+   "seconds": 514,
+   "started": true
+  }
+ },
+ "schema": "c4-dev-records/1",
+ "software": "python 3.11.14 numpy 1.26.4 scipy 1.16.3 lightgbm 4.6.0 torch 2.16.0+cpu sympy 1.14.0 mpmath 1.3.0 threads 32 MKL_DYNAMIC not set; sha256 of the torch folder's list of files 75e17777f8d19b263b2b4644b849cdd00d9c098fda09d0e5e8499b4b5eaa5f45",
+ "stage": "main",
+ "stop": []
+}

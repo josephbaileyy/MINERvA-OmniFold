@@ -1,0 +1,19 @@
+login env: PYTHONPATH unset here
+host=login09 start=2026-12-26T03:34:15Z PW=/pscratch/sd/j/josephrb/permcopy1-20261226T033415Z run=first
+squeue: [ll5d139_pilot ll5d139_pilot wstudy truew139_splits shapes139 truew139_tilt ]
+m3246                 94527     102400         92       42484178    75000000          56
+scratch: [19593489040 9151559 1881347440 848441] KiB used, files used, KiB free, files free
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+== tests rc=0
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.118s
+
+OK
+squeue: [ll5d139_pilot ll5d139_pilot wstudy truew139_splits shapes139 truew139_tilt ]
+63919393|enscopy_perm1|PENDING
+SUBMITTED job=63919393 PW=/pscratch/sd/j/josephrb/permcopy1-20261226T033415Z
+end=2026-12-26T03:34:16Z rc=0

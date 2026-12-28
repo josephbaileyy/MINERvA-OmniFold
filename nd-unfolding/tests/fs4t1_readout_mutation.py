@@ -27,7 +27,7 @@ MF, RD = "fs4t1_manifest.py", "fs4t1_readout.py"
 FILES = (MF, RD)
 T = "test_fs4t1_readout"
 COPIED_TESTS = (f"{T}.py", "test_fs4_readout.py", "fs4t1_readout_mutation.py")
-EXPECTED_TESTS = 99
+EXPECTED_TESTS = 101
 
 MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
     # the CLI's staged map (2026-12-23): T0's three roots, not the two that failed every new product
@@ -317,8 +317,18 @@ MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
      '        if e is None:\n            return None\n', 'test_a_row_and_its_member_must_agree_with_members_json'),
     ("refusal: members.json's row map unchecked", MF, '        if member_rows.get(line["task_id"]) != line["member"]:\n',
      '        if False:\n', 'test_a_row_and_its_member_must_agree_with_members_json'),
-    ("refusal: members.json's ghost task unchecked", MF, '    unknown = sorted(set(member_rows) - {p["task_id"] for p in products})\n',
-     '    unknown = []\n', 'test_a_row_and_its_member_must_agree_with_members_json'),
+    ("refusal: members.json's ghost task unchecked", MF, '    unknown, lacking = sorted(unlisted - expected), sorted(expected - unlisted)\n',
+     '    unknown, lacking = [], sorted(expected - unlisted)\n', 'test_a_row_and_its_member_must_agree_with_members_json'),
+    ('refusal: a fallback row members.json lacks', MF, '    unknown, lacking = sorted(unlisted - expected), sorted(expected - unlisted)\n',
+     '    unknown, lacking = sorted(unlisted - expected), []\n', 'test_the_main_list_leaves_out_exactly_the_20_fallback_rows'),
+    ('refusal: the unlisted rows counted, not named', MF, '    unknown, lacking = sorted(unlisted - expected), sorted(expected - unlisted)\n',
+     '    unknown, lacking = sorted(unlisted - expected) if len(unlisted) != len(expected) else [], []\n',
+     'test_the_main_list_leaves_out_exactly_the_20_fallback_rows'),
+    ('refusal: the main list may leave no row out (job 63818826)', MF, '    expected = set() if fallback else set(FALLBACK_TASKS)  # the main list leaves out the 20 fallback rows, and only them\n',
+     '    expected = set()\n', 'test_the_main_list_leaves_out_exactly_the_20_fallback_rows'),
+    ('refusal: the fallback list may leave its rows out', MF, '    expected = set() if fallback else set(FALLBACK_TASKS)  # the main list leaves out the 20 fallback rows, and only them\n',
+     '    expected = set(FALLBACK_TASKS) if not fallback else unlisted & set(FALLBACK_TASKS)\n',
+     'test_the_fallback_list_leaves_no_row_out'),
     ('refusal: a line\'s edges unchecked', MF, '        if e.get("edges") != line["edges"]:\n',
      '        if False:\n', 'test_a_row_and_its_member_must_agree_with_members_json'),
     ('refusal: the fs4 block of any schema', MF, '    if not isinstance(block, dict) or block.get("schema") != PRODUCT_SCHEMA:\n        raise Refusal(f"no meta[\'fs4\'] block of schema {PRODUCT_SCHEMA}")\n',

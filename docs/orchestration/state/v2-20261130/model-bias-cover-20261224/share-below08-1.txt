@@ -1,0 +1,14 @@
+version 2: 42.0 +- 1.0 %; simulation 43.7 %
+W1             unfolded 43.6 truth 43.9 shift -0.31 points = -0.31 of the uncertainty
+W2             unfolded 45.6 truth 45.7 shift -0.09 points = -0.09 of the uncertainty
+W3             unfolded 44.0 truth 44.2 shift -0.20 points = -0.20 of the uncertainty
+nominal        unfolded 43.6 truth 43.6 shift -0.01 points = -0.01 of the uncertainty
+q3             unfolded 42.3 truth 43.6 shift -1.29 points = -1.28 of the uncertainty
+stage0c_gibuu  unfolded 50.1 truth 51.6 shift -1.55 points = -1.54 of the uncertainty
+closure_nuwro  unfolded 44.8 truth 44.8 shift +0.07 points = +0.07 of the uncertainty
+floor          unfolded 43.6 truth 43.6 shift -0.00 points = -0.00 of the uncertainty
+A7_genie_cv    unfolded 41.3 truth 41.6 shift -0.33 points = -0.33 of the uncertainty
+A7_genie_mec   unfolded 43.3 truth 43.5 shift -0.28 points = -0.27 of the uncertainty
+A7_gibuu       unfolded 47.3 truth 49.0 shift -1.73 points = -1.72 of the uncertainty
+A7_mnvtune     unfolded 43.6 truth 43.6 shift +0.00 points = +0.00 of the uncertainty
+A7_nuwro       unfolded 42.0 truth 42.2 shift -0.22 points = -0.22 of the uncertainty

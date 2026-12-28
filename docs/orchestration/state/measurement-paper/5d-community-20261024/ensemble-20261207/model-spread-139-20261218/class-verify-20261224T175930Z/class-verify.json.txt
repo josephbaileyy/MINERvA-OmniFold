@@ -1,0 +1,334 @@
+{
+ "C-COMPLETE": {
+  "n_expected": 6,
+  "n_failed": 0,
+  "n_missing": 0,
+  "n_roster": 6,
+  "n_verified": 6,
+  "pass": true
+ },
+ "C-REPEAT": {
+  "failed": {},
+  "missing_nodes": [],
+  "missing_writers": [],
+  "n_reference_free": 6,
+  "pass": true,
+  "repeats": {
+   "path": "/Users/josephbailey/fs4-readout-data/ms139-class-20261224T175930Z/out/class-repeats.tsv",
+   "rows": 6,
+   "sha256": "922477f018d08b83908703c4640f76262f6ab1bced16a210ddbf3fcd5d65015e"
+  },
+  "witnesses": [
+   {
+    "attempt": "repeat/ms139_tune_v1",
+    "member": "L-5D-PV_e_tune_v1.npz",
+    "node": "nid002768",
+    "witness_node": "nid003848"
+   },
+   {
+    "attempt": "repeat/ms139_genie_mec",
+    "member": "L-5D-PV_e_genie_mec.npz",
+    "node": "nid002768",
+    "witness_node": "nid003848"
+   },
+   {
+    "attempt": "repeat/ms139_nuwro",
+    "member": "L-5D-PV_e_nuwro.npz",
+    "node": "nid002768",
+    "witness_node": "nid003848"
+   },
+   {
+    "attempt": "repeat/ms139_gibuu",
+    "member": "L-5D-PV_e_gibuu.npz",
+    "node": "nid002768",
+    "witness_node": "nid003848"
+   },
+   {
+    "attempt": "repeat/ms139_closure_tune_v1",
+    "member": "L-5D-PV_e_closure_tune_v1.npz",
+    "node": "nid002768",
+    "witness_node": "nid003848"
+   },
+   {
+    "attempt": "repeat/ms139_closure_nuwro",
+    "member": "L-5D-PV_e_closure_nuwro.npz",
+    "node": "nid002768",
+    "witness_node": "nid003848"
+   }
+  ]
+ },
+ "class": "model spread",
+ "code_sha256": {
+  "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "code_uniform": true,
+ "failed": {},
+ "input_manifest": "/tmp/claude-1000/s/540293595260/scratchpad/r2810/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/ms139-inputs.json",
+ "input_manifest_sha256": "1d83247709485026ea64c2b2e2e30507749d3483dfd69cc3db577a2f57fc7ee9",
+ "kind": "B",
+ "manifest": {
+  "path": "/Users/josephbailey/fs4-readout-data/ms139-class-20261224T175930Z/out/class-manifest.tsv",
+  "rows": 6,
+  "sha256": "fd34f7ce4536b821d7b43c3613bae1f619f813158beb2537d50fcc11fef6680c"
+ },
+ "members": {
+  "L-5D-PV_e_closure_nuwro.npz": {
+   "attempt": "main/ms139_closure_nuwro",
+   "code_sha256": {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+   },
+   "definition": "139",
+   "mode": "reference-free",
+   "node": "nid002768",
+   "product_identity_sha256": "0c79e5cd672604c7f8a00a24d16891ad820376c583784829eedb0e0c97fac297",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "model spread",
+    "definition": "139",
+    "stem": "L-5D-PV_e_closure_nuwro",
+    "task_argv_sha256": "3fccff1546a57a3e3d4612db64da0bfb22777e3b989bdb3a667867f68bbdce63",
+    "writer": "pvl_unfold"
+   },
+   "run_record_sha256": "668e74ec2c93f5c256870cba55ab8366d9074c2867871829a679a5a64dedcba8",
+   "slurm_job": "63525711",
+   "writer": "pvl_unfold"
+  },
+  "L-5D-PV_e_closure_tune_v1.npz": {
+   "attempt": "main/ms139_closure_tune_v1",
+   "code_sha256": {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+   },
+   "definition": "139",
+   "mode": "reference-free",
+   "node": "nid002768",
+   "product_identity_sha256": "0cea7424234394a5ea363829e8f11425d8f0479f0672ce155c8756a2e9861e05",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "model spread",
+    "definition": "139",
+    "stem": "L-5D-PV_e_closure_tune_v1",
+    "task_argv_sha256": "a2aa4f9808ab4e586a495023245f6583a447b42f8d04ddb68812c5d11e114645",
+    "writer": "pvl_unfold"
+   },
+   "run_record_sha256": "4adb90db20d7256db76fe6fafa723977a379dbb7cc2bcb9246173b0cad93e260",
+   "slurm_job": "63525711",
+   "writer": "pvl_unfold"
+  },
+  "L-5D-PV_e_genie_mec.npz": {
+   "attempt": "main/ms139_genie_mec",
+   "code_sha256": {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+   },
+   "definition": "139",
+   "mode": "reference-free",
+   "node": "nid002768",
+   "product_identity_sha256": "944c79112dc8cfbccb1c8901f932c169a6643c13664ed6f2579b01eed87ddf7f",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "model spread",
+    "definition": "139",
+    "stem": "L-5D-PV_e_genie_mec",
+    "task_argv_sha256": "fc17d72c468c9e99d53e2f8517b3c75451d4ec2044853f4e6c125e2f7501c480",
+    "writer": "pvl_unfold"
+   },
+   "run_record_sha256": "c18ab3214b2c749d02108d3d8952b13d0155c02e038ef6b989ac681a916e4790",
+   "slurm_job": "63525711",
+   "writer": "pvl_unfold"
+  },
+  "L-5D-PV_e_gibuu.npz": {
+   "attempt": "main/ms139_gibuu",
+   "code_sha256": {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+   },
+   "definition": "139",
+   "mode": "reference-free",
+   "node": "nid002768",
+   "product_identity_sha256": "609ffbac2f01ec920dff3cb5120279a352ee54daa775dde9f71186dd7f32affe",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "model spread",
+    "definition": "139",
+    "stem": "L-5D-PV_e_gibuu",
+    "task_argv_sha256": "2b7f7e9fa61e61c4de3c00a8aca5e63582f34ac434ce16c4d6391efbaaea61fe",
+    "writer": "pvl_unfold"
+   },
+   "run_record_sha256": "bbb9e9ec290434425b0144757d9dfbdb95e5b99c596a2906db1847c999b10841",
+   "slurm_job": "63525711",
+   "writer": "pvl_unfold"
+  },
+  "L-5D-PV_e_nuwro.npz": {
+   "attempt": "main/ms139_nuwro",
+   "code_sha256": {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+   },
+   "definition": "139",
+   "mode": "reference-free",
+   "node": "nid002768",
+   "product_identity_sha256": "f3b6bc872279b428c75ef567c8d59713cf2eb3a1fa28953ff7127f2a64e46940",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "model spread",
+    "definition": "139",
+    "stem": "L-5D-PV_e_nuwro",
+    "task_argv_sha256": "af0fb7fb77371cc8780e9dd6db37862c1733e8ae1b27d1d022959027fb3e458e",
+    "writer": "pvl_unfold"
+   },
+   "run_record_sha256": "51baa91803daabe713b4626a211ca3827a753569ec0b11b009661034f6cb3047",
+   "slurm_job": "63525711",
+   "writer": "pvl_unfold"
+  },
+  "L-5D-PV_e_tune_v1.npz": {
+   "attempt": "main/ms139_tune_v1",
+   "code_sha256": {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+   },
+   "definition": "139",
+   "mode": "reference-free",
+   "node": "nid002768",
+   "product_identity_sha256": "cc22aace71c75b07884625e6eea040c9494a1fc02733d254b03a61f0d53bfff7",
+   "reference_free": true,
+   "rejected": {},
+   "rejected_attempts": [],
+   "rerun_sha256": "-",
+   "roster_row": {
+    "class": "model spread",
+    "definition": "139",
+    "stem": "L-5D-PV_e_tune_v1",
+    "task_argv_sha256": "07532305cd4edff738eacc39392acf083bfb882071f3b4f6aaebc0ad103100cc",
+    "writer": "pvl_unfold"
+   },
+   "run_record_sha256": "605b345d2d0b4f1457c125ec4c70f659b8f5dfb2f3da6e866b85398ffa2dc7e8",
+   "slurm_job": "63525711",
+   "writer": "pvl_unfold"
+  }
+ },
+ "missing": [],
+ "mode": "roster-139",
+ "ms139": {
+  "files": 60,
+  "repeat_files_taken_from_the_main_run": [
+   "repeat/ms139_closure_nuwro/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz",
+   "repeat/ms139_closure_tune_v1/ensemble-union/L-5D-PV_e_closure_tune_v1.union.npz",
+   "repeat/ms139_genie_mec/ensemble-union/L-5D-PV_e_genie_mec.union.npz",
+   "repeat/ms139_gibuu/ensemble-union/L-5D-PV_e_gibuu.union.npz",
+   "repeat/ms139_nuwro/ensemble-union/L-5D-PV_e_nuwro.union.npz",
+   "repeat/ms139_tune_v1/ensemble-union/L-5D-PV_e_tune_v1.union.npz"
+  ],
+  "sources": {
+   "cmodel139-20261222/receipts/fetch-20261222T044854Z/s.out.txt": "e3f87f60cc607005b260b40341b7277367a72367597cb38ca6725725eb3e72e4",
+   "model-spread-139-20261218/ms139-inputs.json": "1d83247709485026ea64c2b2e2e30507749d3483dfd69cc3db577a2f57fc7ee9",
+   "model-spread-139-20261218/receipts/fetch-submit-20261220T115041Z/s.out.txt": "a0380cacc02f48d5bfe5345237338c12d46422107d118ff5a50cec5b1555fd34",
+   "model-spread-139-20261218/rosters/model-spread-139.tsv": "eb57f824e6513c7af886072c1f892d8f51deb1ac65b7e67c1357ebf21ef478de",
+   "model-spread-139-20261218/tables/model-spread-139.json": "da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1"
+  },
+  "why": "the fetch lists them at the main run's sha256"
+ },
+ "release_roster": {
+  "path": "/tmp/claude-1000/s/540293595260/scratchpad/r2810/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+  "sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+ },
+ "repeats": [
+  {
+   "attempt": "repeat/ms139_tune_v1",
+   "member": "L-5D-PV_e_tune_v1.npz",
+   "node": "nid002768",
+   "witness_node": "nid003848"
+  },
+  {
+   "attempt": "repeat/ms139_genie_mec",
+   "member": "L-5D-PV_e_genie_mec.npz",
+   "node": "nid002768",
+   "witness_node": "nid003848"
+  },
+  {
+   "attempt": "repeat/ms139_nuwro",
+   "member": "L-5D-PV_e_nuwro.npz",
+   "node": "nid002768",
+   "witness_node": "nid003848"
+  },
+  {
+   "attempt": "repeat/ms139_gibuu",
+   "member": "L-5D-PV_e_gibuu.npz",
+   "node": "nid002768",
+   "witness_node": "nid003848"
+  },
+  {
+   "attempt": "repeat/ms139_closure_tune_v1",
+   "member": "L-5D-PV_e_closure_tune_v1.npz",
+   "node": "nid002768",
+   "witness_node": "nid003848"
+  },
+  {
+   "attempt": "repeat/ms139_closure_nuwro",
+   "member": "L-5D-PV_e_closure_nuwro.npz",
+   "node": "nid002768",
+   "witness_node": "nid003848"
+  }
+ ],
+ "roster": {
+  "definition": "139",
+  "members": 6,
+  "path": "/tmp/claude-1000/s/540293595260/scratchpad/r2810/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/rosters/model-spread-139.tsv",
+  "schema": "ensemble-roster/1",
+  "sha256": "eb57f824e6513c7af886072c1f892d8f51deb1ac65b7e67c1357ebf21ef478de"
+ },
+ "schema": "ensemble-class-verify/1",
+ "validation_sha256": {
+  "L-5D-PV_e_closure_nuwro.npz": "d61aae837c78fa6d33701681bc09289f714592ab3a4e97761d7a88d6391fd940",
+  "L-5D-PV_e_closure_tune_v1.npz": "d61aae837c78fa6d33701681bc09289f714592ab3a4e97761d7a88d6391fd940",
+  "L-5D-PV_e_genie_mec.npz": "e4b7a94b7b3b97ef0b81043c62269412b1c7d5194e1f13e5b9bd91d9e73faf43",
+  "L-5D-PV_e_gibuu.npz": "e4b7a94b7b3b97ef0b81043c62269412b1c7d5194e1f13e5b9bd91d9e73faf43",
+  "L-5D-PV_e_nuwro.npz": "e4b7a94b7b3b97ef0b81043c62269412b1c7d5194e1f13e5b9bd91d9e73faf43",
+  "L-5D-PV_e_tune_v1.npz": "e4b7a94b7b3b97ef0b81043c62269412b1c7d5194e1f13e5b9bd91d9e73faf43"
+ }
+}

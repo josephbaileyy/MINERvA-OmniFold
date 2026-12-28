@@ -1,0 +1,455 @@
+{
+ "schema": "joint139-design/1",
+ "alpha_family": 0.05,
+ "versions": {
+  "c": [
+   0.0,
+   0.5,
+   1.0
+  ],
+  "k": [
+   -1.0,
+   -0.5,
+   0.0,
+   0.5,
+   1.0
+  ]
+ },
+ "factor_report": 3,
+ "looks": [
+  200,
+  400,
+  600,
+  800,
+  1000,
+  1200,
+  1400,
+  1600,
+  1800,
+  1999
+ ],
+ "cells": {
+  "path": "docs/orchestration/state/v2-20261130/joint139-20261223/inputs/cells139.json",
+  "sha256": "24dc3b4cce4dfca237607f783302fc6e8bfc9e21ca904871baa24c2c542738af"
+ },
+ "data_central": "../inputs/central/data_b-_j-.npz",
+ "lateral_endpoints": {
+  "BeamAngleX": [
+   "../inputs/laterals/lat_BeamAngleX_0_b-_j-.npz",
+   "../inputs/laterals/lat_BeamAngleX_1_b-_j-.npz"
+  ],
+  "BeamAngleY": [
+   "../inputs/laterals/lat_BeamAngleY_0_b-_j-.npz",
+   "../inputs/laterals/lat_BeamAngleY_1_b-_j-.npz"
+  ],
+  "MuonResolution": [
+   "../inputs/laterals/lat_MuonResolution_0_b-_j-.npz",
+   "../inputs/laterals/lat_MuonResolution_1_b-_j-.npz"
+  ],
+  "Muon_Energy_MINERvA": [
+   "../inputs/laterals/lat_Muon_Energy_MINERvA_0_b-_j-.npz",
+   "../inputs/laterals/lat_Muon_Energy_MINERvA_1_b-_j-.npz"
+  ],
+  "Muon_Energy_MINOS": [
+   "../inputs/laterals/lat_Muon_Energy_MINOS_0_b-_j-.npz",
+   "../inputs/laterals/lat_Muon_Energy_MINOS_1_b-_j-.npz"
+  ]
+ },
+ "data_jitters": [
+  "../inputs/repeats/data_b-_j1.npz",
+  "../inputs/repeats/data_b-_j2.npz",
+  "../inputs/repeats/data_b-_j3.npz",
+  "../inputs/repeats/data_b-_j4.npz",
+  "../inputs/repeats/data_b-_j5.npz",
+  "../inputs/repeats/data_b-_j6.npz",
+  "../inputs/repeats/data_b-_j7.npz",
+  "../inputs/repeats/data_b-_j8.npz",
+  "../inputs/repeats/data_b-_j9.npz",
+  "../inputs/repeats/data_b-_j10.npz",
+  "../inputs/repeats/data_b-_j11.npz",
+  "../inputs/repeats/data_b-_j12.npz",
+  "../inputs/repeats/data_b-_j13.npz",
+  "../inputs/repeats/data_b-_j14.npz",
+  "../inputs/repeats/data_b-_j15.npz",
+  "../inputs/repeats/data_b-_j16.npz",
+  "../inputs/repeats/data_b-_j17.npz",
+  "../inputs/repeats/data_b-_j18.npz",
+  "../inputs/repeats/data_b-_j19.npz",
+  "../inputs/repeats/data_b-_j20.npz"
+ ],
+ "inputs_sha256": {
+  "../inputs/central/data_b-_j-.npz": "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365",
+  "../inputs/laterals/lat_BeamAngleX_0_b-_j-.npz": "4df08557e7d78dbc1f7d28508b90d9b48a4d93cb68a72e718dd045ba1b3c216f",
+  "../inputs/laterals/lat_BeamAngleX_1_b-_j-.npz": "9ec9de905abdd4a3c1b04be7fa25d0921d93ac381bdc0dc6ea157186e20c9ddf",
+  "../inputs/laterals/lat_BeamAngleY_0_b-_j-.npz": "6951545bd42e17540667976ebb514805182ee1f77a06740367caf70af8335c0a",
+  "../inputs/laterals/lat_BeamAngleY_1_b-_j-.npz": "aa1de9c7ab0fdcae1a30dfe7804613f27f849e98d6ccd751180f5c2c90680ed2",
+  "../inputs/laterals/lat_MuonResolution_0_b-_j-.npz": "9e2b574224c7e2d069a79b1bb52944dbecce79f34369e9ca9c587cfb9eb58fbd",
+  "../inputs/laterals/lat_MuonResolution_1_b-_j-.npz": "e2f190abcf42aec01a7b0c8107eba745031a6bbc87a2b61eae19b2e05dcc2248",
+  "../inputs/laterals/lat_Muon_Energy_MINERvA_0_b-_j-.npz": "c33e4f8d25675a5aa15203fac4cbb5066cbe842014553bc5ebe67efa7bff375c",
+  "../inputs/laterals/lat_Muon_Energy_MINERvA_1_b-_j-.npz": "7a5e5ed0fb155f1c46d6079efd650b6e07ba9f1fc5c566e8d40ddc0ffc847b9e",
+  "../inputs/laterals/lat_Muon_Energy_MINOS_0_b-_j-.npz": "d2ae1c15fec7a37afd401db4dafa8aefbbdcbd718850beab5c9404a4b7daa035",
+  "../inputs/laterals/lat_Muon_Energy_MINOS_1_b-_j-.npz": "10a463bb63d5a70c86f90569ff32f453d0348840e8217af3ead21f9f8779cbf0",
+  "../inputs/repeats/data_b-_j1.npz": "4dd02d373b7a13e0cf7614625dfda0089c3f7bfbfac84f331c0a7fb05d0e5b7f",
+  "../inputs/repeats/data_b-_j2.npz": "f2bff07a716b7c90a360c530048c8b061283cbff5bb73e57c9a8e721f14723e8",
+  "../inputs/repeats/data_b-_j3.npz": "de21fe65b5622cd4813b23cc7b3c24ad9d7648d2e1807f92ca0048489f95d6f3",
+  "../inputs/repeats/data_b-_j4.npz": "ed1b6e79d93c57608fb6a355ebde08524e9aff53473d0a3dd21dac516a3597ad",
+  "../inputs/repeats/data_b-_j5.npz": "c6dc81d0ec3bd8a61ff1d20534a3fd34fea95ee9fc340a6bd56a161d55ec5e9f",
+  "../inputs/repeats/data_b-_j6.npz": "6e40ecc08af7bb474dd9aac0be09e5c2329d226d869128ff45ee362fdd1b9b3c",
+  "../inputs/repeats/data_b-_j7.npz": "5eb67c5433f258b6e5dced46efe2ef96e77a27c4d0e30593efc87a52124596d5",
+  "../inputs/repeats/data_b-_j8.npz": "ad7450fcaeb8d95d4953ecf22cea634871393f7ab2dba09125838276b188c8b2",
+  "../inputs/repeats/data_b-_j9.npz": "ae5bc53be8657a0ada7ba4975673419cb6e8f248dfe29d48a808e66b7c9b2775",
+  "../inputs/repeats/data_b-_j10.npz": "05b08a6e715d8527f2d9251b7e5f335184259bfbb4ba37176779ce6587003f64",
+  "../inputs/repeats/data_b-_j11.npz": "2a551c0ed2b16ffcc524d3a7e988c672e715cdaca8b49c7c790bd235655769a4",
+  "../inputs/repeats/data_b-_j12.npz": "65cf52fbb148391acc8a2ef38d98bc9ad6b408a27c784269772292f75ed157ec",
+  "../inputs/repeats/data_b-_j13.npz": "479f6890f259f69d19de45c2212cc57ca2499aedd1420cd1b4415d2f4a434286",
+  "../inputs/repeats/data_b-_j14.npz": "d111fce717c586f482425906b85680af016e6b95ba55d9b94886e21d36ae5d1d",
+  "../inputs/repeats/data_b-_j15.npz": "d69e0d6b5854a60b6f1bf7535a3abd5b1d719a54fb0b77899d96539f50b77721",
+  "../inputs/repeats/data_b-_j16.npz": "237d6c0908c7541ebd5cabb1989cebddf6ae252352cb94a86b35f3d336f43109",
+  "../inputs/repeats/data_b-_j17.npz": "9a4896a01ea69684cc6701505ba0c6eff15c030ebd085160c9919ecaa117f7a3",
+  "../inputs/repeats/data_b-_j18.npz": "27ff7e36e616f60e318af3dbdd3b105295c2ec8989ec1d8d501399f8414746b1",
+  "../inputs/repeats/data_b-_j19.npz": "13f6485cca0d6e1b2d9dd53b2cecfb1ffdc61b7f3970c60e5762ce112c223bed",
+  "../inputs/repeats/data_b-_j20.npz": "fe9fdbf1d7293480f04899a3a5b24169f9c681a92feca5d3bd352796e5dc4281",
+  "../inputs/grids/gen5d/mnvtune_v1_xsec5d.npz": "6356a11bbc352ae029ac9373a3151362e2646d4ff6aa92a62298d838e873604f",
+  "../inputs/grids/gen5d_fluxfix/genie_cv_xsec5d_full.npz": "daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6",
+  "../inputs/grids/gen5d_fluxfix/genie_mec_xsec5d_full.npz": "a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041",
+  "../inputs/grids/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz": "68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4",
+  "../inputs/grids/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz": "2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a"
+ },
+ "product_form": {
+  "equal": {
+   "schema": "s5p-null-experiment/1",
+   "config": "R",
+   "iters": 5,
+   "capacity": null,
+   "input_npz_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+   "bkg_dump_sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+   "joint139.eavail_definition": {
+    "name": "139",
+    "mass_pi_pm_gev": 0.13957
+   },
+   "estimator_params.random_state": 42,
+   "code_sha256.candidate": "R",
+   "code_sha256.candidate_refine_override": {
+    "n_estimators": 400,
+    "num_leaves": 31
+   },
+   "development": {
+    "expectation": false,
+    "mc_fraction": "half"
+   },
+   "joint139.flux_draw": {
+    "rule": "constraint weights",
+    "sha256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+   }
+  },
+  "code_sha256": {
+   "s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
+   "s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+   "s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+   "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+   "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5",
+   "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+   "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+   "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+   "candidate": "R",
+   "candidate_refine_override": {
+    "n_estimators": 400,
+    "num_leaves": 31
+   },
+   "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py": "e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4",
+   "nd-unfolding/joint139/noatime139.py": "9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3",
+   "nd-unfolding/joint139/nullexp139.py": "e8258833b8e26f507c44978c6201072c2f25ee9879f6ca5ec8c578709dbdb3f0",
+   "nd-unfolding/joint139/ratios139.py": "6122ad76aaadde92b0fe29746a3ab9e44b1475f10b10bc13da9f7988fb6da4c9",
+   "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+   "nd-unfolding/s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+   "nd-unfolding/s5c_pseudo.py": "b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c",
+   "nd-unfolding/s5c_unfold.py": "1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de",
+   "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+   "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+   "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+   "nd-unfolding/s5n_pseudo.py": "029745a40c0b35edd313fd03c19ae1524d774f14ce4842e6e60728cbd69f9945",
+   "nd-unfolding/s5p_alt_ratios.py": "3cf1ea4d8847b08b468014bae8710460200878faa41a03a8cda2d673fe894a1c",
+   "nd-unfolding/s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+   "nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+   "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+   "nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+   "nd-unfolding/s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80",
+   "nd-unfolding/writer_temp.py": "6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc",
+   "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+  },
+  "nuisance": {
+   "model": [
+    "2p2h",
+    "AGKYxF1pi",
+    "AhtBY",
+    "BhtBY",
+    "CCQEPauliSupViaKF",
+    "CV1uBY",
+    "CV2uBY",
+    "EtaNCEL",
+    "FrAbs_N",
+    "FrAbs_pi",
+    "FrCEx_N",
+    "FrCEx_pi",
+    "FrElas_N",
+    "FrElas_pi",
+    "FrInel_N",
+    "FrPiProd_N",
+    "FrPiProd_pi",
+    "HighQ2",
+    "LowQ2",
+    "MFP_N",
+    "MFP_pi",
+    "MaCCQE",
+    "MaNCEL",
+    "MaRES",
+    "MvRES",
+    "NormDISCC",
+    "NormNCRES",
+    "RDecBR1gamma",
+    "Rvn1pi",
+    "Rvn2pi",
+    "Rvp2pi",
+    "Theta_Delta2Npi",
+    "VecFFCCQEshape"
+   ],
+   "detector": [
+    "MinosEfficiency",
+    "GEANT_Neutron",
+    "GEANT_Pion",
+    "GEANT_Proton"
+   ],
+   "lateral": [
+    "BeamAngleX",
+    "BeamAngleY",
+    "MuonResolution",
+    "Muon_Energy_MINERvA",
+    "Muon_Energy_MINOS"
+   ],
+   "flux_versions": 100
+  }
+ },
+ "v_sha256": "d6e25bb9642d2f5355275deda8b68d9a4eca240b28d40d1fb5bf7ff3ada9164b",
+ "process_shift": {
+  "mnvtune_v1": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-mnvtune_v1.npz",
+   "sha256": "3797092891ee44f7c5eb18429bc5bccba7a11cdc909c6d4c09da110ae509ee78"
+  },
+  "genie_cv": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_cv.npz",
+   "sha256": "0ee74bfe0007af49c625ef072ce470649d60b4ba642476e109431b5ec9c5ce13"
+  },
+  "genie_mec": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_mec.npz",
+   "sha256": "87a11593a69a13c966e285da323605a7a2c25ba1fb72c090cb7f66cc43457532"
+  },
+  "nuwro_cv": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-nuwro_cv.npz",
+   "sha256": "af2c8dc474623b43c611dfdd9e6b822e739e0ef8e7d4e165f9bdd049b308d6d1"
+  },
+  "gibuu_cv": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-gibuu_cv.npz",
+   "sha256": "3f326a54244d06c40748161a18edddef7ee7642d0b9b6d4d9984296f7235f864"
+  }
+ },
+ "m1_shift": {
+  "mnvtune_v1": {
+   "none": "the hypothesis is the simulation itself"
+  },
+  "genie_cv": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_cv.npz",
+   "sha256": "0ee74bfe0007af49c625ef072ce470649d60b4ba642476e109431b5ec9c5ce13",
+   "factor": 3.8953704782867993
+  },
+  "genie_mec": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-genie_mec.npz",
+   "sha256": "87a11593a69a13c966e285da323605a7a2c25ba1fb72c090cb7f66cc43457532",
+   "factor": 2.0
+  },
+  "nuwro_cv": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-nuwro_cv.npz",
+   "sha256": "af2c8dc474623b43c611dfdd9e6b822e739e0ef8e7d4e165f9bdd049b308d6d1",
+   "factor": 2.551265235879592
+  },
+  "gibuu_cv": {
+   "path": "docs/orchestration/state/v2-20261130/joint139-20261223/frozen/shifts/shifts-gibuu_cv.npz",
+   "sha256": "3f326a54244d06c40748161a18edddef7ee7642d0b9b6d4d9984296f7235f864",
+   "factor": 2.0
+  }
+ },
+ "nulls": {
+  "mnvtune_v1": {
+   "prediction": "../inputs/grids/gen5d/mnvtune_v1_xsec5d.npz",
+   "calibration_glob": "../run/cal/mnvtune_v1/*.npz",
+   "surrogate_seed0": 2700000,
+   "form": {
+    "seed_base": 2200000,
+    "equal": {
+     "hypothesis.sha256": "17b443bd47da7fd952a80e00b83cf084b6b280440fcd5203aa50e39241faf747",
+     "alternative": null
+    }
+   },
+   "calibration_n": {
+    "min": 1200,
+    "max": 1999,
+    "sequential_status": "../run/status/mnvtune_v1-final.json"
+   }
+  },
+  "genie_cv": {
+   "prediction": "../inputs/grids/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+   "calibration_glob": "../run/cal/genie_cv/*.npz",
+   "surrogate_seed0": 2720000,
+   "form": {
+    "seed_base": 2220000,
+    "equal": {
+     "hypothesis.sha256": "b4de0fe12c5dbf3c49a366f777ec0ff9635035a5919af6c6991efddbc9bf8cc7",
+     "alternative": null
+    }
+   },
+   "calibration_n": {
+    "min": 1200,
+    "max": 1999,
+    "sequential_status": "../run/status/genie_cv-final.json"
+   }
+  },
+  "genie_mec": {
+   "prediction": "../inputs/grids/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+   "calibration_glob": "../run/cal/genie_mec/*.npz",
+   "surrogate_seed0": 2740000,
+   "form": {
+    "seed_base": 2240000,
+    "equal": {
+     "hypothesis.sha256": "2da75e88cf34bed93771404bb6e4e02c71ec107fd40d75875e4a76725c3e54a9",
+     "alternative": null
+    }
+   },
+   "calibration_n": {
+    "min": 0,
+    "max": 1999,
+    "sequential_status": "../run/status/genie_mec-final.json"
+   }
+  },
+  "nuwro_cv": {
+   "prediction": "../inputs/grids/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+   "calibration_glob": "../run/cal/nuwro_cv/*.npz",
+   "surrogate_seed0": 2760000,
+   "form": {
+    "seed_base": 2260000,
+    "equal": {
+     "hypothesis.sha256": "b9071fcb9fde46c55debd2aec0a568ab83cd741885a877719e601004268f354d",
+     "alternative": null
+    }
+   },
+   "calibration_n": {
+    "min": 0,
+    "max": 1999,
+    "sequential_status": "../run/status/nuwro_cv-final.json"
+   }
+  },
+  "gibuu_cv": {
+   "prediction": "../inputs/grids/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+   "calibration_glob": "../run/cal/gibuu_cv/*.npz",
+   "surrogate_seed0": 2780000,
+   "form": {
+    "seed_base": 2280000,
+    "equal": {
+     "hypothesis.sha256": "b2872e07340088f9eadafe9bf7998d85d98eeccc9118aa79d0e331e622a266ee",
+     "alternative": null
+    }
+   },
+   "calibration_n": {
+    "min": 0,
+    "max": 1999,
+    "sequential_status": "../run/status/gibuu_cv-final.json"
+   },
+   "domain": "pz_lt_6"
+  }
+ },
+ "power": {
+  "P1-mnvtune_v1": {
+   "glob": "../run/pow/P1-mnvtune_v1/*.npz",
+   "surrogate_seed0": 2951000,
+   "n": 200,
+   "null": "mnvtune_v1",
+   "form": {
+    "seed_base": 2451000,
+    "equal": {
+     "hypothesis.sha256": "17b443bd47da7fd952a80e00b83cf084b6b280440fcd5203aa50e39241faf747",
+     "alternative.sha256": "cc5e08de22c7f4f2ba5399a9dcbc7ebcf071cf006de0a9aedd584c521e20c6e4",
+     "alternative.amplitude": 1.0
+    }
+   }
+  },
+  "P2-mnvtune_v1": {
+   "glob": "../run/pow/P2-mnvtune_v1/*.npz",
+   "surrogate_seed0": 2961000,
+   "n": 200,
+   "null": "mnvtune_v1",
+   "form": {
+    "seed_base": 2461000,
+    "equal": {
+     "hypothesis.sha256": "17b443bd47da7fd952a80e00b83cf084b6b280440fcd5203aa50e39241faf747",
+     "alternative.sha256": "aa8236508ac1ecb08939c126ef01c90ebb0b2c40e86ebcf5331ae5d2db80d381",
+     "alternative.amplitude": 1.0
+    }
+   }
+  },
+  "P3-mnvtune_v1": {
+   "glob": "../run/pow/P3-mnvtune_v1/*.npz",
+   "surrogate_seed0": 2971000,
+   "n": 200,
+   "null": "mnvtune_v1",
+   "form": {
+    "seed_base": 2471000,
+    "equal": {
+     "hypothesis.sha256": "17b443bd47da7fd952a80e00b83cf084b6b280440fcd5203aa50e39241faf747",
+     "alternative.sha256": "a35ea2defe2c066c98b7c6b7d95e6c01164863134619781b4352f7dd10825fee",
+     "alternative.amplitude": 1.0
+    }
+   }
+  },
+  "P1-genie_cv": {
+   "glob": "../run/pow/P1-genie_cv/*.npz",
+   "surrogate_seed0": 2981000,
+   "n": 200,
+   "null": "genie_cv",
+   "form": {
+    "seed_base": 2481000,
+    "equal": {
+     "hypothesis.sha256": "b4de0fe12c5dbf3c49a366f777ec0ff9635035a5919af6c6991efddbc9bf8cc7",
+     "alternative.sha256": "cc5e08de22c7f4f2ba5399a9dcbc7ebcf071cf006de0a9aedd584c521e20c6e4",
+     "alternative.amplitude": 1.0
+    }
+   }
+  },
+  "P2-genie_cv": {
+   "glob": "../run/pow/P2-genie_cv/*.npz",
+   "surrogate_seed0": 2991000,
+   "n": 200,
+   "null": "genie_cv",
+   "form": {
+    "seed_base": 2491000,
+    "equal": {
+     "hypothesis.sha256": "b4de0fe12c5dbf3c49a366f777ec0ff9635035a5919af6c6991efddbc9bf8cc7",
+     "alternative.sha256": "aa8236508ac1ecb08939c126ef01c90ebb0b2c40e86ebcf5331ae5d2db80d381",
+     "alternative.amplitude": 1.0
+    }
+   }
+  },
+  "P3-genie_cv": {
+   "glob": "../run/pow/P3-genie_cv/*.npz",
+   "surrogate_seed0": 3001000,
+   "n": 200,
+   "null": "genie_cv",
+   "form": {
+    "seed_base": 2501000,
+    "equal": {
+     "hypothesis.sha256": "b4de0fe12c5dbf3c49a366f777ec0ff9635035a5919af6c6991efddbc9bf8cc7",
+     "alternative.sha256": "a35ea2defe2c066c98b7c6b7d95e6c01164863134619781b4352f7dd10825fee",
+     "alternative.amplitude": 1.0
+    }
+   }
+  }
+ }
+}

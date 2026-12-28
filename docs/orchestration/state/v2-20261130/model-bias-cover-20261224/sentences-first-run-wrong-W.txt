@@ -1,0 +1,76 @@
+data: row q3 bins [2, 3, 4, 5, 6] ratios [0.776, 0.858, 1.004, 1.114, 1.113] no clear trend | W bin of the difference 0 | largest above 1.5 GeV (6, 0) 
+effects {'A1': 0.3372, 'A2': -0.2242, 'A3': 0.1266, 'A4': 0.2398, 'A5': 0.2938, 'A6': 0.0151, 'A7a': -0.0024, 'A7b': 0.0008} 
+uncertainty of the shares {'A6': 0.0148, 'A7a': 0.0018, 'A7b': 0.0077}
+nominal        errors {'A1': 0.0, 'A2': -0.0, 'A3': -0.0, 'A4': -0.0, 'A5': -0.0, 'A6': 0.0, 'A7a': -0.0, 'A7b': -0.0} | trend unf/true: no clear trend / no clear trend | places (2, (6, 5)) (4, (6, 1))
+A7_genie_cv    errors {'A1': -0.201, 'A2': 0.134, 'A3': -0.021, 'A4': 0.026, 'A5': -0.245, 'A6': 0.001, 'A7a': 0.001, 'A7b': -0.002} | trend unf/true: no clear trend / no clear trend | places (3, (5, 2)) (2, (6, 0))
+A7_genie_mec   errors {'A1': -0.076, 'A2': 0.003, 'A3': -0.017, 'A4': 0.033, 'A5': -0.169, 'A6': 0.002, 'A7a': 0.001, 'A7b': -0.001} | trend unf/true: no clear trend / no clear trend | places (0, (6, 2)) (2, (6, 0))
+A7_nuwro       errors {'A1': 0.099, 'A2': 0.002, 'A3': -0.032, 'A4': -0.023, 'A5': 0.004, 'A6': 0.008, 'A7a': 0.001, 'A7b': 0.002} | trend unf/true: no clear trend / no clear trend | places (0, (5, 0)) (0, (6, 3))
+A7_gibuu       errors {'A1': -0.428, 'A2': 0.238, 'A3': -0.045, 'A4': 0.024, 'A5': -0.061, 'A6': 0.015, 'A7a': 0.004, 'A7b': -0.009} | trend unf/true: no clear trend / no clear trend | places (0, (5, 0)) (0, (6, 3))
+W1             errors {'A1': -0.03, 'A2': 0.089, 'A3': -0.029, 'A4': -0.008, 'A5': -0.062, 'A6': -0.003, 'A7a': -0.0, 'A7b': -0.003} | trend unf/true: no clear trend / no clear trend | places (1, (6, 5)) (1, (6, 1))
+W2             errors {'A1': 0.013, 'A2': -0.017, 'A3': -0.0, 'A4': 0.008, 'A5': -0.078, 'A6': -0.0, 'A7a': -0.0, 'A7b': 0.0} | trend unf/true: no clear trend / no clear trend | places (0, (6, 1)) (1, (6, 0))
+W3             errors {'A1': -0.075, 'A2': 0.128, 'A3': -0.029, 'A4': -0.009, 'A5': -0.092, 'A6': -0.003, 'A7a': -0.001, 'A7b': -0.004} | trend unf/true: no clear trend / no clear trend | places (1, (5, 5)) (1, (6, 3))
+stage0c_gibuu  errors {'A1': -0.145, 'A2': 0.113, 'A3': -0.068, 'A4': 0.002, 'A5': 0.08, 'A6': 0.001, 'A7a': 0.0, 'A7b': -0.004} | trend unf/true: no clear trend / no clear trend | places (0, (5, 0)) (0, (5, 4))
+q3             errors {'A1': -0.355, 'A2': 0.214, 'A3': -0.041, 'A4': 0.012, 'A5': 0.368, 'A6': 0.005, 'A7a': 0.0, 'A7b': -0.007} | trend unf/true: no clear trend / no clear trend | places (0, (6, 0)) (4, (6, 0))
+closure_nuwro  errors {'A1': 0.269, 'A2': -0.101, 'A3': -0.001, 'A4': -0.011, 'A5': 0.043, 'A6': 0.004, 'A7a': -0.001, 'A7b': 0.002} | trend unf/true: no clear trend / no clear trend | places (0, (5, 5)) (0, (6, 3))
+A1 {'size': 0.33719051129757927, 'all': 'NOT SAFE', 'without_gibuu': 'NOT SAFE', 'over': {'A7_genie_cv': 0.6, 'A7_genie_mec': 0.22, 'A7_nuwro': 0.29, 'A7_gibuu': 1.27, 'W1': 0.09, 'W2': 0.04, 'W3': 0.22, 'stage0c_gibuu': 0.43, 'q3': 1.05, 'closure_nuwro': 0.8}}
+A2 {'size': 0.22423940045506097, 'all': 'NOT SAFE', 'without_gibuu': 'weakened', 'over': {'A7_genie_cv': 0.6, 'A7_genie_mec': 0.01, 'A7_nuwro': 0.01, 'A7_gibuu': 1.06, 'W1': 0.4, 'W2': 0.07, 'W3': 0.57, 'stage0c_gibuu': 0.5, 'q3': 0.96, 'closure_nuwro': 0.45}}
+A3 {'size': 0.1266306844898888, 'all': 'weakened', 'without_gibuu': 'stands', 'over': {'A7_genie_cv': 0.17, 'A7_genie_mec': 0.13, 'A7_nuwro': 0.25, 'A7_gibuu': 0.36, 'W1': 0.23, 'W2': 0.0, 'W3': 0.23, 'stage0c_gibuu': 0.54, 'q3': 0.33, 'closure_nuwro': 0.01}}
+A4 {'size': 0.23981764077625245, 'all': 'stands', 'without_gibuu': 'stands', 'over': {'A7_genie_cv': 0.11, 'A7_genie_mec': 0.14, 'A7_nuwro': 0.1, 'A7_gibuu': 0.1, 'W1': 0.03, 'W2': 0.03, 'W3': 0.04, 'stage0c_gibuu': 0.01, 'q3': 0.05, 'closure_nuwro': 0.05}}
+A5 {'size': 0.2937672543704495, 'all': 'NOT SAFE', 'without_gibuu': 'NOT SAFE', 'over': {'A7_genie_cv': 0.83, 'A7_genie_mec': 0.57, 'A7_nuwro': 0.01, 'A7_gibuu': 0.21, 'W1': 0.21, 'W2': 0.27, 'W3': 0.31, 'stage0c_gibuu': 0.27, 'q3': 1.25, 'closure_nuwro': 0.15}}
+A6 {'size': 0.014795988633172167, 'all': 'weakened', 'without_gibuu': 'weakened', 'over': {'A7_genie_cv': 0.1, 'A7_genie_mec': 0.13, 'A7_nuwro': 0.51, 'A7_gibuu': 1.0, 'W1': 0.18, 'W2': 0.01, 'W3': 0.18, 'stage0c_gibuu': 0.09, 'q3': 0.37, 'closure_nuwro': 0.26}}
+A7a {'size': 0.0018088186979532718, 'all': 'NOT SAFE', 'without_gibuu': 'weakened', 'over': {'A7_genie_cv': 0.51, 'A7_genie_mec': 0.71, 'A7_nuwro': 0.46, 'A7_gibuu': 2.23, 'W1': 0.07, 'W2': 0.08, 'W3': 0.3, 'stage0c_gibuu': 0.14, 'q3': 0.2, 'closure_nuwro': 0.36}}
+A7b {'size': 0.007657141629321025, 'all': 'NOT SAFE', 'without_gibuu': 'weakened', 'over': {'A7_genie_cv': 0.29, 'A7_genie_mec': 0.2, 'A7_nuwro': 0.28, 'A7_gibuu': 1.15, 'W1': 0.42, 'W2': 0.02, 'W3': 0.48, 'stage0c_gibuu': 0.5, 'q3': 0.87, 'closure_nuwro': 0.33}}
+
+C. GENIE
+A7_genie_cv median error, missed bins / E_avail x W: 0.179 0.047 -> large | median sigma 0.116 0.213 -> small 
+   parts {'C_PL5D': (0.017, 0.02), 'C_model': (0.062, 0.131), 'C_resp': (0.029, 0.022), 'detector': (0.016, 0.019), 'flux': (0.036, 0.038), 'inflation': (0.014, 0.014), 'interaction': (0.086, 0.07), 'lateral': (0.013, 0.018), 'normalization': (0.014, 0.014), 'seed': (0.0, 0.0), 'stat': (0.006, 0.003)}
+A7_genie_mec median error, missed bins / E_avail x W: 0.160 0.038 -> large | median sigma 0.106 0.213 -> small 
+   parts {'C_PL5D': (0.019, 0.02), 'C_model': (0.054, 0.131), 'C_resp': (0.029, 0.022), 'detector': (0.016, 0.019), 'flux': (0.036, 0.038), 'inflation': (0.013, 0.014), 'interaction': (0.074, 0.07), 'lateral': (0.011, 0.018), 'normalization': (0.014, 0.014), 'seed': (0.0, 0.0), 'stat': (0.005, 0.003)}
+
+D. missed bins of (E_avail, q3)
+A7_genie_cv: 8 bins with 0.032 of the cross section; not hatched 6 with 0.032
+   E_avail 0-0.1, q3 1.2-2: error -11.3%, sigma 10.1%, -1.11, share 0.62%, events 201344
+   E_avail 0.1-0.2, q3 0-0.2: error +43.9%, sigma 26.0%, +1.69, share 0.01%, events 2815
+   E_avail 0.1-0.2, q3 0.2-0.4: error +18.0%, sigma 9.8%, +1.83, share 0.55%, events 214031
+   E_avail 0.1-0.2, q3 1.2-2: error -17.7%, sigma 10.6%, -1.67, share 0.48%, events 159421
+   E_avail 0.2-0.4, q3 0-0.2: error +51.2%, sigma 46.1%, +1.11, share 0.00%, events 39 HATCHED
+   E_avail 0.2-0.4, q3 0.2-0.4: error +15.8%, sigma 12.7%, +1.25, share 0.18%, events 74337
+   E_avail 0.2-0.4, q3 1.2-2: error -12.8%, sigma 9.0%, -1.42, share 1.37%, events 461801
+   E_avail 0.4-0.8, q3 0.2-0.4: error +34.7%, sigma 31.2%, +1.11, share 0.00%, events 87 HATCHED
+A7_genie_mec: 5 bins with 0.024 of the cross section; not hatched 4 with 0.024
+   E_avail 0.1-0.2, q3 0-0.2: error +39.9%, sigma 26.0%, +1.54, share 0.01%, events 2815
+   E_avail 0.1-0.2, q3 0.2-0.4: error +14.1%, sigma 9.8%, +1.43, share 0.64%, events 214031
+   E_avail 0.1-0.2, q3 1.2-2: error -16.0%, sigma 10.6%, -1.51, share 0.45%, events 159421
+   E_avail 0.2-0.4, q3 0-0.2: error +51.4%, sigma 46.1%, +1.11, share 0.00%, events 39 HATCHED
+   E_avail 0.2-0.4, q3 1.2-2: error -12.8%, sigma 9.0%, -1.42, share 1.34%, events 461801
+A7_nuwro: 13 bins with 0.228 of the cross section; not hatched 12 with 0.228
+   E_avail 0-0.1, q3 0.4-0.6: error +14.0%, sigma 9.1%, +1.53, share 1.49%, events 681415
+   E_avail 0-0.1, q3 0.6-0.8: error +19.2%, sigma 14.4%, +1.34, share 0.50%, events 219067
+   E_avail 0.1-0.2, q3 0-0.2: error +55.7%, sigma 26.0%, +2.14, share 0.01%, events 2815
+   E_avail 0.1-0.2, q3 0.4-0.6: error -8.7%, sigma 7.1%, -1.23, share 2.78%, events 723794
+   E_avail 0.1-0.2, q3 0.6-0.8: error +15.6%, sigma 13.4%, +1.17, share 1.41%, events 518660
+   E_avail 0.1-0.2, q3 1.2-2: error -29.7%, sigma 10.6%, -2.80, share 0.52%, events 159421
+   E_avail 0.1-0.2, q3 2-100: error -35.8%, sigma 25.6%, -1.40, share 0.50%, events 116175
+   E_avail 0.2-0.4, q3 0-0.2: error +63.5%, sigma 46.1%, +1.38, share 0.00%, events 39 HATCHED
+   E_avail 0.2-0.4, q3 0.6-0.8: error -11.6%, sigma 9.2%, -1.27, share 4.27%, events 1227462
+   E_avail 0.2-0.4, q3 1.2-2: error -11.9%, sigma 9.0%, -1.32, share 1.23%, events 461801
+   E_avail 0.4-0.8, q3 1.2-2: error +11.7%, sigma 10.5%, +1.12, share 4.34%, events 1833139
+   E_avail 0.8-1.5, q3 0.8-1.2: error +13.1%, sigma 10.6%, +1.23, share 1.22%, events 505031
+   E_avail 0.8-1.5, q3 2-100: error +29.9%, sigma 22.5%, +1.33, share 4.50%, events 1901925
+A7_gibuu: 16 bins with 0.230 of the cross section; not hatched 14 with 0.230
+   E_avail 0-0.1, q3 0.2-0.4: error -9.5%, sigma 5.9%, -1.61, share 3.46%, events 857611
+   E_avail 0-0.1, q3 1.2-2: error +33.5%, sigma 10.1%, +3.30, share 0.44%, events 201344
+   E_avail 0.1-0.2, q3 0-0.2: error +38.4%, sigma 26.0%, +1.48, share 0.01%, events 2815
+   E_avail 0.1-0.2, q3 0.2-0.4: error +24.7%, sigma 9.8%, +2.52, share 0.73%, events 214031
+   E_avail 0.1-0.2, q3 0.6-0.8: error -16.3%, sigma 13.4%, -1.22, share 2.44%, events 518660
+   E_avail 0.1-0.2, q3 0.8-1.2: error -22.2%, sigma 18.3%, -1.22, share 1.08%, events 274177
+   E_avail 0.1-0.2, q3 1.2-2: error -18.0%, sigma 10.6%, -1.70, share 0.47%, events 159421
+   E_avail 0.1-0.2, q3 2-100: error -28.0%, sigma 25.6%, -1.09, share 0.48%, events 116175
+   E_avail 0.2-0.4, q3 0-0.2: error +46.6%, sigma 46.1%, +1.01, share 0.00%, events 39 HATCHED
+   E_avail 0.2-0.4, q3 0.4-0.6: error +11.7%, sigma 7.3%, +1.61, share 2.33%, events 772706
+   E_avail 0.2-0.4, q3 1.2-2: error -20.2%, sigma 9.0%, -2.23, share 1.41%, events 461801
+   E_avail 0.4-0.8, q3 0.2-0.4: error +84.7%, sigma 31.2%, +2.72, share 0.00%, events 87 HATCHED
+   E_avail 0.4-0.8, q3 0.4-0.6: error +53.2%, sigma 31.6%, +1.69, share 0.16%, events 92681
+   E_avail 0.8-1.5, q3 0.8-1.2: error +65.7%, sigma 10.6%, +6.17, share 0.67%, events 505031
+   E_avail 0.8-1.5, q3 1.2-2: error +13.4%, sigma 9.1%, +1.46, share 8.22%, events 3766646
+   E_avail 1.5-3, q3 1.2-2: error -31.2%, sigma 13.3%, -2.35, share 1.14%, events 375088

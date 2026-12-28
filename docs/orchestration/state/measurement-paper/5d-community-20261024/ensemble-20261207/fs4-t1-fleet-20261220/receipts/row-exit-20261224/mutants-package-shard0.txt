@@ -1,0 +1,21 @@
+baseline head=23a80d1621c47a6715739e086658c39a583c23c0 rc=0 failed=[] seconds=261.0
+baseline census: clone (156, []), live (156, [])
+BASELINE PASS
+fkind	KILLED	rc=1 by=test_a_fallback_fetch_takes_its_own_read_files seconds=2.7	connect_fs4_t1.sh: the other set's read/ files unpacked
+stepnone	KILLED	rc=1 by=test_usage_step_and_inside_a_job seconds=46.7	login_t1.sh: a mode without STEP_LEFT given one
+runkill	KILLED	rc=1 by=test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines seconds=23.6	login_t1.sh: the run jobs without --kill-on-invalid-dep
+run3cap	KILLED	rc=1 by=test_submit_rest_sends_run_1_to_3_and_the_readout seconds=31.0	login_t1.sh: run 3 with the other run jobs' cap
+armain	KILLED	rc=1 by=test_every_missing_or_changed_at_risk_file_is_named_before_any_sbatch seconds=21.2	login_t1.sh: the main chain without the at-risk check
+fsetread	KILLED	rc=1 by=test_a_fallback_fetch_takes_the_fallback_logs_and_the_whole_ledger seconds=3.0	fetch_t1.sh: the main set's products list fetched for either set
+asdone	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=14.3	login_t1.sh: a run_1 that is done set aside
+asonce	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=16.4	login_t1.sh: the step runs into a folder that is there
+aspartial	KILLED	rc=1 by=test_aside_refusals_move_nothing seconds=17.9	login_t1.sh: run_1 set aside with a partial file there
+asother	KILLED	rc=1 by=test_aside_compares_and_moves_run_1_and_nothing_else seconds=12.1	login_t1.sh: the move takes a file that is not run_1's
+rsaside	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=29.3	login_t1.sh: the rest submitted before run_1 is set aside
+rsprod3	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=28.7	login_t1.sh: run_3's products not looked for
+rsdone	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=27.4	login_t1.sh: the rest submitted without prep's and run_0's DONE
+rsatrisk	KILLED	rc=1 by=test_submit_rest_refusals_before_any_sbatch seconds=27.4	login_t1.sh: the rest submitted without the at-risk check
+frany	KILLED	rc=1 by=test_a_rest_fetch_takes_the_main_sets_files seconds=3.3	fetch_t1.sh: a rest fetch takes any other ledger job
+crjobs	KILLED	rc=1 by=test_aside_sends_no_step_and_submit_rest_sends_one seconds=14.2	connect_fs4_t1.sh: submit-rest's window need not name the readout
+gjobsha	KILLED	rc=1 by=test_the_job_at_m_is_erratum_7s_and_takes_the_logins_shapes seconds=2.0	make_t1_fleet.py: the expected job sha moved off the job's
+mutants: 17 killed, 0 survived, 0 invalid, 0 undone, of 17

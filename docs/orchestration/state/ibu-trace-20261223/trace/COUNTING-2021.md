@@ -10,6 +10,8 @@ ibu-chi, 2026-12-23. Public sources only; nobody was contacted. Written before a
 
 So our main case (RN, 10 iterations) is how the evidence says the paper counted. Our own 2D production subtracts the R events as background.
 
+> **Added on 25 December 2026:** the public unfolding code also unfolds the bins outside the range, data included (`OUTSIDE-BINS.md`). Our main case RN counts those events in the efficiency but leaves the data outside out. So it isn't the paper's procedure, and it doesn't give its own simulation back (`../counting-own/run/n_closure.json`). R alone does.
+
 ## What the paper says
 arXiv 2106.16210v4, PDF sha256 39b6b8f1e6a59007ce31f4da4ab1af50dd07b491f537a3bbd898d57e2271ef69, and its source `main.tex` (e-print sha256 90f9d421235f6f9ed3838705623bed67c4f890a36a65462e8f67a74570b7cbc5).
 1. **Efficiency** (`main.tex:360`): "The large efficiency in the 6-7 GeV p|| and highest pT bin is due to a fractionally large sample of muons with generated angle greater than 20 degrees passing event selection and appearing in this bin." Events outside the phase space are therefore in the efficiency's numerator.

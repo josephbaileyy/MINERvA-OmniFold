@@ -1,0 +1,511 @@
+{
+ "schema": "hadronic-cov/1",
+ "status": "PRELIMINARY: a test of the method at 135 MeV",
+ "spectra": {
+  "eavail": {
+   "bins": 7,
+   "tested": 7,
+   "empty": [],
+   "not_evaluated": [],
+   "listed_but_filled": [],
+   "low_bins": [],
+   "joint": "not low",
+   "limit_bins": 0.00125,
+   "limit_joint": 0.005,
+   "tunes": {
+    "g18": {
+     "joint": {
+      "covered": 187,
+      "target": 0.6838705,
+      "target_used": 0.6828841621387507,
+      "largest_low_count": 183,
+      "low": false,
+      "chance_low_without_noise": 0.0035135029892568673,
+      "chance_low_with_noise": 0.0035334962856897476
+     },
+     "low_bins": [],
+     "conditioning": {
+      "spare_replicas": 1991,
+      "rank": 7,
+      "bins": 7,
+      "correlation_eigenvalue_ratio": 0.011121699496871664,
+      "holds": true,
+      "rank_in_cross_sections": 7
+     },
+     "seeds": {
+      "target": 4850510,
+      "noise": 4850710
+     },
+     "lowest_fraction": {
+      "bin": 0,
+      "covered": 209,
+      "of": 300,
+      "target": 0.682023
+     },
+     "largest_bias": {
+      "bin": 2,
+      "bias": 0.03946364564615782,
+      "bias_se": 0.0024070026344678503,
+      "in_sigma": 0.5082793224521435,
+      "se_in_sigma": 0.031001435578391794
+     }
+    },
+    "ar23": {
+     "joint": {
+      "covered": 219,
+      "target": 0.683798,
+      "target_used": 0.6828116013339517,
+      "largest_low_count": 183,
+      "low": false,
+      "chance_low_without_noise": 0.004323607791697298,
+      "chance_low_with_noise": 0.004332466979459687
+     },
+     "low_bins": [],
+     "conditioning": {
+      "spare_replicas": 1991,
+      "rank": 7,
+      "bins": 7,
+      "correlation_eigenvalue_ratio": 0.011999851104926415,
+      "holds": true,
+      "rank_in_cross_sections": 7
+     },
+     "seeds": {
+      "target": 4850610,
+      "noise": 4850810
+     },
+     "lowest_fraction": {
+      "bin": 3,
+      "covered": 207,
+      "of": 300,
+      "target": 0.683402
+     },
+     "largest_bias": {
+      "bin": 3,
+      "bias": -0.024950366655085546,
+      "bias_se": 0.002384233009983998,
+      "in_sigma": -0.47531941033124997,
+      "se_in_sigma": 0.04542106511155836
+     }
+    }
+   }
+  },
+  "q3": {
+   "bins": 7,
+   "tested": 7,
+   "empty": [],
+   "not_evaluated": [],
+   "listed_but_filled": [],
+   "low_bins": [],
+   "joint": "low",
+   "limit_bins": 0.00125,
+   "limit_joint": 0.005,
+   "tunes": {
+    "g18": {
+     "joint": {
+      "covered": 165,
+      "target": 0.6796925,
+      "target_used": 0.6787027031902977,
+      "largest_low_count": 181,
+      "low": true,
+      "chance_low_without_noise": 0.0017703772362832253,
+      "chance_low_with_noise": 0.0017923713665134924
+     },
+     "low_bins": [],
+     "conditioning": {
+      "spare_replicas": 1991,
+      "rank": 7,
+      "bins": 7,
+      "correlation_eigenvalue_ratio": 0.007381579992420106,
+      "holds": true,
+      "rank_in_cross_sections": 7
+     },
+     "seeds": {
+      "target": 4850520,
+      "noise": 4850720
+     },
+     "lowest_fraction": {
+      "bin": 0,
+      "covered": 205,
+      "of": 300,
+      "target": 0.6799865
+     },
+     "largest_bias": {
+      "bin": 3,
+      "bias": -0.015197865785928771,
+      "bias_se": 0.002284402053868875,
+      "in_sigma": -0.31453531248780897,
+      "se_in_sigma": 0.0472780273218822
+     }
+    },
+    "ar23": {
+     "joint": {
+      "covered": 163,
+      "target": 0.680139,
+      "target_used": 0.6791495684798555,
+      "largest_low_count": 182,
+      "low": true,
+      "chance_low_without_noise": 0.003777301759733495,
+      "chance_low_with_noise": 0.00375520296637539
+     },
+     "low_bins": [],
+     "conditioning": {
+      "spare_replicas": 1991,
+      "rank": 7,
+      "bins": 7,
+      "correlation_eigenvalue_ratio": 0.006883314357456627,
+      "holds": true,
+      "rank_in_cross_sections": 7
+     },
+     "seeds": {
+      "target": 4850620,
+      "noise": 4850820
+     },
+     "lowest_fraction": {
+      "bin": 0,
+      "covered": 197,
+      "of": 300,
+      "target": 0.679949
+     },
+     "largest_bias": {
+      "bin": 3,
+      "bias": -0.01947561488211817,
+      "bias_se": 0.002281180108087216,
+      "in_sigma": -0.4072478683105192,
+      "se_in_sigma": 0.04770097077160111
+     }
+    }
+   }
+  },
+  "w": {
+   "bins": 6,
+   "tested": 6,
+   "empty": [],
+   "not_evaluated": [],
+   "listed_but_filled": [],
+   "low_bins": [],
+   "joint": "not low",
+   "limit_bins": 0.00125,
+   "limit_joint": 0.005,
+   "tunes": {
+    "g18": {
+     "joint": {
+      "covered": 241,
+      "target": 0.6835915,
+      "target_used": 0.6826049282970433,
+      "largest_low_count": 183,
+      "low": false,
+      "chance_low_without_noise": 0.0038999707210024574,
+      "chance_low_with_noise": 0.003903068337383635
+     },
+     "low_bins": [],
+     "conditioning": {
+      "spare_replicas": 1992,
+      "rank": 6,
+      "bins": 6,
+      "correlation_eigenvalue_ratio": 0.021909206295803417,
+      "holds": true,
+      "rank_in_cross_sections": 6
+     },
+     "seeds": {
+      "target": 4850530,
+      "noise": 4850730
+     },
+     "lowest_fraction": {
+      "bin": 5,
+      "covered": 209,
+      "of": 300,
+      "target": 0.6772525
+     },
+     "largest_bias": {
+      "bin": 0,
+      "bias": -0.01435892568834566,
+      "bias_se": 0.0031915503950674163,
+      "in_sigma": -0.1869940954647814,
+      "se_in_sigma": 0.041563073185919994
+     }
+    },
+    "ar23": {
+     "joint": {
+      "covered": 227,
+      "target": 0.6833415,
+      "target_used": 0.6823547191100858,
+      "largest_low_count": 183,
+      "low": false,
+      "chance_low_without_noise": 0.0037956858853621196,
+      "chance_low_with_noise": 0.003801716759978465
+     },
+     "low_bins": [],
+     "conditioning": {
+      "spare_replicas": 1992,
+      "rank": 6,
+      "bins": 6,
+      "correlation_eigenvalue_ratio": 0.02232943323408126,
+      "holds": true,
+      "rank_in_cross_sections": 6
+     },
+     "seeds": {
+      "target": 4850630,
+      "noise": 4850830
+     },
+     "lowest_fraction": {
+      "bin": 5,
+      "covered": 202,
+      "of": 300,
+      "target": 0.67802
+     },
+     "largest_bias": {
+      "bin": 0,
+      "bias": -0.018285485255283174,
+      "bias_se": 0.0032298716441345222,
+      "in_sigma": -0.23544313984032678,
+      "se_in_sigma": 0.041587691579393855
+     }
+    }
+   }
+  },
+  "eavail_q3": {
+   "bins": 49,
+   "tested": 34,
+   "empty": [
+    21,
+    28,
+    29,
+    30,
+    35,
+    36,
+    37,
+    38,
+    39,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "not_evaluated": [],
+   "listed_but_filled": [],
+   "low_bins": [
+    5,
+    9,
+    12,
+    19,
+    32
+   ],
+   "joint": "low",
+   "limit_bins": 0.0002747252747252747,
+   "limit_joint": 0.005,
+   "tunes": {
+    "g18": {
+     "joint": {
+      "covered": 0,
+      "target": 0.736921,
+      "target_used": 0.7359869721744426,
+      "largest_low_count": 200,
+      "low": true,
+      "chance_low_without_noise": 0.006085960929918267,
+      "chance_low_with_noise": 0.007427982794031714
+     },
+     "low_bins": [
+      5,
+      12,
+      19
+     ],
+     "conditioning": {
+      "spare_replicas": 1964,
+      "rank": 34,
+      "bins": 34,
+      "correlation_eigenvalue_ratio": 3.9885862956628284e-05,
+      "holds": true,
+      "rank_in_cross_sections": 34
+     },
+     "seeds": {
+      "target": 4850540,
+      "noise": 4850740
+     },
+     "lowest_fraction": {
+      "bin": 19,
+      "covered": 20,
+      "of": 300,
+      "target": 0.679921
+     },
+     "largest_bias": {
+      "bin": 19,
+      "bias": 0.2267532893830884,
+      "bias_se": 0.005178920218852289,
+      "in_sigma": 2.3160894755774075,
+      "se_in_sigma": 0.05289820776744782
+     }
+    },
+    "ar23": {
+     "joint": {
+      "covered": 0,
+      "target": 0.736187,
+      "target_used": 0.7352521360234561,
+      "largest_low_count": 199,
+      "low": true,
+      "chance_low_without_noise": 0.003943453780771964,
+      "chance_low_with_noise": 0.0048347498428741
+     },
+     "low_bins": [
+      5,
+      9,
+      12,
+      19,
+      32
+     ],
+     "conditioning": {
+      "spare_replicas": 1964,
+      "rank": 34,
+      "bins": 34,
+      "correlation_eigenvalue_ratio": 3.412637688256268e-05,
+      "holds": true,
+      "rank_in_cross_sections": 34
+     },
+     "seeds": {
+      "target": 4850640,
+      "noise": 4850840
+     },
+     "lowest_fraction": {
+      "bin": 19,
+      "covered": 45,
+      "of": 300,
+      "target": 0.679987
+     },
+     "largest_bias": {
+      "bin": 19,
+      "bias": 0.18313862008767892,
+      "bias_se": 0.004931574323016654,
+      "in_sigma": 1.9057724385049502,
+      "se_in_sigma": 0.051318822969968154
+     }
+    }
+   }
+  },
+  "eavail_w": {
+   "bins": 42,
+   "tested": 42,
+   "empty": [],
+   "not_evaluated": [],
+   "listed_but_filled": [],
+   "low_bins": [
+    9,
+    15,
+    17,
+    19,
+    36
+   ],
+   "joint": "low",
+   "limit_bins": 0.0002747252747252747,
+   "limit_joint": 0.005,
+   "tunes": {
+    "g18": {
+     "joint": {
+      "covered": 0,
+      "target": 0.7338845,
+      "target_used": 0.732947034703059,
+      "largest_low_count": 199,
+      "low": true,
+      "chance_low_without_noise": 0.005261715422509576,
+      "chance_low_with_noise": 0.007943741986255796
+     },
+     "low_bins": [
+      9,
+      15,
+      17,
+      19,
+      36
+     ],
+     "conditioning": {
+      "spare_replicas": 1956,
+      "rank": 42,
+      "bins": 42,
+      "correlation_eigenvalue_ratio": 5.447713411132648e-06,
+      "holds": true,
+      "rank_in_cross_sections": 42
+     },
+     "seeds": {
+      "target": 4850550,
+      "noise": 4850750
+     },
+     "lowest_fraction": {
+      "bin": 17,
+      "covered": 85,
+      "of": 300,
+      "target": 0.6824425
+     },
+     "largest_bias": {
+      "bin": 17,
+      "bias": -0.27077794826868007,
+      "bias_se": 0.0027375555528008073,
+      "in_sigma": -1.127067383355402,
+      "se_in_sigma": 0.011394611686117629
+     }
+    },
+    "ar23": {
+     "joint": {
+      "covered": 0,
+      "target": 0.7327125,
+      "target_used": 0.7317737231279229,
+      "largest_low_count": 198,
+      "low": true,
+      "chance_low_without_noise": 0.0044981171202662755,
+      "chance_low_with_noise": 0.007214505813937812
+     },
+     "low_bins": [
+      9,
+      15,
+      17
+     ],
+     "conditioning": {
+      "spare_replicas": 1956,
+      "rank": 42,
+      "bins": 42,
+      "correlation_eigenvalue_ratio": 4.759088702543959e-06,
+      "holds": true,
+      "rank_in_cross_sections": 42
+     },
+     "seeds": {
+      "target": 4850650,
+      "noise": 4850850
+     },
+     "lowest_fraction": {
+      "bin": 17,
+      "covered": 85,
+      "of": 300,
+      "target": 0.6827545
+     },
+     "largest_bias": {
+      "bin": 17,
+      "bias": -0.27354832311380134,
+      "bias_se": 0.0026678530426526657,
+      "in_sigma": -1.1400576050531046,
+      "se_in_sigma": 0.011118716122324433
+     }
+    }
+   }
+  }
+ },
+ "of": 300,
+ "vectors": 2000000,
+ "sensitivity_true_60_58_55": {
+  "single bins": [
+   0.47,
+   0.74,
+   0.95
+  ],
+  "pair bins": [
+   0.3,
+   0.57,
+   0.89
+  ],
+  "joint": [
+   0.66,
+   0.87,
+   0.98
+  ]
+ },
+ "tested_covariance": "2000 statistical replicas, without the fluctuation, detector-response and run-period terms; not the printed one",
+ "missing_share": "events with no defined q3 or W are in none of the spectra; reading D of LL5D-139 gives the share",
+ "sample_shift": "not bounded (section 6)"
+}

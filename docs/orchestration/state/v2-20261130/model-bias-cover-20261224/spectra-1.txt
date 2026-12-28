@@ -1,0 +1,62 @@
+
+== P-Eav: 7 bins, limits (2, 0). sigma median 0.069 (0.062-0.085); model term median 0.034, share of sigma 0.54
+   data D, S: {'139': [0.1485, 0.0252], '135': [0.1507, 0.0254]}
+nominal         0  0 covered  med|e| 0.0001 worst 0.01 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+W1              0  0 covered  med|e| 0.0389 worst 0.96 | -1se (0, 0) | no model (2, 0) | model only (4, 0) | D 0.132 S 0.0556 | []
+W2              0  0 covered  med|e| 0.0018 worst 0.08 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.042 S 0.0210 | []
+W3              0  0 covered  med|e| 0.0349 worst 0.94 | -1se (0, 0) | no model (2, 0) | model only (4, 0) | D 0.121 S 0.0532 | []
+q3              0  0 covered  med|e| 0.0211 worst 0.83 | -1se (0, 0) | no model (0, 0) | model only (2, 1) | D 0.000 S 0.0000 | []
+stage0c_gibuu   2  0 normal   med|e| 0.0419 worst 1.45 | -1se (2, 0) | no model (2, 1) | model only (5, 1) | D 0.207 S 0.0853 | [('eavail1', -1.08), ('eavail4', 1.45)]
+A7_genie_cv     0  0 covered  med|e| 0.0099 worst 0.45 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.086 S 0.0292 | []
+A7_genie_mec    0  0 covered  med|e| 0.0072 worst 0.37 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.063 S 0.0212 | []
+A7_nuwro        0  0 covered  med|e| 0.0397 worst 0.73 | -1se (0, 0) | no model (1, 0) | model only (2, 0) | D 0.035 S 0.0331 | []
+A7_gibuu        1  0 normal   med|e| 0.0248 worst 1.14 | -1se (1, 0) | no model (2, 0) | model only (2, 1) | D 0.224 S 0.0730 | [('eavail1', -1.14)]
+A7_mnvtune      0  0 covered  med|e| 0.0001 worst 0.00 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+closure_nuwro   0  0 covered  med|e| 0.0190 worst 0.72 | -1se (0, 0) | no model (1, 0) | model only (1, 0) | D 0.067 S 0.0378 | []
+
+== P-q3: 7 bins, limits (2, 0). sigma median 0.064 (0.052-0.082); model term median 0.024, share of sigma 0.34
+   data D, S: {'139': [0.1192, 0.023]}
+nominal         0  0 covered  med|e| 0.0003 worst 0.03 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+W1              0  0 covered  med|e| 0.0019 worst 0.14 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.067 S 0.0272 | []
+W2              0  0 covered  med|e| 0.0012 worst 0.05 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.051 S 0.0200 | []
+W3              0  0 covered  med|e| 0.0116 worst 0.41 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.034 S 0.0263 | []
+q3              0  0 covered  med|e| 0.0123 worst 0.57 | -1se (0, 0) | no model (0, 0) | model only (2, 0) | D 0.068 S 0.0276 | []
+stage0c_gibuu   0  0 covered  med|e| 0.0036 worst 0.20 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.235 S 0.0662 | []
+A7_genie_cv     0  0 covered  med|e| 0.0142 worst 0.72 | -1se (0, 0) | no model (0, 0) | model only (2, 2) | D 0.116 S 0.0361 | []
+A7_genie_mec    0  0 covered  med|e| 0.0044 worst 0.65 | -1se (0, 0) | no model (0, 0) | model only (2, 2) | D 0.055 S 0.0156 | []
+A7_nuwro        0  0 covered  med|e| 0.0269 worst 0.79 | -1se (0, 0) | no model (0, 0) | model only (4, 1) | D 0.061 S 0.0263 | []
+A7_gibuu        1  0 normal   med|e| 0.0168 worst 1.08 | -1se (1, 0) | no model (1, 0) | model only (3, 1) | D 0.221 S 0.0345 | [('q32', 1.08)]
+A7_mnvtune      0  0 covered  med|e| 0.0001 worst 0.01 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+closure_nuwro   0  0 covered  med|e| 0.0119 worst 0.32 | -1se (0, 0) | no model (0, 0) | model only (1, 0) | D 0.112 S 0.0226 | []
+
+== P-W: 6 bins, limits (1, 0). sigma median 0.073 (0.059-0.096); model term median 0.032, share of sigma 0.45
+   data D, S: {'139': [0.1496, 0.0333], '135': [0.1497, 0.0334]}
+nominal         0  0 covered  med|e| 0.0002 worst 0.01 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+W1              0  0 covered  med|e| 0.0063 worst 0.18 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.044 S 0.0268 | []
+W2              0  0 covered  med|e| 0.0060 worst 0.23 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.044 S 0.0224 | []
+W3              0  0 covered  med|e| 0.0055 worst 0.37 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.047 S 0.0275 | []
+q3              0  0 covered  med|e| 0.0245 worst 0.66 | -1se (0, 0) | no model (0, 0) | model only (2, 1) | D 0.000 S 0.0000 | []
+stage0c_gibuu   0  0 covered  med|e| 0.0077 worst 0.27 | -1se (0, 0) | no model (0, 0) | model only (1, 0) | D 0.110 S 0.0642 | []
+A7_genie_cv     0  0 covered  med|e| 0.0163 worst 0.40 | -1se (0, 0) | no model (0, 0) | model only (1, 0) | D 0.066 S 0.0321 | []
+A7_genie_mec    0  0 covered  med|e| 0.0137 worst 0.43 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.035 S 0.0217 | []
+A7_nuwro        0  0 covered  med|e| 0.0397 worst 0.97 | -1se (0, 0) | no model (1, 0) | model only (5, 1) | D 0.077 S 0.0378 | []
+A7_gibuu        0  0 covered  med|e| 0.0095 worst 0.54 | -1se (0, 0) | no model (0, 0) | model only (1, 0) | D 0.181 S 0.0715 | []
+A7_mnvtune      0  0 covered  med|e| 0.0000 worst 0.01 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+closure_nuwro   0  0 covered  med|e| 0.0228 worst 0.52 | -1se (0, 0) | no model (0, 0) | model only (3, 0) | D 0.029 S 0.0312 | []
+
+== J-Eav-q3: 34 bins, limits (10, 1). sigma median 0.120 (0.059-0.461); model term median 0.081, share of sigma 0.75
+   data D, S: {'139': [0.125, 0.0285]}
+nominal         0  0 covered  med|e| 0.0002 worst 0.14 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+W1              2  1 normal   med|e| 0.0564 worst 2.03 | -1se (2, 1) | no model (6, 4) | model only (8, 6) | D 0.132 S 0.0556 | [('eavail1/q35', -2.03), ('eavail2/q35', -1.78)]
+W2              0  0 covered  med|e| 0.0047 worst 0.16 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.054 S 0.0221 | []
+W3              5  0 normal   med|e| 0.0499 worst 1.45 | -1se (5, 0) | no model (11, 1) | model only (11, 6) | D 0.114 S 0.0540 | [('eavail0/q32', 1.12), ('eavail1/q32', -1.45), ('eavail1/q35', -1.16), ('eavail2/q35', -1.03), ('eavail5/q35', -1.24)]
+q3             11  4 NOT      med|e| 0.0890 worst 3.50 | -1se (11, 4) | no model (20, 11) | model only (19, 9) | D 0.215 S 0.0503 | [('eavail1/q30', 2.18), ('eavail1/q35', -1.4), ('eavail2/q30', 1.41), ('eavail2/q31', 1.09), ('eavail2/q35', -1.9), ('eavail3/q31', 2.26), ('eavail3/q32', 1.27), ('eavail3/q35', -1.13), ('eavail4/q33', 1.52), ('eavail4/q34', 2.52), ('eavail5/q35', 3.5)]
+stage0c_gibuu   7  3 NOT      med|e| 0.0500 worst 2.86 | -1se (7, 3) | no model (13, 7) | model only (12, 5) | D 0.235 S 0.0853 | [('eavail0/q35', -2.55), ('eavail0/q36', -1.06), ('eavail1/q35', -2.86), ('eavail1/q36', -1.38), ('eavail2/q35', -2.17), ('eavail4/q34', 1.16), ('eavail4/q35', 1.15)]
+A7_genie_cv     8  0 normal   med|e| 0.0662 worst 1.83 | -1se (7, 0) | no model (12, 2) | model only (16, 9) | D 0.147 S 0.0431 | [('eavail0/q35', -1.11), ('eavail1/q30', 1.69), ('eavail1/q31', 1.83), ('eavail1/q35', -1.67), ('eavail2/q30', 1.11), ('eavail2/q31', 1.25), ('eavail2/q35', -1.42), ('eavail3/q31', 1.11)]
+A7_genie_mec    5  0 normal   med|e| 0.0425 worst 1.54 | -1se (4, 0) | no model (7, 1) | model only (12, 7) | D 0.105 S 0.0286 | [('eavail1/q30', 1.54), ('eavail1/q31', 1.43), ('eavail1/q35', -1.51), ('eavail2/q30', 1.11), ('eavail2/q35', -1.42)]
+A7_nuwro       13  2 NOT      med|e| 0.1144 worst 2.80 | -1se (13, 2) | no model (18, 10) | model only (19, 8) | D 0.131 S 0.0478 | [('eavail0/q32', 1.53), ('eavail0/q33', 1.34), ('eavail1/q30', 2.14), ('eavail1/q32', -1.23), ('eavail1/q33', 1.17), ('eavail1/q35', -2.8), ('eavail1/q36', -1.4), ('eavail2/q30', 1.38), ('eavail2/q33', -1.27), ('eavail2/q35', -1.32), ('eavail3/q35', 1.12), ('eavail4/q34', 1.23), ('eavail4/q36', 1.33)]
+A7_gibuu       16  6 NOT      med|e| 0.1482 worst 6.17 | -1se (15, 6) | no model (24, 15) | model only (20, 11) | D 0.250 S 0.0963 | [('eavail0/q31', -1.61), ('eavail0/q35', 3.3), ('eavail1/q30', 1.48), ('eavail1/q31', 2.52), ('eavail1/q33', -1.22), ('eavail1/q34', -1.22), ('eavail1/q35', -1.7), ('eavail1/q36', -1.09), ('eavail2/q30', 1.01), ('eavail2/q32', 1.61), ('eavail2/q35', -2.23), ('eavail3/q31', 2.72), ('eavail3/q32', 1.69), ('eavail4/q34', 6.17), ('eavail4/q35', 1.46), ('eavail5/q35', -2.35)]
+A7_mnvtune      0  0 covered  med|e| 0.0002 worst 0.09 | -1se (0, 0) | no model (0, 0) | model only (0, 0) | D 0.000 S 0.0000 | []
+closure_nuwro   3  0 normal   med|e| 0.0549 worst 1.13 | -1se (3, 0) | no model (11, 2) | model only (7, 3) | D 0.101 S 0.0429 | [('eavail1/q35', 1.13), ('eavail2/q35', 1.11), ('eavail5/q35', -1.01)]
+
+controls pass; largest difference in controls 1 and 2: 5.551115123125783e-16

@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 135}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 142}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3812,7 +3812,21 @@ class SubstitutionFenceS1(unittest.TestCase):
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 133 -> 134.
         # 342 -> 343 on 2026-12-23: CAUSE-RUN (folds of existing results and unfolds of fake data) added cause_run/sbatch_cause.sh, reviewed and OUT-OF-SCOPE
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 134 -> 135.
-        self.assertEqual(len(neither), 343,
+        # 343 -> 344 on 2026-12-24: the larger-tree test, step 1 (declaration d0be120e) added larger_trees/sbatch_lt.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 135 -> 136.
+        # 344 -> 345 on 2026-12-24: the own check of the rule for replacing the method (blind-rule/RULE-APPLICATION.md) added larger_trees/sbatch_rule.sh, reviewed
+        # and OUT-OF-SCOPE (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 136 -> 137.
+        # 345 -> 346 on 2026-12-24: the starting-normalization test (prior-norm-20261223/DECLARATION.md) added prior_norm/sbatch_pn.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 137 -> 138.
+        # 346 -> 347 on 2026-12-24: the four loop tests (declaration 89884156) added loop_tests/sbatch_lp.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 138 -> 139.
+        # 347 -> 348 on 2026-12-25: the test without W in the first fit (note bc510918) added w_first_fit/sbatch_wf.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 139 -> 140.
+        # 348 -> 349 on 2026-12-27: the second missed-event test (rules fe42778c) added missed_event_2/sbatch_mt2.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 140 -> 141.
+        # 349 -> 350 on 2026-12-27: the rounding test for networks (plan 37549b13) added net_rounding/sbatch_nr.sh, classified OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 141 -> 142.
+        self.assertEqual(len(neither), 350,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3877,12 +3891,26 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      (the joint generator tests at 139.57 MeV, JOINT-139; row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-23: cause_run/sbatch_cause.sh
         #                      (CAUSE-RUN; row in tests/s1_neither_inventory.tsv)
-        #     = 363
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-24: larger_trees/sbatch_lt.sh
+        #                      (the larger-tree test, step 1; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-24: larger_trees/sbatch_rule.sh
+        #                      (the own check of the rule for replacing the method; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-24: prior_norm/sbatch_pn.sh
+        #                      (the starting-normalization test; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-24: loop_tests/sbatch_lp.sh
+        #                      (the four loop tests; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-25: w_first_fit/sbatch_wf.sh
+        #                      (the test without W in the first fit; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-27: missed_event_2/sbatch_mt2.sh
+        #                      (the second missed-event test; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-27: net_rounding/sbatch_nr.sh
+        #                      (the rounding test for networks; row in tests/s1_neither_inventory.tsv)
+        #     = 370
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 13
+        CLASSIFIED_AFTER_A4C = 20
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,

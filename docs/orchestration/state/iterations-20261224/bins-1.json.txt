@@ -1,0 +1,47 @@
+{
+ "controls": {
+  "separate 2D": 3.389,
+  "1": 7.867,
+  "2": 2.803,
+  "10": 0.506
+ },
+ "separate 2D": {
+  "G": 3.389,
+  "smallest D": 0.822,
+  "share of G, %": 24.3,
+  "at iteration": 2.4,
+  "cosine there": 0.872,
+  "D at iterations 1 to 10": [
+   3.72,
+   0.87,
+   0.94,
+   1.25,
+   1.54,
+   1.78,
+   1.96,
+   2.11,
+   2.23,
+   2.32
+  ]
+ },
+ "summed": {
+  "G": 9.4,
+  "smallest D": 3.735,
+  "share of G, %": 39.7,
+  "at iteration": 1.5,
+  "cosine there": 0.779,
+  "D at iterations 1 to 10": [
+   4.34,
+   4.22,
+   5.56,
+   6.48,
+   7.09,
+   7.5,
+   7.78,
+   8.0,
+   8.15,
+   8.28
+  ]
+ },
+ "reading": "partly"
+}

@@ -1,0 +1,26 @@
+host=login23 start=2026-12-26T02:43:13Z PW=/pscratch/sd/j/josephrb/refg1r-20261226T021323Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|TotalCPU|MaxRSS|AllocTRES|NodeList
+63915736|refg1r|m5425|shared|COMPLETED|0:0|2026-12-25T18:31:04|2026-12-25T18:32:31|87|00:47.154||billing=12,cpu=12,energy=42225,mem=22G,node=1|nid004076
+63915736.batch|batch|m5425||COMPLETED|0:0|2026-12-25T18:31:04|2026-12-25T18:32:31|87|00:03.823|151460K|cpu=12,mem=22G,node=1|nid004076
+63915736.extern|extern|m5425||COMPLETED|0:0|2026-12-25T18:31:04|2026-12-25T18:32:31|87|00:00:00||billing=12,cpu=12,mem=22G,node=1|nid004076
+63915736.0|python3|m5425||COMPLETED|0:0|2026-12-25T18:31:20|2026-12-25T18:32:31|71|00:43.331|9454076K|cpu=2,mem=20G,node=1|nid004076
+== FILE logs/job-63915736.out
+host=nid004076 job=63915736 start=2026-12-26T02:31:08Z
+python 3.11.14 numpy 1.26.4 scipy 1.16.3
+{"unit": "gibu1", "seconds": 2.66}
+{"unit": "central", "seconds": 2.568}
+REFG1R rc=0 end=2026-12-26T02:32:31Z
+== END logs/job-63915736.out
+== FILE logs/job-63915736.err
+== END logs/job-63915736.err
+== FILE sent.sha256
+4e0e73902daddc0534d4669c4e33bf3a00e2f9baf943adf05326c1e70a14bb68  inputs.sha256
+7ac97c6e55147a326a72ebefa135e292002016f6ff391fa287862e433de8b4fa  cone.txt
+fbccc4f662a2334332d329d4d6abc0e3ecee10ca618a56e86d4d00f3ee39b1c2  job.sh
+== END sent.sha256
+746c44bd3973f28b0ee8785fb15a045116382cdfc93e5617da10a3df3776378f  central.done
+a0bb513eeed3b9f6c72bdbd05cbf6b2cc6d67fc13213f92678cdcbdfd7c4706d  central.npz
+0f38140aa4d3eea06d157af856b8691d95f6b1dc1924f1e3ce1f16fbf329a134  gibu1.done
+6ff1c91d0a83731889a77e9ea710ad56d06cd8963a58e784db6cb1487ec11285  gibu1.npz
+every file in out is at the sum that the job wrote
+end=2026-12-26T02:43:13Z rc=0

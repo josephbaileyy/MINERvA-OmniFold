@@ -1,0 +1,112 @@
+{
+ "status": "PRELIMINARY",
+ "program_sha256": "e2a0de24db4745f1cfac586e3af65668a13e72b3e455fe9fbc47af9e56ea77cc",
+ "schema": "science-i3/1",
+ "reading": "can't tell",
+ "truths": {
+  "genie_mec": {
+   "rho": {
+    "omnifold": [
+     0.139,
+     0.0048
+    ],
+    "ibu5": [
+     0.0913,
+     0.0043
+    ],
+    "ibu10": [
+     0.0736,
+     0.0059
+    ]
+   },
+   "OmniFold minus IBU after 5": [
+    0.0477,
+    0.0055
+   ],
+   "share of the mean errors described": {
+    "omnifold": 0.135,
+    "ibu5": 0.091,
+    "ibu10": 0.065
+   },
+   "reading": "no clear difference"
+  },
+  "nuwro": {
+   "rho": {
+    "omnifold": [
+     0.0571,
+     0.0019
+    ],
+    "ibu5": [
+     0.0428,
+     0.0024
+    ],
+    "ibu10": [
+     0.0342,
+     0.003
+    ]
+   },
+   "OmniFold minus IBU after 5": [
+    0.0142,
+    0.0019
+   ],
+   "share of the mean errors described": {
+    "omnifold": 0.057,
+    "ibu5": 0.042,
+    "ibu10": 0.033
+   },
+   "reading": "no clear difference"
+  },
+  "bump": {
+   "rho": {
+    "omnifold": [
+     0.0168,
+     0.0039
+    ],
+    "ibu5": [
+     -0.0126,
+     0.0032
+    ],
+    "ibu10": [
+     -0.0182,
+     0.0042
+    ]
+   },
+   "OmniFold minus IBU after 5": [
+    0.0294,
+    0.0028
+   ],
+   "share of the mean errors described": {
+    "omnifold": 0.035,
+    "ibu5": 0.008,
+    "ibu10": 0.021
+   },
+   "reading": "no clear difference"
+  },
+  "tilt": {
+   "rho": {
+    "omnifold": [
+     0.0033,
+     0.0051
+    ],
+    "ibu5": [
+     -0.0047,
+     0.0046
+    ],
+    "ibu10": [
+     -0.0056,
+     0.005
+    ]
+   },
+   "OmniFold minus IBU after 5": [
+    0.008,
+    0.0039
+   ],
+   "share of the mean errors described": {
+    "omnifold": 0.009,
+    "ibu5": 0.002,
+    "ibu10": 0.002
+   },
+   "reading": "no clear difference"
+  }
+ }
+}

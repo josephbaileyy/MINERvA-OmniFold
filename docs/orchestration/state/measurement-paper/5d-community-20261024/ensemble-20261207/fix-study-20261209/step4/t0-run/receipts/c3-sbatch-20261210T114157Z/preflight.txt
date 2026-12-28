@@ -1,0 +1,4 @@
+step C3 token ACK-COV2D-FS4C3-20261210T114157Z
+cert valid to 2026-12-10T21:00:29Z (33505 s left)
+nersc status HTTP 200 perlmutter=active
+ssh argv: /usr/bin/ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov <command.txt>

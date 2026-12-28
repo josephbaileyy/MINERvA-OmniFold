@@ -1,6 +1,6 @@
 # G0's second run: why it stopped (tier3-design, 2026-12-24)
 
-Job 63793865, FAILED with exit code 4, 6 min 40 s. Output: `fetch-20261224T013720Z/`, committed before anyone read it.
+Job 63793865, FAILED with exit code 4. The job took 7 min 2 s (422 s); the program itself reports 6 min 40 s. Output: `fetch-20261224T013720Z/`, committed before anyone read it.
 
 ## The cause
 - `g0_produce.py` line 419, for data: "what the match needs has another shape than expected (S lines)".
