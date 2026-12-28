@@ -48,14 +48,28 @@ class Records(unittest.TestCase):
         (self.d / "small").mkdir()
         for n in M.SMALL[1]:
             (self.d / "small" / n).write_text("text of " + n)
-        (self.d / "state.json").write_text(json.dumps({f"record {k}": {"doi": f"10.5281/zenodo.{k}"} for k in (1, 2, 3, 4)}))
-        r = self.make(state=self.d / "state.json", small=(self.d / "small", "/far"))
+        r = self.make(small=(self.d / "small", "/far"))
         self.assertEqual([len(x["files"]) for x in r.values()], [23, 12, 12, 12])
         f = r["record 1"]["files"][-1]
         self.assertEqual((f["name"], f["path"], f["bytes"], f["sha256"]), ("comparison.zip", "/far/comparison.zip", 22, hashlib.sha256(b"text of comparison.zip").hexdigest()))
         links = lambda k: {(x["identifier"], x["relation"]) for x in r[f"record {k}"]["metadata"]["related_identifiers"]}  # noqa: E731
-        self.assertLessEqual({(f"10.5281/zenodo.{k}", "isSupplementedBy") for k in (2, 3, 4)}, links(1))
-        self.assertEqual(links(3), {("10.5281/zenodo.1", "isSupplementTo"), (M.OPEN_DATA, "isDerivedFrom")})
+        self.assertLessEqual({(f"DOI of record {k}", "isSupplementedBy") for k in (2, 3, 4)}, links(1))
+        self.assertEqual(links(3), {("DOI of record 1", "isSupplementTo"), (M.OPEN_DATA, "isDerivedFrom")})
+
+    def test_the_rehearsal(self):
+        self.make()
+        with mock.patch.object(M, "STORE_SUMS", self.sha):
+            r = M.rehearsal(self.d / "log")
+            self.assertEqual(M.main([str(self.d / "log"), str(self.d / "out.json"), "--test"]), 0)
+            self.assertEqual(M.main([str(self.d / "log"), str(self.d / "no.json"), "--test", "--small", "a", "b"]), 2)
+        self.assertEqual(json.loads((self.d / "out.json").read_text()), r)
+        self.assertEqual([[f["name"] for f in x["files"]] for x in r.values()], [["factors.h5", "starting-shapes.h5"], ["central.h5"]])
+        for x in r.values():
+            self.assertTrue(x["metadata"]["title"].startswith("TEST")); self.assertIn("Please ignore", x["metadata"]["description"])
+            for f in x["files"]:
+                n = f["path"].removeprefix(M.STORE + "/")
+                self.assertEqual((f["bytes"], f["sha256"]), (1000 + self.names.index(n), hashlib.sha256(n.encode()).hexdigest()))
+        self.assertIn("DOI of record 2", json.dumps(r["record 1"])); self.assertIn("DOI of record 1", json.dumps(r["record 2"]))
 
 
 if __name__ == "__main__":

@@ -4,12 +4,14 @@
     python3 upload.py records.json STATE.json [--check] [--sandbox]
 
 Whoever starts it has a Zenodo token with the one scope `deposit:write`, which doesn't allow publishing. The program asks for it, and what is typed isn't shown.
-It is never written to a file, a log or a command line. Start it inside `screen` or `tmux`: the transfer takes hours.
+It is never written to a file, a log or a command line. start.sh starts this program in a session that goes on when the window is closed.
 
 records.json (from mk_records.py) names, for each record, its metadata and its files with path, size and sha256. STATE.json holds the drafts' numbers and what
 has arrived; it is made by the first start. The program can be stopped and started again at any time: it goes on with the files that are missing.
+Every minute it says how much has arrived. STATE.json.running shows that it is at work, so that nobody starts it a second time, on this machine or another.
  1. It makes the drafts that STATE.json doesn't have yet, and prints their page and reserved DOI.
- 2. Where records.json has new metadata for a draft that exists, it changes these fields and no others: what was written on the web page stays.
+ 2. It puts the drafts' DOIs where records.json says "DOI of record 2" and so on. Where a draft that exists needs other metadata, it changes these fields and no
+    others: what was written on the web page stays.
  3. It sends the files, three at a time. While it reads a file it calculates the sha256, which has to be ours, and the md5, which has to be the one that
     Zenodo calculated from what arrived. A file of the list that doesn't exist yet is named and left for a later start.
  4. It asks Zenodo for the list of files in each draft and compares names, sizes and md5. Its last line is DONE, or says what is missing.
@@ -20,15 +22,19 @@ import hashlib
 import http.client
 import json
 import os
+import socket
 import sys
 import threading
 import time
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 SITE, TEST_SITE = "https://zenodo.org", "https://sandbox.zenodo.org"
 AT_ONCE, TRIES, WAIT, BLOCK, TIMEOUT = 3, 6, 30, 1 << 20, 900
+MINUTE, SILENT = 60, 300                                                          # seconds between two signs of life; after how many without one it counts as ended
+ON = "Type the same line again: it goes on where it stopped"
 AGENT = "weights-upload/1.0"
 
 
@@ -123,28 +129,74 @@ class State:
         os.replace(new, self.path)
 
 
+class Alive:
+    """A line and a fresh STATE.json.running every minute."""
+
+    def __init__(self, state):
+        self.path, self.end, self.lock = state.path.with_name(state.path.name + ".running"), threading.Event(), threading.Lock()
+        self.part, self.total = {}, 0
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        me = f"{socket.gethostname()} {os.getpid()}"
+        try:
+            host, pid = self.path.read_text().split()
+            if time.time() - self.path.stat().st_mtime < SILENT and not (host == socket.gethostname() and not Path(f"/proc/{pid}").exists()):
+                raise Stop(f"it is already running, on {host}. If it isn't, wait {SILENT // 60} minutes")
+        except (FileNotFoundError, ValueError):
+            pass
+        self.path.write_text(me + "\n")
+        self.thread.start()
+
+    def count(self, record, name, n):
+        with self.lock:
+            self.part[record, name] = n
+
+    def run(self):
+        while not self.end.wait(MINUTE):
+            self.path.touch()
+            if self.total:
+                with self.lock:
+                    n = sum(self.part.values())
+                say(f"still running, {n / 1e9:.1f} of {self.total / 1e9:.1f} GB")
+
+    def close(self):
+        self.end.set()
+        self.thread.join()
+        self.path.unlink(missing_ok=True)
+
+
+def linked(metadata, state):
+    """The metadata with the drafts' DOIs in place; a link to a draft that doesn't exist yet is left out."""
+    if "related_identifiers" not in metadata:
+        return metadata
+    doi = {f"DOI of {n}": s["doi"] for n, s in state.data.items()}
+    links = [x | {"identifier": doi.get(x["identifier"], x["identifier"])} for x in metadata["related_identifiers"]]
+    return metadata | {"related_identifiers": [x for x in links if not x["identifier"].startswith("DOI of ")]}
+
+
 def drafts(z, site, records, state):
     for name, r in records.items():
         if name not in state.data:
+            first = linked(r["metadata"], state)
             try:
-                d = z.once("POST", f"{site}/api/deposit/depositions", json.dumps({"metadata": r["metadata"] | {"prereserve_doi": True}}))
+                d = z.once("POST", f"{site}/api/deposit/depositions", json.dumps({"metadata": first | {"prereserve_doi": True}}))
             except Again as e:                                                    # one try only: the draft may exist, and a second try would make a second one
                 raise Stop(f"{name}: {e}. Look on Zenodo's page whether this draft was made; if so, delete it there. Then start again") from None
-            state.draft(name, {"site": site, "id": d["id"], "bucket": d["links"]["bucket"], "doi": d["metadata"]["prereserve_doi"]["doi"], "sent": r["metadata"]})
-        s = state.data[name]
-        if s["site"] != site:
-            raise Stop(f"{state.path} belongs to {s['site']}")
-        new = {k: v for k, v in r["metadata"].items() if s["sent"].get(k) != v}
+            state.draft(name, {"site": site, "id": d["id"], "bucket": d["links"]["bucket"], "doi": d["metadata"]["prereserve_doi"]["doi"], "sent": first})
+        elif state.data[name]["site"] != site:
+            raise Stop(f"{state.path} belongs to {state.data[name]['site']}")
+    for name, r in records.items():
+        s, meta = state.data[name], linked(r["metadata"], state)
+        new = {k: v for k, v in meta.items() if s["sent"].get(k) != v}
         if new:
             page = f"{site}/api/deposit/depositions/{s['id']}"
             z.ask("PUT", page, json.dumps({"metadata": z.ask("GET", page)["metadata"] | new}))
-            state.sent(name, r["metadata"])
+            state.sent(name, meta)
             say(f"{name}: changed on the draft: {', '.join(sorted(new))}")
         total = sum(f["bytes"] for f in r["files"])
         say(f"{name}: {site}/deposit/{s['id']}  DOI {s['doi']}  {len(r['files'])} files, {total / 1e9:.1f} GB" + ("  STORAGE: raise it above 50 GB on the draft's page, \"Manage storage\"" if total > 50e9 else ""))
 
 
-def send(z, state, record, f):
+def send(z, state, alive, record, f):
     """One file. Its md5 when it has arrived whole."""
     path = Path(f["path"])
 
@@ -156,6 +208,7 @@ def send(z, state, record, f):
             with open(path, "rb") as g:
                 while b := g.read(BLOCK):
                     sha.update(b); md5.update(b); n += len(b)
+                    alive.count(record, f["name"], n)
                     yield b
         t = time.time()
         a = z.once("PUT", f"{state.data[record]['bucket']}/{quote(f['name'], safe='')}", blocks(), f["bytes"])
@@ -211,25 +264,35 @@ def main(argv):
         print(__doc__)
         return 2
     site = TEST_SITE if "--sandbox" in flags else SITE
-    records, state = json.loads(Path(paths[0]).read_text()), State(paths[1])
+    records, state, alive = json.loads(Path(paths[0]).read_text()), State(paths[1]), None
     try:
-        token = getpass.getpass("Zenodo token (deposit:write), not shown: ").strip()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                token = getpass.getpass(f"Token of {urlsplit(site).netloc} (it isn't shown), then Enter: ").strip()
+            except getpass.GetPassWarning:
+                raise Stop("this window would show the token") from None
         if not token.isalnum():
             raise Stop("that isn't a token")
         z = Zenodo(site, token)
         if "--check" not in flags:
+            alive = Alive(state)
             drafts(z, site, records, state)
-            todo = [(n, f) for n, r in reversed(records.items()) for f in r["files"] if state.data[n]["files"].get(f["name"], {}).get("sha256") != f["sha256"]]
+            every = [(n, f) for n, r in reversed(records.items()) for f in r["files"]]
+            todo = [(n, f) for n, f in every if state.data[n]["files"].get(f["name"], {}).get("sha256") != f["sha256"]]
             later = [f"{n} {f['name']}" for n, f in todo if not Path(f["path"]).is_file()]
             if later:
                 say("not made yet, for a later start:", ", ".join(later))
+            for n, f in every:
+                alive.count(n, f["name"], 0 if (n, f) in todo else f["bytes"])
+            alive.total = sum(f["bytes"] for _, f in every)
             stopped = threading.Event()
 
             def one(nf):
                 if stopped.is_set():
                     return None
                 try:
-                    return send(z, state, *nf)
+                    return send(z, state, alive, *nf)
                 except BaseException:
                     stopped.set()
                     raise
@@ -238,16 +301,23 @@ def main(argv):
                     for x in [pool.submit(one, nf) for nf in todo if Path(nf[1]["path"]).is_file()]:
                         x.result()
                 except KeyboardInterrupt:
-                    say("stopped; start it again to go on")
-                    os._exit(130)
+                    alive.close()
+                    say(f"STOPPED by hand. {ON}")
+                    os._exit(130)                                                 # the transfers under way end here and not hours later
         if look(z, site, records, state):
-            say("DONE: every file is there and right. Nothing is published.")
+            say("DONE: every file is there and right. Nothing is published. You can close this window")
             return 0
-        say("NOT COMPLETE: see above; start it again when the reason is gone")
+        say(f"NOT COMPLETE: the lines above say what is missing. {ON}")
         return 1
+    except KeyboardInterrupt:
+        say(f"STOPPED by hand. {ON}")
+        return 130
     except Stop as e:
-        say("STOP", e)
+        say(f"STOP: {e}. When that is settled: {ON[0].lower()}{ON[1:]}")
         return 2
+    finally:
+        if alive:
+            alive.close()
 
 
 if __name__ == "__main__":

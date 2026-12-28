@@ -14,24 +14,34 @@ A Zenodo record has no folders, so all names are flat, and `comparison/` goes up
 
 ## In order
 
-1. `mk_records.py PACK_LOG records.json`: the large files alone. PACK_LOG is `s.out.txt` of the packing's fetch.
-2. **First start of `upload.py`.** It makes the drafts, prints their pages and reserved DOIs, and sends the large files, record 1 last.
+1. `mk_records.py PACK_LOG records.json` (the large files alone) and `mk_records.py PACK_LOG records-test.json --test` (the rehearsal: three files, 0.6 GB, two records). PACK_LOG is `s.out.txt` of the packing's fetch.
+2. `start.sh`, `upload.py` and the two lists go into one folder in the account owner's home at NERSC, compared by sha256: a signed step of its own.
+3. **Rehearsal:** `bash start.sh test`, with a token of sandbox.zenodo.org. It makes every kind of request that the real upload makes, and measures the speed.
+4. **First start:** `bash start.sh`. It makes the drafts, prints their pages and reserved DOIs, links the records to each other, and sends the large files, record 1 last.
    **Record 1 needs more than the usual 50 GB:** on its draft's page, "Manage storage", raise it to 60 GB before its files are sent. Only the draft's owner can do that, and only on the web page. If it comes too late, the program stops with Zenodo's reason, and the next start goes on.
-3. The DOIs go into the README for users; then the small files are final.
-4. `mk_records.py PACK_LOG records.json --state STATE.json --small FOLDER REMOTE_FOLDER`: with the small files, and with links between the records.
-5. **Second start,** a few minutes: the small files and the links. Its last line has to be `DONE`.
-6. `upload.py ... --check` at any later time compares the drafts with our list again.
+5. The DOIs go into the README for users; then the small files are final. `mk_records.py PACK_LOG records.json --small FOLDER REMOTE_FOLDER` lists them too, and they are placed like in step 2.
+6. **Second start,** the same line, a few minutes: the small files. Its last line has to be `DONE`.
+7. `upload.py records.json STATE.json --check` at any later time compares the drafts with our list again.
 
-**Who starts it:** the owner of the Zenodo account. The program asks for the token, doesn't show it and writes it nowhere, so nobody else sees it. The token needs the one scope `deposit:write`, and is taken back after step 5.
-It runs with the Python of the packing job on one of NERSC's transfer nodes, inside `screen`.
+## For the person who starts it
+
+That is the owner of the Zenodo account, and nobody else. The token is the only thing to type.
+
+- **Where:** in a terminal of your own, on one of NERSC's transfer nodes. **Never type the token into a window that an agent can read.** It isn't shown, and it is written nowhere.
+- **The token** needs the one scope `deposit:write`, and is taken back after step 6. The rehearsal needs another one, from the test site.
+- **It's still running** if a line "still running, x of y GB" comes every minute. You can close the window; on the same node, the same line shows it again.
+- **It's finished** when the last line begins with `DONE`.
+- **If it breaks off,** or the last line begins with `STOP` or `NOT COMPLETE`: type the same line again. It asks for the token again and goes on where it stopped. If something has to be settled first, the line says what.
+
+`start.sh` runs `upload.py` inside `screen` (or `tmux`), with the packing job's Python. What it prints also goes into `upload.log` or `upload-test.log`; the token isn't in it. A second start while one is at work is refused, on other nodes too.
 
 **What is compared:** each file's sha256 with the packing job's list, while it is read; Zenodo's md5 of what arrived with ours; at the end, Zenodo's list of each draft with ours.
 
 **How long it takes isn't known:** nobody here has measured the speed from NERSC to Zenodo. The program prints it after each file.
 
 **Facts about Zenodo** (developers.zenodo.org and help.zenodo.org, read on 28 December 2026): a record holds 50 GB (50,000,000,000 bytes) and 100 files by default, and an account can add up to 150 GB, spread over its drafts.
-`deposit:write` "does not allow publishing the upload". The answer to a file carries its md5. Not tried yet: the program against Zenodo itself. `--sandbox` does that on Zenodo's test site, with a token of that site.
+`deposit:write` "does not allow publishing the upload". The answer to a file carries its md5. Not tried yet: the program against Zenodo itself; the rehearsal does that.
 
 ## Tests
 
-`test_upload.py` and `test_mk_records.py` need only Python's own library, and nothing leaves the machine. The stand-in cuts connections, answers "busy", loses a byte, changes one, and refuses a full record.
+`test_upload.py`, `test_mk_records.py` and `test_start.py` need only Python's own library, and nothing leaves the machine. The stand-in cuts connections, answers "busy", loses a byte, changes one, and refuses a full record. `test_start.py` uses stand-ins for `screen` and `tmux`.

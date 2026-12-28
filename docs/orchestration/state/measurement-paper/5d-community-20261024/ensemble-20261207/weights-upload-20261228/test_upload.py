@@ -4,10 +4,17 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import shutil
+import signal
+import socket
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
+import warnings
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -36,6 +43,8 @@ class Stand(BaseHTTPRequestHandler):
         part = self.path.strip("/").split("/")
         if self.command == "POST" and self.path == "/api/deposit/depositions":
             meta = json.loads(self.rfile.read(n))["metadata"]
+            if "DOI of" in json.dumps(meta):
+                return self.reply(400, {"message": "not an identifier"})
             if s.no_answer:
                 return self.reply(502, b"")
             i = 100 + len(s.drafts); s.drafts[i] = {"meta": meta, "files": {}}
@@ -44,6 +53,8 @@ class Stand(BaseHTTPRequestHandler):
             name, files = unquote(part[3]), s.drafts[int(part[2][1:])]["files"]
             bad = s.faults.get(name) or [None]
             what = bad.pop(0)
+            if what == "wait":
+                s.reached.set(); s.go_on.wait(20); what = None
             if what == "cut":
                 self.rfile.read(n // 2); self.connection.close(); return None
             if what == "full":
@@ -73,7 +84,9 @@ class Upload(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.d)
         s = self.s = ThreadingHTTPServer(("127.0.0.1", 0), Stand)
         s.base, s.token, s.calls, s.drafts, s.faults, s.no_answer, s.elsewhere = f"http://127.0.0.1:{s.server_port}", TOKEN, [], {}, {}, False, None
-        threading.Thread(target=s.serve_forever, daemon=True).start()
+        s.reached, s.go_on = threading.Event(), threading.Event()
+        threading.Thread(target=s.serve_forever, args=(.02,), daemon=True).start()
+        s.handle_error = lambda *a: None                                          # a connection that upload.py gave up
         self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
         self.records = {}
         for i in (1, 2):
@@ -94,6 +107,7 @@ class Upload(unittest.TestCase):
         self.assertNotIn(token, self.said)
         if (self.d / "state.json").exists():
             self.assertNotIn(TOKEN, (self.d / "state.json").read_text())
+        self.assertEqual([p.name for p in self.d.glob("*.running")], [])
         self.assertTrue(all(m in ("GET", "POST", "PUT") and "actions" not in p for m, p in self.s.calls))        # nothing is deleted or published
         return rc
 
@@ -109,7 +123,7 @@ class Upload(unittest.TestCase):
         self.whole()
         self.assertEqual([d["meta"] for d in self.s.drafts.values()], [{"title": f"part {i}", "prereserve_doi": True} for i in (1, 2)])
         self.assertIn("DOI 10.5072/zenodo.100", self.said)
-        self.assertTrue(self.said.endswith("Nothing is published.\n"))
+        self.assertRegex(self.said.splitlines()[-1], "DONE: .*Nothing is published.*close this window$")
         self.s.calls.clear()
         self.assertEqual(self.run_it(), 0)
         self.assertEqual([m for m, _ in self.s.calls], ["GET", "GET"])                      # nothing is made or sent twice
@@ -119,12 +133,90 @@ class Upload(unittest.TestCase):
         """Only the changed fields: the author's list that was written on the web page stays."""
         self.assertEqual(self.run_it(), 0)
         self.s.drafts[100]["meta"]["creators"] = ["from the web page"]; self.s.drafts[100]["meta"]["title"] = "a title from the web page"
-        self.records["record 1"]["metadata"]["related_identifiers"] = ["10.5072/zenodo.101"]
+        self.records["record 1"]["metadata"]["related_identifiers"] = [{"identifier": "10.1/a"}, {"identifier": "DOI of record 2", "relation": "r"}]
         self.assertEqual(self.run_it(), 0)
-        self.assertEqual(self.s.drafts[100]["meta"], {"title": "a title from the web page", "creators": ["from the web page"], "prereserve_doi": True, "related_identifiers": ["10.5072/zenodo.101"]})
+        self.assertEqual(self.s.drafts[100]["meta"], {"title": "a title from the web page", "creators": ["from the web page"], "prereserve_doi": True, 
+                                                     "related_identifiers": [{"identifier": "10.1/a"}, {"identifier": "10.5072/zenodo.101", "relation": "r"}]})
         self.assertIn("record 1: changed on the draft: related_identifiers", self.said)
         self.s.calls.clear(); self.assertEqual(self.run_it(), 0)
         self.assertEqual([m for m, _ in self.s.calls], ["GET", "GET"])
+
+    def test_links_in_the_first_start(self):
+        for i in (1, 2):
+            self.records[f"record {i}"]["metadata"]["related_identifiers"] = [{"identifier": "10.1/a"}, {"identifier": f"DOI of record {3 - i}"}]
+        self.assertEqual(self.run_it(), 0, self.said)
+        self.assertEqual([d["meta"]["related_identifiers"] for d in self.s.drafts.values()], [[{"identifier": "10.1/a"}, {"identifier": f"10.5072/zenodo.{i}"}] for i in (101, 100)])
+        self.assertEqual([p for m, p in self.s.calls if m == "PUT" and "deposit" in p], ["/api/deposit/depositions/100"])         # record 2 knew record 1's DOI from the start
+        self.assertNotIn("DOI of", (self.d / "state.json").read_text())
+        self.s.calls.clear(); self.assertEqual(self.run_it(), 0)
+        self.assertEqual([m for m, _ in self.s.calls], ["GET", "GET"])
+
+    def test_still_running(self):
+        """While one file waits at Zenodo: lines with what has arrived, and no second start, here or on another machine."""
+        self.assertEqual(self.run_it(), 0)
+        s = json.loads((self.d / "state.json").read_text()); del s["record 1"]["files"]["r1-3.h5"]
+        (self.d / "state.json").write_text(json.dumps(s))
+        self.s.faults = {"r1-3.h5": ["wait"]}
+        said, rc, second, running = io.StringIO(), [], io.StringIO(), self.d / "state.json.running"
+        args = [str(self.d / "records.json"), str(self.d / "state.json")]
+        with mock.patch.object(U, "SITE", self.s.base), mock.patch.object(U, "MINUTE", .05), mock.patch("getpass.getpass", return_value=TOKEN), contextlib.redirect_stdout(said):
+            t = threading.Thread(target=lambda: rc.append(U.main(args))); t.start()
+            self.assertTrue(self.s.reached.wait(20))
+            os.utime(running, (1, 1)); time.sleep(.3)
+            self.assertGreater(running.stat().st_mtime, time.time() - 5)                        # kept fresh
+            for host in (socket.gethostname(), "elsewhere"):
+                running.write_text(f"{host} {os.getpid()}\n")
+                with contextlib.redirect_stdout(second):
+                    self.assertEqual(U.main(args), 2)
+                self.assertIn(f"already running, on {host}", second.getvalue())
+            self.assertTrue(running.exists())                                                   # the refused start leaves the other's sign alone
+            self.s.go_on.set(); t.join(20)
+        self.assertEqual(rc, [0]); self.assertFalse(running.exists())
+        self.assertIn("still running, 0.0 of 0.0 GB", said.getvalue())
+
+    def test_how_much_has_arrived(self):
+        state = U.State(self.d / "s.json")
+        with mock.patch.object(U, "MINUTE", .05), contextlib.redirect_stdout(io.StringIO()) as said:
+            a = U.Alive(state)
+            time.sleep(.2); self.assertEqual(said.getvalue(), "")
+            a.count("r", "a", 30 * 10 ** 9); a.count("r", "b", 9 * 10 ** 9); a.count("r", "b", 2 * 10 ** 9); a.total = 50 * 10 ** 9        # b was started again
+            time.sleep(.3); a.close()
+        self.assertIn("still running, 32.0 of 50.0 GB", said.getvalue())
+
+    def test_an_end_without_a_word(self):
+        """The machine went down, or the process was killed: its sign stays, and the next start goes on."""
+        p = subprocess.Popen(["true"]); p.wait()
+        running = self.d / "state.json.running"
+        running.write_text(f"{socket.gethostname()} {p.pid}\n")
+        self.assertEqual(self.run_it(), 0, self.said)
+        running.write_text("elsewhere 1\n"); os.utime(running, (time.time() - U.SILENT - 1,) * 2)
+        self.assertEqual(self.run_it(), 0, self.said)
+
+    def test_ctrl_c(self):
+        """In a process of its own, while a file waits: it ends at once, leaves no sign of life, and the next start goes on."""
+        self.s.faults = {"r1-0.h5": ["wait"]}
+        (self.d / "records.json").write_text(json.dumps(self.records))
+        code = ("import sys; sys.path.insert(0, sys.argv.pop(1)); import upload as U; U.SITE = sys.argv.pop(1); U.getpass.getpass = lambda *a: 'Secret0Token1'\n"
+                "import signal; signal.signal(signal.SIGINT, signal.default_int_handler); sys.exit(U.main(sys.argv[1:]))")
+        p = subprocess.Popen([sys.executable, "-B", "-c", code, str(Path(U.__file__).parent), self.s.base, str(self.d / "records.json"), str(self.d / "state.json")], stdout=subprocess.PIPE, text=True)
+        self.assertTrue(self.s.reached.wait(20))
+        p.send_signal(signal.SIGINT)
+        said = p.communicate(timeout=10)[0]
+        self.assertFalse((self.d / "state.json.running").exists())
+        self.assertEqual(p.returncode, 130); self.assertIn("Type the same line again", said.splitlines()[-1])
+        self.s.go_on.set()
+        self.assertEqual(self.run_it(), 0, self.said)
+        self.whole()
+
+    def test_a_window_that_shows_the_token(self):
+        def shows(*a):
+            warnings.warn("echo", U.getpass.GetPassWarning)
+            self.fail("it went on")
+        said = io.StringIO()
+        (self.d / "records.json").write_text(json.dumps(self.records))
+        with mock.patch("getpass.getpass", shows), contextlib.redirect_stdout(said):
+            self.assertEqual(U.main([str(self.d / "records.json"), str(self.d / "state.json")]), 2)
+        self.assertIn("would show the token", said.getvalue()); self.assertEqual(self.s.calls, [])
 
     def test_what_goes_wrong_once_is_tried_again(self):
         self.s.faults = {"r1-0.h5": ["cut"], "r1-1.h5": ["busy", "slow down"], "r2-0.h5": ["short"], "r2-1.h5": ["changed", "cut"]}

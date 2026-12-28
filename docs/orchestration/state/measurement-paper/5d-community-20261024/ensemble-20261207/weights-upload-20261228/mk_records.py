@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Write records.json for upload.py: which file goes into which of the four Zenodo records, and what the records say about themselves.
 
-    python3 mk_records.py PACK_LOG.txt records.json [--state STATE.json] [--small FOLDER REMOTE_FOLDER]
+    python3 mk_records.py PACK_LOG.txt records.json [--small FOLDER REMOTE_FOLDER | --test]
 
 PACK_LOG.txt is the log of the packing job's fetch: it holds SHA256SUMS and every file's size. FOLDER holds the small files (README.md, the programs, ...) as they
 will be uploaded, REMOTE_FOLDER is where they lie when upload.py runs. They can't be final before the drafts' DOIs are known, so the first records.json is made
-without them. With --state the records name each other by their DOIs."""
+without them. The records name each other as "DOI of record 2" and so on; upload.py puts the DOIs in. --test makes two small records of three packed files, for the
+rehearsal on Zenodo's test site."""
 import hashlib
 import json
 import re
@@ -37,11 +38,11 @@ def text(k):
             "Start with the first of the four records: it holds the documentation, the program, the events and every source of uncertainty.</p>")
 
 
-def related(k, doi):
+def related(k):
     if k == 1:
-        out = [(DATA_PACKAGE, "isSupplementTo"), (OPEN_DATA, "isDerivedFrom"), (DETECTOR, "references")] + [(doi[j], "isSupplementedBy") for j in (2, 3, 4) if j in doi]
+        out = [(DATA_PACKAGE, "isSupplementTo"), (OPEN_DATA, "isDerivedFrom"), (DETECTOR, "references")] + [(f"DOI of record {j}", "isSupplementedBy") for j in (2, 3, 4)]
     else:
-        out = [(OPEN_DATA, "isDerivedFrom")] + ([(doi[1], "isSupplementTo")] if 1 in doi else [])
+        out = [(OPEN_DATA, "isDerivedFrom"), ("DOI of record 1", "isSupplementTo")]
     return [{"identifier": i, "relation": r} for i, r in out]
 
 
@@ -57,9 +58,18 @@ def packed(log):
     return {x[66:]: (size[x[66:]], x[:64]) for x in sums}
 
 
-def make(log, state=None, small=None):
+def rehearsal(log):
+    """Two records with everything that the real ones have: several files, links to each other, one file of hundreds of megabytes."""
+    have, out = packed(log), {}
+    for k, names in {1: ["factors.h5", "weights/starting-shapes.h5"], 2: ["weights/central.h5"]}.items():
+        links = [{"identifier": OPEN_DATA, "relation": "isDerivedFrom"}, {"identifier": f"DOI of record {3 - k}", "relation": "isSupplementedBy" if k == 1 else "isSupplementTo"}]
+        out[f"record {k}"] = {"metadata": COMMON | {"title": f"TEST of an upload, part {k} of 2", "description": "<p>A test of the upload program. Please ignore it.</p>", "related_identifiers": links},
+                              "files": [{"name": n.split("/")[-1], "path": f"{STORE}/{n}", "bytes": have[n][0], "sha256": have[n][1]} for n in names]}
+    return out
+
+
+def make(log, small=None):
     have = packed(log)
-    doi = {int(n[-1]): r["doi"] for n, r in json.loads(Path(state).read_text()).items()} if state else {}
     out, used = {}, []
     for k, numbers in REPLICAS.items():
         names = (FIRST if k == 1 else []) + [f"weights/statistics-{i:02d}.h5" for i in numbers]
@@ -69,7 +79,7 @@ def make(log, state=None, small=None):
             b = (Path(small[0]) / n).read_bytes()
             files.append({"name": n, "path": f"{small[1]}/{n}", "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()})
         what = "all sources of uncertainty, the program and its documentation" if k == 1 else f"statistical replicas {50 * numbers[0] - 49:,} to {50 * numbers[-1]:,}"
-        out[f"record {k}"] = {"metadata": COMMON | {"title": f"{WHAT}, part {k} of 4: {what}", "description": text(k), "related_identifiers": related(k, doi)}, "files": files}
+        out[f"record {k}"] = {"metadata": COMMON | {"title": f"{WHAT}, part {k} of 4: {what}", "description": text(k), "related_identifiers": related(k)}, "files": files}
     if sorted(used) != sorted(n for n in have if n.startswith("weights/") or n in FIRST):
         raise SystemExit("STOP a packed file is in no record, or in two")
     for r in out.values():
@@ -79,15 +89,13 @@ def make(log, state=None, small=None):
 
 
 def main(argv):
-    a, state, small = list(argv), None, None
-    if "--state" in a:
-        i = a.index("--state"); state = a[i + 1]; del a[i:i + 2]
+    a, small, test = [x for x in argv if x != "--test"], None, "--test" in argv
     if "--small" in a:
         i = a.index("--small"); small = a[i + 1:i + 3]; del a[i:i + 3]
-    if len(a) != 2:
+    if len(a) != 2 or test and small:
         print(__doc__)
         return 2
-    out = make(a[0], state, small)
+    out = rehearsal(a[0]) if test else make(a[0], small)
     Path(a[1]).write_text(json.dumps(out, indent=1) + "\n")
     for n, r in out.items():
         print(n, len(r["files"]), "files", sum(f["bytes"] for f in r["files"]), "bytes")
