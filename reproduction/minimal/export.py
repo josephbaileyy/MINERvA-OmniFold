@@ -43,8 +43,12 @@ FORMS = {
                        r"|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\."
                        # also as JSON writes it, "password": "...", and inside a longer name
                        r"|(?i:password|passwd|secret|api_?key|access_?token)\\?['\"]?\s*[:=]\s*\\?['\"][^'\"\s\\]{8,}\\?['\"]"
-                       # without quotes, as in a .env file or a web address; a call or an index on the right is code
-                       r"|(?i:password|passwd|secret|api_?key|access_?token)=[A-Za-z0-9!#%^*+/_-]{8,}(?![\w!#%^*+/(\[.-])"
+                       # without quotes, as in a .env file or a web address; a call, an index or a name with a dot on the right is code,
+                       # and a full stop that only ends a sentence is not
+                       r"|(?i:password|passwd|secret|api_?key|access_?token)=[A-Za-z0-9!#%^*+/_-]{8,}(?![\w!#%^*+/(\[-]|\.[\w(\[])"
+                       # without quotes after a colon, as in YAML, or with blanks: only with a digit, a plain name there is code
+                       r"|(?i:password|passwd|secret|api_?key|access_?token)\s*[:=]\s*(?=[A-Za-z!#%^*+/_-]*[0-9])"
+                       r"[A-Za-z0-9!#%^*+/_-]{8,}(?![\w!#%^*+/(\[-]|\.[\w(\[])"
                        r"|(?i:bearer)\s+(?=[A-Za-z0-9._~+/-]*[0-9])[A-Za-z0-9._~+/-]{16,}"),
 }
 LOGIN = re.compile(r"(?:/pscratch/sd/[a-z]/|/global/homes/[a-z]/|/global/u[12]/[a-z]/|/global/cscratch1/sd/(?:[a-z]/)?|/global/cfs/(?:cdirs/)?[A-Za-z0-9_]+/|/home/|/Users/"
