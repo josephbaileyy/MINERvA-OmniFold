@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """What MINERvA's published 2019 flux would change in version 2's generator comparison. Descriptive, PRELIMINARY.
 
-Usage: flux_tail.py REPO OUT.json      (REPO: a checkout or clone; committed inputs are read from HEAD with git show)
+Usage: flux_tail.py REPO OUT.json [FOLDER SHA256 [without-scaling]]      (REPO: a checkout or clone; committed inputs are read from HEAD with git show)
+FOLDER: another result folder with version 2's layout, here the one with the covariance of 27 December 2026
+(docs/orchestration/state/v2-5d-own-weights-20261227/); SHA256: of its fd/with-vf/deposit-candidate/covariance.csv.
+``without-scaling``: the second set of uncertainties, whose sixteen cells and chi2 the same chain wrote before it added the scaling, in fd/with-cpl/
+and fd/gencmp/. SHA256 is then that of fd/with-cpl/deposit-candidate/covariance.csv. The predictions and our result are the same in both.
 Every other input is pinned by sha256 in PINS. NuWro is on carbon (as deposited) and run directly
 on hydrocarbon (NUWRO-CH-1223). No NEUT sample is read.
 Stops if the deposited chi2 values are not reproduced.
@@ -38,8 +42,11 @@ PINS = {
         "nuwro_C12": """5fe72448d0c2fd8b8a6eb243864e3e41d569d4f1b828683b05026ef36ce80e43 6447c25ed0eaf7e188e250cb6236a41a099e92647635286b838317631227ea96
                         173ee2dc96f75f8393abcf2da7aa69d7b1f05c480b10fe8a3cc8b254a718841a 453cdb0355e5dd306d357fbd315fb1dbb65d621666ce2acde5462117c7fb0900
                         67a39ecf81e4a1faa4fef89e70bc7114628c5a124a7223b06e4d3085d08a7bd3"""}.items() for s, h in zip(SEEDS, hs.split())}}
-V2 = "docs/orchestration/state/v2-5d-20261222/"
-DEP = V2 + "fd/with-vf/deposit-candidate/"
+V2, C_SHA = (sys.argv[3].rstrip("/") + "/", sys.argv[4]) if len(sys.argv) > 3 else ("docs/orchestration/state/v2-5d-20261222/", None)
+if len(sys.argv) not in (3, 5, 6) or sys.argv[5:] not in ([], ["without-scaling"]):
+    sys.exit("STOP: usage")
+STAGE, NATIVE = ("fd/with-cpl/", "fd/gencmp/readout/native.json") if sys.argv[5:] else ("fd/with-vf/", "fd/with-vf/p2/gnat.vf.json")
+DEP = V2 + STAGE + "deposit-candidate/"
 H2 = "nd-unfolding/pv-ladder/readouts/h2_definition.json"
 ANC = "2d-unfolding/minerva_paper_anc/"
 CODE = ["fd_g_compare.py", "s1_assemble.py", "s5p_stage1_inspect.py"]
@@ -140,9 +147,10 @@ muon = {"p_parallel_edges": pz, "minerva_tune_v1_over_minerva_result": by(tune[c
 fmap, vol = np.asarray(sa.fine_map(tmp / "h2.json")).ravel(), np.asarray(sa.s1.fine_volume()).ravel()
 rows = list(csv.reader(io.StringIO(git(DEP + "cells.csv").decode())))
 f16 = np.array([float(x[rows[0].index("f_cm2_per_nucleon")]) for x in rows[1:]])
+stop(C_SHA in (None, hashlib.sha256(git(DEP + "covariance.csv")).hexdigest()), "not the named covariance")
 C16 = np.array([[float(x) for x in row[1:]] for row in list(csv.reader(io.StringIO(git(DEP + "covariance.csv").decode())))[1:]])
 sig = np.sqrt(np.diag(C16))
-native = json.loads(git(V2 + "fd/with-vf/p2/gnat.vf.json"))["analysis_definitions"]["native_chi2"]["reported"]
+native = json.loads(git(V2 + NATIVE))["analysis_definitions"]["native_chi2"]["reported"]
 want = {p["name"]: p for p in json.loads(git(DEP + "predictions-reference.json"))["predictions"]}
 want = {**{k: want[k] for k in ("genie_cv", "genie_mec", "nuwro", "mnvtune_v1")},
         "nuwro_hydrocarbon": {"label": "NuWro 21.09; CH, run directly on hydrocarbon; analysis definitions", "stage_g": native}}
@@ -163,7 +171,7 @@ for name in want:
     cases = {"chi2_our_flux": (f16, g0, v0, C16), "chi2_2019_flux_all": (f16 / K, g1, v1, C16 / K**2), "chi2_2019_flux_predictions_only": (f16, g1, v1, C16)}
     chi = {}
     for n, (f, g, v, C) in cases.items():
-        z = fg.compare(f, g, v, C, list(range(16)), "version 2's reported covariance")
+        z = fg.compare(f, g, v, C, list(range(16)), "version 2's reported covariance" + (", without the scaling" if sys.argv[5:] else ""))
         chi[n] = {q: z[q]["chi2"] for q in ("total", "shape_only")}
     for q, x0 in chi["chi2_our_flux"].items():
         stop(abs(x0 / want[name]["stage_g"][q]["chi2"] - 1) < 1e-9, f"{name} {q}: {x0} is not the deposited {want[name]['stage_g'][q]['chi2']}")
@@ -174,7 +182,7 @@ order = {f"{q}_{k}_without_{skip}": sorted((n for n in want if n != skip), key=l
 others, WAYS = [i for i in range(16) if i != 14], ("relative_to_our_result", "prediction_alone")
 res = {"schema": "flux-tail/2", "status": "PRELIMINARY; descriptive, calculated after the comparison was seen",
        "flux_published_2019_over_ours": bands, "integral_published_2019_over_ours": K, "minerva_current_table": current, "integral_ours_over_published_2019": Cp[-1] / Cv[-1], "integral_ours_m2_per_POT": Cp[-1], "integral_published_2019_m2_per_POT": Cv[-1],
-       "muon": muon, "regions": out,
+       **({"covariance": "without the scaling"} if sys.argv[5:] else {}), "muon": muon, "regions": out,
        "order_by_chi2": order, "R14_change_over_sigma": {w: {n: o["change_over_our_sigma"][w][14] for n, o in out.items()} for w in WAYS},
        "largest_change_over_sigma_elsewhere": {w: {n: max(([abs(o["change_over_our_sigma"][w][i]), f"R{i:02d}"] for i in others)) for n, o in out.items()} for w in WAYS},
        "pins": {str(k): v for k, v in PINS.items()} | {PHI.name: hashlib.sha256(PHI.read_bytes()).hexdigest()}, "read_from_git": READ,
