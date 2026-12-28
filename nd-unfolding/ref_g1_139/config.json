@@ -74,11 +74,25 @@
     "sha256": "fd34f7ce4536b821d7b43c3613bae1f619f813158beb2537d50fcc11fef6680c",
     "group": "e_ladder_unfolds"
    }
+  },
+  "own_weights_trial": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/trial-members.tsv.check.json",
+   "sha256": "89d203e2570576458cc56f992dc7790ca9f6112e1deaf8ea321967e683ee6e83",
+   "pass": [
+    "pass"
+   ]
+  },
+  "own_weights_all": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/all-members.tsv.check.json",
+   "sha256": "7311beec73a3d30c4bea00c0958d2ca9698b5e3f44ee41227c3aa862e222ee23",
+   "pass": [
+    "pass"
+   ]
   }
  },
  "listing": {
   "path": "docs/orchestration/state/v2-20261130/ref-g1-139-20261222/listing-139.json",
-  "sha256": "56db62c8a94df6cb92195bd52deee8abf3e7c35a86ac255c4ee6c9aae00fe6ac",
+  "sha256": "65e7f6b559dcc403d85565bcf2d3d25dc0a90f117ff9246e984883f11ba092bf",
   "note": "every OmniFold product the reader opens, at its place on the reader's machine, with the sha256 its class report accepted"
  },
  "inputs": {
@@ -91,7 +105,28 @@
   "bank_cv_sha256": "a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd",
   "detector_dir": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2",
   "flux_universe_file": "/pscratch/sd/j/josephrb/eav139-u1a/lane6/stage/flux_integral_universes_MEFHC.root",
-  "flux_universe_file_sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb"
+  "flux_universe_file_sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb",
+  "missed_weights": {
+   "note": "amendment 1: ref_g1_139_own.py puts in the missed events' own weights, with OmniFold's map and function; each changed column must have the sum that OmniFold's run lists",
+   "amendment": "docs/orchestration/state/v2-20261130/ref-g1-139-20261222/AMENDMENT-1.md",
+   "amendment_sha256": "4d999aea0b32333d2e5439439e7c7dc0f3303f49c2aad5cc2b36f7546b09ec25",
+   "map": "/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz",
+   "map_sha256": "c780ae74510818d07ace197a37f365a356116ef9997e9f7c16976979608400e2",
+   "columns": [
+    {
+     "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/trial-members.tsv",
+     "sha256": "7be5525b2cae844ed288de97cb39b15b68b9161288d714ff5259326eba01fa5c"
+    },
+    {
+     "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/all-members.tsv",
+     "sha256": "add22a0a3c32be866d0e44901162df8ae4ff43cda95af2cce0d319b2b70f3bea"
+    }
+   ],
+   "code_sha256": {
+    "nd-unfolding/ref_g1_139/ref_g1_139_own.py": "7f9cfe9ad65e32fab23a9fa1e1efa84f9eaf3010a90e09572b12275d509b5644",
+    "nd-unfolding/few_vars/fv_batch.py": "b4782021c808630676ff035ea3b6317493850ef6cf452a7db12a5ba921c7f040"
+   }
+  }
  },
  "flux_constraint": "docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
  "ratios": {

@@ -1,0 +1,13 @@
+# Receipts of the permanent copies
+
+`s.out` and `s.err` of each connection have `.txt` added to their names; their bytes are unchanged. Every output was committed and pushed before it was read.
+`check_report.py`, one folder up, compares all three reports with the signed lists, row by row. `COMPARED.txt` is its output.
+
+| Folder | What |
+|---|---|
+| `first-20261226T033412Z` | copy 1, the submit on 26 December 2026, 03:34:12Z, exit 0 |
+| `fetch-20261226T040215Z` | copy 1, the fetch on 26 December 2026, 04:02:15Z, exit 0. **Result: all 49 files (1,601,168,010 bytes) copied. Read at the source and read back from the copy, each has its accepted sha256** (job 63919393, 18 s) |
+| `permcopy2/first-20261227T040240Z` | copy 2, the submit on 27 December 2026, 04:02:40Z, exit 0 |
+| `permcopy2/fetch-20261227T042840Z` | copy 2, the fetch, 04:28:40Z, exit 0. **Result: all 5,070 files (5,057,133,346 bytes) copied, every sum equal** (job 63987240, 234 s) |
+| `permcopy3/first-20261227T044419Z` | copy 3, the submit, 04:44:19Z, exit 0 |
+| `permcopy3/fetch-20261227T045137Z` | copy 3, the fetch, 04:51:37Z, exit 0. **Result: all 14 files (58,095,346,741 bytes) copied, every sum equal** (job 63991164, 286 s) |

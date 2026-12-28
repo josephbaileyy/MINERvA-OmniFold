@@ -55,12 +55,17 @@ def product(x, meta):
     return {"xsec_flat": np.bincount(fine, weights=x.ravel() * V.VOLUME) / fine_v, "shape": np.array(Q.P.FINE_SHAPE), "meta": np.array(json.dumps(meta))}
 
 
+def rounded(w):
+    """The weights as version 2 stores them."""
+    return np.asarray(w).astype(np.float32).astype(float)
+
+
 def runs(z):
     """(the new runs, version 2's own products) as they should be: the 159 a little larger than version 2, eight the same as before."""
     d, listed, old = {}, {}, {}
     lost = ~V.has_hadronic(z["event_xyz"])
     cell = V.s5e_trace.flat_index(z["event_xyz"][:, :2], V.UNION[:2])[lost]
-    s0 = np.bincount(cell, weights=z["event_w"][lost], minlength=272).reshape(17, 16)
+    s0, s4 = (np.bincount(cell, weights=w[lost], minlength=272).reshape(17, 16) for w in (z["event_w"], rounded(z["event_w"])))
     changed = {}
     for run, (kind, what, i) in Q.wanted().items():
         x = np.asarray(z[f"model/{what}"] if i is None else z[f"universe/{what}"][i])
@@ -87,7 +92,8 @@ def runs(z):
         d[f"{run}/record.union.npz"] = {"union_xsec": x, **{f"union_edges_{k}": e for k, e in enumerate(V.UNION)}, "meta": json.dumps(
             {"schema": "ensemble-union/1", "definition": "139", "input_npz_sha256": P.INPUT_NPZ, "product_identity_sha256": V.common.product_identity_sha256(p)})}
         d[f"{run}/record.added.npz"] = {"edges_pt": V.UNION[0], "edges_pz": V.UNION[1], "flux_edges_pt": V.FINE[0], "flux": flux, "n_nucleons": z["n_nucleons"],
-                                        "data_pot": z["data_pot"], "events": (s0 > 0).astype(int), "without": 2801, "sum": s0.copy(), "run": np.array(run),
+                                        "data_pot": z["data_pot"], "events": (s0 > 0).astype(int), "without": 2801, "sum": s0.copy(), "sum_stored": s4.copy(),
+                                        "sum_released": s4.copy(), "run": np.array(run),
                                         "product_sha256": np.array(r["product_sha256"]), "weights_sha256": np.array(r["weights_sha256"].replace("-", "")),
                                         "own_wt_sha256": np.array(wt.replace("-", "")), "flux_universe": np.array(number)}
         listed[run] = r
@@ -98,8 +104,8 @@ def runs(z):
 def setUpModule():
     global Z, GOOD
     T.setUpModule()
-    Z = T.Z
-    GOOD = runs(Z)
+    GOOD = runs(T.Z)
+    Z = T.Z | {"event_w": rounded(T.Z["event_w"])}                   # as in the real files: the runs' ``sum`` comes from unrounded weights
 
 
 class NewRuns(unittest.TestCase):
@@ -241,9 +247,23 @@ class NewRuns(unittest.TestCase):
         self.stops("a starting shape with own truth weights")
 
     def test_tune_v1_sums(self):
-        s = self.d["ms139_tune_v1/record.added.npz"]["sum"] = self.d["ms139_tune_v1/record.added.npz"]["sum"].copy()
-        s[np.unravel_index(np.argmax(s), s.shape)] *= 1 + 1e-10
-        self.stops("Tune v1's sums")
+        a = "ms139_tune_v1/record.added.npz"
+        s, kept = self.d[a]["sum"], self.d[a]["sum_stored"]
+        far = np.abs(s - kept)[kept > 0] / kept[kept > 0]
+        self.assertTrue(1e-9 < far.max() < 6e-8)                     # rounding alone, far over the limit of 1e-12, and it is no fault
+        self.read()
+        top = np.unravel_index(np.argmax(s), s.shape)
+        for key, factor, why in (("sum_stored", 1 + 1e-11, "stored weights aren't the central's"), ("sum_released", 1 + 1e-11, "released weights aren't the central's"),
+                                 ("sum", 1 + 1.3e-7, "more than rounding"), ("sum", 1 - 1.3e-7, "more than rounding"),
+                                 *((k, 0, "fill other bins") for k in ("sum", "sum_stored", "sum_released"))):
+            self.setUp()
+            self.d[a][key] = self.d[a][key].copy()
+            self.d[a][key][top] *= factor
+            self.stops(why)
+        for key in ("sum_stored", "sum_released"):
+            self.setUp()
+            del self.d[a][key]
+            self.stops("no sums of the stored weights")
 
     def test_wrong_files(self):
         a = "S1_MaRES_0/record.added.npz"

@@ -1,7 +1,7 @@
 # Version 2's new covariance, with the missed events' own weights
 
-**State:** the programs are written and tested. The control on version 2's own members is described at the end. The real run waits for the 180 runs of `../runs`, for review,
-and for the director's lines on main. This folder authorizes nothing and holds no value.
+**State:** the programs are written and tested. The control on version 2's own members is described at the end. The 180 runs of `../runs` are home and checked, and
+review has read the programs. `GO.md` holds the director's lines for the one real run; they count once the director has merged them. The folder holds no value.
 
 **Rules:** `RULES.md`, sha256 `1a5acd5ea50bacdb924e941736e8e30467afcd3288f61db4466110aeedefb204` (pull request #3006). In short: the 167 weight-only variations get new members, everything else stays,
 the new covariance is adopted whatever it shows, and only a failed check stops it.
@@ -18,6 +18,8 @@ the new covariance is adopted whatever it shows, and only a failed check stops i
 
 **The 2,801 events without a true q3 or W** get their own part in the 34 blocks. All other terms keep the assumption that they vary like the rest. Both ways are kept side by side
 (`muon_blocks.npz`, with the old way under `assumed/`).
+
+The muon bins mix two precisions: for the 167 variations the sums of the 2,801 events use the weights before they are rounded to float32, and for the central value the weights as stored. The effect is at most 6e-8 of these events' own part (director, 27 December 2026).
 
 ## The steps
 

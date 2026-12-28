@@ -1,0 +1,14 @@
+verify_hash_bindings.py receipt-binding inventory: 581 -> 584 (2026-12-27, version 2's run with the new covariance).
+
+arrays-a-20261210/binding_delta.py, unchanged, on this folder:
+without 581 791ea1f64a94d7dea70975ea58608f061fdc0432872482798fb1c85664a3147e
+with    584 456e0dcd7a9a09add67052f406b6ba508c2cd13e0f9e3a0a3efc8c663153f7a8
+constant before 581 791ea1f64a94d7dea70975ea58608f061fdc0432872482798fb1c85664a3147e
+added 3 removed 0 repointed 0
+  ADDED  docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/ch.json  435d2ef4  OK
+  ADDED  docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/defs.json  1d465190  OK
+  ADDED  docs/orchestration/state/v2-5d-own-weights-20261227/fd/gencmp/readout/native.json  650bb26b  OK
+mismatches 0
+
+Power test, in memory (no tracked file written), arrays-a-20261210/binding_power.py, unchanged:
+rc=1 pinned_tracked=4 mismatch_from_package=4 missed=0 extra=0 mismatch_from_elsewhere=0

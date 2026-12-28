@@ -51,6 +51,7 @@ GENERATED = {"docs/analysis-note/records_results_index.tex", "docs/analysis-note
 # 2026-12-23, the director's ruling on #2738: version 2's table of the added fluctuation term. Its line 3 says that the effect
 # of the pion mass on the band factors, and that of the later completeness fix, has not been measured. The search behind both
 # statements is in docs/orchestration/state/v2-5d-20261222/README.md.
+# 2026-12-27, the same table of the run with the new covariance (v2-5d-own-weights-20261227/), written by the same program; same line 3, same search.
 # 2026-12-27, the director's ruling: the rules of version 2's new covariance, bound on 26 December 2026 before any of its runs.
 # 2026-12-26, the director's ruling: the blind reader's answers 4 and 5, bound at exactly these bytes. The sentences that the
 # patterns match ("If the first round had no final test ...", "Nothing computed here enters the second round.") state rules,
@@ -58,6 +59,8 @@ GENERATED = {"docs/analysis-note/records_results_index.tex", "docs/analysis-note
 _BLIND = "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/blind-rule/"
 PINNED = {"docs/orchestration/state/v2-5d-20261222/fd/with-vf/table/fd_vf_table.md":
           "24c98fc7b76be2818a9270e58cb675812e35b675678fe18b749d0d10a15dff02",
+          "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/table/fd_vf_table.md":
+          "eef972dfb713559936e16904af1aeec39cf124503246c9a11c279b6e61301e12",
           "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/RULES.md":
           "1a5acd5ea50bacdb924e941736e8e30467afcd3288f61db4466110aeedefb204",
           _BLIND + "blind-answer-4.md": "8e78c02e4d73048e651da0f8e576d400c647be45bec2cc4f5a4d39c19bc791e0",
