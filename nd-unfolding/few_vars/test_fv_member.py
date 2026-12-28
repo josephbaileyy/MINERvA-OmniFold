@@ -4,6 +4,7 @@
     python3 -I -B test_fv_member.py
 
 They need lightgbm, and are skipped without it. The login step asks for "OK" with nothing skipped."""
+import argparse
 import contextlib
 import hashlib
 import io
@@ -21,6 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "one_program")]
 import chosen_variables as CV  # noqa: E402
+import fv_batch  # noqa: E402
 import fv_member as FV  # noqa: E402
 import pvl_lib  # noqa: E402
 
@@ -145,6 +147,16 @@ class Member(unittest.TestCase):
             except (FV.Stop, common.Refused, RuntimeError, ValueError) as exc:
                 rc = str(exc)
         return rc, json.loads(rec.read_text()) if rec.exists() else None
+
+    def batch_end(self, own_wt):
+        """What fv_batch.py writes into its table for the run u-five, with the program's own record."""
+        out = Path(tempfile.mkdtemp(dir=self.d))
+        work = out / "work"
+        work.mkdir()
+        shutil.copy(self.d / "u-five.json", work / "record.json")
+        with contextlib.redirect_stdout(io.StringIO()):
+            fv_batch.finish(argparse.Namespace(out=out), {"run": "u-five", "class": "weight"}, 0, work, "PASS", 1.0, own_wt)
+        return (out / "part-0.tsv").read_text().split("\t")[2]
 
     def test_five_variables_give_the_released_weights(self):
         rc, r = self.member("five", FIVE, "--must-equal-released", store=False)
@@ -320,6 +332,8 @@ class Member(unittest.TestCase):
                     rc, rec = self.member("u-five", variables, writer="s5p_universe", argv=argv)
                     self.assertEqual((rc, rec["verdict"]), (0, "PASS"))
                     got.append(rec["xsec_sha256"])
+                    own = file_sha(bank / "Band_0_wt.npy")                    # the record as the batch program reads it at the end of such a run
+                    self.assertEqual((self.batch_end(own), self.batch_end("0" * 64)), ("PASS", "the run read other truth weights than the ones made for it"))
                 else:
                     with contextlib.redirect_stdout(io.StringIO()):
                         self.assertEqual(s5p_universe.main(argv), 0)
