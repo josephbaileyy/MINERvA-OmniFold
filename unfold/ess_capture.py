@@ -239,7 +239,7 @@ def run(a, cfg: dict) -> int:
     for rel, pin in cfg["code_sha"].items():
         if sha256_file(deploy / rel) != pin:
             raise Failed(f"{rel} in the deploy is not the pinned file")
-    for p in (deploy / "nd-unfolding", deploy / "2d-unfolding"):
+    for p in (Path(__file__).resolve().parent,):
         sys.path.insert(0, str(p))
     import lightgbm
     import omnifold_nn_core as onc

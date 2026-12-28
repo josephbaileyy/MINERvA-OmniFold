@@ -51,7 +51,7 @@ import numpy as np
 SCHEMA = "evw5d/1"
 HERE = Path(__file__).resolve().parent
 ESS_PATH = HERE / "ess_capture.py"
-ESS_SHA = "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da"   # the ESS run's tool (README.md:6)
+ESS_SHA = "ee66301bbb59acdd40421959df618c2d570689da9a45dae3dac5964fad7f4e34"   # the ESS run's tool (README.md:6)
 
 N_CELLS = 16
 TRUTH_COLS = ("truth_pt", "truth_pz", "truth_eavail", "truth_q3", "truth_W")     # s5p_stage1_inspect.AXES order

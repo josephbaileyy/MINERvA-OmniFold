@@ -2056,7 +2056,7 @@ def main():
     # explicit numpy arrays gives the correct step2 normalization. See
     # 2d-unfolding/2D_OMNIFOLD_STUDY_STATUS.md for the debug narrative.
     import sys
-    _OF_PY = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/python"
+    _OF_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "unbinned_unfolding", "python")
     if _OF_PY not in sys.path:
         sys.path.insert(0, _OF_PY)
     from omnifold import OmniFold_helper_functions as ohf

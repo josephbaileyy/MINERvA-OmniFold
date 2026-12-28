@@ -8,5 +8,8 @@ the files in those places, not with these: its cross section at commit `abdc88c5
 fails on main. On the small example's invented events a folder with only these files gives the older files' numbers bit for bit
 (`test_unfold.py`). One run on real data is still to be compared.
 
+`ensemble_data.py` here accepts a stored result only if the programs that made it have the same bytes as these. So it repeats
+results made with the programs in this folder, not those that version 2 stored with the older files.
+
 `ess_capture.py` and `evw5d.py` are here for what the other programs import from them; their own commands still expect the old
 folders and the code commit they name. Not here yet: the runs with chosen variables.

@@ -116,7 +116,12 @@
   },
   "unfold/ess_capture.py": {
    "from": "nd-unfolding/ess_e/ess_capture.py",
-   "changes": []
+   "changes": [
+    [
+     "    for p in (deploy / \"nd-unfolding\", deploy / \"2d-unfolding\"):",
+     "    for p in (Path(__file__).resolve().parent,):"
+    ]
+   ]
   },
   "unfold/evw5d.py": {
    "from": "nd-unfolding/evw5d/evw5d.py",
@@ -124,6 +129,10 @@
     [
      "ESS_PATH = HERE.parent / \"ess_e\" / \"ess_capture.py\"",
      "ESS_PATH = HERE / \"ess_capture.py\""
+    ],
+    [
+     "ESS_SHA = \"4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da\"   # the ESS run's tool (README.md:6)",
+     "ESS_SHA = \"ee66301bbb59acdd40421959df618c2d570689da9a45dae3dac5964fad7f4e34\"   # the ESS run's tool (README.md:6)"
     ]
    ]
   },
@@ -212,7 +221,12 @@
   },
   "unfold/unfold_2d_omnifold_unbinned.py": {
    "from": "2d-unfolding/unfold_2d_omnifold_unbinned.py",
-   "changes": []
+   "changes": [
+    [
+     "    _OF_PY = \"/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/python\"",
+     "    _OF_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), \"unbinned_unfolding\", \"python\")"
+    ]
+   ]
   },
   "unfold/writer_temp.py": {
    "from": "nd-unfolding/writer_temp.py",
