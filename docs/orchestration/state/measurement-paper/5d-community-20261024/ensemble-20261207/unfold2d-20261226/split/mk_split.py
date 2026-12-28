@@ -3,9 +3,9 @@
 
     python3 -B mk_split.py --repo <a clone with main> [--check]
 
-The job: 200 replicas in which only the data vary and 200 in which only the simulated sample varies, in all five variables. submit_remote.sh and
+The job: 200 replicas in which only the data vary, 200 in which only the simulated sample varies, and 100 runs with only the shift of the coordinates, in all five variables. submit_remote.sh and
 fetch_remote.sh are the ones that ../mk_batch.py makes for an array step, with the changes below; the launcher is ../mk_launch.py's. split.tsv takes its rows from
-../runs.tsv: version 2's replica 1, which must come out bit for bit on every node before anything else starts there, and the replicas' pattern, once for each half."""
+../runs.tsv: version 2's replica 1, which must come out bit for bit on every node before anything else starts there, and the replicas' pattern, once for each kind of run."""
 import hashlib
 import json
 import sys
@@ -17,11 +17,12 @@ import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
 PIN = "0000000000000000000000000000000000000000"  # the commit with the programs of this job
-STEP, PARTS, LAST = "split", 4, 11100             # name, nodes, last start of a run in s after the job's start
+STEP, PARTS, LAST = "split", 4, 12900             # name, nodes, last start of a run in s after the job's start
 SELECT = "streams:1-200"
 # as in mk_batch.STEPS; nothing has to run before this job, so the last two are cut out again below
-MB.STEPS[STEP] = ("and beside it a job in five variables with the data and the simulation varied separately", SELECT, PARTS, "03:30:00", LAST, 14, "central", 0)
-HALVES = {"data": ["data"], "simulation": ["simulation", "background"]}      # the background template comes from the simulated sample
+MB.STEPS[STEP] = ("and beside it a job in five variables with the data, the simulation and the shift varied separately", SELECT, PARTS, "04:00:00", LAST, 16, "central", 0)
+# name: --pairs, varied streams, shift, last b. The background template comes from the simulated sample.
+KINDS = {"data_b{B}_j-": ("{B}:-", ["data"], "none", 200), "simulation_b{B}_j-": ("{B}:-", ["simulation", "background"], "none", 200), "shift_b-_j{J}": ("-:{J}", [], "{J}", 100)}
 CHECK, CHECK_WEIGHTS = "five_b1_j101", "ensemble-arraysa-setA139-20261222T091021Z/main/task-0/data_b1_j101/product/ensemble-columns/data_b1_j101.w.npz"
 
 
@@ -33,12 +34,13 @@ def runs():
         raise SystemExit("../runs.tsv has other first and last rows")
     if json.loads(check[cols.index("released")])[0] != MB_PS + CHECK_WEIGHTS or check[cols.index("argv")].replace("1:101", "{B}:{J}") != pattern[cols.index("argv")]:
         raise SystemExit("the check isn't the pattern's replica 1")
-    i = {n: cols.index(n) for n in ("run", "class", "first", "variables")}
+    i = {n: cols.index(n) for n in ("run", "class", "first", "variables", "argv")}
     out = [[*check, "null"]]
-    for name, streams in HALVES.items():
+    for name, (pairs, streams, shift, last) in KINDS.items():
         r = list(pattern)
-        r[i["run"]], r[i["class"]], r[i["first"]], r[i["variables"]] = f"{name}_b{{B}}_j{{J}}", f"{name}-only", "0", check[i["variables"]]
-        out.append([*r, json.dumps(streams)])
+        r[i["run"]], r[i["class"]], r[i["first"]], r[i["variables"]] = name, name.split("_")[0] + "-only", "0", check[i["variables"]]
+        r[i["argv"]] = MB.change(r[i["argv"]], ("--pairs={B}:{J}", f"--pairs={pairs}", 1))
+        out.append([*r, json.dumps({"streams": streams, "shift": shift, "to": last})])
     return "\t".join([*cols, "vary"]) + "\n" + "".join("\t".join(r) + "\n" for r in out)
 
 
@@ -59,12 +61,13 @@ def scripts():
     submit = MB.change(s["submit_remote.sh"],
                        ("Written by mk_batch.py.", "Written by mk_split.py.", 1),
                        (f"C={MB.PIN} ", f"C={PIN} ", 1),
+                       ("MAX_KIB=19756849561;", "MAX_KIB=19864223744;", 1),      # 18.5 TiB, the director's limit for the packages of January
                        ("; one new folder on scratch\n# and one in the project space, for the weights; one sparse\n", "; one new folder on scratch; one sparse\n", 1),
                        ("; STORE=$CFS/${PW##*/}\n", "\n", 1), (" STORE=$STORE\"", '"', 1),
                        (f"{MB.PK}runs.tsv\n{MB.PK}sbatch_batch.sh\n", f"{MB.PK}split/split.tsv\n{MB.PK}split/sbatch_split.sh\n", 1),
                        (f"{ONE}check_paired_events.py\n{ONE}test_paired_replica.py\n", f"{ONE}part_replica.py\n{ONE}test_part_replica.py\n", 1),
                        (f"{FEW}test_fv_batch.py\n", f"{FEW}test_fv_batch.py\n{FEW}test_fv_five.py\n{FEW}test_fv_split.py\n", 1),
-                       ("one_program/test_paired_replica.py:8; do", "one_program/test_part_replica.py:5 few_vars/test_fv_split.py:6; do", 1),
+                       ("one_program/test_paired_replica.py:8; do", "one_program/test_part_replica.py:5 few_vars/test_fv_split.py:9; do", 1),
                        ('data_b-_j-.w.npz"\n', f'data_b-_j-.w.npz $P/{CHECK_WEIGHTS}"\n', 1),
                        (f'{MB.PK}sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {SELECT} {PARTS} {LAST} "$MAP" "$MAPSUM")', f'{MB.PK}split/sbatch_split.sh" "$W" "$C" "$OUT" {SELECT} {PARTS} {LAST})', 1))
     submit = cut(submit, "\nCFS=", "\nMAX_KIB=")

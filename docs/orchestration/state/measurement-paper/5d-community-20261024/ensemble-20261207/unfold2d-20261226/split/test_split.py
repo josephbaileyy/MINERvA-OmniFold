@@ -19,7 +19,7 @@ import test_launch as T  # noqa: E402
 ZERO = MS.PIN == "0" * 40
 REAL = T.STANDINS["python3"].replace('case "$*" in\n', '''case "$*" in
   *test_part_replica.py*) echo "Ran ${NTEST4:-5} tests in 1s"; echo OK ;;
-  *test_fv_split.py*) echo "Ran ${NTEST5:-6} tests in 1s"; echo OK ;;
+  *test_fv_split.py*) echo "Ran ${NTEST5:-9} tests in 1s"; echo OK ;;
   *"fv_batch.py --runs "*"--select first"*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --out) o=$2 ;; --store) s=$2 ;; esac; shift; done
     mkdir "$s/five-check"; echo weights > "$s/five-check/w"; echo "check table" > "$o/part-0.tsv"; (cd "$s" && tar -cf "$o/part-0.tar" five-check); [ -z "${DIFFERS:-}" ] || exit 1 ;;
   *"fv_batch.py --runs "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
@@ -43,7 +43,7 @@ class Split(T.Launch):
         f.parent.mkdir(parents=True)
         f.write_text("made up")
         (self.d / "bin/python3").write_text(f"#!/bin/bash\n{REAL}\n")
-        show = T.STANDINS["scontrol"].replace("JobName=fv2d_central", "JobName=fv2d_split").replace("${TLIM:-00:30:00}", "${TLIM:-03:30:00}").replace("Reason=", "ArrayJobId=777 ArrayTaskId=${TASKS:-0-3} Reason=")
+        show = T.STANDINS["scontrol"].replace("JobName=fv2d_central", "JobName=fv2d_split").replace("${TLIM:-00:30:00}", "${TLIM:-04:00:00}").replace("Reason=", "ArrayJobId=777 ArrayTaskId=${TASKS:-0-3} Reason=")
         (self.d / "bin/scontrol").write_text(f"#!/bin/bash\n{show}\n")
 
     def script(self, text=None):
@@ -64,8 +64,8 @@ class Split(T.Launch):
     def test_from_the_submit_to_the_files_at_home(self):
         pw, call, run = self.started()
         self.assertFalse((self.d / "cfs/unfold2d").exists())                       # nothing in the project space
-        self.assertTrue(call.endswith(f"split/sbatch_split.sh {pw}/code {self.c} {pw}/run streams:1-200 4 11100"), call)
-        for x in ("--hold --array=0-3 -A m5425 -C cpu -N 1 --exclusive", "-q regular -t 03:30:00 -J fv2d_split"):
+        self.assertTrue(call.endswith(f"split/sbatch_split.sh {pw}/code {self.c} {pw}/run streams:1-200 4 12900"), call)
+        for x in ("--hold --array=0-3 -A m5425 -C cpu -N 1 --exclusive", "-q regular -t 04:00:00 -J fv2d_split"):
             self.assertIn(x, call)
         for k in range(4):
             (self.d / "calls").unlink()
@@ -75,7 +75,7 @@ class Split(T.Launch):
             store = re.search(rf"split/split\.tsv --store ({self.shm}/fv2d-split\.\w+) ", first)[1]
             self.assertTrue(first.endswith(f"--store {store} --select first --part 0/1 --out {pw}/run/check-{k} --lanes 1 --last-start 600"), first)
             left = int(re.search(rf"--store {store} --select streams:1-200 --part {k}/4 --out {pw}/run --lanes 8 --last-start (\d+)$", rest)[1])
-            self.assertTrue(11000 < left <= 11100, left)
+            self.assertTrue(12800 < left <= 12900, left)
             self.assertEqual([(pw / f"run/log/{x}-{k}").exists() for x in ("DONE", "STOP")], [True, False])
             self.assertEqual(list(self.shm.iterdir()), [])                         # the check's weights are gone
             for x in ("out", "err"):
@@ -111,9 +111,9 @@ class Split(T.Launch):
 
     def test_the_submission(self):
         self.stops("job 777 is not a held array 0-3", cancelled="scancel 777", TASKS="0-4")
-        self.stops("job 777 does not show TimeLimit=03:30:00", cancelled="scancel 777", TLIM="03:00:00")
+        self.stops("job 777 does not show TimeLimit=04:00:00", cancelled="scancel 777", TLIM="03:00:00")
         self.stops("a job met_* is queued", SQ="met_main")
-        self.stops("iris: 14 node-h is above half", USED="3980")
+        self.stops("iris: 16 node-h is above half", USED="3980")
         for x in ("NTEST", "NTEST2", "NTEST4", "NTEST5"):
             self.stops("the tests did not pass", **{x: "3"})
         (self.ps / MS.CHECK_WEIGHTS).unlink()
@@ -131,13 +131,18 @@ class Split(T.Launch):
         old, = [r for r in fv_batch.select(PKG.parent / "runs.tsv", "first") if r["run"] == MS.CHECK]
         self.assertEqual(check, old)                                               # the very check of ../first
         got = fv_batch.select(f, MS.SELECT)
-        self.assertEqual({r["run"]: (r["vary"], r["class"]) for r in got}, {f"{n}_b{b}_j{b + 100}": (v, f"{n}-only") for b in range(1, 201) for n, v in MS.HALVES.items()})
+        want = {n.replace("{B}", str(b)).replace("{J}", str(b + 100)): (f"{n.split('_')[0]}-only", s, "none" if j == "none" else str(b + 100), f"--pairs={p}".replace("{B}", str(b)).replace("{J}", str(b + 100)))
+                for n, (p, s, j, last) in MS.KINDS.items() for b in range(1, last + 1)}
+        self.assertEqual({r["run"]: (r["class"], r["vary"]["streams"], r["vary"]["shift"], *[x for x in r["argv"] if x.startswith("--pairs")]) for r in got}, want)
+        self.assertEqual([len(got), *(sum(r["class"] == f"{k}-only" for r in got) for k in ("data", "simulation", "shift"))], [500, 200, 200, 100])
+        for name, pairs in (("data_b7_j-", "7:-"), ("simulation_b200_j-", "200:-"), ("shift_b-_j107", "-:107")):      # written out, not from the generator
+            self.assertEqual(want[name][3], f"--pairs={pairs}")
         like = {b: r for b in (2, 200) for r in fv_batch.select(PKG.parent / "runs.tsv", f"replicas:{b}-{b}")}
-        for r in got:
-            b = int(re.search(r"_b(\d+)_", r["run"])[1])
-            if b in like:                                                          # version 2's settings and files; only the variables and the varied streams differ
-                self.assertEqual({k: v for k, v in r.items() if k not in ("run", "class", "first", "variables", "vary")}, {k: v for k, v in like[b].items() if k not in ("run", "class", "first", "variables", "vary")})
-            self.assertEqual((r["variables"], r["argv"].count(f"--pairs={b}:{b + 100}")), ("pt,pz,eavail,q3,W", 1))
+        plain = lambda r: {k: v for k, v in r.items() if k not in ("run", "class", "first", "variables", "vary", "argv")} | {"argv": [x for x in r["argv"] if not x.startswith("--pairs")]}  # noqa: E731
+        for r in got:                                                              # version 2's settings and files; only the variables, the replica and the shift differ
+            self.assertEqual(plain(r), plain(like[2]))
+            self.assertEqual(r["variables"], "pt,pz,eavail,q3,W")
+        self.assertEqual(plain(like[2]), plain(like[200]))
 
     def test_the_files_here_are_the_generators(self):
         for name, body in MS.files(T.REPO).items() if not ZERO else [(k, v.encode()) for k, v in self.made.items()]:
@@ -158,7 +163,7 @@ class Split(T.Launch):
         if not py:
             self.skipTest("FV_PY names no Python with lightgbm and ROOT")
         _, pw = self.submitted()
-        for t, n in (("few_vars/test_fv_split.py", 6), ("one_program/test_part_replica.py", 5), ("few_vars/test_fv_batch.py", 10)):
+        for t, n in (("few_vars/test_fv_split.py", 9), ("one_program/test_part_replica.py", 5), ("few_vars/test_fv_batch.py", 10)):
             r = subprocess.run([py, "-I", "-B", str(pw / "code/nd-unfolding" / t)], capture_output=True, text=True, env={**os.environ, "OMP_NUM_THREADS": "1"})
             self.assertEqual((r.returncode, f"Ran {n} tests " in r.stderr, r.stderr.splitlines()[-1]), (0, True, "OK"), r.stderr[-2500:])
 

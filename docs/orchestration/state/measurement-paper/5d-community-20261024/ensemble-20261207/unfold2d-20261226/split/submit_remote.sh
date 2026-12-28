@@ -1,15 +1,15 @@
 #!/bin/bash
-# The run in pT and p-parallel, and beside it a job in five variables with the data and the simulation varied separately: the login step, sent on stdin as `bash -s submit`. Written by mk_split.py.
+# The run in pT and p-parallel, and beside it a job in five variables with the data, the simulation and the shift varied separately: the login step, sent on stdin as `bash -s submit`. Written by mk_split.py.
 # In order: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room, all before the first write; one new folder on scratch; one sparse
 # clone at the merge commit, checked; the inputs' sizes (nothing opens them here); the job's Python and the tests of its programs; ONE held array job (fv2d_split,
-# 4 CPU node(s), 03:30:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
+# 4 CPU node(s), 04:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 C=0000000000000000000000000000000000000000 # the commit with these programs
 SHM=/dev/shm
-J=fv2d_split; ACC=m5425; TL=03:30:00; NODE_H=14
+J=fv2d_split; ACC=m5425; TL=04:00:00; NODE_H=16
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
-MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
+MAX_KIB=19864223744; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d small139 purity139 met_ fv2d_split"
 FILES="setup_salloc_env.sh
 2d-unfolding/unfold_2d_omnifold_unbinned.py
@@ -34,6 +34,7 @@ nd-unfolding/ensemble/ensemble_common.py
 nd-unfolding/one_program/chosen_variables.py
 nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
+nd-unfolding/flux_universe.py
 nd-unfolding/one_program/paired_replica.py
 nd-unfolding/one_program/part_replica.py
 nd-unfolding/one_program/test_part_replica.py
@@ -104,7 +105,8 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_part_replica.py:5 few_vars/test_fv_split.py:6; do
+  python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
+  for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_part_replica.py:5 few_vars/test_fv_split.py:9; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1
@@ -114,7 +116,7 @@ clean "after the tests"
 fenced
 SENT=1
 b=$(sbatch --parsable --hold --array=0-3 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split/sbatch_split.sh" "$W" "$C" "$OUT" streams:1-200 4 11100) \
+      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split/sbatch_split.sh" "$W" "$C" "$OUT" streams:1-200 4 12900) \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b

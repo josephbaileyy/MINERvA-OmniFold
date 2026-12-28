@@ -1,5 +1,5 @@
 #!/bin/bash
-# The data and the simulation varied separately in five variables (README.md here): an array job, one CPU node of m5425 per part.
+# The data, the simulation and the shift of the coordinates varied separately in five variables (README.md here): an array job, one CPU node of m5425 per part.
 #   sbatch --array=0-<parts-1> ... sbatch_split.sh <clone> <its commit> <run folder on scratch> <selection> <parts> <last start, s>
 # From ../sbatch_batch.sh. Each node checks the clone, the job's name, the fence and the Python. Then it makes version 2's replica 1 again, with all streams varied:
 # the weights and the cross section must equal version 2's bit for bit, else nothing more starts on this node. Then it gives its part of the selection to
