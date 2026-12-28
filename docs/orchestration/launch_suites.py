@@ -205,6 +205,9 @@ EXTRA_PACKAGES = {
     # 2026-12-28, note-exec: the same with negative weights kept in two variations; the first job stopped at them (the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261228":
         "Version 2's per-event weights, packed for the release, second version (login route, one CPU job)",
+    # 2026-12-28, note-exec: the weights upload's files at NERSC, and its state brought home (asked for by ops and the director for the release)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-place-20261228":
+        "Files of the weights upload, placed at NERSC (login route, no job)",
     # 2026-12-28, note-exec: the users' programs on the real packed files, before the release (plan approved by the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228":
         "Check of the packed per-event weights as a user would use them (login route, one CPU job)",
