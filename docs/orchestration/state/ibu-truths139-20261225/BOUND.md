@@ -20,4 +20,10 @@ Both keep their bytes. Where `RULES.md` still says "draft" or "not bound yet", t
 "If REF-G1's limits aren't pushed by 29 December 2026, 06:00Z, because the replay is late, the reading may go ahead. ibu-chi then hears no result of it until its limits are pushed."
 
 ## The director's line for the reading
-Not given yet. It goes below this sentence, on a line of its own.
+Given on 27 December 2026. REF-G1-139's limits were pushed first (commit 6ae50ce933dc326c9c6bc3433337e69030af152f), and the reading of TRUE-WEIGHTS-139 is written, so the tilt comes in. "mine" is the one output of `unfold`, "tilt" the run B0 of TRUE-WEIGHTS-139 (its sum: `../v2-20261130/true-weights-139-20261225/readout-20261226/readout.txt`, line 84).
+
+IBU-TRUTHS139 READ 2026-12-27 mine a27bc43fd0c60618e434ec14e554b36d1bf101fd73a419286649ec478c05e628 tilt a6e884026cea51b82fafe290efd6bef9960d6282f9ef0c5f294d9fca032650ba
+
+**Two readings, each once, both in the record whatever comes out:**
+1. **With the covariances that `RULES.md` names,** 49d031a7... and c3261d16.... This one gives the grades and the sentences. It is made at this branch's own commit, whose `ADDED-LINES.md` still allows these two; on main, that file has allowed only version 2's new covariance since #3036.
+2. **With version 2's new covariance,** with and without its scaling, at main. Where it gives another flag, the director decides which sentence is printed.
