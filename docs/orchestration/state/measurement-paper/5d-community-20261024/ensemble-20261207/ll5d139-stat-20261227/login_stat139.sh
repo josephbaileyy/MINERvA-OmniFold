@@ -146,7 +146,7 @@ for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SL
 # each step's time limit, last start of a call in seconds after the first one's, largest node-hours, scratch bytes and new files (README.md has the estimates).
 # 14:45:00 is 53,100 s; less 150 s for the start and 7,850 s for a call that starts last (five replicas of 1,570 s each)
 case "$MODE" in
-  trial) TL=01:45:00; LAST=60;    NODE_H=1.75; NEED_B=5368709120;  NEED_I=3500;  ARR= ;;
+  trial) TL=01:50:00; LAST=60;    NODE_H=1.84; NEED_B=5368709120;  NEED_I=3500;  ARR= ;;
   all)   TL=14:45:00; LAST=45100; NODE_H=177;  NEED_B=10737418240; NEED_I=17500; ARR=0-$LASTPART ;;
   rest)  TL=14:45:00; LAST=45100; NODE_H=$(awk -v n="$5" 'BEGIN {print n * 14.75}'); NEED_B=$(( $5 * 1073741824 )); NEED_I=$(( $5 * 1500 )); ARR=0-$(( $5 - 1 )) ;;
 esac

@@ -26,14 +26,14 @@ than the 50 old ones. The rule that gives each number its seeds is the writer's 
 
 | Step | What | Nodes, time limit | Node-hours at most | Starts only after |
 |---|---|---|---|---|
-| `trial` | hashes the inputs once, then 8 calls of 4 replicas: 2 with the controls, 6 with new ones | 1 CPU, 1:45 | 1.75 | review, cov2d's fence and the signature |
+| `trial` | hashes the inputs once, then 8 calls of 4 replicas: 2 with the controls, 6 with new ones | 1 CPU, 1:50 | 1.84 | review, cov2d's fence and the signature |
 | `all` | the other 776 calls: 64 or 65 per node, eight side by side | 12 CPU, 14:45 | 177 | a good trial: 1,100 s per replica on average at most, and 1,570 s in the slowest call |
 | `rest` | every call that has not passed by then: never started, cut off, or crashed as Python ended after every check had passed (KNOWN_ISSUES 132) | as many CPU nodes as the missing calls take, 14:45 | 14.75 each | `all` has ended. Once |
 
 **Why the parts are long.** In the trial of the repeated blocks (`../ll5d139-own-20261227`, 27 December) two of eight runs side by side on one CPU node were slow: 1,408 s and 1,188 s, against 971 to 983 s
 for the other six. The cause isn't known. So a node here has no fixed round of eight. As soon as one call ends, the next one starts, and a slow run costs only its own time.
 
-**The limit is 200 node-hours on m5425,** with the repeated blocks' 18.43 at most (the director, 26 and 27 December). `trial` and `all` make 197.2 with them. The login adds up what the jobs `ll5d139_own_*`
+**The limit is 200 node-hours on m5425,** with the repeated blocks' 18.43 at most (the director, 26 and 27 December). `trial` and `all` make 197.3 with them. The login adds up what the jobs `ll5d139_own_*`
 and `ll5d139_stat_*` used, from `sacct`, and refuses a step that could pass 200. I expect about 150 for `all` (a simulation with that trial's eight times). With runs up to 5% slower than in that
 trial no call is left over; with 10% to 15% slower ones a few are, for `rest`.
 
@@ -41,6 +41,7 @@ Nothing starts after 45,100 s. That leaves 7,850 s for a last call, five replica
 a change after the trial needs no new trial.
 
 **A part that is cut off keeps what had ended.** The driver writes one line into `rows.jsonl` for every call that ends, after its check. Only the calls that were running are lost, and `rest` makes them.
+**A part that was cut off is completed only by `rest`, with the same seeds, and nobody reads a coverage number before all parts are there** (the director, 27 December).
 `rest` refuses if a call failed in any other way, for example out of memory or with a check that didn't pass. Then the log goes to the director first.
 
 **A part that refuses at its start,** for example because a protected job is in the queue, leaves no folder. `rest` makes its calls too.

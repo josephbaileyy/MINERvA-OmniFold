@@ -113,11 +113,11 @@ class Chain(Stat):
         r = self.good(self.bash("login_stat139.sh", "trial", self.M, self.t_sha))
         pw = Path(re.search(r"^SUBMITTED mode=trial jobs=1001 PW=(\S+)$", r.stdout.decode(), re.M).group(1))
         (a,) = self.calls()
-        for k, v in (("-A", "m5425"), ("-C", "cpu"), ("-N", "1"), ("-q", "regular"), ("-t", "01:45:00"), ("-J", "ll5d139_stat_trial")):
+        for k, v in (("-A", "m5425"), ("-C", "cpu"), ("-N", "1"), ("-q", "regular"), ("-t", "01:50:00"), ("-J", "ll5d139_stat_trial")):
             self.assertEqual(a[a.index(k) + 1], v)
         self.assertTrue({"--hold", "--exclusive", "--no-requeue", "--licenses=scratch,cfs"} <= set(a))
         self.assertEqual(self.calls("scontrol")[-1], ["release", "1001"])
-        self.assertIn(b"\njob 1001 ll5d139_stat_trial regular 01:45:00 array=- last_start=60\n", r.stdout)
+        self.assertIn(b"\njob 1001 ll5d139_stat_trial regular 01:50:00 array=- last_start=60\n", r.stdout)
         self.assertEqual(json.loads((pw / "list/stat139.json").read_text()), self.s)
         go = lambda mode, *more, **env: self.bash("login_stat139.sh", mode, self.M, self.t_sha, pw.name, *more, **env)  # noqa: E731
         self.good(go("all"), 2, "is not good")                                 # no trial yet
@@ -238,6 +238,8 @@ class Texts(unittest.TestCase):
             h, m, last = map(int, re.search(rf"^  {mode}\) +TL=(\d+):(\d+):00; LAST=(\d+);", new, re.M).groups())
             self.assertGreaterEqual(h * 3600 + m * 60 - 150 - st.ITEMS * tst.ds.SLOWEST, last)
             self.assertEqual(n * (h + m / 60), 177)
+        h, m = map(int, re.search(r"^  trial\) TL=(\d+):(\d+):00;", new, re.M).groups())
+        self.assertGreaterEqual(h * 3600 + m * 60 - 300, st.TRIAL_ITEMS * tst.ds.SLOWEST)      # the trial reaches its own limit; 300 s for the start and the hashing
         for f in ("login_stat139.sh", "fetch_stat139.sh"):
             self.assertRegex((PKG / f).read_text(), rf"LASTPART={n - 1}\b")
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_launch_stat139.py"), "--check"], capture_output=True, text=True)
