@@ -20,7 +20,7 @@ print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$M
 echo "map=$MAP sha256=$MAPSUM"
 """                                                               # as in ../missed-weights-20261226/runs/submit.tmpl
 CENTRAL_PIN = "C=2225561d1a104fc87d1df1ce43916f54fe3c85d4 # the commit with these programs\n"      # the central value's: it runs without paired_replica.py
-PIN = "0" * 40                                                     # the commit with the programs of the steps below
+PIN = "fb643e8d2fe371e02c6f58b310cc353d6fe78ba6"  # the commit with the programs of the steps below
 ROOM = {"rep2000": 400}                                            # files and folders on scratch: eight per part and about 100 for the clone; 250 elsewhere
 # step: title, selection, parts (nodes), time limit, last start of a run in s, node-hours at most, the step before it and that step's parts (0: the central value)
 STEPS = {"first": ("one run of every class, and the five-variable check", "first", 1, "01:00:00", 1800, 1.0, "central", 0),
