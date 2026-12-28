@@ -37,6 +37,7 @@ nd-unfolding/ensemble/ensemble_common.py
 nd-unfolding/one_program/chosen_variables.py
 nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
+nd-unfolding/flux_universe.py
 nd-unfolding/one_program/paired_replica.py
 nd-unfolding/one_program/check_paired_events.py
 nd-unfolding/one_program/test_paired_replica.py
@@ -117,6 +118,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+  python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
   for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"

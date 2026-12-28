@@ -1,6 +1,6 @@
 # The run in pT and p∥
 
-**State:** written and tested on made-up events and stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** `central` was submitted on 28 December 2026; the later steps have only run on made-up events and stand-ins. This page authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 
 **Why:** the note's next version gets a cross section in the muon variables with all uncertainties, made by the same program, inputs and settings as the
 five-variable result (decided by Joseph, 26 December 2026).
@@ -110,6 +110,10 @@ must equal the central value bit for bit. After the fetch of `first`, `fv_member
 | `nd-unfolding/one_program/paired_replica.py`, `check_paired_events.py`, `test_paired_replica.py` | the replicas' weights, their comparison with version 2's on the real files, and the tests of both |
 | `sbatch_batch.sh` | the array job, one part per node; in `first` with the comparison before the runs |
 | `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
+
+**The clone holds only the listed files.** Review's trial on 28 December 2026 found one missing: `flux_universe.py`, which `s5p_universe.py` imports inside a function and only for a flux variation. The
+central value isn't one, so its list stays as it was. Since then `test_launch.py` follows every import and every path written out in the listed programs, also inside functions, and fails if a project
+file isn't in the list. The login step of the later steps also imports `flux_universe.py` once before it submits.
 
 **The missed events of the 167 weight variations** get the variation's own truth weights, by the map of `../missed-weights-20261226/match/`, as in the five-variable runs of
 `../missed-weights-20261226/runs/`. The login step takes the map only if exactly one match passed, and its sha256 is compared on every node.

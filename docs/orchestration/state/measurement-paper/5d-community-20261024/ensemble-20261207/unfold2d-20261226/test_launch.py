@@ -4,7 +4,10 @@
     python3 -B test_launch.py        (outside the repository: FV_REPO=<a clone with main>)
 
 The login script runs for real on a made-up scratch with stand-in Slurm commands, against a made-up repository that holds the listed files. Then the job
-script runs from that clone: srun runs its command, and a stand-in answers for the programs. Then the fetch and the unpacking."""
+script runs from that clone: srun runs its command, and a stand-in answers for the programs. Then the fetch and the unpacking.
+
+One test reads the programs themselves: every project file that they import or open by its name has to be in the clone's list."""
+import ast
 import json
 import os
 import re
@@ -32,6 +35,10 @@ IN = ("eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_du
 CFS = "/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226"
 MCFS = "/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226"
 MAP = "a1" * 32
+OUTSIDE = {"ROOT", "lightgbm", "numpy", "omnifold", "sklearn", "tensorflow", "xgboost"}            # packages; every other name that isn't Python's own is a project file
+# s5e_trace.py imports this one in its own main(), which no run calls: the runs use its functions
+UNUSED = {("nd-unfolding/s5e_trace.py", "s5c_coverage")}
+NO_FLUX = {("nd-unfolding/s5p_universe.py", "flux_universe")}                                       # imported for a flux variation only; the central value isn't one
 STANDINS = {
     "squeue": 'case "$*" in *"%j %l"*) echo "${ME:-fv2d_central 30:00}" ;; *) echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then echo "$SQ2"; else echo "${SQ:-other_job}"; fi ;; esac',
     "sacct": 'printf "%s" "${SA:-}"',
@@ -64,6 +71,34 @@ def subst(text, *edits):
         assert text.count(a) == 1, (text.count(a), a)
         text = text.replace(a, b)
     return text
+
+
+def not_listed(files, read, root):
+    """(program, name) for every project file that a listed program or job script needs and the list doesn't have: imports wherever they stand, also inside
+    functions and through import_module("name"); paths written out in a program, if such a file is in the repository; paths below the clone in a job script; and
+    the writers that runs.tsv names. ``read`` gives a listed file's text, ``root`` is a full checkout."""
+    have, out = {Path(f).stem for f in files if f.endswith(".py")}, set()
+    for f in files:
+        names = set()
+        if f.endswith("/runs.tsv"):
+            rows = [x.split("\t") for x in read(f).splitlines()]
+            names = {x[rows[0].index("writer")] for x in rows[1:]}
+        elif f.endswith(".sh"):
+            out |= {(f, x) for x in re.findall(r"\$\{?D\}?/([\w./-]+)", read(f)) if x not in files}
+        elif f.endswith(".py"):
+            for n in ast.walk(ast.parse(read(f))):
+                if isinstance(n, ast.Import):
+                    names |= {a.name.split(".")[0] for a in n.names}
+                elif isinstance(n, ast.ImportFrom):
+                    names.add((n.module or "").split(".")[0])
+                elif isinstance(n, ast.Call) and ast.unparse(n.func).split(".")[-1] in ("import_module", "__import__") and isinstance(n.args[0], ast.Constant):
+                    names.add(n.args[0].value.split(".")[0])
+                elif isinstance(n, ast.Constant) and isinstance(n.value, str) and re.fullmatch(r"[\w-][\w./-]*\.(py|sh|json|tsv|txt)", n.value):
+                    for base in (Path(f).parent, Path(f).parent.parent, Path("nd-unfolding"), Path()):
+                        if (root / base / n.value).is_file() and str(base / n.value) not in files:
+                            out.add((f, str(base / n.value)))
+        out |= {(f, x) for x in names if x not in have | OUTSIDE | set(sys.stdlib_module_names)}
+    return out
 
 
 class Launch(unittest.TestCase):
@@ -311,6 +346,30 @@ class Launch(unittest.TestCase):
             self.a_part_without_files(step, pw, parts, f.stdout)
             (self.d / "bin/squeue").write_text(f"#!/bin/bash\n{STANDINS['squeue']}\n")
             self.assertIn("STOP this test's job has already started", self.batch(step).stdout)
+
+    def test_every_project_file_that_a_program_needs_is_in_the_clone(self):
+        read = lambda f: (self.repo / f).read_text()
+        old = lambda f: subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{self.pin}:{f}"], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(not_listed(self.files, old, ROOT), UNUSED | NO_FLUX)                        # the central value has an older commit
+        for step in MB.STEPS:
+            files = re.search(r'\nFILES="([^"]*)"\n', MB.scripts(step)["submit_remote.sh"])[1].split()
+            self.assertEqual(not_listed(files, read, ROOT), UNUSED, step)
+        started = {"nd-unfolding/few_vars/fv_batch.py", "nd-unfolding/one_program/check_paired_events.py", MB.PK + "runs.tsv", "setup_salloc_env.sh",
+                   "nd-unfolding/pv-ladder/readouts/h2_definition.json"}
+        by_login = {f for f in files if Path(f).name.startswith("test_") or f == MB.PK + "sbatch_batch.sh"}          # the login step starts these itself
+        unseen = {f for f in files if not not_listed([x for x in files if x != f], read, ROOT) - UNUSED}            # each file taken out in turn
+        self.assertEqual(unseen, by_login | {"nd-unfolding/s1_assemble.py"})                         # this one came with small139's list; no program here needs it
+        self.assertLessEqual(started, set(files) - unseen)
+        self.assertIn(("nd-unfolding/s5p_universe.py", "flux_universe"), not_listed([f for f in files if f != "nd-unfolding/flux_universe.py"], read, ROOT))
+
+    def test_the_login_step_imports_the_flux_program(self):
+        self.assertIn("== flux_universe.py is there\n", self.batch("rest").stdout)
+        self.clear()
+        (self.d / "bin/python3").write_text("#!/bin/bash\n" + STANDINS["python3"].replace("case \"$*\" in\n", 'case "$*" in\n  *"import flux_universe"*) exit 1 ;;\n', 1))
+        for x in self.ps.glob("fv2d-rest-*"):
+            shutil.rmtree(x)
+        r = self.batch("rest")
+        self.assertEqual((r.returncode, "STOP the tests did not pass; nothing was submitted" in r.stdout, self.calls()), (2, True, []), r.stdout[-800:])
 
     def test_the_replicas_are_compared_before_the_first_step(self):
         self.assertEqual(self.batch("first").returncode, 0)
