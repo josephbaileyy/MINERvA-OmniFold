@@ -11211,8 +11211,8 @@ def self_test() -> int:
     for rf, old_s, new_s in (("records_noteapp_statmethods.tex", "about two thirds at the first", "about three quarters at the first"),
                              ("records_noteapp_statmethods.tex", "by about half at the second", "by about a third at the second"),
                              ("records_r12_sec4.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
-                             ("sec4_closure.tex", "leaves the mean offset clearly nonzero at both tunes", "leaves the mean offset consistent with zero at both tunes"),
-                             ("sec4_closure.tex", "Bias is part of the cause: inflating", "Bias is not the cause: inflating"),
+                             ("sec4_closure.tex", "Even with the scaling, a clear mean offset remains", "Even with the scaling, no clear mean offset remains"),
+                             ("sec4_closure.tex", "remains, so bias is part of the cause", "remains, but bias is not part of the cause"),
                              ("records_r12_sec4.tex", "this is a consistency check. An independent coverage test", "this is a coverage test. An independent coverage test")):
         t5 = base[rf]
         if t5.count(old_s) != 1:
@@ -11597,7 +11597,7 @@ def self_test() -> int:
             ("Records r18, Sec. 4.2 (W peak): the other seeds left out", i_p, "records_r18_sec3to6_20261228.tex", " low, and up to $9.4\\%$ with other seeds", " low"),
             ("Records r18, Sec. 4.2 (W peak): 20% allowed", i_p, "records_r18_sec3to6_20261228.tex", "with $4.6\\%$ allowed", "with $20\\%$ allowed"),
             ("Records r18, Sec. 4.2 (W peak): the claim that the shift averages out is back", i_p, "sec4_closure.tex",
-             "We use simulated signal without background, and", "The shift averages out in the $W$ projection. We use simulated signal without background, and"),
+             "We use simulated signal without background.", "The shift averages out in the $W$ projection. We use simulated signal without background."),
             ("Records r18, Sec. 6 (W peak): the cells meet a limit", i_6, "records_r18_sec3to6_20261228.tex", "low, and no limit was set for them", "low, within their limit"),
             ("Records r18, Sec. 6 (W peak): 4.1% read as the allowed offset", i_6, "records_r18_sec3to6_20261228.tex", "within the $4.6\\%$ allowed", "within the $4.1\\%$ allowed")):
         if base[f].count(old) != 1:
