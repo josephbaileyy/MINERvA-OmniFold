@@ -591,7 +591,7 @@ class Generated(unittest.TestCase):
         r = subprocess.run([sys.executable, "-B", str(PKG / "mk_refg1u.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
+    @unittest.skip("has run (fetched 27 December 2026, read 28 December); the record holds the programs at the frozen commit; the director, 2026-12-28")
     def test_the_frozen_commit_has_todays_program(self):
         names = [f"nd-unfolding/ref_g1_139/{n}" for n in ("ref_g1_139.py", "ref_g1_139_read.py", "config.json", "config-replay135.json")]
         for n in (*names, *MK.OWN["code_sha256"], *MK.CFG["code_sha256"], *MK.CFG["ibu1_code_repinned"], *(p[1:] for p in MK.cone().decode().splitlines() if p.endswith(".json"))):
