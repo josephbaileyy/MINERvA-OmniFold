@@ -20,6 +20,13 @@ NEW = [
     ("too small a --bins accepted", "elif a.bins < n:", "elif False:"),
     ("--bins without --bin-numbers accepted", "(a.muon_only or a.bins is not None) and not", "a.muon_only and not"),
     ("the number of bins found isn't said", "            if a.bins is None:\n                print(", "            if a.bins is None:\n                str("),
+    ("the bin numbers under the result's name", 'handle, tmp = tempfile.mkstemp(suffix=".bins.npy", dir=out.parent)         #', 'tmp = out.with_suffix(".bins.npy"); handle = os.open(os.devnull, 0)         #'),
+    ("the temporary file stays", "        os.unlink(tmp)\n", "        pass\n"),
+    ("one of the sixteen without cross section", "    if not np.all(whole > 0):\n", "    if False:\n"),
+    ("cut cells aren't seen", "    cut[c[b != one[c]]] = True\n", ""),
+    ("every cell counts as cut", "    cut[c[b != one[c]]] = True\n", "    cut[c] = True\n"),
+    ("only the odd events of a cut cell count", "    here &= cut[c]\n", "    here &= b != one[c]\n"),
+    ("a cut against no bin isn't seen", "    c, b, v = cell[on], number[on], value[on]\n", "    on &= number >= 0\n    c, b, v = cell[on], number[on], value[on]\n"),
     ("edges in single precision", "np.asarray(x, np.float64), np.asarray(edges, np.float64)", "np.asarray(x, np.float32), np.asarray(edges, np.float32)"),
 ]
 
