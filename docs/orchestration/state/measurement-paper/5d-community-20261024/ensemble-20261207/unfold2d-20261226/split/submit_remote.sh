@@ -9,7 +9,7 @@ C=5511c28ceb9c0b195f71a772a9f8ba3fea7bf096 # the commit with these programs
 SHM=/dev/shm
 J=fv2d_split; ACC=m5425; TL=04:00:00; NODE_H=16
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
-MAX_KIB=19864223744; MAX_INODES=9200000            # the director's limits on scratch, this run included
+MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d small139 purity139 met_ fv2d_split"
 FILES="setup_salloc_env.sh
 2d-unfolding/unfold_2d_omnifold_unbinned.py

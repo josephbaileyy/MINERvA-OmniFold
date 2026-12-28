@@ -61,7 +61,6 @@ def scripts():
     submit = MB.change(s["submit_remote.sh"],
                        ("Written by mk_batch.py.", "Written by mk_split.py.", 1),
                        (f"C={MB.PIN} ", f"C={PIN} ", 1),
-                       ("MAX_KIB=19756849561;", "MAX_KIB=19864223744;", 1),      # 18.5 TiB, the director's limit for the packages of January
                        ("; one new folder on scratch\n# and one in the project space, for the weights; one sparse\n", "; one new folder on scratch; one sparse\n", 1),
                        ("; STORE=$CFS/${PW##*/}\n", "\n", 1), (" STORE=$STORE\"", '"', 1),
                        (f"{MB.PK}runs.tsv\n{MB.PK}sbatch_batch.sh\n", f"{MB.PK}split/split.tsv\n{MB.PK}split/sbatch_split.sh\n", 1),
