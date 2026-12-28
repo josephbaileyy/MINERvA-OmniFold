@@ -1,0 +1,51 @@
+"""onefile_remote.py: one small named file, printed as base64. Read from stdin by `python3 -I - REQUEST` on one NERSC login node; REQUEST is one JSON object.
+It opens the one file without moving its last-read time (O_NOATIME) and not through a link, and prints it only if size and sha256 are the expected ones. It writes nothing.
+Output, TSV: FILE there <bytes> <last read, UTC> | GONE ; SHA256 <sum> ; D <base64> (one line per 57 bytes) ; RESULT DONE | GONE | NOT DONE <why>
+Python 3.6 or later. Exit 0 done or gone; 2 usage; 3 refused; 4 not done."""
+import base64, hashlib, json, os, stat, sys, time
+
+
+def main(argv):
+    if len(argv) != 2:
+        return 2
+    q = json.loads(argv[1])
+    if set(q) != {"home", "file", "bytes", "sha256"} or not 0 < q["bytes"] <= 1000000:
+        return 2
+    if os.environ.get("HOME") != q["home"]:
+        print("REFUSED: home")
+        return 3
+    p = lambda *a: print("\t".join(str(x) for x in a))
+
+    def not_done(why):
+        p("RESULT", "NOT DONE", why)
+        return 4
+    try:
+        s = os.lstat(q["file"])
+    except FileNotFoundError:
+        p("FILE", "GONE")
+        p("RESULT", "GONE")
+        return 0
+    if not stat.S_ISREG(s.st_mode):
+        return not_done("not a regular file")
+    p("FILE", "there", s.st_size, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s.st_atime)))
+    if s.st_size != q["bytes"]:
+        return not_done("another size")
+    try:
+        with open(os.open(q["file"], os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW), "rb") as f:
+            b = f.read(q["bytes"] + 1)
+    except OSError as e:
+        return not_done("reading: %s" % type(e).__name__)
+    h = hashlib.sha256(b).hexdigest()
+    p("SHA256", h)
+    if h != q["sha256"] or len(b) != q["bytes"]:
+        return not_done("another sum")
+    for i in range(0, len(b), 57):
+        p("D", base64.b64encode(b[i:i + 57]).decode())
+    if os.lstat(q["file"]).st_atime_ns != s.st_atime_ns:
+        return not_done("the last-read time moved")
+    p("RESULT", "DONE")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

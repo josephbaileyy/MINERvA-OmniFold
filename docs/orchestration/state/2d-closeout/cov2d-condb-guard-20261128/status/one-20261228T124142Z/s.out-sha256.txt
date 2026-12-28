@@ -1,0 +1,2 @@
+ab9dbd4655a26bdb14133657881cd0fccba8b153636e48690297efacc450dfe0  s.out
+55248 bytes; not in git: it holds the file itself

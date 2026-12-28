@@ -1,0 +1,1 @@
+{"home":"/global/homes/j/josephrb","file":"/pscratch/sd/j/josephrb/fs4-stage-20261210/ratios/nullsF/rho-gibuu_cv-F.npz","bytes":39772,"sha256":"d8f52112b010e5adb6a56fa4aa3629b4c98ab62a1cea3b4190af77c3ac33491b"}
