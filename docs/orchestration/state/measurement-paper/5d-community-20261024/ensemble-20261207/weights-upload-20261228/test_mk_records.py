@@ -17,13 +17,17 @@ class Records(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.d)
         self.names = ["list.tsv", *M.FIRST, *(f"weights/statistics-{i:02d}.h5" for i in range(1, 41)), "factor-parts/central.h5.npz"]
 
+    def who(self, text='[{"name": "Doe, Ann"}, {"name": "Roe, Bo", "orcid": "0"}]'):
+        (self.d / "who.json").write_text(text)
+        return self.d / "who.json"
+
     def make(self, **how):
         sums = "".join(f"{hashlib.sha256(n.encode()).hexdigest()}  {n}\n" for n in self.names)
         self.sha = hashlib.sha256(sums.encode()).hexdigest()
         sizes = "".join(f"{1000 + i} 440 {n}\n" for i, n in enumerate(self.names))
         (self.d / "log").write_text(f"before\n== cat run/STORE.sha256 sha256=x bytes=1\n{sums}== END run/STORE.sha256\n== SIZES\n{sizes}end\n")
         with mock.patch.object(M, "STORE_SUMS", self.sha):
-            return M.make(self.d / "log", **how)
+            return M.make(self.d / "log", self.who(), **how)
 
     def test_every_packed_file_once(self):
         r = self.make()
@@ -39,10 +43,26 @@ class Records(unittest.TestCase):
     def test_it_stops(self):
         self.make()
         with self.assertRaisesRegex(SystemExit, "another SHA256SUMS"):
-            M.make(self.d / "log")
+            M.make(self.d / "log", self.who())
         self.names.append("weights/more.h5")
         with self.assertRaisesRegex(SystemExit, "in no record"):
             self.make()
+
+    def test_the_creators(self):
+        """They come from the file alone; no name stands in the program."""
+        self.assertEqual([x["metadata"]["creators"] for x in self.make().values()], [[{"name": "Doe, Ann"}, {"name": "Roe, Bo", "orcid": "0"}]] * 4)
+        self.assertNotIn("creators", M.COMMON)
+        args = [str(self.d / "log"), str(self.d / "out.json")]
+        with mock.patch.object(M, "STORE_SUMS", self.sha):
+            for more in ([], ["--creators"], ["--creators", str(self.d / "none")], ["--creators", str(self.d)]):
+                with self.assertRaisesRegex(SystemExit, "creators is missing"):
+                    M.main(args + more)
+            for text in ("[]", "{}", '["Doe, Ann"]', '[{"name": "Doe"}]', '[{"name": "Doe, Ann", "x": 1}]', '[{"orcid": "0"}]'):
+                with self.assertRaisesRegex(SystemExit, "isn't a list of creators"):
+                    M.main([*args, "--creators", str(self.who(text))])
+            self.assertFalse((self.d / "out.json").exists())
+            self.assertEqual(M.main([*args, "--creators", str(self.who())]), 0)
+            self.assertEqual(M.main([*args, "--test", "--creators", str(self.who())]), 2)
 
     def test_the_small_files_and_the_links(self):
         (self.d / "small").mkdir()
@@ -65,6 +85,7 @@ class Records(unittest.TestCase):
         self.assertEqual(json.loads((self.d / "out.json").read_text()), r)
         self.assertEqual([[f["name"] for f in x["files"]] for x in r.values()], [["factors.h5", "starting-shapes.h5"], ["central.h5"]])
         for x in r.values():
+            self.assertEqual(x["metadata"]["creators"], [{"name": "Test, Upload"}])
             self.assertTrue(x["metadata"]["title"].startswith("TEST")); self.assertIn("Please ignore", x["metadata"]["description"])
             for f in x["files"]:
                 n = f["path"].removeprefix(M.STORE + "/")

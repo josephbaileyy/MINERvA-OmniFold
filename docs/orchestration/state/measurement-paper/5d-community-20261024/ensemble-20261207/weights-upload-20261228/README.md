@@ -14,12 +14,12 @@ A Zenodo record has no folders, so all names are flat, and `comparison/` goes up
 
 ## In order
 
-1. `mk_records.py PACK_LOG records.json` (the large files alone) and `mk_records.py PACK_LOG records-test.json --test` (the rehearsal: three files, 0.6 GB, two records). PACK_LOG is `s.out.txt` of the packing's fetch.
+1. `mk_records.py PACK_LOG records.json --creators CREATORS.json` (the large files alone) and `mk_records.py PACK_LOG records-test.json --test` (the rehearsal: three files, 0.6 GB, two records). PACK_LOG is `s.out.txt` of the packing's fetch. CREATORS.json lies outside this repository, because the authors of the records aren't settled yet; without it there is no list for the real upload. The rehearsal has a made-up creator.
 2. `start.sh`, `upload.py` and the two lists go into one folder in the account owner's home at NERSC, compared by sha256: a signed step of its own.
 3. **Rehearsal:** `bash start.sh test`, with a token of sandbox.zenodo.org. It makes every kind of request that the real upload makes, and measures the speed.
 4. **First start:** `bash start.sh`. It makes the drafts, prints their pages and reserved DOIs, links the records to each other, and sends the large files, record 1 last.
    **Record 1 needs more than the usual 50 GB:** on its draft's page, "Manage storage", raise it to 60 GB before its files are sent. Only the draft's owner can do that, and only on the web page. If it comes too late, the program stops with Zenodo's reason, and the next start goes on.
-5. The DOIs go into the README for users; then the small files are final. `mk_records.py PACK_LOG records.json --small FOLDER REMOTE_FOLDER` lists them too, and they are placed like in step 2.
+5. The DOIs go into the README for users; then the small files are final. `mk_records.py PACK_LOG records.json --creators CREATORS.json --small FOLDER REMOTE_FOLDER` lists them too, and they are placed like in step 2.
 6. **Second start,** the same line, a few minutes: the small files. Its last line has to be `DONE`.
 7. `upload.py records.json STATE.json --check` at any later time compares the drafts with our list again.
 
