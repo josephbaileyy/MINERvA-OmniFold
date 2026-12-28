@@ -134,6 +134,23 @@ whole = run()
 rc, text, rows = run(without=True)                                                                     # write_blocks.py refused: B and B' alone, unchanged
 assert rc == 0 and {r[0] for r in rows} == {"B", "Bp"} and "under family B only" in text and "K7b worst" in text
 assert rows == [r for r in whole[2] if r[0] in ("B", "Bp")]
+# --- the added term is zero: right in the set without the scaling, a wrong input in the other one
+kept = dens["inflation"], blocks["inflation"], PINS["folder"]
+dens["inflation"] = blocks["inflation"] = np.zeros((205, 205))
+rc, text, rows = run()
+assert rc == 2 and not rows and "CONTROL-FAIL: G1 (a) inflation is zero in the set with the scaling" in text, text[-3000:]
+PINS["folder"] = "x/without-scaling/projection/"
+rc, text, rows = run()
+assert rc == 0 and {r[0] for r in rows} == {"B", "C", "C10", "Bp", "C+"} and "(a) inflation  every entry is exactly zero  PASS" in text and "nan" not in text, text[-3000:]
+for fam, syst in (("C", dens["syst"]), ("C+", dens["syst"] + dens["C_model"] + dens["C_resp"])):
+    Q205 = sum(dens.values())
+    got = next(float(r[9]) for r in rows if r[0] == fam and float(r[2]) == 1e-15 and r[3] == "0.500")
+    assert abs(got / shape_at(0.5, syst) - 1) < 1e-7, (fam, got, shape_at(0.5, syst))
+dens["inflation"], blocks["inflation"], PINS["folder"] = kept
+assert run()[2] == whole[2]                                       # with a block that isn't zero nothing depends on the set's name
+PINS["folder"] = "x/without-scaling/projection/"
+assert run()[2] == whole[2]
+PINS["folder"] = kept[2]
 # --- C fails after the scan (K5 at rho = 0.5): C+ is left out with it, and only B is a headline family
 keep_k0, keep_rate, seen = L.k0_C, L.rate_var, []
 

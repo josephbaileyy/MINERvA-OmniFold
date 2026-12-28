@@ -192,7 +192,7 @@ def new_inputs(a, uproot):
     print("  bound value %.6f, /205 = %.6f, rank %d: %s" % (r0["full_distance"], r0["full_distance"] / 205, r0["rank"], "the scan agrees to 3 decimals per bin" if ok else "FAIL"))
     sources = {k: B[k] / aa for k in names} if B else {}
     return dict(Q=Q, V=V, Vs=Vs, X=X, plus=sources["syst"] + sum(sources[k] for k in OURS_ONLY) if sources else None, head="pub", sources=sources,
-                grids={"pub": dict(E=E, a=ar, aE=ar, aP=ar)}, k3_line=None, one_a_line=None)
+                grids={"pub": dict(E=E, a=ar, aE=ar, aP=ar)}, k3_line=None, one_a_line=None, without_scaling=pins["folder"].endswith("/without-scaling/projection/"))
 
 
 def old_inputs(a, uproot):
@@ -400,6 +400,10 @@ def main():
         if name == "C_seed":                                # section 3: takes the place of G1 for the zero block
             need(not M.any(), "G1 (a) C_seed is not zero: it goes to the director", gate="C")
             print("  (a) C_seed     every entry is exactly zero  %s" % ("FAIL" if M.any() else "PASS"))
+            continue
+        if name == "inflation" and not M.any():             # the same rule, in the set without the scaling alone: the ratio would be 0/0
+            need(I["without_scaling"], "G1 (a) inflation is zero in the set with the scaling: a wrong input")
+            print("  (a) inflation  every entry is exactly zero  %s" % ("PASS" if I["without_scaling"] else "FAIL"))
             continue
         lam = np.linalg.eigvalsh(L.sym(M))
         r = lam.min() / lam.max()

@@ -10,7 +10,7 @@ The rules are those of [`DECLARATION.md`](../../v2-5d-20261222/rho-scan/DECLARAT
 
 | Program | Change |
 |---|---|
-| `rho_scan_139.py` | the projection and the comparison are the files that `pins.json` names, instead of two sha256 in the program |
+| `rho_scan_139.py` | the projection and the comparison are the files that `pins.json` names, instead of two sha256 in the program. A zero added term passes G1 (a) in the set without the scaling, see below |
 | `write_blocks.py` | the same; and **in the 205 muon bins, the 34 blocks of the weight-only variations are the ones that the projection made from the variations' own values** (`muon_blocks`). The first run's formula, the sixteen-cell block scaled by f/g, no longer gives them. It still gives all other blocks. Checks 1 to 5 are unchanged and compare with the new projection |
 | `placement.py`, `run_placement.sh` | `pins.json`; the scan's output must be the committed one, instead of the first run's sha256 |
 | `run_steps.sh` | a new step `pins`, which writes `pins.json` from the committed files; the declaration is read in its old place |
@@ -24,7 +24,7 @@ scaling, then without it. The program, families, cutoffs, placements and limits 
 
 ## Order
 
-1. `run_steps.sh old-inputs Q_R.npz`: comparisons 0, I and II on version 1's inputs, because `rho_scan_139.py` has new bytes. It reads nothing new. **It ran on 27 December 2026, 09:18Z to 09:23Z, and all three pass** (`old-inputs/`); every table equals the first run's byte for byte.
+1. `run_steps.sh old-inputs Q_R.npz`: comparisons 0, I and II on version 1's inputs, because `rho_scan_139.py` has new bytes. It reads nothing new. **It ran on 27 December 2026, 09:18Z to 09:23Z, and all three pass** (`old-inputs-20261227/`); every table equals the first run's byte for byte.
 2. The new covariance is on main, and limitation-resolver's second calculation agrees. Its second set and both comparisons with MINERvA are there, too. Then `run_steps.sh pins`, committed.
 3. `run_steps.sh blocks`, committed; `run_steps.sh blocks-without-scaling`, committed.
 4. limitation-resolver commits its own values at ρ = 0 (`rho0.json` and, for the second set, `rho0-without-scaling.json`) and its own numbers for the placements, before the scan's output is opened.
@@ -32,4 +32,9 @@ scaling, then without it. The program, families, cutoffs, placements and limits 
 
 **The scan was started twice.** The first start, on 28 December 2026 at 05:01Z, ended after half a second with an error: MINERvA's published file wasn't in the partial checkout. It read no covariance and computed no value. Its output is in
 `scan-stopped-20261228/`, and it was committed before anyone read it. The programs are unchanged. The director allowed one more start on the same day, after the program's own controls (`--controls-only`) had shown for both sets that every input is there.
+
+**One rule was added after the controls and before the scan.** Gate G1 (a) of family C divides a block's smallest eigenvalue by its largest. In the set without the scaling the added term (`inflation`) is zero, so the ratio is 0/0 and the gate
+said FAIL. The declaration already lets a zero seed block pass. On 28 December 2026 the director decided the same for `inflation`, in the set without the scaling alone; in the set with it, a zero block now stops the scan as a wrong input.
+No value with a correlation above zero existed then. Because `rho_scan_139.py` changed, comparisons 0, I and II ran again (`old-inputs/`); yesterday's are in `old-inputs-20261227/`.
+
 Before the second start, ens-build had seen limitation-resolver's distance at zero correlation for the set with the scaling (`rho0.json`), but none of its results for the scan or the placements.
