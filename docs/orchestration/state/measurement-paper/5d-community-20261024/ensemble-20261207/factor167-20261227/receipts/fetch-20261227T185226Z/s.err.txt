@@ -1,0 +1,132 @@
+host=login28 start=2026-12-27T18:52:28Z PW=/pscratch/sd/j/josephrb/factor167-20261227T140934Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64017995|factor167|m5425|regular_1|COMPLETED|0:0|2026-12-27T08:21:25|2026-12-27T08:35:16|831|nid006116|
+64017995.batch|batch|m5425||COMPLETED|0:0|2026-12-27T08:21:25|2026-12-27T08:35:16|831|nid006116|1009220K
+64017995.extern|extern|m5425||COMPLETED|0:0|2026-12-27T08:21:25|2026-12-27T08:35:23|838|nid006116|
+64017995.0|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:59|783|nid006116|23988428K
+64017995.1|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:35:03|787|nid006116|23945160K
+64017995.2|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:59|783|nid006116|24042680K
+64017995.3|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:43|767|nid006116|16370652K
+64017995.4|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:59|783|nid006116|23869280K
+64017995.5|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:43|767|nid006116|16706112K
+64017995.6|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:59|783|nid006116|23959644K
+64017995.7|bash|m5425||COMPLETED|0:0|2026-12-27T08:21:56|2026-12-27T08:34:48|772|nid006116|16183064K
+== FILE logs/job-64017995.out sha256=d2a0ba2b95546b16c7352db9b4305c85de172d2ce0e2528582c439c98fafb5cc bytes=1023
+host=nid006116 job=64017995 start=2026-12-27T16:21:34Z
+f2074ef4e6b7652f5b774ff8b13685834e1c71f6ebf4fc3073420b473ee32b75  entry167.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  noatime139.py
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK c117 rc=0 seconds=766
+TASK m167 rc=0 seconds=766
+TASK m167_r1 rc=0 seconds=782
+TASK m167_r2 rc=0 seconds=786
+TASK m167_r3 rc=0 seconds=782
+TASK m167_r4 rc=0 seconds=782
+TASK same_r1 rc=0 seconds=782
+TASK data167 rc=0 seconds=770
+OK out/c117/data_b-_j-.npz task=c117 bytes=95754
+OK out/m167/data_b-_j-.npz task=m167 bytes=95742
+OK out/m167_r1/data_b-_j1.npz task=m167_r1 bytes=95770
+OK out/m167_r2/data_b-_j2.npz task=m167_r2 bytes=95714
+OK out/m167_r3/data_b-_j3.npz task=m167_r3 bytes=95768
+OK out/m167_r4/data_b-_j4.npz task=m167_r4 bytes=95792
+OK out/same_r1/data_b-_j1.npz task=same_r1 bytes=95771
+OK out/data167/data_b-_j-.npz task=data167 bytes=95776
+PRODUCTS 8 of 8 pass
+CONTROL equal to v2's central in every cell
+FACTOR167 rc=0 end=2026-12-27T16:35:14Z
+
+== END logs/job-64017995.out
+== FILE logs/job-64017995.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-64017995.err
+== FILE sent.sha256 sha256=6b0c13b639b19fbae3c24e004990b4008c5b123bb8827862d0880606508e1230 bytes=703
+883ef16c6f4ea311101a4608d974e74c7726cbbd9f67f4db409a8d4039dbbbd1  INPUTS-S139.sha256
+368f3baf5408e905f62f2a2e081a45b5605f30f466a0b53eeaec5ad775ab4dc0  tasks-139.tsv
+d6777d3d3916c58300c4567c440050c1edd4a1236c1727461d0a07e6b7261ad3  cone.txt
+d581e04b7492e553bbbf947678473410d40ec38a42ea7f293596aa6bf010d168  code.sha256
+132472fed33dec6084638102babd552a146fd7d833575753cea279f414e28185  added.txt
+9a3fc4f71496f4b36c14e480cca189c9c999e4da2b419425c2e4673da9041030  job.sh
+0cc5be9179ae3429253de01753c9de7fd119a06352f6b7639e738507cfc23c74  check139.py
+f2074ef4e6b7652f5b774ff8b13685834e1c71f6ebf4fc3073420b473ee32b75  entry167.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  noatime139.py
+
+== END sent.sha256
+== FILE products.sha256 sha256=1dcffad67732664e7a4b438cc7f15f255c17fdd7148f8b66f5f6eb45056910a1 bytes=738
+28a969433bf2655a5a12254931f1618a5ff985350ace0b97d9f642c9fa8c54ac  out/c117/data_b-_j-.npz
+f3bf9e5941480f49da986d28767b3f8c1106785ef302479e247d219028d05733  out/m167/data_b-_j-.npz
+f7bbe29c6a601fa4ae0395a497d99f1671cb8b4abe2be78314182fe9bc0c297f  out/m167_r1/data_b-_j1.npz
+00ed8688fd110e650a7ec2c1716ecf985b80df3b3bc101e722e91532716f4f8a  out/m167_r2/data_b-_j2.npz
+b5c4443385836c6bb8f6a8435c39b6ed4a9d85a6ea8a849014b3ab2fa5cdc11f  out/m167_r3/data_b-_j3.npz
+11647eb5519206dd7fba695caa0861199b90a07f8c122ca13cdc822da1a7cdfa  out/m167_r4/data_b-_j4.npz
+2eab9e4b52a9974db49c859e0293379ac43348c73ebb72557e4ad894e712a058  out/same_r1/data_b-_j1.npz
+284ba2656b078da041b687542b2afeeed6e6d4b56ce43c88e7e88e5357f29418  out/data167/data_b-_j-.npz
+
+== END products.sha256
+== STEPS
+c117 rc=0 seconds=766
+m167 rc=0 seconds=766
+m167_r1 rc=0 seconds=782
+m167_r2 rc=0 seconds=786
+m167_r3 rc=0 seconds=782
+m167_r4 rc=0 seconds=782
+same_r1 rc=0 seconds=782
+data167 rc=0 seconds=770
+== SIZES
+407 INPUTS-S139.sha256
+78 added.txt
+6138 check139.py
+2944 code.sha256
+56 cone.txt
+4416 entry167.py
+10519 inventory/c117.jsonl
+10522 inventory/data167.jsonl
+10519 inventory/m167.jsonl
+10522 inventory/m167_r1.jsonl
+10522 inventory/m167_r2.jsonl
+10522 inventory/m167_r3.jsonl
+10522 inventory/m167_r4.jsonl
+10522 inventory/same_r1.jsonl
+9 job.jobid
+3867 job.sh
+0 logs/job-64017995.err
+1023 logs/job-64017995.out
+4820 logs/task-c117.err
+62 logs/task-c117.out
+4823 logs/task-data167.err
+62 logs/task-data167.out
+4820 logs/task-m167.err
+62 logs/task-m167.out
+4823 logs/task-m167_r1.err
+62 logs/task-m167_r1.out
+4823 logs/task-m167_r2.err
+62 logs/task-m167_r2.out
+4823 logs/task-m167_r3.err
+62 logs/task-m167_r3.out
+4823 logs/task-m167_r4.err
+62 logs/task-m167_r4.out
+4823 logs/task-same_r1.err
+62 logs/task-same_r1.out
+1927 noatime139.py
+95754 out/c117/data_b-_j-.npz
+95776 out/data167/data_b-_j-.npz
+95742 out/m167/data_b-_j-.npz
+95770 out/m167_r1/data_b-_j1.npz
+95714 out/m167_r2/data_b-_j2.npz
+95768 out/m167_r3/data_b-_j3.npz
+95792 out/m167_r4/data_b-_j4.npz
+95771 out/same_r1/data_b-_j1.npz
+738 products.sha256
+703 sent.sha256
+22 status/c117
+25 status/data167
+22 status/m167
+25 status/m167_r1
+25 status/m167_r2
+25 status/m167_r3
+25 status/m167_r4
+25 status/same_r1
+3844 tasks-139.tsv
+== PRODUCTS
+SENT 8 products
+end=2026-12-27T18:52:28Z rc=0

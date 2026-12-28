@@ -1,0 +1,150 @@
+{
+ "read_repeats": {
+  "path": "/home/agent/director-tools/hub/science/window/read_repeats.py",
+  "sha256": "58d510ab92e552ed82a642af98f29c91c57fc461a729c62b80d81cb6071ad1d5"
+ },
+ "products": {
+  "c117": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/c117/data_b-_j-.npz",
+   "sha256": "28a969433bf2655a5a12254931f1618a5ff985350ace0b97d9f642c9fa8c54ac"
+  },
+  "m167": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/m167/data_b-_j-.npz",
+   "sha256": "f3bf9e5941480f49da986d28767b3f8c1106785ef302479e247d219028d05733"
+  },
+  "m167_r1": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/m167_r1/data_b-_j1.npz",
+   "sha256": "f7bbe29c6a601fa4ae0395a497d99f1671cb8b4abe2be78314182fe9bc0c297f"
+  },
+  "m167_r2": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/m167_r2/data_b-_j2.npz",
+   "sha256": "00ed8688fd110e650a7ec2c1716ecf985b80df3b3bc101e722e91532716f4f8a"
+  },
+  "m167_r3": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/m167_r3/data_b-_j3.npz",
+   "sha256": "b5c4443385836c6bb8f6a8435c39b6ed4a9d85a6ea8a849014b3ab2fa5cdc11f"
+  },
+  "m167_r4": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/m167_r4/data_b-_j4.npz",
+   "sha256": "11647eb5519206dd7fba695caa0861199b90a07f8c122ca13cdc822da1a7cdfa"
+  },
+  "same_r1": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/same_r1/data_b-_j1.npz",
+   "sha256": "2eab9e4b52a9974db49c859e0293379ac43348c73ebb72557e4ad894e712a058"
+  },
+  "data167": {
+   "path": "/home/agent/ibu-chi-data/factor167-closed/fetch-20261227T185226Z/unpacked/out/data167/data_b-_j-.npz",
+   "sha256": "284ba2656b078da041b687542b2afeeed6e6d4b56ce43c88e7e88e5357f29418"
+  }
+ },
+ "repeats": {
+  "1": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j1.npz",
+   "sha256": "4dd02d373b7a13e0cf7614625dfda0089c3f7bfbfac84f331c0a7fb05d0e5b7f"
+  },
+  "2": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j2.npz",
+   "sha256": "f2bff07a716b7c90a360c530048c8b061283cbff5bb73e57c9a8e721f14723e8"
+  },
+  "3": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j3.npz",
+   "sha256": "de21fe65b5622cd4813b23cc7b3c24ad9d7648d2e1807f92ca0048489f95d6f3"
+  },
+  "4": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j4.npz",
+   "sha256": "ed1b6e79d93c57608fb6a355ebde08524e9aff53473d0a3dd21dac516a3597ad"
+  },
+  "5": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j5.npz",
+   "sha256": "c6dc81d0ec3bd8a61ff1d20534a3fd34fea95ee9fc340a6bd56a161d55ec5e9f"
+  },
+  "6": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j6.npz",
+   "sha256": "6e40ecc08af7bb474dd9aac0be09e5c2329d226d869128ff45ee362fdd1b9b3c"
+  },
+  "7": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j7.npz",
+   "sha256": "5eb67c5433f258b6e5dced46efe2ef96e77a27c4d0e30593efc87a52124596d5"
+  },
+  "8": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j8.npz",
+   "sha256": "ad7450fcaeb8d95d4953ecf22cea634871393f7ab2dba09125838276b188c8b2"
+  },
+  "9": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j9.npz",
+   "sha256": "ae5bc53be8657a0ada7ba4975673419cb6e8f248dfe29d48a808e66b7c9b2775"
+  },
+  "10": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j10.npz",
+   "sha256": "05b08a6e715d8527f2d9251b7e5f335184259bfbb4ba37176779ce6587003f64"
+  },
+  "11": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j11.npz",
+   "sha256": "2a551c0ed2b16ffcc524d3a7e988c672e715cdaca8b49c7c790bd235655769a4"
+  },
+  "12": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j12.npz",
+   "sha256": "65cf52fbb148391acc8a2ef38d98bc9ad6b408a27c784269772292f75ed157ec"
+  },
+  "13": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j13.npz",
+   "sha256": "479f6890f259f69d19de45c2212cc57ca2499aedd1420cd1b4415d2f4a434286"
+  },
+  "14": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j14.npz",
+   "sha256": "d111fce717c586f482425906b85680af016e6b95ba55d9b94886e21d36ae5d1d"
+  },
+  "15": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j15.npz",
+   "sha256": "d69e0d6b5854a60b6f1bf7535a3abd5b1d719a54fb0b77899d96539f50b77721"
+  },
+  "16": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j16.npz",
+   "sha256": "237d6c0908c7541ebd5cabb1989cebddf6ae252352cb94a86b35f3d336f43109"
+  },
+  "17": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j17.npz",
+   "sha256": "9a4896a01ea69684cc6701505ba0c6eff15c030ebd085160c9919ecaa117f7a3"
+  },
+  "18": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j18.npz",
+   "sha256": "27ff7e36e616f60e318af3dbdd3b105295c2ec8989ec1d8d501399f8414746b1"
+  },
+  "19": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j19.npz",
+   "sha256": "13f6485cca0d6e1b2d9dd53b2cecfb1ffdc61b7f3970c60e5762ce112c223bed"
+  },
+  "20": {
+   "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/num/data_b-_j20.npz",
+   "sha256": "fe9fdbf1d7293480f04899a3a5b24169f9c681a92feca5d3bd352796e5dc4281"
+  }
+ },
+ "control": {
+  "path": "/home/agent/lr-runs/results139/small139/small139-20261223T021656Z/out/control/data_b-_j-.npz",
+  "sha256": "913a77977a56a2f2302a0c46b465bb0da791031a605e9253f799b2ca7e35261a"
+ },
+ "central": {
+  "path": "/home/agent/ibu-chi-data/central139-class-20261222T111355Z/root/main/r1/product/data_b-_j-.npz",
+  "sha256": "91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365"
+ },
+ "errors": [
+  {
+   "name": "new covariance, with the scaling",
+   "file": {
+    "path": "/home/agent/director-tools/hub/resume/eav139-files/factor167/newcov/table-scaled.tsv",
+    "sha256": "02e4d57959e6806bf3becdf9da82051a3a3acfe19df2943b0446c05e11bd0de9"
+   }
+  },
+  {
+   "name": "new covariance, without the scaling",
+   "file": {
+    "path": "/home/agent/director-tools/hub/resume/eav139-files/factor167/newcov/table-unscaled.tsv",
+    "sha256": "6a834e10fbd125eec994892f8c6282e78e3dd4f6e206a9877ec9eb45d0db0c24"
+   }
+  },
+  {
+   "name": "printed total uncertainties",
+   "file": null
+  }
+ ]
+}
