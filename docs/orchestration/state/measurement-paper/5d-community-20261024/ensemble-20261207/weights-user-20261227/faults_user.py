@@ -10,6 +10,9 @@ spec = importlib.util.spec_from_file_location("pack_faults", PACK / "faults.py")
 pack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pack)
 NEW = [
+    ("a number where a run period has no events", "            undefined.append((term, i))\n", ""),
+    ("only the diagonal is nan", "out[term][i, :] = out[term][:, i] = np.nan", "out[term][i, i] = np.nan"),
+    ("the wrong term is nan", '"starting_shape" if n == g["shape_reference"] else "run_periods"', '"run_periods" if n == g["shape_reference"] else "starting_shape"'),
     ("bins in the order of the file", "    for a in AXES:\n        if a not in edges:\n", "    for a in edges:\n        if a not in edges:\n"),
     ("the edges aren't stored", "for a in AXES if a in (edges or {})}", "for a in ()}"),
     ("the edges stored under another name", 'f"edges_{a}": np.asarray(edges[a], float)', 'f"edges_{a}": np.asarray(list(edges.values())[0], float)'),

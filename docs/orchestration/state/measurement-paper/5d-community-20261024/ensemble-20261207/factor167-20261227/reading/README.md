@@ -2,7 +2,7 @@
 
 **This folder is closed to bias-plan (until the final method is chosen), COVFIX, tune-generator and data-truth.** The search tools leave it out.
 
-**PRELIMINARY until `review` has calculated the shifts again with a program of its own.** That is still to come.
+**Calculated twice.** `review` found the same numbers with a program of its own on 28 December 2026 (below). Like version 2 itself, the result stays PRELIMINARY until Joseph releases it.
 
 ## Outcome
 
@@ -46,6 +46,15 @@
 - **Over all 350 bins** shift A has a root mean square of 1.1 times √2 · s, close to what rounding alone gives. In the 205 muon bins it is 1.26 times.
 - **Two muon bins are beyond the limit** (class 6): 9/12 and 9/13, with 0.53 % and 0.52 %, or 0.083 σ and 0.086 σ. The plan calls class 6 a small effect from events above 100 GeV. There are no such events here, and shift B is zero in both bins, so rounding is the only source we know of. Probably the 20 repeats
   underestimate it slightly in these bins.
+
+## The second calculation
+
+`review` wrote its own program from the plan's section 4, without the reader's code, and ran it once on the same products before it saw `RESULT.json`. Then it compared the two: **60 comparisons, none different beyond 10⁻⁹** (relative, or absolute for numbers below 1).
+
+- **Compared, with and without the scaling:** the largest shifts A and B, and the largest shift with 1.67 in the data alone, for the sixteen cells and for all 350 bins, with their bins; the 18 bins at 0.1 σ or more; the two bins beyond rounding; the rounding spread of the sixteen cells; the case.
+- **Its bins:** the sixteen cells come from their definition, not from the table of edges. Both ways give the same cells.
+- **`second-calculation/`** holds `recalc-167.py` (`da658ffd0f9398d24c7de74c3e45e760b4083b01ed55d3eb8994ea620e031479`), its output `result.json` (`3d9906513080daf59a6d5ce9c1ace0c88a684a86652ada8c0633ad2aacea4206`) and `compare167.py` (`278293fdfd717168ca4f67de6f8edf09cd99cd52bb6c7dd40244cea73c0ffe48`), as review sent them. The program takes the grid from review's `recalc-five.py` (`8f8a4dc129c88803b8cf2dd74900316dbe52357735ff7587143232bd74786cab`), which isn't in this folder.
+- **What both share:** the products, the two tables of uncertainties and the bins' edges. An error in those would show in neither.
 
 ## Files
 

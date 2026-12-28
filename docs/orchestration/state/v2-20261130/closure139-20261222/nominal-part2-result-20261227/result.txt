@@ -1,0 +1,359 @@
+CLOSURE-139, nominal truth, 139.57 MeV, second part: a miss is |mean pull| > 0.5 and |t| > 3, both strictly. n = 40, 100 resamplings. PRELIMINARY
+outcome: A
+
+the 153 quantities: meets
+  largest ratio with |t| > 3: EW20, ratio 0.4503, t = 3.0801 (3 have |t| > 3)
+  sentence N: yes
+the sixteen cells: meets
+  no quantity with |t| > 3
+  sentence N: no
+
+largest ratio whatever t, for the text only, rounded up:
+  the 153 quantities: 0.46 (EW20)
+  the sixteen cells: 0.43 (R02)
+  the 42 (E_avail, W) cells: 0.46 (EW20)
+135 MeV check: the committed receipt through the same rule, meets, none with |t| > 3
+mean residuals and t: as in the two committed result.json
+
+quantity          mean pull         t        sigma
+EW0                 -0.2464   -1.1835   2.3142e-41
+EW1                  0.0374    0.3181   2.3933e-41
+EW2                  0.0623    0.8169   1.2368e-41
+EW3                  0.0293    0.3902   1.4031e-41
+EW4                  0.0031    0.0504   5.2425e-42
+EW5                 -0.0002   -0.0066   1.0937e-44
+EW6                 -0.3312   -2.0967   1.8363e-41
+EW7                 -0.1748   -1.3708   4.7501e-41
+EW8                  0.1021    1.6771   1.0464e-41
+EW9                  0.0598    1.6675   7.2036e-42
+EW10                 0.0348    0.9367   2.4681e-42
+EW11                 0.0064    0.3206   9.4229e-45
+EW12                -0.2450   -2.0764   1.1126e-41
+EW13                -0.1264   -1.0997   4.3916e-41
+EW14                 0.2182    2.7444   1.0719e-41
+EW15                 0.1168    2.6252   5.6821e-42
+EW16                 0.0656    1.4177   2.4885e-42
+EW17                -0.0112   -0.4521   7.8739e-45
+EW18                 0.0142    0.0954   2.8740e-42
+EW19                 0.2382    1.6750   2.2196e-41
+EW20                 0.4503    3.0801   1.5803e-41
+EW21                 0.2333    3.5745   3.9312e-42
+EW22                 0.1139    1.8387   2.3794e-42
+EW23                -0.0063   -0.1331   6.2430e-45
+EW24                 0.0613    0.5165   7.9106e-43
+EW25                 0.2357    1.8649   5.5634e-42
+EW26                 0.3673    2.8241   1.1853e-41
+EW27                 0.3224    2.8700   5.8956e-42
+EW28                 0.1457    1.4496   1.6900e-42
+EW29                -0.0147   -0.2355   6.3994e-45
+EW30                -0.0838   -1.1559   1.2683e-43
+EW31                 0.0284    0.2795   8.5925e-43
+EW32                 0.1405    1.0460   2.1959e-42
+EW33                 0.2128    1.7262   5.7664e-42
+EW34                 0.1548    1.1052   3.2256e-42
+EW35                -0.0419   -0.4453   5.2032e-45
+EW36                -0.0304   -1.0398   4.2789e-46
+EW37                -0.0559   -1.5365   2.6993e-45
+EW38                -0.1022   -1.5667   5.6209e-45
+EW39                -0.0452   -0.4009   1.4507e-44
+EW40                 0.0245    0.1528   5.2162e-44
+EW41                 0.0451    0.2770   7.3360e-46
+EW_all_ones         -0.1023   -0.6682   8.6246e-39
+J0                  -0.1489   -0.9684   2.0830e-42
+J1                   0.1508    1.9726   3.3811e-43
+J4                   0.1358    2.0790   2.3426e-43
+J7                   0.0608    1.5306   1.4679e-43
+J8                   0.0749    1.1265   2.6376e-43
+J9                   0.2213    1.8804   5.1582e-43
+J10                  0.3282    2.2169   9.9680e-43
+J13                  0.3679    2.5050   9.9769e-43
+J16                  0.1619    1.9980   2.6590e-43
+J17                  0.1427    1.1072   5.6079e-43
+J25                  0.1712    1.7153   4.5270e-43
+J26                  0.1588    1.0124   4.1824e-42
+J27                 -0.0873   -0.6789   3.1936e-42
+J28                  0.1132    2.0498   5.1601e-43
+J31                  0.0980    2.7109   2.4448e-43
+J34                  0.0321    1.6895   1.1214e-43
+J35                  0.0364    1.4967   1.6143e-43
+J36                  0.1080    1.2374   7.7124e-43
+J37                  0.3302    2.5359   1.2604e-42
+J40                  0.3287    3.4165   8.9507e-43
+J43                  0.0827    2.4571   2.4081e-43
+J44                  0.0985    1.9290   3.1038e-43
+J52                  0.0945    1.9437   3.6952e-43
+J53                  0.0654    0.6014   9.6868e-43
+J54                 -0.3612   -2.3450   2.6947e-42
+J55                  0.0280    0.5448   3.6183e-43
+J58                  0.0259    1.1456   1.6377e-43
+J63                  0.0187    0.2234   5.2800e-43
+J64                  0.1596    1.3821   8.9598e-43
+J67                  0.1622    2.0525   5.4348e-43
+J70                  0.0233    1.1142   1.2693e-43
+J71                  0.0152    0.4746   1.7216e-43
+J80                 -0.0919   -0.7399   5.4796e-43
+J81                 -0.1025   -0.8230   1.1146e-42
+J85                  0.1057    1.9528   3.3184e-43
+J88                  0.0811    1.3843   2.5244e-43
+J89                  0.0697    1.2415   3.2400e-43
+J90                  0.1607    1.3859   8.0691e-43
+J91                  0.1401    1.9123   2.1548e-43
+J93                  0.1245    2.1146   3.4014e-43
+J94                  0.3174    2.3258   1.1525e-42
+J97                  0.1694    1.9292   6.0165e-43
+J98                  0.1403    1.5814   7.2998e-43
+J106                 0.1733    1.5928   1.0647e-42
+J107                 0.2011    1.2486   3.9986e-42
+J108                -0.2123   -1.5418   1.8624e-42
+J109                 0.0274    1.0068   2.2652e-43
+J111                 0.0143    0.6455   1.5770e-43
+J112                 0.0431    0.8593   3.9865e-43
+J115                 0.0076    0.1987   2.6453e-43
+J116                -0.0053   -0.1580   2.2412e-43
+J117                 0.0315    0.2684   1.1938e-42
+J118                 0.0795    1.2858   4.8026e-43
+J120                 0.0488    1.0190   3.4443e-43
+J121                 0.1226    1.1622   1.5725e-42
+J124                 0.0381    0.5686   5.5537e-43
+J125                 0.0002    0.0031   4.0446e-43
+J133                 0.0052    0.0629   9.7179e-43
+J134                -0.1169   -0.8278   1.5207e-42
+J135                -0.1694   -1.6120   1.5552e-42
+J136                 0.0281    1.2599   1.6009e-43
+J139                 0.0314    0.9591   2.6593e-43
+J142                 0.0043    0.2384   1.4981e-43
+J143                -0.0078   -0.4005   1.2957e-43
+J144                 0.0581    0.7152   8.9746e-43
+J145                 0.0768    1.5336   3.6136e-43
+J147                 0.0358    1.5110   2.1447e-43
+J148                 0.1201    1.4685   9.6380e-43
+J151                 0.0409    1.0128   2.5046e-43
+J152                 0.0040    0.1048   2.4059e-43
+J160                 0.0302    0.5652   3.8563e-43
+J161                -0.0752   -0.5179   9.8131e-43
+J162                -0.0816   -1.2654   2.2528e-43
+J165                 0.0538    1.1771   2.0442e-43
+J174                 0.1931    2.0803   5.4099e-43
+J175                 0.1104    1.8083   3.7991e-43
+J178                 0.1831    2.2958   5.7201e-43
+J179                 0.0797    1.2997   3.5072e-43
+J187                 0.2111    2.1299   1.0398e-42
+J188                 0.1410    1.1094   1.7009e-42
+J189                -0.1969   -1.6477   4.3726e-43
+J192                 0.0297    0.3792   4.5371e-43
+J193                 0.0163    0.5624   2.4012e-43
+J195                 0.0342    0.6356   1.5270e-43
+J196                 0.0614    0.7291   4.4607e-43
+J197                -0.0052   -0.1095   2.3409e-43
+J198                -0.0602   -0.7432   4.8006e-43
+J201                 0.1599    1.1574   1.3533e-42
+J202                 0.0559    0.6836   7.7400e-43
+J204                 0.1070    0.9644   4.5793e-43
+J205                 0.1670    1.2386   9.5416e-43
+J206                 0.0090    0.1208   4.0791e-43
+J214                 0.1251    0.8482   2.0935e-42
+J215                -0.0366   -0.2275   2.3395e-42
+J216                -0.1346   -1.4493   4.4441e-43
+J219                 0.0290    0.5384   3.8415e-43
+J220                 0.0128    0.4754   1.8145e-43
+J222                -0.0343   -0.8559   1.0324e-43
+J223                -0.0124   -0.2418   2.9495e-43
+J224                -0.0621   -1.7279   2.2005e-43
+J225                -0.0190   -0.2751   4.2433e-43
+J228                 0.1446    1.1791   9.3692e-43
+J229                 0.0655    0.8553   6.1387e-43
+J231                -0.0046   -0.0607   2.7839e-43
+J232                 0.0731    0.7117   5.6751e-43
+J233                -0.0667   -1.2084   4.7405e-43
+J240                -0.0853   -1.0222   2.5762e-43
+J241                -0.0375   -0.2923   1.1070e-42
+J242                -0.0843   -0.6466   4.8182e-42
+total_integrated     0.2279    1.1483   1.7493e-41
+R00                  0.1078    0.6523   4.6458e-42
+R01                  0.2590    1.5059   7.4819e-42
+R02                  0.4205    2.9391   1.3666e-42
+R03                  0.3524    2.6906   8.0397e-43
+R04                 -0.1638   -1.1460   4.6735e-42
+R05                 -0.0125   -0.0917   1.5877e-42
+R06                  0.2596    2.7111   1.1657e-42
+R07                  0.1797    2.4048   7.2059e-43
+R08                  0.0573    0.3495   1.9690e-42
+R09                  0.1414    1.0494   7.1457e-42
+R10                  0.1918    1.8541   1.4343e-42
+R11                  0.2672    1.9530   1.1767e-42
+R12                 -0.0626   -0.4044   2.8587e-42
+R13                  0.0200    0.1239   1.8030e-42
+R14                 -0.1226   -0.7654   5.9486e-42
+R15                  0.1120    1.0206   1.8107e-42
+
+sha256 of the inputs:
+534643a6ecf5b1cfacd25fcf76712473ce7ea18cb01b0ef17f06174b0717ea04  DECLARATION.md
+853f0a1f32964063f6f316923b7d40da86fb60ba434d79e8b4806910807f168e  tasks-139.tsv
+cac9a8e9a5c9a3e9614b329cfaa7d0817a509db21a168a31043ec571e46689f7  code.sha256
+b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  h2_definition.json
+6e7d718bd393dd0600e974d0ce9b5c389486890cb7112550b22289008d6d312b  fd_f0_readout.json
+508654cf889d0381de29090691af30fcc4417c7c2151ac8ece113e8d74141595  ADDITION-NOMINAL-153.md
+f6cda105cb19147c0739cb9e0f4194cb4b6db51580b915c7a94d45f051adf07f  result.json
+681d4b70bff9137ef5e316088f8cf8147f69134b94b75f8713c917b779576b33  result.txt
+84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c  assess_receipt.json
+d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93  contract.json
+04f4da35054551039923f99a1764878a29d12a7146030e225a4155beb8484688  SECOND-PART.md
+b1a8d3a06b5ee1a752bbb69608b04563fdfa81f333d11a5168073d039943ac50  OUTCOMES-20261226b.md
+1517766faaea34ffe52ca658579f130f3704ffe375b7a59a6290c9f35bee1117  result-153.json
+637adfdc563d295cc7e45ea14b7f3677c0dc04b16783d5d87366f7aad8e26329  boot139 tasks-139.tsv
+f305b7f39e462522a6d460eb0f860b361e21a06e7712205184190f99bc5320b8  out/closure/nominal/nominal_a0_s816000.npz
+9743bfd8a2d0816a3a820e14f1c2f68dbac6dd50d1bdbc43995446d0f67f26a7  out/closure/nominal/nominal_a0_s816001.npz
+07159bd5b894d00870966472fa0114b241941f0ffaef29bfd28d42e2e0270e5a  out/closure/nominal/nominal_a0_s816002.npz
+2380929d809c5efd067850e349bfe13070ad1307791336cd17aa77c917e7b985  out/closure/nominal/nominal_a0_s816003.npz
+36fe448292107591662c2ddce09f7962d34a7b738164b1095b2acffa32c1e463  out/closure/nominal/nominal_a0_s816004.npz
+5d85e8c9d1defa9b587d10ab5cc02c0de81b577d0d411baaeceed38d5bcbc6d5  out/closure/nominal/nominal_a0_s816005.npz
+54106caf8b3c4334740d47ef7b9a23a2ae30fd7cb24e9ea8ee6809c5a0bfa59f  out/closure/nominal/nominal_a0_s816006.npz
+0ed58a528a123742bae92be68504bb3f5253e4ddaa4f1eda9c5c1909adec2918  out/closure/nominal/nominal_a0_s816007.npz
+01c7be7eb487b54dfffa298dbf37533ef502c9aa2f72746e5b95f8629a902c08  out/closure/nominal/nominal_a0_s816008.npz
+bb0bc3d58295f4a997dddbe0d50a572ee354da34e496e83e8369814edf4c7907  out/closure/nominal/nominal_a0_s816009.npz
+eb9c5c856bb05207d1f209352c08ac1818ccb0bd753499f9a68591ccb379d974  out/closure/nominal/nominal_a0_s816010.npz
+bba59f2473fc29b03ef9dc97a999372968737593a2d2ea53d592d55acdd73fd3  out/closure/nominal/nominal_a0_s816011.npz
+a0600b0d773af74d4950c7568145a1fc40d110ba222af06bcb28210733f6cf26  out/closure/nominal/nominal_a0_s816012.npz
+9c87fc6381dde4e45d9a35452c8b007287d81c8bd8f2a5977c3471312d8217a4  out/closure/nominal/nominal_a0_s816013.npz
+6fbc51172bcb9352279d42226d1815bc596f1233c763bcbffed0548d880e40e1  out/closure/nominal/nominal_a0_s816014.npz
+47ffd70b3b2fddd02ce5d74d9674983d29203814c2194122b92247166ea81583  out/closure/nominal/nominal_a0_s816015.npz
+639f2673e8410dc4e4b45783d33894762fb98c963d0af7702e64b95a0c5d9c00  out/closure/nominal/nominal_a0_s816016.npz
+1b6b2500305a0e0ef489bca9e32ae291fbacfbbb086c9b414ddf585b10a7e942  out/closure/nominal/nominal_a0_s816017.npz
+91f1d610fc5e2982af3c7469bd442c6f29f911b061518e55f4e48d6da105106c  out/closure/nominal/nominal_a0_s816018.npz
+25e2613b43a6f19ad1cc863506524c0b4a210c1514626c3fa55970bed0a3da30  out/closure/nominal/nominal_a0_s816019.npz
+0acc21ddbf32672d505c78c27384724446ce2fac6636d8f295f59c9ae155d45c  out/closure/nominal/nominal_a0_s816020.npz
+2b6c981cdc1adb1f82ac84fbae13b129b6751e979fe6c99300509f0d1df9f356  out/closure/nominal/nominal_a0_s816021.npz
+58eed4562f9cb812c837add6e370d0d01b7a4820c8161c8e5bfc0427cd6eeb80  out/closure/nominal/nominal_a0_s816022.npz
+45c7e4e99af29907a6a675394a1fb071ba6917132a98320a9951507c5691e509  out/closure/nominal/nominal_a0_s816023.npz
+37ef49130d95ded2d55dc97f57915ddbc672722836367da361fddf296d83d00a  out/closure/nominal/nominal_a0_s816024.npz
+ca79c10bda1170de05c79c5c4eb1a996d6b4465471e5ad4c0d13608c7a8c4adb  out/closure/nominal/nominal_a0_s816025.npz
+b28f745c4f1e3e68b8eb1311a8d0107c29b1ced4122fbabef766de8ee4a943c3  out/closure/nominal/nominal_a0_s816026.npz
+a63b29b8a7dd6eb4dae3e6a01a4ae9d9afb26e02a1fc8b99896cf2980864f482  out/closure/nominal/nominal_a0_s816027.npz
+d19641762d62a21ebadae8761aba840a2ded0e8482915791cbea7a26a1511983  out/closure/nominal/nominal_a0_s816028.npz
+0a5bb3b1fbf25af17e824d5cfb13a87ad29fe316a02305abb33536a9d47c8b36  out/closure/nominal/nominal_a0_s816029.npz
+97130f44fbb51b6330e5ff6d3dc015a0b29b8c01dcac2daef314bf72a268352d  out/closure/nominal/nominal_a0_s816030.npz
+31f6f751ded24b7c1461e3241c1d4d87e11795ed996bae5afcc8ba48915cb0ca  out/closure/nominal/nominal_a0_s816031.npz
+1164c669b800546f2f1e29646ec418d62e09cbff8c21725a59c4b3e320857836  out/closure/nominal/nominal_a0_s816032.npz
+a4ec434f225728dab0d8a94dad0b69d3bd96b69029bf31c6ef0c6004336d442c  out/closure/nominal/nominal_a0_s816033.npz
+bad51e60bc9a6cc1882bfbefe20c48e44262e6ed3f43ac24f1f2a07c36118276  out/closure/nominal/nominal_a0_s816034.npz
+e4f18baf981550058b671f4c9cab48c542dfb21c9ddf18316c27c9501499635b  out/closure/nominal/nominal_a0_s816035.npz
+47215f460138ecf8df2a2f655ba00eda59550c6dd8a51ee5020de0d71124cc54  out/closure/nominal/nominal_a0_s816036.npz
+55d905933e8af9a5dfc8c09e1668742f13b6b8ab23dbd8ee8bf1bc2c2e304cf3  out/closure/nominal/nominal_a0_s816037.npz
+5ad2cbb7a683ebd068a9314eca24266f5a07378c67ad67b359a8a851b50c8f5e  out/closure/nominal/nominal_a0_s816038.npz
+2f6a5bf41469c0438408a13639e68fbe094502a01897b30516ac34ad4584e5e2  out/closure/nominal/nominal_a0_s816039.npz
+07853951e364480ee23711eb9bd4fc13161c58c6d5ce056d0d73d16357de8e1b  products.sha256 of the 100 files
+b7169bf114894428525204f07261a94d530be0331eb73acd8b42187710c7fc4b  out/boot/boot_b819001.npz
+647028df187927075327526b131da882c4fb13ad9ac1f648465edddf735ce60e  out/boot/boot_b819002.npz
+bbde44bdf5896054435aff418b913c17ab89f755e28cb5c561e2e79df5a1d7a0  out/boot/boot_b819003.npz
+8e8d7ef524d93f5fbebb414d71c929e5d8452b3bdb3730b770752747f082fc0a  out/boot/boot_b819004.npz
+7159c7e6159a58b623c12d51ec1f9fa5001678c8212b2c4ddb774fc94ce1fe5a  out/boot/boot_b819005.npz
+4d3aa4432fdd31b5f1991f020118e221cb24dd9450656c1a84163cb2ac4aadd2  out/boot/boot_b819006.npz
+fdb36ffc60ba0defbe81c3b403afdefe58a940af8a48781cd383ea576801a259  out/boot/boot_b819007.npz
+a439ccf511f98815ff8732f8ecae638702403b0ba71831fa9763eff4a2e28fdf  out/boot/boot_b819008.npz
+3e8b202aa4a32b073ba3754fd1972feff2ec38097aa165a4c79f1c699332b3f8  out/boot/boot_b819009.npz
+bad0d71ee1d1559e174fdd02d76065dacae32bad53521bb5c72db7bdd5c30421  out/boot/boot_b819010.npz
+c95870fe786041a61ae3a157374092cca53b0399ce4800e3b3c4528d43e2c605  out/boot/boot_b819011.npz
+2daa7e9515ada45949521bc25d993fcd9ebf2d54ea06b551a7265e6e74ef735e  out/boot/boot_b819012.npz
+e9cedd76ea3cb571094dd9bf057e9c0494151d8621766fbafba6b7eaab9f0b09  out/boot/boot_b819013.npz
+a40f1b6d62c92364bb6007faaaba4fbb6f533c059b9d4cf33809cab165e90a87  out/boot/boot_b819014.npz
+d03df102de7751e5272980bdbdc5bbfcd0797b5beb5865ffe87c172d241466fa  out/boot/boot_b819015.npz
+4a39c0d9fafb8411b6b34f817ca1e54d607e4638c83da73c802db3bf37a47f40  out/boot/boot_b819016.npz
+8c39a5463c4d3a2caad1ab7f5bf6cf95ea5e0d90e168b4e943cd04a9c66a7608  out/boot/boot_b819017.npz
+4144961073a9ef49366079de9eabb9e5856b5f4895dc729832553a779bba67aa  out/boot/boot_b819018.npz
+56e1b535062c056f1d411ab6a87f624f6ecc55fce4f16bbba23e22a0a18a56b4  out/boot/boot_b819019.npz
+4fae19a785b0b55788bf6507ad0d59aaf90634ac5cfbebaa4a5f1848da6ff6e4  out/boot/boot_b819020.npz
+91491ae304680ccc8bf758983a21880a7c5d4a1fac5afc40a3cfc1aca6312d7e  out/boot/boot_b819021.npz
+7aeaba067f412598b4dcaf9043be388e0343d4210a86c3678c278ef48406a1a8  out/boot/boot_b819022.npz
+0668643039ca5a04fbe0e98e4464e4d43a77bd534473022b942074a0f6befc44  out/boot/boot_b819023.npz
+f215ed68ed5f0f138fb0c4e0a42e239c3ba3d4b304f56bfc84065eda1a84c6d4  out/boot/boot_b819024.npz
+fbb026dbfd4777c85c0109d27c056d6935b2a4e32b460d28ce6c61c13f0bd1cb  out/boot/boot_b819025.npz
+a59a992d9b72ad36f04ec60f259270613aadd7d210c07d96e2db7396a0c0d04d  out/boot/boot_b819026.npz
+5c9b44770ed01994cb392b6312a29a6a160eff7992122fccd16b71e854f5df3d  out/boot/boot_b819027.npz
+f0d10281259a060bd9ac8269ca22bfb40b7ca64b7143f67c0af95720d39e775e  out/boot/boot_b819028.npz
+d1200dfd7f4f36e67c0124ae211ca5ae51873cfc39ec31a50ea3f2c113506947  out/boot/boot_b819029.npz
+b0edaa03f4413ccdbc18d9a4baa44fc8246d0b9aa5c67ccaa7be6bcb4e872aa3  out/boot/boot_b819030.npz
+c2766998dad956136ab90089563832df44ae3087b303dcc8fc8fb9484fa46bf9  out/boot/boot_b819031.npz
+0f3eaf0e714c07f7f96b5004ae4905f501853733cb16531658dface7552abb19  out/boot/boot_b819032.npz
+6ab43da967b8f95db6b846da16bd4c95f88967341fd9c79077c713bce45c948d  out/boot/boot_b819033.npz
+163af7b016ab7646de3c8b34ad30ee6bfb1f9f8e6428eca724b8452a22e69bef  out/boot/boot_b819034.npz
+08de08d22c4c951f0ba60e0a5c71795cc088b870b61ad0b1aa10fd1cf4aef78f  out/boot/boot_b819035.npz
+44d198e0235c3df995f64dc7410ddfee48476680efe3870f9c0c58058b01d201  out/boot/boot_b819036.npz
+6b35bd7be7a59ef23174b94a2cce005d40bb3efdcfb49b946596a91a30201cf4  out/boot/boot_b819037.npz
+fc5226dc2d230ffa85e2cd0e58394b8f8f0f8babf4f83960824987579f708491  out/boot/boot_b819038.npz
+02075f5b976e25be9d931901312efc1cd2b5a8e9866bcbbc43bf5edc81f03eb7  out/boot/boot_b819039.npz
+e56469deeb4ac1ab10e150827797a94c957257c7b080e22b906125a808e44449  out/boot/boot_b819040.npz
+aa9e2f4a182c7e389a85dc577d8d043c7dbda598a1a04abc051c9a8406690710  out/boot/boot_b819041.npz
+09111e69255ad4a46b23b07dd8d3fe46454e8cac2e09ff4f40869e1359a3788b  out/boot/boot_b819042.npz
+8e966154aac19429a76a432d21fdb64d7ce1b6b9be4b0f3257f53e96885bf168  out/boot/boot_b819043.npz
+fa038dfefb5bfb185f88d4a814dc87391d749de33b47ab0023a0e217c9ae2e48  out/boot/boot_b819044.npz
+19d38bf09e8aed743d3007bd8fe200c5626831261884d018bb62c22cb9a2bc3c  out/boot/boot_b819045.npz
+3c8afbedd8a0ee7d58444e17dc88f3b5cf7888d54d5a98389d1e07bd744b2673  out/boot/boot_b819046.npz
+f672e75cacfc2f708a80672991c53cacf34bf5fdeb8f17c38337c0e2f83ff261  out/boot/boot_b819047.npz
+66fc15c6ea4cd13d895dff0660066654e27afcc0e7320ec33d75aa2414234152  out/boot/boot_b819048.npz
+681e56b862ab064d1b5b7686c254d0a392a48ebd9ff29059b139cb7d544340af  out/boot/boot_b819049.npz
+6c3b9b7e4be8c6b02ce68c7e6fc4daed4aa48cf2ee3f2ea70448df56080c5af8  out/boot/boot_b819050.npz
+3e2502b8fbe76dbe26e389d1cc9e91e168437e83bd5190508eff569989f2c96c  out/boot/boot_b819051.npz
+1b50107bb74d1ffac51f9f6ad272a41718050c8c1e43ba11f2b150c1e9ea37ef  out/boot/boot_b819052.npz
+1c16e31595ed355c6f3ed767754eed30b98fd09f0e6cb9c7a7ace27c00eb86c0  out/boot/boot_b819053.npz
+56f03b5371feadc7f7e78e74a7c408b70645fa13a275108e107aecb157670a43  out/boot/boot_b819054.npz
+3bad90a8b7e9a003246df1b04a4d1f53298c4b2856cb64e40e9b394e3476688f  out/boot/boot_b819055.npz
+1d5cb2f02736ed18a503e1586103a7f3ef16498ba1bb7bc31fd17934a3f6a468  out/boot/boot_b819056.npz
+7cdbf807ae4c8fecb264e78f97a3edc64c1e791ce19c671d94576e9bd9d27218  out/boot/boot_b819057.npz
+43a4e77cca27cd6241c60ae07efb843e076578ba5f842c646286a219080d870c  out/boot/boot_b819058.npz
+ac1c13841de633566df31d147d4f9050b3d3cfdb18b1ff3b34ca7f0a0fbcdb58  out/boot/boot_b819059.npz
+79b29cf4208c8ce478297a048ce70a12b2a077077291cbfca11120649e6e7866  out/boot/boot_b819060.npz
+f7a284e51647a5d742789c8a3c26707db2b7a9b09b6c0dae8b43f876b493b568  out/boot/boot_b819061.npz
+b517c95e9f8ba2d6f6f4bfe43333d9c655b0cc63545adcd0be430035c900eb87  out/boot/boot_b819062.npz
+b615111ac8c519a0c4fd7e7499707b05f80ccd981409772a1999f4922cf08df9  out/boot/boot_b819063.npz
+40e85a6dbd2ad860f1a53fd614f14648630ce30a16e75686f4985468432c5034  out/boot/boot_b819064.npz
+b847db649c67c2fded53be6ef57f2808d8865aa1920a4f7fbdb20e29a8e7c7cd  out/boot/boot_b819065.npz
+f536533f3e8da07697c8f4447177ae12e5e366d630e79434cfd9479d29a52dba  out/boot/boot_b819066.npz
+c96c2b2f192aa927672565261d56e749acc5261118c9e6e4fe7ef3048e159f33  out/boot/boot_b819067.npz
+fab87f2a93bdde952e6794c1d119a091b89114b365f4da5a509d2a91824569cc  out/boot/boot_b819068.npz
+b7058cea449c07b27380eedd3c02b42d62995ba740481f00a0f5aa8356a1e948  out/boot/boot_b819069.npz
+22c39365dfb4ce4701fd41a7c70626d0d44cd5c58a5b0c649a4ee58a1af18c94  out/boot/boot_b819070.npz
+42508920924e070c81b897285f3a0904da2c451840fe234c6d1027d0d39575a2  out/boot/boot_b819071.npz
+a864ffc9262d7955f91e689dffd504dcd876bfd4b83bbdd5ab11313b8163acac  out/boot/boot_b819072.npz
+c244106c0ee763873e519a096c1f09de8f4efc025c5fc2afc207876e7b3d6928  out/boot/boot_b819073.npz
+99cb7f430e2a98e97821e7cd647425a0b9a42ca7d719f5b04a9c748f775edca0  out/boot/boot_b819074.npz
+fb425327484b6877228b5033579036cea234118c79da0202d783a6f8f28e2726  out/boot/boot_b819075.npz
+6e349f60367c7402fae7af714bab621c14cf073f9cbec870ea89c4b6c73091c0  out/boot/boot_b819076.npz
+59bba72b86f04e50ff4bdae3d518f322203f96fb62010325c76cc432af1eefbb  out/boot/boot_b819077.npz
+6bab185af5d757c2d49c5a4becaff7badbad789b4f4b3bfb3d20db2eec678efc  out/boot/boot_b819078.npz
+f82c284472edfb4a2ea291fa70b6cdf79260c09121829535a9062539292db7fe  out/boot/boot_b819079.npz
+577c52998894e3e4488f968928e6ed9c2d295008ffffcb80a15bf12516237dbb  out/boot/boot_b819080.npz
+3f2f92c679a327766e51bc801c65a95c97ff2ff0bab26686011d7589cf142e99  out/boot/boot_b819081.npz
+52bc6f3f9f1a539bbd771abe6d3be6c7d6238fd69296c995fce8c6628ab51056  out/boot/boot_b819082.npz
+c3e893c0bf99a3331d1d16c2f2ee065ca88051e4b741fbe869943f3441e1d1d3  out/boot/boot_b819083.npz
+038e5a31ee226c9492e5a01327bd1adcb3e097884ec96467883cb155ba0587bc  out/boot/boot_b819084.npz
+b1e60b0759491eae1d16ff82ff185d03a930c9d3e52f78d54ec8302737a13c13  out/boot/boot_b819085.npz
+784c9de0800343ff85056fb00c35d4e799a174ded8c5d30da31f8adf6a9be621  out/boot/boot_b819086.npz
+ab1e5bc3e59123cb582472d1f7d3601e7b20ef6a8c6ef4c39aed2215600dcf3c  out/boot/boot_b819087.npz
+f4c01f8207799055c74d99eefc0e1acb52e62c95d2fbe62d76781dd3e679003d  out/boot/boot_b819088.npz
+39510507e35020c40faa091bf613edb22e2ffbb9e368aa3ea598973c0a52a4e6  out/boot/boot_b819089.npz
+76d67c44cbb38e1f984c26824dc1445af04c866a4a66a8ed960585cb1bc15a41  out/boot/boot_b819090.npz
+9f844d3750ac5001940cdbb472eb774e05263ea17c628f3489aa1a61b99c5ba9  out/boot/boot_b819091.npz
+57bd8193703679f8a2a1863478e52da29ddd35db0cda6072f6bbbdfc3e37abf0  out/boot/boot_b819092.npz
+beeafa00d4c4e4f311377fb7efdf7ca91188ef2149118093d670242afd78a784  out/boot/boot_b819093.npz
+b507b008c773156acba48f3db3bbbeac0bbedc556f31c45fb7bee28b244db257  out/boot/boot_b819094.npz
+6d34f33486b54a302c46ff8239032993e2fa5a5aa383421ddae53c505ea0a1f6  out/boot/boot_b819095.npz
+f44ef2f3cfbc8768de48dd3183f25a0cebd5226832edd20e2b5156bcf6896707  out/boot/boot_b819096.npz
+55f5e99a9bbd16d1081758a98abe9d093969694a6ed832195d42452a9c2f0007  out/boot/boot_b819097.npz
+b89055b083a8cd9573cb3abf114c6fa88d89bfe4281e8686099613615061aa0e  out/boot/boot_b819098.npz
+64a2d910917f4c327b220c35d010ecbaa37a462a72d79524fed612664d4bbc1b  out/boot/boot_b819099.npz
+be75f7c7f91eb0c35a946cb889499e8c9760633b5db324247043802487f86195  out/boot/boot_b819100.npz
+
+sha256 of the code:
+26f0937c0951e24c0e295ec6ad8dcfc8fc8580fc98e8f4e3c5d75b4c0d91c07c  nd-unfolding/closure139/read_nominal.py
+bbd24ee781a38760e9c8bf6ee05632bbcc05c60f7b769a2097c924ed25d38d95  nd-unfolding/closure139/read_nominal_153.py
+3ab1f2ea7aaa2f13670721e588bdecd9a6691b8a3821882fb1b0260901445097  nd-unfolding/closure139/read_second_part.py
+24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582  nd-unfolding/omnifold_nn_core.py
+c70319c06907d2e099cca908b012025b6343b5d52cf380444a2fcacb594ab976  nd-unfolding/project_cov_nd.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  nd-unfolding/s1_assemble.py
+e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  nd-unfolding/s5c_coverage.py
+b2b6de988660a9d914ea6dc2aa5a8f042ffac7fb4ed70a24552dc779d7ec206c  nd-unfolding/s5c_pseudo.py
+3e0b3975c0893f1e7506359b1ea956d2beadc0025bc494afca4b4ba8d4c0b6df  nd-unfolding/s5c_samplesize.py
+1e25d57bd862c84169d9edd4abd57e8aa0e7deb1b35c7cbe3332cc9b14c362de  nd-unfolding/s5c_unfold.py
+26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71  nd-unfolding/s5p_stage1_inspect.py
+dde84d0a36b9bb7b2b747b27f3d6b3aa86e9bc004003d20a9f3ac0c0d6bb4977  nd-unfolding/uq_math.py
+454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5  nd-unfolding/xsec_nd.py
