@@ -1,0 +1,40 @@
+local start 2026-12-28T15:59:56Z token=ACK-COV2D-STATUS-20261228T155947Z ids=64076011,64076189,64077201 qos=9
+status host=login38 utc=2026-12-28T16:00:01Z ids=64076011,64076189,64077201 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64076011|fv2d_central|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-28T06:53:35|2026-12-28T07:36:49|2026-12-28T07:49:39|00:12:50|00:30:00|None
+64076189_[2-11]|ll5d139_stat_all|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-28T06:58:01|Unknown|Unknown|00:00:00|14:45:00|None
+64077201|weights_check|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-28T07:20:01|Unknown|Unknown|00:00:00|01:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+64076189_[0-11]|ll5d139_stat_all|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|14:45:00
+64077201|weights_check|regular_milan_ss11|regular_1|PENDING|None|N/A|0:00|1:00:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+64077201|weights_check|PENDING|None|N/A
+64076189_[0-11]|ll5d139_stat_all|PENDING|None|N/A
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.29TiB |    20.00TiB |          91.5% |      9.06M |      10.00M |          90.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64076011|COMPLETED|0:0|0:0|2026-12-28T07:36:49|2026-12-28T07:49:39|00:12:50|nid005214|487802M|
+step 64076011.batch|COMPLETED|0:0||2026-12-28T07:36:49|2026-12-28T07:49:39|00:12:50|nid005214||3981740K
+step 64076011.extern|COMPLETED|0:0||2026-12-28T07:36:49|2026-12-28T07:49:39|00:12:50|nid005214||
+step 64076011.0|COMPLETED|0:0||2026-12-28T07:37:45|2026-12-28T07:48:17|00:10:32|nid005214||12132540K
+step 64076011.1|COMPLETED|0:0||2026-12-28T07:37:45|2026-12-28T07:49:19|00:11:34|nid005214||12158452K
+step 64076011.2|COMPLETED|0:0||2026-12-28T07:37:45|2026-12-28T07:49:33|00:11:48|nid005214||16221724K
+step 64076011.3|COMPLETED|0:0||2026-12-28T07:37:45|2026-12-28T07:48:16|00:10:31|nid005214||12208204K
+step 64076189_[2-11]|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+step 64077201|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+== rc 0
+== end
+connect rc 0; local end 2026-12-28T16:00:03Z
