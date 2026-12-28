@@ -86,6 +86,12 @@ The upstream README requests citation of:
 
 - R. Milton et al., "Tools for Unbinned Unfolding", JINST 20 P05034 (2025).
 
+## omnifold (ViniciusMikuni)
+
+The optional neural network in `nd-unfolding/omnifold_nn_core.py` follows the layer sizes, the activation and the loss function
+of `omnifold/net.py` in <https://github.com/ViniciusMikuni/omnifold>. On 28 December 2026 that repository has no license file.
+The result uses decision trees, not this network.
+
 ## Published Paper Ancillary Files
 
 The files in `2d-unfolding/minerva_paper_anc/` are small text ancillary files

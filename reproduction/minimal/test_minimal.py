@@ -86,6 +86,38 @@ class Export(unittest.TestCase):
             self.go([*self.row[:3], hashlib.sha256((self.repo / "a/p.py").read_bytes()).hexdigest()])
         self.assertNotIn("a1a1", str(c.exception))
 
+    def kinds(self, line):
+        return [x.split(": ", 1)[1] for x in export.screen({"a/x.json": line.encode()})]
+
+    def test_a_password_as_json_writes_it(self):
+        secret = "hunter2" * 2
+        for line in ('{"pass' 'word": "%s"}', '"api' '_key": "%s",', "my_pass" "word = '%s'", '"{\\"sec' 'ret\\": \\"%s\\"}"'):
+            self.assertEqual(self.kinds(line % secret), ["a key or token"], line)
+        self.assertEqual(self.kinds('secretary = "%s"' % secret), [])
+
+    def test_a_name_in_a_longer_word_or_another_case(self):
+        for line in ("from ViniciusOmni", "DanRuterbories", "by RUTERBORIES", "drut_olivier", "ask dan"):
+            self.assertIn("a person's name", self.kinds(line), line)
+        self.assertEqual(self.kinds("the Hamiltonian, a redundant Danger"), [])
+
+    def test_more_places_a_login_stands(self):
+        for line in ("/global/cfs/cdirs/m0000/somebody/x", "/pnfs/minerva/persistent/users/somebody", "/minerva/data2/users/somebody"):
+            self.assertEqual(self.kinds(line), ["a login or account"], line)
+        self.assertEqual(self.kinds("/global/cfs/cdirs/m0000/josephrb/x"), [])
+
+    def test_more_ways_to_name_an_author(self):
+        for line in ("# @author Some Body", " * Written by Some Body", "(written by Some A. Body)"):
+            self.assertEqual(self.kinds(line), ["another author"], line)
+        for line in ("written by the event loop", "Written by Joseph Bailey", "# authors: Joseph Bailey and Benjamin Nachman."):
+            self.assertEqual(self.kinds(line), [], line)
+
+    def test_more_tokens(self):
+        for token in ("glpat-" + "a1" * 12, "hf_" + "a1" * 20):
+            self.assertEqual(self.kinds(token), ["a key or token"])
+
+    def test_a_files_own_path(self):
+        self.assertEqual(export.screen({"a/ruterbories_cut.py": b""}), ["a/ruterbories_cut.py: its own path: a person's name"])
+
     def test_the_authors_are_fine(self):
         raw = b"# Author: Joseph Bailey\n# /pscratch/sd/j/josephrb/file\nprint(1)\n"
         (self.repo / "a/p.py").write_bytes(raw)

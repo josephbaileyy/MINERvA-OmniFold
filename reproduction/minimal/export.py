@@ -30,21 +30,31 @@ LARGEST = 250_000            # bytes
 
 AUTHORS = ("Joseph Bailey", "Benjamin Nachman")
 AUTHOR_LOGINS = {"josephrb", "josephbailey", "josephbaileyy"}
-# people whose names stand in code or records that our files began from or cite; a new one has to be added here to be found
-NAMES = ("Akhtar", "Andrew", "Bashyal", "Carneiro", "Dan", "Kleykamp", "Mateus", "McFarland", "Messerly", "Mikuni", "Milton",
-         "Olivier", "Perdue", "Ruterbories", "Schellman", "Vinicius", "Zazueta", "rymilton")
+# people whose names stand in code or records that our files began from or cite; a new one has to be added here to be found.
+# The first are found anywhere, also inside a longer word; the second only as words, being parts of ordinary ones
+NAMES = ("Akhtar", "Bashyal", "Carneiro", "Kleykamp", "McFarland", "Messerly", "Mikuni", "Olivier", "Perdue", "Ruterbories",
+         "Schellman", "Vinicius", "Zazueta", "rymilton")
+WORD_NAMES = ("Andrew", "Dan", "Mateus", "Milton")
 FORMS = {
     "an e-mail address": r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])",
-    "a person's name": r"\b(?:%s)\b" % "|".join(NAMES),
-    "a key or token": (r"-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}"
-                       r"|xox[abprs]-[A-Za-z0-9-]{10,}|ssh-(?:rsa|ed25519) AAAA[0-9A-Za-z+/]{40,}|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\."
-                       r"|(?i:\b(?:password|passwd|secret|api_?key|access_?token)\b)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
+    "a person's name": r"(?i:%s|(?<![A-Za-z])(?:%s)(?![A-Za-z]))" % ("|".join(NAMES), "|".join(WORD_NAMES)),
+    "a key or token": (r"-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[A-Za-z0-9_-]{20,}|\bhf_[A-Za-z0-9]{30,}"
+                       r"|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|ssh-(?:rsa|ed25519) AAAA[0-9A-Za-z+/]{40,}"
+                       r"|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\."
+                       # also as JSON writes it, "password": "...", and inside a longer name
+                       r"|(?i:password|passwd|secret|api_?key|access_?token)\\?['\"]?\s*[:=]\s*\\?['\"][^'\"\s\\]{8,}\\?['\"]"),
 }
-LOGIN = re.compile(r"(?:/pscratch/sd/[a-z]/|/global/homes/[a-z]/|/global/u[12]/[a-z]/|/home/|/Users/|/minerva/(?:app|data)/users/"
-                   r"|/exp/minerva/(?:app|data)/users/|github\.com/)([A-Za-z0-9][A-Za-z0-9_-]*)")
-AUTHOR_LINE = re.compile(r"^\W*[Aa]uthors?\s*:\s*(.*?)\s*$")
+LOGIN = re.compile(r"(?:/pscratch/sd/[a-z]/|/global/homes/[a-z]/|/global/u[12]/[a-z]/|/global/cfs/(?:cdirs/)?[A-Za-z0-9_]+/|/home/|/Users/"
+                   r"|/(?:pnfs|minerva|exp)/(?:[A-Za-z0-9_.-]+/)*users/|github\.com/)([A-Za-z0-9][A-Za-z0-9_-]*)")
+AUTHOR_LINE = re.compile(r"^\W*(?:@authors?\b|[Aa]uthors?\s*:)\s*(.*?)\s*$")
+WRITTEN_BY = re.compile(r"\b[Ww]ritten by\s+([A-Z][a-z]+(?:\s[A-Z]\.)?\s[A-Z][A-Za-z]+)")
 # (path, the whole line without the blanks at its ends)
 ALLOWED = {
+    # the network's credit
+    ("nd-unfolding/omnifold_nn_core.py",
+     'from the vendored ViniciusMikuni/omnifold `omnifold/net.py` (MLP, weighted_binary_'),
+    ("nd-unfolding/omnifold_nn_core.py",
+     '"""ViniciusMikuni/omnifold net.py MLP: Dense stack -> Dense(1) logit output."""'),
     # our comment on a cross-check by an author of the measurement that the paper cites
     ("MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
      "// Truth channel labels (KNOWN_ISSUES #13 closure, Ruterbories 0.2% cross-check)."),
@@ -67,6 +77,18 @@ def texts(path, raw):
         return [(f"{path}!{m}", z.read(m).decode(code, "replace")) for m in z.namelist() for code in ("utf-8", "utf-32-le")]
 
 
+def kinds_of(line):
+    """what a line, or a path, holds that must not be published"""
+    kinds = [kind for kind, form in FORMS.items() if re.search(form, line)]
+    if any(name not in AUTHOR_LOGINS for name in LOGIN.findall(line)):
+        kinds.append("a login or account")
+    others = r"\band\b|[,&.*/]|" + "|".join(AUTHORS)
+    named = [m.group(1) for m in (AUTHOR_LINE.match(line), *WRITTEN_BY.finditer(line)) if m]
+    if any(re.sub(others, "", name).strip() for name in named):
+        kinds.append("another author")
+    return kinds
+
+
 def screen(files, readers=False, also=frozenset()):
     """the places of ``files`` (path -> bytes) that must not be published; a key's text is never part of the answer.
     ``also`` adds allowed (path, line) pairs: those of the texts that the builder of the branch for readers writes."""
@@ -74,17 +96,12 @@ def screen(files, readers=False, also=frozenset()):
     for path, raw in files.items():
         if readers and path.startswith(TUTORIAL):
             found.append(f"{path}: a file of MINERvA's tutorial, which has no license")
+        found += [f"{path}: its own path: {kind}" for kind in kinds_of(path)]
         for where, text in texts(path, raw):
             for n, line in enumerate(text.split("\n"), 1):
                 if (path, line.strip()) in allowed:
                     continue
-                kinds = [kind for kind, form in FORMS.items() if re.search(form, line)]
-                if any(name not in AUTHOR_LOGINS for name in LOGIN.findall(line)):
-                    kinds.append("a login or account")
-                named = AUTHOR_LINE.match(line)
-                if named and re.sub("|".join((*AUTHORS, r"\band\b", r"[,&.]")), "", named.group(1)).strip():
-                    kinds.append("another author")
-                found += [f"{where}:{n}: {kind}" for kind in kinds]
+                found += [f"{where}:{n}: {kind}" for kind in kinds_of(line)]
     return found
 
 
