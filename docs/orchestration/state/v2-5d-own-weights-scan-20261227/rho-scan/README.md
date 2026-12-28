@@ -4,6 +4,13 @@
 limitation-resolver calculated B, C, C at 10·τ_205, C⁺ and both alternative placements with separate code. Its numbers were committed here before the scan ran, and nobody opened them before the scan and the placement were committed.
 Every edge below is the same in both calculations. Not covered by that check: B′, the 50-digit program and the comparisons on version 1's inputs.
 
+## What ρ and "above the bar" mean
+
+- **ρ** says how strongly the errors of our result and of Ref. [7]'s are assumed to move together. At ρ = 0 they are independent. At ρ = 1 they share as much as the family allows: in family B the whole errors, in family C only the statistical and the
+  systematic parts, each with its counterpart. The true value isn't known.
+- **Above the bar** means for the shape that the χ² distance has a nominal tail probability below 0.05, and for the rate that the two integrals differ by more than 2 standard deviations. Both limits are the declaration's. Neither is a significance.
+- **Two cutoffs:** directions of the summed covariance whose eigenvalue is below 1e-15 (the declared main choice) or 1e-10 (the check) of the largest one are left out. Every edge is given for both.
+
 ## Result
 
 **The declared sets are those of the first run, in both sets of the covariance.** Families B and C together, ρ = 0.000 to 1.000 in steps of 0.001, at both cutoffs (1e-15 and 1e-10):
@@ -40,13 +47,16 @@ under all three placements. The declared sets stand beside it, and the placement
 | Both at ours | [0.531, 1.000] | [0.000, 0.377] | [0.521, 1.000] | [0.429, 1.000] | [0.000, 0.320] | [0.417, 1.000] |
 | **All three** | **[0.531, 1.000]** | | [0.521, 1.000] | **[0.429, 1.000]** | | [0.417, 1.000] |
 
-- **The strongest shape sentence** covers ρ from 0.531 to 1 with the scaling, version 2's main uncertainty, and from 0.429 to 1 without it. In the first run it was 0.608 to 1. The range describes where the distance lies above the bar. It doesn't say which ρ is true.
+- **The strongest shape sentence** covers ρ from 0.531 to 1 with the scaling, version 2's main uncertainty, and from 0.429 to 1 without it (cutoff 1e-15).
+  At the cutoff 1e-10 it starts at 0.521 and 0.417, about 0.01 lower. In the first run it started at 0.608 (1e-15) and 0.601 (1e-10). The range describes where the distance lies above the bar. It doesn't say which ρ is true.
+- **Why the range starts lower than in the first run:** our covariance is the only input that changed. The cross section, its statistical block and Ref. [7]'s file are equal to the first run's, number by number, and the changed program gives the first
+  run's tables on version 1's inputs. In the set with the scaling, the variances of the 205 bins hardly move (median ratio 1.0015), so it is a small change of the covariance that moves the edge by 0.08. Without the scaling they are smaller (median ratio 0.963).
+  The new covariance has two changes: the missed events carry their own weights, and the muon bins' blocks come from the variations' own values. How much each of them moves the edge **hasn't been separated**.
 - **Implied correlation:** at ρ = 1, family C gives a correlation of 0.61 between the two results in the middle bin (median of the 205), and 0.63 without the scaling.
 - **Weak rows:** every row at the cutoff 1e-15 is a weak row in the sense of the declaration's section 4, and none at 1e-10. The sets are the same at both. `placement.py` calculated every edge and its neighbour with 50 digits, 40 values in each set. All are confirmed.
 - **The full distance** at ρ = 0 is 236.564 (1.154 for each bin) with the scaling and 255.612 (1.247) without it, rank 205.
 
 ## What this run is
-
 
 The first run is in [`../../v2-5d-20261222/rho-scan/`](../../v2-5d-20261222/rho-scan/README.md) and stays as it is. The director decided on 27 December 2026, before any new value existed, that the scan and its follow-up on the
 placement of the Jacobians run **once** with the covariance in which the missed events carry their own weights (`docs/orchestration/state/v2-5d-own-weights-20261227/`). Both results go into the record, and the note prints the new one.
