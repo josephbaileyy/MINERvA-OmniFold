@@ -1,0 +1,13 @@
+FILE	1119102836	2026-10-20T18:23Z	2026-10-24T08:15Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1A.npz	OK
+FILE	300848534	2026-10-20T18:23Z	2026-10-24T08:16Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1B.npz	OK
+FILE	574257002	2026-10-20T18:23Z	2026-10-24T08:18Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1C.npz	OK
+FILE	1669981694	2026-10-20T18:24Z	2026-10-24T08:24Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1D.npz	OK
+FILE	1397489408	2026-10-20T18:24Z	2026-10-24T08:30Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1E.npz	OK
+FILE	1943905574	2026-10-20T18:24Z	2026-10-24T08:37Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1F.npz	OK
+FILE	1636192502	2026-10-20T18:24Z	2026-10-24T08:44Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1G.npz	OK
+FILE	160120118	2026-10-20T18:24Z	2026-10-24T08:44Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1L.npz	OK
+FILE	2468716890	2026-10-20T18:25Z	2026-10-24T08:54Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1M.npz	OK
+FILE	1424961470	2026-10-20T18:25Z	2026-10-24T08:59Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1N.npz	OK
+FILE	434691206	2026-10-20T18:25Z	2026-10-24T09:00Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1O.npz	OK
+FILE	572513768	2026-10-20T18:25Z	2026-10-24T09:02Z	pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1P.npz	OK
+END
