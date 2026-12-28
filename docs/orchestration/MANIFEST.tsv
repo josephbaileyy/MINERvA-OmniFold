@@ -44357,6 +44357,8 @@ docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/submit_
 docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/tests/made_up.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/tests/plant_faults.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/tests/test_wstudy.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-readout-20261226/README.md	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-readout-20261226/report.json.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-study-20261223/sigma-stat-J109.json	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-study-20261223/sigma_stat_j.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w_addendum_a1_cost.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
