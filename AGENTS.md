@@ -10,7 +10,8 @@ leads to. A result counts only once its evidence and records are committed.
 ## Rules for everybody
 1. Some results are closed to you: what your private list names, or the safe search leaves out. Don't open them with any tool,
    and keep what they say out of shared folders, titles, messages and pushes. If you aren't sure, ask results-director first.
-2. Search only with `~/director-tools/hub/repo_grep_safe.sh` (this repository) and `hub_grep_safe.sh` (the shared folder).
+2. Search only with `/home/agent/director-tools/hub/repo_grep_safe.sh` (this repository) and
+   `/home/agent/director-tools/hub/hub_grep_safe.sh` (the shared folder).
 3. Every NERSC step needs its own signed go and runs through its launcher. A changed program needs a new approval.
 4. Never open, copy or pass on logins or keys.
 5. Publishing, contact with people, spending money and NERSC requests (hours, space, tickets) need Joseph's yes. The four
@@ -22,7 +23,7 @@ leads to. A result counts only once its evidence and records are committed.
 ## Look up when you need it
 | You need | Open |
 |---|---|
-| What is authorized now | [docs/CURRENT_WORK.md](docs/CURRENT_WORK.md) |
+| What you may do now | ask whoever gave you the task; [docs/CURRENT_WORK.md](docs/CURRENT_WORK.md) lags behind |
 | What is valid and what must not be quoted | [RESULTS-STATE](docs/orchestration/RESULTS-STATE.md) |
 | A number | [VALIDATION_LEDGER.md](VALIDATION_LEDGER.md) |
 | Evidence, by task | [EVIDENCE-ROUTES](docs/orchestration/EVIDENCE-ROUTES.md) |

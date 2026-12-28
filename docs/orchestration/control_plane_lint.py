@@ -677,7 +677,8 @@ CANONICAL_AGENTS_RULES = (
     "Some results are closed to you: what your private list names, or the safe search leaves out. Don't open them with any "
     "tool, and keep what they say out of shared folders, titles, messages and pushes. If you aren't sure, ask results-director "
     "first.",
-    "Search only with `~/director-tools/hub/repo_grep_safe.sh` (this repository) and `hub_grep_safe.sh` (the shared folder).",
+    "Search only with `/home/agent/director-tools/hub/repo_grep_safe.sh` (this repository) and "
+    "`/home/agent/director-tools/hub/hub_grep_safe.sh` (the shared folder).",
     "Every NERSC step needs its own signed go and runs through its launcher. A changed program needs a new approval.",
     "Never open, copy or pass on logins or keys.",
     "Publishing, contact with people, spending money and NERSC requests (hours, space, tickets) need Joseph's yes. The four "

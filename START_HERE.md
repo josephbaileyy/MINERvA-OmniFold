@@ -35,8 +35,8 @@ that agents follow, see `AGENTS.md`.
     `make_values_landed.py`. Each generator reads the committed records it pins by sha256, and its `--check` fails if
     the committed file drifts from a fresh run.
   - `values.tex` and `values_inference.tex` carry comments that name the source of each number.
-- **`docs/analysis-note/check_sec4_receipts.py`** runs in every build of this repository. It recomputes printed values in `values.tex`,
-  `sec3_twod.tex`, `appB_negweight.tex`, `appC_supplementary.tex` and the primer from their committed receipts.
+- **`docs/analysis-note/check_sec4_receipts.py`** runs in every build of this repository. It recomputes values printed in `values.tex`,
+  in the note's sections and in the primer from their committed receipts; its header names the files.
 - **`VALIDATION_LEDGER.md`** (repository root) lists verified values, newest first, each with a link to its decision
   and its record. Its last measurement entry is dated 2026-10-24. Later results are traced through the records pinned
   by the generators above.

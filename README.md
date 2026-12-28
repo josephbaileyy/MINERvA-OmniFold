@@ -18,13 +18,15 @@ measure the charged-current cross section for muon neutrinos, unfolded without b
 ## Try the code
 
 A small example runs one unfolding of each kind that the five-variable result needs, on invented events, and checks the numbers.
-It needs Python with numpy, scipy, scikit-learn and LightGBM, but no ROOT and no real data, and takes a few minutes.
+It needs no ROOT and no real data, and takes a few minutes. The versions below are the ones it was tested with, on Python 3.11.
 
 ```
 git clone --depth 1 https://github.com/josephbaileyy/MINERvA-OmniFold.git
 cd MINERvA-OmniFold
-python3 reproduction/minimal/export.py /tmp/minimal
-python3 reproduction/minimal/small_case/run_case.py --root /tmp/minimal --out /tmp/small-example
+python3 -m venv /tmp/unfold
+/tmp/unfold/bin/pip install numpy==1.26.4 scipy==1.17.1 scikit-learn==1.9.1 lightgbm==4.6.0
+/tmp/unfold/bin/python reproduction/minimal/export.py /tmp/minimal
+/tmp/unfold/bin/python reproduction/minimal/small_case/run_case.py --root /tmp/minimal --out /tmp/small-example
 ```
 
 The last line is `PASS` or `FAIL`. [More about it](reproduction/minimal/README.md).
