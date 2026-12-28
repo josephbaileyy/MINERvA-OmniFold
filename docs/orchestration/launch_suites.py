@@ -184,6 +184,9 @@ EXTRA_PACKAGES = {
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
+    # 2026-12-28, ens-build: the simulated true counts of the three run periods, for loop-tests' rule
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-20261229":
+        "The run periods' simulated true counts, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
