@@ -127,6 +127,13 @@ class Export(unittest.TestCase):
                      "# author-provided values", "Author - Joseph Bailey"):
             self.assertEqual(self.kinds(line), [], line)
 
+    def test_each_form_of_a_key_by_itself(self):
+        a = "a1" * 30                                   # put together here, so that this file holds nothing that looks like one
+        for token in ("-----BEGIN " "RSA PRIVATE KEY-----", "gh" "p_" + a, "github_" "pat_" + a, "glp" "at-" + a, "h" "f_" + a, "AK" "IA" + "A1" * 8,
+                      "AS" "IA" + "A1" * 8, "AI" "za" + a[:35], "s" "k-" + a, "xox" "b-" + a, "ssh-" "ed25519 AAAA" + a, "ey" "J" + a + ".eyJ" + a + "."):
+            self.assertEqual(self.kinds(token), ["a key or token"], token[:6])
+        self.assertEqual(self.kinds("https://GitHub.com/somebody/thing"), ["a login or account"])
+
     def test_a_files_own_path(self):
         self.assertEqual(export.screen({"a/ruterbories_cut.py": b""}), ["a/ruterbories_cut.py: its own path: a person's name"])
 
