@@ -6,7 +6,7 @@
 # 3 CPU node(s), 03:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=fb643e8d2fe371e02c6f58b310cc353d6fe78ba6 # the commit with these programs
+C=917b51ca62010cad1514e8cebc01a030dcc52a5b # the commit with these programs
 SHM=/dev/shm
 J=fv2d_rest; ACC=m5425; TL=03:00:00; NODE_H=9
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -37,6 +37,7 @@ nd-unfolding/ensemble/ensemble_common.py
 nd-unfolding/one_program/chosen_variables.py
 nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
+nd-unfolding/flux_universe.py
 nd-unfolding/one_program/paired_replica.py
 nd-unfolding/one_program/check_paired_events.py
 nd-unfolding/one_program/test_paired_replica.py
@@ -117,6 +118,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+  python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
   for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"

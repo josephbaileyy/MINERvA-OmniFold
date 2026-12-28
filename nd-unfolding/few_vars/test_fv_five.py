@@ -316,6 +316,27 @@ class Five(unittest.TestCase):
             want = np.histogram2d(self.gen[self.none, 0], self.gen[self.none, 1], bins=[common.UNION_PT, EDGES[1]], weights=w[self.none])[0]
             np.testing.assert_allclose(z["sum"], want, rtol=1e-6, atol=0)
 
+    def test_the_swap_in_two_variables(self):
+        """The same through the batch program with the real member in pT and p-parallel, against the member alone on a bank whose truth weights are right from the start.
+        Without the swap the member stops, because the events' weights aren't the file's truth denominator."""
+        good = self.d / "good"
+        good.mkdir()
+        for p in self.bank.iterdir():
+            shutil.copy(p, good / p.name)
+        np.save(good / "Band_0_wt.npy", self.own)
+        alone = self.d / "alone.json"
+        self.assertEqual(quiet(FV.main, ["run", "--variables", "pt,pz", "--writer", "s5p_universe", "--record", str(alone), "--released", str(self.released), "--expect-released-sha256", sha(self.released),
+                                         "--", *self.variation(self.d / "direct", good)]), 0)
+        rows = [self.row("new", 1, 1, None), self.row("not-swapped", 1, 0, None)]
+        for r in rows:
+            r[FB.COLUMNS.index("variables")] = "pt,pz"
+        rc, got = self.batch(rows, self.map)
+        self.assertEqual((rc, [got[x]["state"] for x in ("new", "not-swapped")]), (1, ["PASS", "exit 1"]))
+        self.assertIn("the truth-passing rows are not the file's truth denominator", self.in_tar("not-swapped/log.txt").decode())
+        rec = json.loads(self.in_tar("new/record.json"))
+        self.assertEqual((got["new"]["own_wt_sha256"], rec["bank_weight_sha256"]["wt"]), (sha(good / "Band_0_wt.npy"),) * 2)
+        self.assertEqual(rec["xsec_sha256"], json.loads(alone.read_text())["xsec_sha256"])
+
     def test_a_wrong_map_stops_the_batch(self):
         with self.assertRaises(SystemExit):
             self.batch([self.row("new", 1, 1, 1e-3)])

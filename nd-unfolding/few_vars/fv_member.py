@@ -334,6 +334,8 @@ def run(a, argv):
         record["ratio_rule"] = ratio_rule
     if a.expect_xsec_sha256 is not None:
         controls["xsec"] = {"pass": record["xsec_sha256"] == a.expect_xsec_sha256}
+    header = json.loads(str(saved["meta"]))
+    record["bank_weight_sha256"] = header.get("bank_weight_sha256")      # in any choice of variables: fv_batch.py compares it with the weights that it made
     if variables == FIVE:
         controls["completeness"] = completeness(comp, np.asarray(d["denom_nd"], float), a.completeness_limit)
         side, ok = union_side(coords, w, fi, saved, edges, d, meta0, npz_sha)
@@ -342,8 +344,6 @@ def run(a, argv):
         record["union"] = {"path": str(path), "sha256": common.write_npz_x(path, side)}
         text = classifier_text(model, d, push)
         record["push_text"] = {"gives_every_push_weight": text is not None}
-        header = json.loads(str(saved["meta"]))
-        record["bank_weight_sha256"] = header.get("bank_weight_sha256")
     if variables != names or variables == MUON:
         side, ue, controls["side"] = side_grid(coords, w, fi, saved["xsec_flat"], edges)
         path = a.record.with_name(a.record.stem + ".side.npz")
