@@ -1,0 +1,170 @@
+{
+ "code_sha256": {
+  "build_cresp.py": "fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22",
+  "ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "fd_ct_5b_audit.py": "d969d1ffbd06fec7254db029a5785080d4bd28613a3a9763fab5face99a8cdb6",
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "v2_cresp.py": "aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61",
+  "v2_own_weights.py": "8396a118f0b17786a283d9ac7dfad3353144bda0bd8c41eee98f31c71aacff25",
+  "v2_projection.py": "7c7ad7f9a46abee8c9eb802e0d2771ff7097c6f21b27758ddb342621963e5329",
+  "v2_run_periods.py": "1b1aed8767776549d42232b02d27b185ca370960d7fe609afafba9010fe36863",
+  "v2_s1_assemble.py": "0fb438452daa06d0b992c8457034c46fc55a6cfa012c86c676ec8e6b7800cf50",
+  "v2_union_cells.py": "bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5"
+ },
+ "controls": {
+  "1": {
+   "max_rel": {
+    "central": 2.1649348980190553e-14,
+    "cresp": 2.3314683517128287e-14,
+    "lateral": 2.886579864025407e-14,
+    "models": 3.219646771412954e-14,
+    "periods": 1.5432100042289676e-14,
+    "seed": 2.19824158875781e-14,
+    "stat": 3.47499806707674e-14,
+    "universe": 3.2085445411667024e-14
+   },
+   "pass": true,
+   "rtol": 1e-12,
+   "what": "each member's union histogram re-sums to its fine one"
+  },
+  "2": {
+   "blocks_max_over_sigma": {
+    "C_PL5D": 1.1744445051636729e-14,
+    "C_band_2p2h": 0.0,
+    "C_band_AGKYxF1pi": 0.0,
+    "C_band_AhtBY": 0.0,
+    "C_band_BhtBY": 0.0,
+    "C_band_CCQEPauliSupViaKF": 0.0,
+    "C_band_CV1uBY": 0.0,
+    "C_band_CV2uBY": 0.0,
+    "C_band_EtaNCEL": 0.0,
+    "C_band_Flux": 0.0,
+    "C_band_FrAbs_N": 0.0,
+    "C_band_FrAbs_pi": 0.0,
+    "C_band_FrCEx_N": 0.0,
+    "C_band_FrCEx_pi": 0.0,
+    "C_band_FrElas_N": 0.0,
+    "C_band_FrElas_pi": 0.0,
+    "C_band_FrInel_N": 0.0,
+    "C_band_FrPiProd_N": 0.0,
+    "C_band_FrPiProd_pi": 0.0,
+    "C_band_GEANT_Neutron": 0.0,
+    "C_band_GEANT_Pion": 0.0,
+    "C_band_GEANT_Proton": 0.0,
+    "C_band_HighQ2": 0.0,
+    "C_band_LowQ2": 0.0,
+    "C_band_MFP_N": 0.0,
+    "C_band_MFP_pi": 0.0,
+    "C_band_MaCCQE": 0.0,
+    "C_band_MaNCEL": 0.0,
+    "C_band_MaRES": 0.0,
+    "C_band_MinosEfficiency": 0.0,
+    "C_band_MvRES": 0.0,
+    "C_band_NormDISCC": 0.0,
+    "C_band_NormNCRES": 0.0,
+    "C_band_RDecBR1gamma": 0.0,
+    "C_band_Rvn1pi": 0.0,
+    "C_band_Rvn2pi": 0.0,
+    "C_band_Rvp2pi": 0.0,
+    "C_band_Theta_Delta2Npi": 0.0,
+    "C_band_VecFFCCQEshape": 0.0,
+    "C_e of the inflation file": 0.0,
+    "C_lat_BeamAngleX": 0.0,
+    "C_lat_BeamAngleY": 0.0,
+    "C_lat_MuonResolution": 0.0,
+    "C_lat_Muon_Energy_MINERvA": 0.0,
+    "C_lat_Muon_Energy_MINOS": 0.0,
+    "C_model": 8.73473945964327e-14,
+    "C_normalization": 0.0,
+    "C_resp": 1.6256189410320894e-14,
+    "C_seed": 0.0,
+    "C_stat": 0.0,
+    "inflation": 0.0,
+    "total": 8.186260037153955e-14
+   },
+   "f_max_rel": 0.0,
+   "pass": true,
+   "tol": 1e-10,
+   "truths_max_rel": 6.772360450213455e-15,
+   "what": "the sixteen cells: f, every block and the total; the period truths re-sum"
+  },
+  "3": {
+   "bins": 203,
+   "max_rel": 2.6163773262810608e-05,
+   "pass": true,
+   "tol": 0.001,
+   "what": "M205, per-event sums without the added events against g_B, bins above 1e-5 of the total"
+  },
+  "4": {
+   "bank": "no limit: read only through union histograms, which control 1 re-sums to xsec_flat",
+   "failed": {},
+   "largest": {
+    "bank": 0.2020147038498291,
+    "cresp": 0.0004332807327007693,
+    "detector": 0.0004332814474816704,
+    "lateral": 0.0004332807327007693,
+    "period_ALL": 0.0004332807327007693,
+    "period_PA": 0.0007566778551905129,
+    "period_PB": 0.0013931532331556973,
+    "period_PC": 0.0003745804854657919
+   },
+   "limit": 0.001,
+   "pass": true,
+   "ruling_sha256": "a852a26b65659390b87cd2f9a510194435df49abe7d2d494babdde1308801b75",
+   "what": "completeness c per class: the largest |c - 1| over fine cells"
+  },
+  "5": {
+   "against_TOT": {
+    "J-Eav-W": 1.9984014443252818e-15,
+    "J-Eav-q3": 1.887379141862766e-15,
+    "P-Eav": 1.5543122344752192e-15,
+    "P-W": 1.5543122344752192e-15,
+    "P-q3": 4.440892098500626e-16
+   },
+   "from_M205_max_rel": {
+    "P-pT": 2.220446049250313e-15,
+    "P-pz": 1.5543122344752192e-15,
+    "TOT": 1.5543122344752192e-15
+   },
+   "outside_205_share": 0.0,
+   "pass": true,
+   "what": "the sums agree in g_B"
+  },
+  "7": {
+   "pass": true,
+   "problems": {},
+   "what": "each V_B and DeltaC_e: finite, symmetric, no eigenvalue below -1e-12 of the largest"
+  },
+  "8": {
+   "events": [
+    2801,
+    2801
+   ],
+   "max_over_largest": 8.166485659809596e-16,
+   "pass": true,
+   "tol": 1e-09,
+   "what": "the runs' sums of the events without a true q3 or W, with version 2's central weights, are the central's own; their number too"
+  },
+  "seed": {
+   "pass": true,
+   "same": true,
+   "what": "the seed block is zero: every seed's mean is the same, bit for bit"
+  }
+ },
+ "failed": [],
+ "inputs_file_sha256": "53777f2426be387c4dfc936e30350ea43b77e211ea8a902d42f0008397f4b4f9",
+ "outputs_sha256": {
+  "muon_blocks.npz": "6bd41ef3d0bcd6b61f6f68c5b0eb61eacf17e84e4c9726d83b738fe230ee49aa",
+  "projection.json": "b88eeb2d459de545ef9101f8a8f0e32babf00876905d9760f2303d58daf80112",
+  "projection.npz": "c8a4cf5cd4e8b9d4b5bff1d766aae0bca237b0298182a22d980858b978a3d2fa"
+ },
+ "pass": true,
+ "replay_sha256": "391ee1a0228298efa5f82bc7e566a6bf527b6f2f36dbbf901a0b33361fa24ce2",
+ "schema": "v2-projection-controls/1",
+ "status": "PRELIMINARY",
+ "without_scaling": {
+  "made_from_controls_sha256": "633363d8b18131f9e96315bf640fda76a5ea84a3324b816c1fc48a4e03d823c8",
+  "what": "the second set, without the scaling. The three scaling factors are 1, DeltaC_e is zero, C_e_infl is C_e (Addition 2 to RULES.md). Not the reported covariance"
+ }
+}

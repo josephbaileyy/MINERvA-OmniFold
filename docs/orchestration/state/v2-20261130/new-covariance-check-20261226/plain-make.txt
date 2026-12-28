@@ -1,0 +1,5 @@
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+arrays with the first set's bits: 472
+written: cells16.npz 2927d51f419f06c572819759ec0bb6c855f958d2e267286cb4a94561f318bd92 bins.npz 7444f5e7075dddf0a1ccff927b058972082042382c5eeff7e78a2b6c21381457
+check.json 8f11f1815296f7504e85143deda487dbb1f23747c15aa6de7a40f340708b5e00
