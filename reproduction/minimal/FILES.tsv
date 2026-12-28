@@ -31,8 +31,9 @@ nd-unfolding/flux_universe.py	the flux of a flux variation	ran	75cb60531ea87f073
 nd-unfolding/writer_temp.py	names of temporary files	ran	6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc
 2d-unfolding/unfold_2d_omnifold_unbinned.py	the refinement of the background weights; the bins of pT and p_parallel	ran	74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56
 # The same runs with two variables
-nd-unfolding/few_vars/fv_member.py	START: the same runs with chosen variables, for the two-variable result; stores every event's weight	ran	2ca0f175a7a1039e34ef9d769377c5f92ba1ed9ccf41d9bbfcd726d1d380ac7a
+nd-unfolding/few_vars/fv_member.py	START: the same runs with chosen variables, for the two-variable result; stores every event's weight	ran	91eb741debe59353c35ed35052933c9da2d24135c328f263eaa3d5a5e3e9c0db
 nd-unfolding/one_program/chosen_variables.py	keeps only the chosen variables of the five-variable table	ran	5083039503f4387ade559f996148ffd520d97bd8e8e39134abcc9c0cf16abc22
+nd-unfolding/one_program/paired_replica.py	a replica with chosen variables gives each event the number of the five-variable replica	ran	2a7fa8e88b4285932f0f530794e67c93740bfdd21fd66334d6b557fddb8bf9d0
 nd-unfolding/one_program/generator_ratio.py	two variables: another starting shape for events without a true q3 or W	ran	0c07b916967f4475f907e480417d5635e9a0e279b9d01eb97a7c6d001806a951
 nd-unfolding/few_vars/fv_batch.py	START: many such runs on one computer; gives the missed events their own weights	own test	6eb1998686c48e71a8040cabe05eae795fa16b180231dab4fa2450b8e28ccd80
 # The same runs with the weight of every event

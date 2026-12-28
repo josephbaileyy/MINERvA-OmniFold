@@ -115,7 +115,8 @@ The set holds programs and settings, no result files. Some programs carry a few 
 
 `nd-unfolding/few_vars/fv_member.py` starts the same programs. It takes the five-variable table and keeps only p_T and p_∥, right before data and
 background are put together, so all weights and all events stay. For the shifted tables and the run periods, which were made again with
-two variables, it gets the number of events instead (`--rows`). The cases `muon_...` run every kind.
+two variables, it gets the number of events instead (`--rows`). The cases `muon_...` run every kind. A replica gives each event the
+same Poisson number as the five-variable replica of the same index (`one_program/paired_replica.py`).
 
 The cases `two_...` use the older programs directly, on a table that holds only these two variables. The central result, a replica and a
 detector variation give the same numbers as `muon_...`, bit for bit. `two_varied` must be refused: `s5p_universe.py` insists on 2,801 events
