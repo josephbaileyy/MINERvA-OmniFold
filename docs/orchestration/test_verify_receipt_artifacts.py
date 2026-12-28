@@ -679,6 +679,12 @@ V2_OWN_PINS = frozenset((V2_OWN_DIR + rel, digest, tok) for rel, (digest, kind) 
                         for tok in _v2_tokens(kind, V2_OWN_DIR))
 V2_OWN_SECOND_PIN = (V2_OWN_DIR + "without-scaling/fd/with-vf/data-product/fd_data_product_vf.json",
                      "a58fe2a071d1295ee795cb1a5ef7b84751eacb418b514c15cfb5d17aebe6a6a8", "playlist_term.npz")
+# 2026-12-28: the correlation scan's two control values at rho = 0; both inputs are tracked in other folders.
+RHO0_139_PINS = frozenset(
+    ("docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/" + rel, digest, tok)
+    for rel, digest in (("rho0.json", "f17e7e08237b4c4bd92de080b02a0e1d4ca3107869fe576915335c6e78be9b63"),
+                        ("rho0-without-scaling.json", "70097c2de7ae905eca150afef5b13ec6ca72c9e5567c6e6de12588c4951a20c4"))
+    for tok in ("projection.npz", "release.root"))
 
 
 def _read(path):
@@ -705,16 +711,17 @@ class PinnedExemptionInventory(unittest.TestCase):
     2026-12-20's MS139 tables (1 token x 2 files) and 2026-12-20's re-validation table (DIR-OK-EXEMPT-BARE-REVAL-1220,
     2 tokens) and 2026-12-21's KI-113 item (4) replica names (KI113-GUARDS-1221, 100 tokens x 1 file) and
     2026-12-22's run periods' part files (PERIODS-PARTS-1222, 3 tokens and 30 tokens) and 2026-12-23's records of version
-    2's run (V2-EXEMPT-1223, 312 triples in 14 files) and 2026-12-27's same records with the new covariance (312 more, and 1 in its second set).
+    2's run (V2-EXEMPT-1223, 312 triples in 14 files) and 2026-12-27's same records with the new covariance (312 more, and 1 in its second set)
+    and 2026-12-28's two control values of the correlation scan (2 tokens x 2 files).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_seven_hundred_ninety_five_pins(self):
-        self.assertEqual(795, len(V.EXEMPT_BARE))
+    def test_exactly_seven_hundred_ninety_nine_pins(self):
+        self.assertEqual(799, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
                          | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS | KI113_RB_PINS
-                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS | V2_OWN_PINS | {V2_OWN_SECOND_PIN},
+                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS | V2_OWN_PINS | {V2_OWN_SECOND_PIN} | RHO0_139_PINS,
                          set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
@@ -754,11 +761,15 @@ class PinnedExemptionInventory(unittest.TestCase):
         self.assertEqual(30, len(missing))
         self.assertEqual(sorted(tok for _, _, tok in PERIODS139R_PART_PINS), missing)
 
-    def test_the_real_corpus_counts_seven_hundred_ninety_five_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_seven_hundred_ninety_nine_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(795, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(799, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
+
+    def test_the_rho0_control_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(RHO0_139_PINS))
+        self.assertEqual(["projection.npz", "projection.npz", "release.root", "release.root"], missing)
 
     def test_the_self_test_reports_the_exemptions_narrow(self):
         self.assertTrue(V.self_test(REPO)["exemptions_narrow"])

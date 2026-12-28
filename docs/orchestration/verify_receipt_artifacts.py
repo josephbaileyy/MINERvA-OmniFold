@@ -356,6 +356,14 @@ V2_OWN_SHA = (
 #: The second set of uncertainties in that folder has one such record of its own: 1 triple.
 V2_OWN_SECOND = ("without-scaling/fd/with-vf/data-product/fd_data_product_vf.json",
                  "a58fe2a071d1295ee795cb1a5ef7b84751eacb418b514c15cfb5d17aebe6a6a8", "playlist_term.npz")
+#: 2026-12-28, the correlation scan's two control values at rho = 0 (limitation-resolver's; the scan of 28 December read exactly these
+#: bytes, so they stay as they are). Each names its two inputs without a folder: 4 triples. Both inputs are tracked files:
+#: v2-5d-own-weights-20261227/[without-scaling/]projection/projection/projection.npz and precharge-20261125/inputs/replay/release.root.
+RHO0_139 = "docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/"
+RHO0_139_SHA = (
+    ("rho0.json", "f17e7e08237b4c4bd92de080b02a0e1d4ca3107869fe576915335c6e78be9b63"),
+    ("rho0-without-scaling.json", "70097c2de7ae905eca150afef5b13ec6ca72c9e5567c6e6de12588c4951a20c4"),
+)
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -435,7 +443,9 @@ EXEMPT_BARE = frozenset({
     for records, tokens in ((V2_REPLICA_RECORDS, V2_REPLICA_TOKENS), (V2_PLAYLIST_RECORDS, ("playlist_term.npz",)),
                             (V2_MEMBER_RECORDS, V2_MEMBER_TOKENS))
     for rel, _ in records for tok in tokens
-} | {(V2_OWN + V2_OWN_SECOND[0], *V2_OWN_SECOND[1:])})
+} | {(V2_OWN + V2_OWN_SECOND[0], *V2_OWN_SECOND[1:])} | {
+    (RHO0_139 + rel, digest, tok) for rel, digest in RHO0_139_SHA for tok in ("projection.npz", "release.root")
+})
 
 
 def is_exempt(receipt, name, text):
