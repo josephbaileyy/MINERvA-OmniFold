@@ -88,9 +88,9 @@ The upstream README requests citation of:
 
 ## omnifold (ViniciusMikuni)
 
-The optional neural network in `nd-unfolding/omnifold_nn_core.py` follows the layer sizes, the activation and the loss function
-of `omnifold/net.py` in <https://github.com/ViniciusMikuni/omnifold>. On 28 December 2026 that repository has no license file.
-The result uses decision trees, not this network.
+The optional neural network in `nd-unfolding/omnifold_nn_core.py` was written for this project; it follows the layer sizes,
+activation and loss of `omnifold/net.py` in <https://github.com/ViniciusMikuni/omnifold>, which on 28 December 2026 has no
+license file. The result uses decision trees, not this network.
 
 ## Published Paper Ancillary Files
 
