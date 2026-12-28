@@ -1,6 +1,6 @@
 # The run in pT and p∥
 
-**State:** written and tested on made-up events and stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** `central` was submitted on 28 December 2026; the later steps have only run on made-up events and stand-ins. This page authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 
 **Why:** the note's next version gets a cross section in the muon variables with all uncertainties, made by the same program, inputs and settings as the
 five-variable result (decided by Joseph, 26 December 2026).
@@ -111,6 +111,10 @@ must equal the central value bit for bit. After the fetch of `first`, `fv_member
 | `sbatch_batch.sh` | the array job, one part per node; in `first` with the comparison before the runs |
 | `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
 
+**The clone holds only the listed files.** Review's trial on 28 December 2026 found one missing: `flux_universe.py`, which `s5p_universe.py` imports inside a function and only for a flux variation. The
+central value isn't one, so its list stays as it was. Since then `test_launch.py` follows every import and every path written out in the listed programs, also inside functions, and fails if a project
+file isn't in the list. The login step of the later steps also imports `flux_universe.py` once before it submits.
+
 **The missed events of the 167 weight variations** get the variation's own truth weights, by the map of `../missed-weights-20261226/match/`, as in the five-variable runs of
 `../missed-weights-20261226/runs/`. The login step takes the map only if exactly one match passed, and its sha256 is compared on every node.
 
@@ -145,6 +149,6 @@ should need less. The weights of all runs take about 294 GB in the project space
 
 **NERSC may delete the files made again from 21 February 2027.** Every sha256 is checked before a run starts, so a missing file stops its class.
 
-**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` for the central value (`C=` in `submit_remote.sh`), and `fb643e8d2fe371e02c6f58b310cc353d6fe78ba6` for the later steps (`PIN` in `mk_batch.py`), which need the paired replicas. `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
+**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` for the central value (`C=` in `submit_remote.sh`), and `917b51ca62010cad1514e8cebc01a030dcc52a5b` for the later steps (`PIN` in `mk_batch.py`), which need the paired replicas. `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
 a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review; there the two functions stood in `s5c_unfold.py`. The five launchers carry the
 sha256 of their two scripts, and `test_launch.py` compares all of them with what `mk_batch.py` and `mk_launch.py` write.
