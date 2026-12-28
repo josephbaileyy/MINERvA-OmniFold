@@ -115,6 +115,25 @@ class Export(unittest.TestCase):
         for token in ("glpat-" + "a1" * 12, "hf_" + "a1" * 20):
             self.assertEqual(self.kinds(token), ["a key or token"])
 
+    def test_more_forms_of_a_login_a_key_and_an_author(self):
+        secret = "hunter2" * 2                          # put together here, so that this file holds nothing that looks like one
+        for line in ("/global/cscratch1/sd/somebody/x", "https://gitlab.com/somebody/thing"):
+            self.assertEqual(self.kinds(line), ["a login or account"], line)
+        for line in ("pass" "word=%s" % secret, "https://x.example/?api_" "key=%s&n=1" % secret, "Authorization: Bea" "rer %s" % (secret * 2)):
+            self.assertEqual(self.kinds(line), ["a key or token"], line)
+        for line in ("Author - Some Body", "# Authors \u2013 Some Body"):
+            self.assertEqual(self.kinds(line), ["another author"], line)
+        for line in ("/global/cscratch1/sd/josephrb/x", "secret=read_secret(name)", "api_key=settings.key", "the bearer of these results",
+                     "# author-provided values", "Author - Joseph Bailey"):
+            self.assertEqual(self.kinds(line), [], line)
+
+    def test_each_form_of_a_key_by_itself(self):
+        a = "a1" * 30                                   # put together here, so that this file holds nothing that looks like one
+        for token in ("-----BEGIN " "RSA PRIVATE KEY-----", "gh" "p_" + a, "github_" "pat_" + a, "glp" "at-" + a, "h" "f_" + a, "AK" "IA" + "A1" * 8,
+                      "AS" "IA" + "A1" * 8, "AI" "za" + a[:35], "s" "k-" + a, "xox" "b-" + a, "ssh-" "ed25519 AAAA" + a, "ey" "J" + a + ".eyJ" + a + "."):
+            self.assertEqual(self.kinds(token), ["a key or token"], token[:6])
+        self.assertEqual(self.kinds("https://GitHub.com/somebody/thing"), ["a login or account"])
+
     def test_a_files_own_path(self):
         self.assertEqual(export.screen({"a/ruterbories_cut.py": b""}), ["a/ruterbories_cut.py: its own path: a person's name"])
 
