@@ -18,8 +18,25 @@ python3 reproduction/minimal/export.py /some/new/folder
 python3 reproduction/minimal/small_case/run_case.py --root /some/new/folder --out /some/other/new/folder
 ```
 
-The second command needs numpy, scipy, scikit-learn and LightGBM, but no ROOT. It takes about a minute with one thread. Its last
+The second command needs numpy, scipy, scikit-learn and LightGBM, but no ROOT. It takes one to three minutes with one thread. Its last
 line is PASS or FAIL. It also fails if a program opens a file that isn't on the list.
+
+The small case has one run of each kind that version 2's five-variable result needs:
+
+| Case | Kind of run |
+|---|---|
+| `central` | the result itself |
+| `replica`, `seed_replica` | a bootstrap replica; the same replica with another random seed of the trees |
+| `varied`, `flux` | other event weights; a variation of the neutrino flux, which also has its own integrated flux |
+| `shifted`, `response` | a detector variation; a member of the response term |
+| `period` | one run period |
+| `start` | another starting shape, for the model term |
+| `covariance`, `covariance_own` | the covariance from made-up results; the same with the missed events' own weights in the 167 weight variations |
+
+`seed_replica` gives the same numbers as `replica`: these trees draw nothing at random, so their seed changes nothing. The case shows only
+that the option runs.
+
+`--only central,flux` runs only the named ones.
 
 ## How the list was made
 
@@ -49,7 +66,8 @@ versions of the replicas; both again with those of the seeds and the periods, wh
 combinations of the weight variations; detector variation with those of the detector variations, which are also those of the
 response term. Every result was the same bit for bit. This is a comparison on 20,000 invented events, not a repeat of version 2's runs.
 
-The records cover the unfolding. The programs that calculate the uncertainties from its results aren't compared here.
+The records cover the unfolding, except the runs with other starting shapes (`pvl_unfold.py`), which aren't among the 2,306. Those runs and
+the programs that calculate the uncertainties aren't compared here.
 
 ## The labels
 
