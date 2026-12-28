@@ -1,0 +1,10 @@
+== power-in139
+with the scaling: our sum known to 5.3% (uncorrelated it would be 3.0%), gap 11.3 +- 5.9% of the prediction; factor 7.4; 68%: 3.9 to 11.9 (draws 3.9 to 11.9); 95%: 0.8 to 18.8 (draws 0.8 to 18.9)
+   draws with a factor of at most 2: 0.0549  at most 3: 0.0988
+without the scaling: our sum known to 5.1% (uncorrelated it would be 2.9%), gap 11.3 +- 5.7% of the prediction; factor 7.4; 68%: 4.0 to 11.8 (draws 4.0 to 11.8); 95%: 1.0 to 18.6 (draws 1.0 to 18.6)
+   draws with a factor of at most 2: 0.0486  at most 3: 0.0910
+== power-in
+with the scaling: our sum known to 5.3% (uncorrelated it would be 3.0%), gap 11.3 +- 5.9% of the prediction; factor 7.4; 68%: 3.9 to 12.0 (draws 3.9 to 12.0); 95%: 0.8 to 19.0 (draws 0.8 to 19.1)
+   draws with a factor of at most 2: 0.0551  at most 3: 0.0988
+without the scaling: our sum known to 5.1% (uncorrelated it would be 2.9%), gap 11.3 +- 5.7% of the prediction; factor 7.4; 68%: 4.0 to 11.9 (draws 4.0 to 11.9); 95%: 1.0 to 18.8 (draws 1.0 to 18.8)
+   draws with a factor of at most 2: 0.0489  at most 3: 0.0910

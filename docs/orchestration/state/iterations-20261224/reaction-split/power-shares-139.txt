@@ -1,0 +1,12 @@
+nuwro_CH regions from the fine bins / committed, minus 1: +0.0018 -0.0097 +0.0173 +0.0003 -0.0025 +0.0057 +0.0054 +0.0020
+genie_cv regions from the fine bins / committed, minus 1: -0.0047 +0.0006 +0.0054 -0.0018 -0.0045 -0.0025 +0.0020 +0.0059
+share of W > 1.8 in R12, R15: {'nuwro_CH': [0.0061, 0.0463], 'genie_cv': [0.0072, 0.0497]}
+GENIE + 2p2h between [[0.0068844715275825745, 0.04899996448501652], [0.05053554208442331, 0.06254242474574856]]
+vf: made-up genie_mec, fitted genie_mec: class 4 named in 0.858 to 0.874, factor 1.20
+vf: made-up nuwro_CH, fitted nuwro_CH: class 4 named in 0.960 to 0.960, factor 1.46
+vf: made-up nuwro_CH, fitted genie_mec: class 4 named in 0.606 to 0.619, factor 1.46
+vf: made-up genie_mec, fitted nuwro_CH: class 4 named in 0.309 to 0.336, factor 1.20
+cpl: made-up genie_mec, fitted genie_mec: class 4 named in 0.881 to 0.893, factor 1.20
+cpl: made-up nuwro_CH, fitted nuwro_CH: class 4 named in 0.963 to 0.963, factor 1.46
+cpl: made-up nuwro_CH, fitted genie_mec: class 4 named in 0.568 to 0.588, factor 1.46
+cpl: made-up genie_mec, fitted nuwro_CH: class 4 named in 0.305 to 0.331, factor 1.20
