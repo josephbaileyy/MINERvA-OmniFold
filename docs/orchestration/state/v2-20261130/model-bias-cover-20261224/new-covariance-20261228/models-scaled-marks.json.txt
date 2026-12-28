@@ -1,0 +1,33 @@
+{
+ "rule": "error more than twice the reported uncertainty with NuWro and with the GiBUU hybrid as the truth, relative to the unfolded value",
+ "edges": {
+  "J-Eav-W": [
+   [
+    "E_avail 0-0.1 GeV",
+    "W 3-100 GeV"
+   ],
+   [
+    "E_avail 0.1-0.2 GeV",
+    "W 3-100 GeV"
+   ],
+   [
+    "E_avail 0.2-0.4 GeV",
+    "W 3-100 GeV"
+   ]
+  ],
+  "J-Eav-q3": [
+   [
+    "E_avail 0.1-0.2 GeV",
+    "q3 1.2-2 GeV/c"
+   ]
+  ]
+ },
+ "J-Eav-W": [
+  5,
+  11,
+  17
+ ],
+ "J-Eav-q3": [
+  12
+ ]
+}
