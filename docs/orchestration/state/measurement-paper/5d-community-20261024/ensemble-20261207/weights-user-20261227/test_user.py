@@ -24,7 +24,23 @@ assert pack.newbins is newbins and Path(newbins.__file__).parent == HERE
 
 
 class Old(pack.Test):
-    pass
+    def test_a_ratio_to_nothing_gets_a_warning(self):             # replaces the packing folder's: there the term keeps a number
+        k = json.loads((self.p / "constants.json").read_text())
+        with h5py.File(self.p / "factors.h5") as f:
+            x = {s.decode(): np.array([2., 3., 0.]) * (1 + 1e-3 * i) for i, s in enumerate(f["names"][:])}
+        whole = newbins.terms(x, k)
+        self.assertTrue(all(np.isfinite(v).all() for v in whole.values()))
+        for name, term in (("truth_PB", "run_periods"), ("tune_v1", "starting_shape")):
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                got = newbins.terms({**x, name: x[name] * [1, 0, 1]}, k)
+            self.assertEqual(said.getvalue(), f"WARNING: bin 1 holds no simulated events of {name}: V_{term} and the totals are nan there\n")
+            for t, v in got.items():
+                lost = np.isnan(v)
+                want = np.zeros((3, 3), bool)
+                want[1, :] = want[:, 1] = t == term
+                np.testing.assert_array_equal(lost, want, t)
+                np.testing.assert_array_equal(v[~want], whole[t][~want], t)       # the other terms and bins stay as they were
 
 
 class New(unittest.TestCase):

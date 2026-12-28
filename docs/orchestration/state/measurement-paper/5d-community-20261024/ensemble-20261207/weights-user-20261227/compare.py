@@ -38,7 +38,7 @@ def main(argv) -> int:
         fails = judged and not d <= LIMIT                       # `not a number` fails
         bad |= fails
         print(f"  {what:20s} {d:8.1e}  {'DIFFERENT' if fails else 'same' if judged else 'not judged: not all replicas are here'}")
-    print("DIFFERENT from our result" if bad else "the same as our result")
+    print("DIFFERENT from our result" if bad else "the same as our result" if replicas == ALL else "the same as our result in what was judged")
     return int(bad)
 
 

@@ -1,0 +1,32 @@
+import itertools, json, sys
+import numpy as np
+sys.path[:0]=['/tmp/claude-1000/s/802166603288/scratchpad/mig','/tmp/claude-1000/s/802166603288/scratchpad/mig/t']
+import migration as m
+z=np.load('/tmp/claude-1000/s/802166603288/scratchpad/wp/const/edges.npz'); E=[z[f'edges_{k}'] for k in range(5)]
+R=json.load(open('h2.json')); B=[[tuple(c['box'][a]) for a in m.AXES] for c in R['reporting_cells']]
+rng=np.random.default_rng(3); N=6000
+def draw(n): return np.stack([np.where(rng.random(n)<.25, rng.choice(e,n), np.where(rng.random(n)<.05,-9999.,rng.uniform(e[0]-.1,min(e[-1],6)*1.05,n))) for e in E],1)
+t=draw(N); r=np.where(rng.random((N,5))<.8,t,draw(N))
+d=dict(MCgen=t,MCreco=r,pass_truth=rng.random(N)<.8,pass_reco=rng.random(N)<.7,w_reco=rng.random(N))
+got=m.shares(d,E,B,step=777)
+def loc(x):                                        # plain Python, one event at a time
+    o=[]
+    for v,e in zip(x,E):
+        e=list(e); i=next((i for i in range(len(e)-1) if e[i]<=v<e[i+1]),None)
+        if v==e[-1]: i=len(e)-2
+        if i is None: return None
+        o.append(i)
+    return tuple(o)
+C=dict(pt=.7,pz=4.5,eavail=.8,q3=2.,W=1.8); lut=R['h2_to_reporting_cell']
+def reg(f):
+    b=[int(E[k][f[k]]>=list(C.values())[k]) for k in range(5)]
+    return lut[int(''.join(map(str,b)),2)]
+a=s=c=0.
+for i in range(N):
+    if not(d['pass_truth'][i] and d['pass_reco'][i]): continue
+    ft,fr=loc(t[i]),loc(r[i])
+    if ft is None or reg(ft)<0: continue
+    w=d['w_reco'][i]; a+=w
+    if fr is not None: s+=w*(reg(fr)==reg(ft)); c+=w*(fr==ft)
+print(got['share_regions']-s/a, got['share_fine_bins']-c/a, got['events'], got['share_regions'], got['share_fine_bins'])
+assert abs(got['share_regions']-s/a)<1e-12 and abs(got['share_fine_bins']-c/a)<1e-12
