@@ -1,0 +1,35 @@
+LINK	/pscratch/sd/j/josephrb/gbi	/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/buuinput_local	as expected
+COUNT	original: FILE	238
+COUNT	original: FOLDER	29
+COUNT	original: LINK	0
+COUNT	original: OTHER	0
+COUNT	original: bytes in files	47878321
+COUNT	copy: FILE	237
+COUNT	copy: FOLDER	29
+COUNT	copy: LINK	0
+COUNT	copy: OTHER	0
+COUNT	copy: bytes in files	47461649
+COUNT	original: unreadable	0
+COUNT	copy: unreadable	0
+COUNT	missing	1
+COUNT	different	0
+COUNT	extra	0
+MISSING	FILE	416672	photo_twoPi/dataSets/daphne/a.out
+PACKED-ONLY	baryonWidthVacuum.dat.bz2
+PACKED-ONLY	brems-pn-piFF.bz2
+PACKED-ONLY	brems-pn.bz2
+PACKED-ONLY	brems-pp.bz2
+PACKED-ONLY	electronNucleon/pi0n_03_21_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pi0n_07_51_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pi0p_03_21_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pi0p_07_51_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pimp_03_21_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pimp_07_51_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pipn_03_21_91_19.out.bz2
+PACKED-ONLY	electronNucleon/pipn_07_51_91_19.out.bz2
+READ	2026-09-10	230
+READ	2026-10-13	2
+READ	2026-10-20	5
+OLDEST	2026-09-10T04:34Z	DecayChannels.OnlyRho.dat
+NEWEST	2026-10-20T08:31Z	baryonWidthVacuum.dat.bz2
+RESULT	NOT COMPLETE

@@ -1,0 +1,110 @@
+"""trees_remote.py: is our copy of GiBUU's input folder still complete? Read from stdin by `python3 -I - REQUEST` on one NERSC login node; REQUEST is one JSON object.
+It walks two folders, the copy on scratch and the original in /cvmfs, through scandir and lstat, and compares names, kinds and sizes (for a link: where it points).
+It opens no file, writes nothing, follows no link inside the folders and stays on each folder's own filesystem. Output, TSV:
+  LINK    <short path> <where it points> <as expected or not>
+  COUNT   <what> <number>
+  MISSING <kind> <bytes> <path>            in the original, not in the copy
+  DIFFERENT <original kind, bytes> <copy kind, bytes> <path>
+  EXTRA   <kind> <bytes> <unpacked|other> <path>    only in the copy; "unpacked" when the original has the same name plus .bz2
+  PACKED-ONLY <path>                       a .bz2 file whose unpacked neighbour isn't in the copy (for information)
+  READ    <day of last read, UTC> <files>  the copy's files by day of last read; then OLDEST and NEWEST with a name
+  RESULT  COMPLETE | NOT COMPLETE | NOT FINISHED
+Python 3.6 or later. Exit 0 done, whatever the result; 2 usage; 3 refused; 4 not finished or a folder couldn't be read."""
+import json, os, re, stat, sys, time
+
+KEYS = {"home", "short", "copy", "original", "seconds", "most"}
+
+
+def show(name):
+    return name if re.match(r"^[A-Za-z0-9._+@:=,/ ()~#%-]{1,400}$", name) else "<a name with other characters: %s>" % json.dumps(name)
+
+
+def walk(root, end, most):
+    """{path below root: (kind, bytes or link target, last read)}, number of unreadable places, finished or not."""
+    out, bad, todo, dev = {}, 0, [""], os.lstat(root).st_dev
+    while todo:
+        d = todo.pop()
+        if time.time() > end or len(out) > most:
+            return out, bad, False
+        try:
+            with os.scandir(os.path.join(root, d)) as it:
+                for e in it:
+                    r = os.path.join(d, e.name)
+                    try:
+                        s = e.stat(follow_symlinks=False)
+                        if stat.S_ISLNK(s.st_mode):
+                            out[r] = ("LINK", os.readlink(e.path), s.st_atime)
+                        elif stat.S_ISDIR(s.st_mode):
+                            out[r] = ("FOLDER", 0, s.st_atime)
+                            if s.st_dev == dev:
+                                todo.append(r)
+                            else:
+                                bad += 1
+                        else:
+                            out[r] = ("FILE" if stat.S_ISREG(s.st_mode) else "OTHER", s.st_size, s.st_atime)
+                    except OSError:
+                        bad += 1
+        except OSError:
+            bad += 1
+    return out, bad, True
+
+
+def main(argv):
+    if len(argv) != 2:
+        return 2
+    q = json.loads(argv[1])
+    if set(q) != KEYS:
+        return 2
+    if os.environ.get("HOME") != q["home"]:
+        print("REFUSED: home")
+        return 3
+    p = lambda *a: print("\t".join(str(x) for x in a))
+    link = os.path.islink(q["short"])
+    to = os.readlink(q["short"]) if link else "not a link" if os.path.lexists(q["short"]) else "absent"
+    p("LINK", q["short"], show(to), "as expected" if link and to.rstrip("/") == q["copy"] else "NOT AS EXPECTED")
+    for w in ("original", "copy"):
+        if os.path.islink(q[w]) or not os.path.isdir(q[w]):
+            p("RESULT", "NOT COMPLETE" if w == "copy" else "NOT FINISHED", "the %s is not there as a folder" % w)
+            return 0 if w == "copy" else 4
+    end = time.time() + q["seconds"]
+    a, bad_a, ok_a = walk(q["original"], end, q["most"])
+    b, bad_b, ok_b = walk(q["copy"], end, q["most"])
+    missing = sorted(set(a) - set(b))
+    extra = sorted(set(b) - set(a))
+    differ = sorted(x for x in set(a) & set(b) if a[x][:2] != b[x][:2])
+    for w, t in (("original", a), ("copy", b)):
+        for k in ("FILE", "FOLDER", "LINK", "OTHER"):
+            p("COUNT", "%s: %s" % (w, k), sum(v[0] == k for v in t.values()))
+        p("COUNT", "%s: bytes in files" % w, sum(v[1] for v in t.values() if v[0] == "FILE"))
+    p("COUNT", "original: unreadable", bad_a)
+    p("COUNT", "copy: unreadable", bad_b)
+    for w, t in (("missing", missing), ("different", differ), ("extra", extra)):
+        p("COUNT", w, len(t))
+    for x in missing:
+        p("MISSING", a[x][0], show(str(a[x][1])), show(x))
+    for x in differ:
+        p("DIFFERENT", "%s %s" % (a[x][0], show(str(a[x][1]))), "%s %s" % (b[x][0], show(str(b[x][1]))), show(x))
+    for x in extra:
+        p("EXTRA", b[x][0], show(str(b[x][1])), "unpacked" if x + ".bz2" in a else "other", show(x))
+    for x in sorted(b):
+        if x.endswith(".bz2") and x[:-4] not in b:
+            p("PACKED-ONLY", show(x))
+    files = sorted((v[2], x) for x, v in b.items() if v[0] == "FILE")
+    day = {}
+    for t, x in files:
+        k = time.strftime("%Y-%m-%d", time.gmtime(t))
+        day[k] = day.get(k, 0) + 1
+    for k in sorted(day):
+        p("READ", k, day[k])
+    for w, i in (("OLDEST", 0), ("NEWEST", -1)):
+        if files:
+            p(w, time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(files[i][0])), show(files[i][1]))
+    if not ok_a or not ok_b or bad_a or bad_b:
+        p("RESULT", "NOT FINISHED", "a limit was reached or something couldn't be read")
+        return 4
+    p("RESULT", "NOT COMPLETE" if missing or differ or not a else "COMPLETE")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

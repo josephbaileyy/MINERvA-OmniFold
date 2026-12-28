@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 2400 nice -n 19 /usr/bin/python3 -I - '{"home":"/global/homes/j/josephrb","short":"/pscratch/sd/j/josephrb/gbi","copy":"/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/buuinput_local","original":"/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU/buuinput2019","seconds":1500,"most":100000}'
