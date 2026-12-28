@@ -24,7 +24,7 @@ on the real packed files, in ten binnings for which version 2 has its own result
 It ends with `run/DONE` or `run/STOP`; without either it was cut short. A difference that `compare.py` finds is named in `DONE` and doesn't stop the job, so that the results come home.
 No log holds a value of the measurement.
 
-**At home, after the fetch:** `compare_all.py` compares the two programs' results. `check_strict.py` applies the limits that were fixed before the packing (plan of 26 December 2026):
+**At home, after the fetch:** `compare_all.py` compares the two programs' results. `check_strict.py` applies the limits that were fixed before the packing (plan of 26 December 2026). It accepts only this folder's `constants.json` and `comparison/`, and the accepted covariance's references, each by its sum:
 
 | | what | limit |
 |---|---|---|
@@ -73,4 +73,5 @@ It also refuses while a job named `cov2d*`, `weights_pack*` or `weights_check*` 
 | `test_launch.py`, `test_strict.py`, `faults.py` | tests on made-up data; `faults.py` plants 23 faults in the launch, one at a time, and the tests have to notice each |
 
 **Tests:** `python3 -B test_launch.py` needs numpy and h5py. With `WC_WHEEL=<the wheel>` and Python 3.11.14 with numpy 1.26.4, it uses the real wheel.
-`python3 -B test_strict.py constants.json comparison <the references>` makes results out of the references themselves: they pass, and each planted change is noticed.
+`python3 -B test_strict.py` makes references with invented numbers, and results out of them: they pass, and each planted change is noticed. With `STRICT_REFS=<the references>` it does the same with the accepted
+covariance's own references and `comparison/`; that run is by hand, because they lie elsewhere.

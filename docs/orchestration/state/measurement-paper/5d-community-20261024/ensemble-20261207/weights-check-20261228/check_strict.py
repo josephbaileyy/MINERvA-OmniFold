@@ -4,6 +4,7 @@
     python3 check_strict.py THEIRS CONSTANTS.json COMPARISON REFS
 
 THEIRS       newbins.py's ten results, named like the comparison files
+CONSTANTS, COMPARISON   this folder's constants.json and comparison/; sums below
 REFS         p.npz (projection), muon_blocks.npz, hm_assembly.npz, hm_cresp.npz, vf_block.npz of the accepted covariance; sums in PINS
 B            each unfolding's value: the 2,000 replicas in the 16 cells and the 205 muon bins, 1e-10 relative. The references keep no single value of the
              other 203 unfoldings; for those D holds, band by band.
@@ -23,9 +24,19 @@ import numpy as np
 PINS = {"p.npz": "c1b5257fbf3ed2c8300acbf23f54afd66fdfa3230b14f17fd96cf9241151a748", "vf_block.npz": "910a17fa1e25359f793b9415a8e9a2e927b43b9b7244c44933a93b6247674ee7",
         "muon_blocks.npz": "c8fff8cb38c75990cad43fbed39eba64558554d12a94fc3b0d81a3ab604d837c",
         "hm_assembly.npz": "baa84719c39329a03403f5d8ee6e603c145e23f94f1c96a63dff4341c31a3509", "hm_cresp.npz": "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"}
+CONSTANTS = "3fcde11480f70e4d6e4e322cb00ebbced76f49e70b78ff6bba3f1133f38ea714"
+COMPARISON = "ef885fdd98b6c550c18e458b9ac4084c53d08273b6a67b4b05950ce3349b6b1b"      # of the ten sums and names, as in listing()
 LIMIT = {"B": 1e-10, "C": 1e-10, "D": 1e-9, "E": 1e-4, "F": 1e-9}
 MUON = {"pt_pz": "M205", "pt": "P-pT", "pz": "P-pz", "total": "TOT"}
 NAMES = (*MUON, "eavail", "q3", "W", "eavail_q3", "eavail_W", "sixteen")
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def listing(folder):
+    return "".join(f"{sha((Path(folder) / f'{n}.npz').read_bytes())}  {n}\n" for n in NAMES).encode()
 
 
 def band(x, weights=None):
@@ -96,9 +107,13 @@ def one(name, z, k, ours, refs, check):
 
 
 def main(theirs, constants, comparison, refs):
+    if sha(Path(constants).read_bytes()) != CONSTANTS:
+        raise SystemExit("STOP: constants.json isn't the one in this folder")
+    if sha(listing(comparison)) != COMPARISON:
+        raise SystemExit("STOP: the comparison files aren't those in this folder")
     k, r = json.loads(Path(constants).read_text()), {}
     for n, want in PINS.items():
-        if hashlib.sha256((Path(refs) / n).read_bytes()).hexdigest() != want:
+        if sha((Path(refs) / n).read_bytes()) != want:
             raise SystemExit(f"STOP: {n} isn't the accepted one")
         r[n] = np.load(Path(refs) / n, allow_pickle=False)
     check = Check()
