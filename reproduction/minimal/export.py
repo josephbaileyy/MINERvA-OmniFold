@@ -42,11 +42,14 @@ FORMS = {
                        r"|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|ssh-(?:rsa|ed25519) AAAA[0-9A-Za-z+/]{40,}"
                        r"|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\."
                        # also as JSON writes it, "password": "...", and inside a longer name
-                       r"|(?i:password|passwd|secret|api_?key|access_?token)\\?['\"]?\s*[:=]\s*\\?['\"][^'\"\s\\]{8,}\\?['\"]"),
+                       r"|(?i:password|passwd|secret|api_?key|access_?token)\\?['\"]?\s*[:=]\s*\\?['\"][^'\"\s\\]{8,}\\?['\"]"
+                       # without quotes, as in a .env file or a web address; a call or an index on the right is code
+                       r"|(?i:password|passwd|secret|api_?key|access_?token)=[A-Za-z0-9!#%^*+/_-]{8,}(?![\w!#%^*+/(\[.-])"
+                       r"|(?i:bearer)\s+(?=[A-Za-z0-9._~+/-]*[0-9])[A-Za-z0-9._~+/-]{16,}"),
 }
-LOGIN = re.compile(r"(?:/pscratch/sd/[a-z]/|/global/homes/[a-z]/|/global/u[12]/[a-z]/|/global/cfs/(?:cdirs/)?[A-Za-z0-9_]+/|/home/|/Users/"
-                   r"|/(?:pnfs|minerva|exp)/(?:[A-Za-z0-9_.-]+/)*users/|github\.com/)([A-Za-z0-9][A-Za-z0-9_-]*)")
-AUTHOR_LINE = re.compile(r"^\W*(?:@authors?\b|[Aa]uthors?\s*:)\s*(.*?)\s*$")
+LOGIN = re.compile(r"(?:/pscratch/sd/[a-z]/|/global/homes/[a-z]/|/global/u[12]/[a-z]/|/global/cscratch1/sd/(?:[a-z]/)?|/global/cfs/(?:cdirs/)?[A-Za-z0-9_]+/|/home/|/Users/"
+                   r"|/(?:pnfs|minerva|exp)/(?:[A-Za-z0-9_.-]+/)*users/|github\.com/|gitlab\.com/)([A-Za-z0-9][A-Za-z0-9_-]*)")
+AUTHOR_LINE = re.compile(r"^\W*(?:@authors?\b|[Aa]uthors?\s*:|[Aa]uthors?\s+[-\u2013\u2014](?=\s))\s*(.*?)\s*$")
 WRITTEN_BY = re.compile(r"\b[Ww]ritten by\s+([A-Z][a-z]+(?:\s[A-Z]\.)?\s[A-Z][A-Za-z]+)")
 # (path, the whole line without the blanks at its ends)
 ALLOWED = {
