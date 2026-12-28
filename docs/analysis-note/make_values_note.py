@@ -28,13 +28,13 @@ if str(NOTE) not in sys.path:
 import make_values_projection as mvp  # noqa: E402
 
 OUT = NOTE / "values_note.tex"
-V2 = "docs/orchestration/state/v2-5d-20261222/"
+V2 = "docs/orchestration/state/v2-5d-own-weights-20261227/"
 PINS = {
-    "dp": (V2 + "fd/with-vf/data-product/fd_data_product_vf.json", "c1b18eeffdaa08d9383d93e746319b8ea507a474091148d6b50250d9223038f2"),
-    "g": (V2 + "fd/with-vf/readout/vf-with-E/fd_g_readout.json", "83d6fd609a611b4d856eafb9c67fb9a834f449938cdfac442d35b4427b733b74"),
+    "dp": (V2 + "fd/with-vf/data-product/fd_data_product_vf.json", "a72401959aec3d5e81586671235e4acb650c6cc29ab48d624895a2cadd4b690e"),
+    "g": (V2 + "fd/with-vf/readout/vf-with-E/fd_g_readout.json", "1a112f8ce61816ad95de113c9d62fe2afcceb41a5fa5723396db978b8c69f6e6"),
     # the same readout with NuWro run directly on hydrocarbon (Joseph, 2026-12-23); only NuWro is taken from it
-    "gnuwro": (V2 + "fd/nuwro-ch-20261223/fd_g_readout.json", "1cc374c64b601f7132002cef2137b853d1a25b67c746ad835be720c165d5b9d8"),
-    "s1": (V2 + "s1/readout/s1_assembly.json", "5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445"),
+    "gnuwro": (V2 + "fd/nuwro-ch-20261223/fd_g_readout.json", "1fe1594e796e73a64367b05ef59d519eb961b22cb8434a51c0f1d7c8d768aec1"),
+    "s1": (V2 + "s1/readout/s1_assembly.json", "d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870"),
     # the 135 MeV data product: only to see that the sixteen cells and their boxes are the same
     "dp135": ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/with-vf/data-product/fd_data_product_vf.json",
               "1a37b0820017f9e515f6e46dbf4009d0a76ef8f542975654d0c61e0a015d84e8"),

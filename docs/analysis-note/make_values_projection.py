@@ -33,18 +33,18 @@ import tempfile
 from pathlib import Path
 
 # {name: (path from the repository root, sha256)} of the committed readouts: empty, or all of NAMES
-V2_5D = "docs/orchestration/state/v2-5d-20261222/projection/"
+V2_5D = "docs/orchestration/state/v2-5d-own-weights-20261227/projection/"
 PINS: dict = {
     "controls": (V2_5D + "projection/controls.json",
-        "db298d1f43836223ddb260f4649b71b09adef89b2ac20b59e34ca139d7df6485"),
+        "633363d8b18131f9e96315bf640fda76a5ea84a3324b816c1fc48a4e03d823c8"),
     "projection": (V2_5D + "projection/projection.json",
-        "e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2"),
+        "704122b1cdc9e5e9e5f0912e92eeceee9290e419ff6bf1b3cfda8b848a4e85f7"),
     "agreement": (V2_5D + "comparison/agreement.json",
-        "f4b885b006567c4fc09f3b04c17827e9e5652672d79eb5c37e4a395768522453"),
+        "6c1bfaba99585bd1ba32c4150eada7ffc307d9b5eac36a3b70ac86577bd32640"),
     "comparison": (V2_5D + "comparison/comparison.json",
-        "ada1ceeb23b625bc3400cc74ce1ef778efe2cfa55ff58a949f887b9afea55d78"),
+        "2c077d6355b54d2e65094e2918f2373e3b3e6d53bc9370a26e19543c007bdc5a"),
     "figures": (V2_5D + "note-figures/figures.json.txt",
-        "e5c9a29b832f1935e6babfd57ebae9f3fee5827829ebc317700c63f4647b1d4b"),
+        "19767a6bea28e9ef8a90dc2e4d479b82568c14a5f207b1f9fa5e4c7fad2e64e5"),
 }
 NAMES = ("controls", "projection", "agreement", "comparison", "figures")
 PT = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]            # MINERvA's edges
