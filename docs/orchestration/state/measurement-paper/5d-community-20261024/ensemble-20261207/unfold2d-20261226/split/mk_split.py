@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "0000000000000000000000000000000000000000"  # the commit with the programs of this job
+PIN = "5511c28ceb9c0b195f71a772a9f8ba3fea7bf096"  # the commit with the programs of this job
 STEP, PARTS, LAST = "split", 4, 12900             # name, nodes, last start of a run in s after the job's start
 SELECT = "streams:1-200"
 # as in mk_batch.STEPS; nothing has to run before this job, so the last two are cut out again below
