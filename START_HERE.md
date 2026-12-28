@@ -1,7 +1,7 @@
 # Start here: a reader's guide to this repository
 
 This page is for a reader of the analysis note who wants to find where its text, figures and numbers come from, and
-to tell the current material from history. It quotes no result. For the full map, see `README.md`. For the routing
+to tell the current material from history. It quotes no result. For the full map, see `docs/REPOSITORY_MAP.md`. For the routing
 that agents follow, see `AGENTS.md`.
 
 ## The note

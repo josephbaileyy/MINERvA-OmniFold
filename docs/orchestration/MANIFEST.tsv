@@ -428,6 +428,7 @@ docs/orchestration/EVIDENCE-20260919-cause7-migration-census-and-declared-policy
 docs/orchestration/EVIDENCE-20260919-lateral-bands-are-seed-pinned.md	tracked	LIVE	document		20260919	open		route-only	no
 docs/orchestration/EVIDENCE-20260920-sproj-resolution-floor-and-seed-effect.md	tracked	LIVE	document		20260920	open		route-only	no
 docs/orchestration/EVIDENCE-20261005-scalar-measurement-successor.md	tracked	ARCHIVAL	document		20261005	terminal		exact-path-only	yes
+docs/orchestration/EVIDENCE-ROUTES.md	tracked	LIVE	document			open		route-only	no
 docs/orchestration/EXCEPTION-20260927-s5p-pilot-negative-rate-resubmission.md	tracked	LIVE	document		20260927	open		route-only	no
 docs/orchestration/FEASIBILITY-20260925-s5c-scalar5d-measurement-and-inference.md	tracked	LIVE	document		20260925	open		route-only	no
 docs/orchestration/FINDING-20260730-event-feature-nonfinite.md	tracked	ARCHIVAL	finding		20260730	terminal		exact-path-only	yes
@@ -721,6 +722,7 @@ docs/orchestration/REPRODUCTION-20260918-scalar5d-trunk-path.md	tracked	LIVE	doc
 docs/orchestration/REQUIREMENTS-20260814-cstat-assembly-conventions.md	tracked	ARCHIVAL	document		20260814	terminal		exact-path-only	yes
 docs/orchestration/RESTORE-2026-08-03.md	tracked	ARCHIVAL	document			terminal		exact-path-only	yes
 docs/orchestration/RESULT-20260923-issue26-issue5.md	tracked	ARCHIVAL	document		20260923	terminal		exact-path-only	yes
+docs/orchestration/RESULTS-STATE.md	tracked	LIVE	document	20261006-s5p-campaign		open		route-only	no
 docs/orchestration/REVIEW-20260902-pet-typed-semantic-evidence.md	tracked	LIVE	review		20260902	open		route-only	no
 docs/orchestration/REVIEW-20260910-z-acceptance-criteria-independent-derivation-partF.md	tracked	LIVE	review		20260910	open		route-only	no
 docs/orchestration/REVIEW-20260910-z-acceptance-criteria-independent-derivation-partG.md	tracked	LIVE	review		20260910	open		route-only	no
