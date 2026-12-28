@@ -58,6 +58,60 @@ class Export(unittest.TestCase):
         (self.repo / "a/r.npz").write_bytes(b"x")
         self.refused(self.row, ["a/r.npz", "result", "ran", hashlib.sha256(b"x").hexdigest()], says="not allowed")
 
+    def planted(self, line, kind):
+        """the export says no to ``line`` in a listed file, names the place and writes nothing"""
+        raw = f"print(1)\n# {line}\n".encode()
+        (self.repo / "a/p.py").write_bytes(raw)
+        self.refused([*self.row[:3], hashlib.sha256(raw).hexdigest()], says=f"a/p.py:2: {kind}")
+
+    def test_an_email_address(self):
+        self.planted("ask someone@example.org", "an e-mail address")
+
+    def test_a_name(self):
+        self.planted("as Ruterbories did", "a person's name")
+
+    def test_a_login(self):
+        self.planted("read /pscratch/sd/s/somebody/file", "a login or account")
+
+    def test_a_github_account(self):
+        self.planted("see https://github.com/somebody/thing", "a login or account")
+
+    def test_another_author(self):
+        self.planted("Author: Some Body", "another author")
+
+    def test_a_key(self):
+        # put together here, so that this file holds nothing that looks like one
+        self.planted("ghp_" + "a1" * 18, "a key or token")
+        with self.assertRaises(SystemExit) as c:
+            self.go([*self.row[:3], hashlib.sha256((self.repo / "a/p.py").read_bytes()).hexdigest()])
+        self.assertNotIn("a1a1", str(c.exception))
+
+    def test_the_authors_are_fine(self):
+        raw = b"# Author: Joseph Bailey\n# /pscratch/sd/j/josephrb/file\nprint(1)\n"
+        (self.repo / "a/p.py").write_bytes(raw)
+        self.assertEqual(self.go([*self.row[:3], hashlib.sha256(raw).hexdigest()]), 0)
+
+    def test_an_allowed_line(self):
+        line = "# as Ruterbories did"
+        with mock.patch.object(export, "ALLOWED", {("a/p.py", line)}):
+            self.assertEqual(export.screen({"a/p.py": line.encode()}), [])
+            self.assertEqual(export.screen({"a/q.py": line.encode()}), ["a/q.py:1: a person's name"])
+            self.assertEqual(export.screen({"a/p.py": (line + " twice").encode()}), ["a/p.py:1: a person's name"])
+
+    def test_the_readers_get_no_tutorial_file_and_no_line_of_main_only(self):
+        path = export.TUTORIAL + "event/CVUniverse.h"
+        raw = "\n".join(sorted(line for _, line in export.ALLOWED_ON_MAIN)).encode()
+        self.assertEqual(export.screen({path: raw}), [])
+        found = export.screen({path: raw}, readers=True)
+        self.assertEqual(found[0], f"{path}: a file of MINERvA's tutorial, which has no license")
+        self.assertEqual(len(found), 1 + len(export.ALLOWED_ON_MAIN))
+
+    def test_inside_an_npz(self):
+        with tempfile.NamedTemporaryFile(suffix=".npz") as f:
+            np.savez(f, meta=np.array("by someone@example.org"))
+            found = export.screen({"a/r.npz": Path(f.name).read_bytes()})
+        self.assertTrue(found and all("an e-mail address" in x for x in found), found)
+
     def test_a_large_file(self):
         with mock.patch.object(export, "LARGEST", 3):
             self.refused(self.row, says="too large")

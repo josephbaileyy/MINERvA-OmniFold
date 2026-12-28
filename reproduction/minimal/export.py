@@ -6,9 +6,19 @@
 
 A file that is missing, or whose checksum isn't the listed one, stops the export: the small case was run with the listed versions.
 Only programs and small settings files are allowed on the list, so no result can get into the folder by accident.
+
+The minimal set is made from main. For the branch for readers, screen(files, readers=True) is stricter: it takes no file of MINERvA's
+tutorial, which has no license, and none of the lines allowed only on main.
+
+Nothing is written either if a file holds an e-mail address, the name or login of a person who isn't an author, or something that
+looks like a key or token. The few such places that are meant stand in ALLOWED, each with its file and its whole line.
+Addresses, logins, GitHub handles, "Author:" lines and keys are found by their form; other names only if they are in NAMES.
 """
 import hashlib
+import io
+import re
 import sys
+import zipfile
 from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
@@ -17,6 +27,64 @@ COLUMNS = ["path", "job", "checked", "sha256"]
 CHECKED = {"ran", "own test", "read"}
 KINDS = {".py", ".json", ".h", ".cpp"}      # and CMakeLists.txt
 LARGEST = 250_000            # bytes
+
+AUTHORS = ("Joseph Bailey", "Benjamin Nachman")
+AUTHOR_LOGINS = {"josephrb", "josephbailey", "josephbaileyy"}
+# people whose names stand in code or records that our files began from or cite; a new one has to be added here to be found
+NAMES = ("Akhtar", "Andrew", "Bashyal", "Carneiro", "Dan", "Kleykamp", "Mateus", "McFarland", "Messerly", "Mikuni", "Milton",
+         "Olivier", "Perdue", "Ruterbories", "Schellman", "Vinicius", "Zazueta", "rymilton")
+FORMS = {
+    "an e-mail address": r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])",
+    "a person's name": r"\b(?:%s)\b" % "|".join(NAMES),
+    "a key or token": (r"-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{20,}"
+                       r"|xox[abprs]-[A-Za-z0-9-]{10,}|ssh-(?:rsa|ed25519) AAAA[0-9A-Za-z+/]{40,}|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\."
+                       r"|(?i:\b(?:password|passwd|secret|api_?key|access_?token)\b)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
+}
+LOGIN = re.compile(r"(?:/pscratch/sd/[a-z]/|/global/homes/[a-z]/|/global/u[12]/[a-z]/|/home/|/Users/|/minerva/(?:app|data)/users/"
+                   r"|/exp/minerva/(?:app|data)/users/|github\.com/)([A-Za-z0-9][A-Za-z0-9_-]*)")
+AUTHOR_LINE = re.compile(r"^\W*[Aa]uthors?\s*:\s*(.*?)\s*$")
+# (path, the whole line without the blanks at its ends)
+ALLOWED = {
+    # our comment on a cross-check by an author of the measurement that the paper cites
+    ("MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
+     "// Truth channel labels (KNOWN_ISSUES #13 closure, Ruterbories 0.2% cross-check)."),
+}
+TUTORIAL = "MINERvA101/MINERvA-101-Cross-Section/"
+# the tutorial's own public comments, in its file as we hold it on main. Only for the minimal set: the branch for readers
+# doesn't hold the tutorial's files
+ALLOWED_ON_MAIN = {(TUTORIAL + "event/CVUniverse.h", line) for line in (
+    "// matched to Dan's CCQENuInclusiveME variables from:",
+    "// `/minerva/app/users/drut1186/cmtuser/Minerva_v22r1p1_OrigCCQENuInc/Ana/CCQENu/ana_common/include/CCQENuUtils.h`",
+    "//Some functions to match CCQENuInclusive treatment of DIS weighting. Name matches same Dan area as before.",
+)}
+
+
+def texts(path, raw):
+    """(where, text) of a file; an .npz is read member by member"""
+    if not path.endswith(".npz"):
+        return [(path, raw.decode("utf-8", "replace"))]
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        return [(f"{path}!{m}", z.read(m).decode(code, "replace")) for m in z.namelist() for code in ("utf-8", "utf-32-le")]
+
+
+def screen(files, readers=False):
+    """the places of ``files`` (path -> bytes) that must not be published; a key's text is never part of the answer"""
+    found, allowed = [], ALLOWED if readers else ALLOWED | ALLOWED_ON_MAIN
+    for path, raw in files.items():
+        if readers and path.startswith(TUTORIAL):
+            found.append(f"{path}: a file of MINERvA's tutorial, which has no license")
+        for where, text in texts(path, raw):
+            for n, line in enumerate(text.split("\n"), 1):
+                if (path, line.strip()) in allowed:
+                    continue
+                kinds = [kind for kind, form in FORMS.items() if re.search(form, line)]
+                if any(name not in AUTHOR_LOGINS for name in LOGIN.findall(line)):
+                    kinds.append("a login or account")
+                named = AUTHOR_LINE.match(line)
+                if named and re.sub("|".join((*AUTHORS, r"\band\b", r"[,&.]")), "", named.group(1)).strip():
+                    kinds.append("another author")
+                found += [f"{where}:{n}: {kind}" for kind in kinds]
+    return found
 
 
 def listed():
@@ -44,6 +112,8 @@ def contents():
         out[r["path"]] = raw
     if wrong:
         raise SystemExit("nothing was copied:\n  " + "\n  ".join(wrong))
+    if places := screen(out):
+        raise SystemExit("nothing was copied, not to be published:\n  " + "\n  ".join(places))
     return out
 
 
