@@ -12,6 +12,7 @@
 | none yet; not run | C6a: C1's search with the simulated energy of neutrons and in the electromagnetic calorimeter changed | C6A-RULES.md, C6A-RULES-ADDITION-1.md (26 December, both fixed before the run) |
 | none yet; not run | Which list of energy constants do the event files carry? | energy-constants/RULES.md, energy-constants/RULES-ADDITION-1.md |
 | none yet; not run | Which scintillator planes do the simulation files have? | simulated-planes/PLANES-RULES.md |
+| reaction-split/SPLIT-POWER.md; no job needed | Which kind of reaction makes the generators lie low at high muon pT? | reaction-split/SPLIT-RULES.md |
 
 **Checked:** `review` confirmed the numbers and readings of all five pages: I1, B1 and ITER-CHECK with programs of their own, from the same files; I2, I3 and C1 from the output files, without repeating the unfolding or the search.
 

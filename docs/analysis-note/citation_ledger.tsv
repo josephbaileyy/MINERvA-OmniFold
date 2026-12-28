@@ -43,6 +43,7 @@ JointTestKappa2026	publication.bib		0								2026-12-20T08:40:45Z	no-identifier
 JointTestProjections2026	publication.bib		0								2026-12-20T08:40:45Z	no-identifier
 JointTestRecoil2026	publication.bib		0								2026-12-20T08:40:45Z	no-identifier
 JointTestRecovery2026	publication.bib		0								2026-12-20T08:40:45Z	no-identifier
+Klustova:2024uuw	publication.bib	"texkeys:""Klustova:2024uuw"""	1	2814316		10.25560/114542				https://inspirehep.net/api/literature?q=texkeys%3A%22Klustova%3A2024uuw%22&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-28T01:19:51Z	ok
 Krzmanc:2026transfer	technote.bib	arxiv:2604.12364	1	3144709	2604.12364					https://inspirehep.net/api/literature?q=arxiv%3A2604.12364&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:45Z	ok
 LHCb:2022rky	technote.bib	arxiv:2208.11691	1	2141288	2208.11691	10.1103/PhysRevD.108.L031103	Phys.Rev.D	108	L031103	https://inspirehep.net/api/literature?q=arxiv%3A2208.11691&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:40:46Z	ok
 LedoitWolf:2004	publication.bib		0								2026-12-20T08:40:47Z	no-identifier
@@ -87,6 +88,7 @@ MINERvA:2026qeleme	technote.bib	arxiv:2606.00745	1	3164246	2606.00745					https:
 MINERvA:2026sis	publication.bib	arxiv:2503.20043	1	2904418	2503.20043	10.1103/vq38-kmxq	Phys.Rev.D	114	072001	https://inspirehep.net/api/literature?q=arxiv%3A2503.20043&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:25Z	ok
 MINERvA:NewEavail	publication.bib		0								2026-12-20T08:41:26Z	no-identifier
 MINERvA:fluxTableME	publication.bib		0								2026-12-20T08:41:26Z	no-identifier
+Mahbub:2021	publication.bib		0								2026-12-28T01:19:52Z	no-identifier
 MicroBooNE:2021sfa	technote.bib	arxiv:2110.14023	1	1954078	2110.14023	10.1103/PhysRevLett.128.151801	Phys.Rev.Lett.	128	151801	https://inspirehep.net/api/literature?q=arxiv%3A2110.14023&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:26Z	ok
 Mikuni:2024qsr	technote.bib	arxiv:2404.16091	1	2780716	2404.16091	10.1103/PhysRevD.111.L051504	Phys.Rev.D	111	L051504	https://inspirehep.net/api/literature?q=arxiv%3A2404.16091&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:27Z	ok
 Milton:2025tools	technote.bib	arxiv:2503.09720	1	2899843	2503.09720	10.1088/1748-0221/20/05/P05034	JINST	20	P05034	https://inspirehep.net/api/literature?q=arxiv%3A2503.09720&fields=control_number%2Ctexkeys%2Cdois%2Cpublication_info%2Carxiv_eprints&size=5	2026-12-20T08:41:28Z	ok
