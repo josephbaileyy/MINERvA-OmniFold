@@ -1,6 +1,6 @@
 # The factor on the measured available energy: 1.67 against 1.17
 
-**State:** written and tested, not run (eav139, 2026-12-27). It needs `review`'s read, cov2d's fence, a merge, and a signed form with one GO for each step.
+**State:** run, fetched and read once (eav139, 2026-12-27). Every step is used up. The launch outputs are in `receipts/`. The result is in `reading/`, which is closed to some lanes: its README names them.
 
 **Question (Joseph's):** does version 2 change if the measured available energy is multiplied by 1.67 instead of 1.17, in data and simulation alike?
 
@@ -55,7 +55,7 @@ small139-20261222, because it compares a control with version 2's central result
 
 ## The reading program
 `read_factor167.py` opens only files named with their sums. It uses science's `read_repeats.py` (sha256 `58d510ab92e552ed82a642af98f29c91c57fc461a729c62b80d81cb6071ad1d5`, in the hub, not here) for the 350 printed bins and the projection. The sixteen cells are 16 of these bins, and their printed
-uncertainties there equal those of version 2's covariance of the sixteen cells exactly. In 102 muon bins a pT edge of our grid differs slightly from the printed one; none of the sixteen cells is among them.
+uncertainties there equal those of version 2's covariance of the sixteen cells exactly. In 102 bins (96 of the 205 muon bins and 6 of the 14 pT bins) a pT edge of our grid differs slightly from the printed one; none of the sixteen cells is among them.
 It prints the case, and the shifts in percent and in standard deviations. In cases 1 and 2 it prints no shift of 1.67. It saves the shifts, so a later covariance needs no second opening of the products.
 The result stays closed to the lanes that the plan names.
 

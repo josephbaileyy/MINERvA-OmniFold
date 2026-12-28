@@ -1,0 +1,11 @@
+host=login25 start=2026-12-27T19:11:13Z W=/pscratch/sd/j/josephrb/energy-constants-r1
+squeue: [64018248 lt_dry RUNNING;]
+m5425                 36.7            10100.0       529.3      10100.0
+scratch room: [1840219320 954267] KiB and files
+clone head=87dd0e2c7f4d038c2c7c2cb951b500c986a3e0e6 porcelain=[]
+clone files=65 cap=150
+event files as listed: 2307 of 2307
+job 64027530 energy_constants regular 00:30:00 array=- -
+64027530|energy_constants|PENDING
+SUBMITTED job=64027530 W=/pscratch/sd/j/josephrb/energy-constants-r1
+end=2026-12-27T19:12:28Z rc=0

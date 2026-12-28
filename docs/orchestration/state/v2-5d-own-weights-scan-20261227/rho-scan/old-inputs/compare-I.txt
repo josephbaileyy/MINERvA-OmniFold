@@ -1,0 +1,2 @@
+lines that only the new script prints: 52
+comparison I: PASS
