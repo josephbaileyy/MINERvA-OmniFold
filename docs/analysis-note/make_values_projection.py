@@ -64,7 +64,7 @@ OURS_OVER_REF7_FLUX = 6.2433433768512 / 6.32
 # passages that depend on work outside the readouts: tier3-design's wording, set on 2026-12-22. None would leave the key unmade
 # (tier3-design's final words of 2026-12-23, after the pseudo-experiments of PR 2757)
 CHOICES = {"vp-PASSAGE-closer-to-truth": r"We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments made with the \SI{135}{MeV} version of this analysis, at two GENIE tunes that the analysis does not use. We call one result less accurate in a bin if, at both tunes, the size of its mean bias exceeds the other's by more than a quarter of our result's uncertainty and by more than three standard errors. Our result is less accurate in 2 of the 198 bins tested ($p_T$ $0.15$--$0.25~\mathrm{GeV}/c$ with $p_\parallel$ $20$--$40$ and $40$--$60~\mathrm{GeV}/c$), by up to $3.3\%$ of the cross section. It is more accurate in none. The other seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. All the pseudo-experiments share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.",
-           "vp-PASSAGE-summed-closure": r"Section~\ref{sec:hadronic-coverage} gives the coverage of the hadronic spectra. For the muon cross section summed from the five-observable result, we ran 300 pseudo-experiments with the \SI{135}{MeV} version at each of two GENIE tunes that the analysis does not use, all with one simulated sample. The covariance that we tested has no scaling (Sec.~\ref{sec:uq-summed-scaling}), whose size comes from these same pseudo-experiments, and no terms for the energy response and the run periods, which they do not vary. In 2 of the 198 bins tested, on our own $p_T$ edges ($p_T$ $0.25$--$0.33$ with $p_\parallel$ $6$--$7~\mathrm{GeV}/c$, and $p_T$ $2.5$--$4.5$ with $p_\parallel$ $40$--$60~\mathrm{GeV}/c$), the error bars are too small: at one of the tunes they cover the truth less often than our error model predicts, in the worst case in $55\%$ of the pseudo-experiments. The joint region of all 205 bins covers the truth in none of the pseudo-experiments at either tune, so the covariance gives no calibrated joint significance."}
+           "vp-PASSAGE-summed-closure": r"The tests of the sixteen cells do not show how well the muon cross section is covered, so we test it separately, with pseudo-experiments from the \SI{135}{MeV} version at the held-out tunes. This does not test the uncertainty scaling, which was derived from these pseudo-experiments, or the energy-response and run-period terms, which they do not vary. The error bars fall short in 2 of the 198 bins that this test can judge, and the joint region for all 205 bins never contains the truth. Section~\ref{sec:hadronic-coverage} gives the hadronic spectra."}
 
 
 # version 1 (135 MeV): bins where the summed result and the separate 2D one differ by more than MINERvA's uncertainty. Recomputed on 2026-12-23
@@ -203,7 +203,7 @@ def agreement_passage(agr: dict) -> str:
                 rf"\SI{{135}}{{MeV}} version. There, ${V1_BINS}$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{{MINERvA:2021owq}}, "
                 r"which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. "
                 r"They made up as much as $28\%$ of a bin below $p_T=0.075~\mathrm{GeV}/c$, up to $5.7\%$ from $0.075$ to $0.15~\mathrm{GeV}/c$, and at most $0.3\%$ "
-                rf"above that; these three ranges hold $7$, $1$ and $14$ of the ${V1_BINS}$ bins.")
+                rf"above that; these three ranges hold $7$, $1$, and $14$ of the ${V1_BINS}$ bins.")
     d = agr["difference_over_sigma"]
     top = sorted((k for k in range(len(d)) if abs(d[k]) > 1), key=lambda k: -abs(d[k]))[:3]      # tier3-design's rule, 2026-12-22
     where = []
@@ -316,6 +316,19 @@ def hadronic(views: dict) -> dict:
     rho, a, b = views["J-Eav-q3"]["correlation"][at[0]][at[1]], row[0][1], row[-1][1]
     clear = abs(x[-1] - x[0]) > 2 * math.sqrt(max(0.0, a * a + b * b - 2 * rho * a * b))
     v["vp-q3-r-low"], v["vp-q3-r-low-unc"] = f"{x[0]:.2f}", f"{row[0][1]:.2f}"
+    # the size of the rise beside its uncertainty: added on 2026-12-25, after the values were seen, on the director's word; the rule above is unchanged
+    # (review, the same day: the last bins may print the same ratio, so the rise is taken to each of them, and the range they cover is named)
+    top = len(x) - 1
+    while top > 1 and f"{x[top - 1]:.2f}" == f"{x[-1]:.2f}":
+        top -= 1
+    size = []
+    for k in range(top, len(x)):
+        c = views["J-Eav-q3"]["correlation"][at[0]][views["J-Eav-q3"]["cells"].index(21 + filled[k])]
+        size.append((x[k] - x[0]) / math.sqrt(a * a + row[k][1] ** 2 - 2 * c * a * row[k][1]))
+    v["vp-q3-r-high"], v["vp-q3-bin-high"] = f"{x[-1]:.2f}", interval("q_3", Q3[filled[top]], Q3[filled[-1] + 1], "GeV") + "/c"
+    v["vp-q3-rise-min"], v["vp-q3-rise-max"] = f"{min(size):.2f}", f"{max(size):.2f}"                      # in units of its uncertainty
+    v["vp-WORD-q3-size"] = ("no rise" if min(size) <= 0 else "about as large as its uncertainty" if 0.5 <= min(size) and max(size) <= 1.5
+                            else "small beside its uncertainty" if max(size) < 0.5 else "large beside its uncertainty" if min(size) > 1.5 else "not the same in all of these bins")
     v["vp-WORD-q3-trend"] = "and rises from there" if rises and clear else "and falls from there" if falls and clear else "with no clear trend"
     r = ratios(views["J-Eav-W"], (7, 6))
     excess = [sum(r[i, j][2] for i in range(3) if (i, j) in r) for j in range(6)]
@@ -832,7 +845,7 @@ def self_test() -> int:
         say(v.get(k) == x, f"{k} = {x}" + ("" if v.get(k) == x else f", not {v.get(k)}"))
     say("by no more than the limits we set in advance" in v["vp-PASSAGE-agreement"] and "none by more than twice" in v["vp-PASSAGE-agreement"]
         and v["vp-PASSAGE-agreement"].endswith(r"There, $22$ of the 205 bins differed by more than the uncertainty of Ref.~\cite{MINERvA:2021owq}, "
-            "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$ and $14$ of the $22$ bins."), "the agree passage")
+            "which is not the scale we use here. Our result in that version also left out events with no defined $q_3$ or $W$, which it now includes. They made up as much as $28\\%$ of a bin below $p_T=0.075~\\mathrm{GeV}/c$, up to $5.7\\%$ from $0.075$ to $0.15~\\mathrm{GeV}/c$, and at most $0.3\\%$ above that; these three ranges hold $7$, $1$, and $14$ of the $22$ bins."), "the agree passage")
     far = made_up()
     far[2]["with_minerva_M205"].update(integral_ratio=0.976)
     say(values(*far, choices=text, flux_ratio=0.988)["vp-int-dpct-whole"] == "2", "an integral 2.4% below Ref. [7]'s: about 2%")
@@ -899,7 +912,7 @@ def self_test() -> int:
     x = values(*made_up())
     say("vp-int-ratio-fluxcorr" not in values(*made_up(), flux_ratio=None), "no flux ratio: no key")
     say(f"{100 * (1 - OURS_OVER_REF7_FLUX):.1f}" == "1.2" and x["vp-int-ratio-fluxcorr"] == "0.998", "our flux is 1.2% below Ref. [7]'s, as the note says")
-    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("Section~\\ref{sec:hadronic-coverage} gives the coverage of the hadronic spectra."), "the two set passages")
+    say(x["vp-PASSAGE-closer-to-truth"].startswith("We tested whether our result or the separate 2D unfolding is closer to the truth with pseudo-experiments") and x["vp-PASSAGE-summed-closure"].startswith("The tests of the sixteen cells do not show how well the muon cross section is covered"), "the two set passages")
     y = made_up()
     z = values(*y, figs=made_up_figures(y[0]))
     t = z["vp-PASSAGE-2p2h"]
@@ -969,6 +982,17 @@ def self_test() -> int:
         if rho is not None:
             v["correlation"] = [[1.0 if i == j else rho for j in range(49)] for i in range(49)]
         return hadronic(p[0]["views"])["vp-WORD-q3-trend"]
+
+    def rise(ratios_of_row, sigma, rho=0.0):              # the same row with these uncertainties of its ratios and this correlation
+        p = made_up()
+        v = views(p, "J-Eav-q3")
+        prior(p, "J-Eav-q3", [f / ratios_of_row[c - 21] if 21 <= c < 28 else q for c, f, q in zip(v["cells"], v["f_B"], v["prior_tune_v1"])])
+        for k, c in enumerate(v["cells"]):
+            if 21 <= c < 28:
+                v["ratio_to_prior_sigma"][k], v["sigma"][k] = sigma[c - 21], sigma[c - 21] * v["prior_tune_v1"][k]
+        v["correlation"] = [[1.0 if i == j else rho for j in range(49)] for i in range(49)]
+        h = hadronic(p[0]["views"])
+        return tuple(h[f"vp-{k}"] for k in ("q3-r-low", "q3-r-high", "q3-bin-high", "q3-rise-min", "q3-rise-max", "WORD-q3-size", "WORD-q3-trend"))
     up_a_little = [1.0, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06]
     for row, rho, words, what in (
             ([0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], None, "and rises from there", "every step up, by enough"),
@@ -978,6 +1002,18 @@ def self_test() -> int:
             (up_a_little, 0.99, "and rises from there", "the same small rise between strongly correlated bins"),
             (up_a_little[::-1], None, "with no clear trend", "every step down, but too little in all")):
         say(trend(row, rho) == words, f"q3 trend, {what}: '{words}'")
+    last, two, flat = r"q_3\geq2~\mathrm{GeV}/c", r"q_3\geq1.2~\mathrm{GeV}/c", "with no clear trend"
+    for row, sigma, words, what in (                      # 0.1 and 0.1 give 0.1414 on a difference, 0.1 and 0.2 give 0.2236
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.25, 1.2], [0.1] * 7, ("1.00", "1.20", last, "1.41", "1.41", "about as large as its uncertainty", flat), "the last bin not the highest, and between one and two uncertainties up"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 1.2], [0.1] * 5 + [0.2, 0.1], ("1.00", "1.20", two, "0.89", "1.41", "about as large as its uncertainty", flat), "two last bins with one printed ratio"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.3, 1.3], [0.1] * 5 + [0.5, 0.1], ("1.00", "1.30", r"q_3\geq0.8~\mathrm{GeV}/c", "0.59", "2.12", "not the same in all of these bins", flat), "three last bins that differ in size"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 1.05], [0.1] * 7, ("1.00", "1.05", last, "0.35", "0.35", "small beside its uncertainty", flat), "a small rise"),
+            ([1.0, 1.0, 1.0, 1.1, 1.05, 1.2, 1.25], [0.1] * 7, ("1.00", "1.25", last, "1.77", "1.77", "large beside its uncertainty", flat), "a rise beyond the limit"),
+            ([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 0.9], [0.1] * 7, ("1.00", "0.90", last, "-0.71", "-0.71", "no rise", flat), "a last bin below the first")):
+        got = rise(row, sigma)
+        say(got == words, f"q3 rise, {what}: {got}")
+    got = [rise([1.0, 1.0, 1.0, 1.1, 1.3, 1.2, 1.1], [0.1] * 7, rho)[3:6] for rho in (0.5, -0.5)]     # 0.1 up; the difference has 0.1, and 0.1732
+    say(got == [("1.00", "1.00", "about as large as its uncertainty"), ("0.58", "0.58", "about as large as its uncertainty")], f"q3 rise, the correlation counts, with its sign: {got}")
     e_low = [views(made_up(), "P-Eav")["f_B"][0], *views(made_up(), "P-Eav")["prior_tune_v1"][1:]]
     peaks = "The available-energy spectrum peaks at low recoil"
     outcomes = (                                                                # {what: (a change, the key, how its text must start)}
