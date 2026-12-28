@@ -46,6 +46,10 @@ Exact limits: 27.872061941273593 and 38.78027222070632.
 
 **Printed beside R1:** with the correction for the finite number of replicas, T = 177.7. With the paired statistical spread alone, T = 3015, against 26.4 and 36.2. The other iterations, the other background treatment, and the three other generators as starting point are in `readout.json.txt`.
 
-**What it doesn't say** (declaration, section 3): it doesn't make IBU the reported result, adds no uncertainty term, and doesn't show that either method is better. Detector response, run periods, shifted muons, and the starting shape are not in the paired uncertainty, and the two methods treat the background differently.
+**Expected:** the declaration says "differ" was expected again, because the two methods already differed at 135 MeV (T = 194.4, against 28.1 and 39.0).
 
-**Still to come:** the second calculation by another program.
+**T isn't the last word on the size of the difference.** Its paired uncertainty holds the statistics, the 175 variations and the normalization. **It lacks** the detector response, the run periods, the shifted muons (energy scale, resolution, beam angle), and the starting shape. With them T could be smaller. The two methods also treat the background differently, and that is part of the difference.
+
+**What it doesn't say** (declaration, section 3): it doesn't make IBU the reported result, adds no uncertainty term, and doesn't show that either method is better.
+
+**Still to come:** the second calculation, by fs4-readout with its own code. The numbers stay preliminary until then.
