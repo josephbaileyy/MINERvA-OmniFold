@@ -42855,6 +42855,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-2026
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/connect_loop_rest.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/fence.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/fetch_rest.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/files.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/inputs.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/mk_loop.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
