@@ -682,8 +682,8 @@ CANONICAL_AGENTS_RULES = (
     "Never open, copy or pass on logins or keys.",
     "Publishing, contact with people, spending money and NERSC requests (hours, space, tickets) need Joseph's yes. The four "
     "directors decide the rest ([rule](docs/orchestration/DECISION-20261228-four-equal-directors.md)).",
-    "This repository is public, every branch included. Ask results-director before pushing data; version 2 (to be published as "
-    "1.0) numbers may go in, marked preliminary.",
+    "This repository is public, every branch included. Ask results-director before pushing data; numbers of the coming release "
+    "(version 1.0, \"version 2\" in our records) may go in, marked preliminary.",
     "Never make up or correct a number, citation or name from memory. Look at the actual result before you say it's done.",
 )
 
