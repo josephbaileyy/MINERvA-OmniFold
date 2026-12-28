@@ -55,7 +55,7 @@ def scripts(step):
                     (PK + "sbatch_central.sh\n", f"nd-unfolding/few_vars/fv_batch.py\n{PK}runs.tsv\n{PK}sbatch_batch.sh\nnd-unfolding/few_vars/test_fv_batch.py\n", 1),
                     ("\nfenced\nsa=$(sacct", f"\n{done}{MATCH}fenced\nsa=$(sacct", 1),
                     ('"$PW/tmp" "$OUT" ||', '"$PW/tmp" "$OUT" "$OUT/log" ||', 1),
-                    ("for t in few_vars/test_fv_member.py:11; do", "for t in few_vars/test_fv_member.py:11 few_vars/test_fv_batch.py:10; do", 1),
+                    ("for t in few_vars/test_fv_member.py:17; do", "for t in few_vars/test_fv_member.py:17 few_vars/test_fv_batch.py:10; do", 1),
                     ("--hold -A", f"--hold --array={tasks} -A", 1),
                     ("job-%j.out", "job-%a.out", 1), ("job-%j.err", "job-%a.err", 1),
                     (PK + 'sbatch_central.sh" "$W" "$C" "$OUT" "$STORE")', PK + f'sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" {select} {parts} {last} "$MAP" "$MAPSUM")', 1),

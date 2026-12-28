@@ -19,7 +19,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent / "one_program")]
+import chosen_variables as CV  # noqa: E402
 import fv_member as FV  # noqa: E402
 import pvl_lib  # noqa: E402
 
@@ -84,14 +85,17 @@ class Member(unittest.TestCase):
         np.savez(cls.released, w=(pushes[0] * w[pt]).astype(np.float32), meta=np.array(json.dumps(meta)))
 
     @classmethod
-    def inputs(cls, name, cols, spoil=1.0):
-        """An input file and its background file with the given columns, as if it had never had others."""
+    def inputs(cls, name, cols, spoil=1.0, moved=0.0):
+        """An input file and its background file with the given columns, as if it had never had others. ``spoil`` is a factor on its truth
+        denominator; ``moved`` of the second fullest cell's content lies in the fullest one instead."""
         cols = list(cols)
         a, edges = dict(cls.arrays), [EDGES[c] for c in cols]
         for k in ("MCgen", "MCreco", "measured"):
             a[k] = a[k][:, cols]
         m = a["pass_truth"]
         a["denom_nd"] = spoil * np.histogramdd(np.column_stack([a["MCgen"][m, i] for i in range(len(cols))]), bins=edges, weights=a["w_truth"][m])[0]
+        first, second = np.argsort(-a["denom_nd"], axis=None)[:2]
+        a["denom_nd"].flat[[first, second]] += moved * a["denom_nd"].flat[second] * np.array([1, -1])
         f, b = cls.base / f"{name}.npz", cls.base / f"{name}-bkg.npz"
         np.savez(f, **a, nedges=len(cols), axes=np.array(["eavail", "q3", "W"][:len(cols) - 2]), **{f"edges_{i}": e for i, e in enumerate(edges)})
         reco = cls.bkg["bkg_reco"][:, cols]
@@ -159,6 +163,14 @@ class Member(unittest.TestCase):
         rc, r = self.member("other-rows", TWO, files=self.two, rows=N_MC - 1)
         self.assertEqual((rc, r["verdict"], r["weights"]), (1, "FAIL", None))
         self.assertIn("give --released", self.member("five-rows", FIVE, rows=N_MC)[0])
+
+    def test_single_events_on_a_bin_edge_are_allowed(self):
+        """As in version 2's event file: some cells of its truth denominator hold one event more or less than its rows. The 2D result doesn't use them."""
+        want = self.member("exact", TWO, store=False)[1]
+        r = self.member("edge", TWO, files=self.inputs("edge", range(5), moved=4e-4), store=False)[1]
+        self.assertEqual((r["xsec_sha256"], r["w_sha256"]), (want["xsec_sha256"], want["w_sha256"]))
+        self.assertEqual([k for k, c in r["controls"].items() if not c["pass"]], ["rows"])                 # only because the released weights name the exact file
+        self.assertIn("2 cells differ", self.member("large", TWO, files=self.inputs("large", range(5), moved=2e-3))[0])
 
     def test_the_stored_file_and_the_side_grid(self):
         rc, r = self.member("central", TWO)
@@ -337,6 +349,78 @@ class Member(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertIsNone(r)
         self.assertEqual([".part-" in f.name for f in self.store.iterdir()], [True])
+
+
+
+class Denominator(unittest.TestCase):
+    """chosen_variables.check_denominator, and select_variables with an event that lies on a bin edge in the rows alone."""
+
+    def inputs(self, n):
+        """n events in each of two cells that share the p-parallel edge 3.5. One event's exact value lies just below it; in single precision it is 3.5."""
+        exact = np.tile([0.2, 3.2, 0.5, 0.7, 1.5], (2 * n, 1))
+        exact[n:, 1] = 3.7
+        exact[0, 1] = np.nextafter(3.5, 0)
+        w, edges = np.full(2 * n, 0.25), [np.array([0, 1, 4.5]), np.array([1.5, 3.5, 60]), *[np.array([0, 1, 100.])] * 3]
+        rows = exact.astype(np.float32)
+        self.assertEqual((rows[0, 1], exact[0, 1] < 3.5), (3.5, True))
+        return {"MCgen": rows, "MCreco": rows, "measured": rows, "pass_truth": np.ones(2 * n, bool), "w_truth": w, "edges": edges,
+                "denom_nd": np.histogramdd(exact, bins=edges, weights=w)[0]}
+
+    def select(self, inputs):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            small = CV.select_variables(inputs, {"bkg_reco": inputs["measured"][:3], "bkg_w": np.ones(3)}, CV.MUON)[0]
+        return small, [json.loads(x) for x in out.getvalue().splitlines()]
+
+    def test_an_event_on_the_edge(self):
+        small, lines = self.select(self.inputs(2000))
+        self.assertEqual(small["denom_nd"].tolist(), [[0.25 * 1999, 0.25 * 2001], [0, 0]])                # the 2D denominator is the rows' own
+        (n, cells), (near,) = [list(x.values()) for x in lines]
+        self.assertEqual(near, {"pt": 0, "pz": 1, "eavail": 0, "q3": 0, "W": 0})
+        self.assertEqual((n, [c for c, _ in cells]), (2, [[0, 0, 0, 0, 1], [0, 1, 0, 0, 1]]))
+        np.testing.assert_allclose([d for _, d in cells], [-1 / 2000, 1 / 2000], rtol=1e-9)
+        with self.assertRaisesRegex(RuntimeError, "2 cells differ by more than 1e-06 .100 may., the largest by 0.002 "):
+            self.select(self.inputs(500))
+
+    def test_events_near_an_inner_edge_are_counted(self):
+        edges = [np.array([0, 0.4, 1, 3.])] * 2
+        gen = np.array([[0.4, 0], [0.4 * (1 + 9e-7), 3], [0.4 * (1 - 9e-7), 1], [0.4 * (1 + 2e-6), 1 - 2e-6], [1, 0.7], [-9999, -9999]])
+        self.assertEqual(CV.on_inner_edges(gen, edges), [4, 1])                                           # the outer edges 0 and 3 don't count
+
+    def test_nothing_is_printed_without_one(self):
+        inputs = self.inputs(2000)
+        inputs["denom_nd"] = np.histogramdd(inputs["MCgen"], bins=inputs["edges"], weights=inputs["w_truth"])[0]
+        self.assertEqual(self.select(inputs)[1], [])
+        inputs["denom_nd"][1, 1, 1, 1, 1] = 1e-9                                                          # content where no event is
+        with self.assertRaisesRegex(RuntimeError, "other cells are filled"):
+            self.select(inputs)
+        inputs["denom_nd"][1, 1, 1, 1, 1] = np.nan
+        with self.assertRaisesRegex(RuntimeError, "other cells are filled"):
+            self.select(inputs)
+
+    def test_a_wrong_total_or_no_number_is_refused(self):
+        """One event of 4,000 that only the denominator has: far below the limit of a cell, but not moved."""
+        inputs = self.inputs(2000)
+        inputs["denom_nd"][0, 0, 0, 0, 1] += 0.25
+        with self.assertRaisesRegex(RuntimeError, "the sums over all cells differ by -0.00025 "):
+            self.select(inputs)
+        inputs["denom_nd"][0, 0, 0, 0, 1] = np.nan
+        with self.assertRaisesRegex(RuntimeError, "the sums over all cells differ by nan"):
+            self.select(inputs)
+
+    def test_the_number_of_cells(self):
+        """102 cells in pairs, each pair with 1e-4 of a cell moved, are too many; 100 are not."""
+        rows = np.ones((2, 100))
+        for pairs in (50, 51):
+            denominator = rows.copy()
+            denominator[:, :pairs] += np.array([[1e-4], [-1e-4]])
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                if pairs == 50:
+                    self.assertEqual(len(CV.check_denominator(rows, denominator)), 100)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "102 cells differ"):
+                        CV.check_denominator(rows, denominator)
+            (n, cells), = [json.loads(x).values() for x in out.getvalue().splitlines()]
+            self.assertEqual((n, len(cells)), (2 * pairs, 100))
 
 
 if __name__ == "__main__":

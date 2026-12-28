@@ -37,13 +37,21 @@ the sum of push weight times truth weight in 900 steps of 0.005 GeV/c in pT time
 sums to 1e-12. It uses the stored coordinates of the events, without a replica's shift, so anyone can make it again from the weights and the event table. On scratch: one new folder with under 250 files and folders and 2 GiB, most of it the clone's history.
 
 **The choice of variables:** `nd-unfolding/one_program/chosen_variables.py` keeps the chosen variables right before the data are put together: after a variation's weights and
-a replica's shift, before a replica is drawn. It remakes the truth denominator, and refuses unless the events also give the file's own five-variable denominator.
+a replica's shift, before a replica is drawn. It remakes the truth denominator, and refuses unless the events also give the file's own five-variable denominator (next paragraph).
 `s5c_unfold.py` itself stays as it is on main, because the programs of other tests accept only those bytes.
+
+**How well the events must give the file's denominator:** within 1e-3 in every five-variable cell (the limit of `COMPLETENESS-1222`), more than 1e-6 off in at most 100 cells, and within 1e-6 for the sum over all cells.
+In version 2's event file 34 of its cells are off by more than 1e-6, the largest by 4.3e-4, and the sum is within its limit. The 34 are 17 pairs of neighbouring cells, one a little too high and the other too low. That is
+consistent with 17 single simulated events that lie on a bin edge and are counted on different sides of it in the two sums. About 1,100 of the 32.8 million events have a true value within 1e-6 (relative) of an inner edge.
+The 2D result doesn't use these cells: its denominator is made from the events themselves.
+**This rule was changed on 28 December 2026, after the check had stopped twice** on version 2's event file, at home and before anything ran at NERSC. The first version demanded 1e-6 in every cell, which no file with such events
+can meet. The second allowed 1e-3 and at most ten cells, because the records name only the three largest. The director then set today's three limits; the one on the sum is what notices missing or doubled events.
+Each run prints its cells above 1e-6. The made-up events of the tests now have such an event, too.
 
 | File | What it is |
 |---|---|
 | `nd-unfolding/few_vars/fv_member.py` | one unfolding in the chosen variables: starts version 2's own writer, stores and checks the weights, and makes the cross section on the grid with MINERvA's pT edges |
-| `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two; another prior equals the same weights put into the input file, to 1e-12 |
+| `nd-unfolding/few_vars/test_fv_member.py` | its tests with the real unfolding on made-up events. In two variables, a central value, a replica and a weight variation equal, bit for bit, the unchanged program on a file that never had more than two; another prior equals the same weights put into the input file, to 1e-12. The three limits on the file's denominator are tested with events on an edge |
 | `sbatch_central.sh` | the job |
 | `submit_remote.sh` | the login step: queue, balance and scratch limits; a clone of the listed files; the tests above with the job's Python; one held job, checked, then released |
 | `fetch_remote.sh`, `unpack.py` | the read-only fetch of the logs and, only if the job wrote DONE, of the small files; and writing them at home, each checked |
