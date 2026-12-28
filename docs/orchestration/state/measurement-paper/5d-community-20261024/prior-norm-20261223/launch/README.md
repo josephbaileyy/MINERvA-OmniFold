@@ -38,4 +38,7 @@ Not measured: writing the weight files, about 2.1 GiB, which one process does be
 
 Both uncertainties are read in one sitting (`../AMENDMENT-1.md`); the first alone decides.
 
+**Amendment 1 is bound:** by the director on 28 December 2026, before the job was submitted, as sha256 c41455b9fcc40b24a78bfc12b792cd571f266b814320c80617e9d085bf09efd1. The file stays as it was then,
+so its first lines still say draft and not bound. The report gives both readings side by side, because a wider uncertainty makes the limit easier to meet.
+
 **Not tested here:** the connection, the clone from GitHub, NERSC's own Python setup, and a real fit.
