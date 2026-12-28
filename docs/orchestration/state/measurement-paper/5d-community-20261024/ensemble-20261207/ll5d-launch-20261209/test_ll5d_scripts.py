@@ -768,7 +768,7 @@ exec {sys.executable} "$@"''')
         self.assertNotIn("scontrol release", calls)
         self.assertIn("scancel 101", calls)
         [pw] = self.pws("ensemble-ll5d-rerun-")
-        self.assertRegex((pw / "logs/cancel.txt").read_text(), r"cancelled ids=\[101( 102)?\] names=\[ensll5d_rerun_first ")
+        self.assertRegex((pw / "logs/cancel.txt").read_text(), r"cancelled ids=\[101( 102( 103)?)?\] names=\[ensll5d_rerun_first ")
         if sys.platform.startswith("linux"):
             # the PIPE trap moved output to the cleanup's log and flushed the failed write there (L2-pipe-no-redirect,
             # L2-pipe-no-flush survived on Linux without this line; macOS kills them through the exit path)

@@ -203,6 +203,31 @@ class Projected(unittest.TestCase):
         self.assertEqual((b["sentences_hold"], b["why_not"]), (True, []))
         np.testing.assert_allclose(cv[:3], np.array([0.065, 0.045, 0.095]) * 2.9e-38, rtol=1e-3)
 
+    def test_2p2h_from_the_binned_numbers(self):
+        """An earlier run's figures.json in place of the event files: every picture and every number the same; another readout's numbers are refused."""
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            first = self.root / "out/figures.json"
+            with mock.patch("builtins.print"):
+                self.assertEqual(F.main(["projected", "--readout", str(self.readout), "--genie", str(first), "--out", str(t / "out")]), 0)
+            names = sorted(p.name for p in (self.root / "out").glob("*.pdf"))
+            self.assertIn("mode_decomp_mec_eavail_central.pdf", names)
+            for n in names:
+                self.assertEqual((t / "out" / n).read_bytes(), (self.root / "out" / n).read_bytes(), n)
+            again = json.loads((t / "out/figures.json").read_text())
+            self.assertEqual({k: v for k, v in again.items() if k != "inputs_sha256"}, {k: v for k, v in self.rec.items() if k != "inputs_sha256"})
+            self.assertEqual(again["inputs_sha256"]["figures.json"], hashlib.sha256(first.read_bytes()).hexdigest())
+            for key, value, why in (("ours", [2 * x for x in self.rec["two_p_two_h"]["ours"]], "another readout"), ("genie", [1.0], "malformed")):
+                bad = json.loads(first.read_text())
+                bad["two_p_two_h"][key] = value
+                (t / "bad.json").write_text(json.dumps(bad))
+                with self.assertRaises(F.Stop) as e:
+                    F.projected(self.readout, t / "bad.json", t)
+                self.assertIn(why, str(e.exception))
+            (t / "bad.json").write_text(json.dumps(self.rec | {"status": "PRELIMINARY"}))
+            with self.assertRaises(F.Stop):
+                F.projected(self.readout, t / "bad.json", t)
+
     def test_2p2h_sentences_that_do_not_hold(self):
         P = json.loads((self.readout / "projection/projection.json").read_text())["views"]
         def numbers(scale):

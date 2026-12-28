@@ -34,3 +34,21 @@
 3. **A wrong source in `FIVE-SHAPES.md`, found by `review`.** It names `cand-assess-tasks.tsv` for the 135 MeV runs of all four truths. The 135 MeV result of `stage0c_gibuu` that was graded comes from lines 5 to 9 of `stage0/tasks-0c.tsv` instead, with four pseudo-experiments per line and the ratio file with the repaired flux. The settings are the same, so nothing changes for the new runs, and the bound text stays as it is. The package's `tasks-diff.txt` therefore shows the older GiBUU ratio file as the old value, not the one that was graded.
 4. **`W3` has cells without a usable ratio.** Of its 1,568 cells, 310 have no usable content in one of the two generators and get the ratio 1 (308 at 135 MeV), and another 45 lie at the cut of 0.25 or 4 (45 at 135 MeV). So `W3` has NuWro's shape only where both generators have content, and within that cut. `review` recalculated the ratio files of `W1`, `W2` and `W3` and got the same.
 5. **The ratio files:** `W1` `ff55827429afbcd30f84e7c1c3f6c156098a83f166cdd49fdd2d922aca70b7db`, `W2` `3d210c75c157d19f67c021a3da52a95a80aaa8e8ecd21b6896687e26bd49794e`, `W3` `09ba8e3f131658ec5cbbacbd2f0aafdcdc6292688867aa75ac7159443fe6ebb2`. `read_grades.py` stops if the bound list names any other file.
+
+**Uncertainty files for the hadronic spectra of the five generators (the director, 2026-12-27, before the reading and before any spectrum was compared with the new covariance).** `FIVE-TRUTHS-AMENDMENT-2.md` names today's `projection.json` (sha256 `e673fd9452ec5f0829c31b62066d28be48eae9e5628266ca810ebaf0617344f2`) and allows another file only if its sha256 is written here before `setup139.py shifts` runs. That step has already run, and nobody has made the reading. The new covariance was accepted on 27 December. The ruling:
+1. The spectra are read in one sitting. All counts have the same limits and words.
+2. They are counted three times: with today's file, exactly as the amendment says; with the new covariance with the scaling; with the new covariance without the scaling.
+3. All three results go into the record, whatever they show. The note uses the one with the new covariance and the scaling, and the appendix shows the one without the scaling (`ADDITION-2-main-uncertainty.md`, sha256 `a09d60c4a50456db485a1bacdba1b0056d22343401fd15110d90f8c27fb904c2`). Where a verdict differs between these two, the main text says so at that place.
+4. The sha256 of the two new files are written here before the reading, one line each: `SPECTRA-FILE scaled <sha256>` and `SPECTRA-FILE unscaled <sha256>`. The program stops without them. Bins, values, starting simulation and the starting-shape term must be those of today's file, and the two new files may differ from each other only by the scaling.
+5. If the released covariance changes again after the reading, the same counts are made once more with the released files, with and without the scaling. All counts stay in the record, and the note then uses the released files in the same way.
+
+The author of the amendment (tier3-design) is recused from changes to its rules, so `review` takes a second look at this ruling and at the program.
+
+**The two sums (the director, 27 December 2026, from main at 5cb36648a21f8fb72a98adda05c5b5101cf5f245, before the reading):**
+
+SPECTRA-FILE scaled 704122b1cdc9e5e9e5f0912e92eeceee9290e419ff6bf1b3cfda8b848a4e85f7
+SPECTRA-FILE unscaled b88eeb2d459de545ef9101f8a8f0e32babf00876905d9760f2303d58daf80112
+
+Files: `projection/projection/projection.json` and `without-scaling/projection/projection/projection.json` in `docs/orchestration/state/v2-5d-own-weights-20261227/`.
+
+**The second part of the nominal criterion (2026-12-27, read once).** The reading by `SECOND-PART.md`, a second calculation, both versions of the words for the note, and a comparison of two standard deviations made after the reading are in `nominal-part2-result-20261227/`. The folder is closed to the lanes COVFIX, tune-generator, data-truth and bias-plan for now.
