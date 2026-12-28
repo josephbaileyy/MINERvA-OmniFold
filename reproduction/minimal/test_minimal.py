@@ -95,6 +95,16 @@ class Export(unittest.TestCase):
             self.assertEqual(self.kinds(line % secret), ["a key or token"], line)
         self.assertEqual(self.kinds('secretary = "%s"' % secret), [])
 
+    def test_a_password_without_quotes(self):
+        secret = "hunter2" * 2                          # put together here, so that this file holds nothing that looks like one
+        name = "pass" "word"
+        for line in ("%s=%s.", "the %s=%s. Then log in", "%s: %s", "%s = %s", "  %s: %s  # the server's", "%s : %s."):
+            self.assertEqual(self.kinds(line % (name, secret)), ["a key or token"], line)
+        for line in ("%s = args.%s", "%s=%s.strip()", "%s = %s()", "%s: %s[0]", "%s = %s.value"):
+            self.assertEqual(self.kinds(line % (name, secret)), [], line)
+        for line in ("%s: Optional", "%s = environment", "%s: str = None"):
+            self.assertEqual(self.kinds(line % name), [], line)
+
     def test_a_name_in_a_longer_word_or_another_case(self):
         for line in ("from ViniciusOmni", "DanRuterbories", "by RUTERBORIES", "drut_olivier", "ask dan"):
             self.assertIn("a person's name", self.kinds(line), line)
