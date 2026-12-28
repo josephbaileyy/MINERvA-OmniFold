@@ -63,7 +63,8 @@ def paper_stat_mask():
 
 class GridTest(unittest.TestCase):
     def test_edges_equal_the_driver_literal(self):
-        drv = literal_assignments(U2D_DIR / "unfold_2d_omnifold_unbinned.py")
+        # the driver imports its bins from nd-unfolding/without_root.py
+        drv = literal_assignments(U2D_DIR.parent / "nd-unfolding" / "without_root.py")
         np.testing.assert_array_equal(rc.PT_EDGES, np.array(drv["PT_EDGES"], dtype=float))
         np.testing.assert_array_equal(rc.PZ_EDGES, np.array(drv["PZ_EDGES"], dtype=float))
 

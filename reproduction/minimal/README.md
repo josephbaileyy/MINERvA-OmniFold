@@ -51,12 +51,15 @@ changed on main since some or all of these runs:
 
 | Program in the set | Checksum here | Checksum that ran | Runs | What differs |
 |---|---|---|---|---|
-| `2d-unfolding/unfold_2d_omnifold_unbinned.py` | `74a4ed69c3fa9c4a` | `8ebe0277ee4c277f` | 2,021 (all except seeds, weight variations, periods) | a new option to read fewer columns from ROOT files, off unless asked for; one corrected citation |
-| `nd-unfolding/s5n_pseudo.py` | `029745a40c0b35ed` | `c25b7534fb4044ca` | 2,110 (replicas, seeds, periods) | names of temporary files |
+| `2d-unfolding/unfold_2d_omnifold_unbinned.py` | `01d8979b9761372c` | `8ebe0277ee4c277f` | 2,021 (all except seeds, weight variations, periods) | a new option to read fewer columns from ROOT files, off unless asked for; one corrected citation; the bins and the refinement now lie in `without_root.py` |
+| `nd-unfolding/s5n_pseudo.py` | `beffb0edb88ff59f` | `c25b7534fb4044ca` | 2,110 (replicas, seeds, periods) | names of temporary files; the refinement is taken from `without_root.py`, so no ROOT is loaded |
 | same | same | `8981f97b96b418cf` | 196 (weight and detector variations, response term) | the same, and a replica's completeness (KNOWN_ISSUES 113); these runs have no replicas |
 | `nd-unfolding/s5p_numerics.py` | `7ad8ca0f73989128` | `9d7c12322200dc2d` | 2,000 (replicas) | more kinds of changed truth can be chosen; not used for the data |
 | `nd-unfolding/s5c_unfold.py` | `1e25d57bd862c841` | `510d749a2e82fa44` | 196 (as above) | a replica's completeness |
 | `nd-unfolding/s5c_pseudo.py` | `b2b6de988660a9d9` | `d81d4f46fb55f25f` | 196 (as above) | a replica's completeness |
+
+`nd-unfolding/without_root.py` holds the two bin lists, the classifier and the refinement of the 2D program, the same code
+in a file that loads no ROOT. The runs from the input tables load it instead of the 2D program.
 
 Checksums are the first 16 characters of the sha256. The full ones are in `FILES.tsv` and in the run records
 (`docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-*139*.json`).
