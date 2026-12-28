@@ -10,10 +10,11 @@
 P=/pscratch/sd/j/josephrb
 STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
 WHEEL_BYTES=4509058
-J=weights_check; ACC=m5425; TL=01:00:00; NODE_H=1
+J=weights_check; ACC=m5425; TL=04:00:00; NODE_H=4
 NEED_KIB=204800; NEED_INODES=120                   # 200 MiB, 120 files on scratch; it writes about 60 MB in about 100
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
 FENCE="cov2d weights_pack weights_check"
+FIRST=wcheck-20261228T151956Z                      # the first try, job 64077201, cut off at its limit of one hour; its folder stays as it is
 umask 077
 [ "$#" -eq 2 ] && [ "$1" = submit ] && [[ $2 =~ ^[0-9a-f]{64}$ ]] || { echo "STOP usage: submit <sha256 of SHA256SUMS>"; exit 2; }
 STORE_SUMS=$2
@@ -31,7 +32,7 @@ for v in $(compgen -e); do case "$v" in
 esac; done
 PW=$P/wcheck-$(date -u +%Y%m%dT%H%M%SZ)
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW STORE=$STORE"
-old=$(compgen -G "$P/wcheck-*/job.jobid")
+old=$(compgen -G "$P/wcheck-*/job.jobid" | grep -vxF "$P/$FIRST/job.jobid")
 [ -z "$old" ] || stop "this job was already submitted: $old"
 [ -d "$STORE" ] && [ ! -L "$STORE" ] || stop "no $STORE"
 x=$(sha256sum < "$STORE/SHA256SUMS") && [ "${x%% *}" = "$STORE_SUMS" ] || stop "the packing job's SHA256SUMS is not the one that came home"

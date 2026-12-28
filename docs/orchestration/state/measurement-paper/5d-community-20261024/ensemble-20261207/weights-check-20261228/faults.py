@@ -4,18 +4,36 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-J, S, F, K = "job.sh", "submit.tmpl.sh", "fetch_remote.sh", "check_factors.py"
+J, S, F, K, U = "job.sh", "submit.tmpl.sh", "fetch_remote.sh", "check_factors.py", "check_sums.py"
 CHAIN, STOPS, BEFORE, DIFF, OTHER, SUB = ("test_from_the_submit_to_the_fetch", "test_the_job_stops", "test_before_the_submission", "test_a_difference_is_named_and_comes_home",
                                           "test_other_versions_or_counts", "test_the_submission")
-FACTORS = "test_the_factors"
+FACTORS, SUMSTEST, OPEN = "test_the_factors", "test_the_sums", "test_only_the_checksums_are_open"
 FAULTS = [
-    ("the packed files aren't compared with their sums", J, "sha256sum -c --quiet --strict <<< \"$1\"", "true", STOPS),
+    ("the packed files aren't compared with their sums", J, '|| end STOP "$OPEN$(tail -n 1 "$R/sums.log")"', "|| true", OPEN),
     ("other files in the packing job's folder", J, '|| end STOP "the folder holds other files than the packing job left"', "|| true", STOPS),
     ("another SHA256SUMS in the folder", J, "|| end STOP \"the folder's SHA256SUMS is not the one that came home\"", "|| true", STOPS),
     ("the package's own files unchecked", J, '|| end STOP "a file of the package differs"', "|| true", STOPS),
     ("the job doesn't compare its own list", J, '|| end STOP "code/SHA256SUMS is not the submitted one"', "|| true", STOPS),
     ("a failed newbins.py goes unnoticed", J, '  return "$rc"\n', "  return 0\n", STOPS),
-    ("the sums come before the timed run", J, 'newbins eavail "$FEW" || end STOP "newbins.py eavail"\n', "", CHAIN),
+    ("a differing file accepted", U, "return 0 if good else 2", "return 0", OPEN),
+    ("a differing file not seen", U, '"OK" if got == want[n] else "DIFFERS"', '"OK"', OPEN),
+    ("only the first piece of a file read", U, "while b := os.read(fd, PIECE):", "for b in [os.read(fd, PIECE)]:", SUMSTEST),
+    ("a file left out of the sums", U, "if os.path.exists(path[n]) else 0), n))", "if os.path.exists(path[n]) else 0), n))[1:]", SUMSTEST),
+    ("a list with a name twice", U, " or len({m[2] for m in rows}) != len(rows)", "", SUMSTEST),
+    ("an unreadable line in the list", U, " or None in rows", "", SUMSTEST),
+    ("a hanging file has no limit", U, "if time.monotonic() - t > limit]", "if False]", SUMSTEST),
+    ("a hanging file isn't counted", U, 'good = count["OK"] == len(want)', 'good = count["DIFFERS"] == 0', SUMSTEST),
+    ("the program waits for a hanging file", U, "daemon=True).start()", "daemon=False).start()", SUMSTEST),
+    ("an unreadable file ends the check", U, "except OSError as x:", "except ZeroDivisionError as x:", SUMSTEST),
+    ("a signal during the checksums looks like another stop", J, '"${OPEN}signal"', '"signal"', OPEN),
+    ("the job says too early that the results are complete", J, 'OPEN="checksums: "; t0=$SECONDS', "t0=$SECONDS", OPEN),
+    ("no results after a cut-off", F, 'OPEN="checksums: the job was cut off"', "return 1", OPEN),
+    ("open checksums look passed", F, '[ "$RC" -ne 0 ] || RC=5', "true", OPEN),
+    ("open checksums aren't named", F, 'echo "CHECKSUMS OPEN: ${OPEN#checksums: }"', "true", OPEN),
+    ("results after another stop", F, "! grep -qv '^checksums: ' <<< \"$OPEN\"", "true", OPEN),
+    ("the first try's folder stops the second", S, ' | grep -vxF "$P/$FIRST/job.jobid"', "", BEFORE),
+    ("any earlier folder accepted", S, 'grep -vxF "$P/$FIRST/job.jobid"', 'grep -vF "$P/"', BEFORE),
+    ("a balance for one node-hour only", S, "NODE_H=4", "NODE_H=1", BEFORE),
     ("a difference isn't named", J, '1) different+=" $b" ;;', "1) ;;", DIFF),
     ("a difference stops the job", J, '1) different+=" $b" ;;', '1) end STOP "$b" ;;', DIFF),
     ("another Python accepted", J, '|| end STOP "the Python is [$have], not [$WANT]"', "|| true", OTHER),
@@ -30,7 +48,7 @@ FAULTS = [
     ("a job on two nodes accepted", S, "NumNodes=1(-1)?", "NumNodes=[12](-1)?", SUB),
     ("a broken submit leaves its job", S, 'timeout 20 scancel "$JOB"', "true", SUB),
     ("results sent while the job runs", F, '! grep -qx "$id" <<< "$q"', "true", CHAIN),
-    ("results sent without DONE", F, '[ -f "$PW/run/DONE" ] && ', "", CHAIN),
+    ("results sent before the job is that far", F, '[ -f "$PW/run/RESULTS" ] ||', "true ||", OPEN),
     ("wrong factors don't stop the job", J, '|| end STOP "check_factors.py"', "|| true", FACTORS),
     ("the factors' log stays there", F, " run/factors.log", "", CHAIN),
     ("differing factors accepted", K, "if full.tobytes() != x.tobytes():", "if False:", FACTORS),
