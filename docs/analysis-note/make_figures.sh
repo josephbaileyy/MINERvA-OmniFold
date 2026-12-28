@@ -858,6 +858,21 @@ NFR="$REPO/docs/orchestration/state/v2-20261130/note-fig67-outlines-20261224"
 install_current_fig paper_fig2_joint.pdf                        fb5ccf0d3b9bf151747aff77ce5896f41a167048863694f6bddbcd5f9143cd8d
 install_current_fig q3_excess_projection.pdf                    65ca5664dba43def305bd75ed4afade485b6c3bfcc77c83e674e68cb0b321c70
 
+# 2026-12-28 (version 2): the figures with our uncertainties, drawn again with the missed events' own weights; the last two also with the note's present names.
+# Records: v2-5d-own-weights-20261227/projection/note-figures/README.md, fig10-own-weights-20261228/README.md, fig-four-way-own-weights-20261228/README.md.
+NFR="$REPO/docs/orchestration/state/v2-5d-own-weights-20261227/projection/note-figures"
+install_current_fig MEFHC_5iter_pull_full.pdf                       cda0d443c600020924a52aba0619eafb32fa96b3af3ac0c447f0cd81377f508a
+install_current_fig MEFHC_5iter_xsec_proj_pt.pdf                    467818857561257999c4a2db7bf9592abfcc8b3fd26b8387d4a709fe482c2f5f
+install_current_fig MEFHC_5iter_xsec_proj_pz.pdf                    a81b1d5c3eb509cd4b63d4454272708378ef162aa74ccf482dc036e4b9220e87
+install_current_fig MEFHC_5iter_xsec_proj_legend.pdf                bcfddaf20e57bd8d0fd34d79cf236fab840737acd04bf5d53f34b94e6472ed95
+install_current_fig mode_decomp_mec_eavail_central.pdf              103794cc87b0a15548903f3b8be7be0a245be2ea3087c685aca951d6f42d292c
+install_current_fig paper_fig2_joint.pdf                            fb0aa813e6467341c82bf0313e51b0e19712379d599220750c55912eb60cffd9
+install_current_fig q3_excess_projection.pdf                        4c56162638144c09399bd3409cd01aa099765131f626932e38d18bbdca0a6165
+NFR="$REPO/docs/orchestration/state/v2-20261130/fig10-own-weights-20261228"
+install_current_fig fived16_combined.pdf                            625613598ac21a27144a561e6810dddab474a2efe48982a2dc2932f7832fbe0a
+NFR="$REPO/docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228"
+install_current_fig muon_four_way_ratio.pdf                         1db762f317a67a3d72c6fff2f492a4b78353e9e7cef56e5639ad803f73141cfd
+
 echo
 echo "== paper-only vector crops =="
 # These are lossless crops of validated source figures, not new measurements.

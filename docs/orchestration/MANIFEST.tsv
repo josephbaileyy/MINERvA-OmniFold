@@ -51446,6 +51446,12 @@ docs/orchestration/state/v2-20261130/features139-20261224/readout-20261226/revie
 docs/orchestration/state/v2-20261130/features139-20261224/readout-20261226/review-recalc-features.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/features139-20261224/readout-20261226/second.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/features139-20261224/readout-20261226/second.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228/draw.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig-four-way-own-weights-20261228/muon_four_way_ratio.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig10-own-weights-20261228/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig10-own-weights-20261228/fived16_combined.pdf	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/fig10-own-weights-20261228/fived16_combined_values.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/connect_gen5d_refs.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -52699,6 +52705,10 @@ docs/orchestration/state/v2-5d-own-weights-20261227/s1/readout/s1_assembly/S1_Fl
 docs/orchestration/state/v2-5d-own-weights-20261227/shares-by-source/README.md	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/shares-by-source/shares.json	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/shares-by-source/shares.md	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/shares/README.md	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/shares/run.txt	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/shares/run_shares.py	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
+docs/orchestration/state/v2-5d-own-weights-20261227/shares/shares.json.txt	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/untracked-inputs.tsv	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/without-scaling/SUPPLEMENT-COVARIANCES.md	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
 docs/orchestration/state/v2-5d-own-weights-20261227/without-scaling/fd/nuwro-ch-20261223/fd_g_readout.json	tracked	MACHINE	state-artifact	v2-5d-own-weights-20261227		generated		exact-path-only	yes
