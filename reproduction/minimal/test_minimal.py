@@ -98,6 +98,11 @@ class Export(unittest.TestCase):
             self.assertEqual(export.screen({"a/q.py": line.encode()}), ["a/q.py:1: a person's name"])
             self.assertEqual(export.screen({"a/p.py": (line + " twice").encode()}), ["a/p.py:1: a person's name"])
 
+    def test_a_line_that_the_builder_allows(self):
+        line = "as Ruterbories did"
+        self.assertEqual(export.screen({"a/p.md": line.encode()}, readers=True, also={("a/p.md", line)}), [])
+        self.assertEqual(export.screen({"a/p.md": line.encode()}, readers=True), ["a/p.md:1: a person's name"])
+
     def test_the_readers_get_no_tutorial_file_and_no_line_of_main_only(self):
         path = export.TUTORIAL + "event/CVUniverse.h"
         raw = "\n".join(sorted(line for _, line in export.ALLOWED_ON_MAIN)).encode()

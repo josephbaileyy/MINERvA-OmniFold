@@ -67,9 +67,10 @@ def texts(path, raw):
         return [(f"{path}!{m}", z.read(m).decode(code, "replace")) for m in z.namelist() for code in ("utf-8", "utf-32-le")]
 
 
-def screen(files, readers=False):
-    """the places of ``files`` (path -> bytes) that must not be published; a key's text is never part of the answer"""
-    found, allowed = [], ALLOWED if readers else ALLOWED | ALLOWED_ON_MAIN
+def screen(files, readers=False, also=frozenset()):
+    """the places of ``files`` (path -> bytes) that must not be published; a key's text is never part of the answer.
+    ``also`` adds allowed (path, line) pairs: those of the texts that the builder of the branch for readers writes."""
+    found, allowed = [], (ALLOWED if readers else ALLOWED | ALLOWED_ON_MAIN) | also
     for path, raw in files.items():
         if readers and path.startswith(TUTORIAL):
             found.append(f"{path}: a file of MINERvA's tutorial, which has no license")
