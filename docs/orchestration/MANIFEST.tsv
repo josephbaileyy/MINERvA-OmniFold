@@ -49671,6 +49671,16 @@ docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/README.md	tracked	MAC
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/connect_s5e_boot.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/make_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/mutants_s5e_boot.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/LABEL.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/copy.jsonl.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/preflight.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/remote-commands.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/s-rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/s.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/script-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/copy-20261228T000430Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/mutants-a2b49c59-run3.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/mutants-a2b49c59-run3.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/receipts/mutants-a6f48505-run2.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
