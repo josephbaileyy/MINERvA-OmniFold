@@ -15,12 +15,13 @@ sys.path.insert(0, str(HERE))
 import slice_flux as sf  # noqa: E402
 
 GEN = "code/3d-unfolding/genie"
+BIG = "7100000"      # this lane's stand-in for the generator really holds 100 MB
 CARD = "code/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/receipts/d_card.sh"
 STAND = {
     "git": 'case "$*" in *rev-parse*) echo "${HEAD:-abc}" ;; esac',
     "squeue": 'echo "${ME:-gensize 30:00}"',
     "gevgen": 'echo "gevgen $*" >> "$T/calls"; for ((k=1;k<=$#;k++)); do [ "${!k}" = --seed ] && { j=$((k+1)); s=${!j}; }; [ "${!k}" = -f ] && { j=$((k+1)); f=${!j}; }; [ "${!k}" = -n ] && { j=$((k+1)); n=${!j}; }; done; '
-              '[ -f "${f%,*}" ] || exit 7; [ "$s" != "${BADSEED:-x}" ] || exit 9; [ "$s" != "${HANG:-x}" ] || sleep 60; echo "$n" > "gntp.$s.ghep.root"',
+              '[ -f "${f%,*}" ] || exit 7; [ "$s" != "${BADSEED:-x}" ] || exit 9; [ "$s" != "${HANG:-x}" ] || sleep 60; [ "$s" != "$BIG" ] || head -c 100000000 /dev/zero | tail -c 100000000 > /dev/null; echo "$n" > "gntp.$s.ghep.root"',
     "gntpc": '[ -f "$2" ] || exit 8; [ -n "${NOGST:-}" ] || cp "$2" flat.root',
     "root": 'case "$*" in *count_events*) echo "Processing"; echo "entries $(cat flat.root 2>/dev/null || echo -1)" ;; '
             '*) case "${ROOTBAD:-}" in none) ;; empty) : > flat.root ;; few) echo 17 > flat.root ;; *) cp nuwro.root flat.root ;; esac ;; esac',
@@ -77,7 +78,7 @@ class Job(unittest.TestCase):
             src, n = re.subn(a, b, src)
             self.assertEqual(n, 1)
         r = subprocess.run(["bash", "-s", str(d / "code"), "abc", str(d / "out")], input=src, text=True, capture_output=True, timeout=100,
-                           env={**os.environ, "PATH": f"{d}/bin:{os.environ['PATH']}", "T": str(d), "SLURM_JOB_ID": "7", **env})
+                           env={**os.environ, "PATH": f"{d}/bin:{os.environ['PATH']}", "T": str(d), "SLURM_JOB_ID": "7", "BIG": BIG, **env})
         return d, r
 
     def test_every_process_gets_a_row_and_memory_is_cleared(self):
@@ -89,7 +90,12 @@ class Job(unittest.TestCase):
         self.assertEqual((d / "g/gxspl_CH.xml.gz").stat().st_atime, 1e9)
         self.assertEqual({(x[0], x[1]) for x in rows}, {(a, b) for a in ("genie_cv", "genie_mec") for b in ("0-10", "10-50")} | {("nuwro", "0.5-10"), ("nuwro", "10-50")})
         self.assertTrue(all(x[8] == x[9] for x in rows))
-        self.assertTrue(all(float(x[5]) >= 0 and int(x[6]) > 0 and int(x[7]) > 0 for x in rows))
+        self.assertTrue(all(float(x[5]) >= 0 and int(x[7]) > 0 for x in rows))
+        # On a node with many processors the kernel can report 0 KiB for a process as small as these stand-ins (login node, 28 December 2026).
+        # So each one needs a whole number, and the lane with 100 MB (97,656 KiB) shows that memory is measured, and in KiB.
+        self.assertEqual([x for x in rows if not re.fullmatch(r"\d+", x[6])], [])
+        big, = [int(x[6]) for x in rows if x[:4] == ["genie_cv", "0-10", BIG[-1], "generate"]]
+        self.assertTrue(80000 <= big <= 200000, big)
         self.assertTrue((d / "out/log/DONE").exists())
         self.assertEqual(list((d / "shm").iterdir()), [])
         calls = (d / "calls").read_text().splitlines()
