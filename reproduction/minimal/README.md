@@ -98,7 +98,7 @@ The set holds programs and settings, no result files. Some programs carry a few 
 - **The rest of the event loop.** The four files here are this project's changes to MINERvA's public tutorial
   (<https://github.com/MinervaExpt/MINERvA-101-Cross-Section>). They can't be built alone: ten header files (such as `util/Variable.h`
   and `systematics/Systematics.h`) and the folders `playlists` and `util` come from there, and MAT, MAT-MINERvA and the other packages from
-  the section "Setup" of `docs/REPOSITORY_MAP.md`. Which version of the tutorial was used isn't recorded. Its version of 29 May 2026 (`5fdc3f86`) has all
+  the main README's section "Setup". Which version of the tutorial was used isn't recorded. Its version of 29 May 2026 (`5fdc3f86`) has all
   ten, and none of them uses `util/Binning.h`.
 - **The real inputs.** They are the experiment's files and stay with it. Several programs accept only these files, by checksum. That
   is on purpose and wasn't changed.
