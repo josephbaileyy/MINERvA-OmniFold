@@ -1,5 +1,8 @@
 # DECISION 2026-12-09 (e): how the directors split authority and settle disagreements
 
+**Replaced on 2026-12-28 by [DECISION-20261228-four-equal-directors](DECISION-20261228-four-equal-directors.md).** Of this record only two things stay in force: item 4 (safety rules), and
+in item 1 the sentence on Ben's freeze. The rest is kept as history.
+
 Recorded by the laptop director (now the compute-director), agreed by the note-director, and CONFIRMED by Joseph on
 2026-12-09 (via desk: "I like the director rule idea" and, asked whether to tell the directors "confirm", "sure").
 It includes his two changes of 2026-12-09 (items 1 and 5). Joseph asked on 2026-12-09 (via desk) whether the two
