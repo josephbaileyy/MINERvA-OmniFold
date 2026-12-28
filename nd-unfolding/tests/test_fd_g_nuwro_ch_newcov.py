@@ -49,25 +49,84 @@ def made_up():
     return dp, sg
 
 
+def unscaled(dp):
+    """The same set without the scaling: C_e in C_e_infl's place, no DeltaC_e."""
+    u = copy.deepcopy(dp)
+    M = {k: np.array(v) for k, v in dp["matrices"].items()}
+    u["matrices"].update(C_e_infl=copy.deepcopy(dp["matrices"]["C_e"]), DeltaC_e=np.zeros((16, 16)).tolist())
+    for k in (N.COV_KEY, "C_total_plus_C_resp_plus_DeltaC_e"):
+        u["matrices"][k] = (M[k] - M["DeltaC_e"]).tolist()
+    u["labels"]["covariance"] = "made up, without the scaling"
+    u["inputs_sha256"]["block_npz"] = "5" * 64
+    return u
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
         self.t = Path(t.name)
 
-    def go(self, dp, sg):
+    def go(self, dp, sg, u=None):
         files = []
-        for n, d in (("dp.json", dp), ("sg.json", sg)):
+        for n, d in (("dp.json", dp), ("sg.json", sg), ("u.json", unscaled(dp) if u is None and "DeltaC_e" in dp["matrices"] else u or dp)):
             (self.t / n).write_text(json.dumps(d))
             files.append((self.t / n, hashlib.sha256((self.t / n).read_bytes()).hexdigest()))
-        values = W.build(*files, self.t / "out")
+        values, self.values_u = W.build(*files[:2], self.t / "out", files[2], self.t / "out_u")
         return values, *(json.loads((self.t / "out" / n).read_text()) for n in ("fd_g_readout.json", "predictions-reference.json"))
 
-    def stops(self, words, dp, sg):
+    def stops(self, words, dp, sg, u=None):
         with self.assertRaises(SystemExit) as e:
-            self.go(dp, sg)
+            self.go(dp, sg, u)
         self.assertIn(words, str(e.exception))
-        self.assertFalse((self.t / "out").exists(), "something was written")
+        self.assertFalse((self.t / "out").exists() or (self.t / "out_u").exists(), "something was written")
+
+    def test_without_the_scaling(self):
+        dp, sg = made_up()
+        u = unscaled(dp)
+        self.go(dp, sg, u)
+        r, ref, v = (json.loads((self.t / "out_u" / n).read_text()) for n in ("fd_g_readout.json", "predictions-reference.json", "nuwro_ch_values.json"))
+        scaled, old = (W.by_name(json.loads((self.t / "out/fd_g_readout.json").read_text())), W.by_name(OLD["record"]))
+        self.assertEqual([p["name"] for p in r["predictions"]], list(old))
+        for p in r["predictions"]:
+            self.assertEqual({**W.without(p), "sha256": p["sha256"]}, {**W.without(scaled[p["name"]]), "sha256": scaled[p["name"]]["sha256"]})
+            self.assertTrue(N.close(W.all_chi2(p), [chi2(u, p, k, s) for k in ("reported", "variant") for s in (False, True)], 1e-9))
+            self.assertGreater(p["total"]["chi2"], scaled[p["name"]]["total"]["chi2"])                       # the scaling only adds uncertainty here
+            self.assertTrue(N.close(N.chi2(p["variant"]), N.chi2(scaled[p["name"]]["variant"]), 1e-12))     # C_total has no scaling term
+        self.assertEqual([v["main"]["chi2"][k]["chi2"] for k in ("total", "shape_only")], N.chi2(W.by_name(r)["nuwro"]))
+        self.assertTrue(N.close([v["carbon"]["chi2"][k]["chi2"] for k in ("total", "shape_only")], [chi2(u, W.by_name(sg)["nuwro"], "reported", s) for s in (False, True)], 1e-9))
+        self.assertEqual(v, self.values_u)
+        self.assertEqual(r["extra_block"], {**{k: sg["extra_block"][k] for k in ("name", "key", "role")}, "sha256": "5" * 64, "label": "made up, without the scaling"})
+        self.assertTrue(v["covariance_set"].startswith("without the scaling") and r["nuwro_on_hydrocarbon"]["covariance_set"] == v["covariance_set"])
+        self.assertTrue(json.loads((self.t / "out/nuwro_ch_values.json").read_text())["covariance_set"].startswith("with the scaling"))
+        self.assertEqual(ref["source"], {"g_readout": "without-scaling/fd/nuwro-ch-20261223/fd_g_readout.json", "sha256": hashlib.sha256((self.t / "out_u/fd_g_readout.json").read_bytes()).hexdigest()})
+        self.assertEqual(v["inputs"]["data_product_without_scaling"]["bytes_digest_sha256"], hashlib.sha256((self.t / "u.json").read_bytes()).hexdigest())
+
+    def test_another_set_without_the_scaling(self):
+        def m(k, i, x):
+            return lambda u, dp: u["matrices"][k][i].__setitem__(i, x(u["matrices"][k][i][i]))
+        cases = {
+            "P2: another schema": [lambda u, dp: u["f"].__setitem__(3, u["f"][3] * (1 + 1e-15))],
+            "P2: C_resp": [m("C_resp", 1, lambda x: 1.1 * x)],
+            "P2: the reported matrix": [m(N.COV_KEY, 2, lambda x: x * (1 + 1e-9))],
+            "P5: another C_e": [lambda u, dp: u.update(copy.deepcopy(dp)), lambda u, dp: u.update(unscaled(OLD["data_product"]))],
+            "P5: C_total_plus_C_resp_plus_DeltaC_e": [m("C_total_plus_C_resp_plus_DeltaC_e", 2, lambda x: x * (1 + 1e-9))]}
+        for words, changes in cases.items():
+            for n, change in enumerate(changes):
+                with self.subTest(words, n=n):
+                    dp, sg = made_up()
+                    u = unscaled(dp)
+                    change(u, dp)
+                    self.stops(words, dp, sg, u)
+
+    def test_a_prediction_file_made_again(self):
+        """Its sha256 may be another one, but only the one that the readout's inputs name; the output carries the new one."""
+        dp, sg = made_up()
+        sg["predictions"][2]["sha256"] = sg["predictions"][0]["sha256"] = "8" * 64
+        self.stops("P3: a prediction's sha256", dp, sg)
+        sg["inputs_sha256"].update(nuwro="8" * 64, genie_cv="8" * 64)
+        v, r, _ = self.go(dp, sg)
+        self.assertEqual((v["carbon"]["sha256"], W.by_name(r)["genie_cv"]["sha256"], v["main"]["sha256"]), ("8" * 64, "8" * 64, OLD["values"]["main"]["sha256"]))
 
     def test_todays_covariance_gives_todays_record(self):
         v, r, ref = self.go(OLD["data_product"], OLD["stage_g"])
@@ -153,28 +212,28 @@ class Case(unittest.TestCase):
                 self.stops("P1: nuwro's chi2", *made_up())
 
     def test_the_command_line(self):
-        a = ["--data-product", str(self.t / "a"), "--data-product-sha256", "0" * 64, "--stage-g", str(self.t / "a"), "--stage-g-sha256", "0" * 64, "--out"]
+        a = ["--data-product", str(self.t / "a"), "--data-product-sha256", "0" * 64, "--stage-g", str(self.t / "a"), "--stage-g-sha256", "0" * 64, "--unscaled", str(self.t / "a"), "--unscaled-sha256", "0" * 64, "--unscaled-out", str(self.t / "out_u"), "--out"]
         (self.t / "a").write_text("{}")
-        for out, words in ((self.t, "exists"), (self.t / "out", "is not the pinned file")):
+        for out, words in ((self.t, "exists"), (self.t / "out_u", "one directory"), (self.t / "out", "is not the pinned file")):
             with self.assertRaises(SystemExit) as e:
                 W.main(a + [str(out)])
             self.assertIn(words, str(e.exception))
         self.assertFalse((self.t / "out").exists())
 
     def test_each_file_must_have_its_sha256(self):
-        for i in (0, 1):
-            f = [(ROOT / W.BEFORE[k][0], W.BEFORE[k][1]) for k in ("data_product", "stage_g")]
+        for i in (0, 1, 2):
+            f = [(ROOT / W.BEFORE[k][0], W.BEFORE[k][1]) for k in ("data_product", "stage_g", "data_product")]
             f[i] = (f[i][0], "0" * 64)
             with self.assertRaises(SystemExit) as e:
-                W.build(*f, self.t / "out")
+                W.build(*f[:2], self.t / "out", f[2], self.t / "out_u")
             self.assertIn("is not the pinned file", str(e.exception))
 
     def files(self, dp, sg):
         a = []
-        for n, k, d in (("dp.json", "data-product", dp), ("sg.json", "stage-g", sg)):
+        for n, k, d in (("dp.json", "data-product", dp), ("sg.json", "stage-g", sg), ("u.json", "unscaled", unscaled(dp))):
             (self.t / n).write_text(json.dumps(d))
             a += [f"--{k}", str(self.t / n), f"--{k}-sha256", hashlib.sha256((self.t / n).read_bytes()).hexdigest()]
-        return a + ["--out", str(self.t / "out")]
+        return a + ["--out", str(self.t / "out"), "--unscaled-out", str(self.t / "out_u")]
 
     def test_the_command_line_takes_new_files_only(self):
         with self.assertRaises(SystemExit) as e:
@@ -184,7 +243,7 @@ class Case(unittest.TestCase):
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
             self.assertEqual(W.main(self.files(*made_up())), 0)
-        self.assertEqual(said.getvalue().split(), [x for p in sorted((self.t / "out").iterdir()) for x in (hashlib.sha256(p.read_bytes()).hexdigest(), p.name)])
+        self.assertEqual(said.getvalue().split(), [x for n, d in (("scaled", "out"), ("unscaled", "out_u")) for p in sorted((self.t / d).iterdir()) for x in (hashlib.sha256(p.read_bytes()).hexdigest(), f"{n}/{p.name}")])
 
 
 if __name__ == "__main__":
