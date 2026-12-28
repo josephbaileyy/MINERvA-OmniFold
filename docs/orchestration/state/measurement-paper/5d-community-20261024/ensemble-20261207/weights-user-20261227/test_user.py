@@ -2,6 +2,7 @@
 python3 test_user.py (NDU as for those tests)"""
 import contextlib, importlib.util, io, json, sys, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 try:
     import h5py  # noqa: F401
 except ImportError:                                          # the hosted runner has none
@@ -113,6 +114,53 @@ class New(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 self.go("--bins", "5", *([] if how else ["--sixteen"]), **how)
             self.assertIn("belong to --bin-numbers", str(e.exception))
+
+    def test_the_users_files_stay(self):
+        """The bin numbers may have any name, also the result's with .bins.npy, and nothing else is left in the folder."""
+        with tempfile.TemporaryDirectory() as t:
+            n, mine = np.where(self.ev["cell"] >= 0, self.ev["cell"] % 3, -1).astype(np.int32), Path(t) / "r.bins.npy"
+            np.save(mine, n)
+            before = mine.read_bytes()
+            for quantity, fails in (("some quantity", False), ("eavail", True)):
+                (Path(t) / "r.npz").unlink(missing_ok=True)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    with mock.patch.object(newbins, "terms", side_effect=ValueError) if fails else contextlib.nullcontext():
+                        with self.assertRaises(ValueError) if fails else contextlib.nullcontext():
+                            newbins.main([str(self.p), "--bin-numbers", str(mine), "--quantity", quantity, "--out", str(Path(t) / "r.npz"), "--processes", "2"])
+                self.assertEqual(mine.read_bytes(), before)
+                self.assertEqual(sorted(x.name for x in Path(t).iterdir()), ["r.bins.npy"] + ["r.npz"] * (not fails))
+
+    def test_fine_cells_that_the_bins_cut(self):
+        fine = pack.made_up.EDGES["q3"]
+        whole, said = self.go(edges={"q3": [fine[0], fine[2], fine[-1]]})
+        self.assertEqual(whole["share_cut_cells"].tolist(), [0, 0])
+        self.assertNotIn("cut fine cells", said)
+        middle = (fine[1] + fine[2]) / 2
+        got, said = self.go(edges={"q3": [fine[0], fine[1], middle, fine[-1]]})
+        x = {a: v.astype(float) for a, v in self.ev.items()}
+        with h5py.File(self.p / "factors.h5") as f, h5py.File(next(p for p in (self.p / "weights").iterdir() if "central" in h5py.File(p))) as w:
+            phi = np.zeros(int(f.attrs["fine_cells"]))
+            phi[f["cells"][:]] = f["phi"][[s.decode() for s in f["names"][:]].index("central")]
+            on = x["cell"] >= 0
+            v = np.where(on, w["central"][:].astype(float) * phi[self.ev["cell"]], 0)
+        want = []
+        for lo, hi in ((fine[0], fine[1]), (fine[1], middle), (middle, np.inf)):
+            here = on & (x["q3"] >= lo) & (x["q3"] < hi)
+            inside = here & (x["q3"] >= fine[1]) & (x["q3"] < fine[2])
+            both = np.isin(x["cell"], np.intersect1d(*(x["cell"][on & (x["q3"] >= a) & (x["q3"] < b)] for a, b in ((fine[1], middle), (middle, fine[2])))))
+            want.append(v[inside & both].sum() / v[here].sum())
+        self.assertEqual(want[0], 0)
+        self.assertGreater(min(want[1:]), .01)
+        np.testing.assert_allclose(got["share_cut_cells"], want, rtol=1e-12)
+        i = int(np.argmax(want))
+        self.assertIn(f"your bins cut fine cells: in 2 of 3 bins, at most {100 * want[i]:.1f} % of the cross section (bin {i})", said)
+        part, _ = self.go("--quantity", "some quantity", numbers=np.where(on & (x["q3"] < middle), 0, -1))        # cut between a bin and no bin
+        self.assertGreater(part["share_cut_cells"][0], 0)
+
+    def test_a_cell_of_the_sixteen_without_cross_section(self):
+        with self.assertRaises(SystemExit) as e:
+            newbins.scaling(np.array([0, 1, *range(3, 16), -1]), np.zeros(16, int), 1, np.ones(16), {"scaling_16": np.eye(16)})
+        self.assertIn("cell 2 of the sixteen has no cross section", str(e.exception))
 
     def test_a_stored_value_on_an_edge(self):
         """Stored values are single precision, edges double: 0.4 is stored a little above 0.4, and 0.7 a little below 0.7."""
