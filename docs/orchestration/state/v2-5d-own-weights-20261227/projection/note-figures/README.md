@@ -6,6 +6,8 @@ at their pins and the list of outlined bins. The other set is in `../../without-
     v2_note_figures.py projected --readout docs/orchestration/state/v2-5d-own-weights-20261227/projection --genie /home/agent/ibu-chi-data/gencmp139-refs/refs/rebuilt --outline marks.json --out NEW
 
 `marks.json` is `docs/orchestration/state/v2-20261130/model-bias-cover-20261224/marks.json` (tier3-design's, sha256 f0c7ed77e5b7ae9c061ea83668e87a1ba2d12f872fb9b6a0b9f9b0de9db47a92).
+
+**Without GENIE's ten event files,** which aren't in the repository: give `figures.json.txt` of this folder as `--genie`. The program then takes GENIE's binned numbers from it (`two_p_two_h`), and refuses if it was drawn from another readout. On 28 December 2026 this gave every PDF and PNG file here, and below `../../without-scaling/`, byte for byte.
 It names the bins whose error is more than twice the reported uncertainty with NuWro and with the GiBUU hybrid as the truth.
 
 | Figure | Files | Looked at |
