@@ -202,6 +202,9 @@ EXTRA_PACKAGES = {
     # 2026-12-27, note-exec: version 2's per-event weights packed for the release (plan approved by the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261227":
         "Version 2's per-event weights, packed for the release (login route, one CPU job)",
+    # 2026-12-28, note-exec: the same with negative weights kept in two variations; the first job stopped at them (the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261228":
+        "Version 2's per-event weights, packed for the release, second version (login route, one CPU job)",
     # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
         "Permanent copies of version 2's files (login route, one xfer job each)",
