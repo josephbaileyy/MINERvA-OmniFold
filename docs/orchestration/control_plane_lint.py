@@ -694,6 +694,8 @@ AGENTS_ROUTES = (
     "docs/orchestration/RESULTS-STATE.md",
     "docs/orchestration/EVIDENCE-ROUTES.md",
     "docs/orchestration/READING-RULES.md",
+    "VALIDATION_LEDGER.md",
+    "KNOWN_ISSUES.md",
 )
 
 

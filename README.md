@@ -30,7 +30,8 @@ python3 -m venv /tmp/unfold
 ```
 
 The last line is `PASS` or `FAIL`. [More about it](reproduction/minimal/README.md). `--depth 1` leaves the history out: where a
-page reads an older file with `git show`, clone without it.
+page reads an older file with `git show`, clone without it. Even without the history, the download is about 0.7 GB and the files
+take 2.7 GB.
 
 ## Where to go
 
