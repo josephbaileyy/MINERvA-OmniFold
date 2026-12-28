@@ -8,6 +8,7 @@ import os
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -73,7 +74,7 @@ class Stand(BaseHTTPRequestHandler):
                 d["meta"] = json.loads(self.rfile.read(n))["metadata"]
             return self.reply(200, {"id": int(part[-1]), "metadata": d["meta"]})
         if self.command == "GET" and part[-1] == "files":
-            return self.reply(200, [{"filename": k, "filesize": len(v), "checksum": hashlib.md5(v).hexdigest()} for k, v in s.drafts[int(part[-2])]["files"].items()])
+            return self.reply(200, [{"filename": k, "filesize": len(v), "checksum": None if s.no_sum else hashlib.md5(v).hexdigest()} for k, v in s.drafts[int(part[-2])]["files"].items()])
         return self.reply(404, {"message": "no such page"})
     do_GET = do_POST = do_PUT = do_DELETE = go
 
@@ -82,12 +83,7 @@ class Upload(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.d)
-        s = self.s = ThreadingHTTPServer(("127.0.0.1", 0), Stand)
-        s.base, s.token, s.calls, s.drafts, s.faults, s.no_answer, s.elsewhere = f"http://127.0.0.1:{s.server_port}", TOKEN, [], {}, {}, False, None
-        s.reached, s.go_on = threading.Event(), threading.Event()
-        threading.Thread(target=s.serve_forever, args=(.02,), daemon=True).start()
-        s.handle_error = lambda *a: None                                          # a connection that upload.py gave up
-        self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
+        self.serve()
         self.records = {}
         for i in (1, 2):
             files = []
@@ -96,6 +92,20 @@ class Upload(unittest.TestCase):
                 p.write_bytes(bytes([i, k]) * (300000 + 7 * k))
                 files.append({"name": p.name, "path": str(p), "bytes": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
             self.records[f"record {i}"] = {"metadata": {"title": f"part {i}"}, "files": files}
+
+    def serve(self, certificate=None):
+        """The stand-in, over https if there is a certificate."""
+        s = self.s = ThreadingHTTPServer(("127.0.0.1", 0), Stand)
+        if certificate:
+            c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            c.load_cert_chain(certificate)
+            s.socket = c.wrap_socket(s.socket, server_side=True)
+        s.base, s.token, s.calls, s.drafts, s.faults, s.no_answer, s.elsewhere = f"{'https://localhost' if certificate else 'http://127.0.0.1'}:{s.server_port}", TOKEN, [], {}, {}, False, None
+        s.no_sum = False
+        s.reached, s.go_on = threading.Event(), threading.Event()
+        threading.Thread(target=s.serve_forever, args=(.02,), daemon=True).start()
+        s.handle_error = lambda *a: None                                          # a connection that upload.py gave up
+        self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
 
     def run_it(self, *flags, token=TOKEN):
         (self.d / "records.json").write_text(json.dumps(self.records))
@@ -126,7 +136,7 @@ class Upload(unittest.TestCase):
         self.assertRegex(self.said.splitlines()[-1], "DONE: .*Nothing is published.*close this window$")
         self.s.calls.clear()
         self.assertEqual(self.run_it(), 0)
-        self.assertEqual([m for m, _ in self.s.calls], ["GET", "GET"])                      # nothing is made or sent twice
+        self.assertEqual([m for m, _ in self.s.calls], ["GET"] * 4)                         # nothing is made or sent twice
         self.assertEqual(self.run_it("--check"), 0)
 
     def test_new_metadata(self):
@@ -139,7 +149,7 @@ class Upload(unittest.TestCase):
                                                      "related_identifiers": [{"identifier": "10.1/a"}, {"identifier": "10.5072/zenodo.101", "relation": "r"}]})
         self.assertIn("record 1: changed on the draft: related_identifiers", self.said)
         self.s.calls.clear(); self.assertEqual(self.run_it(), 0)
-        self.assertEqual([m for m, _ in self.s.calls], ["GET", "GET"])
+        self.assertEqual([m for m, _ in self.s.calls], ["GET"] * 4)
 
     def test_links_in_the_first_start(self):
         for i in (1, 2):
@@ -149,7 +159,7 @@ class Upload(unittest.TestCase):
         self.assertEqual([p for m, p in self.s.calls if m == "PUT" and "deposit" in p], ["/api/deposit/depositions/100"])         # record 2 knew record 1's DOI from the start
         self.assertNotIn("DOI of", (self.d / "state.json").read_text())
         self.s.calls.clear(); self.assertEqual(self.run_it(), 0)
-        self.assertEqual([m for m, _ in self.s.calls], ["GET", "GET"])
+        self.assertEqual([m for m, _ in self.s.calls], ["GET"] * 4)
 
     def test_still_running(self):
         """While one file waits at Zenodo: lines with what has arrived, and no second start, here or on another machine."""
@@ -248,8 +258,61 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.puts().count("r1-0.h5"), 1)
         self.assertEqual(self.run_it(), 0)
         self.records["record 1"]["files"][0]["bytes"] = 51 * 10 ** 9
-        self.assertEqual(self.run_it(), 1)
+        self.assertEqual(self.run_it(), 2)
         self.assertRegex(self.said, 'record 1: .*STORAGE: raise it above 50 GB')
+
+    def test_over_https(self):
+        """As with Zenodo itself. A file that is refused halfway: the reason is shown after one try. Python reports the broken end in another way than over http."""
+        pem = self.d / "pem"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", self.d / "k", "-out", self.d / "c", "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"],
+                       check=True, capture_output=True)
+        pem.write_bytes((self.d / "k").read_bytes() + (self.d / "c").read_bytes())
+        self.serve(pem)
+        self.assertEqual(self.run_it(), 2)                                                     # a certificate that nobody vouches for
+        self.assertIn("SSLCertVerificationError", self.said); self.assertEqual(self.s.calls, [])
+        with mock.patch.dict(os.environ, SSL_CERT_FILE=str(self.d / "c")):
+            f = self.records["record 1"]["files"][0]
+            Path(f["path"]).write_bytes(b"q" * 60_000_000)                                     # more than the connection takes at once
+            f.update(bytes=60_000_000, sha256=hashlib.sha256(b"q" * 60_000_000).hexdigest())
+            self.s.faults = {"r1-0.h5": ["full"]}
+            self.assertEqual(self.run_it(), 2)
+            self.assertIn("quota exceeded", self.said); self.assertEqual(self.puts().count("r1-0.h5"), 1)
+            self.s.faults = {"r2-0.h5": ["cut"]}
+            self.assertEqual(self.run_it(), 0, self.said)
+        self.whole()
+
+    def test_what_zenodo_lost_is_sent_again(self):
+        self.assertEqual(self.run_it(), 0)
+        a, b = (d["files"] for d in self.s.drafts.values())
+        del a["r1-1.h5"]; b["r2-2.h5"] = b"x" + b["r2-2.h5"][1:]; b["r2-3.h5"] = b["r2-3.h5"][:-1]
+        self.s.calls.clear()
+        self.assertEqual(self.run_it(), 0, self.said)
+        self.assertEqual(sorted(self.puts()), ["r1-1.h5", "r2-2.h5", "r2-3.h5"])
+        self.assertIn("sent again: record 2 r2-2.h5, record 2 r2-3.h5, record 1 r1-1.h5", self.said)
+        self.whole()
+
+    def test_no_checksum(self):
+        self.assertEqual(self.run_it(), 0)
+        self.s.no_sum = True
+        self.assertEqual(self.run_it("--check"), 1); self.assertIn("record 1: 0 of 4 files right", self.said)
+
+    def test_our_own_disk(self):
+        full = OSError(28, "No space left on device")
+        for where in (mock.patch.object(U.os, "replace", side_effect=full), mock.patch.object(U.State, "file", side_effect=full), mock.patch.object(U.Path, "write_text", side_effect=full)):
+            (self.d / "records.json").write_text(json.dumps(self.records))
+            said = io.StringIO()
+            with where, mock.patch.object(U, "SITE", self.s.base), mock.patch("getpass.getpass", return_value=TOKEN), contextlib.redirect_stdout(said):
+                self.assertEqual(U.main([str(self.d / "records.json"), str(self.d / "state.json")]), 2)
+            self.assertRegex(said.getvalue().splitlines()[-1], "STOP: our own disk: .*No space left.*ype the same line again")
+            (self.d / "state.json").unlink(missing_ok=True)
+        self.assertEqual(len(self.s.drafts), 2)                                                # only the second case came as far as that
+        with mock.patch.object(U.State, "draft", side_effect=full):
+            self.assertEqual(self.run_it(), 2)
+        self.assertRegex(self.said, "STOP: record 1: draft 102 was made but couldn't be noted .*Delete it on Zenodo's page")
+        self.s.calls.clear()
+        p = Path(self.records["record 2"]["files"][1]["path"]); p.chmod(0)
+        self.assertEqual(self.run_it(), 2); self.assertRegex(self.said, "STOP: our own disk: .*Permission denied"); self.assertLessEqual(self.puts().count("r2-1.h5"), 1)
+        p.chmod(0o600); self.assertEqual(self.run_it(), 0, self.said)
 
     def test_our_own_files(self):
         f = self.records["record 1"]["files"]

@@ -31,11 +31,11 @@ That is the owner of the Zenodo account, and nobody else. The token is the only 
 - **The token** needs the one scope `deposit:write`, and is taken back after step 6. The rehearsal needs another one, from the test site.
 - **It's still running** if a line "still running, x of y GB" comes every minute. You can close the window; on the same node, the same line shows it again.
 - **It's finished** when the last line begins with `DONE`.
-- **If it breaks off,** or the last line begins with `STOP` or `NOT COMPLETE`: type the same line again. It asks for the token again and goes on where it stopped. If something has to be settled first, the line says what.
+- **If it breaks off,** or the last line begins with `STOP` or `NOT COMPLETE`: type the same line again. It asks for the token again and goes on where it stopped. If something has to be settled first, the line says what. If the same `STOP` comes a second time, tell the person who prepared the upload. That is also right after a draft was deleted by hand, because `STATE.json` still names it.
 
 `start.sh` runs `upload.py` inside `screen` (or `tmux`), with the packing job's Python. What it prints also goes into `upload.log` or `upload-test.log`; the token isn't in it. A second start while one is at work is refused, on other nodes too.
 
-**What is compared:** each file's sha256 with the packing job's list, while it is read; Zenodo's md5 of what arrived with ours; at the end, Zenodo's list of each draft with ours.
+**What is compared:** each file's sha256 with the packing job's list, while it is read; Zenodo's md5 of what arrived with ours; before the sending and at the end, Zenodo's list of each draft with ours. A file that Zenodo has lost or has wrong is sent again.
 
 **How long it takes isn't known:** nobody here has measured the speed from NERSC to Zenodo. The program prints it after each file.
 
@@ -44,4 +44,4 @@ That is the owner of the Zenodo account, and nobody else. The token is the only 
 
 ## Tests
 
-`test_upload.py`, `test_mk_records.py` and `test_start.py` need only Python's own library, and nothing leaves the machine. The stand-in cuts connections, answers "busy", loses a byte, changes one, and refuses a full record. `test_start.py` uses stand-ins for `screen` and `tmux`.
+`test_upload.py`, `test_mk_records.py` and `test_start.py` need only Python's own library, and nothing leaves the machine. The stand-in, over http and https, cuts connections, answers "busy", loses a byte, changes one, and refuses a full record. `test_start.py` uses stand-ins for `screen` and `tmux`.

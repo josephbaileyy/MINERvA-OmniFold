@@ -12,17 +12,19 @@ Every minute it says how much has arrived. STATE.json.running shows that it is a
  1. It makes the drafts that STATE.json doesn't have yet, and prints their page and reserved DOI.
  2. It puts the drafts' DOIs where records.json says "DOI of record 2" and so on. Where a draft that exists needs other metadata, it changes these fields and no
     others: what was written on the web page stays.
- 3. It sends the files, three at a time. While it reads a file it calculates the sha256, which has to be ours, and the md5, which has to be the one that
+ 3. It asks Zenodo which files are there, and sends those that are missing or wrong, three at a time. While it reads a file it calculates the sha256, which has to be ours, and the md5, which has to be the one that
     Zenodo calculated from what arrived. A file of the list that doesn't exist yet is named and left for a later start.
  4. It asks Zenodo for the list of files in each draft and compares names, sizes and md5. Its last line is DONE, or says what is missing.
 --check does only step 4. --sandbox uses Zenodo's test site, with a token of that site.
 It never deletes a file or a draft, and touches no record that isn't in STATE.json."""
+import contextlib
 import getpass
 import hashlib
 import http.client
 import json
 import os
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -66,9 +68,10 @@ class Zenodo:
         elif body is not None:
             head["Content-Type"] = "application/json"
         try:
+            c.connect()
             try:
                 c.request(method, u.path + (f"?{u.query}" if u.query else ""), body=body, headers=head)
-            except (BrokenPipeError, ConnectionResetError):
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLError):         # the last one over https
                 pass                                                              # Zenodo may refuse a file before it has all of it, and says why
             r = c.getresponse()
             said = r.read()
@@ -152,7 +155,8 @@ class Alive:
 
     def run(self):
         while not self.end.wait(MINUTE):
-            self.path.touch()
+            with contextlib.suppress(OSError):
+                self.path.touch()
             if self.total:
                 with self.lock:
                     n = sum(self.part.values())
@@ -161,7 +165,8 @@ class Alive:
     def close(self):
         self.end.set()
         self.thread.join()
-        self.path.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            self.path.unlink(missing_ok=True)
 
 
 def linked(metadata, state):
@@ -177,11 +182,16 @@ def drafts(z, site, records, state):
     for name, r in records.items():
         if name not in state.data:
             first = linked(r["metadata"], state)
+            state.write()                                                         # a full disk is noticed before the draft is made
             try:
                 d = z.once("POST", f"{site}/api/deposit/depositions", json.dumps({"metadata": first | {"prereserve_doi": True}}))
             except Again as e:                                                    # one try only: the draft may exist, and a second try would make a second one
                 raise Stop(f"{name}: {e}. Look on Zenodo's page whether this draft was made; if so, delete it there. Then start again") from None
-            state.draft(name, {"site": site, "id": d["id"], "bucket": d["links"]["bucket"], "doi": d["metadata"]["prereserve_doi"]["doi"], "sent": first})
+            entry = {"site": site, "id": d["id"], "bucket": d["links"]["bucket"], "doi": d["metadata"]["prereserve_doi"]["doi"], "sent": first}
+            try:
+                state.draft(name, entry)
+            except OSError as e:
+                raise Stop(f"{name}: draft {entry['id']} was made but couldn't be noted ({e}). Delete it on Zenodo's page before you start again") from None
         elif state.data[name]["site"] != site:
             raise Stop(f"{state.path} belongs to {state.data[name]['site']}")
     for name, r in records.items():
@@ -196,6 +206,19 @@ def drafts(z, site, records, state):
         say(f"{name}: {site}/deposit/{s['id']}  DOI {s['doi']}  {len(r['files'])} files, {total / 1e9:.1f} GB" + ("  STORAGE: raise it above 50 GB on the draft's page, \"Manage storage\"" if total > 50e9 else ""))
 
 
+def own(do):
+    """An error on our own disk isn't a broken connection."""
+    try:
+        return do()
+    except OSError as e:
+        raise Stop(f"our own disk: {e}") from None
+
+
+def listed(z, site, s):
+    """{name: (size, md5)} of the files that Zenodo has in a draft."""
+    return {x["filename"]: (x.get("filesize"), str(x.get("checksum") or "").removeprefix("md5:")) for x in z.ask("GET", f"{site}/api/deposit/depositions/{s['id']}/files")}
+
+
 def send(z, state, alive, record, f):
     """One file. Its md5 when it has arrived whole."""
     path = Path(f["path"])
@@ -205,8 +228,8 @@ def send(z, state, alive, record, f):
 
         def blocks():
             nonlocal n
-            with open(path, "rb") as g:
-                while b := g.read(BLOCK):
+            with own(lambda: open(path, "rb")) as g:
+                while b := own(lambda: g.read(BLOCK)):
                     sha.update(b); md5.update(b); n += len(b)
                     alive.count(record, f["name"], n)
                     yield b
@@ -246,7 +269,7 @@ def look(z, site, records, state):
         if not s:
             say(f"{name}: no draft yet"); good = False
             continue
-        there = {x["filename"]: (x["filesize"], x["checksum"].removeprefix("md5:")) for x in z.ask("GET", f"{site}/api/deposit/depositions/{s['id']}/files")}
+        there = listed(z, site, s)
         ours = {f["name"]: f for f in r["files"]}
         wrong = [n for n, x in there.items() if n in ours and x != (ours[n]["bytes"], md5_of(ours[n], s["files"].get(n)))]
         lists = {"missing": sorted(set(ours) - set(there)), "wrong": sorted(wrong), "not in our list": sorted(set(there) - set(ours))}
@@ -264,8 +287,9 @@ def main(argv):
         print(__doc__)
         return 2
     site = TEST_SITE if "--sandbox" in flags else SITE
-    records, state, alive = json.loads(Path(paths[0]).read_text()), State(paths[1]), None
+    alive = None
     try:
+        records, state = json.loads(Path(paths[0]).read_text()), State(paths[1])
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             try:
@@ -279,7 +303,13 @@ def main(argv):
             alive = Alive(state)
             drafts(z, site, records, state)
             every = [(n, f) for n, r in reversed(records.items()) for f in r["files"]]
-            todo = [(n, f) for n, f in every if state.data[n]["files"].get(f["name"], {}).get("sha256") != f["sha256"]]
+            there = {n: listed(z, site, state.data[n]) for n in records}
+            sent = {(n, f["name"]): state.data[n]["files"].get(f["name"], {}) for n, f in every}
+            told = [(n, f) for n, f in every if sent[n, f["name"]].get("sha256") == f["sha256"]]
+            lost = [(n, f) for n, f in told if there[n].get(f["name"]) != (f["bytes"], sent[n, f["name"]]["md5"])]
+            todo = [(n, f) for n, f in every if (n, f) not in told or (n, f) in lost]
+            if lost:
+                say("Zenodo no longer has these, or has them wrong; they are sent again:", ", ".join(f"{n} {f['name']}" for n, f in lost))
             later = [f"{n} {f['name']}" for n, f in todo if not Path(f["path"]).is_file()]
             if later:
                 say("not made yet, for a later start:", ", ".join(later))
@@ -314,6 +344,9 @@ def main(argv):
         return 130
     except Stop as e:
         say(f"STOP: {e}. When that is settled: {ON[0].lower()}{ON[1:]}")
+        return 2
+    except OSError as e:
+        say(f"STOP: our own disk: {e}. When that is settled: {ON[0].lower()}{ON[1:]}")
         return 2
     finally:
         if alive:
