@@ -125,17 +125,30 @@ class Launch(unittest.TestCase):
             (self.d / "bin" / n).chmod(0o755)
         for n in ("events.h5", "factors.h5", *(f"weights/{p.name}" for p in (self.top / "p/weights").iterdir())):
             shutil.copy(self.top / "p" / n, self.store / n)
+        self.parts()
         (self.store / "rows/x.npy").write_bytes(b"x")                                # the packing job leaves such files too
         names = sorted(str(p.relative_to(self.store)) for p in self.store.rglob("*") if p.is_file())
         sums = "".join(f"{digest((self.store / n).read_bytes())}  {n}\n" for n in names)
         (self.store / "SHA256SUMS").write_text(sums)
-        self.files = {n: (PKG / n).read_bytes() for n in ("compare.py", "job.sh", "newbins.py", "ownbins.py")} | self.sent
+        self.files = {n: (PKG / n).read_bytes() for n in ("check_factors.py", "compare.py", "job.sh", "newbins.py", "ownbins.py")} | self.sent
         self.files |= {"constants.json": self.constants}
         self.sums = digest(sums.encode())
         self.files["compare.py"] = subst(self.files["compare.py"].decode(), ("\nALL = 2000\n", f"\nALL = {self.replicas}\n")).encode()
         self.files["job.sh"] = subst(self.files["job.sh"].decode(), (f"\nPY={PY}\n", f"\nPY={sys.executable}\n"), (f"\nSTORE={STORE}\n", f"\nSTORE={self.store}\n"),
                                      (f"\nSHM={SHM}\n", f"\nSHM={self.shm}\n"), (f'\nWANT="{WANT}"\n', f'\nWANT="{self.want()}"\n'), ("FEW=8; MANY=47; OWN=64", "FEW=1; MANY=2; OWN=2"),
-                                     ("UNFOLDINGS=2204; EVENTS=32849103", f"UNFOLDINGS={self.unfoldings}; EVENTS={self.events}")).encode()
+                                     ("UNFOLDINGS=2204; EVENTS=32849103; FILES=47", f"UNFOLDINGS={self.unfoldings}; EVENTS={self.events}; FILES=3")).encode()
+
+    def parts(self):
+        """The packing job's parts of factors.h5: for each file of weights, every unfolding's factors on all fine cells."""
+        (self.store / "factor-parts").mkdir()
+        with h5py.File(self.store / "factors.h5") as f:
+            names, cells, phi, size = f["names"].asstr()[:].tolist(), f["cells"][:], f["phi"][:], f.attrs["fine_cells"]
+        full = np.zeros((len(names), size))
+        full[:, cells] = phi
+        for p in sorted((self.store / "weights").iterdir()):
+            with h5py.File(p) as f:
+                inside = list(f)
+            np.savez_compressed(self.store / "factor-parts" / (p.name + ".npz"), names=np.array(inside), phi=full[[names.index(n) for n in inside]])
 
     def want(self):
         return WANT if os.environ.get("WC_WHEEL") else f"python {sys.version.split()[0]} numpy {np.__version__} h5py {h5py.__version__}"
@@ -215,7 +228,8 @@ class Launch(unittest.TestCase):
         self.assertEqual(j.stdout.count(": the same as our result\n"), 10)
         self.assertEqual(len(re.findall(r"newbins \w+: rc=0, [12] processes, \d+ s, at most \d+ MiB", j.stdout)), 10)
         self.assertLess(j.stdout.index("newbins eavail:"), j.stdout.index("sums: all"))      # the timed run reads files that nothing has read before it
-        self.assertLess(j.stdout.index("sums: all"), j.stdout.index("newbins pt_pz:"))
+        self.assertLess(j.stdout.index("sums: all"), j.stdout.index("factors: SAME "))
+        self.assertLess(j.stdout.index("factors: SAME "), j.stdout.index("newbins pt_pz:"))
         self.assertEqual({p: (p.stat().st_mtime_ns, p.stat().st_size) for p in self.store.rglob("*")}, before)
         self.assertLessEqual(sum(1 for _ in pw.rglob("*")), 120)
         self.nothing_sent(pw, "has not ended", IDS="777")
@@ -223,6 +237,7 @@ class Launch(unittest.TestCase):
         self.assertEqual(f.returncode, 0, f.stderr[-1500:])
         self.assertIn("SENT 20 results", f.stderr)
         self.assertIn("== ABSENT run/STOP", f.stderr)
+        self.assertRegex(f.stderr, rf"== FILE run/factors.log [^\n]*\nSAME {self.unfoldings} unfoldings in 3 parts, ")
         home = self.d / "home"
         home.mkdir()
         with tarfile.open(fileobj=io.BytesIO(f.raw)) as t:
@@ -284,12 +299,76 @@ class Launch(unittest.TestCase):
         bad("code/SHA256SUMS is not the submitted one", *swap(pw / "code/SHA256SUMS", lambda b: b + b"\n"))
         bad("newbins.py eavail", *swap(w, lambda b: b[:100]))
 
+    def test_the_factors(self):
+        """factors.h5 or a part is wrong, with every file at its sum: check_factors.py stops at it, and the job with it."""
+        h5, folder = self.store / "factors.h5", self.store / "factor-parts"
+        keep = {p: p.read_bytes() for p in (h5, *folder.iterdir())}
+        def check(want=self.unfoldings, files=3):
+            r = self.sh([sys.executable, "-B", str(PKG / "check_factors.py"), str(h5), str(folder), str(want), str(files)], PYTHONPATH=os.environ.get("PYTHONPATH", ""))
+            return r.returncode, r.stdout + r.stderr
+        def rewrite(**new):
+            with h5py.File(h5) as f:
+                d = {"names": f["names"].asstr()[:].astype(object), "cells": f["cells"][:], "phi": f["phi"][:], "size": f.attrs["fine_cells"]}
+            d |= {k: v(d) for k, v in new.items()}
+            with h5py.File(h5, "w") as f:
+                f["names"], f["cells"], f["phi"] = np.array(d["names"], dtype=h5py.string_dtype()), d["cells"], d["phi"]
+                f.attrs["fine_cells"] = d["size"]
+        def part(k, **new):
+            p = sorted(folder.iterdir())[k]
+            z = dict(np.load(p))
+            np.savez(p, **{**z, **{a: v(z) for a, v in new.items()}})
+        def swapped(d):
+            i = np.arange(len(d["phi"])); i[[5, 6]] = [6, 5]
+            return d["phi"][i]
+        def one_bit(d):
+            x = d["phi"].copy(); i, j = np.argwhere(x != 0)[len(x)]
+            x.view(np.uint64)[i, j] ^= np.uint64(1)
+            return x
+        def extra(d):
+            return np.sort(np.append(d["cells"], np.setdiff1d(np.arange(d["size"]), d["cells"])[0]))
+        def with_extra(d):
+            return np.insert(d["phi"], np.searchsorted(extra(d), np.setdiff1d(extra(d), d["cells"])[0]), 0, axis=1)
+        def elsewhere(z):
+            x = z["phi"].copy(); x[0, np.flatnonzero(np.all(x == 0, axis=0))[0]] = 1
+            return x
+        self.assertEqual(check()[0], 0, check()[1])
+        for why, do in (("fine cells differ from", lambda: rewrite(phi=swapped)),
+                        ("fine cells differ from", lambda: rewrite(phi=one_bit)),
+                        ("fine cells differ from", lambda: rewrite(cells=lambda d: d["cells"][1:], phi=lambda d: d["phi"][:, 1:])),
+                        ("fine cells differ from", lambda: part(1, phi=elsewhere)),
+                        ("the cells aren't those with a factor", lambda: rewrite(cells=extra, phi=with_extra)),
+                        ("the cells aren't a rising list", lambda: rewrite(cells=lambda d: d["cells"][::-1], phi=lambda d: d["phi"][:, ::-1])),
+                        ("is not in factors.h5, or in two parts", lambda: rewrite(names=lambda d: ["x", *d["names"][1:]])),
+                        ("is not in factors.h5, or in two parts", lambda: part(1, names=lambda z: z["names"][[0, 0, *range(2, len(z["names"]))]], phi=lambda z: z["phi"][[0, 0, *range(2, len(z["names"]))]])),
+                        ("factors.h5 holds", lambda: rewrite(names=lambda d: [*d["names"][1:], d["names"][1]])),
+                        ("factors.h5 holds", lambda: rewrite(phi=lambda d: d["phi"].astype(np.float32))),
+                        ("the parts hold", lambda: part(2, names=lambda z: z["names"][1:], phi=lambda z: z["phi"][1:])),
+                        ("not on the", lambda: part(0, phi=lambda z: z["phi"][:, 1:])),
+                        ("2 parts, not 3", lambda: sorted(folder.iterdir())[1].unlink())):
+            do()
+            rc, said = check()
+            self.assertEqual(rc, 2, said)
+            self.assertRegex(said, r"^STOP [^\n]*" + why)
+            for p, b in keep.items():
+                p.write_bytes(b)
+        rewrite(phi=one_bit)
+        names = [x[66:] for x in (self.store / "SHA256SUMS").read_text().splitlines()]
+        sums = "".join(f"{digest((self.store / n).read_bytes())}  {n}\n" for n in names)
+        (self.store / "SHA256SUMS").write_text(sums)
+        self.sums = digest(sums.encode())
+        _, pw = self.submitted()
+        self.assertEqual(self.job(pw).returncode, 2)
+        self.assertEqual((pw / "run/STOP").read_text(), "check_factors.py\n")
+        self.assertIn("1 fine cells differ from", (pw / "run/factors.log").read_text())
+
     def test_other_versions_or_counts(self):
         good = self.files["job.sh"]
-        for old, new, why in ((f'WANT="{self.want()}"', 'WANT="python 3 numpy 1 h5py 1"', "not \\[python 3 numpy 1 h5py 1\\]"),
-                              (f"UNFOLDINGS={self.unfoldings}", f"UNFOLDINGS={self.unfoldings + 1}", "ownbins.py")):
+        more = (f"UNFOLDINGS={self.unfoldings}", f"UNFOLDINGS={self.unfoldings + 1}")
+        for why, *edits in (("not \\[python 3 numpy 1 h5py 1\\]", (f'WANT="{self.want()}"', 'WANT="python 3 numpy 1 h5py 1"')),
+                            ("check_factors.py", more),
+                            ("ownbins.py", more, ('factor-parts" "$UNFOLDINGS"', f'factor-parts" {self.unfoldings}'))):      # only the second program expects one more
             self.clear()
-            self.files["job.sh"] = subst(good.decode(), (old, new)).encode()
+            self.files["job.sh"] = subst(good.decode(), *edits).encode()
             _, pw = self.submitted()
             self.assertEqual(self.job(pw).returncode, 2)
             self.assertRegex((pw / "run/STOP").read_text(), why)
@@ -346,6 +425,7 @@ class Committed(unittest.TestCase):
         self.assertEqual(sorted(re.search(r'BINNINGS="([^"]*)"', job)[1].split()), MK.BINNINGS)
         self.assertEqual(sorted(re.search(r'\nNB="([^"]*)"', (PKG / "fetch_remote.sh").read_text())[1].split()), MK.BINNINGS)
         self.assertIn("MANY=47;", job)
+        self.assertIn("; FILES=47\n", job)
         self.assertEqual(len({x.split("\t")[1] for x in (PACK / "list.tsv").read_text().splitlines()[1:]}), 47)
         k = json.loads((PKG / "constants.json").read_text())
         self.assertEqual((len(k["groups"]["statistics"]), len(k["own_factor_by_pt"])), (2000, 167))

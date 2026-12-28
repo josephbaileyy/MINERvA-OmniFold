@@ -2,7 +2,8 @@
 # The packed per-event weights of version 2, checked as a user would use them: one CPU node, sent by submit_remote.sh.
 #   job.sh <run folder> <sha256 of code/SHA256SUMS> <sha256 of the packing job's SHA256SUMS>
 # It reads the packed files in the project space and writes only into its run folder on scratch. In this order: newbins.py once with 8 processes on files that
-# this node hasn't read yet, for the time and the memory that the README names; every packed file against its sum; newbins.py for the other nine binnings;
+# this node hasn't read yet, for the time and the memory that the README names; every packed file against its sum; check_factors.py, factors.h5 against the packing
+# job's parts; newbins.py for the other nine binnings;
 # compare.py on all ten; an outside user's own program on all ten. The logs hold no value of the measurement. It leaves run/DONE or run/STOP; without either
 # it was cut short. A difference that compare.py finds doesn't stop the job: DONE names it, and the results go home for the strict comparison.
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -10,7 +11,7 @@ STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
 SHM=/dev/shm
 WANT="python 3.11.14 numpy 1.26.4 h5py 3.13.0"
 FEW=8; MANY=47; OWN=64                              # processes: a user's machine; one for each file; the outside user's program
-UNFOLDINGS=2204; EVENTS=32849103
+UNFOLDINGS=2204; EVENTS=32849103; FILES=47
 BINNINGS="eavail pt_pz pt pz total q3 W eavail_q3 eavail_W sixteen"
 PW=$1; SUMS=$2; STORE_SUMS=$3
 umask 077
@@ -51,6 +52,9 @@ newbins eavail "$FEW" || end STOP "newbins.py eavail"
 t0=$SECONDS
 tr '\n' '\0' < "$R/store.sha256" | (cd "$STORE" && xargs -0 -P 24 -n 1 bash -c 'sha256sum -c --quiet --strict <<< "$1"' _) > "$R/sums.log" 2>&1 || end STOP "a packed file is not at its sum"
 say "sums: all $(wc -l < "$R/store.sha256") files right, $((SECONDS - t0)) s"
+t0=$SECONDS
+"$PY" -s -B "$C/check_factors.py" "$STORE/factors.h5" "$STORE/factor-parts" "$UNFOLDINGS" "$FILES" > "$R/factors.log" 2>&1 || end STOP "check_factors.py"
+say "factors: $(tail -n 1 "$R/factors.log"), $((SECONDS - t0)) s"
 for b in $BINNINGS; do [ "$b" = eavail ] || newbins "$b" "$MANY" || end STOP "newbins.py $b"; done
 different=
 for b in $BINNINGS; do

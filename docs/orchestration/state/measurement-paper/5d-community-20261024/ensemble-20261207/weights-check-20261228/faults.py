@@ -4,9 +4,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-J, S, F = "job.sh", "submit.tmpl.sh", "fetch_remote.sh"
+J, S, F, K = "job.sh", "submit.tmpl.sh", "fetch_remote.sh", "check_factors.py"
 CHAIN, STOPS, BEFORE, DIFF, OTHER, SUB = ("test_from_the_submit_to_the_fetch", "test_the_job_stops", "test_before_the_submission", "test_a_difference_is_named_and_comes_home",
                                           "test_other_versions_or_counts", "test_the_submission")
+FACTORS = "test_the_factors"
 FAULTS = [
     ("the packed files aren't compared with their sums", J, "sha256sum -c --quiet --strict <<< \"$1\"", "true", STOPS),
     ("other files in the packing job's folder", J, '|| end STOP "the folder holds other files than the packing job left"', "|| true", STOPS),
@@ -30,6 +31,19 @@ FAULTS = [
     ("a broken submit leaves its job", S, 'timeout 20 scancel "$JOB"', "true", SUB),
     ("results sent while the job runs", F, '! grep -qx "$id" <<< "$q"', "true", CHAIN),
     ("results sent without DONE", F, '[ -f "$PW/run/DONE" ] && ', "", CHAIN),
+    ("wrong factors don't stop the job", J, '|| end STOP "check_factors.py"', "|| true", FACTORS),
+    ("the factors' log stays there", F, " run/factors.log", "", CHAIN),
+    ("differing factors accepted", K, "if full.tobytes() != x.tobytes():", "if False:", FACTORS),
+    ("differing factors accepted up to rounding", K, "if full.tobytes() != x.tobytes():", "if not np.allclose(full, x, rtol=1e-12, atol=0):", FACTORS),
+    ("only the listed cells compared", K, "if full.tobytes() != x.tobytes():", "if full[cells].tobytes() != x[cells].tobytes():", FACTORS),
+    ("rows taken by their place", K, "phi[row[n]]", "phi[len(seen) - 1]", FACTORS),
+    ("any list of cells", K, "if not np.array_equal(np.flatnonzero(used), cells):", "if False:", FACTORS),
+    ("cells in any order", K, "np.any(np.diff(cells.astype(np.int64)) <= 0)", "False", FACTORS),
+    ("a missing part accepted", K, "if len(parts) != files:", "if False:", FACTORS),
+    ("an unfolding in no part", K, "if len(seen) != want:", "if False:", FACTORS),
+    ("an unfolding in two parts", K, " or n in seen:", ":", FACTORS),
+    ("a name twice in factors.h5", K, " or len(set(names)) != want", "", FACTORS),
+    ("single precision accepted", K, " or phi.dtype != np.float64", "", FACTORS),
     ("a changed result is sent", F, '( cd "$PW/run" && sha256sum -c --quiet --strict products.sha256 )', "true", CHAIN),
 ]
 

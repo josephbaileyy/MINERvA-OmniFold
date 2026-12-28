@@ -11,7 +11,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
 id=$(cat "$PW/job.jobid") && [[ $id =~ ^[0-9]+$ ]] || { echo "STOP no job id"; exit 2; }
 sacct -j "$id" -P -o JobID,JobName,Account,QOS,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS || { echo "FETCH-ERROR sacct"; RC=3; }
 NB="eavail pt_pz pt pz total q3 W eavail_q3 eavail_W sixteen"
-for f in code/SHA256SUMS logs/job-"$id".out logs/job-"$id".err $(printf "run/newbins-%s.log " $NB) run/sums.log $(printf "run/compare-%s.log " $NB) run/ownbins.log run/STOP run/DONE run/products.sha256; do
+for f in code/SHA256SUMS logs/job-"$id".out logs/job-"$id".err $(printf "run/newbins-%s.log " $NB) run/sums.log run/factors.log $(printf "run/compare-%s.log " $NB) run/ownbins.log run/STOP run/DONE run/products.sha256; do
   if [ -f "$PW/$f" ] && [ ! -L "$PW/$f" ] && s=$(sha256sum < "$PW/$f"); then
     echo "== FILE $f sha256=${s%% *} bytes=$(stat -c %s "$PW/$f")"; cat "$PW/$f" || RC=3; echo; echo "== END $f"
   else echo "== ABSENT $f"; fi
