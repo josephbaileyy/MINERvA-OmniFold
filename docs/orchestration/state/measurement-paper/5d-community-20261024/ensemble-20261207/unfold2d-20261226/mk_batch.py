@@ -20,13 +20,18 @@ print(r["sha256"]["miss_map.npz"] if r["passed"] is True else "not passed")' "$M
 echo "map=$MAP sha256=$MAPSUM"
 """                                                               # as in ../missed-weights-20261226/runs/submit.tmpl
 CENTRAL_PIN = "C=2225561d1a104fc87d1df1ce43916f54fe3c85d4 # the commit with these programs\n"      # the central value's: it runs without paired_replica.py
-PIN = "fb643e8d2fe371e02c6f58b310cc353d6fe78ba6"  # the commit with the programs of the steps below
+PIN = "16626bc44081ef1899048703a3f7b0190731d772"  # the commit with the programs of the steps below
+PINS = {"first": "917b51ca62010cad1514e8cebc01a030dcc52a5b"}   # a step that has been submitted keeps the commit it ran from
+THREADS = "  export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1\n"
+FLUX = """  python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
+"""                                                               # only a flux variation imports it, and none of the tests runs one
 ROOM = {"rep2000": 400}                                            # files and folders on scratch: eight per part and about 100 for the clone; 250 elsewhere
 # step: title, selection, parts (nodes), time limit, last start of a run in s, node-hours at most, the step before it and that step's parts (0: the central value)
 STEPS = {"first": ("one run of every class, and the five-variable check", "first", 1, "01:00:00", 1800, 1.0, "central", 0),
-         "rest": ("all variations", "rest", 3, "03:00:00", 8400, 9, "first", 1),
-         "rep300": ("the replicas 2 to 300", "replicas:2-300", 4, "03:00:00", 8400, 12, "first", 1),
-         "rep2000": ("the replicas 301 to 2,000", "replicas:301-2000", 20, "04:00:00", 12000, 80, "rep300", 4)}
+         "rest": ("all variations but the replicas of the run periods", "rest", 3, "03:30:00", 10800, 10.5, "first", 1),
+         "periods": ("the replicas of the run periods", "periods", 1, "01:45:00", 4200, 1.75, "first", 1),
+         "rep300": ("the replicas 2 to 300", "replicas:2-300", 4, "04:00:00", 12000, 16, "first", 1),
+         "rep2000": ("the replicas 301 to 2,000", "replicas:301-2000", 20, "04:30:00", 13800, 90, "rep300", 4)}
 
 
 def change(text, *edits):
@@ -45,7 +50,7 @@ def scripts(step):
     submit = change((HERE / "submit_remote.sh").read_text(),
                     ("# The run in pT and p-parallel, first step: the login step", f"# The run in pT and p-parallel, {title}: the login step", 1),
                     ("Derived from prior-norm-20261223/launch.", "Written by mk_batch.py.", 1),
-                    (CENTRAL_PIN, f"C={PIN} # the commit with these programs\n", 1),
+                    (CENTRAL_PIN, f"C={PINS.get(step, PIN)} # the commit with these programs\n", 1),
                     ("ONE held job (fv2d_central,\n# one CPU node, 0:30)", f"ONE held array job (fv2d_{step},\n# {parts} CPU node(s), {limit})", 1),
                     ("J=fv2d_central; ACC=m5425; TL=00:30:00; NODE_H=0.5\n", f"J=fv2d_{step}; ACC=m5425; TL={limit}; NODE_H={hours}\n", 1),
                     ("NEED_INODES=250                  # 2 GiB, 250 files", f"NEED_INODES={ROOM.get(step, 250)}                  # 2 GiB, {ROOM.get(step, 250)} files", 1),
@@ -55,10 +60,11 @@ def scripts(step):
                     ("fv2d-central-*/run/log", f"fv2d-{step}-*/run/log/part-*", 1),
                     ("PW=$P/fv2d-central-", f"PW=$P/fv2d-{step}-", 1),
                     ("met_ fv2d_\"", f"met_ fv2d_{step}\"", 1),
-                    (PK + "sbatch_central.sh\n", "".join(f"nd-unfolding/one_program/{x}.py\n" for x in ("paired_replica", "check_paired_events", "test_paired_replica"))
+                    (PK + "sbatch_central.sh\n", "nd-unfolding/flux_universe.py\n" + "".join(f"nd-unfolding/one_program/{x}.py\n" for x in ("paired_replica", "check_paired_events", "test_paired_replica"))
                      + f"nd-unfolding/few_vars/fv_batch.py\n{PK}runs.tsv\n{PK}sbatch_batch.sh\nnd-unfolding/few_vars/test_fv_batch.py\n", 1),
                     ("\nfenced\nsa=$(sacct", f"\n{done}{MATCH}fenced\nsa=$(sacct", 1),
                     ('"$PW/tmp" "$OUT" ||', '"$PW/tmp" "$OUT" "$OUT/log" ||', 1),
+                    (THREADS, THREADS + FLUX, 1),
                     ("for t in few_vars/test_fv_member.py:17; do", "for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do", 1),
                     ("--hold -A", f"--hold --array={tasks} -A", 1),
                     ("job-%j.out", "job-%a.out", 1), ("job-%j.err", "job-%a.err", 1),

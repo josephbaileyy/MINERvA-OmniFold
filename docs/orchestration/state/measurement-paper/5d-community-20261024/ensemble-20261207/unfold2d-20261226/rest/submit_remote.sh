@@ -1,14 +1,14 @@
 #!/bin/bash
-# The run in pT and p-parallel, all variations: the login step, sent on stdin as `bash -s submit`. Written by mk_batch.py.
+# The run in pT and p-parallel, all variations but the replicas of the run periods: the login step, sent on stdin as `bash -s submit`. Written by mk_batch.py.
 # In order: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room, all before the first write; one new folder on scratch
 # and one in the project space, for the weights; one sparse
 # clone at the merge commit, checked; the inputs' sizes (nothing opens them here); the job's Python and the tests of its programs; ONE held array job (fv2d_rest,
-# 3 CPU node(s), 03:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
+# 3 CPU node(s), 03:30:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=fb643e8d2fe371e02c6f58b310cc353d6fe78ba6 # the commit with these programs
+C=16626bc44081ef1899048703a3f7b0190731d772 # the commit with these programs
 SHM=/dev/shm
-J=fv2d_rest; ACC=m5425; TL=03:00:00; NODE_H=9
+J=fv2d_rest; ACC=m5425; TL=03:30:00; NODE_H=10.5
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
 CFS=/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226   # the weights: 0.13 GB per run
 MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events
@@ -37,6 +37,7 @@ nd-unfolding/ensemble/ensemble_common.py
 nd-unfolding/one_program/chosen_variables.py
 nd-unfolding/one_program/generator_ratio.py
 nd-unfolding/few_vars/fv_member.py
+nd-unfolding/flux_universe.py
 nd-unfolding/one_program/paired_replica.py
 nd-unfolding/one_program/check_paired_events.py
 nd-unfolding/one_program/test_paired_replica.py
@@ -117,6 +118,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+  python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
   for t in few_vars/test_fv_member.py:18 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
@@ -127,7 +129,7 @@ clean "after the tests"
 fenced
 SENT=1
 b=$(sbatch --parsable --hold --array=0-2 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" rest 3 8400 "$MAP" "$MAPSUM") \
+      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" rest 3 10800 "$MAP" "$MAPSUM") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b

@@ -4,8 +4,8 @@
     fv_batch.py --runs runs.tsv --select SELECTION --part K/N --out FOLDER --store FOLDER --lanes 8 --last-start SECONDS
                 [--map miss_map.npz --map-sha256 H]
 
-SELECTION: ``first`` (the runs marked so), ``rest`` (all others except the replicas), or ``replicas:A-B`` (bootstrap A to B, both
-included; number 1 belongs to ``first``). The replicas' pattern, if the list has one, is its last row.
+SELECTION: ``first`` (the runs marked so), ``rest`` (all others except the replicas), ``periods`` (the replicas of the run periods), or
+``replicas:A-B`` (bootstrap A to B, both included; number 1 belongs to ``first``). The replicas' pattern, if the list has one, is its last row.
 ``streams:A-B``: replicas A to B of every pattern of a list whose patterns have the extra column ``vary`` (fv_member.py --vary). They keep no weights.
 The selected runs are ordered by input file and cut into N equal parts, so that a node needs few input files; this call does part K (from 0).
 
@@ -68,8 +68,8 @@ def select(path, what):
         return pattern | {"run": put(pattern["run"]), "argv": [put(x) for x in pattern["argv"]]}
     if what == "first":
         got = [r for r in rows if r["first"] == "1"] + ([replica(1)] if pattern else [])
-    elif what == "rest":
-        got = [r for r in rows if r["first"] == "0"]
+    elif what in ("rest", "periods"):                             # the replicas of the run periods have a step of their own
+        got = [r for r in rows if r["first"] == "0" and (r["class"] == "period-replica") == (what == "periods")]
     elif m := re.fullmatch(r"streams:(\d+)-(\d+)", what):
         if not streams or not 1 <= int(m[1]) <= int(m[2]) <= 2000:
             raise SystemExit(f"not a selection: {what}")

@@ -160,6 +160,9 @@ EXTRA_PACKAGES = {
         "The larger-tree test's dry job at 139.57 (login route, one CPU job)",
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-main":
         "The larger-tree test's main job A and the rule's check at 139.57 (login route, two CPU jobs)",
+    # 2026-12-28, bias-plan: the missed-event test at the other eight closure truths, its dry job
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-dry":
+        "The second missed-event test's dry job at 139.57 (login route, one CPU job)",
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
@@ -193,18 +196,30 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-28, note-exec: the interaction types of the simulated signal in the sixteen regions (asked for by the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/interaction-types-20261228":
+        "Interaction types of the simulated signal in the sixteen regions (login route, one small job)",
     # 2026-12-24, ens-build: a second copy of version 2's input files, before its release (the director, 24 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-copy-20261227":
         "Copy of version 2's input files to the project space (login route, one xfer job)",
     # 2026-12-27, note-exec: version 2's per-event weights packed for the release (plan approved by the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261227":
         "Version 2's per-event weights, packed for the release (login route, one CPU job)",
+    # 2026-12-28, note-exec: the same with negative weights kept in two variations; the first job stopped at them (the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261228":
+        "Version 2's per-event weights, packed for the release, second version (login route, one CPU job)",
+    # 2026-12-28, note-exec: the weights upload's files at NERSC, and its state brought home (asked for by ops and the director for the release)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-place-20261228":
+        "Files of the weights upload, placed at NERSC (login route, no job)",
+    # 2026-12-28, note-exec: the users' programs on the real packed files, before the release (plan approved by the director, 26 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228":
+        "Check of the packed per-event weights as a user would use them (login route, one CPU job)",
     # 2026-12-26, ens-build: permanent copies of version 2's files, derived from the package above (the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/permanent-copy-20261226":
         "Permanent copies of version 2's files (login route, one xfer job each)",
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
-        "The run in pT and p-parallel (login route, one CPU job and four array jobs)",
+        "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
     # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
         "Data and simulation varied separately in five variables (login route, one array job)",
@@ -217,6 +232,9 @@ EXTRA_PACKAGES = {
     # 2026-12-27, coverage-139: the coverage test's weight-only variations again, with those weights (the director, 26 December 2026); it also runs nd-unfolding/tests/test_own139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227":
         "350 unfoldings of the coverage test with the missed events' own weights (login route, two CPU jobs)",
+    # 2026-12-27, coverage-139: 1,950 more statistical replicas per tune for the joint test of the 205 muon bins (the director, 26 December 2026); it also runs nd-unfolding/tests/test_stat139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-stat-20261227":
+        "3,908 statistical replicas for the joint test of the 205 muon bins at 139.57 MeV (login route, two CPU jobs)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",
@@ -274,6 +292,7 @@ SLOW = {
     _E + "ll5d-launch-20261209/test_verify_ll5d_class.py": 130,
     _E + "final-members-20261210/test_final_c.py": 120,
     _E + "ll5d139-own-20261227/tests/test_scripts_own139.py": 190,
+    _E + "ll5d139-stat-20261227/tests/test_scripts_stat139.py": 200,
     _E + "ll5d139-launch-20261223/tests/test_scripts139.py": 100,
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,

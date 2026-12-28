@@ -1,0 +1,23 @@
+== J-Eav-W: outlined: 3
+  bin  5  E_avail 0-0.1 GeV    W 3-100 GeV        error in sigma: NuWro -5.51, GiBUU -4.89; unfolded/truth 0.33, 0.36; closest to the limit of 2: 2.89
+  bin 11  E_avail 0.1-0.2 GeV  W 3-100 GeV        error in sigma: NuWro -4.06, GiBUU -6.24; unfolded/truth 0.45, 0.34; closest to the limit of 2: 2.06
+  bin 17  E_avail 0.2-0.4 GeV  W 3-100 GeV        error in sigma: NuWro -3.59, GiBUU -5.26; unfolded/truth 0.43, 0.34; closest to the limit of 2: 1.59
+== J-Eav-W: only one of the two, not outlined: 6
+  bin  8  E_avail 0.1-0.2 GeV  W 1.4-1.8 GeV      error in sigma: NuWro -2.85, GiBUU -1.98; unfolded/truth 0.62, 0.70; closest to the limit of 2: 0.02
+  bin  9  E_avail 0.1-0.2 GeV  W 1.8-2.2 GeV      error in sigma: NuWro -2.27, GiBUU +0.52; unfolded/truth 0.72, 1.10; closest to the limit of 2: 0.27
+  bin 15  E_avail 0.2-0.4 GeV  W 1.8-2.2 GeV      error in sigma: NuWro -2.13, GiBUU +0.04; unfolded/truth 0.74, 1.01; closest to the limit of 2: 0.13
+  bin 23  E_avail 0.4-0.8 GeV  W 3-100 GeV        error in sigma: NuWro -0.58, GiBUU -4.08; unfolded/truth 0.87, 0.49; closest to the limit of 2: 1.42
+  bin 29  E_avail 0.8-1.5 GeV  W 3-100 GeV        error in sigma: NuWro -0.08, GiBUU -3.60; unfolded/truth 0.98, 0.53; closest to the limit of 2: 1.60
+  bin 35  E_avail 1.5-3 GeV    W 3-100 GeV        error in sigma: NuWro +1.26, GiBUU -2.78; unfolded/truth 1.14, 0.78; closest to the limit of 2: 0.74
+== J-Eav-q3: outlined: 1
+  bin 12  E_avail 0.1-0.2 GeV  q3 1.2-2 GeV/c     error in sigma: NuWro -4.04, GiBUU -2.11; unfolded/truth 0.70, 0.82; closest to the limit of 2: 0.11
+== J-Eav-q3: only one of the two, not outlined: 6
+  bin  5  E_avail 0-0.1 GeV    q3 1.2-2 GeV/c     error in sigma: NuWro -0.07, GiBUU +2.52; unfolded/truth 0.99, 1.33; closest to the limit of 2: 0.52
+  bin  8  E_avail 0.1-0.2 GeV  q3 0.2-0.4 GeV/c   error in sigma: NuWro -0.30, GiBUU +2.04; unfolded/truth 0.97, 1.25; closest to the limit of 2: 0.04
+  bin 13  E_avail 0.1-0.2 GeV  q3 2-100 GeV/c     error in sigma: NuWro -2.18, GiBUU -1.52; unfolded/truth 0.64, 0.72; closest to the limit of 2: 0.18
+  bin 19  E_avail 0.2-0.4 GeV  q3 1.2-2 GeV/c     error in sigma: NuWro -1.51, GiBUU -2.81; unfolded/truth 0.88, 0.80; closest to the limit of 2: 0.49
+  bin 32  E_avail 0.8-1.5 GeV  q3 0.8-1.2 GeV/c   error in sigma: NuWro +1.16, GiBUU +3.97; unfolded/truth 1.13, 1.66; closest to the limit of 2: 0.84
+  bin 40  E_avail 1.5-3 GeV    q3 1.2-2 GeV/c     error in sigma: NuWro +0.37, GiBUU -3.49; unfolded/truth 1.05, 0.69; closest to the limit of 2: 1.49
+== shares at E_avail below 0.4 GeV, shift by the unfolding over the uncertainty of the share
+  q3 0.4-0.6 GeV/c A7_gibuu: +2.2497, A7_nuwro: +0.4673
+  q3 0.6-1.2 GeV/c A7_gibuu: -1.1484, A7_nuwro: +0.2748

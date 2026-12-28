@@ -1,0 +1,2888 @@
+{
+ "what": "OmniFold's saved products, simulation only; closed",
+ "this_program_sha256": "93a6d0205bd05750c596fd22dd404192fd085bb1325e7c403579f56185fafddc",
+ "products": {
+  "control1": "0d0bf95b7811d9d3abdcecb87b981ce09cb312f6818582b8570b5b996a5f2f60",
+  "control2": "beb14f84e1741bd64e8509a5934e3faf90874f44ac7b52122278c9dabb834388",
+  "pT": "c7b66d021e5bf379432740ea770e87d86e00710c57c7ff11a8b3d44aae515d55",
+  "pparallel": "2c233ec5d9b76b58714abe992b1587b9bc4cdc2e20e75e81e4ea629b095d4757",
+  "Eavail": "e4167d83ad5e4ac3a54585206daf64877263f52a52c8fcc75ef6d68be7eb4aea",
+  "q3": "c95cb9159f910ff7e678178066293f8ae2b4b564931ecc29f1e35bd5aa9dc7c3",
+  "W": "d77ced69854e68c271de0250a8397646d84605ea0c179ea48363fcc191ec9c09",
+  "res005": "9d5b5de07035a5e2b29c626f9c196fa7d32698a1a769f90826a4e525ed6c90ac",
+  "res010": "4ba0c172654d4e9372f9294a750b45a1ce69821bd38ec6d03e6d700f4dc8a61a",
+  "res030": "1dd51bfb27a74f45646fca84bcb1ef50ff5def91fcabdfd46db1df4237dcfb2d"
+ },
+ "control2_median_abs_residual_muon205": 2.2958943993289793e-05,
+ "largest_over_the_four_tests": {
+  "abs_residual": 0.010862440316334432,
+  "residual": 0.010862440316334432,
+  "spectrum": "W",
+  "bin": 1,
+  "test": "Eavail"
+ },
+ "tests": {
+  "pT": {
+   "median_abs_residual_muon205": 0.0008561557616308946,
+   "largest_abs_residual_muon205": 0.031978554918783764,
+   "feature": 0.17195566505988683,
+   "left": 0.01519039035279853,
+   "ratio": 0.08833899335336343,
+   "bins": [
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95
+   ],
+   "judged_in": "muon205",
+   "median_abs_residual_judged": 0.0008561557616308946,
+   "largest_in_each_other_spectrum": {
+    "pparallel": {
+     "abs_residual": 0.0002295368907563322,
+     "residual": 0.0002295368907563322,
+     "spectrum": "pparallel",
+     "bin": 11
+    },
+    "Eavail": {
+     "abs_residual": 0.00011197672545659731,
+     "residual": -0.00011197672545659731,
+     "spectrum": "Eavail",
+     "bin": 6
+    },
+    "q3": {
+     "abs_residual": 0.0010577604977408672,
+     "residual": 0.0010577604977408672,
+     "spectrum": "q3",
+     "bin": 1
+    },
+    "W": {
+     "abs_residual": 0.00020276560673415656,
+     "residual": -0.00020276560673415656,
+     "spectrum": "W",
+     "bin": 5
+    }
+   },
+   "largest_in_the_other_spectra": {
+    "abs_residual": 0.0010577604977408672,
+    "residual": 0.0010577604977408672,
+    "spectrum": "q3",
+    "bin": 1
+   }
+  },
+  "pparallel": {
+   "median_abs_residual_muon205": 0.00011888468592902157,
+   "largest_abs_residual_muon205": 0.009783423796814406,
+   "feature": 0.18561255435163249,
+   "left": 0.004096146384253823,
+   "ratio": 0.02206826148458636,
+   "bins": [
+    13,
+    14,
+    15,
+    29,
+    30,
+    31,
+    32,
+    45,
+    46,
+    47,
+    48,
+    61,
+    62,
+    63,
+    64,
+    77,
+    78,
+    79,
+    80,
+    93,
+    94,
+    95,
+    96,
+    109,
+    110,
+    111,
+    125,
+    126,
+    127,
+    141,
+    142,
+    143,
+    156,
+    157,
+    158,
+    170,
+    171,
+    172,
+    183,
+    184,
+    185,
+    194,
+    195,
+    196,
+    202,
+    203,
+    204
+   ],
+   "judged_in": "muon205",
+   "median_abs_residual_judged": 0.00011888468592902157,
+   "largest_in_each_other_spectrum": {
+    "pT": {
+     "abs_residual": 0.002709108537260918,
+     "residual": -0.002709108537260918,
+     "spectrum": "pT",
+     "bin": 13
+    },
+    "Eavail": {
+     "abs_residual": 8.413573779086914e-05,
+     "residual": -8.413573779086914e-05,
+     "spectrum": "Eavail",
+     "bin": 0
+    },
+    "q3": {
+     "abs_residual": 5.558660452475994e-05,
+     "residual": -5.558660452475994e-05,
+     "spectrum": "q3",
+     "bin": 3
+    },
+    "W": {
+     "abs_residual": 0.00029000477304252925,
+     "residual": -0.00029000477304252925,
+     "spectrum": "W",
+     "bin": 0
+    }
+   },
+   "largest_in_the_other_spectra": {
+    "abs_residual": 0.002709108537260918,
+    "residual": -0.002709108537260918,
+    "spectrum": "pT",
+    "bin": 13
+   }
+  },
+  "Eavail": {
+   "median_abs_residual_muon205": 0.0004200159287706118,
+   "largest_abs_residual_muon205": 0.006401548464656015,
+   "feature": 0.20183894398887864,
+   "left": 0.03383918247331304,
+   "ratio": 0.1676543773196593,
+   "bins": [
+    1,
+    2
+   ],
+   "judged_in": "Eavail",
+   "median_abs_residual_judged": 0.007908147603164828,
+   "largest_in_each_other_spectrum": {
+    "pT": {
+     "abs_residual": 0.0008540534351559881,
+     "residual": 0.0008540534351559881,
+     "spectrum": "pT",
+     "bin": 11
+    },
+    "pparallel": {
+     "abs_residual": 0.0008871547620450393,
+     "residual": -0.0008871547620450393,
+     "spectrum": "pparallel",
+     "bin": 0
+    },
+    "q3": {
+     "abs_residual": 0.007500796852709435,
+     "residual": 0.007500796852709435,
+     "spectrum": "q3",
+     "bin": 4
+    },
+    "W": {
+     "abs_residual": 0.010862440316334432,
+     "residual": 0.010862440316334432,
+     "spectrum": "W",
+     "bin": 1
+    }
+   },
+   "largest_in_the_other_spectra": {
+    "abs_residual": 0.010862440316334432,
+    "residual": 0.010862440316334432,
+    "spectrum": "W",
+    "bin": 1
+   },
+   "against_uncertainty": {
+    "J-Eav-W": {
+     "cells": [
+      {
+       "label": "eavail0/W0",
+       "residual": -0.00269079368655023,
+       "true_feature": 0.020650440751272647,
+       "arrives": 0.017904080989124438,
+       "uncertainty": 0.06459671465411315,
+       "over_uncertainty": 0.04165527149419658
+      },
+      {
+       "label": "eavail0/W1",
+       "residual": 0.05798648050407107,
+       "true_feature": 0.025866402183376325,
+       "arrives": 0.08535278431336435,
+       "uncertainty": 0.1898941091434856,
+       "over_uncertainty": 0.30536218719800307
+      },
+      {
+       "label": "eavail0/W2",
+       "residual": 0.01740992848653833,
+       "true_feature": 0.015368902593614786,
+       "arrives": 0.03304640257522462,
+       "uncertainty": 0.2355820890976112,
+       "over_uncertainty": 0.07390174929353263
+      },
+      {
+       "label": "eavail0/W3",
+       "residual": 0.004556728655852105,
+       "true_feature": 0.009610126684371112,
+       "arrives": 0.014210646079872324,
+       "uncertainty": 0.2016238464326594,
+       "over_uncertainty": 0.022600147435308512
+      },
+      {
+       "label": "eavail0/W4",
+       "residual": 0.003299048111140568,
+       "true_feature": 0.0094631259208513,
+       "arrives": 0.012793393339686654,
+       "uncertainty": 0.5358437839600235,
+       "over_uncertainty": 0.006156734872913432
+      },
+      {
+       "label": "eavail0/W5",
+       "residual": -0.0038791114852547715,
+       "true_feature": 0.014018046123230876,
+       "arrives": 0.010084557074258704,
+       "uncertainty": 0.37047390046245493,
+       "over_uncertainty": 0.010470674129574463
+      },
+      {
+       "label": "eavail1/W0",
+       "residual": 0.0024093214597289414,
+       "true_feature": 0.11106307188328213,
+       "arrives": 0.11373997998548302,
+       "uncertainty": 0.10412865019042666,
+       "over_uncertainty": 0.02313793039017468
+      },
+      {
+       "label": "eavail1/W1",
+       "residual": 0.026867323207299343,
+       "true_feature": 0.12214847429756603,
+       "arrives": 0.15229760004309667,
+       "uncertainty": 0.14308155770997963,
+       "over_uncertainty": 0.1877762839412071
+      },
+      {
+       "label": "eavail1/W2",
+       "residual": -0.03804418192299974,
+       "true_feature": 0.11931494541452281,
+       "arrives": 0.07673152400204009,
+       "uncertainty": 0.21929525832806954,
+       "over_uncertainty": 0.17348383276981294
+      },
+      {
+       "label": "eavail1/W3",
+       "residual": -0.08381241525537231,
+       "true_feature": 0.11969060437953427,
+       "arrives": 0.02584663048773783,
+       "uncertainty": 0.1708917782807492,
+       "over_uncertainty": 0.4904414717815228
+      },
+      {
+       "label": "eavail1/W4",
+       "residual": -0.0867263980304348,
+       "true_feature": 0.1210056030190505,
+       "arrives": 0.02378482489727274,
+       "uncertainty": 0.5100701710414138,
+       "over_uncertainty": 0.17002836659388434
+      },
+      {
+       "label": "eavail1/W5",
+       "residual": -0.09138112463026049,
+       "true_feature": 0.12031118966144128,
+       "arrives": 0.01793589321431366,
+       "uncertainty": 0.3047157091399559,
+       "over_uncertainty": 0.2998897723001513
+      },
+      {
+       "label": "eavail2/W0",
+       "residual": -0.021980254138625033,
+       "true_feature": 0.25908328481781795,
+       "arrives": 0.23140831423582742,
+       "uncertainty": 0.16415787409319585,
+       "over_uncertainty": 0.13389704429375338
+      },
+      {
+       "label": "eavail2/W1",
+       "residual": -0.02421447837265811,
+       "true_feature": 0.2619653276454157,
+       "arrives": 0.23140749551210127,
+       "uncertainty": 0.11445870348334496,
+       "over_uncertainty": 0.21155646216263135
+      },
+      {
+       "label": "eavail2/W2",
+       "residual": -0.13751905592657232,
+       "true_feature": 0.2609515821908297,
+       "arrives": 0.08754671103882927,
+       "uncertainty": 0.2297167341736524,
+       "over_uncertainty": 0.5986462258453316
+      },
+      {
+       "label": "eavail2/W3",
+       "residual": -0.18830614593108996,
+       "true_feature": 0.26139465216153845,
+       "arrives": 0.02386628671491131,
+       "uncertainty": 0.16781088923336182,
+       "over_uncertainty": 1.1221330557948892
+      },
+      {
+       "label": "eavail2/W4",
+       "residual": -0.18949004725570906,
+       "true_feature": 0.2613590089472355,
+       "arrives": 0.02234403073540947,
+       "uncertainty": 0.5178699912908653,
+       "over_uncertainty": 0.3659027370622073
+      },
+      {
+       "label": "eavail2/W5",
+       "residual": -0.19315710895902527,
+       "true_feature": 0.26083344566198363,
+       "arrives": 0.01729450241906849,
+       "uncertainty": 0.36448783823812797,
+       "over_uncertainty": 0.529941163174919
+      },
+      {
+       "label": "eavail3/W0",
+       "residual": 0.0321538661968217,
+       "true_feature": 0.05892453275857479,
+       "arrives": 0.09297305049742599,
+       "uncertainty": 0.30875376004417654,
+       "over_uncertainty": 0.10414080849483782
+      },
+      {
+       "label": "eavail3/W1",
+       "residual": 0.034067502613577494,
+       "true_feature": 0.05284084007427192,
+       "arrives": 0.08870849814518333,
+       "uncertainty": 0.06760456052034323,
+       "over_uncertainty": 0.50392314292652
+      },
+      {
+       "label": "eavail3/W2",
+       "residual": 0.006708846040962557,
+       "true_feature": 0.0252950605050537,
+       "arrives": 0.032173607212541366,
+       "uncertainty": 0.14296934398493347,
+       "over_uncertainty": 0.046925066968689144
+      },
+      {
+       "label": "eavail3/W3",
+       "residual": -0.01696169763910982,
+       "true_feature": 0.03236563235769374,
+       "arrives": 0.014854958648634176,
+       "uncertainty": 0.21854800402377475,
+       "over_uncertainty": 0.07761085586150968
+      },
+      {
+       "label": "eavail3/W4",
+       "residual": -0.018092871092121654,
+       "true_feature": 0.032366880209626636,
+       "arrives": 0.013688399326218237,
+       "uncertainty": 0.3459982958913988,
+       "over_uncertainty": 0.05229179249426305
+      },
+      {
+       "label": "eavail3/W5",
+       "residual": -0.019431914955848062,
+       "true_feature": 0.029060203607283785,
+       "arrives": 0.00906359324633943,
+       "uncertainty": 0.2561293604154245,
+       "over_uncertainty": 0.07586758083622593
+      },
+      {
+       "label": "eavail4/W0",
+       "residual": 0.03030537735292027,
+       "true_feature": 3.326941062642419e-07,
+       "arrives": 0.03030572012944699,
+       "uncertainty": 0.20479095831310784,
+       "over_uncertainty": 0.14798200859329905
+      },
+      {
+       "label": "eavail4/W1",
+       "residual": 0.02427876541560381,
+       "true_feature": 3.49976528646323e-07,
+       "arrives": 0.02427912388913045,
+       "uncertainty": 0.14422366261697567,
+       "over_uncertainty": 0.16834106813722055
+      },
+      {
+       "label": "eavail4/W2",
+       "residual": 0.007490156822169025,
+       "true_feature": 2.1081475631845592e-07,
+       "arrives": 0.0074903692159609125,
+       "uncertainty": 0.09048296180121432,
+       "over_uncertainty": 0.08277974850806115
+      },
+      {
+       "label": "eavail4/W3",
+       "residual": 0.0068562960537328355,
+       "true_feature": 7.117184663840703e-08,
+       "arrives": 0.00685636771355469,
+       "uncertainty": 0.17871395106747995,
+       "over_uncertainty": 0.038364638086614694
+      },
+      {
+       "label": "eavail4/W4",
+       "residual": 0.005122810124717381,
+       "true_feature": 1.297405460842782e-07,
+       "arrives": 0.005122940529899367,
+       "uncertainty": 0.32162441823329124,
+       "over_uncertainty": 0.015927926594807035
+      },
+      {
+       "label": "eavail4/W5",
+       "residual": 0.0011287083053324043,
+       "true_feature": 1.2688201711519298e-07,
+       "arrives": 0.0011288353305622945,
+       "uncertainty": 0.24535958415200745,
+       "over_uncertainty": 0.004600220974588612
+      },
+      {
+       "label": "eavail5/W0",
+       "residual": 0.030376153587089005,
+       "true_feature": 0.0,
+       "arrives": 0.030376153587089005,
+       "uncertainty": 0.23477145086349283,
+       "over_uncertainty": 0.12938606238264946
+      },
+      {
+       "label": "eavail5/W1",
+       "residual": 0.023008948090586623,
+       "true_feature": 0.0,
+       "arrives": 0.023008948090586623,
+       "uncertainty": 0.22826426686018245,
+       "over_uncertainty": 0.10079960568107743
+      },
+      {
+       "label": "eavail5/W2",
+       "residual": 0.006648673238395686,
+       "true_feature": 0.0,
+       "arrives": 0.006648673238395686,
+       "uncertainty": 0.2501014759628167,
+       "over_uncertainty": 0.02658390244519854
+      },
+      {
+       "label": "eavail5/W3",
+       "residual": 0.007286946025689023,
+       "true_feature": 0.0,
+       "arrives": 0.007286946025689023,
+       "uncertainty": 0.13997026929621137,
+       "over_uncertainty": 0.052060670186095455
+      },
+      {
+       "label": "eavail5/W4",
+       "residual": 0.00589036896577344,
+       "true_feature": 0.0,
+       "arrives": 0.00589036896577344,
+       "uncertainty": 0.14560912368199008,
+       "over_uncertainty": 0.04045329589811961
+      },
+      {
+       "label": "eavail5/W5",
+       "residual": 0.0011532256153325982,
+       "true_feature": 0.0,
+       "arrives": 0.0011532256153325982,
+       "uncertainty": 0.10072931540711191,
+       "over_uncertainty": 0.011448758592984299
+      },
+      {
+       "label": "eavail6/W0",
+       "residual": 0.030200492326107886,
+       "true_feature": 0.0,
+       "arrives": 0.030200492326107886,
+       "uncertainty": 0.2632717957243142,
+       "over_uncertainty": 0.11471222066541611
+      },
+      {
+       "label": "eavail6/W1",
+       "residual": 0.02215908583687165,
+       "true_feature": 0.0,
+       "arrives": 0.02215908583687165,
+       "uncertainty": 0.21897604900680495,
+       "over_uncertainty": 0.10119410747146611
+      },
+      {
+       "label": "eavail6/W2",
+       "residual": 0.0034546796865957408,
+       "true_feature": 0.0,
+       "arrives": 0.0034546796865957408,
+       "uncertainty": 0.20781427732653987,
+       "over_uncertainty": 0.016623880375492107
+      },
+      {
+       "label": "eavail6/W3",
+       "residual": 0.0039853514241237065,
+       "true_feature": 0.0,
+       "arrives": 0.0039853514241237065,
+       "uncertainty": 0.2281559041335063,
+       "over_uncertainty": 0.01746766729206211
+      },
+      {
+       "label": "eavail6/W4",
+       "residual": 0.0029677775322507483,
+       "true_feature": 0.0,
+       "arrives": 0.0029677775322507483,
+       "uncertainty": 0.08538226001475586,
+       "over_uncertainty": 0.03475871371568114
+      },
+      {
+       "label": "eavail6/W5",
+       "residual": 0.0009312958343015154,
+       "true_feature": 0.0,
+       "arrives": 0.0009312958343015154,
+       "uncertainty": 0.07409384628617137,
+       "over_uncertainty": 0.012569138747428333
+      }
+     ],
+     "reported": 42,
+     "largest_over_uncertainty": {
+      "label": "eavail2/W3",
+      "residual": -0.18830614593108996,
+      "true_feature": 0.26139465216153845,
+      "arrives": 0.02386628671491131,
+      "uncertainty": 0.16781088923336182,
+      "over_uncertainty": 1.1221330557948892
+     }
+    },
+    "J-Eav-q3": {
+     "cells": [
+      {
+       "label": "eavail0/q30",
+       "residual": -0.0022406421250098507,
+       "true_feature": 0.011548252729964625,
+       "arrives": 0.009281735103417565,
+       "uncertainty": 0.08318226178180663,
+       "over_uncertainty": 0.026936537634516654
+      },
+      {
+       "label": "eavail0/q31",
+       "residual": -0.0037763582182474,
+       "true_feature": 0.019677928207927797,
+       "arrives": 0.01582725908377447,
+       "uncertainty": 0.05920376368115087,
+       "over_uncertainty": 0.06378577954241964
+      },
+      {
+       "label": "eavail0/q32",
+       "residual": 0.002490791346377863,
+       "true_feature": 0.024563439692696365,
+       "arrives": 0.027115413442098113,
+       "uncertainty": 0.09122914499982406,
+       "over_uncertainty": 0.027302583471353007
+      },
+      {
+       "label": "eavail0/q33",
+       "residual": 0.025763713585212678,
+       "true_feature": 0.024447280712577735,
+       "arrives": 0.050840847036006664,
+       "uncertainty": 0.14378027451627892,
+       "over_uncertainty": 0.17918809566812788
+      },
+      {
+       "label": "eavail0/q34",
+       "residual": 0.04961718313402197,
+       "true_feature": 0.021406269617301188,
+       "arrives": 0.07208557155114104,
+       "uncertainty": 0.1741029497453184,
+       "over_uncertainty": 0.284987607657441
+      },
+      {
+       "label": "eavail0/q35",
+       "residual": 0.01738511809810306,
+       "true_feature": 0.015217724828615609,
+       "arrives": 0.03286740487004858,
+       "uncertainty": 0.10125894727237067,
+       "over_uncertainty": 0.17168969820849334
+      },
+      {
+       "label": "eavail0/q36",
+       "residual": 0.003794362238363602,
+       "true_feature": 0.01020496294696871,
+       "arrives": 0.014038046511382296,
+       "uncertainty": 0.2879498358189799,
+       "over_uncertainty": 0.013177164097252458
+      },
+      {
+       "label": "eavail1/q30",
+       "residual": -0.010784529596489456,
+       "true_feature": 0.07536740086314442,
+       "arrives": 0.06377006930143603,
+       "uncertainty": 0.2601150792211259,
+       "over_uncertainty": 0.04146060900729804
+      },
+      {
+       "label": "eavail1/q31",
+       "residual": 5.9792159683880186e-05,
+       "true_feature": 0.103484801744675,
+       "arrives": 0.10355078148414987,
+       "uncertainty": 0.09837874777163126,
+       "over_uncertainty": 0.000607775165248871
+      },
+      {
+       "label": "eavail1/q32",
+       "residual": 0.00825899277705422,
+       "true_feature": 0.11374650250093166,
+       "arrives": 0.12294492682055624,
+       "uncertainty": 0.07108389743010331,
+       "over_uncertainty": 0.11618654963559469
+      },
+      {
+       "label": "eavail1/q33",
+       "residual": 0.017752147923211004,
+       "true_feature": 0.12142733562763475,
+       "arrives": 0.14133507957482894,
+       "uncertainty": 0.1337384806435189,
+       "over_uncertainty": 0.1327377717900767
+      },
+      {
+       "label": "eavail1/q34",
+       "residual": 0.026417325124646673,
+       "true_feature": 0.12196876956623925,
+       "arrives": 0.15160818333157033,
+       "uncertainty": 0.1825915568829073,
+       "over_uncertainty": 0.14467988320833275
+      },
+      {
+       "label": "eavail1/q35",
+       "residual": -0.048499776494541624,
+       "true_feature": 0.11685991664185824,
+       "arrives": 0.06269246030901576,
+       "uncertainty": 0.1059805066917923,
+       "over_uncertainty": 0.45762921888632285
+      },
+      {
+       "label": "eavail1/q36",
+       "residual": -0.08164384759548471,
+       "true_feature": 0.11885250301442474,
+       "arrives": 0.027505079776488417,
+       "uncertainty": 0.25636739030435585,
+       "over_uncertainty": 0.31846424577852217
+      },
+      {
+       "label": "eavail2/q30",
+       "residual": -0.01650720953071272,
+       "true_feature": 0.22606150047322382,
+       "arrives": 0.20582264638737224,
+       "uncertainty": 0.46108915010096235,
+       "over_uncertainty": 0.035800472700557404
+      },
+      {
+       "label": "eavail2/q31",
+       "residual": -0.022536149262664784,
+       "true_feature": 0.2512847871938386,
+       "arrives": 0.22308564645953655,
+       "uncertainty": 0.12650895909732632,
+       "over_uncertainty": 0.17813876126612657
+      },
+      {
+       "label": "eavail2/q32",
+       "residual": -0.012452135447723611,
+       "true_feature": 0.2582358392891164,
+       "arrives": 0.24256811619310836,
+       "uncertainty": 0.07305073451040213,
+       "over_uncertainty": 0.1704587302397415
+      },
+      {
+       "label": "eavail2/q33",
+       "residual": -0.017228898628048883,
+       "true_feature": 0.2629559540824924,
+       "arrives": 0.24119661397791448,
+       "uncertainty": 0.09162791943891789,
+       "over_uncertainty": 0.18803110158508204
+      },
+      {
+       "label": "eavail2/q34",
+       "residual": -0.040430516722407606,
+       "true_feature": 0.26130192478128,
+       "arrives": 0.2103068362194056,
+       "uncertainty": 0.11292236655342547,
+       "over_uncertainty": 0.3580381633542833
+      },
+      {
+       "label": "eavail2/q35",
+       "residual": -0.15806679597609163,
+       "true_feature": 0.2611071518942383,
+       "arrives": 0.06176798501178182,
+       "uncertainty": 0.09033573846326233,
+       "over_uncertainty": 1.7497703418938022
+      },
+      {
+       "label": "eavail2/q36",
+       "residual": -0.1865490570034951,
+       "true_feature": 0.26143850998527074,
+       "arrives": 0.02611834547962455,
+       "uncertainty": 0.2733801930424196,
+       "over_uncertainty": 0.682379564252297
+      },
+      {
+       "label": "eavail3/q31",
+       "residual": 0.008194527882417146,
+       "true_feature": 0.16204859200407795,
+       "arrives": 0.17157103159197895,
+       "uncertainty": 0.3115383332904575,
+       "over_uncertainty": 0.026303433660528435
+      },
+      {
+       "label": "eavail3/q32",
+       "residual": 0.02949597766473877,
+       "true_feature": 0.12399103522340482,
+       "arrives": 0.15714424969372098,
+       "uncertainty": 0.31581488826867404,
+       "over_uncertainty": 0.09339641277343955
+      },
+      {
+       "label": "eavail3/q33",
+       "residual": 0.035850797464651585,
+       "true_feature": 0.08059122275098063,
+       "arrives": 0.11933127981990643,
+       "uncertainty": 0.22628677260677937,
+       "over_uncertainty": 0.15843081348351654
+      },
+      {
+       "label": "eavail3/q34",
+       "residual": 0.0280976351238309,
+       "true_feature": 0.0430661171427531,
+       "arrives": 0.07237380831226115,
+       "uncertainty": 0.07619495548465466,
+       "over_uncertainty": 0.3687597813412942
+      },
+      {
+       "label": "eavail3/q35",
+       "residual": 0.008432522839266987,
+       "true_feature": 0.02227096214013402,
+       "arrives": 0.030891285376299926,
+       "uncertainty": 0.10482230692878043,
+       "over_uncertainty": 0.08044588109472069
+      },
+      {
+       "label": "eavail3/q36",
+       "residual": -0.016242253838737786,
+       "true_feature": 0.03253720628997203,
+       "arrives": 0.015766474887469295,
+       "uncertainty": 0.24510372706248046,
+       "over_uncertainty": 0.06626685784585153
+      },
+      {
+       "label": "eavail4/q33",
+       "residual": 0.03007317381918906,
+       "true_feature": 2.3589239104282456e-06,
+       "arrives": 0.03007560368342821,
+       "uncertainty": 0.4476241058333535,
+       "over_uncertainty": 0.06718399082462514
+      },
+      {
+       "label": "eavail4/q34",
+       "residual": 0.01288162805242199,
+       "true_feature": 6.513052750456438e-07,
+       "arrives": 0.012882287747569388,
+       "uncertainty": 0.10646077615009274,
+       "over_uncertainty": 0.1209988177642153
+      },
+      {
+       "label": "eavail4/q35",
+       "residual": 0.009995100813238622,
+       "true_feature": 1.7442333466455295e-07,
+       "arrives": 0.009995276979952283,
+       "uncertainty": 0.09139541483652593,
+       "over_uncertainty": 0.10936107496329353
+      },
+      {
+       "label": "eavail4/q36",
+       "residual": 0.00762338108431182,
+       "true_feature": 9.562059188894523e-08,
+       "arrives": 0.007623477433855941,
+       "uncertainty": 0.22512702530085557,
+       "over_uncertainty": 0.0338625763571658
+      },
+      {
+       "label": "eavail5/q35",
+       "residual": 0.006985556134789794,
+       "true_feature": 0.0,
+       "arrives": 0.006985556134789794,
+       "uncertainty": 0.13312171060283562,
+       "over_uncertainty": 0.052474957714680956
+      },
+      {
+       "label": "eavail5/q36",
+       "residual": 0.006684220946904684,
+       "true_feature": 0.0,
+       "arrives": 0.006684220946904684,
+       "uncertainty": 0.06240627608091366,
+       "over_uncertainty": 0.10710815268384499
+      },
+      {
+       "label": "eavail6/q36",
+       "residual": 0.0019094949487052926,
+       "true_feature": 0.0,
+       "arrives": 0.0019094949487052926,
+       "uncertainty": 0.07218557121943417,
+       "over_uncertainty": 0.026452584864926697
+      }
+     ],
+     "reported": 34,
+     "largest_over_uncertainty": {
+      "label": "eavail2/q35",
+      "residual": -0.15806679597609163,
+      "true_feature": 0.2611071518942383,
+      "arrives": 0.06176798501178182,
+      "uncertainty": 0.09033573846326233,
+      "over_uncertainty": 1.7497703418938022
+     }
+    },
+    "P-Eav": {
+     "cells": [
+      {
+       "label": "eavail0",
+       "residual": 0.007908147603164828,
+       "true_feature": 0.01962846091612458,
+       "arrives": 0.027691833285437006,
+       "uncertainty": 0.06904010906676707,
+       "over_uncertainty": 0.11454425130639705
+      },
+      {
+       "label": "eavail1",
+       "residual": 0.004052148585794502,
+       "true_feature": 0.11567135286988406,
+       "arrives": 0.12019221896462717,
+       "uncertainty": 0.0684485406174207,
+       "over_uncertainty": 0.05919992667839579
+      },
+      {
+       "label": "eavail2",
+       "residual": -0.0476839662020998,
+       "true_feature": 0.26095604370533776,
+       "arrives": 0.200828658334959,
+       "uncertainty": 0.0812658126984482,
+       "over_uncertainty": 0.5867653890208416
+      },
+      {
+       "label": "eavail3",
+       "residual": 0.018369140090316316,
+       "true_feature": 0.0409064407319486,
+       "arrives": 0.060026996962666335,
+       "uncertainty": 0.06179442502972249,
+       "over_uncertainty": 0.2972620925185556
+      },
+      {
+       "label": "eavail4",
+       "residual": 0.009482790156006393,
+       "true_feature": 1.891707246404195e-07,
+       "arrives": 0.009482981120597422,
+       "uncertainty": 0.08487121441647862,
+       "over_uncertainty": 0.11173152430071995
+      },
+      {
+       "label": "eavail5",
+       "residual": 0.0066983767923758375,
+       "true_feature": 0.0,
+       "arrives": 0.0066983767923758375,
+       "uncertainty": 0.06396847561472134,
+       "over_uncertainty": 0.10471371606101414
+      },
+      {
+       "label": "eavail6",
+       "residual": 0.0019094949487052926,
+       "true_feature": 0.0,
+       "arrives": 0.0019094949487052926,
+       "uncertainty": 0.07218557121943417,
+       "over_uncertainty": 0.026452584864926697
+      }
+     ],
+     "reported": 7,
+     "largest_over_uncertainty": {
+      "label": "eavail2",
+      "residual": -0.0476839662020998,
+      "true_feature": 0.26095604370533776,
+      "arrives": 0.200828658334959,
+      "uncertainty": 0.0812658126984482,
+      "over_uncertainty": 0.5867653890208416
+     }
+    },
+    "P-q3": {
+     "cells": [
+      {
+       "label": "q30",
+       "residual": -0.00249196580143507,
+       "true_feature": 0.013352014734033135,
+       "arrives": 0.010826776168500585,
+       "uncertainty": 0.08181409605875266,
+       "over_uncertainty": 0.030458880822267224
+      },
+      {
+       "label": "q31",
+       "residual": -0.004462057659170404,
+       "true_feature": 0.06293353008988078,
+       "arrives": 0.058190659390754185,
+       "uncertainty": 0.06427681216573208,
+       "over_uncertainty": 0.0694193988287002
+      },
+      {
+       "label": "q32",
+       "residual": -0.0005533466432885437,
+       "true_feature": 0.1448529354833028,
+       "arrives": 0.14421943495439415,
+       "uncertainty": 0.05232983831121928,
+       "over_uncertainty": 0.010574208924507772
+      },
+      {
+       "label": "q33",
+       "residual": 0.0038209193613731873,
+       "true_feature": 0.17294189695534712,
+       "arrives": 0.17742361335918955,
+       "uncertainty": 0.05825821264580293,
+       "over_uncertainty": 0.06558593523291786
+      },
+      {
+       "label": "q34",
+       "residual": 0.007500796852709435,
+       "true_feature": 0.0971408289101181,
+       "arrives": 0.10537025938658617,
+       "uncertainty": 0.0635338514459685,
+       "over_uncertainty": 0.1180598481281807
+      },
+      {
+       "label": "q35",
+       "residual": -0.004366901898261499,
+       "true_feature": 0.025048881479600382,
+       "arrives": 0.02057259357325636,
+       "uncertainty": 0.07327422426535808,
+       "over_uncertainty": 0.0595966991400282
+      },
+      {
+       "label": "q36",
+       "residual": -0.0012175530048479377,
+       "true_feature": 0.0071069138346011584,
+       "arrives": 0.005880707785458572,
+       "uncertainty": 0.0570598176332303,
+       "over_uncertainty": 0.021338186053697854
+      }
+     ],
+     "reported": 7,
+     "largest_over_uncertainty": {
+      "label": "q34",
+      "residual": 0.007500796852709435,
+      "true_feature": 0.0971408289101181,
+      "arrives": 0.10537025938658617,
+      "uncertainty": 0.0635338514459685,
+      "over_uncertainty": 0.1180598481281807
+     }
+    },
+    "P-W": {
+     "cells": [
+      {
+       "label": "W0",
+       "residual": -0.0015410274927676326,
+       "true_feature": 0.11047111399276432,
+       "arrives": 0.10875984747617728,
+       "uncertainty": 0.09628412858081059,
+       "over_uncertainty": 0.016005000154041576
+      },
+      {
+       "label": "W1",
+       "residual": 0.010862440316334432,
+       "true_feature": 0.12499410243336873,
+       "arrives": 0.1372142837272794,
+       "uncertainty": 0.07672813045585519,
+       "over_uncertainty": 0.14157050682453465
+      },
+      {
+       "label": "W2",
+       "residual": -0.006744015578572848,
+       "true_feature": 0.030245979043626248,
+       "arrives": 0.02329798411119377,
+       "uncertainty": 0.059136812590998226,
+       "over_uncertainty": 0.11404090418629391
+      },
+      {
+       "label": "W3",
+       "residual": -0.0034931642887467973,
+       "true_feature": 0.012081391975392819,
+       "arrives": 0.008546025399639223,
+       "uncertainty": 0.07269086866082336,
+       "over_uncertainty": 0.04805506321634361
+      },
+      {
+       "label": "W4",
+       "residual": -0.000716137926789373,
+       "true_feature": 0.006090140234319641,
+       "arrives": 0.0053696409271288825,
+       "uncertainty": 0.06904563911055434,
+       "over_uncertainty": 0.01037195014796965
+      },
+      {
+       "label": "W5",
+       "residual": -0.00020218985966213854,
+       "true_feature": 0.001321638575308537,
+       "arrives": 0.0011191814937283606,
+       "uncertainty": 0.07370002142130384,
+       "over_uncertainty": 0.0027434165657337682
+      }
+     ],
+     "reported": 6,
+     "largest_over_uncertainty": {
+      "label": "W1",
+      "residual": 0.010862440316334432,
+      "true_feature": 0.12499410243336873,
+      "arrives": 0.1372142837272794,
+      "uncertainty": 0.07672813045585519,
+      "over_uncertainty": 0.14157050682453465
+     }
+    }
+   }
+  },
+  "q3": {
+   "median_abs_residual_muon205": 0.00014270314655850935,
+   "largest_abs_residual_muon205": 0.0028280925988931616,
+   "feature": 0.20114322530094664,
+   "left": 0.00930626105587876,
+   "ratio": 0.046266838179386406,
+   "bins": [
+    0,
+    1
+   ],
+   "judged_in": "q3",
+   "median_abs_residual_judged": 0.0006419003068949269,
+   "largest_in_each_other_spectrum": {
+    "pT": {
+     "abs_residual": 0.0010772579947294636,
+     "residual": -0.0010772579947294636,
+     "spectrum": "pT",
+     "bin": 0
+    },
+    "pparallel": {
+     "abs_residual": 0.00021971153384248154,
+     "residual": -0.00021971153384248154,
+     "spectrum": "pparallel",
+     "bin": 9
+    },
+    "Eavail": {
+     "abs_residual": 0.003127484029887162,
+     "residual": 0.003127484029887162,
+     "spectrum": "Eavail",
+     "bin": 0
+    },
+    "W": {
+     "abs_residual": 0.001888347508575361,
+     "residual": -0.001888347508575361,
+     "spectrum": "W",
+     "bin": 0
+    }
+   },
+   "largest_in_the_other_spectra": {
+    "abs_residual": 0.003127484029887162,
+    "residual": 0.003127484029887162,
+    "spectrum": "Eavail",
+    "bin": 0
+   },
+   "against_uncertainty": {
+    "J-Eav-W": {
+     "cells": [
+      {
+       "label": "eavail0/W0",
+       "residual": -0.00022636585799662434,
+       "true_feature": 0.14082973219967743,
+       "arrives": 0.14057148729851998,
+       "uncertainty": 0.06459671465411315,
+       "over_uncertainty": 0.003504293665842194
+      },
+      {
+       "label": "eavail0/W1",
+       "residual": 0.017901871312438145,
+       "true_feature": 0.05640074726485911,
+       "arrives": 0.07531229749675838,
+       "uncertainty": 0.1898941091434856,
+       "over_uncertainty": 0.09427291553795036
+      },
+      {
+       "label": "eavail0/W2",
+       "residual": 0.0070638265288169855,
+       "true_feature": 1.1382936565329516e-05,
+       "arrives": 0.007075289872471524,
+       "uncertainty": 0.2355820890976112,
+       "over_uncertainty": 0.029984565277754015
+      },
+      {
+       "label": "eavail0/W3",
+       "residual": 0.0041695867438027445,
+       "true_feature": 0.0,
+       "arrives": 0.0041695867438027445,
+       "uncertainty": 0.2016238464326594,
+       "over_uncertainty": 0.020680027772386287
+      },
+      {
+       "label": "eavail0/W4",
+       "residual": 0.004284322869468893,
+       "true_feature": 0.0,
+       "arrives": 0.004284322869468893,
+       "uncertainty": 0.5358437839600235,
+       "over_uncertainty": 0.007995469944256223
+      },
+      {
+       "label": "eavail0/W5",
+       "residual": 0.0052880033801017134,
+       "true_feature": 0.0,
+       "arrives": 0.0052880033801017134,
+       "uncertainty": 0.37047390046245493,
+       "over_uncertainty": 0.014273619203676178
+      },
+      {
+       "label": "eavail1/W0",
+       "residual": -0.004939045210682225,
+       "true_feature": 0.056100505112143706,
+       "arrives": 0.050884376970370626,
+       "uncertainty": 0.10412865019042666,
+       "over_uncertainty": 0.04743214477139461
+      },
+      {
+       "label": "eavail1/W1",
+       "residual": 0.007520847522330731,
+       "true_feature": 0.08534791145714316,
+       "arrives": 0.09351064760789218,
+       "uncertainty": 0.14308155770997963,
+       "over_uncertainty": 0.0525633606643784
+      },
+      {
+       "label": "eavail1/W2",
+       "residual": 0.008129548657935803,
+       "true_feature": 3.4287434289126395e-05,
+       "arrives": 0.008164114833590252,
+       "uncertainty": 0.21929525832806954,
+       "over_uncertainty": 0.037071246865601884
+      },
+      {
+       "label": "eavail1/W3",
+       "residual": 0.004235237173217277,
+       "true_feature": 0.0,
+       "arrives": 0.004235237173217277,
+       "uncertainty": 0.1708917782807492,
+       "over_uncertainty": 0.02478315350115572
+      },
+      {
+       "label": "eavail1/W4",
+       "residual": 0.004439612801638182,
+       "true_feature": 0.0,
+       "arrives": 0.004439612801638182,
+       "uncertainty": 0.5100701710414138,
+       "over_uncertainty": 0.008703925564935102
+      },
+      {
+       "label": "eavail1/W5",
+       "residual": 0.00469323844836711,
+       "true_feature": 0.0,
+       "arrives": 0.00469323844836711,
+       "uncertainty": 0.3047157091399559,
+       "over_uncertainty": 0.01540202328791492
+      },
+      {
+       "label": "eavail2/W0",
+       "residual": -0.001593647191605152,
+       "true_feature": 0.004015110569553171,
+       "arrives": 0.0024150647082648025,
+       "uncertainty": 0.16415787409319585,
+       "over_uncertainty": 0.009708015533268938
+      },
+      {
+       "label": "eavail2/W1",
+       "residual": -0.0017080574924324132,
+       "true_feature": 0.02832154719510238,
+       "arrives": 0.026565114871786033,
+       "uncertainty": 0.11445870348334496,
+       "over_uncertainty": 0.014922914906868178
+      },
+      {
+       "label": "eavail2/W2",
+       "residual": 0.0006445941061796745,
+       "true_feature": 5.12108715839954e-05,
+       "arrives": 0.000695837987989556,
+       "uncertainty": 0.2297167341736524,
+       "over_uncertainty": 0.002806038961412359
+      },
+      {
+       "label": "eavail2/W3",
+       "residual": 0.0001998317279716666,
+       "true_feature": 0.0,
+       "arrives": 0.0001998317279716666,
+       "uncertainty": 0.16781088923336182,
+       "over_uncertainty": 0.0011908150232955135
+      },
+      {
+       "label": "eavail2/W4",
+       "residual": 0.000183436644063395,
+       "true_feature": 0.0,
+       "arrives": 0.000183436644063395,
+       "uncertainty": 0.5178699912908653,
+       "over_uncertainty": 0.0003542136967738811
+      },
+      {
+       "label": "eavail2/W5",
+       "residual": 0.00020629357017498684,
+       "true_feature": 0.0,
+       "arrives": 0.00020629357017498684,
+       "uncertainty": 0.36448783823812797,
+       "over_uncertainty": 0.0005659820398183236
+      },
+      {
+       "label": "eavail3/W0",
+       "residual": -0.0009629043611991683,
+       "true_feature": 1.311665638326076e-07,
+       "arrives": -0.0009627733209360834,
+       "uncertainty": 0.30875376004417654,
+       "over_uncertainty": 0.0031186805986148825
+      },
+      {
+       "label": "eavail3/W1",
+       "residual": -6.0752156262222634e-05,
+       "true_feature": 0.001135699870035367,
+       "arrives": 0.0010748787175571817,
+       "uncertainty": 0.06760456052034323,
+       "over_uncertainty": 0.0008986399111926981
+      },
+      {
+       "label": "eavail3/W2",
+       "residual": -0.00022010068701638907,
+       "true_feature": 3.458056877470028e-05,
+       "arrives": -0.00018552772944868678,
+       "uncertainty": 0.14296934398493347,
+       "over_uncertainty": 0.001539495677056362
+      },
+      {
+       "label": "eavail3/W3",
+       "residual": -0.00015598785409876026,
+       "true_feature": 0.0,
+       "arrives": -0.00015598785409876026,
+       "uncertainty": 0.21854800402377475,
+       "over_uncertainty": 0.0007137464137251563
+      },
+      {
+       "label": "eavail3/W4",
+       "residual": -0.000161190566702607,
+       "true_feature": 0.0,
+       "arrives": -0.000161190566702607,
+       "uncertainty": 0.3459982958913988,
+       "over_uncertainty": 0.00046587098438542935
+      },
+      {
+       "label": "eavail3/W5",
+       "residual": -0.00014603830806458884,
+       "true_feature": 0.0,
+       "arrives": -0.00014603830806458884,
+       "uncertainty": 0.2561293604154245,
+       "over_uncertainty": 0.000570174023890602
+      },
+      {
+       "label": "eavail4/W0",
+       "residual": -0.0009625980164420511,
+       "true_feature": 0.0,
+       "arrives": -0.0009625980164420511,
+       "uncertainty": 0.20479095831310784,
+       "over_uncertainty": 0.004700393144165677
+      },
+      {
+       "label": "eavail4/W1",
+       "residual": -0.00010898445584595073,
+       "true_feature": 2.6485480475457734e-12,
+       "arrives": -0.00010898445319773575,
+       "uncertainty": 0.14422366261697567,
+       "over_uncertainty": 0.0007556627939437925
+      },
+      {
+       "label": "eavail4/W2",
+       "residual": -0.0001539250477408105,
+       "true_feature": 9.577638682145562e-10,
+       "arrives": -0.0001539240901243799,
+       "uncertainty": 0.09048296180121432,
+       "over_uncertainty": 0.0017011495277859568
+      },
+      {
+       "label": "eavail4/W3",
+       "residual": -0.00019675622051673614,
+       "true_feature": 0.0,
+       "arrives": -0.00019675622051673614,
+       "uncertainty": 0.17871395106747995,
+       "over_uncertainty": 0.001100956133203298
+      },
+      {
+       "label": "eavail4/W4",
+       "residual": -0.00016632245582792748,
+       "true_feature": 0.0,
+       "arrives": -0.00016632245582792748,
+       "uncertainty": 0.32162441823329124,
+       "over_uncertainty": 0.000517132550885129
+      },
+      {
+       "label": "eavail4/W5",
+       "residual": -0.00014779283851462655,
+       "true_feature": 0.0,
+       "arrives": -0.00014779283851462655,
+       "uncertainty": 0.24535958415200745,
+       "over_uncertainty": 0.0006023520092985834
+      },
+      {
+       "label": "eavail5/W0",
+       "residual": -0.0009625980164424952,
+       "true_feature": 0.0,
+       "arrives": -0.0009625980164424952,
+       "uncertainty": 0.23477145086349283,
+       "over_uncertainty": 0.004100149370385733
+      },
+      {
+       "label": "eavail5/W1",
+       "residual": -0.00010054280592031173,
+       "true_feature": 0.0,
+       "arrives": -0.00010054280592031173,
+       "uncertainty": 0.22826426686018245,
+       "over_uncertainty": 0.0004404666893478194
+      },
+      {
+       "label": "eavail5/W2",
+       "residual": -2.8227065585362254e-05,
+       "true_feature": 0.0,
+       "arrives": -2.8227065585362254e-05,
+       "uncertainty": 0.2501014759628167,
+       "over_uncertainty": 0.00011286245103790932
+      },
+      {
+       "label": "eavail5/W3",
+       "residual": -0.00010074389079262058,
+       "true_feature": 0.0,
+       "arrives": -0.00010074389079262058,
+       "uncertainty": 0.13997026929621137,
+       "over_uncertainty": 0.0007197520680582663
+      },
+      {
+       "label": "eavail5/W4",
+       "residual": -0.00017668228534362118,
+       "true_feature": 0.0,
+       "arrives": -0.00017668228534362118,
+       "uncertainty": 0.14560912368199008,
+       "over_uncertainty": 0.0012134011995669639
+      },
+      {
+       "label": "eavail5/W5",
+       "residual": -0.00015282758772361404,
+       "true_feature": 0.0,
+       "arrives": -0.00015282758772361404,
+       "uncertainty": 0.10072931540711191,
+       "over_uncertainty": 0.0015172106263796148
+      },
+      {
+       "label": "eavail6/W0",
+       "residual": -0.0009625980164429393,
+       "true_feature": 0.0,
+       "arrives": -0.0009625980164429393,
+       "uncertainty": 0.2632717957243142,
+       "over_uncertainty": 0.0036562899333543748
+      },
+      {
+       "label": "eavail6/W1",
+       "residual": -0.00010227245982163957,
+       "true_feature": 0.0,
+       "arrives": -0.00010227245982163957,
+       "uncertainty": 0.21897604900680495,
+       "over_uncertainty": 0.0004670486123277406
+      },
+      {
+       "label": "eavail6/W2",
+       "residual": -2.7254820547328862e-05,
+       "true_feature": 0.0,
+       "arrives": -2.7254820547328862e-05,
+       "uncertainty": 0.20781427732653987,
+       "over_uncertainty": 0.0001311498945017295
+      },
+      {
+       "label": "eavail6/W3",
+       "residual": -2.7254820546662728e-05,
+       "true_feature": 0.0,
+       "arrives": -2.7254820546662728e-05,
+       "uncertainty": 0.2281559041335063,
+       "over_uncertainty": 0.00011945700309694579
+      },
+      {
+       "label": "eavail6/W4",
+       "residual": -0.00010842145333567199,
+       "true_feature": 0.0,
+       "arrives": -0.00010842145333567199,
+       "uncertainty": 0.08538226001475586,
+       "over_uncertainty": 0.0012698358337778182
+      },
+      {
+       "label": "eavail6/W5",
+       "residual": -0.0001030045137100366,
+       "true_feature": 0.0,
+       "arrives": -0.0001030045137100366,
+       "uncertainty": 0.07409384628617137,
+       "over_uncertainty": 0.0013901898588474415
+      }
+     ],
+     "reported": 42,
+     "largest_over_uncertainty": {
+      "label": "eavail0/W1",
+      "residual": 0.017901871312438145,
+      "true_feature": 0.05640074726485911,
+      "arrives": 0.07531229749675838,
+      "uncertainty": 0.1898941091434856,
+      "over_uncertainty": 0.09427291553795036
+     }
+    },
+    "J-Eav-q3": {
+     "cells": [
+      {
+       "label": "eavail0/q30",
+       "residual": 0.004797623728634459,
+       "true_feature": 0.11803858675396706,
+       "arrives": 0.12340251520730683,
+       "uncertainty": 0.08318226178180663,
+       "over_uncertainty": 0.05767604325570023
+      },
+      {
+       "label": "eavail0/q31",
+       "residual": -0.003368106137291327,
+       "true_feature": 0.26250541073146594,
+       "arrives": 0.2582531585092178,
+       "uncertainty": 0.05920376368115087,
+       "over_uncertainty": 0.05689006792592909
+      },
+      {
+       "label": "eavail0/q32",
+       "residual": 0.008846355576756615,
+       "true_feature": 0.0778614968646254,
+       "arrives": 0.087396642928385,
+       "uncertainty": 0.09122914499982406,
+       "over_uncertainty": 0.09696852444220184
+      },
+      {
+       "label": "eavail0/q33",
+       "residual": 0.005745823463964239,
+       "true_feature": 0.001357202791268497,
+       "arrives": 0.007110824502876145,
+       "uncertainty": 0.14378027451627892,
+       "over_uncertainty": 0.03996252951453151
+      },
+      {
+       "label": "eavail0/q34",
+       "residual": 0.004591820986159734,
+       "true_feature": 3.394384660015959e-07,
+       "arrives": 0.004592161983266285,
+       "uncertainty": 0.1741029497453184,
+       "over_uncertainty": 0.026374171103228004
+      },
+      {
+       "label": "eavail0/q35",
+       "residual": 0.004526235642676957,
+       "true_feature": 0.0,
+       "arrives": 0.004526235642676957,
+       "uncertainty": 0.10125894727237067,
+       "over_uncertainty": 0.044699611882218104
+      },
+      {
+       "label": "eavail0/q36",
+       "residual": 0.0031486995548648533,
+       "true_feature": 0.0,
+       "arrives": 0.0031486995548648533,
+       "uncertainty": 0.2879498358189799,
+       "over_uncertainty": 0.010934889217454833
+      },
+      {
+       "label": "eavail1/q30",
+       "residual": 0.04254332375479586,
+       "true_feature": 0.14597968868203703,
+       "arrives": 0.19473347359405713,
+       "uncertainty": 0.2601150792211259,
+       "over_uncertainty": 0.163555776474725
+      },
+      {
+       "label": "eavail1/q31",
+       "residual": -0.02040744601857325,
+       "true_feature": 0.2548365364821028,
+       "arrives": 0.22922852760171097,
+       "uncertainty": 0.09837874777163126,
+       "over_uncertainty": 0.20743754602310552
+      },
+      {
+       "label": "eavail1/q32",
+       "residual": 0.005513137566732107,
+       "true_feature": 0.06613009992899133,
+       "arrives": 0.07200782183393373,
+       "uncertainty": 0.07108389743010331,
+       "over_uncertainty": 0.07755817795659231
+      },
+      {
+       "label": "eavail1/q33",
+       "residual": 0.0026793980261119454,
+       "true_feature": 0.0012382182729520075,
+       "arrives": 0.003920933978660335,
+       "uncertainty": 0.1337384806435189,
+       "over_uncertainty": 0.02003460793945988
+      },
+      {
+       "label": "eavail1/q34",
+       "residual": 0.003385841162680814,
+       "true_feature": 4.688688721721235e-07,
+       "arrives": 0.0033863116190684384,
+       "uncertainty": 0.1825915568829073,
+       "over_uncertainty": 0.01854325150889695
+      },
+      {
+       "label": "eavail1/q35",
+       "residual": 0.0032951291954788076,
+       "true_feature": 0.0,
+       "arrives": 0.0032951291954788076,
+       "uncertainty": 0.1059805066917923,
+       "over_uncertainty": 0.03109184224851418
+      },
+      {
+       "label": "eavail1/q36",
+       "residual": 0.0035800941151322707,
+       "true_feature": 0.0,
+       "arrives": 0.0035800941151322707,
+       "uncertainty": 0.25636739030435585,
+       "over_uncertainty": 0.013964701637294947
+      },
+      {
+       "label": "eavail2/q30",
+       "residual": 0.049923232374001314,
+       "true_feature": 0.12835187342490628,
+       "arrives": 0.18468284620153774,
+       "uncertainty": 0.46108915010096235,
+       "over_uncertainty": 0.10827240754433254
+      },
+      {
+       "label": "eavail2/q31",
+       "residual": -0.04664553631084245,
+       "true_feature": 0.24035690797147713,
+       "arrives": 0.18249979478228928,
+       "uncertainty": 0.12650895909732632,
+       "over_uncertainty": 0.36871330413016
+      },
+      {
+       "label": "eavail2/q32",
+       "residual": 0.0005737861983581283,
+       "true_feature": 0.051833120937319954,
+       "arrives": 0.052436648265089536,
+       "uncertainty": 0.07305073451040213,
+       "over_uncertainty": 0.007854625996627364
+      },
+      {
+       "label": "eavail2/q33",
+       "residual": -0.00061406139360487,
+       "true_feature": 0.0009373709109867789,
+       "arrives": 0.0003227339140940977,
+       "uncertainty": 0.09162791943891789,
+       "over_uncertainty": 0.006701684348668672
+      },
+      {
+       "label": "eavail2/q34",
+       "residual": -0.0004361047983250099,
+       "true_feature": 4.405160176634837e-07,
+       "arrives": -0.00043566447441856226,
+       "uncertainty": 0.11292236655342547,
+       "over_uncertainty": 0.003861987767664092
+      },
+      {
+       "label": "eavail2/q35",
+       "residual": -1.3399579646300452e-05,
+       "true_feature": 0.0,
+       "arrives": -1.3399579646300452e-05,
+       "uncertainty": 0.09033573846326233,
+       "over_uncertainty": 0.00014833088071505369
+      },
+      {
+       "label": "eavail2/q36",
+       "residual": 0.00017119543632171386,
+       "true_feature": 0.0,
+       "arrives": 0.00017119543632171386,
+       "uncertainty": 0.2733801930424196,
+       "over_uncertainty": 0.000626217409595398
+      },
+      {
+       "label": "eavail3/q31",
+       "residual": -0.0778850244677235,
+       "true_feature": 0.22120107541891088,
+       "arrives": 0.1260877997798988,
+       "uncertainty": 0.3115383332904575,
+       "over_uncertainty": 0.25000141602192083
+      },
+      {
+       "label": "eavail3/q32",
+       "residual": 0.00512958015327003,
+       "true_feature": 0.026749741487356538,
+       "arrives": 0.03201653658366532,
+       "uncertainty": 0.31581488826867404,
+       "over_uncertainty": 0.016242363307793547
+      },
+      {
+       "label": "eavail3/q33",
+       "residual": -0.00032421494960288566,
+       "true_feature": 0.0005686917962988147,
+       "arrives": 0.0002442924683139225,
+       "uncertainty": 0.22628677260677937,
+       "over_uncertainty": 0.0014327613844503275
+      },
+      {
+       "label": "eavail3/q34",
+       "residual": -0.00036486867423513036,
+       "true_feature": 1.8368796061984938e-07,
+       "arrives": -0.0003646850532965651,
+       "uncertainty": 0.07619495548465466,
+       "over_uncertainty": 0.004788619822851834
+      },
+      {
+       "label": "eavail3/q35",
+       "residual": -0.00029588429451321563,
+       "true_feature": 0.0,
+       "arrives": -0.00029588429451321563,
+       "uncertainty": 0.10482230692878043,
+       "over_uncertainty": 0.0028227225977219593
+      },
+      {
+       "label": "eavail3/q36",
+       "residual": -0.00012059189153024175,
+       "true_feature": 0.0,
+       "arrives": -0.00012059189153024175,
+       "uncertainty": 0.24510372706248046,
+       "over_uncertainty": 0.0004920034998060276
+      },
+      {
+       "label": "eavail4/q33",
+       "residual": 0.00023961367922198384,
+       "true_feature": 2.0106539413866642e-05,
+       "arrives": 0.0002597250364375636,
+       "uncertainty": 0.4476241058333535,
+       "over_uncertainty": 0.0005353011066637906
+      },
+      {
+       "label": "eavail4/q34",
+       "residual": -0.000328349901000613,
+       "true_feature": 4.641649287151495e-09,
+       "arrives": -0.00032834526087544,
+       "uncertainty": 0.10646077615009274,
+       "over_uncertainty": 0.003084233582307271
+      },
+      {
+       "label": "eavail4/q35",
+       "residual": -0.00019242566608568268,
+       "true_feature": 0.0,
+       "arrives": -0.00019242566608568268,
+       "uncertainty": 0.09139541483652593,
+       "over_uncertainty": 0.002105419253579232
+      },
+      {
+       "label": "eavail4/q36",
+       "residual": -0.00012343362103273137,
+       "true_feature": 0.0,
+       "arrives": -0.00012343362103273137,
+       "uncertainty": 0.22512702530085557,
+       "over_uncertainty": 0.0005482843335569196
+      },
+      {
+       "label": "eavail5/q35",
+       "residual": -0.00022007488877595627,
+       "true_feature": 0.0,
+       "arrives": -0.00022007488877595627,
+       "uncertainty": 0.13312171060283562,
+       "over_uncertainty": 0.0016531855531254603
+      },
+      {
+       "label": "eavail5/q36",
+       "residual": -0.00012649776916506816,
+       "true_feature": 0.0,
+       "arrives": -0.00012649776916506816,
+       "uncertainty": 0.06240627608091366,
+       "over_uncertainty": 0.0020270039667333434
+      },
+      {
+       "label": "eavail6/q36",
+       "residual": -0.00010329658904806305,
+       "true_feature": 0.0,
+       "arrives": -0.00010329658904806305,
+       "uncertainty": 0.07218557121943417,
+       "over_uncertainty": 0.0014309866543004235
+      }
+     ],
+     "reported": 34,
+     "largest_over_uncertainty": {
+      "label": "eavail2/q31",
+      "residual": -0.04664553631084245,
+      "true_feature": 0.24035690797147713,
+      "arrives": 0.18249979478228928,
+      "uncertainty": 0.12650895909732632,
+      "over_uncertainty": 0.36871330413016
+     }
+    },
+    "P-Eav": {
+     "cells": [
+      {
+       "label": "eavail0",
+       "residual": 0.003127484029887162,
+       "true_feature": 0.10191265383911774,
+       "arrives": 0.10535886806633021,
+       "uncertainty": 0.06904010906676707,
+       "over_uncertainty": 0.04529952330843866
+      },
+      {
+       "label": "eavail1",
+       "residual": 0.00047238027063878363,
+       "true_feature": 0.05968634067790046,
+       "arrives": 0.06018691559830236,
+       "uncertainty": 0.0684485406174207,
+       "over_uncertainty": 0.006901246781564822
+      },
+      {
+       "label": "eavail2",
+       "residual": -0.0012758551695329912,
+       "true_feature": 0.015957748327407817,
+       "arrives": 0.014661533382177128,
+       "uncertainty": 0.0812658126984482,
+       "over_uncertainty": 0.01569977739922798
+      },
+      {
+       "label": "eavail3",
+       "residual": -0.00022609979022247817,
+       "true_feature": 0.00048156846456492985,
+       "arrives": 0.00025535979181379176,
+       "uncertainty": 0.06179442502972249,
+       "over_uncertainty": 0.0036589027264793948
+      },
+      {
+       "label": "eavail4",
+       "residual": -0.0001818477956186948,
+       "true_feature": 5.134397351724829e-10,
+       "arrives": -0.00018184728227232938,
+       "uncertainty": 0.08487121441647862,
+       "over_uncertainty": 0.0021426321853524367
+      },
+      {
+       "label": "eavail5",
+       "residual": -0.00013089374845420831,
+       "true_feature": 0.0,
+       "arrives": -0.00013089374845420831,
+       "uncertainty": 0.06396847561472134,
+       "over_uncertainty": 0.0020462227244959575
+      },
+      {
+       "label": "eavail6",
+       "residual": -0.00010329658904806305,
+       "true_feature": 0.0,
+       "arrives": -0.00010329658904806305,
+       "uncertainty": 0.07218557121943417,
+       "over_uncertainty": 0.0014309866543004235
+      }
+     ],
+     "reported": 7,
+     "largest_over_uncertainty": {
+      "label": "eavail0",
+      "residual": 0.003127484029887162,
+      "true_feature": 0.10191265383911774,
+      "arrives": 0.10535886806633021,
+      "uncertainty": 0.06904010906676707,
+      "over_uncertainty": 0.04529952330843866
+     }
+    },
+    "P-q3": {
+     "cells": [
+      {
+       "label": "q30",
+       "residual": 0.00585883250261876,
+       "true_feature": 0.11879707580707843,
+       "arrives": 0.12535192047865173,
+       "uncertainty": 0.08181409605875266,
+       "over_uncertainty": 0.07161152887897695
+      },
+      {
+       "label": "q31",
+       "residual": -0.011785035909431474,
+       "true_feature": 0.2584655662726121,
+       "arrives": 0.24363450438330636,
+       "uncertainty": 0.06427681216573208,
+       "over_uncertainty": 0.18334817039533322
+      },
+      {
+       "label": "q32",
+       "residual": 0.004549534584065595,
+       "true_feature": 0.06231061902786528,
+       "arrives": 0.06714363792815248,
+       "uncertainty": 0.05232983831121928,
+       "over_uncertainty": 0.08693958802257938
+      },
+      {
+       "label": "q33",
+       "residual": 0.0006419003068949269,
+       "true_feature": 0.0009482394386521875,
+       "arrives": 0.0015907484207338118,
+       "uncertainty": 0.05825821264580293,
+       "over_uncertainty": 0.011018194306741594
+      },
+      {
+       "label": "q34",
+       "residual": -1.5313054026910855e-05,
+       "true_feature": 2.5092749744715093e-07,
+       "arrives": -1.5062130372056615e-05,
+       "uncertainty": 0.0635338514459685,
+       "over_uncertainty": 0.00024102196983813635
+      },
+      {
+       "label": "q35",
+       "residual": -5.6325495736420095e-06,
+       "true_feature": 0.0,
+       "arrives": -5.6325495736420095e-06,
+       "uncertainty": 0.07327422426535808,
+       "over_uncertainty": 7.686945348263366e-05
+      },
+      {
+       "label": "q36",
+       "residual": -2.8422921736770412e-05,
+       "true_feature": 0.0,
+       "arrives": -2.8422921736770412e-05,
+       "uncertainty": 0.0570598176332303,
+       "over_uncertainty": 0.0004981250013707995
+      }
+     ],
+     "reported": 7,
+     "largest_over_uncertainty": {
+      "label": "q31",
+      "residual": -0.011785035909431474,
+      "true_feature": 0.2584655662726121,
+      "arrives": 0.24363450438330636,
+      "uncertainty": 0.06427681216573208,
+      "over_uncertainty": 0.18334817039533322
+     }
+    },
+    "P-W": {
+     "cells": [
+      {
+       "label": "W0",
+       "residual": -0.001888347508575361,
+       "true_feature": 0.05914419459173881,
+       "arrives": 0.05714416229065944,
+       "uncertainty": 0.09628412858081059,
+       "over_uncertainty": 0.019612240733845186
+      },
+      {
+       "label": "W1",
+       "residual": 0.001144775113734342,
+       "true_feature": 0.02237118714926556,
+       "arrives": 0.023541572241313036,
+       "uncertainty": 0.07672813045585519,
+       "over_uncertainty": 0.014919888011515902
+      },
+      {
+       "label": "W2",
+       "residual": 0.0002197717820631162,
+       "true_feature": 1.5987828949404204e-05,
+       "arrives": 0.00023576312468609473,
+       "uncertainty": 0.059136812590998226,
+       "over_uncertainty": 0.0037163278241440045
+      },
+      {
+       "label": "W3",
+       "residual": 8.722068787747617e-05,
+       "true_feature": 0.0,
+       "arrives": 8.722068787747617e-05,
+       "uncertainty": 0.07269086866082336,
+       "over_uncertainty": 0.0011998850678817605
+      },
+      {
+       "label": "W4",
+       "residual": -5.261803821876576e-05,
+       "true_feature": 0.0,
+       "arrives": -5.261803821876576e-05,
+       "uncertainty": 0.06904563911055434,
+       "over_uncertainty": 0.0007620761991139648
+      },
+      {
+       "label": "W5",
+       "residual": -9.201112645629284e-05,
+       "true_feature": 0.0,
+       "arrives": -9.201112645629284e-05,
+       "uncertainty": 0.07370002142130384,
+       "over_uncertainty": 0.0012484545415572424
+      }
+     ],
+     "reported": 6,
+     "largest_over_uncertainty": {
+      "label": "W0",
+      "residual": -0.001888347508575361,
+      "true_feature": 0.05914419459173881,
+      "arrives": 0.05714416229065944,
+      "uncertainty": 0.09628412858081059,
+      "over_uncertainty": 0.019612240733845186
+     }
+    }
+   }
+  },
+  "W": {
+   "median_abs_residual_muon205": 0.0004061531000265628,
+   "largest_abs_residual_muon205": 0.006103630834753182,
+   "feature": 0.23102405183852381,
+   "left": 0.041916301847699344,
+   "ratio": 0.18143696084508593,
+   "bins": [
+    1
+   ],
+   "judged_in": "W",
+   "median_abs_residual_judged": 0.01453995988931539,
+   "largest_in_each_other_spectrum": {
+    "pT": {
+     "abs_residual": 0.0010659889359324604,
+     "residual": -0.0010659889359324604,
+     "spectrum": "pT",
+     "bin": 11
+    },
+    "pparallel": {
+     "abs_residual": 0.0007235947543405841,
+     "residual": -0.0007235947543405841,
+     "spectrum": "pparallel",
+     "bin": 0
+    },
+    "Eavail": {
+     "abs_residual": 0.011080904180534423,
+     "residual": 0.011080904180534423,
+     "spectrum": "Eavail",
+     "bin": 2
+    },
+    "q3": {
+     "abs_residual": 0.006381190495071465,
+     "residual": 0.006381190495071465,
+     "spectrum": "q3",
+     "bin": 1
+    }
+   },
+   "largest_in_the_other_spectra": {
+    "abs_residual": 0.011080904180534423,
+    "residual": 0.011080904180534423,
+    "spectrum": "Eavail",
+    "bin": 2
+   },
+   "against_uncertainty": {
+    "J-Eav-W": {
+     "cells": [
+      {
+       "label": "eavail0/W0",
+       "residual": 0.004279726526350114,
+       "true_feature": 0.027973170253964508,
+       "arrives": 0.03237261429907656,
+       "uncertainty": 0.06459671465411315,
+       "over_uncertainty": 0.06625300604320447
+      },
+      {
+       "label": "eavail0/W1",
+       "residual": -0.09391895696266572,
+       "true_feature": 0.2326125145897242,
+       "arrives": 0.11684683288032871,
+       "uncertainty": 0.1898941091434856,
+       "over_uncertainty": 0.49458594258813876
+      },
+      {
+       "label": "eavail0/W2",
+       "residual": 0.039801521729767586,
+       "true_feature": 0.009334338534113806,
+       "arrives": 0.049507381141880025,
+       "uncertainty": 0.2355820890976112,
+       "over_uncertainty": 0.16894969342629526
+      },
+      {
+       "label": "eavail0/W3",
+       "residual": 0.0037539221760758412,
+       "true_feature": 9.182022475684448e-09,
+       "arrives": 0.003753931392566745,
+       "uncertainty": 0.2016238464326594,
+       "over_uncertainty": 0.01861844341576738
+      },
+      {
+       "label": "eavail0/W4",
+       "residual": 0.00545705847666178,
+       "true_feature": 0.0,
+       "arrives": 0.00545705847666178,
+       "uncertainty": 0.5358437839600235,
+       "over_uncertainty": 0.010184047366067612
+      },
+      {
+       "label": "eavail0/W5",
+       "residual": 0.007318191671580987,
+       "true_feature": 0.0,
+       "arrives": 0.007318191671580987,
+       "uncertainty": 0.37047390046245493,
+       "over_uncertainty": 0.019753595765979303
+      },
+      {
+       "label": "eavail1/W0",
+       "residual": 0.019431210858953607,
+       "true_feature": 0.04151299374246098,
+       "arrives": 0.06175085233621069,
+       "uncertainty": 0.10412865019042666,
+       "over_uncertainty": 0.18660772826132405
+      },
+      {
+       "label": "eavail1/W1",
+       "residual": -0.030421242757150413,
+       "true_feature": 0.24575400919904378,
+       "arrives": 0.20785662406950633,
+       "uncertainty": 0.14308155770997963,
+       "over_uncertainty": 0.21261470202059868
+      },
+      {
+       "label": "eavail1/W2",
+       "residual": 0.07546950850151446,
+       "true_feature": 0.01760305123187833,
+       "arrives": 0.09440105335798976,
+       "uncertainty": 0.21929525832806954,
+       "over_uncertainty": 0.34414564672716613
+      },
+      {
+       "label": "eavail1/W3",
+       "residual": 0.009715105298436333,
+       "true_feature": 8.585829824880875e-09,
+       "arrives": 0.009715113967678546,
+       "uncertainty": 0.1708917782807492,
+       "over_uncertainty": 0.05684945991068039
+      },
+      {
+       "label": "eavail1/W4",
+       "residual": 0.01149293199283119,
+       "true_feature": 0.0,
+       "arrives": 0.01149293199283119,
+       "uncertainty": 0.5100701710414138,
+       "over_uncertainty": 0.0225320605777946
+      },
+      {
+       "label": "eavail1/W5",
+       "residual": 0.01250444114930871,
+       "true_feature": 0.0,
+       "arrives": 0.01250444114930871,
+       "uncertainty": 0.3047157091399559,
+       "over_uncertainty": 0.04103641779612163
+      },
+      {
+       "label": "eavail2/W0",
+       "residual": 0.05374397397984043,
+       "true_feature": 0.04455090753842095,
+       "arrives": 0.10068922433378447,
+       "uncertainty": 0.16415787409319585,
+       "over_uncertainty": 0.32739199552090237
+      },
+      {
+       "label": "eavail2/W1",
+       "residual": -0.022108640209100416,
+       "true_feature": 0.24628754096280514,
+       "arrives": 0.21873381812257398,
+       "uncertainty": 0.11445870348334496,
+       "over_uncertainty": 0.19315822682123493
+      },
+      {
+       "label": "eavail2/W2",
+       "residual": 0.07791409180896558,
+       "true_feature": 0.018291877959809577,
+       "arrives": 0.09763116482749412,
+       "uncertainty": 0.2297167341736524,
+       "over_uncertainty": 0.33917464519614443
+      },
+      {
+       "label": "eavail2/W3",
+       "residual": 0.013482243874986422,
+       "true_feature": 8.36116109681484e-09,
+       "arrives": 0.01348225234887468,
+       "uncertainty": 0.16781088923336182,
+       "over_uncertainty": 0.08034188923364617
+      },
+      {
+       "label": "eavail2/W4",
+       "residual": 0.015199636237676506,
+       "true_feature": 0.0,
+       "arrives": 0.015199636237676506,
+       "uncertainty": 0.5178699912908653,
+       "over_uncertainty": 0.0293502934970015
+      },
+      {
+       "label": "eavail2/W5",
+       "residual": 0.016292587694855643,
+       "true_feature": 0.0,
+       "arrives": 0.016292587694855643,
+       "uncertainty": 0.36448783823812797,
+       "over_uncertainty": 0.04469994876539978
+      },
+      {
+       "label": "eavail3/W0",
+       "residual": 0.06610511302125088,
+       "true_feature": 0.041900547347517136,
+       "arrives": 0.11077550078682785,
+       "uncertainty": 0.30875376004417654,
+       "over_uncertainty": 0.21410302181192079
+      },
+      {
+       "label": "eavail3/W1",
+       "residual": -0.04558149914344223,
+       "true_feature": 0.21848040758478438,
+       "arrives": 0.16294024393015727,
+       "uncertainty": 0.06760456052034323,
+       "over_uncertainty": 0.6742370454390583
+      },
+      {
+       "label": "eavail3/W2",
+       "residual": 0.03587544307718438,
+       "true_feature": 0.017416301562743763,
+       "arrives": 0.05391656217525753,
+       "uncertainty": 0.14296934398493347,
+       "over_uncertainty": 0.25093101833750486
+      },
+      {
+       "label": "eavail3/W3",
+       "residual": 0.007986315506357089,
+       "true_feature": 1.2575584573681908e-08,
+       "arrives": 0.007986328182374436,
+       "uncertainty": 0.21854800402377475,
+       "over_uncertainty": 0.03654261470852096
+      },
+      {
+       "label": "eavail3/W4",
+       "residual": 0.01031993889474525,
+       "true_feature": 0.0,
+       "arrives": 0.01031993889474525,
+       "uncertainty": 0.3459982958913988,
+       "over_uncertainty": 0.02982655989145233
+      },
+      {
+       "label": "eavail3/W5",
+       "residual": 0.011155931849506695,
+       "true_feature": 0.0,
+       "arrives": 0.011155931849506695,
+       "uncertainty": 0.2561293604154245,
+       "over_uncertainty": 0.043555849401304594
+      },
+      {
+       "label": "eavail4/W0",
+       "residual": 0.05308815152447788,
+       "true_feature": 0.03934729029827011,
+       "arrives": 0.09452431673218031,
+       "uncertainty": 0.20479095831310784,
+       "over_uncertainty": 0.25923093461631563
+      },
+      {
+       "label": "eavail4/W1",
+       "residual": -0.0799875661552627,
+       "true_feature": 0.21207367688254553,
+       "arrives": 0.11512285346785056,
+       "uncertainty": 0.14422366261697567,
+       "over_uncertainty": 0.554607785600973
+      },
+      {
+       "label": "eavail4/W2",
+       "residual": 0.012087057813483959,
+       "true_feature": 0.006671204404245623,
+       "arrives": 0.018838897451049164,
+       "uncertainty": 0.09048296180121432,
+       "over_uncertainty": 0.13358379934598633
+      },
+      {
+       "label": "eavail4/W3",
+       "residual": -0.005034344545876479,
+       "true_feature": 1.5486799620489933e-08,
+       "arrives": -0.0050343291370427146,
+       "uncertainty": 0.17871395106747995,
+       "over_uncertainty": 0.0281698463707267
+      },
+      {
+       "label": "eavail4/W4",
+       "residual": -0.0017025127470522428,
+       "true_feature": 0.0,
+       "arrives": -0.0017025127470522428,
+       "uncertainty": 0.32162441823329124,
+       "over_uncertainty": 0.005293480999994596
+      },
+      {
+       "label": "eavail4/W5",
+       "residual": -0.0006064416774446135,
+       "true_feature": 0.0,
+       "arrives": -0.0006064416774446135,
+       "uncertainty": 0.24535958415200745,
+       "over_uncertainty": 0.0024716445438255435
+      },
+      {
+       "label": "eavail5/W0",
+       "residual": 0.052990333221327734,
+       "true_feature": 0.036166181708280565,
+       "arrives": 0.09107297294967309,
+       "uncertainty": 0.23477145086349283,
+       "over_uncertainty": 0.22571029410274765
+      },
+      {
+       "label": "eavail5/W1",
+       "residual": -0.08238607874598491,
+       "true_feature": 0.21320191011985323,
+       "arrives": 0.1132509620179396,
+       "uncertainty": 0.22826426686018245,
+       "over_uncertainty": 0.36092411606608776
+      },
+      {
+       "label": "eavail5/W2",
+       "residual": 0.015052037419499786,
+       "true_feature": 0.00433169118980925,
+       "arrives": 0.019448929387187563,
+       "uncertainty": 0.2501014759628167,
+       "over_uncertainty": 0.06018372087391286
+      },
+      {
+       "label": "eavail5/W3",
+       "residual": -0.003391494098059944,
+       "true_feature": 4.776078199597578e-09,
+       "arrives": -0.0033914893381796762,
+       "uncertainty": 0.13997026929621137,
+       "over_uncertainty": 0.024230103400620828
+      },
+      {
+       "label": "eavail5/W4",
+       "residual": -0.001978557360337918,
+       "true_feature": 0.0,
+       "arrives": -0.001978557360337918,
+       "uncertainty": 0.14560912368199008,
+       "over_uncertainty": 0.013588141390501613
+      },
+      {
+       "label": "eavail5/W5",
+       "residual": -0.0007705239545731102,
+       "true_feature": 0.0,
+       "arrives": -0.0007705239545731102,
+       "uncertainty": 0.10072931540711191,
+       "over_uncertainty": 0.007649450921600406
+      },
+      {
+       "label": "eavail6/W0",
+       "residual": 0.05935416187074405,
+       "true_feature": 0.027677069621674377,
+       "arrives": 0.08867398076285116,
+       "uncertainty": 0.2632717957243142,
+       "over_uncertainty": 0.22544823575745626
+      },
+      {
+       "label": "eavail6/W1",
+       "residual": -0.08474146258958004,
+       "true_feature": 0.21657433827454176,
+       "arrives": 0.11348004950020663,
+       "uncertainty": 0.21897604900680495,
+       "over_uncertainty": 0.38698964098556093
+      },
+      {
+       "label": "eavail6/W2",
+       "residual": 0.01535786192266797,
+       "true_feature": 0.004728158807948857,
+       "arrives": 0.02015863514073768,
+       "uncertainty": 0.20781427732653987,
+       "over_uncertainty": 0.07390186141318898
+      },
+      {
+       "label": "eavail6/W3",
+       "residual": -0.002082002114262571,
+       "true_feature": 2.4983597413097414e-09,
+       "arrives": -0.0020819996211045577,
+       "uncertainty": 0.2281559041335063,
+       "over_uncertainty": 0.009125348397928284
+      },
+      {
+       "label": "eavail6/W4",
+       "residual": -0.0008147520554934173,
+       "true_feature": 0.0,
+       "arrives": -0.0008147520554934173,
+       "uncertainty": 0.08538226001475586,
+       "over_uncertainty": 0.009542404421628226
+      },
+      {
+       "label": "eavail6/W5",
+       "residual": -0.00048753115436928063,
+       "true_feature": 0.0,
+       "arrives": -0.00048753115436928063,
+       "uncertainty": 0.07409384628617137,
+       "over_uncertainty": 0.0065799142412758214
+      }
+     ],
+     "reported": 42,
+     "largest_over_uncertainty": {
+      "label": "eavail3/W1",
+      "residual": -0.04558149914344223,
+      "true_feature": 0.21848040758478438,
+      "arrives": 0.16294024393015727,
+      "uncertainty": 0.06760456052034323,
+      "over_uncertainty": 0.6742370454390583
+     }
+    },
+    "J-Eav-q3": {
+     "cells": [
+      {
+       "label": "eavail0/q30",
+       "residual": 0.004426176015170924,
+       "true_feature": 0.030040153220562305,
+       "arrives": 0.03459929224141023,
+       "uncertainty": 0.08318226178180663,
+       "over_uncertainty": 0.053210575432309344
+      },
+      {
+       "label": "eavail0/q31",
+       "residual": 0.003887102596383585,
+       "true_feature": 0.04408866690386115,
+       "arrives": 0.04814714667183795,
+       "uncertainty": 0.05920376368115087,
+       "over_uncertainty": 0.06565634268317894
+      },
+      {
+       "label": "eavail0/q32",
+       "residual": -0.010797000702403636,
+       "true_feature": 0.05453227398043481,
+       "arrives": 0.043146488277560735,
+       "uncertainty": 0.09122914499982406,
+       "over_uncertainty": 0.1183503440969929
+      },
+      {
+       "label": "eavail0/q33",
+       "residual": -0.03451612323707809,
+       "true_feature": 0.0867337628311835,
+       "arrives": 0.049223926347408575,
+       "uncertainty": 0.14378027451627892,
+       "over_uncertainty": 0.2400616033958827
+      },
+      {
+       "label": "eavail0/q34",
+       "residual": -0.048405059893795954,
+       "true_feature": 0.11382540997422508,
+       "arrives": 0.05991062429319083,
+       "uncertainty": 0.1741029497453184,
+       "over_uncertainty": 0.2780255013749275
+      },
+      {
+       "label": "eavail0/q35",
+       "residual": -0.008589067356951086,
+       "true_feature": 0.04924279311333879,
+       "arrives": 0.04023077608949288,
+       "uncertainty": 0.10125894727237067,
+       "over_uncertainty": 0.08482279925197961
+      },
+      {
+       "label": "eavail0/q36",
+       "residual": 0.006107571664334399,
+       "true_feature": 0.004652657752454603,
+       "arrives": 0.01078864585744177,
+       "uncertainty": 0.2879498358189799,
+       "over_uncertainty": 0.021210540533782185
+      },
+      {
+       "label": "eavail1/q30",
+       "residual": 0.05165317595722474,
+       "true_feature": 0.09399523596301051,
+       "arrives": 0.1505035643825734,
+       "uncertainty": 0.2601150792211259,
+       "over_uncertainty": 0.1985781682165145
+      },
+      {
+       "label": "eavail1/q31",
+       "residual": 0.01460021701551839,
+       "true_feature": 0.17791049020259475,
+       "arrives": 0.1951082389844081,
+       "uncertainty": 0.09837874777163126,
+       "over_uncertainty": 0.14840824208710396
+      },
+      {
+       "label": "eavail1/q32",
+       "residual": 0.005653126998250713,
+       "true_feature": 0.11798438634465214,
+       "arrives": 0.12430449406272004,
+       "uncertainty": 0.07108389743010331,
+       "over_uncertainty": 0.0795275329945073
+      },
+      {
+       "label": "eavail1/q33",
+       "residual": -0.005257032305023612,
+       "true_feature": 0.07437355210310082,
+       "arrives": 0.06872553563203199,
+       "uncertainty": 0.1337384806435189,
+       "over_uncertainty": 0.03930829989789011
+      },
+      {
+       "label": "eavail1/q34",
+       "residual": -0.007674244187803159,
+       "true_feature": 0.10734562539379455,
+       "arrives": 0.09884758466422716,
+       "uncertainty": 0.1825915568829073,
+       "over_uncertainty": 0.04202956762521344
+      },
+      {
+       "label": "eavail1/q35",
+       "residual": 0.017278530481684484,
+       "true_feature": 0.07238891444146289,
+       "arrives": 0.09091821898786012,
+       "uncertainty": 0.1059805066917923,
+       "over_uncertainty": 0.1630349865370348
+      },
+      {
+       "label": "eavail1/q36",
+       "residual": 0.014860103913059586,
+       "true_feature": 0.010572800395359572,
+       "arrives": 0.025590017220946226,
+       "uncertainty": 0.25636739030435585,
+       "over_uncertainty": 0.057964095571663286
+      },
+      {
+       "label": "eavail2/q30",
+       "residual": 0.0739097972304914,
+       "true_feature": 0.08305856993790339,
+       "arrives": 0.16310720923075972,
+       "uncertainty": 0.46108915010096235,
+       "over_uncertainty": 0.16029394145211995
+      },
+      {
+       "label": "eavail2/q31",
+       "residual": -0.004377944303049275,
+       "true_feature": 0.27129110573216075,
+       "arrives": 0.26572546407830333,
+       "uncertainty": 0.12650895909732632,
+       "over_uncertainty": 0.03460580447651316
+      },
+      {
+       "label": "eavail2/q32",
+       "residual": -0.004496427593448815,
+       "true_feature": 0.2331338892206638,
+       "arrives": 0.22758919197475524,
+       "uncertainty": 0.07305073451040213,
+       "over_uncertainty": 0.06155212022965412
+      },
+      {
+       "label": "eavail2/q33",
+       "residual": 0.0025290912646729335,
+       "true_feature": 0.17029531389152153,
+       "arrives": 0.17325509754697221,
+       "uncertainty": 0.09162791943891789,
+       "over_uncertainty": 0.02760175370301742
+      },
+      {
+       "label": "eavail2/q34",
+       "residual": 0.02471850674651699,
+       "true_feature": 0.09877794996500144,
+       "arrives": 0.12593810013413553,
+       "uncertainty": 0.11292236655342547,
+       "over_uncertainty": 0.21889823514123968
+      },
+      {
+       "label": "eavail2/q35",
+       "residual": 0.03582396139059374,
+       "true_feature": 0.06733268708181894,
+       "arrives": 0.10556877205475668,
+       "uncertainty": 0.09033573846326233,
+       "over_uncertainty": 0.3965646597903509
+      },
+      {
+       "label": "eavail2/q36",
+       "residual": 0.02016488414862372,
+       "true_feature": 0.009536125688366814,
+       "arrives": 0.029893304706723356,
+       "uncertainty": 0.2733801930424196,
+       "over_uncertainty": 0.07376132090701536
+      },
+      {
+       "label": "eavail3/q31",
+       "residual": -0.03189933232316411,
+       "true_feature": 0.292751945320914,
+       "arrives": 0.2515140214057052,
+       "uncertainty": 0.3115383332904575,
+       "over_uncertainty": 0.10239296071929391
+      },
+      {
+       "label": "eavail3/q32",
+       "residual": -0.027275889367354478,
+       "true_feature": 0.2135931205884376,
+       "arrives": 0.1804912888942849,
+       "uncertainty": 0.31581488826867404,
+       "over_uncertainty": 0.08636669891303538
+      },
+      {
+       "label": "eavail3/q33",
+       "residual": -0.01477689075447175,
+       "true_feature": 0.15609453025042175,
+       "arrives": 0.139011047675069,
+       "uncertainty": 0.22628677260677937,
+       "over_uncertainty": 0.06530161080227916
+      },
+      {
+       "label": "eavail3/q34",
+       "residual": -0.006006651122963502,
+       "true_feature": 0.12321911027033705,
+       "arrives": 0.11647232494029769,
+       "uncertainty": 0.07619495548465466,
+       "over_uncertainty": 0.07883266135870656
+      },
+      {
+       "label": "eavail3/q35",
+       "residual": 0.009699381584909794,
+       "true_feature": 0.07459357025786373,
+       "arrives": 0.0850164633444852,
+       "uncertainty": 0.10482230692878043,
+       "over_uncertainty": 0.09253165541853471
+      },
+      {
+       "label": "eavail3/q36",
+       "residual": 0.013836634639518675,
+       "true_feature": 0.01028644044514615,
+       "arrives": 0.02426540480284567,
+       "uncertainty": 0.24510372706248046,
+       "over_uncertainty": 0.056452159277004865
+      },
+      {
+       "label": "eavail4/q33",
+       "residual": -0.0004524422427170105,
+       "true_feature": 0.011964936933563264,
+       "arrives": 0.011507081247946083,
+       "uncertainty": 0.4476241058333535,
+       "over_uncertainty": 0.0010107638011913746
+      },
+      {
+       "label": "eavail4/q34",
+       "residual": -0.00011977556738973494,
+       "true_feature": 0.011141152436205282,
+       "arrives": 0.011020042430961219,
+       "uncertainty": 0.10646077615009274,
+       "over_uncertainty": 0.0011250675762580432
+      },
+      {
+       "label": "eavail4/q35",
+       "residual": -0.005120563483153484,
+       "true_feature": 0.03708577676866831,
+       "arrives": 0.03177531321124882,
+       "uncertainty": 0.09139541483652593,
+       "over_uncertainty": 0.0560264811130007
+      },
+      {
+       "label": "eavail4/q36",
+       "residual": -0.00175430296423984,
+       "true_feature": 0.013942760397790854,
+       "arrives": 0.012163997607655297,
+       "uncertainty": 0.22512702530085557,
+       "over_uncertainty": 0.007792502752148136
+      },
+      {
+       "label": "eavail5/q35",
+       "residual": -0.0027060906908072946,
+       "true_feature": 0.0001437158336177191,
+       "arrives": -0.0025627637652690938,
+       "uncertainty": 0.13312171060283562,
+       "over_uncertainty": 0.020327944093813742
+      },
+      {
+       "label": "eavail5/q36",
+       "residual": -0.0018253451368808182,
+       "true_feature": 0.0037899391042139907,
+       "arrives": 0.001957676020420296,
+       "uncertainty": 0.06240627608091366,
+       "over_uncertainty": 0.029249384060573386
+      },
+      {
+       "label": "eavail6/q36",
+       "residual": -0.0006601252556773796,
+       "true_feature": 0.00014540835127041518,
+       "arrives": -0.000514812892132066,
+       "uncertainty": 0.07218557121943417,
+       "over_uncertainty": 0.009144836627678541
+      }
+     ],
+     "reported": 34,
+     "largest_over_uncertainty": {
+      "label": "eavail2/q35",
+      "residual": 0.03582396139059374,
+      "true_feature": 0.06733268708181894,
+      "arrives": 0.10556877205475668,
+      "uncertainty": 0.09033573846326233,
+      "over_uncertainty": 0.3965646597903509
+     }
+    },
+    "P-Eav": {
+     "cells": [
+      {
+       "label": "eavail0",
+       "residual": -0.0092439941919229,
+       "true_feature": 0.051386151695437254,
+       "arrives": 0.041667144215696617,
+       "uncertainty": 0.06904010906676707,
+       "over_uncertainty": 0.1338930994877666
+      },
+      {
+       "label": "eavail1",
+       "residual": 0.0038046882119540104,
+       "true_feature": 0.1057939787637392,
+       "arrives": 0.11000118007959125,
+       "uncertainty": 0.0684485406174207,
+       "over_uncertainty": 0.055584650565737366
+      },
+      {
+       "label": "eavail2",
+       "residual": 0.011080904180534423,
+       "true_feature": 0.14377150074234035,
+       "arrives": 0.1564455231464923,
+       "uncertainty": 0.0812658126984482,
+       "over_uncertainty": 0.13635382226044013
+      },
+      {
+       "label": "eavail3",
+       "residual": -0.0007890615154989566,
+       "true_feature": 0.10113474359739727,
+       "arrives": 0.1002658805478458,
+       "uncertainty": 0.06179442502972249,
+       "over_uncertainty": 0.012769137589991753
+      },
+      {
+       "label": "eavail4",
+       "residual": -0.0036556301730951146,
+       "true_feature": 0.027574339901959455,
+       "arrives": 0.023817908139915467,
+       "uncertainty": 0.08487121441647862,
+       "over_uncertainty": 0.043072674265697046
+      },
+      {
+       "label": "eavail5",
+       "residual": -0.0018665767296031088,
+       "true_feature": 0.003618650203185858,
+       "arrives": 0.0017453189853209317,
+       "uncertainty": 0.06396847561472134,
+       "over_uncertainty": 0.02917963436936342
+      },
+      {
+       "label": "eavail6",
+       "residual": -0.0006601252556773796,
+       "true_feature": 0.00014540835127041518,
+       "arrives": -0.000514812892132066,
+       "uncertainty": 0.07218557121943417,
+       "over_uncertainty": 0.009144836627678541
+      }
+     ],
+     "reported": 7,
+     "largest_over_uncertainty": {
+      "label": "eavail2",
+      "residual": 0.011080904180534423,
+      "true_feature": 0.14377150074234035,
+      "arrives": 0.1564455231464923,
+      "uncertainty": 0.0812658126984482,
+      "over_uncertainty": 0.13635382226044013
+     }
+    },
+    "P-q3": {
+     "cells": [
+      {
+       "label": "q30",
+       "residual": 0.005805834962118839,
+       "true_feature": 0.03178726387519171,
+       "arrives": 0.037777650445267374,
+       "uncertainty": 0.08181409605875266,
+       "over_uncertainty": 0.0709637488135239
+      },
+      {
+       "label": "q31",
+       "residual": 0.006381190495071465,
+       "true_feature": 0.1013430035982128,
+       "arrives": 0.10837088310458709,
+       "uncertainty": 0.06427681216573208,
+       "over_uncertainty": 0.09927671083964353
+      },
+      {
+       "label": "q32",
+       "residual": -0.003412904535447736,
+       "true_feature": 0.14800075850734173,
+       "arrives": 0.1440827415119348,
+       "uncertainty": 0.05232983831121928,
+       "over_uncertainty": 0.06521909192897363
+      },
+      {
+       "label": "q33",
+       "residual": -0.005878654377556969,
+       "true_feature": 0.1407887004557875,
+       "arrives": 0.1340823979679857,
+       "uncertainty": 0.05825821264580293,
+       "over_uncertainty": 0.10090687837091553
+      },
+      {
+       "label": "q34",
+       "residual": 0.0006549863035676395,
+       "true_feature": 0.10497116575190679,
+       "arrives": 0.10569490673131154,
+       "uncertainty": 0.0635338514459685,
+       "over_uncertainty": 0.010309249142949624
+      },
+      {
+       "label": "q35",
+       "residual": 0.0021449279692613565,
+       "true_feature": 0.048659692293860246,
+       "arrives": 0.05090899179809827,
+       "uncertainty": 0.07327422426535808,
+       "over_uncertainty": 0.02927261244682212
+      },
+      {
+       "label": "q36",
+       "residual": -2.724768410500289e-05,
+       "true_feature": 0.003973052612733952,
+       "arrives": 0.003945696672146504,
+       "uncertainty": 0.0570598176332303,
+       "over_uncertainty": 0.0004775284120279851
+      }
+     ],
+     "reported": 7,
+     "largest_over_uncertainty": {
+      "label": "q33",
+      "residual": -0.005878654377556969,
+      "true_feature": 0.1407887004557875,
+      "arrives": 0.1340823979679857,
+      "uncertainty": 0.05825821264580293,
+      "over_uncertainty": 0.10090687837091553
+     }
+    },
+    "P-W": {
+     "cells": [
+      {
+       "label": "W0",
+       "residual": 0.03133804555673714,
+       "true_feature": 0.03805143913806064,
+       "arrives": 0.07058194242800586,
+       "uncertainty": 0.09628412858081059,
+       "over_uncertainty": 0.3254746760306953
+      },
+      {
+       "label": "W1",
+       "residual": -0.041916301847699344,
+       "true_feature": 0.23102405183852381,
+       "arrives": 0.17942407609988242,
+       "uncertainty": 0.07672813045585519,
+       "over_uncertainty": 0.5462964052254016
+      },
+      {
+       "label": "W2",
+       "residual": 0.026971390710679666,
+       "true_feature": 0.011069819420813642,
+       "arrives": 0.03833977855618875,
+       "uncertainty": 0.059136812590998226,
+       "over_uncertainty": 0.45608462020466145
+      },
+      {
+       "label": "W3",
+       "residual": -0.002108529067951115,
+       "true_feature": 8.497193615397691e-09,
+       "arrives": -0.0021085205886740566,
+       "uncertainty": 0.07269086866082336,
+       "over_uncertainty": 0.02900679420670486
+      },
+      {
+       "label": "W4",
+       "residual": -0.0005447472043068613,
+       "true_feature": 0.0,
+       "arrives": -0.0005447472043068613,
+       "uncertainty": 0.06904563911055434,
+       "over_uncertainty": 0.00788966850512636
+      },
+      {
+       "label": "W5",
+       "residual": -0.0003091117950034805,
+       "true_feature": 0.0,
+       "arrives": -0.0003091117950034805,
+       "uncertainty": 0.07370002142130384,
+       "over_uncertainty": 0.004194188672435422
+      }
+     ],
+     "reported": 6,
+     "largest_over_uncertainty": {
+      "label": "W1",
+      "residual": -0.041916301847699344,
+      "true_feature": 0.23102405183852381,
+      "arrives": 0.17942407609988242,
+      "uncertainty": 0.07672813045585519,
+      "over_uncertainty": 0.5462964052254016
+     }
+    }
+   }
+  },
+  "res005": {
+   "median_abs_residual_muon205": 0.005586556908392604,
+   "largest_abs_residual_muon205": 0.012460762729912922,
+   "largest_in_Eavail_q3_W": {
+    "abs_residual": 0.007981302020100056,
+    "residual": 0.007981302020100056,
+    "spectrum": "q3",
+    "bin": 5
+   },
+   "shift_from_control2": {
+    "median_abs_muon205": 0.005600810584485361,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.007992513105947063,
+     "residual": 0.007992513105947063,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   }
+  },
+  "res010": {
+   "median_abs_residual_muon205": 0.01122503385122764,
+   "largest_abs_residual_muon205": 0.024773683947733494,
+   "largest_in_Eavail_q3_W": {
+    "abs_residual": 0.01598753533149555,
+    "residual": 0.01598753533149555,
+    "spectrum": "q3",
+    "bin": 5
+   },
+   "shift_from_control2": {
+    "median_abs_muon205": 0.011264549155203918,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.015998835465193872,
+     "residual": 0.015998835465193872,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   }
+  },
+  "res030": {
+   "median_abs_residual_muon205": 0.03347460657115242,
+   "largest_abs_residual_muon205": 0.07467870008216848,
+   "largest_in_Eavail_q3_W": {
+    "abs_residual": 0.047943410473367365,
+    "residual": 0.047943410473367365,
+    "spectrum": "q3",
+    "bin": 5
+   },
+   "shift_from_control2": {
+    "median_abs_muon205": 0.03348925554611237,
+    "largest_in_Eavail_q3_W": {
+     "abs_residual": 0.04795506603038424,
+     "residual": 0.04795506603038424,
+     "spectrum": "q3",
+     "bin": 5
+    }
+   }
+  }
+ },
+ "program_sha256": "8d7e96cf0e75a82077554b00d16069b2304a5465d0c8f4bae230eb88ef30cf58"
+}
