@@ -2,11 +2,12 @@
 """The note's version-2 figures, other than the four-way one, drawn from the projection program's committed readout.
 
     v2_note_figures.py separate2d --out DIR
-    v2_note_figures.py projected  --readout DIR --genie DIR --out DIR
+    v2_note_figures.py projected  --readout DIR --genie DIR_OR_FIGURES_JSON --out DIR
 
 ``separate2d`` draws muon_separate_2d.pdf from the committed 2D result and covariance (Q2D below). It holds no projected number.
 ``projected`` draws the other five from DIR/projection/projection.json and DIR/comparison/comparison.json (OUTPUT-FORMAT.md),
-MINERvA's published files and the GENIE 2.12.10 predictions. It computes no projection: every value and uncertainty of ours is
+MINERvA's published files and the GENIE 2.12.10 predictions: either from their event files, or, without those, from the binned numbers
+that an earlier run wrote into its figures.json (two_p_two_h). Both give the same picture. It computes no projection: every value and uncertainty of ours is
 read from the readout. A readout whose status is not PRELIMINARY gives figures stamped with that status.
 
 Every input is named with its sha256 in figures.json, with every plotted number and the 2p2h comparison's numbers.
@@ -379,11 +380,25 @@ def genie_eavail(folder: Path, sample: str, used: dict) -> tuple[np.ndarray, np.
     return np.mean(got, axis=0), np.std(got, axis=0, ddof=1)
 
 
-def mec_figure(P: dict, folder: Path, used: dict, out: Path, status: str) -> dict:
+def binned_genie(path: Path, f: np.ndarray, s: np.ndarray, status: str, used: dict) -> tuple:
+    """The same four arrays from an earlier run's figures.json, which must have been drawn from the same values of ours."""
+    raw = path.read_bytes()
+    d = json.loads(raw)
+    need(d.get("schema") == "v2-note-figures/1" and d.get("what") == "projected" and d.get("status") == status, f"{path.name} isn't a figures.json of this readout's kind")
+    n = d["two_p_two_h"]
+    need(n["unit"] == "cm^2/nucleon per bin" and n["ours"] == f.tolist() and n["sigma"] == s.tolist(), f"{path.name} was drawn from another readout")
+    got = [np.asarray(n[k], float) for k in ("genie", "genie_axis_draw_spread", "genie_mec", "genie_mec_axis_draw_spread")]
+    need(all(a.shape == f.shape and np.all(np.isfinite(a)) for a in got), f"{path.name}: the GENIE numbers are malformed")
+    used[path.name] = hashlib.sha256(raw).hexdigest()
+    return (got[0], got[1]), (got[2], got[3])
+
+
+def mec_figure(P: dict, genie: Path, used: dict, out: Path, status: str) -> dict:
     v = P["P-Eav"]
     need(v["cells"] == list(range(7)), "an E_avail bin is blank")
     f, s = np.asarray(v["f_B"], float), np.asarray(v["sigma"], float)
-    (cv, cv_mc), (tot, tot_mc) = genie_eavail(folder, "genie_cv", used), genie_eavail(folder, "genie_mec", used)
+    (cv, cv_mc), (tot, tot_mc) = (binned_genie(genie, f, s, status, used) if genie.is_file()
+                                  else (genie_eavail(genie, "genie_cv", used), genie_eavail(genie, "genie_mec", used)))
     w, c = np.diff(EAV), (EAV[1:] + EAV[:-1]) / 2
     show, k = slice(0, 6), 1e38
     fig, (top, low) = plt.subplots(2, 1, figsize=(6.5, 3.9), height_ratios=(1.9, 1), sharex=True)
@@ -469,7 +484,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("what", choices=("separate2d", "projected"))
     p.add_argument("--readout", type=Path)
-    p.add_argument("--genie", type=Path)
+    p.add_argument("--genie", type=Path, help="the folder with GENIE's ten event files, or an earlier run's figures.json with their binned numbers")
     p.add_argument("--outline", type=Path, help="a JSON file with the bins to outline in the two maps of available energy")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args(argv)
