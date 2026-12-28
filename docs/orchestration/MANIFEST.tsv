@@ -10317,6 +10317,17 @@ docs/orchestration/state/data-survey-20261022/outputs/xrdfs/ls_LowEnergy_FHC.txt
 docs/orchestration/state/data-survey-20261022/outputs/xrdfs/ls_LowEnergy_RHC.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/outputs/xrdfs/ls_MediumEnergy_FHC.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/outputs/xrdfs/ls_MediumEnergy_RHC.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/LABEL.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/remote-commands.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/request.json.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/s-rc.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/s.err-sha256.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/s.out-sha256.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/script-sha256.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/sent.py.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/utc.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
+docs/orchestration/state/data-survey-20261022/receipts/look-20261228T123854Z/window.txt	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/scripts/compare_fhc.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/scripts/diff_branches.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/scripts/list_branches.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
