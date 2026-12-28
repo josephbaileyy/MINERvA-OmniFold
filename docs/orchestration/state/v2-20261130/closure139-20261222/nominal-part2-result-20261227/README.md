@@ -34,8 +34,10 @@ R is the standard deviation of the 40 divided by that of the 100.
 | 139.57 MeV, the sixteen cells | 0.88 | 0.99 to 1.23 |
 | 135 MeV, the 153 quantities | 0.97 | 1.09 to 1.14 |
 
+By the page's limit of three standard deviations, only the first is outside the range (15.4); the other two are outside it by 1.9 and 2.6.
+
 - **The prediction failed for the 153 quantities at 139.57 MeV.** By the page's own rule, this alone doesn't tell why.
-- **The likely reason was found after the comparison, so it isn't a test.** The corrected code keeps the fluctuation in the number of resampled simulated events. The earlier code divided it out, and the 40 don't have it (`spread/ANSWER.md`, section 2). `spread/PROOF-PAGE.md` is the draft of a run that could test this. It is not bound and authorizes nothing.
+- **The likely reason was found after the comparison, so it isn't a test.** The corrected code keeps the fluctuation in the number of resampled simulated events. The earlier code divided it out, and the 40 don't have it (`spread/ANSWER.md`, section 2). `spread/PROOF-PAGE.md` describes a run that will test this. Its rules were bound on 28 December 2026, before the run; the run itself still needs a signed form.
 - **What follows for the second part:** the mean pull is nearly |t| × R / √40. With R = 0.50, |t| = 3.6 gives only 0.29, below the limit of one half. (`spread/ANSWER.md` says 0.28, from the rounded 0.50.) Measured against the spread of the 40 instead, the ratios of EW21, J40 and EW20 would be 0.57, 0.54 and 0.49, so two of the three would be above one half.
 
 ## The words for the note: two versions
@@ -49,7 +51,7 @@ R is the standard deviation of the 40 divided by that of the 100.
 | `second_calc.py` | the second program. It reads `contract.json` (`docs/orchestration/state/s5c/`) and `h2_definition.json` (`nd-unfolding/pv-ladder/readouts/`) from its own folder |
 | `COMPARE-SECOND.md`, `compare_second.py`, `comparison.txt` | limits, program and output of the comparison. `python3 compare_second.py result.json.txt second.json.txt` repeats it |
 | `words-1-FILLED.md.txt`, `words-2-FILLED-3.md.txt` | both versions of the words, by tier3-design, unchanged |
-| `spread/PAGE.md`, `ANSWER.md`, `PROOF-PAGE.md` | loop-tests' bound page, its answer, and the draft for a run |
+| `spread/PAGE.md`, `ANSWER.md`, `PROOF-PAGE.md` | loop-tests' bound page, its answer, and the rules of the run that will test it. The director bound `PROOF-PAGE.md` (0abd5fd2…) unchanged, so its opening lines still say "Draft 1, not bound" |
 | `spread/prediction.json.txt`, `spread/measured.json.txt` | prediction (saved first) and measured spreads, unchanged. The three medians are `median_R` in `139.57 MeV, 153`, `139.57 MeV, 16` and `135 MeV, 153` |
 | `spread/predict.py`, `measure.py`, `test_measure.py`, `check_formulas.py` | the programs of the page |
 | `spread/look.py`, `look2.py` | what was looked at after the comparison; section 2 of the answer |
