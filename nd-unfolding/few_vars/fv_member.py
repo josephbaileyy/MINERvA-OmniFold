@@ -10,6 +10,10 @@
 ``s5p_universe``, or ``pvl_unfold`` for the other generators) with its own arguments. One thing is
 put in: right before ``s5n_pseudo.build_data``, ``one_program/chosen_variables.select_variables`` keeps only the chosen variables. A variation's weights and a replica's
 shift of the coordinates are in place by then; the replica is drawn afterwards. With all five variables nothing changes.
+With fewer variables, from a file with all five, ``one_program/paired_replica.py`` draws the replica in place of ``s5n_pseudo.bootstrap_replica``: each data,
+background and simulated event that version 2's replica of the same number uses gets the same Poisson number, and the events that only the smaller result
+uses get a stream of their own. The record and the weight file say so under ``replica``, with the seeds, the numbers of events and the sha256 of all numbers.
+A file with pT and p-parallel only can't tell those events apart: its replica is ``bootstrap_replica``'s and isn't paired, and ``replica`` says that.
 
 The weight per event is the driver's histogram weight, push weight times truth weight, as float32, over the truth-passing rows of the input file: the same
 rows in the same order as version 2's 5D weights. ``--released`` is version 2's central weight file. Its header says which event table those rows
@@ -94,8 +98,8 @@ def one_option(argv, name):
 
 def unfold_once(writer, variables, argv):
     """Runs the writer's main with the selection in place. Returns the file's variables and truth coordinates, what its one unfolding received and
-    gave, the push weights, the unfolded sums and the correction factors per bin, before flux and normalization, and the last second classifier; and, for
-    another generator in pT and p-parallel only, the counts of one_program/generator_ratio.py, else None. That rule gives the events without a true q3 or W
+    gave, the push weights, the unfolded sums and the correction factors per bin, before flux and normalization, and the last second classifier; what the
+    replica drew, or None without one; and, for another generator in pT and p-parallel only, the counts of one_program/generator_ratio.py, else None. That rule gives the events without a true q3 or W
     the average ratio of the others in their bin. With all five variables it is never used."""
     driver, pseudo = importlib.import_module("s5c_unfold"), importlib.import_module("s5n_pseudo")
     main, onc = importlib.import_module(writer), driver.onc
@@ -104,7 +108,9 @@ def unfold_once(writer, variables, argv):
     rule = importlib.import_module("generator_ratio").filled(main.L, variables) if own is main and variables == MUON else contextlib.nullcontext([None])
     chosen = None if variables == FIVE else importlib.import_module("chosen_variables")
     names = FIVE if chosen is None else chosen.file_variables(Path(one_option(argv, "--npz")))
+    paired = importlib.import_module("paired_replica") if chosen is not None and names == FIVE else None
     build, loop, unfold, load, extract = pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd
+    bootstrap, used, drawn = pseudo.bootstrap_replica, [], []
     built, loops, unfolds, stored, sums, comps, models = [], [], [], [], [], [], []
     make = onc.make_estimators
 
@@ -124,10 +130,20 @@ def unfold_once(writer, variables, argv):
         return value
 
     def build_selected(inputs, bkg):
+        if paired is not None:
+            used.append(paired.used_rows(inputs, bkg, [names.index(v) for v in variables]))
         # select_variables refuses unless the file's truth-passing rows give its own truth denominator in every 5D cell
         out = build(inputs, bkg) if chosen is None else build(*chosen.select_variables(inputs, bkg, variables, names))
         built.append(len(out["edges"]))
         return out
+
+    def draw(exp, b):
+        if paired is not None:
+            rep, facts = paired.replica(exp, b, used[-1])
+        else:
+            rep, facts = bootstrap(exp, b), {"replica": b}
+        drawn.append({"paired_with_five_variables": variables == FIVE or paired is not None, **facts})
+        return rep
 
     def keep_push(*a, **k):
         value = loop(*a, **k)
@@ -139,20 +155,21 @@ def unfold_once(writer, variables, argv):
         unfolds.append((a[0] if a else k["inputs"], np.asarray(value[0])))
         return value
 
-    pseudo.build_data, onc.omnifold_loop, own.unfold = build_selected, keep_push, keep_unfold
+    pseudo.build_data, pseudo.bootstrap_replica, onc.omnifold_loop, own.unfold = build_selected, draw, keep_push, keep_unfold
     driver.load_inputs, own.extract_cross_section_nd, onc.make_estimators = keep_coords, keep_sums, keep_models
     try:
         with driver.completeness_forwarding(), rule as facts:  # a replica's efficiency comes from the undrawn weights (KNOWN_ISSUES 113)
             rc = main.main(argv)
     finally:
         pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd = build, loop, unfold, load, extract
-        onc.make_estimators = make
+        onc.make_estimators, pseudo.bootstrap_replica = make, bootstrap
     need(rc == 0, f"{writer} returned {rc}")
     counts = [len(x) for x in (built, loops, unfolds, stored, sums)]
     need(counts == [1] * 5, f"{counts} data sets, loops, unfoldings, input files and extractions, not one of each")
     need(len(models) == 1, f"{len(models)} sets of estimators, not one")
+    need(len(drawn) <= 1, f"{len(drawn)} replicas in one run")
     need(built[0] == len(variables), f"the data have {built[0]} variables, not {len(variables)}")
-    return names, stored[0][:, [names.index(v) for v in variables]], *unfolds[0], loops[0], sums[0], comps[0], models[0], facts[0]
+    return names, stored[0][:, [names.index(v) for v in variables]], *unfolds[0], loops[0], sums[0], comps[0], models[0], drawn[0] if drawn else None, facts[0]
 
 
 def product_of(argv):
@@ -286,7 +303,7 @@ def run(a, argv):
     need(not a.record.exists(), f"{a.record} exists")
     need((a.released is None) != (a.rows is None) and (a.rows is None or variables == MUON and not a.must_equal_released), "give --released, or --rows for a file in pT and p-parallel")
     meta0, w0 = released_header(a.released, a.expect_released_sha256) if a.rows is None else ({"definition": "139", "table_sha256": None}, None)
-    names, stored, d, xs, push, own_sums, comp, model, ratio_rule = unfold_once(a.writer, variables, argv)
+    names, stored, d, xs, push, own_sums, comp, model, drawn, ratio_rule = unfold_once(a.writer, variables, argv)
     product, product_sha, saved = product_of(argv)
     controls = {"product": {"pass": same_bits(np.ravel(xs, order="C"), saved["xsec_flat"])}}
 
@@ -311,6 +328,8 @@ def run(a, argv):
 
     record = {"schema": SCHEMA, "variables": variables, "file_variables": names, "writer": a.writer, "writer_argv": argv, **rows,
               "w_sha256": sha(w), "xsec_sha256": sha(saved["xsec_flat"]), "product": {"path": str(product), "sha256": product_sha}, "weights": None}
+    if drawn is not None:
+        record["replica"] = drawn
     if ratio_rule is not None:
         record["ratio_rule"] = ratio_rule
     if a.expect_xsec_sha256 is not None:
@@ -335,7 +354,7 @@ def run(a, argv):
         record["fine_sha256"] = sha(fine)
     if a.weights_dir is not None and all(c["pass"] for c in controls.values()):
         meta = common.column_meta(entry, entry, DTYPE, definition=meta0["definition"], input_npz_sha256=npz_sha, table_sha256=meta0["table_sha256"],
-                                  variables=list(variables), product_sha256=product_sha, product_identity_sha256=common.product_identity_sha256(saved))
+                                  variables=list(variables), product_sha256=product_sha, product_identity_sha256=common.product_identity_sha256(saved), **({"replica": drawn} if drawn is not None else {}))
         record["weights"] = write_checked(a.weights_dir, f"{product.stem}.w.npz", {"w": w, "meta": np.array(json.dumps(meta, sort_keys=True))})
         if variables == FIVE and text is not None:
             path = a.weights_dir / f"{product.stem}.push.txt"
@@ -358,7 +377,7 @@ def run(a, argv):
     record.update(controls=controls, verdict="PASS" if ok else "FAIL", seconds=round(time.monotonic() - t0, 1),
                   peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, slurm_job=os.environ.get("SLURM_JOB_ID"),
                   code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / "one_program/generator_ratio.py",
-                                                                    HERE.parent / "one_program/chosen_variables.py")})
+                                                                    HERE.parent / "one_program/chosen_variables.py", HERE.parent / "one_program/paired_replica.py")})
     common.write_json_atomic(a.record, record)
     print(json.dumps({k: record[k] for k in ("verdict", "variables", "n_rows", "w_sha256", "xsec_sha256", "weights", "controls", "seconds", "peak_rss_kib")}))
     return 0 if ok else 1

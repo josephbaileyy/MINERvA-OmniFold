@@ -32,6 +32,10 @@ CLASSES = {"shifted": ("attempts-laterals139", "laterals139", "ensemble-arraysa-
            "period": ("attempts-periods139", "periods139-centrals", "ensemble-arraysa-periods139-20261219T061733Z", 3, "5b_PA_b-_j-"),
            "period-replica": ("attempts-periods139", "periods139r-replicas", "ensemble-arraysa-periods139r-20261222T215543Z", 30, "5b_PA_b1001_j-")}
 
+# version 2's replica 1 in all five variables: the program with the paired replicas must give its weights and its cross section again, bit for bit. The
+# cross section's sum is that of ``xsec_flat`` in the product 143b99a5a3e4f55f275b1ab0d520f8407e0b69684e726120094793673367a133 (setA139-b1's list)
+FIVE_CHECK = ("setA139-b1", "ensemble-arraysa-setA139-20261222T091021Z", "d2185776f452080699c70e2ba0cff5995ef986d0cf763f87a37c89ba3f4807ca")
+
 
 class Records:
     def __init__(self, repo):
@@ -106,7 +110,7 @@ def generators(rec):
         yield row(x["attempt"], "generator", name == "tune_v1", "pvl_unfold", [*argv, "--out", "$OUT/product"], CENTRAL, more=[["--ratio", ratio, ratio_sha]])
 
 
-def row(run, kind, first, writer, argv, released, own=(), more=(), made=None):
+def row(run, kind, first, writer, argv, released, own=(), more=(), made=None, variables="pt,pz", known=(False, None)):
     rest, (npz, bkg, npz_sha, bkg_sha, out) = take(argv, "--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--out")
     if out != "$OUT/product" or [x for x in rest if "/" in x or "$" in x]:
         raise SystemExit(f"{run}: another output folder, or a path that isn't listed: {out} {rest}")
@@ -115,7 +119,7 @@ def row(run, kind, first, writer, argv, released, own=(), more=(), made=None):
         if old_bkg != bkg_sha:
             raise SystemExit(f"{run}: its background file isn't the one that was made again")
         bkg_sha, released = new_bkg_sha, {"rows": n}
-    return [run, kind, str(int(first)), writer, "pt,pz", str(int(kind == "weight")), "null", json.dumps({"weights": False, "xsec": None}), json.dumps([["--npz", npz, npz_sha], ["--bkg", bkg, bkg_sha], *more]), json.dumps(list(own)), json.dumps(released), json.dumps(rest)]
+    return [run, kind, str(int(first)), writer, variables, str(int(kind == "weight")), "null", json.dumps(dict(zip(("weights", "xsec"), known))), json.dumps([["--npz", npz, npz_sha], ["--bkg", bkg, bkg_sha], *more]), json.dumps(list(own)), json.dumps(released), json.dumps(rest)]
 
 
 def table(repo):
@@ -156,8 +160,11 @@ def table(repo):
         raise SystemExit(f"other generators: {[r[0] for r in others]}")
     rows += others
     template = json.loads(rec.show(T + "setA-139-argv-template.json"))
+    report, root, xsec = FIVE_CHECK                                                  # the first row, so that it starts at once
+    rows.insert(0, row("five_b1_j101", "five-check", True, "s5p_numerics", [x.replace("{PAIR}", "1:101") for x in template], rec.columns(report, root)["data_b1_j101"],
+                       variables="pt,pz,eavail,q3,W", known=(True, xsec)))
     rows.append(row("data_b{B}_j{J}", "replica", True, "s5p_numerics", [x.replace("{PAIR}", "{B}:{J}") for x in template], CENTRAL))
-    if len({r[0] for r in rows}) != len(rows) or sum(r[2] == "1" for r in rows) != 8:
+    if len({r[0] for r in rows}) != len(rows) or sum(r[2] == "1" for r in rows) != 9:
         raise SystemExit("a run is there twice, or a class has no first run")
     return "run\tclass\tfirst\twriter\tvariables\tswap\tlimit\tknown\tshared\town\treleased\targv\n" + "".join("\t".join(r) + "\n" for r in rows)
 

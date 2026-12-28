@@ -8,12 +8,12 @@ five-variable result (decided by Joseph, 26 December 2026).
 | Step | What | Nodes, limit | Node-hours at most | Starts only after |
 |---|---|---|---|---|
 | `central` | the central value and three checks | 1, 0:30 | 0.5 | the director's signature |
-| `first` | the first run of each of the eight classes below | 1, 0:45 | 0.75 | `central` DONE |
+| `first` | the comparison of the replicas' weights, then the first run of each of the nine classes below | 1, 1:00 | 1.0 | `central` DONE |
 | `rest` | the other 226 variations | 3, 3:00 | 9 | `first` DONE |
 | `rep300` | the replicas 2 to 300 | 4, 3:00 | 12 | `first` DONE |
 | `rep2000` | the replicas 301 to 2,000 | 20, 4:00 | 80 | `rep300` DONE |
 
-Together at most 102.25 node-hours; the director's limit is 130. Each step needs a signature of its own.
+Together at most 102.5 node-hours; the director's limit is 130. Each step needs a signature of its own.
 
 ## The central value
 
@@ -60,13 +60,14 @@ Each run prints its cells above 1e-6. The made-up events of the tests now have s
 
 ## The other runs
 
-`runs.tsv` lists them: 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
+`runs.tsv` lists them: the five-variable check, 233 variations and one pattern row for the replicas. `mk_runs.py` makes it from version 2's records alone: each run's own
 arguments, its input files with their sha256, and the five-variable weight file against which its events are checked. Where `../inputs2d-20261226/` made an input file again, the row names the new one,
 found by the old one's sha256 in that package's records. The four runs with other generators come from the
 table `model-spread-139-20261218/tables/model-spread-139.json`; its two closure tests aren't repeated.
 
 | Class | Runs | What |
 |---|---|---|
+| `five-check` | 1 | version 2's replica 1 again, in all five variables, by the changed program: its weights and its cross section must equal version 2's bit for bit |
 | `weight` | 167 | event weights, normal kind |
 | `detector-weight` | 8 | event weights whose denominator comes as a finished histogram |
 | `shifted` | 10 | event files with shifted muon variables |
@@ -78,6 +79,27 @@ table `model-spread-139-20261218/tables/model-spread-139.json`; its two closure 
 
 The 80 runs with other seeds aren't repeated: `seed45` above stands for them.
 
+**Replica b here belongs to version 2's replica b.** A replica gives each data, simulated and background event a Poisson number. Version 2 drew them after it had dropped the events outside the five-variable range, and the 2D run keeps
+a few more. With the same seed alone the numbers get out of step after the first of these. `nd-unfolding/one_program/paired_replica.py` therefore gives
+
+- the data and background events inside the five-variable range version 2's own numbers, in its order (seeds b and b + 20,000,000);
+- the data and background events that only the 2D run uses numbers from a stream of their own, b + 30,000,000, the data first. No other role on main or in the 19 pull requests open on 27 December 2026 uses 30,000,001 to 30,002,000;
+- the simulated events version 2's numbers (b + 10,000,000), one for each row of the file, the 2,801 without a true q3 or W included.
+
+So the difference between the 2D result and the five-variable one can be calculated replica by replica. Each run's record names the seeds, the numbers of events and the sha256 of all its Poisson numbers; the header of its weight file does, too.
+
+| `check_paired_events.py` on version 2's event file, 28 December 2026, at home | Data | Simulation |
+|---|---:|---:|
+| events that both results use, compared one by one | 4,091,579 | 32,849,103 |
+| of these with another weight, in each of the replicas 1, 2, 300 and 2,000 | 0 | 0 |
+| events that only the 2D run uses | 128 | 0 |
+| with another weight if only the seed were the same | about 2.82 million | 0 |
+
+The background file has no copy at home, so the step `first` makes the same comparison with it on the node, before any run starts. If one weight differs, nothing starts.
+
+**The ten replicas of each run period aren't paired.** Their files were made again with pT and p∥ only and with more events, so a run can't see which of its events version 2 used. In a difference between the 2D result and
+the five-variable one, the noise of the run-period part doesn't cancel. If a rule for such a difference needs it paired, that has to be settled before `rest` runs.
+
 **A check with a known answer:** Tune v1 is the simulation's own prior, with weight 1 for every event. So the run `ms139_tune_v1`, which goes in the step `first`,
 must equal the central value bit for bit. After the fetch of `first`, `fv_member.py equal` compares the two records; `rest` gets its signature only if they are equal.
 
@@ -85,7 +107,8 @@ must equal the central value bit for bit. After the fetch of `first`, `fv_member
 |---|---|
 | `nd-unfolding/few_vars/fv_batch.py` | one node's share: copies the inputs into memory, checks every sha256, runs eight unfoldings side by side, and writes one table and one archive per node. If a run fails, no further run of its class starts on that node; the replicas stop after a second failure |
 | `nd-unfolding/few_vars/test_fv_batch.py` | its tests, one of them with the real unfolding |
-| `sbatch_batch.sh` | the array job, one part per node |
+| `nd-unfolding/one_program/paired_replica.py`, `check_paired_events.py`, `test_paired_replica.py` | the replicas' weights, their comparison with version 2's on the real files, and the tests of both |
+| `sbatch_batch.sh` | the array job, one part per node; in `first` with the comparison before the runs |
 | `mk_batch.py`, `first/`, `rest/`, `rep300/`, `rep2000/` | the login step and fetch of each step, made from the central value's |
 
 **The missed events of the 167 weight variations** get the variation's own truth weights, by the map of `../missed-weights-20261226/match/`, as in the five-variable runs of
@@ -122,6 +145,6 @@ should need less. The weights of all runs take about 294 GB in the project space
 
 **NERSC may delete the files made again from 21 February 2027.** Every sha256 is checked before a run starts, so a missing file stops its class.
 
-**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` (`C=` in every `submit_remote.sh`). `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
+**The commit that runs:** `2225561d1a104fc87d1df1ce43916f54fe3c85d4` for the central value (`C=` in `submit_remote.sh`), and `fb643e8d2fe371e02c6f58b310cc353d6fe78ba6` for the later steps (`PIN` in `mk_batch.py`), which need the paired replicas. `generator_ratio.py` and the two functions in `chosen_variables.py` are ibu-chi's, from
 a0def9eab005a9a7094bbfeb2a4face04eb7679c on `lane/one-program-20261226`, both read by review; there the two functions stood in `s5c_unfold.py`. The five launchers carry the
 sha256 of their two scripts, and `test_launch.py` compares all of them with what `mk_batch.py` and `mk_launch.py` write.
