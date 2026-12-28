@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the launchers of all five steps, or check them: connect_fv2d.sh here and <step>/connect_fv2d_<step>.sh for the steps of mk_batch.py. Each is
+"""Write the launchers of all steps, or check them: connect_fv2d.sh here and <step>/connect_fv2d_<step>.sh for the steps of mk_batch.py. Each is
 small139-20261222's launcher with its name, title, output folder and two script digests changed, and the hub's NERSC-STOP file as one gate more.
 
     python3 -B mk_launch.py --repo <a clone with main> [--check]
