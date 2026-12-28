@@ -97,6 +97,7 @@ class Test(unittest.TestCase):
             few = result(200, V_total=1.01, V_without_scaling=1.01, V_statistics=1.05)
             self.assertEqual(few[0], 0, name)
             self.assertEqual(few[1].count("not judged"), 3)
+            self.assertTrue(few[1].endswith("the same as our result in what was judged\n") and result()[1].endswith("the same as our result\n"))
             self.assertEqual(result(200, V_flux=1.01)[0], 1, name)
 
     def test_edges(self):

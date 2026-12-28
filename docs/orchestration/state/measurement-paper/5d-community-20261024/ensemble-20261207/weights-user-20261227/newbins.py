@@ -129,9 +129,12 @@ def terms(x: dict, k: dict) -> dict[str, np.ndarray]:
         out[term] = sum(spread(np.array([x[n] for n in names]), k["flux_weights"] if term == "flux" else None)
                         for names in g[term].values())
     out["normalization"] = k["normalization"] ** 2 * ff
+    undefined = []
     for n in (g["shape_reference"], *(f"truth_{p}" for p in k["period_exposure"])):
+        term = "starting_shape" if n == g["shape_reference"] else "run_periods"
         for i in np.flatnonzero((x[n] <= 0) & (f > 0)):              # a ratio to nothing: our own program refuses such a bin
-            print(f"WARNING: bin {i} holds no weight of {n}: its {'starting-shape' if n == g['shape_reference'] else 'run-period'} term means nothing", flush=True)
+            print(f"WARNING: bin {i} holds no simulated events of {n}: V_{term} and the totals are nan there", flush=True)
+            undefined.append((term, i))
     s = np.array([np.divide(x[n], x[g["shape_reference"]], out=np.ones(f.size), where=x[g["shape_reference"]] > 0) - 1
                   for n in g["starting_shape"]])
     out["starting_shape"] = s.T @ s * ff
@@ -141,6 +144,8 @@ def terms(x: dict, k: dict) -> dict[str, np.ndarray]:
     v2 = sum(v * v for v in share.values())
     d = {p: np.divide(r[p], mean, out=np.ones(f.size), where=mean > 0) - 1 for p in share}
     out["run_periods"] = v2 / (1 - v2) * sum(share[p] * np.outer(d[p], d[p]) for p in share) * ff
+    for term, i in undefined:
+        out[term][i, :] = out[term][:, i] = np.nan
     return out
 
 
