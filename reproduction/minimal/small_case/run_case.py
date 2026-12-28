@@ -11,6 +11,7 @@ Cases, one for each kind of run. Five variables: central, replica (one bootstrap
 another random seed of the trees), varied (one set of event weights), flux (a variation of the neutrino flux), shifted (one
 detector variation), response (one member of the response term), period (one run period), start (another starting shape).
 Two variables: two_central, two_replica, two_shifted; two_varied must be refused (see README.md).
+With --unfold the programs are those of unfold/, one folder; the wrapped runs and the covariance aren't there yet.
 covariance: the assembly of the covariance on made-up results. covariance_own: the same with the missed events' own weights.
 wrapped_*: the same runs through ensemble/ensemble_data.py, which also stores the weight of every event.
 """
@@ -73,9 +74,9 @@ def cases(inputs):
 
 
 class Case:
-    def __init__(self, root, out):
+    def __init__(self, root, out, unfold=False):
         (out / "tmp").mkdir()
-        self.root, self.out, self.log = root, out, out / "opened.txt"
+        self.root, self.out, self.log, self.unfold = root, out, out / "opened.txt", unfold
         self.env = {"PATH": "/usr/bin:/bin", "HOME": str(out), "TMPDIR": str(out / "tmp"), "OMP_NUM_THREADS": "1", "OMP_THREAD_LIMIT": "1", "OPENBLAS_NUM_THREADS": "1",
                     "PYTHONDONTWRITEBYTECODE": "1", "PYTHONWARNINGS": "ignore",
                     "PYTHONPATH": os.pathsep.join(map(str, (HERE / "watch", HERE / "no_root")))}
@@ -85,9 +86,12 @@ class Case:
         (self.out / f"{name}.log").write_text(r.stdout + r.stderr)
         return r.returncode, (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
 
+    def program(self, path):
+        return self.root / "unfold" / Path(path).name if self.unfold else self.root / path
+
     def loads(self, program):
         """The program with all its imports, without running a command."""
-        path = self.root / program
+        path = self.program(program)
         code, last = self.run("load-" + path.stem, "-c", f"import runpy, sys\nsys.path.insert(0, {str(path.parent)!r})\nrunpy.run_path({str(path)!r}, run_name='loaded')",
                               log=self.out / "opened-loading.txt")
         return f"exit {code}: {last[0][:300]}" if code else ""
@@ -95,7 +99,8 @@ class Case:
     def bare(self, name, writer, arguments, product):
         target = self.out / name
         target.mkdir()
-        program = ["-c", REPLICA, self.root / "nd-unfolding"] if name.endswith("replica") else [self.root / WRITERS[writer]]
+        folder = self.root / ("unfold" if self.unfold else "nd-unfolding")
+        program = ["-c", REPLICA, folder] if name.endswith("replica") else [self.program(WRITERS[writer])]
         code, last = self.run(name, *program, *arguments, "--out", target / product if writer == "pvl_unfold" else target)
         if code or not (target / product).is_file():
             return None, f"exit {code}: {last[0][:300]}"
@@ -155,27 +160,30 @@ def main():
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--only", default="")
+    ap.add_argument("--unfold", action="store_true")
+    ap.add_argument("--bare", action="store_true", help="no runs through ensemble_data.py")
     ap.add_argument("--write-expected", action="store_true")
     a = ap.parse_args()
     root, out = a.root.resolve(), a.out.resolve()
     out.mkdir()
-    case, inputs, bad, stored = Case(root, out), out / "inputs", [], {}
+    case, inputs, bad, stored = Case(root, out, a.unfold), out / "inputs", [], {}
     expected = {} if a.write_expected else json.loads(EXPECTED.read_text())["cases"]
     if (code := subprocess.run([sys.executable, HERE / "make_inputs.py", inputs]).returncode):
         print(f"FAIL: the inputs were not made (exit {code})")
         return 1
     if not a.only:
-        late = {k: case.loads(k) for k in starts()}
+        late = {k: case.loads(k) for k in starts() if not a.unfold or case.program(k).is_file()}
         for k, problem in late.items():
             if problem:
                 print(f"{k} doesn't load: {problem}")
                 bad.append(k)
         print(f"{sum(not v for v in late.values())} of {len(late)} programs load from the folder alone", flush=True)
         nd = root / "nd-unfolding"
-        code, last = case.run("profile", nd / "fd_chain_profile.py", "check", "--profile", nd / "profiles/v2.json")
-        print("version 2's profile: " + (f"exit {code}: {last[0][:300]}" if code else "every value is stated"), flush=True)
-        if code:
-            bad.append("profile")
+        if not a.unfold:
+            code, last = case.run("profile", nd / "fd_chain_profile.py", "check", "--profile", nd / "profiles/v2.json")
+            print("version 2's profile: " + (f"exit {code}: {last[0][:300]}" if code else "every value is stated"), flush=True)
+            if code:
+                bad.append("profile")
     chosen, table = [n for n in a.only.split(",") if n], cases(inputs)
     if set(chosen) - set(table) - {"covariance"}:
         raise SystemExit(f"unknown case (covariance runs both of its parts): {sorted(set(chosen) - set(table) - {'covariance'})}")
@@ -193,13 +201,13 @@ def main():
             stored[name] = summary(value)
             good, line = (True, f"{name}: written") if a.write_expected else compare(name, value, expected[name])
             print(line, flush=True)
-            if name in ("central", "varied", "shifted"):
+            if name in ("central", "varied", "shifted") and not (a.unfold or a.bare):
                 problem = case.wrapped(name, writer, arguments, product, inputs)
                 print(f"wrapped_{name}: " + (problem or "the same numbers bit for bit, with every event's weight"), flush=True)
                 good = good and not problem
         if not good:
             bad.append(name)
-    if not chosen or "covariance" in chosen:
+    if (not chosen and not a.unfold) or "covariance" in chosen:
         code, last = case.run("covariance", HERE / "covariance.py", root, out / "covariance")
         for name, key in (("covariance", "xsec_flat"), ("covariance_own", "own_flat")):
             good = code == 0

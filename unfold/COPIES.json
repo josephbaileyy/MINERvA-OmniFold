@@ -1,0 +1,83 @@
+{
+ "about": "Each file named here is its old file with the listed whole lines replaced, and nothing else. unfold/copies.py checks it.",
+ "copies": {
+  "unfold/flux_universe.py": {
+   "from": "nd-unfolding/flux_universe.py",
+   "changes": []
+  },
+  "unfold/omnifold_nn_core.py": {
+   "from": "nd-unfolding/omnifold_nn_core.py",
+   "changes": []
+  },
+  "unfold/pvl_lib.py": {
+   "from": "nd-unfolding/pv-ladder/pvl_lib.py",
+   "changes": []
+  },
+  "unfold/pvl_unfold.py": {
+   "from": "nd-unfolding/pv-ladder/pvl_unfold.py",
+   "changes": [
+    [
+     "_ND = _HERE.parent",
+     "_ND = _HERE"
+    ]
+   ]
+  },
+  "unfold/s5c_pseudo.py": {
+   "from": "nd-unfolding/s5c_pseudo.py",
+   "changes": []
+  },
+  "unfold/s5c_unfold.py": {
+   "from": "nd-unfolding/s5c_unfold.py",
+   "changes": []
+  },
+  "unfold/s5e_candidate.py": {
+   "from": "nd-unfolding/s5e_candidate.py",
+   "changes": []
+  },
+  "unfold/s5e_deform.py": {
+   "from": "nd-unfolding/s5e_deform.py",
+   "changes": []
+  },
+  "unfold/s5e_trace.py": {
+   "from": "nd-unfolding/s5e_trace.py",
+   "changes": []
+  },
+  "unfold/s5n_pseudo.py": {
+   "from": "nd-unfolding/s5n_pseudo.py",
+   "changes": [
+    [
+     "_2D = _ND.parent / \"2d-unfolding\"",
+     "_2D = _ND"
+    ]
+   ]
+  },
+  "unfold/s5p_numerics.py": {
+   "from": "nd-unfolding/s5p_numerics.py",
+   "changes": []
+  },
+  "unfold/s5p_stage1_inspect.py": {
+   "from": "nd-unfolding/s5p_stage1_inspect.py",
+   "changes": []
+  },
+  "unfold/s5p_truths.py": {
+   "from": "nd-unfolding/s5p_truths.py",
+   "changes": []
+  },
+  "unfold/s5p_universe.py": {
+   "from": "nd-unfolding/s5p_universe.py",
+   "changes": []
+  },
+  "unfold/unfold_2d_omnifold_unbinned.py": {
+   "from": "2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "changes": []
+  },
+  "unfold/writer_temp.py": {
+   "from": "nd-unfolding/writer_temp.py",
+   "changes": []
+  },
+  "unfold/xsec_nd.py": {
+   "from": "nd-unfolding/xsec_nd.py",
+   "changes": []
+  }
+ }
+}
