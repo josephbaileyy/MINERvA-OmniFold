@@ -88,7 +88,7 @@ class JobScript(unittest.TestCase):
         for word in ("ssh", "sbatch", "srun", "salloc", "scancel", "mv"):
             self.assertEqual(re.findall(rf"(?<![\w/]){word}(?![\w.])", text), [], word)
         self.assertEqual(re.findall(r"\brm\b.*", text), ["""rm -rf -- "${NODE:?}"' EXIT"""])
-        self.assertEqual(sum(D.LIMITS_S[j] for j in ("first", "main")), 6 * 3600)
+        self.assertEqual(sum(D.LIMITS_S[j] for j in ("first", "main")), 6.5 * 3600)
         self.assertEqual(sum(D.LIMITS_S.values()), 10 * 3600)
 
     def test_refusals(self):
@@ -99,7 +99,7 @@ class JobScript(unittest.TestCase):
         self.refused("job more smooth", "more", "smooth")
         self.refused("not inside a Slurm job", "first", NR_SMOKE="")
         self.refused("job name", "first", NR_NAME="netround_main")
-        for t in ("30:01", "abc", "1:00", "UNLIMITED", "1-0"):
+        for t in ("1:00:01", "abc", "1:00", "UNLIMITED", "1-0"):
             self.refused("time limit", "first", NR_TIMELIMIT=t)
         self.refused("aren't complete", "main")
         self.squeue("other_x|PENDING|1")
@@ -160,7 +160,7 @@ class JobScript(unittest.TestCase):
         self.assertEqual(len(list((self.out / "claims-set-aside").glob("*/nr_x"))), 1)
         for method, who in (("net2", ["nets"] * 4), ("trees", ["trees"])):
             (self.bin / "calls").unlink()
-            self.assertEqual(self.sh("more", method, NR_TIMELIMIT="4:00:00").returncode, 0)
+            self.assertEqual(self.sh("more", method, NR_TIMELIMIT="3:30:00").returncode, 0)
             c = self.calls()
             self.assertEqual([w[0] for w in c[:-1]], who)
             self.assertTrue(all(f"--method {method} " in w[4] + " " for w in c))

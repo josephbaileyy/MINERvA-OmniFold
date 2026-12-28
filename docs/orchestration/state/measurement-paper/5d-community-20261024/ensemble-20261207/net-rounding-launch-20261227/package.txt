@@ -18,7 +18,7 @@ queue: regular
 nodes: 1
 rows_per_node: 1
 memory: 220G
-slurm_time_limit: 00:30:00
+slurm_time_limit: 01:00:00
 
 bound: computes nd-unfolding/net_rounding/sbatch_nr.sh
 bound: computes nd-unfolding/net_rounding/nr_design.py

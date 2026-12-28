@@ -14,8 +14,9 @@
 #   first: the background fit, one run of each kind and the repeats.   main: every other run.
 #   more: shifts 11 to 20 for the one method named last.
 # A wrong pin, job, name, limit, fence or folder refuses (exit 2) before anything is written. Writes only under <OUT>, and copies the two
-# inputs into the node's memory without moving their access times; the copies go when the job ends. A job that
-# ends early can be followed by another of the same name on its own signed line: finished runs stay. After a STOP file nothing starts.
+# inputs into the node's memory without moving their access times; the copies go when the job ends. If the
+# first job ends in any way but a full pass, its finished runs stay, but going on needs a new version of the launch package with new
+# folder names. After a STOP file nothing starts.
 # Prints counts, times and memory, and whether the controls passed; never how much a result moved.
 set -o pipefail   # NOT set -u
 JOB="${1:?first|main|more}"; D="${2:?deploy}"; PIN="${3:?pin}"; OUT="${4:?out}"; EVENTS="${5:?events}"; BKG="${6:?bkg}"; METHOD="$7"
@@ -34,7 +35,7 @@ if [ -n "$SLURM_JOB_ID" ]; then
     trees_env() { unset PYTHONPATH; export PYTHONNOUSERSITE=1; eval "$("$CONDA" shell.bash hook)" && conda activate "$HOME/.conda/envs/root_6_28"; }
     nets_env() { unset PYTHONPATH; export PYTHONNOUSERSITE=1; type module > /dev/null 2>&1 || source /etc/profile; module load pytorch/2.6.0; }
 elif [ -n "$NR_SMOKE" ]; then   # the tests, outside Slurm
-    NAME="${NR_NAME:-netround_$JOB}"; TL="${NR_TIMELIMIT:-30:00}"
+    NAME="${NR_NAME:-netround_$JOB}"; TL="${NR_TIMELIMIT:-1:00:00}"
     trees_env() { export NR_ENV=trees; }
     nets_env() { export NR_ENV=nets; }
 else
