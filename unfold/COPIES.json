@@ -128,7 +128,7 @@
    "changes": [
     [
      "    for p in (deploy / \"nd-unfolding\", deploy / \"2d-unfolding\"):",
-     "    for p in (Path(__file__).resolve().parent,):"
+     "    raise Failed(\"this copy in unfold/ does not run: use nd-unfolding/ess_e/ess_capture.py at the code commit it names\")\n    for p in ():"
     ]
    ]
   },
@@ -141,7 +141,7 @@
     ],
     [
      "ESS_SHA = \"4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da\"   # the ESS run's tool (README.md:6)",
-     "ESS_SHA = \"ee66301bbb59acdd40421959df618c2d570689da9a45dae3dac5964fad7f4e34\"   # the ESS run's tool (README.md:6)"
+     "ESS_SHA = \"c91801578c01d30eb7073d7e58cc09c89d8afa55561253834595afabb6a40002\"   # the ESS run's tool (README.md:6)"
     ]
    ]
   },
@@ -206,7 +206,12 @@
   },
   "unfold/pvl_lib.py": {
    "from": "nd-unfolding/pv-ladder/pvl_lib.py",
-   "changes": []
+   "changes": [
+    [
+     "    nd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))",
+     "    nd = os.path.dirname(os.path.abspath(__file__))"
+    ]
+   ]
   },
   "unfold/pvl_unfold.py": {
    "from": "nd-unfolding/pv-ladder/pvl_unfold.py",

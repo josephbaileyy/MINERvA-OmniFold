@@ -242,7 +242,7 @@ def closure_inputs(inputs, r):
     import os
     import sys
 
-    nd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    nd = os.path.dirname(os.path.abspath(__file__))
     if nd not in sys.path:
         sys.path.insert(0, nd)
     from xsec_nd import extract_cross_section_nd

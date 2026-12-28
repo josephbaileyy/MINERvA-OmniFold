@@ -239,7 +239,8 @@ def run(a, cfg: dict) -> int:
     for rel, pin in cfg["code_sha"].items():
         if sha256_file(deploy / rel) != pin:
             raise Failed(f"{rel} in the deploy is not the pinned file")
-    for p in (Path(__file__).resolve().parent,):
+    raise Failed("this copy in unfold/ does not run: use nd-unfolding/ess_e/ess_capture.py at the code commit it names")
+    for p in ():
         sys.path.insert(0, str(p))
     import lightgbm
     import omnifold_nn_core as onc
