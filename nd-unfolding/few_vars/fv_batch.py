@@ -6,7 +6,8 @@
 
 SELECTION: ``first`` (the runs marked so), ``rest`` (all others except the replicas), ``periods`` (the replicas of the run periods), or
 ``replicas:A-B`` (bootstrap A to B, both included; number 1 belongs to ``first``). The replicas' pattern, if the list has one, is its last row.
-``streams:A-B``: replicas A to B of every pattern of a list whose patterns have the extra column ``vary`` (fv_member.py --vary). They keep no weights.
+``streams:A-B``: replicas A to B of every pattern of a list whose patterns have the extra column ``vary``, {"streams": names, "shift": "none" or "{J}", "to": the
+pattern's last replica}: fv_member.py's --vary (an empty list is "none") and --shift. They keep no weights.
 The selected runs are ordered by input file and cut into N equal parts, so that a node needs few input files; this call does part K (from 0).
 
 A run with ``swap`` 1 is a weight-only variation. In its own copy of the truth weights, every missed event takes the value at its row of the list of true
@@ -58,14 +59,15 @@ def select(path, what):
     pattern = rows.pop() if rows[-1]["run"] == "data_b{B}_j{J}" and rows[-1]["vary"] is None else None
     streams = [r for r in rows if r["vary"] is not None]
     rows = [r for r in rows if r["vary"] is None]
-    if any("{B}" not in r["run"] or "{B}:{J}" not in " ".join(r["argv"]) for r in streams) or len({r["run"] for r in streams}) != len(streams) or (streams and pattern):
+    if any(not re.search(r"\{[BJ]\}", r["run"]) or not re.search(r"--pairs=\S*\{[BJ]\}", " ".join(r["argv"])) or set(r["vary"]) != {"streams", "shift", "to"} for r in streams) or len({r["run"] for r in streams}) != len(streams) or (streams and pattern):
         raise SystemExit(f"{path}: the rows with varied streams aren't patterns of their own")
     if any("{B}" in r["run"] for r in rows) or len({r["run"] for r in rows}) != len(rows):
         raise SystemExit(f"{path}: a run is there twice, or the replicas' pattern isn't the last row")
 
     def replica(b, pattern=pattern):
         put = lambda x: x.replace("{B}", str(b)).replace("{J}", str(b + 100))
-        return pattern | {"run": put(pattern["run"]), "argv": [put(x) for x in pattern["argv"]]}
+        vary = pattern["vary"] and pattern["vary"] | {"shift": put(pattern["vary"]["shift"])}
+        return pattern | {"run": put(pattern["run"]), "argv": [put(x) for x in pattern["argv"]], "vary": vary}
     if what == "first":
         got = [r for r in rows if r["first"] == "1"] + ([replica(1)] if pattern else [])
     elif what in ("rest", "periods"):                             # the replicas of the run periods have a step of their own
@@ -73,7 +75,7 @@ def select(path, what):
     elif m := re.fullmatch(r"streams:(\d+)-(\d+)", what):
         if not streams or not 1 <= int(m[1]) <= int(m[2]) <= 2000:
             raise SystemExit(f"not a selection: {what}")
-        got = [replica(b, p) for b in range(int(m[1]), int(m[2]) + 1) for p in streams]
+        got = [replica(b, p) for b in range(int(m[1]), int(m[2]) + 1) for p in streams if b <= p["vary"]["to"]]
     else:
         m = re.fullmatch(r"replicas:(\d+)-(\d+)", what)
         if not m or not pattern or not 2 <= int(m[1]) <= int(m[2]) <= 2000:
@@ -186,7 +188,7 @@ def command(a, r, d, opts, work):
             *(["--must-equal-released"] if r["known"]["weights"] else []), *(["--expect-xsec-sha256", r["known"]["xsec"]] if r["known"]["xsec"] else []),
             *(["--completeness-limit", repr(r["limit"])] if r["limit"] is not None else []),
             *(["--released", str(given["--released"][0]), "--expect-released-sha256", given["--released"][1]] if "--released" in given else ["--rows", str(r["released"]["rows"])]),
-            *(["--vary", ",".join(r["vary"])] if r.get("vary") else ["--weights-dir", str(a.store / r["class"])]),
+            *(["--vary", ",".join(r["vary"]["streams"]) or "none", "--shift", r["vary"]["shift"]] if r.get("vary") else ["--weights-dir", str(a.store / r["class"])]),
             "--", *argv, "--out", str(out)]
 
 
@@ -197,8 +199,10 @@ def finish(a, r, k, work, state, seconds, own_wt=None):
     w = rec.get("weights") or {}
     if state == "PASS" and (rec.get("verdict") != "PASS" or bool(w) == bool(r.get("vary"))):
         state = "no record of a passed run with weights" if not r.get("vary") else "no record of a passed run without weights"
-    if state == "PASS" and r.get("vary") and (rec.get("replica") or {}).get("varied") != r["vary"]:
-        state = "the run varied other streams than the ones asked for"
+    if state == "PASS" and r.get("vary"):
+        have = rec.get("replica") or {}
+        if (have.get("varied"), str(have.get("shift"))) != (r["vary"]["streams"], r["vary"]["shift"]):
+            state = "the run varied other streams than the ones asked for, or had another shift"
     if state == "PASS" and own_wt is not None and (rec.get("bank_weight_sha256") or {}).get("wt") != own_wt:
         state = "the run read other truth weights than the ones made for it"
     if work.is_dir():
