@@ -43,3 +43,5 @@
 5. If the released covariance changes again after the reading, the same counts are made once more with the released files, with and without the scaling. All counts stay in the record, and the note then uses the released files in the same way.
 
 The author of the amendment (tier3-design) is recused from changes to its rules, so `review` takes a second look at this ruling and at the program.
+
+**The second part of the nominal criterion (2026-12-27, read once).** The reading by `SECOND-PART.md`, a second calculation, both versions of the words for the note, and a comparison of two standard deviations made after the reading are in `nominal-part2-result-20261227/`. The folder is closed to the lanes COVFIX, tune-generator, data-truth and bias-plan for now.
