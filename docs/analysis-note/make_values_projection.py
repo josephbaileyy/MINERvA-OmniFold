@@ -442,7 +442,7 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     v["vp-PASSAGE-r16-below-caption"] = "In central value, " + (
         r"all four hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ region" if below == 32 else some)
     v["vp-PASSAGE-r16-below-conclusions"] = (
-        r"All four hydrocarbon generator predictions lie below the unfolded central values in every high-$p_T$ region" if below == 32 else "In central value, " + some)
+        r"All four hydrocarbon generator predictions lie below our values in every high-$p_T$ region" if below == 32 else "In central value, " + some)
     far = sorted((k for k in range(16) if all(abs(g[k] - f[k]) > 2 * sigma[k] for g in (gcv, gmec, tune, nuwro))), key=lambda k: -f[k])
     says = [("the region with the largest cross section, " if k == hi else "") + region_words(k) for k in far]
     scale = " by more than twice our uncertainty there, which we use as a scale rather than a significance claim."
