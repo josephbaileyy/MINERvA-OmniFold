@@ -22,11 +22,11 @@ QUEUE=regular
 NODES=1
 ROWS_PER_NODE=1
 MEMORY=220G
-SLURM_TIME_LIMIT=00:30:00
+SLURM_TIME_LIMIT=01:00:00
 FIRST_JOB_NAME=netround_first
 LIMIT_S=$(awk -F: '{print $1*3600 + $2*60 + $3}' <<< "$SLURM_TIME_LIMIT")
 NODE_H=$(awk -v s="$LIMIT_S" -v n="$NODES" 'BEGIN {printf "%.4f", s*n/3600}')   # the most one job can cost
-CAP_S=21600               # all jobs of this test together: 6 node-hours (the plan)
+CAP_S=23400               # all jobs of this test together: 6.5 node-hours (director, 2026-12-28; the plan said 6)
 NEED_KIB=5242880          # 5 GiB: the deploy, 134 small products and the logs
 DEPLOY_CAP=4200           # files and folders in the sparse deploy
 stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
@@ -51,8 +51,8 @@ room=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/)
 T=$(mktemp -d "${TMPDIR:-/tmp}/netround.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-6e37541e5c116f3bf0024c69de74cf68d00d1a3fb42bf78bdbdd2d92411083e6  nd-unfolding/net_rounding/sbatch_nr.sh
-d408b4dbcab5287806cdb47825f24da90ca6432d94c35c3fbdf9bd8d6dbe7ad6  nd-unfolding/net_rounding/nr_design.py
+9cf377c76a47c17d76b9e26cfcedb1131d404b019030e2dd0b68f02c18d20244  nd-unfolding/net_rounding/sbatch_nr.sh
+9b53e5b2d8137a56221ca832f1a589ba7b127a87b6524b40f24e9d68d4ec6c33  nd-unfolding/net_rounding/nr_design.py
 5044f6035259d14faee0e04720629ea74900f74b5f683757016119afb37db517  nd-unfolding/net_rounding/nr_net.py
 b2c6d80f835c58cd882cf26065655dfcbf94dfc338a7e960fb1698e9558eb17c  nd-unfolding/net_rounding/nr_run.py
 45cc3e0abfe0dfae985113137e54b1d3f3961e86f4d29c454e08a0aa9f1f08a2  docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json

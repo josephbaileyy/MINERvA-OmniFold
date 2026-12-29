@@ -111,7 +111,7 @@ class Steps(unittest.TestCase):
         rc, text, _ = s.step("first")
         self.assertEqual(rc, 0, text)
         self.assertIn(f"SUBMIT-OK mode=first M={s.m}", text)
-        self.assertIn("used 0, this job at most 1800, cap 21600", text)
+        self.assertIn("used 0, this job at most 3600, cap 23400", text)
         deploy = s.h.remote_base / s.spec.scalars["deploy_folder"]
         self.assertEqual((s.record / "argv").read_text().splitlines(), ["first", str(deploy), s.m, str(s.work), *map(str, s.inputs)])
         self.assertEqual((s.record / "fence").read_text(), "cov2d\n")
@@ -132,7 +132,7 @@ class Steps(unittest.TestCase):
                 ("sacct-list", "7|cov2d_x|RUNNING\n", "deploy", "a cov2d job is unended"),
                 ("quota", "/pscratch 89999999* 90000000 0\n", "deploy", "KiB left"),
                 ("iris", "m3246_g x x 99.5 100.0\n", "first", "more than half"),
-                ("used", "other|99999|1\nnetround_first|19801|1\n", "first", "over the cap of 21600"),
+                ("used", "other|99999|1\nnetround_first|19801|1\n", "first", "over the cap of 23400"),
                 ("used", "netround_first|Unknown|1\n", "first", "could not read the package's own jobs"),
                 ("account", "Account=m5425\n", "first", "does not show: Account=m3246_g")):
             with self.subTest(name):
