@@ -1,0 +1,21 @@
+host=login34 start=2026-12-27T23:19:13Z M=4cac4c48506eaf7734468bc00ea02a8707f83385 mode=all PW=/pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z node_h_at_most=18
+squeue: [ ]
+node-hours used by earlier steps 0.43, this step at most 18, limit 18.5
+m5425                 39.2            10100.0       534.0      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.29TiB |    20.00TiB |          91.4% |      9.05M |      10.00M |          90.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +2147483648 bytes and +6000 inodes, 30000 spare (one display unit added): space 18.302 of 18.400 TiB, inodes 9096000 of 9200000: ok
+M=4cac4c48506eaf7734468bc00ea02a8707f83385 mode=all PW=/pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z
+/pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z/deploy/wrapper head=4cac4c48506eaf7734468bc00ea02a8707f83385 changed=0
+/pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z: 2441 (files and folders, before the job)
+the trial is good; a run took 1057 s on average, the limit is 1100
+squeue: [ ]
+job 64037265 ll5d139_own_all regular 04:30:00 array=0-3 last-start=14500 
+files of /pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z: 2442 (files and folders, at the end of this call)
+SUBMITTED mode=all jobs=64037265 PW=/pscratch/sd/j/josephrb/ll5d139-own-20261227T214338Z
+end=2026-12-27T23:19:18Z rc=0

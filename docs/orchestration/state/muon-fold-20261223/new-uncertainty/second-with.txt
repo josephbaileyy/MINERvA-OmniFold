@@ -1,0 +1,102 @@
+{
+ "muon: bins and share of the counts above half, above the whole": {
+  "summed": [
+   [
+    59,
+    8.0
+   ],
+   [
+    27,
+    2.0
+   ]
+  ],
+  "separate 2D": [
+   [
+    34,
+    2.5
+   ],
+   [
+    14,
+    0.4
+   ]
+  ],
+  "our IBU": [
+   [
+    13,
+    0.2
+   ],
+   [
+    2,
+    0.0
+   ]
+  ]
+ },
+ "hadronic: bins above half, above the whole": {
+  "sixteen": [
+   5,
+   2,
+   [
+    0,
+    0
+   ],
+   [
+    5.95,
+    1.97
+   ],
+   "above sigma"
+  ],
+  "E_avail x W": [
+   14,
+   2,
+   [
+    0,
+    0
+   ],
+   [
+    18.08,
+    3.67
+   ],
+   "above sigma"
+  ],
+  "E_avail": [
+   1,
+   0,
+   [
+    0,
+    0
+   ],
+   [
+    10.82,
+    0.0
+   ],
+   "above sigma/2"
+  ],
+  "q3": [
+   0,
+   0,
+   [
+    0,
+    0
+   ],
+   [
+    0.0,
+    0.0
+   ],
+   "below sigma/2 in every bin"
+  ],
+  "W": [
+   0,
+   0,
+   [
+    0,
+    0
+   ],
+   [
+    0.0,
+    0.0
+   ],
+   "below sigma/2 in every bin"
+  ]
+ }
+}
+SAME in all eight sets, the medians and the muon table

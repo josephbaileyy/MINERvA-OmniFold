@@ -1,0 +1,248 @@
+host=login32 start=2026-12-28T05:31:12Z PW=/pscratch/sd/j/josephrb/wpack-20261228T000824Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64039976|weights_pack|m5425|regular_1|FAILED|2:0|2026-12-27T20:31:41|2026-12-27T20:41:18|577|nid[005806,006163]|
+64039976.batch|batch|m5425||FAILED|2:0|2026-12-27T20:31:41|2026-12-27T20:41:18|577|nid005806|30832K
+64039976.extern|extern|m5425||COMPLETED|0:0|2026-12-27T20:31:41|2026-12-27T20:41:18|577|nid[005806,006163]|
+64039976.0|job.sh|m5425||COMPLETED|0:0|2026-12-27T20:31:47|2026-12-27T20:34:11|144|nid[005806,006163]|26256348K
+64039976.1|job.sh|m5425||FAILED|123:0|2026-12-27T20:34:11|2026-12-27T20:41:17|426|nid[005806,006163]|135793904K
+== cat code/SHA256SUMS sha256=012e4e27177bff1cd35230011f50f0a8ce4a65604b6cdc58e89a60afa7a25690 bytes=854
+76c1ddcb441f2e5ee4ec6b4c24b1f36b4a8a1ee8ae3fc1048d47aa4bd9b9e786  central-table.txt
+f2fa29529bd33859513c4b7bb22d921fdf115fa74d0605dd133953832aa75e91  edges.npz
+248d6c4b173ba9541e4c40dcd40872e48b8629aefde6382ca48cfd85d7dd6f24  job.sh
+55bf8483fbdf2301993dcaa1771004af199bbc1432478e245b5af9944fd435be  list.tsv
+85a970a3a6208735f8a877f40f297442c837cc0cd4cdbc99b9c6d8ee2826536d  made_up.py
+4d6c5d9fb7e702a81331dfd4897d90c78a611aefe8509967c4467022d208ee25  minos-0.npy
+ea273addfd89db488d8c7522fd83dc951823eef899ed634f2fdfa8b989edd7fb  minos-1.npy
+e69abfef8acee53e196cd37b20cc8e5538a0661574e0bfd54fb69b3f82972591  newbins.py
+f0ea5d1c09b7cd0b155cc74e4cbcf2f7610cdc722dfdc42f90cbaf3dc97d340e  pack_weights.py
+80a3bee8a7560721413e7e1d8495aefa171b2122848946bfdc111b8fea0cb7f5  test_pack.py
+782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl
+== END code/SHA256SUMS
+== cat logs/tests.log sha256=e70a14cd48ed08fe540ba6231706574214c3566ca3d5e68a9f5cd2bffe5ca546 bytes=104
+......
+----------------------------------------------------------------------
+Ran 6 tests in 9.535s
+
+OK
+== END logs/tests.log
+== cat logs/job-64039976.out sha256=18f9de8279bd9a310b08d0c9c48a2b9b0412182414fff8abb3bd591bc911f895 bytes=302
+host=nid005806 job=64039976 start=2026-12-28T04:31:47Z
+04:31:47 prepare
+prepare node 0 nid005806 rc=0 end=04:32:25
+prepare node 1 nid006163 rc=0 end=04:34:11
+04:34:11 pack
+pack node 1 nid006163 rc=0 end=04:40:44
+pack node 0 nid005806 rc=123 end=04:41:16
+STOP job=64039976 pack
+end=2026-12-28T04:41:17Z
+== END logs/job-64039976.out
+== cat logs/job-64039976.err sha256=2fefb105b01f5d312503f4e5765cbaadd573bf1350261b6b06c940e47c78e14c bytes=94
+srun: error: nid005806: task 0: Exited with exit code 123
+srun: Terminating StepId=64039976.1
+== END logs/job-64039976.err
+== cat run/STOP sha256=3a26d5ae1dcd4700f9101e521f109d73a94d127817d5ac1ceeee3bf2571ec248 bytes=18
+job=64039976 pack
+== END run/STOP
+== ABSENT run/DONE
+== cat run/prepare-0.log sha256=83696026a87817b41eb10ab1efa40eb8f1893b041501cd8a59f4f0e259a3c3d5 bytes=38
+events.h5: 32849103 events, read back
+== END run/prepare-0.log
+== cat run/prepare-1.log sha256=b9292050b29a47056f661ba7203207c63de5dac3449afbd5a9973980362a23ff bytes=2641
+central: 32849103 rows, 2801 without a true q3 or W
+mp1_em_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_em_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_meson_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_meson_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_other_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_other_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_proton_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_proton_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleX_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleX_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleY_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleY_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_MuonResolution_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_MuonResolution_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINERvA_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINERvA_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINOS_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINOS_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+b5_PA_v2.table.npz: 16792616 rows, the central rows, missing 16056487, exactly the ones without a true q3 or W: False
+b5_PB_v2.table.npz: 10223136 rows, the central rows, missing 22625967, exactly the ones without a true q3 or W: False
+b5_PC_v2.table.npz: 5830550 rows, the central rows, missing 27018553, exactly the ones without a true q3 or W: False
+== END run/prepare-1.log
+== cat run/pack-0.log sha256=1d5fd21ee9d97eb93aa4eb494fce00a536d2c61b951fb7fb245854904bb0d003 bytes=1083
+own-tables.h5: 24 columns, 2144943167 bytes
+pack_weights: HighQ2_1: a weight is negative or not finite
+flux-1.h5: 50 columns, 5074595378 bytes
+statistics-13.h5: 50 columns, 4504838817 bytes
+statistics-17.h5: 50 columns, 4504828176 bytes
+statistics-15.h5: 50 columns, 4504930984 bytes
+statistics-11.h5: 50 columns, 4504892375 bytes
+statistics-19.h5: 50 columns, 4505007303 bytes
+statistics-09.h5: 50 columns, 4504925555 bytes
+statistics-29.h5: 50 columns, 4504792151 bytes
+statistics-31.h5: 50 columns, 4504803542 bytes
+statistics-33.h5: 50 columns, 4504785302 bytes
+statistics-35.h5: 50 columns, 4504858899 bytes
+statistics-07.h5: 50 columns, 4504807425 bytes
+statistics-01.h5: 50 columns, 4504924482 bytes
+statistics-27.h5: 50 columns, 4504946999 bytes
+statistics-05.h5: 50 columns, 4504682453 bytes
+statistics-25.h5: 50 columns, 4504858581 bytes
+statistics-21.h5: 50 columns, 4504656237 bytes
+statistics-23.h5: 50 columns, 4504909674 bytes
+statistics-03.h5: 50 columns, 4504959288 bytes
+statistics-37.h5: 50 columns, 4504864088 bytes
+statistics-39.h5: 50 columns, 4504849449 bytes
+== END run/pack-0.log
+== cat run/pack-1.log sha256=1653caea2325a0196d1423fe69df65b47335bd1eed28cde393aa4b7fea9c872a bytes=1122
+central.h5: 1 columns, 101544006 bytes
+starting-shapes.h5: 4 columns, 408342927 bytes
+interaction-detector-2.h5: 25 columns, 2541325713 bytes
+flux-2.h5: 50 columns, 5072352491 bytes
+statistics-34.h5: 50 columns, 4504808250 bytes
+statistics-22.h5: 50 columns, 4504774287 bytes
+statistics-10.h5: 50 columns, 4504632065 bytes
+statistics-20.h5: 50 columns, 4504879246 bytes
+statistics-32.h5: 50 columns, 4504881196 bytes
+statistics-02.h5: 50 columns, 4504833566 bytes
+statistics-08.h5: 50 columns, 4504974045 bytes
+statistics-16.h5: 50 columns, 4504943566 bytes
+statistics-24.h5: 50 columns, 4504826678 bytes
+statistics-28.h5: 50 columns, 4504818569 bytes
+statistics-26.h5: 50 columns, 4504754878 bytes
+statistics-18.h5: 50 columns, 4504830770 bytes
+statistics-30.h5: 50 columns, 4504924363 bytes
+statistics-06.h5: 50 columns, 4505028087 bytes
+statistics-04.h5: 50 columns, 4504718239 bytes
+statistics-36.h5: 50 columns, 4504833390 bytes
+statistics-14.h5: 50 columns, 4504922198 bytes
+statistics-12.h5: 50 columns, 4504798380 bytes
+statistics-38.h5: 50 columns, 4504929443 bytes
+statistics-40.h5: 50 columns, 4504798343 bytes
+== END run/pack-1.log
+== ABSENT run/verify-0.log
+== ABSENT run/verify-1.log
+== ABSENT run/factors-0.log
+== ABSENT run/STORE.sha256
+== SIZES
+1692 400 edges.npz
+807698630 640 events.h5
+57198 640 factor-parts/central.h5.npz
+2833962 640 factor-parts/flux-1.h5.npz
+2834182 640 factor-parts/flux-2.h5.npz
+1424242 640 factor-parts/interaction-detector-2.h5.npz
+1237372 640 factor-parts/own-tables.h5.npz
+227706 640 factor-parts/starting-shapes.h5.npz
+2824911 640 factor-parts/statistics-01.h5.npz
+2824972 640 factor-parts/statistics-02.h5.npz
+2825174 640 factor-parts/statistics-03.h5.npz
+2825653 640 factor-parts/statistics-04.h5.npz
+2825779 640 factor-parts/statistics-05.h5.npz
+2824735 640 factor-parts/statistics-06.h5.npz
+2825137 640 factor-parts/statistics-07.h5.npz
+2824532 640 factor-parts/statistics-08.h5.npz
+2825122 640 factor-parts/statistics-09.h5.npz
+2825430 640 factor-parts/statistics-10.h5.npz
+2824362 640 factor-parts/statistics-11.h5.npz
+2824205 640 factor-parts/statistics-12.h5.npz
+2824299 640 factor-parts/statistics-13.h5.npz
+2824995 640 factor-parts/statistics-14.h5.npz
+2825552 640 factor-parts/statistics-15.h5.npz
+2825451 640 factor-parts/statistics-16.h5.npz
+2826199 640 factor-parts/statistics-17.h5.npz
+2825165 640 factor-parts/statistics-18.h5.npz
+2824912 640 factor-parts/statistics-19.h5.npz
+2824390 640 factor-parts/statistics-20.h5.npz
+2825179 640 factor-parts/statistics-21.h5.npz
+2825623 640 factor-parts/statistics-22.h5.npz
+2825093 640 factor-parts/statistics-23.h5.npz
+2825455 640 factor-parts/statistics-24.h5.npz
+2824516 640 factor-parts/statistics-25.h5.npz
+2825597 640 factor-parts/statistics-26.h5.npz
+2825512 640 factor-parts/statistics-27.h5.npz
+2824460 640 factor-parts/statistics-28.h5.npz
+2825430 640 factor-parts/statistics-29.h5.npz
+2825163 640 factor-parts/statistics-30.h5.npz
+2825267 640 factor-parts/statistics-31.h5.npz
+2824580 640 factor-parts/statistics-32.h5.npz
+2825011 640 factor-parts/statistics-33.h5.npz
+2825320 640 factor-parts/statistics-34.h5.npz
+2824826 640 factor-parts/statistics-35.h5.npz
+2823914 640 factor-parts/statistics-36.h5.npz
+2825771 640 factor-parts/statistics-37.h5.npz
+2824801 640 factor-parts/statistics-38.h5.npz
+2824995 640 factor-parts/statistics-39.h5.npz
+2825888 640 factor-parts/statistics-40.h5.npz
+240 400 minos-0.npy
+240 400 minos-1.npy
+67170592 640 rows/b5_PA_v2.table.npz.20fcc100b2f6.npy
+40892672 640 rows/b5_PB_v2.table.npz.bc4e5fd5bc21.npy
+23322328 640 rows/b5_PC_v2.table.npz.bb0d78b51582.npy
+131385336 640 rows/lat_BeamAngleX_0_v2.table.npz.8745ddcf45b2.npy
+131385336 640 rows/lat_BeamAngleX_1_v2.table.npz.a2813ca9a9e2.npy
+131385336 640 rows/lat_BeamAngleY_0_v2.table.npz.ee857f8b8234.npy
+131385336 640 rows/lat_BeamAngleY_1_v2.table.npz.8bdf1afc3410.npy
+131385336 640 rows/lat_MuonResolution_0_v2.table.npz.2b24c2a8bf7c.npy
+131385336 640 rows/lat_MuonResolution_1_v2.table.npz.0cfd0358cbd1.npy
+131385336 640 rows/lat_Muon_Energy_MINERvA_0_v2.table.npz.d2786645f027.npy
+131385336 640 rows/lat_Muon_Energy_MINERvA_1_v2.table.npz.52ec62da50b4.npy
+131385336 640 rows/lat_Muon_Energy_MINOS_0_v2.table.npz.4290ab2f889c.npy
+131385336 640 rows/lat_Muon_Energy_MINOS_1_v2.table.npz.9f6ba010220f.npy
+131385336 640 rows/mp1_em_m1_v2.table.npz.5215060d15dd.npy
+131385336 640 rows/mp1_em_p1_v2.table.npz.eaca12bf4379.npy
+131385336 640 rows/mp1_meson_m1_v2.table.npz.4434823fd3fc.npy
+131385336 640 rows/mp1_meson_p1_v2.table.npz.6b71bea96b55.npy
+131385336 640 rows/mp1_other_m1_v2.table.npz.d2e41d51ea14.npy
+131385336 640 rows/mp1_other_p1_v2.table.npz.558eb84e241a.npy
+131385336 640 rows/mp1_proton_m1_v2.table.npz.aba7db59ea27.npy
+131385336 640 rows/mp1_proton_p1_v2.table.npz.0a96ac08489e.npy
+101544006 640 weights/central.h5
+5074595378 640 weights/flux-1.h5
+5072352491 640 weights/flux-2.h5
+3664993193 640 weights/interaction-detector-1.h5.part
+2541325713 640 weights/interaction-detector-2.h5
+2144943167 640 weights/own-tables.h5
+408342927 640 weights/starting-shapes.h5
+4504924482 640 weights/statistics-01.h5
+4504833566 640 weights/statistics-02.h5
+4504959288 640 weights/statistics-03.h5
+4504718239 640 weights/statistics-04.h5
+4504682453 640 weights/statistics-05.h5
+4505028087 640 weights/statistics-06.h5
+4504807425 640 weights/statistics-07.h5
+4504974045 640 weights/statistics-08.h5
+4504925555 640 weights/statistics-09.h5
+4504632065 640 weights/statistics-10.h5
+4504892375 640 weights/statistics-11.h5
+4504798380 640 weights/statistics-12.h5
+4504838817 640 weights/statistics-13.h5
+4504922198 640 weights/statistics-14.h5
+4504930984 640 weights/statistics-15.h5
+4504943566 640 weights/statistics-16.h5
+4504828176 640 weights/statistics-17.h5
+4504830770 640 weights/statistics-18.h5
+4505007303 640 weights/statistics-19.h5
+4504879246 640 weights/statistics-20.h5
+4504656237 640 weights/statistics-21.h5
+4504774287 640 weights/statistics-22.h5
+4504909674 640 weights/statistics-23.h5
+4504826678 640 weights/statistics-24.h5
+4504858581 640 weights/statistics-25.h5
+4504754878 640 weights/statistics-26.h5
+4504946999 640 weights/statistics-27.h5
+4504818569 640 weights/statistics-28.h5
+4504792151 640 weights/statistics-29.h5
+4504924363 640 weights/statistics-30.h5
+4504803542 640 weights/statistics-31.h5
+4504881196 640 weights/statistics-32.h5
+4504785302 640 weights/statistics-33.h5
+4504808250 640 weights/statistics-34.h5
+4504858899 640 weights/statistics-35.h5
+4504833390 640 weights/statistics-36.h5
+4504864088 640 weights/statistics-37.h5
+4504929443 640 weights/statistics-38.h5
+4504849449 640 weights/statistics-39.h5
+4504798343 640 weights/statistics-40.h5
+end=2026-12-28T05:31:13Z rc=0

@@ -1,0 +1,1 @@
+cb0bcbc238001d91cc6c446ed2cfab6bd9e45e5a7927f14a8d7aff8ca493c6fc  /tmp/claude-1000/s/213295055587/scratchpad/wcheckc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228/submit_remote.sh (sent as its verified snapshot)

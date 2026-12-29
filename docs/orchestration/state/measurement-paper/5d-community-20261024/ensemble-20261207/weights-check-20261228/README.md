@@ -1,6 +1,7 @@
 # The packed per-event weights, checked as a user would use them
 
-**PRELIMINARY. State:** this is the second version. The first try, job 64077201 on 28 December 2026, was cut off at its limit of one hour, and no result came home. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**PRELIMINARY. State:** done on 28 December 2026, job 64086672. **The result is in `RESULT-20261228.md`:** the release condition is met with a documented deviation; two strict limits are not met in the 205 muon bins.
+This is the second version; the first try, job 64077201, was cut off at its limit of one hour, and no result came home. The package authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 The packing it needs is done: job 64069911 of `../weights-pack-20261228`, fetched on 28 December 2026. The sha256 of its SHA256SUMS, the argument of `submit`, is
 `6177ef1cad8a834f4bf86bb5fd971b7a246f60993f6316679e07ba22dd4de546`.
 

@@ -1,0 +1,443 @@
+host=login04 start=2026-12-26T09:31:03Z PW=/pscratch/sd/j/josephrb/truew139-20261226T015302Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63915133|truew139_first|m5425|regular_1|COMPLETED|0:0|2026-12-25T18:02:06|2026-12-25T19:04:49|3763|nid004754|
+63915133.batch|batch|m5425||COMPLETED|0:0|2026-12-25T18:02:06|2026-12-25T19:04:49|3763|nid004754|988036K
+63915133.extern|extern|m5425||COMPLETED|0:0|2026-12-25T18:02:06|2026-12-25T19:04:52|3766|nid004754|
+63915133.0|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:04:18|3662|nid004754|13969916K
+63915133.1|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:04:15|3659|nid004754|14294632K
+63915133.2|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:04:15|3659|nid004754|14123896K
+63915133.3|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:04:43|3687|nid004754|14003092K
+63915133.4|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:04:15|3659|nid004754|14034296K
+63915133.5|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:03:44|3628|nid004754|13885520K
+63915133.6|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:04:22|3666|nid004754|13899352K
+63915133.7|bash|m5425||COMPLETED|0:0|2026-12-25T18:03:16|2026-12-25T19:02:13|3537|nid004754|13756.50M
+63915134|truew139_tilt|m5425|regular_1|COMPLETED|0:0|2026-12-25T19:30:07|2026-12-25T20:32:18|3731|nid004702|
+63915134.batch|batch|m5425||COMPLETED|0:0|2026-12-25T19:30:07|2026-12-25T20:32:18|3731|nid004702|995932K
+63915134.extern|extern|m5425||COMPLETED|0:0|2026-12-25T19:30:07|2026-12-25T20:32:22|3735|nid004702|
+63915134.0|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T20:32:03|3689|nid004702|14306740K
+63915134.1|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T19:34:36|242|nid004702|13866380K
+63915134.2|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T20:32:17|3703|nid004702|14361544K
+63915134.3|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T20:30:44|3610|nid004702|14310800K
+63915134.4|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T20:29:17|3523|nid004702|13894860K
+63915134.5|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T20:31:45|3671|nid004702|14098860K
+63915134.6|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T20:32:03|3689|nid004702|14350056K
+63915134.7|bash|m5425||COMPLETED|0:0|2026-12-25T19:30:34|2026-12-25T19:34:21|227|nid004702|13321132K
+63915135|truew139_splits|m5425|regular_1|COMPLETED|0:0|2026-12-25T23:08:03|2026-12-26T01:12:43|7480|nid006316|
+63915135.batch|batch|m5425||COMPLETED|0:0|2026-12-25T23:08:03|2026-12-26T01:12:43|7480|nid006316|995424K
+63915135.extern|extern|m5425||COMPLETED|0:0|2026-12-25T23:08:03|2026-12-26T01:12:46|7483|nid006316|
+63915135.0|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:08:39|3602|nid006316|14018356K
+63915135.1|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:08:34|3597|nid006316|14164752K
+63915135.2|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:09:24|3647|nid006316|14141496K
+63915135.3|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:08:50|3613|nid006316|13803160K
+63915135.4|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:08:31|3594|nid006316|14037552K
+63915135.5|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:09:05|3628|nid006316|14478936K
+63915135.6|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:09:41|3664|nid006316|13962008K
+63915135.7|bash|m5425||COMPLETED|0:0|2026-12-25T23:08:37|2026-12-26T00:09:21|3644|nid006316|13960960K
+63915135.8|bash|m5425||COMPLETED|0:0|2026-12-26T00:08:33|2026-12-26T01:08:11|3578|nid006316|13716100K
+63915135.9|bash|m5425||COMPLETED|0:0|2026-12-26T00:08:38|2026-12-26T01:08:01|3563|nid006316|13882932K
+63915135.10|bash|m5425||COMPLETED|0:0|2026-12-26T00:08:43|2026-12-26T01:08:24|3581|nid006316|13678420K
+63915135.11|bash|m5425||COMPLETED|0:0|2026-12-26T00:08:53|2026-12-26T01:08:18|3565|nid006316|13778724K
+63915135.12|bash|m5425||COMPLETED|0:0|2026-12-26T00:09:09|2026-12-26T01:08:54|3585|nid006316|13347396K
+63915135.13|bash|m5425||COMPLETED|0:0|2026-12-26T00:09:24|2026-12-26T01:08:56|3572|nid006316|13607044K
+63915135.14|bash|m5425||COMPLETED|0:0|2026-12-26T00:09:29|2026-12-26T01:09:25|3596|nid006316|13342688K
+63915135.15|bash|m5425||COMPLETED|0:0|2026-12-26T00:09:44|2026-12-26T01:09:27|3583|nid006316|13527524K
+63915135.16|bash|m5425||COMPLETED|0:0|2026-12-26T01:08:02|2026-12-26T01:12:21|259|nid006316|13341580K
+63915135.17|bash|m5425||COMPLETED|0:0|2026-12-26T01:08:12|2026-12-26T01:12:16|244|nid006316|13502684K
+63915135.18|bash|m5425||COMPLETED|0:0|2026-12-26T01:08:22|2026-12-26T01:12:32|250|nid006316|13013600K
+63915135.19|bash|m5425||COMPLETED|0:0|2026-12-26T01:08:27|2026-12-26T01:12:35|248|nid006316|13170884K
+== FILE jobs.tsv sha256=d53acdb613bb2d6acf411e3c66f6c5fb5af7dfaa84b4a1bea9ac2bf3cbb0fdbe bytes=45
+first	63915133
+tilt	63915134
+splits	63915135
+
+== END jobs.tsv
+== FILE sent.sha256 sha256=c741db8969db325ac8b4dff7431162da57a512b2fa7033d967e0c358ded2db8a bytes=398
+af3132852edf0490e7c7d070dc77738efa4d9bd1b49c9fdd9d5c681af4546562  INPUTS-T139.sha256
+53b79f850414ce4ad870ea7134f46a9c476b32c6e64d3367fbb5725795ecb6fb  code.sha256
+54c37e0310484a3cf221885cb946144d6805dc0ebe124c129fcdce655c59af87  tasks-truew139.tsv
+779623c7380e73ff5906634fe46bd92e21b3973b806aa14fcd905da539ae9930  sums139.py
+a1be9f9df1f304d311a7b6a4544c34a2e3750040567e691e04872095ab777561  job.sh
+
+== END sent.sha256
+== FILE logs/job-first-63915133.out sha256=245fe019dc718d9ae1e1b341b2a2087521405d9d3cbe161f5a7e35e25abf2ebb bytes=1368
+part=first host=nid004754 job=63915133 start=2026-12-26T02:02:12Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK t3p_B0_A7_gibuu_s2170400 rc=0 seconds=3662
+TASK t3p_B0_A7_gibuu_s2170401 rc=0 seconds=3659
+TASK t3p_B0_A7_gibuu_s2170402 rc=0 seconds=3659
+TASK t3p_B0_A7_gibuu_s2170403 rc=0 seconds=3687
+TASK t3p_B0_A7_gibuu_s2170404 rc=0 seconds=3659
+TASK t3p_MU_A7_gibuu_s2170400 rc=0 seconds=3628
+TASK t3p_MW_A7_gibuu_s2170400 rc=0 seconds=3666
+TASK t3p_MO_A7_gibuu_s2170400 rc=0 seconds=3537
+pair_gibuu_cv_half_s2170400.npz equal
+pair_gibuu_cv_half_s2170401.npz equal
+pair_gibuu_cv_half_s2170402.npz equal
+pair_gibuu_cv_half_s2170403.npz equal
+pair_gibuu_cv_half_s2170404.npz equal
+truth t3p_MU_A7_gibuu_s2170400.npz equal
+truth t3p_MW_A7_gibuu_s2170400.npz equal
+truth t3p_MO_A7_gibuu_s2170400.npz equal
+t3p_B0_A7_gibuu_s2170400.npz events with weight 0: 2, C-ZERO ok
+t3p_B0_A7_gibuu_s2170401.npz events with weight 0: 1, C-ZERO ok
+t3p_B0_A7_gibuu_s2170402.npz events with weight 0: 3, C-ZERO ok
+t3p_B0_A7_gibuu_s2170403.npz events with weight 0: 2, C-ZERO ok
+t3p_B0_A7_gibuu_s2170404.npz events with weight 0: 1, C-ZERO ok
+t3p_MU_A7_gibuu_s2170400.npz events with weight 0: 2, C-ZERO ok
+t3p_MW_A7_gibuu_s2170400.npz events with weight 0: 2, C-ZERO ok
+t3p_MO_A7_gibuu_s2170400.npz events with weight 0: 2, C-ZERO ok
+TRUEW139 part=first rc=0 end=2026-12-26T03:04:44Z
+
+== END logs/job-first-63915133.out
+== FILE logs/job-first-63915133.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-first-63915133.err
+== FILE products-first.sha256 sha256=34e357b269a5b89c8aa759f853ce1927141f45a03b0a466432dfbacff4a0b920 bytes=928
+1843548dab4d3e15249e433a32ca3a6917e42e14bedb6081d4e8c383b809ddd7  run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170400.npz
+fd8ed7f18ae7435a1a67a4a7899284687f948ed0364d1b88d0a1e75e8f0f9fe6  run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170401.npz
+f21f00ed3041863c6b623174429848239f087515cd5cee7c28e5dc6c08577a17  run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170402.npz
+62c4e70e8539fe0072068522020cfa645705468eb39a5127c5ffbe073cc33e1e  run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170403.npz
+03d2fb1a77a4b721cbf9e4b413c4e1c6a99db9374478f5187df4b6134df6d933  run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170404.npz
+ae5b0ccdfde87d8fc644f2a34d8a4356009e76d7d86bbe8efc6a77c0827dab01  run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170400.npz
+80823bb20935cb2850d25a8ca458c000d99b39604e3eb46c4e5ee041a5c97788  run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170400.npz
+3fd763c255402208ef7e44ea1bf4ed849f74ccf0037ce5effe17aadd095b2e17  run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170400.npz
+
+== END products-first.sha256
+== FILE logs/job-tilt-63915134.out sha256=9441d04cec6cc6e0d666ddbafa1d6aa1e768903380cbdd9c225b8c0fcc180ce9 bytes=1271
+part=tilt host=nid004702 job=63915134 start=2026-12-26T03:30:16Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK t3p_B0_q3_s2170400 rc=0 seconds=3688
+TASK t3p_MU_q3_s2170400 rc=0 seconds=3671
+TASK t3p_MW_q3_s2170400 rc=0 seconds=3702
+TASK t3p_MO_q3_s2170400 rc=0 seconds=3689
+TASK t3p_SO_q3_s2170400 rc=0 seconds=3610
+TASK t3p_SO_A7_gibuu_s2170400 rc=0 seconds=3523
+TASK t3p_OP_q3_s2170400 rc=0 seconds=241
+TASK t3p_OP_A7_gibuu_s2170400 rc=0 seconds=227
+truth t3p_B0_q3_s2170400.npz equal
+truth t3p_MU_q3_s2170400.npz equal
+truth t3p_MW_q3_s2170400.npz equal
+truth t3p_MO_q3_s2170400.npz equal
+truth t3p_SO_q3_s2170400.npz equal
+truth t3p_SO_A7_gibuu_s2170400.npz equal
+truth t3p_OP_q3_s2170400.npz equal
+truth t3p_OP_A7_gibuu_s2170400.npz equal
+t3p_B0_q3_s2170400.npz events with weight 0: 0, C-ZERO ok
+t3p_MU_q3_s2170400.npz events with weight 0: 0, C-ZERO ok
+t3p_MW_q3_s2170400.npz events with weight 0: 0, C-ZERO ok
+t3p_MO_q3_s2170400.npz events with weight 0: 0, C-ZERO ok
+t3p_SO_q3_s2170400.npz events with weight 0: 0, C-ZERO ok
+t3p_SO_A7_gibuu_s2170400.npz events with weight 0: 2, C-ZERO ok
+t3p_OP_q3_s2170400.npz events with weight 0: 0, C-ZERO ok
+t3p_OP_A7_gibuu_s2170400.npz events with weight 0: 2, C-ZERO ok
+TRUEW139 part=tilt rc=0 end=2026-12-26T04:32:18Z
+
+== END logs/job-tilt-63915134.out
+== FILE logs/job-tilt-63915134.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-tilt-63915134.err
+== FILE products-tilt.sha256 sha256=8196b782f8ad63e05bbab1698bb66fd8f27dd35bcb979838c8ca130cecf4e793 bytes=856
+a6e884026cea51b82fafe290efd6bef9960d6282f9ef0c5f294d9fca032650ba  run/runs/B0/q3/t3p_B0_q3_s2170400.npz
+b825c11cbd53936f5900fda823de0d8cf9e834bd1bc0ec9d445c4d84831d16d2  run/runs/MU/q3/t3p_MU_q3_s2170400.npz
+b71071b52c5c1c2635107f8d6a2c60f6edc675dda9acd58f93f5907b07a815f6  run/runs/MW/q3/t3p_MW_q3_s2170400.npz
+fd438986f18e16567dbc6c4a5737f368ea8f6c07463e549e2f2badc6573f6f08  run/runs/MO/q3/t3p_MO_q3_s2170400.npz
+36985b695070413a224ee1dd6fa7f15ad187c688c195157cada3f7f82ac8a541  run/runs/SO/q3/t3p_SO_q3_s2170400.npz
+2c8ceac0706c805f259a70c44c4283f00b5b00e625b47b88bbcc73e0347741bb  run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170400.npz
+d7e499194ee4d3b91b70e2541b0a047e43fae9d04c219dd5bb4856ef4fe7a520  run/runs/OP/q3/t3p_OP_q3_s2170400.npz
+27bbaa04124e0fd7d78386cf1a52fabad79ff3e3cebcfe09b0a2282f34658344  run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170400.npz
+
+== END products-tilt.sha256
+== FILE logs/job-splits-63915135.out sha256=c7cbff3b9b44292f3b54c3db03193b533917899261e2bebfeebd7b9b3348d4d2 bytes=3217
+part=splits host=nid006316 job=63915135 start=2026-12-26T07:08:10Z
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK t3p_MU_A7_gibuu_s2170401 rc=0 seconds=3597
+TASK t3p_MU_A7_gibuu_s2170402 rc=0 seconds=3594
+TASK t3p_MU_A7_gibuu_s2170403 rc=0 seconds=3613
+TASK t3p_MU_A7_gibuu_s2170404 rc=0 seconds=3602
+TASK t3p_MW_A7_gibuu_s2170401 rc=0 seconds=3647
+TASK t3p_MW_A7_gibuu_s2170402 rc=0 seconds=3628
+TASK t3p_MW_A7_gibuu_s2170403 rc=0 seconds=3664
+TASK t3p_MW_A7_gibuu_s2170404 rc=0 seconds=3644
+TASK t3p_MO_A7_gibuu_s2170401 rc=0 seconds=3578
+TASK t3p_MO_A7_gibuu_s2170402 rc=0 seconds=3562
+TASK t3p_MO_A7_gibuu_s2170403 rc=0 seconds=3580
+TASK t3p_MO_A7_gibuu_s2170404 rc=0 seconds=3564
+TASK t3p_SO_A7_gibuu_s2170401 rc=0 seconds=3585
+TASK t3p_SO_A7_gibuu_s2170402 rc=0 seconds=3572
+TASK t3p_SO_A7_gibuu_s2170403 rc=0 seconds=3596
+TASK t3p_SO_A7_gibuu_s2170404 rc=0 seconds=3583
+TASK t3p_OP_A7_gibuu_s2170401 rc=0 seconds=259
+TASK t3p_OP_A7_gibuu_s2170402 rc=0 seconds=244
+TASK t3p_OP_A7_gibuu_s2170403 rc=0 seconds=250
+TASK t3p_OP_A7_gibuu_s2170404 rc=0 seconds=248
+truth t3p_MU_A7_gibuu_s2170401.npz equal
+truth t3p_MU_A7_gibuu_s2170402.npz equal
+truth t3p_MU_A7_gibuu_s2170403.npz equal
+truth t3p_MU_A7_gibuu_s2170404.npz equal
+truth t3p_MW_A7_gibuu_s2170401.npz equal
+truth t3p_MW_A7_gibuu_s2170402.npz equal
+truth t3p_MW_A7_gibuu_s2170403.npz equal
+truth t3p_MW_A7_gibuu_s2170404.npz equal
+truth t3p_MO_A7_gibuu_s2170401.npz equal
+truth t3p_MO_A7_gibuu_s2170402.npz equal
+truth t3p_MO_A7_gibuu_s2170403.npz equal
+truth t3p_MO_A7_gibuu_s2170404.npz equal
+truth t3p_SO_A7_gibuu_s2170401.npz equal
+truth t3p_SO_A7_gibuu_s2170402.npz equal
+truth t3p_SO_A7_gibuu_s2170403.npz equal
+truth t3p_SO_A7_gibuu_s2170404.npz equal
+truth t3p_OP_A7_gibuu_s2170401.npz equal
+truth t3p_OP_A7_gibuu_s2170402.npz equal
+truth t3p_OP_A7_gibuu_s2170403.npz equal
+truth t3p_OP_A7_gibuu_s2170404.npz equal
+t3p_MU_A7_gibuu_s2170401.npz events with weight 0: 1, C-ZERO ok
+t3p_MU_A7_gibuu_s2170402.npz events with weight 0: 3, C-ZERO ok
+t3p_MU_A7_gibuu_s2170403.npz events with weight 0: 2, C-ZERO ok
+t3p_MU_A7_gibuu_s2170404.npz events with weight 0: 1, C-ZERO ok
+t3p_MW_A7_gibuu_s2170401.npz events with weight 0: 1, C-ZERO ok
+t3p_MW_A7_gibuu_s2170402.npz events with weight 0: 3, C-ZERO ok
+t3p_MW_A7_gibuu_s2170403.npz events with weight 0: 2, C-ZERO ok
+t3p_MW_A7_gibuu_s2170404.npz events with weight 0: 1, C-ZERO ok
+t3p_MO_A7_gibuu_s2170401.npz events with weight 0: 1, C-ZERO ok
+t3p_MO_A7_gibuu_s2170402.npz events with weight 0: 3, C-ZERO ok
+t3p_MO_A7_gibuu_s2170403.npz events with weight 0: 2, C-ZERO ok
+t3p_MO_A7_gibuu_s2170404.npz events with weight 0: 1, C-ZERO ok
+t3p_SO_A7_gibuu_s2170401.npz events with weight 0: 1, C-ZERO ok
+t3p_SO_A7_gibuu_s2170402.npz events with weight 0: 3, C-ZERO ok
+t3p_SO_A7_gibuu_s2170403.npz events with weight 0: 2, C-ZERO ok
+t3p_SO_A7_gibuu_s2170404.npz events with weight 0: 1, C-ZERO ok
+t3p_OP_A7_gibuu_s2170401.npz events with weight 0: 1, C-ZERO ok
+t3p_OP_A7_gibuu_s2170402.npz events with weight 0: 3, C-ZERO ok
+t3p_OP_A7_gibuu_s2170403.npz events with weight 0: 2, C-ZERO ok
+t3p_OP_A7_gibuu_s2170404.npz events with weight 0: 1, C-ZERO ok
+TRUEW139 part=splits rc=0 end=2026-12-26T09:12:40Z
+
+== END logs/job-splits-63915135.out
+== FILE logs/job-splits-63915135.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-splits-63915135.err
+== FILE products-splits.sha256 sha256=21f99dd0c2e0039f45ee0af7a0fb2c8395e07411a23ee38f893c4a8cedddf621 bytes=2320
+95a468375e3aaf64fe25a2c9b04b3fecf2bbfc24f15d8d450767ac725c6780fb  run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170401.npz
+70519c1e138e5974ee66ce717df48728701e10e21870ace9641f47e54417d618  run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170402.npz
+9d09d65d50cff54c02edbf242cd0ebc5e58e32988f62845a97f4537394df5e82  run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170403.npz
+722cd25394f7d17d9b3abf139404652d867794ef023c599127c0e2c78de5a1af  run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170404.npz
+a5c4da7eec9f41fa222da0d443c7092e0eb8214ec9c000190eccd410ea5cd703  run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170401.npz
+6ba4322747221fe81c9745fa487b55d95eee4be489ec0193891d33a06a52fd9c  run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170402.npz
+bbd32f7721aeb945e9a4fc2f1b70497a13066011ab4fe605186137b075c124c8  run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170403.npz
+ed7cc1106f1db6ef2d266b3876eca6c3f079f88cd0acb708c65ab688af74c42e  run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170404.npz
+74c1483b736f0cd9c5ca0982fe45e6cd7aafc26c4305e6315c7d09334454aeae  run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170401.npz
+08956eaa777c409311e73e6050307138137513e3d4e3b75b34e0114c73590e42  run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170402.npz
+340a32d7a043afb84c2359d1dbf31a8c8623a3eb1839df02b24579f6c5b0db9d  run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170403.npz
+4e956ff7bf5090e6567caae32ee9179eb62082deacb39fad6c62bb2a50b1cbfb  run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170404.npz
+6250ed8b94dba41cf4ec2cf96213a53ad246bab912c7cb87e6a658f4e85d8a12  run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170401.npz
+b7392e223ad6d79e1d330e01225c0d9ecb22e5d7f077b811f4b046a14918653f  run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170402.npz
+432aedeb5abd3dd7394176aaddeec654be2a203fbb3b712035b1fbf957876199  run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170403.npz
+3f4844cfd4ec933566c4e15b4ce307996de96fbea9c516fd16e6afdcfaf6015b  run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170404.npz
+63a6a7a3c2b9a636eaaee9934aa7ec5797fef7bb694fb1b80b929059963524c0  run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170401.npz
+5c37c963cdd3f43bead64b1c1d37bdfe46d1fa398585d68248d29b90c45a52a6  run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170402.npz
+7589bf07ddbffbc2a7a5176d2cbf4d7c69973f817a8e5495a611d81c565e67c3  run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170403.npz
+0ad11058a6ef288cf3f298d592da2e961d52e9d0049381869f862f64844127ed  run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170404.npz
+
+== END products-splits.sha256
+== STEPS
+t3p_B0_A7_gibuu_s2170400 rc=0 seconds=3662
+t3p_B0_A7_gibuu_s2170401 rc=0 seconds=3659
+t3p_B0_A7_gibuu_s2170402 rc=0 seconds=3659
+t3p_B0_A7_gibuu_s2170403 rc=0 seconds=3687
+t3p_B0_A7_gibuu_s2170404 rc=0 seconds=3659
+t3p_MU_A7_gibuu_s2170400 rc=0 seconds=3628
+t3p_MW_A7_gibuu_s2170400 rc=0 seconds=3666
+t3p_MO_A7_gibuu_s2170400 rc=0 seconds=3537
+t3p_B0_q3_s2170400 rc=0 seconds=3688
+t3p_MU_q3_s2170400 rc=0 seconds=3671
+t3p_MW_q3_s2170400 rc=0 seconds=3702
+t3p_MO_q3_s2170400 rc=0 seconds=3689
+t3p_SO_q3_s2170400 rc=0 seconds=3610
+t3p_SO_A7_gibuu_s2170400 rc=0 seconds=3523
+t3p_OP_q3_s2170400 rc=0 seconds=241
+t3p_OP_A7_gibuu_s2170400 rc=0 seconds=227
+t3p_MU_A7_gibuu_s2170401 rc=0 seconds=3597
+t3p_MU_A7_gibuu_s2170402 rc=0 seconds=3594
+t3p_MU_A7_gibuu_s2170403 rc=0 seconds=3613
+t3p_MU_A7_gibuu_s2170404 rc=0 seconds=3602
+t3p_MW_A7_gibuu_s2170401 rc=0 seconds=3647
+t3p_MW_A7_gibuu_s2170402 rc=0 seconds=3628
+t3p_MW_A7_gibuu_s2170403 rc=0 seconds=3664
+t3p_MW_A7_gibuu_s2170404 rc=0 seconds=3644
+t3p_MO_A7_gibuu_s2170401 rc=0 seconds=3578
+t3p_MO_A7_gibuu_s2170402 rc=0 seconds=3562
+t3p_MO_A7_gibuu_s2170403 rc=0 seconds=3580
+t3p_MO_A7_gibuu_s2170404 rc=0 seconds=3564
+t3p_SO_A7_gibuu_s2170401 rc=0 seconds=3585
+t3p_SO_A7_gibuu_s2170402 rc=0 seconds=3572
+t3p_SO_A7_gibuu_s2170403 rc=0 seconds=3596
+t3p_SO_A7_gibuu_s2170404 rc=0 seconds=3583
+t3p_OP_A7_gibuu_s2170401 rc=0 seconds=259
+t3p_OP_A7_gibuu_s2170402 rc=0 seconds=244
+t3p_OP_A7_gibuu_s2170403 rc=0 seconds=250
+t3p_OP_A7_gibuu_s2170404 rc=0 seconds=248
+== SIZES
+1266 INPUTS-T139.sha256
+3603 code.sha256
+5290 job.sh
+45 jobs.tsv
+0 logs/job-first-63915133.err
+1368 logs/job-first-63915133.out
+0 logs/job-splits-63915135.err
+3217 logs/job-splits-63915135.out
+0 logs/job-tilt-63915134.err
+1271 logs/job-tilt-63915134.out
+34076 logs/task-t3p_B0_A7_gibuu_s2170400.err
+70 logs/task-t3p_B0_A7_gibuu_s2170400.out
+34076 logs/task-t3p_B0_A7_gibuu_s2170401.err
+70 logs/task-t3p_B0_A7_gibuu_s2170401.out
+34076 logs/task-t3p_B0_A7_gibuu_s2170402.err
+70 logs/task-t3p_B0_A7_gibuu_s2170402.out
+34076 logs/task-t3p_B0_A7_gibuu_s2170403.err
+70 logs/task-t3p_B0_A7_gibuu_s2170403.out
+34076 logs/task-t3p_B0_A7_gibuu_s2170404.err
+70 logs/task-t3p_B0_A7_gibuu_s2170404.out
+34076 logs/task-t3p_B0_q3_s2170400.err
+64 logs/task-t3p_B0_q3_s2170400.out
+22826 logs/task-t3p_MO_A7_gibuu_s2170400.err
+70 logs/task-t3p_MO_A7_gibuu_s2170400.out
+22826 logs/task-t3p_MO_A7_gibuu_s2170401.err
+70 logs/task-t3p_MO_A7_gibuu_s2170401.out
+22826 logs/task-t3p_MO_A7_gibuu_s2170402.err
+70 logs/task-t3p_MO_A7_gibuu_s2170402.out
+22826 logs/task-t3p_MO_A7_gibuu_s2170403.err
+70 logs/task-t3p_MO_A7_gibuu_s2170403.out
+22826 logs/task-t3p_MO_A7_gibuu_s2170404.err
+70 logs/task-t3p_MO_A7_gibuu_s2170404.out
+22826 logs/task-t3p_MO_q3_s2170400.err
+64 logs/task-t3p_MO_q3_s2170400.out
+22826 logs/task-t3p_MU_A7_gibuu_s2170400.err
+70 logs/task-t3p_MU_A7_gibuu_s2170400.out
+22826 logs/task-t3p_MU_A7_gibuu_s2170401.err
+70 logs/task-t3p_MU_A7_gibuu_s2170401.out
+22826 logs/task-t3p_MU_A7_gibuu_s2170402.err
+70 logs/task-t3p_MU_A7_gibuu_s2170402.out
+22826 logs/task-t3p_MU_A7_gibuu_s2170403.err
+70 logs/task-t3p_MU_A7_gibuu_s2170403.out
+22826 logs/task-t3p_MU_A7_gibuu_s2170404.err
+70 logs/task-t3p_MU_A7_gibuu_s2170404.out
+22826 logs/task-t3p_MU_q3_s2170400.err
+64 logs/task-t3p_MU_q3_s2170400.out
+34076 logs/task-t3p_MW_A7_gibuu_s2170400.err
+70 logs/task-t3p_MW_A7_gibuu_s2170400.out
+34076 logs/task-t3p_MW_A7_gibuu_s2170401.err
+70 logs/task-t3p_MW_A7_gibuu_s2170401.out
+34076 logs/task-t3p_MW_A7_gibuu_s2170402.err
+69 logs/task-t3p_MW_A7_gibuu_s2170402.out
+34076 logs/task-t3p_MW_A7_gibuu_s2170403.err
+69 logs/task-t3p_MW_A7_gibuu_s2170403.out
+34076 logs/task-t3p_MW_A7_gibuu_s2170404.err
+70 logs/task-t3p_MW_A7_gibuu_s2170404.out
+34076 logs/task-t3p_MW_q3_s2170400.err
+64 logs/task-t3p_MW_q3_s2170400.out
+1130 logs/task-t3p_OP_A7_gibuu_s2170400.err
+69 logs/task-t3p_OP_A7_gibuu_s2170400.out
+1130 logs/task-t3p_OP_A7_gibuu_s2170401.err
+69 logs/task-t3p_OP_A7_gibuu_s2170401.out
+1130 logs/task-t3p_OP_A7_gibuu_s2170402.err
+69 logs/task-t3p_OP_A7_gibuu_s2170402.out
+1130 logs/task-t3p_OP_A7_gibuu_s2170403.err
+69 logs/task-t3p_OP_A7_gibuu_s2170403.out
+1130 logs/task-t3p_OP_A7_gibuu_s2170404.err
+67 logs/task-t3p_OP_A7_gibuu_s2170404.out
+1130 logs/task-t3p_OP_q3_s2170400.err
+63 logs/task-t3p_OP_q3_s2170400.out
+33850 logs/task-t3p_SO_A7_gibuu_s2170400.err
+70 logs/task-t3p_SO_A7_gibuu_s2170400.out
+33850 logs/task-t3p_SO_A7_gibuu_s2170401.err
+70 logs/task-t3p_SO_A7_gibuu_s2170401.out
+33850 logs/task-t3p_SO_A7_gibuu_s2170402.err
+69 logs/task-t3p_SO_A7_gibuu_s2170402.out
+33850 logs/task-t3p_SO_A7_gibuu_s2170403.err
+70 logs/task-t3p_SO_A7_gibuu_s2170403.out
+33850 logs/task-t3p_SO_A7_gibuu_s2170404.err
+70 logs/task-t3p_SO_A7_gibuu_s2170404.out
+33850 logs/task-t3p_SO_q3_s2170400.err
+64 logs/task-t3p_SO_q3_s2170400.out
+928 products-first.sha256
+2320 products-splits.sha256
+856 products-tilt.sha256
+580544 run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170400.npz
+582119 run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170401.npz
+581974 run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170402.npz
+581046 run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170403.npz
+581677 run/runs/B0/A7_gibuu/t3p_B0_A7_gibuu_s2170404.npz
+580333 run/runs/B0/q3/t3p_B0_q3_s2170400.npz
+580760 run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170400.npz
+582487 run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170401.npz
+582250 run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170402.npz
+581548 run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170403.npz
+581757 run/runs/MO/A7_gibuu/t3p_MO_A7_gibuu_s2170404.npz
+581022 run/runs/MO/q3/t3p_MO_q3_s2170400.npz
+580524 run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170400.npz
+582018 run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170401.npz
+581825 run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170402.npz
+581126 run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170403.npz
+581433 run/runs/MU/A7_gibuu/t3p_MU_A7_gibuu_s2170404.npz
+580201 run/runs/MU/q3/t3p_MU_q3_s2170400.npz
+580602 run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170400.npz
+582023 run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170401.npz
+582017 run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170402.npz
+581123 run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170403.npz
+581554 run/runs/MW/A7_gibuu/t3p_MW_A7_gibuu_s2170404.npz
+580329 run/runs/MW/q3/t3p_MW_q3_s2170400.npz
+188608 run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170400.npz
+188761 run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170401.npz
+188874 run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170402.npz
+188700 run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170403.npz
+188770 run/runs/OP/A7_gibuu/t3p_OP_A7_gibuu_s2170404.npz
+188989 run/runs/OP/q3/t3p_OP_q3_s2170400.npz
+580316 run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170400.npz
+581714 run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170401.npz
+581617 run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170402.npz
+580860 run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170403.npz
+581265 run/runs/SO/A7_gibuu/t3p_SO_A7_gibuu_s2170404.npz
+579948 run/runs/SO/q3/t3p_SO_q3_s2170400.npz
+398 sent.sha256
+34 status/first-passed
+34 status/splits-passed
+43 status/t3p_B0_A7_gibuu_s2170400
+43 status/t3p_B0_A7_gibuu_s2170401
+43 status/t3p_B0_A7_gibuu_s2170402
+43 status/t3p_B0_A7_gibuu_s2170403
+43 status/t3p_B0_A7_gibuu_s2170404
+37 status/t3p_B0_q3_s2170400
+43 status/t3p_MO_A7_gibuu_s2170400
+43 status/t3p_MO_A7_gibuu_s2170401
+43 status/t3p_MO_A7_gibuu_s2170402
+43 status/t3p_MO_A7_gibuu_s2170403
+43 status/t3p_MO_A7_gibuu_s2170404
+37 status/t3p_MO_q3_s2170400
+43 status/t3p_MU_A7_gibuu_s2170400
+43 status/t3p_MU_A7_gibuu_s2170401
+43 status/t3p_MU_A7_gibuu_s2170402
+43 status/t3p_MU_A7_gibuu_s2170403
+43 status/t3p_MU_A7_gibuu_s2170404
+37 status/t3p_MU_q3_s2170400
+43 status/t3p_MW_A7_gibuu_s2170400
+43 status/t3p_MW_A7_gibuu_s2170401
+43 status/t3p_MW_A7_gibuu_s2170402
+43 status/t3p_MW_A7_gibuu_s2170403
+43 status/t3p_MW_A7_gibuu_s2170404
+37 status/t3p_MW_q3_s2170400
+42 status/t3p_OP_A7_gibuu_s2170400
+42 status/t3p_OP_A7_gibuu_s2170401
+42 status/t3p_OP_A7_gibuu_s2170402
+42 status/t3p_OP_A7_gibuu_s2170403
+42 status/t3p_OP_A7_gibuu_s2170404
+36 status/t3p_OP_q3_s2170400
+43 status/t3p_SO_A7_gibuu_s2170400
+43 status/t3p_SO_A7_gibuu_s2170401
+43 status/t3p_SO_A7_gibuu_s2170402
+43 status/t3p_SO_A7_gibuu_s2170403
+43 status/t3p_SO_A7_gibuu_s2170404
+37 status/t3p_SO_q3_s2170400
+34 status/tilt-passed
+1264 sums139.py
+1776 tasks-truew139.tsv
+end=2026-12-26T09:31:04Z rc=0

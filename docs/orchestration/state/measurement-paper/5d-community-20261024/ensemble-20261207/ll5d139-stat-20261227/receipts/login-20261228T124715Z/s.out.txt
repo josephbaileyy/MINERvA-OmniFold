@@ -1,0 +1,22 @@
+host=login16 start=2026-12-28T12:47:26Z M=0aa6f2660c0b1823a6d17d52ef093d4ac8eef14b mode=trial PW=/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z node_h_at_most=1.84
+squeue: [weights_pack ]
+node-hours used by earlier steps 12.57, this step at most 1.84, limit 200
+m5425                 56.3            10100.0       584.4      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.29TiB |    20.00TiB |          91.5% |      9.05M |      10.00M |          90.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +3500 inodes, 30000 spare (one display unit added): space 18.305 of 18.500 TiB, inodes 9093500 of 9200000: ok
+M=0aa6f2660c0b1823a6d17d52ef093d4ac8eef14b mode=trial PW=/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z
+/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z/deploy/wrapper head=0aa6f2660c0b1823a6d17d52ef093d4ac8eef14b changed=0
+/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+{"table139": "PASS", "table_sha256": "0a4f41762a11d5e14485d5b866e47c87fc5d24e922c41f4d73fdcd70bc009f20", "roster_sha256": "dec477d15464afa643c3690c51822584bfdb13a8874b6fd78f60190531b48fd8", "members": 1060, "tasks": 265, "repeat_jobs": 68, "pilot_tasks": 3}
+{"stat139": "PASS", "list_sha256": "5cdd78f4f58a3af007c56e02e6c35f3f259e26c4701dcdcfc1bb27474622a6ca", "roster_sha256": "f1987f97622b46af5eeb2ad5e26edf5e96107375f332af16741eba1b9d22a906", "trial_calls": 8, "tasks": 12, "calls": 776, "replicas": 3908}
+files of /pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z: 2344 (files and folders, before the job)
+squeue: [weights_pack ]
+job 64070345 ll5d139_stat_trial regular 01:50:00 array=- last_start=60
+files of /pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z: 2346 (files and folders, at the end of this call)
+SUBMITTED mode=trial jobs=64070345 PW=/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z
+end=2026-12-28T12:47:52Z rc=0

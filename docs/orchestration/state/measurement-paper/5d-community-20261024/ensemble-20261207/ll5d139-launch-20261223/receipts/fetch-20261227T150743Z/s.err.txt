@@ -1,0 +1,3 @@
+host=login27 start=2026-12-27T15:07:46Z PW=/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z
+files=12258 bytes=2382752057
+end=2026-12-27T15:08:21Z rc=0

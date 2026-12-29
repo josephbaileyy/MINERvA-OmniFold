@@ -38,8 +38,9 @@ CONTRACT = "docs/orchestration/state/s5c/contract.json"
 CONTRACT_SHA256 = "d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93"
 
 
-# time limits of the three jobs in seconds; together the plan's cap of 6 node-hours, or 10 with added shifts
-LIMITS_S = {"first": 1800, "main": 19800, "more": 14400}
+# time limits of the three jobs in seconds; first and main together at most 6.5 node-hours
+# (director, 2026-12-28; the plan said 6), with added shifts 10
+LIMITS_S = {"first": 3600, "main": 19800, "more": 12600}
 MEMORY_GB = 200  # what four workers with networks and one with trees may use together on a GPU node (256 GB)
 RESERVE_S = 240  # kept free at a job's end for the control
 

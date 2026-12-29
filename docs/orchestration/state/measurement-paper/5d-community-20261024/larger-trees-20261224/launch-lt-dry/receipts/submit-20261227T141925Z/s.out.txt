@@ -1,0 +1,24 @@
+login env: PYTHONPATH unset here
+host=login04 start=2026-12-27T14:19:27Z PW=/pscratch/sd/j/josephrb/lt139-20261227T141927Z
+squeue: [64017701 stick_fit PENDING;64017870 boot139 PENDING;64017995 factor167 PENDING;]
+m5425                 34.6            10100.0       526.5      10100.0
+scratch: [19629230044 9042396 1845606436 957604] KiB used, files used, KiB free, files free
+clone head=a1c851351e9bbfc1bbcb78ab21b6aac99c05b478 clean, files and folders=133 cap=400
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=2163649648 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz
+input bytes=526131 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json
+input bytes=548970 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_lt_shapes rc=0 seconds=3: Ran 22 tests in 0.870s OK
+TEST test_lt_probe rc=0 seconds=35: Ran 37 tests in 32.210s OK
+{"queued": {"dry1": 4, "dry2": 14, "mainA": 32, "mainB": 32}}
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  fence.txt
+1b47e3674deda1b335462e2db716d25ca4b958b4561a5325fdf6ae188f7ca78e  manifest.json
+112765d813dcfc02c8ae2db4aaae10d9bf30113a4d61e8cba9e04d1ad1d4778e  queues/dry1.tsv
+5fd1538e6bb1716c2d24bef6f14faaf506655155058483cee96050e1655e091d  queues/dry2.tsv
+f455bae2c5a4cd2f83668f03b319cc236c7c8297252ac8f7320ffe32c31fee2d  queues/mainA.tsv
+b184bed6134678c6e6c1d89adedd3eea746cb93e09d7739e14e59b1358f37f4f  queues/mainB.tsv
+64018248|lt_dry|PENDING
+SUBMITTED job=64018248 PW=/pscratch/sd/j/josephrb/lt139-20261227T141927Z
+end=2026-12-27T14:21:28Z rc=0

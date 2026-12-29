@@ -1,0 +1,88 @@
+"""member_remote.py: one short text and one checksum out of an archive. Read from stdin by `python3 -I - REQUEST` on one NERSC login node; REQUEST is one JSON object.
+It opens one file, the archive, without moving its last-read time (O_NOATIME), and reads it once from start to end. On the way it takes the archive's sha256,
+the bytes of the member `text` and the sha256 of the member `summed`. It writes nothing and unpacks nothing to disk. Output, TSV:
+  ARCHIVE  there <bytes> <last read, UTC> | GONE
+  SHA256   <sum> <as expected or not>
+  SUMMED   <member> <bytes> <sha256>
+  TEXT     <member> <bytes> <sha256>, then the text, each line after "| "      (only if the archive has the expected sum)
+  RESULT   DONE | GONE | NOT DONE <why>
+Python 3.6 or later. Exit 0 done or gone; 2 usage; 3 refused; 4 not done."""
+import hashlib, json, os, stat, sys, tarfile, time
+
+KEYS = {"home", "archive", "bytes", "sha256", "text", "text_bytes", "summed", "summed_bytes", "seconds"}
+
+
+class Counted:
+    """The archive as a stream for tarfile; every byte that passes goes into the sha256."""
+
+    def __init__(self, f, end):
+        self.f, self.end, self.sha, self.n = f, end, hashlib.sha256(), 0
+
+    def read(self, size):
+        if time.time() > self.end:
+            raise TimeoutError("out of time")
+        b = self.f.read(size)
+        self.sha.update(b)
+        self.n += len(b)
+        return b
+
+
+def main(argv):
+    if len(argv) != 2:
+        return 2
+    q = json.loads(argv[1])
+    if set(q) != KEYS:
+        return 2
+    if os.environ.get("HOME") != q["home"]:
+        print("REFUSED: home")
+        return 3
+    p = lambda *a: print("\t".join(str(x) for x in a))
+
+    def not_done(why):
+        p("RESULT", "NOT DONE", why)
+        return 4
+    try:
+        s = os.lstat(q["archive"])
+    except FileNotFoundError:
+        p("ARCHIVE", "GONE")
+        p("RESULT", "GONE")
+        return 0
+    if not stat.S_ISREG(s.st_mode):
+        return not_done("the archive isn't a regular file")
+    p("ARCHIVE", "there", s.st_size, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s.st_atime)))
+    if s.st_size != q["bytes"]:
+        return not_done("the archive has another size")
+    want, got = {q["text"]: q["text_bytes"], q["summed"]: q["summed_bytes"]}, {}
+    try:
+        with open(os.open(q["archive"], os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW), "rb") as f:
+            c = Counted(f, time.time() + q["seconds"])
+            with tarfile.open(fileobj=c, mode="r|gz") as t:
+                for m in t:
+                    if m.name in want:
+                        if m.name in got or not m.isreg() or m.size != want[m.name]:
+                            return not_done("%s: twice, not a regular file, or another size (%d)" % (m.name, m.size))
+                        got[m.name] = t.extractfile(m).read()
+            while c.read(1 << 20):
+                pass
+    except (OSError, EOFError, tarfile.TarError) as e:
+        return not_done("reading: %s" % type(e).__name__)
+    same = c.sha.hexdigest() == q["sha256"] and c.n == q["bytes"]
+    p("SHA256", c.sha.hexdigest(), "as expected" if same else "NOT AS EXPECTED")
+    if not same:
+        return not_done("the archive has another sum")
+    for m in want:
+        if m not in got or len(got[m]) != want[m]:
+            return not_done("%s isn't in the archive" % m)
+    p("SUMMED", q["summed"], len(got[q["summed"]]), hashlib.sha256(got[q["summed"]]).hexdigest())
+    p("TEXT", q["text"], len(got[q["text"]]), hashlib.sha256(got[q["text"]]).hexdigest())
+    for line in got[q["text"]].decode("utf-8", "backslashreplace").splitlines():
+        print("| " + "".join(x if x.isprintable() or x == "\t" else "<%02x>" % ord(x) for x in line).encode("ascii", "backslashreplace").decode())
+    after = os.lstat(q["archive"])
+    if after.st_atime_ns != s.st_atime_ns:
+        return not_done("the archive's last-read time moved")
+    p("RESULT", "DONE")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,8 @@
+starting_shape: seen 9.85e-09; allowed 1.70e-09 to 4.58e-08; median 9.39e-09: in 
+interaction: seen 3.73e-09; allowed 9.65e-10 to 1.97e-08; median 3.83e-09: in 
+flux: seen 8.43e-10; allowed 4.59e-10 to 8.47e-09; median 1.78e-09: in (flux isn't in the rule)
+F total: seen 1.27e-08; allowed 2.88e-09 to 5.28e-08; median 1.16e-08: in 
+F without the scaling: seen 1.27e-08; allowed 2.88e-09 to 5.28e-08; median 1.16e-08: in 
+bins that cut no cell: 109 {'bands': '1.1e-10', 'totals': '1.5e-10', 'diagonals': '5.9e-11'} all under 1e-9: True
+largest F stands in bins that cut cut
+RULE: rounding explains it
