@@ -1,7 +1,8 @@
 # The covariance of the result in pT and p∥
 
-**State:** the program is written and tested. Review said yes on 29 December 2026 and asked for a wider limit for the run periods' truths, which is in now. The program has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
-This folder holds no value. The one real run waits for the 2,000 replicas and for the two rules below.
+**State:** review said yes to the program on 29 December 2026 (#3111). Changed the same day, after a second program that Codex wrote from this page, and waiting for review: a run twice in one table or archive is refused, the period truths are split and compared more exactly, and too few replicas are refused in plain words.
+On made-up runs the two programs agreed to 5e-15. This one has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
+This folder holds no value. The one real run waits for the rule for the scale factors and for the look at the periods' true counts.
 
 **Why:** the note's next version gets a cross section in the muon variables, unfolded in pT and p∥ alone, with all uncertainties. The runs are described in `../README.md`.
 
@@ -21,14 +22,14 @@ In MINERvA's 205 reported muon bins, always both, with the same runs and in one 
 | C_model, choice of generator | GENIE with MEC, NuWro, GiBUU | sum of s sᵀ, s = the relative difference from Tune v1 |
 | C_resp, detector response for E_avail | 9 runs | zero, and checked: this unfolding doesn't use E_avail |
 | C_PL, run periods | 3 runs, one for each period | version 2's `p_block`: each period's result over its own simulated truth, around their mean weighted with the exposure |
-| enlarged | the rule for the scale factors | "none", a matrix L (L C_e Lᵀ), or a matrix to add |
+| enlarged | the rule for the scale factors | "none", a matrix L (L C_e Lᵀ), or a matrix to add. Both matrices act on C_e in relative units, divided by the cross sections of its two bins |
 
 There is no part for the training seed: in these settings the seed changes nothing (`seed45` in the step `central`).
 
-**Two rules must be bound before the real run,** and the inputs file names both by sha256:
+**Two rules must be bound before the real run** (the second is), and the inputs file names both by sha256:
 
 1. **The scale factors.** Version 2 made its three factors for the sixteen five-variable cells. Whether and how they apply here is decided by a rule that tier3-design drafts and the director binds. Without such a rule the 2D result has none.
-2. **The run periods.** loop-tests writes the rule for the difference between this result and the five-variable one, which also covers the periods.
+2. **The run periods.** They are covered by the rule for the difference between this result and the five-variable one, written by loop-tests and bound on 29 December 2026 (sha256 72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6).
 
 A run marked REAL stops without them, or with another number of replicas than 2,000.
 
@@ -38,24 +39,28 @@ A run marked REAL stops without them, or with another number of replicas than 2,
 
 **A joint test of the 205 bins needs a corrected limit.** The statistical part comes from a limited number of replicas, so the inverse of the covariance is too large, and a right model gives too large a χ². The program
 simulates this with the final covariance: it draws made-up sets of 2,000 replicas and made-up differences, and gives the average χ², how often a right model would be rejected at the usual limit, and the limits
-for 5 % and 1 %. The replicas' own covariance stands in for the unknown true one, and the other parts count as known: the simulation says nothing about how well a few variations describe them. A second simulation with halved correlations shows how much that matters. Which limit a test uses is fixed by a rule before the test.
+for 5 % and 1 %. The replicas' own covariance stands in for the unknown true one, and the other parts count as known: the simulation says nothing about how well a few variations describe them. A second simulation, with the correlations of the statistical part halved, shows how much that matters. It needs more replicas than bins, so a trial with 205 or fewer is refused. Which limit a test uses is fixed by a rule before the test.
 The readout also gives the rank and the smallest eigenvalues.
 
 ## The truth of the run periods
 
 The look in `../../period-truth-20261229/` brings home each period's true counts, with every true event, but only in our own pT bins (edges 0.07, 0.33, 0.47 GeV/c). The result is in MINERvA's (0.075, 0.325, 0.475).
-Version 2's period truths have both sets of edges, but lack the events without a true q3 or W. So the counts are shared inside each of our bins as version 2's truth is.
+Version 2's period truths have both sets of edges, but lack the 2,801 events without a true q3 or W. So an own bin's count is split like this: version 2's truth stays where it is, and what the count has more is shared
+as these events are. Their places come from `record.added.npz` of version 2's run `ms139_tune_v1`. If the count has less, or no such event lies in the bin, the whole bin is split as version 2's truth is.
 
-The two truths must agree in every reported bin above 1e-5 of the total, within 1e-3 + (m + 4 √m + 4) / n. All bins together must agree within 5e-4.
-Here n is the period's number of simulated events in the bin, from the period run's own record, and m is how many of them should have no true q3 or W: n times the bin's share of such events. They are whole
-events, so in a bin where about one is expected there can easily be four.
-That share is about 1e-4 of all events, but above 1e-3 in 15 of the 205 bins and up to 28 % in the bins at pT below 0.075 GeV/c and p∥ above 10 GeV/c. It comes from version 2's `projection.json`.
-Both limits were set on 29 December 2026, before the look has run. The first draft allowed three times the share instead; about 3 in 100 correct runs would have stopped there (review's estimate).
+*Why not all of it like version 2's truth, as in #3111:* these events sit at p∥ above 10 GeV/c and at the lowest pT. In five bins the truth was up to 1.9 % off. The error is nearly the same in the three periods, so most of it
+cancels in C_PL.
+
+The two truths are compared twice: in our own pT bins, and after the split in MINERvA's. In every bin above 1e-5 of the total they must agree within 1e-3 + (m + 4 √m + 4) / n. All bins together must agree within 5e-4.
+Here n is the period's number of simulated events in the bin, from the period run's own record, and m is how many of them should have no true q3 or W: the 2,801 events in their places, times the period's part of all events.
+They are whole events, so in a bin where about one is expected there can easily be four.
+Such events are about 1e-4 of all, but above 1e-3 in 15 of the 205 bins and up to 28 % in the bins at pT below 0.075 GeV/c and p∥ above 10 GeV/c.
+Both limits were set on 29 December 2026, before the look has run, and haven't changed since. In a simulation with made-up counts, about 2 correct runs in 10,000 would stop.
 
 ## What it checks
 
 - Every table and archive has the checksum in the receipt that was committed before anybody read the fetch (`mk_inputs.py`).
-- Every run of `../runs.tsv` and every replica is there exactly once. Each passed its own controls, has the arguments of `runs.tsv`, and read the input files and weight files that `runs.tsv` names, by sha256.
+- Every run of `../runs.tsv` and every replica is there exactly once, also inside each table and each archive. Each passed its own controls, has the arguments of `runs.tsv`, and read the input files and weight files that `runs.tsv` names, by sha256.
 - The file with the cross section belongs to the record: same weights, same product, right bin edges. No two runs share a product, and no two replicas are equal.
 - Tune v1 equals the central value bit for bit, and all responses equal their reference bit for bit.
 - The period truths agree as above, and their exposures give version 2's exposure shares.

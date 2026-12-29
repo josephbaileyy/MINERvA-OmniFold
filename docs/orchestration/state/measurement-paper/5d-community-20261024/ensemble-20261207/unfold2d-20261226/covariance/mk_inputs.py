@@ -6,7 +6,7 @@
 
 FOLDER is what unpack.py wrote for one step (part-<k>.tsv and part-<k>.tar). NAMES is the receipt of the same fetch, s.out-NAMES.txt, committed before anybody read
 the output: every table and archive must have the checksum that stands there, and none that stands there may be missing. TRUTHS holds period_<P>_truth.npz from
-read_look.py, SPLIT version 2's truth_<P>.union.npz, and --added is version 2's projection.json."""
+read_look.py, SPLIT version 2's truth_<P>.union.npz, and --added is record.added.npz of version 2's run ms139_tune_v1."""
 import argparse
 import hashlib
 import json

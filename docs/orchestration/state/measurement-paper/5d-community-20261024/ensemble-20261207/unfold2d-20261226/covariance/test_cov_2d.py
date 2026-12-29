@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -29,7 +30,8 @@ FLUX_W = np.linspace(.5, 1.5, 100)
 X01 = np.array([1 + .002 * np.arange(14), 1 - .003 * np.arange(14)])
 SHARES = {"PA": .5, "PB": .3, "PC": .2}
 EVENTS = {"PA": 50_000_000, "PB": 30_000_000, "PC": 20_000_000}                   # simulated events of the periods
-ADDED = np.where(np.arange(205) == 13, .02, 0.)                                 # one bin with many events without a true q3 or W: pT < 0.075, p-parallel 20 to 40
+ADDED = np.zeros((17, 16), int)                                                 # all periods' events without a true q3 or W: many at pT < 0.075, p-parallel 20 to 40,
+ADDED[0, 13], ADDED[1, 13] = 60_000, 20_000                                     # and a quarter of them between our own edge, 0.07, and MINERvA's, 0.075
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
 
@@ -151,8 +153,8 @@ class Case(unittest.TestCase):
         if change:
             change(got)
         e = {"schema": "fd-ct-5b-periods/1", "constants": {"exposure_share": SHARES}}
-        v2 = {"views": {"M205": {"cells": c.KEEP.tolist(), "added_share": list(ADDED)}}}
-        return {"rule": self.pin(b"rule"), "exposure": self.pin(json.dumps(e).encode()), "added": self.pin(json.dumps(v2).encode()), "truths": {P: self.pin(npz(**got[P][1])) for P in SHARES},
+        v2 = dict(run=np.array("ms139_tune_v1"), events=ADDED, edges_pt=PT, edges_pz=PZ)
+        return {"rule": self.pin(b"rule"), "exposure": self.pin(json.dumps(e).encode()), "added": self.pin(npz(**v2)), "truths": {P: self.pin(npz(**got[P][1])) for P in SHARES},
                 "split": {P: self.pin(npz(**got[P][2])) for P in SHARES}}
 
     def refused(self, words, d):
@@ -229,11 +231,20 @@ class Numbers(Case):
 
     def test_run_periods(self):
         got = {}
-        more = {P: 4e-4 * rng_of("more" + P).uniform(size=(14, 16)) for P in SHARES}                          # the events that version 2's truth lacks
-        more["PB"][0, 13] = .022
-        out, r = c.build(self.inputs(periods=self.periods(got.update, **{P: {"extra": more[P]} for P in SHARES})), self.d)
         up = [int(np.flatnonzero(c.OWN_PT <= lo)[-1]) for lo in PT[:-1]]
-        ratio = {P: integral(cross_section(f"5b_{P}_b-_j-", "period")) / integral((1 + more[P][up]) * got[P][0] / np.outer(np.diff(PT), np.diff(PZ))) for P in SHARES}
+        more = {P: 4e-4 * rng_of("more" + P).uniform(size=(14, 16)) for P in SHARES}                          # the events that version 2's truth lacks, against its own bin
+        more["PB"][1, 13] = more["PB"][0, 13] = .001
+        out, r = c.build(self.inputs(periods=self.periods(got.update, **{P: {"extra": more[P]} for P in SHARES})), self.d)
+
+        def truth(P):                                                                                          # own bins with such events share them by their places, the others by the cross section
+            t, lack = got[P][0].copy(), np.zeros(GRID)
+            for k in range(14):
+                rows = [i for i in range(17) if up[i] == k]
+                for z in range(16):
+                    e = ADDED[rows, z]
+                    lack[rows, z] = more[P][k, z] * t[rows, z].sum() * (e / e.sum() if e.any() else t[rows, z] / t[rows, z].sum())
+            return t + lack
+        ratio = {P: integral(cross_section(f"5b_{P}_b-_j-", "period")) / integral(truth(P) / np.outer(np.diff(PT), np.diff(PZ))) for P in SHARES}
         m = sum(SHARES[P] * ratio[P] for P in SHARES)
         two = sum(e ** 2 for e in SHARES.values())
         C = two / (1 - two) * sum(SHARES[P] * np.outer(ratio[P] / m - 1, ratio[P] / m - 1) for P in SHARES)
@@ -241,12 +252,52 @@ class Numbers(Case):
         self.close(out["part/run periods"], C * np.outer(f, f), 1e-9)
         self.close(out["V_without"], sum(v for k, v in out.items() if k.startswith("part/")))
         self.assertEqual(r["run_periods"], "in both covariances")
-        self.assertAlmostEqual(r["checks"]["periods"]["two_truths"]["PB"]["max_rel"], .022 / 1.022, 9)
-        count = (1 + more["PB"]) * np.array([sum(got["PB"][0][i] for i in range(17) if up[i] == k) for k in range(14)]) * (1 + .01 * np.arange(14))[:, None]
-        n = 30_000_000 * count[0, 13] / count.sum()                                                          # the bin's simulated events; 2 % of them should have no true q3 or W
-        self.assertTrue(1000 < n < 1_000_000, n)
         self.assertEqual(r["checks"]["runs"]["simulated events of the periods"], EVENTS)
-        self.assertAlmostEqual(r["checks"]["periods"]["two_truths"]["PB"]["part_of_limit"], .022 / 1.022 / (.001 + .02 + 4 * (.02 / n) ** .5 + 4 / n), 9)
+
+    def test_the_limit_by_hand(self):
+        """Each bin's limit, in our own pT bins and in MINERvA's, from the places of the events that one truth lacks."""
+        fine, look, split = truths("PB", one := np.where(np.arange(224).reshape(14, 16) == 13, .03, 0.))
+        lack = ADDED * .3
+        _, said = c.period_truth("PB", look, split, lack, 30_000_000)
+        whole = fine.sum() + .03 * fine[0, 13]
+        n = 30_000_000 * 1.03 * fine[0, 13] / whole
+        limit = lambda n, m: .001 + (m + 4 * m ** .5 + 4) / n  # noqa: E731
+        own = .03 / 1.03 / limit(n, 18_000)
+        more = .03 * fine[0, 13]                                                                              # all of it lies below 0.07; MINERvA's first bin also has the strip up to 0.075
+        n = 30_000_000 * (fine[0, 13] + fine[1, 13] + more) / whole
+        theirs = more / (fine[0, 13] + fine[1, 13] + more) / limit(n, 24_000)
+        self.assertAlmostEqual(said["part_of_limit"], max(own, theirs), 9)
+        self.assertAlmostEqual(said["max_rel"], .03 / 1.03, 9)
+        self.assertEqual(one[0, 13], .03)
+
+    def test_the_excess_stays_where_such_events_are(self):
+        """All events that version 2's truth lacks in our bin 0.07 to 0.15 lie below 0.075: MINERvA's bin 0.075 to 0.15 gets none of the excess."""
+        fine, look, split = truths("PB", np.where(np.arange(224).reshape(14, 16) == 16 + 5, .005, 0.))
+        lack = np.zeros(GRID)
+        lack[1, 5] = 1500
+        t, said = c.period_truth("PB", look, split, lack, 30_000_000)
+        self.assertLess(said["part_of_limit"], 1)                                                                 # they count for MINERvA's bin 0 to 0.075 too
+        old = integral(fine / np.outer(np.diff(PT), np.diff(PZ)))
+        self.assertAlmostEqual(t[16 + 5] / old[16 + 5], 1, 12)
+        self.assertAlmostEqual((t[5] - old[5]) / (.005 * (fine[1, 5] + fine[2, 5])), 1, 9)
+        for gone in (-.0005, 0.):                                                                              # fewer events than version 2's truth has: all side bins alike
+            _, look, split = truths("PB", np.where(np.arange(224).reshape(14, 16) == 16 + 5, gone, 0.))
+            t, _ = c.period_truth("PB", look, split, lack, 30_000_000)
+            self.assertAlmostEqual(t[16 + 5] / old[16 + 5], 1 + gone, 12)
+
+    def test_two_own_bins_within_their_limits(self):
+        """MINERvA's bin 0.4 to 0.475 takes our bin 0.4 to 0.47 and a strip of the next. Each of ours is just within its limit; the sum is not. (After a case by Codex.)"""
+        events, extra = 300_000, np.zeros((14, 16))
+        fine, *_ = truths("PB")
+        up = c.own_parent()
+        for k in (5, 6):
+            n = events * fine[up == k, 5].sum() / fine.sum()
+            extra[k, 5] = .98 * (.001 + 4 / n)
+        _, look, split = truths("PB", extra)
+        self.assertGreater(c.period_truth("PB", look, split, np.zeros(GRID), events)[1]["part_of_limit"], 1)
+        extra[6, 5] = 0
+        _, look, split = truths("PB", extra)
+        self.assertLess(c.period_truth("PB", look, split, np.zeros(GRID), events)[1]["part_of_limit"], 1)
 
     def test_few_events_scatter(self):
         """The same difference in a bin where no event without a true q3 or W is expected: too much for many events, one event's scatter for few."""
@@ -256,6 +307,10 @@ class Numbers(Case):
         d = self.periods(PB={"extra": extra})
         with self.assertRaisesRegex(SystemExit, "two truths"):
             c.periods(d, self.d, x, EVENTS)
+        with mock.patch.object(c, "period_truth", wraps=c.period_truth) as f:
+            c.periods(self.periods(), self.d, x, EVENTS)
+        for call in f.call_args_list:                                                                          # each period has its part of the 2,801 events
+            self.close(call.args[3], ADDED * EVENTS[call.args[0]] / sum(EVENTS.values()))
         self.assertLess(c.periods(d, self.d, x, {**EVENTS, "PB": 300_000})[1]["two_truths"]["PB"]["part_of_limit"], 1)
         for bad in (0, 3e7, None):
             with self.assertRaisesRegex(SystemExit, "PB: .* simulated events"):
@@ -369,6 +424,19 @@ class Refusals(Case):
         self.refused("replicas are not 1 to 230: 229", self.inputs(drop=("data_b9_j109",)))
         self.refused("missing: .*S1_CV1uBY_1", self.inputs(drop=("S1_CV1uBY_1",)))
         self.refused("there twice", self.inputs(add=(ALL[AT["S1_MaRES_0"]],)))
+        # twice in one part: a damaged first copy must not hide behind a good second one
+        tsv, tar = PARTS[0]
+        head, first, *rest = tsv.decode().splitlines()
+        self.refused("part 0 has a run or a file twice", self.inputs(parts=[("\n".join([head, first.replace("PASS", "FAIL"), first, *rest, ""]).encode(), tar), PARTS[1]]))
+        b = io.BytesIO(tar)
+        with tarfile.open(fileobj=b, mode="a") as t:
+            i = tarfile.TarInfo(first.split("\t")[0] + "/record.json")
+            i.size = 1
+            t.addfile(i, io.BytesIO(b"x"))
+        self.refused("part 0 has a run or a file twice", self.inputs(parts=[(tsv, b.getvalue()), PARTS[1]]))
+        with mock.patch.object(c, "problem", lambda *a: None):
+            few = {f"data_b{b}_j{100 + b}" for b in range(206, N + 1)}
+            self.refused("205 replicas are too few", {**self.inputs(drop=few), "replicas": 205})
         n, t, r, s = member(PATTERN, N + 1)
         self.refused("replicas are not 1 to 230: 231", self.inputs(add=((n, t, r, s, finish(r, s)),)))
         n, t, r, s, raw = ALL[AT["S1_MaRES_0"]]
@@ -411,9 +479,10 @@ class Refusals(Case):
         def look(P, key, f):
             return lambda got: got[P][1].__setitem__(key, f(got[P][1][key]))
         one = lambda i, k, v: np.where((np.arange(14)[:, None] == i) & (np.arange(16) == k), v, 0.)  # noqa: E731
-        twice = json.dumps({"views": {"M205": {"cells": c.KEEP.tolist()[::-1], "added_share": list(ADDED)}}}).encode()
-        for words, p in (("two truths", self.periods(PB={"extra": one(4, 5, 2e-3)})), ("two truths", self.periods(PB={"extra": one(0, 13, .035)})), ("two truths", self.periods(PC={"extra": 8e-4})),
-                         ("not those of the 205", {**self.periods(), "added": self.pin(twice)}), ("exposure shares", self.periods(PC={"share": .21})),
+        places = lambda **kw: {**self.periods(), "added": self.pin(npz(**{**dict(run=np.array("ms139_tune_v1"), events=ADDED, edges_pt=PT, edges_pz=PZ), **kw}))}  # noqa: E731
+        for words, p in (("two truths", self.periods(PB={"extra": one(4, 5, 2e-3)})), ("two truths", self.periods(PB={"extra": one(0, 13, .2)})), ("two truths", self.periods(PC={"extra": 8e-4})),
+                         ("not counts of", places(run=np.array("S1_Flux_0"))), ("not counts of", places(events=ADDED * 1.)), ("not counts of", places(events=-ADDED)),
+                         ("not counts of", places(edges_pt=PT * 1.001)), ("not counts of", places(edges_pz=PZ * 1.001)), ("not counts of", places(events=ADDED[:14])), ("exposure shares", self.periods(PC={"share": .21})),
                          ("other edges", self.periods(look("PA", "edges_0", lambda e: e * 1.001))), ("in one truth only", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(14) > 0)[:, None]))),
                          ("in one truth only", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(224) > 0).reshape(14, 16)))),
                          ("two truths", self.periods(look("PA", "denom_nd", lambda e: e * np.where(np.arange(224) > 0, 1, 1e-6).reshape(14, 16)))),

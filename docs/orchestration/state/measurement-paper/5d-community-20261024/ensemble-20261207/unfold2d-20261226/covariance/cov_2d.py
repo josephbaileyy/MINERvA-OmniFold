@@ -17,7 +17,7 @@ INPUTS.json (``cov2d-inputs/1``); a pin is {path, sha256}, paths from the file's
   parts         [{tsv, tar}, ...]: pins of the fetched tables and archives
   flux_constraint, x01     pins: version 2's own
   periods       null (TRIAL only), or {rule, exposure, added: pins, truths: {PA, PB, PC}: pins of read_look.py's files, split: {PA, PB, PC}: pins of version 2's truths}.
-                added: version 2's projection.json, for each bin's share of events without a true q3 or W
+                added: record.added.npz of version 2's run ms139_tune_v1, for the places of the 2,801 events without a true q3 or W
   scale         null (TRIAL only), or {rule: pin, kind: "none" | "L" | "added", matrix: null | pin}. L: C_e enlarged = L C_e L^T, in relative units.
                 added: C_e enlarged = C_e + D, D relative. The matrix is the array "matrix" of an .npz. With "none" both covariances are the same, and the readout says so
   noise         {matrices, vectors, seed}: size of the simulation behind the corrected limits
@@ -56,9 +56,10 @@ NORMALIZATION = 0.014
 GENERATORS = ("genie_mec", "nuwro", "gibuu")
 GIBUU_CUT = 10.0                                    # GeV/c in p-parallel: above it GiBUU's ratio is 1 by construction (README, the other runs)
 USED = ("weight", "detector-weight", "shifted", "response", "period", "generator")
-# The two truths of a period, in the reported bins above 1e-5 of the total: version 2's limit of control 3, plus (m + 4 sqrt(m) + 4) / n. n: the period's simulated events
-# in the bin; m: how many of them should have no true q3 or W. Only one of the truths has those (up to 28 % of a bin at pT < 0.075 GeV/c and p-parallel above 10 GeV/c).
-# They are whole events, so their number scatters. The limit is review's, of 29 December 2026, before the look. All bins together: 5e-4; the share is 1e-4.
+# The two truths of a period, in our own pT bins and in the reported ones, above 1e-5 of the total: version 2's limit of control 3, plus (m + 4 sqrt(m) + 4) / n. n: the
+# period's simulated events in the bin; m: how many of them should have no true q3 or W, from the places of all 2,801. Only one of the truths has those (up to 28 % of a bin at
+# pT < 0.075 GeV/c and p-parallel above 10 GeV/c). They are whole events, so their number scatters. The limit is review's, of 29 December 2026, before the look. All bins
+# together: 5e-4; the share is 1e-4.
 TRUTH_TOL, TRUTH_FLOOR, TRUTH_ALL = 1e-3, 1e-5, 5e-4
 
 
@@ -156,9 +157,13 @@ def read_runs(d: dict, base: Path) -> tuple[dict, np.ndarray, dict, dict]:
     x, reps, raw_side, events, seen, products = {}, {}, {}, {}, set(), set()
     for k, part in enumerate(d["parts"]):
         exact_keys(part, ("tsv", "tar"), f"inputs: part {k}")
-        rows = {r["run"]: r for r in csv.DictReader(io.StringIO(pinned_bytes(part["tsv"], base, f"table {k}").decode()), delimiter="\t")}
+        lines = list(csv.DictReader(io.StringIO(pinned_bytes(part["tsv"], base, f"table {k}").decode()), delimiter="\t"))
+        rows = {r["run"]: r for r in lines}
         with tarfile.open(fileobj=io.BytesIO(pinned_bytes(part["tar"], base, f"archive {k}"))) as t:
-            files = {m.name: m for m in t.getmembers() if m.isfile()}
+            packed = [m for m in t.getmembers() if m.isfile()]
+            files = {m.name: m for m in packed}
+            if len(rows) != len(lines) or len(files) != len(packed):
+                refuse(f"part {k} has a run or a file twice")
             for name, row in rows.items():
                 if name in seen:
                     refuse(f"{name} is there twice")
@@ -251,10 +256,17 @@ def va_primary() -> tuple:
     return build_cresp.PRIMARY
 
 
-def period_truth(P: str, look: dict, split: dict, added: np.ndarray, events: int) -> tuple[np.ndarray, dict]:
-    """One period's true cross section in the 205 bins. The look's counts have every true event, but only our own pT bins. Version 2's truth has the side grid's pT
-    bins and lacks the events without a true q3 or W, about 1e-4 of all. So the counts are shared inside each own bin as version 2's truth is. Second value: how far
-    the two truths are apart, and the largest part of its limit that a bin uses."""
+def muon_sum(x: np.ndarray, parent: np.ndarray) -> np.ndarray:
+    """A sum over the side grid's pT bins, 17 x 16 -> 14 x 16."""
+    out = np.zeros((OWN_PT.size - 1, PZ.size - 1))
+    np.add.at(out, parent, x)
+    return out
+
+
+def period_truth(P: str, look: dict, split: dict, lacking: np.ndarray, events: int) -> tuple[np.ndarray, dict]:
+    """One period's true cross section in the 205 bins. The look's counts have every true event, but only our own pT bins. Version 2's truth has the side grid's pT bins and
+    lacks the events without a true q3 or W, about 1e-4 of all; ``lacking`` is how many of them the period should have in each side bin. So what an own bin has more than
+    version 2's truth is shared among its side bins as those events are. Second value: how far the two truths are apart, and the largest part of its limit that a bin uses."""
     if not np.array_equal(look["edges_0"], OWN_PT) or not np.array_equal(look["edges_1"], PZ):
         refuse(f"{P}: the true counts are on other edges")
     counts = np.asarray(look["denom_nd"], np.float64)
@@ -262,45 +274,55 @@ def period_truth(P: str, look: dict, split: dict, added: np.ndarray, events: int
     if not all(np.array_equal(split[f"union_edges_{k}"], e) for k, e in enumerate(uc.UNION_EDGES)) or json.loads(str(split["meta"])).get("period") != P:
         refuse(f"{P}: version 2's truth is of another period or grid")
     fine = (split["union_xsec"].ravel() * uc.union_volume()).reshape(split["union_xsec"].shape).sum((2, 3, 4))                      # integrals, side pT x p-parallel
-    up, old = own_parent(), np.zeros_like(own)
-    np.add.at(old, up, fine)
+    up, published = own_parent(), np.searchsorted(PT, SIDE_PT[:-1], side="right") - 1
+    old, none = muon_sum(fine, up), muon_sum(lacking, up)
     if not (np.all(own >= 0) and np.array_equal(old > 0, own > 0)):
         refuse(f"{P}: a bin is empty in one truth only, or below zero")
     if type(events) is not int or events < 1:
         refuse(f"{P}: {events} simulated events")
-    with np.errstate(invalid="ignore"):
-        side = np.where(fine > 0, fine * (own / np.where(old > 0, old, 1.0))[up], 0.0)
-    area = np.outer(np.diff(SIDE_PT), np.diff(PZ))
-    a, b = own.ravel()[KEEP], old.ravel()[KEEP]
-    big = np.maximum(a, b) > TRUTH_FLOOR * own.sum()
-    n = events * ((counts / counts.sum()).ravel()[KEEP][big] * (np.maximum(a, b)[big] / a[big]))  # the larger truth: a count that is far too small must not widen its limit
-    m = added[big] * n
-    off = np.abs(a - b)[big] / np.maximum(a, b)[big]
-    return bins(side / area), {"max_rel": float(off.max()), "part_of_limit": float((off / (TRUTH_TOL + (m + 4 * np.sqrt(m) + 4) / n)).max()), "all_bins_rel": float(b.sum() / a.sum() - 1)}
+    more, ours = own - old, np.where((own > old) & (none > 0), none, 0.0)[up]
+    side = fine + more[up] * np.where(ours > 0, lacking / np.where(ours > 0, ours, 1.0), fine / np.where(old > 0, old, 1.0)[up])
+    per = events / own.sum()                                    # simulated events per cross section: the weights are taken as equal
+    off, part = 0.0, 0.0
+    for new, was, m in ((own, old, none), (muon_sum(side, published), muon_sum(fine, published), muon_sum(lacking, published))):
+        a, b, m = (x.ravel()[KEEP] for x in (new, was, m))
+        big = np.maximum(a, b) > TRUTH_FLOOR * own.sum()
+        n = per * np.maximum(a, b)[big]                         # the larger truth: a count that is far too small must not widen its limit
+        apart = np.abs(a - b)[big] / np.maximum(a, b)[big]
+        off, part = max(off, float(apart.max())), max(part, float((apart / (TRUTH_TOL + (m[big] + 4 * np.sqrt(m[big]) + 4) / n)).max()))
+    return bins(side / np.outer(np.diff(SIDE_PT), np.diff(PZ))), {"max_rel": off, "part_of_limit": part, "all_bins_rel": float(b.sum() / a.sum() - 1)}
 
 
-def periods(d: dict, base: Path, x: dict, events: dict) -> tuple[np.ndarray, dict]:
-    """C_PL, relative: each period's result over its own truth, against their mean weighted with the exposure."""
+def period_truths(d: dict, base: Path, events: dict) -> tuple[dict, dict, dict]:
+    """Each period's truth in the 205 bins, the exposure shares, and how well the two truths agree."""
     exact_keys(d, ("rule", "exposure", "added", "truths", "split"), "inputs: periods")
     pinned_bytes(d["rule"], base, "the run periods' rule")
     e = vp.exposure_shares(pinned_bytes(d["exposure"], base, "the exposure readout"))
-    v = strict_json(pinned_bytes(d["added"], base, "version 2's projection"), "version 2's projection")["views"]["M205"]
-    added = np.asarray(v["added_share"], np.float64)
-    if v["cells"] != KEEP.tolist() or added.shape != KEEP.shape or not np.all((added >= 0) & (added < 1)):
-        refuse("version 2's shares of events without a true q3 or W are not those of the 205 bins")
-    ratio, two, pot = {}, {}, {}
+    z = arrays(pinned_bytes(d["added"], base, "the events without a true q3 or W"))
+    where = np.asarray(z["events"])
+    if str(z["run"]) != "ms139_tune_v1" or not np.array_equal(z["edges_pt"], SIDE_PT) or not np.array_equal(z["edges_pz"], PZ) or where.shape != (SIDE_PT.size - 1, PZ.size - 1) \
+            or where.dtype.kind not in "iu" or np.any(where < 0):
+        refuse("the places of the events without a true q3 or W are not counts of ms139_tune_v1 on the side grid")
+    truth, two, pot, whole = {}, {}, {}, sum(n for n in events.values() if type(n) is int)
     for P in vp.PER:
         look = arrays(pinned_bytes(d["truths"][P], base, f"{P}'s true counts"))
-        T, two[P] = period_truth(P, look, arrays(pinned_bytes(d["split"][P], base, f"{P}'s version 2 truth")), added, events[P])
-        if not np.all(T > 0):
+        split = arrays(pinned_bytes(d["split"][P], base, f"{P}'s version 2 truth"))
+        truth[P], two[P] = period_truth(P, look, split, where * (events[P] or 0) / whole, events[P])
+        if not np.all(truth[P] > 0):
             refuse(f"{P}: a reported bin has no true event")
-        ratio[P], pot[P] = x[f"5b_{P}_b-_j-"] / T, float(look["data_pot"])
+        pot[P] = float(look["data_pot"])
     off = max(abs(pot[P] / sum(pot.values()) - e[P]) for P in e)
     if off > 1e-6:
         refuse(f"the exposure shares are {off:.1e} off the look's exposures")
     if max(t["part_of_limit"] for t in two.values()) > 1 or max(abs(t["all_bins_rel"]) for t in two.values()) > TRUTH_ALL:
         refuse(f"the two truths of a period differ by more than their limits: {two}")
-    return au.p_block(ratio, e)[0], {"two_truths": two, "exposure_max_off": off}
+    return truth, e, {"two_truths": two, "exposure_max_off": off}
+
+
+def periods(d: dict, base: Path, x: dict, events: dict) -> tuple[np.ndarray, dict]:
+    """C_PL, relative: each period's result over its own truth, against their mean weighted with the exposure."""
+    truth, e, said = period_truths(d, base, events)
+    return au.p_block({P: x[f"5b_{P}_b-_j-"] / truth[P] for P in vp.PER}, e)[0], said
 
 
 def scaler(d: dict | None, base: Path, n: int = 205):
@@ -336,6 +358,8 @@ def problem(C: np.ndarray, name: str) -> None:
 def noise_study(S: np.ndarray, V: np.ndarray, grow, rest: np.ndarray, n: int, matrices: int, vectors: int, seed: int) -> dict:
     """chi2 = d^T C(S_n)^-1 d for made-up differences d drawn from C(S), with S_n the covariance of n made-up replicas drawn from S, and C(S) = grow(S + V) + rest.
     S, the replicas' own covariance, stands in for the unknown true one. Second stand-in: the same with S's correlations halved."""
+    if n <= S.shape[0]:
+        refuse(f"{n} replicas are too few for a joint test of {S.shape[0]} bins")
     rng, p, out = np.random.default_rng(seed), S.shape[0], {}
     for name, A in (("replicas' covariance", S), ("with its correlations halved", (S + np.diag(np.diag(S))) / 2)):
         L, T = np.linalg.cholesky(A), np.linalg.cholesky(grow(A + V) + rest)
