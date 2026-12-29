@@ -69,10 +69,10 @@ def fingerprint(d: Path):
 
 
 def facts_of(so: str) -> str:
-    """The list's facts: everything between its host line and its end line."""
+    """The list's facts: everything between its first two lines (host, folders looked into) and its end line."""
     lines = so.splitlines()
-    assert lines[0].startswith("host=") and lines[-1].startswith("end="), so
-    return "\n".join(lines[1:-1])
+    assert lines[0].startswith("host=") and lines[1].startswith("LOOKED-IN ") and lines[-1].startswith("end="), so
+    return "\n".join(lines[2:-1])
 
 
 class Remote(unittest.TestCase):
@@ -216,8 +216,9 @@ class Remote(unittest.TestCase):
             want += [f"KIND top {top} LOCKED 0", f"KIND all {n(pw)} LOCKED 0", "OUTSIDE 0"]
             for name, c in (("wrapper", WM[t]), *((f"producer-{m(c)}", c) for c in PC[t])):
                 want += [f"HEAD {name} {m(c)}", f"DIRTY {name} 1", f"OTHER {name} 0", f"UNPUSHED {name} 0"]
-            want += sorted(f"WORKTREE {p}/.git" for p in self.p[t]) + ["LINKS-IN 0", "BORROWERS 0"]
+            want += sorted(f"WORKTREE {p}/.git" for p in self.p[t]) + ["LINKS-IN 0", "BORROWERS 0", "UNREAD 0"]
         self.assertEqual(facts_of(so).split("\n"), want)
+        self.assertEqual(so.split("\n")[1], "LOOKED-IN 5 NOT-LOOKED-IN 1")       # the three runs, two near names; other/
 
     def test_what_stays_of_the_first_run_is_counted_and_a_change_is_seen(self):
         self.targets = "resmoke2"
@@ -433,6 +434,12 @@ class Remote(unittest.TestCase):
     def test_a_link_into_a_place_refuses(self):
         cases = {"top level": ("smoke-r", "short", lambda: self.pw["smoke-r"] / "main", 1),
                  "in an ensemble folder": ("submit-r", f"{NEAR}/dbg", lambda: self.pw["submit-r"], 1),
+                 "in an undated ensemble folder": ("smoke-r", "ensemble-x/dbg", lambda: self.pw["smoke-r"], 1),
+                 "in fs4": ("smoke-r", "fs4-x/dbg", lambda: self.pw["smoke-r"], 1),
+                 "in eav139": ("resmoke2", "eav139-u1a/code", lambda: self.w["resmoke2"], 1),
+                 "in a dated folder": ("submit-r", "loop139-20261211T1/refs", lambda: self.pw["submit-r"] / "refs", 1),
+                 "in a later one": ("smoke-r", "x-20261230/a", lambda: self.pw["smoke-r"], 1),
+                 "in one of next year": ("smoke-r", "run-20270104/a", lambda: self.pw["smoke-r"], 1),
                  "relative": ("smoke-r", "rel", lambda: Path(PW["smoke-r"]) / "logs", 1),
                  "through another link": ("smoke-r", "two", lambda: self.ps / "one", 2),
                  "from the top of the first run": ("resmoke2", f"{R2}/code", lambda: Path("deploy"), 1),
@@ -440,10 +447,11 @@ class Remote(unittest.TestCase):
         for case, (t, at, to, n) in cases.items():
             with self.subTest(case=case):
                 self.fresh(t)
-                if t == "resmoke2":              # 105 entries again: only the link is wrong
+                if at.startswith(R2):            # 105 entries again: only the link is wrong
                     (self.tr[t] / "logs/1.txt").unlink()
                 if n == 2:
                     (self.ps / "one").symlink_to(self.pw[t])
+                (self.ps / at).parent.mkdir(exist_ok=True)
                 (self.ps / at).symlink_to(to())
                 self.relist(f"LINKS-IN {n}", f"LINKS-IN-PATH {self.ps / at}")
                 self.refused("not among the facts: LINKS-IN 0")
@@ -458,7 +466,8 @@ class Remote(unittest.TestCase):
         self.deleted()
 
     def test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time(self):
-        for t, at in (("smoke-r", "borrower"), ("resmoke2", f"{NEAR}/deploy/producer"), ("submit-r", "ensemble-x/deploy")):
+        for t, at in (("smoke-r", "eav139-borrower"), ("resmoke2", f"{NEAR}/deploy/producer"), ("submit-r", "ensemble-x/deploy"),
+                      ("smoke-r", "fs4-20261220-deploy/wrapper"), ("submit-r", "loop139-20261228/deploy/wrapper")):
             with self.subTest(at=at):
                 self.fresh("resmoke2 smoke-r submit-r")
                 git("clone", "-q", "--shared", "--no-checkout", str(self.w[t]), str(self.ps / at))
@@ -468,8 +477,55 @@ class Remote(unittest.TestCase):
                 self.assertEqual(self.facts.count("\nBORROWERS 0") , 2)       # only the place it borrows from
                 self.assertEqual(a.stat().st_atime, 1)
                 self.refused(f"{t}: not among the facts: BORROWERS 0")
-        git("clone", "-q", "--shared", "--no-checkout", str(self.src), str(self.ps / "from-elsewhere"))
+        git("clone", "-q", "--shared", "--no-checkout", str(self.src), str(self.ps / "fs4-from-elsewhere"))
         self.assertEqual(self.listing().count("\nBORROWERS 1\n"), 1)
+
+    def test_what_cannot_be_read_around_is_counted_and_refuses(self):
+        """A folder, a deploy/ or a checkout that the looks can't enter: never passed over, and its name isn't printed."""
+        self.targets = "resmoke2"
+        at = ("fs4-shut", "eav139-x/shut", "eav139-x/deploy", "eav139-x/deploy/shut", "fs4-y/.git", "fs4-y/deploy/w/.git/objects",
+              "fs4-y/w/.git/objects/info", "fs4-y/w/.git/objects/info/alternates")
+        for n, a in enumerate(at):
+            with self.subTest(at=a):
+                q = self.ps / a
+                q.parent.mkdir(parents=True, exist_ok=True)
+                q.write_text("x\n") if q.name == "alternates" else q.mkdir(parents=True, exist_ok=True)
+                self.addCleanup(lambda q=q: q.exists() and q.chmod(0o755))
+                q.chmod(0)
+                so = self.listing()
+                self.assertIn("\nLINKS-IN 0\nBORROWERS 0\nUNREAD 1\n", so)
+                self.assertNotIn(a, so)
+                if n in (0, len(at) - 1):
+                    self.facts = facts_of(so)
+                    self.assertEqual(self.run_s("delete_deploy.sh", "delete")[0], 2)
+                    self.assertIn("not among the facts: UNREAD 0", self.run_s("delete_deploy.sh", "delete")[1])
+                q.chmod(0o755)
+                q.unlink() if q.name == "alternates" else None
+
+    def test_a_folder_of_another_name_is_only_counted(self):
+        """No date since 11 December and none of our programs' names: not entered, not named, but counted."""
+        for d in ("secret", "old-20261210", "run-20251220"):
+            (self.ps / d / "deploy").mkdir(parents=True)
+            (self.ps / d / "l").symlink_to(self.pw["smoke-r"])
+            self.addCleanup((self.ps / d).chmod, 0o755)
+            (self.ps / d).chmod(0)
+        (self.ps / "fs4-link").symlink_to(self.ps / "secret")
+        so = self.listing()
+        self.assertEqual(so.split("\n")[1], "LOOKED-IN 5 NOT-LOOKED-IN 4")
+        self.assertEqual((so.count("\nLINKS-IN 0\n"), so.count("\nUNREAD 0\n")), (3, 3))
+        self.assertNotIn("secret", so)
+
+    def test_a_look_that_breaks_off_refuses(self):
+        self.targets = "resmoke2"
+        self.facts = facts_of(self.listing())
+        for a in ("[ \"${#c[@]}\" -gt 0 ] || return 1", "LINKS=$(find ", "q=$(find \"${c[@]}\"", "q=$(find \"${p[@]}\""):
+            with self.subTest(a=a):
+                def t(s):
+                    self.assertEqual(s.count(a), 1)
+                    return s.replace(a, "false || return 1" if a[0] == "[" else a.replace("find ", "false "))
+                self.refused("not among the facts: UNREAD 0", t)
+                rc, so, _ = self.run_s("list_deploy.sh", "list", t)
+                self.assertIn("\nUNREAD 1\n", so)
 
     def test_what_is_not_writable_is_counted_and_refuses(self):
         for t, d, k in (("smoke-r", "main/logs", "main"), ("resmoke2", "wrapper/code", "wrapper"), ("submit-r", ".", "top")):

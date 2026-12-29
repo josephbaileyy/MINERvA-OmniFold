@@ -34,7 +34,7 @@ Each test can only rule its change out. Simulated truths only.
   | 100 trees, 8 leaves, continued | 5 | 3.9e-9, growing by about 0.8e-9 per round |
 
 - **How:** `lp_from_one.py` sets the limit in the unchanged code. It prints the distance of each round, also when the run passes, and the product's record names both limits. A run whose answers are all off by the same factor, or one single event, is still refused above 1e-6.
-- **What runs again:** the 54 runs that `loop_trees` didn't finish, as `loop_trees2`. The eight finished ones stay.
+- **What runs again:** the 54 runs that `loop_trees` didn't finish, as `loop_trees2`. The eight finished ones stay. The new job will count only seven of them, because the eighth, test D's cluster run, isn't in its list of 61 runs.
 - **The one read** must start `lp_read.py` through `lp_from_one.py` too, or control 5 fails there.
 
 The code is in `nd-unfolding/loop_tests/`, that of note 2 in `nd-unfolding/w_first_fit/`.
