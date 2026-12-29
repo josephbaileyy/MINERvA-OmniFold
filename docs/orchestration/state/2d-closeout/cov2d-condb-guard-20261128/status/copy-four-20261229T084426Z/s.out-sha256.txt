@@ -1,0 +1,1 @@
+a55731a0bdcc4ca9488e5e4c2cf8ca5a727a3898a2b6f3e5913bb60c28c5c85d  s.out 279 bytes, kept by cov2d; result: equal 4 of 4, 4970042 bytes
