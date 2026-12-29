@@ -134,7 +134,8 @@ class Submit(Base):
         for v in ("SR_SMOKE", "OMP_NUM_THREADS"):
             self.assertIn(f"login env: {v} unset here\n", r.stdout)
         self.assertIn(f"input bytes=14 {self.stored}/input\ninput bytes=15 {self.stored}/clouds\ntest D: 1 stored runs, each at its pinned sha256\n", r.stdout)
-        self.assertIn('{"queued": {"test0": 58}}\n{"queued": {"methods": 43}}\n', r.stdout)
+        self.assertIn('{"queued": {"test0": 58}}\n', r.stdout)
+        self.assertNotIn('"methods"', r.stdout)  # the number would name the case
         pw, = self.ps.iterdir()
         w, out, c = pw / "code", pw / "run", self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
@@ -499,8 +500,10 @@ class Fetch(Base):
 @unittest.skipUnless(sys.platform == "linux", "the stand-ins are for the fleet's launcher")
 class Launchers(TL.Launchers):
     S, F = "connect_round2.sh", "connect_round2_fetch.sh"
-    CALLS = {S: [(("submit", *a), "submit_remote.sh", " ".join(("submit", *a)), 60) for a in
-                 (("test0", "all"), ("test0", "3"), ("test0", "3-13"), ("methods", GOOD), ("test0", GOOD, "repeat"), ("methods", GOOD, "repeat"))],
+    CASE = "3-13\n" + "0a" * 16 + "\n"
+    SIGNED = sha(CASE.encode())
+    CALLS = {S: [(("submit", "test0", SIGNED), "submit_remote.sh", "submit test0 3-13", 60)] + [(("submit", *a), "submit_remote.sh", " ".join(("submit", *a)), 60) for a in
+                 (("methods", GOOD), ("test0", GOOD, "repeat"), ("methods", GOOD, "repeat"))],
              F: [(("fetch", GOOD, j), "fetch_remote.sh", f"fetch {GOOD} {j}", 10) for j in ("test0", "methods")]}
 
     def setUp(self):
@@ -510,20 +513,45 @@ class Launchers(TL.Launchers):
         (self.d / "bin/df").write_text(f'#!/bin/bash\n[ "$*" = "-P -k {self.d}" ] || exit 1\necho head\necho "x 1 1 $(cat {self.d}/free) 1% /"\n')
         (self.d / "bin/df").chmod(0o755)
         (self.d / "free").write_text("19531250\n")
+        (self.d / "case.txt").write_text(self.CASE)
         (self.d / "closed.tsv").write_text(f"must\t/x\nif-there\t{self.out}\n")
 
     def launcher(self, name):
         with mock.patch.object(TL, "PKG", PKG):
             con = super().launcher(name)  # it points the stop file into the test's folder, and asks that there is one
-        if name == self.F:
-            t, n = re.subn(r"\nCLOSED=/\S+\n", f"\nCLOSED={self.d}/closed.tsv\n", con.read_text())
-            self.assertEqual(n, 1)
-            con.write_text(t)
+        k, f = ("CLOSED", "closed.tsv") if name == self.F else ("CASEFILE", "case.txt")
+        t, n = re.subn(rf"\n{k}=/\S+\n", f"\n{k}={self.d}/{f}\n", con.read_text())
+        self.assertEqual(n, 1)
+        con.write_text(t)
         return con
 
     def test_what_each_sends(self):
         with mock.patch.object(TL, "PKG", PKG):
             super().test_what_each_sends()
+
+    def test_the_case_is_sent_and_nowhere_recorded(self):
+        con, salt = self.launcher(self.S), "\n" + "5b" * 20 + "\n"
+        for case in CASES:
+            (self.d / "case.txt").write_text(case + salt)
+            signed = sha((case + salt).encode())
+            said = [self.call(con, "submit", "test0", signed, *more) for more in (("--check-only",), ())]
+            self.assertEqual([r.returncode for r in said], [0, 0], said[0].stdout)
+            self.assertTrue((self.d / "sent-args").read_text().endswith(f" bash -s submit test0 {case}\n"))
+            kept = {f.name: f.read_text() for f in self.out.rglob("*") if f.is_file()}
+            self.assertEqual(kept["remote-commands.txt"], f"s saul.nersc.gov exec timeout -k 60 900 nice -n 19 bash -s submit test0 {signed} (the case in the file with this sha256)\n")
+            for text in (*kept.values(), *(r.stdout + r.stderr for r in said)):
+                self.assertNotRegex(text, rf"test0 {case}\s")
+                self.assertNotIn(salt.strip(), text)
+            shutil.rmtree(self.out)
+        (self.d / "connects").unlink()
+        for text in ("1" + salt, "all\n", "all\n" + "5b" * 15 + "\n", "all" + salt + "x\n", "all; ls" + salt, "all" + salt[:-1]):
+            (self.d / "case.txt").write_text(text)
+            self.assertIn("REFUSED: the case file is not a case and a random line", self.call(con, "submit", "test0", sha(text.encode())).stdout, text)
+            self.assertIn("REFUSED: the case file is missing or not the signed one", self.call(con, "submit", "test0", self.SIGNED).stdout)
+        (self.d / "case.txt").unlink()
+        self.assertIn("REFUSED: the case file is missing or not the signed one", self.call(con, "submit", "test0", self.SIGNED).stdout)
+        self.assertFalse((self.d / "connects").exists())
+        self.assertEqual((PKG / self.S).read_text().count("\nCASEFILE=/home/agent/ibu-chi-data/round2-closed/case.txt\n"), 1)
 
     def test_what_each_refuses(self):
         for name, calls in self.CALLS.items():
@@ -531,7 +559,7 @@ class Launchers(TL.Launchers):
             a = calls[0][0]
             for why, kw, b in (("the token is not a cov2d ack token", {"token": "NO-TOKEN"}, a), ("no held cov2d window", {"token": "ACK-COV2D-OTHER"}, a),
                                *(("usage", {}, b) for b in ((*a, "x"), a[:1], a[:2], (*a, "--check-only", "--check-only"), ("--check-only",), ("submit", "methods", OTHER), ("submit", "test0", GOOD),
-                                                            ("submit", "test0", "all; ls"), ("submit", "methods", GOOD, "again"), ("fetch", OTHER, "test0"), ("fetch", GOOD, "x"),
+                                                            ("submit", "test0", "all"), ("submit", "test0", self.SIGNED, "repeat"), ("submit", "methods", GOOD, "again"), ("fetch", OTHER, "test0"), ("fetch", GOOD, "x"),
                                                             ("fetch", f"{GOOD}; ls", "test0"), ("results", GOOD, "test0")))):
                 r = self.call(con, *b, **kw)
                 self.assertNotEqual(r.returncode, 0, b)

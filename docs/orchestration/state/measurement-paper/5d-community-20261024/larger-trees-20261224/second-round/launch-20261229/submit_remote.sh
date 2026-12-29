@@ -293,7 +293,7 @@ rm -rf -- "$TT"; TT=
 clean "after the tests"
 sr() { ( job_env "sr-$1" && cd "$W" && python3 -B "$S/sr_probe.py" "$@" --run-dir "$OUT" ); }
 if [ -n "$NEW" ]; then
-  sr manifest --case "$CASE" && sr tasks --job test0 && sr tasks --job methods || stop "the manifest or the queues"
+  sr manifest --case "$CASE" && sr tasks --job test0 && sr tasks --job methods > /dev/null || stop "the manifest or the queues"
   ( job_env ready && cd "$W/$S" && python3 -B -c 'import os, sr_probe as Q
 for f in [e["src"] for e in Q.L.SOURCES] + [Q.L.CLOUDS]: print("input bytes=%d %s" % (os.stat(f).st_size, f))
 for k in Q.D_RUNS: Q.stored(*k)

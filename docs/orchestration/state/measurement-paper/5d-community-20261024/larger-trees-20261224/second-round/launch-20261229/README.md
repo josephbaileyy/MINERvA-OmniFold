@@ -13,13 +13,15 @@ One m5425 CPU node each, never both at once: at most 2.5 node-hours.
 ## To run, each connection with its own GO
 
 ```
-bash connect_round2.sh <sha256 of this file> <cov2d token> submit test0 <all|3|3-13> [--check-only]
+bash connect_round2.sh <sha256 of this file> <cov2d token> submit test0 <sha256 of the case file> [--check-only]
 bash connect_round2.sh <sha256> <token> submit methods <round2-UTC> [--check-only]
 bash connect_round2_fetch.sh <sha256 of this file> <token> fetch <round2-UTC> <test0|methods> [--check-only]
 python3 -I -B unpack_round2.py <OUT> <round2-UTC> <test0|methods>
 ```
 
-- **The case is fixed with the first job.** Its manifest holds it, and both jobs share one folder. `3` stands for "3 alone", `3-13` for "3 and 1 + 3".
+- **The case stays closed,** because it says something about an earlier result. The director writes it into `/home/agent/ibu-chi-data/round2-closed/case.txt`: line 1 is `all`, `3` ("3 alone") or `3-13` ("3 and 1 + 3"), line 2 at least 32 random hex digits. The signed line names only the file's sha256.
+- **No receipt names it.** The launcher sends the case only if the file has that sum, and `remote-commands.txt` keeps the sum. The login step doesn't print how many runs the second queue has. But its sums of the manifest and the queue, and the second job's time limit in the queue, would tell someone who looks for it.
+- **The case is fixed with the first job.** Its manifest holds it, and both jobs share one folder.
 - **After a technical failure** a job may run once more: `submit <test0|methods> <round2-UTC> repeat`, on its own signed line. A job that stopped at a check isn't repeated.
 - **The second job** starts only if the first ended with its controls passed, or stopped at its time check. In every other case it asks for the director.
 - **If the first job dies before the columns are finished,** the folder can't be continued. The first form then makes a new one.
@@ -58,5 +60,5 @@ Nothing is written outside the jobs' own folder.
 ## More
 
 - **If the code changes,** `C` changes in `mk_round2.py`, and perhaps the six test counts; a test compares them. `python3 -B mk_round2.py --repo <clone> [--check]`
-- **Tests:** `python3 -B tests/test_round2.py`, 16 tests, about two minutes one after the other. One of them sends the made-up runs of the code's own tests through fetch and unpacking and asks the real reader for the same answer. 46 planted faults: 45 are noticed, and the last one changes nothing, because the next check refuses the same call.
+- **Tests:** `python3 -B tests/test_round2.py`, 17 tests, about two minutes one after the other. One of them sends the made-up runs of the code's own tests through fetch and unpacking and asks the real reader for the same answer. 52 planted faults: 51 are noticed, and the last one changes nothing, because the next check refuses the same call.
 - **Not tested here:** the connection, the clone from GitHub, NERSC's own Python, the real inputs, eight real fits side by side, and the times.
