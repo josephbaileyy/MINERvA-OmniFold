@@ -1,0 +1,84 @@
+host=login02 start=2026-12-27T09:22:39Z M=66d2234d6abbe8c6071742751f5f360dcad79fa4 mode=repeat PW=/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z node_h_at_most=51
+squeue: [63997134_2 fv5d_all PENDING;63997134_3 fv5d_all PENDING;63997134_0 fv5d_all RUNNING;63997134_1 fv5d_all RUNNING;]
+m3246_g             2443.6            90000.0    171680.8     180000.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.26TiB |    20.00TiB |          91.3% |      9.04M |      10.00M |          90.4% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +5368709120 bytes and +5000 inodes, 30000 spare (one display unit added): space 18.275 of 18.400 TiB, inodes 9085000 of 9200000: ok
+/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z/deploy/wrapper head=66d2234d6abbe8c6071742751f5f360dcad79fa4 changed=0
+/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z: 15399 (files and folders, before the jobs)
+job 64002598 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002949
+job 64002602 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001817
+job 64002606 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001112,nid001840,nid002960,nid003984
+job 64002609 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001192,nid002181,nid002412,nid002436
+job 64002613 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001884,nid002093,nid003293,nid003964
+job 64002617 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001212,nid003008,nid003053,nid003472
+job 64002621 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002284,nid008428,nid008472,nid008564
+job 64002625 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003776,nid008297,nid008312,nid008533
+job 64002629 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008393,nid008449,nid008532,nid008556
+job 64002633 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008621,nid008640,nid008657,nid008660
+job 64002634 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003660,nid003672,nid003733,nid003792
+job 64002635 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008325,nid008365,nid008441,nid008561
+job 64002636 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008525,nid008636,nid008669,nid008692
+job 64002637 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008196,nid008232,nid008305,nid008324
+job 64002638 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008197,nid008345,nid008352,nid008389
+job 64002639 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008321,nid008324,nid008636,nid008641
+job 64002640 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008605,nid008613,nid008636,nid008685
+job 64002641 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008640,nid008641,nid008656,nid008684
+job 64002642 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008685,nid008692,nid008693,nid008696
+job 64002643 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008368,nid008525,nid008533,nid008540
+job 64002644 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003573,nid003809,nid008380,nid008392
+job 64002645 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008460,nid008593,nid008597,nid008673
+job 64002646 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003096,nid003336,nid008444,nid008600
+job 64002647 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001112,nid001684,nid004012,nid008337
+job 64002648 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008248,nid008361,nid008389,nid008633
+job 64002649 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002777,nid003508,nid008257,nid008425
+job 64002650 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008212,nid008489,nid008497,nid008505
+job 64002651 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008213,nid008249,nid008281,nid008341
+job 64002653 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008428,nid008516,nid008525,nid008533
+job 64002654 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008200,nid008201,nid008433,nid008436
+job 64002655 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008633,nid008636,nid008652,nid008653
+job 64002656 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008485,nid008533,nid008700,nid008701
+job 64002657 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008225,nid008437,nid008485,nid008697
+job 64002658 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008228,nid008485,nid008532,nid008656
+job 64002659 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001808,nid002885,nid003000,nid003448
+job 64002660 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002793,nid003181,nid003633,nid003732
+job 64002661 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003788,nid008329,nid008352,nid008357
+job 64002662 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008373,nid008384,nid008393,nid008405
+job 64002663 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008409,nid008428,nid008444,nid008472
+job 64002664 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008480,nid008485,nid008489,nid008497
+job 64002665 ll5d139_repeat regular 00:45:00 array=- --exclude=nid008433,nid008436,nid008437,nid008533
+job 64002666 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001716,nid002269,nid002436,nid003597
+job 64002667 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002996,nid003141,nid003181,nid003336
+job 64002668 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002825,nid003201,nid003360,nid003584
+job 64002669 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002364,nid003293,nid003633,nid003729
+job 64002670 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002905,nid003181,nid003197,nid003737
+job 64002671 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002584,nid002888,nid003484,nid003537
+job 64002672 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002265,nid002668,nid002924,nid003728
+job 64002673 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002625,nid002888,nid003000,nid003637
+job 64002674 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003084,nid003385,nid003461,nid003653
+job 64002675 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002584,nid002861,nid003484,nid003873
+job 64002676 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002652,nid003537,nid003672,nid003700
+job 64002677 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001489,nid001812,nid002177,nid002261
+job 64002679 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002300,nid002413,nid002457,nid002516
+job 64002680 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002540,nid002541,nid002552,nid002797
+job 64002681 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002557,nid003284,nid003400,nid003856
+job 64002682 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001489,nid001589,nid002829,nid002861
+job 64002683 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001812,nid002036,nid002177,nid002261
+job 64002684 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002300,nid002413,nid002457,nid002516
+job 64002685 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002552,nid002797,nid003000,nid003004
+job 64002686 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003084,nid003097,nid003105,nid003385
+job 64002687 ll5d139_repeat regular 00:45:00 array=- --exclude=nid003461,nid003633,nid003653,nid003880
+job 64002688 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001641,nid002988,nid002989,nid002992
+job 64002689 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002685,nid002696,nid002785,nid003733
+job 64002690 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002793,nid002996,nid003197,nid003284
+job 64002692 ll5d139_repeat regular 00:45:00 array=- --exclude=nid001457,nid001964,nid002144,nid003400
+job 64002694 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002157,nid002284,nid002557,nid002596
+job 64002695 ll5d139_repeat regular 00:45:00 array=- --exclude=nid002613,nid002845,nid003041
+files of /pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z: 15400 (files and folders, at the end of this call)
+SUBMITTED mode=repeat jobs=64002598 64002602 64002606 64002609 64002613 64002617 64002621 64002625 64002629 64002633 64002634 64002635 64002636 64002637 64002638 64002639 64002640 64002641 64002642 64002643 64002644 64002645 64002646 64002647 64002648 64002649 64002650 64002651 64002653 64002654 64002655 64002656 64002657 64002658 64002659 64002660 64002661 64002662 64002663 64002664 64002665 64002666 64002667 64002668 64002669 64002670 64002671 64002672 64002673 64002674 64002675 64002676 64002677 64002679 64002680 64002681 64002682 64002683 64002684 64002685 64002686 64002687 64002688 64002689 64002690 64002692 64002694 64002695 PW=/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z
+end=2026-12-27T09:24:40Z rc=0

@@ -1,0 +1,3 @@
+host=login04 start=2026-12-26T07:57:05Z PW=/pscratch/sd/j/josephrb/ll5d139-pilot-20261226T022651Z
+files=93 bytes=14154031
+end=2026-12-26T07:57:05Z rc=0

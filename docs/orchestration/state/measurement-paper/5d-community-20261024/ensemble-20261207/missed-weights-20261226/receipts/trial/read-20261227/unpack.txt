@@ -1,0 +1,3 @@
+2c06f695955cee4c899eca6146f6d02a98b416d6865ccca79fbec16686185d96 /Users/josephbailey/ens-build-data/fv5d/read-trial-20261227/files/part-0.tsv
+1e930e7bdfcc78659dc85f2b85e336efc1ba3fec2bcb35d60fdf1d8166b882dc /Users/josephbailey/ens-build-data/fv5d/read-trial-20261227/files/part-0.tar
+c4f0693f711c9b9ba89ef7c1417dfbfa2cfc429e4ab79ad1e1889d38d7d41759 /Users/josephbailey/ens-build-data/fv5d/read-trial-20261227/files/maps.tsv

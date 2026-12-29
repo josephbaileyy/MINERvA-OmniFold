@@ -1,0 +1,1 @@
+985083731efefc72034269b88e555e027d08613100d296cba5b0d55a7abc8b14  /tmp/claude-1000/s/213295055587/scratchpad/wpackc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-pack-20261227/connect_wpack.sh

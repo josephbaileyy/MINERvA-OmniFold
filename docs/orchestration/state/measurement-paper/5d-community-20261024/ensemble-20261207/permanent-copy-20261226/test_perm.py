@@ -135,6 +135,27 @@ class Report(unittest.TestCase):
                 self.assertTrue(bad and (want is None or any(want in b for b in bad)), bad)
         self.assertTrue(CR.problems(raw, b"0", listed + b"\n", dest)[0])
 
+    def test_the_weights_table_of_permcopy4(self):
+        copy = "permcopy4"
+        raw, listed, asked = (PKG / CR.FETCHES[copy] / "s.out.txt").read_bytes(), *((PKG / copy / n).read_bytes() for n in ("files.tsv", "weights.tsv"))
+        dest = CR.TARGET + MP.COPIES[copy][2]
+        self.assertEqual(CR.problems(raw, b"0\n", listed, dest, asked)[0], [])
+        self.assertTrue(CR.problems(raw, b"0\n", listed, dest)[0])                               # without the second list the last line isn't the right one
+        head, body = re.search(rb"== cat run/WEIGHTS-64033451\.tsv sha256=(\w{64}) bytes=\d+\n", raw), CR.block(raw, b"run/WEIGHTS-64033451.tsv")
+        rows = body.splitlines(keepends=True)
+        path, size, read, accepted, _ = rows[1].split(b"\t")
+
+        def put(new):
+            return raw[:head.start()] + b"== cat run/WEIGHTS-64033451.tsv sha256=%s bytes=%d\n" % (hashlib.sha256(new).hexdigest().encode(), len(new)) + new + raw[head.end() + len(body):]
+        for why, new, want in (("another sum read", body.replace(b"\t" + read + b"\t", b"\t" + b"0" * 64 + b"\t", 1), "not the accepted weights"),
+                               ("another size", body.replace(b"\t" + size + b"\t", b"\t1\t", 1), "not the accepted weights"),
+                               ("a row that isn't right", body.replace(b"\tright\n", b"\tanother sha256\n", 1), "not the accepted weights"),
+                               ("a missing row", b"".join(rows[:-1]), "rows are not the list's")):
+            with self.subTest(why):
+                self.assertNotEqual(new, body)
+                bad = CR.problems(put(new), b"0\n", listed, dest, asked)[0]
+                self.assertTrue(any(want in b for b in bad), bad)
+
 
 class Sums(unittest.TestCase):
     """take_sums.py on a made-up fetch of the real form."""

@@ -1,0 +1,36 @@
+login env: PYTHONPATH unset here
+host=login07 start=2026-12-28T18:17:05Z PW=/pscratch/sd/j/josephrb/wcheck-20261228T181705Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+squeue: [loop_trees2 fv2d_first ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+m5425                 63.6            10100.0       599.1      10100.0
+scratch: [19643205600 9058229 1831630880 941771] KiB used, files used, KiB free, files free
+check_factors.py: OK
+check_sums.py: OK
+compare.py: OK
+comparison/W.json: OK
+comparison/W.npz: OK
+comparison/eavail.json: OK
+comparison/eavail.npz: OK
+comparison/eavail_W.json: OK
+comparison/eavail_W.npz: OK
+comparison/eavail_q3.json: OK
+comparison/eavail_q3.npz: OK
+comparison/pt.json: OK
+comparison/pt.npz: OK
+comparison/pt_pz.json: OK
+comparison/pt_pz.npz: OK
+comparison/pz.json: OK
+comparison/pz.npz: OK
+comparison/q3.json: OK
+comparison/q3.npz: OK
+comparison/sixteen.npz: OK
+comparison/total.json: OK
+comparison/total.npz: OK
+constants.json: OK
+job.sh: OK
+newbins.py: OK
+ownbins.py: OK
+h5py.whl: OK
+squeue: [loop_trees2 fv2d_first ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+64086672|weights_check|PENDING
+SUBMITTED job=64086672 PW=/pscratch/sd/j/josephrb/wcheck-20261228T181705Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+end=2026-12-28T18:17:08Z rc=0

@@ -1,0 +1,18 @@
+login env: PYTHONPATH unset here
+host=login23 start=2026-12-28T00:39:45Z PW=/pscratch/sd/j/josephrb/lt139-20261227T141927Z
+squeue: [64040227 loop_nets PENDING;64039976 weights_pack PENDING;64039371 loop_trees PENDING;64037265_[0-3] ll5d139_own_all PENDING;]
+m5425                 39.3            10100.0       534.4      10100.0
+scratch: [19636474212 9048979 1838362268 951021] KiB used, files used, KiB free, files free
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_rule_probe rc=0 seconds=78: Ran 23 tests in 74.221s OK
+{"queued": 80}
+1b47e3674deda1b335462e2db716d25ca4b958b4561a5325fdf6ae188f7ca78e  run/manifest.json
+f455bae2c5a4cd2f83668f03b319cc236c7c8297252ac8f7320ffe32c31fee2d  run/queues/mainA.tsv
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  rule/fence.txt
+712a4492e8b9b5f38a4a6180310d69168e3d53742c99191ea8ec3320edb4d986  rule/rates.json
+0c9886d3f66b5b0cd5e3299843882d120c33e3fe0cdd5fe51c33c37133f56b5e  rule/manifest.json
+875294b683ddd27eb3e75c61931d1989dfd17c12a0630cd00918a1f6ba988ab5  rule/queues/check.tsv
+64041307|lt_mainA|PENDING
+64041308|lt_rule|PENDING
+SUBMITTED jobs=64041307,64041308 PW=/pscratch/sd/j/josephrb/lt139-20261227T141927Z
+end=2026-12-28T00:41:28Z rc=0
