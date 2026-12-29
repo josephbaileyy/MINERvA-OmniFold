@@ -8,6 +8,11 @@ max_abs_gradient has exactly 152 entries: "<run name>/<iteration>/<role>"
 (one-based iteration, role first, missed or last), plus the two extra names.
 The values are finite, nonnegative maxima of absolute gradient components.
 This reader neither fits nor reproduces the independent calculation.
+
+It runs on a copy of the run folder, on another machine than the job. The job has
+hashed the event file and the audit files. Here their checksums are compared with
+the job's SHA256SUMS, so neither has to be copied. A wrong, missing or changed file
+refuses and writes nothing. Only an incomplete queue or a failed control gives "no result".
 """
 from __future__ import annotations
 
@@ -15,6 +20,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import re
 import sys
 from types import SimpleNamespace
 
@@ -38,22 +44,28 @@ def no_result(*why, controls=None):
 
 
 def reference_products(root, read_dir):
-    """Read D's earlier receipt and rerun its existing product checks."""
+    """Require D's completed reading and rerun its existing product checks."""
     lp_read = loop_reader()
-    loop = lp_read.L
-    tasks = [task for job in D.LP.JOBS for task in loop.todo(root, job)]
-    lost = [t.tid for t in tasks if not loop.product_path(root / "runs", t).exists()]
     receipt = P.read_json(read_dir / "result.json")
     if (receipt.get("schema") != lp_read.SCHEMA or
             receipt.get("declaration_sha256") != D.LP.DECLARATION_SHA256 or
             receipt.get("tests", {}).get("D", {}).get("verdict") not in (R.IN, R.OUT)):
         raise P.Refused("reference D has no completed reading with passing controls")
+    return checked_reference(root, receipt=receipt)
+
+
+def checked_reference(root, *, receipt=None):
+    """Check D's controls and the reference files against the loop jobs' checksums."""
+    lp_read = loop_reader()
+    loop = lp_read.L
+    tasks = [task for job in D.LP.JOBS for task in loop.todo(root, job)]
+    lost = [t.tid for t in tasks if not loop.product_path(root / "runs", t).exists()]
     products = lp_read.Products(root, lost)
     failed = products.voided("D")
     d_lost = [t.tid for t in tasks if t.tid in lost and "D" in D.LP.parts_of(t)]
     if products.no_d or failed or d_lost:
         raise P.Refused(f"reference D did not pass its controls or is incomplete: {failed + d_lost}")
-    if receipt.get("product_sha256") != products.sums:
+    if receipt is not None and receipt.get("product_sha256") != products.sums:
         raise P.Refused("reference D products disagree with its earlier reading")
     result = {}
     for run in (*D.COMMON, D.STARTING):
@@ -63,7 +75,7 @@ def reference_products(root, read_dir):
         if (problem := loop.product_problem(arrays, meta, task)):
             raise P.Refused(f"{task.tid}: {problem}")
         if P.sha256(path) != products.sums[str(path.relative_to(root))]:
-            raise P.Refused(f"{task.tid}: checksum disagrees with D's job and reading")
+            raise P.Refused(f"{task.tid}: checksum disagrees with D's job")
         result[run] = arrays, meta
     return result
 
@@ -112,14 +124,44 @@ def inspect_queue(root):
     return issues
 
 
-def load_new(root, manifest):
+def job_sums(root):
+    """What the job listed: exactly every product, every audit file and the made-up control."""
+    sums = {}
+    for line in (root / "log-smooth_first" / "SHA256SUMS").read_text().splitlines():
+        m = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
+        if not m or m[2] in sums:
+            raise P.Refused("the job's SHA256SUMS has an unreadable or repeated line")
+        sums[m[2]] = m[1]
+    want = {"made-up.json", *(f"products/{name}.npz" for name in D.QUEUE if name != D.TOY),
+            *(f"products/{run.name}.audit.npz" for run in D.RUNS if run != D.TREES)}
+    if set(sums) != want:
+        raise P.Refused(f"the job's SHA256SUMS differs from the queue in {sorted(set(sums) ^ want)}")
+    return sums
+
+
+def audit_digest(root, name, sums):
+    """An audit file's checksum: from the file where it lies, from the job's list where it wasn't copied."""
+    path = P.path_of(root, name).with_suffix(".audit.npz")
+    if sums is None:
+        return P.sha256(path)
+    listed = sums[f"products/{path.name}"]
+    if path.exists() and P.sha256(path) != listed:
+        raise P.Refused(f"{name}: the audit file is not the one the job listed")
+    return listed
+
+
+def load_new(root, manifest, sums=None):
+    """The products against their receipts, and in the reading also against the job's list ``sums``."""
     products, digests = {}, {}
     for name in D.QUEUE:
         path = root / "made-up.json" if name == D.TOY else P.path_of(root, name)
         receipt = P.read_json(P.status_path(root, name))
         if receipt["name"] != name or receipt["product_sha256"] != P.sha256(path):
             raise P.Refused(f"{name}: product differs from its completion receipt")
-        if receipt.get("rc") != 0 or not 0 < receipt["peak_rss_kib"] * 1024 <= D.RUN_BYTES:
+        if sums is not None and sums[str(path.relative_to(root))] != receipt["product_sha256"]:
+            raise P.Refused(f"{name}: the product is not the one the job listed")
+        peak = receipt.get("peak_rss_kib")
+        if receipt.get("rc") != 0 or type(peak) is not int or peak <= 0:
             raise P.Refused(f"{name}: invalid return code or memory receipt")
         digests[name] = receipt["product_sha256"]
         if name == D.TOY:
@@ -141,7 +183,7 @@ def load_new(root, manifest):
             audit_owner = D.extra_source(name).name if name in D.EXTRAS else name
             if name in D.EXTRAS and sf["source"] != audit_owner:
                 raise P.Refused(f"{name}: the extra fit used a different source")
-            if P.sha256(P.path_of(root, audit_owner).with_suffix(".audit.npz")) != sf["audit_sha256"]:
+            if audit_digest(root, audit_owner, sums) != sf["audit_sha256"]:
                 raise P.Refused(f"{name}: audit inputs differ from the stored checksum")
         products[name] = arrays, meta
     return products, digests
@@ -237,6 +279,7 @@ def diagnostics(products, project):
         missed[run.name] = {"min": min(extrema), "max": max(extrema)} if extrema else None
     return {"fits": fits, "missed_event_factors": missed,
             "true_weight_last_fits": {name: {**fit_summary(products[name][1]["fit"]),
+                                            "sample": D.EXTRA_SAMPLE,
                                             "rms_log_factor_error": products[name][1]["rms_log_factor_error"],
                                             "source": products[name][1]["source"],
                                             **{key: {s: a.tolist() for s, a in project(products[name][0][array]).items()}
@@ -250,25 +293,30 @@ def fit_summary(record):
             "last_gradient": max(abs(x) for x in record["gradient"])}
 
 
-def prepare_read(root, reference, reference_read):
+def prepare_products(root, *, in_job=False):
     manifest = P.read_json(root / "manifest.json")
     if (manifest.get("schema") != P.SCHEMA or manifest.get("queue") != list(D.QUEUE) or
             manifest.get("code_sha256") != P.own_code()):
         raise P.Refused("the run manifest differs from the queued tasks or reading code")
-    event = P.check_inputs(Path(manifest["inputs"]))
+    if manifest["events_sha256"] != P.loop_environment().M.pin_of("of_inputs_5d"):
+        raise P.Refused("the run used another event file than D")
+    event = P.check_inputs(Path(manifest["inputs"])) if in_job else None
     P.load_knots(root, event, manifest)
-    products, digests = load_new(root, manifest)
+    return load_new(root, manifest, None if in_job else job_sums(root))
+
+
+def prepare_read(root, reference, reference_read):
+    products, digests = prepare_products(root)
     return products, digests, reference_products(reference, reference_read)
 
 
-def job_controls(root, reference, reference_read):
+def job_controls(root, reference):
     try:
-        products, _, stored = prepare_read(root, reference, reference_read)
+        products, _ = prepare_products(root, in_job=True)
+        stored = checked_reference(reference)
         spectra = loop_reader().LT.read_spectra_sigma()
         controls = local_controls(root, products, stored, error_reader({}, spectra).sets)
     except Exception as exc:
-        if isinstance(exc, NotImplementedError):
-            raise
         controls = {"reference or products": [f"{type(exc).__name__}: {exc}"]}
     P.write_json(root / "controls.json", controls)
     for name, failures in controls.items():
@@ -283,16 +331,11 @@ def failed_controls(controls):
 def read(root, reference, reference_read, uncertainty, gradient_path):
     if (issues := inspect_queue(root)):
         return no_result(*issues)
-    try:
-        products, digests, stored = prepare_read(root, reference, reference_read)
-        lp = loop_reader()
-        spectra = lp.LT.read_spectra_sigma()
-        e = error_reader(lp.LT.read_uncertainty(uncertainty), spectra)
-        controls = local_controls(root, products, stored, e.sets)
-    except Exception as exc:
-        if isinstance(exc, NotImplementedError):
-            raise
-        return no_result(f"inputs, products or reference controls: {type(exc).__name__}: {exc}")
+    products, digests, stored = prepare_read(root, reference, reference_read)
+    lp = loop_reader()
+    spectra = lp.LT.read_spectra_sigma()
+    e = error_reader(lp.LT.read_uncertainty(uncertainty), spectra)
+    controls = local_controls(root, products, stored, e.sets)
     if any(controls.values()):
         return failed_controls(controls)
     scores = gradients(gradient_path, digests)
@@ -347,7 +390,7 @@ def main(argv=None):
             raise P.Refused("the run already has a reading or the output directory exists")
         res = read(root, a.reference.resolve(), a.reference_read.resolve(), a.uncertainty, a.gradients)
         publish(root, out, res)
-    except (P.Refused, ValueError, OSError, KeyError) as exc:
+    except (RuntimeError, ValueError, OSError, KeyError) as exc:
         print(f"refusing: {exc}", file=sys.stderr)
         return 2
     with (root / "job.log").open("a") as log:

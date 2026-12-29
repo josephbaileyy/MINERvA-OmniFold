@@ -1,5 +1,6 @@
 """Synthetic tests of the one reader. Run from any folder with python3 -B."""
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+import io
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -136,26 +137,83 @@ class Read(unittest.TestCase):
                 np.savez(audit, MCgen=np.zeros((3, 5)), r=np.ones(3))
                 sf.update(fits=[fit(label) for label in D.FIT_LABELS], audit_sha256=P.sha256(audit))
             np.savez(path, meta=json.dumps({"sf": sf}), xsec_flat=np.ones(3))
-        source = D.FIRST
-        source_audit = P.path_of(self.root, source.name).with_suffix(".audit.npz")
-        for name in D.EXTRAS:
+        def write_extra(name, source):
+            source_audit = P.path_of(self.root, source.name).with_suffix(".audit.npz")
             sf = {**certificate, "name": name, "source": source.name, "fit": fit(name),
                   "audit_sha256": P.sha256(source_audit)}
-            np.savez(P.path_of(self.root, name), meta=json.dumps(sf), factor=np.ones(3))
+            path = P.path_of(self.root, name)
+            np.savez(path, meta=json.dumps(sf), factor=np.ones(3))
+
+        for name in D.EXTRAS:
+            write_extra(name, D.extra_source(name))
         P.write_json(self.root / "made-up.json", dict.fromkeys(D.FITS, .001))
         for name in D.QUEUE:
             path = self.root / "made-up.json" if name == D.TOY else P.path_of(self.root, name)
-            P.write_json(P.status_path(self.root, name), {"rc": 0, "peak_rss_kib": 1234, "name": name,
+            P.write_json(P.status_path(self.root, name), {"rc": 0, "peak_rss_kib": 12 * 1024**2, "name": name,
                                                         "product_sha256": P.sha256(path)})
-        with patch.object(D, "extra_source", return_value=source):
-            products, digests = Q.load_new(self.root, certificate)
-            self.assertEqual(len(digests), 14)
-            self.assertEqual(len(products[D.FIRST.name][1]["sf"]["fits"]), 15)
-            self.assertNotIn("fits", products[D.TREES.name][1]["sf"])
-            with source_audit.open("ab") as f:
-                f.write(b"replaced")
-            with self.assertRaisesRegex(P.Refused, "audit inputs"):
-                Q.load_new(self.root, certificate)
+        products, digests = Q.load_new(self.root, certificate)
+        self.assertEqual(len(digests), 14)
+        self.assertEqual(len(products[D.FIRST.name][1]["sf"]["fits"]), 15)
+        self.assertNotIn("fits", products[D.TREES.name][1]["sf"])
+        self.check_reading_elsewhere(certificate, digests)
+        name = "sf_true_last_q3"
+        source = D.extra_source(name)
+        write_extra(name, source._replace(seed=997001))
+        receipt_path = P.status_path(self.root, name)
+        receipt = P.read_json(receipt_path)
+        receipt_path.write_text(json.dumps({**receipt, "product_sha256": P.sha256(P.path_of(self.root, name))}))
+        with self.assertRaisesRegex(P.Refused, "extra fit used a different source"):
+            Q.load_new(self.root, certificate)
+        write_extra(name, source)
+        receipt_path.write_text(json.dumps({**receipt, "product_sha256": P.sha256(P.path_of(self.root, name))}))
+        with P.path_of(self.root, source.name).with_suffix(".audit.npz").open("ab") as f:
+            f.write(b"replaced")
+        with self.assertRaisesRegex(P.Refused, "audit inputs"):
+            Q.load_new(self.root, certificate)
+
+    def check_reading_elsewhere(self, certificate, digests):
+        """The job's folder without its audit files, on a machine without D's inputs."""
+        log = self.root / "log-smooth_first"
+        log.mkdir()
+        listed = [*sorted(self.root.glob("products/*.npz")), self.root / "made-up.json"]
+        text = "".join(f"{P.sha256(f)}  {f.relative_to(self.root)}\n" for f in listed)
+        (log / "SHA256SUMS").write_text(text)
+        P.write_json(self.root / "manifest.json", {**certificate, "schema": P.SCHEMA, "queue": list(D.QUEUE),
+                                                   "inputs": "/nowhere/run", "events_sha256": "event pin"})
+        aside = self.root / "aside"
+        aside.mkdir()
+        for f in self.root.glob("products/*.audit.npz"):
+            f.rename(aside / f.name)
+        pin = ["event pin"]
+        loop = SimpleNamespace(M=SimpleNamespace(pin_of=lambda role: pin[0]))
+        with (patch.object(P, "loop_environment", return_value=loop), patch.object(P, "load_knots") as knots,
+              patch.object(P, "own_code", return_value=certificate["code_sha256"]),
+              patch.object(P, "check_inputs", side_effect=FileNotFoundError("no inputs here")) as inputs):
+            self.assertEqual(Q.prepare_products(self.root)[1], digests)
+            inputs.assert_not_called()
+            self.assertIsNone(knots.call_args.args[1])
+            with self.assertRaisesRegex(FileNotFoundError, "no inputs here"):
+                Q.prepare_products(self.root, in_job=True)
+            pin[0] = "another"
+            with self.assertRaisesRegex(P.Refused, "another event file"):
+                Q.prepare_products(self.root)
+            pin[0] = "event pin"
+            for changed, why in ((text.replace(digests[D.FIRST.name], "0" * 64), "not the one the job listed"),
+                                 (text.replace(text.splitlines()[0][:64], "1" * 64, 1), "audit inputs|job listed"),
+                                 ("".join(text.splitlines(keepends=True)[1:]), "differs from the queue")):
+                (log / "SHA256SUMS").write_text(changed)
+                with self.assertRaisesRegex(P.Refused, why):
+                    Q.prepare_products(self.root)
+            (log / "SHA256SUMS").write_text(text)
+            # A slip in the command must not use up the one reading.
+            args = [x for name in ("reference", "reference-read", "uncertainty", "gradients")
+                    for x in (f"--{name}", str(self.root / "absent"))]
+            with redirect_stderr(io.StringIO()) as said, patch.object(Q, "inspect_queue", return_value=[]):
+                self.assertEqual(Q.main(["--run-dir", str(self.root), "--out", str(self.out), *args]), 2)
+            self.assertIn("refusing", said.getvalue())
+            self.assertFalse(self.out.exists() or (self.root / "reading.json").exists())
+        for f in aside.iterdir():
+            f.rename(self.root / "products" / f.name)
 
     def test_fit_records_and_memory_validation(self):
         records = [fit(label) for label in D.FIT_LABELS]
@@ -232,6 +290,53 @@ class Read(unittest.TestCase):
             with self.assertRaisesRegex(P.Refused, "checksum"):
                 Q.reference_products(reference, receipt_dir)
 
+    def test_job_checks_d_products_controls_and_sums_without_the_reading(self):
+        reference = self.root / "reference"
+        tasks = [run.plain for run in (*D.COMMON, D.STARTING)]
+        with ExitStack() as stack:
+            loop = loop_fixture(stack)
+            shape = (14, 16, 7, 7, 6)
+            stub_if_missing(stack, "s5p_stage1_inspect", fine_shape=lambda: shape,
+                            fine_volume=lambda: np.ones(np.prod(shape)))
+            lp_reader = Q.loop_reader()
+            stack.enter_context(patch.object(loop, "todo", side_effect=lambda root, job: tasks if job == "trees" else []))
+            problem = stack.enter_context(patch.object(loop, "product_problem", return_value=None))
+            state = {"controls": {"truth": {"failed": [], "voids": []}}}
+            controls = stack.enter_context(patch.object(loop, "controls", return_value=state))
+            stack.enter_context(patch.object(lp_reader.LT, "read_spectra_sigma", return_value={}))
+            stack.enter_context(patch.object(Q, "prepare_products", return_value=({}, {})))
+            local = stack.enter_context(patch.object(Q, "local_controls", return_value={"same loop": []}))
+            sums = []
+            for task in tasks:
+                path = loop.product_path(reference / "runs", task)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                np.savez(path, meta=json.dumps({"lp": {}}), xsec_flat=np.ones(3))
+                sums.append(f"{P.sha256(path)}  {path.relative_to(reference)}\n")
+            P.write_json(reference / "manifest.json", {"readers": {n: P.sha256(loop.HERE / n) for n in loop.READERS}})
+            for job in D.LP.JOBS:
+                folder = reference / f"log-{job}"
+                folder.mkdir()
+                (folder / "DONE").touch()
+                (folder / "SHA256SUMS").write_text("".join(sums) if job == "trees" else "")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(Q.job_controls(self.root, reference), 0)
+            self.assertEqual(set(local.call_args.args[2]), set((*D.COMMON, D.STARTING)))
+            controls.assert_called_once_with(reference, D.LP.JOBS)
+            self.assertEqual([call.args[2] for call in problem.call_args_list], tasks)
+            state["controls"]["truth"] = {"failed": [tasks[0].tid], "voids": ["D"]}
+            with self.assertRaisesRegex(P.Refused, "truth"):
+                Q.checked_reference(reference)
+            state["controls"]["truth"] = {"failed": [], "voids": []}
+            task = tasks[0]
+            path = loop.product_path(reference / "runs", task)
+            with path.open("ab") as f:
+                f.write(b"changed")
+            with self.assertRaisesRegex(P.Refused, "checksum"):
+                Q.checked_reference(reference)
+            path.unlink()
+            with self.assertRaisesRegex(loop.Refused, "list has a line"):
+                Q.checked_reference(reference)
+
     def test_local_controls_use_new_pins_and_same_bits(self):
         keys = ("xtrue_flat", "completeness", "flux", "data_pot", "n_nucleons", "cell_of_fine",
                 "R16_D", "R16_true", "R16_prior", "reco_in_cells")
@@ -269,7 +374,8 @@ class Read(unittest.TestCase):
                         for run in D.RUNS}
             ref = {run: ({"xsec_flat": flat * np.e, "xtrue_flat": flat}, {}) for run in (*D.COMMON, D.STARTING)}
             for name, truth in D.EXTRAS.items():
-                products[name] = {"xsec_flat": flat, "xtrue_flat": flat}, {"fit": fit(name), "source": truth, "rms_log_factor_error": .2}
+                products[name] = {"xsec_flat": flat, "xtrue_flat": flat}, {
+                    "fit": fit(name), "source": f"sf_smooth_{truth}_s997000", "rms_log_factor_error": .2}
             gradient_file = self.root / "gradient.json"
             gradient_file.write_text("{}")
             stack.enter_context(patch.object(Q, "inspect_queue", return_value=[]))
@@ -288,6 +394,9 @@ class Read(unittest.TestCase):
         self.assertEqual(sum(map(len, result["fits"].values())), 150)
         self.assertEqual(len(result["true_weight_last_fits"]), 2)
         page = Q.page(result)
+        self.assertEqual(page.count("unfolded half of split 997000"), 2)
+        for fit_result in result["true_weight_last_fits"].values():
+            self.assertEqual(fit_result["sample"], "unfolded half of split 997000")
         self.assertIn("The fake data have zero background", page)
         self.assertIn("The reversal checks the program", page)
         for word in ("starting_simulation", "missed_event_factors", "true_weight_last_fits",

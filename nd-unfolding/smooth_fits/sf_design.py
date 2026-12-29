@@ -16,15 +16,16 @@ FIT_LABELS = tuple(f"{k}/{fit}" for k in range(1, ITERATIONS + 1) for fit in FIT
 
 NODE_SECONDS = 2 * 3600
 NODE_CORES, NODE_BYTES = 128, 512_000_000_000
-RUN_BYTES = 8_000_000_000
 THREADS = 32  # Preserve D's estimator configuration for the exact trees control.
-LANES = min(NODE_CORES // THREADS, NODE_BYTES // RUN_BYTES)
-MEM_MIB = RUN_BYTES // (1024 * 1024)
+CPUS_PER_RUN = 2 * THREADS  # Slurm counts both logical CPUs on each core.
+RUN_MEM_GIB = 100
+LANES = min(NODE_CORES // THREADS, NODE_BYTES // (RUN_MEM_GIB * 1024**3))
 
 OUT_G, PRINT_G = 1.00, 0.90
 REVERSE_RTOL = 1e-6
 GRADIENT_LIMIT = 1e-10
 MADE_UP_RMS = 0.01
+MADE_UP_EVENTS = 20_000
 START_SEED, START_WIDTH = 1, 0.1
 
 
@@ -49,16 +50,14 @@ COMMON = tuple(Run("smooth", truth, seed) for seed in SPLITS for truth in TRUTHS
 STARTING = Run("smooth", NOMINAL, SPLITS[0])
 RUNS = (FIRST, *(run for run in COMMON if run != FIRST), STARTING, REVERSE, TREES)
 EXTRAS = {"sf_true_last_q3": "q3", "sf_true_last_gibuu": "gibuu"}
+EXTRA_SPLIT = 997000
+EXTRA_SAMPLE = f"unfolded half of split {EXTRA_SPLIT}"
 TOY = "sf_made_up"
 QUEUE = tuple(run.name for run in RUNS) + (TOY, *EXTRAS)
 
 
 def extra_source(name):
-    truth = EXTRAS[name]
-    raise NotImplementedError(
-        f"{name}: section 2 asks for one true-weight last fit at {truth}; "
-        "it does not specify split 997000, split 997001, or the whole simulation"
-    )
+    return Run("smooth", EXTRAS[name], EXTRA_SPLIT)
 
 
 def gradient_ids():

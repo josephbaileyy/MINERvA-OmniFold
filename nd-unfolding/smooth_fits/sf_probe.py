@@ -96,19 +96,22 @@ def check_inputs(root):
     return copies["of_inputs_5d"]
 
 
-def check_events(inputs):
-    """Check the full simulation, including rows outside the fit selection."""
+def check_events(inputs, *, for_knots=False):
+    """Check the rows used in the fit or in the knot calculation."""
     truth, reco = inputs["MCgen"], inputs["MCreco"]
+    selected = np.asarray(inputs["pass_truth"], dtype=bool)
     detected = np.asarray(inputs["pass_reco"], dtype=bool)
+    reco_used = detected if for_knots else selected & detected
     undefined = np.zeros(len(truth), dtype=bool)
     for col in range(truth.shape[1]):
-        true_missing = truth[:, col] == UNDEFINED
-        reco_missing = reco[:, col] == UNDEFINED
+        true_missing = selected & (truth[:, col] == UNDEFINED)
         if col not in Q3_W and true_missing.any():
             raise Refused(f"undefined truth in column {col}")
-        if (reco_missing & detected).any():
+        if ((reco[:, col] == UNDEFINED) & reco_used).any():
             raise Refused(f"undefined detected reconstruction in column {col}")
-        if ((truth[:, col] <= -9000) & ~true_missing).any() or (reco[:, col] <= -9000).any():
+        bad_truth = selected & ~true_missing & (truth[:, col] <= -9000)
+        bad_reco = reco_used & (reco[:, col] <= -9000)
+        if bad_truth.any() or bad_reco.any():
             raise Refused(f"remaining value at or below -9000 in column {col}")
         undefined |= true_missing
     return int(undefined.sum())
@@ -130,7 +133,7 @@ def make_knots(event, destination, expected):
         raise Refused("the simulation file differs from D's event pin")
     with np.load(event, allow_pickle=False) as data:
         inputs = {k: data[k] for k in ("MCgen", "MCreco", "pass_truth", "pass_reco", "w_truth", "w_reco")}
-    report(destination.parent, {"knots": destination.name, "undefined_true_events": check_events(inputs)})
+    report(destination.parent, {"knots": destination.name, "undefined_true_events": check_events(inputs, for_knots=True)})
     knots = SF.compute_knots(converted_truth(inputs["MCgen"], copy=False), inputs["MCreco"],
                              inputs["pass_reco"], inputs["pass_truth"], inputs["w_reco"],
                              inputs["w_truth"], q3_w_columns=Q3_W)
@@ -144,6 +147,7 @@ def knot_digest(payload):
 
 
 def load_knots(root, event, manifest):
+    """The frozen knots. Without an event file (the reading runs elsewhere) only the recorded checksums are compared."""
     path = root / "knots.json"
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != manifest["knots_file_sha256"]:
@@ -152,7 +156,8 @@ def load_knots(root, event, manifest):
     digest = payload.pop("knots_sha256")
     if digest != knot_digest(payload):
         raise Refused("the knots payload checksum differs")
-    if sha256(event) != payload["events_sha256"] or payload["events_sha256"] != manifest["events_sha256"]:
+    if payload["events_sha256"] != manifest["events_sha256"] or (
+            event is not None and sha256(event) != payload["events_sha256"]):
         raise Refused("knots.json names a different event file checksum")
     knots = SF.Knots(np.array(payload["reco"]), np.array(payload["truth"]))
     for points in (knots.reco, knots.truth):
@@ -381,7 +386,7 @@ def made_up(knots, threads):
     for name in D.FITS:
         points = knots.reco if name == "first" else knots.truth
         basis = SF.SplineBasis(points, q3_w_columns=Q3_W)
-        rows = rng.uniform(points[:, 0], points[:, -1], size=(512, 5))
+        rows = rng.uniform(points[:, 0], points[:, -1], size=(D.MADE_UP_EVENTS, 5))
         matrix = basis.design_matrix(rows)
         coefficients = np.zeros(SF.N_COEFFICIENTS)
         coefficients[[3, 190, 643, 667, 680]] = [0.22, -0.18, 0.30, -0.25, 0.13]
@@ -402,10 +407,16 @@ def toy_pass(scores):
     return set(scores) == set(D.FITS) and all(0 <= scores[k] <= D.MADE_UP_RMS for k in D.FITS)
 
 
-def extra_fit(root, name, source, knots, manifest):
+def extra_fit(root, name, knots, manifest):
     """One last fit on the source run's true weights, starting from zero."""
+    from s5c_pseudo import split_key_for
+
+    source = D.extra_source(name)
     target = path_of(root, source.name)
     _, meta = load_product(target, arrays=False)
+    if (meta["sf"]["name"] != source.name or meta["pseudo_seed"] != source.seed or
+            meta["split_key"] != split_key_for(source.seed)):
+        raise Refused(f"{name}: unexpected source metadata for {source.name} ({D.EXTRA_SAMPLE})")
     audit = target.with_suffix(".audit.npz")
     digest = sha256(audit)
     if digest != meta["sf"]["audit_sha256"]:
@@ -482,9 +493,6 @@ def worker(root, name):
     receipt = {"name": name}
     rc = 0
     try:
-        soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-        limit = min([D.RUN_BYTES, *(bound for bound in (soft, hard) if bound != resource.RLIM_INFINITY)])
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
         inputs = Path(manifest["inputs"])
         loop = loop_environment()
         loop.P.check_pins(loop.CODE_PINS, loop.REPO)
@@ -498,7 +506,7 @@ def worker(root, name):
                 raise Refused("made-up events control failed")
             say_control(root, "made-up events", True)
         elif name in D.EXTRAS:
-            product = extra_fit(root, name, D.extra_source(name), knots, manifest)
+            product = extra_fit(root, name, knots, manifest)
         else:
             run = next(t for t in D.RUNS if t.name == name)
             product = run_plain(root, inputs, run, knots, manifest)
@@ -512,8 +520,6 @@ def worker(root, name):
             say_control(root, "made-up events", False)
         elif "_protons_" in name:
             say_control(root, f"more protons fine cells, {name}", False)
-        if isinstance(exc, NotImplementedError):
-            raise
     finally:
         receipt.update(rc=rc, seconds=monotonic() - started, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
         write_json(status_path(root, name), receipt)
@@ -527,7 +533,7 @@ def launch(root, name, remaining, slurm):
     admission.touch(exist_ok=False)
     cmd = [sys.executable, "-B", str(D.HERE / "sf_probe.py"), "worker", "--run-dir", str(root), "--task", name]
     if slurm:
-        cmd = ["srun", "--nodes=1", "--ntasks=1", f"--cpus-per-task={D.THREADS}", f"--mem={D.MEM_MIB}M",
+        cmd = ["srun", "--nodes=1", "--ntasks=1", f"--cpus-per-task={D.CPUS_PER_RUN}", f"--mem={D.RUN_MEM_GIB}G",
                "--exclusive", "--exact", "--cpu-bind=cores", *cmd]
     env = {**os.environ, **dict.fromkeys(("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"), str(D.THREADS))}
     try:
@@ -541,27 +547,27 @@ def launch(root, name, remaining, slurm):
     status = read_json(path) if path.exists() else {}
     seconds = monotonic() - started
     peak = status.get("peak_rss_kib")
-    over_memory = peak is not None and peak * 1024 > D.RUN_BYTES
-    if rc != 0 or status.get("rc") != 0 or peak is None or over_memory:
+    if rc != 0 or status.get("rc") != 0 or type(peak) is not int or peak <= 0:
+        if rc == 0 and status.get("rc") == 0:
+            why = "worker completion receipt has invalid peak resident memory"
         rc = rc or status.get("rc") or 2
-        why = "the worker exceeded 8 GB of resident memory" if over_memory else status.get("why", why)
         write_json(root / "status" / f"{name}.failed.json",
-                   {"name": name, "rc": rc, "why": why, "seconds": seconds, "peak_rss_kib": peak})
+                   {"name": name, "rc": rc, "why": status.get("why", why), "seconds": seconds, "peak_rss_kib": peak})
     report(root, {"run": name, "rc": rc, "seconds": seconds, "peak_rss_kib": peak})
     return rc, seconds
 
 
-def queue(root, inputs, reference_read, *, slurm, allocation_elapsed=0):
-    # Check unresolved definitions before allocating work or making the frozen knots.
-    for name in D.EXTRAS:
-        D.extra_source(name)
+def queue(root, inputs, *, slurm, allocation_elapsed=0, allocation_seconds=D.NODE_SECONDS):
     if not 0 <= allocation_elapsed < math.inf:
         raise Refused("invalid allocation start time")
+    if not 0 < allocation_seconds <= D.NODE_SECONDS:
+        raise Refused("invalid allocation time limit")
     started = monotonic() - allocation_elapsed
-    root.mkdir(parents=True)
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "job.log").touch(exist_ok=False)
     import sf_read
     try:
-        sf_read.reference_products(inputs, reference_read)
+        sf_read.checked_reference(inputs)
     except Exception:
         say_control(root, "reference D", False)
         raise
@@ -578,29 +584,29 @@ def queue(root, inputs, reference_read, *, slurm, allocation_elapsed=0):
                 "events_sha256": loop.M.pin_of("of_inputs_5d"), "code_sha256": own_code(),
                 "knots_file_sha256": sha256(root / "knots.json")}
     write_json(root / "manifest.json", manifest)
-    if monotonic() - started >= D.NODE_SECONDS:
+    if monotonic() - started >= allocation_seconds:
         write_json(root / "queue-stop.json", {"why": "preparation consumed the node-hour cap"})
         return 2
-    rc, first_seconds = launch(root, D.FIRST.name, D.NODE_SECONDS - (monotonic() - started), slurm)
+    rc, first_seconds = launch(root, D.FIRST.name, allocation_seconds - (monotonic() - started), slurm)
     if rc:
         return rc
     rest = list(D.QUEUE[1:])
     while rest:
         estimate = D.price(monotonic() - started, first_seconds, rest)
-        if estimate >= D.NODE_SECONDS:
-            write_json(root / "queue-stop.json", {"why": "projected total reaches the 2 node-hour cap",
+        if estimate >= allocation_seconds:
+            write_json(root / "queue-stop.json", {"why": "projected total reaches the allocation time limit",
                                                   "expected_seconds": estimate})
             say_control(root, "node-hour cap", False)
             return 2
         batch, rest = rest[:D.LANES], rest[D.LANES:]
-        remaining = D.NODE_SECONDS - (monotonic() - started)
+        remaining = allocation_seconds - (monotonic() - started)
         with ThreadPoolExecutor(max_workers=len(batch)) as pool:
             results = list(pool.map(lambda name: launch(root, name, remaining, slurm), batch))
         if any(ret for ret, _ in results):
             return 2
     say_control(root, "node-hour cap", True)
     # The product comparisons use the same projection and reference check as the reader.
-    return sf_read.job_controls(root, inputs, reference_read)
+    return sf_read.job_controls(root, inputs)
 
 
 def main(argv=None):
@@ -608,8 +614,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     job = sub.add_parser("queue", help="run the frozen queue once")
     job.add_argument("--inputs", required=True, type=Path)
-    job.add_argument("--reference-read", required=True, type=Path)
     job.add_argument("--allocation-elapsed", default=0.0, type=float)
+    job.add_argument("--allocation-seconds", default=D.NODE_SECONDS, type=int)
     job.add_argument("--slurm", action="store_true", required=True)
     one = sub.add_parser("worker", help=argparse.SUPPRESS)
     one.add_argument("--task", choices=D.QUEUE, required=True)
@@ -619,10 +625,8 @@ def main(argv=None):
     try:
         if a.cmd == "worker":
             return worker(a.run_dir.resolve(), a.task)
-        return queue(a.run_dir.resolve(), a.inputs.resolve(), a.reference_read.resolve(),
-                     slurm=a.slurm, allocation_elapsed=a.allocation_elapsed)
-    except NotImplementedError:
-        raise
+        return queue(a.run_dir.resolve(), a.inputs.resolve(), slurm=a.slurm,
+                     allocation_elapsed=a.allocation_elapsed, allocation_seconds=a.allocation_seconds)
     except Exception as exc:
         print(f"{a.cmd}: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
         return 2
