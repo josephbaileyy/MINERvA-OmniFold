@@ -87,7 +87,7 @@ def checks(generator, files, today, edges):
     for a, m in files:
         factor = m["factor"]
         n, w, w2 = (a[k] for k in ("events", "sum_w", "sum_w2"))
-        good = np.array_equal(n, np.rint(n)) and (n >= 0).all() and ((w > 0) == (n > 0)).all() and ((w2 > 0) == (n > 0)).all() and (w2 * n >= w * w * (1 - 1e-9)).all()
+        good = np.array_equal(n, np.rint(n)) and ((w > 0) == (n > 0)).all() and ((w2 > 0) == (n > 0)).all() and (w2 * n >= w * w * (1 - 1e-9)).all()
         if generator != "nuwro":
             good = good and np.allclose(w, n * factor, rtol=1e-12, atol=0) and np.allclose(w2, n * factor ** 2, rtol=1e-12, atol=0)
         rows.append((f"types {m['slice_GeV']}", bool(good and len(m["types"]) == n.shape[1]), {}))

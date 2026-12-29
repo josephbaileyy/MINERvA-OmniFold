@@ -297,7 +297,8 @@ class Sums(unittest.TestCase):
             mine = made[generator, "a"]
             now, z = self.today(made[generator, "b"], generator + "-n"), dict(np.load(self.d / mine[0]))
             at = np.unravel_index(int(z["events"].argmax()), z["events"].shape)
-            for i, change in enumerate(({"events": 0.5}, {"events": -1, "sum_w": -1}, {"sum_w2": 0}, {"sum_w2": 0.5}, {"sum_w": 0}, {"events": 0})):
+            for i, change in enumerate(({"events": 0.5}, {"events": -1, "sum_w": -1}, {"events": -1, "sum_w": 0}, {"sum_w2": 0.5}, {"sum_w": 0}, {"events": 0},
+                                        *([{"sum_w": 0.99}, {"sum_w2": 1.01}] if generator == "genie_cv" else []))):
                 w = {k: v.astype(float) for k, v in z.items() if k != "meta"}
                 for k, by in change.items():
                     w[k][at] *= by
