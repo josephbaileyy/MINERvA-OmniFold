@@ -56,8 +56,9 @@ NORMALIZATION = 0.014
 GENERATORS = ("genie_mec", "nuwro", "gibuu")
 GIBUU_CUT = 10.0                                    # GeV/c in p-parallel: above it GiBUU's ratio is 1 by construction (README, the other runs)
 USED = ("weight", "detector-weight", "shifted", "response", "period", "generator")
-# The two truths of a period, in the reported bins above 1e-5 of the total: version 2's limit of control 3, and three times the bin's share of events without a true q3
-# or W, which only one of the truths has (up to 28 % of a bin at pT < 0.075 GeV/c and p-parallel above 10 GeV/c). All bins together: 5e-4; the share is 1e-4.
+# The two truths of a period, in the reported bins above 1e-5 of the total: version 2's limit of control 3, plus (m + 4 sqrt(m) + 4) / n. n: the period's simulated events
+# in the bin; m: how many of them should have no true q3 or W. Only one of the truths has those (up to 28 % of a bin at pT < 0.075 GeV/c and p-parallel above 10 GeV/c).
+# They are whole events, so their number scatters. The limit is review's, of 29 December 2026, before the look. All bins together: 5e-4; the share is 1e-4.
 TRUTH_TOL, TRUTH_FLOOR, TRUTH_ALL = 1e-3, 1e-5, 5e-4
 
 
@@ -147,12 +148,12 @@ def check_run(name: str, rec: dict, row: dict, want: dict, b: int | None) -> Non
 
 
 def read_runs(d: dict, base: Path) -> tuple[dict, np.ndarray, dict, dict]:
-    """(run -> 205 integrals for the variations, replicas x 205, the raw side arrays of the periods, counts)."""
+    """(run -> 205 integrals for the variations, replicas x 205, the raw side arrays of the shifted runs, counts)."""
     listed = list(csv.DictReader(io.StringIO(pinned_bytes(d["runs"], base, "runs.tsv").decode()), delimiter="\t"))
     want = {r["run"]: r for r in listed if r["class"] in USED}
     other = {r["run"]: r for r in listed if r["class"] in ("five-check", "period-replica")}
     pattern, = (r for r in listed if r["class"] == "replica")
-    x, reps, raw_side, seen, products = {}, {}, {}, set(), set()
+    x, reps, raw_side, events, seen, products = {}, {}, {}, {}, set(), set()
     for k, part in enumerate(d["parts"]):
         exact_keys(part, ("tsv", "tar"), f"inputs: part {k}")
         rows = {r["run"]: r for r in csv.DictReader(io.StringIO(pinned_bytes(part["tsv"], base, f"table {k}").decode()), delimiter="\t")}
@@ -182,8 +183,10 @@ def read_runs(d: dict, base: Path) -> tuple[dict, np.ndarray, dict, dict]:
                     reps[b] = bins(s)
                 else:
                     x[name] = bins(s)
-                    if want[name]["class"] in ("shifted", "period"):
+                    if want[name]["class"] == "shifted":
                         raw_side[name] = s
+                    if want[name]["class"] == "period":
+                        events[name.split("_")[1]] = rec["n_rows"]
     n = d["replicas"]
     if sorted(reps) != list(range(1, n + 1)):
         refuse(f"the replicas are not 1 to {n}: {len(reps)} there")
@@ -192,7 +195,7 @@ def read_runs(d: dict, base: Path) -> tuple[dict, np.ndarray, dict, dict]:
     X = np.array([reps[b] for b in range(1, n + 1)])
     if np.unique(X, axis=0).shape[0] != n:
         refuse("two replicas are equal")
-    return x, X, raw_side, {"variations": len(x), "replicas": n, "not used": sorted(seen & set(other)).__len__()}
+    return x, X, raw_side, {"variations": len(x), "replicas": n, "not used": len(seen & set(other)), "simulated events of the periods": events}
 
 
 # ------------------------------------------------------------------------------------------------------------------ the blocks
@@ -248,7 +251,7 @@ def va_primary() -> tuple:
     return build_cresp.PRIMARY
 
 
-def period_truth(P: str, look: dict, split: dict, added: np.ndarray) -> tuple[np.ndarray, dict]:
+def period_truth(P: str, look: dict, split: dict, added: np.ndarray, events: int) -> tuple[np.ndarray, dict]:
     """One period's true cross section in the 205 bins. The look's counts have every true event, but only our own pT bins. Version 2's truth has the side grid's pT
     bins and lacks the events without a true q3 or W, about 1e-4 of all. So the counts are shared inside each own bin as version 2's truth is. Second value: how far
     the two truths are apart, and the largest part of its limit that a bin uses."""
@@ -261,18 +264,22 @@ def period_truth(P: str, look: dict, split: dict, added: np.ndarray) -> tuple[np
     fine = (split["union_xsec"].ravel() * uc.union_volume()).reshape(split["union_xsec"].shape).sum((2, 3, 4))                      # integrals, side pT x p-parallel
     up, old = own_parent(), np.zeros_like(own)
     np.add.at(old, up, fine)
-    if not (np.all(own >= 0) and np.all((old > 0) | (own == 0))):
-        refuse(f"{P}: a true count without a share, or below zero")
+    if not (np.all(own >= 0) and np.array_equal(old > 0, own > 0)):
+        refuse(f"{P}: a bin is empty in one truth only, or below zero")
+    if type(events) is not int or events < 1:
+        refuse(f"{P}: {events} simulated events")
     with np.errstate(invalid="ignore"):
         side = np.where(fine > 0, fine * (own / np.where(old > 0, old, 1.0))[up], 0.0)
     area = np.outer(np.diff(SIDE_PT), np.diff(PZ))
     a, b = own.ravel()[KEEP], old.ravel()[KEEP]
-    big = np.maximum(a, b) > TRUTH_FLOOR * own.sum()                                                                               # a bin that only one of them calls empty counts, too
+    big = np.maximum(a, b) > TRUTH_FLOOR * own.sum()
+    n = events * ((counts / counts.sum()).ravel()[KEEP][big] * (np.maximum(a, b)[big] / a[big]))  # the larger truth: a count that is far too small must not widen its limit
+    m = added[big] * n
     off = np.abs(a - b)[big] / np.maximum(a, b)[big]
-    return bins(side / area), {"max_rel": float(off.max()), "part_of_limit": float((off / (TRUTH_TOL + 3 * added[big])).max()), "all_bins_rel": float(b.sum() / a.sum() - 1)}
+    return bins(side / area), {"max_rel": float(off.max()), "part_of_limit": float((off / (TRUTH_TOL + (m + 4 * np.sqrt(m) + 4) / n)).max()), "all_bins_rel": float(b.sum() / a.sum() - 1)}
 
 
-def periods(d: dict, base: Path, x: dict) -> tuple[np.ndarray, dict]:
+def periods(d: dict, base: Path, x: dict, events: dict) -> tuple[np.ndarray, dict]:
     """C_PL, relative: each period's result over its own truth, against their mean weighted with the exposure."""
     exact_keys(d, ("rule", "exposure", "added", "truths", "split"), "inputs: periods")
     pinned_bytes(d["rule"], base, "the run periods' rule")
@@ -284,7 +291,7 @@ def periods(d: dict, base: Path, x: dict) -> tuple[np.ndarray, dict]:
     ratio, two, pot = {}, {}, {}
     for P in vp.PER:
         look = arrays(pinned_bytes(d["truths"][P], base, f"{P}'s true counts"))
-        T, two[P] = period_truth(P, look, arrays(pinned_bytes(d["split"][P], base, f"{P}'s version 2 truth")), added)
+        T, two[P] = period_truth(P, look, arrays(pinned_bytes(d["split"][P], base, f"{P}'s version 2 truth")), added, events[P])
         if not np.all(T > 0):
             refuse(f"{P}: a reported bin has no true event")
         ratio[P], pot[P] = x[f"5b_{P}_b-_j-"] / T, float(look["data_pot"])
@@ -398,7 +405,7 @@ def build(d: dict, base: Path) -> tuple[dict, dict]:
     checks = {"runs": counts, "Tune v1 equals the central value bit for bit": True, "the detector response changes nothing": True}
     C_PL = np.zeros_like(ff)
     if d["periods"] is not None:
-        C_PL, checks["periods"] = periods(d["periods"], base, x)
+        C_PL, checks["periods"] = periods(d["periods"], base, x, counts["simulated events of the periods"])
         C_PL = va.mirrored(C_PL)
     rest = C_model + C_resp + C_PL
     V_sys = sum(C for k, C in blocks.items() if k != "C_stat")

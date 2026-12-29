@@ -1,6 +1,6 @@
 # The covariance of the result in pT and p∥
 
-**State:** the program is written and tested, and review hasn't read it yet. It has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
+**State:** the program is written and tested. Review said yes on 29 December 2026 and asked for a wider limit for the run periods' truths, which is in now. The program has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
 This folder holds no value. The one real run waits for the 2,000 replicas and for the two rules below.
 
 **Why:** the note's next version gets a cross section in the muon variables, unfolded in pT and p∥ alone, with all uncertainties. The runs are described in `../README.md`.
@@ -38,7 +38,7 @@ A run marked REAL stops without them, or with another number of replicas than 2,
 
 **A joint test of the 205 bins needs a corrected limit.** The statistical part comes from a limited number of replicas, so the inverse of the covariance is too large, and a right model gives too large a χ². The program
 simulates this with the final covariance: it draws made-up sets of 2,000 replicas and made-up differences, and gives the average χ², how often a right model would be rejected at the usual limit, and the limits
-for 5 % and 1 %. The replicas' own covariance stands in for the unknown true one. A second simulation with halved correlations shows how much that matters. Which limit a test uses is fixed by a rule before the test.
+for 5 % and 1 %. The replicas' own covariance stands in for the unknown true one, and the other parts count as known: the simulation says nothing about how well a few variations describe them. A second simulation with halved correlations shows how much that matters. Which limit a test uses is fixed by a rule before the test.
 The readout also gives the rank and the smallest eigenvalues.
 
 ## The truth of the run periods
@@ -46,9 +46,11 @@ The readout also gives the rank and the smallest eigenvalues.
 The look in `../../period-truth-20261229/` brings home each period's true counts, with every true event, but only in our own pT bins (edges 0.07, 0.33, 0.47 GeV/c). The result is in MINERvA's (0.075, 0.325, 0.475).
 Version 2's period truths have both sets of edges, but lack the events without a true q3 or W. So the counts are shared inside each of our bins as version 2's truth is.
 
-The two truths must agree in every reported bin above 1e-5 of the total, within 1e-3 plus three times the bin's share of events without a true q3 or W. All bins together must agree within 5e-4.
+The two truths must agree in every reported bin above 1e-5 of the total, within 1e-3 + (m + 4 √m + 4) / n. All bins together must agree within 5e-4.
+Here n is the period's number of simulated events in the bin, from the period run's own record, and m is how many of them should have no true q3 or W: n times the bin's share of such events. They are whole
+events, so in a bin where about one is expected there can easily be four.
 That share is about 1e-4 of all events, but above 1e-3 in 15 of the 205 bins and up to 28 % in the bins at pT below 0.075 GeV/c and p∥ above 10 GeV/c. It comes from version 2's `projection.json`.
-This limit was set on 29 December 2026, before the look has run.
+Both limits were set on 29 December 2026, before the look has run. The first draft allowed three times the share instead; about 3 in 100 correct runs would have stopped there (review's estimate).
 
 ## What it checks
 

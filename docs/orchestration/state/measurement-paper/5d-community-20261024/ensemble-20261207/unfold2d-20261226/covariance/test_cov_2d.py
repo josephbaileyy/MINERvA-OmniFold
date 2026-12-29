@@ -28,6 +28,7 @@ PATTERN, = (r for r in RUNS if r["class"] == "replica")
 FLUX_W = np.linspace(.5, 1.5, 100)
 X01 = np.array([1 + .002 * np.arange(14), 1 - .003 * np.arange(14)])
 SHARES = {"PA": .5, "PB": .3, "PC": .2}
+EVENTS = {"PA": 50_000_000, "PB": 30_000_000, "PC": 20_000_000}                   # simulated events of the periods
 ADDED = np.where(np.arange(205) == 13, .02, 0.)                                 # one bin with many events without a true q3 or W: pT < 0.075, p-parallel 20 to 40
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
@@ -66,6 +67,8 @@ def member(row, b=None):
         bank["wt"] = d["own"]
     rec = {"verdict": "PASS", "controls": {"side": {"pass": True}, "rows": {"pass": True}}, "w_sha256": d["w"], "xsec_sha256": d["xsec"], "weights": {"sha256": d["weights"]},
            "product": {"sha256": d["product"]}, "writer": row["writer"], "writer_argv": argv, "bank_weight_sha256": bank, "replica": None if b is None else {"replica": b}}
+    if row["class"] == "period":
+        rec["n_rows"] = EVENTS[name.split("_")[1]]
     t = {"run": name, "class": row["class"], "state": "PASS", "w_sha256": d["w"], "xsec_sha256": d["xsec"], "weights_sha256": d["weights"], "own_wt_sha256": d["own"] if row["swap"] == "1" else "-"}
     side = {"xsec": cross_section(name, row["class"]), "edges_pt": PT, "edges_pz": PZ, "meta": {"w_sha256": d["w"], "product_sha256": d["product"]}}
     return name, t, rec, side
@@ -227,7 +230,7 @@ class Numbers(Case):
     def test_run_periods(self):
         got = {}
         more = {P: 4e-4 * rng_of("more" + P).uniform(size=(14, 16)) for P in SHARES}                          # the events that version 2's truth lacks
-        more["PB"][0, 13] = .05
+        more["PB"][0, 13] = .022
         out, r = c.build(self.inputs(periods=self.periods(got.update, **{P: {"extra": more[P]} for P in SHARES})), self.d)
         up = [int(np.flatnonzero(c.OWN_PT <= lo)[-1]) for lo in PT[:-1]]
         ratio = {P: integral(cross_section(f"5b_{P}_b-_j-", "period")) / integral((1 + more[P][up]) * got[P][0] / np.outer(np.diff(PT), np.diff(PZ))) for P in SHARES}
@@ -238,8 +241,25 @@ class Numbers(Case):
         self.close(out["part/run periods"], C * np.outer(f, f), 1e-9)
         self.close(out["V_without"], sum(v for k, v in out.items() if k.startswith("part/")))
         self.assertEqual(r["run_periods"], "in both covariances")
-        self.assertAlmostEqual(r["checks"]["periods"]["two_truths"]["PB"]["max_rel"], .05 / 1.05, 9)
-        self.assertAlmostEqual(r["checks"]["periods"]["two_truths"]["PB"]["part_of_limit"], .05 / 1.05 / .061, 9)
+        self.assertAlmostEqual(r["checks"]["periods"]["two_truths"]["PB"]["max_rel"], .022 / 1.022, 9)
+        count = (1 + more["PB"]) * np.array([sum(got["PB"][0][i] for i in range(17) if up[i] == k) for k in range(14)]) * (1 + .01 * np.arange(14))[:, None]
+        n = 30_000_000 * count[0, 13] / count.sum()                                                          # the bin's simulated events; 2 % of them should have no true q3 or W
+        self.assertTrue(1000 < n < 1_000_000, n)
+        self.assertEqual(r["checks"]["runs"]["simulated events of the periods"], EVENTS)
+        self.assertAlmostEqual(r["checks"]["periods"]["two_truths"]["PB"]["part_of_limit"], .022 / 1.022 / (.001 + .02 + 4 * (.02 / n) ** .5 + 4 / n), 9)
+
+    def test_few_events_scatter(self):
+        """The same difference in a bin where no event without a true q3 or W is expected: too much for many events, one event's scatter for few."""
+        x = {f"5b_{P}_b-_j-": integral(cross_section(f"5b_{P}_b-_j-", "period")) for P in SHARES}
+        extra = np.zeros((14, 16))
+        extra[4, 5] = 2e-3
+        d = self.periods(PB={"extra": extra})
+        with self.assertRaisesRegex(SystemExit, "two truths"):
+            c.periods(d, self.d, x, EVENTS)
+        self.assertLess(c.periods(d, self.d, x, {**EVENTS, "PB": 300_000})[1]["two_truths"]["PB"]["part_of_limit"], 1)
+        for bad in (0, 3e7, None):
+            with self.assertRaisesRegex(SystemExit, "PB: .* simulated events"):
+                c.periods(d, self.d, x, {**EVENTS, "PB": bad})
 
     def test_scale_factors(self):
         plain = c.build(self.inputs(), self.d)[0]
@@ -392,11 +412,12 @@ class Refusals(Case):
             return lambda got: got[P][1].__setitem__(key, f(got[P][1][key]))
         one = lambda i, k, v: np.where((np.arange(14)[:, None] == i) & (np.arange(16) == k), v, 0.)  # noqa: E731
         twice = json.dumps({"views": {"M205": {"cells": c.KEEP.tolist()[::-1], "added_share": list(ADDED)}}}).encode()
-        for words, p in (("two truths", self.periods(PB={"extra": one(4, 5, 2e-3)})), ("two truths", self.periods(PB={"extra": one(0, 13, .07)})), ("two truths", self.periods(PC={"extra": 8e-4})),
+        for words, p in (("two truths", self.periods(PB={"extra": one(4, 5, 2e-3)})), ("two truths", self.periods(PB={"extra": one(0, 13, .035)})), ("two truths", self.periods(PC={"extra": 8e-4})),
                          ("not those of the 205", {**self.periods(), "added": self.pin(twice)}), ("exposure shares", self.periods(PC={"share": .21})),
-                         ("other edges", self.periods(look("PA", "edges_0", lambda e: e * 1.001))), ("two truths", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(14) > 0)[:, None]))),
-                         ("two truths", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(224) > 0).reshape(14, 16)))),
-                         ("without a share", self.periods(lambda g: g["PA"][2].update(union_xsec=g["PA"][2]["union_xsec"] * (np.arange(17) > 0)[:, None, None, None, None]))),
+                         ("other edges", self.periods(look("PA", "edges_0", lambda e: e * 1.001))), ("in one truth only", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(14) > 0)[:, None]))),
+                         ("in one truth only", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(224) > 0).reshape(14, 16)))),
+                         ("two truths", self.periods(look("PA", "denom_nd", lambda e: e * np.where(np.arange(224) > 0, 1, 1e-6).reshape(14, 16)))),
+                         ("in one truth only", self.periods(lambda g: g["PA"][2].update(union_xsec=g["PA"][2]["union_xsec"] * (np.arange(17) > 0)[:, None, None, None, None]))),
                          ("another period", self.periods(lambda g: g["PA"][2].update(meta=np.array('{"period": "PB"}')))),
                          ("below zero", self.periods(look("PA", "denom_nd", lambda e: -e)))):
             with self.subTest(words):
