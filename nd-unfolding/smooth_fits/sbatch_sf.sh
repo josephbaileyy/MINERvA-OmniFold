@@ -72,7 +72,10 @@ finish() {
         cd "$out" || exit 1
         shopt -s nullglob
         products=(products/*.npz)
-        if [[ -f made-up.json ]]; then products+=(made-up.json); fi
+        products+=(status/*.json)
+        for f in made-up.json manifest.json knots.json controls.json queue-stop.json; do
+            if [[ -f $f ]]; then products+=("$f"); fi
+        done
         if (("${#products[@]}" > 0)); then sha256sum -- "${products[@]}"; fi
     ) > "$log/SHA256SUMS"; then
         echo "[sf] could not checksum the products" >&2

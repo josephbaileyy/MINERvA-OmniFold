@@ -427,8 +427,35 @@ class Probe(unittest.TestCase):
         self.assertIn('"pass": false', log)
         rc, events, _ = queue(self.root / "failed", 50, rc=3)
         self.assertEqual((rc, events), (3, [D.FIRST.name]))
+        # The batches after a first run of 1370 s would end at 6850 s: inside the limit, but not inside 95% of it.
+        self.assertLess(D.price(1370, 1370, D.QUEUE[1:]), D.NODE_SECONDS)
+        self.assertEqual(queue(self.root / "no-reserve", 1370)[:2], (2, [D.FIRST.name]))
         rc, events, _ = queue(self.root / "good", 30)
         self.assertEqual((rc, events[0], set(events)), (0, D.FIRST.name, set(D.QUEUE)))
+
+    def test_other_loop_programs_or_clusters_stop_before_the_first_run(self):
+        run = next(r for r in D.COMMON if r.truth == "protons")
+        with ExitStack() as stack:
+            loop = loop_fixture(stack)
+            import s5c_pseudo
+            task, pins = D.STARTING.plain, loop.input_pins(D.STARTING.plain)
+            arrays = {n: np.zeros(shape, np.int64 if what == "i" else float) for n, (what, shape) in loop.product_arrays("plain").items()}
+            meta = {"lp": loop.block(task, None, {"input_columns": list(loop.P.AXES)}), "pseudo_seed": task.seed,
+                    "split_key": s5c_pseudo.split_key_for(task.seed), "iters": 5, "config": "R", "capacity": None,
+                    "nuisance_draw": None, "development": {"expectation": True, "mc_fraction": "half"},
+                    "input_npz_sha256": pins["of_inputs_5d"], "bkg_dump_sha256": pins["bkg_dump"],
+                    "hypothesis": {"sha256": pins["hypothesis"]}, "alternative": None}
+            self.assertIsNone(loop.product_problem(arrays, meta, task))
+            with patch.object(loop, "code_digests", return_value={**loop.code_digests(), "one loop program": "changed"}):
+                self.assertIn("code_sha256", loop.product_problem(arrays, meta, task))
+        (self.root / "prep").mkdir()
+        (self.root / "prep" / "extras.npz.sha256").write_text("abc  extras.npz\n")
+        P.check_extras(self.root, {run: ({}, {"lp": {"extras_sha256": "abc"}})})
+        stored = {run: ({}, {"lp": {"extras_sha256": "other"}})}
+        with (patch("sf_read.checked_reference", return_value=stored), patch.object(P, "launch") as launch,
+              redirect_stdout(io.StringIO()), self.assertRaisesRegex(P.Refused, "another cluster file")):
+            P.queue(self.root / "out", self.root, slurm=False)
+        launch.assert_not_called()
 
     def test_queue_cli_never_needs_a_reference_reading(self):
         out = self.root / "out"
@@ -516,7 +543,9 @@ if [[ $2 = - ]]; then exec "$SF_TEST_PYTHON" "$@"; fi
 [[ $2 = "$PWD/nd-unfolding/smooth_fits/sf_probe.py" && $3 = queue && $4 = --slurm ]]
 [[ $5 = --run-dir && $7 = --inputs && "${9}" = --allocation-seconds && "${10}" = 5400 ]]
 [[ "${11}" = --allocation-elapsed && "${12}" =~ ^[0-9]+$ && $# = 12 ]]
-mkdir "$6/products"
+mkdir "$6/products" "$6/status"
+printf 'status\n' > "$6/status/fit.json"
+touch "$6/status/fit.started" "$6/knots.json"
 printf 'fit\n' > "$6/products/fit.npz"
 printf 'audit\n' > "$6/products/fit.audit.npz"
 printf 'toy\n' > "$6/made-up.json"
@@ -561,7 +590,7 @@ exit "$SF_TEST_RC"
                 self.assertEqual({p.name for p in log.iterdir()}, {marker, "SHA256SUMS"})
                 sums = log / "SHA256SUMS"
                 self.assertEqual({line.split("  ")[1] for line in sums.read_text().splitlines()},
-                                 {"products/fit.npz", "products/fit.audit.npz", "made-up.json"})
+                                 {"products/fit.npz", "products/fit.audit.npz", "made-up.json", "status/fit.json", "knots.json"})
                 subprocess.run(["sha256sum", "--check", "--strict", str(sums)], cwd=folder,
                                check=True, capture_output=True)
                 self.assertIn("already started", submit(folder).stderr)

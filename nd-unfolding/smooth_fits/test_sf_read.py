@@ -115,7 +115,7 @@ class Read(unittest.TestCase):
         with self.assertRaisesRegex(P.Refused, name):
             get()
         values[name] = 1e-10
-        with (patch.object(Q, "inspect_queue", return_value=[]),
+        with (patch.object(Q, "check_copy"), patch.object(Q, "inspect_queue", return_value=[]),
               patch.object(Q, "prepare_read", return_value=({}, digests, {})),
               patch.object(Q, "loop_reader", return_value=SimpleNamespace(
                   LT=SimpleNamespace(read_spectra_sigma=lambda: {}, read_uncertainty=lambda _: {}))),
@@ -175,11 +175,15 @@ class Read(unittest.TestCase):
         """The job's folder without its audit files, on a machine without D's inputs."""
         log = self.root / "log-smooth_first"
         log.mkdir()
-        listed = [*sorted(self.root.glob("products/*.npz")), self.root / "made-up.json"]
-        text = "".join(f"{P.sha256(f)}  {f.relative_to(self.root)}\n" for f in listed)
-        (log / "SHA256SUMS").write_text(text)
+        P.write_json(self.root / "knots.json", {})
+        P.write_json(self.root / "controls.json", {})
         P.write_json(self.root / "manifest.json", {**certificate, "schema": P.SCHEMA, "queue": list(D.QUEUE),
                                                    "inputs": "/nowhere/run", "events_sha256": "event pin"})
+        listed = [*sorted(self.root.glob("products/*.npz")), *sorted(self.root.glob("status/*.json")),
+                  *(self.root / f for f in ("made-up.json", "manifest.json", "knots.json", "controls.json"))]
+        text = "".join(f"{P.sha256(f)}  {f.relative_to(self.root)}\n" for f in listed)
+        (log / "SHA256SUMS").write_text(text)
+        (log / "DONE").touch()
         aside = self.root / "aside"
         aside.mkdir()
         for f in self.root.glob("products/*.audit.npz"):
@@ -198,8 +202,9 @@ class Read(unittest.TestCase):
             with self.assertRaisesRegex(P.Refused, "another event file"):
                 Q.prepare_products(self.root)
             pin[0] = "event pin"
-            for changed, why in ((text.replace(digests[D.FIRST.name], "0" * 64), "not the one the job listed"),
-                                 (text.replace(text.splitlines()[0][:64], "1" * 64, 1), "audit inputs|job listed"),
+            audit = P.sha256(aside / f"{D.FIRST.name}.audit.npz")
+            for changed, why in ((text.replace(digests[D.FIRST.name], "0" * 64), "not the file the job listed"),
+                                 (text.replace(audit, "1" * 64), "audit inputs"),
                                  ("".join(text.splitlines(keepends=True)[1:]), "differs from the queue")):
                 (log / "SHA256SUMS").write_text(changed)
                 with self.assertRaisesRegex(P.Refused, why):
@@ -208,11 +213,35 @@ class Read(unittest.TestCase):
             # A slip in the command must not use up the one reading.
             args = [x for name in ("reference", "reference-read", "uncertainty", "gradients")
                     for x in (f"--{name}", str(self.root / "absent"))]
-            with redirect_stderr(io.StringIO()) as said, patch.object(Q, "inspect_queue", return_value=[]):
-                self.assertEqual(Q.main(["--run-dir", str(self.root), "--out", str(self.out), *args]), 2)
-            self.assertIn("refusing", said.getvalue())
-            self.assertFalse(self.out.exists() or (self.root / "reading.json").exists())
-        for f in aside.iterdir():
+
+            def refused(why, root=self.root):
+                with redirect_stderr(io.StringIO()) as said:
+                    self.assertEqual(Q.main(["--run-dir", str(root), "--out", str(self.out), *args]), 2)
+                self.assertRegex(said.getvalue(), f"refusing: .*{why}")
+                self.assertFalse(self.out.exists() or (root / "reading.json").exists())
+
+            refused("absent")
+            refused("not the folder of an ended job", self.root / "mistyped")
+            self.assertFalse((self.root / "mistyped").exists())
+            for f in (P.path_of(self.root, D.TREES.name), P.status_path(self.root, D.TOY), self.root / "made-up.json",
+                      log / "DONE", log / "SHA256SUMS"):
+                with self.subTest(lacks=f.name):
+                    f.rename(aside / "one")
+                    refused("copy lacks|ended job")
+                    (aside / "one").rename(f)
+            (log / "STOP").touch()
+            refused("ended job")
+            # A job that stopped: what it lacked itself gives "no result", what only the copy lacks still refuses.
+            (log / "DONE").unlink()
+            last, status = P.path_of(self.root, "sf_true_last_gibuu"), P.status_path(self.root, "sf_true_last_gibuu")
+            for f in (last, status):
+                f.rename(aside / f"kept-{f.name}")
+            refused("copy lacks")
+            (log / "SHA256SUMS").write_text("".join(x for x in text.splitlines(keepends=True) if "sf_true_last_gibuu" not in x))
+            self.assertEqual(Q.read(self.root, None, None, None, None)["verdict"], Q.R.NONE)
+            for f in (last, status):
+                (aside / f"kept-{f.name}").rename(f)
+        for f in aside.glob("*.audit.npz"):
             f.rename(self.root / "products" / f.name)
 
     def test_fit_records_and_memory_validation(self):
@@ -229,8 +258,12 @@ class Read(unittest.TestCase):
         P.write_json(P.status_path(self.root, D.FIRST.name), {"rc": 3, "why": "1/missed: stopped"})
         make = self.root / "made-up.json"
         P.write_json(make, dict.fromkeys(D.FITS, .005))
-        res = Q.read(self.root, None, None, None, None)
+        with patch.object(Q, "check_copy"):
+            res = Q.read(self.root, None, None, None, None)
         self.assertEqual(res["verdict"], Q.R.NONE)
+        with self.assertRaises(ValueError):
+            Q.publish(self.root, self.out, {**res, "G": np.nan})
+        self.assertFalse((self.root / "reading.json").exists())
         self.assertTrue(any("stopped fit" in x and "1/missed" in x for x in res["why"]))
         self.assertTrue(any(f"{D.TREES.name}: missing" in x for x in res["why"]))
         self.assertFalse(self.out.exists())
@@ -378,6 +411,7 @@ class Read(unittest.TestCase):
                     "fit": fit(name), "source": f"sf_smooth_{truth}_s997000", "rms_log_factor_error": .2}
             gradient_file = self.root / "gradient.json"
             gradient_file.write_text("{}")
+            stack.enter_context(patch.object(Q, "check_copy"))
             stack.enter_context(patch.object(Q, "inspect_queue", return_value=[]))
             stack.enter_context(patch.object(Q, "prepare_read", return_value=(products, {}, ref)))
             stack.enter_context(patch.object(Q, "local_controls", return_value={"inputs": []}))

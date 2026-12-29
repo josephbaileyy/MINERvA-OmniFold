@@ -72,6 +72,7 @@ def checked_reference(root, *, receipt=None):
         task = run.plain
         path = loop.product_path(root / "runs", task)
         arrays, meta = loop.M.load_product(path)
+        # It compares D's inputs and loop programs with this checkout's: in the job, before the first run.
         if (problem := loop.product_problem(arrays, meta, task)):
             raise P.Refused(f"{task.tid}: {problem}")
         if P.sha256(path) != products.sums[str(path.relative_to(root))]:
@@ -104,6 +105,23 @@ def fit_problem(records, labels):
     return None
 
 
+def check_copy(root):
+    """Refuse a folder that isn't the whole copy of an ended job: only what the job itself lacked gives "no result"."""
+    log = root / "log-smooth_first"
+    ends = [name for name in ("DONE", "STOP") if (log / name).is_file()]
+    if len(ends) != 1 or not (log / "SHA256SUMS").is_file():
+        raise P.Refused(f"{root} is not the folder of an ended job: it needs SHA256SUMS and either DONE or STOP")
+    sums = job_sums(root, whole=ends == ["DONE"])
+    for name, digest in sums.items():
+        path = root / name
+        if not path.is_file():
+            if not name.endswith(".audit.npz"):  # these may stay where the job ran
+                raise P.Refused(f"the copy lacks {name}")
+        elif P.sha256(path) != digest:
+            raise P.Refused(f"{name} is not the file the job listed")
+    return sums
+
+
 def inspect_queue(root):
     """Report every missing, stopped or failed work item before opening results."""
     issues = []
@@ -124,42 +142,39 @@ def inspect_queue(root):
     return issues
 
 
-def job_sums(root):
-    """What the job listed: exactly every product, every audit file and the made-up control."""
+RECORDS = {"manifest.json", "knots.json", "controls.json", *(f"status/{name}.json" for name in D.QUEUE)}
+
+
+def job_sums(root, *, whole=True):
+    """What the job listed. ``whole``, after DONE: every product, audit file and record. After STOP: no other name."""
     sums = {}
     for line in (root / "log-smooth_first" / "SHA256SUMS").read_text().splitlines():
         m = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
         if not m or m[2] in sums:
             raise P.Refused("the job's SHA256SUMS has an unreadable or repeated line")
         sums[m[2]] = m[1]
-    want = {"made-up.json", *(f"products/{name}.npz" for name in D.QUEUE if name != D.TOY),
+    want = {*RECORDS, "made-up.json", *(f"products/{name}.npz" for name in D.QUEUE if name != D.TOY),
             *(f"products/{run.name}.audit.npz" for run in D.RUNS if run != D.TREES)}
-    if set(sums) != want:
+    allowed = want if whole else {*want, "queue-stop.json", *(f"status/{name}.failed.json" for name in D.QUEUE)}
+    if not set(sums) <= allowed or (whole and set(sums) != want):
         raise P.Refused(f"the job's SHA256SUMS differs from the queue in {sorted(set(sums) ^ want)}")
     return sums
 
 
 def audit_digest(root, name, sums):
-    """An audit file's checksum: from the file where it lies, from the job's list where it wasn't copied."""
+    """An audit file's checksum: in the job from the file, in the reading from the job's list (``check_copy``)."""
     path = P.path_of(root, name).with_suffix(".audit.npz")
-    if sums is None:
-        return P.sha256(path)
-    listed = sums[f"products/{path.name}"]
-    if path.exists() and P.sha256(path) != listed:
-        raise P.Refused(f"{name}: the audit file is not the one the job listed")
-    return listed
+    return P.sha256(path) if sums is None else sums[f"products/{path.name}"]
 
 
 def load_new(root, manifest, sums=None):
-    """The products against their receipts, and in the reading also against the job's list ``sums``."""
+    """The products against their receipts. ``sums``: the job's list, which the reading has checked its copy with."""
     products, digests = {}, {}
     for name in D.QUEUE:
         path = root / "made-up.json" if name == D.TOY else P.path_of(root, name)
         receipt = P.read_json(P.status_path(root, name))
         if receipt["name"] != name or receipt["product_sha256"] != P.sha256(path):
             raise P.Refused(f"{name}: product differs from its completion receipt")
-        if sums is not None and sums[str(path.relative_to(root))] != receipt["product_sha256"]:
-            raise P.Refused(f"{name}: the product is not the one the job listed")
         peak = receipt.get("peak_rss_kib")
         if receipt.get("rc") != 0 or type(peak) is not int or peak <= 0:
             raise P.Refused(f"{name}: invalid return code or memory receipt")
@@ -302,7 +317,7 @@ def prepare_products(root, *, in_job=False):
         raise P.Refused("the run used another event file than D")
     event = P.check_inputs(Path(manifest["inputs"])) if in_job else None
     P.load_knots(root, event, manifest)
-    return load_new(root, manifest, None if in_job else job_sums(root))
+    return load_new(root, manifest, None if in_job else check_copy(root))
 
 
 def prepare_read(root, reference, reference_read):
@@ -329,6 +344,7 @@ def failed_controls(controls):
 
 
 def read(root, reference, reference_read, uncertainty, gradient_path):
+    check_copy(root)
     if (issues := inspect_queue(root)):
         return no_result(*issues)
     products, digests, stored = prepare_read(root, reference, reference_read)
@@ -370,13 +386,13 @@ def page(result):
 def publish(root, out, result):
     if out.exists():
         raise P.Refused(f"{out} already exists")
-    root.mkdir(parents=True, exist_ok=True)
-    marker = root / "reading.json"
-    P.write_json(marker, {"out": str(out)})
+    # Both texts first: a value that can't be written must not use up the one reading.
+    texts = {"result.json": json.dumps(result, indent=2, allow_nan=False) + "\n", "result.txt": page(result)}
+    P.write_json(root / "reading.json", {"out": str(out)})
     out.mkdir(parents=True)
-    P.write_json(out / "result.json", result)
-    with (out / "result.txt").open("x") as f:
-        f.write(page(result))
+    for name, text in texts.items():
+        with (out / name).open("x") as f:
+            f.write(text)
 
 
 def main(argv=None):

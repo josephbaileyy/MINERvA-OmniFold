@@ -15,6 +15,7 @@ FITS = ("first", "missed", "last")
 FIT_LABELS = tuple(f"{k}/{fit}" for k in range(1, ITERATIONS + 1) for fit in FITS)
 
 NODE_SECONDS = 2 * 3600
+USABLE = 0.95  # The runs end by this share of the limit. The controls and checksums come after them.
 NODE_CORES, NODE_BYTES = 128, 512_000_000_000
 THREADS = 32  # Preserve D's estimator configuration for the exact trees control.
 CPUS_PER_RUN = 2 * THREADS  # Slurm counts both logical CPUs on each core.

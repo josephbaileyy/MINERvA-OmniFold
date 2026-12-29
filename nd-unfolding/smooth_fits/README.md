@@ -35,9 +35,9 @@ Section 2 of the rules, with `blind-answer-10.md` for the two extra fits. Simula
 | `sbatch_sf.sh` | the job on one node, at most two hours, no repeat |
 | `test_sf_probe.py`, `test_sf_read.py` | 25 tests on made-up events, about ten seconds |
 
-**The job** needs the run folder of the loop tests, whose test D holds the reference, and checks it first. It writes nothing there.
+**The job** needs the run folder of the loop tests, whose test D holds the reference, and checks it first. It writes nothing there. Its runs end by 95% of the time limit; the rest is for the controls and checksums.
 
-**The reading** needs neither the event file nor the audit files: the job has hashed both, and `SHA256SUMS` lists the audit files. A wrong path or a changed file refuses and writes nothing. "No result" is written only for an incomplete queue or a failed control.
+**The reading** needs neither the event file nor the audit files: the job has hashed both, and `SHA256SUMS` lists the audit files. A wrong path, or a copy that lacks a file or has a changed one, refuses and writes nothing. "No result" is written only if the job itself stopped or a control failed.
 
 **Who wrote it:** Codex, on 28 and 29 December 2026. After reading it, bias-plan changed three things. The reading asked for the inputs under the job's paths, so on any other machine it would have written "no result". One test failed beside the real modules, because its made-up file lacks the real one's column names. An event without true q3 or W is now also tested in the extra fits' cross sections.
 

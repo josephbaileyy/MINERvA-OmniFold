@@ -564,17 +564,27 @@ def launch(root, name, remaining, slurm):
     return rc, seconds
 
 
+def check_extras(inputs, reference):
+    """D's more-protons products must come from the cluster file that lies in its folder now."""
+    for run, (_, meta) in reference.items():
+        if run.truth == "protons":
+            listed = (inputs / "prep" / "extras.npz.sha256").read_text().split()[0]
+            if meta["lp"]["extras_sha256"] != listed:
+                raise Refused(f"{run.plain.tid}: D used another cluster file than the one in its folder")
+
+
 def queue(root, inputs, *, slurm, allocation_elapsed=0, allocation_seconds=D.NODE_SECONDS):
     if not 0 <= allocation_elapsed < math.inf:
         raise Refused("invalid allocation start time")
     if not 0 < allocation_seconds <= D.NODE_SECONDS:
         raise Refused("invalid allocation time limit")
     started = monotonic() - allocation_elapsed
+    usable = D.USABLE * allocation_seconds
     root.mkdir(parents=True, exist_ok=True)
     (root / "job.log").touch(exist_ok=False)
     import sf_read
     try:
-        sf_read.checked_reference(inputs)
+        check_extras(inputs, sf_read.checked_reference(inputs))
     except Exception:
         say_control(root, "reference D", False)
         raise
@@ -591,22 +601,22 @@ def queue(root, inputs, *, slurm, allocation_elapsed=0, allocation_seconds=D.NOD
                 "events_sha256": loop.M.pin_of("of_inputs_5d"), "code_sha256": own_code(),
                 "knots_file_sha256": sha256(root / "knots.json")}
     write_json(root / "manifest.json", manifest)
-    if monotonic() - started >= allocation_seconds:
+    if monotonic() - started >= usable:
         write_json(root / "queue-stop.json", {"why": "preparation consumed the node-hour cap"})
         return 2
-    rc, first_seconds = launch(root, D.FIRST.name, allocation_seconds - (monotonic() - started), slurm)
+    rc, first_seconds = launch(root, D.FIRST.name, usable - (monotonic() - started), slurm)
     if rc:
         return rc
     rest = list(D.QUEUE[1:])
     while rest:
         estimate = D.price(monotonic() - started, first_seconds, rest)
-        if estimate >= allocation_seconds:
-            write_json(root / "queue-stop.json", {"why": "projected total reaches the allocation time limit",
+        if estimate >= usable:
+            write_json(root / "queue-stop.json", {"why": "projected total reaches 95% of the allocation time limit",
                                                   "expected_seconds": estimate})
             say_control(root, "node-hour cap", False)
             return 2
         batch, rest = rest[:D.LANES], rest[D.LANES:]
-        remaining = allocation_seconds - (monotonic() - started)
+        remaining = usable - (monotonic() - started)
         with ThreadPoolExecutor(max_workers=len(batch)) as pool:
             results = list(pool.map(lambda name: launch(root, name, remaining, slurm), batch))
         if any(ret for ret, _ in results):
