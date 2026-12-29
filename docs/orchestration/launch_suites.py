@@ -196,6 +196,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-28, note-exec: the interaction types of the simulated signal in the sixteen regions (asked for by the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/interaction-types-20261228":
+        "Interaction types of the simulated signal in the sixteen regions (login route, one small job)",
     # 2026-12-24, ens-build: a second copy of version 2's input files, before its release (the director, 24 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-copy-20261227":
         "Copy of version 2's input files to the project space (login route, one xfer job)",
@@ -208,6 +211,9 @@ EXTRA_PACKAGES = {
     # 2026-12-28, note-exec: the weights upload's files at NERSC, and its state brought home (asked for by ops and the director for the release)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-place-20261228":
         "Files of the weights upload, placed at NERSC (login route, no job)",
+    # 2026-12-29, note-exec: deletes what the first try of packing the weights left (asked for by the director, 29 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-delete-20261229":
+        "The first try's packed weights, deleted (login route, no job)",
     # 2026-12-28, note-exec: the users' programs on the real packed files, before the release (plan approved by the director, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228":
         "Check of the packed per-event weights as a user would use them (login route, one CPU job)",
@@ -216,7 +222,7 @@ EXTRA_PACKAGES = {
         "Permanent copies of version 2's files (login route, one xfer job each)",
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
-        "The run in pT and p-parallel (login route, one CPU job and four array jobs)",
+        "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",

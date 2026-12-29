@@ -1,0 +1,1 @@
+c2d55366d056c75923d0c6b2d17d7d40f3652f535d5ce2a7e0147c15f694c65b  /tmp/claude-1000/s/213295055587/scratchpad/s5eform/docs/orchestration/state/v2-20261130/s5e-boot-cfs-20261220/s5e_boot_copy.py (sent as its verified snapshot)
