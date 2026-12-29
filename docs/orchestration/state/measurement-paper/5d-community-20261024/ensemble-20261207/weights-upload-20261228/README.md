@@ -46,9 +46,9 @@ That is the owner of the Zenodo account, and nobody else. The token is the only 
 The same program read the same folder on the same machine both times, so the cause is probably Zenodo's real site or the way to it. That isn't tested.
 
 - **`bash start.sh 8`** sends eight files at once (1 to 12; without a number three). It helps only if the speed is limited for each connection, which isn't known.
-- **The number counts only for a new start.** While an upload runs, `start.sh` just shows it. To change the number, stop the upload with Ctrl-C and start it again.
+- **The number counts only for a new start.** While an upload runs, `start.sh` just shows it. To change the number, stop the upload with Ctrl-C, press Enter to close its window, and start it again. Without the Enter, `start.sh` only shows the old window.
 - **A stop costs the files under way:** each is sent again from its beginning. With three files that is at most 13.5 GB, with eight 36 GB. Files that have arrived whole stay.
-- **These programs can't replace the older ones while an upload is at work;** the placing step refuses that. So the order is: stop, wait five minutes, place, start.
+- **These programs can't replace the older ones while an upload is at work;** the placing step refuses that. So the order is: Ctrl-C, Enter, wait five minutes, place, start. The best moment is right after a line "arrived whole", when the least is lost.
 
 **Facts about Zenodo** (developers.zenodo.org and help.zenodo.org, read on 28 December 2026): a record holds 50 GB (50,000,000,000 bytes) and 100 files by default, and an account can add up to 150 GB, spread over its drafts.
 `deposit:write` "does not allow publishing the upload". The answer to a file carries its md5.
