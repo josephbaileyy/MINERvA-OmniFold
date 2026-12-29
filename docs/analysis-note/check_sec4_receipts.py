@@ -8466,7 +8466,7 @@ FOLD_CLAIMS = (
     ("FOLD-36 App. A.4: one bin of the (E_avail, W) spectrum is left out (read-1.json)", "appD_reproducibility.tex",
      "In $(E_{\\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out.", lambda: len(_hf("E_avail x W")["left"]) == 1 and not any(_hf(k)["left"] for k in HF_SETS if k != "E_avail x W")),
     ("FOLD-27 Sec. 5.3, table of the sixteen cells: the caption names the five cells", "sec5_xsec.tex",
-     "Our result misses the measured counts by more than the uncertainty given here in the regions marked $\\dagger$, and by more than half of it in those marked $\\ast$ (Sec.~\\ref{sec:sixteen-cell-refold}). In the marked regions, a difference from a prediction that is no larger than the mismatch is not evidence for or against it.",
+     "Our result misses the measured counts by more than the uncertainty given here in the regions marked $\\dagger$, and by more than half of it in those marked $\\ast$ (Sec.~\\ref{sec:sixteen-cell-refold}). In these regions, even a correct prediction could therefore differ from our result by as much as this mismatch.",
      _hf_cells),
     ("FOLD-28 Sec. 5.3: what the misfit could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
      "The \\SI{139.57}{MeV} result does not reproduce the measured counts (see below), for a reason that we do not know. "
