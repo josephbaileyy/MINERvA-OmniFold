@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 142}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 143}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3826,7 +3826,9 @@ class SubstitutionFenceS1(unittest.TestCase):
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 140 -> 141.
         # 349 -> 350 on 2026-12-27: the rounding test for networks (plan 37549b13) added net_rounding/sbatch_nr.sh, classified OUT-OF-SCOPE
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 141 -> 142.
-        self.assertEqual(len(neither), 350,
+        # 350 -> 351 on 2026-12-29: the smooth fits' first test (rules 1e17ab85) added smooth_fits/sbatch_sf.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 142 -> 143.
+        self.assertEqual(len(neither), 351,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3905,12 +3907,14 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      (the second missed-event test; row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-27: net_rounding/sbatch_nr.sh
         #                      (the rounding test for networks; row in tests/s1_neither_inventory.tsv)
-        #     = 370
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-29: smooth_fits/sbatch_sf.sh
+        #                      (the smooth fits' first test; row in tests/s1_neither_inventory.tsv)
+        #     = 371
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 20
+        CLASSIFIED_AFTER_A4C = 21
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,

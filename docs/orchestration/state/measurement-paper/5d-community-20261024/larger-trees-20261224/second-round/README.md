@@ -11,6 +11,8 @@ A second round of new unfolding methods is planned. The final method must resist
 | `RULES-first-tests.md` | common set, families, test 0, and the first tests of candidates 1, 3 and 1 + 3. **Bound,** although its first line still says "DRAFT 5, not bound" | `b1b7b75b68ed4ac46df8426feab917205c98a33cf5db9b24e4a4bdb6ee5a0f5e` |
 | `RULES-candidate-10.md` | candidate 10, smooth fits with one best solution: definition and first test. **Bound** | `1e17ab85c9c0c0cdae55859f0b26b9f7a0201fcb6a02d4f313a958b7c3228aa5` |
 | `RULES-10-combinations.md` | 1 + 10 and 3 + 10: the same for both combinations. **Bound,** with caps of 7 and 4 node-hours | `a452558996ea8433a4f0a0b2656cbd051c1741e42fe9c8c7a9cba8d8d6c6214a` |
+| `blind-question-7.md` | five places in `RULES-candidate-10.md` that can be read in more than one way: the question to another reader who knows no result (29 December). Only those rules were attached | `455e3ee7a52883b5a6a0dfd8549c898278b95098b975348b9caa61c4e4a8043a` |
+| `blind-answer-7.md` | the answer, unchanged. **Bound** on 29 December, before any first test. Only point 5 is settled by the rules' own text; points 1 to 4 are the reader's choices. Point 4 changes no weight | `33d41078cb8b8a2d693910ecc38b44d886ac91b0b1e34d31cc3ce5a6ef51b5fd` |
 | `LIST.md` | the list of candidates, as it stood on 27 December. A list, not a rule | `26f06e6a9b55b43fd44858051fcbc890e03ecdad93f5e84717fd80d868eb9653` |
 
 - **If no method meets both conditions,** today's method stays, and the publication says that it fails the rounding test.

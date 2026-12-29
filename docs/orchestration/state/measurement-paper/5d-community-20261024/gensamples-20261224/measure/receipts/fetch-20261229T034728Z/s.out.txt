@@ -1,0 +1,472 @@
+host=login31 start=2026-12-29T03:47:31Z PW=/pscratch/sd/j/josephrb/gensize-20261228T234802Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64101348|gensize|m5425|regular_1|COMPLETED|0:0|2026-12-28T18:18:59|2026-12-28T18:22:24|205|nid006227|
+64101348.batch|batch|m5425||COMPLETED|0:0|2026-12-28T18:18:59|2026-12-28T18:22:24|205|nid006227|15989420K
+64101348.extern|extern|m5425||COMPLETED|0:0|2026-12-28T18:18:59|2026-12-28T18:22:27|208|nid006227|
+== cat logs/job-64101348.out sha256=bb91a07857d514449fa9beaa5d9433b2b8224214ddedaba636ff0d7f729b022d bytes=292
+job=64101348 node=nid006227 commit=bf8230dcd3449010a5e243a6775b2dd95c33ef3d start=2026-12-29T02:19:04Z
+set-up rc: genie=0 nuwro=0; rows=240 of 240; failed=0; memory folder 2367 MB; end=2026-12-29T02:22:23Z
+job=64101348 commit=bf8230dcd3449010a5e243a6775b2dd95c33ef3d end=2026-12-29T02:22:23Z
+== END logs/job-64101348.out
+== cat logs/job-64101348.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END logs/job-64101348.err
+== ABSENT run/log/STOP
+== cat run/log/DONE sha256=85d6a46ecbf29642544501f9dba5e2cb4e6185c993c728afeede2f721fe4d305 bytes=86
+job=64101348 commit=bf8230dcd3449010a5e243a6775b2dd95c33ef3d end=2026-12-29T02:22:23Z
+== END run/log/DONE
+== cat run/log/env.log sha256=59ba246cbe93e240d47f332c2a2cb956774901c38475a8336c833e979200932e bytes=392
+/pscratch/sd/j/josephrb/gensize-20261228T234802Z/code/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/gensize-20261228T234802Z/code/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/gensize-20261228T234802Z/code/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/gensize-20261228T234802Z/code/MINERvA101/opt/bin/setup.sh: No such file or directory
+== END run/log/env.log
+== cat run/log/slices.txt sha256=57bc0d6a470ca844cce027933e3589893c1e40338184487fbc4a0af6168ca62b bytes=60
+share of the flux per slice: [0.951613, 0.047904, 0.000484]
+== END run/log/slices.txt
+== cat run/log/used.sha256 sha256=85a0e87e2e5924adf0bd9dd4936bdf8970c010cc2ffe3fbd4235be3601a554d7 bytes=244
+fbc6a9c7225ff034742353dff1af3880fa31bdaedf2664622df2c07981877e56  setup_genie.sh
+15007d6fe339ea055b362fd750e0dbf50fc19708ec2da0794ad8f83f0bfac000  setup_nuwro.sh
+5a55cc0dc12d1ca5cb933a1843284b79a661c282e3d9c26e5e6292f22a0b6214  gxspl_CH.xml.gz
+== END run/log/used.sha256
+== cat run/log/genie-setup.log sha256=fc2c7628345aca93d98f7e64b2ee1237ebedaf455f374ef977174ba1f75598c6 bytes=436
+[setup_genie] GENIE=/cvmfs/larsoft.opensciencegrid.org/products/genie/v2_12_10c/Linux64bit+3.10-2.17-e15-prof/GENIE_R21210
+[setup_genie] gevgen=/cvmfs/larsoft.opensciencegrid.org/products/genie/v2_12_10c/Linux64bit+3.10-2.17-e15-prof/bin/gevgen
+[setup_genie] splines=/dev/shm/gensize.dJfvw4/g/gxspl_CH.xml.gz
+[setup_genie] compat libs: libcrypto.so.10 libpcreposix.so.0 libpcreposix.so.0.0.0 libpcre.so.0 libpcre.so.0.0.1 libssl.so.10 
+== END run/log/genie-setup.log
+== cat run/log/nuwro-setup.log sha256=0d92935907c240ad8daed75ae891eccb488c34208a3f459640f9d48b3a3d74d9 bytes=157
+[setup_nuwro] nuwro=/dev/shm/gensize.dJfvw4/g/nuwro_home_dbg/bin/nuwro (debug build)
+[setup_nuwro] flux=/dev/shm/gensize.dJfvw4/g/flux_mefhc_numu_nuwro.root
+== END run/log/nuwro-setup.log
+== cat run/log/table.tsv sha256=a270ad595cd8c0cb8cb4acfeb52b7375e2454ca53d868d0ba36a40a15e6540aa bytes=14438
+sample	slice_GeV	lane	step	rc	seconds	peak_KiB	bytes	events_asked	events_made
+genie_cv	0-10	0	convert	0	3.96	253184	5083329	10000	10000
+genie_cv	0-10	0	generate	0	72.77	235212	9583731	10000	10000
+genie_cv	0-10	1	convert	0	5.85	264252	10091286	20000	20000
+genie_cv	0-10	1	generate	0	89.46	255008	19014039	20000	20000
+genie_cv	0-10	10	convert	0	3.87	254820	5074859	10000	10000
+genie_cv	0-10	10	generate	0	69.13	243084	9556695	10000	10000
+genie_cv	0-10	11	convert	0	5.85	254860	10073632	20000	20000
+genie_cv	0-10	11	generate	0	88.97	257752	19010615	20000	20000
+genie_cv	0-10	12	convert	0	4.04	257784	5043096	10000	10000
+genie_cv	0-10	12	generate	0	68.83	256512	9526902	10000	10000
+genie_cv	0-10	13	convert	0	5.84	261380	10079029	20000	20000
+genie_cv	0-10	13	generate	0	89.10	255148	19031214	20000	20000
+genie_cv	0-10	14	convert	0	3.89	261728	5081373	10000	10000
+genie_cv	0-10	14	generate	0	68.78	249528	9603285	10000	10000
+genie_cv	0-10	15	convert	0	5.85	265444	10073244	20000	20000
+genie_cv	0-10	15	generate	0	88.90	254676	19023241	20000	20000
+genie_cv	0-10	16	convert	0	4.11	248580	5082704	10000	10000
+genie_cv	0-10	16	generate	0	68.30	257988	9584466	10000	10000
+genie_cv	0-10	17	convert	0	5.86	264960	10056376	20000	20000
+genie_cv	0-10	17	generate	0	88.87	249072	18986862	20000	20000
+genie_cv	0-10	18	convert	0	4.09	256820	5052456	10000	10000
+genie_cv	0-10	18	generate	0	68.35	242540	9569116	10000	10000
+genie_cv	0-10	19	convert	0	5.86	268120	10137596	20000	20000
+genie_cv	0-10	19	generate	0	89.26	257780	19133748	20000	20000
+genie_cv	0-10	2	convert	0	3.92	255612	5040100	10000	10000
+genie_cv	0-10	2	generate	0	68.57	250992	9505155	10000	10000
+genie_cv	0-10	3	convert	0	5.91	263912	10114060	20000	20000
+genie_cv	0-10	3	generate	0	88.85	259540	19053534	20000	20000
+genie_cv	0-10	4	convert	0	3.89	255888	5062193	10000	10000
+genie_cv	0-10	4	generate	0	68.94	255388	9568989	10000	10000
+genie_cv	0-10	5	convert	0	5.86	264544	10136340	20000	20000
+genie_cv	0-10	5	generate	0	89.04	251624	19130622	20000	20000
+genie_cv	0-10	6	convert	0	3.85	255432	5067599	10000	10000
+genie_cv	0-10	6	generate	0	68.60	256312	9555392	10000	10000
+genie_cv	0-10	7	convert	0	5.93	261504	10089673	20000	20000
+genie_cv	0-10	7	generate	0	89.37	255504	19042182	20000	20000
+genie_cv	0-10	8	convert	0	4.15	256996	5043712	10000	10000
+genie_cv	0-10	8	generate	0	68.34	250764	9534130	10000	10000
+genie_cv	0-10	9	convert	0	5.80	257092	10111881	20000	20000
+genie_cv	0-10	9	generate	0	89.01	239564	19076362	20000	20000
+genie_cv	10-50	0	convert	0	4.23	254260	6164390	10000	10000
+genie_cv	10-50	0	generate	0	71.27	253776	12558038	10000	10000
+genie_cv	10-50	1	convert	0	6.43	267368	12311246	20000	20000
+genie_cv	10-50	1	generate	0	92.91	253956	25089421	20000	20000
+genie_cv	10-50	10	convert	0	4.20	257012	6140683	10000	10000
+genie_cv	10-50	10	generate	0	71.25	256000	12495574	10000	10000
+genie_cv	10-50	11	convert	0	6.50	261588	12278849	20000	20000
+genie_cv	10-50	11	generate	0	92.16	253776	25059766	20000	20000
+genie_cv	10-50	12	convert	0	4.20	255388	6154564	10000	10000
+genie_cv	10-50	12	generate	0	70.93	255196	12533768	10000	10000
+genie_cv	10-50	13	convert	0	6.52	270172	12284891	20000	20000
+genie_cv	10-50	13	generate	0	92.16	252596	25084600	20000	20000
+genie_cv	10-50	14	convert	0	4.25	254292	6181585	10000	10000
+genie_cv	10-50	14	generate	0	70.98	245292	12624022	10000	10000
+genie_cv	10-50	15	convert	0	6.51	264504	12316688	20000	20000
+genie_cv	10-50	15	generate	0	92.12	255900	25135592	20000	20000
+genie_cv	10-50	16	convert	0	4.16	257528	6160756	10000	10000
+genie_cv	10-50	16	generate	0	70.67	247624	12594012	10000	10000
+genie_cv	10-50	17	convert	0	6.47	266224	12311390	20000	20000
+genie_cv	10-50	17	generate	0	93.23	254004	25147586	20000	20000
+genie_cv	10-50	18	convert	0	4.18	256336	6175143	10000	10000
+genie_cv	10-50	18	generate	0	71.03	259432	12577965	10000	10000
+genie_cv	10-50	19	convert	0	6.42	266028	12306471	20000	20000
+genie_cv	10-50	19	generate	0	92.30	245140	25091074	20000	20000
+genie_cv	10-50	2	convert	0	4.18	258288	6174305	10000	10000
+genie_cv	10-50	2	generate	0	70.76	250392	12620536	10000	10000
+genie_cv	10-50	3	convert	0	6.47	267568	12330728	20000	20000
+genie_cv	10-50	3	generate	0	92.11	248464	25151025	20000	20000
+genie_cv	10-50	4	convert	0	4.22	256396	6160371	10000	10000
+genie_cv	10-50	4	generate	0	70.93	248132	12601322	10000	10000
+genie_cv	10-50	5	convert	0	6.46	259536	12327471	20000	20000
+genie_cv	10-50	5	generate	0	92.02	249296	25163287	20000	20000
+genie_cv	10-50	6	convert	0	4.25	249368	6175601	10000	10000
+genie_cv	10-50	6	generate	0	71.34	242952	12610428	10000	10000
+genie_cv	10-50	7	convert	0	6.54	268176	12321738	20000	20000
+genie_cv	10-50	7	generate	0	91.90	246772	25147003	20000	20000
+genie_cv	10-50	8	convert	0	4.23	261096	6164829	10000	10000
+genie_cv	10-50	8	generate	0	70.60	250132	12572959	10000	10000
+genie_cv	10-50	9	convert	0	6.48	263788	12357187	20000	20000
+genie_cv	10-50	9	generate	0	93.70	254828	25189302	20000	20000
+genie_mec	0-10	0	convert	0	3.87	252116	5082540	10000	10000
+genie_mec	0-10	0	generate	0	69.19	265164	9605471	10000	10000
+genie_mec	0-10	1	convert	0	5.88	257776	10121420	20000	20000
+genie_mec	0-10	1	generate	0	90.24	264852	19089087	20000	20000
+genie_mec	0-10	10	convert	0	3.87	258192	5084329	10000	10000
+genie_mec	0-10	10	generate	0	69.54	250120	9582661	10000	10000
+genie_mec	0-10	11	convert	0	5.84	269124	10091690	20000	20000
+genie_mec	0-10	11	generate	0	90.32	269832	19060153	20000	20000
+genie_mec	0-10	12	convert	0	3.88	254076	5013009	10000	10000
+genie_mec	0-10	12	generate	0	69.44	269480	9465022	10000	10000
+genie_mec	0-10	13	convert	0	5.80	255580	10081321	20000	20000
+genie_mec	0-10	13	generate	0	90.17	266132	19039136	20000	20000
+genie_mec	0-10	14	convert	0	3.90	249292	5035766	10000	10000
+genie_mec	0-10	14	generate	0	69.54	276420	9503263	10000	10000
+genie_mec	0-10	15	convert	0	5.86	264828	10115290	20000	20000
+genie_mec	0-10	15	generate	0	90.46	270572	19055019	20000	20000
+genie_mec	0-10	16	convert	0	3.87	253352	5043679	10000	10000
+genie_mec	0-10	16	generate	0	69.50	258708	9536184	10000	10000
+genie_mec	0-10	17	convert	0	5.83	252048	10130102	20000	20000
+genie_mec	0-10	17	generate	0	90.10	263584	19101682	20000	20000
+genie_mec	0-10	18	convert	0	3.87	256628	5054750	10000	10000
+genie_mec	0-10	18	generate	0	70.02	266912	9560615	10000	10000
+genie_mec	0-10	19	convert	0	5.81	265268	10141054	20000	20000
+genie_mec	0-10	19	generate	0	90.10	267416	19086771	20000	20000
+genie_mec	0-10	2	convert	0	3.90	258928	5057665	10000	10000
+genie_mec	0-10	2	generate	0	69.82	274996	9529845	10000	10000
+genie_mec	0-10	3	convert	0	5.82	265340	10094965	20000	20000
+genie_mec	0-10	3	generate	0	90.27	273184	19031769	20000	20000
+genie_mec	0-10	4	convert	0	3.88	255040	5061487	10000	10000
+genie_mec	0-10	4	generate	0	69.78	269936	9526727	10000	10000
+genie_mec	0-10	5	convert	0	5.88	259108	10113808	20000	20000
+genie_mec	0-10	5	generate	0	90.33	267664	19104505	20000	20000
+genie_mec	0-10	6	convert	0	3.89	256952	5059593	10000	10000
+genie_mec	0-10	6	generate	0	71.38	272472	9532506	10000	10000
+genie_mec	0-10	7	convert	0	5.82	261448	10094311	20000	20000
+genie_mec	0-10	7	generate	0	90.04	277360	19075465	20000	20000
+genie_mec	0-10	8	convert	0	3.91	257416	5064511	10000	10000
+genie_mec	0-10	8	generate	0	69.50	266084	9574711	10000	10000
+genie_mec	0-10	9	convert	0	5.90	266672	10094074	20000	20000
+genie_mec	0-10	9	generate	0	90.39	281252	19037617	20000	20000
+genie_mec	10-50	0	convert	0	4.23	256944	6161260	10000	10000
+genie_mec	10-50	0	generate	0	72.29	276396	12589239	10000	10000
+genie_mec	10-50	1	convert	0	6.39	272004	12278183	20000	20000
+genie_mec	10-50	1	generate	0	93.79	269804	25027721	20000	20000
+genie_mec	10-50	10	convert	0	4.17	257252	6133712	10000	10000
+genie_mec	10-50	10	generate	0	71.77	270380	12504594	10000	10000
+genie_mec	10-50	11	convert	0	6.42	270836	12269986	20000	20000
+genie_mec	10-50	11	generate	0	94.33	270684	24975514	20000	20000
+genie_mec	10-50	12	convert	0	4.21	258400	6159939	10000	10000
+genie_mec	10-50	12	generate	0	72.26	268096	12593375	10000	10000
+genie_mec	10-50	13	convert	0	6.48	268012	12317969	20000	20000
+genie_mec	10-50	13	generate	0	93.72	278272	25103303	20000	20000
+genie_mec	10-50	14	convert	0	4.19	259068	6113471	10000	10000
+genie_mec	10-50	14	generate	0	72.25	270076	12489485	10000	10000
+genie_mec	10-50	15	convert	0	6.51	266336	12266365	20000	20000
+genie_mec	10-50	15	generate	0	95.47	271412	25046705	20000	20000
+genie_mec	10-50	16	convert	0	4.20	255312	6177625	10000	10000
+genie_mec	10-50	16	generate	0	72.61	262480	12592266	10000	10000
+genie_mec	10-50	17	convert	0	6.45	272420	12331060	20000	20000
+genie_mec	10-50	17	generate	0	93.56	267404	25129675	20000	20000
+genie_mec	10-50	18	convert	0	4.19	254452	6161617	10000	10000
+genie_mec	10-50	18	generate	0	72.37	260480	12526272	10000	10000
+genie_mec	10-50	19	convert	0	6.47	270988	12283097	20000	20000
+genie_mec	10-50	19	generate	0	93.71	275500	25077455	20000	20000
+genie_mec	10-50	2	convert	0	4.22	257608	6152665	10000	10000
+genie_mec	10-50	2	generate	0	72.30	277940	12554598	10000	10000
+genie_mec	10-50	3	convert	0	6.46	263864	12316609	20000	20000
+genie_mec	10-50	3	generate	0	93.75	259952	25134838	20000	20000
+genie_mec	10-50	4	convert	0	4.17	255416	6155746	10000	10000
+genie_mec	10-50	4	generate	0	72.27	273616	12548123	10000	10000
+genie_mec	10-50	5	convert	0	6.50	271560	12291529	20000	20000
+genie_mec	10-50	5	generate	0	94.05	249940	25035302	20000	20000
+genie_mec	10-50	6	convert	0	4.23	257240	6164395	10000	10000
+genie_mec	10-50	6	generate	0	72.11	272516	12590440	10000	10000
+genie_mec	10-50	7	convert	0	6.42	272700	12282423	20000	20000
+genie_mec	10-50	7	generate	0	94.34	261556	25092621	20000	20000
+genie_mec	10-50	8	convert	0	4.21	255404	6153781	10000	10000
+genie_mec	10-50	8	generate	0	72.30	265072	12535424	10000	10000
+genie_mec	10-50	9	convert	0	6.47	269616	12291649	20000	20000
+genie_mec	10-50	9	generate	0	93.39	264172	25088094	20000	20000
+nuwro	0.5-10	0	convert	0	26.65	395296	319040	5000	5000
+nuwro	0.5-10	0	generate	0	27.53	366896	6430982	5000	5000
+nuwro	0.5-10	1	convert	0	22.29	423524	630560	10000	10000
+nuwro	0.5-10	1	generate	0	32.13	392700	12824223	10000	10000
+nuwro	0.5-10	10	convert	0	26.42	398320	319051	5000	5000
+nuwro	0.5-10	10	generate	0	27.55	370864	6398433	5000	5000
+nuwro	0.5-10	11	convert	0	22.08	415424	630583	10000	10000
+nuwro	0.5-10	11	generate	0	32.30	374464	12739998	10000	10000
+nuwro	0.5-10	12	convert	0	26.30	394536	319095	5000	5000
+nuwro	0.5-10	12	generate	0	27.54	368396	6472363	5000	5000
+nuwro	0.5-10	13	convert	0	21.94	416728	630610	10000	10000
+nuwro	0.5-10	13	generate	0	32.46	374972	12831551	10000	10000
+nuwro	0.5-10	14	convert	0	26.58	403372	319012	5000	5000
+nuwro	0.5-10	14	generate	0	27.31	359768	6391877	5000	5000
+nuwro	0.5-10	15	convert	0	21.39	412172	630554	10000	10000
+nuwro	0.5-10	15	generate	0	32.97	379596	12807065	10000	10000
+nuwro	0.5-10	16	convert	0	26.26	405504	318920	5000	5000
+nuwro	0.5-10	16	generate	0	27.62	367932	6433429	5000	5000
+nuwro	0.5-10	17	convert	0	21.85	417416	630522	10000	10000
+nuwro	0.5-10	17	generate	0	32.56	374524	12810769	10000	10000
+nuwro	0.5-10	18	convert	0	26.33	391152	319102	5000	5000
+nuwro	0.5-10	18	generate	0	27.55	359072	6400070	5000	5000
+nuwro	0.5-10	19	convert	0	21.74	400676	630761	10000	10000
+nuwro	0.5-10	19	generate	0	32.68	381988	12831918	10000	10000
+nuwro	0.5-10	2	convert	0	26.44	403064	318990	5000	5000
+nuwro	0.5-10	2	generate	0	27.49	383036	6405647	5000	5000
+nuwro	0.5-10	3	convert	0	22.30	415616	630730	10000	10000
+nuwro	0.5-10	3	generate	0	32.17	376752	12765827	10000	10000
+nuwro	0.5-10	4	convert	0	26.19	397636	319003	5000	5000
+nuwro	0.5-10	4	generate	0	27.66	375012	6462335	5000	5000
+nuwro	0.5-10	5	convert	0	22.08	411724	630495	10000	10000
+nuwro	0.5-10	5	generate	0	32.31	371220	12821175	10000	10000
+nuwro	0.5-10	6	convert	0	26.48	397212	318999	5000	5000
+nuwro	0.5-10	6	generate	0	27.45	362316	6415263	5000	5000
+nuwro	0.5-10	7	convert	0	22.18	406216	630550	10000	10000
+nuwro	0.5-10	7	generate	0	32.21	371476	12830329	10000	10000
+nuwro	0.5-10	8	convert	0	26.79	406712	319060	5000	5000
+nuwro	0.5-10	8	generate	0	27.45	365448	6425148	5000	5000
+nuwro	0.5-10	9	convert	0	21.55	412236	630675	10000	10000
+nuwro	0.5-10	9	generate	0	32.93	385500	12761565	10000	10000
+nuwro	10-50	0	convert	0	26.02	406724	317339	5000	5000
+nuwro	10-50	0	generate	0	27.92	352872	8194514	5000	5000
+nuwro	10-50	1	convert	0	21.10	420540	627101	10000	10000
+nuwro	10-50	1	generate	0	33.41	387696	16367301	10000	10000
+nuwro	10-50	10	convert	0	25.80	407832	317163	5000	5000
+nuwro	10-50	10	generate	0	28.09	350864	8187927	5000	5000
+nuwro	10-50	11	convert	0	21.34	402632	627135	10000	10000
+nuwro	10-50	11	generate	0	33.15	382432	16378770	10000	10000
+nuwro	10-50	12	convert	0	25.89	408000	317306	5000	5000
+nuwro	10-50	12	generate	0	28.04	351464	8194349	5000	5000
+nuwro	10-50	13	convert	0	21.44	418832	627267	10000	10000
+nuwro	10-50	13	generate	0	32.97	373724	16311691	10000	10000
+nuwro	10-50	14	convert	0	25.84	404800	317325	5000	5000
+nuwro	10-50	14	generate	0	28.05	375188	8163924	5000	5000
+nuwro	10-50	15	convert	0	20.12	416632	627064	10000	10000
+nuwro	10-50	15	generate	0	34.31	371540	16391772	10000	10000
+nuwro	10-50	16	convert	0	26.05	402192	317301	5000	5000
+nuwro	10-50	16	generate	0	27.84	362696	8265824	5000	5000
+nuwro	10-50	17	convert	0	21.33	411444	627040	10000	10000
+nuwro	10-50	17	generate	0	33.15	377924	16311110	10000	10000
+nuwro	10-50	18	convert	0	25.90	406312	317399	5000	5000
+nuwro	10-50	18	generate	0	28.00	354624	8205669	5000	5000
+nuwro	10-50	19	convert	0	21.27	414444	627082	10000	10000
+nuwro	10-50	19	generate	0	33.18	385824	16413104	10000	10000
+nuwro	10-50	2	convert	0	26.07	400876	317316	5000	5000
+nuwro	10-50	2	generate	0	27.86	354968	8199186	5000	5000
+nuwro	10-50	3	convert	0	21.18	419548	627209	10000	10000
+nuwro	10-50	3	generate	0	33.27	377788	16350503	10000	10000
+nuwro	10-50	4	convert	0	26.05	412576	317338	5000	5000
+nuwro	10-50	4	generate	0	27.90	364484	8217509	5000	5000
+nuwro	10-50	5	convert	0	21.29	410180	627140	10000	10000
+nuwro	10-50	5	generate	0	33.22	393432	16389694	10000	10000
+nuwro	10-50	6	convert	0	26.22	404304	317325	5000	5000
+nuwro	10-50	6	generate	0	27.70	352428	8185449	5000	5000
+nuwro	10-50	7	convert	0	21.70	418128	627043	10000	10000
+nuwro	10-50	7	generate	0	32.79	364016	16382717	10000	10000
+nuwro	10-50	8	convert	0	26.06	403172	317293	5000	5000
+nuwro	10-50	8	generate	0	27.86	364856	8278027	5000	5000
+nuwro	10-50	9	convert	0	21.31	401756	627300	10000	10000
+nuwro	10-50	9	generate	0	33.19	385756	16369130	10000	10000
+== END run/log/table.tsv
+== cat run/log/logs-lane0.txt sha256=99c13c91aaa1ee479253004e9f21531f5e52304cd8487268a3d11563997d79b2 bytes=14781
+== genie_cv.0.0 gen.log
+     Advisory warning type 3 given after     1205 PYEXEC calls:
+     (PYPREP:) too small mass in jet system
+ EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510911 WARN GEVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (336)> : An unphysical event was generated...
+1798510911 WARN GEVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (346)> : The generated unphysical event is rejected
+1798510911 WARN GEVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (353)> : Attempting to regenerate the event...
+1798510912 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510912 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510912 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510912 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510912 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510912 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (285)> : *** Decay forbidden by kinematics! ***
+1798510912 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.60928, W = 1.14888
+1798510912 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510912 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+== genie_cv.0.0 flat.log
+
+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 6 -> neutron
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 7 -> pi+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 8 -> pi+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 9 -> pi-
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (955)> : N(p):0, N(n):1, N(pi+):2, N(pi-):1, N(pi0):0, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 10 -> neutron
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 11 -> pi+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 12 -> neutron
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 13 -> pi+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 14 -> pi-
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1026)> : N(p):0, N(n):2, N(pi+):2, N(pi-):1, N(pi0):0, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+== genie_cv.0.0 count.log
+== genie_cv.10.0 gen.log
+     Advisory warning type 3 given after     4771 PYEXEC calls:
+     (PYPREP:) too small mass in jet system
+
+     Advisory warning type 3 given after     6019 PYEXEC calls:
+     (PYPREP:) too small mass in jet system
+
+     Advisory warning type 3 given after     6135 PYEXEC calls:
+     (PYPREP:) too small mass in jet system
+
+     Advisory warning type 3 given after     6365 PYEXEC calls:
+     (PYPREP:) too small mass in jet system
+1798510910 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (285)> : *** Decay forbidden by kinematics! ***
+1798510910 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.68704, W = 1.6337
+1798510910 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510910 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+== genie_cv.10.0 flat.log
+
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 9 -> pi+
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 15 -> proton
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 16 -> pi0
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (955)> : N(p):1, N(n):0, N(pi+):1, N(pi-):0, N(pi0):1, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 17 -> pi+
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 18 -> pi-
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 19 -> pi-
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 20 -> pi+
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 21 -> proton
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 22 -> pi0
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 23 -> neutron
+1798510915 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1026)> : N(p):1, N(n):1, N(pi+):2, N(pi-):2, N(pi0):1, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+== genie_cv.10.0 count.log
+== genie_mec.0.0 gen.log
+1798510908 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.75292, W = 1.60096
+1798510908 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510908 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510908 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510908 WARN HybridHad : [n] <KNOPythiaHadronization.cxx::Hadronize (70)> : Low invariant mass, W = 1.04376 GeV! Returning a null list
+1798510908 WARN DISHadronicVtx : [n] <DISHadronicSystemGenerator.cxx::AddFragmentationProducts (116)> : Got an empty particle list. Hadronizer failed!
+1798510908 WARN DISHadronicVtx : [n] <DISHadronicSystemGenerator.cxx::AddFragmentationProducts (118)> : Quitting the current event generation thread
+1798510908 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+1798510908 WARN GEVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (336)> : An unphysical event was generated...
+1798510908 WARN GEVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (346)> : The generated unphysical event is rejected
+1798510908 WARN G **                                                                          **
+ ******************************************************************************
+ ******************************************************************************
+EVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (353)> : Attempting to regenerate the event...
+1798510908 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+== genie_mec.0.0 flat.log
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (950)> : Counting in primary hadronic system: idx = 10 -> pi0
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (955)> : N(p):0, N(n):1, N(pi+):1, N(pi-):1, N(pi0):2, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 12 -> proton
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 13 -> neutron
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 14 -> neutron
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 15 -> pi+
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 16 -> proton
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 17 -> pi-
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 19 -> proton
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 20 -> neutron
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 21 -> neutron
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 22 -> pi0
+1798510913 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1026)> : N(p):3, N(n):4, N(pi+):1, N(pi-):1, N(pi0):1, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+== genie_mec.0.0 count.log
+== genie_mec.10.0 gen.log
+ The generated unphysical event is rejected
+1798510909 WARN GEVGDriver : [n] <GEVGDriver.cxx::GenerateEvent (353)> : Attempting to regenerate the event...
+1798510909 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (285)> : *** Decay forbidden by kinematics! ***
+1798510909 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.74885, W = 1.43878
+1798510909 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (285)> : *** Decay forbidden by kinematics! ***
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.75292, W = 1.5852
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (285)> : *** Decay forbidden by kinematics! ***
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.88383, W = 1.81226
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (285)> : *** Decay forbidden by kinematics! ***
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (286)> : sum{mass} = 1.81795, W = 1.69759
+1798510911 WARN KNOHad : [n] <KNOHadronization.cxx::SelectParticles (287)> : Discarding hadronic system & re-trying!
+1798510911 WARN EventGenerator : [n] <EventGenerator.cxx::ProcessEventRecord (152)> : An unphysical event was generated and was rejected
+== genie_mec.10.0 flat.log
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (955)> : N(p):0, N(n):1, N(pi+):2, N(pi-):1, N(pi0):2, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 12 -> neutron
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 13 -> pi+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 14 -> pi+
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 15 -> proton
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 16 -> pi-
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 18 -> proton
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 19 -> proton
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 20 -> proton
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 21 -> proton
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 22 -> pi0
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1021)> : Counting in f/s system from hadronic vtx: idx = 23 -> proton
+1798510916 INFO gntpc : [n] <gNtpConv.cxx::ConvertToGST (1026)> : N(p):6, N(n):1, N(pi+):2, N(pi-):1, N(pi0):1, N(K+,K-,K0):0, N(gamma,e-,e+):0, N(etc):0
+
+== genie_mec.10.0 count.log
+== nuwro.0.5.0 gen.log
+ |   12  |   LEP     |  4.57838e-42     |  0.000126873     |      22.0604 %   | 
+ |                   |  4.57815e-42 cm2 |  2.15473e-42 cm2 |  2.53078e-44 cm2 |
+ |____________________________________________________________________________|
+
+  ____________________________________________________________________________
+ |                           |                                                |
+ |  Finalize the simulation  |
+ |___________________________|
+ |
+ |
+        -> Generated the output file: "nuwro.root"
+                                                                              |
+                                                                              |
+ |____________________________________________________________________________|
+
+== nuwro.0.5.0 flat.log
+
+Processing /pscratch/sd/j/josephrb/gensize-20261228T234802Z/code/3d-unfolding/genie/nuwro_to_flat_5d.C("nuwro.root","flat.root")...
+nuwro_to_flat_5d: wrote flat.root with 5000 events
+== nuwro.0.5.0 count.log
+== nuwro.10.0 gen.log
+ |   12  |   LEP     |   4.1685e-41     |  0.000398048     |      6.93651 %   | 
+ |                   |  4.16678e-41 cm2 |  5.94579e-41 cm2 |   6.9965e-43 cm2 |
+ |____________________________________________________________________________|
+
+  ____________________________________________________________________________
+ |                           |                                                |
+ |  Finalize the simulation  |
+ |___________________________|
+ |
+ |
+        -> Generated the output file: "nuwro.root"
+                                                                              |
+                                                                              |
+ |____________________________________________________________________________|
+
+== nuwro.10.0 flat.log
+
+Processing /pscratch/sd/j/josephrb/gensize-20261228T234802Z/code/3d-unfolding/genie/nuwro_to_flat_5d.C("nuwro.root","flat.root")...
+nuwro_to_flat_5d: wrote flat.root with 5000 events
+== nuwro.10.0 count.log
+== END run/log/logs-lane0.txt
+== SIZES
+9 job.jobid
+392 logs/env.log
+0 logs/job-64101348.err
+292 logs/job-64101348.out
+105 logs/test_gensize.log
+86 run/log/DONE
+392 run/log/env.log
+436 run/log/genie-setup.log
+14781 run/log/logs-lane0.txt
+157 run/log/nuwro-setup.log
+60 run/log/slices.txt
+14438 run/log/table.tsv
+244 run/log/used.sha256
+end=2026-12-29T03:47:31Z rc=0
