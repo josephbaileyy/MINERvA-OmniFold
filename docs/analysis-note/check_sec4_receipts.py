@@ -8466,7 +8466,7 @@ FOLD_CLAIMS = (
     ("FOLD-36 App. A.4: one bin of the (E_avail, W) spectrum is left out (read-1.json)", "appD_reproducibility.tex",
      "In $(E_{\\mathrm{avail}},W)$, one bin with fewer than 1000 counts is left out.", lambda: len(_hf("E_avail x W")["left"]) == 1 and not any(_hf(k)["left"] for k in HF_SETS if k != "E_avail x W")),
     ("FOLD-27 Sec. 5.3, table of the sixteen cells: the caption names the five cells", "sec5_xsec.tex",
-     "Our result misses the measured counts by more than the uncertainty given here in the regions marked $\\dagger$, and by more than half of it in those marked $\\ast$ (Sec.~\\ref{sec:sixteen-cell-refold}). Section~\\ref{sec:result-validity} says how to read differences in these regions.",
+     "Our result misses the measured counts by more than the uncertainty given here in the regions marked $\\dagger$, and by more than half of it in those marked $\\ast$ (Sec.~\\ref{sec:sixteen-cell-refold}). In the marked regions, a difference from a prediction that is no larger than the mismatch is not evidence for or against it.",
      _hf_cells),
     ("FOLD-28 Sec. 5.3: what the misfit could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
      "The \\SI{139.57}{MeV} result does not reproduce the measured counts (see below), for a reason that we do not know. "
@@ -8477,8 +8477,8 @@ FOLD_CLAIMS = (
      "This region contains the two bins of $(E_{\\mathrm{avail}},W)$ in which our result misses the measured counts by more than the reported "
      "uncertainty, in opposite directions (Sec.~\\ref{sec:hadronic-refold}). Summed over the region, the counts are $2.2\\%$ above our result.",
      _hf_region),
-    ("FOLD-30 Sec. 5.3, generated: in the region R07 both differences are smaller than the misfit, and MEC moves GENIE farther there (fived16_combined_values.json; read-1.json)", "values_note.tex",
-     "farther from it in $4$. In one of these $4$, both differences are smaller than our result's mismatch with the measured counts (see below), so it says nothing about the MEC contribution.", _hf_mec),
+    ("FOLD-30 records r19 (until 29 December 2026 in Sec. 5.3): in the region R07 both differences are smaller than the misfit, and MEC moves GENIE farther there (fived16_combined_values.json; read-1.json)", "records_r19_sec2to6_20261231.tex",
+     "In one of these $4$, both differences are smaller than our result's mismatch with the measured counts (see below), so it says nothing about the MEC contribution.", _hf_mec),
     ("FOLD-31 Sec. 6, first sentences: the checks show where it falls short", "sec6_conclusions.tex",
      "This analysis shows that unbinned, multidimensional cross-section extraction is feasible with the public data of an accelerator neutrino "
      "experiment. Our checks also show where it still falls short (Secs.~\\ref{sec:closure-tests}, \\ref{sec:results-refold} "
@@ -10098,7 +10098,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-27", S5, "marked $\\dagger$, and by more than half of it in", "marked $\\dagger$, and by less than half of it in"),
             ("FOLD-28", S5, "If it has the same mismatch, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
-            ("FOLD-30", "values_note.tex", "In one of these $4$, both differences are smaller", "In one of these $4$, both differences are larger"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
+            ("FOLD-30", "records_r19_sec2to6_20261231.tex", "In one of these $4$, both differences are smaller", "In one of these $4$, both differences are larger"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
             ("BIAS-1", S5, "in $6$ of the $42$ bins", "in $5$ of the $42$ bins"),
             ("BIAS-1", S5, "in $2$ and $6$ of the $34$ bins", "in $2$ of the $34$ bins"),
             ("BIAS-2", S5, "is only a third to a half of the true one", "is close to the true one"),

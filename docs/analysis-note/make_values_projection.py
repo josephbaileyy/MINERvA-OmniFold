@@ -207,20 +207,6 @@ def check_region_words(cells: list) -> None:
         assert (b["pt"][0] == 0.7, b["pz"][0] == 4.5) == (k // 4 in (2, 3), k // 4 in (1, 3)), f"{c['cell']}: the quadrant"
 
 
-MEC_MISFIT = "both differences are smaller than our result's mismatch with the measured counts (see below), so it says nothing about the MEC contribution."
-
-
-def mec_misfit(moved: list[int], f: list, gcv: list, gmec: list, misfit: dict) -> str:
-    """tier3-design's sentence on R07 (FILLED-T1h.md 53e52204, row 9), printed only if R07 is the one counted cell of the five in which both differences
-    are smaller than the misfit to the counts."""
-    small = [c for c, m in misfit.items() if (k := int(c[1:])) in moved and max(abs(gcv[k] / f[k] - 1), abs(gmec[k] / f[k] - 1)) * 100 < m]
-    assert small in ([], ["R07"]), f"the sentence on Valencia MEC names R07 only, but these regions qualify: {small}"
-    if not small:
-        return ""
-    closer = [k for k in moved if abs(gmec[k] - f[k]) < abs(gcv[k] - f[k])]
-    return f" In one of the ${len(closer)}$ regions where it moves closer, {MEC_MISFIT}" if 7 in closer else f" In one of these ${len(moved) - len(closer)}$, {MEC_MISFIT}"
-
-
 def agreement_passage(agr: dict) -> str:
     """The two passages: tier3-design's, with the closing words of the reader's ANSWER.md. The declared limits decide which one, on the unrounded numbers.
     The first sentence said "agrees with" and "within limits" until 2026-12-23. It was fixed before the result was known and was
@@ -437,7 +423,7 @@ def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
     return {"vp-PASSAGE-2p2h": text, "vp-PASSAGE-2p2h-caption": cap, "vp-mec-overflow": f"{rest:.1f}"}
 
 
-def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list, misfit: dict | None = None) -> dict:
+def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list) -> dict:
     """The sentences on the sixteen cells (R00 to R15) for any outcome, from their integrals, our uncertainties and the four hydrocarbon predictions:
     GENIE, GENIE with MEC, the prior, NuWro. R00-R03 are the cells at low pT and low
     p-parallel, R04-R07 low and high, R08-R15 high pT; the first of each four is the low-recoil cell and the second the high-q3, high-W one."""
@@ -447,8 +433,8 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     # Joseph's words (2026-12-29), printed only if they hold: the largest region of each quadrant and the six largest of all are of one of the two kinds
     kinds = [k for k in range(16) if REGION_LIMITS[k] == {"eavail": "<", "q3": "<"} or REGION_LIMITS[k].get("W") == ">"]
     large = {max(range(q, q + 4), key=lambda k: f[k]) for q in (0, 4, 8, 12)} | set(sorted(range(16), key=lambda k: -f[k])[:6])
-    v["vp-PASSAGE-r16-split"] = (r"The six largest cross sections are in regions of two kinds: those with low $E_{\mathrm{avail}}$ and low $q_3$, where quasielastic, 2p2h, and some "
-                                 "resonant events are expected, and those with high $W$, where deep inelastic scattering and the transition to it are expected.") if large <= set(kinds) else ""
+    v["vp-PASSAGE-r16-split"] = (r"The six largest cross sections are in regions of two kinds: those with low $E_{\mathrm{avail}}$ and low $q_3$, where mostly resonant and quasielastic "
+                                 "events are expected, with some 2p2h events, and those with high $W$, where deep inelastic scattering and the transition to it are expected.") if large <= set(kinds) else ""
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
     some = rf"the four hydrocarbon predictions fall below our result in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
     named = "the four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and the prior)"
@@ -466,7 +452,7 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     moved = [k for k in range(16) if abs(gmec[k] - gcv[k]) >= 0.1 * sigma[k]]                  # ANSWER.md, C6: less can't matter here
     closer = sum(abs(gmec[k] - f[k]) < abs(gcv[k] - f[k]) for k in moved)
     v["vp-PASSAGE-r16-mec"] = (f"Adding MEC moves the GENIE prediction closer to our result in ${closer}$ of the sixteen regions and farther from it "
-                               f"in ${len(moved) - closer}$." + mec_misfit(moved, f, gcv, gmec, misfit or {}) + (f" In the remaining ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
+                               f"in ${len(moved) - closer}$." + (f" In the remaining ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
                                                                if len(moved) < 16 else ""))
     return v
 
@@ -617,7 +603,7 @@ def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict
             "comparisons below the data, of 32": below, "also needed": "no calibrated test at 139.57 MeV exists"})}
 
 
-def sixteen_of(dp: dict, g: dict, comp: dict, misfit: dict | None = None) -> dict:
+def sixteen_of(dp: dict, g: dict, comp: dict) -> dict:
     """``sixteen`` for the pinned data product and Stage G readout. Both must have the reported covariance, the predictions must be in the
     analysis definitions and on hydrocarbon, and the four quadrants' uncertainties must be the ones the projection found."""
     name = [f"R{k:02d}" for k in range(16)]
@@ -638,8 +624,7 @@ def sixteen_of(dp: dict, g: dict, comp: dict, misfit: dict | None = None) -> dic
         assert all(abs(a / b - 1) < 1e-12 for a, b in zip(p["f"], f, strict=True)), f"{n}: compared with other integrals than the data product's"
     if "q3" in dp["cells"][0]["box"]:                                                       # the made-up cells have no hadronic limits
         check_region_words(dp["cells"])
-    return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1", "nuwro")),
-                   misfit)
+    return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1", "nuwro")))
 
 
 def read_pinned(root: Path, pins: dict) -> dict:
@@ -666,7 +651,7 @@ def from_committed(root: Path, dp: dict, g: dict, s1: dict, printed: dict, pins:
         return {}
     d = read_pinned(root, pins)
     v = values(d["projection"], d["agreement"], d["comparison"], figs=d["figures"])
-    s = {**sixteen_of(dp, g, d["comparison"], CELL_MISFIT if pins is PINS else None), **cell_sources(dp, s1)}
+    s = {**sixteen_of(dp, g, d["comparison"]), **cell_sources(dp, s1)}
     assert not set(v) & set(s) and not (set(v) | set(s)) & set(printed), "a key made twice"
     return {**v, **s}
 
@@ -1102,8 +1087,8 @@ def self_test() -> int:
     say("$1$ of the 205 bins differs by" in agreement_passage(differ(made_up(), 0.0, 1, 1)[1]), "one bin differs, two bins differ")
     f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.1, 0.5, 0.2, 1.0, 1.2, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
 
-    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93, misfit=None):
-        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], misfit)
+    def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93):
+        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f])
     t = cells()
     say(t["vp-PASSAGE-r16-split"].startswith("The six largest cross sections are in regions of two kinds"), "the sentence on the largest regions")
     say(cells([*f[:8], 1.3, *f[9:]])["vp-PASSAGE-r16-split"] == "", "the largest region of a quadrant of another kind: no sentence")
@@ -1128,13 +1113,6 @@ def self_test() -> int:
         say("R03" in str(e), "words that are not the box's are refused")
     say("in $16$ of the sixteen regions and farther from it in $0$." in t["vp-PASSAGE-r16-mec"] and "in $0$ of the sixteen regions and farther from it in $16$." in cells(b=1.2)["vp-PASSAGE-r16-mec"]
         and "In the remaining" not in t["vp-PASSAGE-r16-mec"], "MEC closer or farther")
-    say(MEC_MISFIT in cells(misfit={"R07": 10.1})["vp-PASSAGE-r16-mec"], "both differences in R07 smaller than the misfit: the sentence")
-    say(MEC_MISFIT not in cells(misfit={"R07": 9.9})["vp-PASSAGE-r16-mec"] and MEC_MISFIT not in cells(b=0.904, misfit={"R07": 10.1})["vp-PASSAGE-r16-mec"],
-        "one difference in R07 larger, or R07 not counted: no sentence")
-    try:
-        cells(misfit={"R07": 10.1, "R10": 10.1}); say(False, "a second such cell is refused")
-    except AssertionError as e:
-        say("names R07 only" in str(e), "a second such cell is refused")
     say(cells(b=0.904)["vp-PASSAGE-r16-mec"].endswith("in $0$. In the remaining $16$, it changes the prediction by less than a tenth of our uncertainty."), "MEC changes almost nothing")
     source_and_claim_test(say)
     say(percent(0.0004) == "0.04" and percent(0.1) == "10.0", "a percentage never prints as 0.0 when it isn't zero")
