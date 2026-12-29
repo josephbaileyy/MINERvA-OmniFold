@@ -202,6 +202,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-29, ens-build: the main run after it, its scripts derived from the measuring job's; its first test also runs the job's own tests from a clone
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/main-run":
+        "Larger generator samples, main run (login route, one CPU job)",
     # 2026-12-28, note-exec: the interaction types of the simulated signal in the sixteen regions (asked for by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/interaction-types-20261228":
         "Interaction types of the simulated signal in the sixteen regions (login route, one small job)",
