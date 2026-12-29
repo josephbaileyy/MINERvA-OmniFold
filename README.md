@@ -15,7 +15,7 @@ measure the inclusive charged-current cross section for muon neutrinos, unfolded
 | 4D and 5D | 4D adds the three-momentum transfer q3; 5D also adds the invariant mass W, computed as if the neutrino had hit a free nucleon at rest |
 | Full event | studies of methods that use the particles themselves, for comparison only; they are not counted in the measurement's uncertainties |
 
-The main result of the coming release is the one in five variables. Its two-variable numbers are summed from it, and a separate
+The main result of the coming release, version 1.0, is the one in five variables. Its two-variable numbers are summed from it, and a separate
 two-variable unfolding is compared with them.
 
 ## Try the code
