@@ -1,0 +1,299 @@
+"""Synthetic tests of the one reader. Run from any folder with python3 -B."""
+from contextlib import ExitStack
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from test_sf_probe import D, P, loop_fixture, stub_if_missing
+import numpy as np
+
+import sf_read as Q
+
+
+def fit(label):
+    return {"fit": label, "coefficients": [0.0] * 681, "gradient": [0.0] * 681, "steps": 3, "halvings": 2,
+            "seconds": .5, "sampled_peak_rss_kib": 321, "min_factor": 0.8, "max_factor": 1.2}
+
+
+def sections(x):
+    return {key: np.broadcast_to(x, bins).astype(float).copy() for key, bins in Q.R.BINS.items()}
+
+
+def errors(new, old, *, missing=None, bad_ref=None):
+    candidate, reference = sections(np.exp(new)), sections(np.exp(old))
+    if missing:
+        candidate[missing][0] = np.nan
+    if bad_ref:
+        reference[bad_ref][0] = 0
+    return Q.R.errors(candidate, reference, sections(1), sections(1))
+
+
+def table(new=.81, ref=.9):
+    return {s: {truth: errors(new, ref) for truth in D.TRUTHS} for s in D.SPLITS}
+
+
+def pins(run):
+    return {"schema": P.SCHEMA, "name": run.name, "code_sha256": {"sf": "abc"}, "knots_file_sha256": "k"}
+
+
+class Read(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.out = self.root / "new"
+
+    def test_G_threshold_print_threshold_and_two_splits(self):
+        for ratio, verdict, printed in ((.899, Q.R.IN, True), (.901, Q.R.IN, False), (1., Q.R.IN, False),
+                                        (1.001, Q.R.OUT, False)):
+            with self.subTest(ratio=ratio):
+                result = Q.judge(table(.9 * ratio))
+                self.assertEqual(result["verdict"], verdict)
+                self.assertEqual(result["G_at_most_0.90"], printed)
+                self.assertAlmostEqual(result["G"]["ratio"], ratio)
+        data = table()
+        data[D.SPLITS[1]] = table(.63)[D.SPLITS[1]]
+        result = Q.judge(data)
+        self.assertAlmostEqual(result["G"]["ratio"], np.sqrt(.9 * .7))
+        self.assertAlmostEqual(result["G"]["splits"][997000], .9)
+        self.assertAlmostEqual(result["G"]["splits"][997001], .7)
+        self.assertEqual(Q.judge(table(.01, .19))["G"]["ratio"], 1)
+        self.assertIn("rounding", result["why"][0])
+
+    def test_more_protons_any_set_geometric_splits_and_floor(self):
+        data = table(.6, 1)
+        test_set = "E_avail,q3"
+        for seed, ratio in zip(D.SPLITS, (1.19, 1.02)):
+            data[seed]["protons"][test_set] = errors(ratio, 1)[test_set]
+        result = Q.judge(data)
+        self.assertLess(result["G"]["ratio"], 1)
+        self.assertEqual(result["verdict"], Q.R.OUT)
+        self.assertIn(test_set, result["why"][0])
+        data[D.SPLITS[1]]["protons"][test_set] = errors(.98, 1)[test_set]
+        self.assertEqual(Q.judge(data)["verdict"], Q.R.IN)
+        for seed in D.SPLITS:
+            data[seed]["protons"][test_set] = errors(.19, .01)[test_set]
+        self.assertEqual(Q.judge(data)["more_protons"]["sets"][test_set], 1)
+
+    def test_bad_bin_and_reference_substitution(self):
+        data = table()
+        seed = D.SPLITS[1]
+        test_set = "E_avail,W"
+        data[seed]["gibuu"] = errors(.5, 1, bad_ref=test_set)
+        self.assertAlmostEqual(data[seed]["gibuu"][test_set]["ref"], np.sqrt((41 + .25) / 42))
+        self.assertEqual(Q.judge(data)["verdict"], Q.R.IN)
+        data[seed]["gibuu"] = errors(.5, 1, missing=test_set)
+        result = Q.judge(data)
+        self.assertEqual(result["verdict"], Q.R.OUT)
+        self.assertIsNone(result["G"])
+        self.assertIn("gibuu/997001/E_avail,W", result["why"][0])
+
+    def test_gradients_exact_set_binding_and_limit(self):
+        digests = dict.fromkeys(set(D.QUEUE) - {D.TREES.name, D.TOY}, "product hash")
+        values = dict.fromkeys(D.gradient_ids(), 1e-11)
+        file = self.root / "gradient.json"
+        obj = {"schema": "smooth-gradient/1", "product_sha256": digests.copy(), "max_abs_gradient": values}
+
+        def get():
+            file.write_text(json.dumps(obj))
+            return Q.gradients(file, digests)
+
+        self.assertEqual(get(), values)
+        name = "sf_true_last_gibuu"
+        values.pop(name)
+        with self.assertRaisesRegex(P.Refused, name):
+            get()
+        values[name] = 1e-11
+        some_run = D.FIRST.name
+        obj["product_sha256"][some_run] = "changed product"
+        with self.assertRaisesRegex(P.Refused, "exact 12 products"):
+            get()
+        obj["product_sha256"][some_run] = digests[some_run]
+        values[name] = True
+        with self.assertRaisesRegex(P.Refused, name):
+            get()
+        values[name] = 1e-10
+        with (patch.object(Q, "inspect_queue", return_value=[]),
+              patch.object(Q, "prepare_read", return_value=({}, digests, {})),
+              patch.object(Q, "loop_reader", return_value=SimpleNamespace(
+                  LT=SimpleNamespace(read_spectra_sigma=lambda: {}, read_uncertainty=lambda _: {}))),
+              patch.object(Q, "error_reader", return_value=SimpleNamespace(sets=None)),
+              patch.object(Q, "local_controls", return_value={"inputs": []})):
+            get()
+            result = Q.read(self.root, self.root, self.root, None, file)
+        self.assertEqual(result["verdict"], Q.R.NONE)
+        self.assertEqual(result["controls"]["right loss"], [name])
+
+    def test_new_product_receipts_keep_all_fits_and_check_audit(self):
+        certificate = {"code_sha256": {"sf": "abc"}, "knots_file_sha256": "k"}
+        self.root.joinpath("products").mkdir()
+        for run in D.RUNS:
+            path = P.path_of(self.root, run.name)
+            sf = pins(run)
+            if run != D.TREES:
+                audit = path.with_suffix(".audit.npz")
+                np.savez(audit, MCgen=np.zeros((3, 5)), r=np.ones(3))
+                sf.update(fits=[fit(label) for label in D.FIT_LABELS], audit_sha256=P.sha256(audit))
+            np.savez(path, meta=json.dumps({"sf": sf}), xsec_flat=np.ones(3))
+        source = D.FIRST
+        source_audit = P.path_of(self.root, source.name).with_suffix(".audit.npz")
+        for name in D.EXTRAS:
+            sf = {**certificate, "name": name, "source": source.name, "fit": fit(name),
+                  "audit_sha256": P.sha256(source_audit)}
+            np.savez(P.path_of(self.root, name), meta=json.dumps(sf), factor=np.ones(3))
+        P.write_json(self.root / "made-up.json", dict.fromkeys(D.FITS, .001))
+        for name in D.QUEUE:
+            path = self.root / "made-up.json" if name == D.TOY else P.path_of(self.root, name)
+            P.write_json(P.status_path(self.root, name), {"rc": 0, "peak_rss_kib": 1234, "name": name,
+                                                        "product_sha256": P.sha256(path)})
+        with patch.object(D, "extra_source", return_value=source):
+            products, digests = Q.load_new(self.root, certificate)
+            self.assertEqual(len(digests), 14)
+            self.assertEqual(len(products[D.FIRST.name][1]["sf"]["fits"]), 15)
+            self.assertNotIn("fits", products[D.TREES.name][1]["sf"])
+            with source_audit.open("ab") as f:
+                f.write(b"replaced")
+            with self.assertRaisesRegex(P.Refused, "audit inputs"):
+                Q.load_new(self.root, certificate)
+
+    def test_fit_records_and_memory_validation(self):
+        records = [fit(label) for label in D.FIT_LABELS]
+        self.assertIsNone(Q.fit_problem(records, D.FIT_LABELS))
+        self.assertIn("missing", Q.fit_problem(records[:-1], D.FIT_LABELS))
+        records[2]["gradient"][0] = 1e-12
+        self.assertIn("1/last: fit stopped", Q.fit_problem(records, D.FIT_LABELS))
+        records[2]["gradient"][0] = 0.0
+        records[2].pop("sampled_peak_rss_kib")
+        self.assertIn("memory", Q.fit_problem(records, D.FIT_LABELS))
+
+    def test_missing_stopped_failed_controls_and_no_early_publication(self):
+        P.write_json(P.status_path(self.root, D.FIRST.name), {"rc": 3, "why": "1/missed: stopped"})
+        make = self.root / "made-up.json"
+        P.write_json(make, dict.fromkeys(D.FITS, .005))
+        res = Q.read(self.root, None, None, None, None)
+        self.assertEqual(res["verdict"], Q.R.NONE)
+        self.assertTrue(any("stopped fit" in x and "1/missed" in x for x in res["why"]))
+        self.assertTrue(any(f"{D.TREES.name}: missing" in x for x in res["why"]))
+        self.assertFalse(self.out.exists())
+        Q.publish(self.root, self.out, res)
+        self.assertIn("NO RESULT", (self.out / "result.txt").read_text())
+        with self.assertRaises(FileExistsError):
+            Q.publish(self.root, self.root / "another", res)
+        self.assertFalse((self.root / "another").exists())
+
+    def test_reverse_bin_tolerance_and_nonfinite(self):
+        a = {"cells": np.array([1.0, 0.0, np.nan]), "E_avail,W": np.array([2.0])}
+        b = {"cells": np.array([1.0 + 0.99e-6, 0.0, np.nan]), "E_avail,W": np.array([2.0])}
+        self.assertIsNone(P.reversal_problem(a, b))
+        b["cells"][0] = 1.0 + 1.01e-6
+        self.assertEqual(P.reversal_problem(a, b), "cells")
+        b["cells"][0] = 1
+        b["cells"][1] = 1e-30
+        self.assertEqual(P.reversal_problem(a, b), "cells")
+        b["cells"][1] = 0
+        b["cells"][2] = 1
+        self.assertEqual(P.reversal_problem(a, b), "cells")
+
+    def test_reference_requires_d_read_and_exact_checksums(self):
+        reference = self.root / "reference"
+        receipt_dir = self.root / "D-reading"
+        receipt_file = receipt_dir / "result.json"
+        tasks = [run.plain for run in (*D.COMMON, D.STARTING)]
+        sums = {}
+        for run in (*D.COMMON, D.STARTING):
+            p = reference / "runs" / f"{run.plain.tid}.npz"
+            p.parent.mkdir(exist_ok=True, parents=True)
+            np.savez(p, meta=json.dumps({"lp": {"input_sha256": {"event": "e"}, "code_sha256": {"loop": "l"}}}),
+                     xsec_flat=np.ones(3))
+            sums[str(p.relative_to(reference))] = P.sha256(p)
+        state = SimpleNamespace(no_d=None, voided=lambda _: [], sums=sums)
+        loop = SimpleNamespace(todo=lambda root, job: tasks if job == "trees" else [],
+                               product_path=lambda root, task: root / f"{task.tid}.npz",
+                               M=SimpleNamespace(load_product=P.load_product), product_problem=lambda *a: None)
+        reader = SimpleNamespace(L=loop, SCHEMA="loop-tests-read/1", Products=lambda *a: state)
+        obj = {"schema": reader.SCHEMA, "declaration_sha256": D.LP.DECLARATION_SHA256,
+               "tests": {"D": {"verdict": Q.R.OUT}}, "product_sha256": dict(sums)}
+        P.write_json(receipt_file, obj)
+        with patch.object(Q, "loop_reader", return_value=reader):
+            self.assertEqual(len(Q.reference_products(reference, receipt_dir)), 9)
+            state.voided = lambda _: ["truth"]
+            with self.assertRaisesRegex(P.Refused, "truth"):
+                Q.reference_products(reference, receipt_dir)
+            state.voided = lambda _: []
+            obj["tests"]["D"]["verdict"] = Q.R.NONE
+            receipt_file.write_text(json.dumps(obj))
+            with self.assertRaisesRegex(P.Refused, "no completed reading"):
+                Q.reference_products(reference, receipt_dir)
+            obj["tests"]["D"]["verdict"] = Q.R.IN
+            receipt_file.write_text(json.dumps(obj))
+            with (reference / sorted(sums)[0]).open("ab") as f:
+                f.write(b"changed")
+            with self.assertRaisesRegex(P.Refused, "checksum"):
+                Q.reference_products(reference, receipt_dir)
+
+    def test_local_controls_use_new_pins_and_same_bits(self):
+        keys = ("xtrue_flat", "completeness", "flux", "data_pot", "n_nucleons", "cell_of_fine",
+                "R16_D", "R16_true", "R16_prior", "reco_in_cells")
+        arrays = {k: np.ones(3) for k in keys} | {"xsec_flat": np.ones(3)}
+        lp = {"input_sha256": {"event": "a"}, "code_sha256": {"loop": "b"}, "extras_sha256": "c"}
+        stored = {run: (arrays, {"lp": lp}) for run in (*D.COMMON, D.STARTING)}
+        products = {r.name: (dict(arrays), {"lp": dict(lp), "sf": pins(r)}) for r in D.RUNS}
+        products[D.REVERSE.name][1]["sf"].update(
+            order="reverse", starts={f"{i + 1}/{fit}": v.tolist() for (i, fit), v in P.starts_for(D.REVERSE).items()})
+        P.write_json(self.root / "made-up.json", dict.fromkeys(D.FITS, .001))
+        with patch.object(P, "loop_environment", return_value=SimpleNamespace(TRUTH_KEYS=())):
+            self.assertFalse(any(Q.local_controls(self.root, products, stored, lambda x: sections(x[0])).values()))
+            products[D.FIRST.name][1]["lp"]["code_sha256"] = {"loop": "other"}
+            products[D.TREES.name][0]["xsec_flat"] = np.ones(3) * (1 + 1e-15)
+            failed = Q.local_controls(self.root, products, stored, lambda x: sections(x[0]))
+        self.assertTrue(failed["inputs"])
+        self.assertIn("code_sha256", failed["inputs"][0])
+        self.assertTrue(failed["same loop"])
+
+    def test_reader_projects_scores_and_prints_every_diagnostic(self):
+        with ExitStack() as stack:
+            loop = loop_fixture(stack)
+            shape = (14, 16, 7, 7, 6)
+            flat = np.ones(np.prod(shape))
+            stub_if_missing(stack, "s5p_stage1_inspect", fine_volume=lambda: np.ones_like(flat), fine_shape=lambda: shape)
+            reader = Q.loop_reader()
+            cell_map = np.tile(flat / len(flat), (16, 1))
+            stack.enter_context(patch.object(loop.T, "_cell_matrix", return_value=cell_map))
+            spectra = {s: {"cells": list(range(Q.R.BINS[s])), "rel_sigma": np.ones(Q.R.BINS[s])}
+                       for s in Q.R.SETS if s != "cells"}
+            cells = {key: np.ones(16) for key in ("C_total", "minus_gibuu", "minus_nuwro")}
+            stack.enter_context(patch.object(reader.LT, "read_uncertainty", return_value=cells))
+            stack.enter_context(patch.object(reader.LT, "read_spectra_sigma", return_value=spectra))
+            products = {run.name: ({"xsec_flat": flat * np.exp(.8)}, {"sf": {"fits": [fit(label) for label in D.FIT_LABELS]}})
+                        for run in D.RUNS}
+            ref = {run: ({"xsec_flat": flat * np.e, "xtrue_flat": flat}, {}) for run in (*D.COMMON, D.STARTING)}
+            for name, truth in D.EXTRAS.items():
+                products[name] = {"xsec_flat": flat, "xtrue_flat": flat}, {"fit": fit(name), "source": truth, "rms_log_factor_error": .2}
+            gradient_file = self.root / "gradient.json"
+            gradient_file.write_text("{}")
+            stack.enter_context(patch.object(Q, "inspect_queue", return_value=[]))
+            stack.enter_context(patch.object(Q, "prepare_read", return_value=(products, {}, ref)))
+            stack.enter_context(patch.object(Q, "local_controls", return_value={"inputs": []}))
+            stack.enter_context(patch.object(Q, "gradients", return_value=dict.fromkeys(D.gradient_ids(), 1e-11)))
+            e_fn = stack.enter_context(patch.object(Q.R, "errors", wraps=Q.R.errors))
+            g_fn = stack.enter_context(patch.object(Q.R, "gain", wraps=Q.R.gain))
+            result = Q.read(self.root, self.root, self.root, self.root, gradient_file)
+        self.assertEqual(e_fn.call_count, 9)
+        self.assertEqual(g_fn.call_count, 2)
+        self.assertAlmostEqual(result["G"]["ratio"], .8)
+        self.assertEqual(set(result["errors"]), set(D.SPLITS))
+        self.assertEqual(set(result["errors"][997001]), set(D.TRUTHS))
+        self.assertEqual(result["missed_event_factors"][D.FIRST.name], {"min": .8, "max": 1.2})
+        self.assertEqual(sum(map(len, result["fits"].values())), 150)
+        self.assertEqual(len(result["true_weight_last_fits"]), 2)
+        page = Q.page(result)
+        self.assertIn("The fake data have zero background", page)
+        self.assertIn("The reversal checks the program", page)
+        for word in ("starting_simulation", "missed_event_factors", "true_weight_last_fits",
+                     "nuwro", "997001", "E_avail,W", "steps", "halvings", "last_gradient", "sampled_peak_rss_kib"):
+            self.assertIn(word, page)
+
+
+if __name__ == "__main__":
+    unittest.main()
