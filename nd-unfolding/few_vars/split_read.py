@@ -65,6 +65,7 @@ def one_run(tar, name, folder, grids):
     got = {}
     for m in tar.getmembers():
         if m.isfile() and m.name.startswith(name + "/") and m.name.endswith((".json", ".npz")):
+            need(m.name[len(name) + 1:] not in got, f"{m.name} is in the archive twice")
             got[m.name[len(name) + 1:]] = tar.extractfile(m).read()
     r = json.loads(got["record.json"])
     need(r["verdict"] == "PASS" and r["variables"] == list(uc.AXES), f"{name}: no passed run in five variables")
@@ -178,9 +179,12 @@ def main(argv):
     for k, v in doc["limits"].items():
         print(f"{k}: {v['value']:.3f}, limit {v['limit']}: {'holds' if v['holds'] else 'DOES NOT HOLD'}")
     c = out["cells"]
-    print("cell  variances: version 2     data alone  simulation alone  shift alone       R      R2")
+    print("cell  variances: version 2     data alone  simulation alone  shift alone       R      R2   remainder: variance/V, mean/sigma")
     for i in range(16):
-        print(f"R{i:02d}   " + "  ".join(f"{c[k][i]:15.4e}" for k in ("V", "V_data", "V_simulation", "V_shift")) + f"  {c['R'][i]:6.3f}  {c['R2'][i]:6.3f}")
+        print(f"R{i:02d}   " + "  ".join(f"{c[k][i]:15.4e}" for k in ("V", "V_data", "V_simulation", "V_shift")) + f"  {c['R'][i]:6.3f}  {c['R2'][i]:6.3f}   {c['share_remainder'][i]:6.3f}  {c['remainder_mean_over_sigma'][i]:6.3f}")
+    b = out["bins"]
+    print(f"205 bins, medians: R {np.median(b['R']):.3f}  R2 {np.median(b['R2']):.3f}  remainder's variance/V {np.median(b['share_remainder']):.3f}  "
+          f"remainder's |mean|/sigma {np.median(np.abs(b['remainder_mean_over_sigma'])):.3f}")
     for n in doc["readings_that_hold"]:
         print(f"shares by {n}:  data  simulation  shift")
         for i in range(16):

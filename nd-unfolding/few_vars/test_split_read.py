@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 import sys
 import tarfile
 import tempfile
@@ -77,8 +78,8 @@ class Sums(unittest.TestCase):
         self.assertEqual((v["readings_that_hold"], "different answers" in v["outcome"], "without a recommendation" in v["outcome"]), (["R", "R2"], True, True))
 
     def test_the_edges_of_the_advice(self):
-        for share, word in ((0.5, "recommend"), (0.4999, "both numbers"), (0.2501, "both numbers"), (0.25, "help little"), (-0.1, "help little")):
-            self.assertIn(word, S.advice(share))
+        for share, word in ((0.5, "we recommend"), (0.4999, "both numbers"), (0.2501, "both numbers"), (0.25, "a larger simulated sample would help little"), (-0.1, "a larger simulated sample would help little")):
+            self.assertTrue(S.advice(share).startswith(word), share)
 
     def test_each_limit_alone(self):
         def flat(n, **other):
@@ -176,6 +177,9 @@ class Files(unittest.TestCase):
                 want = np.var([grid.project(self.base + self.dev[h, b]) * scale for b in range(1, 5 if h == "shift" else 9)], axis=0, ddof=1)
                 np.testing.assert_allclose(doc[g][key], want, rtol=1e-9)
             self.assertLess(max(doc[g]["share_remainder"]), 1e-18)
+            self.assertLess(max(map(abs, doc[g]["remainder_mean_over_sigma"])), 1e-9)      # these made-up sources simply add
+        self.assertEqual(len(re.findall(r"^R\d\d .* 0\.000 +-?0\.000$", text, re.M)), 16)    # the page wants the remainder printed for each cell
+        self.assertRegex(text, r"\n205 bins, medians: R \S+  R2 \S+  remainder's variance/V 0\.000  remainder's \|mean\|/sigma 0\.000\n")
         self.assertEqual(text.count("\nR"), 16 * (1 + len(doc["readings_that_hold"])))
         for g in ("cells", "bins"):
             for k in ("share_data", "share_simulation", "share_shift"):
@@ -202,6 +206,14 @@ class Files(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 self.read(self.home(change))
             self.assertIn(why, str(e.exception))
+        twice = self.home()
+        with tarfile.open(twice / "part-1.tar", "a") as tar:
+            m = tarfile.TarInfo(f"{x}/record.json")
+            m.size = 2
+            tar.addfile(m, io.BytesIO(b"{}"))
+        with self.assertRaises(SystemExit) as e:
+            self.read(twice)
+        self.assertIn("is in the archive twice", str(e.exception))
         moved = dict(np.load(io.BytesIO(self.inputs["assembly"])))
         moved["X_stat"][0, 5] *= 1 + 1e-6
         with self.assertRaises(SystemExit) as e:
