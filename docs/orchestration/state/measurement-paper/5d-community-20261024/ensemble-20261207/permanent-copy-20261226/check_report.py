@@ -17,7 +17,7 @@ import mk_perm as MP
 
 HERE = Path(__file__).resolve().parent
 FETCHES = {"permcopy1": "receipts/fetch-20261226T040215Z", "permcopy2": "receipts/permcopy2/fetch-20261227T042840Z", "permcopy3": "receipts/permcopy3/fetch-20261227T045137Z",
-           "permcopy4": "permcopy4/receipts/fetch-20261227T221436Z"}
+           "permcopy4": "permcopy4/receipts/fetch-20261227T221436Z", "permcopy5": "receipts/permcopy5/fetch-20261228T153746Z"}
 TARGET = "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/"
 
 
