@@ -39,7 +39,7 @@ What boot139 changed in shapes139-20261225's scripts is in its own CHANGES.md.
 
 ```diff
 - TL=02:30:00; NODE_H=2.5                            # one node; the director's cap is 2.5 node-hours
-+ TL=05:00:00; NODE_H=5                              # one node; the director's cap is 5 node-hours
++ TL=06:00:00; NODE_H=6                              # one node; the director's cap is 6 node-hours
 ```
 
 6. comment

@@ -9,7 +9,7 @@ P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 C=1a08792570e688c0ff428a5d0c57848559b49531; TAG=producer-abdc88c5-ki113
 J=parts139; ACC=m5425
-TL=05:00:00; NODE_H=5                              # one node; the director's cap is 5 node-hours
+TL=06:00:00; NODE_H=6                              # one node; the director's cap is 6 node-hours
 NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone, 321 products, their archive and the logs
 INODE_CAP=700                                      # the clone: about 527 (README); more is a STOP
 umask 077

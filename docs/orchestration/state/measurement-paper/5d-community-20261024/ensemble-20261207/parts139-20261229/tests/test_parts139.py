@@ -157,7 +157,7 @@ class Remote(unittest.TestCase):
         self.ps, self.pkg, self.root = self.d / "ps", self.d / "pkg", self.d / "root"
         for x in (self.ps, self.pkg, self.root):
             x.mkdir()
-        sc = "echo \"JobId=777 JobName=parts139 Account=${T_ACC:-m5425} TimeLimit=05:00:00 QOS=${T_QOS:-regular_1} NumNodes=1-1 JobState=PENDING Reason=JobHeldUser x\""
+        sc = "echo \"JobId=777 JobName=parts139 Account=${T_ACC:-m5425} TimeLimit=06:00:00 QOS=${T_QOS:-regular_1} NumNodes=1-1 JobState=PENDING Reason=JobHeldUser x\""
         for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"', "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch 19283522952  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
                      "sbatch": 'echo "sbatch $*" >> "$T/calls"; [ -z "${SBFAIL:-}" ] || exit 1; echo "${SBOUT:-777}"', "scancel": 'echo "scancel $*" >> "$T/calls"',
@@ -248,7 +248,7 @@ class Remote(unittest.TestCase):
         pw = self.pw()
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        for w in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 05:00:00", "-J parts139", f"{pw}/job.sh {pw}"):
+        for w in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 06:00:00", "-J parts139", f"{pw}/job.sh {pw}"):
             self.assertIn(w, c[0])
         self.assertIn("777|parts139|PENDING\nSUBMITTED job=777 ", r.stdout)
         self.assertEqual([p for p in self.inputs if f"\n{p}: OK\n" in r.stdout], self.inputs)

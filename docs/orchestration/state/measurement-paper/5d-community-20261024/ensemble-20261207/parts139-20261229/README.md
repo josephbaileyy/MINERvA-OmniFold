@@ -4,7 +4,7 @@
 
 **Rules:** what the products are for, and how they are read, was fixed before the run and isn't in this public repository. The director has it. The products are opened once, by a program that the director starts.
 
-**What runs:** one job on one CPU node of m5425, at most 5 node-hours, expected about 3.4. Every unfolding uses candidate R, five iterations and estimator seed 42.
+**What runs:** one job on one CPU node of m5425, at most 6 node-hours, expected about 3.4. Every unfolding uses candidate R, five iterations and estimator seed 42.
 
 | products below `out/` | pseudo-experiment | what changes from one to the next | number |
 |---|---|---|---|
@@ -40,7 +40,7 @@ The first three are boot139's; the fourth is its first product, with the sum fro
 - **Files:** about 1,150 files and folders in the job's folder, about 530 of them in the clone. More than 700 in the clone stops the login step.
 - **Room:** about 0.9 GiB: 0.75 for the clone and twice about 60 MB for the products.
 - **Time:** in job 64017870 a line of five took 1,418 to 1,470 s with eight side by side. 64 such lines are eight rounds, about 3.3 hours, and the control adds a few minutes. The rounding lines run in double precision; their time hasn't been measured on this kind of node.
-- **The time limit of 5 hours is only about 1.5 times what is expected.** It is the director's cap in node-hours.
+- **The time limit of 6 hours is about 1.8 times what is expected.** It is the director's cap in node-hours. If the job is cut short, nothing is fetched and this package can't start it again.
 
 ## Are the seeds unused?
 `mk_parts139.py` stops if a new seed lies outside this estimator's range (800000-819999), or in a range that a task list under `state/s5c`, `s5e`, `s5n` or `s5p`, small139, shapes139 or boot139 gives to a pseudo-experiment, a resampling or a rounding shift. The pseudo-experiment 819000 and
