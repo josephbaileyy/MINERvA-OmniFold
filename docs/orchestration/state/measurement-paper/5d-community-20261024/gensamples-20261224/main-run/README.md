@@ -23,6 +23,7 @@ No older record holds a checksum of the table. That it's the table of today's sa
 **What it leaves:** nine files of sums, GENIE's cross-section graphs, the table of processes and logs, below 1 GB. The events stay in the node's memory and are deleted. A run that has started is never continued or repeated by these scripts.
 
 **At home:** the fetch's output holds the generators' cross sections and stays on our machine; its names and checksums are committed before anybody reads it. `unpack_main.py` writes the ten files if each is what the job made.
+It refuses a job that hasn't ended by itself with its own `DONE`.
 Then `3d-unfolding/genie/larger_samples/compare_today.py` makes the declaration's checks, before any comparison with data.
 
 | File | What it is |

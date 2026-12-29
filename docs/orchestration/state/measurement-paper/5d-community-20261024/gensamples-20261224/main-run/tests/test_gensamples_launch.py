@@ -34,7 +34,7 @@ STANDINS = {
     "scontrol": 'if [ "$1" = release ]; then echo "release $2" >> "$T/calls"; exit "${RELRC:-0}"; fi; [ -z "${SIG:-}" ] || kill -TERM "$(cat "$T/pid")"; '
                 'echo "JobId=777 JobName=gensamples Account=m5425 TimeLimit=${TLIM:-03:00:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "python3": '''case "$*" in
-  *test_gensamples.py*|*test_fill_sums.py*) n=9; q=${FILL_PY:-}; case "$*" in *test_gensamples.py*) n=13; q=$PY ;; esac; [ -z "${REAL:-}" ] || [ -z "$q" ] || exec "$q" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-$n} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *test_gensamples.py*|*test_fill_sums.py*) n=10; q=${FILL_PY:-}; case "$*" in *test_gensamples.py*) n=13; q=$PY ;; esac; [ -z "${REAL:-}" ] || [ -z "$q" ] || exec "$q" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-$n} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *) exec "$PY" "$@" ;;
 esac'''}
 
@@ -134,7 +134,7 @@ class Launch(unittest.TestCase):
         """The job's own tests run for real, from the clone."""
         r, pw = self.submitted(REAL="1")
         self.assertRegex(r.stdout, r"Ran 13 tests in \S+\n\nOK\n")
-        self.assertRegex(r.stdout, r"Ran 9 tests in \S+\n+OK\n")
+        self.assertRegex(r.stdout, r"Ran 10 tests in \S+\n+OK\n")
         self.assertEqual(r.stdout.count("input bytes="), 7)
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
@@ -158,6 +158,9 @@ class Launch(unittest.TestCase):
         (pw / "logs/job-777.out").write_text("the job's log\n")
         for i in range(25):
             (pw / f"run/log/failed/nuwro.10-50.{i}.txt").write_text("why\n")
+        ended = "777|gensamples|m5425|regular_1|COMPLETED|0:0|a|b|100|nid1|\n777.batch|batch|m5425||COMPLETED|0:0|a|b|100|nid1|5K\n"
+        os.environ["SA"] = ended
+        self.addCleanup(os.environ.pop, "SA", None)
         f = self.fetch(pw)
         self.assertEqual(f.returncode, 0, f.stdout[-2000:] + f.stderr)
         self.assertRegex(f.stdout, r"== cat run/log/table\.tsv sha256=[0-9a-f]{64} bytes=8\na\ttable\n== END run/log/table\.tsv\n")
@@ -173,7 +176,9 @@ class Launch(unittest.TestCase):
         other = "B" if f.stdout[line] == "A" else "A"
         listed = f.stdout.index("  genie_cv.10-50.npz\n") - 1
         for i, bad in enumerate((f.stdout[:cut], f.stdout[:line] + other + f.stdout[line + 1:], f.stdout[:listed] + ("0" if f.stdout[listed] != "0" else "1") + f.stdout[listed + 1:],
-                                 f.stdout.replace("== base64 run/graphs.root", "== ABSENT run/graphs.root"), f.stdout.replace("  nuwro.50-100.npz\n", "  nuwro.50-101.npz\n"))):
+                                 f.stdout.replace("== base64 run/graphs.root", "== ABSENT run/graphs.root"), f.stdout.replace("  nuwro.50-100.npz\n", "  nuwro.50-101.npz\n"),
+                                 f.stdout.replace("COMPLETED", "RUNNING", 1), f.stdout.replace("|0:0|", "|1:0|", 1), f.stdout.replace("== cat run/log/DONE", "== ABSENT run/log/DONE"),
+                                 f.stdout.replace("== ABSENT run/log/STOP\n", "== cat run/log/STOP sha256=0 bytes=1\nSTOP\n== END run/log/STOP\n"))):
             self.unpack(bad, f"bad{i}", good=False)
         (self.d / "calls").unlink()
         self.stops("this test's job has already started", keep=True)

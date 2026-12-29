@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 MEASURE = "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure/"
 OLD = {"submit_remote.sh": "49678f1b", "connect_gensize.sh": "27524448f3b95b9c2b37452e988d632e1f20e20a3e0d7f8c4b6d07cdd55c40fd"}  # the bytes that ran on 29 December
 AT = "ab74ae94181bcf4f53cc53b86ee46e3f7a8013fd"  # the commit they ran from
-PIN = "05932e4a1f151fc5487e102a3b9b0a1965deb905"  # the commit with the programs; it reaches main with this package's own merge
+PIN = "9432ee10dc1356e7a9e61ba1fb5bff3f70eb4e9a"  # the commit with the programs; it reaches main with this package's own merge
 FILES = """setup_salloc_env.sh
 3d-unfolding/genie/nuwro_to_flat_5d.C
 3d-unfolding/genie/setup_genie.sh
@@ -80,7 +80,7 @@ def submit(repo):
              ("as in the plan; it needs far less, because the events stay in the node's memory", "far more than it needs, because the events stay in the node's memory"),
              ("MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included", "MAX_KIB=19864223744; MAX_INODES=9200000            # the director's limits on scratch for the larger samples (18.5 TiB), this run included"),
              ('INPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz"', f'POOLS={POOLS}\nINPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz $POOLS/pool_b0.npy $POOLS/pool_b1.npy $POOLS/pool_b2.npy $POOLS/pool_b3.npy $POOLS/pool_b4.npy $POOLS/pool_b5.npy"'),
-             ("larger_samples/test_gensize.py:6;", "larger_samples/test_gensamples.py:13 larger_samples/test_fill_sums.py:9;"),
+             ("larger_samples/test_gensize.py:6;", "larger_samples/test_gensamples.py:13 larger_samples/test_fill_sums.py:10;"),
              ("larger_samples/sbatch_gensize.sh\" \"$W\"", "larger_samples/sbatch_gensamples.sh\" \"$W\""))
     return edit(t, ('FENCE="cov2d gensize"', 'FENCE="cov2d gensamples"'), ("ONE held job (gensize,", "ONE held job (gensamples,"), ("PW=$P/gensize-$(date", "PW=$P/gensamples-$(date"),
                 ('compgen -G "$P/gensize-*/run/log"', 'compgen -G "$P/gensamples-*/run/log"')).replace("gensize-test.", "gensamples-test.").encode()

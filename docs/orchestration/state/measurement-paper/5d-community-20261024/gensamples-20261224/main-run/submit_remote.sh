@@ -5,7 +5,7 @@
 # CPU node, 3:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=05932e4a1f151fc5487e102a3b9b0a1965deb905         # the programs, their tests and the list of processes
+C=9432ee10dc1356e7a9e61ba1fb5bff3f70eb4e9a         # the programs, their tests and the list of processes
 SHM=/dev/shm
 J=gensamples; ACC=m5425; TL=03:00:00; NODE_H=3.0
 NEED_KIB=5242880; NEED_INODES=300                  # 5 GiB, 300 files, far more than it needs, because the events stay in the node's memory
@@ -106,7 +106,7 @@ for f in $INPUTS; do [ -f "$f" ] && stat -L -c 'input bytes=%s %n' "$f" || stop 
 TT=$(mktemp -d "$SHM/gensamples-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-  for t in larger_samples/test_gensamples.py:13 larger_samples/test_fill_sums.py:9; do
+  for t in larger_samples/test_gensamples.py:13 larger_samples/test_fill_sums.py:10; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/3d-unfolding/genie/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1

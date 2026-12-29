@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write the files that fetch_remote.sh sent as base64, each checked against the sha256 and size printed with it and against the job's own list
-(slices.sha256), and opened by nothing here. If one of the ten is missing or differs, nothing is written.
+(slices.sha256), and opened by nothing here. If one of the ten is missing or differs, or the job didn't end by itself with its DONE, nothing is written.
 
     python3 -I -B unpack_main.py <s.out of the fetch> <new folder>
 """
@@ -19,6 +19,9 @@ def main(argv):
             for m in re.finditer(r"^== base64 run/(\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n([A-Za-z0-9+/=\n]*)== END run/\1$", text, re.M)}
     listed = re.search(r"^== cat run/log/slices\.sha256 .*\n((?:[0-9a-f]{64}  \S+\n)+)== END ", text, re.M)
     listed = dict(x.split("  ")[::-1] for x in listed[1].splitlines()) if listed else {}
+    if not (re.search(r"^\d+\|gensamples\|[^|\n]*\|[^|\n]*\|COMPLETED\|0:0\|", text, re.M) and re.search(r"^== cat run/log/DONE sha256=", text, re.M)
+            and re.search(r"^== ABSENT run/log/STOP$", text, re.M)):
+        raise SystemExit("STOP: the job hasn't ended, or not well")
     if list(sent) != WANT or set(listed) != set(WANT):
         raise SystemExit(f"STOP: the fetch holds {list(sent)}, the job's list {sorted(listed)}")
     for name, (raw, sha, size) in sent.items():
