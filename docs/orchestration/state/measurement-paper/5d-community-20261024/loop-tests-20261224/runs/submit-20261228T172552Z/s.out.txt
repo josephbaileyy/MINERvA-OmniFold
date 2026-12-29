@@ -1,0 +1,14 @@
+login env: PYTHONPATH unset here
+host=login30 start=2026-12-28T17:25:55Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_trees2
+squeue: [64076189_[4-11] ll5d139_stat_all PENDING;64076189_0 ll5d139_stat_all RUNNING;64076189_1 ll5d139_stat_all RUNNING;64076189_2 ll5d139_stat_all RUNNING;64076189_3 ll5d139_stat_all RUNNING;64077201 weights_check RUNNING;]
+m5425                 59.7            10100.0       595.1      10100.0
+scratch: [19642259396 9057591 1832577084 942409] KiB used, files used, KiB free, files free
+test D stopped in the first job: the cloud file is not what we expect: a cluster's energy is negative or not finite
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+runs=61 training seeds=3
+e29a10be7ace85566e1f831cf150c12f880d7ff6a6b89a16c898dbe573bfe87a  queues/trees.tsv
+c01c8f3e2f39559e17347041d16c69b4caeb76282a3aaad2f979883c8ab3a69c  rates.json
+squeue: [64076189_[4-11] ll5d139_stat_all PENDING;64076189_0 ll5d139_stat_all RUNNING;64076189_1 ll5d139_stat_all RUNNING;64076189_2 ll5d139_stat_all RUNNING;64076189_3 ll5d139_stat_all RUNNING;64077201 weights_check RUNNING;]
+64084205|loop_trees2|PENDING
+SUBMITTED job=64084205 PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z
+end=2026-12-28T17:26:14Z rc=0

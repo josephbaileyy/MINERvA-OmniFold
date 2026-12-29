@@ -6,7 +6,8 @@
 # Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing (GIT_OPTIONAL_LOCKS=0 keeps git
 # status from writing the index) and prints no file's contents. Outside the three it reads only names of links, the names and sizes
 # of what stays of the first run and, without moving their access times, the lists from which a checkout borrows git objects.
-# One block of lines for each place; if one can't be read, the others are still listed:
+# LOOKED-IN <n> NOT-LOOKED-IN <n> comes first: our folders on scratch in which those links and lists were looked for (LOOK), and the others.
+# Then one block of lines for each place; if one can't be read, the others are still listed:
 #   TARGET, FOLDER                     its name here, its path
 #   KEPT <n> <digest>                  first place only: the entries of the run that stay
 #   KIND <part> <entries> LOCKED <n>   entries of that part, itself too; of these, not ours, or directories not open to us (u=rwx)
@@ -15,6 +16,7 @@
 #                                      files; of these, all but Python cache files, plus empty folders and pipes; commits the remote lacks
 #   WORKTREE <path>                    once per worktree that the clone knows
 #   LINKS-IN <n>, BORROWERS <n>        links into the place; checkouts that borrow the run's git objects
+#   UNREAD <n>                         folders and lists that these two looks couldn't read (the same number at each place)
 #   *-PATH <name>                      the first 200 of each
 #   FAILED <name>                      this place can't be made out; the line above says why
 #   end=<UTC> rc=<0|1>                 rc 1: at least one place FAILED
@@ -334,9 +336,47 @@ kept() {      # what stays of the run's folder: the number of entries, and a dig
   h=$(sort <<< "$h")
   echo "$(wc -l <<< "$h") $(sha256sum <<< "$h" | cut -d' ' -f1)"
 }
-all_links() { # every link among the entries of our scratch and of its ensemble-* folders; and, at any depth, in what stays of the run's folder
-  find "$SCR" "$SCR"/ensemble-* -ignore_readdir_race -maxdepth 1 -type l -print \
-    && { [ "$TR" = "$PW" ] || find "$TR" -xdev -path "$PW" -prune -o -type l -print; }
+# where links into the places and borrowers of their git objects are looked for, by name: our launch programs' folders, and all with a date
+# since 11 December, when the oldest of the three was made. cov2d compared these patterns with its protected folders: none is among them
+LOOK=('ensemble-*' 'fs4-*' 'eav139-*' '*2026121[1-9]*' '*202612[23]*' '*2027*')
+look() {
+  local p d
+  for p in "${LOOK[@]}"; do for d in "$SCR"/$p; do if [ -d "$d" ] && [ ! -L "$d" ]; then echo "$d"; fi; done; done | sort -u
+}
+survey() {    # once, for all places. LINKS: links among the entries of our scratch and of those folders. ALTS: lists of borrowed objects of
+              # checkouts at the top of those folders, one level down and in deploy/. LOOKED: those folders. UNREAD: what couldn't be read
+  local d q c=() s=() p=()
+  LOOKED=0 UNREAD=0 LINKS='' ALTS=()
+  while IFS= read -r d; do
+    LOOKED=$((LOOKED + 1))
+    if [ -r "$d" ] && [ -x "$d" ]; then c+=("$d"); else UNREAD=$((UNREAD + 1)); fi
+  done < <(look)
+  [ "${#c[@]}" -gt 0 ] || return 1
+  LINKS=$(find "$SCR" "${c[@]}" -ignore_readdir_race -maxdepth 1 -type l -print) || return 1
+  q=$(find "${c[@]}" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -print) || return 1
+  mapfile -t s <<< "$q"
+  for d in "${s[@]}"; do
+    [ "${d##*/}" = deploy ] || continue
+    if [ -r "$d" ] && [ -x "$d" ]; then p+=("$d"); else UNREAD=$((UNREAD + 1)); fi
+  done
+  if [ "${#p[@]}" -gt 0 ]; then
+    q=$(find "${p[@]}" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -print) || return 1
+    while IFS= read -r d; do s+=("$d"); done <<< "$q"
+  fi
+  for d in "${c[@]}" "${s[@]}"; do
+    [ -n "$d" ] && [ "${d##*/}" != .git ] || continue
+    if [ "${d##*/}" = deploy ] && [ ! -x "$d" ]; then continue; fi          # counted above
+    for q in "$d" "$d/.git" "$d/.git/objects" "$d/.git/objects/info"; do
+      if [ -d "$q" ] && [ ! -x "$q" ]; then UNREAD=$((UNREAD + 1)); continue 2; fi
+    done
+    q=$d/.git/objects/info/alternates
+    [ -s "$q" ] || continue
+    if [ -r "$q" ]; then ALTS+=("$q"); else UNREAD=$((UNREAD + 1)); fi
+  done
+}
+all_links() { # the survey's links; and, at any depth, those in what stays of the run's folder
+  echo "$LINKS"
+  [ "$TR" = "$PW" ] || find "$TR" -xdev -path "$PW" -prune -o -type l -print
 }
 links_in() {  # those of them that lead into what goes
   local l
@@ -345,12 +385,11 @@ links_in() {  # those of them that lead into what goes
     case "$(readlink -m -- "$l")" in "$PW"|"$PW"/*) echo "$l" ;; esac
   done <<< "$( { all_links || echo "$PW/unreadable"; } | sort -u)"
 }
-borrowers() { # checkouts that take git objects from the run's folder; at the places where our launch scripts make checkouts
+borrowers() { # checkouts that take git objects from the run's folder
   local a t
-  for a in "$SCR"/*/.git "$SCR"/ensemble-*/deploy/.git "$SCR"/ensemble-*/deploy/*/.git; do
-    [ -s "$a/objects/info/alternates" ] || continue
-    t=$(dd if="$a/objects/info/alternates" iflag=noatime status=none) || return 1
-    case "$t" in *"${TR##*/}"*) echo "$a" ;; esac
+  for a in "${ALTS[@]}"; do
+    t=$(dd if="$a" iflag=noatime status=none) || return 1
+    case "$t" in *"${TR##*/}"*) echo "${a%/objects/info/alternates}" ;; esac
   done
 }
 lines() { awk 'NF' <<< "$1" | wc -l; }
@@ -383,10 +422,14 @@ facts() {     # facts <target>: all that the delete compares; rc 1 if one thing 
   for x in "$W"/.git/worktrees/*; do n=$(cat -- "$x/gitdir") || { echo "WORKTREE unreadable"; return 1; }; echo "WORKTREE $n"; done
   x=$(links_in) || { echo "LINKS-IN unreadable"; return 1; }; echo "LINKS-IN $(lines "$x")"; names LINKS-IN "$x"
   x=$(borrowers) || { echo "BORROWERS unreadable"; return 1; }; echo "BORROWERS $(lines "$x")"; names BORROWERS "$x"
+  echo "UNREAD $UNREAD"
 }
 # <<< facts
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 rc=0
+survey || UNREAD=$((UNREAD + 1))
+n=$(count "$SCR" -mindepth 1 -maxdepth 1 -type d) || rc=1
+echo "LOOKED-IN $LOOKED NOT-LOOKED-IN $((n - LOOKED))"
 for t in $TARGETS; do facts "$t" || { echo "FAILED $t"; rc=1; }; done
 echo "end=$(date -u +%FT%TZ) rc=$rc"
 exit "$rc"

@@ -1,0 +1,781 @@
+host=login07 start=2026-12-28T20:47:47Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_trees2
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64084205|loop_trees2|m5425|regular_1|COMPLETED|0:0|2026-12-28T11:14:34|2026-12-28T12:24:30|4196|nid005884|
+64084205.batch|batch|m5425||COMPLETED|0:0|2026-12-28T11:14:34|2026-12-28T12:24:30|4196|nid005884|104938908K
+64084205.extern|extern|m5425||COMPLETED|0:0|2026-12-28T11:14:34|2026-12-28T12:24:31|4197|nid005884|
+== FILE logs/job-64084205.out sha256=c51b47898c9a655978cd085308495eabf1b40c55ef4e249e145b1d8e1055cbb3 bytes=847
+[lp] mode=trees job=64084205 host=nid005884 pin=0b3b4b55e62a881079455f7b4001a5053a36a2dd limit=2:00:00 start=2026-12-28T19:15:49Z
+[lp] again: 7 finished runs stay, checked against /pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/log-trees-first/SHA256SUMS
+[lp] trees queue rc=0 end=2026-12-28T20:24:24Z
+[lp] from one: {"task": "lp_opC_nominal_s997000", "limit": 1e-06, "rounds": [8.312217580908055e-10, 1.662443516181611e-09, 2.4936652742724164e-09, 3.324887032363222e-09, 4.156108790454027e-09]}
+[lp] from one: {"task": "lp_opL_nominal_s997000", "limit": 1e-06, "rounds": [3.324887032363222e-09, 3.324887032363222e-09]}
+[lp] from one: {"task": "lp_opR_nominal_s997000", "limit": 1e-06, "rounds": [0.0, 0.0]}
+[lp] from one: {"task": "lp_opS_nominal_s997000", "limit": 1e-06, "rounds": [8.312217580908055e-10, 8.312217580908055e-10]}
+[lp] done
+
+== END logs/job-64084205.out
+== FILE logs/job-64084205.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-64084205.err
+== FILE run/log-trees/DONE sha256=901a5e64ead48c23815cdd084674192902a8de638de5986c766973970f3a02d9 bytes=202
+{"job": "trees", "tasks": 61, "ended": 61, "controls_pass": true, "tests_stopped": [], "slurm_job": "64084205", "declaration_sha256": "89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2"}
+
+== END run/log-trees/DONE
+== ABSENT run/log-trees/STOP
+== ABSENT run/log-trees/FAILED
+== FILE run/log-trees/SHA256SUMS sha256=39cda1e46f4b922f4a41c172f3e9268023c7e4c4491a9f705b93104766bed3a9 bytes=6774
+67892797d3036efb23c2018d6d73ca5900d3806950c2a6c9a1c9d50e85ddf64b  runs/cont/gibuu/lp_cont_gibuu_s997001.npz
+46c784560b9c80b487f65c786bdbe556301d1b1314387e3148898fce6984cbe1  runs/cont/nominal/lp_cont_nominal_s997000.npz
+65a121229a86acbad10d95a157b144133f54288072b65832f420d122bea9506f  runs/cont/nuwro/lp_cont_nuwro_s997000.npz
+633c1c2f266c4e4fdbbe1e11d613bd8b5544239d20b57992043e9568bacb59f3  runs/cont/nuwro/lp_cont_nuwro_s997001.npz
+b3c295e4df6e01cf89eb3766dbfed311b1c3b5daf471dd5e2a0cbb9d6eab4649  runs/cont/q3/lp_cont_q3_s997000.npz
+765a543d5315a0f1638f374cd0469ca847b525f0f9c4065d45e8eacdd14eaffa  runs/cont/q3/lp_cont_q3_s997001.npz
+ac1aec858d423429ecc7d2a23b18a05830b4f797c3fd3d8bbaf912f542b6ee32  runs/opL/nominal/lp_opL_nominal_s997000.npz
+7ec83a5c39785e2cb06e224d3d2cd797dfafdf9ebc6371fca070628019b1af34  runs/opL/q3/lp_opL_q3_s997000.npz
+b1217699baae675df6db08ae51b0fb573b2d7668862548946a134dde80fd8c2f  runs/opR/gibuu/lp_opR_gibuu_s997000.npz
+313181d80126532a8ca68789e8d62fde7e9c3a8fae864771dd621f5e0c7e1078  runs/opR/nominal/lp_opR_nominal_s997000.npz
+9844dfb55329ea3f2bb95fca3e24332b0c1a4255d16a4b1d93adb92f3f0645d8  runs/opR/q3/lp_opR_q3_s997000.npz
+486f321254dcd5ae6a686afc5126bbd872b300aad88296df048a3e71ab23ffa7  runs/opC/gibuu/lp_opC_gibuu_s997000.npz
+511140e32ab8b79b4ff564a5cffacd87bd0cd96ef5ecbfcd0327381408eb4200  runs/opC/nominal/lp_opC_nominal_s997000.npz
+e036f062035ccb69a6e30a40a53b94c77af36975daea31632c5586cd6f417c0f  runs/opC/q3/lp_opC_q3_s997000.npz
+5905c5cdc60c36b9c869cf1fa4a975ef2f165e7be8bd34251e8f227119838f34  runs/clusters/gibuu/lp_clusters_gibuu_s997001.npz
+f3c95d751ac41d047d3749024d8b9ece69245703f36f54167941b1c2b6ed8d15  runs/clusters/nominal/lp_clusters_nominal_s997000.npz
+dc2a6922b1c9744be4141f4809b9c77ec5f3001c5545265a15bc2dbc84338911  runs/clusters/nuwro/lp_clusters_nuwro_s997000.npz
+5d405007bb55289b04c700c0bf40684a1d68452fb786deab299ceb24daa6318e  runs/clusters/nuwro/lp_clusters_nuwro_s997001.npz
+6a2c64589837fdb8beab6d9e43c630de5e2f1f68aad7a0bb51647312037c2fed  runs/clusters/protons/lp_clusters_protons_s997000.npz
+de04ff1f7341cf981f7bf3b42c40e2bdd2bff27c3edf706ba5c53d739736b6c5  runs/clusters/protons/lp_clusters_protons_s997001.npz
+c5ab6e7d18ce36570cc073229552d43a18caf0d67cee34f21f597538954b4a46  runs/clusters/q3/lp_clusters_q3_s997000.npz
+577a7a14a1c3f97c7aca100b87a20c48e00c11fe44a7561f6d5860241d1480bc  runs/clusters/q3/lp_clusters_q3_s997001.npz
+107dd0d74eb769d7aa10aeab3a5ad110b9fe7c0a47270943676ea18e2866e0bb  runs/plain/gibuu/lp_plain_gibuu_s997000.npz
+7302b2ea24bc2302a7342a76aa8d3757c52d76f22436d5373250df7d1b90ad9d  runs/plain/gibuu/lp_plain_gibuu_s997001.npz
+5174028534b2eecd11f18ec3029aea7c1341be58ab7cc0bc18f72712fa9870f3  runs/plain/nominal/lp_plain_nominal_s997000.npz
+849d397fa008da8c7de1f16711aa2e6787ac4724793445a7327118b3edc35587  runs/plain/nuwro/lp_plain_nuwro_s997000.npz
+5ff86a8f2983f9724ba09ae4ff5b596eddbae72328f110ed9972caf76f92b211  runs/plain/nuwro/lp_plain_nuwro_s997001.npz
+bc37ab42b2d7fb04d9e2270cb37f8db7b794c6e93fbd76be2251b95c038081c2  runs/plain/protons/lp_plain_protons_s997000.npz
+1594f27df8bf7ee307b4911a2f441ded335b4db37759703f30981e40a58d9ace  runs/plain/protons/lp_plain_protons_s997001.npz
+1504d62cf84bf0236387af18927075f78e487f77749eed26a6de70bc8e2df572  runs/plain/q3/lp_plain_q3_s997000.npz
+0658aea14a9cc9f71e148297b9693ea535455f4bcf9bad9b820d10cfb4dae7bb  runs/plain/q3/lp_plain_q3_s997001.npz
+d58d623242825f50a02d14e2ee9b582bc32671fcfe0d71ce2c374ef133335203  runs/shuffled/gibuu/lp_shuffled_gibuu_s997000.npz
+455d2d243a0df2a49a3768fc562ffd80a2474de115d498a598c83185652608e0  runs/shuffled/protons/lp_shuffled_protons_s997000.npz
+1da3129b4097071956bcf4731d964ae987720efbef4f72c9bc16a62658ae5b21  runs/shuffled/protons/lp_shuffled_protons_s997001.npz
+eb956c7cf3d63618756c358ddce3ae834434d3129a0bcf4f2128e5c75c3a484d  runs/shuffled/q3/lp_shuffled_q3_s997000.npz
+79b73d6b2b40aba232392d0a31d99a4108b93f99887189400a341f9fcaba5099  runs/startG/gibuu_old/lp_startG_gibuu_old_s997000.npz
+bf01ceed1ef4d88139c5aef87860f6f489dff5545961f40979496dda198ec14e  runs/startG/gibuu_old/lp_startG_gibuu_old_s997001.npz
+6e7dc76588de3f64b3004b843b2696d75473359de60b40cc531bf502492bf4be  runs/startG/gibuu/lp_startG_gibuu_s997000.npz
+64ad7826c229515d720bfb57eb01c5366106dc38a91043c68529a33184a418a9  runs/startG/gibuu/lp_startG_gibuu_s997001.npz
+4d1decdddaebf923d224af62a270305ad52393ea96c9f365f165d9a7749a995c  runs/startG/nominal/lp_startG_nominal_s997000.npz
+d5aedd486b8ce1887ac0d76040aee9f50750579ad99fa96a7ce148424e721763  runs/startG/q3/lp_startG_q3_s997000.npz
+1aee45581e9e3845641235fce74a52aadef548637d1352410b6f9dfee9bd4127  runs/startG/q3/lp_startG_q3_s997001.npz
+1cb17f37b75767a91e9ea9294e807817baa423615da3e710ae28b79a28d4a251  runs/startW/gibuu_old/lp_startW_gibuu_old_s997000.npz
+2837a803fca67b74854333fbe22d8e0448570e936991b0a594d25256376da509  runs/startW/gibuu_old/lp_startW_gibuu_old_s997001.npz
+6363960b4de86ae0d520d3b77ed39308a3b414d6bda4c5fc6efbcc25a21ce182  runs/startW/gibuu/lp_startW_gibuu_s997000.npz
+8aada87ccd23d11fb507602a05fb408349156f943946e51e93cb15013ff40e7f  runs/startW/gibuu/lp_startW_gibuu_s997001.npz
+336620db5a22f59e670304f82d25e351ad9e3e84f782e6384957a7a4213e8022  runs/startW/nominal/lp_startW_nominal_s997000.npz
+9bfe1209be5705f4b3ff6fc46636b3d340e310f8cf982becd6dbd2f9529a9210  runs/startW/q3/lp_startW_q3_s997000.npz
+f4334ed798dcd33369707176520ffd47a9ad6f0be2c4ccf8cdedae96a92593e5  runs/startW/q3/lp_startW_q3_s997001.npz
+36a5a78dad1381048baa514ce1969c87912b9f49d383df23406cb2b495a10f0f  runs/today/gibuu_old/lp_today_gibuu_old_s997000.npz
+a219c2e790d2ea28dbf847468c4130af893d208eca7292f8ae207b0707e0ed00  runs/today/gibuu_old/lp_today_gibuu_old_s997001.npz
+ddb254327a99108f429a1a0d7778ea8452fa0237f24ead6abbaebb81269b3d3f  runs/today/gibuu/lp_today_gibuu_s997001.npz
+4b69847b1a30654e59575d3d768f795f5e8b51a407c10d707f7caaa0955c4665  runs/today/nominal/lp_today_nominal_s997000.npz
+03a2e7f74069f788682550670b3506fef5eff52d30e435b03ec4c742d357b410  runs/today/nuwro/lp_today_nuwro_s997000.npz
+8423ba940520db7a93ac90cb600a918c8420bd3daadf5189fb604c247d71d2de  runs/today/nuwro/lp_today_nuwro_s997001.npz
+6fadf214973ea2f1858b8930782626ae10fbefdaef4c7f571c5f2e135184f156  runs/today/q3/lp_today_q3_s997000.npz
+6a27e5c21847a050e33c1a858dbd80795b6eee507a505c669a1a27491defe4fe  runs/today/q3/lp_today_q3_s997001.npz
+e9350f48001a5eb4e6c69301be96e9db07b467d576f79239f0abf980502aecff  runs/truecols/gibuu/lp_truecols_gibuu_s997000.npz
+dfa8811b817752fd39f45b731386f68b826182fa930e6501d4dcae83c2189cc8  runs/truecols/q3/lp_truecols_q3_s997000.npz
+b9163fd5e3ad6b4b8ff685f35b72ffac2d9d721dd69053fb5adf865c1c0e916f  runs/opS/nominal/lp_opS_nominal_s997000.npz
+82d6a1cc586b5b0b9ace5c9d3f29f5643ab42827921f88a39b4dc03fde413df4  runs/opS/q3/lp_opS_q3_s997000.npz
+
+== END run/log-trees/SHA256SUMS
+== FILE run/log-trees/todo.txt sha256=ea34401c47c126932e00e8face4fbc9cda7f7d566cc44da62e491ebc624bbb6a bytes=1435
+lp_cont_gibuu_s997001
+lp_cont_nominal_s997000
+lp_cont_nuwro_s997000
+lp_cont_nuwro_s997001
+lp_cont_q3_s997000
+lp_cont_q3_s997001
+lp_opL_nominal_s997000
+lp_opL_q3_s997000
+lp_opR_gibuu_s997000
+lp_opR_nominal_s997000
+lp_opR_q3_s997000
+lp_opC_gibuu_s997000
+lp_opC_nominal_s997000
+lp_opC_q3_s997000
+lp_clusters_gibuu_s997001
+lp_clusters_nominal_s997000
+lp_clusters_nuwro_s997000
+lp_clusters_nuwro_s997001
+lp_clusters_protons_s997000
+lp_clusters_protons_s997001
+lp_clusters_q3_s997000
+lp_clusters_q3_s997001
+lp_plain_gibuu_s997000
+lp_plain_gibuu_s997001
+lp_plain_nominal_s997000
+lp_plain_nuwro_s997000
+lp_plain_nuwro_s997001
+lp_plain_protons_s997000
+lp_plain_protons_s997001
+lp_plain_q3_s997000
+lp_plain_q3_s997001
+lp_shuffled_gibuu_s997000
+lp_shuffled_protons_s997000
+lp_shuffled_protons_s997001
+lp_shuffled_q3_s997000
+lp_startG_gibuu_old_s997000
+lp_startG_gibuu_old_s997001
+lp_startG_gibuu_s997000
+lp_startG_gibuu_s997001
+lp_startG_nominal_s997000
+lp_startG_q3_s997000
+lp_startG_q3_s997001
+lp_startW_gibuu_old_s997000
+lp_startW_gibuu_old_s997001
+lp_startW_gibuu_s997000
+lp_startW_gibuu_s997001
+lp_startW_nominal_s997000
+lp_startW_q3_s997000
+lp_startW_q3_s997001
+lp_today_gibuu_old_s997000
+lp_today_gibuu_old_s997001
+lp_today_gibuu_s997001
+lp_today_nominal_s997000
+lp_today_nuwro_s997000
+lp_today_nuwro_s997001
+lp_today_q3_s997000
+lp_today_q3_s997001
+lp_truecols_gibuu_s997000
+lp_truecols_q3_s997000
+lp_opS_nominal_s997000
+lp_opS_q3_s997000
+
+== END run/log-trees/todo.txt
+== FILE run/log-trees/controls.log sha256=615c189eaee5d3e7a5619eabeaf8b8b79369583738b6091b69c5d41e271702ad bytes=1157
+{"control": "product", "pass": true, "checked": 70, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "inputs-139", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "same-estimator", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "same-events", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "starts", "pass": true, "checked": 14, "largest_deviation": 4.440892098500626e-16, "failed": 0, "voids": []}
+{"control": "settings", "pass": true, "checked": 70, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "true-weights", "pass": true, "checked": 15, "largest_deviation": 6.661338147750939e-16, "failed": 0, "voids": []}
+{"control": "truth", "pass": true, "checked": 70, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "first-iteration", "pass": true, "checked": 7, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "sums", "pass": true, "checked": 69, "largest_deviation": 3.9968028886505635e-15, "failed": 0, "voids": []}
+{"job": "trees", "tasks": 70, "pass": true}
+
+== END run/log-trees/controls.log
+== TASKS
+== FILE run/log-trees/verify-stage.log sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END run/log-trees/verify-stage.log
+== FILE run/log-trees/finished.log sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END run/log-trees/finished.log
+lp_cont_gibuu_s997001 start=1798432920.7910085 end=1798433927.0908544 Maximum resident set size (kbytes)=14169752;Exit status=0;
+lp_cont_nominal_s997000 start=1798432920.7980652 end=1798433863.8045259 Maximum resident set size (kbytes)=14010400;Exit status=0;
+lp_cont_nuwro_s997000 start=1798432920.7942858 end=1798433948.2979343 Maximum resident set size (kbytes)=14163156;Exit status=0;
+lp_cont_nuwro_s997001 start=1798432920.7907262 end=1798433856.9725974 Maximum resident set size (kbytes)=14247456;Exit status=0;
+lp_cont_q3_s997000 start=1798432920.791163 end=1798433952.87743 Maximum resident set size (kbytes)=14169384;Exit status=0;
+lp_cont_q3_s997001 start=1798432920.7904165 end=1798433834.4850028 Maximum resident set size (kbytes)=14261024;Exit status=0;
+lp_opL_nominal_s997000 start=1798485363.999793 end=1798485680.8680863 Maximum resident set size (kbytes)=13365044;Exit status=0;
+lp_opL_q3_s997000 start=1798432920.7951088 end=1798433483.1315756 Maximum resident set size (kbytes)=13644516;Exit status=0;
+lp_opR_gibuu_s997000 start=1798485365.8093596 end=1798485694.981021 Maximum resident set size (kbytes)=12988468;Exit status=0;
+lp_opR_nominal_s997000 start=1798485365.8048198 end=1798485632.0565095 Maximum resident set size (kbytes)=12627656;Exit status=0;
+lp_opR_q3_s997000 start=1798485365.8058598 end=1798485772.0225272 Maximum resident set size (kbytes)=12684072;Exit status=0;
+lp_opC_gibuu_s997000 start=1798485365.7831821 end=1798485848.5150292 Maximum resident set size (kbytes)=14012036;Exit status=0;
+lp_opC_nominal_s997000 start=1798485365.8045104 end=1798485805.5444381 Maximum resident set size (kbytes)=13925432;Exit status=0;
+lp_opC_q3_s997000 start=1798485365.9035418 end=1798485874.5800507 Maximum resident set size (kbytes)=14121288;Exit status=0;
+lp_clusters_gibuu_s997001 start=1798485365.7133095 end=1798485900.9081953 Maximum resident set size (kbytes)=13931832;Exit status=0;
+lp_clusters_nominal_s997000 start=1798485634.5120926 end=1798486155.0934396 Maximum resident set size (kbytes)=13640916;Exit status=0;
+lp_clusters_nuwro_s997000 start=1798485682.6447372 end=1798486319.2438245 Maximum resident set size (kbytes)=13864660;Exit status=0;
+lp_clusters_nuwro_s997001 start=1798485696.5425792 end=1798486210.2744136 Maximum resident set size (kbytes)=13985100;Exit status=0;
+lp_clusters_protons_s997000 start=1798485774.390506 end=1798486324.419386 Maximum resident set size (kbytes)=13703788;Exit status=0;
+lp_clusters_protons_s997001 start=1798485808.4830518 end=1798486428.0474153 Maximum resident set size (kbytes)=13733384;Exit status=0;
+lp_clusters_q3_s997000 start=1798485851.3850188 end=1798486493.2866926 Maximum resident set size (kbytes)=13911784;Exit status=0;
+lp_clusters_q3_s997001 start=1798485877.053567 end=1798486406.6553156 Maximum resident set size (kbytes)=13883268;Exit status=0;
+lp_plain_gibuu_s997000 start=1798485903.1543567 end=1798486448.3059046 Maximum resident set size (kbytes)=13268004;Exit status=0;
+lp_plain_gibuu_s997001 start=1798486157.1037755 end=1798486764.7925487 Maximum resident set size (kbytes)=13225332;Exit status=0;
+lp_plain_nominal_s997000 start=1798486212.4460304 end=1798486778.6396258 Maximum resident set size (kbytes)=13124420;Exit status=0;
+lp_plain_nuwro_s997000 start=1798486322.1768901 end=1798486897.354621 Maximum resident set size (kbytes)=13309852;Exit status=0;
+lp_plain_nuwro_s997001 start=1798486327.0815058 end=1798486940.1533206 Maximum resident set size (kbytes)=13272964;Exit status=0;
+lp_plain_protons_s997000 start=1798486408.400621 end=1798486934.7460403 Maximum resident set size (kbytes)=13190096;Exit status=0;
+lp_plain_protons_s997001 start=1798486430.3032112 end=1798486995.409096 Maximum resident set size (kbytes)=12899236;Exit status=0;
+lp_plain_q3_s997000 start=1798486450.053566 end=1798487039.072702 Maximum resident set size (kbytes)=13347964;Exit status=0;
+lp_plain_q3_s997001 start=1798486495.2088666 end=1798487111.542619 Maximum resident set size (kbytes)=13355908;Exit status=0;
+lp_shuffled_gibuu_s997000 start=1798486767.2235045 end=1798487318.3041246 Maximum resident set size (kbytes)=14024168;Exit status=0;
+lp_shuffled_protons_s997000 start=1798486780.74861 end=1798487327.019797 Maximum resident set size (kbytes)=13765844;Exit status=0;
+lp_shuffled_protons_s997001 start=1798486900.235651 end=1798487545.5432281 Maximum resident set size (kbytes)=13626376;Exit status=0;
+lp_shuffled_q3_s997000 start=1798486937.0203652 end=1798487458.0456505 Maximum resident set size (kbytes)=13950712;Exit status=0;
+lp_startG_gibuu_old_s997000 start=1798486942.508485 end=1798487712.0423741 Maximum resident set size (kbytes)=13750456;Exit status=0;
+lp_startG_gibuu_old_s997001 start=1798486997.8302166 end=1798487713.1193976 Maximum resident set size (kbytes)=13707228;Exit status=0;
+lp_startG_gibuu_s997000 start=1798487041.541492 end=1798487655.5166013 Maximum resident set size (kbytes)=13681744;Exit status=0;
+lp_startG_gibuu_s997001 start=1798487114.063432 end=1798487906.9985638 Maximum resident set size (kbytes)=13593696;Exit status=0;
+lp_startG_nominal_s997000 start=1798487319.7957263 end=1798487985.619933 Maximum resident set size (kbytes)=13339560;Exit status=0;
+lp_startG_q3_s997000 start=1798487328.628837 end=1798487981.6713166 Maximum resident set size (kbytes)=13765452;Exit status=0;
+lp_startG_q3_s997001 start=1798487460.161994 end=1798488063.7313018 Maximum resident set size (kbytes)=13807284;Exit status=0;
+lp_startW_gibuu_old_s997000 start=1798487549.1637852 end=1798488182.7975574 Maximum resident set size (kbytes)=13709764;Exit status=0;
+lp_startW_gibuu_old_s997001 start=1798487658.2394145 end=1798488298.284883 Maximum resident set size (kbytes)=13701488;Exit status=0;
+lp_startW_gibuu_s997000 start=1798487714.146313 end=1798488301.154267 Maximum resident set size (kbytes)=13657900;Exit status=0;
+lp_startW_gibuu_s997001 start=1798487714.6768844 end=1798488329.8232906 Maximum resident set size (kbytes)=13769024;Exit status=0;
+lp_startW_nominal_s997000 start=1798487909.6491368 end=1798488473.8506205 Maximum resident set size (kbytes)=13491048;Exit status=0;
+lp_startW_q3_s997000 start=1798487983.3612623 end=1798488607.1806543 Maximum resident set size (kbytes)=13710852;Exit status=0;
+lp_startW_q3_s997001 start=1798487986.826978 end=1798488710.7964473 Maximum resident set size (kbytes)=13780784;Exit status=0;
+lp_today_gibuu_old_s997000 start=1798488065.1189117 end=1798488685.5261106 Maximum resident set size (kbytes)=13653168;Exit status=0;
+lp_today_gibuu_old_s997001 start=1798488185.070507 end=1798488868.1090376 Maximum resident set size (kbytes)=13664136;Exit status=0;
+lp_today_gibuu_s997001 start=1798488301.4247496 end=1798488888.8423378 Maximum resident set size (kbytes)=13684184;Exit status=0;
+lp_today_nominal_s997000 start=1798488303.8663123 end=1798488959.2299438 Maximum resident set size (kbytes)=13593308;Exit status=0;
+lp_today_nuwro_s997000 start=1798488331.7025125 end=1798489007.67331 Maximum resident set size (kbytes)=13721788;Exit status=0;
+lp_today_nuwro_s997001 start=1798488476.2217329 end=1798489163.7344573 Maximum resident set size (kbytes)=13749356;Exit status=0;
+lp_today_q3_s997000 start=1798488610.0580258 end=1798489247.864873 Maximum resident set size (kbytes)=13721672;Exit status=0;
+lp_today_q3_s997001 start=1798488687.8454115 end=1798489265.8800642 Maximum resident set size (kbytes)=13662444;Exit status=0;
+lp_truecols_gibuu_s997000 start=1798488713.9431036 end=1798489253.706364 Maximum resident set size (kbytes)=14028400;Exit status=0;
+lp_truecols_q3_s997000 start=1798488871.648518 end=1798489464.1555147 Maximum resident set size (kbytes)=14068620;Exit status=0;
+lp_opS_nominal_s997000 start=1798488891.113968 end=1798489130.687359 Maximum resident set size (kbytes)=13325384;Exit status=0;
+lp_opS_q3_s997000 start=1798488961.9367337 end=1798489299.7735426 Maximum resident set size (kbytes)=13512168;Exit status=0;
+== SIZES
+6275 code.sha256
+11 fence.txt
+442 inputs.txt
+9 job-nets.jobid
+12878 job-nets.sh
+9 job-trees.jobid
+12878 job-trees.sh
+9 job-trees2.jobid
+14605 job-trees2.sh
+9 job.jobid
+392 logs/env-lp-limit.log
+392 logs/env-lp-manifest.log
+392 logs/env-lp-tasks.log
+392 logs/env-nets-limit.log
+392 logs/env-nets-tasks.log
+392 logs/env-nets-versions.log
+392 logs/env-test_lp_arms.log
+392 logs/env-test_lp_net.log
+392 logs/env-test_lp_prep.log
+392 logs/env-test_lp_probe.log
+392 logs/env-test_net_estimator.log
+392 logs/env-test_sbatch_lp.log
+392 logs/env-trees-limit.log
+392 logs/env-trees-versions.log
+392 logs/env-trees2-limit.log
+392 logs/env-trees2-versions.log
+392 logs/env-versions.log
+0 logs/job-63932442.err
+327 logs/job-63932442.out
+83 logs/job-64039371.err
+669 logs/job-64039371.out
+0 logs/job-64040227.err
+185 logs/job-64040227.out
+0 logs/job-64084205.err
+847 logs/job-64084205.out
+27041 logs/test_lp_arms.log
+1747 logs/test_lp_net.log
+1830 logs/test_lp_prep.log
+1212 logs/test_lp_probe.log
+2508 logs/test_net_estimator.log
+1173 logs/test_sbatch_lp.log
+3084 lp_from_one.py
+9488 lp_repair.py
+11 run/fence.txt
+203 run/log-first/DONE
+998 run/log-first/SHA256SUMS
+882 run/log-first/SHA256SUMS.first
+1541 run/log-first/controls.json
+1136 run/log-first/controls.log
+18 run/log-first/lp_clusters_gibuu_s997000.end
+19 run/log-first/lp_clusters_gibuu_s997000.start
+19 run/log-first/lp_cont_gibuu_s997000.end
+18 run/log-first/lp_cont_gibuu_s997000.start
+19 run/log-first/lp_net1s1_gibuu_s997000.end
+19 run/log-first/lp_net1s1_gibuu_s997000.start
+18 run/log-first/lp_net2s1_gibuu_s997000.end
+19 run/log-first/lp_net2s1_gibuu_s997000.start
+18 run/log-first/lp_netRs1_gibuu_s997000.end
+19 run/log-first/lp_netRs1_gibuu_s997000.start
+19 run/log-first/lp_opL_gibuu_s997000.end
+18 run/log-first/lp_opL_gibuu_s997000.start
+19 run/log-first/lp_opS_gibuu_s997000.end
+18 run/log-first/lp_opS_gibuu_s997000.start
+19 run/log-first/lp_today_gibuu_s997000.end
+19 run/log-first/lp_today_gibuu_s997000.start
+19 run/log-first/lp_untraced_gibuu_s997000.end
+19 run/log-first/lp_untraced_gibuu_s997000.start
+135 run/log-first/prepare.log
+1030 run/log-first/prepare.time
+127 run/log-first/rates.log
+14 run/log-first/stage.log
+3455 run/log-first/tasks/lp_clusters_gibuu_s997000.log
+1905 run/log-first/tasks/lp_clusters_gibuu_s997000.time
+7062 run/log-first/tasks/lp_cont_gibuu_s997000.log
+1897 run/log-first/tasks/lp_cont_gibuu_s997000.time
+521 run/log-first/tasks/lp_net1s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net1s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_net2s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net2s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_netRs1_gibuu_s997000.log
+1902 run/log-first/tasks/lp_netRs1_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opL_gibuu_s997000.log
+1890 run/log-first/tasks/lp_opL_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opS_gibuu_s997000.log
+1892 run/log-first/tasks/lp_opS_gibuu_s997000.time
+3678 run/log-first/tasks/lp_today_gibuu_s997000.log
+1898 run/log-first/tasks/lp_today_gibuu_s997000.time
+3681 run/log-first/tasks/lp_untraced_gibuu_s997000.log
+1904 run/log-first/tasks/lp_untraced_gibuu_s997000.time
+185 run/log-first/todo.txt
+201 run/log-nets/DONE
+1742 run/log-nets/SHA256SUMS
+1433 run/log-nets/controls.json
+1137 run/log-nets/controls.log
+18 run/log-nets/lp_net1s1_q3_s997000.end
+19 run/log-nets/lp_net1s1_q3_s997000.start
+19 run/log-nets/lp_net1s2_gibuu_s997000.end
+18 run/log-nets/lp_net1s2_gibuu_s997000.start
+19 run/log-nets/lp_net1s2_q3_s997000.end
+19 run/log-nets/lp_net1s2_q3_s997000.start
+19 run/log-nets/lp_net1s3_gibuu_s997000.end
+19 run/log-nets/lp_net1s3_gibuu_s997000.start
+18 run/log-nets/lp_net1s3_q3_s997000.end
+18 run/log-nets/lp_net1s3_q3_s997000.start
+19 run/log-nets/lp_net2s1_nominal_s997000.end
+19 run/log-nets/lp_net2s1_nominal_s997000.start
+19 run/log-nets/lp_net2s1_q3_s997000.end
+19 run/log-nets/lp_net2s1_q3_s997000.start
+18 run/log-nets/lp_net2s2_gibuu_s997000.end
+19 run/log-nets/lp_net2s2_gibuu_s997000.start
+19 run/log-nets/lp_net2s2_q3_s997000.end
+19 run/log-nets/lp_net2s2_q3_s997000.start
+19 run/log-nets/lp_net2s3_gibuu_s997000.end
+19 run/log-nets/lp_net2s3_gibuu_s997000.start
+19 run/log-nets/lp_net2s3_q3_s997000.end
+19 run/log-nets/lp_net2s3_q3_s997000.start
+18 run/log-nets/lp_netRs1_q3_s997000.end
+19 run/log-nets/lp_netRs1_q3_s997000.start
+18 run/log-nets/lp_netRs2_gibuu_s997000.end
+18 run/log-nets/lp_netRs2_gibuu_s997000.start
+19 run/log-nets/lp_netRs2_q3_s997000.end
+18 run/log-nets/lp_netRs2_q3_s997000.start
+19 run/log-nets/lp_netRs3_gibuu_s997000.end
+19 run/log-nets/lp_netRs3_gibuu_s997000.start
+19 run/log-nets/lp_netRs3_q3_s997000.end
+19 run/log-nets/lp_netRs3_q3_s997000.start
+517 run/log-nets/tasks/lp_net1s1_q3_s997000.log
+1911 run/log-nets/tasks/lp_net1s1_q3_s997000.time
+520 run/log-nets/tasks/lp_net1s2_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net1s2_gibuu_s997000.time
+518 run/log-nets/tasks/lp_net1s2_q3_s997000.log
+1910 run/log-nets/tasks/lp_net1s2_q3_s997000.time
+521 run/log-nets/tasks/lp_net1s3_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net1s3_gibuu_s997000.time
+517 run/log-nets/tasks/lp_net1s3_q3_s997000.log
+1911 run/log-nets/tasks/lp_net1s3_q3_s997000.time
+523 run/log-nets/tasks/lp_net2s1_nominal_s997000.log
+1759 run/log-nets/tasks/lp_net2s1_nominal_s997000.time
+518 run/log-nets/tasks/lp_net2s1_q3_s997000.log
+1911 run/log-nets/tasks/lp_net2s1_q3_s997000.time
+521 run/log-nets/tasks/lp_net2s2_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net2s2_gibuu_s997000.time
+517 run/log-nets/tasks/lp_net2s2_q3_s997000.log
+1911 run/log-nets/tasks/lp_net2s2_q3_s997000.time
+521 run/log-nets/tasks/lp_net2s3_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net2s3_gibuu_s997000.time
+517 run/log-nets/tasks/lp_net2s3_q3_s997000.log
+1911 run/log-nets/tasks/lp_net2s3_q3_s997000.time
+517 run/log-nets/tasks/lp_netRs1_q3_s997000.log
+1911 run/log-nets/tasks/lp_netRs1_q3_s997000.time
+520 run/log-nets/tasks/lp_netRs2_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_netRs2_gibuu_s997000.time
+517 run/log-nets/tasks/lp_netRs2_q3_s997000.log
+1910 run/log-nets/tasks/lp_netRs2_q3_s997000.time
+520 run/log-nets/tasks/lp_netRs3_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_netRs3_gibuu_s997000.time
+517 run/log-nets/tasks/lp_netRs3_q3_s997000.log
+1910 run/log-nets/tasks/lp_netRs3_q3_s997000.time
+359 run/log-nets/todo.txt
+0 run/log-nets/verify-stage.log
+29 run/log-trees-first/ABORT
+740 run/log-trees-first/SHA256SUMS
+76 run/log-trees-first/STOP
+19 run/log-trees-first/lp_cont_gibuu_s997001.end
+19 run/log-trees-first/lp_cont_gibuu_s997001.start
+19 run/log-trees-first/lp_cont_nominal_s997000.end
+19 run/log-trees-first/lp_cont_nominal_s997000.start
+19 run/log-trees-first/lp_cont_nuwro_s997000.end
+19 run/log-trees-first/lp_cont_nuwro_s997000.start
+19 run/log-trees-first/lp_cont_nuwro_s997001.end
+19 run/log-trees-first/lp_cont_nuwro_s997001.start
+17 run/log-trees-first/lp_cont_q3_s997000.end
+18 run/log-trees-first/lp_cont_q3_s997000.start
+19 run/log-trees-first/lp_cont_q3_s997001.end
+19 run/log-trees-first/lp_cont_q3_s997001.start
+18 run/log-trees-first/lp_opL_nominal_s997000.start
+19 run/log-trees-first/lp_opL_q3_s997000.end
+19 run/log-trees-first/lp_opL_q3_s997000.start
+7062 run/log-trees-first/tasks/lp_cont_gibuu_s997001.log
+1897 run/log-trees-first/tasks/lp_cont_gibuu_s997001.time
+7063 run/log-trees-first/tasks/lp_cont_nominal_s997000.log
+1754 run/log-trees-first/tasks/lp_cont_nominal_s997000.time
+7062 run/log-trees-first/tasks/lp_cont_nuwro_s997000.log
+1897 run/log-trees-first/tasks/lp_cont_nuwro_s997000.time
+7061 run/log-trees-first/tasks/lp_cont_nuwro_s997001.log
+1897 run/log-trees-first/tasks/lp_cont_nuwro_s997001.time
+7060 run/log-trees-first/tasks/lp_cont_q3_s997000.log
+1906 run/log-trees-first/tasks/lp_cont_q3_s997000.time
+7059 run/log-trees-first/tasks/lp_cont_q3_s997001.log
+1906 run/log-trees-first/tasks/lp_cont_q3_s997001.time
+1241 run/log-trees-first/tasks/lp_opL_nominal_s997000.log
+1783 run/log-trees-first/tasks/lp_opL_nominal_s997000.time
+1192 run/log-trees-first/tasks/lp_opL_q3_s997000.log
+1900 run/log-trees-first/tasks/lp_opL_q3_s997000.time
+1435 run/log-trees-first/todo.txt
+0 run/log-trees-first/verify-stage.log
+202 run/log-trees/DONE
+6774 run/log-trees/SHA256SUMS
+1453 run/log-trees/controls.json
+1157 run/log-trees/controls.log
+0 run/log-trees/finished.log
+19 run/log-trees/lp_clusters_gibuu_s997001.end
+19 run/log-trees/lp_clusters_gibuu_s997001.start
+19 run/log-trees/lp_clusters_nominal_s997000.end
+19 run/log-trees/lp_clusters_nominal_s997000.start
+19 run/log-trees/lp_clusters_nuwro_s997000.end
+19 run/log-trees/lp_clusters_nuwro_s997000.start
+19 run/log-trees/lp_clusters_nuwro_s997001.end
+19 run/log-trees/lp_clusters_nuwro_s997001.start
+18 run/log-trees/lp_clusters_protons_s997000.end
+18 run/log-trees/lp_clusters_protons_s997000.start
+19 run/log-trees/lp_clusters_protons_s997001.end
+19 run/log-trees/lp_clusters_protons_s997001.start
+19 run/log-trees/lp_clusters_q3_s997000.end
+19 run/log-trees/lp_clusters_q3_s997000.start
+19 run/log-trees/lp_clusters_q3_s997001.end
+18 run/log-trees/lp_clusters_q3_s997001.start
+19 run/log-trees/lp_cont_gibuu_s997001.end
+19 run/log-trees/lp_cont_gibuu_s997001.start
+19 run/log-trees/lp_cont_nominal_s997000.end
+19 run/log-trees/lp_cont_nominal_s997000.start
+19 run/log-trees/lp_cont_nuwro_s997000.end
+19 run/log-trees/lp_cont_nuwro_s997000.start
+19 run/log-trees/lp_cont_nuwro_s997001.end
+19 run/log-trees/lp_cont_nuwro_s997001.start
+17 run/log-trees/lp_cont_q3_s997000.end
+18 run/log-trees/lp_cont_q3_s997000.start
+19 run/log-trees/lp_cont_q3_s997001.end
+19 run/log-trees/lp_cont_q3_s997001.start
+19 run/log-trees/lp_opC_gibuu_s997000.end
+19 run/log-trees/lp_opC_gibuu_s997000.start
+19 run/log-trees/lp_opC_nominal_s997000.end
+19 run/log-trees/lp_opC_nominal_s997000.start
+19 run/log-trees/lp_opC_q3_s997000.end
+19 run/log-trees/lp_opC_q3_s997000.start
+19 run/log-trees/lp_opL_nominal_s997000.end
+18 run/log-trees/lp_opL_nominal_s997000.start
+19 run/log-trees/lp_opL_q3_s997000.end
+19 run/log-trees/lp_opL_q3_s997000.start
+18 run/log-trees/lp_opR_gibuu_s997000.end
+19 run/log-trees/lp_opR_gibuu_s997000.start
+19 run/log-trees/lp_opR_nominal_s997000.end
+19 run/log-trees/lp_opR_nominal_s997000.start
+19 run/log-trees/lp_opR_q3_s997000.end
+19 run/log-trees/lp_opR_q3_s997000.start
+18 run/log-trees/lp_opS_nominal_s997000.end
+18 run/log-trees/lp_opS_nominal_s997000.start
+19 run/log-trees/lp_opS_q3_s997000.end
+19 run/log-trees/lp_opS_q3_s997000.start
+19 run/log-trees/lp_plain_gibuu_s997000.end
+19 run/log-trees/lp_plain_gibuu_s997000.start
+19 run/log-trees/lp_plain_gibuu_s997001.end
+19 run/log-trees/lp_plain_gibuu_s997001.start
+19 run/log-trees/lp_plain_nominal_s997000.end
+19 run/log-trees/lp_plain_nominal_s997000.start
+18 run/log-trees/lp_plain_nuwro_s997000.end
+19 run/log-trees/lp_plain_nuwro_s997000.start
+19 run/log-trees/lp_plain_nuwro_s997001.end
+19 run/log-trees/lp_plain_nuwro_s997001.start
+19 run/log-trees/lp_plain_protons_s997000.end
+18 run/log-trees/lp_plain_protons_s997000.start
+18 run/log-trees/lp_plain_protons_s997001.end
+19 run/log-trees/lp_plain_protons_s997001.start
+18 run/log-trees/lp_plain_q3_s997000.end
+18 run/log-trees/lp_plain_q3_s997000.start
+18 run/log-trees/lp_plain_q3_s997001.end
+19 run/log-trees/lp_plain_q3_s997001.start
+19 run/log-trees/lp_shuffled_gibuu_s997000.end
+19 run/log-trees/lp_shuffled_gibuu_s997000.start
+18 run/log-trees/lp_shuffled_protons_s997000.end
+17 run/log-trees/lp_shuffled_protons_s997000.start
+19 run/log-trees/lp_shuffled_protons_s997001.end
+18 run/log-trees/lp_shuffled_protons_s997001.start
+19 run/log-trees/lp_shuffled_q3_s997000.end
+19 run/log-trees/lp_shuffled_q3_s997000.start
+19 run/log-trees/lp_startG_gibuu_old_s997000.end
+18 run/log-trees/lp_startG_gibuu_old_s997000.start
+19 run/log-trees/lp_startG_gibuu_old_s997001.end
+19 run/log-trees/lp_startG_gibuu_old_s997001.start
+19 run/log-trees/lp_startG_gibuu_s997000.end
+18 run/log-trees/lp_startG_gibuu_s997000.start
+19 run/log-trees/lp_startG_gibuu_s997001.end
+18 run/log-trees/lp_startG_gibuu_s997001.start
+18 run/log-trees/lp_startG_nominal_s997000.end
+19 run/log-trees/lp_startG_nominal_s997000.start
+19 run/log-trees/lp_startG_q3_s997000.end
+18 run/log-trees/lp_startG_q3_s997000.start
+19 run/log-trees/lp_startG_q3_s997001.end
+18 run/log-trees/lp_startG_q3_s997001.start
+19 run/log-trees/lp_startW_gibuu_old_s997000.end
+19 run/log-trees/lp_startW_gibuu_old_s997000.start
+18 run/log-trees/lp_startW_gibuu_old_s997001.end
+19 run/log-trees/lp_startW_gibuu_old_s997001.start
+18 run/log-trees/lp_startW_gibuu_s997000.end
+18 run/log-trees/lp_startW_gibuu_s997000.start
+19 run/log-trees/lp_startW_gibuu_s997001.end
+19 run/log-trees/lp_startW_gibuu_s997001.start
+19 run/log-trees/lp_startW_nominal_s997000.end
+19 run/log-trees/lp_startW_nominal_s997000.start
+19 run/log-trees/lp_startW_q3_s997000.end
+19 run/log-trees/lp_startW_q3_s997000.start
+19 run/log-trees/lp_startW_q3_s997001.end
+18 run/log-trees/lp_startW_q3_s997001.start
+19 run/log-trees/lp_today_gibuu_old_s997000.end
+19 run/log-trees/lp_today_gibuu_old_s997000.start
+19 run/log-trees/lp_today_gibuu_old_s997001.end
+18 run/log-trees/lp_today_gibuu_old_s997001.start
+19 run/log-trees/lp_today_gibuu_s997001.end
+19 run/log-trees/lp_today_gibuu_s997001.start
+19 run/log-trees/lp_today_nominal_s997000.end
+19 run/log-trees/lp_today_nominal_s997000.start
+17 run/log-trees/lp_today_nuwro_s997000.end
+19 run/log-trees/lp_today_nuwro_s997000.start
+19 run/log-trees/lp_today_nuwro_s997001.end
+19 run/log-trees/lp_today_nuwro_s997001.start
+18 run/log-trees/lp_today_q3_s997000.end
+19 run/log-trees/lp_today_q3_s997000.start
+19 run/log-trees/lp_today_q3_s997001.end
+19 run/log-trees/lp_today_q3_s997001.start
+18 run/log-trees/lp_truecols_gibuu_s997000.end
+19 run/log-trees/lp_truecols_gibuu_s997000.start
+19 run/log-trees/lp_truecols_q3_s997000.end
+18 run/log-trees/lp_truecols_q3_s997000.start
+3455 run/log-trees/tasks/lp_clusters_gibuu_s997001.log
+1991 run/log-trees/tasks/lp_clusters_gibuu_s997001.time
+3457 run/log-trees/tasks/lp_clusters_nominal_s997000.log
+1843 run/log-trees/tasks/lp_clusters_nominal_s997000.time
+3455 run/log-trees/tasks/lp_clusters_nuwro_s997000.log
+1987 run/log-trees/tasks/lp_clusters_nuwro_s997000.time
+3455 run/log-trees/tasks/lp_clusters_nuwro_s997001.log
+1986 run/log-trees/tasks/lp_clusters_nuwro_s997001.time
+3457 run/log-trees/tasks/lp_clusters_protons_s997000.log
+1843 run/log-trees/tasks/lp_clusters_protons_s997000.time
+3457 run/log-trees/tasks/lp_clusters_protons_s997001.log
+1844 run/log-trees/tasks/lp_clusters_protons_s997001.time
+3452 run/log-trees/tasks/lp_clusters_q3_s997000.log
+1996 run/log-trees/tasks/lp_clusters_q3_s997000.time
+3452 run/log-trees/tasks/lp_clusters_q3_s997001.log
+1995 run/log-trees/tasks/lp_clusters_q3_s997001.time
+1897 run/log-trees/tasks/lp_cont_gibuu_s997001.time
+1754 run/log-trees/tasks/lp_cont_nominal_s997000.time
+1897 run/log-trees/tasks/lp_cont_nuwro_s997000.time
+1897 run/log-trees/tasks/lp_cont_nuwro_s997001.time
+1906 run/log-trees/tasks/lp_cont_q3_s997000.time
+1906 run/log-trees/tasks/lp_cont_q3_s997001.time
+2551 run/log-trees/tasks/lp_opC_gibuu_s997000.log
+1973 run/log-trees/tasks/lp_opC_gibuu_s997000.time
+2747 run/log-trees/tasks/lp_opC_nominal_s997000.log
+1830 run/log-trees/tasks/lp_opC_nominal_s997000.time
+2548 run/log-trees/tasks/lp_opC_q3_s997000.log
+1982 run/log-trees/tasks/lp_opC_q3_s997000.time
+1321 run/log-trees/tasks/lp_opL_nominal_s997000.log
+1830 run/log-trees/tasks/lp_opL_nominal_s997000.time
+1900 run/log-trees/tasks/lp_opL_q3_s997000.time
+1193 run/log-trees/tasks/lp_opR_gibuu_s997000.log
+1973 run/log-trees/tasks/lp_opR_gibuu_s997000.time
+1283 run/log-trees/tasks/lp_opR_nominal_s997000.log
+1830 run/log-trees/tasks/lp_opR_nominal_s997000.time
+1190 run/log-trees/tasks/lp_opR_q3_s997000.log
+1981 run/log-trees/tasks/lp_opR_q3_s997000.time
+1320 run/log-trees/tasks/lp_opS_nominal_s997000.log
+1829 run/log-trees/tasks/lp_opS_nominal_s997000.time
+1192 run/log-trees/tasks/lp_opS_q3_s997000.log
+1981 run/log-trees/tasks/lp_opS_q3_s997000.time
+3452 run/log-trees/tasks/lp_plain_gibuu_s997000.log
+1977 run/log-trees/tasks/lp_plain_gibuu_s997000.time
+3452 run/log-trees/tasks/lp_plain_gibuu_s997001.log
+1978 run/log-trees/tasks/lp_plain_gibuu_s997001.time
+3453 run/log-trees/tasks/lp_plain_nominal_s997000.log
+1834 run/log-trees/tasks/lp_plain_nominal_s997000.time
+3452 run/log-trees/tasks/lp_plain_nuwro_s997000.log
+1977 run/log-trees/tasks/lp_plain_nuwro_s997000.time
+3451 run/log-trees/tasks/lp_plain_nuwro_s997001.log
+1978 run/log-trees/tasks/lp_plain_nuwro_s997001.time
+3454 run/log-trees/tasks/lp_plain_protons_s997000.log
+1834 run/log-trees/tasks/lp_plain_protons_s997000.time
+3454 run/log-trees/tasks/lp_plain_protons_s997001.log
+1834 run/log-trees/tasks/lp_plain_protons_s997001.time
+3449 run/log-trees/tasks/lp_plain_q3_s997000.log
+1986 run/log-trees/tasks/lp_plain_q3_s997000.time
+3449 run/log-trees/tasks/lp_plain_q3_s997001.log
+1987 run/log-trees/tasks/lp_plain_q3_s997001.time
+3455 run/log-trees/tasks/lp_shuffled_gibuu_s997000.log
+1986 run/log-trees/tasks/lp_shuffled_gibuu_s997000.time
+3457 run/log-trees/tasks/lp_shuffled_protons_s997000.log
+1843 run/log-trees/tasks/lp_shuffled_protons_s997000.time
+3457 run/log-trees/tasks/lp_shuffled_protons_s997001.log
+1844 run/log-trees/tasks/lp_shuffled_protons_s997001.time
+3452 run/log-trees/tasks/lp_shuffled_q3_s997000.log
+1995 run/log-trees/tasks/lp_shuffled_q3_s997000.time
+3683 run/log-trees/tasks/lp_startG_gibuu_old_s997000.log
+2045 run/log-trees/tasks/lp_startG_gibuu_old_s997000.time
+3683 run/log-trees/tasks/lp_startG_gibuu_old_s997001.log
+2044 run/log-trees/tasks/lp_startG_gibuu_old_s997001.time
+3679 run/log-trees/tasks/lp_startG_gibuu_s997000.log
+1983 run/log-trees/tasks/lp_startG_gibuu_s997000.time
+3679 run/log-trees/tasks/lp_startG_gibuu_s997001.log
+1984 run/log-trees/tasks/lp_startG_gibuu_s997001.time
+3681 run/log-trees/tasks/lp_startG_nominal_s997000.log
+1840 run/log-trees/tasks/lp_startG_nominal_s997000.time
+3676 run/log-trees/tasks/lp_startG_q3_s997000.log
+1992 run/log-trees/tasks/lp_startG_q3_s997000.time
+3676 run/log-trees/tasks/lp_startG_q3_s997001.log
+1992 run/log-trees/tasks/lp_startG_q3_s997001.time
+3683 run/log-trees/tasks/lp_startW_gibuu_old_s997000.log
+2044 run/log-trees/tasks/lp_startW_gibuu_old_s997000.time
+3683 run/log-trees/tasks/lp_startW_gibuu_old_s997001.log
+2044 run/log-trees/tasks/lp_startW_gibuu_old_s997001.time
+3679 run/log-trees/tasks/lp_startW_gibuu_s997000.log
+1982 run/log-trees/tasks/lp_startW_gibuu_s997000.time
+3679 run/log-trees/tasks/lp_startW_gibuu_s997001.log
+1983 run/log-trees/tasks/lp_startW_gibuu_s997001.time
+3681 run/log-trees/tasks/lp_startW_nominal_s997000.log
+1839 run/log-trees/tasks/lp_startW_nominal_s997000.time
+3675 run/log-trees/tasks/lp_startW_q3_s997000.log
+1992 run/log-trees/tasks/lp_startW_q3_s997000.time
+3676 run/log-trees/tasks/lp_startW_q3_s997001.log
+1993 run/log-trees/tasks/lp_startW_q3_s997001.time
+3682 run/log-trees/tasks/lp_today_gibuu_old_s997000.log
+2041 run/log-trees/tasks/lp_today_gibuu_old_s997000.time
+3682 run/log-trees/tasks/lp_today_gibuu_old_s997001.log
+2041 run/log-trees/tasks/lp_today_gibuu_old_s997001.time
+3678 run/log-trees/tasks/lp_today_gibuu_s997001.log
+1979 run/log-trees/tasks/lp_today_gibuu_s997001.time
+3680 run/log-trees/tasks/lp_today_nominal_s997000.log
+1837 run/log-trees/tasks/lp_today_nominal_s997000.time
+3678 run/log-trees/tasks/lp_today_nuwro_s997000.log
+1980 run/log-trees/tasks/lp_today_nuwro_s997000.time
+3678 run/log-trees/tasks/lp_today_nuwro_s997001.log
+1980 run/log-trees/tasks/lp_today_nuwro_s997001.time
+3675 run/log-trees/tasks/lp_today_q3_s997000.log
+1989 run/log-trees/tasks/lp_today_q3_s997000.time
+3675 run/log-trees/tasks/lp_today_q3_s997001.log
+1989 run/log-trees/tasks/lp_today_q3_s997001.time
+3455 run/log-trees/tasks/lp_truecols_gibuu_s997000.log
+1990 run/log-trees/tasks/lp_truecols_gibuu_s997000.time
+3452 run/log-trees/tasks/lp_truecols_q3_s997000.log
+1995 run/log-trees/tasks/lp_truecols_q3_s997000.time
+1435 run/log-trees/todo.txt
+0 run/log-trees/verify-stage.log
+1906 run/manifest.json
+83 run/prep/NO-D.first
+295646691 run/prep/extras.npz
+77 run/prep/extras.npz.sha256
+220 run/prep/repair.json
+10712 run/queues/first.tsv
+18848 run/queues/nets.tsv
+69886 run/queues/trees.tsv
+805 run/rates.json
+1638334 run/runs/clusters/gibuu/lp_clusters_gibuu_s997000.npz
+1636104 run/runs/clusters/gibuu/lp_clusters_gibuu_s997001.npz
+1637171 run/runs/clusters/nominal/lp_clusters_nominal_s997000.npz
+1638038 run/runs/clusters/nuwro/lp_clusters_nuwro_s997000.npz
+1635758 run/runs/clusters/nuwro/lp_clusters_nuwro_s997001.npz
+1637954 run/runs/clusters/protons/lp_clusters_protons_s997000.npz
+1635838 run/runs/clusters/protons/lp_clusters_protons_s997001.npz
+1637965 run/runs/clusters/q3/lp_clusters_q3_s997000.npz
+1635395 run/runs/clusters/q3/lp_clusters_q3_s997001.npz
+2592136 run/runs/cont/gibuu/lp_cont_gibuu_s997000.npz
+2588003 run/runs/cont/gibuu/lp_cont_gibuu_s997001.npz
+2589848 run/runs/cont/nominal/lp_cont_nominal_s997000.npz
+2591605 run/runs/cont/nuwro/lp_cont_nuwro_s997000.npz
+2587520 run/runs/cont/nuwro/lp_cont_nuwro_s997001.npz
+2591257 run/runs/cont/q3/lp_cont_q3_s997000.npz
+2587307 run/runs/cont/q3/lp_cont_q3_s997001.npz
+858238 run/runs/net1s1/gibuu/lp_net1s1_gibuu_s997000.npz
+858612 run/runs/net1s1/q3/lp_net1s1_q3_s997000.npz
+858266 run/runs/net1s2/gibuu/lp_net1s2_gibuu_s997000.npz
+858639 run/runs/net1s2/q3/lp_net1s2_q3_s997000.npz
+858300 run/runs/net1s3/gibuu/lp_net1s3_gibuu_s997000.npz
+858634 run/runs/net1s3/q3/lp_net1s3_q3_s997000.npz
+858268 run/runs/net2s1/gibuu/lp_net2s1_gibuu_s997000.npz
+857927 run/runs/net2s1/nominal/lp_net2s1_nominal_s997000.npz
+858636 run/runs/net2s1/q3/lp_net2s1_q3_s997000.npz
+858221 run/runs/net2s2/gibuu/lp_net2s2_gibuu_s997000.npz
+858642 run/runs/net2s2/q3/lp_net2s2_q3_s997000.npz
+858280 run/runs/net2s3/gibuu/lp_net2s3_gibuu_s997000.npz
+858638 run/runs/net2s3/q3/lp_net2s3_q3_s997000.npz
+858334 run/runs/netRs1/gibuu/lp_netRs1_gibuu_s997000.npz
+858701 run/runs/netRs1/q3/lp_netRs1_q3_s997000.npz
+858388 run/runs/netRs2/gibuu/lp_netRs2_gibuu_s997000.npz
+858767 run/runs/netRs2/q3/lp_netRs2_q3_s997000.npz
+858364 run/runs/netRs3/gibuu/lp_netRs3_gibuu_s997000.npz
+858757 run/runs/netRs3/q3/lp_netRs3_q3_s997000.npz
+1636740 run/runs/opC/gibuu/lp_opC_gibuu_s997000.npz
+1635331 run/runs/opC/nominal/lp_opC_nominal_s997000.npz
+1637881 run/runs/opC/q3/lp_opC_q3_s997000.npz
+1029397 run/runs/opL/gibuu/lp_opL_gibuu_s997000.npz
+1029211 run/runs/opL/nominal/lp_opL_nominal_s997000.npz
+1029983 run/runs/opL/q3/lp_opL_q3_s997000.npz
+1029513 run/runs/opR/gibuu/lp_opR_gibuu_s997000.npz
+1029202 run/runs/opR/nominal/lp_opR_nominal_s997000.npz
+1030075 run/runs/opR/q3/lp_opR_q3_s997000.npz
+1029438 run/runs/opS/gibuu/lp_opS_gibuu_s997000.npz
+1029221 run/runs/opS/nominal/lp_opS_nominal_s997000.npz
+1030076 run/runs/opS/q3/lp_opS_q3_s997000.npz
+1638366 run/runs/plain/gibuu/lp_plain_gibuu_s997000.npz
+1636136 run/runs/plain/gibuu/lp_plain_gibuu_s997001.npz
+1637194 run/runs/plain/nominal/lp_plain_nominal_s997000.npz
+1638074 run/runs/plain/nuwro/lp_plain_nuwro_s997000.npz
+1635532 run/runs/plain/nuwro/lp_plain_nuwro_s997001.npz
+1637771 run/runs/plain/protons/lp_plain_protons_s997000.npz
+1635522 run/runs/plain/protons/lp_plain_protons_s997001.npz
+1637990 run/runs/plain/q3/lp_plain_q3_s997000.npz
+1635486 run/runs/plain/q3/lp_plain_q3_s997001.npz
+1638470 run/runs/shuffled/gibuu/lp_shuffled_gibuu_s997000.npz
+1637777 run/runs/shuffled/protons/lp_shuffled_protons_s997000.npz
+1635479 run/runs/shuffled/protons/lp_shuffled_protons_s997001.npz
+1637978 run/runs/shuffled/q3/lp_shuffled_q3_s997000.npz
+1638970 run/runs/startG/gibuu/lp_startG_gibuu_s997000.npz
+1636516 run/runs/startG/gibuu/lp_startG_gibuu_s997001.npz
+1638302 run/runs/startG/gibuu_old/lp_startG_gibuu_old_s997000.npz
+1635824 run/runs/startG/gibuu_old/lp_startG_gibuu_old_s997001.npz
+1638152 run/runs/startG/nominal/lp_startG_nominal_s997000.npz
+1638664 run/runs/startG/q3/lp_startG_q3_s997000.npz
+1636422 run/runs/startG/q3/lp_startG_q3_s997001.npz
+1638866 run/runs/startW/gibuu/lp_startW_gibuu_s997000.npz
+1636549 run/runs/startW/gibuu/lp_startW_gibuu_s997001.npz
+1638646 run/runs/startW/gibuu_old/lp_startW_gibuu_old_s997000.npz
+1636142 run/runs/startW/gibuu_old/lp_startW_gibuu_old_s997001.npz
+1638202 run/runs/startW/nominal/lp_startW_nominal_s997000.npz
+1638954 run/runs/startW/q3/lp_startW_q3_s997000.npz
+1636253 run/runs/startW/q3/lp_startW_q3_s997001.npz
+1638532 run/runs/today/gibuu/lp_today_gibuu_s997000.npz
+1636528 run/runs/today/gibuu/lp_today_gibuu_s997001.npz
+1638494 run/runs/today/gibuu_old/lp_today_gibuu_old_s997000.npz
+1635740 run/runs/today/gibuu_old/lp_today_gibuu_old_s997001.npz
+1637582 run/runs/today/nominal/lp_today_nominal_s997000.npz
+1638502 run/runs/today/nuwro/lp_today_nuwro_s997000.npz
+1636078 run/runs/today/nuwro/lp_today_nuwro_s997001.npz
+1638385 run/runs/today/q3/lp_today_q3_s997000.npz
+1635986 run/runs/today/q3/lp_today_q3_s997001.npz
+1638355 run/runs/truecols/gibuu/lp_truecols_gibuu_s997000.npz
+1638289 run/runs/truecols/q3/lp_truecols_q3_s997000.npz
+187385 run/runs/untraced/gibuu/lp_untraced_gibuu_s997000.npz
+3956 run/stage.json
+2163649648 run/stage/bank/cv.npz
+16017221 run/stage/bkg_dump.npz
+1548458731 run/stage/of_inputs_5d_v2.npz
+545333 run/stage/ratios/genie_mec.json
+526131 run/stage/ratios/gibuu.json
+548970 run/stage/ratios/nuwro.json
+2890 run_tests.py
+310 sent.sha256
+end=2026-12-28T20:47:48Z rc=0
