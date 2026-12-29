@@ -1,0 +1,1 @@
+c936d9a387998bbe66b091ed52a4002a8b00684e1b9dea65a1c174c947ff9c27  s.out 106525 bytes, kept in cov2d's closed folder
