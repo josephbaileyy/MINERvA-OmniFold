@@ -31,6 +31,7 @@ differ, and the coordinates only in a shift-only run. `fv_batch.py` and the read
 | `mk_split.py` | writes `split.tsv`, the two scripts and the launcher, from `../mk_batch.py`, `../mk_launch.py` and `../runs.tsv`; with `--check` it compares them |
 | `sbatch_split.sh` | the job of one node |
 | `submit_remote.sh`, `fetch_remote.sh` | the login step and the read-only fetch |
+| `limits3.py`, `limits4.py` and their `.out.txt` | the simulations behind the addendum's limits, as they ran on 28 December before the addendum was bound. They read version 2's statistical covariance and the shares of the shift at 135 MeV, and no result of this job |
 | `test_split.py` | their tests. With `FV_PY=<a Python with lightgbm and ROOT>` they also run the programs' own tests from the job's clone |
 | `nd-unfolding/few_vars/split_read.py`, `test_split_read.py` | the reading at home and its tests |
 

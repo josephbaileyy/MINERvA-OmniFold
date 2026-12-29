@@ -1,0 +1,76 @@
+limits4.py, 1,500 trials per case. Points at 50, 99 and 99.9 % of each case's own reading (adds: R, once: R2); share: spread of the simulation's median share
+
+p=16 adds shift=0.15 data=0.2 | largest 0.149 0.280 0.321 | median 0.016 0.059 0.070 | beyond 0.15 0.000 3.000 4.000 | share 0.018 | smallest single share, 1 % point -0.07
+p=16 adds shift=0.15 data=0.5 | largest 0.168 0.317 0.394 | median 0.017 0.069 0.079 | beyond 0.15 1.000 4.000 5.000 | share 0.015 | smallest single share, 1 % point 0.13
+p=16 adds shift=0.15 data=0.8 | largest 0.147 0.288 0.378 | median 0.016 0.061 0.074 | beyond 0.15 0.000 3.000 4.000 | share 0.007 | smallest single share, 1 % point -0.07
+p=16 adds shift=0.25 data=0.2 | largest 0.163 0.308 0.379 | median 0.017 0.063 0.083 | beyond 0.15 1.000 4.000 5.501 | share 0.018 | smallest single share, 1 % point -0.24
+p=16 adds shift=0.25 data=0.5 | largest 0.177 0.336 0.436 | median 0.019 0.072 0.086 | beyond 0.15 1.000 5.000 6.000 | share 0.014 | smallest single share, 1 % point -0.05
+p=16 adds shift=0.25 data=0.8 | largest 0.162 0.313 0.421 | median 0.017 0.069 0.087 | beyond 0.15 1.000 4.000 5.000 | share 0.007 | smallest single share, 1 % point -0.24
+p=16 adds shift=old data=0.2 | largest 0.172 0.329 0.384 | median 0.018 0.069 0.085 | beyond 0.15 1.000 4.000 5.000 | share 0.022 | smallest single share, 1 % point -0.85
+p=16 adds shift=old data=0.5 | largest 0.183 0.351 0.411 | median 0.019 0.074 0.094 | beyond 0.15 1.000 5.000 6.000 | share 0.017 | smallest single share, 1 % point -0.75
+p=16 adds shift=old data=0.8 | largest 0.172 0.336 0.416 | median 0.018 0.071 0.089 | beyond 0.15 1.000 4.000 5.501 | share 0.008 | smallest single share, 1 % point -0.84
+p=16 adds shift=0.5 data=0.2 | largest 0.187 0.355 0.430 | median 0.021 0.081 0.098 | beyond 0.15 1.000 5.000 6.000 | share 0.015 | smallest single share, 1 % point -0.65
+p=16 adds shift=0.5 data=0.5 | largest 0.193 0.368 0.447 | median 0.021 0.082 0.102 | beyond 0.15 2.000 5.000 7.000 | share 0.010 | smallest single share, 1 % point -0.52
+p=16 adds shift=0.5 data=0.8 | largest 0.187 0.363 0.444 | median 0.020 0.079 0.105 | beyond 0.15 1.000 5.000 6.000 | share 0.005 | smallest single share, 1 % point -0.65
+p=16 once shift=0.15 data=0.2 | largest 0.192 0.362 0.427 | median 0.021 0.078 0.103 | beyond 0.15 2.000 5.000 6.000 | share 0.025 | smallest single share, 1 % point 0.05
+p=16 once shift=0.15 data=0.5 | largest 0.205 0.393 0.450 | median 0.023 0.086 0.103 | beyond 0.15 2.000 6.000 7.000 | share 0.022 | smallest single share, 1 % point 0.24
+p=16 once shift=0.15 data=0.8 | largest 0.192 0.358 0.396 | median 0.021 0.079 0.095 | beyond 0.15 2.000 5.000 6.000 | share 0.014 | smallest single share, 1 % point 0.05
+p=16 once shift=0.25 data=0.2 | largest 0.231 0.430 0.515 | median 0.025 0.098 0.123 | beyond 0.15 3.000 7.000 8.000 | share 0.029 | smallest single share, 1 % point -0.02
+p=16 once shift=0.25 data=0.5 | largest 0.239 0.455 0.535 | median 0.026 0.100 0.125 | beyond 0.15 3.000 7.000 8.000 | share 0.025 | smallest single share, 1 % point 0.15
+p=16 once shift=0.25 data=0.8 | largest 0.231 0.429 0.484 | median 0.026 0.092 0.113 | beyond 0.15 3.000 7.000 8.000 | share 0.018 | smallest single share, 1 % point -0.02
+p=16 once shift=old data=0.2 | largest 0.276 0.551 0.640 | median 0.027 0.102 0.129 | beyond 0.15 3.000 8.000 9.000 | share 0.034 | smallest single share, 1 % point -0.27
+p=16 once shift=old data=0.5 | largest 0.278 0.573 0.676 | median 0.028 0.107 0.132 | beyond 0.15 4.000 8.000 9.000 | share 0.028 | smallest single share, 1 % point -0.19
+p=16 once shift=old data=0.8 | largest 0.273 0.566 0.739 | median 0.026 0.097 0.114 | beyond 0.15 4.000 8.000 9.000 | share 0.020 | smallest single share, 1 % point -0.26
+p=16 once shift=0.5 data=0.2 | largest 0.317 0.584 0.708 | median 0.034 0.130 0.158 | beyond 0.15 5.000 10.000 11.501 | share 0.039 | smallest single share, 1 % point -0.22
+p=16 once shift=0.5 data=0.5 | largest 0.320 0.596 0.698 | median 0.035 0.126 0.162 | beyond 0.15 5.000 10.000 11.501 | share 0.035 | smallest single share, 1 % point -0.11
+p=16 once shift=0.5 data=0.8 | largest 0.317 0.602 0.697 | median 0.036 0.125 0.152 | beyond 0.15 5.000 10.000 11.000 | share 0.031 | smallest single share, 1 % point -0.21
+p=205 adds shift=0.15 data=0.2 | largest 0.227 0.357 0.420 | median 0.006 0.023 0.029 | beyond 0.15 8.000 16.000 18.501 | share 0.007 | smallest single share, 1 % point -0.10
+p=205 adds shift=0.15 data=0.5 | largest 0.260 0.416 0.539 | median 0.007 0.025 0.032 | beyond 0.15 13.000 22.010 25.002 | share 0.006 | smallest single share, 1 % point 0.10
+p=205 adds shift=0.15 data=0.8 | largest 0.228 0.364 0.451 | median 0.006 0.022 0.026 | beyond 0.15 8.000 16.000 19.501 | share 0.003 | smallest single share, 1 % point -0.10
+p=205 adds shift=0.25 data=0.2 | largest 0.254 0.413 0.471 | median 0.007 0.025 0.029 | beyond 0.15 12.000 21.000 24.501 | share 0.007 | smallest single share, 1 % point -0.29
+p=205 adds shift=0.25 data=0.5 | largest 0.277 0.457 0.564 | median 0.007 0.027 0.033 | beyond 0.15 16.000 26.000 31.002 | share 0.005 | smallest single share, 1 % point -0.09
+p=205 adds shift=0.25 data=0.8 | largest 0.253 0.411 0.505 | median 0.007 0.025 0.030 | beyond 0.15 12.000 22.000 26.000 | share 0.002 | smallest single share, 1 % point -0.28
+p=205 adds shift=old data=0.2 | largest 0.270 0.442 0.514 | median 0.007 0.025 0.028 | beyond 0.15 14.000 24.000 26.501 | share 0.008 | smallest single share, 1 % point -0.93
+p=205 adds shift=old data=0.5 | largest 0.283 0.455 0.561 | median 0.007 0.028 0.034 | beyond 0.15 18.000 29.000 31.000 | share 0.006 | smallest single share, 1 % point -0.84
+p=205 adds shift=old data=0.8 | largest 0.267 0.437 0.521 | median 0.007 0.026 0.031 | beyond 0.15 15.000 25.010 28.000 | share 0.003 | smallest single share, 1 % point -0.93
+p=205 adds shift=0.5 data=0.2 | largest 0.294 0.481 0.539 | median 0.008 0.029 0.033 | beyond 0.15 20.000 32.000 36.501 | share 0.005 | smallest single share, 1 % point -0.74
+p=205 adds shift=0.5 data=0.5 | largest 0.300 0.489 0.587 | median 0.008 0.029 0.036 | beyond 0.15 22.000 35.000 40.002 | share 0.004 | smallest single share, 1 % point -0.60
+p=205 adds shift=0.5 data=0.8 | largest 0.292 0.473 0.579 | median 0.008 0.029 0.034 | beyond 0.15 21.000 33.000 37.501 | share 0.002 | smallest single share, 1 % point -0.73
+p=205 once shift=0.15 data=0.2 | largest 0.292 0.452 0.536 | median 0.008 0.030 0.037 | beyond 0.15 22.000 33.000 36.000 | share 0.009 | smallest single share, 1 % point 0.03
+p=205 once shift=0.15 data=0.5 | largest 0.323 0.510 0.584 | median 0.009 0.031 0.038 | beyond 0.15 27.000 40.000 46.000 | share 0.007 | smallest single share, 1 % point 0.20
+p=205 once shift=0.15 data=0.8 | largest 0.292 0.466 0.523 | median 0.008 0.030 0.036 | beyond 0.15 22.000 34.010 38.000 | share 0.005 | smallest single share, 1 % point 0.02
+p=205 once shift=0.25 data=0.2 | largest 0.353 0.550 0.652 | median 0.009 0.035 0.045 | beyond 0.15 37.000 51.010 55.000 | share 0.011 | smallest single share, 1 % point -0.06
+p=205 once shift=0.25 data=0.5 | largest 0.375 0.592 0.700 | median 0.010 0.037 0.049 | beyond 0.15 40.000 56.000 60.000 | share 0.009 | smallest single share, 1 % point 0.10
+p=205 once shift=0.25 data=0.8 | largest 0.356 0.559 0.633 | median 0.010 0.035 0.047 | beyond 0.15 37.000 51.000 53.000 | share 0.006 | smallest single share, 1 % point -0.07
+p=205 once shift=old data=0.2 | largest 0.460 0.741 0.886 | median 0.010 0.036 0.050 | beyond 0.15 46.000 60.000 63.501 | share 0.012 | smallest single share, 1 % point -0.39
+p=205 once shift=old data=0.5 | largest 0.467 0.754 0.887 | median 0.010 0.039 0.047 | beyond 0.15 49.000 64.000 69.006 | share 0.009 | smallest single share, 1 % point -0.32
+p=205 once shift=old data=0.8 | largest 0.460 0.766 0.852 | median 0.010 0.036 0.045 | beyond 0.15 46.000 60.000 67.000 | share 0.007 | smallest single share, 1 % point -0.40
+p=205 once shift=0.5 data=0.2 | largest 0.485 0.750 0.908 | median 0.013 0.047 0.061 | beyond 0.15 67.000 82.010 90.002 | share 0.014 | smallest single share, 1 % point -0.30
+p=205 once shift=0.5 data=0.5 | largest 0.491 0.767 0.877 | median 0.013 0.050 0.061 | beyond 0.15 68.000 85.010 89.000 | share 0.012 | smallest single share, 1 % point -0.19
+p=205 once shift=0.5 data=0.8 | largest 0.487 0.758 0.829 | median 0.013 0.049 0.058 | beyond 0.15 67.000 83.010 89.002 | share 0.011 | smallest single share, 1 % point -0.30
+
+How often each reading passes all of its limits (R (0.38, 0.09, 0.035, 38), R2 (0.61, 0.14, 0.055, 88)), 16 cells / 205 bins separately
+adds shift=0.15 data=0.2 | R 1.000 / 1.000 | R2 0.000 / 0.000
+adds shift=0.15 data=0.5 | R 0.998 / 0.999 | R2 0.000 / 0.000
+adds shift=0.15 data=0.8 | R 0.999 / 1.000 | R2 0.000 / 0.000
+adds shift=0.25 data=0.2 | R 0.998 / 1.000 | R2 0.000 / 0.000
+adds shift=0.25 data=0.5 | R 0.997 / 0.999 | R2 0.000 / 0.000
+adds shift=0.25 data=0.8 | R 0.997 / 0.999 | R2 0.000 / 0.000
+adds shift=old data=0.2 | R 0.999 / 1.000 | R2 0.000 / 0.000
+adds shift=old data=0.5 | R 0.994 / 0.999 | R2 0.000 / 0.000
+adds shift=old data=0.8 | R 0.995 / 0.999 | R2 0.000 / 0.000
+adds shift=0.5 data=0.2 | R 0.993 / 0.999 | R2 0.000 / 0.000
+adds shift=0.5 data=0.5 | R 0.987 / 0.995 | R2 0.000 / 0.000
+adds shift=0.5 data=0.8 | R 0.986 / 0.999 | R2 0.000 / 0.000
+once shift=0.15 data=0.2 | R 0.000 / 0.000 | R2 1.000 / 1.000
+once shift=0.15 data=0.5 | R 0.000 / 0.000 | R2 1.000 / 1.000
+once shift=0.15 data=0.8 | R 0.000 / 0.000 | R2 1.000 / 1.000
+once shift=0.25 data=0.2 | R 0.000 / 0.000 | R2 1.000 / 1.000
+once shift=0.25 data=0.5 | R 0.000 / 0.000 | R2 1.000 / 1.000
+once shift=0.25 data=0.8 | R 0.000 / 0.000 | R2 0.999 / 1.000
+once shift=old data=0.2 | R 0.000 / 0.000 | R2 0.997 / 0.999
+once shift=old data=0.5 | R 0.000 / 0.000 | R2 0.997 / 1.000
+once shift=old data=0.8 | R 0.000 / 0.000 | R2 0.995 / 1.000
+once shift=0.5 data=0.2 | R 0.000 / 0.000 | R2 0.986 / 0.996
+once shift=0.5 data=0.5 | R 0.000 / 0.000 | R2 0.985 / 0.993
+once shift=0.5 data=0.8 | R 0.000 / 0.000 | R2 0.989 / 0.995
