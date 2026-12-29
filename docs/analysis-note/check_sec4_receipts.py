@@ -7076,7 +7076,7 @@ def _four_way(s: dict[str, str]) -> bool:
             and (STATE / FOURWAY_SRC / "draw.py").read_text().count(FOURWAY_CODE) == 1)
 
 
-S5R_BELOW = "In central value, all four hydrocarbon predictions lie below our result in every high-$p_T$ region"
+S5R_BELOW = "In central value, all four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and the prior) lie below our result in every high-$p_T$ region"
 
 
 def _s5r_below(s: dict[str, str]) -> bool:
@@ -10378,7 +10378,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-63", S5, "We made this check after seeing the comparison.", "We planned this check before seeing the comparison."),
               ("S5R-64", "records_r19_sec2to6_20261231.tex", "our result, whose unfolding we did not repeat, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region", "our result, whose unfolding we repeated, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region"), ("S5R-63", S5, "(without repeating our unfolding)", "(repeating our unfolding)"),
               ("S5R-26", S5, "\\fvval{vp-PASSAGE-r16-below}", "\\fvval{vp-PASSAGE-r16-far}"),
-              ("S5R-26", VN, "all four hydrocarbon predictions lie below our result in every", "all four hydrocarbon predictions lie below our result in most"),
+              ("S5R-26", VN, "NuWro, and the prior) lie below our result in every", "NuWro, and the prior) lie below our result in most"),
               ("S5R-47", SD, "We modeled the correlation in two ways", "We modeled the correlation in three ways"),
               ("S5R-29", SD, "more than the $95\\%$ limit of the test", "more than the $68\\%$ limit of the test"),
               ("S5R-29", SD, "the choice we had fixed in advance", "a choice we made afterwards"),
