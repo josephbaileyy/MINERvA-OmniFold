@@ -205,6 +205,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-29, ens-build: the main run after it, its scripts derived from the measuring job's; its first test also runs the job's own tests from a clone
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/main-run":
+        "Larger generator samples, main run (login route, one CPU job)",
     # 2026-12-28, note-exec: the interaction types of the simulated signal in the sixteen regions (asked for by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/interaction-types-20261228":
         "Interaction types of the simulated signal in the sixteen regions (login route, one small job)",
@@ -232,6 +235,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
         "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
+    # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
+        "Data, simulation and shift varied separately in five variables (login route, one array job)",
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",
@@ -256,6 +262,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-26, limitation-resolver: GENIE's two pion variations at 139.57 MeV (price approved by the director)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch":
+        "The two pion variations of GENIE (login route, one CPU job)",
     # 2026-12-27, ens-build: version 2's new covariance from the missed events' own weights (RULES.md, bound by the director 2026-12-26)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/covariance":
         "Version 2's new covariance (on omni-fleet, no login)",

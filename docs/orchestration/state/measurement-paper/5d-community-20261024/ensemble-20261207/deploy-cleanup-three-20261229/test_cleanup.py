@@ -205,7 +205,7 @@ class Remote(unittest.TestCase):
         want = []
         for t in TR:
             pw, m = self.pw[t], lambda c: self.map[c]
-            want += [f"TARGET {t}", f"FOLDER {pw}"]
+            want += [f"TARGET {t}", f"FOLDER {pw}", "PARENT LOCKED 0"]
             if t == "resmoke2":
                 want += ["KEPT 105 " + re.search(r"^KEPT 105 ([0-9a-f]{64})$", so, re.M).group(1)]
                 parts = {"wrapper": None, **{f"producer-{m(c)}": None for c in PC[t]}}
@@ -386,7 +386,7 @@ class Remote(unittest.TestCase):
         self.assertEqual(so.count("OTHER-wrapper-PATH "), 200)
 
     def test_own_commits_and_stashes_refuse(self):
-        for t, case in (("resmoke2", "left behind"), ("smoke-r", "branch"), ("submit-r", "stash"), ("smoke-r", "in a worktree")):
+        for t, case in (("resmoke2", "left behind"), ("smoke-r", "branch"), ("submit-r", "stash"), ("smoke-r", "in a worktree"), ("smoke-r", "own ref")):
             with self.subTest(case=case):
                 self.fresh(t)
                 c = self.p[t][1] if case == "in a worktree" else self.w[t]
@@ -395,7 +395,11 @@ class Remote(unittest.TestCase):
                     git("checkout", "-q", "-b", "own", cwd=c)
                 (c / "code/m.py").write_text("x = 77\n")
                 git(*(("stash", "-q") if case == "stash" else ("commit", "-q", "-a", "-m", "own")), cwd=c)
+                if case == "own ref":            # neither a branch nor in the reflog
+                    git("update-ref", "refs/keep/work", "HEAD", cwd=c)
                 git("checkout", "-q", "--detach", head, cwd=c)
+                if case == "own ref":
+                    git("reflog", "expire", "--expire=all", "--all", cwd=c)
                 so = self.listing()
                 self.facts = facts_of(so)
                 self.assertRegex(so, rf"\nUNPUSHED {c.name} [1-9]\n")
@@ -431,19 +435,7 @@ class Remote(unittest.TestCase):
             self.relist(f"WORKTREE {self.ps}/elsewhere/.git")
             self.refused(f"not among the facts: WORKTREE {p[1]}/[.]git")
 
-    def test_a_link_into_a_place_refuses(self):
-        cases = {"top level": ("smoke-r", "short", lambda: self.pw["smoke-r"] / "main", 1),
-                 "in an ensemble folder": ("submit-r", f"{NEAR}/dbg", lambda: self.pw["submit-r"], 1),
-                 "in an undated ensemble folder": ("smoke-r", "ensemble-x/dbg", lambda: self.pw["smoke-r"], 1),
-                 "in fs4": ("smoke-r", "fs4-x/dbg", lambda: self.pw["smoke-r"], 1),
-                 "in eav139": ("resmoke2", "eav139-u1a/code", lambda: self.w["resmoke2"], 1),
-                 "in a dated folder": ("submit-r", "loop139-20261211T1/refs", lambda: self.pw["submit-r"] / "refs", 1),
-                 "in a later one": ("smoke-r", "x-20261230/a", lambda: self.pw["smoke-r"], 1),
-                 "in one of next year": ("smoke-r", "run-20270104/a", lambda: self.pw["smoke-r"], 1),
-                 "relative": ("smoke-r", "rel", lambda: Path(PW["smoke-r"]) / "logs", 1),
-                 "through another link": ("smoke-r", "two", lambda: self.ps / "one", 2),
-                 "from the top of the first run": ("resmoke2", f"{R2}/code", lambda: Path("deploy"), 1),
-                 "from deep in the first run": ("resmoke2", f"{R2}/refs/deep/code", lambda: self.w["resmoke2"] / "code/m.py", 1)}
+    def links(self, cases):
         for case, (t, at, to, n) in cases.items():
             with self.subTest(case=case):
                 self.fresh(t)
@@ -451,10 +443,36 @@ class Remote(unittest.TestCase):
                     (self.tr[t] / "logs/1.txt").unlink()
                 if n == 2:
                     (self.ps / "one").symlink_to(self.pw[t])
-                (self.ps / at).parent.mkdir(exist_ok=True)
+                (self.ps / at).parent.mkdir(parents=True, exist_ok=True)
                 (self.ps / at).symlink_to(to())
                 self.relist(f"LINKS-IN {n}", f"LINKS-IN-PATH {self.ps / at}")
                 self.refused("not among the facts: LINKS-IN 0")
+
+    def test_a_link_into_a_place_refuses(self):
+        cases = {"top level": ("smoke-r", "short", lambda: self.pw["smoke-r"] / "main", 1),
+                 "in an ensemble folder": ("submit-r", f"{NEAR}/dbg", lambda: self.pw["submit-r"], 1),
+                 "in an undated ensemble folder": ("smoke-r", "ensemble-x/dbg", lambda: self.pw["smoke-r"], 1),
+                 "in another deploy": ("submit-r", "ensemble-x/deploy/refs", lambda: self.pw["submit-r"] / "refs", 1),
+                 "relative": ("smoke-r", "rel", lambda: Path(PW["smoke-r"]) / "logs", 1),
+                 "through another link": ("smoke-r", "two", lambda: self.ps / "one", 2),
+                 "from the top of the first run": ("resmoke2", f"{R2}/code", lambda: Path("deploy"), 1),
+                 "from deep in the first run": ("resmoke2", f"{R2}/refs/deep/code", lambda: self.w["resmoke2"] / "code/m.py", 1)}
+        self.links(cases)
+
+    def test_a_link_in_each_kind_of_run_folder_refuses(self):
+        self.links({"in fs4": ("smoke-r", "fs4-x/dbg", lambda: self.pw["smoke-r"], 1),
+                 "in eav139": ("resmoke2", "eav139-u1a/code", lambda: self.w["resmoke2"], 1),
+                 "in a dated folder": ("submit-r", "loop139-20261211T1/refs", lambda: self.pw["submit-r"] / "refs", 1),
+                 "in a later one": ("smoke-r", "x-20261230/a", lambda: self.pw["smoke-r"], 1),
+                 "in one of next year": ("smoke-r", "run-20270104/a", lambda: self.pw["smoke-r"], 1)})
+
+    def test_a_link_is_seen_if_the_scratch_path_itself_runs_through_one(self):
+        (self.t / "up").symlink_to(self.t)
+        (self.near / "dbg").symlink_to(self.pw["smoke-r"])
+        self.map[ROOT] = str(self.t / "up/ps")
+        so = self.listing()
+        self.assertEqual(so.count("\nLINKS-IN 1\n"), 1)
+        self.assertIn(f"\nLINKS-IN-PATH {self.t}/up/ps/{NEAR}/dbg\n", so)
 
     def test_a_link_elsewhere_is_none(self):
         (self.ps / "near").symlink_to(self.ps / (PW["smoke-r"] + "-2"))
@@ -479,6 +497,18 @@ class Remote(unittest.TestCase):
                 self.refused(f"{t}: not among the facts: BORROWERS 0")
         git("clone", "-q", "--shared", "--no-checkout", str(self.src), str(self.ps / "fs4-from-elsewhere"))
         self.assertEqual(self.listing().count("\nBORROWERS 1\n"), 1)
+
+    def test_a_copied_worktree_elsewhere_refuses(self):
+        for t, at in (("resmoke2", "fs4-20261220/producer"), ("submit-r", "ensemble-x/deploy/producer")):
+            with self.subTest(at=at):
+                self.fresh("resmoke2 smoke-r submit-r")
+                shutil.copytree(self.p[t][0], self.ps / at)
+                a = self.ps / at / ".git"
+                os.utime(a, (1, 1))
+                self.relist("BORROWERS 1", f"BORROWERS-PATH {a}")
+                self.assertEqual(self.facts.count("\nBORROWERS 0"), 2)
+                self.assertEqual(a.stat().st_atime, 1)
+                self.refused(f"{t}: not among the facts: BORROWERS 0")
 
     def test_what_cannot_be_read_around_is_counted_and_refuses(self):
         """A folder, a deploy/ or a checkout that the looks can't enter: never passed over, and its name isn't printed."""
@@ -539,6 +569,14 @@ class Remote(unittest.TestCase):
                 self.facts = facts_of(so)
                 self.refused("not among the facts: KIND all [0-9]+ LOCKED 0")
                 q.chmod(0o755)
+
+    def test_a_shut_parent_refuses_before_anything_goes(self):
+        self.targets, q = "resmoke2", self.tr["resmoke2"]
+        self.addCleanup(lambda: q.exists() and q.chmod(0o755))
+        q.chmod(0o555)
+        self.relist("PARENT LOCKED 1")
+        self.refused("not among the facts: PARENT LOCKED 0")
+        q.chmod(0o755)
 
     def test_another_owner_refuses(self):
         def other(s):
@@ -610,6 +648,22 @@ class Remote(unittest.TestCase):
         self.relist()
         self.deleted()
         self.assertFalse(ran.exists())
+
+    def test_a_filter_of_a_clone_never_runs(self):
+        """git status sends a changed file through the clone's own filter: such a clone fails before that."""
+        self.targets, ran, helper = "smoke-r", self.t / "ran", self.t / "helper.sh"
+        helper.write_text(f"#!/bin/sh\necho x >> {ran}\ncat\n")
+        helper.chmod(0o755)
+        w = self.w["smoke-r"]
+        git("config", "filter.f.clean", str(helper), cwd=w)
+        (w / ".git/info/attributes").write_text("*.py filter=f\n")
+        os.utime(w / "code/m.py", (5, 5))
+        self.facts = "x"
+        self.assertIn("\nFILTER wrapper has a filter of its own\nFAILED smoke-r\n", self.listing(1))
+        self.refused("smoke-r cannot be checked: FILTER wrapper has")
+        self.assertFalse(ran.exists())
+        git("status", "--porcelain", cwd=w)
+        self.assertTrue(ran.exists(), "the fixture's filter does not run at all")
 
     def test_wrong_usage_stops(self):
         for name, bad in (("list_deploy.sh", "delete"), ("delete_deploy.sh", "list")):
