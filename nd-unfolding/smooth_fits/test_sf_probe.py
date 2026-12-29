@@ -5,7 +5,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "2"
 os.environ["OMP_NUM_THREADS"] = "2"
 os.environ["MKL_NUM_THREADS"] = "2"
 
-from contextlib import ExitStack, nullcontext, redirect_stdout
+from contextlib import ExitStack, nullcontext, redirect_stderr, redirect_stdout
 from importlib.util import find_spec
 import io
 import json
@@ -399,12 +399,14 @@ class Probe(unittest.TestCase):
         event = self.root / "events.npz"
         event_file(event)
 
-        def queue(out, duration, rc=0):
+        def queue(out, duration, rc=0, toy_rc=0):
             events = []
             clock = [0.0]
 
             def launch(root, name, limit, slurm):
                 events.append(name)
+                if name == D.TOY:
+                    return toy_rc, 1
                 if name == D.FIRST.name:
                     clock[0] += duration
                     return rc, duration
@@ -421,17 +423,18 @@ class Probe(unittest.TestCase):
                 ret = P.queue(out, self.root, slurm=False)
             return ret, events, output.getvalue()
 
-        rc, events, log = queue(self.root / "over-cap", 1500)
+        rc, events, log = queue(self.root / "over-cap", 1800)
         self.assertEqual(rc, 2)
-        self.assertEqual(events, [D.FIRST.name])
+        self.assertEqual(events, [D.TOY, D.FIRST.name])
         self.assertIn('"pass": false', log)
         rc, events, _ = queue(self.root / "failed", 50, rc=3)
-        self.assertEqual((rc, events), (3, [D.FIRST.name]))
-        # The batches after a first run of 1370 s would end at 6850 s: inside the limit, but not inside 95% of it.
-        self.assertLess(D.price(1370, 1370, D.QUEUE[1:]), D.NODE_SECONDS)
-        self.assertEqual(queue(self.root / "no-reserve", 1370)[:2], (2, [D.FIRST.name]))
+        self.assertEqual((rc, events), (3, [D.TOY, D.FIRST.name]))
+        self.assertEqual(queue(self.root / "failed-threads", 50, toy_rc=139)[:2], (139, [D.TOY]))
+        # The batches after a first run of 1720 s would end at 6880 s: inside the limit, but not inside 95% of it.
+        self.assertLess(D.price(1720, 1720, D.QUEUE[2:]), D.NODE_SECONDS)
+        self.assertEqual(queue(self.root / "no-reserve", 1720)[:2], (2, [D.TOY, D.FIRST.name]))
         rc, events, _ = queue(self.root / "good", 30)
-        self.assertEqual((rc, events[0], set(events)), (0, D.FIRST.name, set(D.QUEUE)))
+        self.assertEqual((rc, events[:2], sorted(events)), (0, [D.TOY, D.FIRST.name], sorted(D.QUEUE)))
 
     def test_other_loop_programs_or_clusters_stop_before_the_first_run(self):
         run = next(r for r in D.COMMON if r.truth == "protons")
@@ -456,6 +459,30 @@ class Probe(unittest.TestCase):
               redirect_stdout(io.StringIO()), self.assertRaisesRegex(P.Refused, "another cluster file")):
             P.queue(self.root / "out", self.root, slurm=False)
         launch.assert_not_called()
+
+    def test_too_few_cores_stop_a_run_before_it_loads_anything(self):
+        P.write_json(self.root / "manifest.json", {"queue": list(D.QUEUE), "code_sha256": P.own_code(), "inputs": str(self.root)})
+        (self.root / "status").mkdir()
+        (self.root / "status" / f"{D.TOY}.admitted").touch()
+        with (patch.object(P.os, "sched_getaffinity", return_value=set(range(63))), patch.object(P, "loop_environment") as loop,
+              patch.object(P, "load_knots") as knots, redirect_stdout(io.StringIO())):
+            self.assertEqual(P.worker(self.root, D.TOY), 2)
+        loop.assert_not_called()
+        knots.assert_not_called()
+        self.assertIn("63 logical CPUs, not 64", P.read_json(P.status_path(self.root, D.TOY))["why"])
+
+    def test_the_login_check_writes_nothing_and_refuses_a_changed_folder(self):
+        loop = SimpleNamespace(P=SimpleNamespace(check_pins=lambda *a: None), M=SimpleNamespace(check_139=lambda: None), CODE_PINS={}, REPO=self.root)
+        line = ["preflight", "--inputs", str(self.root)]
+        with (patch.object(P, "loop_environment", return_value=loop), patch.object(P, "input_stage"),
+              patch("sf_read.checked_reference", return_value={}) as reference, redirect_stdout(io.StringIO()) as output):
+            self.assertEqual(P.main(line), 0)
+            reference.assert_called_once_with(self.root.resolve())
+            reference.side_effect = P.Refused("reference D did not pass its controls")
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(P.main(line), 2)
+        self.assertEqual(output.getvalue(), '{"preflight": "reference D", "pass": true}\n')
+        self.assertEqual(list(self.root.iterdir()), [])
 
     def test_queue_cli_never_needs_a_reference_reading(self):
         out = self.root / "out"
@@ -490,10 +517,12 @@ class Probe(unittest.TestCase):
         def proc(cmd, **kwargs):
             self.assertIn("--mem=100G", cmd)
             self.assertIn("--exclusive", cmd)
+            self.assertIn(f"--cpus-per-task={len(cpus)}", cmd)
             self.assertEqual(kwargs["env"]["OMP_NUM_THREADS"], "32")
             return SimpleNamespace(returncode=P.worker(self.root, D.TOY))
 
-        with (patch.object(P, "loop_environment", return_value=loop),
+        cpus = set(range(64))
+        with (patch.object(P, "loop_environment", return_value=loop), patch.object(P.os, "sched_getaffinity", return_value=cpus),
               patch.object(P, "input_stage", return_value=(None, {"of_inputs_5d": self.root})),
               patch.object(P, "load_knots"), patch.object(P, "made_up", return_value=dict.fromkeys(D.FITS, .001)),
               patch.object(P.resource, "setrlimit", side_effect=AssertionError("worker changed a process limit")),
@@ -532,7 +561,7 @@ class Probe(unittest.TestCase):
         executable("squeue", """
 case "${@: -1}" in
     %l) echo "$SF_TEST_LIMIT" ;;
-    %S) date +%FT%T ;;
+    %S) date -d "-$SF_TEST_AGE seconds" +%FT%T ;;
     '%j|%T|%i') printf '%s\n' 'smooth_first|RUNNING|17' "$SF_TEST_OTHER" ;;
     *) exit 1 ;;
 esac
@@ -540,6 +569,11 @@ esac
         executable("python3", """
 [[ $SF_TEST_ENV = ready && $1 = -B ]]
 if [[ $2 = - ]]; then exec "$SF_TEST_PYTHON" "$@"; fi
+if [[ $2 = "$PWD/nd-unfolding/smooth_gradient/gradient_control.py" ]]; then
+    [[ $3 = --run && $5 = --out && $6 = "$4/gradients.json" && $# = 6 && -s $4/log-smooth_first/DONE && $OMP_NUM_THREADS = 32 ]]
+    echo "made-up gradients"; touch "$6"
+    exit "$SF_TEST_GRADIENT"
+fi
 [[ $2 = "$PWD/nd-unfolding/smooth_fits/sf_probe.py" && $3 = queue && $4 = --slurm ]]
 [[ $5 = --run-dir && $7 = --inputs && "${9}" = --allocation-seconds && "${10}" = 5400 ]]
 [[ "${11}" = --allocation-elapsed && "${12}" =~ ^[0-9]+$ && $# = 12 ]]
@@ -553,7 +587,8 @@ exit "$SF_TEST_RC"
 """)
         env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "SLURM_JOB_ID": "17",
                "SLURM_JOB_NAME": "smooth_first", "SF_TEST_LIMIT": "1:30:00",
-               "SF_TEST_OTHER": "", "SF_TEST_PYTHON": sys.executable, "SF_TEST_RC": "0"}
+               "SF_TEST_OTHER": "", "SF_TEST_PYTHON": sys.executable, "SF_TEST_RC": "0",
+               "SF_TEST_AGE": "0", "SF_TEST_GRADIENT": "0"}
 
         def submit(out, *, use_pin=pin, extra=(), **updates):
             out.mkdir(exist_ok=True)
@@ -579,15 +614,24 @@ exit "$SF_TEST_RC"
         source.write_text("export SF_TEST_ENV=changed\n")
         self.assertIn("clean", submit(out).stderr)
         subprocess.run(["git", "-C", str(deploy), "restore", source.name], check=True)
-        for rc, marker in ((0, "DONE"), (137, "STOP")):
-            with self.subTest(marker=marker):
-                folder = self.root / marker
+        done = "made-up gradients\ngradient control rc={}\n"  # whatever becomes of the gradients, the job has its DONE
+        for case, rc, marker, options, said in (
+            ("good", 0, "DONE", {}, done.format(0)),
+            ("gradients failed", 0, "DONE", {"SF_TEST_GRADIENT": "3"}, done.format(3)),
+            ("no time left", 0, "DONE", {"SF_TEST_AGE": "5300"}, "not started: "),
+            ("stopped", 137, "STOP", {}, None),
+        ):
+            with self.subTest(case=case):
+                folder = self.root / case
                 folder.mkdir()
                 (folder / "fence.txt").write_text("loop_\n")
-                result = submit(folder, SF_TEST_RC=str(rc))
+                result = submit(folder, SF_TEST_RC=str(rc), **options)
                 self.assertEqual(result.returncode, rc, result.stderr)
                 log = folder / "log-smooth_first"
-                self.assertEqual({p.name for p in log.iterdir()}, {marker, "SHA256SUMS"})
+                self.assertEqual({p.name for p in log.iterdir()}, {marker, "SHA256SUMS", *(["gradients.log"] if said else [])})
+                if said:
+                    self.assertTrue((log / "gradients.log").read_text().startswith(said))
+                    self.assertEqual((folder / "gradients.json").exists(), said.startswith("made-up"))
                 sums = log / "SHA256SUMS"
                 self.assertEqual({line.split("  ")[1] for line in sums.read_text().splitlines()},
                                  {"products/fit.npz", "products/fit.audit.npz", "made-up.json", "status/fit.json", "knots.json"})
