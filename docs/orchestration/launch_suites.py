@@ -187,6 +187,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, loop-tests: the test without W in the first fit, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w":
         "The unfolding loop without W in its first fit (login route, one CPU job)",
+    # 2026-12-29, loop-tests: the second round's first tests, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/launch-20261229":
+        "The second round's first tests at 139.57 (login route, two CPU jobs)",
     # 2026-12-29, bias-plan: smooth fits in the unfolding loop, first test, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch":
         "The unfolding loop with smooth fits, first test (login route, one CPU job)",
