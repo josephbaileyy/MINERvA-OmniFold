@@ -2037,7 +2037,8 @@ AUDIT1_OVERRIDE = None  # the self-test plants altered records here
 AUDIT1_FILES = {"nuwro": "docs/orchestration/DECISION-20261020-joseph-nuwro-ch-claim.md",
                 "h2code": "nd-unfolding/pv-ladder/h2_definition.py",
                 "h2decl": "docs/orchestration/state/measurement-scoping/pv-ladder/H2-DEFINITION-DECLARATION.md",
-                "genie": "3d-unfolding/genie/setup_genie.sh"}
+                "genie": "3d-unfolding/genie/setup_genie.sh",
+                "mp3b": "docs/orchestration/state/measurement-paper/phase1/mp3b/REPORT.md"}
 
 
 def audit1() -> dict:
@@ -2058,7 +2059,9 @@ def _a1_rpd(d: dict) -> bool:
 def _a1_nuwro(d: dict) -> bool:
     """Only NuWro's total-rate decision rests on the hydrocarbon correction (DECISION-20261020:7-10)."""
     return ("- **NuWro total:** stays rejected only through the Holm re-sort. At its frozen position it would be "
-            "undetermined," in d["nuwro"] and "- **NuWro shape, and both GiBUU tests:** stay rejected." in d["nuwro"])
+            "undetermined," in d["nuwro"] and "- **NuWro shape, and both GiBUU tests:** stay rejected." in d["nuwro"]
+            and d["mp3b"].count("| **CH, frozen W** | 6759.8 (−3.83; 2.50) | 9333.1 (−0.37; 2.50) | 0.0257 (44) / 0.0040 (6) |") == 1
+            and "B = 1751" in d["mp3b"] and round(1751 / 44) == 40)  # 44 of the 1,751 lie as far: 1 in 40
 
 
 def _a1_stability(d: dict, s: dict[str, str]) -> bool:
@@ -2087,8 +2090,8 @@ AUDIT1_CLAIMS = (
     ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "records_r11_trim.tex",
      "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
      "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
-    ("audit 1 item 4: sec:result-uses, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
-     "sec5_xsec.tex", "the NuWro total-rate decision depends on the target correction.", lambda d, s: _a1_nuwro(d)),
+    ("audit 1 item 4: sec:joint5d, after the hydrocarbon correction only NuWro with its normalization is uncertain, 1 time in 40 (DECISION-20261020:7-10; mp3b/REPORT.md)",
+     "sec5_xsec.tex", "After a later correction to our hydrocarbon target, nine rejections hold, but that of NuWro with its normalization is no longer certain: if NuWro were true, data this far from it would turn up about 1 time in 40.", lambda d, s: _a1_nuwro(d)),
     ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
      "records_r11_trim.tex",
      "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
@@ -5351,8 +5354,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "8b9dc96dad26adbe882640e8f8f391b2c8aa6ea2d0587fb2701f5e1e03c35625"
-CPUB_NSITES = 2647
+CPUB_SHA = "3305423bb8cf46278334fb710a8a6bfd354ef4f654b898c8d65c8900aa85c68e"
+CPUB_NSITES = 2650
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7084,6 +7087,37 @@ def _s5r_below(s: dict[str, str]) -> bool:
     return text("values_note.tex", s).count(S5R_BELOW) == 1 and _v2_below(s)
 
 
+def _muon_shares(what: str) -> bool:
+    """Sec. 5.1: each muon bin's share of the total against the prior's, first-order propagation of the reported covariance (projection.json); Ref. [7]'s from its ratios (four-results.json)."""
+    d, four = v2rec("projection")["views"], v2rec("four")
+    t = d["TOT"]
+    if what == "total":
+        return (f"{100 * (t['ratio_to_prior'][0] - 1):.1f}", f"{100 * t['ratio_to_prior_sigma'][0]:.1f}") == ("13.3", "5.5")
+    m = d["M205"]
+    if [int(c) for c in m["cells"]] != [int(c) for c in four["cells"]]:
+        return False
+    got = {}
+    for v, of in (("P-pT", lambda c: int(c) // 16), ("P-pz", lambda c: int(c) % 16)):
+        x, s, c, p = (d[v][k] for k in ("f_B", "sigma", "correlation", "prior_tune_v1"))
+        n, tot = len(x), sum(x)
+        ref = [0.0] * n
+        for cell, f, r in zip(m["cells"], m["f_B"], four["projection"]):
+            ref[of(cell)] += f / r
+        got[v] = []
+        for i in range(n):
+            a, q = x[i] / tot, p[i] / sum(p)
+            j = [((k == i) - a) / tot for k in range(n)]
+            var = sum(j[k] * j[l] * c[k][l] * s[k] * s[l] for k in range(n) for l in range(n))
+            got[v].append((a / q, (a - q) / math.sqrt(var), ref[i] / sum(ref) / q))
+    pt, pz = got["P-pT"], got["P-pz"]
+    lowest, top = min(pt), [max(pt), max(pz)]
+    beyond = [b for b in pt + pz if abs(b[1]) > 2]
+    return (len(pt) == 14 and len(pz) == 16 and lowest is pt[0] and top[0] is pt[-1] and top[1] is pz[-1]
+            and math.ceil(100 * (1 - lowest[0])) == 20 and math.ceil(100 * (max(b[0] for b in top) - 1)) == 31
+            and all(abs(b[1]) > 2 for b in (lowest, *top)) and all((b[0] - 1) * (b[2] - 1) > 0 for b in beyond)
+            and [i for i, b in enumerate(pt) if abs(b[1]) > 2] == [0, 1, 2, 12, 13] and [i for i, b in enumerate(pz) if abs(b[1]) > 2] == [12, 13, 14, 15])
+
+
 def _slices_closer(s: dict[str, str]) -> bool:
     """"In all N bins": N is every bin of the two projections, 14 + 16."""
     d = v2rec("comparison")["with_minerva_1D"]
@@ -7267,14 +7301,17 @@ S5R_CLAIMS = (
      "by $18\\pm8\\%$ in the lowest bin and by $18\\%$ to $22\\%$ above $1.5~\\mathrm{GeV}$, compared with $3\\%$ to $9\\%$ between 0.2 and $0.8~\\mathrm{GeV}$", lambda s: [_note_macro(s, "vp-eav-r-" + k) for k in ("first", "first-unc", "high-lo", "high-hi", "mid-lo", "mid-hi")] == ["1.18", "0.08", "1.18", "1.22", "1.03", "1.09"]),
     ("S5R-78 Sec. 5.2: the excess below 0.4 GeV, less than twice its uncertainty (values_note.tex, the generated vp-PASSAGE-w-low-recoil)",
      "Below $0.4~\\mathrm{GeV}$, the excess is $13\\pm7\\%$", lambda s: _in_passage(s, "vp-PASSAGE-w-low-recoil", "our result is $12.7\\pm7.2\\%$ above the prior. This is less than twice its uncertainty")),
+    ("S5R-80 Sec. 5.1: the total above the prior's, with its uncertainty (projection.json TOT)",
+     "we find a larger integrated cross section than the prior, by $13.3\\pm5.5\\%$ compared with their", lambda s: _muon_shares("total")),
+    ("S5R-81 Sec. 5.1: the muon shapes against the prior, and Ref. [7]'s directions (projection.json, four-results.json, recalculated)",
+     "As a share of the total, our result has up to $20\\%$ less than the prior at low $p_T$, and up to $31\\%$ more at high $p_T$ and high $p_\\parallel$. The largest differences are more than twice our uncertainty. Ref.~\\cite{MINERvA:2021owq} differs from the prior in the same directions.", lambda s: _muon_shares("shares")),
     ("S5R-79 Sec. 5.1: the limit of 10 bins set before the result, and 11 found (agreement.json; the table's 24 values from pairs.json.txt)",
      "Before calculating our result, we had decided to call it and muon-only OmniFold in agreement only if at most 10 of the 205 bins differed by more than our uncertainty. We find 11, so the two do not agree.", _muon_pairs),
     ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (draw.py; installed figure 1db762f3)",
      "Open triangles mark where our result is less accurate than muon-only OmniFold in \\SI{135}{MeV} pseudo-experiments.}", _four_way),
-    ("S5R-43 Sec. 5.3: the joint tests set their own thresholds with simulated pseudo-experiments, so their decisions do "
-     "not rely on the released covariance's coverage (records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
-     "These tests set their own thresholds with simulated pseudo-experiments, so their decisions do not rely on the "
-     "coverage of the released covariance.", _q9_calib),
+    ("S5R-43 Sec. 5.3: each joint test compares the data with pseudo-experiments made with the prediction as the truth "
+     "(records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
+     "For each prediction, we simulated pseudo-experiments in which its cross sections are the true ones, with the event mixture and detector response taken from the prior. We rejected the prediction only if our data lie farther from it than almost all of these pseudo-experiments do, by a $\\chi^2$-like distance.", _q9_calib),
     ("S5R-45 Fig. sixteen-cell-generator-residuals (b) caption: filled markers are the four hydrocarbon predictions, "
      "open GiBUU, on carbon; GiBUU covers only R00-R03 and R08-R11 (fived16_combined_values.json; installed figure)",
      "Filled markers, on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution, MINERvA Tune v1, and NuWro 21.09. Open markers, on carbon: GiBUU 2019 (only the eight regions at low $p_\\parallel$).", _q10_markers),
@@ -8468,10 +8505,10 @@ FOLD_CLAIMS = (
     ("FOLD-27 Sec. 5.3, table of the sixteen cells: the caption names the five cells", "sec5_xsec.tex",
      "Our result misses the measured counts by more than the uncertainty given here in the regions marked $\\dagger$, and by more than half of it in those marked $\\ast$ (Sec.~\\ref{sec:sixteen-cell-refold}). In these regions, even a correct prediction could therefore differ from our result by as much as this mismatch.",
      _hf_cells),
-    ("FOLD-28 Sec. 5.3: what the misfit could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
-     "The \\SI{139.57}{MeV} result does not reproduce the measured counts (see below), for a reason that we do not know. "
-     "We did not make this check for the \\SI{135}{MeV} version. If it has the same mismatch, the cause could affect these tests, and could have "
-     "contributed to the rejections.",
+    ("FOLD-28 Sec. 5.3: what the mismatch could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
+     "Our result, in the \\SI{139.57}{MeV} version, does not reproduce the measured counts (Sec.~\\ref{sec:hadronic-refold}). "
+     "We did not run this check on the \\SI{135}{MeV} version that these tests use. If it has the same mismatch, the cause could have contributed to the rejections. "
+     "We also do not know how often these tests would reject a correct prediction on real data.",
      _hf_no_fit),
     ("FOLD-29 Sec. 5.3, the shares: the two bins beyond the reported uncertainty, and the region as a whole, 2.2% (read-1.json, summed)", "sec5_xsec.tex",
      "This region contains the two bins of $(E_{\\mathrm{avail}},W)$ in which our result misses the measured counts by more than the reported "
@@ -10096,7 +10133,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-23", S6, "in two of the sixteen regions and in two", "in R10 of the sixteen cells and in two"),
             ("FOLD-24", S6, "In the five regions named above, neither", "In R02, R03, R07, and R10, neither"),
             ("FOLD-27", S5, "marked $\\dagger$, and by more than half of it in", "marked $\\dagger$, and by less than half of it in"),
-            ("FOLD-28", S5, "If it has the same mismatch, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
+            ("FOLD-28", S5, "If it has the same mismatch, the cause could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "records_r19_sec2to6_20261231.tex", "In one of these $4$, both differences are smaller", "In one of these $4$, both differences are larger"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
             ("BIAS-1", S5, "in $6$ of the $42$ bins", "in $5$ of the $42$ bins"),
@@ -10359,6 +10396,8 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-68", S5, "which is not known, and on", "which is known, and on"), ("S5R-68", S5, "the answer depends on the correlation", "the answer does not depend on the correlation"), ("S5R-75", S5, "The shapes differ at the", "The shapes agree at the"), ("S5R-75", VN, "{fv@vp-shape-chi2-pub}{1135}", "{fv@vp-shape-chi2-pub}{215}"),
               ("S5R-66", S5, "in 2 of the 198 bins tested, by up to", "in 3 of the 198 bins tested, by up to"), ("S5R-66", S5, "and more accurate in none.", "and more accurate in most."), ("S5R-66", SD, "\\fvval{vp-PASSAGE-closer-to-truth}", ""),
               ("S5R-42", S5, "These are not statistical pulls (", "These are statistical pulls ("), ("S5R-42", S5, "pulls (Sec.~\\ref{sec:results-compare}).}", "pulls (Sec.~\\ref{sec:results-tension}).}"), ("S5R-42", S5, "between the two results, which is not known, and", "between the two results and"),
+              ("S5R-80", S5, "by $13.3\\pm5.5\\%$ compared", "by $13.3\\pm5.3\\%$ compared"), ("S5R-81", S5, "has up to $20\\%$ less", "has up to $10\\%$ less"),
+              ("S5R-81", S5, "in the same directions", "in the opposite directions"), ("S5R-81", S5, "The largest differences are more", "All differences are more"),
               ("S5R-48", S5, "Our result is also closer to", "Our result is no closer to"), ("S5R-76", S5, "by $17.5\\pm7.5\\%$", "by $15.7\\pm7.5\\%$"), ("S5R-76", S5, "but only by about our uncertainty", "but by more than our uncertainty"), ("S5R-76", VN, "The gap is $17.5\\pm7.5\\%$", "The gap is $17.9\\pm7.5\\%$"), ("S5R-77", S5, "by $18\\pm8\\%$ in the lowest", "by $18\\pm6\\%$ in the lowest"), ("S5R-77", VN, "{fv@vp-eav-r-mid-hi}{1.09}", "{fv@vp-eav-r-mid-hi}{1.19}"), ("S5R-78", S5, "the excess is $13\\pm7\\%$", "the excess is $17\\pm3\\%$"), ("S5R-78", VN, "$12.7\\pm7.2\\%$", "$14.7\\pm7.2\\%$"), ("S5R-79", S5, "We find 11, so the two do not agree.", "We find 11, so the two agree."), ("S5R-79", VN, "{fv@pair-ours-of-n1}{11}", "{fv@pair-ours-of-n1}{10}"), ("S5R-79", S5, "\\fvval{pair-ours-ibu-med}", "\\fvval{pair-ours-ref-med}"),
               ("S5R-52", S5, "This also removes the common part", "This also keeps the common part"),
               ("S5R-53", S5, "within two standard uncertainties of the prior's", "within one standard uncertainty of the prior's"),
@@ -10403,9 +10442,9 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-47", SD, "with both covariances, for assumed", "with one covariance, for assumed"),
               ("S5R-47", SD, "assumed correlations $\\rho$ from 0 to 1.", "assumed correlations $\\rho$ from 0 to 0.5."),
               # the short end of the scan paragraph without the full statement in the paragraph before, in four ways
-              ("S5R-43", S5, "set their own thresholds with simulated pseudo-experiments",
-               "set their thresholds from the nominal $\\chi^2$ distribution"),
-              ("S5R-43", S5, "their decisions do not rely on the coverage", "their decisions rely on the coverage"),
+              ("S5R-43", S5, "farther from it than almost all of these pseudo-experiments do",
+               "farther from it than the nominal $\\chi^2$ distribution allows"),
+              ("S5R-43", S5, "in which its cross sections are the true ones", "in which the prior's cross sections are the true ones"),
               ("S5R-45", S5, "Open markers, on carbon:", "Open markers, on hydrocarbon:"),
               ("S5R-45", S5, "(only the eight regions at low $p_\\parallel$)", "(only R00--R07)"),
               ("S5R-46", S5, "_i$, not a calibrated significance.", "_i$, a calibrated significance."),
@@ -10526,6 +10565,9 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
              lambda d: d["relative_sigma_reported_pct"].__setitem__("R05", 1.1 * d["relative_sigma_reported_pct"]["R05"])),
             ("S5R-79", "our result closer to IBU by one bin", "pairs", _put("with the scaling", "ours-ibu", "beyond_ours", [39, 12])),
             ("S5R-79", "the limit met", "agree", _put("holds", "b", True)),
+            ("S5R-80", "a larger uncertainty of the total", "projection", _put("views", "TOT", "ratio_to_prior_sigma", [0.065])),
+            ("S5R-81", "a last bin of the p_T spectrum as the prior has it", "projection", lambda d: d["views"]["P-pT"]["f_B"].__setitem__(13, 1.1329 * d["views"]["P-pT"]["prior_tune_v1"][13])),
+            ("S5R-81", "Ref. [7] in other cells", "four", lambda d: d["cells"].reverse()),
             ("S5R-48", "one bin closer to the prior", "comparison", _put("with_minerva_1D", "closer_of_30", 29))):
         was = rho139() if rec == "rho" else v2rec(rec)
         d = copy.deepcopy(was)
@@ -11801,8 +11843,8 @@ def self_test() -> int:
              "by more than the variation among bootstrap replicas."),
             ("records_r11_trim.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
              "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
-            ("sec5_xsec.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
-            ("sec5_xsec.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
+            ("sec5_xsec.tex", "that of NuWro with its normalization is no longer certain", "that of NuWro is no longer certain"),
+            ("sec5_xsec.tex", "turn up about 1 time in 40.", "turn up about 1 time in 400."),
             ("records_r11_trim.tex", "and passes both the truth and reconstruction selections is reconstructed",
              "and passes the truth selection is reconstructed"),
             ("records_r11_trim.tex", "of the reconstruction-weighted signal that originates in the region",
