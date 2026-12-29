@@ -1,0 +1,13 @@
+login env: PYTHONPATH unset here
+host=login12 start=2026-12-29T01:47:46Z PW=/pscratch/sd/j/josephrb/inttypes-20261229T014746Z
+squeue: [gensize fv2d_rep300 fv2d_rest ll5d139_stat_all ll5d139_stat_all fv2d_rep300 ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all fv2d_rest ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+m5425                126.3            10100.0       662.9      10100.0
+scratch: [19650504292 9070303 1824332188 929697] KiB used, files used, KiB free, files free
+int_types.py: OK
+job.sh: OK
+regions.npz: OK
+s1.sha256: OK
+squeue: [gensize fv2d_rep300 fv2d_rest ll5d139_stat_all ll5d139_stat_all fv2d_rep300 ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all fv2d_rest ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+64108021|int_types|PENDING
+SUBMITTED job=64108021 PW=/pscratch/sd/j/josephrb/inttypes-20261229T014746Z
+end=2026-12-29T01:47:50Z rc=0
