@@ -14,6 +14,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "covariance"), str(HERE.parents[7] / "nd-unfolding/tests")]
+sys.modules["v2_projection_figure"] = mock.MagicMock()            # test_v2_projection.py imports it, and it needs matplotlib; nothing here draws
 import test_cov_2d as tc  # noqa: E402
 import test_v2_own_weights as tw  # noqa: E402
 import vectors_205 as v  # noqa: E402
