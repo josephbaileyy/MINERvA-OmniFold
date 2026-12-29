@@ -1,6 +1,6 @@
 # deploy-cleanup-three-20261229: remove three finished places on scratch
 
-The director's order of 28 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** Nothing has run yet. **The list doesn't run while a job named `ll5d139*` runs:** reading a link's target moves the link's access time, and those jobs stop if that of an input moves. The delete refuses until the list's facts are in it (`FACTS='PENDING'`).
+The director's order of 28 December 2026. **First the read-only LIST on its own GO, then its facts in a small PR, then the DELETE on its own GO.** Nothing has run yet. **Neither step runs while a job named `ll5d139*` runs:** both read links' targets. Reading a link's target moves the link's access time, and those jobs stop if that of an input moves. No script checks this, so both signed lines must say it. The delete refuses until the list's facts are in it (`FACTS='PENDING'`).
 
 All three lie below `/pscratch/sd/j/josephrb`.
 
@@ -25,15 +25,15 @@ All three lie below `/pscratch/sd/j/josephrb`.
 Both hold the same block of checks, and a test compares it. The list prints the facts for each place, and goes on if one can't be read. The delete makes them again and stops at any difference to the committed list.
 
 - **Outside the checkouts** of `smoke-r` and `submit-r`, every file is known by name and size, from their fetches. In the first place only the three checkouts may lie. A new, missing or grown file is named.
-- **In each of the 13 checkouts:** the commit; every path that isn't the commit's, except Python cache files; commits that GitHub doesn't have.
+- **In each of the 13 checkouts:** the commit; every path that isn't the commit's, except Python cache files; commits that GitHub doesn't have, by what the clone itself knows of GitHub's branches and tags. A clone with a git filter of its own fails, because `git status` would run that filter.
 - **Worktrees:** exactly the known ones, all inside the place.
-- **Links into the place:** among the entries of our scratch space, one level down in the run folders named below, and at any depth in the 105 entries of the first run that stay.
-- **Borrowed git objects:** checkouts in those run folders that use the place's: at the top, one level down, and in `deploy/`. They are found by the run's folder name, because `deploy` alone would fit every run.
+- **Links into the place:** among the entries of our scratch space, one level down in the run folders named below and in their `deploy/`, and at any depth in the 105 entries of the first run that stay.
+- **Borrowed git objects:** checkouts in those run folders that use the place's, also as a copied worktree of its clone: at the top, one level down, and in `deploy/`. They are found by the run's folder name, because `deploy` alone would fit every run.
 - **The run folders for these two looks** (`LOOK` in the shared block): `ensemble-*`, `fs4-*`, `eav139-*`, and every name with a date from 11 December 2026 on, because the oldest of the three places was made that day. cov2d compared these patterns with its list of protected folders on 29 December: they match none of them. A changed pattern needs a new comparison.
-- **What the two looks leave out:** folders without such a date or with an earlier one, anything deeper, and our NERSC home. The list prints only how many folders it looked into and how many not.
+- **What the two looks leave out:** folders without such a date or with an earlier one, anything deeper, checkouts without a `.git` (bare ones), and our NERSC home. A folder that is itself a link is neither entered nor counted; if it leads into one of the places, it counts as a link. The list prints only how many folders it looked into and how many not.
 - **What they couldn't read** is counted (`UNREAD`), without its name. The delete stops unless it's 0.
 - **What stays of the first run:** 105 entries, with a digest of their names, sizes and link texts. The delete compares it again after the removal.
-- **Rights:** per part, how many entries aren't ours, or are folders that we can't write to.
+- **Rights:** per part, how many entries aren't ours, or are folders that we can't write to. The folder that holds the place is checked too (`PARENT`): if it were shut, the removal would empty the place and then fail.
 
 **The delete checks all places before the first removal.** Whatever the list says, it also stops if one of these isn't clean (`must()` in `delete_deploy.sh`). If the list rules a place out, it leaves `TARGETS`, and its lines leave `FACTS`. KEEP is checked at the start and again right before each `rm`.
 
@@ -43,7 +43,7 @@ Both hold the same block of checks, and a test compares it. The list prints the 
 
 ## Tests
 
-- `test_cleanup.py`: 41 tests on a made-up scratch space, with a real clone and its worktrees for each place.
-- `mutants_three.py`: 87 planted faults, each must be found by the test named for it (`mutants.txt`).
+- `test_cleanup.py`: 46 tests on a made-up scratch space, with a real clone and its worktrees for each place.
+- `mutants_three.py`: 96 planted faults, each must be found by the test named for it (`mutants.txt`).
 - The launcher differs from `../deploy-cleanup-debug-20261226`'s only in comments and the two pins; a test compares them.
 - **Reader:** `review`.

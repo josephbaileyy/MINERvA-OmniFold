@@ -5,17 +5,20 @@
 #   submit-r   ensemble-final-reval-20261220                       all of it
 # Sent by connect_cleanup.sh as `bash --noprofile --norc -s list` under `env -i`. It writes nothing (GIT_OPTIONAL_LOCKS=0 keeps git
 # status from writing the index) and prints no file's contents. Outside the three it reads only names of links, the names and sizes
-# of what stays of the first run and, without moving their access times, the lists from which a checkout borrows git objects.
+# of what stays of the first run and, without moving their access times, the lists from which a checkout borrows git objects
+# and the .git files of worktrees.
 # LOOKED-IN <n> NOT-LOOKED-IN <n> comes first: our folders on scratch in which those links and lists were looked for (LOOK), and the others.
 # Then one block of lines for each place; if one can't be read, the others are still listed:
 #   TARGET, FOLDER                     its name here, its path
+#   PARENT LOCKED <n>                  0: the folder that holds it is ours and open to us
 #   KEPT <n> <digest>                  first place only: the entries of the run that stay
 #   KIND <part> <entries> LOCKED <n>   entries of that part, itself too; of these, not ours, or directories not open to us (u=rwx)
 #   OUTSIDE <n>                        differences to the known list of everything outside the checkouts, by name and size
 #   HEAD, DIRTY, OTHER, UNPUSHED       of the clone (wrapper) and each worktree (producer-*): commit; lines of git status with ignored
 #                                      files; of these, all but Python cache files, plus empty folders and pipes; commits the remote lacks
 #   WORKTREE <path>                    once per worktree that the clone knows
-#   LINKS-IN <n>, BORROWERS <n>        links into the place; checkouts that borrow the run's git objects
+#   LINKS-IN <n>, BORROWERS <n>        links into the place; checkouts elsewhere that borrow the run's git objects or are
+#                                      worktrees of a clone there
 #   UNREAD <n>                         folders and lists that these two looks couldn't read (the same number at each place)
 #   *-PATH <name>                      the first 200 of each
 #   FAILED <name>                      this place can't be made out; the line above says why
@@ -343,8 +346,9 @@ look() {
   local p d
   for p in "${LOOK[@]}"; do for d in "$SCR"/$p; do if [ -d "$d" ] && [ ! -L "$d" ]; then echo "$d"; fi; done; done | sort -u
 }
-survey() {    # once, for all places. LINKS: links among the entries of our scratch and of those folders. ALTS: lists of borrowed objects of
-              # checkouts at the top of those folders, one level down and in deploy/. LOOKED: those folders. UNREAD: what couldn't be read
+survey() {    # once, for all places. LINKS: links among the entries of our scratch, of those folders and of their deploy/. ALTS: of the checkouts
+              # at the top of those folders, one level down and in deploy/, the lists of borrowed objects, and a worktree's .git file, which
+              # names its clone. LOOKED: those folders. UNREAD: what couldn't be read
   local d q c=() s=() p=()
   LOOKED=0 UNREAD=0 LINKS='' ALTS=()
   while IFS= read -r d; do
@@ -352,13 +356,13 @@ survey() {    # once, for all places. LINKS: links among the entries of our scra
     if [ -r "$d" ] && [ -x "$d" ]; then c+=("$d"); else UNREAD=$((UNREAD + 1)); fi
   done < <(look)
   [ "${#c[@]}" -gt 0 ] || return 1
-  LINKS=$(find "$SCR" "${c[@]}" -ignore_readdir_race -maxdepth 1 -type l -print) || return 1
   q=$(find "${c[@]}" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -print) || return 1
   mapfile -t s <<< "$q"
   for d in "${s[@]}"; do
     [ "${d##*/}" = deploy ] || continue
     if [ -r "$d" ] && [ -x "$d" ]; then p+=("$d"); else UNREAD=$((UNREAD + 1)); fi
   done
+  LINKS=$(find "$SCR" "${c[@]}" "${p[@]}" -ignore_readdir_race -maxdepth 1 -type l -print) || return 1
   if [ "${#p[@]}" -gt 0 ]; then
     q=$(find "${p[@]}" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -print) || return 1
     while IFS= read -r d; do s+=("$d"); done <<< "$q"
@@ -370,6 +374,7 @@ survey() {    # once, for all places. LINKS: links among the entries of our scra
       if [ -d "$q" ] && [ ! -x "$q" ]; then UNREAD=$((UNREAD + 1)); continue 2; fi
     done
     q=$d/.git/objects/info/alternates
+    [ ! -f "$d/.git" ] || q=$d/.git
     [ -s "$q" ] || continue
     if [ -r "$q" ]; then ALTS+=("$q"); else UNREAD=$((UNREAD + 1)); fi
   done
@@ -379,15 +384,17 @@ all_links() { # the survey's links; and, at any depth, those in what stays of th
   [ "$TR" = "$PW" ] || find "$TR" -xdev -path "$PW" -prune -o -type l -print
 }
 links_in() {  # those of them that lead into what goes
-  local l
+  local l r
+  r=$(readlink -m -- "$PW") && [ -n "$r" ] || return 1
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    case "$(readlink -m -- "$l")" in "$PW"|"$PW"/*) echo "$l" ;; esac
+    case "$(readlink -m -- "$l")" in "$r"|"$r"/*) echo "$l" ;; esac
   done <<< "$( { all_links || echo "$PW/unreadable"; } | sort -u)"
 }
-borrowers() { # checkouts that take git objects from the run's folder
+borrowers() { # checkouts outside the place that take git objects from the run's folder, or are worktrees of a clone there
   local a t
   for a in "${ALTS[@]}"; do
+    case "$a" in "$PW"/*) continue ;; esac
     t=$(dd if="$a" iflag=noatime status=none) || return 1
     case "$t" in *"${TR##*/}"*) echo "${a%/objects/info/alternates}" ;; esac
   done
@@ -399,6 +406,7 @@ facts() {     # facts <target>: all that the delete compares; rc 1 if one thing 
   echo "TARGET $1"; target "$1" || return 1
   [ ! -L "$TR" ] && [ ! -L "$PW" ] && [ -d "$PW" ] || { echo "MISSING-OR-LINK $PW"; return 1; }
   echo "FOLDER $PW"
+  l=$(locked "${PW%/*}" -maxdepth 0) || { echo "PARENT unreadable"; return 1; }; echo "PARENT LOCKED $l"
   if [ "$TR" != "$PW" ]; then x=$(kept) || { echo "KEPT unreadable"; return 1; }; echo "KEPT $x"; fi
   for k in $(sed -n 's/^d\t-\t\([^/]*\)$/\1/p' <<< "$EXPECT"); do
     n=$(count "$PW/$k" -xdev) && l=$(locked "$PW/$k" -xdev) || { echo "KIND $k unreadable"; return 1; }
@@ -414,10 +422,11 @@ facts() {     # facts <target>: all that the delete compares; rc 1 if one thing 
   for c in "${CO[@]:1}"; do [ ! -L "$c/.git" ] && [ -f "$c/.git" ] || { echo "NOT-A-WORKTREE $c"; return 1; }; done
   for c in "${CO[@]}"; do
     k=${c##*/}
+    [ -z "$(g "$c" config --name-only --get-regexp '^filter[.]')" ] || { echo "FILTER $k has a filter of its own"; return 1; }
     n=$(g "$c" rev-parse HEAD) || { echo "HEAD $k unreadable"; return 1; }; echo "HEAD $k $n"
     x=$(g "$c" status --porcelain --ignored --untracked-files=all) || { echo "DIRTY $k unreadable"; return 1; }; echo "DIRTY $k $(lines "$x")"
     x=$(others "$c") || { echo "OTHER $k unreadable"; return 1; }; echo "OTHER $k $(lines "$x")"; names "OTHER-$k" "$x"
-    n=$(g "$c" rev-list --count --branches --reflog HEAD --not --remotes --tags) || { echo "UNPUSHED $k unreadable"; return 1; }; echo "UNPUSHED $k $n"
+    n=$(g "$c" rev-list --count --all --reflog HEAD --not --remotes --tags) || { echo "UNPUSHED $k unreadable"; return 1; }; echo "UNPUSHED $k $n"
   done
   for x in "$W"/.git/worktrees/*; do n=$(cat -- "$x/gitdir") || { echo "WORKTREE unreadable"; return 1; }; echo "WORKTREE $n"; done
   x=$(links_in) || { echo "LINKS-IN unreadable"; return 1; }; echo "LINKS-IN $(lines "$x")"; names LINKS-IN "$x"

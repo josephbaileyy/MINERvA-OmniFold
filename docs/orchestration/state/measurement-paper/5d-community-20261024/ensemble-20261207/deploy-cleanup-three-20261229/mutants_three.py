@@ -17,7 +17,7 @@ orig = {f: (HERE / f).read_text() for f in (D, L)}
 CLONE, WORK, EVERY = ("test_other_paths_in_a_clone_are_named_and_refuse", "test_other_paths_in_a_worktree_are_named_and_refuse",
                       "test_another_path_in_any_of_the_checkouts_refuses")
 OWN, OUT = "test_own_commits_and_stashes_refuse", "test_something_unknown_outside_the_checkouts_is_named_and_refuses"
-LINK, NOLINK = "test_a_link_into_a_place_refuses", "test_a_link_elsewhere_is_none"
+LINK, NOLINK, KINDS = "test_a_link_into_a_place_refuses", "test_a_link_elsewhere_is_none", "test_a_link_in_each_kind_of_run_folder_refuses"
 BORROW, LOCK = "test_a_borrower_of_git_objects_refuses_and_its_list_keeps_its_time", "test_what_is_not_writable_is_counted_and_refuses"
 TREE, GONE = "test_only_the_known_worktrees_are_accepted", "test_delete_removes_the_three_and_nothing_else"
 NEAR, KEEP, RUN = ("test_a_near_name_refuses_even_if_every_check_would_pass", "test_keep_through_links_and_around", "test_the_whole_first_run_can_not_go")
@@ -25,6 +25,8 @@ FACTS, STAYS = "test_the_list_prints_every_fact_and_writes_nothing", "test_what_
 FAIL, PEND = "test_one_place_that_fails_does_not_hide_the_others", "test_pending_facts_no_target_and_an_unknown_one_refuse"
 OTHER, UNREAD, BREAK = ("test_a_folder_of_another_name_is_only_counted", "test_what_cannot_be_read_around_is_counted_and_refuses",
                         "test_a_look_that_breaks_off_refuses")
+COPY, PARENT, FILTER = ("test_a_copied_worktree_elsewhere_refuses", "test_a_shut_parent_refuses_before_anything_goes",
+                        "test_a_filter_of_a_clone_never_runs")
 AFTER, HEAD = "test_a_change_in_what_stays_stops_the_rest", "test_another_commit_refuses"
 
 
@@ -82,24 +84,24 @@ MUTS = {
     "L6 empty folders unseen": (L, r"\( -type d -empty -o ! -type f ! -type d ! -type l \)", "! -type f ! -type d ! -type l", CLONE),
     "L7 pipes unseen": (L, " -o ! -type f ! -type d ! -type l", "", CLONE),
     "L8 anything in a cache folder": (L, r"""__pycache__\/[^\/"]+[.]pyc$/'""", "__pycache__/'", CLONE),
-    "L9 the reflog isn't asked": (L, "--branches --reflog HEAD", "--branches HEAD", OWN),
+    "L9 the reflog isn't asked": (L, "--all --reflog HEAD", "--all HEAD", OWN),
     "L10 the list may rewrite the index": (L, " GIT_OPTIONAL_LOCKS=0\n", "\n", FACTS),
     "L11 a repository's helper runs": (L, " -c core.fsmonitor=false", "", "test_a_repository_helper_never_runs"),
-    "L12 only the first links": (L, '"$SCR" "${c[@]}" -ignore', '"$SCR" -ignore', LINK),
+    "L12 only the first links": (L, '"$SCR" "${c[@]}" "${p[@]}" -ignore', '"$SCR" "${p[@]}" -ignore', LINK),
     "L13 a link's own text decides": (L, '$(readlink -m -- "$l")', '$(readlink -- "$l")', LINK),
-    "L14 every link counts": (L, '"$PW"|"$PW"/*) echo "$l"', '*) echo "$l"', NOLINK),
-    "L15 a near name counts": (L, '"$PW"|"$PW"/*) echo "$l"', '"$PW"*) echo "$l"', NOLINK),
+    "L14 every link counts": (L, '"$r"|"$r"/*) echo "$l"', '*) echo "$l"', NOLINK),
+    "L15 a near name counts": (L, '"$r"|"$r"/*) echo "$l"', '"$r"*) echo "$l"', NOLINK),
     "L16 no borrower in deploy": (L, 'while IFS= read -r d; do s+=("$d"); done <<< "$q"', ":", BORROW),
     "L17 no borrower one level down": (L, 'for d in "${c[@]}" "${s[@]}"; do\n    [ -n', 'for d in "${c[@]}"; do\n    [ -n', BORROW),
     "L18 no borrower at the top": (L, 'for d in "${c[@]}" "${s[@]}"; do\n    [ -n', 'for d in "${s[@]}"; do\n    [ -n', BORROW),
     "L19 every borrower counts": (L, '*"${TR##*/}"*) echo', '*) echo', BORROW),
     "L20 the borrowers' lists get a new time": (L, " iflag=noatime", "", BORROW),
     "W1 no ensemble folders": (L, "'ensemble-*' ", "", LINK),
-    "W2 no fs4 folders": (L, "'fs4-*' ", "", LINK),
-    "W3 no eav139 folders": (L, "'eav139-*' ", "", LINK),
-    "W4 no folders of 11 to 19 December": (L, "'*2026121[1-9]*' ", "", LINK),
-    "W5 none from 20 December on": (L, " '*202612[23]*'", "", LINK),
-    "W6 none of next year": (L, " '*2027*'", "", LINK),
+    "W2 no fs4 folders": (L, "'fs4-*' ", "", KINDS),
+    "W3 no eav139 folders": (L, "'eav139-*' ", "", KINDS),
+    "W4 no folders of 11 to 19 December": (L, "'*2026121[1-9]*' ", "", KINDS),
+    "W5 none from 20 December on": (L, " '*202612[23]*'", "", KINDS),
+    "W6 none of next year": (L, " '*2027*'", "", KINDS),
     "W7 any folder of ours": (L, "'*2027*')", "'*')", OTHER),
     "W8 a linked folder is entered": (L, '[ -d "$d" ] && [ ! -L "$d" ]; then echo', '[ -d "$d" ]; then echo', OTHER),
     "W9 the others aren't counted": (L, "$((n - LOOKED))", "0", OTHER),
@@ -123,6 +125,15 @@ MUTS = {
     "L30 what stays: sizes unseen": (L, r"%y\t%s\t%P\t%l\n", r"%y\t%P\t%l\n", STAYS),
     "L31 what stays: names unseen": (L, r"%y\t%s\t%P\t%l\n", r"%y\t%s\t%l\n", STAYS),
     "L32 what stays holds deploy too": (L, 'find "$TR" -xdev -path "$PW" -prune -o \\( -type d', 'find "$TR" -xdev \\( -type d', FACTS),
+    "L33 links in deploy unseen": (L, '"$SCR" "${c[@]}" "${p[@]}" -ignore', '"$SCR" "${c[@]}" -ignore', LINK),
+    "L34 the place's own path isn't resolved": (L, 'r=$(readlink -m -- "$PW")', "r=$PW", "test_a_link_is_seen_if_the_scratch_path_itself_runs_through_one"),
+    "L35 own refs unseen": (L, "--all --reflog HEAD", "--branches --reflog HEAD", OWN),
+    "L36 copied worktrees unseen": (L, line(L, '    [ ! -f "$d/.git" ]'), "", COPY),
+    "L37 the place's own worktrees count": (L, line(L, '    case "$a" in "$PW"/*)'), "", FACTS),
+    "L38 a clone's filter runs": (L, line(L, '    [ -z "$(g "$c" config'), "", FILTER),
+    "L39 a clone's filter runs in the delete": (D, line(D, '    [ -z "$(g "$c" config'), "", FILTER),
+    "L40 the parent isn't looked at": (L, 'echo "PARENT LOCKED $l"', 'echo "PARENT LOCKED 0"', PARENT),
+    "M15 a shut parent passes": (D, "  echo 'PARENT LOCKED 0'\n", "", PARENT),
     "S1 the blocks differ": (L, "++n <= 200", "++n <= 201", "test_both_scripts_ask_the_same_questions"),
     "S2 a known file is dropped": (L, "f\t10629\tmain/m5/ensemble-union/RUN-s5p_nullexp-63944357-63149.json\n", "", "test_the_known_files_are_those_of_the_fetches"),
     "S3 a wrong commit": (D, "b5ee4f7fde9f60e590c2e6565de74afd3232e956\n              PC=$FOUR; EXPECT=$EXPECT_SMOKE", "e52c0a888c64bb3e2446d03701aeaddfe8a599f5\n              PC=$FOUR; EXPECT=$EXPECT_SMOKE",
