@@ -1,6 +1,6 @@
 # The runs' own values for the difference between the two results
 
-**State:** written and tested on made-up runs, waiting for review. It has not run on the real files. This folder holds no value.
+**State:** written and tested on made-up runs, waiting for review. It has not run on the real files. This folder holds no value. <!-- absence-ok: the author's own statement about a program that is new in this commit; its first real run waits for the director -->
 
 **Why:** the note compares two results in MINERvA's 205 reported muon bins: A, unfolded in five variables and summed, and B, unfolded in pT and p∥ alone. They share data, simulation and most uncertainties.
 The rule for this comparison (loop-tests, bound by the director on 29 December 2026, sha256 72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6) takes the difference run by run, so that what is shared cancels.
