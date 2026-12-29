@@ -150,7 +150,9 @@ class Stops(Job):
     def test_first_playlist_fails_a_check(self):
         self.trees["1L"]["signal"]["c6a_dev_P"][self.kept["1L"]["signal"][3]] = 1e-3
         self.root("1L")
-        self.stops("the other 11 weren't started", 1)
+        log = self.stops("the other 11 weren't started", 1)
+        self.assertIn('"signal: events"', log)                            # the record of the check, whole
+        self.assertIn('"background: columns filled"', log)
 
     def test_later_playlists_fail(self):
         self.write("crash-1E", "")

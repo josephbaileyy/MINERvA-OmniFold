@@ -178,6 +178,18 @@ class Good(Case):
         x, w = (np.concatenate([self.trees["1A"]["signal"][n][self.kept["1A"]["signal"]]]) for n in ("c6a_W_total", "w_reco"))
         self.assertAlmostEqual(json.load(open(self.path("1A.json")))["signal"]["W_total: average"], (x * w).sum() / w.sum(), places=12)
 
+    def test_an_unset_recoil_total_is_counted_and_kept(self):
+        """ECAL unset; tracker unset; both unset. An undefined E_avail and a small negative A_ecal don't count."""
+        b, i = self.trees["1M"]["signal"], self.kept["1M"]["signal"]
+        for row, eavail, ecal in ((i[2], -11.6, -11699.0), (i[3], -5.7, 6000.0), (i[4], -23.4, -11699.0), (i[5], np.nan, 3.0), (i[6], 0.01, -40.0)):
+            b["sim_eavail"][row], b["c6a_A_ecal"][row] = eavail, ecal
+        self.root("1M")
+        self.c1()
+        self.all()
+        self.assertEqual(self.merge()[0], 0)
+        r = json.load(open(self.path("c6a-receipt.json")))
+        self.assertEqual([r[k + ": with an unset recoil total"] for k in C.TREES], [3, 0])
+
     def test_place_and_counts(self):
         rc, r, text = self.one()
         self.assertEqual(rc, 0, text)

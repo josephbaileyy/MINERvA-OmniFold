@@ -101,7 +101,7 @@ esac
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
 SR=$HERE/results_remote.sh
-SL_SHA=5bb1ae49add07722188090b6f834d1cccd0af74a60379d12223b311ab878298a
+SL_SHA=3c00008a2d9866c1d00f95aaaa02ea956eff28bffa4ce7fca72241ffe4af1feb
 SF_SHA=6f2539a6854e99d405990e9fd9baeb785ec30b9bd891a66558c087a028635a2a
 SR_SHA=c43cbf9db76e7ad6d9f65d9f4b156593b537ddd7bea3ec9a04db21e955d58195
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}

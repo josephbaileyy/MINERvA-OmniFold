@@ -22,6 +22,7 @@ COLUMNS = ["q0", "A_low", "A_mid", "A_high", "A_ecal", "P_low", "P_mid", "P_high
 OPTIONAL = ["W_total", "KE_n"]     # columns that C6a doesn't use: a bad one is left out of the file, and stops nothing
 DEVIATIONS = {"check 2": ["dev_tracker", "dev_ecal"], "check 3": ["dev_P", "dev_P_ecal", "dev_proton"]}
 UNSET = -9999.0
+NO_TOTAL = -5000.0    # MeV: below it, a tracker or ECAL total can only be the file's default, -9999
 TREES = {   # tree, x5, selected, central weight, stem of the two neutron weights (0 = +1 sigma, 1 = -1 sigma), upper limit of the weight
     "signal": ("mc_signal_reco", ["sim", "sim_pz", "sim_eavail", "sim_q3", "sim_W"], "sim_pass", "w_reco", "w_reco_GEANT_Neutron_", 1e4),
     "background": ("mc_background", ["sim_background" + s for s in ("", "_pz", "_eavail", "_q3", "_W")], "sim_background_pass", "w_bkg", "w_bkg_GEANT_Neutron_", 1e6)}
@@ -122,10 +123,18 @@ def largest(d):
     return float(np.max(np.where(np.isnan(d), np.inf, d))) if len(d) else 0.0
 
 
+def unset_totals(cols):
+    """Events whose tracker or ECAL total is the file's default. The existing file's E_avail contains it, so the event can't be left out; the shares of
+    neutrons and ECAL have no meaning there. Tracker part of E_avail = E_avail - A_ecal, both without the muon's extra energy."""
+    e = cols["x5"][:, 2]
+    tracker = np.where(e == UNSET, 0.0, 1000 * e - cols["A_ecal"])
+    return int(((cols["A_ecal"] < NO_TOTAL) | (tracker < NO_TOTAL)).sum())
+
+
 def check_part(cols, w, raw, dev, c1):
     """All checks of one part of one playlist: a small record with counts and deviations."""
     r = {"events": len(w), "without recoil energy": int((raw <= 0).sum()), "with weight 0": int((w == 0).sum()),
-         "with an undefined value": int((cols["x5"] == UNSET).any(1).sum())}
+         "with an undefined value": int((cols["x5"] == UNSET).any(1).sum()), "with an unset recoil total": unset_totals(cols)}
     at = places(cols["x5"], c1[0])
     r["places in C1's file"], r["first row there"] = len(at), at[0] if at else None
     r["exposure ratio"], r["weights, largest deviation"] = weights_agree(w, c1[1][at[0]:at[0] + len(w)]) if len(at) == 1 else (0.0, math.inf)
@@ -203,7 +212,7 @@ def merge(out, events, background):
         rec[f"{which}: exposure ratio"], d = weights_agree(np.concatenate([z[which + "_w"] for z in parts]), w) if ok[which] else (0.0, math.inf)
         rec[f"{which}: weights, largest deviation"] = d
         ok[which] = ok[which] and d <= TOL
-        for k in ("events", "without recoil energy", "with weight 0", "with an undefined value"):
+        for k in ("events", "without recoil energy", "with weight 0", "with an undefined value", "with an unset recoil total"):
             rec[f"{which}: {k}"] = sum(r[which][k] for r in recs)
         for k in sum(DEVIATIONS.values(), []):
             rec[f"{which}: {k}, largest"] = max(r[which][k] for r in recs)

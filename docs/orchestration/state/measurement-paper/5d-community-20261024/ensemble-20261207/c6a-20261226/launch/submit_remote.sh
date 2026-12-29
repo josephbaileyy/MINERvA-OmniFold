@@ -303,7 +303,7 @@ put c6a.patch 34994aede9f6cbfa4b5cba091d96ff48dc71b5fb1e6c16ac31026d3e1206229b <
      else
      {
 @@END-OF-SENT-FILE@@
-put c6a_columns.py a530056d17bb3f3de01087e9614ad6b05a9a0406d98f03323cb7a5e05b1c5ac2 <<'@@END-OF-SENT-FILE@@'
+put c6a_columns.py d3bc40367525ac9bf2cb7d40c64b87b56116315d20f56c1b4aabc2ebe3608f26 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """Test C6a: turn the event program's 12 ROOT files into one .npz with the extra columns, and check them.
 
@@ -328,6 +328,7 @@ COLUMNS = ["q0", "A_low", "A_mid", "A_high", "A_ecal", "P_low", "P_mid", "P_high
 OPTIONAL = ["W_total", "KE_n"]     # columns that C6a doesn't use: a bad one is left out of the file, and stops nothing
 DEVIATIONS = {"check 2": ["dev_tracker", "dev_ecal"], "check 3": ["dev_P", "dev_P_ecal", "dev_proton"]}
 UNSET = -9999.0
+NO_TOTAL = -5000.0    # MeV: below it, a tracker or ECAL total can only be the file's default, -9999
 TREES = {   # tree, x5, selected, central weight, stem of the two neutron weights (0 = +1 sigma, 1 = -1 sigma), upper limit of the weight
     "signal": ("mc_signal_reco", ["sim", "sim_pz", "sim_eavail", "sim_q3", "sim_W"], "sim_pass", "w_reco", "w_reco_GEANT_Neutron_", 1e4),
     "background": ("mc_background", ["sim_background" + s for s in ("", "_pz", "_eavail", "_q3", "_W")], "sim_background_pass", "w_bkg", "w_bkg_GEANT_Neutron_", 1e6)}
@@ -428,10 +429,18 @@ def largest(d):
     return float(np.max(np.where(np.isnan(d), np.inf, d))) if len(d) else 0.0
 
 
+def unset_totals(cols):
+    """Events whose tracker or ECAL total is the file's default. The existing file's E_avail contains it, so the event can't be left out; the shares of
+    neutrons and ECAL have no meaning there. Tracker part of E_avail = E_avail - A_ecal, both without the muon's extra energy."""
+    e = cols["x5"][:, 2]
+    tracker = np.where(e == UNSET, 0.0, 1000 * e - cols["A_ecal"])
+    return int(((cols["A_ecal"] < NO_TOTAL) | (tracker < NO_TOTAL)).sum())
+
+
 def check_part(cols, w, raw, dev, c1):
     """All checks of one part of one playlist: a small record with counts and deviations."""
     r = {"events": len(w), "without recoil energy": int((raw <= 0).sum()), "with weight 0": int((w == 0).sum()),
-         "with an undefined value": int((cols["x5"] == UNSET).any(1).sum())}
+         "with an undefined value": int((cols["x5"] == UNSET).any(1).sum()), "with an unset recoil total": unset_totals(cols)}
     at = places(cols["x5"], c1[0])
     r["places in C1's file"], r["first row there"] = len(at), at[0] if at else None
     r["exposure ratio"], r["weights, largest deviation"] = weights_agree(w, c1[1][at[0]:at[0] + len(w)]) if len(at) == 1 else (0.0, math.inf)
@@ -509,7 +518,7 @@ def merge(out, events, background):
         rec[f"{which}: exposure ratio"], d = weights_agree(np.concatenate([z[which + "_w"] for z in parts]), w) if ok[which] else (0.0, math.inf)
         rec[f"{which}: weights, largest deviation"] = d
         ok[which] = ok[which] and d <= TOL
-        for k in ("events", "without recoil energy", "with weight 0", "with an undefined value"):
+        for k in ("events", "without recoil energy", "with weight 0", "with an undefined value", "with an unset recoil total"):
             rec[f"{which}: {k}"] = sum(r[which][k] for r in recs)
         for k in sum(DEVIATIONS.values(), []):
             rec[f"{which}: {k}, largest"] = max(r[which][k] for r in recs)
@@ -541,7 +550,7 @@ def main(a):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put job.sh 1f2f522c66de016fc4e87304c01d90dd96b343658654e7ef54d32a959b1c5273 <<'@@END-OF-SENT-FILE@@'
+put job.sh 0167af977d89836ff953b6c6f067f14e4913389ceff4d52586c598f37521a1af <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # Test C6a, first look at neutrons and the ECAL (c6a-20261226): job.sh <PW>, one whole CPU node on m5425.
 # In order: the sent files and MINERvA's pinned sources and data; the build, before any event is read; playlist 1L, the smallest, with checks 1 to 3; only
@@ -611,7 +620,7 @@ one() {   # one <playlist>: the event program, then the columns and checks 1 to 
   echo "$p: checks ended with $rc, $((SECONDS - t0)) s"
   return $rc
 }
-show() { echo "== $1"; tail -n 60 "runlogs/$1.check.txt" 2>/dev/null; }
+show() { echo "== $1"; tail -n 200 "runlogs/$1.check.txt" 2>/dev/null; }
 # 3. C1's two files, with their full sums and without moving their access times
 "$PY" -I -B -c 'import importlib.util as u, sys
 s = u.spec_from_file_location("c", sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)

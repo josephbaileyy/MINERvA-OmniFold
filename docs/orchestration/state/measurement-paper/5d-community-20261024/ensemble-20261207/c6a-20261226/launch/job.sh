@@ -67,7 +67,7 @@ one() {   # one <playlist>: the event program, then the columns and checks 1 to 
   echo "$p: checks ended with $rc, $((SECONDS - t0)) s"
   return $rc
 }
-show() { echo "== $1"; tail -n 60 "runlogs/$1.check.txt" 2>/dev/null; }
+show() { echo "== $1"; tail -n 200 "runlogs/$1.check.txt" 2>/dev/null; }
 # 3. C1's two files, with their full sums and without moving their access times
 "$PY" -I -B -c 'import importlib.util as u, sys
 s = u.spec_from_file_location("c", sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)
