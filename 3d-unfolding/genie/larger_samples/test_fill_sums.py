@@ -287,6 +287,25 @@ class Sums(unittest.TestCase):
                                    ([*made["genie_cv", "a"][:2], made["nuwro", "a"][2]], True, "three slices")):
             with self.subTest(why=why), self.assertRaisesRegex(SystemExit, why):
                 self.compare(good, slices, "no.json", known=known)
+        # a slice with other inputs, and slices whose numbers can't come from `merge`
+        z = dict(np.load(self.d / made["genie_cv", "a"][0]))
+        for key in ("program_sha256", "flux_sha256", "graphs_sha256", "seed_of_the_directions", "definitions", "types", "edges"):
+            np.savez(self.d / "other.npz", **{**z, "meta": json.dumps({**json.loads(str(z["meta"])), key: "another"})})
+            with self.subTest(key=key), self.assertRaisesRegex(SystemExit, "three slices"):
+                self.compare(good, ["other.npz", *made["genie_cv", "a"][1:]], "no.json")
+        for generator in ("genie_cv", "nuwro"):
+            mine = made[generator, "a"]
+            now, z = self.today(made[generator, "b"], generator + "-n"), dict(np.load(self.d / mine[0]))
+            at = np.unravel_index(int(z["events"].argmax()), z["events"].shape)
+            for i, change in enumerate(({"events": 0.5}, {"events": -1, "sum_w": -1}, {"sum_w2": 0}, {"sum_w2": 0.5}, {"sum_w": 0}, {"events": 0})):
+                w = {k: v.astype(float) for k, v in z.items() if k != "meta"}
+                for k, by in change.items():
+                    w[k][at] *= by
+                if change == {"events": 0.5}:
+                    w["events"][at] = z["events"][at] + 0.5
+                np.savez(self.d / "wrong.npz", **w, meta=z["meta"])
+                with self.subTest(generator=generator, change=change):
+                    self.assertRegex(self.compare(now, ["wrong.npz", *mine[1:]], f"{generator}-w{i}.json", generator)[1], r"FAIL types \[0\.[05], 10\.0\]")
 
     def test_the_energies(self):
         """A chi2 passes by its probability, or if the energies are off by no more than the limit; an event outside the slice never passes."""

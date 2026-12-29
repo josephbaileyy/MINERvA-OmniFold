@@ -6,7 +6,8 @@
 The three slices of one generator come from `fill_sums.py merge`, today's two files from nd-unfolding/fd_gencmp_rebuild.py, one for each definition. Checks:
   complete   every slice with at most 2 % of its pieces missing
   energies   the tests of the neutrino energies that `merge` made, every group of events of this generator
-  types      whole numbers of events, GENIE's weights are events x the slice's factor, and no weight without an event (`fill` has checked that types add up)
+  types      whole numbers of events, none negative; GENIE's weights are events x the slice's factor, and their squares events x its square; for NuWro no sum of
+             squares below (sum of weights)^2/events; no weight without an event (`fill` has checked that types add up)
   total      for both definitions the cross section in all bins together, within 3 combined standard errors or within 0.5 %, whichever is more
   spectra    for both definitions chi2 of the five single spectra and of two double ones (pT with p_par, E_avail with W), with the statistical errors of both
              samples; bins with fewer than 25 events in today's sample are merged with their neighbour; the probability must be at least 0.001. One common
@@ -25,6 +26,7 @@ AXES = ("pt", "pz", "eavail", "q3", "W")
 SLICES = {"nuwro": [[0.5, 10], [10, 50], [50, 100]]}
 GENIE_SLICES = [[0, 10], [10, 50], [50, 100]]
 ENERGIES = {"genie_cv": ["CC without 2p2h"], "genie_mec": ["CC without 2p2h", "CC 2p2h"], "nuwro": ["all CC", "CC RES/DIS", "CC QEL/COH/MEC"]}
+SAME = ("program_sha256", "flux_sha256", "graphs_sha256", "seed_of_the_directions", "definitions", "types", "edges")          # in all three slices
 SPECTRA = ((0,), (1,), (2,), (3,), (4,), (0, 1), (2, 4))
 HIGH_PZ = 15.0
 # Today's samples at 139.57 MeV: definition `gen`, and `ana` with the first of its five draws of directions.
@@ -66,8 +68,8 @@ def load_slices(paths):
             files.append(({k: z[k] for k in ("events", "sum_w", "sum_w2")}, json.loads(str(z["meta"]))))
     files.sort(key=lambda f: f[1]["slice_GeV"])
     generator = {f[1]["generator"] for f in files}
-    if len(generator) != 1 or [f[1]["slice_GeV"] for f in files] != SLICES.get(min(generator), GENIE_SLICES) or len({json.dumps([f[1]["program_sha256"], f[1]["edges"]]) for f in files}) != 1:
-        raise SystemExit("STOP not the three slices of one generator, made by one program")
+    if len(generator) != 1 or [f[1]["slice_GeV"] for f in files] != SLICES.get(min(generator), GENIE_SLICES) or len({json.dumps([f[1][k] for k in SAME]) for f in files}) != 1:
+        raise SystemExit("STOP not the three slices of one generator, made by one program from the same inputs")
     generator = generator.pop()
     for _, m in files:
         if [t["population"] for t in m["sampling_tests"]] != ENERGIES[generator]:
@@ -84,8 +86,11 @@ def checks(generator, files, today, edges):
     rows += [(f"energies {m['slice_GeV']} {t['population']}", bool(t["pass"]), {}) for _, m in files for t in m["sampling_tests"]]
     for a, m in files:
         factor = m["factor"]
-        good = np.array_equal(a["events"], np.rint(a["events"])) and (generator == "nuwro" or np.allclose(a["sum_w"], a["events"] * factor, rtol=1e-12, atol=0))
-        rows.append((f"types {m['slice_GeV']}", bool(good and ((a["sum_w"] > 0) == (a["events"] > 0)).all() and len(m["types"]) == a["events"].shape[1]), {}))
+        n, w, w2 = (a[k] for k in ("events", "sum_w", "sum_w2"))
+        good = np.array_equal(n, np.rint(n)) and (n >= 0).all() and ((w > 0) == (n > 0)).all() and ((w2 > 0) == (n > 0)).all() and (w2 * n >= w * w * (1 - 1e-9)).all()
+        if generator != "nuwro":
+            good = good and np.allclose(w, n * factor, rtol=1e-12, atol=0) and np.allclose(w2, n * factor ** 2, rtol=1e-12, atol=0)
+        rows.append((f"types {m['slice_GeV']}", bool(good and len(m["types"]) == n.shape[1]), {}))
     for i, definition in enumerate(files[0][1]["definitions"]):
         t = today[definition]
         old, old_v, old_n = t["xsec_flat"].reshape(shape) * volume, t["sumw2_flat"].reshape(shape) * volume ** 2, t["nevt_flat"].reshape(shape)

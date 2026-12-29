@@ -64,7 +64,7 @@ class Job(unittest.TestCase):
             seed += k
         (LS / "plan.tsv").write_text("\n".join(lines) + "\n")
         (d / GEN / "setup_genie.sh").write_text('export GENERATOR=genie GENIE=$T/genie GENIE_SPLINES=$(dirname "${BASH_SOURCE[0]}")/gxspl_CH.xml.gz ONLY_GENIE=1; [ -s "$GENIE_SPLINES" ] && [ -L "$GENIE_COMPAT/libssl.so.10" ]\n')
-        (d / GEN / "setup_nuwro.sh").write_text('export GENERATOR=nuwro NUWRO_HOME=$T/nh; [ -z "${ONLY_GENIE:-}" ] && : > "$GENIE_COMPAT/libxxhash.so.0"\n')
+        (d / GEN / "setup_nuwro.sh").write_text('export GENERATOR=nuwro NUWRO_HOME=$T/nh; [ -z "${ONLY_GENIE:-}" ] && { [ -n "${NOXX:-}" ] || : > "$GENIE_COMPAT/libxxhash.so.0"; }\n')
         (d / "code/setup_salloc_env.sh").write_text('export GENERATOR=fill PYTHONPATH=/no\n')
         (d / GEN / "nuwro_to_flat_5d.C").write_text("")
         flux = d / "code/docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json"
@@ -160,7 +160,7 @@ class Job(unittest.TestCase):
         def drop(d, ls):
             t = (ls / "inputs.sha256").read_text().splitlines()
             (ls / "inputs.sha256").write_text("\n".join(t[1:]) + "\n")
-        for kw, word in (({"HEAD": "x"}, "clone"), ({"ME": "gensamples 2:00:00"}, "limit"), ({"FLUXRC": "1"}, "flux"), ({"FILLRC": "1"}, "filling"), ({"change": drop}, "seven"), ({"plan": PLAN[:8]}, "not 9"),
+        for kw, word in (({"HEAD": "x"}, "clone"), ({"ME": "gensamples 2:00:00"}, "limit"), ({"FLUXRC": "1"}, "flux"), ({"FILLRC": "1"}, "filling"), ({"NOXX": "1"}, "NuWro's set-up"), ({"change": drop}, "seven"), ({"plan": PLAN[:8]}, "not 9"),
                          ({"change": lambda d, ls: (d / "p/pool/pool_b3.npy").write_text("y")}, "listed"), ({"change": lambda d, ls: (d / "p/pool/pool_b3.npy").unlink()}, "input"),
                          ({"change": lambda d, ls: (d / "old/usr/lib64/libssl.so.10").unlink()}, "libssl"), ({"change": lambda d, ls: (d / "out/log").mkdir()}, "never continued"),
                          ({"NOGRAPHS": "1"}, "see graphs.log"), ({"BADMERGE": "nuwro"}, "nuwro.0.5-10 nuwro.10-50 nuwro.50-100")):
@@ -169,7 +169,7 @@ class Job(unittest.TestCase):
             self.assertIn("STOP", r.stdout)
             self.assertIn(word, r.stdout)
             self.assertFalse((d / "out/log/DONE").exists())
-            if word in ("clone", "limit", "flux", "filling", "seven", "not 9", "listed", "input", "libssl"):
+            if word in ("clone", "limit", "flux", "filling", "seven", "not 9", "listed", "input", "libssl", "NuWro's set-up"):
                 self.assertNotIn("gevgen", (d / "calls").read_text() if (d / "calls").exists() else "")
 
 

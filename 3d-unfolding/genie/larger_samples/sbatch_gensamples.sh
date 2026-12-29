@@ -6,8 +6,9 @@
 # end fill_sums.py merge makes one file for each generator and slice. A process that fails is left out and named, never started again; merge refuses a
 # slice that lacks more than 2 % of its processes. Kept: the slices' files, table.tsv, the failed processes' last lines. No cross section is printed.
 D=${1:?clone}; C=${2:?commit}; OUT=${3:?run folder}
-P=/pscratch/sd/j/josephrb      # the inputs from scratch: the cross-section table and the six direction files, copied with O_NOATIME
-SPLINES=$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz
+# The inputs, copied with O_NOATIME: the cross-section table from its permanent copy (NERSC may delete the one on scratch), the six direction files from scratch.
+P=/pscratch/sd/j/josephrb
+SPLINES=/global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz
 POOLS=$P/measurement-paper/phase1/mp5/run/pool
 SHM=/dev/shm
 LANES=120                      # as many processes at once as in the measuring job
