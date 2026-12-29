@@ -1,0 +1,125 @@
+host=login30 start=2026-12-29T04:42:04Z folder=/global/homes/j/josephrb/weights-upload
+== ABSENT STATE.json
+== FILE STATE-test.json changed=2026-12-29T04:40:43Z bytes=2301
+{
+ "record 1": {
+  "site": "https://sandbox.zenodo.org",
+  "id": 671134,
+  "bucket": "https://sandbox.zenodo.org/api/files/6208cc00-d563-44cd-9d3f-75092d068b12",
+  "doi": "10.5281/zenodo.671134",
+  "sent": {
+   "upload_type": "dataset",
+   "access_right": "open",
+   "license": "cc-by-4.0",
+   "version": "1.0",
+   "keywords": [
+    "neutrino",
+    "cross section",
+    "unbinned unfolding",
+    "OmniFold",
+    "MINERvA",
+    "open data",
+    "covariance"
+   ],
+   "creators": [
+    {
+     "name": "Test, Upload"
+    }
+   ],
+   "title": "TEST of an upload, part 1 of 2",
+   "description": "<p>A test of the upload program. Please ignore it.</p>",
+   "related_identifiers": [
+    {
+     "identifier": "10.15484/3022562",
+     "relation": "isDerivedFrom"
+    },
+    {
+     "identifier": "10.5281/zenodo.671136",
+     "relation": "isSupplementedBy"
+    }
+   ]
+  },
+  "files": {
+   "factors.h5": {
+    "md5": "1f063606e79e1f3670f3318dfe662ff5",
+    "bytes": 86682613,
+    "sha256": "25f6f36baf72895679d62bf9c67b9130a19226499d437f35d730976a98c2fad9"
+   },
+   "starting-shapes.h5": {
+    "md5": "6dfc1681824c01bf5bc49d8a6b09dc87",
+    "bytes": 408342927,
+    "sha256": "ea76fdadc0d77fd625dfde4888925d78f69b59dd05828b171d5500ac2c99a419"
+   }
+  }
+ },
+ "record 2": {
+  "site": "https://sandbox.zenodo.org",
+  "id": 671136,
+  "bucket": "https://sandbox.zenodo.org/api/files/2330e287-c68f-473a-a25e-75f135cccf55",
+  "doi": "10.5281/zenodo.671136",
+  "sent": {
+   "upload_type": "dataset",
+   "access_right": "open",
+   "license": "cc-by-4.0",
+   "version": "1.0",
+   "keywords": [
+    "neutrino",
+    "cross section",
+    "unbinned unfolding",
+    "OmniFold",
+    "MINERvA",
+    "open data",
+    "covariance"
+   ],
+   "creators": [
+    {
+     "name": "Test, Upload"
+    }
+   ],
+   "title": "TEST of an upload, part 2 of 2",
+   "description": "<p>A test of the upload program. Please ignore it.</p>",
+   "related_identifiers": [
+    {
+     "identifier": "10.15484/3022562",
+     "relation": "isDerivedFrom"
+    },
+    {
+     "identifier": "10.5281/zenodo.671134",
+     "relation": "isSupplementTo"
+    }
+   ]
+  },
+  "files": {
+   "central.h5": {
+    "md5": "94620a0e5788507d6d5c657162eb8bfd",
+    "bytes": 101544006,
+    "sha256": "735a96a89b71e645d4433f59377f773b66b1315a7c738a426d9352c7fa0fae0b"
+   }
+  }
+ }
+}
+
+== END STATE-test.json
+== ABSENT STATE.json.running
+== ABSENT STATE-test.json.running
+== ABSENT upload.log
+== FILE upload-test.log changed=2026-12-29T04:40:44Z bytes=608
+04:40:21 record 1: changed on the draft: related_identifiers
+04:40:21 record 1: https://sandbox.zenodo.org/deposit/671134  DOI 10.5281/zenodo.671134  2 files, 0.5 GB
+04:40:21 record 2: https://sandbox.zenodo.org/deposit/671136  DOI 10.5281/zenodo.671136  1 files, 0.1 GB
+04:40:27 record 1 factors.h5: arrived whole, 15 MB/s
+04:40:28 record 2 central.h5: arrived whole, 17 MB/s
+04:40:43 record 1 starting-shapes.h5: arrived whole, 20 MB/s
+04:40:43 record 1: 2 of 2 files right
+04:40:44 record 2: 1 of 1 files right
+04:40:44 DONE: every file is there and right. Nothing is published. You can close this window
+
+== END upload-test.log
+== SIZES
+2301 644 STATE-test.json
+2113 600 records-test.json
+17442 600 records.json
+2449 600 start.sh
+608 644 upload-test.log
+16687 600 upload.py
+end=2026-12-29T04:42:04Z rc=0
