@@ -1,0 +1,11 @@
+host=login10 start=2026-12-28T23:51:51Z folder=/global/homes/j/josephrb/weights-upload
+new      records-test.json
+new      records.json
+new      start.sh
+new      upload.py
+records-test.json: OK
+records.json: OK
+start.sh: OK
+upload.py: OK
+PLACED 4 files
+end=2026-12-28T23:51:51Z rc=0

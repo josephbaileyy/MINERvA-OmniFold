@@ -1,0 +1,8 @@
+host=login37 start=2026-12-24T21:17:55Z PW=/pscratch/sd/j/josephrb/joint139setup-20261224T001458Z
+LIST files=825 bytes=97068796 sha256=5607e8bd49919d490500a017af0068439bf70c9919da8a1efda73081b171d506
+HALF mnvtune_v1 16 of 16
+HALF genie_cv 16 of 16
+HALF genie_mec 16 of 16
+HALF nuwro_cv 16 of 16
+HALF gibuu_cv 16 of 16
+end=2026-12-24T21:17:58Z rc=0

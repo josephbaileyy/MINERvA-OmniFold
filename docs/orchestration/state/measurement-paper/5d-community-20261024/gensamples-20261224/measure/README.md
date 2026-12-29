@@ -1,6 +1,7 @@
 # Larger GENIE and NuWro samples: the measuring job
 
-**State:** launcher made from the programs at cfb27709 (#2904), tested on stand-ins, not run. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** launcher made from the programs at bf8230dc, tested on stand-ins. The first login step (28 December 2026, 22:09 UTC, programs at cfb27709) stopped at the job's own tests, before any submit:
+the test wanted a peak memory above 0 KiB from every stand-in, and at least one of the 240 showed 0. The job itself is unchanged; the test now takes 0 from the tiny stand-ins and wants about 100 MB from one that really uses it. It authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 
 **Why:** above p∥ = 15 GeV/c the differences between the models and our result are partly the models' own statistics: GENIE's error is 3 to 4 % at 15–40 GeV/c and 9 % at 40–60. The director
 approved larger samples on 24 December 2026, at most 20 node-hours on m5425, not for version 2, and asked for time and memory of one small piece of each generator first. That is this job.
@@ -22,6 +23,7 @@ The flux is the committed `v2-5d-20261222/flux-tail-20261223/flux_phi_t.json`, c
 so the table is written in any case.
 
 **What it leaves:** logs and a table of time, peak memory, file size and number of events per process, well under 5 GiB and 300 files. The events stay in the node's memory and are deleted at the end.
+A peak memory of 0 KiB in the table counts as "not measured" and isn't used for the memory of the main run.
 No cross section is calculated. A run that has started is never continued or repeated by these scripts.
 
 | File | What it is |
@@ -34,6 +36,6 @@ No cross section is calculated. A run that has started is never continued or rep
 **Check the launcher:** `python3 -B mk_gensize.py --repo <clone> --check`.
 **Tests:** `python3 -B tests/test_gensize_launch.py` and `python3 -I -B 3d-unfolding/genie/larger_samples/test_gensize.py`, one to two minutes each.
 
-**Not tested here:** the connection, the clone from GitHub, NERSC's own Python setup, and the generators. Whether the cross-section table is still on scratch is checked on 27 December.
+**Not tested here:** the connection, the clone from GitHub, NERSC's own Python setup, and the generators. The cross-section table was still on scratch on 28 December 2026, 22:09 UTC.
 
 **Afterwards:** the table fixes the number of events per sample and the length of the main run, which gets its own declaration.

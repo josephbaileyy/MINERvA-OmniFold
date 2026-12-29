@@ -1,0 +1,2 @@
+35f7493904bdbff296552ee1f7fdbb8cc039e13c6a0fa20b755d9dbbe88c414a  s.out
+18298880 bytes; not in git: the 100 products, closed
