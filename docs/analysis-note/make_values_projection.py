@@ -206,7 +206,7 @@ def check_region_words(cells: list) -> None:
         assert (b["pt"][0] == 0.7, b["pz"][0] == 4.5) == (k // 4 in (2, 3), k // 4 in (1, 3)), f"{c['cell']}: the quadrant"
 
 
-MEC_MISFIT = ("In one of these, " + region_words(7) + r", both differences are smaller than our result's mismatch with the measured counts (Sec.~\ref{sec:sixteen-cell-refold}), so this region should not be read as evidence for or against the MEC contribution.")
+MEC_MISFIT = ("In one of these, " + region_words(7) + r", both differences are smaller than our result's mismatch with the measured counts (see below), so this region should not be read as evidence for or against the MEC contribution.")
 
 
 def mec_misfit(moved: list[int], f: list, gcv: list, gmec: list, misfit: dict) -> str:
@@ -443,9 +443,9 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     even = min(f[0], f[1]) > max(f[2], f[3]) and min(f[0], f[1]) >= 0.8 * max(f[0], f[1])
     n = f[4] / max(f[5:8])
     times = f"{n:.1f}" if n < 3 else f"{n:.0f}"
-    first, times = "the first of these", f"holds about ${times}$ times as much as the next."
+    first, times = "the first of these", f"holds ${printed[4]}$ in the same units, about ${times}$ times as much as the next." if even else f"holds about ${times}$ times as much as the next."
     v["vp-PASSAGE-r16-split"] = " ".join(x for ok, x in (
-        (even, f"At low $p_T$ and low $p_\\parallel$, the region with {hadronic_words(0)} and the one with {hadronic_words(1)} are the largest, and about equal."),
+        (even, f"At low $p_T$ and low $p_\\parallel$, the region with {hadronic_words(0)} and the one with {hadronic_words(1)} are the largest, at ${printed[0]}$ and ${printed[1]}\\times10^{{-40}}~\\mathrm{{cm}}^2$ per nucleon."),
         (n >= 1.5, rf"At low $p_T$ and high $p_\parallel$, {first if even else 'the region with ' + hadronic_words(4)} {times}")) if ok)
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
     some = rf"the four hydrocarbon predictions fall below the data in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
@@ -1103,10 +1103,10 @@ def self_test() -> int:
     def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93, misfit=None):
         return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], text16, misfit)
     t = cells()
-    say("about equal" in t["vp-PASSAGE-r16-split"] and "about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
+    say(r"at $2.00$ and $1.80\times10^{-40}~\mathrm{cm}^2$ per nucleon." in t["vp-PASSAGE-r16-split"] and "holds $5.00$ in the same units, about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
     u = cells([2.0, 1.5, *f[2:]])["vp-PASSAGE-r16-split"]
-    say(u.startswith(r"At low $p_T$ and high $p_\parallel$, the region with $E_{\mathrm{avail}}<0.8") and "equal" not in u, "R01 below 80% of R00: that sentence goes")
-    say("equal" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
+    say(u.startswith(r"At low $p_T$ and high $p_\parallel$, the region with $E_{\mathrm{avail}}<0.8") and "the largest" not in u and "units" not in u, "R01 below 80% of R00: that sentence goes")
+    say("the largest" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
     say("about $1.5$ times" in cells([*f[:4], 1.52, *f[5:]])["vp-PASSAGE-r16-split"], "a ratio below 3 keeps one decimal")
     say(cells([2.0, 1.0, 0.3, 0.4, 1.2, *f[5:]])["vp-PASSAGE-r16-split"] == "", "neither: no sentence")
     say(all("every high-$p_T$ region" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 32 below")

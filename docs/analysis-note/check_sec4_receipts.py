@@ -5351,7 +5351,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "2eab656b9e9c1958ff059413129277e186d8974d7c8acfc7e5eed2b808d853af"
+CPUB_SHA = "6afab364a50ad35fb360230008f71188a22bbe8e07b47c148eff890d3e08f3e6"
 CPUB_NSITES = 2648
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -7221,7 +7221,7 @@ S5R_CLAIMS = (
      "The uncertainty on each share comes from the reported covariance and has no coverage test of its own.",
      lambda s: bool(_sh139()) and text("sec5_xsec.tex", s).count(Q10_NOSIG) == 1),
     ("S5R-59 Sec. 5.3: NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
-     "For the sixteen regions, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $95.5$ on hydrocarbon and $89.5$ for a separate sample on carbon. Neither is a calibrated significance, and neither takes into account that our result misses the measured counts in these regions (Sec.~\\ref{sec:sixteen-cell-refold}).", lambda s: _v2_nuwro_chi2(s) and _hf_cells()),
+     "For the sixteen regions, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $95.5$ on hydrocarbon and $89.5$ for a separate sample on carbon. Neither is a calibrated significance, and neither takes into account that our result misses the measured counts in these regions.", lambda s: _v2_nuwro_chi2(s) and _hf_cells()),
     ("S5R-60 Sec. 5.3: the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
      "The part of our uncertainty that comes from the generator models still uses predictions on carbon.", _v2_carbon_term),
     ("S5R-62 Sec. 5.3: our flux and MINERvA's current table are below the 2019 flux above 15 GeV, by up to 17% at 40-50 GeV (flux-tail result)",
@@ -8403,7 +8403,7 @@ FOLD_CLAIMS = (
      "Our result misses the measured counts by more than the uncertainty given here in the regions marked $\\dagger$, and by more than half of it in those marked $\\ast$ (Sec.~\\ref{sec:sixteen-cell-refold}). Section~\\ref{sec:result-validity} says how to read differences in these regions.",
      _hf_cells),
     ("FOLD-28 Sec. 5.3: what the misfit could mean for the joint tests of the 135 MeV version", "sec5_xsec.tex",
-     "The \\SI{139.57}{MeV} result does not reproduce the measured counts (Sec.~\\ref{sec:sixteen-cell-refold}), for a reason that we do not know. "
+     "The \\SI{139.57}{MeV} result does not reproduce the measured counts (see below), for a reason that we do not know. "
      "We did not make this check for the \\SI{135}{MeV} version. If it has the same mismatch, the cause could affect these tests, and could have "
      "contributed to the rejections.",
      _hf_no_fit),
@@ -8412,7 +8412,7 @@ FOLD_CLAIMS = (
      "uncertainty, in opposite directions (Sec.~\\ref{sec:hadronic-refold}). Summed over the region, the counts are $2.2\\%$ above our result.",
      _hf_region),
     ("FOLD-30 Sec. 5.3, generated: in the region R07 both differences are smaller than the misfit (fived16_combined_values.json; read-1.json)", "values_note.tex",
-     "In one of these, at low $p_T$ and high $p_\\parallel$ with $E_{\\mathrm{avail}}>0.8~\\mathrm{GeV}$, $q_3<2~\\mathrm{GeV}/c$, and $W>1.8~\\mathrm{GeV}$, both differences are smaller than our result's mismatch with the measured counts (Sec.~\\ref{sec:sixteen-cell-refold}), so this region should not be read as evidence for or against the MEC contribution.", _hf_mec),
+     "In one of these, at low $p_T$ and high $p_\\parallel$ with $E_{\\mathrm{avail}}>0.8~\\mathrm{GeV}$, $q_3<2~\\mathrm{GeV}/c$, and $W>1.8~\\mathrm{GeV}$, both differences are smaller than our result's mismatch with the measured counts (see below), so this region should not be read as evidence for or against the MEC contribution.", _hf_mec),
     ("FOLD-31 Sec. 6, first sentences: the checks show where it falls short", "sec6_conclusions.tex",
      "This analysis shows that unbinned, multidimensional cross-section extraction is feasible with the public data of an accelerator neutrino "
      "experiment. Our checks also show where it still falls short (Secs.~\\ref{sec:closure-tests}, \\ref{sec:results-refold} "
