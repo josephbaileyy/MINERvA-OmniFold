@@ -19,7 +19,7 @@ NPZ = r"runs/[a-z0-9]+/[a-z0-9]+/(?:t0|sr)_[A-Za-z0-9_]+\.npz"
 
 
 def small_files(job):
-    return {"manifest.json", "prep/columns.json", *(f"log-{job}/{n}" for n in ("DONE", "SHA256SUMS", "controls.json", "todo.txt"))}
+    return {"manifest.json", "prep/columns.json", *(("case.json",) if job == "methods" else ()), *(f"log-{job}/{n}" for n in ("DONE", "SHA256SUMS", "controls.json", "todo.txt"))}
 
 
 def digest(fh, to=None):
@@ -48,7 +48,7 @@ def sent(log, pw, job):
     want = {f"{pw}/run/{m[3]}": (m[1], int(m[2])) for m in rows}
     small = {m[3] for m in rows if not re.fullmatch(NPZ, m[3])}
     if len(want) != len(rows) or small != small_files(job) or len(rows) == len(small):
-        raise ValueError("the log's list is not the job's products and its six small files, each once")
+        raise ValueError("the log's list is not the job's products and its small files, each once")
     return want
 
 

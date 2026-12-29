@@ -7,7 +7,7 @@
 # with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and these arguments, inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): the snapshot is scanned for a ".tape" path component before the connect; a hit, or a scan that
 # cannot run, refuses (exit 6).
-# OUT=$OUTROOT/fetch-<UTC>/ gets s.out (the tar: closed, never in git), s.err (the logs), s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+# OUT=$OUTROOT/fetch-<UTC>/ gets s.out (the tar: closed, never in git), s.err (the logs: closed as well, they tell the case), s-rc.txt, script-sha256.txt, launcher-sha256.txt,
 # remote-commands.txt, window.txt, utc.txt. Then unpack_round2.py shows the logs, checks the tar and unpacks it. Only sr_read.py opens the files, once.
 set -u
 set -o noclobber
@@ -95,7 +95,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SR=$HERE/fetch_remote.sh
-SR_SHA=56c07ea38543366ecbf9658fd01f0fbcefba64451940d1474922200558aced41
+SR_SHA=68d5fd4d6a6989c6dc8c0bc78f6bb0719ec5b4e08e8fcd39562ed3ba65637077
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -233,7 +233,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   rc=$?
   echo "$rc" > "$OUT/$x-rc.txt"
   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
-  echo "step $x ssh_rc=$rc (output not shown). $OUT holds CLOSED results and NEVER goes into git; only copies of s.err and the small .txt files may"
+  echo "step $x ssh_rc=$rc (output not shown). $OUT holds CLOSED results and NEVER goes into git; only the small .txt files may, s.err may not"
   return "$rc"
 }
 step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?

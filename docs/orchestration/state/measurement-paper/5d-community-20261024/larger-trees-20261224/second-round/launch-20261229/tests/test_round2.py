@@ -93,18 +93,18 @@ class Base(TL.Base):
                         ('\nENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0" ', f'\nENV_WANT="{VERS}" '), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"), ready, *edits)
 
     def submit(self, *a, src=None, **env):
-        a = a or ("test0", "all")
+        a = a or ("test0",)
         job, limit = f"sr_{a[0]}", "01:00:00" if a[0] == "test0" else "01:30:00"
-        need = NEW if a[1] in CASES else LATER
+        need = NEW if len(a) == 1 else LATER
         return self.sh(src or self.script(), "submit", *a, **{"JN": job, "TLIM": limit, "KIB": str(TL.MAX_KIB - need[0]), "FILES": str(TL.MAX_FILES - need[1]), **env})
 
     def forget(self):
         for x in ("calls", "asked", "paths", "preflights"):
             (self.d / x).unlink(missing_ok=True)
 
-    def folder(self, case="all"):
+    def folder(self):
         """A folder as sr_test0 leaves it: a real first submit, then the job's marks."""
-        r = self.submit("test0", case)
+        r = self.submit("test0")
         self.assertEqual(r.returncode, 0, r.stdout[-2500:] + r.stderr[-1000:])
         pw, = self.ps.iterdir()
         out = pw / "run"
@@ -135,7 +135,6 @@ class Submit(Base):
             self.assertIn(f"login env: {v} unset here\n", r.stdout)
         self.assertIn(f"input bytes=14 {self.stored}/input\ninput bytes=15 {self.stored}/clouds\ntest D: 1 stored runs, each at its pinned sha256\n", r.stdout)
         self.assertIn('{"queued": {"test0": 58}}\n', r.stdout)
-        self.assertNotIn('"methods"', r.stdout)  # the number would name the case
         pw, = self.ps.iterdir()
         w, out, c = pw / "code", pw / "run", self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
@@ -144,18 +143,19 @@ class Submit(Base):
         self.assertTrue(c[0].endswith(f"{w}/{MK.CODE}/sbatch_sr.sh test0 {w} {self.fake_c} {out}"), c[0])
         self.assertIn(f"777|sr_test0|PENDING\nSUBMITTED job=777 PW={pw}\n", r.stdout)
         self.assertEqual((pw / "job-test0.jobid").read_text(), "777\n")
+        self.assertNotIn('"case"', (out / "manifest.json").read_text())
         self.assertFalse((w / "not-listed.txt").exists())
         self.assertEqual(list(self.shm.iterdir()), [])
         self.assertEqual((self.d / "scratch").read_text(), f"{pw}\n")
         self.assertFalse((self.d / "preflights").exists())
-        self.assertEqual(sorted(str(x.relative_to(out)) for x in out.rglob("*") if x.is_file()), ["fence.txt", "manifest.json", "queues/methods.tsv", "queues/test0.tsv"])
+        self.assertEqual(sorted(str(x.relative_to(out)) for x in out.rglob("*") if x.is_file()), ["fence.txt", "manifest.json", "queues/test0.tsv"])
         job, env = (w / MK.CODE / "sbatch_sr.sh").read_text(), {"SR_SMOKE": "1", "PYTHONDONTWRITEBYTECODE": "1", "PRE": "2"}
         for name in ("met_main", "cov2d_x"):
             j = self.sh(job, "test0", str(w), self.fake_c, str(out), SQ=f"{name}|PENDING|5\n", **env)
             self.assertEqual((j.returncode, "refusing: fenced jobs" in j.stderr), (2, True))
-        for m in ("test0", "methods"):
+        for m, why in (("test0", "the preflight"), ("methods", "no limit for methods: is there a case.json?")):
             j = self.sh(job, m, str(w), self.fake_c, str(out), **env)
-            self.assertEqual((j.returncode, j.stderr.splitlines()[-1]), (2, "[sr] refusing: the preflight"), j.stdout + j.stderr)
+            self.assertEqual((j.returncode, j.stderr.splitlines()[-1]), (2, f"[sr] refusing: {why}"), j.stdout + j.stderr)
         n = sum(1 for _ in pw.rglob("*")) + 1  # and what the jobs write: start, end, log, time and product of each run, the columns, the weights, folders and lists
         most = n + 5 * (58 + 43) + 7 + 7 + 17 + 60 + 2 * 14
         print(f"\nfiles and folders: {n} after the submit; at most {most} at the end", file=sys.stderr)
@@ -164,21 +164,22 @@ class Submit(Base):
 
     def test_each_case_and_the_second_job(self):
         for code, (runs, limit, name) in CASES.items():
-            pw, out = self.folder(code)
-            self.assertEqual(json.loads((out / "manifest.json").read_text())["case"], name)
+            pw, out = self.folder()
             before = {f: f.read_bytes() for f in pw.rglob("*") if f.is_file() and ".git" not in f.parts and f.parent != pw / "logs"}
-            self.assertEqual(sum(not x.startswith("#") for x in (out / "queues/methods.tsv").read_text().splitlines()), runs)
-            r = self.submit("methods", pw.name, TLIM=limit)
+            r = self.submit("methods", pw.name, code, TLIM=limit)
             self.assertEqual(r.returncode, 0, r.stdout[-2500:] + r.stderr[-1000:])
+            self.assertEqual(json.loads((out / "case.json").read_text())["case"], name)
+            self.assertEqual(sum(not x.startswith("#") for x in (out / "queues/methods.tsv").read_text().splitlines()), runs)
+            self.assertNotIn('"queued"', r.stdout)  # the number would name the case
             self.assertNotIn("TEST ", r.stdout)
             self.assertIn(f"-t {limit} -J sr_methods ", self.calls()[0])
             self.assertTrue(self.calls()[0].endswith(f"/sbatch_sr.sh methods {pw}/code {self.fake_c} {out}"))
             self.assertIn(f"preflight --job methods --run-dir {out}", (self.d / "preflights").read_text())
             after = {f: f.read_bytes() for f in pw.rglob("*") if f.is_file() and ".git" not in f.parts and f.parent != pw / "logs"}
-            self.assertEqual({f: b for f, b in after.items() if f.name != "job-methods.jobid"}, before)
+            self.assertEqual({f: b for f, b in after.items() if f.name not in ("job-methods.jobid", "case.json", "methods.tsv")}, before)
             self.assertEqual((pw / "job-methods.jobid").read_text(), "777\n")
             self.forget()
-            self.stopped(self.submit("methods", pw.name), "methods was submitted before: job 777")
+            self.stopped(self.submit("methods", pw.name, code), "methods was submitted before: job 777")
             shutil.rmtree(pw)
             self.forget()
 
@@ -186,9 +187,9 @@ class Submit(Base):
         pw, out = self.folder()
         z = out / "log-test0"
 
-        def stops(why, *a, **env):
+        def stops(why, *a, cancelled=None, **env):
             self.forget()
-            self.stopped(self.submit(*(a or ("methods", pw.name)), **env), why)
+            self.stopped(self.submit(*(a or ("methods", pw.name, "all")), **env), why, cancelled)
             self.assertFalse((pw / "job-methods.jobid").exists())
         good = (z / "DONE").read_text()
         for text in (None, good.replace("true", "false")):
@@ -198,7 +199,12 @@ class Submit(Base):
         (z / "STOP").write_text("run t0_x stopped at a check or a fault in the code (rc=2)\n")
         stops("sr_test0 neither ended well nor stopped at its time check")
         (z / "STOP").write_text('{\n "reason": "projected 1.20 h exceeds",\n "projected_h": 1.2\n}\n')
-        r = self.submit("methods", pw.name)
+        self.assertFalse((out / "case.json").exists())  # nothing above came as far as the case
+        stops("sbatch failed", cancelled="scancel -u josephrb -n sr_methods", SBRC="1", SBOUT=" ")
+        for x in ("case.json", "queues/methods.tsv"):
+            self.assertTrue((out / x).exists())
+        stops("the case", "methods", pw.name, "3")
+        r = self.submit("methods", pw.name, "all")
         self.assertEqual(r.returncode, 0, r.stdout[-1500:])
         (pw / "job-methods.jobid").unlink()
         for x in ("run/prep/columns.json", "run/stage.json"):
@@ -214,7 +220,7 @@ class Submit(Base):
         (out / "log-methods").rmdir()
         stops("the preflight", PRE="2")
         stops("fenced jobs are queued or running: 5 sr_test0", SQ="5 sr_test0 RUNNING\n")
-        stops("no folder", "methods", GOOD)
+        stops("no folder", "methods", GOOD, "all")
         (pw / "fence.txt").write_text("other\n")
         stops("fence.txt is ")
         shutil.copy(MK.LOOP / "launch/fence.txt", pw / "fence.txt")
@@ -254,9 +260,9 @@ class Submit(Base):
         shutil.rmtree(next(self.ps.iterdir()))
         pw, _ = self.folder()
         self.stopped(self.submit(), "these tests have a folder already: " + str(pw))
-        self.stopped(self.submit("methods", pw.name, USED="10098"), "iris: 1.5 node-h is above half")
-        self.stopped(self.submit("methods", pw.name, FILES=str(TL.MAX_FILES - LATER[1] + 1)), "with this run, scratch would be above")
-        self.stopped(self.submit("methods", pw.name, KIB=str(TL.MAX_KIB - LATER[0] + 1)), "with this run, scratch would be above")
+        self.stopped(self.submit("methods", pw.name, "all", USED="10098"), "iris: 1.5 node-h is above half")
+        self.stopped(self.submit("methods", pw.name, "all", FILES=str(TL.MAX_FILES - LATER[1] + 1)), "with this run, scratch would be above")
+        self.stopped(self.submit("methods", pw.name, "all", KIB=str(TL.MAX_KIB - LATER[0] + 1)), "with this run, scratch would be above")
 
     def test_the_tests_the_environment_the_code_and_the_inputs(self):
         every = f"not passed: {' '.join(TESTS)}; nothing was submitted"
@@ -293,8 +299,8 @@ class Submit(Base):
         self.stops("signal", cancelled="scancel 777", SIG="1", made=True)
         for x in self.ps.iterdir():
             shutil.rmtree(x)
-        for a in ((), ("submit",), ("submit", "test0"), ("submit", "methods"), ("submit", "methods", "all"), ("submit", "test0", "1"), ("submit", "test0", GOOD),
-                  ("submit", "methods", OTHER), ("submit", "methods", GOOD, "again"), ("submit", "test0", "all", "repeat"), ("submit", "test0", "all", "x"),
+        for a in ((), ("submit",), ("submit", "test0", "all"), ("submit", "methods"), ("submit", "methods", "all"), ("submit", "methods", GOOD), ("submit", "test0", GOOD),
+                  ("submit", "methods", OTHER, "all"), ("submit", "methods", GOOD, "1"), ("submit", "test0", GOOD, "all"), ("submit", "methods", GOOD, "all", "repeat"),
                   ("submit", "methods", GOOD, "repeat", "x"), ("fetch", "methods", GOOD)):
             r = self.sh(self.script(), *a)
             self.assertEqual((r.returncode, "STOP usage" in r.stdout), (2, True), a)
@@ -328,6 +334,8 @@ class Fetch(Base):
             log, tids = f"log-{j}", [Path(f).stem for f in products]
             put = {n: f"SECRET {n}\n".encode() for n in (*products, f"{log}/controls.json")}
             put |= {"manifest.json": b'{"made": "up"}\n', "prep/columns.json": b'{"made": "up"}\n', f"{log}/DONE": b'{"controls_pass": true}\n', f"{log}/todo.txt": "".join(f"{t}\n" for t in tids).encode()}
+            if j == "methods":
+                put["case.json"] = b'{"case": "made up"}\n'
             put[f"{log}/SHA256SUMS"] = "".join(f"{sha(put[n])}  {n}\n" for n in products).encode()
             self.put[j] = put
             for n, b in put.items():
@@ -389,7 +397,7 @@ class Fetch(Base):
             new = out / "files" / GOOD / "run"
             self.assertEqual({str(f.relative_to(new)): f.read_bytes() for f in new.rglob("*") if f.is_file()}, self.put[j])
             self.assertNotIn("SECRET", log + said)
-            self.assertRegex(said, rf"\nPASS {n + 6} files, \d+ bytes, the same sha256 at both ends, in \S+/files; tar sha256 {sha(tar)}\n\Z")
+            self.assertRegex(said, rf"\nPASS {n + 6 + (j == 'methods')} files, \d+ bytes, the same sha256 at both ends, in \S+/files; tar sha256 {sha(tar)}\n\Z")
             self.assertEqual({f.stat().st_mode & 0o777 for f in (out / "files").rglob("*") if f.is_file()}, {0o400})
             self.assertEqual(said.count("start=1 end=2 Maximum resident set size (kbytes)=123;Exit status=0;\n"), n)
             self.assertIn("| [sr] out 777\n", said)
@@ -432,7 +440,7 @@ class Fetch(Base):
         self.nothing(f"{some}: a link")
         f.unlink()
         f.write_bytes(self.put["methods"][some])
-        for x in ("prep/columns.json", "log-methods/controls.json"):
+        for x in ("prep/columns.json", "case.json", "log-methods/controls.json"):
             (self.run_ / x).unlink()
             self.nothing(f"{x}: not a re")
             self.write(f"run/{x}", self.put["methods"][x])
@@ -469,7 +477,7 @@ class Fetch(Base):
         head, rows = log.rsplit("\n== TAR\n", 1)
         one = re.search(r"OK \S+ \d+ log-methods/todo\.txt\n", rows).group(0)
         n = len(self.put["methods"])
-        refused("the log's list is not the job's products and its six small files", log=head + "\n== TAR\n" + rows.replace(one, "").replace(f"files={n}", f"files={n - 1}"))
+        refused("the log's list is not the job's products and its small files", log=head + "\n== TAR\n" + rows.replace(one, "").replace(f"files={n}", f"files={n - 1}"))
         refused("not the bytes that were read at NERSC", tar=tar.replace(f"SECRET {some}".encode(), f"SECREX {some}".encode(), 1))
         a, b = self.put["methods"][some], self.put["methods"][some].replace(b"SECRET", b"SECREX")
         refused("a product is not the one that the job listed", tar=tar.replace(a, b), log=log.replace(f"OK {sha(a)} ", f"OK {sha(b)} "))
@@ -502,8 +510,8 @@ class Launchers(TL.Launchers):
     S, F = "connect_round2.sh", "connect_round2_fetch.sh"
     CASE = "3-13\n" + "0a" * 16 + "\n"
     SIGNED = sha(CASE.encode())
-    CALLS = {S: [(("submit", "test0", SIGNED), "submit_remote.sh", "submit test0 3-13", 60)] + [(("submit", *a), "submit_remote.sh", " ".join(("submit", *a)), 60) for a in
-                 (("methods", GOOD), ("test0", GOOD, "repeat"), ("methods", GOOD, "repeat"))],
+    CALLS = {S: [(("submit", "methods", GOOD, SIGNED), "submit_remote.sh", f"submit methods {GOOD} 3-13", 60)] + [(("submit", *a), "submit_remote.sh", " ".join(("submit", *a)), 60) for a in
+                 (("test0",), ("test0", GOOD, "repeat"), ("methods", GOOD, "repeat"))],
              F: [(("fetch", GOOD, j), "fetch_remote.sh", f"fetch {GOOD} {j}", 10) for j in ("test0", "methods")]}
 
     def setUp(self):
@@ -534,23 +542,27 @@ class Launchers(TL.Launchers):
         for case in CASES:
             (self.d / "case.txt").write_text(case + salt)
             signed = sha((case + salt).encode())
-            said = [self.call(con, "submit", "test0", signed, *more) for more in (("--check-only",), ())]
+            said = [self.call(con, "submit", "methods", GOOD, signed, *more) for more in (("--check-only",), ())]
             self.assertEqual([r.returncode for r in said], [0, 0], said[0].stdout)
-            self.assertTrue((self.d / "sent-args").read_text().endswith(f" bash -s submit test0 {case}\n"))
+            self.assertTrue((self.d / "sent-args").read_text().endswith(f" bash -s submit methods {GOOD} {case}\n"))
             kept = {f.name: f.read_text() for f in self.out.rglob("*") if f.is_file()}
-            self.assertEqual(kept["remote-commands.txt"], f"s saul.nersc.gov exec timeout -k 60 900 nice -n 19 bash -s submit test0 {signed} (the case in the file with this sha256)\n")
+            self.assertEqual(kept["remote-commands.txt"], f"s saul.nersc.gov exec timeout -k 60 900 nice -n 19 bash -s submit methods {GOOD} {signed} (the case in the file with this sha256)\n")
             for text in (*kept.values(), *(r.stdout + r.stderr for r in said)):
-                self.assertNotRegex(text, rf"test0 {case}\s")
+                self.assertNotRegex(text, rf"{GOOD} {case}\s")
                 self.assertNotIn(salt.strip(), text)
             shutil.rmtree(self.out)
         (self.d / "connects").unlink()
         for text in ("1" + salt, "all\n", "all\n" + "5b" * 15 + "\n", "all" + salt + "x\n", "all; ls" + salt, "all" + salt[:-1]):
             (self.d / "case.txt").write_text(text)
-            self.assertIn("REFUSED: the case file is not a case and a random line", self.call(con, "submit", "test0", sha(text.encode())).stdout, text)
-            self.assertIn("REFUSED: the case file is missing or not the signed one", self.call(con, "submit", "test0", self.SIGNED).stdout)
+            self.assertIn("REFUSED: the case file is not a case and a random line", self.call(con, "submit", "methods", GOOD, sha(text.encode())).stdout, text)
+            self.assertIn("REFUSED: the case file is missing or not the signed one", self.call(con, "submit", "methods", GOOD, self.SIGNED).stdout)
         (self.d / "case.txt").unlink()
-        self.assertIn("REFUSED: the case file is missing or not the signed one", self.call(con, "submit", "test0", self.SIGNED).stdout)
+        self.assertIn("REFUSED: the case file is missing or not the signed one", self.call(con, "submit", "methods", GOOD, self.SIGNED).stdout)
         self.assertFalse((self.d / "connects").exists())
+        r = self.call(con, "submit", "test0")  # the first job needs no case file
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("only the small .txt files may go into git; s.out and s.err stay here", r.stdout.splitlines()[-1])
+        self.assertIn("only the small .txt files may, s.err may not", (PKG / self.F).read_text())
         self.assertEqual((PKG / self.S).read_text().count("\nCASEFILE=/home/agent/ibu-chi-data/round2-closed/case.txt\n"), 1)
 
     def test_what_each_refuses(self):
@@ -558,8 +570,8 @@ class Launchers(TL.Launchers):
             con = self.launcher(name)
             a = calls[0][0]
             for why, kw, b in (("the token is not a cov2d ack token", {"token": "NO-TOKEN"}, a), ("no held cov2d window", {"token": "ACK-COV2D-OTHER"}, a),
-                               *(("usage", {}, b) for b in ((*a, "x"), a[:1], a[:2], (*a, "--check-only", "--check-only"), ("--check-only",), ("submit", "methods", OTHER), ("submit", "test0", GOOD),
-                                                            ("submit", "test0", "all"), ("submit", "test0", self.SIGNED, "repeat"), ("submit", "methods", GOOD, "again"), ("fetch", OTHER, "test0"), ("fetch", GOOD, "x"),
+                               *(("usage", {}, b) for b in ((*a, "x"), a[:1], a[:2], (*a, "--check-only", "--check-only"), ("--check-only",), ("submit", "methods", OTHER, self.SIGNED), ("submit", "test0", GOOD),
+                                                            ("submit", "methods", GOOD, "all"), ("submit", "methods", GOOD, self.SIGNED, "repeat"), ("submit", "test0", self.SIGNED), ("submit", "methods", GOOD), ("submit", "methods", GOOD, "again"), ("fetch", OTHER, "test0"), ("fetch", GOOD, "x"),
                                                             ("fetch", f"{GOOD}; ls", "test0"), ("results", GOOD, "test0")))):
                 r = self.call(con, *b, **kw)
                 self.assertNotEqual(r.returncode, 0, b)

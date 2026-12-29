@@ -13,7 +13,7 @@ P=/pscratch/sd/j/josephrb
 LIMIT=900000000
 exec 3>&1 1>&2
 [ "$#" -eq 3 ] && [[ $* =~ ^fetch\ round2-[0-9]{8}T[0-9]{6}Z\ (test0|methods)$ ]] || { echo "STOP usage: fetch <PW name> <test0|methods>"; exit 2; }
-PW=$P/$2; M=$3; R=$PW/run; L=$R/log-$M; RC=0
+PW=$P/$2; M=$3; R=$PW/run; L=$R/log-$M; RC=0; CASE_F=; [ "$M" = test0 ] || CASE_F=case.json
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW job=sr_$M"
 JF=$PW/job-$M-repeat.jobid; [ -e "$JF" ] || JF=$PW/job-$M.jobid   # the latest one
@@ -66,7 +66,7 @@ LIST=(); SUM=0
   s=$(bytes "$f" | sha256sum) && n=$(stat -c %s -- "$R/$f") || { fail "$f: cannot read"; continue; }
   s=${s%% *}; [ "$s" = "${WANT[$f]:-$s}" ] || { fail "$f: sha256 $s, not the listed ${WANT[$f]}"; continue; }
   echo "OK $s $n $f"; LIST+=("$2/run/$f"); SUM=$((SUM + n))
-done < <(printf '%s\n' "${!WANT[@]}" manifest.json prep/columns.json "log-$M/DONE" "log-$M/SHA256SUMS" "log-$M/controls.json" "log-$M/todo.txt" | LC_ALL=C sort)
+done < <(printf '%s\n' "${!WANT[@]}" manifest.json prep/columns.json ${CASE_F:+"$CASE_F"} "log-$M/DONE" "log-$M/SHA256SUMS" "log-$M/controls.json" "log-$M/todo.txt" | LC_ALL=C sort)
 echo "SIZE-TOTAL $SUM"
 [ "$SUM" -le "$LIMIT" ] || fail "the total is over $LIMIT bytes"
 [ "$RC" -eq 0 ] || { echo "STOP nothing sent"; finish; }
