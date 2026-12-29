@@ -5,7 +5,7 @@
 # CPU node, 3:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=9432ee10dc1356e7a9e61ba1fb5bff3f70eb4e9a         # the programs, their tests and the list of processes
+C=404e637096d63844aa21c306e6c6d85a058cf4ac         # the programs, their tests and the list of processes
 SHM=/dev/shm
 J=gensamples; ACC=m5425; TL=03:00:00; NODE_H=3.0
 NEED_KIB=5242880; NEED_INODES=300                  # 5 GiB, 300 files, far more than it needs, because the events stay in the node's memory
@@ -46,7 +46,8 @@ nd-unfolding/s5p_stage1_inspect.py
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/receipts/d_card.sh
 docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json"
 POOLS=$P/measurement-paper/phase1/mp5/run/pool
-INPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz $POOLS/pool_b0.npy $POOLS/pool_b1.npy $POOLS/pool_b2.npy $POOLS/pool_b3.npy $POOLS/pool_b4.npy $POOLS/pool_b5.npy"
+SPLINES=/global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz
+INPUTS="$SPLINES $POOLS/pool_b0.npy $POOLS/pool_b1.npy $POOLS/pool_b2.npy $POOLS/pool_b3.npy $POOLS/pool_b4.npy $POOLS/pool_b5.npy"
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
 JOB=; SENT=; TT=
@@ -115,7 +116,7 @@ rm -rf -- "$TT"; TT=
 clean "after the tests"
 fenced
 SENT=1
-b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
+b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/3d-unfolding/genie/larger_samples/sbatch_gensamples.sh" "$W" "$C" "$OUT") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"

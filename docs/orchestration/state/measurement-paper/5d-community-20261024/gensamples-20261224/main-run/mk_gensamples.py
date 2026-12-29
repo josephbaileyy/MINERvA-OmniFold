@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 MEASURE = "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure/"
 OLD = {"submit_remote.sh": "49678f1b", "connect_gensize.sh": "27524448f3b95b9c2b37452e988d632e1f20e20a3e0d7f8c4b6d07cdd55c40fd"}  # the bytes that ran on 29 December
 AT = "ab74ae94181bcf4f53cc53b86ee46e3f7a8013fd"  # the commit they ran from
-PIN = "9432ee10dc1356e7a9e61ba1fb5bff3f70eb4e9a"  # the commit with the programs; it reaches main with this package's own merge
+PIN = "404e637096d63844aa21c306e6c6d85a058cf4ac"  # the commit with the programs; it reaches main with this package's own merge
 FILES = """setup_salloc_env.sh
 3d-unfolding/genie/nuwro_to_flat_5d.C
 3d-unfolding/genie/setup_genie.sh
@@ -49,6 +49,7 @@ nd-unfolding/s5p_stage1_inspect.py
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/receipts/d_card.sh
 docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json"""
 POOLS = "$P/measurement-paper/phase1/mp5/run/pool"
+SPLINES = "/global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz"  # the permanent copy: NERSC may delete the table on scratch
 
 
 def sha(b):
@@ -79,7 +80,8 @@ def submit(repo):
              ("J=gensize; ACC=m5425; TL=00:30:00; NODE_H=0.5", "J=gensamples; ACC=m5425; TL=03:00:00; NODE_H=3.0"),
              ("as in the plan; it needs far less, because the events stay in the node's memory", "far more than it needs, because the events stay in the node's memory"),
              ("MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included", "MAX_KIB=19864223744; MAX_INODES=9200000            # the director's limits on scratch for the larger samples (18.5 TiB), this run included"),
-             ('INPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz"', f'POOLS={POOLS}\nINPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz $POOLS/pool_b0.npy $POOLS/pool_b1.npy $POOLS/pool_b2.npy $POOLS/pool_b3.npy $POOLS/pool_b4.npy $POOLS/pool_b5.npy"'),
+             ('INPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz"', f'POOLS={POOLS}\nSPLINES={SPLINES}\nINPUTS="$SPLINES $POOLS/pool_b0.npy $POOLS/pool_b1.npy $POOLS/pool_b2.npy $POOLS/pool_b3.npy $POOLS/pool_b4.npy $POOLS/pool_b5.npy"'),
+             ("--licenses=scratch ", "--licenses=scratch,cfs "),
              ("larger_samples/test_gensize.py:6;", "larger_samples/test_gensamples.py:13 larger_samples/test_fill_sums.py:10;"),
              ("larger_samples/sbatch_gensize.sh\" \"$W\"", "larger_samples/sbatch_gensamples.sh\" \"$W\""))
     return edit(t, ('FENCE="cov2d gensize"', 'FENCE="cov2d gensamples"'), ("ONE held job (gensize,", "ONE held job (gensamples,"), ("PW=$P/gensize-$(date", "PW=$P/gensamples-$(date"),

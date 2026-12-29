@@ -17,13 +17,14 @@
 - **An upper limit for NuWro:** converting 10,000 events took less time (22 s) than converting 5,000 (26 s), because the short processes all start converting at once. So the whole 22 s count as time per event. NuWro will probably be faster.
 - **Seeds** 7200000 to 7200191, one for each process.
 
-**What it reads on scratch,** each with O_NOATIME and compared with `inputs.sha256` before the first event: GENIE's reduced cross-section table (its checksum is the one the measuring job read) and the six files with neutrino directions.
+**What it reads,** each with O_NOATIME and compared with `inputs.sha256` before the first event: GENIE's reduced cross-section table (its checksum is the one the measuring job read) and the six files with neutrino directions. The table comes from
+its permanent copy in the project space, made on 29 December 2026, because NERSC may delete the one on scratch at any time. The directions come from scratch.
 No older record holds a checksum of the table. That it's the table of today's samples is tested by the declaration's third check, the total cross section.
 
 **What it leaves:** nine files of sums, GENIE's cross-section graphs, the table of processes and logs, below 1 GB. The events stay in the node's memory and are deleted. A run that has started is never continued or repeated by these scripts.
 
 **At home:** the fetch's output holds the generators' cross sections and stays on our machine; its names and checksums are committed before anybody reads it. `unpack_main.py` writes the ten files if each is what the job made.
-It refuses a job that hasn't ended by itself with its own `DONE`.
+It refuses a job that hasn't ended by itself with its own `DONE`, and a fetch that isn't complete.
 Then `3d-unfolding/genie/larger_samples/compare_today.py` makes the declaration's checks, before any comparison with data.
 
 | File | What it is |

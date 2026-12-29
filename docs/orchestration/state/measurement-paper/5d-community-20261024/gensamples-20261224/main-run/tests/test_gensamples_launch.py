@@ -39,7 +39,7 @@ STANDINS = {
 esac'''}
 
 
-INPUTS = ["MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz", *(f"measurement-paper/phase1/mp5/run/pool/pool_b{i}.npy" for i in range(6))]
+INPUTS = ["project/gxspl_CH.xml.gz", *(f"measurement-paper/phase1/mp5/run/pool/pool_b{i}.npy" for i in range(6))]
 
 
 def subst(text, *edits):
@@ -79,7 +79,7 @@ class Launch(unittest.TestCase):
             (self.d / "bin" / n).chmod(0o755)
 
     def script(self):
-        return re.sub(r"\nC=\S+ ", f"\nC={self.c} ", subst(self.text, (f"\nP={PS}\n", f"\nP={self.ps}\n"), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"),
+        return re.sub(r"\nC=\S+ ", f"\nC={self.c} ", subst(self.text, (f"\nP={PS}\n", f"\nP={self.ps}\n"), (f"\nSPLINES={MK.SPLINES}\n", f"\nSPLINES={self.ps}/{INPUTS[0]}\n"), ("\nSHM=/dev/shm\n", f"\nSHM={self.shm}\n"),
                                                           ("\nURL=https://github.com/josephbaileyy/MINERvA-OmniFold\n", f"\nURL={self.repo}\n")))
 
     def sh(self, src, *argv, **env):
@@ -138,7 +138,7 @@ class Launch(unittest.TestCase):
         self.assertEqual(r.stdout.count("input bytes="), 7)
         c = self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 03:00:00", "-J gensamples", f"larger_samples/sbatch_gensamples.sh {pw}/code {self.c} {pw}/run"):
+        for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "-q regular", "-t 03:00:00", "-J gensamples", "--licenses=scratch,cfs", f"larger_samples/sbatch_gensamples.sh {pw}/code {self.c} {pw}/run"):
             self.assertIn(x, c[0])
         self.assertFalse((pw / "code/not-listed.txt").exists())
         self.assertIn(f"777|gensamples|PENDING\nSUBMITTED job=777 PW={pw}\n", r.stdout)
@@ -154,7 +154,7 @@ class Launch(unittest.TestCase):
                 (pw / f"run/log/merge-{n[:-4]}.txt").write_text(f"slice {n}\n")
         (pw / "run/log/slices.sha256").write_text("".join(f"{hashlib.sha256(files[n]).hexdigest()}  {n}\n" for n in [*sorted(UNPACK.WANT[:9]), "graphs.root"]))
         (pw / "run/log/table.tsv").write_text("a\ttable\n")
-        (pw / "run/log/DONE").write_text("job=777\n")
+        (pw / "run/log/DONE").write_text("job=777 commit=x end=y\n")
         (pw / "logs/job-777.out").write_text("the job's log\n")
         for i in range(25):
             (pw / f"run/log/failed/nuwro.10-50.{i}.txt").write_text("why\n")
@@ -178,7 +178,12 @@ class Launch(unittest.TestCase):
         for i, bad in enumerate((f.stdout[:cut], f.stdout[:line] + other + f.stdout[line + 1:], f.stdout[:listed] + ("0" if f.stdout[listed] != "0" else "1") + f.stdout[listed + 1:],
                                  f.stdout.replace("== base64 run/graphs.root", "== ABSENT run/graphs.root"), f.stdout.replace("  nuwro.50-100.npz\n", "  nuwro.50-101.npz\n"),
                                  f.stdout.replace("COMPLETED", "RUNNING", 1), f.stdout.replace("|0:0|", "|1:0|", 1), f.stdout.replace("== cat run/log/DONE", "== ABSENT run/log/DONE"),
-                                 f.stdout.replace("== ABSENT run/log/STOP\n", "== cat run/log/STOP sha256=0 bytes=1\nSTOP\n== END run/log/STOP\n"))):
+                                 f.stdout.replace("== ABSENT run/log/STOP\n", "== cat run/log/STOP sha256=0 bytes=1\nSTOP\n== END run/log/STOP\n"),
+                                 f.stdout.replace("== ABSENT run/log/STOP\n", "== ABSENT run/log/STOP\n== cat run/log/STOP sha256=0 bytes=1\nSTOP\n== END run/log/STOP\n"), f.stdout.replace("== ABSENT run/log/STOP\n", ""),
+                                 f.stdout.replace("== END run/log/DONE\n", ""), f.stdout.replace("job=777 commit", "job=778 commit"), f.stdout.replace("777|gensamples", "999|gensamples"), f.stdout.replace("777|gensamples|", "777|gensize|"),
+                                 f.stdout.replace("== END run/log/DONE\n", "== END run/log/DONE\n" + f.stdout[f.stdout.index("== cat run/log/DONE"):f.stdout.index("== END run/log/DONE")] + "== END run/log/DONE\n"),
+                                 f.stdout.replace("777.batch|batch|m5425||COMPLETED", "777.batch|batch|m5425||FAILED"), f.stdout[:f.stdout.index("== SIZES")], f.stdout.replace(" rc=0\n", " rc=3\n"),
+                                 re.sub(r"(cat run/log/slices.sha256 sha256=)[0-9a-f]{64}", r"\g<1>" + "0" * 64, f.stdout))):
             self.unpack(bad, f"bad{i}", good=False)
         (self.d / "calls").unlink()
         self.stops("this test's job has already started", keep=True)
@@ -233,6 +238,7 @@ class Launch(unittest.TestCase):
         """The time limits of the login step and of the job are the same, and the plan is the one of plan_pieces.py."""
         job = (ROOT / "3d-unfolding/genie/larger_samples/sbatch_gensamples.sh").read_text()
         self.assertIn("\nLIMIT=3:00:00; LAST=9000 ", job)
+        self.assertIn(f"\nSPLINES={MK.SPLINES}\n", job)                         # the job reads the table whose size the login step printed
         self.assertIn("TL=03:00:00; NODE_H=3.0\n", self.text)
         text = (PKG.parent / "measure/receipts/fetch-20261229T034728Z/s.out.txt").read_text()
         table = re.search(r"\n== cat run/log/table\.tsv sha256=([0-9a-f]{64}) bytes=\d+\n(.*?)== END run/log/table\.tsv\n", text, re.S)
