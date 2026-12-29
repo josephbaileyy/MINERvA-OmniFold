@@ -437,20 +437,18 @@ def two_p_two_h(figs: dict, proj: dict, agr: dict) -> dict:
     return {"vp-PASSAGE-2p2h": text, "vp-PASSAGE-2p2h-caption": cap, "vp-mec-overflow": f"{rest:.1f}"}
 
 
-def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list, printed: list, misfit: dict | None = None) -> dict:
+def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list, misfit: dict | None = None) -> dict:
     """The sentences on the sixteen cells (R00 to R15) for any outcome, from their integrals, our uncertainties and the four hydrocarbon predictions:
-    GENIE, GENIE with MEC, the prior, NuWro. ``printed`` holds the integrals as the table prints them. R00-R03 are the cells at low pT and low
+    GENIE, GENIE with MEC, the prior, NuWro. R00-R03 are the cells at low pT and low
     p-parallel, R04-R07 low and high, R08-R15 high pT; the first of each four is the low-recoil cell and the second the high-q3, high-W one."""
-    assert all(len(x) == 16 for x in (f, sigma, gcv, gmec, tune, nuwro, printed)) and all(x > 0 for x in (*f, *sigma, *gcv, *gmec, *tune, *nuwro)), "not sixteen filled cells"
+    assert all(len(x) == 16 for x in (f, sigma, gcv, gmec, tune, nuwro)) and all(x > 0 for x in (*f, *sigma, *gcv, *gmec, *tune, *nuwro)), "not sixteen filled cells"
     hi = f.index(max(f))
     v = {}
-    even = min(f[0], f[1]) > max(f[2], f[3]) and min(f[0], f[1]) >= 0.8 * max(f[0], f[1])
-    n = f[4] / max(f[5:8])
-    times = f"{n:.1f}" if n < 3 else f"{n:.0f}"
-    first, times = "the first of these", f"holds ${printed[4]}$ in the same units, about ${times}$ times as much as the next." if even else f"holds about ${times}$ times as much as the next."
-    v["vp-PASSAGE-r16-split"] = " ".join(x for ok, x in (
-        (even, f"At low $p_T$ and low $p_\\parallel$, the two largest regions are the one with {hadronic_words(0)} and the one with {hadronic_words(1)}, at ${printed[0]}$ and ${printed[1]}\\times10^{{-40}}~\\mathrm{{cm}}^2$ per nucleon."),
-        (n >= 1.5, rf"At low $p_T$ and high $p_\parallel$, {first if even else 'the region with ' + hadronic_words(4)} {times}")) if ok)
+    # Joseph's words (2026-12-29), printed only if they hold: the largest region of each quadrant, and every region above half of the largest one, is of one of the two kinds
+    kinds = [k for k in range(16) if REGION_LIMITS[k] == {"eavail": "<", "q3": "<"} or REGION_LIMITS[k].get("W") == ">"]
+    large = {max(range(q, q + 4), key=lambda k: f[k]) for q in (0, 4, 8, 12)} | {k for k in range(16) if f[k] > 0.5 * max(f)}
+    v["vp-PASSAGE-r16-split"] = (r"The largest cross sections are in regions of two kinds: those with low $E_{\mathrm{avail}}$ and low $q_3$, where quasielastic, 2p2h, and some "
+                                 "resonant events are expected, and those with high $W$, where deep inelastic scattering is expected.") if large <= set(kinds) else ""
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
     some = rf"the four hydrocarbon predictions fall below our result in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
     v["vp-PASSAGE-r16-below"] = "In central value, " + (r"all four hydrocarbon predictions lie below our result in every high-$p_T$ region" if below == 32 else some)
@@ -562,8 +560,8 @@ def cell_sources(dp: dict, s1: dict) -> dict:
     often = max(group, key=lambda w: (lead.count(w), med[w]))
     text = rf"{top[0].upper()}{top[1:]} has the largest median of all sources, ${med[top]:.2f}\%$"
     if often != top and lead.count(often) > lead.count(top):
-        text += (f", but {often} is the largest source in {NUMBER[lead.count(often)]} regions, "
-                 rf"where it reaches ${100 * max(group[often][k] for k in range(16) if lead[k] == often):.1f}\%$.")
+        text += (f", but in {NUMBER[lead.count(often)]} regions {often} is the largest, "
+                 rf"reaching ${100 * max(group[often][k] for k in range(16) if lead[k] == often):.1f}\%$.")
     else:
         text += f", and it is the largest source in {NUMBER[lead.count(top)]} regions." if lead.count(top) > 1 else "."
     return {"vp-PASSAGE-r16-sources": text}
@@ -618,7 +616,7 @@ def frozen_claims(proj: dict, comp: dict, figs: dict, dp: dict, g: dict) -> dict
             "comparisons below the data, of 32": below, "also needed": "no calibrated test at 139.57 MeV exists"})}
 
 
-def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict, misfit: dict | None = None) -> dict:
+def sixteen_of(dp: dict, g: dict, comp: dict, misfit: dict | None = None) -> dict:
     """``sixteen`` for the pinned data product and Stage G readout. Both must have the reported covariance, the predictions must be in the
     analysis definitions and on hydrocarbon, and the four quadrants' uncertainties must be the ones the projection found."""
     name = [f"R{k:02d}" for k in range(16)]
@@ -640,7 +638,7 @@ def sixteen_of(dp: dict, g: dict, comp: dict, printed: dict, misfit: dict | None
     if "q3" in dp["cells"][0]["box"]:                                                       # the made-up cells have no hadronic limits
         check_region_words(dp["cells"])
     return sixteen(f, [math.sqrt(C[i][i]) for i in range(16)], *(pred[n]["g"] for n in ("genie_cv", "genie_mec", "mnvtune_v1", "nuwro")),
-                   [printed[f"f-{n}"] for n in name], misfit)
+                   misfit)
 
 
 def read_pinned(root: Path, pins: dict) -> dict:
@@ -667,7 +665,7 @@ def from_committed(root: Path, dp: dict, g: dict, s1: dict, printed: dict, pins:
         return {}
     d = read_pinned(root, pins)
     v = values(d["projection"], d["agreement"], d["comparison"], figs=d["figures"])
-    s = {**sixteen_of(dp, g, d["comparison"], printed, CELL_MISFIT if pins is PINS else None), **cell_sources(dp, s1)}
+    s = {**sixteen_of(dp, g, d["comparison"], CELL_MISFIT if pins is PINS else None), **cell_sources(dp, s1)}
     assert not set(v) & set(s) and not (set(v) | set(s)) & set(printed), "a key made twice"
     return {**v, **s}
 
@@ -771,7 +769,7 @@ def source_and_claim_test(say) -> None:
         for i, (at, key, w) in enumerate(SOURCES):
             alone = others if k < 9 else (0.61 if i == 1 + k % 5 else math.sqrt((1 - 0.6 ** 2 - 0.5 ** 2 - 0.61 ** 2) / (len(SOURCES) - 3)))
             (s1 if at == "s1" else dp)["relative_sigma"][key][k] = 0.05 * (flux if w == "the flux" else shape if w == "the starting shape" else alone)
-    say(cell_sources(dp, s1)["vp-PASSAGE-r16-sources"] == r"The flux has the largest median of all sources, $3.00\%$, but the starting shape is the largest source in five regions, where it reaches $3.2\%$.",
+    say(cell_sources(dp, s1)["vp-PASSAGE-r16-sources"] == r"The flux has the largest median of all sources, $3.00\%$, but in five regions the starting shape is the largest, reaching $3.2\%$.",
         "another source is the largest one in more regions")
     for what, plant in (("a group missing from the total", lambda dp, s1: s1["relative_sigma"].update(stat=[0.0] * 16)),
                         ("a training-seed term", lambda dp, s1: s1["relative_sigma"].update(seed=[0.001] * 16))):
@@ -843,7 +841,7 @@ def hook_test(say) -> None:
     dp, g, s1, printed = made_up_cells()
     c = [g["predictions"][k]["g"] for k in (0, 1, 2, 3)]
     want = {**values(proj, agr, comp, figs=made_up_figures(proj)),
-            **sixteen(dp["f"], [0.05 * q for q in dp["f"]], *c, [printed[f"f-R{k:02d}"] for k in range(16)]), **cell_sources(dp, s1)}
+            **sixteen(dp["f"], [0.05 * q for q in dp["f"]], *c), **cell_sources(dp, s1)}
     say(run() == want, "from files: the values of the three readouts, of the figures and of the sixteen cells")
     say(from_committed(Path("/nonexistent"), {}, {}, {}, {}, {}) == {}, "no pins: no file is read and no key is made")
     for what, change, after in (
@@ -1101,27 +1099,23 @@ def self_test() -> int:
         say((end in t) and ("no single interval" in t) == (r == 1.3), f"an excess of {100 * (r - 1):.0f}%: '{t[:150]}'")
     say(with_sigma(0.0204, 0.01) == r"$2.04\pm1.00\%$" and with_sigma(0.2, 0.03) == r"$20.0\pm3.0\%$", "an excess just above twice its uncertainty prints so")
     say("$1$ of the 205 bins differs by" in agreement_passage(differ(made_up(), 0.0, 1, 1)[1]), "one bin differs, two bins differ")
-    f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
-    text16 = [f"{q:.2f}" for q in f]
+    f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.2, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
 
     def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93, misfit=None):
-        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], text16, misfit)
+        return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], misfit)
     t = cells()
-    say(r"at $2.00$ and $1.80\times10^{-40}~\mathrm{cm}^2$ per nucleon." in t["vp-PASSAGE-r16-split"] and "holds $5.00$ in the same units, about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
-    u = cells([2.0, 1.5, *f[2:]])["vp-PASSAGE-r16-split"]
-    say(u.startswith(r"At low $p_T$ and high $p_\parallel$, the region with low $E_{\mathrm{avail}}$ and low $q_3$ holds") and "largest" not in u and "units" not in u, "R01 below 80% of R00: that sentence goes")
-    say("largest" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
-    say("about $1.5$ times" in cells([*f[:4], 1.52, *f[5:]])["vp-PASSAGE-r16-split"], "a ratio below 3 keeps one decimal")
-    say(cells([2.0, 1.0, 0.3, 0.4, 1.2, *f[5:]])["vp-PASSAGE-r16-split"] == "", "neither: no sentence")
+    say(t["vp-PASSAGE-r16-split"].startswith("The largest cross sections are in regions of two kinds"), "the sentence on the largest regions")
+    say(cells([*f[:8], 1.3, *f[9:]])["vp-PASSAGE-r16-split"] == "", "the largest region of a quadrant of another kind: no sentence")
+    say(cells([*f[:13], 4.5, *f[14:]])["vp-PASSAGE-r16-split"] == "", "another region above half of the largest: no sentence")
     say(all("every high-$p_T$ region" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 32 below")
     say("in $24$ of $32$ comparisons" in cells(d=1.05)["vp-PASSAGE-r16-below"] and "All four" not in cells(d=1.05)["vp-PASSAGE-r16-below-conclusions"], "NuWro alone above our result")
     say(cells(sig=0.02, d=0.97)["vp-PASSAGE-r16-far"].startswith("In no region do all four miss"), "NuWro alone within twice our uncertainty")
     u = cells(b=1.05)
     say(all("fall below our result in $24$ of $32$ comparisons" in u[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "24 of 32 below")
     say(t["vp-PASSAGE-r16-far"].startswith("In no region do all four miss") and cells(sig=0.02)["vp-PASSAGE-r16-far"].startswith("All four miss 16 of the sixteen regions"), "cells that all four miss by more than twice our uncertainty")
-    one = sixteen(f, [0.02 * q if k == 8 else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92, 0.93)), text16)["vp-PASSAGE-r16-far"]
+    one = sixteen(f, [0.02 * q if k == 8 else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92, 0.93)))["vp-PASSAGE-r16-far"]
     say(one.startswith("All four miss one region by more") and one.endswith("It is " + region_words(8) + "."), "one such region")
-    two = sixteen(f, [0.02 * q if k in (8, 14) else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92, 0.93)), text16)["vp-PASSAGE-r16-far"]
+    two = sixteen(f, [0.02 * q if k in (8, 14) else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92, 0.93)))["vp-PASSAGE-r16-far"]
     say("One is the region with the largest cross section, " + region_words(14) + ". The other is " + region_words(8) + "." in two, "two such regions, the larger first")
     boxes = [{"cell": f"R{k:02d}", "box": {**{a: ({"<": [0, v[1]], ">": [v[1], 100], None: [0, 100]}[REGION_LIMITS[k].get(a)]) for a, v in REGION_AXES.items()},
                                            "pt": [0.7, 4.5] if k > 7 else [0, 0.7], "pz": [4.5, 60] if k // 4 in (1, 3) else [1.5, 4.5]}} for k in range(16)]
@@ -1193,7 +1187,7 @@ def main(argv: list[str]) -> int:
             return 1
         import make_values_note as mvn                                 # the note's own data product and Stage G readout, at 139.57 MeV
         d, own = read_pinned(mvn.ROOT, PINS), mvn.load(mvn.ROOT, mvn.PINS)
-        sixteen_of(own["dp"], own["g"], d["comparison"], {f"f-R{k:02d}": "" for k in range(16)})             # one measurement
+        sixteen_of(own["dp"], own["g"], d["comparison"])             # one measurement
         for claim, (stays, why) in frozen_claims(d["projection"], d["comparison"], d["figures"], own["dp"], own["g"]).items():
             print(f"{'may stay' if stays else 'FAILS: to Joseph, with the numbers'}: {claim}: {json.dumps(why)}")
         return 0

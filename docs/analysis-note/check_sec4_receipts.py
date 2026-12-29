@@ -5352,7 +5352,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
 CPUB_SHA = "f402fb2407cf03e5efc4ae3e7ac2bd8691855899a765c64baca125ea9a8dde3b"
-CPUB_NSITES = 2645
+CPUB_NSITES = 2648
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
