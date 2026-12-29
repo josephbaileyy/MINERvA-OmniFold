@@ -1,0 +1,58 @@
+# The rounding test for networks (plan 37549b13), simulated events, 139.57 MeV. Read README.md first.
+# States of this file, each committed before its GO:
+#   1. now: deploy, first, fetch
+#   2. the first job's memory and time in its row line, the time limit of the main job set from them: main, products
+title: Rounding test for networks
+launcher: connect_nr.sh
+login: login.sh
+fetch: fetch.sh
+host: saul.nersc.gov
+remote_user: josephrb
+output_folder: /Users/josephbailey/director-tools/hub/estimators-20261223/net-rounding/connects
+snap_folder: /home/agent/.fleet-snap/netround
+remote_base: /pscratch/sd/j/josephrb
+deploy_folder: netround-20261227-deploy-1
+stage_folder: netround-20261227-stage-1
+work_folder: netround-20261227-work
+queue: regular
+nodes: 1
+rows_per_node: 1
+memory: 220G
+slurm_time_limit: 01:00:00
+
+bound: computes nd-unfolding/net_rounding/sbatch_nr.sh
+bound: computes nd-unfolding/net_rounding/nr_design.py
+bound: computes nd-unfolding/net_rounding/nr_net.py
+bound: computes nd-unfolding/net_rounding/nr_run.py
+bound: other docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json
+bound: computes 2d-unfolding/unfold_2d_omnifold_unbinned.py
+bound: computes nd-unfolding/fs4_row_exit.py
+bound: computes nd-unfolding/loop_tests/lp_design.py
+bound: computes nd-unfolding/loop_tests/net_estimator.py
+bound: computes nd-unfolding/omnifold_nn_core.py
+bound: computes nd-unfolding/project_cov_nd.py
+bound: computes nd-unfolding/s5c_coverage.py
+bound: computes nd-unfolding/s5c_pseudo.py
+bound: computes nd-unfolding/s5c_samplesize.py
+bound: computes nd-unfolding/s5c_unfold.py
+bound: computes nd-unfolding/s5e_candidate.py
+bound: computes nd-unfolding/s5e_deform.py
+bound: computes nd-unfolding/s5e_trace.py
+bound: computes nd-unfolding/s5n_pseudo.py
+bound: computes nd-unfolding/s5p_numerics.py
+bound: computes nd-unfolding/s5p_truths.py
+bound: computes nd-unfolding/uq_math.py
+bound: computes nd-unfolding/writer_temp.py
+bound: computes nd-unfolding/xsec_nd.py
+
+fetch_allow: {work}/log-*/*
+fetch_allow: {stage}/slurm-{job}.out
+fetch_allow: {stage}/slurm-{job}.err
+
+# the whole first job is one row: its four network runs go side by side, the runs of today's method after them. One run of
+# today's method has used up to 43 GiB; a network's was never measured.
+row: job measure=this-job
+
+mode: deploy family=ACK-COV2D-NETROUNDDEPLOY- arg=commit script=login job=- remote=1500 local=1800
+mode: first family=ACK-COV2D-NETROUNDFIRST- arg=commit script=login job=netround_first remote=600 local=900
+mode: fetch family=ACK-COV2D-NETROUNDFETCH- arg=job_id script=fetch job=- remote=600 local=900

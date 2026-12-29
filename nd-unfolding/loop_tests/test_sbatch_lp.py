@@ -16,11 +16,12 @@ import test_lp_probe as TL
 import lp_design as D
 
 HERE = Path(__file__).resolve().parent
-LINES = [*TL.ALLOWED, re.compile(r"\[lp\] mode=(first|nets) job= host=\S+ pin=[0-9a-f]{40} limit=[12]:00:00 start=[0-9TZ:-]+"),
+LINES = [*TL.ALLOWED, re.compile(r"\[lp\] mode=(first|nets) job= host=\S+ pin=[0-9a-f]{40} limit=1:[03]0:00 start=[0-9TZ:-]+"),
          re.compile(r"\[lp\] (first|nets) queue rc=[0-9]+ end=[0-9TZ:-]+"), re.compile(r"\[lp\] done")]
 
 
-class JobScript(unittest.TestCase):
+class Base(unittest.TestCase):
+    """The job script in the made-up deploy; test_lp_repair.py uses it too."""
     @classmethod
     def setUpClass(cls):
         cls.d = TL.deploy()
@@ -33,8 +34,11 @@ class JobScript(unittest.TestCase):
         self.out.mkdir()
         self.bin.mkdir()
         self.failing = self.bin / "fail"  # a run named in it fails once
+        self.slow = self.bin / "slow"  # a run named in it is still going when the other one fails, and ends two seconds later
         self.tool("python3", f'exec {sys.executable} -B "$@"')
-        self.tool("time", f'id=$(basename "$3" .time)\nif [ "$id" = "$(cat {self.failing} 2>/dev/null)" ]; then rm {self.failing}; exit $(cat {self.bin}/rc); fi\n'
+        self.tool("time", f'id=$(basename "$3" .time)\nif [ "$id" = "$(cat {self.failing} 2>/dev/null)" ]; then\n'
+                          f'  while [ -e {self.slow} ] && [ ! -e {self.slow}.on ]; do sleep 0.05; done; rm {self.failing}; exit $(cat {self.bin}/rc)\nfi\n'
+                          f'if [ "$id" = "$(cat {self.slow} 2>/dev/null)" ]; then touch {self.slow}.on; while [ -e {self.failing} ]; do sleep 0.05; done; sleep 2; fi\n'
                           f'case "$id" in lp_net*) [ "$MKL_DYNAMIC" = FALSE ] && [[ $PYTHONPATH == {self.bin}/torch:* ]] || exit 9 ;; '
                           '*) [ -z "$MKL_DYNAMIC" ] || exit 9 ;; esac\n'
                           'echo "Maximum resident set size (kbytes): 1000" > "$3"; shift 3; exec "$@"')
@@ -72,6 +76,12 @@ class JobScript(unittest.TestCase):
         self.d.call("tasks", "--run-dir", self.out, "--job", "first")
         (self.out / "fence.txt").write_text("other_\n")
 
+    def queue(self):
+        """The runs in the order in which the job starts them."""
+        return [x.split("\t")[0] for x in (self.out / "queues/first.tsv").read_text().splitlines() if x.startswith("lp_")]
+
+
+class JobScript(Base):
     def test_the_script_is_the_declared_one(self):
         text = (HERE / "sbatch_lp.sh").read_text()
         self.assertIn("#SBATCH --account=m5425\n#SBATCH --constraint=cpu\n", text)
@@ -79,11 +89,13 @@ class JobScript(unittest.TestCase):
         for word in ("ssh", "sbatch", "srun", "salloc", "scancel", "rm"):
             self.assertEqual(re.findall(rf"(?<![\w/]){word}(?![\w.])", text), [], word)
         self.assertEqual({j: self.d.call("limit", j)[1].strip() for j in D.JOBS}, {"first": "1:00:00", "trees": "1:30:00", "nets": "2:00:00"})
+        self.assertIn('case "$MODE" in trees) OF=nets ;; nets) OF=trees ;; *) OF=first ;; esac\n', text)  # the two later jobs swap theirs
 
     def test_refusals_before_the_run_folder_is_ready(self):
         self.refused("first", "deploy HEAD", pin="0" * 40)
         self.refused("all", "mode all")
-        self.refused("first", "fifth argument", "again")
+        self.refused("first", "fifth argument", "twice")
+        self.refused("first", "only trees may run again", "again")
         self.refused("first", "not inside a Slurm job", LP_SMOKE="")
         self.refused("first", "job name", LP_NAME="loop_trees")
         self.refused("first", "exceeds", LP_TIMELIMIT="1:00:01")
@@ -153,14 +165,28 @@ class JobScript(unittest.TestCase):
         self.assertEqual(self.sh("first", LP_TIMELIMIT="30:00").returncode, 1)  # network 2 alone needs 37 minutes
         self.assertIn("limit 0.5 h", (self.out / "log-first/STOP").read_text())
 
+    def test_after_a_failure_nothing_starts_and_what_is_going_ends(self):
+        self.ready()
+        ids = self.queue()
+        self.failing.write_text(ids[0])
+        self.slow.write_text(ids[1])
+        self.assertEqual(self.sh("first").returncode, 1)
+        log = self.out / "log-first"
+        self.assertEqual((log / "ABORT").read_text(), f"{ids[0]}: rc=137\n")
+        self.assertEqual((log / "FAILED").read_text(), f"rc=123 ended=1 of {len(ids)}; first: {ids[0]}: rc=137\n")
+        self.assertEqual((sorted(f.stem for f in log.glob("*.start")), [f.stem for f in log.glob("*.end")]), (sorted(ids[:2]), [ids[1]]))
+        self.assertFalse((log / "STOP").exists() or (log / "DONE").exists())
+
     def test_a_first_job_that_fails_and_is_repeated_then_the_networks(self):
         self.ready()
         a = "lp_opS_gibuu_s997000"  # the shortest, so the last
+        self.assertEqual(self.queue()[-1], a)
         self.failing.write_text(a)
+        self.slow.write_text(self.queue()[-2])  # the job must wait for it, although nothing is left to start
         p = self.sh("first")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         log = self.out / "log-first"
-        self.assertIn("ended=8 of 9", (log / "FAILED").read_text())
+        self.assertEqual((log / "FAILED").read_text(), f"rc=123 ended=8 of 9; first: {a}: rc=137\n")
         self.refused("first", "exists")
         half = self.out / "runs/opS/gibuu"
         half.mkdir(parents=True, exist_ok=True)
@@ -179,6 +205,7 @@ class JobScript(unittest.TestCase):
         self.assertEqual((q.returncode, q.stderr), (0, ""), q.stdout)
         for line in (p.stdout + q.stdout).splitlines():
             self.assertTrue(any(x.fullmatch(line) for x in LINES), line)
+        self.assertIn(" limit=1:30:00 ", q.stdout)
         self.assertEqual(json.loads((self.out / "log-nets/controls.json").read_text())["tasks"], 25)
 
 

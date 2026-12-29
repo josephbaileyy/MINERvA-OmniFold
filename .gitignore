@@ -54,6 +54,8 @@ docs/analysis-note/pet_note.pdf
 # EXCEPTION, version 2's own folder (infra-247 2026-12-23): its blocks and its 100 flux universes are committed inputs of the next step. A plain
 # `git add` would leave them out without a word. Not `git add -f`, for the reason above.
 !docs/orchestration/state/v2-5d-20261222/**/*.npz
+# The same for the folder of version 2's results with the missed events' own weights (ens-build 2026-12-27), for the same reason.
+!docs/orchestration/state/v2-5d-own-weights-20261227/**/*.npz
 *.h5
 *.pkl
 __pycache__/

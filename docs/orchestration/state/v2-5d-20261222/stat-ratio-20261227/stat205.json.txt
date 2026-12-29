@@ -1,0 +1,20 @@
+{
+ "median_ratio": 0.3535046541903292,
+ "median_ratio_of_fractional": 0.3542132907567385,
+ "sqrt_trace_ratio": 0.33253680179609263,
+ "range": [
+  0.14071001146681547,
+  1.9156263399060884
+ ],
+ "bins_below_1": 204,
+ "median_own_percent": [
+  0.5260484295581115,
+  1.5475307740937532
+ ],
+ "check_ref7_total_median_percent": 6.852482700699632,
+ "halves_of_replicas": [
+  0.35395208537072226,
+  0.35399990133921233
+ ],
+ "replicas": 2000
+}

@@ -1,0 +1,17 @@
+{
+ "schema": "rho0-control/1",
+ "label": "PRELIMINARY control of RHO-SCAN-139-1223 (K3); no p-value, no significance",
+ "full_distance": 236.56411465352974,
+ "rank": 205,
+ "bins": 205,
+ "scale": "densities: f / area, Q / (area area^T), the release's own bin areas",
+ "cutoff": 1e-15,
+ "smallest_over_largest_eigenvalue": 1.462878830750995e-12,
+ "second_way_cholesky_no_cutoff": 236.56411467085454,
+ "inputs_sha256": {
+  "projection.npz": "c1b5257fbf3ed2c8300acbf23f54afd66fdfa3230b14f17fd96cf9241151a748",
+  "release.root": "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3"
+ },
+ "code_sha256": "789c615c9400a274b2fff61cf7f9f3bcb97ee8570c8caba2345f99523535f86e",
+ "numpy": "1.26.4"
+}

@@ -1,0 +1,435 @@
+host=login38 start=2026-12-28T14:33:58Z PW=/pscratch/sd/j/josephrb/wpack-20261228T123232Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64069911|weights_pack|m5425|regular_1|COMPLETED|0:0|2026-12-28T05:33:17|2026-12-28T05:51:42|1105|nid[004937-004938]|
+64069911.batch|batch|m5425||COMPLETED|0:0|2026-12-28T05:33:17|2026-12-28T05:51:42|1105|nid004937|30804K
+64069911.extern|extern|m5425||COMPLETED|0:0|2026-12-28T05:33:17|2026-12-28T05:51:42|1105|nid[004937-004938]|
+64069911.0|job.sh|m5425||COMPLETED|0:0|2026-12-28T05:33:24|2026-12-28T05:35:50|146|nid[004937-004938]|26255372K
+64069911.1|job.sh|m5425||COMPLETED|0:0|2026-12-28T05:35:50|2026-12-28T05:43:43|473|nid[004937-004938]|135153096K
+64069911.2|job.sh|m5425||COMPLETED|0:0|2026-12-28T05:43:43|2026-12-28T05:49:10|327|nid[004937-004938]|130400972K
+64069911.3|job.sh|m5425||COMPLETED|0:0|2026-12-28T05:49:10|2026-12-28T05:49:21|11|nid[004937-004938]|0
+== cat code/SHA256SUMS sha256=c282a211335bb86c2a3162c75d769e8d1342bf63d150b261b4d6a27edb4166cb bytes=854
+76c1ddcb441f2e5ee4ec6b4c24b1f36b4a8a1ee8ae3fc1048d47aa4bd9b9e786  central-table.txt
+f2fa29529bd33859513c4b7bb22d921fdf115fa74d0605dd133953832aa75e91  edges.npz
+a28e1301ef5225ccce1b22a83075988b64b5e13d018cd59816afa9268f9df0be  job.sh
+b72032e4dca5f90914bc5daf6c7c22ba605ed728e775a30589c2e8e2ebd3e9bd  list.tsv
+d32cc36b81dd61e801dddb020b0ee7c813e899612e51290312d660e43fb83d1e  made_up.py
+4d6c5d9fb7e702a81331dfd4897d90c78a611aefe8509967c4467022d208ee25  minos-0.npy
+ea273addfd89db488d8c7522fd83dc951823eef899ed634f2fdfa8b989edd7fb  minos-1.npy
+e69abfef8acee53e196cd37b20cc8e5538a0661574e0bfd54fb69b3f82972591  newbins.py
+fa4aa2a4dd1392da3cff8ac9df8ddd7250629dfd918375474483727ca7820f27  pack_weights.py
+761b9eec62457d3f8d9890477c58e4bb94a43aa3be23487fb5b46bb34d7a8831  test_pack.py
+782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl
+== END code/SHA256SUMS
+== cat logs/tests.log sha256=9b0f28c1e64566a2260a3a637de531fd868e7830f2ade3adab9aaec3ecbc2ca1 bytes=105
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 8.361s
+
+OK
+== END logs/tests.log
+== cat logs/job-64069911.out sha256=086e725bae7737fd53c68823130894bc513fb8f8c7a97d3e95a3fce98a8fd64a bytes=539
+host=nid004937 job=64069911 start=2026-12-28T13:33:24Z
+13:33:24 prepare
+prepare node 0 nid004937 rc=0 end=13:34:04
+prepare node 1 nid004938 rc=0 end=13:35:50
+13:35:50 pack
+pack node 1 nid004938 rc=0 end=13:42:20
+pack node 0 nid004937 rc=0 end=13:43:43
+13:43:43 verify
+verify node 1 nid004938 rc=0 end=13:46:29
+verify node 0 nid004937 rc=0 end=13:49:09
+13:49:10 factors
+factors node 1 nid004938 rc=0 end=13:49:12
+factors node 0 nid004937 rc=0 end=13:49:21
+DONE job=64069911 files=47 columns=2204 bytes=200628634296
+end=2026-12-28T13:51:42Z
+== END logs/job-64069911.out
+== cat logs/job-64069911.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END logs/job-64069911.err
+== ABSENT run/STOP
+== cat run/DONE sha256=c024c2c1f5242b5daf7276c291f49313eebbfde2b3697e7e916f323ccf46de3b bytes=54
+job=64069911 files=47 columns=2204 bytes=200628634296
+== END run/DONE
+== cat run/prepare-0.log sha256=83696026a87817b41eb10ab1efa40eb8f1893b041501cd8a59f4f0e259a3c3d5 bytes=38
+events.h5: 32849103 events, read back
+== END run/prepare-0.log
+== cat run/prepare-1.log sha256=b9292050b29a47056f661ba7203207c63de5dac3449afbd5a9973980362a23ff bytes=2641
+central: 32849103 rows, 2801 without a true q3 or W
+mp1_em_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_em_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_meson_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_meson_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_other_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_other_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_proton_m1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+mp1_proton_p1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleX_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleX_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleY_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_BeamAngleY_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_MuonResolution_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_MuonResolution_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINERvA_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINERvA_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINOS_0_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+lat_Muon_Energy_MINOS_1_v2.table.npz: 32846302 rows, the central rows, missing 2801, exactly the ones without a true q3 or W: True
+b5_PA_v2.table.npz: 16792616 rows, the central rows, missing 16056487, exactly the ones without a true q3 or W: False
+b5_PB_v2.table.npz: 10223136 rows, the central rows, missing 22625967, exactly the ones without a true q3 or W: False
+b5_PC_v2.table.npz: 5830550 rows, the central rows, missing 27018553, exactly the ones without a true q3 or W: False
+== END run/prepare-1.log
+== cat run/pack-0.log sha256=8549c97633ab83c216d1a65ccd763f4ff98f3956fb6c388f533b1845a0ea3158 bytes=1199
+own-tables.h5: 24 columns, 2144943167 bytes
+HighQ2_1: 117 negative weights, 6.6e-08 of the column's sum
+LowQ2_1: 576 negative weights, 2.4e-06 of the column's sum
+flux-1.h5: 50 columns, 5074595378 bytes
+interaction-detector-1.h5: 50 columns, 5091499275 bytes
+statistics-19.h5: 50 columns, 4505007303 bytes
+statistics-23.h5: 50 columns, 4504909674 bytes
+statistics-31.h5: 50 columns, 4504803542 bytes
+statistics-21.h5: 50 columns, 4504656237 bytes
+statistics-03.h5: 50 columns, 4504959288 bytes
+statistics-29.h5: 50 columns, 4504792151 bytes
+statistics-17.h5: 50 columns, 4504828176 bytes
+statistics-27.h5: 50 columns, 4504946999 bytes
+statistics-35.h5: 50 columns, 4504858899 bytes
+statistics-15.h5: 50 columns, 4504930984 bytes
+statistics-13.h5: 50 columns, 4504838817 bytes
+statistics-33.h5: 50 columns, 4504785302 bytes
+statistics-09.h5: 50 columns, 4504925555 bytes
+statistics-11.h5: 50 columns, 4504892375 bytes
+statistics-01.h5: 50 columns, 4504924482 bytes
+statistics-07.h5: 50 columns, 4504807425 bytes
+statistics-05.h5: 50 columns, 4504682453 bytes
+statistics-25.h5: 50 columns, 4504858581 bytes
+statistics-37.h5: 50 columns, 4504864088 bytes
+statistics-39.h5: 50 columns, 4504849449 bytes
+== END run/pack-0.log
+== cat run/pack-1.log sha256=4579c95bbc29ad01d408987874f15b5a4a5dcd000d2eb63908f60dfef742201d bytes=1122
+central.h5: 1 columns, 101544006 bytes
+starting-shapes.h5: 4 columns, 408342927 bytes
+interaction-detector-2.h5: 25 columns, 2541325713 bytes
+flux-2.h5: 50 columns, 5072352491 bytes
+statistics-20.h5: 50 columns, 4504879246 bytes
+statistics-16.h5: 50 columns, 4504943566 bytes
+statistics-30.h5: 50 columns, 4504924363 bytes
+statistics-08.h5: 50 columns, 4504974045 bytes
+statistics-22.h5: 50 columns, 4504774287 bytes
+statistics-10.h5: 50 columns, 4504632065 bytes
+statistics-24.h5: 50 columns, 4504826678 bytes
+statistics-12.h5: 50 columns, 4504798380 bytes
+statistics-26.h5: 50 columns, 4504754878 bytes
+statistics-06.h5: 50 columns, 4505028087 bytes
+statistics-32.h5: 50 columns, 4504881196 bytes
+statistics-14.h5: 50 columns, 4504922198 bytes
+statistics-28.h5: 50 columns, 4504818569 bytes
+statistics-18.h5: 50 columns, 4504830770 bytes
+statistics-34.h5: 50 columns, 4504808250 bytes
+statistics-04.h5: 50 columns, 4504718239 bytes
+statistics-36.h5: 50 columns, 4504833390 bytes
+statistics-38.h5: 50 columns, 4504929443 bytes
+statistics-02.h5: 50 columns, 4504833566 bytes
+statistics-40.h5: 50 columns, 4504798343 bytes
+== END run/pack-1.log
+== cat run/verify-0.log sha256=dbedfce05040efa6f3d59b68be733f10ff304ee7dcb5877e11b96798e624e035 bytes=2156
+SAME central.h5 735a96a89b71e645d4433f59377f773b66b1315a7c738a426d9352c7fa0fae0b 1
+SAME starting-shapes.h5 ea76fdadc0d77fd625dfde4888925d78f69b59dd05828b171d5500ac2c99a419 4
+SAME interaction-detector-2.h5 d2faa7758b81af5dcf0712ca8dcf04f211545902e9c302a310fee1d763054e92 25
+SAME flux-2.h5 e2786756726871b2c965ba114a63e1ec5a32f397c87cd40f830c750ebe9a514c 50
+SAME statistics-22.h5 77e160577899a2783d71d61ae419f5400d8e4e1ecbd752d4049b770aae06894b 50
+SAME statistics-30.h5 9e2321446b0615e812ff96ed7f86da43c45ba2cacaf737ddf2600b70de780648 50
+SAME statistics-24.h5 30bac07ca428f49045fd7dfb29c888937758c127d0a46eb7d092352290c14c13 50
+SAME statistics-18.h5 f431eb4b7822ae88cb79b08eeb74d3d7d2c8a21559dace44a8c5a1a36f4c70cb 50
+SAME statistics-26.h5 193fff04f1ab1cc4adc979f96c8ef18d877880371230f7c64194c5cc2b200c27 50
+SAME statistics-34.h5 95fc91f8557ea2a71ead02e6733f746d970b5f01b2a0bbda477c499289c6771d 50
+SAME statistics-16.h5 80e8f178a5d9039c7a0dbcb8317d4ced2c08fb3e0b59b521fd7db60981d00b02 50
+SAME statistics-14.h5 f5c4854e79857c2b3da92058761060936a42d16abe10abff910ad7bab9aff7fb 50
+SAME statistics-28.h5 be39fa930d82eb4eaf4a75c8e950a9db8a0b3d818d8a42de2014dc61accc3566 50
+SAME statistics-08.h5 3d81e25e4b43d6aab905cbdf42991deb74ad855694b85850ff63ca27eb4beff1 50
+SAME statistics-20.h5 4f00b1dc45e9c80b54a2fc1570794dc8bfc8d20cfc9602c69ac73e7ff5118a0f 50
+SAME statistics-32.h5 0986adbacdd6ad15ba752ab129bd9dee411c07f9dd34f5081e30c97acab25d80 50
+SAME statistics-12.h5 aecfc258715f2c482386ea910c2cef03c3178df1926849380f5d5c9409416acd 50
+SAME statistics-36.h5 c8a3532237659b1e015fd79a076e7ec9a5d90f728fcda0767e0a11291ef9412a 50
+SAME statistics-04.h5 d8b98a4d40e5a1a40a8a357fb816891cad552e8b2d517dc9a747603055c8ad87 50
+SAME statistics-06.h5 fa11035646a03423340d41e9ed2af7d834f5156002089399052f000db281a0ec 50
+SAME statistics-10.h5 d27291222d827be9a20b04e99bb6c8c80786291ac7a282ddcb5b611d7fc60fa8 50
+SAME statistics-38.h5 e9b8217fdd85087a0b2f305abcdc71be37e1e61b210fe089c279ab31bb634af5 50
+SAME statistics-40.h5 f0b8dbf9537d42df6d357b5fb0cbe5d217edd66c0333646f4bcc5d13cb62af17 50
+SAME statistics-02.h5 db1c8646d0f782a825ffb58b20c1d06f18b2306a8508306b81c694cf80dcab61 50
+== END run/verify-0.log
+== cat run/verify-1.log sha256=147ed5cd26394534c7b1a85afedec0fbdfe7244a89f21d9702e61d35f6c8e56c bytes=2188
+SAME own-tables.h5 48bb345b85ab5498fcbc6bea886fe6ce0a575f1fac8af8ce417fd77dc8eb417a 24
+HighQ2_1: 117 negative weights, 6.6e-08 of the column's sum
+LowQ2_1: 576 negative weights, 2.4e-06 of the column's sum
+SAME flux-1.h5 e9615ab3099e6e8a06708b862a9bec6d52b02bab004fee4c3db4a294df9fba71 50
+SAME interaction-detector-1.h5 79e733c36e8e37e31582260d2f9d319e199e552ed44b930b33206ecb1a54fd39 50
+SAME statistics-05.h5 0f9118b58983fded7b6da36bc07c19039ceffe7288ca230d48a9fd6ae1d7a402 50
+SAME statistics-11.h5 d635e443a87d939df4767a1a94c0acc0c7f6c161fe065db20be03f22e13b740b 50
+SAME statistics-33.h5 4be9bd45b6d432af25482b6cd6c864038262e70383427006106d8e78000aee44 50
+SAME statistics-17.h5 b0b17d3d5c3f6a5dcf4df69d5bf22ca6fab7c63e2e5d4c5ec9e323d2777fccd0 50
+SAME statistics-07.h5 b08ea60e0d16e6a23b3c1d1f045a8ae272617e9012afd7a2eabdd9f7fae0acea 50
+SAME statistics-21.h5 81a44c4d78e4d48c4e66c6c5b01e7bdf05b9a237f8a20a9ac97433121b0885f2 50
+SAME statistics-25.h5 4e2f4b99436ba42416a33e3b59a10226c0ae8f31b67db23e2769f4ed97976bfc 50
+SAME statistics-01.h5 b3be029869151cd3683fec7a66171f5271843e400891f220f96c6b8dc9c38350 50
+SAME statistics-29.h5 ad9cf369685d37b59b5939c2052a90b8247f00d7f1039e05e5c6ce9fc9cb177c 50
+SAME statistics-15.h5 469e004b7bd3565bafa15b60929dcc64d610877e5d2d0043280f30892d3e305d 50
+SAME statistics-27.h5 62cc9a9fb3128dc88d394fbd066b9c734aaf1f42f8bfa1a84fc078af3babe49e 50
+SAME statistics-09.h5 0b2ca11e9553ab641abf3aecb55aa5d1e1fe4259fc3979bf8982c28feb3260cc 50
+SAME statistics-31.h5 928a9879fa6f244652817b884f03c936685ea89b3cce0a90e0d4683846cea46c 50
+SAME statistics-23.h5 2093f3daa3e155887b0aff9e3e080de3124ba7c59b91f02f862f0434fcc71880 50
+SAME statistics-35.h5 c75028452a777ad59a306b8d352fc8e6325aeedfb361fb163a50713b5ab0605d 50
+SAME statistics-19.h5 39533e1638993eee049a9d99a87fe67527f31caf6696d4adafe99174c181b1dc 50
+SAME statistics-13.h5 243e58557d3b93889a07a9ac3c4caa1a8c027193493283356d1a317e0b1d6a8c 50
+SAME statistics-03.h5 94090a257d41b88d8646ab44274e560ef77bc5686921eefcac8d8f67fc6d82ff 50
+SAME statistics-37.h5 3f83ba3970005792b059a87f2c6be0dc72e7a14896eabc00eb47b8794ca86e57 50
+SAME statistics-39.h5 6314c1fbf008a060ce2b3ad00bb63d8008a6056e5079622b4e4c197c1263cdbc 50
+== END run/verify-1.log
+== cat run/factors-0.log sha256=f9979ec8b1e398ca190e090f0d39f19aaaaca1977518fc7b32493251d328b628 bytes=41
+factors.h5: 2204 unfoldings, 10693 cells
+== END run/factors-0.log
+== cat run/STORE.sha256 sha256=6177ef1cad8a834f4bf86bb5fd971b7a246f60993f6316679e07ba22dd4de546 bytes=11880
+b72032e4dca5f90914bc5daf6c7c22ba605ed728e775a30589c2e8e2ebd3e9bd  list.tsv
+8b9d026d269a3e7b7b9a2e9f49035fdfd57e8f67369bedaead1e2687e89f5230  events.h5
+25f6f36baf72895679d62bf9c67b9130a19226499d437f35d730976a98c2fad9  factors.h5
+f2fa29529bd33859513c4b7bb22d921fdf115fa74d0605dd133953832aa75e91  edges.npz
+4d6c5d9fb7e702a81331dfd4897d90c78a611aefe8509967c4467022d208ee25  minos-0.npy
+ea273addfd89db488d8c7522fd83dc951823eef899ed634f2fdfa8b989edd7fb  minos-1.npy
+2934d14b4abd5e7e89db269f054f4b946c6a0adc663f3615d1d6d820b0692e03  rows/b5_PA_v2.table.npz.20fcc100b2f6.npy
+33cde78dd5f2357f6f882798670ef9b80fa29271aa26892758daa7520fe3bc79  rows/b5_PB_v2.table.npz.bc4e5fd5bc21.npy
+8fab45a454674127a7acfc9aaf6de75bad4e05695d2a6e7fcfa6b8179d74d721  rows/b5_PC_v2.table.npz.bb0d78b51582.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_BeamAngleX_0_v2.table.npz.8745ddcf45b2.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_BeamAngleX_1_v2.table.npz.a2813ca9a9e2.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_BeamAngleY_0_v2.table.npz.ee857f8b8234.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_BeamAngleY_1_v2.table.npz.8bdf1afc3410.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_Muon_Energy_MINERvA_0_v2.table.npz.d2786645f027.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_Muon_Energy_MINERvA_1_v2.table.npz.52ec62da50b4.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_Muon_Energy_MINOS_0_v2.table.npz.4290ab2f889c.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_Muon_Energy_MINOS_1_v2.table.npz.9f6ba010220f.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_MuonResolution_0_v2.table.npz.2b24c2a8bf7c.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/lat_MuonResolution_1_v2.table.npz.0cfd0358cbd1.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_em_m1_v2.table.npz.5215060d15dd.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_em_p1_v2.table.npz.eaca12bf4379.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_meson_m1_v2.table.npz.4434823fd3fc.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_meson_p1_v2.table.npz.6b71bea96b55.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_other_m1_v2.table.npz.d2e41d51ea14.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_other_p1_v2.table.npz.558eb84e241a.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_proton_m1_v2.table.npz.aba7db59ea27.npy
+0329a5bed884059a2d94d1f8734b64ae300c0985c0caeac380c097dc705ab05b  rows/mp1_proton_p1_v2.table.npz.0a96ac08489e.npy
+8780136857dbd6b40a77288b638722146b5f6f9caf78b99bc10c968349cf1623  factor-parts/central.h5.npz
+11cbcf0c35b1b3c4b655b1386fdd97eb16ed88c31d2d65fb826f168144d1951b  factor-parts/flux-1.h5.npz
+04a6072785ba0beb99849096968111514609fa18bb5c1851d15914afcd030a1a  factor-parts/flux-2.h5.npz
+2d0881ebf4336626d0b83a73f29903f34b9154ddb944241b2f04c2d2b33e6a4a  factor-parts/interaction-detector-1.h5.npz
+437d265b61894307d4731480ac1f342e1262f5c268aaaad17cc39458e040b2d3  factor-parts/interaction-detector-2.h5.npz
+e314332dce7d9c8da25e23a486273eed918d0c5ee5515bebf839155a8d8b46ba  factor-parts/own-tables.h5.npz
+a0eaace7cfdb6a01f768b6570a2b6651077d1bb74f223e0d510f171f4a0af6b3  factor-parts/starting-shapes.h5.npz
+4b70483ffb131b20fe672f080a9c617cc3735bdaa5c4f86ba9b04b12f56c92bc  factor-parts/statistics-01.h5.npz
+06bc7ca0e5c6abe7913ffcce68fcda8028b129fa3c0bc83a84f3bb20ca468fad  factor-parts/statistics-02.h5.npz
+010f7be47b97bd706fdb264ce55731b2e0697f1c040e2ad7496c4bc0b3f06e71  factor-parts/statistics-03.h5.npz
+859d55497aa66d13e79ac63829425f027ad8e072b4770727c50e873dccb46c76  factor-parts/statistics-04.h5.npz
+c6315741f455ea959ffd00b5cbd5e22f7d51450f94b7057a25f7b281bd1e0030  factor-parts/statistics-05.h5.npz
+bfbe030e2d89060487a912bc53d56f325811690819434dea76d787b6d353f616  factor-parts/statistics-06.h5.npz
+10dfd3c334ae981bf08a3744912b7ecd62cfb2018c58f53c79b253569d99cd95  factor-parts/statistics-07.h5.npz
+429fe6020c665d23369c6104878b318e56b13c6de2e4907ea0480e85d65b073b  factor-parts/statistics-08.h5.npz
+5e70bb97b51a4ce7ffb759f35e5c458bb0013060c1fa83095e425b8776002776  factor-parts/statistics-09.h5.npz
+4533bd41f7d744c0b66e385e0d9e56664674570ca2113b5887a5b34feb6583d3  factor-parts/statistics-10.h5.npz
+0fa32a78b4c18a61eda8d1952cb3b836ac3554be0509e887a89afa4a1a65c5f3  factor-parts/statistics-11.h5.npz
+545e9d367641e717470c530aec25cf6e774dc7012a37c1f4b32ea3a605440fa1  factor-parts/statistics-12.h5.npz
+0ec07f6f1247c9cf345368c3d4d1d3030c4117277347d61f372ff9979c049b24  factor-parts/statistics-13.h5.npz
+55c05c0e353ec942b9ceba7d7f1d9032536a2a6d050882f66085190679b054e6  factor-parts/statistics-14.h5.npz
+7409172f49b8373f1571d3fc80996e1bde2f65290575bb16333701d74312137e  factor-parts/statistics-15.h5.npz
+4f768335e553bc48f9b268e356be192d8a1276bb6a9904fdc97f5cf042dbc702  factor-parts/statistics-16.h5.npz
+c66c2672601d05bbc131cd28aabb3248865cf3431de6c6e0bb8d01b826553e18  factor-parts/statistics-17.h5.npz
+0f084a2461f78ba70b2841f29b1fcaa471f96cf09801950434672fdea4222500  factor-parts/statistics-18.h5.npz
+6a6d5690915db640e3fe551dee2dd0af6ac7ff097e25e81e8860fe0fd1c56824  factor-parts/statistics-19.h5.npz
+ff21e83c70762e614a6f883a14f4d88ccc6baf0d11fcd9bb537da1f240b1e3b6  factor-parts/statistics-20.h5.npz
+6ca1565ee61e33d5530d54ef23b78e8c921d2bab8d5dda636730ca6a11f98c3a  factor-parts/statistics-21.h5.npz
+0c2423e00233c38a87c801d7d8b119e9476755ed1e1b8d69465c806e1c0af7f7  factor-parts/statistics-22.h5.npz
+67f1931cfc7d9a01504825b97a6fd62c3fd8cd824842e77dc4749eeb50681021  factor-parts/statistics-23.h5.npz
+2cb7390e10626ea8fdc4b43432c0267513f4bf5f92e79e866036c566e978ad01  factor-parts/statistics-24.h5.npz
+39def61502d45794cffb8a64d6a257cd55424053961ca0edc432727628c05eab  factor-parts/statistics-25.h5.npz
+1e8ee73427ce17240276f94a47f9033df22d66bafd4d9b4fffd152a435a2109f  factor-parts/statistics-26.h5.npz
+fc3a9f05c25714843d06572ac876ab7091769c1ddf37f75e4d18d43ce8557e2d  factor-parts/statistics-27.h5.npz
+70c9c429fb287d8d8aa4194b1ae446df9f9109002ebbbd9ef5042785be8f10dc  factor-parts/statistics-28.h5.npz
+629174028a5e1a6fd8325ec1a2918b2aec57bf406c8b811ac94aff02d48cb30d  factor-parts/statistics-29.h5.npz
+f3105657ef93007eaef81e7e59094a5b8fcea6a5e9bd4ed9866354486eb13843  factor-parts/statistics-30.h5.npz
+ef9760175684c2a146460dcb2b10fd5146edd0d602e68d747d0aa3f55c3cde5c  factor-parts/statistics-31.h5.npz
+d798359bf7bd9ff65aa829850a53ef9b7112d4bb61b88f5b8bf954074e52da4c  factor-parts/statistics-32.h5.npz
+cd5245381f7f165ae870c07726c43a7f8cb4fb91e0846156c80bd025fb7ee5ec  factor-parts/statistics-33.h5.npz
+97358398e8f63de6cfc74b9e248c9e2ba8cebe6b37fd0222d66a75a693d320db  factor-parts/statistics-34.h5.npz
+1a96ccc4644d06c480300b5939acc88e243ff8be4931f0b29b1d8001101177ec  factor-parts/statistics-35.h5.npz
+da5c3a1bd434fb523036ce7615b7b0ab2c5f6e8d12c294564eff13027f22d2a1  factor-parts/statistics-36.h5.npz
+ea3c9f6c63241eca034d17f1dd7962f080bf24e1b921674b18be8a9e6c29099b  factor-parts/statistics-37.h5.npz
+5f642cb101c1e3f0bf925d2f130a24525faaad3cede97035deab00789ebdb494  factor-parts/statistics-38.h5.npz
+27bf2266bae5ffac602c9333a45339d337364818251f7945d919478a59c3e87c  factor-parts/statistics-39.h5.npz
+06e870f632825846e3ce8b89023b8563f3dfd3ca726b2887338debb4d86b02ff  factor-parts/statistics-40.h5.npz
+735a96a89b71e645d4433f59377f773b66b1315a7c738a426d9352c7fa0fae0b  weights/central.h5
+e9615ab3099e6e8a06708b862a9bec6d52b02bab004fee4c3db4a294df9fba71  weights/flux-1.h5
+e2786756726871b2c965ba114a63e1ec5a32f397c87cd40f830c750ebe9a514c  weights/flux-2.h5
+79e733c36e8e37e31582260d2f9d319e199e552ed44b930b33206ecb1a54fd39  weights/interaction-detector-1.h5
+d2faa7758b81af5dcf0712ca8dcf04f211545902e9c302a310fee1d763054e92  weights/interaction-detector-2.h5
+48bb345b85ab5498fcbc6bea886fe6ce0a575f1fac8af8ce417fd77dc8eb417a  weights/own-tables.h5
+ea76fdadc0d77fd625dfde4888925d78f69b59dd05828b171d5500ac2c99a419  weights/starting-shapes.h5
+b3be029869151cd3683fec7a66171f5271843e400891f220f96c6b8dc9c38350  weights/statistics-01.h5
+db1c8646d0f782a825ffb58b20c1d06f18b2306a8508306b81c694cf80dcab61  weights/statistics-02.h5
+94090a257d41b88d8646ab44274e560ef77bc5686921eefcac8d8f67fc6d82ff  weights/statistics-03.h5
+d8b98a4d40e5a1a40a8a357fb816891cad552e8b2d517dc9a747603055c8ad87  weights/statistics-04.h5
+0f9118b58983fded7b6da36bc07c19039ceffe7288ca230d48a9fd6ae1d7a402  weights/statistics-05.h5
+fa11035646a03423340d41e9ed2af7d834f5156002089399052f000db281a0ec  weights/statistics-06.h5
+b08ea60e0d16e6a23b3c1d1f045a8ae272617e9012afd7a2eabdd9f7fae0acea  weights/statistics-07.h5
+3d81e25e4b43d6aab905cbdf42991deb74ad855694b85850ff63ca27eb4beff1  weights/statistics-08.h5
+0b2ca11e9553ab641abf3aecb55aa5d1e1fe4259fc3979bf8982c28feb3260cc  weights/statistics-09.h5
+d27291222d827be9a20b04e99bb6c8c80786291ac7a282ddcb5b611d7fc60fa8  weights/statistics-10.h5
+d635e443a87d939df4767a1a94c0acc0c7f6c161fe065db20be03f22e13b740b  weights/statistics-11.h5
+aecfc258715f2c482386ea910c2cef03c3178df1926849380f5d5c9409416acd  weights/statistics-12.h5
+243e58557d3b93889a07a9ac3c4caa1a8c027193493283356d1a317e0b1d6a8c  weights/statistics-13.h5
+f5c4854e79857c2b3da92058761060936a42d16abe10abff910ad7bab9aff7fb  weights/statistics-14.h5
+469e004b7bd3565bafa15b60929dcc64d610877e5d2d0043280f30892d3e305d  weights/statistics-15.h5
+80e8f178a5d9039c7a0dbcb8317d4ced2c08fb3e0b59b521fd7db60981d00b02  weights/statistics-16.h5
+b0b17d3d5c3f6a5dcf4df69d5bf22ca6fab7c63e2e5d4c5ec9e323d2777fccd0  weights/statistics-17.h5
+f431eb4b7822ae88cb79b08eeb74d3d7d2c8a21559dace44a8c5a1a36f4c70cb  weights/statistics-18.h5
+39533e1638993eee049a9d99a87fe67527f31caf6696d4adafe99174c181b1dc  weights/statistics-19.h5
+4f00b1dc45e9c80b54a2fc1570794dc8bfc8d20cfc9602c69ac73e7ff5118a0f  weights/statistics-20.h5
+81a44c4d78e4d48c4e66c6c5b01e7bdf05b9a237f8a20a9ac97433121b0885f2  weights/statistics-21.h5
+77e160577899a2783d71d61ae419f5400d8e4e1ecbd752d4049b770aae06894b  weights/statistics-22.h5
+2093f3daa3e155887b0aff9e3e080de3124ba7c59b91f02f862f0434fcc71880  weights/statistics-23.h5
+30bac07ca428f49045fd7dfb29c888937758c127d0a46eb7d092352290c14c13  weights/statistics-24.h5
+4e2f4b99436ba42416a33e3b59a10226c0ae8f31b67db23e2769f4ed97976bfc  weights/statistics-25.h5
+193fff04f1ab1cc4adc979f96c8ef18d877880371230f7c64194c5cc2b200c27  weights/statistics-26.h5
+62cc9a9fb3128dc88d394fbd066b9c734aaf1f42f8bfa1a84fc078af3babe49e  weights/statistics-27.h5
+be39fa930d82eb4eaf4a75c8e950a9db8a0b3d818d8a42de2014dc61accc3566  weights/statistics-28.h5
+ad9cf369685d37b59b5939c2052a90b8247f00d7f1039e05e5c6ce9fc9cb177c  weights/statistics-29.h5
+9e2321446b0615e812ff96ed7f86da43c45ba2cacaf737ddf2600b70de780648  weights/statistics-30.h5
+928a9879fa6f244652817b884f03c936685ea89b3cce0a90e0d4683846cea46c  weights/statistics-31.h5
+0986adbacdd6ad15ba752ab129bd9dee411c07f9dd34f5081e30c97acab25d80  weights/statistics-32.h5
+4be9bd45b6d432af25482b6cd6c864038262e70383427006106d8e78000aee44  weights/statistics-33.h5
+95fc91f8557ea2a71ead02e6733f746d970b5f01b2a0bbda477c499289c6771d  weights/statistics-34.h5
+c75028452a777ad59a306b8d352fc8e6325aeedfb361fb163a50713b5ab0605d  weights/statistics-35.h5
+c8a3532237659b1e015fd79a076e7ec9a5d90f728fcda0767e0a11291ef9412a  weights/statistics-36.h5
+3f83ba3970005792b059a87f2c6be0dc72e7a14896eabc00eb47b8794ca86e57  weights/statistics-37.h5
+e9b8217fdd85087a0b2f305abcdc71be37e1e61b210fe089c279ab31bb634af5  weights/statistics-38.h5
+6314c1fbf008a060ce2b3ad00bb63d8008a6056e5079622b4e4c197c1263cdbc  weights/statistics-39.h5
+f0b8dbf9537d42df6d357b5fb0cbe5d217edd66c0333646f4bcc5d13cb62af17  weights/statistics-40.h5
+== END run/STORE.sha256
+== SIZES
+11880 440 SHA256SUMS
+1692 440 edges.npz
+807698630 440 events.h5
+57198 440 factor-parts/central.h5.npz
+2833962 440 factor-parts/flux-1.h5.npz
+2834182 440 factor-parts/flux-2.h5.npz
+2835761 440 factor-parts/interaction-detector-1.h5.npz
+1424242 440 factor-parts/interaction-detector-2.h5.npz
+1237372 440 factor-parts/own-tables.h5.npz
+227706 440 factor-parts/starting-shapes.h5.npz
+2824911 440 factor-parts/statistics-01.h5.npz
+2824972 440 factor-parts/statistics-02.h5.npz
+2825174 440 factor-parts/statistics-03.h5.npz
+2825653 440 factor-parts/statistics-04.h5.npz
+2825779 440 factor-parts/statistics-05.h5.npz
+2824735 440 factor-parts/statistics-06.h5.npz
+2825137 440 factor-parts/statistics-07.h5.npz
+2824532 440 factor-parts/statistics-08.h5.npz
+2825122 440 factor-parts/statistics-09.h5.npz
+2825430 440 factor-parts/statistics-10.h5.npz
+2824362 440 factor-parts/statistics-11.h5.npz
+2824205 440 factor-parts/statistics-12.h5.npz
+2824299 440 factor-parts/statistics-13.h5.npz
+2824995 440 factor-parts/statistics-14.h5.npz
+2825552 440 factor-parts/statistics-15.h5.npz
+2825451 440 factor-parts/statistics-16.h5.npz
+2826199 440 factor-parts/statistics-17.h5.npz
+2825165 440 factor-parts/statistics-18.h5.npz
+2824912 440 factor-parts/statistics-19.h5.npz
+2824390 440 factor-parts/statistics-20.h5.npz
+2825179 440 factor-parts/statistics-21.h5.npz
+2825623 440 factor-parts/statistics-22.h5.npz
+2825093 440 factor-parts/statistics-23.h5.npz
+2825455 440 factor-parts/statistics-24.h5.npz
+2824516 440 factor-parts/statistics-25.h5.npz
+2825597 440 factor-parts/statistics-26.h5.npz
+2825512 440 factor-parts/statistics-27.h5.npz
+2824460 440 factor-parts/statistics-28.h5.npz
+2825430 440 factor-parts/statistics-29.h5.npz
+2825163 440 factor-parts/statistics-30.h5.npz
+2825267 440 factor-parts/statistics-31.h5.npz
+2824580 440 factor-parts/statistics-32.h5.npz
+2825011 440 factor-parts/statistics-33.h5.npz
+2825320 440 factor-parts/statistics-34.h5.npz
+2824826 440 factor-parts/statistics-35.h5.npz
+2823914 440 factor-parts/statistics-36.h5.npz
+2825771 440 factor-parts/statistics-37.h5.npz
+2824801 440 factor-parts/statistics-38.h5.npz
+2824995 440 factor-parts/statistics-39.h5.npz
+2825888 440 factor-parts/statistics-40.h5.npz
+86682613 440 factors.h5
+1103759 440 list.tsv
+240 440 minos-0.npy
+240 440 minos-1.npy
+67170592 440 rows/b5_PA_v2.table.npz.20fcc100b2f6.npy
+40892672 440 rows/b5_PB_v2.table.npz.bc4e5fd5bc21.npy
+23322328 440 rows/b5_PC_v2.table.npz.bb0d78b51582.npy
+131385336 440 rows/lat_BeamAngleX_0_v2.table.npz.8745ddcf45b2.npy
+131385336 440 rows/lat_BeamAngleX_1_v2.table.npz.a2813ca9a9e2.npy
+131385336 440 rows/lat_BeamAngleY_0_v2.table.npz.ee857f8b8234.npy
+131385336 440 rows/lat_BeamAngleY_1_v2.table.npz.8bdf1afc3410.npy
+131385336 440 rows/lat_MuonResolution_0_v2.table.npz.2b24c2a8bf7c.npy
+131385336 440 rows/lat_MuonResolution_1_v2.table.npz.0cfd0358cbd1.npy
+131385336 440 rows/lat_Muon_Energy_MINERvA_0_v2.table.npz.d2786645f027.npy
+131385336 440 rows/lat_Muon_Energy_MINERvA_1_v2.table.npz.52ec62da50b4.npy
+131385336 440 rows/lat_Muon_Energy_MINOS_0_v2.table.npz.4290ab2f889c.npy
+131385336 440 rows/lat_Muon_Energy_MINOS_1_v2.table.npz.9f6ba010220f.npy
+131385336 440 rows/mp1_em_m1_v2.table.npz.5215060d15dd.npy
+131385336 440 rows/mp1_em_p1_v2.table.npz.eaca12bf4379.npy
+131385336 440 rows/mp1_meson_m1_v2.table.npz.4434823fd3fc.npy
+131385336 440 rows/mp1_meson_p1_v2.table.npz.6b71bea96b55.npy
+131385336 440 rows/mp1_other_m1_v2.table.npz.d2e41d51ea14.npy
+131385336 440 rows/mp1_other_p1_v2.table.npz.558eb84e241a.npy
+131385336 440 rows/mp1_proton_m1_v2.table.npz.aba7db59ea27.npy
+131385336 440 rows/mp1_proton_p1_v2.table.npz.0a96ac08489e.npy
+101544006 440 weights/central.h5
+5074595378 440 weights/flux-1.h5
+5072352491 440 weights/flux-2.h5
+5091499275 440 weights/interaction-detector-1.h5
+2541325713 440 weights/interaction-detector-2.h5
+2144943167 440 weights/own-tables.h5
+408342927 440 weights/starting-shapes.h5
+4504924482 440 weights/statistics-01.h5
+4504833566 440 weights/statistics-02.h5
+4504959288 440 weights/statistics-03.h5
+4504718239 440 weights/statistics-04.h5
+4504682453 440 weights/statistics-05.h5
+4505028087 440 weights/statistics-06.h5
+4504807425 440 weights/statistics-07.h5
+4504974045 440 weights/statistics-08.h5
+4504925555 440 weights/statistics-09.h5
+4504632065 440 weights/statistics-10.h5
+4504892375 440 weights/statistics-11.h5
+4504798380 440 weights/statistics-12.h5
+4504838817 440 weights/statistics-13.h5
+4504922198 440 weights/statistics-14.h5
+4504930984 440 weights/statistics-15.h5
+4504943566 440 weights/statistics-16.h5
+4504828176 440 weights/statistics-17.h5
+4504830770 440 weights/statistics-18.h5
+4505007303 440 weights/statistics-19.h5
+4504879246 440 weights/statistics-20.h5
+4504656237 440 weights/statistics-21.h5
+4504774287 440 weights/statistics-22.h5
+4504909674 440 weights/statistics-23.h5
+4504826678 440 weights/statistics-24.h5
+4504858581 440 weights/statistics-25.h5
+4504754878 440 weights/statistics-26.h5
+4504946999 440 weights/statistics-27.h5
+4504818569 440 weights/statistics-28.h5
+4504792151 440 weights/statistics-29.h5
+4504924363 440 weights/statistics-30.h5
+4504803542 440 weights/statistics-31.h5
+4504881196 440 weights/statistics-32.h5
+4504785302 440 weights/statistics-33.h5
+4504808250 440 weights/statistics-34.h5
+4504858899 440 weights/statistics-35.h5
+4504833390 440 weights/statistics-36.h5
+4504864088 440 weights/statistics-37.h5
+4504929443 440 weights/statistics-38.h5
+4504849449 440 weights/statistics-39.h5
+4504798343 440 weights/statistics-40.h5
+end=2026-12-28T14:33:59Z rc=0

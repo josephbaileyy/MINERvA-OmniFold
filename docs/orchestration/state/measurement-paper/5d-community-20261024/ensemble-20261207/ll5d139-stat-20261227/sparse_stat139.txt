@@ -1,0 +1,2 @@
+# LL5D-139's new statistical replicas: what the deploy holds besides the main run's four lists, one repository path per line
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-stat-20261227/job_stat139.sh

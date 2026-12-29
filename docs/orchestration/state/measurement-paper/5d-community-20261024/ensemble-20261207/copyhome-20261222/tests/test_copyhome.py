@@ -118,6 +118,13 @@ class Pins(unittest.TestCase):
         self.assertEqual([r[1:] for r in rows if r[0] == "tunes139"], [                             # the two digests that the coverage programs pin
             ["dd07a7fbc601d548f9712c14d63851ec5f4e31edc2bbe389adff769d526030ea", "541906", "tunes139-20261223T022822Z/out/prep/bridged/genie_v3_ar23.json"],
             ["c38a853aeb1fbed00d345e399df5f23557c79cca78611feb13bfe9e52ec6b0e1", "543993", "tunes139-20261223T022822Z/out/prep/bridged/genie_v3_g18.json"]])
+        jan = {r[3]: (r[1], int(r[2])) for r in rows if r[0] == "jan4"}
+        run = json.loads((REPO / "docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/run-20261126/post/out/run.json").read_text())      # second records of the pins
+        config = (REPO / "nd-unfolding/pv-ladder/config.json").read_text()
+        self.assertEqual([(p, n) for p, (_, n) in jan.items()], [("evw2d-20261126/out/weights.npz", 1182583158), *(
+            (f"s5p-20260926/gen5d_fluxfix/{x}", n) for x, n in (("genie_mec_xsec5d_full.npz", 1632624), ("nuwro_cv_xsec5d_full.npz", 1637412), ("gibuu_cv_xsec5d_fluxfix.npz", 1720180)))])
+        self.assertIn(f'"weights.npz": "{jan["evw2d-20261126/out/weights.npz"][0]}"', json.dumps(run))
+        self.assertTrue(all(s in config for p, (s, _) in jan.items() if "gen5d_fluxfix" in p))
         c = {Path(r[3]).name: r[1][:8] for r in rows if r[0] == "central"}
         self.assertEqual(c, {"data_b-_j-.w.npz": "db5882b8", "of_inputs_5d_v2.table.npz": "a207d63b", "data_b-_j-.union.npz": "72568b59"})
 
@@ -182,7 +189,7 @@ class Copy(unittest.TestCase):
                 self.assertEqual(got, want)
 
     def test_the_partial_sets_round_trip_and_report_a_missing_file(self):
-        for w in ("dnrepeat", "run5a"):
+        for w in ("dnrepeat", "run5a", "jan4"):
             paths = [p for x, _, _, p in self.rows if x == w]
             keep = {p: (self.root / p).read_bytes() for p in paths}
             err = str(self.d / "s.err")
@@ -210,7 +217,7 @@ class Copy(unittest.TestCase):
 
     def test_a_partial_set_still_stops_on_a_changed_file_or_a_link(self):
         (self.d / "t").write_bytes(b"x")
-        for w in ("dnrepeat", "run5a"):
+        for w in ("dnrepeat", "run5a", "jan4"):
             for p in [p for x, _, _, p in self.rows if x == w]:
                 q, keep = self.root / p, (self.root / p).read_bytes()
                 for f in (lambda: q.write_bytes(b"changed"), lambda: (q.unlink(), q.symlink_to(self.d / "t")), lambda: (q.unlink(), q.symlink_to(self.d / "nowhere"))):
