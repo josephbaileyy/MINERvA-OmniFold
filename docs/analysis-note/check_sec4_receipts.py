@@ -5354,8 +5354,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "c393b7a6faaafc1e6c6f0b33f45f27151e49e96baeeb1c216bea81ba660d149a"
-CPUB_NSITES = 2648
+CPUB_SHA = "5b75c322f93636dcbaa9d0006ceb14f0dc07a7adb41e0f39d746de6090a1175d"
+CPUB_NSITES = 2650
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -8287,6 +8287,16 @@ def _feat_resolution() -> bool:
             and [f"{100 * y:.2f}" for y in m] == ["0.56", "1.12", "3.35"] and 0.047 < top <= 0.048)
 
 
+def _feat_resolution_ibu() -> bool:
+    return f"{100 * v2rec('feat-ibu')['results']['res030']['IBU5']['5']['median_absolute_muon205']:.2f}" == "3.33"
+
+
+def _feat_resolution_mean() -> bool:
+    """The plain average of the factor over the pseudo-data events (features_139.py)."""
+    a = v2rec("feat-of")["resolution"]
+    return [f"{100 * (a[x]['mean_factor'] - 1):.1f}" for x in ("res005", "res010", "res030")] == ["0.7", "1.4", "4.2"]
+
+
 def _shapes139() -> bool:
     """The other five of the ten truths at 139.57 MeV, the ratio truths: none is flagged, with either covariance, with or without its own generator left out."""
     t = {x["name"]: x["grades"] for x in v2rec("shapes139")["truths"]}
@@ -8618,7 +8628,7 @@ FOLD_CLAIMS = (
     ("SCALE-1 Sec. 3.3: the size of the scaling (fd_data_product_vf.json; the factors: records_r11_trim.tex)", "sec3_strategy.tex",
      "raises the total uncertainty of a single region by about $2.4\\%$ to $16\\%$, and the statistical and systematic uncertainty of some combinations of regions by up to $73\\%$.", _scaling_size),
     ("TRUTHS-3 Sec. 4.1: the ten truths are those of Sec. 2 (the same readouts)", "sec4_closure.tex",
-     "\\textbf{Other truths.} We next test the ten other truths of Sec.~\\ref{sec:particle-level-simulations}.", _fd_ten),
+     "We next test the ten other truths of Sec.~\\ref{sec:particle-level-simulations}.", _fd_ten),
     ("TRUTHS-2 Sec. 4.1: what stands out means, and only the GiBUU hybrid does, of all ten at 139.57 MeV (the three result files) and at 135 MeV", "sec4_closure.tex",
      "We say that a truth stands out if the $\\chi^2$ probability of its biases is below $\\fvval{trig-p}$, or if the bias in any region is more than twice its uncertainty. Only one truth, the GiBUU hybrid, stands out with the reported uncertainty.", lambda: _fd_ten() and _own139()),
     ("GEN-1 Sec. 4.1: the hybrid's two cells against the full reported uncertainty (new-covariance-20261228/generators.json.txt)", "sec4_closure.tex",
@@ -8673,6 +8683,10 @@ FOLD_CLAIMS = (
      "In two of these five cells, that is more than the reported uncertainty, up to 1.8 times.", _feat_e_sigma),
     ("FEAT-8 Sec. 4.3: the changed resolution (features139 readout-20261226)", "sec4_closure.tex",
      "we raised the weight of pseudo-data events whose reconstructed $p_T$ is about \\SI{0.1}{GeV/c} above the true value, by up to $5\\%$, $10\\%$, or $30\\%$, without changing the truth. The median error of our unfolding in the muon bins grows roughly in proportion: $0.56\\%$, $1.12\\%$, and $3.35\\%$. The largest change also causes an error of up to 4.8\\% in a hadronic spectrum.", _feat_resolution),
+    ("FEAT-13 Sec. 4.3: the changed resolution with binned IBU (features139 readout-20261226)", "sec4_closure.tex",
+     "Fine-bin 5D IBU does no better, with a median error of $3.33\\%$ for the largest change.", _feat_resolution_ibu),
+    ("FEAT-14 Sec. 4.3: the average rise of the event weights (features139 readout-20261226)", "sec4_closure.tex",
+     "which raises the event weights by $0.7\\%$, $1.4\\%$, and $4.2\\%$ on average.", _feat_resolution_mean),
     ("FEAT-9 Sec. 4: the tests with the reported pion mass", "sec4_closure.tex",
      "The tests in this section that involve hadronic observables use the reported pion mass, \\SI{139.57}{MeV}, except those of coverage, of the summed muon cross section, of binned IBU in the sixteen regions, and of changes to the classifiers' inputs, capacity, or training statistics, which used the \\SI{135}{MeV} version.", lambda: _tilt139() and _gen139() and _feat_shapes()),
     ("FEAT-10 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
@@ -10219,7 +10233,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-6", "records_noteapp_supplementary.tex", "the largest $|z|$ is 0.008 (R01)", "the largest $|z|$ is 0.08 (R01)"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("IBUW-1", "records_r18_sec3to6_20261228.tex", "$1.9\\%$ to $15.5\\%$ low", "$1.9\\%$ to $11.2\\%$ low"), ("IBUW-1", "records_r18_sec3to6_20261228.tex", "has only two bins in $W$ and cannot", "has only two bins in $W$ but can"),
-            ("FEAT-1", S4, "by up to 30\\% around", "by up to 20\\% around"), ("FEAT-1", S4, "to $+28\\%$ at the highest", "to $+11\\%$ at the highest"), ("FEAT-2", S4, "17\\% for $E_{\\mathrm{avail}}$, 5\\%", "10\\% for $E_{\\mathrm{avail}}$, 5\\%"), ("FEAT-2", S4, "20\\% that we set in advance", "20\\% that we set afterwards"), ("FEAT-3", S4, "is at most 1.2\\%", "is at most 1.1\\%"), ("FEAT-4", S4, "stays 4.2\\% below", "stays 1.2\\% below"), ("FEAT-5", S4, "1.9\\% to 15.5\\% low", "1.9\\% to 9.4\\% low"), ("FEAT-6", S4, "stays 16\\% to 19\\% below", "stays 6\\% to 9\\% below"), ("FEAT-7", S4, "up to 1.8 times", "up to 1.1 times"), ("FEAT-7", S4, "In two of these five cells", "In one of these five cells"), ("FEAT-8", S4, "and $3.35\\%$. The", "and $1.35\\%$. The"), ("FEAT-8", S4, "error of up to 4.8\\%", "error of up to 1.8\\%"), ("FEAT-9", S4, "of the summed muon cross section, of binned IBU", "of binned IBU"), ("FEAT-10", S4, "by at most about $5\\%$", "by at most about $1\\%$"), ("FEAT-11", "sec6_conclusions.tex", "stayed $4.2\\%$ low", "stayed $1.2\\%$ low"), ("FEAT-11", "sec6_conclusions.tex", "low, and no limit was set for them", "low, within their limit"), ("FEAT-12", "sec6_conclusions.tex", "was mostly missing", "was recovered"), ("IBUW-2", "sec6_conclusions.tex", "Fine-bin 5D IBU leaves them low too", "with fine bins recovers them"),
+            ("FEAT-13", S4, "median error of $3.33\\%$ for", "median error of $3.35\\%$ for"), ("FEAT-14", S4, "$1.4\\%$, and $4.2\\%$ on average", "$1.4\\%$, and $3.2\\%$ on average"), ("FEAT-1", S4, "by up to 30\\% around", "by up to 20\\% around"), ("FEAT-1", S4, "to $+28\\%$ at the highest", "to $+11\\%$ at the highest"), ("FEAT-2", S4, "17\\% for $E_{\\mathrm{avail}}$, 5\\%", "10\\% for $E_{\\mathrm{avail}}$, 5\\%"), ("FEAT-2", S4, "20\\% that we set in advance", "20\\% that we set afterwards"), ("FEAT-3", S4, "is at most 1.2\\%", "is at most 1.1\\%"), ("FEAT-4", S4, "stays 4.2\\% below", "stays 1.2\\% below"), ("FEAT-5", S4, "1.9\\% to 15.5\\% low", "1.9\\% to 9.4\\% low"), ("FEAT-6", S4, "stays 16\\% to 19\\% below", "stays 6\\% to 9\\% below"), ("FEAT-7", S4, "up to 1.8 times", "up to 1.1 times"), ("FEAT-7", S4, "In two of these five cells", "In one of these five cells"), ("FEAT-8", S4, "and $3.35\\%$. The", "and $1.35\\%$. The"), ("FEAT-8", S4, "error of up to 4.8\\%", "error of up to 1.8\\%"), ("FEAT-9", S4, "of the summed muon cross section, of binned IBU", "of binned IBU"), ("FEAT-10", S4, "by at most about $5\\%$", "by at most about $1\\%$"), ("FEAT-11", "sec6_conclusions.tex", "stayed $4.2\\%$ low", "stayed $1.2\\%$ low"), ("FEAT-11", "sec6_conclusions.tex", "low, and no limit was set for them", "low, within their limit"), ("FEAT-12", "sec6_conclusions.tex", "was mostly missing", "was recovered"), ("IBUW-2", "sec6_conclusions.tex", "Fine-bin 5D IBU leaves them low too", "with fine bins recovers them"),
             ("DPT-1", "records_r18_sec3to6_20261228.tex", "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "we see no clear trend with momentum transfer", "we see a rise with momentum transfer"), 
@@ -10319,6 +10333,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FEAT-5", "feat-ibu", lambda d: {**d, "results": {**d["results"], "W": {"IBU5": {"5": d["results"]["W"]["IBU5"]["10"]}}}}, "ten iterations instead of five"),
             ("FEAT-6", "feat-compare", lambda d: {**d, "pass": False}, "the two methods had different truths"),
             ("FEAT-7", "feat-sigma", lambda d: {**d, "views": {**d["views"], "J-Eav-W": {**d["views"]["J-Eav-W"], "sigma": [2 * x for x in d["views"]["J-Eav-W"]["sigma"]]}}}, "twice the uncertainty"),
+            ("FEAT-14", "feat-of", lambda d: {**d, "resolution": {**d["resolution"], "res030": {**d["resolution"]["res030"], "mean_factor": 1.032}}}, "another average weight"),
+            ("FEAT-13", "feat-ibu", lambda d: {**d, "results": {**d["results"], "res030": {"IBU5": {"5": d["results"]["res030"]["IBU5"]["10"]}}}}, "ten iterations instead of five"),
             ("FEAT-8", "feat-second", lambda d: {**d, "resolution": {**d["resolution"], "res030": d["resolution"]["res010"]}}, "the second calculation disagrees"),
             ("IBUW-1", "ibu-w139", lambda d: {**d, "pass": False}, "a control of the IBU run failed"),
             ("IBUW-2", "ibu-w139", lambda d: {**d, "results": {**d["results"], "5": d["results"]["10"]}}, "ten iterations instead of five"),
