@@ -175,7 +175,7 @@ class SplineBasis:
 
     def design_matrix(self, events):
         """Evaluate the 681 functions for one block of rows in float64."""
-        events = _events(events, "events")
+        events = _events(events, "events").astype(np.float64, copy=False)  # a 32-bit end point lies outside its knots
         rows = len(events)
         result = np.empty((rows, N_COEFFICIENTS), dtype=np.float64)
         if not rows:

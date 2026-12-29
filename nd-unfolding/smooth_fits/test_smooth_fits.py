@@ -89,6 +89,17 @@ class SmoothFitsTests(unittest.TestCase):
         with self.assertRaisesRegex(NotImplementedError, "identified q3 or W"):
             basis.design_matrix(rows)
 
+    def test_32_bit_events_like_the_event_file(self):
+        # 0.1 and 0.9 have no exact 32-bit form: clipped in 32 bits, an end point would lie outside the knots.
+        knots = 0.1 + 0.8 * RECO_KNOTS
+        rows = events(850).astype(np.float32)
+        rows[0] = [-2, 2, np.nan, 0.1, 0.9]
+        basis = sf.SplineBasis(knots, q3_w_columns=SPLINE_COLUMNS)
+        actual = basis.design_matrix(rows)
+        self.assertEqual(actual.dtype, np.float64)
+        assert_array_equal(actual, basis.design_matrix(rows.astype(np.float64)))
+        assert_allclose(actual, reference_design(rows.astype(np.float64), knots), atol=2e-15, rtol=2e-15)
+
     def test_knot_sets_masks_weights_rounding_and_atom(self):
         rows, centers = knot_sample()
         # The recon-only rows exclude the truth population and vice versa.
