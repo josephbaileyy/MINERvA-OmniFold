@@ -444,14 +444,15 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     assert all(len(x) == 16 for x in (f, sigma, gcv, gmec, tune, nuwro)) and all(x > 0 for x in (*f, *sigma, *gcv, *gmec, *tune, *nuwro)), "not sixteen filled cells"
     hi = f.index(max(f))
     v = {}
-    # Joseph's words (2026-12-29), printed only if they hold: the largest region of each quadrant, and every region above half of the largest one, is of one of the two kinds
+    # Joseph's words (2026-12-29), printed only if they hold: the largest region of each quadrant and the six largest of all are of one of the two kinds
     kinds = [k for k in range(16) if REGION_LIMITS[k] == {"eavail": "<", "q3": "<"} or REGION_LIMITS[k].get("W") == ">"]
-    large = {max(range(q, q + 4), key=lambda k: f[k]) for q in (0, 4, 8, 12)} | {k for k in range(16) if f[k] > 0.5 * max(f)}
-    v["vp-PASSAGE-r16-split"] = (r"The largest cross sections are in regions of two kinds: those with low $E_{\mathrm{avail}}$ and low $q_3$, where quasielastic, 2p2h, and some "
-                                 "resonant events are expected, and those with high $W$, where deep inelastic scattering is expected.") if large <= set(kinds) else ""
+    large = {max(range(q, q + 4), key=lambda k: f[k]) for q in (0, 4, 8, 12)} | set(sorted(range(16), key=lambda k: -f[k])[:6])
+    v["vp-PASSAGE-r16-split"] = (r"The six largest cross sections are in regions of two kinds: those with low $E_{\mathrm{avail}}$ and low $q_3$, where quasielastic, 2p2h, and some "
+                                 "resonant events are expected, and those with high $W$, where deep inelastic scattering and the transition to it are expected.") if large <= set(kinds) else ""
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
     some = rf"the four hydrocarbon predictions fall below our result in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
-    v["vp-PASSAGE-r16-below"] = "In central value, " + (r"all four hydrocarbon predictions lie below our result in every high-$p_T$ region" if below == 32 else some)
+    named = "the four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and the prior)"
+    v["vp-PASSAGE-r16-below"] = "In central value, " + (named.replace("the four", "all four") + r" lie below our result in every high-$p_T$ region" if below == 32 else some.replace("the four hydrocarbon predictions", named))
     v["vp-PASSAGE-r16-below-caption"] = "In central value, " + (
         r"all four hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ region" if below == 32 else some)
     v["vp-PASSAGE-r16-below-conclusions"] = (
@@ -464,7 +465,7 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
                                f"All four miss {len(far)} of the sixteen regions{scale} They are: {'; '.join(says[:-1])}; and {says[-1]}.")
     moved = [k for k in range(16) if abs(gmec[k] - gcv[k]) >= 0.1 * sigma[k]]                  # ANSWER.md, C6: less can't matter here
     closer = sum(abs(gmec[k] - f[k]) < abs(gcv[k] - f[k]) for k in moved)
-    v["vp-PASSAGE-r16-mec"] = (f"Adding Valencia MEC moves the GENIE prediction closer to our result in ${closer}$ of the sixteen regions and farther from it "
+    v["vp-PASSAGE-r16-mec"] = (f"Adding MEC moves the GENIE prediction closer to our result in ${closer}$ of the sixteen regions and farther from it "
                                f"in ${len(moved) - closer}$." + mec_misfit(moved, f, gcv, gmec, misfit or {}) + (f" In the remaining ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
                                                                if len(moved) < 16 else ""))
     return v
@@ -1099,14 +1100,14 @@ def self_test() -> int:
         say((end in t) and ("no single interval" in t) == (r == 1.3), f"an excess of {100 * (r - 1):.0f}%: '{t[:150]}'")
     say(with_sigma(0.0204, 0.01) == r"$2.04\pm1.00\%$" and with_sigma(0.2, 0.03) == r"$20.0\pm3.0\%$", "an excess just above twice its uncertainty prints so")
     say("$1$ of the 205 bins differs by" in agreement_passage(differ(made_up(), 0.0, 1, 1)[1]), "one bin differs, two bins differ")
-    f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.0, 0.5, 0.2, 1.0, 1.2, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
+    f = [2.0, 1.8, 0.3, 0.4, 5.0, 1.1, 0.5, 0.2, 1.0, 1.2, 1.0, 1.0, 1.0, 1.0, 8.0, 1.0]
 
     def cells(f=f, a=0.9, b=0.95, c=0.92, sig=0.05, d=0.93, misfit=None):
         return sixteen(f, [sig * q for q in f], [a * q for q in f], [b * q for q in f], [c * q for q in f], [d * q for q in f], misfit)
     t = cells()
-    say(t["vp-PASSAGE-r16-split"].startswith("The largest cross sections are in regions of two kinds"), "the sentence on the largest regions")
+    say(t["vp-PASSAGE-r16-split"].startswith("The six largest cross sections are in regions of two kinds"), "the sentence on the largest regions")
     say(cells([*f[:8], 1.3, *f[9:]])["vp-PASSAGE-r16-split"] == "", "the largest region of a quadrant of another kind: no sentence")
-    say(cells([*f[:13], 4.5, *f[14:]])["vp-PASSAGE-r16-split"] == "", "another region above half of the largest: no sentence")
+    say(cells([*f[:13], 4.5, *f[14:]])["vp-PASSAGE-r16-split"] == "", "another kind among the six largest: no sentence")
     say(all("every high-$p_T$ region" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 32 below")
     say("in $24$ of $32$ comparisons" in cells(d=1.05)["vp-PASSAGE-r16-below"] and "All four" not in cells(d=1.05)["vp-PASSAGE-r16-below-conclusions"], "NuWro alone above our result")
     say(cells(sig=0.02, d=0.97)["vp-PASSAGE-r16-far"].startswith("In no region do all four miss"), "NuWro alone within twice our uncertainty")
