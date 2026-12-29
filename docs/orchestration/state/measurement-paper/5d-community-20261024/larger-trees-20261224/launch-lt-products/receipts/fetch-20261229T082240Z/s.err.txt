@@ -1,0 +1,7 @@
+host=login38 start=2026-12-29T08:22:43Z PW=/pscratch/sd/j/josephrb/lt139-20261227T141927Z
+run/log-dry1: 4 products as listed
+run/log-dry2: 14 products as listed
+run/log-mainA: 32 products as listed
+rule/log-check: 80 products as listed
+files=140 bytes=121915718
+tar_rc=0 end=2026-12-29T08:22:46Z

@@ -1,0 +1,1 @@
+04bea3975fe224aff5210a7364df7bb06a92328f9045f90bad12369333cb7416  /tmp/claude-1000/s/213295055587/scratchpad/ltprod/docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-products/fetch_products.sh (sent as its verified snapshot)

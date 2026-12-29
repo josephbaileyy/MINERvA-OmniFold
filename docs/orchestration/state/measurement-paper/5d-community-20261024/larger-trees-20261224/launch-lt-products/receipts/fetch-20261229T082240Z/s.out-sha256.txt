@@ -1,0 +1,2 @@
+6de5365dc40539a3e88a5ed0c82ae923990ff4b1556e75685df02c5ddd66d0ae  s.out
+122163200 bytes; not in git: it is the tar of closed products
