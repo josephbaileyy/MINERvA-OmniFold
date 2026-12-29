@@ -166,6 +166,9 @@ EXTRA_PACKAGES = {
     # 2026-12-28, bias-plan: the missed-event test at the other eight closure truths, its dry job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-dry":
         "The second missed-event test's dry job at 139.57 (login route, one CPU job)",
+    # 2026-12-29, bias-plan: the same test's main job
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-main":
+        "The second missed-event test's main job at 139.57 (login route, one CPU job)",
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",

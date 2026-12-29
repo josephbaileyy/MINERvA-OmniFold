@@ -1,0 +1,20 @@
+login env: PYTHONPATH unset here
+host=login09 start=2026-12-28T14:51:51Z PW=/pscratch/sd/j/josephrb/fv2d-central-20261228T145151Z
+squeue: [ ]
+m5425                 58.0            10100.0       592.5      10100.0
+scratch: [19641326700 9056817 1833509780 943183] KiB used, files used, KiB free, files free
+clone head=2225561d1a104fc87d1df1ce43916f54fe3c85d4 clean, files and folders=86
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=131399136 /pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
+== few_vars/test_fv_member.py rc=0
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 24.027s
+
+OK
+squeue: [ ]
+64076011|fv2d_central|PENDING
+job 64076011 fv2d_central regular 00:30:00 array=- -
+SUBMITTED job=64076011 PW=/pscratch/sd/j/josephrb/fv2d-central-20261228T145151Z STORE=/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-central-20261228T145151Z
+end=2026-12-28T14:53:37Z rc=0
