@@ -65,6 +65,17 @@ hit=$(awk -F'|' -v me="$SLURM_JOB_ID" '$1 == "smooth_first" && $3 != me' <<< "$j
 log="$out/log-smooth_first"
 [[ ! -e $out/job.log ]] && mkdir -- "$log" || refuse "candidate 10 has already started in $out"
 
+gradients() {   # loop-tests' independent control. It needs the audit files, which stay here. After DONE, so it can't cost the job its result.
+    local left=$(( allocation_seconds - ($(date +%s) - allocation_epoch) - 60 )) rc=0
+    if ((left < 60)); then
+        echo "not started: $left seconds left" > "$log/gradients.log"
+        return 0
+    fi
+    OPENBLAS_NUM_THREADS=32 OMP_NUM_THREADS=32 timeout -k 10 "$left" python3 -B "$deploy/nd-unfolding/smooth_gradient/gradient_control.py" \
+        --run "$out" --out "$out/gradients.json" > "$log/gradients.log" 2>&1 || rc=$?
+    echo "gradient control rc=$rc" >> "$log/gradients.log"
+}
+
 finish() {
     local rc=$?
     trap - EXIT
@@ -83,6 +94,7 @@ finish() {
     fi
     if ((rc == 0)); then
         echo "job=$SLURM_JOB_ID pin=$pin controls passed" > "$log/DONE"
+        gradients
     else
         echo "job=$SLURM_JOB_ID pin=$pin rc=$rc" > "$log/STOP"
     fi

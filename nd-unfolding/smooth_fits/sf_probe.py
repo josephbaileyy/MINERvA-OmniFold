@@ -487,6 +487,13 @@ def status_path(root, name):
     return root / "status" / f"{name}.json"
 
 
+def check_cpus():
+    """SciPy 1.15.2 crashes in a fit that asks for more threads than the process has cores. Slurm counts two CPUs on each core."""
+    have = len(os.sched_getaffinity(0))
+    if have < D.CPUS_PER_RUN:
+        raise Refused(f"this process may use {have} logical CPUs, not {D.CPUS_PER_RUN}")
+
+
 def worker(root, name):
     manifest = read_json(root / "manifest.json")
     if manifest["queue"] != list(D.QUEUE) or name not in D.QUEUE or own_code() != manifest["code_sha256"]:
@@ -500,6 +507,7 @@ def worker(root, name):
     receipt = {"name": name}
     rc = 0
     try:
+        check_cpus()
         inputs = Path(manifest["inputs"])
         loop = loop_environment()
         loop.P.check_pins(loop.CODE_PINS, loop.REPO)
@@ -573,6 +581,21 @@ def check_extras(inputs, reference):
                 raise Refused(f"{run.plain.tid}: D used another cluster file than the one in its folder")
 
 
+def preflight(inputs):
+    """What the login step asks before it submits: the code's pins, D's stage record, its products and its cluster file.
+
+    It hashes no input and writes nothing. The job checks all of this again, and the inputs too.
+    """
+    import sf_read
+    loop = loop_environment()
+    loop.P.check_pins(loop.CODE_PINS, loop.REPO)
+    loop.M.check_139()
+    input_stage(inputs)
+    check_extras(inputs, sf_read.checked_reference(inputs))
+    print(json.dumps({"preflight": "reference D", "pass": True}), flush=True)
+    return 0
+
+
 def queue(root, inputs, *, slurm, allocation_elapsed=0, allocation_seconds=D.NODE_SECONDS):
     if not 0 <= allocation_elapsed < math.inf:
         raise Refused("invalid allocation start time")
@@ -604,10 +627,11 @@ def queue(root, inputs, *, slurm, allocation_elapsed=0, allocation_seconds=D.NOD
     if monotonic() - started >= usable:
         write_json(root / "queue-stop.json", {"why": "preparation consumed the node-hour cap"})
         return 2
-    rc, first_seconds = launch(root, D.FIRST.name, usable - (monotonic() - started), slurm)
-    if rc:
-        return rc
-    rest = list(D.QUEUE[1:])
+    for name in (D.TOY, D.FIRST.name):  # each alone; the first run's time prices the rest
+        rc, first_seconds = launch(root, name, usable - (monotonic() - started), slurm)
+        if rc:
+            return rc
+    rest = [name for name in D.QUEUE if name not in (D.TOY, D.FIRST.name)]
     while rest:
         estimate = D.price(monotonic() - started, first_seconds, rest)
         if estimate >= usable:
@@ -636,10 +660,14 @@ def main(argv=None):
     job.add_argument("--slurm", action="store_true", required=True)
     one = sub.add_parser("worker", help=argparse.SUPPRESS)
     one.add_argument("--task", choices=D.QUEUE, required=True)
+    look = sub.add_parser("preflight", help="check D's folder before the submission")
+    look.add_argument("--inputs", required=True, type=Path)
     for cmd in (job, one):
         cmd.add_argument("--run-dir", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "preflight":
+            return preflight(a.inputs.resolve())
         if a.cmd == "worker":
             return worker(a.run_dir.resolve(), a.task)
         return queue(a.run_dir.resolve(), a.inputs.resolve(), slurm=a.slurm,

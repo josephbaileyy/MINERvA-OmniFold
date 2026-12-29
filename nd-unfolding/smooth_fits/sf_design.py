@@ -54,7 +54,8 @@ EXTRAS = {"sf_true_last_q3": "q3", "sf_true_last_gibuu": "gibuu"}
 EXTRA_SPLIT = 997000
 EXTRA_SAMPLE = f"unfolded half of split {EXTRA_SPLIT}"
 TOY = "sf_made_up"
-QUEUE = tuple(run.name for run in RUNS) + (TOY, *EXTRAS)
+# The made-up fits go first and alone, then the first run, timed alone. So the threads are tried before a run needs them.
+QUEUE = (TOY, *(run.name for run in RUNS), *EXTRAS)
 
 
 def extra_source(name):

@@ -33,12 +33,18 @@ Section 2 of the rules, with `blind-answer-10.md` for the two extra fits. Simula
 | `sf_probe.py` | the job: checks, knots, runs, controls. It prints only status, never a result |
 | `sf_read.py` | the one reading, on a copy of the run folder |
 | `sbatch_sf.sh` | the job on one node, at most two hours, no repeat |
-| `test_sf_probe.py`, `test_sf_read.py` | 25 tests on made-up events, about ten seconds |
+| `test_sf_probe.py`, `test_sf_read.py` | 28 tests on made-up events, about ten seconds |
+
+**The order:** the made-up fits first and alone, with 32 threads under the same `srun` line as every run. Then the first run, timed alone, then the rest, four at once. Each run stops before it loads anything if it may use fewer than 64 logical CPUs (32 cores), because SciPy 1.15.2 crashes when a fit asks for more threads than there are cores.
 
 **The job** needs the run folder of the loop tests, whose test D holds the reference, and checks it first. It writes nothing there. Its runs end by 95% of the time limit; the rest is for the controls and checksums.
+
+**The gradients:** after `DONE` the job starts `../smooth_gradient/gradient_control.py`, which loop-tests wrote independently, if enough time is left. It needs the audit files, and those stay at NERSC. If it fails or runs out of time, the job's result stands, and the control can be repeated by itself.
+
+**The login step** calls `sf_probe.py preflight`: it checks D's products and records before anything is submitted.
 
 **The reading** needs neither the event file nor the audit files: the job has hashed both, and `SHA256SUMS` lists the audit files. A wrong path, or a copy that lacks a file or has a changed one, refuses and writes nothing. "No result" is written only if the job itself stopped or a control failed.
 
 **Who wrote it:** Codex, on 28 and 29 December 2026. After reading it, bias-plan changed three things. The reading asked for the inputs under the job's paths, so on any other machine it would have written "no result". One test failed beside the real modules, because its made-up file lacks the real one's column names. An event without true q3 or W is now also tested in the extra fits' cross sections.
 
-**Not tested:** real Slurm, the real event file, D's real products, the independent gradients.
+**Not tested:** real Slurm, the real event file, D's real products, 32 threads.
