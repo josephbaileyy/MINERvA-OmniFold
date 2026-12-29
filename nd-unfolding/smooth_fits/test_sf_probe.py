@@ -172,6 +172,9 @@ class Probe(unittest.TestCase):
             ("MCreco", 1, 4, -9999, "undefined detected"),
             ("MCgen", 1, 3, -9000, "remaining value"),
             ("MCreco", 1, 0, -9001, "remaining value"),
+            ("MCreco", 1, 3, np.nan, "undefined detected"),
+            ("MCreco", 1, 4, np.inf, "undefined detected"),
+            ("MCgen", 1, 3, np.nan, "nonfinite truth"),
         ]:
             with self.subTest(name=name, row=row, col=col):
                 altered = {**arr, name: arr[name].copy()}

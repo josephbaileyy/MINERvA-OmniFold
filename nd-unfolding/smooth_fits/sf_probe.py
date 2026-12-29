@@ -97,7 +97,12 @@ def check_inputs(root):
 
 
 def check_events(inputs, *, for_knots=False):
-    """Check the rows used in the fit or in the knot calculation."""
+    """Check the rows used in the fit or in the knot calculation.
+
+    For a detected event the event loop always computes q3 and W: below zero it takes their squares as 0
+    (CVUniverse.h, RecoQ3 and RecoW). So an undefined reconstructed value there is a fault of the file. The knots'
+    check sees every detected event, the fake data's too, and stops the job before the first run.
+    """
     truth, reco = inputs["MCgen"], inputs["MCreco"]
     selected = np.asarray(inputs["pass_truth"], dtype=bool)
     detected = np.asarray(inputs["pass_reco"], dtype=bool)
@@ -107,8 +112,10 @@ def check_events(inputs, *, for_knots=False):
         true_missing = selected & (truth[:, col] == UNDEFINED)
         if col not in Q3_W and true_missing.any():
             raise Refused(f"undefined truth in column {col}")
-        if ((reco[:, col] == UNDEFINED) & reco_used).any():
+        if (((reco[:, col] == UNDEFINED) | ~np.isfinite(reco[:, col])) & reco_used).any():
             raise Refused(f"undefined detected reconstruction in column {col}")
+        if (selected & ~np.isfinite(truth[:, col])).any():
+            raise Refused(f"nonfinite truth in column {col}")
         bad_truth = selected & ~true_missing & (truth[:, col] <= -9000)
         bad_reco = reco_used & (reco[:, col] <= -9000)
         if bad_truth.any() or bad_reco.any():
