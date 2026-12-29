@@ -23,7 +23,7 @@ science, 27 December 2026. **PRELIMINARY (not released).** The folds are those o
 | `compare_sets.py` | how far the uncertainties of the sixteen cells differ between the sets |
 | `RESULT.md` | the result |
 
-**Second reader:** review read both programs before the runs and ran the 32 checks. The result page itself hasn't had a second reader; the second calculation above is by the same author.
+**Second reader:** review read both programs before the runs and ran the 32 checks. Afterwards they counted all numbers of the result page again with a program of their own, from the sums of 23 December; the sums themselves weren't made again. The second calculation above (`second.py`) is by the same author as the first.
 
 **What it can't say:** a reconstructed bin isn't the true bin with the same edges, and nothing here tests whether the uncertainty is right.
 

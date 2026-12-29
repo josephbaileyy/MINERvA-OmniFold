@@ -11,6 +11,8 @@ PRELIMINARY. Only the uncertainty changed. Covariance: main, merge 5cb36648 (#30
 | our IBU | above half | 12 (0.2) | **13 (0.2)** | 13 (0.2) |
 | | above the whole | 2 (0.0) | 2 (0.0) | 2 (0.0) |
 
+The changes are single bins close to a limit, at most one for each result and limit. For example, the separate 2D result's bin leaves "above the whole" because its uncertainty rises from 8.06% to 8.21%, at a misfit of 8.13%.
+
 Median uncertainty: 8.15% old, 8.15% with the scaling, 7.97% without. The median misfit (1.99%), its statistical error (1.03%) and all counts in statistical units don't depend on the covariance.
 
 **Hadronic bins: above half, above the whole (share of the counts in %).** The same in all three:

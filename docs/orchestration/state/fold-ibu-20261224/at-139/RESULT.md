@@ -1,5 +1,5 @@
 # Test A at 139.57 MeV: result
-science, 28 December 2026. PRELIMINARY. `review` counted again from the tables in b-1.json and agrees with every number and name; the folds weren't repeated and rest on the program's controls. Rules: B-RULES.md 127ba8d6. Not for COVFIX, tune-generator or data-truth.
+science, 28 December 2026. PRELIMINARY. `review` counted again from the tables in b-1.json and agrees with the counts, the names and the table of four regions. The folds and the made-up counts weren't repeated and rest on the program's controls. Rules: B-RULES.md 127ba8d6. Not for COVFIX, tune-generator or data-truth.
 One run, 10:35 to 10:36Z, 38 seconds, 5.4 GB. All controls passed. Our own result misses the same cells and bins as the note prints.
 
 ## The four counts
