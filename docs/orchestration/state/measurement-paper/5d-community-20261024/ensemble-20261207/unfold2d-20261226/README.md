@@ -1,6 +1,7 @@
 # The run in pT and p∥
 
-**State:** `central` is done, `first` is done (both on 28 December 2026, all checks passed); the later steps have only run on made-up events and stand-ins. This page authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
+**State:** all six steps are done (28 and 29 December 2026), every run passed its checks, 51.2 node-hours together. The receipts and each step's `CHECKS.txt` lie in `<step>/receipts/`; the cross sections stay on our machine.
+The covariance hasn't been calculated yet (`covariance/`, pull request #3111). This page authorizes nothing: each connection needs a plan line, the director's GO and cov2d's window.
 
 **Why:** the note's next version gets a cross section in the muon variables with all uncertainties, made by the same program, inputs and settings as the
 five-variable result (decided by Joseph, 26 December 2026).

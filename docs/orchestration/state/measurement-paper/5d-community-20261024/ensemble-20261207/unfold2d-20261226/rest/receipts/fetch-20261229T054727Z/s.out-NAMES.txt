@@ -1,0 +1,25 @@
+s.out stays local: it holds cross sections. bytes=7640673 sha256=2a7cdc2dac14f39c8bdd6e885d8ebbcb0ed49091a2b8fa3c719a32b52d72ae5b
+== cat logs/job-0.out sha256=50a72d041ee30d1cbe65a0e961d5d32142716bd507792ed1ea9c21c27e36b1b0 bytes=3201
+== cat logs/job-0.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-1.out sha256=e47a04b01244898c3acf1ce41ab689950f6509c34d22ec3bdaf49567b53cfec7 bytes=3253
+== cat logs/job-1.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-2.out sha256=dc8425c82184c51dbd5043cf0d692522124d181506e98f2bf01900140bdff10b bytes=3616
+== cat logs/job-2.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== ABSENT run/log/STOP-0
+== ABSENT run/log/STOP-1
+== ABSENT run/log/STOP-2
+== cat run/log/DONE-0 sha256=25bdb9269c1749cf5070adfc1b5a5c69002c8b6eea3458715a4a90a066c0dd1c bytes=93
+== cat run/log/DONE-1 sha256=77dd75f666a74c9021cc938e9c657a5d1fa6f75f494e74f0aba499319de95fdc bytes=93
+== cat run/log/DONE-2 sha256=38fad0d8c654d46e3b8c7716f6863ac00a3e96db0f12a9b5378e6038bfa6635d bytes=93
+== cat run/log/part-0/env.log sha256=4bd045d36ffee7c91b690cf13b753f3dbbcab56219c4fd7305b38bb788996a45 bytes=400
+== cat run/log/part-0/SHA256SUMS sha256=52bb2f62a3cade01512c82e7093046f8c2361647d853772ba83712b88f965c95 bytes=154
+== cat run/log/part-1/env.log sha256=4bd045d36ffee7c91b690cf13b753f3dbbcab56219c4fd7305b38bb788996a45 bytes=400
+== cat run/log/part-1/SHA256SUMS sha256=99c490bb099565f4512d516733169d30679fa98e7ee23e7dde82bbf3ffea2fb8 bytes=154
+== cat run/log/part-2/env.log sha256=4bd045d36ffee7c91b690cf13b753f3dbbcab56219c4fd7305b38bb788996a45 bytes=400
+== cat run/log/part-2/SHA256SUMS sha256=115307387962822363def124ead2f0647ff9e99bea7748c1962883a04bd796e0 bytes=154
+== base64 run/part-0.tsv sha256=bf1c7cf2c27fb11ef78daa84228f4b4b3bc0754af5b8a390a62e5a93214713fb bytes=26100
+== base64 run/part-0.tar sha256=3f98f6f5bc29a80902c256eab5b993c8157bbbb93e5d7387f6074e8d82852f2f bytes=1832960
+== base64 run/part-1.tsv sha256=edbeb78d3df306b1f1ab30295252a4f27e7c1f2a722c3c10469b9780175f3d78 bytes=26517
+== base64 run/part-1.tar sha256=09080d7bc66dac37a8411ec20eba3be0366d5fffac93c6f3629027f6d2059aaa bytes=1863680
+== base64 run/part-2.tsv sha256=5ec80188157e7677594e79a5de20fddf5dd6253687305b11d8233b3f54d718c6 bytes=25490
+== base64 run/part-2.tar sha256=da2ba7c149fcd98068174dc89d531aede29e9d01d5c14e680b97127870e2e70f bytes=1853440
