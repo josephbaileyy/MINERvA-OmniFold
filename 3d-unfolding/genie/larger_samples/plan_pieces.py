@@ -3,11 +3,13 @@
 
     plan_pieces.py table.tsv > plan.tsv          (price and sizes go to stderr)
 
-For each sample and slice the measured processes made n or 2n events; that gives a start-up time and a time per event. A process gets as many events as fit
-into TARGET seconds and into its share of the node's memory (events in memory, peak memory and files together). The slice from 50 to 100 GeV wasn't
+For each sample and slice the measured processes made n or 2n events; for each step (generate, convert) that gives a start-up time and a time per event.
+Where converting 2n events took no longer than converting n (NuWro: the short processes start converting all at once and wait for each other), the whole time
+of the 2n events counts as time per event, and the start-up on top: an upper limit. A process gets as many events as fit into TARGET seconds and into its
+share of the node's memory: the peak measured, and for each further event its files and the growth of the peak from n to 2n events. The slice from 50 to 100 GeV wasn't
 measured: it takes the time, memory and size per event of 10 to 50 GeV, times HIGH. If all samples together need more than 15 node-hours, the first slice
 shrinks by whole millions, for the three generators alike. The seeds follow each other from SEED0. Longest processes first. STOP on a failed row, on a
-memory of 0 KiB (not measured) and on a time per event that isn't above zero.
+memory of 0 KiB (not measured) and if generating more events took no longer.
 """
 import csv
 import math
@@ -26,36 +28,41 @@ def stop(why):
 
 
 def measured(rows):
-    """{(sample, slice): (start-up seconds, seconds per event, peak KiB, KiB of files per event)}"""
-    lanes = {}
+    """{(sample, slice): (start-up seconds, seconds per event, peak KiB, KiB per event of files and of growing memory)}"""
+    table = {}
     for r in rows:
         name = f"{r['sample']} {r['slice_GeV']} {r['lane']} {r['step']}"
         if r["rc"] != "0" or r["events_made"] != r["events_asked"] or not r["bytes"].isdigit():
             stop(f"{name} failed")
         if not r["peak_KiB"].isdigit() or int(r["peak_KiB"]) == 0:
             stop(f"{name}: memory not measured")
-        x = lanes.setdefault((r["sample"], r["slice_GeV"]), {}).setdefault(r["lane"], [0, 0.0, 0, 0.0])
-        x[0] = int(r["events_asked"])
-        x[1] += float(r["seconds"])
-        x[2] = max(x[2], int(r["peak_KiB"]))
-        x[3] += int(r["bytes"]) / 1024 / x[0]
+        x = table.setdefault((r["sample"], r["slice_GeV"]), {}).setdefault(r["step"], {})
+        x.setdefault(int(r["events_asked"]), []).append((float(r["seconds"]), int(r["peak_KiB"]), int(r["bytes"]) / 1024))
     out = {}
-    for key, x in lanes.items():
-        sizes = sorted({v[0] for v in x.values()})
-        if len(sizes) != 2:
-            stop(f"{key}: {len(sizes)} numbers of events, not 2")
-        few, many = ([v[1] for v in x.values() if v[0] == s] for s in sizes)
-        per = (sum(many) / len(many) - sum(few) / len(few)) / (sizes[1] - sizes[0])
-        if per <= 0:
-            stop(f"{key}: {per} seconds per event")
-        out[key] = (max(0.0, sum(few) / len(few) - per * sizes[0]), per, max(v[2] for v in x.values()), max(v[3] for v in x.values()))
+    for key, steps in table.items():
+        sizes = sorted({n for x in steps.values() for n in x})
+        if set(steps) != {"generate", "convert"} or len(sizes) != 2 or any(len(x) != 2 for x in steps.values()):
+            stop(f"{key}: not two steps with two numbers of events each")
+        start = per = peak = files = grow = 0
+        for step, x in steps.items():
+            (t1, p1, _), (t2, p2, _) = ([sum(v) / len(v) for v in zip(*x[n])] for n in sizes)
+            slope, first = (t2 - t1) / (sizes[1] - sizes[0]), max(0.0, t1 - (t2 - t1) / (sizes[1] - sizes[0]) * sizes[0])
+            if slope <= 0:
+                if step == "generate":
+                    stop(f"{key}: {slope} seconds per event")
+                slope, first = t2 / sizes[1], t1
+            start, per = start + first, per + slope
+            grow = max(grow, (p2 - p1) / (sizes[1] - sizes[0]))
+            peak = max(peak, *(v[1] for y in x.values() for v in y))
+            files += max(v[2] / n for n, y in x.items() for v in y)
+        out[key] = (start, per, peak, files + grow)
     return out
 
 
 def size(total, m):
     """(processes, events of each): the fewest equal processes that fit into the time and the memory"""
-    start, per, peak, files = m
-    most = min((TARGET - start - FILL[0]) / (per + FILL[1]), (LANE_KIB - peak) / files)
+    start, per, peak, more = m
+    most = min((TARGET - start - FILL[0]) / (per + FILL[1]), (LANE_KIB - peak) / more)
     pieces = max(1, math.ceil(total / most)) if most > 0 else stop("no process fits")
     while total % pieces:
         pieces += 1

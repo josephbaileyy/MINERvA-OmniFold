@@ -11,7 +11,7 @@ SPLINES=$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz
 POOLS=$P/measurement-paper/phase1/mp5/run/pool
 SHM=/dev/shm
 LANES=120                      # as many processes at once as in the measuring job
-LIMIT=4:00:00; LAST=12600      # the job's limit; seconds from the start after which no process starts and every running one is stopped
+LIMIT=3:00:00; LAST=9000      # the job's limit; seconds from the start after which no process starts and every running one is stopped
 DIRECTIONS=20270105            # seed of the drawn neutrino directions
 GEN=$D/3d-unfolding/genie
 LS=$GEN/larger_samples
@@ -52,6 +52,7 @@ keep() { declare -px | grep -vE '^declare -x (PWD|OLDPWD|SHLVL)(=|$)' > "$W/env-
 ( source "$D/setup_salloc_env.sh"; unset PYTHONPATH; keep fill ) > "$L/fill-setup.log" 2>&1 || stop "the analysis set-up"
 FLUX=$D/docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json
 ( source "$W/env-fill"; python3 -B "$LS/slice_flux.py" --flux "$FLUX" --out "$W/flux" ) > "$L/slices.txt" 2>&1 || stop "the flux files; see slices.txt"
+( source "$W/env-fill"; python3 -B "$LS/fill_sums.py" --help ) > "$L/fill-start.txt" 2>&1 || stop "the filling program doesn't start; see fill-start.txt"
 source "$D/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/receipts/d_card.sh" || stop "d_card.sh"
 
 within() {   # within <time file> <command>: never longer than until LAST; time and memory go into the file

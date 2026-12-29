@@ -20,7 +20,7 @@ CARD = "code/docs/orchestration/state/measurement-paper/5d-community-20261024/fd
 ARG = 'arg() { local k w=$1; shift; for ((k=1;k<=$#;k++)); do [ "${!k}" = "$w" ] && { k=$((k+1)); echo "${!k}"; return; }; done; }\n'
 STAND = {
     "git": 'case "$*" in *rev-parse*) echo "${HEAD:-abc}" ;; esac',
-    "squeue": 'echo "${ME:-gensamples 4:00:00}"',
+    "squeue": 'echo "${ME:-gensamples 3:00:00}"',
     "gspl2root": '[ -n "${NOGRAPHS:-}" ] || echo graphs > "$(arg -o "$@")"; [ "$GENERATOR" = genie ]',
     "gevgen": 'echo "gevgen $*" >> "$T/calls"; [ "$GENERATOR" = genie ] || exit 7; s=$(arg --seed "$@"); f=$(arg -f "$@"); [ -f "${f%,*}" ] || exit 7; '
               '[ "$s" != "${BADSEED:-x}" ] || exit 9; [ "$s" != "${HANG:-x}" ] || sleep 60; echo "$(arg -n "$@")" > "gntp.$s.ghep.root"; ls "$T"/shm/gensamples.*/events | wc -l >> "$T/together"; sleep 0.05',
@@ -28,6 +28,7 @@ STAND = {
     "root": '[ "$GENERATOR" = nuwro ] && cp nuwro.root flat.root',
     "python3": 'echo "python3 $*" >> "$T/calls"; [ "$GENERATOR" = fill ] || exit 7; case "$*" in\n'
                '*slice_flux.py*) mkdir "${@: -1}"; for s in 0_10 10_50 50_100 0.5_10; do echo x > "${@: -1}/slice_$s.root"; done; exit "${FLUXRC:-0}" ;;\n'
+               '*"fill_sums.py --help") exit "${FILLRC:-0}" ;;\n'
                '*"fill_sums.py fill"*) [ -s "$(arg --pools "$@")/pool_b5.npy" ] || exit 7; [ "$(cat "$(arg --flat "$@")")" = "$(arg --asked "$@")" ] || exit 1; echo piece > "$(arg --out "$@")"; '
                '[ "$(arg --generator "$@").$(arg --piece "$@")" != "${BADFILL:-x}" ] || exit 1 ;;\n'
                '*"fill_sums.py merge"*) [ -s "$(arg --graphs "$@")" ] && [ -f "$(arg --flux "$@")" ] || exit 7; [ "$(arg --generator "$@")" != "${BADMERGE:-x}" ] || exit 1; '
@@ -39,7 +40,7 @@ PLAN = [("nuwro", "0.5", "10", 5, 40), ("genie_cv", "0", "10", 4, 30), ("genie_m
 
 
 class Job(unittest.TestCase):
-    def go(self, plan=PLAN, lanes=6, last=12600, change=None, **env):
+    def go(self, plan=PLAN, lanes=6, last=9000, change=None, **env):
         d = Path(tempfile.mkdtemp())
         self.addCleanup(subprocess.run, ["rm", "-r", str(d)])
         for x in ("bin", GEN + "/larger_samples", os.path.dirname(CARD), "p/g", "p/pool", "genie/config", "nh/bin", "shm", "out"):
@@ -154,7 +155,7 @@ class Job(unittest.TestCase):
         def drop(d, ls):
             t = (ls / "inputs.sha256").read_text().splitlines()
             (ls / "inputs.sha256").write_text("\n".join(t[1:]) + "\n")
-        for kw, word in (({"HEAD": "x"}, "clone"), ({"ME": "gensamples 2:00:00"}, "limit"), ({"FLUXRC": "1"}, "flux"), ({"change": drop}, "seven"), ({"plan": PLAN[:8]}, "not 9"),
+        for kw, word in (({"HEAD": "x"}, "clone"), ({"ME": "gensamples 2:00:00"}, "limit"), ({"FLUXRC": "1"}, "flux"), ({"FILLRC": "1"}, "filling"), ({"change": drop}, "seven"), ({"plan": PLAN[:8]}, "not 9"),
                          ({"change": lambda d, ls: (d / "p/pool/pool_b3.npy").write_text("y")}, "listed"), ({"change": lambda d, ls: (d / "p/pool/pool_b3.npy").unlink()}, "input"),
                          ({"change": lambda d, ls: (d / "old/usr/lib64/libssl.so.10").unlink()}, "libssl"), ({"change": lambda d, ls: (d / "out/log").mkdir()}, "never continued"),
                          ({"NOGRAPHS": "1"}, "see graphs.log"), ({"BADMERGE": "nuwro"}, "nuwro.0.5-10 nuwro.10-50 nuwro.50-100")):
@@ -163,7 +164,7 @@ class Job(unittest.TestCase):
             self.assertIn("STOP", r.stdout)
             self.assertIn(word, r.stdout)
             self.assertFalse((d / "out/log/DONE").exists())
-            if word in ("clone", "limit", "flux", "seven", "not 9", "listed", "input", "libssl"):
+            if word in ("clone", "limit", "flux", "filling", "seven", "not 9", "listed", "input", "libssl"):
                 self.assertNotIn("gevgen", (d / "calls").read_text() if (d / "calls").exists() else "")
 
 
@@ -199,6 +200,35 @@ class Plan(unittest.TestCase):
             self.assertAlmostEqual(r[6], 130 + r[4] * per_event, 3)
             self.assertLessEqual(r[6], 1500)
         self.assertAlmostEqual(pp.hours(rows), sum(r[3] * r[6] for r in rows) / 120 / 3600 + rows[0][6] / 3600 + 0.25, 9)
+
+    def test_a_conversion_that_got_faster_counts_in_full(self):
+        """As in the real table: NuWro's 5,000 events took 26 s to convert, 10,000 took 22 s."""
+        rows = self.rows()
+        for r in rows:
+            if r["sample"] == "nuwro" and r["step"] == "convert":
+                r["seconds"] = "26" if r["events_asked"] == "5000" else "22"
+        start, per, _, _ = pp.measured(rows)["nuwro", "10-50"]
+        self.assertAlmostEqual(per, 0.75 * 0.004 + 22 / 10000, 9)
+        self.assertAlmostEqual(start, 75 + 26, 6)
+        for r in rows:
+            if r["sample"] == "nuwro" and r["step"] == "generate":
+                r["seconds"] = "30"
+        with self.assertRaises(SystemExit):
+            pp.measured(rows)
+
+    def test_growing_memory_counts_for_each_event(self):
+        rows = self.rows()
+        for r in rows:
+            r["peak_KiB"] = str(600_000 + int(r["events_asked"]) * (3 if r["step"] == "generate" else 1))
+        _, _, peak, more = pp.measured(rows)["genie_cv", "0-10"]
+        self.assertEqual(peak, 660_000)
+        self.assertAlmostEqual(more, 9000 / 1024 + 3, 2)
+
+    def test_a_missing_step_stops(self):
+        with self.assertRaises(SystemExit):
+            pp.measured([r for r in self.rows() if r["step"] == "generate"])
+        with self.assertRaises(SystemExit):
+            pp.measured([r for r in self.rows() if r["lane"] in "02"])
 
     def test_the_memory_limits_the_size(self):
         rows = pp.plan(pp.measured(self.rows(size=200_000)))
