@@ -274,6 +274,13 @@ def _objective(blocks, basis, coefficients, normalizer, derivatives):
     return loss, gradient, hessian
 
 
+def _need_weight(fit, **sides):
+    """Without weight on one side the loss has no minimum at finite coefficients, yet its gradient gets small."""
+    for side, total in sides.items():
+        if not total > 0:
+            raise RunStoppedError(f"{fit}: the {side} have no positive total, so no finite solution exists")
+
+
 def _acceptable(previous, trial):
     if not np.isfinite(trial):
         return False
@@ -320,6 +327,8 @@ def _solve(name, blocks, basis, predict, normalizer, start, threads):
             design = basis.design_matrix(predict[span])
             factors[span] = np.exp(blas.dgemv(1.0, design.T, numbers, trans=1))
 
+    if not np.all(np.isfinite(factors) & (factors > 0)):
+        raise RunStoppedError(f"{name}: a zero or infinite factor")
     low, high = (float(factors.min()), float(factors.max())) if len(factors) else (np.nan, np.nan)
     record = FitRecord(numbers, steps, halvings, gradient, low, high, perf_counter() - started)
     return factors, record
@@ -344,6 +353,8 @@ def fit_first(basis, simulated, simulated_weights, measured, measured_weights,
     normalizer = simulated_weights.sum() + background_weights.sum() + measured_weights.sum()
     if not len(simulated):
         raise ValueError("first fit requires detected signal events")
+    _need_weight("first fit", simulated=simulated_weights.sum() + background_weights.sum(),
+                 measured=measured_weights.sum())
     return _solve("first fit", blocks, basis, simulated, normalizer, start, threads)
 
 
@@ -356,6 +367,7 @@ def fit_missed(basis, detected, targets, missed, *, start=None, threads=None):
     detected = _events(detected, "detected truth")
     missed = _events(missed, "missed truth")
     targets = _weights(targets, len(detected), "missed-event targets")
+    _need_weight("missed-event fit", targets=targets.sum())
     return _solve("missed-event fit", ((detected, None, targets),), basis, missed,
                   len(detected), start, threads)
 
@@ -367,6 +379,7 @@ def fit_last(basis, truth, original_weights, new_weights, *, start=None, threads
     original_weights = _weights(original_weights, len(truth), "original truth weights")
     new_weights = _weights(new_weights, len(truth), "new truth weights")
     normalizer = original_weights.sum() + new_weights.sum()
+    _need_weight("last fit", original=original_weights.sum(), new=new_weights.sum())
     blocks = ((truth, original_weights, new_weights),)
     return _solve("last fit", blocks, basis, truth, normalizer, start, threads)
 
