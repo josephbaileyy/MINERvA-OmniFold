@@ -23,6 +23,8 @@ TREE, GONE = "test_only_the_known_worktrees_are_accepted", "test_delete_removes_
 NEAR, KEEP, RUN = ("test_a_near_name_refuses_even_if_every_check_would_pass", "test_keep_through_links_and_around", "test_the_whole_first_run_can_not_go")
 FACTS, STAYS = "test_the_list_prints_every_fact_and_writes_nothing", "test_what_stays_of_the_first_run_is_counted_and_a_change_is_seen"
 FAIL, PEND = "test_one_place_that_fails_does_not_hide_the_others", "test_pending_facts_no_target_and_an_unknown_one_refuse"
+OTHER, UNREAD, BREAK = ("test_a_folder_of_another_name_is_only_counted", "test_what_cannot_be_read_around_is_counted_and_refuses",
+                        "test_a_look_that_breaks_off_refuses")
 AFTER, HEAD = "test_a_change_in_what_stays_stops_the_rest", "test_another_commit_refuses"
 
 
@@ -83,15 +85,32 @@ MUTS = {
     "L9 the reflog isn't asked": (L, "--branches --reflog HEAD", "--branches HEAD", OWN),
     "L10 the list may rewrite the index": (L, " GIT_OPTIONAL_LOCKS=0\n", "\n", FACTS),
     "L11 a repository's helper runs": (L, " -c core.fsmonitor=false", "", "test_a_repository_helper_never_runs"),
-    "L12 only the first links": (L, '"$SCR" "$SCR"/ensemble-* -ignore', '"$SCR" -ignore', LINK),
+    "L12 only the first links": (L, '"$SCR" "${c[@]}" -ignore', '"$SCR" -ignore', LINK),
     "L13 a link's own text decides": (L, '$(readlink -m -- "$l")', '$(readlink -- "$l")', LINK),
     "L14 every link counts": (L, '"$PW"|"$PW"/*) echo "$l"', '*) echo "$l"', NOLINK),
     "L15 a near name counts": (L, '"$PW"|"$PW"/*) echo "$l"', '"$PW"*) echo "$l"', NOLINK),
-    "L16 no borrower one level down": (L, ' "$SCR"/ensemble-*/deploy/*/.git', "", BORROW),
-    "L17 no borrower in deploy": (L, ' "$SCR"/ensemble-*/deploy/.git', "", BORROW),
-    "L18 no borrower at the top": (L, '"$SCR"/*/.git ', "", BORROW),
+    "L16 no borrower in deploy": (L, 'while IFS= read -r d; do s+=("$d"); done <<< "$q"', ":", BORROW),
+    "L17 no borrower one level down": (L, 'for d in "${c[@]}" "${s[@]}"; do\n    [ -n', 'for d in "${c[@]}"; do\n    [ -n', BORROW),
+    "L18 no borrower at the top": (L, 'for d in "${c[@]}" "${s[@]}"; do\n    [ -n', 'for d in "${s[@]}"; do\n    [ -n', BORROW),
     "L19 every borrower counts": (L, '*"${TR##*/}"*) echo', '*) echo', BORROW),
     "L20 the borrowers' lists get a new time": (L, " iflag=noatime", "", BORROW),
+    "W1 no ensemble folders": (L, "'ensemble-*' ", "", LINK),
+    "W2 no fs4 folders": (L, "'fs4-*' ", "", LINK),
+    "W3 no eav139 folders": (L, "'eav139-*' ", "", LINK),
+    "W4 no folders of 11 to 19 December": (L, "'*2026121[1-9]*' ", "", LINK),
+    "W5 none from 20 December on": (L, " '*202612[23]*'", "", LINK),
+    "W6 none of next year": (L, " '*2027*'", "", LINK),
+    "W7 any folder of ours": (L, "'*2027*')", "'*')", OTHER),
+    "W8 a linked folder is entered": (L, '[ -d "$d" ] && [ ! -L "$d" ]; then echo', '[ -d "$d" ]; then echo', OTHER),
+    "W9 the others aren't counted": (L, "$((n - LOOKED))", "0", OTHER),
+    "W10 a shut folder is passed over": (L, 'then c+=("$d"); else UNREAD=$((UNREAD + 1)); fi', 'then c+=("$d"); fi', UNREAD),
+    "W11 a shut deploy is passed over": (L, 'then p+=("$d"); else UNREAD=$((UNREAD + 1)); fi', 'then p+=("$d"); fi', UNREAD),
+    "W12 a shut checkout is passed over": (L, 'then UNREAD=$((UNREAD + 1)); continue 2; fi', "then continue 2; fi", UNREAD),
+    "W13 a shut .git/objects/info is passed over": (L, ' "$d/.git/objects" "$d/.git/objects/info"; do', ' "$d/.git/objects"; do', UNREAD),
+    "W14 a shut list is passed over": (L, 'ALTS+=("$q"); else UNREAD=$((UNREAD + 1)); fi', 'ALTS+=("$q"); fi', UNREAD),
+    "W15 a look that breaks off passes": (L, "survey || UNREAD=$((UNREAD + 1))", "survey", BREAK),
+    "W16 a look that breaks off passes the delete": (D, "survey || UNREAD=$((UNREAD + 1))", "survey", BREAK),
+    "M14 unread places pass": (D, "  echo 'UNREAD 0'\n", "", UNREAD),
     "L21 the mode isn't looked at": (L, " -o -type d ! -perm -u=rwx", "", LOCK),
     "L22 the owner isn't looked at": (D, '! -user "$(id -u)" -o ', "", "test_another_owner_refuses"),
     "L23 no limit of names": (L, "++n <= 200", "++n", "test_the_list_names_at_most_200_and_counts_all"),
