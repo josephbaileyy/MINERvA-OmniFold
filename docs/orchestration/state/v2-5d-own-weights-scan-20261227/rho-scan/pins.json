@@ -1,0 +1,6 @@
+{"folder": "docs/orchestration/state/v2-5d-own-weights-20261227/projection/",
+ "sha256": {
+  "inputs.json.txt": "53777f2426be387c4dfc936e30350ea43b77e211ea8a902d42f0008397f4b4f9",
+  "projection/projection.npz": "c1b5257fbf3ed2c8300acbf23f54afd66fdfa3230b14f17fd96cf9241151a748",
+  "projection/projection.json": "704122b1cdc9e5e9e5f0912e92eeceee9290e419ff6bf1b3cfda8b848a4e85f7",
+  "comparison/comparison.json": "2c077d6355b54d2e65094e2918f2373e3b3e6d53bc9370a26e19543c007bdc5a"}}

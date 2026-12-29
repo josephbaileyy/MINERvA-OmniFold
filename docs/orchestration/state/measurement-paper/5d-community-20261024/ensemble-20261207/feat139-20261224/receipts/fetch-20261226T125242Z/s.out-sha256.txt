@@ -1,0 +1,2 @@
+0a7e2b32a91853bfc640a158a6e519c5f293573d673ca6d553bec17d646308ce  s.out
+not in git: closed results, opened first by the director

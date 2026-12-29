@@ -162,7 +162,7 @@ class TestNoteValues(TestBuild):
         self.refuses("printed note macros owned by no item", sources=src)
 
     def test_an_owner_in_the_records_does_not_count_in_the_note(self):
-        self.refuses("printed note macros owned by no item", lambda d, rows: d["fived16:with:b5d"].update(files="records"))
+        self.refuses("printed note macros owned by no item", lambda d, rows: d["fived16:with:h2"].update(files="records"))
 
     def test_an_anchor_found_twice_or_not_at_all_refuses(self):
         for change in (lambda t: t + " at most 0.039", lambda t: t.replace("at most 0.039", "at most 0.040")):

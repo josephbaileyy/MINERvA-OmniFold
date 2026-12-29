@@ -1,0 +1,1 @@
+f03603999ff6dcb972ae60d0ef949ef68b7922210a7f49b86651c4501cadc685  /tmp/claude-1000/s/213295055587/scratchpad/trialc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/trial/connect_fv5d_trial.sh

@@ -1,0 +1,1 @@
+258bd4a3a4f9701d1c884ed46ba254eed5bbe35fff66b9861789a24e98f59231  /tmp/claude-1000/s/213295055587/scratchpad/bootc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/boot139-20261226/connect_boot139.sh

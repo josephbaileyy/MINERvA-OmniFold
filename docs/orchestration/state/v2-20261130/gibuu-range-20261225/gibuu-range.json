@@ -1,0 +1,46 @@
+{
+ "what": "GiBUU hybrid truth over the simulation, total cross section, 135 MeV version, simulated truths only",
+ "p_parallel edges (GeV/c)": [
+  1.5,
+  2,
+  2.5,
+  3,
+  3.5,
+  4,
+  4.5,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  15,
+  20,
+  40,
+  60
+ ],
+ "ratio above 10 GeV/c": 0.3944,
+ "ratio below 10 GeV/c": 0.8595,
+ "ratio in each bin": [
+  0.8244,
+  0.8522,
+  0.8575,
+  0.8798,
+  0.9012,
+  0.8721,
+  0.8517,
+  0.8601,
+  0.8636,
+  0.8329,
+  0.7977,
+  0.7482,
+  0.5751,
+  0.2909,
+  0.21,
+  0.2342
+ ],
+ "inputs (sha256)": {
+  "step1/main-1.npz": "d8dd706f901b5001ec0f9e031585c7d0261859fdb780bc60317cfb0cdfdd899d",
+  "bias2/weights-1.npz": "9721267250889deb9525ad9b866837b8101b88da94ea82386565a5fd5d078d88"
+ }
+}

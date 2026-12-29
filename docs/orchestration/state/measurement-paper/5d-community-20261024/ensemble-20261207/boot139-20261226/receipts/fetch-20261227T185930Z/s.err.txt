@@ -1,0 +1,491 @@
+host=login35 start=2026-12-27T18:59:33Z PW=/pscratch/sd/j/josephrb/boot139-20261227T140419Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64017870|boot139|m5425|regular_1|COMPLETED|0:0|2026-12-27T09:09:59|2026-12-27T10:23:00|4381|nid006887|
+64017870.batch|batch|m5425||COMPLETED|0:0|2026-12-27T09:09:59|2026-12-27T10:23:00|4381|nid006887|981876K
+64017870.extern|extern|m5425||COMPLETED|0:0|2026-12-27T09:09:59|2026-12-27T10:23:03|4384|nid006887|
+64017870.0|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:33|1450|nid006887|11161268K
+64017870.1|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:17|1434|nid006887|11172840K
+64017870.2|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:41|1458|nid006887|11039436K
+64017870.3|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:44|1461|nid006887|11492940K
+64017870.4|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:33|1450|nid006887|11036464K
+64017870.5|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:32|1449|nid006887|11243872K
+64017870.6|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:36|1453|nid006887|11128688K
+64017870.7|bash|m5425||COMPLETED|0:0|2026-12-27T09:10:23|2026-12-27T09:34:44|1461|nid006887|11044528K
+64017870.8|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:17|2026-12-27T09:58:24|1447|nid006887|10923192K
+64017870.9|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:32|2026-12-27T09:58:44|1452|nid006887|11197640K
+64017870.10|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:37|2026-12-27T09:59:08|1471|nid006887|11007044K
+64017870.11|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:37|2026-12-27T09:58:59|1462|nid006887|11093720K
+64017870.12|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:37|2026-12-27T09:58:52|1455|nid006887|11234592K
+64017870.13|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:42|2026-12-27T09:58:51|1449|nid006887|11033096K
+64017870.14|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:47|2026-12-27T09:59:00|1453|nid006887|10965888K
+64017870.15|bash|m5425||COMPLETED|0:0|2026-12-27T09:34:47|2026-12-27T09:59:01|1454|nid006887|10961904K
+64017870.16|bash|m5425||COMPLETED|0:0|2026-12-27T09:58:26|2026-12-27T10:22:19|1433|nid006887|12268640K
+64017870.17|bash|m5425||COMPLETED|0:0|2026-12-27T09:58:46|2026-12-27T10:22:57|1451|nid006887|10980132K
+64017870.18|bash|m5425||COMPLETED|0:0|2026-12-27T09:58:56|2026-12-27T10:22:35|1419|nid006887|11013840K
+64017870.19|bash|m5425||COMPLETED|0:0|2026-12-27T09:58:56|2026-12-27T10:22:53|1437|nid006887|11013188K
+== FILE logs/job-64017870.out sha256=f2c5c45d11e41c796c0bc280e27bd501ce237526cf9df173ee98e9a0ef6feeec bytes=7039
+host=nid006887 job=64017870 start=2026-12-27T17:10:04Z
+739b4cc0a54837afdbcea2bd8cffa65708da30ab717ee4ef04b4a3f05e0fc039  entry139.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  noatime139.py
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TASK boot_b819001 rc=0 seconds=1448
+TASK boot_b819006 rc=0 seconds=1461
+TASK boot_b819011 rc=0 seconds=1458
+TASK boot_b819016 rc=0 seconds=1453
+TASK boot_b819021 rc=0 seconds=1450
+TASK boot_b819026 rc=0 seconds=1450
+TASK boot_b819031 rc=0 seconds=1433
+TASK boot_b819036 rc=0 seconds=1461
+TASK boot_b819041 rc=0 seconds=1447
+TASK boot_b819046 rc=0 seconds=1452
+TASK boot_b819051 rc=0 seconds=1470
+TASK boot_b819056 rc=0 seconds=1462
+TASK boot_b819061 rc=0 seconds=1455
+TASK boot_b819066 rc=0 seconds=1449
+TASK boot_b819071 rc=0 seconds=1453
+TASK boot_b819076 rc=0 seconds=1454
+TASK boot_b819081 rc=0 seconds=1433
+TASK boot_b819086 rc=0 seconds=1450
+TASK boot_b819091 rc=0 seconds=1418
+TASK boot_b819096 rc=0 seconds=1437
+OK out/boot/boot_b819001.npz task=boot_b819001 bytes=182166
+OK out/boot/boot_b819002.npz task=boot_b819001 bytes=182162
+OK out/boot/boot_b819003.npz task=boot_b819001 bytes=182133
+OK out/boot/boot_b819004.npz task=boot_b819001 bytes=181999
+OK out/boot/boot_b819005.npz task=boot_b819001 bytes=181984
+OK out/boot/boot_b819006.npz task=boot_b819006 bytes=182017
+OK out/boot/boot_b819007.npz task=boot_b819006 bytes=181868
+OK out/boot/boot_b819008.npz task=boot_b819006 bytes=181994
+OK out/boot/boot_b819009.npz task=boot_b819006 bytes=182126
+OK out/boot/boot_b819010.npz task=boot_b819006 bytes=181956
+OK out/boot/boot_b819011.npz task=boot_b819011 bytes=182016
+OK out/boot/boot_b819012.npz task=boot_b819011 bytes=182064
+OK out/boot/boot_b819013.npz task=boot_b819011 bytes=182093
+OK out/boot/boot_b819014.npz task=boot_b819011 bytes=181943
+OK out/boot/boot_b819015.npz task=boot_b819011 bytes=181957
+OK out/boot/boot_b819016.npz task=boot_b819016 bytes=181984
+OK out/boot/boot_b819017.npz task=boot_b819016 bytes=182130
+OK out/boot/boot_b819018.npz task=boot_b819016 bytes=182080
+OK out/boot/boot_b819019.npz task=boot_b819016 bytes=182020
+OK out/boot/boot_b819020.npz task=boot_b819016 bytes=181953
+OK out/boot/boot_b819021.npz task=boot_b819021 bytes=181833
+OK out/boot/boot_b819022.npz task=boot_b819021 bytes=181790
+OK out/boot/boot_b819023.npz task=boot_b819021 bytes=181933
+OK out/boot/boot_b819024.npz task=boot_b819021 bytes=181923
+OK out/boot/boot_b819025.npz task=boot_b819021 bytes=181964
+OK out/boot/boot_b819026.npz task=boot_b819026 bytes=182001
+OK out/boot/boot_b819027.npz task=boot_b819026 bytes=181907
+OK out/boot/boot_b819028.npz task=boot_b819026 bytes=182111
+OK out/boot/boot_b819029.npz task=boot_b819026 bytes=181762
+OK out/boot/boot_b819030.npz task=boot_b819026 bytes=182000
+OK out/boot/boot_b819031.npz task=boot_b819031 bytes=181923
+OK out/boot/boot_b819032.npz task=boot_b819031 bytes=181940
+OK out/boot/boot_b819033.npz task=boot_b819031 bytes=182036
+OK out/boot/boot_b819034.npz task=boot_b819031 bytes=182164
+OK out/boot/boot_b819035.npz task=boot_b819031 bytes=182117
+OK out/boot/boot_b819036.npz task=boot_b819036 bytes=182030
+OK out/boot/boot_b819037.npz task=boot_b819036 bytes=181994
+OK out/boot/boot_b819038.npz task=boot_b819036 bytes=182046
+OK out/boot/boot_b819039.npz task=boot_b819036 bytes=182056
+OK out/boot/boot_b819040.npz task=boot_b819036 bytes=181915
+OK out/boot/boot_b819041.npz task=boot_b819041 bytes=181882
+OK out/boot/boot_b819042.npz task=boot_b819041 bytes=181985
+OK out/boot/boot_b819043.npz task=boot_b819041 bytes=181881
+OK out/boot/boot_b819044.npz task=boot_b819041 bytes=182153
+OK out/boot/boot_b819045.npz task=boot_b819041 bytes=182059
+OK out/boot/boot_b819046.npz task=boot_b819046 bytes=182064
+OK out/boot/boot_b819047.npz task=boot_b819046 bytes=181896
+OK out/boot/boot_b819048.npz task=boot_b819046 bytes=182084
+OK out/boot/boot_b819049.npz task=boot_b819046 bytes=181976
+OK out/boot/boot_b819050.npz task=boot_b819046 bytes=181962
+OK out/boot/boot_b819051.npz task=boot_b819051 bytes=181980
+OK out/boot/boot_b819052.npz task=boot_b819051 bytes=182090
+OK out/boot/boot_b819053.npz task=boot_b819051 bytes=182045
+OK out/boot/boot_b819054.npz task=boot_b819051 bytes=181864
+OK out/boot/boot_b819055.npz task=boot_b819051 bytes=182171
+OK out/boot/boot_b819056.npz task=boot_b819056 bytes=182069
+OK out/boot/boot_b819057.npz task=boot_b819056 bytes=182212
+OK out/boot/boot_b819058.npz task=boot_b819056 bytes=181860
+OK out/boot/boot_b819059.npz task=boot_b819056 bytes=181974
+OK out/boot/boot_b819060.npz task=boot_b819056 bytes=182080
+OK out/boot/boot_b819061.npz task=boot_b819061 bytes=181819
+OK out/boot/boot_b819062.npz task=boot_b819061 bytes=181993
+OK out/boot/boot_b819063.npz task=boot_b819061 bytes=182034
+OK out/boot/boot_b819064.npz task=boot_b819061 bytes=181898
+OK out/boot/boot_b819065.npz task=boot_b819061 bytes=182072
+OK out/boot/boot_b819066.npz task=boot_b819066 bytes=182065
+OK out/boot/boot_b819067.npz task=boot_b819066 bytes=182080
+OK out/boot/boot_b819068.npz task=boot_b819066 bytes=182203
+OK out/boot/boot_b819069.npz task=boot_b819066 bytes=181963
+OK out/boot/boot_b819070.npz task=boot_b819066 bytes=181913
+OK out/boot/boot_b819071.npz task=boot_b819071 bytes=181942
+OK out/boot/boot_b819072.npz task=boot_b819071 bytes=181874
+OK out/boot/boot_b819073.npz task=boot_b819071 bytes=182032
+OK out/boot/boot_b819074.npz task=boot_b819071 bytes=182036
+OK out/boot/boot_b819075.npz task=boot_b819071 bytes=181966
+OK out/boot/boot_b819076.npz task=boot_b819076 bytes=182138
+OK out/boot/boot_b819077.npz task=boot_b819076 bytes=181970
+OK out/boot/boot_b819078.npz task=boot_b819076 bytes=182012
+OK out/boot/boot_b819079.npz task=boot_b819076 bytes=181997
+OK out/boot/boot_b819080.npz task=boot_b819076 bytes=182035
+OK out/boot/boot_b819081.npz task=boot_b819081 bytes=181977
+OK out/boot/boot_b819082.npz task=boot_b819081 bytes=181882
+OK out/boot/boot_b819083.npz task=boot_b819081 bytes=181925
+OK out/boot/boot_b819084.npz task=boot_b819081 bytes=181992
+OK out/boot/boot_b819085.npz task=boot_b819081 bytes=182045
+OK out/boot/boot_b819086.npz task=boot_b819086 bytes=181976
+OK out/boot/boot_b819087.npz task=boot_b819086 bytes=181957
+OK out/boot/boot_b819088.npz task=boot_b819086 bytes=181910
+OK out/boot/boot_b819089.npz task=boot_b819086 bytes=181991
+OK out/boot/boot_b819090.npz task=boot_b819086 bytes=182066
+OK out/boot/boot_b819091.npz task=boot_b819091 bytes=181919
+OK out/boot/boot_b819092.npz task=boot_b819091 bytes=182065
+OK out/boot/boot_b819093.npz task=boot_b819091 bytes=181989
+OK out/boot/boot_b819094.npz task=boot_b819091 bytes=181879
+OK out/boot/boot_b819095.npz task=boot_b819091 bytes=182137
+OK out/boot/boot_b819096.npz task=boot_b819096 bytes=182007
+OK out/boot/boot_b819097.npz task=boot_b819096 bytes=182144
+OK out/boot/boot_b819098.npz task=boot_b819096 bytes=182179
+OK out/boot/boot_b819099.npz task=boot_b819096 bytes=182126
+OK out/boot/boot_b819100.npz task=boot_b819096 bytes=181937
+PRODUCTS 100 of 100 pass
+BOOT139 rc=0 end=2026-12-27T18:22:59Z
+
+== END logs/job-64017870.out
+== FILE logs/job-64017870.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-64017870.err
+== FILE sent.sha256 sha256=43a3a279dd2735f4c09b431f44ed0b0df70642a7abf4034aa634fba39d9764a2 bytes=703
+883ef16c6f4ea311101a4608d974e74c7726cbbd9f67f4db409a8d4039dbbbd1  INPUTS-S139.sha256
+637adfdc563d295cc7e45ea14b7f3677c0dc04b16783d5d87366f7aad8e26329  tasks-139.tsv
+d6777d3d3916c58300c4567c440050c1edd4a1236c1727461d0a07e6b7261ad3  cone.txt
+6737654c42ed77383f4b25845b9ea7479d52084a83fd16a3c26bb93cba07a96c  code.sha256
+a07c61674bfc2f58840117e7aaa78343a68f4fc31fc9b3d819797933d3eef146  added.txt
+01928c6a20bbf9d421e3dcf8ee80cd753d21a121d762b3400badb3eb626ba23b  job.sh
+6d50e273f103648c497dc0022467ffe78f1275616ef302ca778796fb647e259d  check139.py
+739b4cc0a54837afdbcea2bd8cffa65708da30ab717ee4ef04b4a3f05e0fc039  entry139.py
+9aee8e3d092a3aa385508b0a7d1d4c458abe93f5554d35e8fde4aa9027bc0ce3  noatime139.py
+
+== END sent.sha256
+== FILE products.sha256 sha256=07853951e364480ee23711eb9bd4fc13161c58c6d5ce056d0d73d16357de8e1b bytes=9200
+b7169bf114894428525204f07261a94d530be0331eb73acd8b42187710c7fc4b  out/boot/boot_b819001.npz
+647028df187927075327526b131da882c4fb13ad9ac1f648465edddf735ce60e  out/boot/boot_b819002.npz
+bbde44bdf5896054435aff418b913c17ab89f755e28cb5c561e2e79df5a1d7a0  out/boot/boot_b819003.npz
+8e8d7ef524d93f5fbebb414d71c929e5d8452b3bdb3730b770752747f082fc0a  out/boot/boot_b819004.npz
+7159c7e6159a58b623c12d51ec1f9fa5001678c8212b2c4ddb774fc94ce1fe5a  out/boot/boot_b819005.npz
+4d3aa4432fdd31b5f1991f020118e221cb24dd9450656c1a84163cb2ac4aadd2  out/boot/boot_b819006.npz
+fdb36ffc60ba0defbe81c3b403afdefe58a940af8a48781cd383ea576801a259  out/boot/boot_b819007.npz
+a439ccf511f98815ff8732f8ecae638702403b0ba71831fa9763eff4a2e28fdf  out/boot/boot_b819008.npz
+3e8b202aa4a32b073ba3754fd1972feff2ec38097aa165a4c79f1c699332b3f8  out/boot/boot_b819009.npz
+bad0d71ee1d1559e174fdd02d76065dacae32bad53521bb5c72db7bdd5c30421  out/boot/boot_b819010.npz
+c95870fe786041a61ae3a157374092cca53b0399ce4800e3b3c4528d43e2c605  out/boot/boot_b819011.npz
+2daa7e9515ada45949521bc25d993fcd9ebf2d54ea06b551a7265e6e74ef735e  out/boot/boot_b819012.npz
+e9cedd76ea3cb571094dd9bf057e9c0494151d8621766fbafba6b7eaab9f0b09  out/boot/boot_b819013.npz
+a40f1b6d62c92364bb6007faaaba4fbb6f533c059b9d4cf33809cab165e90a87  out/boot/boot_b819014.npz
+d03df102de7751e5272980bdbdc5bbfcd0797b5beb5865ffe87c172d241466fa  out/boot/boot_b819015.npz
+4a39c0d9fafb8411b6b34f817ca1e54d607e4638c83da73c802db3bf37a47f40  out/boot/boot_b819016.npz
+8c39a5463c4d3a2caad1ab7f5bf6cf95ea5e0d90e168b4e943cd04a9c66a7608  out/boot/boot_b819017.npz
+4144961073a9ef49366079de9eabb9e5856b5f4895dc729832553a779bba67aa  out/boot/boot_b819018.npz
+56e1b535062c056f1d411ab6a87f624f6ecc55fce4f16bbba23e22a0a18a56b4  out/boot/boot_b819019.npz
+4fae19a785b0b55788bf6507ad0d59aaf90634ac5cfbebaa4a5f1848da6ff6e4  out/boot/boot_b819020.npz
+91491ae304680ccc8bf758983a21880a7c5d4a1fac5afc40a3cfc1aca6312d7e  out/boot/boot_b819021.npz
+7aeaba067f412598b4dcaf9043be388e0343d4210a86c3678c278ef48406a1a8  out/boot/boot_b819022.npz
+0668643039ca5a04fbe0e98e4464e4d43a77bd534473022b942074a0f6befc44  out/boot/boot_b819023.npz
+f215ed68ed5f0f138fb0c4e0a42e239c3ba3d4b304f56bfc84065eda1a84c6d4  out/boot/boot_b819024.npz
+fbb026dbfd4777c85c0109d27c056d6935b2a4e32b460d28ce6c61c13f0bd1cb  out/boot/boot_b819025.npz
+a59a992d9b72ad36f04ec60f259270613aadd7d210c07d96e2db7396a0c0d04d  out/boot/boot_b819026.npz
+5c9b44770ed01994cb392b6312a29a6a160eff7992122fccd16b71e854f5df3d  out/boot/boot_b819027.npz
+f0d10281259a060bd9ac8269ca22bfb40b7ca64b7143f67c0af95720d39e775e  out/boot/boot_b819028.npz
+d1200dfd7f4f36e67c0124ae211ca5ae51873cfc39ec31a50ea3f2c113506947  out/boot/boot_b819029.npz
+b0edaa03f4413ccdbc18d9a4baa44fc8246d0b9aa5c67ccaa7be6bcb4e872aa3  out/boot/boot_b819030.npz
+c2766998dad956136ab90089563832df44ae3087b303dcc8fc8fb9484fa46bf9  out/boot/boot_b819031.npz
+0f3eaf0e714c07f7f96b5004ae4905f501853733cb16531658dface7552abb19  out/boot/boot_b819032.npz
+6ab43da967b8f95db6b846da16bd4c95f88967341fd9c79077c713bce45c948d  out/boot/boot_b819033.npz
+163af7b016ab7646de3c8b34ad30ee6bfb1f9f8e6428eca724b8452a22e69bef  out/boot/boot_b819034.npz
+08de08d22c4c951f0ba60e0a5c71795cc088b870b61ad0b1aa10fd1cf4aef78f  out/boot/boot_b819035.npz
+44d198e0235c3df995f64dc7410ddfee48476680efe3870f9c0c58058b01d201  out/boot/boot_b819036.npz
+6b35bd7be7a59ef23174b94a2cce005d40bb3efdcfb49b946596a91a30201cf4  out/boot/boot_b819037.npz
+fc5226dc2d230ffa85e2cd0e58394b8f8f0f8babf4f83960824987579f708491  out/boot/boot_b819038.npz
+02075f5b976e25be9d931901312efc1cd2b5a8e9866bcbbc43bf5edc81f03eb7  out/boot/boot_b819039.npz
+e56469deeb4ac1ab10e150827797a94c957257c7b080e22b906125a808e44449  out/boot/boot_b819040.npz
+aa9e2f4a182c7e389a85dc577d8d043c7dbda598a1a04abc051c9a8406690710  out/boot/boot_b819041.npz
+09111e69255ad4a46b23b07dd8d3fe46454e8cac2e09ff4f40869e1359a3788b  out/boot/boot_b819042.npz
+8e966154aac19429a76a432d21fdb64d7ce1b6b9be4b0f3257f53e96885bf168  out/boot/boot_b819043.npz
+fa038dfefb5bfb185f88d4a814dc87391d749de33b47ab0023a0e217c9ae2e48  out/boot/boot_b819044.npz
+19d38bf09e8aed743d3007bd8fe200c5626831261884d018bb62c22cb9a2bc3c  out/boot/boot_b819045.npz
+3c8afbedd8a0ee7d58444e17dc88f3b5cf7888d54d5a98389d1e07bd744b2673  out/boot/boot_b819046.npz
+f672e75cacfc2f708a80672991c53cacf34bf5fdeb8f17c38337c0e2f83ff261  out/boot/boot_b819047.npz
+66fc15c6ea4cd13d895dff0660066654e27afcc0e7320ec33d75aa2414234152  out/boot/boot_b819048.npz
+681e56b862ab064d1b5b7686c254d0a392a48ebd9ff29059b139cb7d544340af  out/boot/boot_b819049.npz
+6c3b9b7e4be8c6b02ce68c7e6fc4daed4aa48cf2ee3f2ea70448df56080c5af8  out/boot/boot_b819050.npz
+3e2502b8fbe76dbe26e389d1cc9e91e168437e83bd5190508eff569989f2c96c  out/boot/boot_b819051.npz
+1b50107bb74d1ffac51f9f6ad272a41718050c8c1e43ba11f2b150c1e9ea37ef  out/boot/boot_b819052.npz
+1c16e31595ed355c6f3ed767754eed30b98fd09f0e6cb9c7a7ace27c00eb86c0  out/boot/boot_b819053.npz
+56f03b5371feadc7f7e78e74a7c408b70645fa13a275108e107aecb157670a43  out/boot/boot_b819054.npz
+3bad90a8b7e9a003246df1b04a4d1f53298c4b2856cb64e40e9b394e3476688f  out/boot/boot_b819055.npz
+1d5cb2f02736ed18a503e1586103a7f3ef16498ba1bb7bc31fd17934a3f6a468  out/boot/boot_b819056.npz
+7cdbf807ae4c8fecb264e78f97a3edc64c1e791ce19c671d94576e9bd9d27218  out/boot/boot_b819057.npz
+43a4e77cca27cd6241c60ae07efb843e076578ba5f842c646286a219080d870c  out/boot/boot_b819058.npz
+ac1c13841de633566df31d147d4f9050b3d3cfdb18b1ff3b34ca7f0a0fbcdb58  out/boot/boot_b819059.npz
+79b29cf4208c8ce478297a048ce70a12b2a077077291cbfca11120649e6e7866  out/boot/boot_b819060.npz
+f7a284e51647a5d742789c8a3c26707db2b7a9b09b6c0dae8b43f876b493b568  out/boot/boot_b819061.npz
+b517c95e9f8ba2d6f6f4bfe43333d9c655b0cc63545adcd0be430035c900eb87  out/boot/boot_b819062.npz
+b615111ac8c519a0c4fd7e7499707b05f80ccd981409772a1999f4922cf08df9  out/boot/boot_b819063.npz
+40e85a6dbd2ad860f1a53fd614f14648630ce30a16e75686f4985468432c5034  out/boot/boot_b819064.npz
+b847db649c67c2fded53be6ef57f2808d8865aa1920a4f7fbdb20e29a8e7c7cd  out/boot/boot_b819065.npz
+f536533f3e8da07697c8f4447177ae12e5e366d630e79434cfd9479d29a52dba  out/boot/boot_b819066.npz
+c96c2b2f192aa927672565261d56e749acc5261118c9e6e4fe7ef3048e159f33  out/boot/boot_b819067.npz
+fab87f2a93bdde952e6794c1d119a091b89114b365f4da5a509d2a91824569cc  out/boot/boot_b819068.npz
+b7058cea449c07b27380eedd3c02b42d62995ba740481f00a0f5aa8356a1e948  out/boot/boot_b819069.npz
+22c39365dfb4ce4701fd41a7c70626d0d44cd5c58a5b0c649a4ee58a1af18c94  out/boot/boot_b819070.npz
+42508920924e070c81b897285f3a0904da2c451840fe234c6d1027d0d39575a2  out/boot/boot_b819071.npz
+a864ffc9262d7955f91e689dffd504dcd876bfd4b83bbdd5ab11313b8163acac  out/boot/boot_b819072.npz
+c244106c0ee763873e519a096c1f09de8f4efc025c5fc2afc207876e7b3d6928  out/boot/boot_b819073.npz
+99cb7f430e2a98e97821e7cd647425a0b9a42ca7d719f5b04a9c748f775edca0  out/boot/boot_b819074.npz
+fb425327484b6877228b5033579036cea234118c79da0202d783a6f8f28e2726  out/boot/boot_b819075.npz
+6e349f60367c7402fae7af714bab621c14cf073f9cbec870ea89c4b6c73091c0  out/boot/boot_b819076.npz
+59bba72b86f04e50ff4bdae3d518f322203f96fb62010325c76cc432af1eefbb  out/boot/boot_b819077.npz
+6bab185af5d757c2d49c5a4becaff7badbad789b4f4b3bfb3d20db2eec678efc  out/boot/boot_b819078.npz
+f82c284472edfb4a2ea291fa70b6cdf79260c09121829535a9062539292db7fe  out/boot/boot_b819079.npz
+577c52998894e3e4488f968928e6ed9c2d295008ffffcb80a15bf12516237dbb  out/boot/boot_b819080.npz
+3f2f92c679a327766e51bc801c65a95c97ff2ff0bab26686011d7589cf142e99  out/boot/boot_b819081.npz
+52bc6f3f9f1a539bbd771abe6d3be6c7d6238fd69296c995fce8c6628ab51056  out/boot/boot_b819082.npz
+c3e893c0bf99a3331d1d16c2f2ee065ca88051e4b741fbe869943f3441e1d1d3  out/boot/boot_b819083.npz
+038e5a31ee226c9492e5a01327bd1adcb3e097884ec96467883cb155ba0587bc  out/boot/boot_b819084.npz
+b1e60b0759491eae1d16ff82ff185d03a930c9d3e52f78d54ec8302737a13c13  out/boot/boot_b819085.npz
+784c9de0800343ff85056fb00c35d4e799a174ded8c5d30da31f8adf6a9be621  out/boot/boot_b819086.npz
+ab1e5bc3e59123cb582472d1f7d3601e7b20ef6a8c6ef4c39aed2215600dcf3c  out/boot/boot_b819087.npz
+f4c01f8207799055c74d99eefc0e1acb52e62c95d2fbe62d76781dd3e679003d  out/boot/boot_b819088.npz
+39510507e35020c40faa091bf613edb22e2ffbb9e368aa3ea598973c0a52a4e6  out/boot/boot_b819089.npz
+76d67c44cbb38e1f984c26824dc1445af04c866a4a66a8ed960585cb1bc15a41  out/boot/boot_b819090.npz
+9f844d3750ac5001940cdbb472eb774e05263ea17c628f3489aa1a61b99c5ba9  out/boot/boot_b819091.npz
+57bd8193703679f8a2a1863478e52da29ddd35db0cda6072f6bbbdfc3e37abf0  out/boot/boot_b819092.npz
+beeafa00d4c4e4f311377fb7efdf7ca91188ef2149118093d670242afd78a784  out/boot/boot_b819093.npz
+b507b008c773156acba48f3db3bbbeac0bbedc556f31c45fb7bee28b244db257  out/boot/boot_b819094.npz
+6d34f33486b54a302c46ff8239032993e2fa5a5aa383421ddae53c505ea0a1f6  out/boot/boot_b819095.npz
+f44ef2f3cfbc8768de48dd3183f25a0cebd5226832edd20e2b5156bcf6896707  out/boot/boot_b819096.npz
+55f5e99a9bbd16d1081758a98abe9d093969694a6ed832195d42452a9c2f0007  out/boot/boot_b819097.npz
+b89055b083a8cd9573cb3abf114c6fa88d89bfe4281e8686099613615061aa0e  out/boot/boot_b819098.npz
+64a2d910917f4c327b220c35d010ecbaa37a462a72d79524fed612664d4bbc1b  out/boot/boot_b819099.npz
+be75f7c7f91eb0c35a946cb889499e8c9760633b5db324247043802487f86195  out/boot/boot_b819100.npz
+
+== END products.sha256
+== STEPS
+boot_b819001 rc=0 seconds=1448
+boot_b819006 rc=0 seconds=1461
+boot_b819011 rc=0 seconds=1458
+boot_b819016 rc=0 seconds=1453
+boot_b819021 rc=0 seconds=1450
+boot_b819026 rc=0 seconds=1450
+boot_b819031 rc=0 seconds=1433
+boot_b819036 rc=0 seconds=1461
+boot_b819041 rc=0 seconds=1447
+boot_b819046 rc=0 seconds=1452
+boot_b819051 rc=0 seconds=1470
+boot_b819056 rc=0 seconds=1462
+boot_b819061 rc=0 seconds=1455
+boot_b819066 rc=0 seconds=1449
+boot_b819071 rc=0 seconds=1453
+boot_b819076 rc=0 seconds=1454
+boot_b819081 rc=0 seconds=1433
+boot_b819086 rc=0 seconds=1450
+boot_b819091 rc=0 seconds=1418
+boot_b819096 rc=0 seconds=1437
+== SIZES
+407 INPUTS-S139.sha256
+58 added.txt
+5726 check139.py
+2924 code.sha256
+56 cone.txt
+888 entry139.py
+9712 inventory/boot_b819001.jsonl
+9712 inventory/boot_b819006.jsonl
+9712 inventory/boot_b819011.jsonl
+9712 inventory/boot_b819016.jsonl
+9712 inventory/boot_b819021.jsonl
+9712 inventory/boot_b819026.jsonl
+9712 inventory/boot_b819031.jsonl
+9712 inventory/boot_b819036.jsonl
+9712 inventory/boot_b819041.jsonl
+9712 inventory/boot_b819046.jsonl
+9712 inventory/boot_b819051.jsonl
+9712 inventory/boot_b819056.jsonl
+9712 inventory/boot_b819061.jsonl
+9712 inventory/boot_b819066.jsonl
+9712 inventory/boot_b819071.jsonl
+9712 inventory/boot_b819076.jsonl
+9712 inventory/boot_b819081.jsonl
+9712 inventory/boot_b819086.jsonl
+9712 inventory/boot_b819091.jsonl
+9712 inventory/boot_b819096.jsonl
+9 job.jobid
+3865 job.sh
+0 logs/job-64017870.err
+7039 logs/job-64017870.out
+19242 logs/task-boot_b819001.err
+749 logs/task-boot_b819001.out
+19242 logs/task-boot_b819006.err
+751 logs/task-boot_b819006.out
+19242 logs/task-boot_b819011.err
+747 logs/task-boot_b819011.out
+19242 logs/task-boot_b819016.err
+753 logs/task-boot_b819016.out
+19242 logs/task-boot_b819021.err
+747 logs/task-boot_b819021.out
+19242 logs/task-boot_b819026.err
+750 logs/task-boot_b819026.out
+19242 logs/task-boot_b819031.err
+749 logs/task-boot_b819031.out
+19242 logs/task-boot_b819036.err
+747 logs/task-boot_b819036.out
+19242 logs/task-boot_b819041.err
+743 logs/task-boot_b819041.out
+19242 logs/task-boot_b819046.err
+749 logs/task-boot_b819046.out
+19242 logs/task-boot_b819051.err
+751 logs/task-boot_b819051.out
+19242 logs/task-boot_b819056.err
+750 logs/task-boot_b819056.out
+19242 logs/task-boot_b819061.err
+750 logs/task-boot_b819061.out
+19242 logs/task-boot_b819066.err
+747 logs/task-boot_b819066.out
+19242 logs/task-boot_b819071.err
+749 logs/task-boot_b819071.out
+19242 logs/task-boot_b819076.err
+745 logs/task-boot_b819076.out
+19242 logs/task-boot_b819081.err
+751 logs/task-boot_b819081.out
+19242 logs/task-boot_b819086.err
+747 logs/task-boot_b819086.out
+19242 logs/task-boot_b819091.err
+748 logs/task-boot_b819091.out
+19242 logs/task-boot_b819096.err
+750 logs/task-boot_b819096.out
+1927 noatime139.py
+182166 out/boot/boot_b819001.npz
+182162 out/boot/boot_b819002.npz
+182133 out/boot/boot_b819003.npz
+181999 out/boot/boot_b819004.npz
+181984 out/boot/boot_b819005.npz
+182017 out/boot/boot_b819006.npz
+181868 out/boot/boot_b819007.npz
+181994 out/boot/boot_b819008.npz
+182126 out/boot/boot_b819009.npz
+181956 out/boot/boot_b819010.npz
+182016 out/boot/boot_b819011.npz
+182064 out/boot/boot_b819012.npz
+182093 out/boot/boot_b819013.npz
+181943 out/boot/boot_b819014.npz
+181957 out/boot/boot_b819015.npz
+181984 out/boot/boot_b819016.npz
+182130 out/boot/boot_b819017.npz
+182080 out/boot/boot_b819018.npz
+182020 out/boot/boot_b819019.npz
+181953 out/boot/boot_b819020.npz
+181833 out/boot/boot_b819021.npz
+181790 out/boot/boot_b819022.npz
+181933 out/boot/boot_b819023.npz
+181923 out/boot/boot_b819024.npz
+181964 out/boot/boot_b819025.npz
+182001 out/boot/boot_b819026.npz
+181907 out/boot/boot_b819027.npz
+182111 out/boot/boot_b819028.npz
+181762 out/boot/boot_b819029.npz
+182000 out/boot/boot_b819030.npz
+181923 out/boot/boot_b819031.npz
+181940 out/boot/boot_b819032.npz
+182036 out/boot/boot_b819033.npz
+182164 out/boot/boot_b819034.npz
+182117 out/boot/boot_b819035.npz
+182030 out/boot/boot_b819036.npz
+181994 out/boot/boot_b819037.npz
+182046 out/boot/boot_b819038.npz
+182056 out/boot/boot_b819039.npz
+181915 out/boot/boot_b819040.npz
+181882 out/boot/boot_b819041.npz
+181985 out/boot/boot_b819042.npz
+181881 out/boot/boot_b819043.npz
+182153 out/boot/boot_b819044.npz
+182059 out/boot/boot_b819045.npz
+182064 out/boot/boot_b819046.npz
+181896 out/boot/boot_b819047.npz
+182084 out/boot/boot_b819048.npz
+181976 out/boot/boot_b819049.npz
+181962 out/boot/boot_b819050.npz
+181980 out/boot/boot_b819051.npz
+182090 out/boot/boot_b819052.npz
+182045 out/boot/boot_b819053.npz
+181864 out/boot/boot_b819054.npz
+182171 out/boot/boot_b819055.npz
+182069 out/boot/boot_b819056.npz
+182212 out/boot/boot_b819057.npz
+181860 out/boot/boot_b819058.npz
+181974 out/boot/boot_b819059.npz
+182080 out/boot/boot_b819060.npz
+181819 out/boot/boot_b819061.npz
+181993 out/boot/boot_b819062.npz
+182034 out/boot/boot_b819063.npz
+181898 out/boot/boot_b819064.npz
+182072 out/boot/boot_b819065.npz
+182065 out/boot/boot_b819066.npz
+182080 out/boot/boot_b819067.npz
+182203 out/boot/boot_b819068.npz
+181963 out/boot/boot_b819069.npz
+181913 out/boot/boot_b819070.npz
+181942 out/boot/boot_b819071.npz
+181874 out/boot/boot_b819072.npz
+182032 out/boot/boot_b819073.npz
+182036 out/boot/boot_b819074.npz
+181966 out/boot/boot_b819075.npz
+182138 out/boot/boot_b819076.npz
+181970 out/boot/boot_b819077.npz
+182012 out/boot/boot_b819078.npz
+181997 out/boot/boot_b819079.npz
+182035 out/boot/boot_b819080.npz
+181977 out/boot/boot_b819081.npz
+181882 out/boot/boot_b819082.npz
+181925 out/boot/boot_b819083.npz
+181992 out/boot/boot_b819084.npz
+182045 out/boot/boot_b819085.npz
+181976 out/boot/boot_b819086.npz
+181957 out/boot/boot_b819087.npz
+181910 out/boot/boot_b819088.npz
+181991 out/boot/boot_b819089.npz
+182066 out/boot/boot_b819090.npz
+181919 out/boot/boot_b819091.npz
+182065 out/boot/boot_b819092.npz
+181989 out/boot/boot_b819093.npz
+181879 out/boot/boot_b819094.npz
+182137 out/boot/boot_b819095.npz
+182007 out/boot/boot_b819096.npz
+182144 out/boot/boot_b819097.npz
+182179 out/boot/boot_b819098.npz
+182126 out/boot/boot_b819099.npz
+181937 out/boot/boot_b819100.npz
+9200 products.sha256
+703 sent.sha256
+31 status/boot_b819001
+31 status/boot_b819006
+31 status/boot_b819011
+31 status/boot_b819016
+31 status/boot_b819021
+31 status/boot_b819026
+31 status/boot_b819031
+31 status/boot_b819036
+31 status/boot_b819041
+31 status/boot_b819046
+31 status/boot_b819051
+31 status/boot_b819056
+31 status/boot_b819061
+31 status/boot_b819066
+31 status/boot_b819071
+31 status/boot_b819076
+31 status/boot_b819081
+31 status/boot_b819086
+31 status/boot_b819091
+31 status/boot_b819096
+9660 tasks-139.tsv
+== PRODUCTS
+SENT 100 products
+end=2026-12-27T18:59:35Z rc=0

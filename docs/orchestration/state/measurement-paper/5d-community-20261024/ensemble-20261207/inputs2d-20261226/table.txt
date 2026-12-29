@@ -1,0 +1,27 @@
+file                              on top  - 2801  - median  selected  background
+response_em_m1                      2801      +0      +0.0      1755           0
+response_em_p1                      2801      +0      +0.0      1755           0
+response_meson_m1                   2801      +0      +0.0      1755           0
+response_meson_p1                   2801      +0      +0.0      1755           0
+response_other_m1                   2801      +0      +0.0      1755           0
+response_other_p1                   2801      +0      +0.0      1755           0
+response_proton_m1                  2801      +0      +0.0      1755           0
+response_proton_p1                  2801      +0      +0.0      1755           0
+response_xtalk_m1                   2801      +0      +0.0      1755           0
+response_xtalk_p1                   2801      +0      +0.0      1755           0
+response_zero                       2801      +0      +0.0      1755           0
+shifted_BeamAngleX_0                2801      +0      +0.0      1754           0
+shifted_BeamAngleX_1                2801      +0      +0.0      1756           0
+shifted_BeamAngleY_0                2801      +0      +0.0      1754           0
+shifted_BeamAngleY_1                2801      +0      +0.0      1755           0
+shifted_MuonResolution_0            2801      +0      +0.0      1755           0
+shifted_MuonResolution_1            2801      +0      +0.0      1755           0
+shifted_Muon_Energy_MINERvA_0       2801      +0      +0.0      1755           0
+shifted_Muon_Energy_MINERvA_1       2801      +0      +0.0      1755           0
+shifted_Muon_Energy_MINOS_0         2801      +0      +0.0      1755           0
+shifted_Muon_Energy_MINOS_1         2801      +0      +0.0      1755           0
+median of the 21 files of the whole exposure: 2801.0
+period_PA                           1428                         923           0
+period_PB                            866                         544           0
+period_PC                            507                         288           0
+sum of the 3 run periods: 2801, +0 against 2801

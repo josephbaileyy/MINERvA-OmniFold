@@ -8,6 +8,8 @@ science, 24 December 2026. **PRELIMINARY (not released).** Follows `../muon-fold
 
 **Read first:** `D-RESULT.md` and `A-RESULT.md`.
 
+**Test A again at 139.57 MeV,** with version 2's own uncertainties (28 December): `at-139/`.
+
 ## How the runs went
 - **D:** one run. The rules weren't blind; they say what was known.
 - **A:** the first start stopped with an error before it printed a number, because three of the 32 true cells hold no simulated events. After the fix and a second reading there was one complete run. The program and rules here are the ones of that run.

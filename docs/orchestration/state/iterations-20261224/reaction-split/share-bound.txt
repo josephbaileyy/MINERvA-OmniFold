@@ -1,0 +1,3 @@
+genie_mec: gap 0.113 of the prediction; W < 1.8 at most 0.446; two classes with factors up to 2 need at least 0.225
+nuwro_CH: gap 0.262 of the prediction; W < 1.8 at most 0.438; two classes with factors up to 2 need at least 0.524
+2p2h in GENIE: share 0.0175 +- 0.0046, factor needed 7.4 (from 5.2 to 14.5 at 2 statistical errors)

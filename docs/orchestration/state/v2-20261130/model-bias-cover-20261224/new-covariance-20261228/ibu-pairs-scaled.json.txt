@@ -1,0 +1,152 @@
+{
+"today": {
+"both beyond 2 sigma / ours beyond 2 sigma": [
+[
+6,
+6
+],
+[
+6,
+6
+],
+[
+2,
+2
+],
+[
+3,
+6
+]
+],
+"sum": [
+17,
+20
+],
+"only IBU beyond 2 sigma": [
+0,
+2,
+0,
+1
+],
+"ours larger in (E_avail,q3), first way, %": [
+7.1,
+20.4
+],
+"every ratio at 5 iterations within 0.80 to 1.25": true,
+"range at 5, then 3, 4 and 10 iterations": [
+"0.92",
+"1.08",
+"0.97",
+"1.20",
+"0.84",
+"1.14",
+"0.85",
+"1.21"
+],
+"without the largest bin, above 1.25": [
+"1.253"
+],
+"IBU at 20 to 50 iterations: error against ours, smallest and largest": [
+-0.237,
+0.815
+],
+"second way at 20, 30, 50": [
+[
+"1.22",
+"1.28",
+"1.31"
+],
+[
+"1.26",
+"1.28",
+"1.29"
+],
+[
+"1.18",
+"1.26",
+"1.03"
+]
+],
+"first way at 20 to 50 never above 1.25": true,
+"GENIE at 50": [
+0.6660490106797433,
+0.7516681598303608
+],
+"GiBUU (E_avail,q3) at 50, second way": 0.5508912719009151
+},
+"new": {
+"both beyond 2 sigma / ours beyond 2 sigma": [
+[
+6,
+6
+],
+[
+6,
+6
+],
+[
+2,
+2
+],
+[
+3,
+6
+]
+],
+"sum": [
+17,
+20
+],
+"only IBU beyond 2 sigma": [
+0,
+2,
+0,
+1
+],
+"ours larger in (E_avail,q3), first way, %": [
+7.1,
+20.3
+],
+"every ratio at 5 iterations within 0.80 to 1.25": true,
+"range at 5, then 3, 4 and 10 iterations": [
+"0.92",
+"1.08",
+"0.97",
+"1.20",
+"0.84",
+"1.14",
+"0.85",
+"1.21"
+],
+"without the largest bin, above 1.25": [
+"1.253"
+],
+"IBU at 20 to 50 iterations: error against ours, smallest and largest": [
+-0.236,
+0.809
+],
+"second way at 20, 30, 50": [
+[
+"1.22",
+"1.28",
+"1.31"
+],
+[
+"1.26",
+"1.28",
+"1.29"
+],
+[
+"1.18",
+"1.26",
+"1.04"
+]
+],
+"first way at 20 to 50 never above 1.25": true,
+"GENIE at 50": [
+0.665171767572915,
+0.7495735591407485
+],
+"GiBUU (E_avail,q3) at 50, second way": 0.5526873810776318
+}
+}

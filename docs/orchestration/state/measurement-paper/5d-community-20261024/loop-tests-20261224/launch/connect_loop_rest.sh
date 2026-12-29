@@ -1,8 +1,8 @@
 #!/bin/bash
-# The loop tests, their two later jobs: the launcher (loop139-20261222): ONE attached connect to saul per call. GENERATED
+# The loop tests, their later jobs: the launcher (loop139-20261222): ONE attached connect to saul per call. GENERATED
 # by mk_loop139.py from arrays-a's connect_arrays_a.sh; do not hand-edit. Its gates, snapshot and step are unchanged.
-#   connect_loop_rest.sh <sha256 of this file named in the GO> <cov2d window token> submit <PW name> trees|nets [--check-only]
-#   connect_loop_rest.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> trees|nets [--check-only]
+#   connect_loop_rest.sh <sha256 of this file named in the GO> <cov2d window token> submit <PW name> trees|nets|trees2 [--check-only]
+#   connect_loop_rest.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> trees|nets|trees2 [--check-only]
 # submit works in the first job's PW and its clone and submits ONE CPU job on m5425; fetch prints its logs. The
 # script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with
 # NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha, inside cov2d's held window.
@@ -96,22 +96,22 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SL=$HERE/submit_rest.sh
-SF=$HERE/fetch_remote.sh
-SL_SHA=de98e9eafcb8cb2dc73cd1101e49231a1efb4e2575e20240abbe119db1378aa2
-SF_SHA=20db5541071e29ef0bcd7014c1780e24456be8cd65a36a19bee445917c87b48d
+SF=$HERE/fetch_rest.sh
+SL_SHA=3dfd77f40aa625226b8402925bd524400e59a21a1772328b2d246cd6d4d21d5a
+SF_SHA=78d1c1636acf86a4e62b4a40ace2f4f6b043ccad6c4d40a0b7d7f4879857abb2
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
-  submit) [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|fetch <PW name> trees|nets [--check-only]"; exit 2; }
+  submit) [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|fetch <PW name> trees|nets|trees2 [--check-only]"; exit 2; }
           PWN=$4; JOBM=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1200
           RCMD="exec timeout -k 60 900 nice -n 19 bash -s submit $PWN $JOBM" ;;
-  fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|fetch <PW name> trees|nets [--check-only]"; exit 2; }
+  fetch)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|fetch <PW name> trees|nets|trees2 [--check-only]"; exit 2; }
           PWN=$4; JOBM=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN $JOBM" ;;
-  *) echo "REFUSED: usage: <sha> <token> submit|fetch <PW name> trees|nets [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> submit|fetch <PW name> trees|nets|trees2 [--check-only]"; exit 2 ;;
 esac
 [[ "$PWN" =~ ^loop139-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a loop139 PW name"; exit 2; }
-[[ "$JOBM" =~ ^(trees|nets)$ ]] || { echo "REFUSED: the job is trees or nets"; exit 2; }
+[[ "$JOBM" =~ ^(trees|nets|trees2)$ ]] || { echo "REFUSED: the job is trees, nets or trees2"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

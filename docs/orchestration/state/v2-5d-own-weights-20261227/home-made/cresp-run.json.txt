@@ -1,0 +1,21 @@
+{
+ "class": "cresp139",
+ "class_manifest_sha256": "be3aaa0703255a887863f12003b4b4f57389ce53909cf9881aac9685ca407b97",
+ "code_sha256": {
+  "build_cresp.py": "fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22",
+  "v2_cresp.py": "aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61",
+  "v2_s1_assemble.py": "0fb438452daa06d0b992c8457034c46fc55a6cfa012c86c676ec8e6b7800cf50"
+ },
+ "definition": "139",
+ "inputs_file_sha256": "35c728b601319152d4c6d182de65e802c43fceef18d96cf5616668f659599b87",
+ "members_table_sha256": "55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7",
+ "outputs_sha256": {
+  "CRESP-TABLE.md": "21714a6299de10f0afd721b92ac6862fb1aa1e473d82d645fc979ad0bd2ec49d",
+  "cresp.json": "35eafd2cfb6d027455dbad29c5648feb92963260ead373ba99c62a300d98aa06",
+  "cresp.npz": "809c8507bbbf2814547b20586dc376c07fbc8ac5dc7db13513df4206b9e83753"
+ },
+ "record_sha256": "a9c6f1851f621b132b3a178f996dcc03687427fe21ae372c3d30d09677e96b87",
+ "schema": "v2-cresp-run/1",
+ "source_assembly_sha256": "baa84719c39329a03403f5d8ee6e603c145e23f94f1c96a63dff4341c31a3509",
+ "status": "PRELIMINARY"
+}

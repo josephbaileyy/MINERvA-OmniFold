@@ -2,6 +2,7 @@
 """Tests of fv_batch.py with a stand-in for the member program. test_fv_five.py runs it with the real one.
 
     python3 -I -B test_fv_batch.py"""
+import argparse
 import contextlib
 import hashlib
 import io
@@ -60,7 +61,7 @@ class Batch(unittest.TestCase):
         self.where = np.array([2, 0, 3, 1])
         np.savez(self.d / "map.npz", truth_row=self.where, missed=self.missed)
         rows = [self.row("w1", "weight", 1, "a", bank=True, swap=1), self.row("w2", "weight", 0, "a", bank=True), *[self.row(f"s{i}", "shifted", i == 1, f"s{i}") for i in (1, 2, 3)],
-                self.row("g1", "generator", 1, "a", ratio=True), self.row("data_b{B}_j{J}", "replica", 1, "a")]
+                self.row("p1", "period-replica", 1, "a"), self.row("p2", "period-replica", 0, "a"), self.row("g1", "generator", 1, "a", ratio=True), self.row("data_b{B}_j{J}", "replica", 1, "a")]
         self.write(rows)
 
     def file(self, name, values=None):
@@ -98,7 +99,7 @@ class Batch(unittest.TestCase):
         return rc, got
 
     def test_the_selections_and_the_parts(self):
-        for what, want in (("first", {"w1", "s1", "g1", "data_b1_j101"}), ("rest", {"w2", "s2", "s3"}), ("replicas:2-4", {"data_b2_j102", "data_b3_j103", "data_b4_j104"})):
+        for what, want in (("first", {"w1", "s1", "p1", "g1", "data_b1_j101"}), ("rest", {"w2", "s2", "s3"}), ("periods", {"p2"}), ("replicas:2-4", {"data_b2_j102", "data_b3_j103", "data_b4_j104"})):
             rows = FB.select(self.d / "runs.tsv", what)
             self.assertEqual({r["run"] for r in rows}, want)
         rc, a = self.go("rest", "0/2")
@@ -114,7 +115,7 @@ class Batch(unittest.TestCase):
         np.save(self.d / "want.npy", np.array([1, 10, 3, 20], np.float32))          # the missed events 1 and 3 take the rows 0 and 1 of the other list
         self.assertEqual(got["w1"][3:], ["1", "2", str(self.d / "store/weight/w1.w.npz"), "9", "3", sha(self.d / "want.npy")])
         self.assertEqual(got["g1"][-1], "-")
-        self.assertEqual(sorted(str(p.relative_to(self.d / "store")) for p in (self.d / "store").rglob("*.npz")), ["generator/g1.w.npz", "replica/data_b1_j101.w.npz", "shifted/s1.w.npz", "weight/w1.w.npz"])
+        self.assertEqual(sorted(str(p.relative_to(self.d / "store")) for p in (self.d / "store").rglob("*.npz")), ["generator/g1.w.npz", "period-replica/p1.w.npz", "replica/data_b1_j101.w.npz", "shifted/s1.w.npz", "weight/w1.w.npz"])
         self.assertEqual(sorted(p.name for p in (self.d / "out").iterdir()), ["part-0.tar", "part-0.tsv"])
         with tarfile.open(self.d / "out/part-0.tar") as t:         # readable to its end, with every run
             names = t.getnames()
@@ -137,14 +138,21 @@ class Batch(unittest.TestCase):
             self.assertEqual({n.split("/")[0] for n in t.getnames()}, {"s2", "w2"})
 
     def test_a_pass_without_weights_and_a_changed_input(self):
-        rc, got = self.go("replicas:2-3", lanes=1, NOWEIGHTS="data_b2_j102")
+        rc, got = self.go("replicas:2-5", lanes=1, NOWEIGHTS="data_b2_j102", FAIL="data_b4_j104")      # the replicas stop after the second failure
         self.assertEqual((rc, got["data_b2_j102"][1]), (1, "no record of a passed run with weights"))
-        self.assertIn("not started", got["data_b3_j103"][1])
+        self.assertEqual([got[f"data_b{b}_j{100 + b}"][1] for b in (3, 4, 5)], ["PASS", "exit 1", "not started: a run of class replica failed"])
         (self.d / "in/s3.npz").write_text("changed")
         (self.d / "out/part-0.tsv").unlink()
         rc, got = self.go("rest", lanes=1)
         self.assertEqual((rc, got["s2"][1], got["w2"][1]), (1, "PASS", "PASS"))
         self.assertRegex(got["s3"][1], r"^input: .*s3\.npz has sha256 ")
+        (self.d / "in/s2.npz").write_text("changed")                              # a bad input stops its class like a failed run
+        (self.d / "out/part-0.tsv").unlink()
+        shutil.rmtree(self.d / "store")
+        (self.d / "store").mkdir()
+        rc, got = self.go("rest", lanes=1)
+        self.assertRegex(got["s2"][1], r"^input: .*s2\.npz has sha256 ")
+        self.assertEqual((rc, got["s3"][1], got["w2"][1]), (1, "not started: a run of class shifted failed", "PASS"))
         with self.assertRaises(OSError):                                          # a read that breaks off leaves no cut-off copy
             FB.copy_checked(self.d / "in", self.d / "cut", "0" * 64)
         self.assertFalse((self.d / "cut").exists())
@@ -153,6 +161,14 @@ class Batch(unittest.TestCase):
         rc, got = self.go("replicas:2-6", last=-1)
         self.assertEqual((rc, {v[1] for v in got.values()}, len(got)), (1, {"not started: no time left"}, 5))
         self.assertEqual(list((self.d / "store").rglob("*.npz")), [])
+
+    def test_a_remade_file_has_a_number_of_rows_and_no_released_weights(self):
+        rows = FB.select(self.d / "runs.tsv", "rest")
+        r = next(x for x in rows if x["run"] == "s2") | {"released": {"rows": 7}}
+        self.assertNotIn("--released", [x[0] for x in FB.Memory.shared(r)])
+        a = argparse.Namespace(launcher=[], member="m.py", store=self.d)
+        got = FB.command(a, r, self.d, [("--npz", "n", "1"), ("--bkg", "b", "2")], self.d)
+        self.assertEqual((got[got.index("--rows") + 1], "--released" in got), ("7", False))
 
     def test_the_known_answers_reach_the_program(self):
         self.write([self.row("a", "weight", 1, "a"), self.row("b", "weight", 1, "a", limit=1e-3, known={"weights": True, "xsec": "f" * 64})])

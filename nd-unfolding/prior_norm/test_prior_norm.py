@@ -209,7 +209,8 @@ class Reader(unittest.TestCase):
         self.assertFalse(r["within_limit"])
 
     def test_whole_program(self):
-        """main() on files: one reading, a second one refused, a wrong or missing product refused, nothing written on a failure."""
+        """main() on files: one reading with both uncertainties, of which the first decides; a second reading refused, a wrong or missing product refused,
+        other central values in the second set refused, nothing written on a failure."""
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
             (t / "p").mkdir()
@@ -223,15 +224,31 @@ class Reader(unittest.TestCase):
             csv.writer(b, lineterminator="\n").writerows([["cell", *nr.CELLS], *[[c, *map(float, row)] for c, row in zip(nr.CELLS, self.C)]])
             (t / "cells.csv").write_text(cells)
             (t / "covariance.csv").write_text(b.getvalue())
+            (t / "two").mkdir()
+            (t / "two" / "cells.csv").write_text(cells + "\n")
+            b = io.StringIO()
+            csv.writer(b, lineterminator="\n").writerows([["cell", *nr.CELLS], *[[c, *map(float, row / 1e4)] for c, row in zip(nr.CELLS, self.C)]])
+            (t / "two" / "covariance.csv").write_text(b.getvalue())                    # uncertainties 100 times smaller: the limit is broken there alone
             (t / "h2.json").write_text("{}")
-            pins = {"CENTRAL_SHA256": "central.npz", "CELLS_SHA256": "cells.csv", "COVARIANCE_SHA256": "covariance.csv", "DEFINITION_SHA256": "h2.json"}
+            pins = {"CENTRAL_SHA256": "central.npz", "CELLS_SHA256": "cells.csv", "COVARIANCE_SHA256": "covariance.csv", "DEFINITION_SHA256": "h2.json",
+                    "SECOND_CELLS_SHA256": "two/cells.csv", "SECOND_COVARIANCE_SHA256": "two/covariance.csv"}
             args = ["--products", t / "p", "--weights", t / "weights.json", nw.sha256(t / "weights.json"), "--central", t / "central.npz",
-                    "--deposit", t, "--definition", t / "h2.json", "--out"]
+                    "--deposit", t, "--second", t / "two", "--definition", t / "h2.json", "--out"]
             args = list(map(str, args))
             with mock.patch.multiple(nr, **{k: nw.sha256(t / v) for k, v in pins.items()}), mock.patch.object(nr.sa, "fine_map", lambda p: None), \
                     mock.patch.object(nr.sa, "functional_matrix", lambda m: self.L), mock.patch("builtins.print"):
                 self.assertEqual(nr.main([*args, str(t / "r.json")]), 0)
-                self.assertTrue(json.loads((t / "r.json").read_text())["within_limit"])
+                got = json.loads((t / "r.json").read_text())
+                self.assertTrue(got["within_limit"])
+                self.assertFalse(got["without_scaling"]["within_limit"])
+                np.testing.assert_allclose(got["without_scaling"]["arms"]["Norm_1"]["change_over_sigma"], 100 * np.array(got["arms"]["Norm_1"]["change_over_sigma"]), rtol=1e-9)
+                self.assertEqual(got["without_scaling"]["arms"]["Norm_1"]["change_percent"], got["arms"]["Norm_1"]["change_percent"])
+                right = (t / "two" / "cells.csv").read_text()
+                (t / "two" / "cells.csv").write_text(right.replace(repr(float(self.f[3])), repr(float(self.f[3]) * 1.001)))
+                with mock.patch.object(nr, "SECOND_CELLS_SHA256", nw.sha256(t / "two" / "cells.csv")), self.assertRaises(nr.NoReading) as e:
+                    nr.main([*args, str(t / "s.json")])
+                self.assertIn("same sixteen values", str(e.exception))
+                (t / "two" / "cells.csv").write_text(right)
                 with self.assertRaises(nr.NoReading):
                     nr.main([*args, str(t / "r.json")])
                 (t / "p" / "PN_Norm_3.npz").rename(t / "p" / "PN_Norm_9.npz")

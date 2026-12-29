@@ -1,0 +1,19 @@
+X (2000, 205) cells (205,) unique/increasing True 0 223 finite True
+keys {'TotalCovariance;1': 'TMatrixT<double>', 'StatOnlyCovariance;1': 'TMatrixT<double>', 'FluxCovariance;1': 'TMatrixT<double>', 'MuonEnergyScaleCovariance;1': 'TMatrixT<double>', 'pt_pl_cross_section;1': 'TH2D'}
+edges ok True True pt vs p|| p_{||} (GeV/c) p_{t} (GeV/c)
+StatOnlyCovariance TMatrixT<double> 224 224 50176
+TotalCovariance TMatrixT<double> 224 224 50176
+S>0 bins == cells: True | x>0 bins == cells: True
+other bin order also matches support: False
+S symmetric False  entries of S outside the 205: 0
+hist error / sqrt(diag Total): min max 1.0 1.0
+hist error / sqrt(diag Stat): min max 1.1252718903642762 10.953140211488291
+1. median 0.353505  p10 0.250845  p90 0.507715  min 0.14071 max 1.91563
+   median relative stat sigma: ours 0.00526048 MINERvA 0.0154753; median ratio of relatives 0.354213
+   p10/p90 by other percentile rules: {'lower': [0.25033, 0.5076], 'higher': [0.25162, 0.50779], 'weibull': [0.24949, 0.50913], 'hazen': [0.25033, 0.50779]}
+2. ours 1.84385e-41 (from cov 1.84385e-41, V_stat 1.84385e-41)  MINERvA 2.02342e-41  ratio 0.911256
+   sums: ours 3.06558e-38 MINERvA 3.03901e-38; relative 0.000601469 0.000665815; MINERvA diagonal only 3.1598e-41; ours diagonal only 1.01307e-41
+3.
+   MINERvA stat: nonzero offdiag pairs 20910 of 20910; largest |rho| rho=0.750708 bins 79,95; mean -0.001685, median |rho| 0.0002528, positive 9830, negative 11080
+   ours: nonzero offdiag pairs 20910 of 20910; largest |rho| rho=0.790926 bins 96,112; mean 0.01306, median |rho| 0.02758, positive 10358, negative 10552
+V_stat diagonal / replica variance - 1: max abs 3.77e-15; ddof=0 instead: 0.0005; full-matrix max abs diff / max 8.9e-16

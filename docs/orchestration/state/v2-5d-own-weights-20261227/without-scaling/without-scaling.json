@@ -1,0 +1,65 @@
+{
+ "schema": "v2-without-scaling/1",
+ "status": "PRELIMINARY",
+ "what": "the second set, without the scaling. The three scaling factors are 1, DeltaC_e is zero, C_e_infl is C_e (Addition 2 to RULES.md). Not the reported covariance",
+ "rule_sha256": "a09d60c4a50456db485a1bacdba1b0056d22343401fd15110d90f8c27fb904c2",
+ "made_from_sha256": {
+  "fd/with-vf/data-product/fd_data_product_vf.json": "a72401959aec3d5e81586671235e4acb650c6cc29ab48d624895a2cadd4b690e",
+  "fd/with-vf/block/vf_block.npz": "910a17fa1e25359f793b9415a8e9a2e927b43b9b7244c44933a93b6247674ee7",
+  "fd/with-vf/block/vf_block.json": "0d6218ac25cd4cded19660296fd4cf61aaf432e6e85c54dd9f0e7819ef1a5f05",
+  "fd/with-cpl/data-product/fd_data_product_cpl.json": "50308175bd79ca050298f9146a85a1fd2a44108b1e684ae3eee8a853e2b80ccc",
+  "projection/projection/controls.json": "633363d8b18131f9e96315bf640fda76a5ea84a3324b816c1fc48a4e03d823c8",
+  "projection/inputs.json.txt": "53777f2426be387c4dfc936e30350ea43b77e211ea8a902d42f0008397f4b4f9",
+  "projection/projection/muon_blocks.npz": "c8fff8cb38c75990cad43fbed39eba64558554d12a94fc3b0d81a3ab604d837c",
+  "projection/projection/projection.json": "704122b1cdc9e5e9e5f0912e92eeceee9290e419ff6bf1b3cfda8b848a4e85f7",
+  "projection/projection/projection.npz": "c1b5257fbf3ed2c8300acbf23f54afd66fdfa3230b14f17fd96cf9241151a748"
+ },
+ "checks": {
+  "sixteen cells, largest difference over the largest variance": {
+   "sum of the parts": 9.323756959670928e-17,
+   "the chain's matrix before the term": 9.323756959670928e-17
+  },
+  "other binnings, largest difference relative to the variance": {
+   "diagonal of the term": 1.6935636113519252e-17,
+   "the sixteen cells in both files": 8.657240472459836e-14,
+   "the blocks' squares": 4.440892098500626e-16
+  },
+  "limits": [
+   1e-12,
+   1e-10
+  ]
+ },
+ "outputs_sha256": {
+  "fd/with-vf/block/vf_block.npz": "1505740e7b4f40cffba85743b30f66b745907c32d41d1c82f9a578aa05c752b6",
+  "fd/with-vf/block/vf_block.json": "21dc46c56ed6354d964f01c212c1a812e2cdf3c2481a2bae829feeacc67fd041",
+  "fd/with-vf/data-product/fd_data_product_vf_cells.csv": "855211ea22f11d24f6507e3af4e3447f167eee4bae323e1ef52bffb2e1730bbb",
+  "fd/with-vf/data-product/fd_data_product_vf_C_e.csv": "5ffbc8440b5794941c6c30c1c3528626d7e4ea7949493db2037a3d54652fba6b",
+  "fd/with-vf/data-product/fd_data_product_vf_C_e_infl.csv": "5ffbc8440b5794941c6c30c1c3528626d7e4ea7949493db2037a3d54652fba6b",
+  "fd/with-vf/data-product/fd_data_product_vf_DeltaC_e.csv": "b1b0cf34423e8dfa7bdd0a7228a351c70aebd580e0547311bc7912e12a50b90e",
+  "fd/with-vf/data-product/fd_data_product_vf_C_model_abs.csv": "c11f13d8131a83d21bafed9a923853a30f46a9a170bf65116a11c80e28826999",
+  "fd/with-vf/data-product/fd_data_product_vf_C_resp.csv": "70b227009ce2b1ce2e096ab892fb1fd8fd3d92e7ae7c5b34b7d754a4c2e99203",
+  "fd/with-vf/data-product/fd_data_product_vf_C_PL5D.csv": "82fc21a1e81d4031363e60c416f44a224b7efd96720be49ee1d48f527f518aad",
+  "fd/with-vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_DeltaC_e.csv": "5beebbc4694267e9cb10c169286d89e926c2c398c8dbd142a13c88cf1c24176c",
+  "fd/with-vf/data-product/fd_data_product_vf_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv": "c7181987825d04c54cc237b59c8f82316c6ec107acdeedb6c25a65fe8b6cef82",
+  "fd/with-vf/data-product/fd_data_product_vf_corr_C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e.csv": "1baac1a5f88ffe45e0a77c5349609d6438f10c043795e403ccbdcc4850d6a42f",
+  "fd/with-vf/data-product/fd_data_product_vf.json": "a58fe2a071d1295ee795cb1a5ef7b84751eacb418b514c15cfb5d17aebe6a6a8",
+  "projection/projection/projection.npz": "c8a4cf5cd4e8b9d4b5bff1d766aae0bca237b0298182a22d980858b978a3d2fa",
+  "projection/projection/projection.json": "b88eeb2d459de545ef9101f8a8f0e32babf00876905d9760f2303d58daf80112",
+  "projection/projection/muon_blocks.npz": "6bd41ef3d0bcd6b61f6f68c5b0eb61eacf17e84e4c9726d83b738fe230ee49aa",
+  "projection/projection/controls.json": "27f1d515cd70856bdf903b9e0c236c6df7457d1f20a3044dda4ed19fca349414"
+ },
+ "code_sha256": {
+  "v2_without_scaling.py": "170425225a58c0f17e4a81228c25ef655c19060616b2f69094efded133e1d411",
+  "v2_s1_assemble.py": "0fb438452daa06d0b992c8457034c46fc55a6cfa012c86c676ec8e6b7800cf50",
+  "v2_own_weights.py": "8396a118f0b17786a283d9ac7dfad3353144bda0bd8c41eee98f31c71aacff25",
+  "v2_union_cells.py": "bfe91e6a2b6890bca2183b999bb5c6e698d7ca03f0b2cfdf6eaa471e606324c5",
+  "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+  "s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "v2_projection.py": "7c7ad7f9a46abee8c9eb802e0d2771ff7097c6f21b27758ddb342621963e5329",
+  "v2_cresp.py": "aebc4266f8c221c62624acd5329655f95c0fce95491a412f4572b050cdf6bd61",
+  "v2_run_periods.py": "1b1aed8767776549d42232b02d27b185ca370960d7fe609afafba9010fe36863",
+  "fd_ct_5b_audit.py": "d969d1ffbd06fec7254db029a5785080d4bd28613a3a9763fab5face99a8cdb6",
+  "build_cresp.py": "fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22"
+ }
+}

@@ -1,0 +1,1 @@
+f2126dcd37e4a4fab86c54d3d9bc4d451eea05e60e97b30d6b1fb14dece1bb66  /tmp/claude-1000/s/213295055587/scratchpad/stickc/docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-stick/connect_stick135.sh
