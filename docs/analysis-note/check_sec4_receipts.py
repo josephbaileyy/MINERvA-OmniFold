@@ -5351,8 +5351,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "6afab364a50ad35fb360230008f71188a22bbe8e07b47c148eff890d3e08f3e6"
-CPUB_NSITES = 2648
+CPUB_SHA = "64da663b467913b94957f9f1ff4b288c573c44f2b37d02994a90fab1c28ccbfc"
+CPUB_NSITES = 2646
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
