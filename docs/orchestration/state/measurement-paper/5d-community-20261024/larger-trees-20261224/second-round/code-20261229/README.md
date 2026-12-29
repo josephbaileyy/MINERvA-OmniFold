@@ -22,19 +22,21 @@ Rules: sha256 `b1b7b75b68ed4ac46df8426feab917205c98a33cf5db9b24e4a4bdb6ee5a0f5e`
 | `faults_sr.py` | plants faults and asks whether the tests notice |
 
 **Order of the steps,** in an empty run folder `RUN` with `fence.txt`:
-1. `sr_probe.py manifest --run-dir RUN --case CASE`. The director names the case. Without `--case` only test 0 can run, and the methods then need a run folder of their own.
-2. `sr_probe.py tasks --run-dir RUN --job test0`, and `--job methods`
-3. the job `sr_test0`, then the job `sr_methods`, never both at once
-4. `sr_read.py test0 …` and `sr_read.py methods …`, each once, with `--test-d` naming test D's run folder. The read needs `prep/columns.json`, but not the columns themselves.
+1. `sr_probe.py manifest --run-dir RUN` and `sr_probe.py tasks --run-dir RUN --job test0`
+2. the job `sr_test0`, then its read: `sr_read.py test0 …`
+3. The director names the case: `sr_probe.py case --run-dir RUN --case CASE`, then `tasks` with `--job methods`. The case is written once, into `case.json`; until then only test 0 can run. Test 0's fits are the same in all three cases.
+4. the job `sr_methods` in the same folder, then its read: `sr_read.py methods …`
+
+Each read happens once, with `--test-d` naming test D's run folder. It needs `prep/columns.json`, but not the columns themselves.
 
 **What ties it to test D.** The reference is test D's nine stored runs of today's method, at their pinned checksums. Today's method at GiBUU runs once more through this program and must equal D's run bit for bit. Each first fit of test 0 must equal D's first iteration bit for bit. The loop tests' own files are pinned at the versions that made D.
 
 **If a control of the preparation fails,** only the runs that need those columns are left out: more than 1 in 1,000 detected events with a bad cluster takes away the fifteen, fewer than 98% of the missed events with a stored particle takes away the four.
 
-**Time.** Test 0's first regression runs alone and is timed; its time counts 1.5 times, because the others run eight at once. Nobody has timed a fit of this size yet, so test 0 may stop there and ask the director. The limits are the rules' caps: 1 hour for test 0, and 1.5, 0.8 or 1.2 hours for the methods.
+**Time.** Test 0's first regression runs alone and is timed; its time counts 1.5 times, because the others run eight at once. Nobody has timed a fit of this size yet, so test 0 may stop there. **Then this run folder can't finish it:** a stop at a check isn't repeated, and test 0 has no result. The director decides whether test 0 gets a new package with another limit, and whether the methods run in this folder without it. The limits are the rules' caps: 1 hour for test 0, and 1.5, 0.8 or 1.2 hours for the methods.
 
 **Why the code is here and not in `nd-unfolding`:** it carries the limits of the rules, and this folder is already left out of the lanes' searches.
 
 **Room.** The columns and test 0's events are a few GB in `RUN/prep`. They stay at NERSC.
 
-**Tests:** `python3 -B test_<name>.py`, one file each. `test_sr_loop.py` and `test_sr_test0.py` need LightGBM; the others run with stand-ins. `faults_sr.py --share K/N` plants 76 faults.
+**Tests:** `python3 -B test_<name>.py`, one file each. `test_sr_loop.py` and `test_sr_test0.py` need LightGBM; the others run with stand-ins. `faults_sr.py --share K/N` plants 79 faults.

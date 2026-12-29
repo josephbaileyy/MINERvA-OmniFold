@@ -3,8 +3,8 @@
 
     sr_probe.py run --task ID --run-dir DIR --code SHA256 -- <s5p_nullexp arguments>      (a queue line; a regression of test 0 has no arguments)
 
-TWO JOBS. ``test0``: the 58 fits of ``sr_test0``. ``methods``: the runs of ``sr_design`` for the case that the manifest names (``--case``). They
-share the preparation (``sr_columns``). An unfold is ``s5p_nullexp.main``, unchanged, installed as ``lp_probe.install`` does it; to
+TWO JOBS. ``test0``: the 58 fits of ``sr_test0``. ``methods``: the runs of ``sr_design`` for the case that ``case.json`` names. The step ``case`` writes
+it once, after test 0's read; until then only ``test0`` can run. The jobs share the preparation (``sr_columns``). An unfold is ``s5p_nullexp.main``, unchanged, installed as ``lp_probe.install`` does it; to
 ``lp_probe``'s checks every unfold here is its kind "plain" (today's method without background), and only what differs is checked here.
 
 PRODUCTS, ``<run dir>/runs/<kind>/<truth>/<task>.npz``. Unfolds: test D's arrays, and ``first_wm`` and ``first_wr``: the sums per fine cell of
@@ -65,6 +65,7 @@ D_RUNS = {  # test D's runs of today's method: receipts of fetch-20261228T204744
     ("protons", 997001): "1594f27df8bf7ee307b4911a2f441ded335b4db37759703f30981e40a58d9ace", ("q3", 997000): "1504d62cf84bf0236387af18927075f78e487f77749eed26a6de70bc8e2df572",
     ("q3", 997001): "0658aea14a9cc9f71e148297b9693ea535455f4bcf9bad9b820d10cfb4dae7bb"}
 COLUMNS, EVENTS = "prep/columns.npz", "prep/events.npz"  # under the run folder; each one's sha256 lies beside it
+CASE = "case.json"
 RECORD = "prep/columns.json"  # the columns' record by itself: the read at home needs it, and not the columns
 LANES = 8
 CAP_H = {"test0": 1.0}
@@ -100,6 +101,8 @@ def tasks_of(job: str, case: str | None = None) -> list:
 
 
 def limit_h(job: str, case: str | None) -> float:
+    if job != "test0" and case is None:
+        raise Refused("no case is fixed for the methods")
     return CAP_H["test0"] if job == "test0" else D.CAP_H[case]
 
 
@@ -421,8 +424,21 @@ def run(tid: str, run_dir: Path, code: str, rest: list[str]) -> int:
 
 
 # ------------------------------------------------------------------------------------------- queues and the jobs' steps
+def case_record(case: str) -> dict:
+    if case not in D.CASES:
+        raise Refused(f"the case is one of {', '.join(D.CASES)}, as the director says")
+    return {"schema": SCHEMA, "rules_sha256": D.RULES_SHA256, "case": case}
+
+
 def case_of(run_dir: Path) -> str | None:
-    return read_json(Path(run_dir) / "manifest.json")["case"]
+    """The case of the methods, or None while nobody has fixed it."""
+    f = Path(run_dir) / CASE
+    if not f.exists():
+        return None
+    got = read_json(f)
+    if got != case_record(got.get("case")):
+        raise Refused(f"{CASE} is not this study's")
+    return got["case"]
 
 
 def queued(run_dir: Path, job: str) -> list:
@@ -453,17 +469,14 @@ def queue_text(run_dir: Path, job: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def manifest(case: str | None) -> dict:
-    if case is not None and case not in D.CASES:
-        raise Refused(f"the case is one of {', '.join(D.CASES)}, as the director says")
-    return {"schema": SCHEMA, "rules_sha256": D.RULES_SHA256, "addendum_sha256": D.ADDENDUM_SHA256, "case": case, "files": L.SOURCES,
+def manifest() -> dict:
+    return {"schema": SCHEMA, "rules_sha256": D.RULES_SHA256, "addendum_sha256": D.ADDENDUM_SHA256, "files": L.SOURCES,
             "clouds": {"src": L.CLOUDS, "sha256": L.CLOUDS_SHA256}, "test_d": {f"{t} {s}": h for (t, s), h in D_RUNS.items()},
             "readers": {n: sha256_path(HERE / n) for n in READERS}}
 
 
 def check_manifest(run_dir: Path) -> None:
-    got = read_json(run_dir / "manifest.json")
-    if got != manifest(got.get("case")):
+    if read_json(run_dir / "manifest.json") != manifest():
         raise Refused("the manifest is not this study's")
 
 
@@ -477,7 +490,7 @@ def preflight(run_dir: Path, job: str) -> None:
     else:
         L.check_stage(read_json(run_dir / "stage.json"))
     if not queued(run_dir, job):
-        raise Refused("the manifest names no case for the methods")
+        raise Refused("no case is fixed for the methods")
     if (run_dir / "queues" / f"{job}.tsv").read_text() != queue_text(run_dir, job):
         raise Refused(f"the {job} queue is not the declared one")
     for key in D_RUNS:
@@ -673,16 +686,16 @@ def say(**rec) -> None:
     print(json.dumps(rec), flush=True)
 
 
-STEPS = ("tasks", "manifest", "preflight", "stage", "verify-stage", "prepare", "todo", "gate", "leftovers", "sums", "controls", "limit")
+STEPS = ("tasks", "manifest", "case", "preflight", "stage", "verify-stage", "prepare", "todo", "gate", "leftovers", "sums", "controls", "limit")
 
 
 def _step(cmd: str, rest: list[str]) -> int:
     ap = argparse.ArgumentParser(prog=f"sr_probe.py {cmd}", allow_abbrev=False)
     ap.add_argument("--run-dir", type=Path, required=True)
-    if cmd not in ("manifest", "stage", "verify-stage", "prepare"):
+    if cmd not in ("manifest", "case", "stage", "verify-stage", "prepare"):
         ap.add_argument("--job", choices=JOBS, required=True)
-    if cmd == "manifest":
-        ap.add_argument("--case", choices=tuple(D.CASES))
+    if cmd == "case":
+        ap.add_argument("--case", choices=tuple(D.CASES), required=True)
     if cmd == "todo":
         ap.add_argument("--wave", type=int, required=True)
     if cmd == "gate":
@@ -695,7 +708,13 @@ def _step(cmd: str, rest: list[str]) -> int:
         raise Refused("--run-dir is an absolute path")
     if cmd == "manifest":
         M.check_139()
-        M._write_new(d / "manifest.json", json.dumps(manifest(a.case), indent=1) + "\n")
+        M._write_new(d / "manifest.json", json.dumps(manifest(), indent=1) + "\n")
+    elif cmd == "case":  # once; the same case again changes nothing
+        check_manifest(d)
+        if case_of(d) is None:
+            M._write_new(d / CASE, json.dumps(case_record(a.case), indent=1) + "\n")
+        elif case_of(d) != a.case:
+            raise Refused("another case is fixed already: ask the director")
     elif cmd == "tasks":
         M._write_new(d / "queues" / f"{a.job}.tsv", queue_text(d, a.job))
         say(queued={a.job: len(queued(d, a.job))})

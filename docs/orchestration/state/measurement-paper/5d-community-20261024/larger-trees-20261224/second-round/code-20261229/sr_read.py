@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-for _p in (HERE, HERE.parents[7] / "nd-unfolding/loop_tests"):
+for _p in (HERE, HERE.parents[7] / "nd-unfolding/loop_tests", HERE.parents[7] / "nd-unfolding/larger_trees"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 import lp_rules as R  # noqa: E402
