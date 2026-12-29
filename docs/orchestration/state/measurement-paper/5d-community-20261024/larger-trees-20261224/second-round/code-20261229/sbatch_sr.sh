@@ -10,7 +10,7 @@
 # After loop_tests/sbatch_lp.sh.
 #   arguments: <test0|methods> <deploy> <pin> <OUT> [repeat]; the job's name is sr_<job>, its limit `sr_probe.py limit`.
 #   test0:   the eight first fits of the loop, then one regression alone, which is timed, then the other 49.
-#   methods: the runs of the case that the manifest names.
+#   methods: the runs of the case that case.json names.
 #   Whichever comes first in <OUT> copies the inputs and makes the columns; the other one checks them and goes on.
 #   repeat: once per job, on its own signed line, after a technical failure: a run killed by a signal, or one with an I/O or memory
 #           error. Finished runs stay. A job that stopped at a check, also one inside a run, is not repeated.
@@ -30,7 +30,7 @@ case "$JOB" in test0|methods) ;; *) refuse "job $JOB" ;; esac
 case "$REPEAT" in ""|repeat) ;; *) refuse "the fifth argument is repeat or nothing" ;; esac
 [ -s "$OUT/manifest.json" ] || refuse "no $OUT/manifest.json"
 source "$D/setup_salloc_env.sh" > /dev/null 2>&1   # the environment before any python3 call
-LIMIT=$(python3 "$PY" limit --run-dir "$OUT" --job "$JOB" 2>/dev/null) || refuse "no limit for $JOB: does the manifest name a case?"
+LIMIT=$(python3 "$PY" limit --run-dir "$OUT" --job "$JOB" 2>/dev/null) || refuse "no limit for $JOB: is there a case.json?"
 LANES_MAX=8
 if [ -n "$SLURM_JOB_ID" ]; then
     NAME="$SLURM_JOB_NAME"; TL=$(squeue -h -j "$SLURM_JOB_ID" -o %l 2>/dev/null); TIME_BIN=/usr/bin/time

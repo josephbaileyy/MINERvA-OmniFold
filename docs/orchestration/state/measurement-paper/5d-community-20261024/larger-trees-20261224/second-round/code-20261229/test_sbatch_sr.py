@@ -79,7 +79,9 @@ class Script(unittest.TestCase):
         self.assertIn(why, p.stderr)
 
     def ready(self, *case):
-        self.assertEqual(self.d.call("manifest", "--run-dir", self.out, *(("--case", *case) if case else ()))[0], 0)
+        self.assertEqual(self.d.call("manifest", "--run-dir", self.out)[0], 0)
+        if case:
+            self.assertEqual(self.d.call("case", "--run-dir", self.out, "--case", *case)[0], 0)
         for j in ("test0", *(("methods",) if case else ())):
             self.assertEqual(self.d.call("tasks", "--run-dir", self.out, "--job", j)[0], 0)
         (self.out / "fence.txt").write_text("other_\n")
@@ -87,7 +89,7 @@ class Script(unittest.TestCase):
     def test_refusals(self):
         self.refused("test0", "no " + str(self.out / "manifest.json"))
         self.ready()
-        self.refused("methods", "does the manifest name a case")
+        self.refused("methods", "is there a case.json")
         self.refused("test0", "deploy HEAD", pin="0" * 40)
         self.refused("other", "job other")
         self.refused("test0", "repeat or nothing", "again")

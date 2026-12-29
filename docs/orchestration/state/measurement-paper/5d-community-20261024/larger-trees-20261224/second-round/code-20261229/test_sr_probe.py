@@ -170,9 +170,10 @@ def finish(out, job):
 def both(case="all"):
     if case not in RUN:
         d, out, said = deploy(), ROOT / case.replace(" ", ""), []
-        said.append(d.call("manifest", "--run-dir", out, "--case", case))
+        said.append(d.call("manifest", "--run-dir", out))
         if case == "all":
             go(d, out, "test0", said)
+        said.append(d.call("case", "--run-dir", out, "--case", case))
         go(d, out, "methods", said)
         RUN[case] = out, said
     return (deploy(), *RUN[case])
@@ -364,7 +365,7 @@ class Everything(unittest.TestCase):
         self.assertIn("not the pinned one", text)
 
     def test_the_manifest_and_the_queue_are_checked(self):
-        for name, a, b in (("manifest.json", '"case": "all"', '"case": "3 alone"'), ("manifest.json", Q.D.RULES_SHA256, "0" * 64), ("queues/methods.tsv", "997000:997000", "997000:997001")):
+        for name, a, b in (("case.json", '"case": "all"', '"case": "3 alone"'), ("case.json", '"case": "all"', '"case": "1 alone"'), ("case.json", Q.D.RULES_SHA256, "0" * 64), ("manifest.json", Q.D.RULES_SHA256, "0" * 64), ("queues/methods.tsv", "997000:997000", "997000:997001")):
             f = self.out / name
             keep = f.read_text()
             self.assertIn(a, keep)
@@ -427,6 +428,22 @@ class OtherCases(unittest.TestCase):
         d, out = deploy(), ROOT / "nocase"
         self.assertEqual(d.call("manifest", "--run-dir", out)[0], 0)
         self.assertEqual((len(d.M.todo(out, "test0")), d.M.todo(out, "methods")), (58, []))
+        self.assertEqual(d.call("limit", "--run-dir", out, "--job", "methods")[0], 2)
+
+    def test_the_case_comes_later_and_once(self):
+        """Test 0's queue and the manifest are the same before and after; another case is refused, the same one again changes nothing."""
+        d, out = deploy(), ROOT / "later"
+        for a in (("manifest",), ("tasks", "--job", "test0")):
+            self.assertEqual(d.call(*a, "--run-dir", out)[0], 0)
+        before = {f: f.read_bytes() for f in out.rglob("*") if f.is_file()}
+        queue = d.M.queue_text(out, "test0")
+        for case, rc in (("3 and 1 + 3", 0), ("3 and 1 + 3", 0), ("all", 2)):
+            self.assertEqual(d.call("case", "--run-dir", out, "--case", case)[0], rc)
+            self.assertEqual((d.M.case_of(out), len(d.M.todo(out, "methods"))), ("3 and 1 + 3", 32))
+        self.assertEqual(d.M.queue_text(out, "test0"), queue)
+        self.assertEqual({f: f.read_bytes() for f in out.rglob("*") if f.is_file() and f.name != "case.json"}, before)
+        (out / "manifest.json").write_text("{}")
+        self.assertEqual(d.call("case", "--run-dir", out, "--case", "3 and 1 + 3")[0], 2)
 
 
 if __name__ == "__main__":

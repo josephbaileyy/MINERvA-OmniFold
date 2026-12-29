@@ -6,7 +6,9 @@ import contextlib
 import copy
 import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -212,6 +214,15 @@ class Read(unittest.TestCase):
                 r = Y.read_methods(P, CELLS, SPECTRA, self.d.d_out)
         self.assertEqual({m: v["verdict"] for m, v in r["methods"].items()}, {"1": "stays in", "3": "not run", "1 + 3": "not run"})
         self.assertIn("method 3: NOT RUN (fewer than 98%", Y.text("methods", r))
+
+
+class OwnProcess(unittest.TestCase):
+    def test_it_starts_alone(self):
+        """As the job's reader is started: nothing else has put a folder on the path."""
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        got = subprocess.run([sys.executable, "-B", str(HERE / "sr_read.py"), "--help"], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(got.returncode, 0, got.stderr[-500:])
+        self.assertIn("test0", got.stdout)
 
 
 if __name__ == "__main__":
