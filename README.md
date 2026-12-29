@@ -15,6 +15,9 @@ measure the inclusive charged-current cross section for muon neutrinos, unfolded
 | 4D and 5D | 4D adds the three-momentum transfer q3; 5D also adds the invariant mass W, computed as if the neutrino had hit a free nucleon at rest |
 | Full event | studies of methods that use the particles themselves, for comparison only; they are not counted in the measurement's uncertainties |
 
+The main result of the coming release is the one in five variables. Its two-variable numbers are summed from it, and a separate
+two-variable unfolding is compared with them.
+
 ## Try the code
 
 A small example runs one case of each kind that the five-variable result and its uncertainties need, on invented events, and
@@ -24,7 +27,7 @@ one to three minutes on one processor core. The versions below are the ones it w
 ```
 git clone --depth 1 https://github.com/josephbaileyy/MINERvA-OmniFold.git
 cd MINERvA-OmniFold
-python3 -m venv /tmp/unfold
+python3.11 -m venv /tmp/unfold
 /tmp/unfold/bin/pip install numpy==1.26.4 scipy==1.17.1 scikit-learn==1.9.1 lightgbm==4.6.0
 /tmp/unfold/bin/python reproduction/minimal/export.py /tmp/minimal
 /tmp/unfold/bin/python reproduction/minimal/small_case/run_case.py --root /tmp/minimal --out /tmp/small-example
@@ -39,7 +42,7 @@ take 2.7 GB.
 | If you want | Read |
 |---|---|
 | the measurement and its limits | the analysis note: [START_HERE.md](START_HERE.md) shows where its text, figures and numbers are |
-| a number | [VALIDATION_LEDGER.md](VALIDATION_LEDGER.md), then the record it cites. Its entries end on 24 October 2026; for later numbers see [START_HERE.md](START_HERE.md) |
+| a number | [VALIDATION_LEDGER.md](VALIDATION_LEDGER.md), then the record it cites. It doesn't hold the numbers of version 1.0; for those see [START_HERE.md](START_HERE.md) |
 | which program made which result | [the repository map](docs/REPOSITORY_MAP.md#which-program-made-which-result) |
 | the folders, the setup and the full chain | [docs/REPOSITORY_MAP.md](docs/REPOSITORY_MAP.md) |
 | to replay the tests of event generators (at NERSC only, on files that aren't in the repository) | [reproduction/s5p/README.md](reproduction/s5p/README.md) |

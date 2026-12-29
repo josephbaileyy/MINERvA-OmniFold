@@ -25,8 +25,8 @@ leads to. A result counts only once its evidence and records are committed.
 | You need | Open |
 |---|---|
 | What you may do now | ask whoever gave you the task; [docs/CURRENT_WORK.md](docs/CURRENT_WORK.md) lags behind |
-| What is valid and what must not be quoted | [RESULTS-STATE](docs/orchestration/RESULTS-STATE.md) |
-| A number | [VALIDATION_LEDGER.md](VALIDATION_LEDGER.md) (to 24 October 2026); later: [START_HERE.md](START_HERE.md) |
+| What is valid and what must not be quoted | [RESULTS-STATE](docs/orchestration/RESULTS-STATE.md) (not complete for version 2) |
+| A number | [VALIDATION_LEDGER.md](VALIDATION_LEDGER.md) (not version 2's numbers; for those: [START_HERE.md](START_HERE.md)) |
 | Folders, programs, a small repeat | [REPOSITORY_MAP](docs/REPOSITORY_MAP.md), [small example](reproduction/minimal/README.md) |
 | Searching from another checkout | add `--ref=origin/main`: without it the repository search reads the main checkout, which can be old |
 | Evidence, by task | [EVIDENCE-ROUTES](docs/orchestration/EVIDENCE-ROUTES.md) |

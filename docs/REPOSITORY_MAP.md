@@ -88,13 +88,13 @@ another one replaces it for new work, and the row names it. For new unfoldings u
 ## Workstreams
 
 Each workstream keeps its own STATUS + RUN_LOG docs. The states below are
-summaries of `AGENTS.md`; re-read the routed artifact before relying on one.
+summaries of the table in [RESULTS-STATE](orchestration/RESULTS-STATE.md); re-read the routed artifact before relying on one.
 
 | Workstream | Directory | Status doc | Scope |
 |---|---|---|---|
 | **2D** `(p_T, p_∥)` | `2d-unfolding/` | `2D_OMNIFOLD_STUDY_STATUS.md`, `2D_OMNIFOLD_REFERENCE.md` | The production measurement and the reproduction of arXiv:2106.16210: central value, standalone uncertainty construction, closure and iteration controls. |
 | **3D** `+ E_avail` | `3d-unfolding/` | `3D_OMNIFOLD_STATUS.md`, `README.md` | Adds available energy as a third axis, `d³σ / (dp_T dp_∥ dE_avail)`. Marginal normalization recovers 2D; there is no published 3D reference to compare against. |
-| **Scalar 4D/5D** `+ q3, W` | `nd-unfolding/` (launcher router: `nd-unfolding/MANIFEST.md`) | `ND_OMNIFOLD_STATUS.md` | Extends the scalar feature set through `q3` and `W`. Central values and closures are complete. One scalar-5D covariance is adopted **under exception**, and measurements travel with it that are not caveats. The other covariance candidates are quarantined. Read the `AGENTS.md` row and the ledger, not a summary. |
+| **Scalar 4D/5D** `+ q3, W` | `nd-unfolding/` (launcher router: `nd-unfolding/MANIFEST.md`) | `ND_OMNIFOLD_STATUS.md` | Extends the scalar feature set through `q3` and `W`. Central values and closures are complete. One scalar-5D covariance is adopted **under exception**, and measurements travel with it that are not caveats. The other covariance candidates are quarantined. Read its RESULTS-STATE row and the ledger, not a summary. |
 | **Joint-5D generator inference** (s5p, `OI-193`) | `nd-unfolding/s5p_*.py`; generator predictions `3d-unfolding/genie/gen5d_*.py` | `docs/orchestration/DELIVERY-20261006-s5p-campaign-terminal.md` | Tests five generator predictions against the 5D data, as hypothesis tests rather than as a measured cross section. The campaign is terminal. `reproduction/s5p/` replays it; `nd-unfolding/s5p_recompute.py` is the independent check. |
 | **Full-event: PET / FPS** | `nd-unfolding/pet/` (start at its `README.md`), `nd-unfolding/uq_fps/` | `PET_UQ_REMEDIATION_STATUS.md` (the legacy DAG), `nd-unfolding/pet/README.md` (where each campaign ends) | Point-cloud (PET) and full-phase-space studies of low-level event representations. **Diagnostic and method-development work, not a publication uncertainty product** (ruled 2026-08-20). No full-event total covariance is adopted. |
 | **Article and release** | `docs/analysis-note/main_note.tex`, `publication/`, `docs/publication/` | `docs/publication/submission/PACKAGE-MANIFEST-20261006.md` | The PRD-class article, its release candidates, the replay and figure code, and the W1/W2 checks. Submission, deposit and tagging are Joseph's acts. |
@@ -152,15 +152,15 @@ The driver's sha256 pins (`docs/orchestration/verify_hash_bindings.py`, the Gate
 - After that edit the Gate-2 launcher refuses to run until it is re-pinned, and re-pinning it is that gate
   owner's decision (the comment above the driver's rows).
 
-Otherwise follow the `AGENTS.md` "Change code" route.
+Otherwise follow the "Change code" route in [EVIDENCE-ROUTES](orchestration/EVIDENCE-ROUTES.md).
 
 Products flow in one direction, and each arrow is a recorded anchor or a pinned input:
 
 ```
 2D central ──anchor──▶ 3D marginal ──anchor──▶ 4D ──anchor──▶ 5D central
-5D trunk covariance 3d7465f6… ──projection──▶ (E_avail, W) 835828bf… (VL143); any quotable 3D/4D covariance must be projected from the trunk (AGENTS.md)
+5D trunk covariance 3d7465f6… ──projection──▶ (E_avail, W) 835828bf… (VL143); any quotable 3D/4D covariance must be projected from the trunk (version 1's; see RESULTS-STATE)
 5D omnifiles + 3d-unfolding/genie/gen5d_* predictions ──▶ s5p joint inference ──▶ publication/release ──▶ article
-tracked figures + values*.tex ──▶ docs/analysis-note/build_all.sh ──▶ note, primer, paper
+tracked figures + values*.tex ──▶ docs/analysis-note/build_all.sh ──▶ note, primer, PET note, records
 ```
 
 `docs/RESULT_DEPENDENCY_AND_RERUN_MAP.md` holds the older, more detailed invalidation rules. It
@@ -184,7 +184,7 @@ authorization. Failed approaches stay recorded because their measurements constr
 | s5p (`OI-193`): precision-measurement branch | **NOT ADMITTED** at the Stage-2 exit (amendment 4) | `docs/orchestration/RECORD-20260927-s5p-stage2-exit.md`; `DELIVERY-20261006-s5p-campaign-terminal.md` §1 |
 | Scalar-5D model dependence from existing outputs | no bias–variance tradeoff established (same-analyst synthesis, no fresh independent review); next measurement **DEFERRED**, with reconsideration criteria in its `PROPOSAL.md` | `nd-unfolding/gbdt_model_dependence/README.md` (VL163) |
 | Cause 3 two-member assessment (trunk `M1`, `s_proj`) | (B) ASSESSABLE **FAIL**, recorded once, no retry; cause 3 is **not** discharged and the seed sensitivity remains the principal open question (`AGENTS.md`) | `docs/orchestration/OUTCOME-20260920-cause3-two-member-assessable-FAIL.md` |
-| Mean-centered 5D covariance | disqualified and refused in code (`project_cov_nd.py --expect-variant`) | `AGENTS.md`, quarantined-candidates row |
+| Mean-centered 5D covariance | disqualified and refused in code (`project_cov_nd.py --expect-variant`) | RESULTS-STATE, quarantined-candidates row |
 | PET central/statistical pairing (`OI-126`) | pairing **declined**; PET demoted to diagnostic (ruled 2026-08-20) | `docs/OPEN_ITEMS.md` `OI-126` |
 | PET routing / object representation | **NO_PASS**; "keep family pooling as the production default" — "a practical development choice under an inconclusive accuracy result, not a finding that pooling is better" | `nd-unfolding/pet/direct_token_comparison/RECOMMENDATION-20260918.md` |
 | PET final-design selection | **NO_ELIGIBLE_DESIGN**; nothing adopted (VL164–VL167) | `nd-unfolding/pet/final_design/DECISION_RECORD-pet-final-design.md` |
@@ -223,7 +223,7 @@ treating a document as an instruction.
 
 ```
 MINERvA-OmniFold/
-├── AGENTS.md                              # scientific front door: states + evidence routes
+├── AGENTS.md                              # front door: rules, and where to look things up
 ├── CLAUDE.md                              # auto-loaded bootstrap for AI assistants
 ├── VALIDATION_LEDGER.md                   # every quotable number, with its evidence
 ├── KNOWN_ISSUES.md                        # read before changing code

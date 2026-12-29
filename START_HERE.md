@@ -67,7 +67,7 @@ that agents follow, see `AGENTS.md`.
   - `measurement-paper/5d-community-20261024/`: the five-observable measurement;
   - `2d-closeout/`: the two-dimensional closeout, including the covariance fix (`covfix-20261122/`) and the records
     behind the note's figures (`stageF/methods/`);
-  - `release-zenodo-20261127/`: the replay package of the Zenodo deposit that Appendix D cites (`rc11/`, and
+  - `release-zenodo-20261127/`: the replay package of the Zenodo deposit that Appendix D cites (`rc12/`, and
     `UPLOAD-MANIFEST.md`);
   - `v2-20261130/`: the work started for a second version.
 - **`docs/orchestration/MANIFEST.tsv`** has a row for each record and receipt under `docs/orchestration/`. Some
