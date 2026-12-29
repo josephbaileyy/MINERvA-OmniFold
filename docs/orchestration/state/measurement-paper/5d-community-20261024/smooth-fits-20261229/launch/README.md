@@ -29,16 +29,17 @@ The rules are `RULES-candidate-10.md`, section 2, in `../../larger-trees-2026122
 
 ## The fetch
 
+- **Only after the job has left the queue.** `DONE` is written before the gradient control, whose log still grows. A fetch before that costs a connection: `unpack_sf.py` then stops.
 - **Logs in every case.** They hold status, times, memory, sums and sizes, but no cross section, factor or gain.
 - **Products after `DONE` or `STOP`:** the reading also needs the folder of a stopped job, to write "no result". If the job has neither, only the logs come.
 - **The audit files stay at NERSC.** The job's list has their sums, and `sf_read.py` needs no more. They must stay until the gradient control has passed.
 - **Size:** at most 800 MB, by estimate about 400 [E]. The two extra fits keep one factor for each event.
 - **The folder here is closed before the first byte:** the launcher stops unless `/home/agent/ibu-chi-data/smooth-closed` has its own line in `codex-closed.tsv`, or if less than 20 GB are free.
-- **Only `sf_read.py` opens the products, once.**
+- **Only `sf_read.py` opens the products, once.** The files come home read-only, except `job.log`: the reading adds its controls there. It prints its whole page, so its output goes to a file in the closed folder, and `--out` lies there too.
 
 ## The gradient control
 
-It needs the audit files, so it runs at the end of the job, after `DONE` is written. If it fails or time runs out, the job's result stands. Then the control needs a step of its own, which isn't in this package. Slurm may show such a job as `TIMEOUT` although it has `DONE`.
+It needs the audit files, so it runs at the end of the job, after `DONE` is written. If it fails or time runs out, the job's result stands. Then the control needs a step of its own, which isn't in this package. Slurm may show such a job as `TIMEOUT`, `OUT_OF_MEMORY` or failed although it has `DONE`; only `DONE` and `STOP` count.
 
 ## To run, each connection with its own GO
 

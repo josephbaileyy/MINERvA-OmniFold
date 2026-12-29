@@ -7,7 +7,7 @@ OUT/s.err is NERSC's log: the job's logs, then, after the line "== TAR", one lin
 It always prints the log without that list's OK lines, since the folder is closed to other programs. The tar must hold exactly the files of the log, each a plain
 file, once, with the same size and sha256, and after them only its closing zeros. The files must be those that the job listed, with its sums, without
 the audit files, and the few that the job can't list itself. Everything is checked before anything is written. Then it writes OUT/files/<PW name>/run/...,
-read-only, and checks each file again from the disk.
+read-only except job.log, to which sf_read.py adds its controls, and checks each file again from the disk.
 The last line says PASS (exit 0; the job may have ended with STOP, which the log says), LOGS ONLY (exit 5: the job ended with neither) or STOP (exit 2).
 A second start stops, because OUT/files is there. Derived from the loop tests' launch-w/unpack_loopw.py."""
 import hashlib
@@ -95,7 +95,7 @@ def main(argv):
                 f.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 with open(f, "xb") as fh:
                     digest(t.extractfile(p), fh)
-                f.chmod(0o400)
+                f.chmod(0o600 if p == f"{pw}/run/job.log" else 0o400)
                 with open(f, "rb") as fh:
                     if digest(fh) != want[p]:
                         raise ValueError(f"{p}: changed while unpacking")

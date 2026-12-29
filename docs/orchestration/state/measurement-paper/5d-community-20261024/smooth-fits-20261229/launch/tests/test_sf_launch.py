@@ -7,7 +7,9 @@ The login step runs for real on a made-up scratch, against a made-up repository 
 tests are answered by a stand-in, except where a test says otherwise. Then the real job script starts from the clone. SF_REAL names test files that
 run for real in one test, for example SF_REAL="test_smooth_fits test_sf_probe test_sf_read" (about ten seconds more).
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -269,6 +271,17 @@ class Fetch(Base):
         self.assertEqual({str(f.relative_to(new)): f.read_bytes() for f in new.rglob("*") if f.is_file()}, self.put)
         return out, tar, log, said
 
+    def reading(self, copy, rc):
+        """sf_read.py's own main on what came home, to its end: a crash after reading.json would cost the one reading."""
+        self.assertEqual({str(f.relative_to(copy)) for f in copy.rglob("*") if f.is_file() and f.stat().st_mode & 0o222}, {"job.log"})
+        out, said = copy.parent / "reading", io.StringIO()
+        args = [x for n in ("reference", "reference-read", "uncertainty", "gradients") for x in (f"--{n}", str(copy / "absent"))]
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(self.SR.main(["--run-dir", str(copy), "--out", str(out), *args]), rc)
+        self.assertEqual(said.getvalue(), (out / "result.txt").read_text())
+        self.assertEqual(json.loads((copy / "reading.json").read_text()), {"out": str(out)})
+        return json.loads((out / "result.json").read_text())
+
     def test_it_comes_home_without_the_audit_files_and_the_reader_takes_the_copy(self):
         before = {f: f.stat().st_mtime_ns for f in self.pw.rglob("*") if f.is_file()}
         for f, m in before.items():
@@ -287,6 +300,13 @@ class Fetch(Base):
         self.assertEqual(len(self.SR.check_copy(copy)), 41)  # sf_read.py's own check of a copy, on what came home
         self.assertEqual(self.unpack(out)[0], 2)  # only once
 
+        def read(root, *_):  # made-up products have no numbers to read; everything after them is the real program
+            self.SR.check_copy(root)
+            return {"verdict": self.SR.R.IN, "why": ["made up"], "controls": {"inputs": [], "same loop": []}}
+        with mock.patch.object(self.SR, "read", read):
+            self.reading(copy, 0)
+        self.assertEqual((copy / "job.log").read_bytes(), self.put["job.log"] + b'{"control": "inputs", "pass": true}\n{"control": "same loop", "pass": true}\n')
+
     def test_a_job_that_stopped_comes_home_too(self):
         """The reading needs the copy to write "no result". What the job didn't make isn't asked for."""
         first = self.D.FIRST.name
@@ -301,7 +321,9 @@ class Fetch(Base):
         self.listed()
         out, _, _, said = self.comes_home()
         self.assertIn('| {"why": "why it stopped"}\n', said)
-        self.SR.check_copy(out / "files" / GOOD / "run")
+        res = self.reading(out / "files" / GOOD / "run", 1)  # nothing replaced here
+        self.assertEqual(res["verdict"], self.SR.R.NONE)
+        self.assertIn("why it stopped", " ".join(res["why"]))
 
     def test_a_job_without_an_end_sends_its_logs_only(self):
         (self.run_ / JOB / "DONE").unlink()
