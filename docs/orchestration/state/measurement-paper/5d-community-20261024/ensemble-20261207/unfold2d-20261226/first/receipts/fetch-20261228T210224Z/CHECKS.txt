@@ -1,0 +1,92 @@
+Checks of the step `first`, read on 28 December 2026 after cov2d's clearance. Job 64085263, COMPLETED, 0:0, from 20:29:06Z to 20:46:35Z on one node (1,049 s, 0.29 node-hours). No cross section is in this file.
+Pairing: SAME WEIGHTS. In the replicas 1, 2, 300 and 2,000, none of the 4,091,579 data, 621,445 background and 32,849,103 simulated events that both results use has another weight than in version 2.
+five_b1_j101: version 2's replica 1 in five variables comes out bit for bit, weights (0 events differ) and cross section (sha256 d2185776f452080699c70e2ba0cff5995ef986d0cf763f87a37c89ba3f4807ca).
+ms139_tune_v1: EQUAL to the central value `two` bit for bit in weights, cross section and fine sums (`fv_member.py equal`).
+9 of 9 runs passed. The first runs started about 130 s after the job; the comparison of the replicas' weights, which only this step makes, is in that time.
+
+5b_PA_b1001_j-: period-replica, PASS, variables pt,pz, 16794044 events, 306 s, 6.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 c0902405e6cb4c764055953aac89c5f73afea7570c107a542061f575360e49bc
+    xsec_sha256 173f2808a65b50d04128d2afcca90fac2707c40c6b0db48307ba798fe66fab75
+    fine_sha256 5a5f510deef8c433e943bf8675d6e24a45e0a427cb82303498132ecf98ebc250
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/period-replica/5b_PA_b1001_j-.w.npz 67179372 ad8ac867b526af108cf716f5d37f5775d245783089ea6403d8618e42a854b10e
+5b_PA_b-_j-: period, PASS, variables pt,pz, 16794044 events, 316 s, 5.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 afc19d56f0ef5c3ca885bf9fb5ef78457cde645d4bd419f3bd6aacfa5dcc2608
+    xsec_sha256 d0179f8dc053b8762b637d17d42fdb6eed369815773ac976a5d6a39858f3503a
+    fine_sha256 23837ca92464fb7c39a3a1420d806e93e21d86dc522e051b203acd85cc0a29dc
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/period/5b_PA_b-_j-.w.npz 67179104 5ce89c6ef51b916d03d24d814d4b7fe9e4d739f79f5bc7e9ac8d8f972faae982
+mp1s1_zero_b-_j-: response, PASS, variables pt,pz, 32849103 events, 609 s, 10.4 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 870237794fe542a230db5e2a463077bc55ee4846728a3f5b3e493676351ed0ce
+    xsec_sha256 263e3b301b96af1d5d4bd9b29d0a669dca215a7772194f21817c8168037cbd05
+    fine_sha256 01b79af36112ef8e5662abf95e67cd55b9fc3b4db992b552988eafe93a5f913e
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/response/mp1s1_zero_b-_j-.w.npz 131399340 aa58a9df58b4f605ffa5c7a290c1968d3f55f5e0d80f9dd0aec8448057f5d59e
+S1_Flux_0: weight, PASS, variables pt,pz, 32849103 events, 624 s, 12.2 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 6af3b1e3a9501ef3e619960be1099e5c0bc7a5892cbc222e61781410d1f3d0ef
+    xsec_sha256 42b7d1baf2c6901cab629bc1c3dfee1fc29504e39bffdc4d5a5b2488e7c869f1
+    fine_sha256 cd5c73171cbb4e3e368ed574aa59e25a6271372c7d26b7a399849793afb8bf8d
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/weight/S1_Flux_0.w.npz 131399588 0ea6f57761682c103fc6bc9b29a4b56008e1af4e220f3ee9e9bebe5cab2528a9
+S1_GEANT_Neutron_0: detector-weight, PASS, variables pt,pz, 32849103 events, 622 s, 11.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 3fecc7661e676b9cfd945bb7d5f02045a88349a7bd507225166e1338f109dd32
+    xsec_sha256 666147fd904d4e53b4a65e495279284c956cb69e793b909c2dccc08bc37d72dc
+    fine_sha256 5eda9865fadfe606914c37564166e9cfd7b0e34d4e3637abce1d8d52e184aa36
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/detector-weight/S1_GEANT_Neutron_0.w.npz 131399588 4c640d992d9d47edbd743ab73a987be1fafa5bfe839322003b5d85d15f2034c0
+data_b1_j101: replica, PASS, variables pt,pz, 32849103 events, 626 s, 16.6 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 00d68a76bdca8b69e3bc48487159346df6a995ad58e1a46ec1e44f73f88024d7
+    xsec_sha256 dc6975584913f5c6986867feedd02b9987375599af03233014c58cab3c5c3d35
+    fine_sha256 b08ddef8e128583cf4fbd9215bfda0ecf08b893b9c8ccb4ddf7e3758ba4567d5
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/replica/data_b1_j101.w.npz 131401828 14db221af7aa6e004379291b0a24f5b0ddd98dad0f28821affb366582af9527c
+ms139_tune_v1: generator, PASS, variables pt,pz, 32849103 events, 650 s, 12.1 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 a9db8b8258f69fdaa24996e5bbe8fbb1fdda1ce493351360b98cfdf8387d32dc
+    xsec_sha256 698b1ae36acdf3a26c8a8663bbc02b879c69620971162f7d7761f5db4555d197
+    fine_sha256 5f754abf5d30b882943a634abc51f65d57ed6614668114ace77f228c117e9c2f
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/generator/ms139_tune_v1.w.npz 131399588 efb77bb25922ead74ab8093ceec327efe35fe97fa85c8861edbc1a0212b3572e
+five_b1_j101: five-check, PASS, variables pt,pz,eavail,q3,W, 32849103 events, 710 s, 22.1 GiB; passed: completeness, coordinates, float32, index, product, released, rows, union, xsec; failed: none
+    w_sha256 c835bf9813a0e39ce02f5df2bef22c7e408e8c03c47d071b70d18139b620e47f
+    xsec_sha256 d2185776f452080699c70e2ba0cff5995ef986d0cf763f87a37c89ba3f4807ca
+    fine_sha256 -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/five-check/data_b1_j101.w.npz 131399924 92b1d688cd9b4550c044602eb051fbc2c3d9c911406c712b4b01698f3c172c8b
+lat_BeamAngleX_0_b-_j-: shifted, PASS, variables pt,pz, 32849103 events, 604 s, 10.5 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 fc8963dd60dda6c1da6d90364f2bf763272dfdc05d4b8e2d96e7e5b843371b0c
+    xsec_sha256 037e1a94cf003ff0fa91212a4a4dbf9c5a2fdb7b06714f9b3ce95acbc93465a6
+    fine_sha256 c36bd228d162a31d5a9c29018e99c3af5274ad4ecda0f7973e7ee48f18df445b
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-first-20261228T173903Z/shifted/lat_BeamAngleX_0_b-_j-.w.npz 131399340 22eaacb5a69eea85d58f6b44609d8e8fdee445bb2b936484477a7dc78c260216
+
+The unpacked files, on our machine only:
+96954684dbdf1eef9413102ca49ff7150767b9c4b4d47b46eae3b2f1a09ebac7  part-0.tar
+333a61c745274ecc976fa74a7c44102fb2c7569631600ebd310271e6a99ece64  part-0.tsv
+2bba611fe4f723670f6628a67bbcd12082336b95b54207a57787f1d559c8e78d  part-0/5b_PA_b-_j-/log.txt
+f0c5a6c70f730310431afe8c85d7141fde5ed017026a8c5620a5dc4c40ed3bc3  part-0/5b_PA_b-_j-/record.json
+e3f10166d4e6479641485e3f59deff0eb8ea8e9cbab5c265c50bb86686dbb2d6  part-0/5b_PA_b-_j-/record.side.npz
+68297d7ea03c0144e8dde2f8c365b346ff6e95b425fa62c82e93d1828ccb9e6c  part-0/5b_PA_b-_j-/product/5b_PA_b-_j-.npz
+710d5712b324cf630c596a73a733b0f4bf6724c0b075ac5f72b979ed65729294  part-0/5b_PA_b1001_j-/log.txt
+4fe84553866168d5761038a93947a5bd80631798c0e94c6e9f3feb4de319744f  part-0/5b_PA_b1001_j-/record.json
+cc93b09a21d6a138e4d76335a677922fd93b69a78299149975e81d9b34c4e283  part-0/5b_PA_b1001_j-/record.side.npz
+bfcc2598c856d8fad7fb299e1df217473c8de032e7182f42d67bbbe2921ce52f  part-0/5b_PA_b1001_j-/product/5b_PA_b1001_j-.npz
+108d222414416899546fb8f63391d758d24c873a1e916d1b48b518b095c9713c  part-0/S1_Flux_0/log.txt
+548a9fa21d391aa924f0889d633487adbf59e952c064281d4fcb984ee7b14721  part-0/S1_Flux_0/record.json
+7c173129bbf89c066f3022eab58f0775da0f7bfff4ba57f2e469313f43d05322  part-0/S1_Flux_0/record.side.npz
+eead27fe4840152ef4e0b3ba54000b7cf8fe78c599013ae62b973bb2e44f4970  part-0/S1_Flux_0/product/S1_Flux_0.npz
+1cb86910bd1cad66bbeef8df16ab38c5f4256aa10228203901f3c5110994a0c9  part-0/S1_GEANT_Neutron_0/log.txt
+625e5da68fa2a72c197cb381b777adb5723d610e9b259de67f3c4bb10d4ccfb1  part-0/S1_GEANT_Neutron_0/record.json
+a665bf2ed92cdc8a1a702fef27a3af6f6e229a1d0c18316225343a0c861fa0e3  part-0/S1_GEANT_Neutron_0/record.side.npz
+1bec9a3021cfb57861cc55fa0970f03ab7f97d1059c151e2d34dc97b3bbdb191  part-0/S1_GEANT_Neutron_0/product/S1_GEANT_Neutron_0.npz
+4089f81607e035b3a7c94d476db1fbe520829e33276f9cee7a9a937adf92ab10  part-0/data_b1_j101/log.txt
+0e7439f017cc74843940251e19613b48fb5788cfba6f3c4cc52e60efedd74410  part-0/data_b1_j101/record.json
+a27c8ce4e7f81c980d1bf2eacd1e0c7c886e10dff7cec2774ba59efbc006ccfc  part-0/data_b1_j101/record.side.npz
+36e650426cdae60be24fb536f96d975d98471c42ad7883639e5777a6857fb7b6  part-0/data_b1_j101/product/data_b1_j101.npz
+ac249f9701da004009e664a79f8b2420b213d792eca72cdb8ff5a443e1964543  part-0/five_b1_j101/log.txt
+47d91eaac205d21dd7b35ead86f0ac7c243aac4a56900cbeef4387bfbb63af6d  part-0/five_b1_j101/record.added.npz
+38f3511f075ecfa546c8ca22ac9ab7c1b41d797ecfdc585ddfdcbdae78fa0112  part-0/five_b1_j101/record.json
+29148a6c502033beda0f6933b8ae35b32cf2704ec40f611a71e12d5a7fe3264e  part-0/five_b1_j101/record.union.npz
+991b0e44fc95a1b29f9d68685021e301d721e8c4fdb2ba68cc24e74de36d6c24  part-0/five_b1_j101/product/data_b1_j101.npz
+d1e860f2c3a86e02cfdb559da68a54441e5e7f0daa120d8e6172a61546a9f6a7  part-0/lat_BeamAngleX_0_b-_j-/log.txt
+bfd991b887620e4b8ddcb25d65dd3758fe57ad1edca5b35e75548c1b8940518b  part-0/lat_BeamAngleX_0_b-_j-/record.json
+25a012613924a1a74e4bb934660307dca844da0d940a8dbb1e61f8a64dd13c12  part-0/lat_BeamAngleX_0_b-_j-/record.side.npz
+9c71062155d7e62b61beb8ab7bd265bebe06007713e44c1f4509b01eb96541a6  part-0/lat_BeamAngleX_0_b-_j-/product/lat_BeamAngleX_0_b-_j-.npz
+1e27c521576a9fae4571579d55cc5ede42091c2fd8e2351e246f890ccbc21e38  part-0/mp1s1_zero_b-_j-/log.txt
+26c953c760daf5a5ea6acd630d3d281fb130991a5f779fd9f75422d9a1b41822  part-0/mp1s1_zero_b-_j-/record.json
+953c2ebafe3febb216c104a0d7f696bc3d55bf5da3f34213a8d6f17065f99534  part-0/mp1s1_zero_b-_j-/record.side.npz
+0439cf9919dd126196d1fccafe6262cbf039a0a6ca4b3657e9b8b0f016d93fa3  part-0/mp1s1_zero_b-_j-/product/mp1s1_zero_b-_j-.npz
+798734407fd4cc746ede14012863cb27828bee473b1e53bd3603445c109bf0d7  part-0/ms139_tune_v1/log.txt
+a5380f2d91e787efaf6d69fedaf03c8b24aa5ea0ae45475a322edabf1e137966  part-0/ms139_tune_v1/record.json
+05de0ecee1091b96f1a111f79a57e88b1ea294ade743e9167eb8f20506fd6960  part-0/ms139_tune_v1/record.side.npz
+0d2f4359e377a182fc852349119f201a7ed8547e95ab4f3df1fa7861d1f20704  part-0/ms139_tune_v1/product/ms139_tune_v1.npz
