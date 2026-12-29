@@ -13,7 +13,7 @@ The draws depend only on S, the generator, the slice and the piece. `merge` adds
   genie_mec  the same S, N = charged-current events that aren't 2p2h (the table's total holds no 2p2h)
   nuwro      NuWro's weight x the slice's share of the flux / all events
 It writes sum_w and sum_w2 (cm^2 for each nucleon in the bin, not divided by its width) and events, each with the axes (definition, type, bin), and prints
-the sampling test of today's samples (gen5d_flux_reweight.sampling_test). Exit 0: written. Any other: STOP, nothing written.
+the test of the neutrino energies: today's (gen5d_flux_reweight.sampling_test) with a second way to pass, see `judge`. Exit 0: written. Any other: STOP, nothing written.
 """
 import argparse
 import hashlib
@@ -36,6 +36,7 @@ FLAGS = ("qel", "mec", "res", "dis", "coh")                     # GENIE's flags 
 DYN = {0: 0, 8: 1, 2: 2, 4: 3, 6: 4}                            # NuWro's channel code -> type (event1.h of nuwro_21.09.1); all others: 5
 NUWRO = ("cc", "pt", "pz", "eavail", "W", "weight", "Enu", "q0", "q3", "hitnuc", "dyn")
 MAX_MISSING = 0.02
+P_MIN = 0.001
 
 
 def stop(why):
@@ -142,12 +143,23 @@ def factor(generator, edges, content, lo, hi, sigma, made, population):
     return float(np.sum(inside / np.diff(edges) * sigma.bin_integrals(edges)) / content.sum() / population)
 
 
+def judge(t, limit):
+    """Today's rule asks for a probability of 0.001. The expected energies are only nearly right: inside an energy bin NuWro's cross section, and that of 2p2h or
+    quasi-elastic events, isn't GENIE's total. With ten times today's events such small differences alone would fail. So a chi2 also passes if the
+    energies are off by at most `limit`: the root mean square of (made - expected)/expected over the events, without chance: sqrt((chi2 - ndf)/events)."""
+    parts = {"across the bins": t["across_bins_content_proportional"], "inside the bins": t["within_bin_uniform_x_sigma"]}
+    off = {k: float(np.sqrt(max(0.0, x["chi2"] - x["ndf"]) / max(t["n_events"], 1))) for k, x in parts.items()}
+    good = all(x["p"] is None or x["p"] >= P_MIN or off[k] <= limit for k, x in parts.items())
+    return {**t, "pass_by_probability_alone": t["pass"], "relative_deviation": off, "limit": limit, "pass": bool(good and t["n_outside_generation_bins"] == 0)}
+
+
 def sampling(generator, enu, types, edges, content, lo, hi, sigma):
-    """Today's test of the neutrino energies, for the same groups of events as in gen5d_flux_supplement.cmd_supplement."""
+    """The test of the neutrino energies for the same groups of events as in gen5d_flux_supplement.cmd_supplement. 1 % for all events together, 3 % for a part of
+    them, whose own cross section grows in another way: about 0.6 to 1.4 % for a constant one. A flux read wrongly gives 7 % and more."""
     inside = slice_flux.contents(edges, content, lo, hi)
-    groups = ([("all CC", types >= 0, False), ("CC RES/DIS", (types == 2) | (types == 3), False), ("CC QEL/COH/MEC", (types != 2) & (types != 3), False)]
-              if generator == "nuwro" else [("CC without 2p2h", types != 1, True)])
-    return [R.gfr.sampling_test(enu[m], edges, inside, lo, hi, sigma, strict, label) for label, m, strict in groups]
+    groups = ([("all CC", types >= 0, False, 0.01), ("CC RES/DIS", (types == 2) | (types == 3), False, 0.03), ("CC QEL/COH/MEC", (types != 2) & (types != 3), False, 0.03)]
+              if generator == "nuwro" else [("CC without 2p2h", types != 1, True, 0.01)] + ([("CC 2p2h", types == 1, False, 0.03)] if generator == "genie_mec" else []))
+    return [judge(R.gfr.sampling_test(enu[m], edges, inside, lo, hi, sigma, strict, label), limit) for label, m, strict, limit in groups]
 
 
 def cmd_merge(a):
@@ -155,7 +167,7 @@ def cmd_merge(a):
     missing = a.planned - len(a.pieces)
     if missing < 0 or missing > MAX_MISSING * a.planned:
         stop(f"{len(a.pieces)} pieces of {a.planned}")
-    total, enu, types, seen = {}, [], [], set()
+    total, enu, types, means, seen = {}, [], [], [], set()
     for p in a.pieces:
         with np.load(p, allow_pickle=False) as z:
             generator, piece_slice, seed, k = z["label"].tolist()
@@ -166,18 +178,20 @@ def cmd_merge(a):
             for key in ("events", "sum_w", "sum_w2", "dropped", "made", "cc", "population"):
                 total[key] = total.get(key, 0) + z[key]
             total["weight"] = total.get("weight", 0.0) + float(z["weight_mean"]) * int(z["made"])
+            means.append(float(z["weight_mean"]))
             enu.append(z["enu"])
             types.append(z["enu_type"])
     edges, content = flux_of(a.flux)
     sigma = R.gfr.SigmaCC(R.gfr.import_root(), str(a.graphs), "CH")
-    if sigma.x_max < slice_flux.SLICES[-1][1] - 1e-6:
-        stop(f"the cross-section table ends at {sigma.x_max} GeV")
+    ends = [float(g.GetX()[g.GetN() - 1]) for g in sigma.graphs]         # one for each nucleus
+    if min(ends) < slice_flux.SLICES[-1][1] - 1e-6:
+        stop(f"the cross-section tables end at {ends} GeV")
     f = factor(a.generator, edges, content, *a.slice, sigma, int(total["made"]), int(total["population"]))
     tests = sampling(a.generator, np.concatenate(enu), np.concatenate(types), edges, content, *a.slice, sigma)
     meta = {"generator": a.generator, "slice_GeV": list(a.slice), "seed_of_the_directions": int(first), "pieces": len(seen), "pieces_planned": a.planned,
             "made": int(total["made"]), "charged_current": int(total["cc"]), "population": int(total["population"]), "factor": f,
             "cross_section_of_the_slice_cm2": f * (total["weight"] if a.generator == "nuwro" else int(total["cc"])),
-            "dropped_W2_negative": dict(zip(DEFINITIONS, (int(x) for x in total["dropped"]))), "definitions": DEFINITIONS, "types": TYPES, "edges": {k: v.tolist() for k, v in analysis().EDGES.items()},
+            "mean_weight_of_each_piece": means, "dropped_W2_negative": dict(zip(DEFINITIONS, (int(x) for x in total["dropped"]))), "definitions": DEFINITIONS, "types": TYPES, "edges": {k: v.tolist() for k, v in analysis().EDGES.items()},
             "flux_sha256": slice_flux.FLUX_SHA256, "graphs_sha256": sha256(a.graphs), "program_sha256": sha256(__file__), "sampling_tests": tests}
     with open(a.out, "xb") as h:
         np.savez_compressed(h, events=total["events"], sum_w=total["sum_w"] * f, sum_w2=total["sum_w2"] * f * f, meta=json.dumps(meta))

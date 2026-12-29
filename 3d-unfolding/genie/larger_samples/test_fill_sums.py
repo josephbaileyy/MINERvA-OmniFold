@@ -5,11 +5,14 @@ The reference is the code that made today's samples: gen_to_xsec5d's readers, an
 import contextlib
 import io
 import json
+import math
+import re
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -67,10 +70,13 @@ class Sums(unittest.TestCase):
         for b in range(len(F.R.kin.ENU_BINS_GEV) - 1):
             a, phi = np.abs(rng.normal(0, 2e-3, 50)), rng.uniform(0, 2 * np.pi, 50)
             np.save(self.d / f"pool_b{b}.npy", np.column_stack([np.sin(a) * np.cos(phi), np.sin(a) * np.sin(phi), np.cos(a), rng.random(50)]))
+        self.graphs()
+
+    def graphs(self, hydrogen=100.0):
         f = ROOT.TFile.Open(str(self.d / "graphs.root"), "RECREATE")
-        for sp in ("nu_mu_C12", "nu_mu_H1"):
+        for sp, end in (("nu_mu_C12", 100.0), ("nu_mu_H1", hydrogen)):
             g = ROOT.TGraph(3)
-            for i, e in enumerate((0.0, 40.0, 100.0)):
+            for i, e in enumerate((0.0, 40.0, end)):
                 g.SetPoint(i, e, float(sigma(e)))
             g.SetName("tot_cc")
             f.mkdir(sp).WriteTObject(g, "tot_cc")
@@ -204,22 +210,24 @@ class Sums(unittest.TestCase):
         np.testing.assert_array_equal(got["events"], sum(p["events"] for p in parts))
         self.assertEqual(meta["population"], sum(int(p["population"]) for p in parts))
         np.testing.assert_allclose(got["sum_w"], got["events"] * meta["factor"], rtol=1e-12)
-        self.assertEqual((meta["made"], meta["pieces"]), (3 * N, 3))
+        self.assertEqual((meta["made"], meta["pieces"], meta["mean_weight_of_each_piece"]), (3 * N, 3, [1.0] * 3))
 
-    def today(self, generator, slices, name, scale=1.0, **change):
-        """A product in the form of today's samples, from slices of other made-up events."""
+    def today(self, slices, name, change=None):
+        """Two products in the form of today's samples (`gen` and `ana`), from slices of other made-up events. change(definition, x) -> x"""
         parts = [dict(np.load(self.d / p)) for p in slices]
-        dv = G5.widths(*G5.AXES).reshape(-1)
-        x, v, n = (sum(p[k][0].sum(axis=0) for p in parts) for k in ("sum_w", "sum_w2", "events"))
-        meta = {"sample": "nuwro_CHnative" if generator == "nuwro" else generator, "variant": "gen", **change}
-        np.savez(self.d / name, xsec_flat=scale * x / dv, sumw2_flat=scale ** 2 * v / dv ** 2, nevt_flat=n, meta_json=json.dumps(meta))
-        return self.d / name
+        dv, out = G5.widths(*G5.AXES).reshape(-1), []
+        for i, d in enumerate(("gen", "ana")):
+            x, v, n = (sum(p[k][i].sum(axis=0) for p in parts) for k in ("sum_w", "sum_w2", "events"))
+            y = change(d, x.reshape(G5.SHAPE).copy()).reshape(-1) if change else x
+            out.append(self.d / f"{name}-{d}.npz")
+            np.savez(out[-1], xsec_flat=y / dv, sumw2_flat=v * np.where(x > 0, y / np.where(x > 0, x, 1), 1) ** 2 / dv ** 2, nevt_flat=n)
+        return out
 
-    def compare(self, today, slices, out):
+    def compare(self, today, slices, out, generator="genie_cv", known=True):
         import compare_today as C
-        text = io.StringIO()
-        with contextlib.redirect_stdout(text):
-            rc = C.main(["--today", str(today), "--out", str(self.d / out), *(str(self.d / p) for p in slices)])
+        text, sha = io.StringIO(), {generator: tuple(F.sha256(p) for p in today)} if known else C.TODAY
+        with contextlib.redirect_stdout(text), mock.patch.object(C, "TODAY", sha):
+            rc = C.main(["--today", *map(str, today), "--out", str(self.d / out), *(str(self.d / p) for p in slices)])
         return rc, text.getvalue(), json.loads((self.d / out).read_text())
 
     def test_compare_with_today(self):
@@ -233,36 +241,81 @@ class Sums(unittest.TestCase):
                     tag = f"{generator}-{v}{i}"
                     self.merge(generator, slc, [self.fill(generator, slc, flat="x.root", out=tag + "-p.npz")], out=tag + ".npz")
                     made[generator, v].append(tag + ".npz")
-            rc, text, record = self.compare(self.today(generator, made[generator, "b"], generator + "-t.npz"), made[generator, "a"], generator + "-ok.json")
+            good = self.today(made[generator, "b"], generator + "-t")
+            rc, text, record = self.compare(good, made[generator, "a"], generator + "-ok.json", generator)
             self.assertEqual((rc, "FAIL" in text), (0, False), text)
-            self.assertEqual(sum(c["check"].startswith("spectrum") for c in record["checks"]), 5)
-        rc, text, _ = self.compare(self.today("genie_cv", made["genie_cv", "b"], "t2.npz", scale=1.2), made["genie_cv", "a"], "2.json")
-        self.assertEqual(rc, 1)
-        self.assertIn("FAIL total", text)
-        z = dict(np.load(self.d / "genie_cv-t.npz"))
-        x = z["xsec_flat"].reshape(G5.SHAPE).copy()
-        x[:, :, :3] *= 1.3
-        x[:, :, 3:] *= 0.8
-        np.savez(self.d / "t3.npz", **{**z, "xsec_flat": x.reshape(-1)})
-        rc, text, _ = self.compare(self.d / "t3.npz", made["genie_cv", "a"], "3.json")
-        self.assertIn("FAIL spectrum eavail", text)
+            self.assertEqual([sum(c["check"].startswith(f"spectrum {d} ") for c in record["checks"]) for d in ("gen", "ana")], [7, 7])
+            with np.load(good[0]) as z:
+                x, v = (z[k].reshape(G5.SHAPE) * G5.widths(*G5.AXES) ** p for k, p in (("xsec_flat", 1), ("sumw2_flat", 2)))
+            high = np.asarray(G5.EDGES["pz"][:-1]) >= 15
+            self.assertAlmostEqual(record["statistical_error_above_15_GeV_pz"]["today"], np.sqrt(v[:, high].sum()) / x[:, high].sum(), 12)
+        good = self.today(made["genie_cv", "b"], "t")
+
+        def failed(change, out):
+            rc, text, _ = self.compare(self.today(made["genie_cv", "b"], out, change), made["genie_cv", "a"], out + ".json")
+            self.assertEqual(rc, int("FAIL" in text))
+            return re.findall("FAIL (.*?)(?: [a-z_0-9]+=.*)?\n", text)
+
+        def tilt(x):
+            x[:, :, :3] *= 1.3
+            x[:, :, 3:] *= 0.8
+            return x
+
+        def twist(x):                                   # E_avail and W change together, and both single spectra stay
+            y = x.sum(axis=(0, 1, 3))
+            i, j = y.shape[0] // 2, y.shape[1] // 2
+            q = [y[:i, :j].sum(), y[:i, j:].sum(), y[i:, :j].sum(), y[i:, j:].sum()]
+            m = 0.5 * min(q)
+            for (a, b), s, whole in zip(((slice(i), slice(j)), (slice(i), slice(j, None)), (slice(i, None), slice(j)), (slice(i, None), slice(j, None))), (1, -1, -1, 1), q):
+                x[:, :, a, :, b] *= 1 + s * m / whole
+            return x
+        self.assertEqual(failed(lambda d, x: 1.2 * x, "size"), ["total gen", "total ana"])
+        self.assertEqual(failed(lambda d, x: 1.2 * x if d == "ana" else x, "size-ana"), ["total ana"])
+        self.assertIn("spectrum gen eavail", failed(lambda d, x: tilt(x) if d == "gen" else x, "tilt"))
+        self.assertIn("spectrum ana eavail", failed(lambda d, x: tilt(x) if d == "ana" else x, "tilt-ana"))
+        names = failed(lambda d, x: twist(x), "twist")
+        self.assertIn("spectrum gen eavail x W", names)
+        self.assertFalse({"total gen", "spectrum gen eavail", "spectrum gen W"} & set(names), names)
         self.genie(name="x.root", bend=1.6, seed=50)
         self.merge("genie_cv", (0, 10), [self.fill("genie_cv", (0, 10), flat="x.root", out="bent-p.npz")], out="bent.npz")
-        self.assertIn("FAIL energies [0.0, 10.0]", self.compare(self.d / "genie_cv-t.npz", ["bent.npz", *made["genie_cv", "a"][1:]], "4.json")[1])
-        for today, slices, why in ((self.today("genie_mec", made["genie_cv", "b"], "t5.npz"), made["genie_cv", "a"], "not genie_cv gen"),
-                                   (self.today("genie_cv", made["genie_cv", "b"], "t6.npz", variant="ana_s1"), made["genie_cv", "a"], "not genie_cv gen"),
-                                   (self.d / "genie_cv-t.npz", [made["genie_cv", "a"][0]] * 3, "three slices"),
-                                   (self.d / "genie_cv-t.npz", [*made["genie_cv", "a"][:2], made["nuwro", "a"][2]], "three slices")):
+        self.assertIn("FAIL energies [0.0, 10.0]", self.compare(good, ["bent.npz", *made["genie_cv", "a"][1:]], "4.json")[1])
+        z = dict(np.load(self.d / made["genie_cv", "a"][0]))
+        meta = json.loads(str(z["meta"]))
+        meta["sampling_tests"] = []
+        np.savez(self.d / "untested.npz", **{**z, "meta": json.dumps(meta)})
+        for slices, known, why in ((made["genie_cv", "a"], False, "isn't today's genie_cv gen"), ([made["genie_cv", "a"][0]] * 3, True, "three slices"), (["untested.npz", *made["genie_cv", "a"][1:]], True, "weren't tested"),
+                                   ([*made["genie_cv", "a"][:2], made["nuwro", "a"][2]], True, "three slices")):
             with self.subTest(why=why), self.assertRaisesRegex(SystemExit, why):
-                self.compare(today, slices, "no.json")
+                self.compare(good, slices, "no.json", known=known)
+
+    def test_the_energies(self):
+        """A chi2 passes by its probability, or if the energies are off by no more than the limit; an event outside the slice never passes."""
+        chi2 = lambda c, p: {"chi2": c, "ndf": 100, "p": p}                           # noqa: E731
+        for across, within, outside, limit, want in ((chi2(110, 0.2), chi2(90, 0.8), 0, 0.01, True), (chi2(199, 1e-9), chi2(90, 0.8), 0, 0.01, True), (chi2(202, 1e-9), chi2(90, 0.8), 0, 0.01, False),
+                                                     (chi2(90, 0.8), chi2(202, 1e-9), 0, 0.01, False), (chi2(90, 0.8), chi2(202, 1e-9), 0, 0.03, True), (chi2(110, 0.2), chi2(0, None), 0, 0.01, True),
+                                                     (chi2(110, 0.2), chi2(90, 0.8), 1, 0.01, False)):
+            t = F.judge({"across_bins_content_proportional": across, "within_bin_uniform_x_sigma": within, "n_events": 1_000_000, "n_outside_generation_bins": outside, "pass": "old"}, limit)
+            self.assertEqual((t["pass"], t["pass_by_probability_alone"]), (want, "old"), (across, within))
+        self.assertAlmostEqual(F.judge({"across_bins_content_proportional": chi2(500, 0), "within_bin_uniform_x_sigma": chi2(100, 0.5), "n_events": 1_000_000, "n_outside_generation_bins": 0, "pass": 0}, 1)
+                               ["relative_deviation"]["across the bins"], 0.02, 12)
+        limits = {}
+        for generator in F.GENERATORS:
+            with mock.patch.object(F.R.gfr, "sampling_test", lambda e, *a: {"across_bins_content_proportional": chi2(100, 0.5), "within_bin_uniform_x_sigma": chi2(100, 0.5), "n_events": e.size,
+                                                                            "n_outside_generation_bins": 0, "pass": True, "population": a[-1]}):
+                tests = F.sampling(generator, np.ones(21), np.repeat(np.arange(6), np.arange(1, 7)), self.edges, self.content, 10, 50, None)
+            limits[generator] = [(t["population"], t["n_events"], t["limit"]) for t in tests]
+        self.assertEqual(limits, {"genie_cv": [("CC without 2p2h", 19, 0.01)], "genie_mec": [("CC without 2p2h", 19, 0.01), ("CC 2p2h", 2, 0.03)],
+                                  "nuwro": [("all CC", 21, 0.01), ("CC RES/DIS", 7, 0.03), ("CC QEL/COH/MEC", 14, 0.03)]})
 
     def test_groups(self):
         import compare_today as C
         self.assertEqual(C.groups([30, 10, 14, 1, 40, 3]).tolist(), [0, 1, 1, 1, 2, 2])
         self.assertEqual(C.groups([1, 2]).tolist(), [0, 0])
         got = C.spectrum(*np.array([[10., 20.], [3., 1.], [12., 25.], [1., 4.], [30, 40]]))       # both samples' errors count: 4/4 + 25/5
-        self.assertEqual((got["chi2"], got["bins"], got["largest_pull"]), (6.0, 2, np.sqrt(5)))
-        self.assertAlmostEqual(got["p"], np.exp(-3), 12)
+        self.assertEqual(got["bins"], 2)
+        self.assertAlmostEqual(got["chi2"], 105 - 130 ** 2 / 161, 12)                             # with the common factor 130/161
+        self.assertAlmostEqual(got["p"], math.erfc(np.sqrt((105 - 130 ** 2 / 161) / 2)), 12)      # one degree of freedom
+        self.assertEqual(C.spectrum(*np.array([[10.], [1.], [12.], [1.], [30]]))["p"], 1.0)
 
     def test_wrong_energies_fail_the_sampling_test(self):
         self.genie(slc=(0, 10), bend=1.6)
@@ -279,6 +332,9 @@ class Sums(unittest.TestCase):
                           (("genie_cv", slc, [p], 2), "1 pieces of 2")):
             with self.subTest(why=why), self.assertRaisesRegex(SystemExit, why):
                 self.merge(*args, out="no.npz")
+        self.graphs(hydrogen=90.0)
+        with self.assertRaisesRegex(SystemExit, "tables end at"):
+            self.merge("genie_cv", slc, [p], out="no.npz")
         self.assertFalse((self.d / "no.npz").exists())
         with self.assertRaises(FileExistsError):
             self.fill("genie_cv", slc)

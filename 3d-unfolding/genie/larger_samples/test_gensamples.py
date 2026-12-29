@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE))
 import plan_pieces as pp  # noqa: E402
 
 GEN = "code/3d-unfolding/genie"
+BIG = "105"          # the stand-in for the generator with this seed really holds 100 MB
 CARD = "code/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/gencmp/receipts/d_card.sh"
 ARG = 'arg() { local k w=$1; shift; for ((k=1;k<=$#;k++)); do [ "${!k}" = "$w" ] && { k=$((k+1)); echo "${!k}"; return; }; done; }\n'
 STAND = {
@@ -23,7 +24,7 @@ STAND = {
     "squeue": 'echo "${ME:-gensamples 3:00:00}"',
     "gspl2root": '[ -n "${NOGRAPHS:-}" ] || echo graphs > "$(arg -o "$@")"; [ "$GENERATOR" = genie ]',
     "gevgen": 'echo "gevgen $*" >> "$T/calls"; [ "$GENERATOR" = genie ] || exit 7; s=$(arg --seed "$@"); f=$(arg -f "$@"); [ -f "${f%,*}" ] || exit 7; '
-              '[ "$s" != "${BADSEED:-x}" ] || exit 9; [ "$s" != "${HANG:-x}" ] || sleep 60; echo "$(arg -n "$@")" > "gntp.$s.ghep.root"; ls "$T"/shm/gensamples.*/events | wc -l >> "$T/together"; sleep 0.05',
+              '[ "$s" != "${BADSEED:-x}" ] || exit 9; [ "$s" != "${HANG:-x}" ] || sleep 60; [ "$s" != "$BIG" ] || head -c 100000000 /dev/zero | tail -c 100000000 > /dev/null; echo "$(arg -n "$@")" > "gntp.$s.ghep.root"; ls "$T"/shm/gensamples.*/events | wc -l >> "$T/together"; sleep 0.05',
     "gntpc": '[ -f "$2" ] || exit 8; case "${GST:-}" in none) ;; bad) cp "$2" flat.root; exit 5 ;; *) cp "$2" flat.root ;; esac',
     "root": '[ "$GENERATOR" = nuwro ] && cp nuwro.root flat.root',
     "python3": 'echo "python3 $*" >> "$T/calls"; [ "$GENERATOR" = fill ] || exit 7; case "$*" in\n'
@@ -82,7 +83,7 @@ class Job(unittest.TestCase):
         if change:
             change(d, LS)
         r = subprocess.run(["bash", "-c", src, "job", str(d / "code"), "abc", str(d / "out")], capture_output=True, text=True, timeout=100,
-                           env={"PATH": f"{d}/bin:/usr/bin:/bin", "HOME": str(d), "T": str(d), "SLURM_JOB_ID": "5", **env})
+                           env={"PATH": f"{d}/bin:/usr/bin:/bin", "HOME": str(d), "T": str(d), "BIG": BIG, "SLURM_JOB_ID": "5", **env})
         self.assertEqual(list((d / "shm").iterdir()), [], "the node's memory isn't empty")
         return d, r
 
@@ -97,7 +98,11 @@ class Job(unittest.TestCase):
         self.assertEqual(len(t), 24)
         self.assertEqual({x[2] for x in t.values()}, {"0"})
         self.assertEqual(sorted(int(x[0]) for x in t.values()), list(range(100, 124)))
-        self.assertTrue(all(int(x[4]) > 0 for x in t.values()), "memory measured")
+        # The kernel can report 0 KiB for a process as small as these stand-ins (login node, 28 December 2026). So each one needs a whole number, and the
+        # process with 100 MB (97,656 KiB) shows that memory is measured, and in KiB.
+        self.assertEqual([x for x in t.values() if not re.fullmatch(r"\d+", x[4])], [])
+        big, = [int(x[4]) for x in t.values() if x[0] == BIG]
+        self.assertTrue(80000 <= big <= 200000, big)
         for g, lo, hi, k, n in PLAN:
             self.assertEqual((d / f"out/{g}.{lo}-{hi}.npz").read_text(), f"{k} of {k}\n")
             self.assertEqual({t[f"{g}.{lo}-{hi}.{i}"][1] for i in range(k)}, {str(n)})
