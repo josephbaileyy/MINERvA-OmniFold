@@ -30,7 +30,7 @@ class Programs(unittest.TestCase):
         self.d = Path(tempfile.mkdtemp(prefix="period-look-")).resolve()
         self.addCleanup(shutil.rmtree, self.d)
         rng = np.random.default_rng(1)
-        self.a = {p: {"denom_nd": rng.random((3, 4)) * 1e5, "edges_0": np.arange(4.), "edges_1": np.arange(5.), "nedges": np.array(2), "flux": rng.random(4) + 1,
+        self.a = {p: {"denom_nd": rng.random((3, 4)) * 1e5, "edges_0": np.arange(4.), "edges_1": np.arange(5.), "nedges": np.array(2), "flux": rng.random(3) + 1,
                       "data_pot": np.array(1e20 * i), "n_nucleons": np.array(3e30), "w_truth": rng.random(9000), "axes": np.array([], dtype=object)}
                   for i, p in enumerate(("PA", "PB", "PC"), 1)}
 
@@ -49,15 +49,22 @@ class Programs(unittest.TestCase):
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
         return r.stdout
 
-    def read(self, text, name="new"):
+    def read(self, text, name="new", table=None):
+        """In a copy of the package beside a made-up table of files."""
         out = self.d / (name + ".out")
         out.write_text(text)
-        return subprocess.run([sys.executable, "-I", "-B", str(PKG / "read_look.py"), str(out), str(self.d / name)], capture_output=True, text=True, timeout=60)
+        for x in ("pkg", "inputs2d-20261226"):
+            (self.d / x).mkdir(exist_ok=True)
+        shutil.copy(PKG / "read_look.py", self.d / "pkg")
+        if table is None:
+            table = [f"{f}\t{f.stat().st_size}\t{sha(f.read_bytes())}" for f in sorted(self.d.glob("period_P?_2v.npz"))]
+        (self.d / "inputs2d-20261226/products.tsv").write_text("\n".join(["path\tbytes\tsha256", *table]) + "\n")
+        return subprocess.run([sys.executable, "-I", "-B", str(self.d / "pkg/read_look.py"), str(out), str(self.d / name)], capture_output=True, text=True, timeout=60)
 
     def test_there_and_back(self):
         text = self.all_three()
         r = self.read(text)
-        self.assertEqual((r.returncode, r.stderr, r.stdout.count("OK  "), "BAD" in r.stdout), (0, "", 15, False), r.stdout)
+        self.assertEqual((r.returncode, r.stderr, r.stdout.count("OK  "), "BAD" in r.stdout), (0, "", 18, False), r.stdout)
         for p in self.a:
             with np.load(self.d / "new" / f"period_{p}_truth.npz", allow_pickle=False) as z:
                 self.assertEqual(sorted(z.files), sorted(["denom_nd", "edges_0", "edges_1", "nedges", "flux", "data_pot", "n_nucleons", "source", "source_sha256"]))
@@ -72,8 +79,9 @@ class Programs(unittest.TestCase):
         a = self.a["PB"]
         minus = a["denom_nd"].copy()
         minus[1, 1] = -1
-        for edit, what in ((dict(denom_nd=a["denom_nd"].T.copy("C")), "fits its bin edges"), (dict(edges_0=a["edges_0"] + 1), "the edges rise"), (dict(denom_nd=minus), "counts finite"),
-                           (dict(flux=a["flux"] * np.nan), "flux, exposure"), (dict(data_pot=np.array(0.)), "flux, exposure"), (dict(n_nucleons=np.array(2e30)), "number of nucleons the same")):
+        for edit, what in ((dict(denom_nd=a["denom_nd"].T.copy("C"), flux=np.ones(4)), "fits its bin edges"), (dict(edges_0=a["edges_0"] + 1), "the edges rise"), (dict(denom_nd=minus), "counts finite"),
+                           (dict(flux=a["flux"] * np.nan), "flux, exposure"), (dict(data_pot=np.array(0.)), "flux, exposure"), (dict(n_nucleons=np.array(2e30)), "number of nucleons the same"),
+                           (dict(flux=np.ones(4)), "one flux value"), (dict(flux=np.array(1.)), "one flux value"), (dict(data_pot=np.ones(3)), "one flux value")):
             with self.subTest(what=what):
                 r = self.read(self.all_three(PB=edit))
                 self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -89,6 +97,18 @@ class Programs(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("ValueError", r.stderr)
             self.assertFalse((self.d / "new").exists())
+
+    def test_other_files_than_the_tables_write_nothing(self):
+        text = self.all_three()
+        rows = [[str(f), str(f.stat().st_size), sha(f.read_bytes())] for f in sorted(self.d.glob("period_P?_2v.npz"))]
+        for i, other in ((0, "/elsewhere/period_PB_2v.npz"), (1, "7"), (2, "0" * 64)):
+            table = [list(x) for x in rows]
+            table[1][i] = other
+            r = self.read(text, table=["\t".join(x) for x in table])
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("isn't in the table of files", r.stderr)
+            self.assertFalse((self.d / "new").exists())
+        self.assertEqual(self.read(text, table=["\t".join(x) for x in rows]).returncode, 0)
 
     def test_the_look_stops(self):
         p = self.file("PA")

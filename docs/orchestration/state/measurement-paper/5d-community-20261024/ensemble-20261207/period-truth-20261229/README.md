@@ -21,16 +21,24 @@ Their checksums are in `../inputs2d-20261226/products.tsv` and fixed in the laun
 - `edges_0`, `edges_1`, `nedges`: the grid
 - `flux`, `data_pot`, `n_nucleons`: flux, exposure and number of nucleons
 
-Nothing is calculated at NERSC. The arrays with one row per event aren't read.
+Nothing is calculated at NERSC. For its checksum each file is read once from end to end (917 MB for all three). The arrays with one row per event aren't unpacked and don't come home.
 
 ## How
 
 1. `connect_period_look.sh <its sha256> <cov2d's token> look` makes one connection and sends `period_look.py`. No job, no new file at NERSC, at most 5 minutes on a login node.
 2. Each file is opened once, with `O_NOATIME`. If its checksum differs, or it changes during the read, the program stops.
 3. The output's checksums are committed before anybody reads the output.
-4. `read_look.py <s.out> <new folder>` writes one small file for each period and checks it. It prints none of the numbers.
+4. `read_look.py <s.out> <new folder>` checks that the output comes from the three files of that table, that it's whole and that the arrays fit each other. Then it writes one small file for each period. It prints none of the numbers. If one file fails at NERSC, the output can still hold the arrays of the files before it; `read_look.py` then writes nothing.
 
 **The numbers stay on our machine.** They are simulated truth, which doesn't go into the public repository. Only checksums and the results of the checks do.
+
+## From counts to a cross section
+
+As in `2d-unfolding/unfold_2d_omnifold_unbinned.py`, without its completeness correction, because these are all true events:
+
+    denom_nd / (flux[pT bin] · data_pot · n_nucleons · width in pT · width in p∥) · 10⁴
+
+in cm² per nucleon and (GeV/c)². The first axis is pT. The flux is in 1/m² for each proton on target. The counts are already scaled to the data's exposure, so each period's counts are divided by its own `data_pot`, once.
 
 ## Files
 
