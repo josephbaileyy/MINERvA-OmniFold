@@ -10,7 +10,8 @@ SIMULATED DATA CHANGE; the simulation used for the unfolding, the truth and all 
     p' = p_true + (1 + s_p) (p - p_true)          theta' = |theta_true + (1 + s_theta) (theta - theta_true)|
 
 and p_T, p_parallel, q3 and W follow, with the recoil energy q0 of the event unchanged (event/CVUniverse.h: RecoQ3, RecoW). Each new value is the stored one plus
-(calculated with s - calculated without), as float32, so without a change every byte stays. E_avail stays.
+(calculated with s - calculated without), as float32, so without a change every byte stays. E_avail stays. An event with p' <= 0 (the true momentum is many times the
+measured one) leaves the simulated data; it is counted and stays out of the slopes of control 5.
 
 run:  1. the versions, the sums of the code and of the input file; 2. the changed events of every run, without training (plan, controls 3 to 5); 3. four unfoldings side by
 side, among them "nothing changed", which must have the bytes of Sec. 4.4's own control (control 2); 4. the other four, and the settings that each product records. Only
@@ -41,6 +42,7 @@ import features_139 as F  # noqa: E402
 PLAN = None                                                                     # sha256 of the bound plan: filled in after the binding; without it nothing runs
 CONTROL_XSEC = None                                                             # sha256 of the xsec_flat of Sec. 4.4's control2, from its committed record
 M_MU, M_N = 0.1056583745, (1.5 * 0.93956536 + 0.938272013) / 2.5                # GeV; MINERvA101 event/CVUniverse.h, M_nucleon
+CODE = {"nd-unfolding/features139/features_139.py": "1d0e8f9909361bb4c86a7c9428f6dd690617f9e42852a6d4d854219dbf87a75f"}  # beside features_139.CODE, which can't name itself
 RUNS = {"nothing": (0.0, 0.0), "angle_minus": (0.0, -0.02), "angle_plus": (0.0, 0.02), "repeat": (0.0, 0.0),
         "momentum_minus": (-0.004, 0.0), "momentum_plus": (0.004, 0.0), "both_minus": (-0.10, -0.10), "both_plus": (0.10, 0.10)}
 PAIRS = {"momentum": ("momentum_minus", "momentum_plus"), "angle": ("angle_minus", "angle_plus"), "both": ("both_minus", "both_plus")}
@@ -88,6 +90,8 @@ def changed(reco, gen, s_p: float, s_theta: float) -> tuple[np.ndarray, dict]:
     out[:, PZ] += new_p * np.cos(new_th) - p * np.cos(th)
     out[:, Q3] += after[0] - before[0]
     out[:, W] = np.maximum(out[:, W] + (np.sqrt(after[1]) - np.sqrt(before[1])), 0)
+    gone = new_p <= 0
+    out[gone, PT] = out[gone, PZ] = -1.0                                        # below every lower edge
     out = out.astype(np.float32)
     got_p, got_th = np.hypot(out[:, PT].astype(float), out[:, PZ].astype(float)), np.arctan2(out[:, PT].astype(float), out[:, PZ].astype(float))
     turned = raw < 0
@@ -98,7 +102,8 @@ def changed(reco, gen, s_p: float, s_theta: float) -> tuple[np.ndarray, dict]:
     def rel(a, b):
         return float(np.max(np.abs(a - b) / np.maximum(np.abs(b), 1e-3)))
     said = {"recalculated": {"pT": rel(p * np.sin(th), r[:, PT]), "pparallel": rel(p * np.cos(th), r[:, PZ]), "q3": rel(before[0], r[:, Q3]), "W2_GeV2": float(np.abs(before[1] - r[:, W] ** 2).max())},
-            "slope_p": slope(p - p0, got_p - p0), "slope_theta": slope((th - th0)[~turned], (got_th - th0)[~turned]), "angles_turned": int(turned.sum()),
+            "slope_p": slope((p - p0)[~gone], (got_p - p0)[~gone]), "slope_theta": slope((th - th0)[~turned & ~gone], (got_th - th0)[~turned & ~gone]), "angles_turned": int(turned.sum()),
+            "momentum_not_positive": int(gone.sum()),
             "W_set_to_zero": int(((out[:, W] == 0) & (r[:, W] > 0)).sum())}
     return out, said
 
@@ -186,7 +191,7 @@ def settings_wrong(name: str, meta: dict) -> list:
     if len(meta["estimator_params"]) != 3 or any(p.get(k) != v for p in meta["estimator_params"] for k, v in F.SETTINGS.items()):
         out.append("the fits' settings")
     code = meta["code_sha256"]
-    out += [Path(p).name for p, s in F.CODE.items() if code.get(Path(p).name) != s]
+    out += [Path(p).name for p, s in (F.CODE | CODE).items() if code.get(Path(p).name) != s]
     return out + ([] if code["candidate"] == "R" else ["the candidate"]) + ([] if code["versions"] == F.VERSIONS else ["the versions"])
 
 
@@ -199,7 +204,7 @@ def child(step: str, a, name: str) -> list:
 def run(a) -> int:
     if PLAN is None or CONTROL_XSEC is None:
         raise Stop("the plan isn't bound yet, or the control's sum is missing: nothing runs")
-    if bad := [p for p, s in F.CODE.items() if F.winj.file_sha(F.REPO / p) != s]:
+    if bad := [p for p, s in (F.CODE | CODE).items() if F.winj.file_sha(F.REPO / p) != s]:
         raise Stop(f"not the declared code: {', '.join(bad)}")
     if F.versions() != F.VERSIONS:
         raise Stop(f"not the declared versions: {F.versions()}")

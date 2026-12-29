@@ -40,7 +40,7 @@ PLAN = None                                                                     
 RECORD = None                                                                   # sha256 of Sec. 4.4's committed numbers.json
 CODE = {}                                                                       # the files below that features_139.CODE doesn't name -> sha256, filled in with the package
 MORE_CODE = ("nd-unfolding/missed_event/met_arms.py", "nd-unfolding/tier3/t3p_arms.py", "nd-unfolding/ibu_features139/ibu_features139.py", "nd-unfolding/ibu_limits/ibu_limits.py",
-             "nd-unfolding/s5p_numerics.py", "nd-unfolding/features139/features_139.py")
+             "nd-unfolding/s5p_numerics.py", "nd-unfolding/s5p_truths.py", "nd-unfolding/features139/features_139.py")
 NAME = "Eavail"
 #        arm, iterations, trees and leaves (None: today's 100 and 8), kept after, moved by rounding
 RUNS = {"today": ("B0", 5, None, (5,), False), "larger": ("B0", 5, (400, 31), (5,), False), "more": ("B0", 20, None, (5, 10, 20), False), "first_step": ("OD", 5, None, (5,), False),

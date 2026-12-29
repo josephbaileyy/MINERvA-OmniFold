@@ -104,6 +104,25 @@ class ChangedEvents(unittest.TestCase):
         self.assertAlmostEqual(out[0, 0] / 10, .00078, 5)
         self.assertGreater(out[0, 0], 0)
 
+    def test_a_momentum_that_falls_below_zero(self):
+        """True 22, measured 1.8 GeV/c: 22 - 1.1 x 20.2 = -0.22. Counted, out of the data, and the slopes stay 1 + s."""
+        d = as_inputs(events())
+        i = np.flatnonzero(R.used(d))[100]
+        q = kinematics(np.array([1.8]), np.array([.05]), np.array([.5]))
+        d["MCreco"][i] = [q[0][0], q[1][0], .3, q[2][0], q[3][0]]
+        d["MCgen"][i, :2] = [22 * math.sin(.04), 22 * math.cos(.04)]
+        self.assertTrue(R.inside(d["MCreco"], d["edges"])[i])
+        for name, n in (("both_plus", 1), ("both_minus", 0), ("momentum_plus", 0), ("nothing", 0)):
+            _, exp, _, said = R.simulated(name, d)
+            self.assertEqual(said["momentum_not_positive"], n, name)
+            self.assertEqual(R.wrong_events(name, said, exp, d), [], name)
+            m = R.used(d)
+            out = R.changed(d["MCreco"][m], d["MCgen"][m], *R.RUNS[name])[0][m[:i].sum()]
+            self.assertTrue(np.isfinite(out).all())
+            self.assertEqual(bool(R.inside(out[None], d["edges"])[0]), n == 0, name)
+            if n:
+                self.assertTrue((out[:2] == -1).all())
+
     def test_w_stays_at_zero_or_above(self):
         self.assertGreater((self.r[:, 4] == 0).sum(), 20)
         self.assertGreaterEqual(self.go(.1, .1)[0][:, 4].min(), 0)
@@ -265,6 +284,10 @@ class Job(unittest.TestCase):
             self.assertEqual(rc, 3)
             self.assertIn("nothing runs", said)
             self.assertFalse(self.out.exists())
+        with mock.patch.object(R, "CODE", dict.fromkeys(R.CODE, "0")):
+            rc, said = self.go()
+        self.assertEqual((rc, self.out.exists()), (3, False))
+        self.assertIn("not the declared code: nd-unfolding/features139/features_139.py", said)
 
     def test_a_failed_check_starts_no_unfolding(self):
         with mock.patch.object(R, "TOL_SLOPE", 0.0):
