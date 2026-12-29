@@ -66,8 +66,11 @@ s5p_numerics and s5p_universe (R1).
 - **Code.** Launched at an M whose eight code-set files equal F0's. At main 84e664d7 they are byte-identical to
   7ceea281, F0 R2's C: ens_capture 5bd80211, ensemble_common 6ea6b9fe, ensemble_data cbf4d99c, ess_capture 4755681f,
   evw5d f6f5bbb5, ens_s5p_nullexp c18af2de, ens_s5n_pseudo 313e8dcd, ens_pvl_unfold 4acaf5d7.
-- **Then.** The three PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> code
-  set) and its pin, and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
+- **Ran.** `smoke-r`: `smoke-r-run/README.md`. `submit-r`, 2026-12-27: launch `submit-r-run/submit-r-20261227T040846Z`,
+  jobs 63988577 (main) and 63988579 (repeat), both COMPLETED 0:0; fetch `submit-r-run/fetch-20261227T085234Z`;
+  `check_reval.py` PASS on its `s.out.txt`. m5 has no committed reference identity, as the PASS line says.
+- **Then.** The PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> role -> code
+  set) and its pin (`make_samecode.py` there), and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
 
 ## The exact copy of `smoke-r` and `submit-r` (the director, 2026-12-24)
 
@@ -315,13 +318,13 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
 | `login_f.sh` | `c74f6a6e78a3372a3856718cda8cb773e874f6d06323dfafffee75840c3aa453` |
 | `fetch_f.sh` | `1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70` |
-| `connect_f.sh` (the launcher the GO names) | `7aa8c6606b46511de7039c6a717fe5b81db9394a5b87034a97cbc9c93c0dc8dd` |
+| `connect_f.sh` (the launcher the GO names) | `442fb1599809720b4cba0741bacbfb8bb3e46229323fef8b6b66fe4197e53fac` |
 | `deploy-cone-wrapper.txt` | `dcc8615f64f9f5e7f8bb55798decbebd82ea1a56f7ffef41a01faaa4ac3523a7` |
 | `deploy-cone-producer.txt` | `2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f` |
 | `deploy-exact-patterns.tsv` | `4f6376ccbdd38b0d87f26a8aa4a5e9e2c36531ead4b17c8602aae727d08188a9` |
 | `deploy-exact-needs.tsv` | `aaf2920ae4f64f2093b78c73f5eadbadea9faa1565aaccc542578df2a550907f` |
-| `check_reval.py` | `201aff2c3ecce578b3e9274fd64c186189e24fbab2e0932bce56e1234bce869c` |
-| `test_check_reval.py` | `d1a280e559bd8efebee6f92f8d33e4b6eaad9e144322ff58f99175198d12f283` |
+| `check_reval.py` | `5303cb43db5f5daf38cb9e6558780e3a31b5f2f23089b1e8d9a9686d86f69101` |
+| `test_check_reval.py` | `551ba39a50a592778033e56e5d860bf13cc6bfe8d72140acf6b45c9b243caf19` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |

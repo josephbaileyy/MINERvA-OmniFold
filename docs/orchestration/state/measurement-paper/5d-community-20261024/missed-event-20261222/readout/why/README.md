@@ -1,4 +1,4 @@
-PRELIMINARY, not released. COVFIX, tune-generator, data-truth and science lanes: do NOT open the files of this folder, except this one. They hold results that you must stay blind to.
+PRELIMINARY, not released. COVFIX, tune-generator and data-truth lanes: do NOT open the files of this folder, except this one. They hold results that you must stay blind to.
 
 # One more read of the missed-event test's stored products
 

@@ -11,3 +11,12 @@ Four sentences before "In a sensitivity study, we removed this factor". They giv
 - **Records:** `state/eavail-k-check-20261214/` (README.md, `v2-run-20261224/`, `v2-lowq3-run-20261224/`). The run below 1.2 GeV was decided after the first result.
 - **Guard:** `BEN_FREEZE_PINS` is renewed for `sec2_datasets.tex`, for this passage only. The rows K117-1 to K117-3 bind the sentences.
 - **Not decided here:** Joseph's reply to Ben's comment on the factor. It stays as it is until they approve a new one.
+
+## 2026-12-26: what the factor is for
+limitation-resolver searched four theses on MINERvA data (`state/eavail-k-check-20261214/THESES-20261226.md`). One of them says what the factor is for and applies it to events with q3 below 1.2 GeV. None says how the value was found.
+
+- **Asked** (by director-note, with the full words): may Section 2 say this and cite the thesis, and may the reply to Ben's comment on the factor say it too?
+- **Joseph:** "yes sounds good"
+- **What changes:** the sentence on the origin of the value, with one new reference, and Joseph's reply to Ben, which the entry above had left open. The director agreed on the same day.
+- **Guard:** `BEN_FREEZE_PINS` is renewed for `sec2_datasets.tex`, for these two places and the source comment only. K117-1 binds the new sentence.
+- **Not decided here:** the wider range for the sensitivity study. The study with a factor of 1.67 is planned, and the note keeps "varied it by ±10%" until its result is there.

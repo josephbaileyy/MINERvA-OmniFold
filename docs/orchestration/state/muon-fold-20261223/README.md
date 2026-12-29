@@ -7,6 +7,8 @@ Tested: the five-observable result summed over E_avail, q3 and W, the separate 2
 
 **Read first:** `T1-RESULT.md` (answer, numbers, limits of the conclusion), then `TABLE205.md` (the 205 bins beside version 2's reported uncertainty).
 
+**The same folds in units of version 2's own uncertainty** (27 December), the hadronic ones included: `new-uncertainty/`.
+
 ## Runs
 | run (23 December) | program and rules | output | reading |
 |---|---|---|---|

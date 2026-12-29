@@ -9,8 +9,8 @@ RECEIPT is fetch_f.sh's s.out for that kind. The rule is, all of:
    and clean, exactly the roster at rc 0 with verdict PASS in both passes, C-REPEAT PASS for every member, and every
    FILE section equal to its sha256 and MANIFEST row.
 2. In each pass, each member has exactly one run record. It has verdict PASS, ``refused`` null, mode reproduction,
-   definition 135, F0's class, its job's id, no development flag (s5p_nullexp's
-   records alone hold that key), and one side file.
+   definition 135, F0's class, its job's id, exactly the development flags in FLAGS (s5p_nullexp's records alone
+   hold that key; m4e is F0's row 4 and runs with three, as the member table says), and one side file.
 3. Its (writer, role) is the member's in MEMBERS: the four F0 (writer, role) pairs, once each.
 4. C-SAMECODE: its ``code_sha256`` equals CODE exactly, the code set of F0's 222 members for that writer
    (arrays-a-run-20261211/f0-fetch-20261220T142728Z/s.out.txt).
@@ -41,6 +41,7 @@ CODE = {
     "pvl_unfold": {**COMMON, "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b"}}
 MEMBERS = {"m5": ("s5p_nullexp", "null"), "m6": ("s5n_pseudo", "pseudo"), "m7": ("pvl_unfold", "closure"),
            "m4e": ("s5p_nullexp", "expectation")}
+FLAGS = {"m5": [], "m4e": ["--expectation", "--mc-fraction", "--no-nuisance"]}   # as tables/reval-members.json runs them
 BOTH = {"m6": "c45556fd0f783a5476606f7a9e8569c2e517751127666b10bc446993b5626756",
         "m7": "c4e2870f1655ca06397cbdbc62a3b0fca3188bc52b5d49812d0f62b7405bd5d3"}
 IDENTITY = {
@@ -91,7 +92,7 @@ def check(blob, kind, m):
                     "writer": writer, "role": role}
             got = {k: r.get(k, "ABSENT") for k in want}
             flags = r.get("development_flags", "ABSENT")      # ens_s5p_nullexp.py:114 alone writes the key
-            if flags != ([] if writer == "s5p_nullexp" else "ABSENT"):
+            if flags != FLAGS.get(a, "ABSENT"):
                 raise csr.Refuse(f"{at}: the run record has development_flags {flags}")
             if got != want or str(r["slurm_job"]) != jid:
                 raise csr.Refuse(f"{at}: the run record has {got}, job {r['slurm_job']}; need {want}, job {jid}")

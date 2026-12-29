@@ -208,10 +208,9 @@ class SameCode(Case):
         self.assertIn("is not that (writer, role)'s validation's", rec["code_error"])
         self.assertTrue(rec["C-GATE"]["pass"])
 
-    def test_the_committed_pin_is_none_until_the_revalidation(self):
-        """DIR-RULING-F0-SAMECODE-REF-1220: the map comes from the re-validation's PASS records; none is typed"""
-        self.assertIsNone(vf.SAMECODE_SHA)
-        self.assertFalse(vf.SAMECODE.exists())
+    def test_the_committed_pin_is_the_committed_maps(self):
+        """DIR-RULING-F0-SAMECODE-REF-1220: make_samecode.py writes both from the re-validation's PASS records"""
+        self.assertEqual(vf.SAMECODE_SHA, sha(vf.SAMECODE.read_bytes()))
 
 
 class SameCodeEnsCapture(Case):

@@ -603,7 +603,7 @@ class EndToEnd(unittest.TestCase):
         np.testing.assert_allclose(r["relative_sigma"]["normalization"], 0.014, rtol=1e-12)
         self.assertEqual({k: v["members"] for k, v in meta["classes"].items()},
                          {"central": 1, "stat": 50, "seed": 80, "universe": 175, "lateral": 10})
-        self.assertEqual(set(meta["code_sha256"]), {"v2_s1_assemble.py", "v2_union_cells.py", "s1_assemble.py",
+        self.assertEqual(set(meta["code_sha256"]), {"v2_s1_assemble.py", "v2_own_weights.py", "v2_union_cells.py", "s1_assemble.py",
                                                     "s5p_stage1_inspect.py", "ensemble/ensemble_common.py"})
 
     def test_a_declared_projection(self):

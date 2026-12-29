@@ -1,0 +1,87 @@
+host=login01 start=2026-12-27T04:51:39Z PW=/pscratch/sd/j/josephrb/permcopy3-20261227T044422Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+63991164|enscopy_perm3|m3246|xfer|COMPLETED|0:0|2026-12-26T20:44:42|2026-12-26T20:49:28|286|login04|
+63991164.batch|batch|m3246||COMPLETED|0:0|2026-12-26T20:44:42|2026-12-26T20:49:28|286|login04|4164360K
+63991164.extern|extern|m3246||COMPLETED|0:0|2026-12-26T20:44:42|2026-12-26T20:49:28|286|login04|
+== cat code/SHA256SUMS sha256=2a89f28f510b1a5ca606078bf5b122f5840a784fa7038d101008c33ef161eae5 bytes=316
+f1a09193d2a62bac966cfe9c503b87a43483b904d9b09f999f5e74e4ce6604b2  copy_inputs.py
+d44e3294bb38e0c8f68daab3ec2e0fd06148c111ae4ea418d9ace63654e756c4  files.tsv
+2385bd4ef884ac48431ed4b9f37d614b101724a4a01a35e6632e8fbbdd60e9fe  job.sh
+4aff87d50f118afa8897614b2830786e04a70301b91bdd433871b4a13fe855d8  test_copy_inputs.py
+== END code/SHA256SUMS
+== cat logs/tests.log sha256=da3798d811bf2ecc2665860ffee098163f5781f320d1e6c7c0c470167a8757ee bytes=106
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.172s
+
+OK
+== END logs/tests.log
+== cat logs/job-63991164.out sha256=39474ef3e1e228486bf73d3554354d093c68690d1e127262fe345189e1022170 bytes=344
+host=login04 job=63991164 run=first start=2026-12-27T04:44:52Z
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+DONE job=63991164 files=14 bytes=58095346741 copied=14 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=368c391f7a05c3d128bb66eaa852b4caa4a1a6028f6b3f86b86aac77a29d83e1
+end=2026-12-27T04:49:27Z
+== END logs/job-63991164.out
+== cat logs/job-63991164.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END logs/job-63991164.err
+== ABSENT run/STOP
+== cat run/DONE sha256=6ec8c57ebca499d8ef20d14a1ebc55b23bfc1142a3d4154ca3da470c320b2147 bytes=183
+job=63991164 files=14 bytes=58095346741 copied=14 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=368c391f7a05c3d128bb66eaa852b4caa4a1a6028f6b3f86b86aac77a29d83e1
+== END run/DONE
+== cat run/copy.log sha256=1a4ca8f6537cd830cee667457ffa9eb9be208c3a2dccbe3aa5d472daf88dd1a1 bytes=2998
+{"utc": "2026-12-27T04:44:52Z", "step": "start", "mode": "first", "files": 14, "bytes": 58095346741, "dest": "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226"}
+{"utc": "2026-12-27T04:44:52Z", "step": "checked", "already_there": 0, "to_copy": 14}
+{"utc": "2026-12-27T04:44:52Z", "step": "room", "free_gb": 7827, "needed_gb": 55, "free_files": 32497906, "needed_files": 128}
+{"utc": "2026-12-27T04:45:02Z", "step": "copied", "order": 1, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root", "bytes": 4841306646}
+{"utc": "2026-12-27T04:45:11Z", "step": "copied", "order": 2, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root", "bytes": 4841279899}
+{"utc": "2026-12-27T04:45:21Z", "step": "copied", "order": 3, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root", "bytes": 4841244620}
+{"utc": "2026-12-27T04:45:30Z", "step": "copied", "order": 4, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root", "bytes": 4841310559}
+{"utc": "2026-12-27T04:46:06Z", "step": "copied", "order": 5, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root", "bytes": 4841200503}
+{"utc": "2026-12-27T04:46:43Z", "step": "copied", "order": 6, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root", "bytes": 4841357201}
+{"utc": "2026-12-27T04:46:59Z", "step": "copied", "order": 7, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root", "bytes": 4841248446}
+{"utc": "2026-12-27T04:47:09Z", "step": "copied", "order": 8, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root", "bytes": 4841258485}
+{"utc": "2026-12-27T04:47:18Z", "step": "copied", "order": 9, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root", "bytes": 4841297915}
+{"utc": "2026-12-27T04:47:28Z", "step": "copied", "order": 10, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root", "bytes": 4841265824}
+{"utc": "2026-12-27T04:48:03Z", "step": "copied", "order": 11, "path": "measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root", "bytes": 4841291202}
+{"utc": "2026-12-27T04:48:23Z", "step": "copied", "order": 12, "path": "fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root", "bytes": 2489987585}
+{"utc": "2026-12-27T04:48:35Z", "step": "copied", "order": 13, "path": "fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root", "bytes": 1500873366}
+{"utc": "2026-12-27T04:48:41Z", "step": "copied", "order": 14, "path": "fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root", "bytes": 850424490}
+DONE files=14 bytes=58095346741 copied=14 already_there=0 access_times_moved=0 temporary_left=0 report_sha256=368c391f7a05c3d128bb66eaa852b4caa4a1a6028f6b3f86b86aac77a29d83e1
+== END run/copy.log
+== cat run/copy.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== END run/copy.err
+== cat run/REPORT-63991164.tsv sha256=368c391f7a05c3d128bb66eaa852b4caa4a1a6028f6b3f86b86aac77a29d83e1 bytes=9280
+order	group	path	bytes	source	copy	sha256_read_at_source	sha256_read_from_copy	sha256_accepted	record	result
+1	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root	4841306646	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_p1.root	aa5d2c38c310da8336141a2a5b97f53232789eb8c826f67a663b34ac4b1f2856	aa5d2c38c310da8336141a2a5b97f53232789eb8c826f67a663b34ac4b1f2856	aa5d2c38c310da8336141a2a5b97f53232789eb8c826f67a663b34ac4b1f2856	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+2	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root	4841279899	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_zero.root	7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832	7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832	7f9b3f8a94f53a3a498621536eedffe08273d126f241fd61333fb5e51e4af832	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+3	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root	4841244620	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_m1.root	542988f857c456109f5f36fb59e5076929926862e73382ef9f0826bec715713d	542988f857c456109f5f36fb59e5076929926862e73382ef9f0826bec715713d	542988f857c456109f5f36fb59e5076929926862e73382ef9f0826bec715713d	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+4	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root	4841310559	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_proton_p1.root	c4b03c20afbf485999c6a6af4dd2744a1568a6320ec46731b07616e0750b6ab4	c4b03c20afbf485999c6a6af4dd2744a1568a6320ec46731b07616e0750b6ab4	c4b03c20afbf485999c6a6af4dd2744a1568a6320ec46731b07616e0750b6ab4	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+5	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root	4841200503	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_m1.root	fc323232b7d0b5b7b3075bf666a73d9acaece193b830ee1eeea1e2b7910e4fa5	fc323232b7d0b5b7b3075bf666a73d9acaece193b830ee1eeea1e2b7910e4fa5	fc323232b7d0b5b7b3075bf666a73d9acaece193b830ee1eeea1e2b7910e4fa5	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+6	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root	4841357201	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_meson_p1.root	d81a84fd5eb3b54409905ad4154524a4b182ec83891b1dafacb07bae48d325e8	d81a84fd5eb3b54409905ad4154524a4b182ec83891b1dafacb07bae48d325e8	d81a84fd5eb3b54409905ad4154524a4b182ec83891b1dafacb07bae48d325e8	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+7	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root	4841248446	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_em_m1.root	1e84ca2af57a02ef0723cda54fee8f10864d45ab2d0dddf10589e9694600f5b3	1e84ca2af57a02ef0723cda54fee8f10864d45ab2d0dddf10589e9694600f5b3	1e84ca2af57a02ef0723cda54fee8f10864d45ab2d0dddf10589e9694600f5b3	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+8	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root	4841258485	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_m1.root	0a1e039b842340398f7d524ad0fb8778dd39165137f33eec35046ebfc1c9b5f3	0a1e039b842340398f7d524ad0fb8778dd39165137f33eec35046ebfc1c9b5f3	0a1e039b842340398f7d524ad0fb8778dd39165137f33eec35046ebfc1c9b5f3	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+9	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root	4841297915	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_other_p1.root	0862dcde1beee0cef64dbf7821a624c53fac4e9012eef4abf6a10e08a2148930	0862dcde1beee0cef64dbf7821a624c53fac4e9012eef4abf6a10e08a2148930	0862dcde1beee0cef64dbf7821a624c53fac4e9012eef4abf6a10e08a2148930	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+10	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root	4841265824	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_m1.root	f3688e7a73248b8587a4646cbcbb01b1278fb53b26f8f70f30cbc30d4a07d208	f3688e7a73248b8587a4646cbcbb01b1278fb53b26f8f70f30cbc30d4a07d208	f3688e7a73248b8587a4646cbcbb01b1278fb53b26f8f70f30cbc30d4a07d208	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+11	events2d	measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root	4841291202	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/measurement-paper/phase1/mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_xtalk_p1.root	72f111ed1f6be2f17f4e8bcacbae2c4d8f068e52868312c3ccb41e88cd4f50df	72f111ed1f6be2f17f4e8bcacbae2c4d8f068e52868312c3ccb41e88cd4f50df	72f111ed1f6be2f17f4e8bcacbae2c4d8f068e52868312c3ccb41e88cd4f50df	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+12	events2d	fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root	2489987585	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root	a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff	a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff	a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+13	events2d	fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root	1500873366	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PB_zero.root	ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b	ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b	ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+14	events2d	fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root	850424490	/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root	/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PC_zero.root	9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129	9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129	9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129	docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl	copied
+== END run/REPORT-63991164.tsv
+== SIZES
+316 code/SHA256SUMS
+11414 code/copy_inputs.py
+3554 code/files.tsv
+1669 code/job.sh
+10680 code/test_copy_inputs.py
+9 job.jobid
+0 logs/job-63991164.err
+344 logs/job-63991164.out
+106 logs/tests.log
+183 run/DONE
+9280 run/REPORT-63991164.tsv
+0 run/copy.err
+2998 run/copy.log
+end=2026-12-27T04:51:39Z rc=0

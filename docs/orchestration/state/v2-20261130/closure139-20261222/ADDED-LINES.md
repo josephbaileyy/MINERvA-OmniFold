@@ -7,7 +7,7 @@
 Added by the director on 24 December 2026:
 
 ```
-GRADE-PRIOR-TILT BOUND 2026-12-24 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc
+> GRADE-PRIOR-TILT BOUND 2026-12-24 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc
 ```
 
 The three files, each with the sum in the row above:
@@ -22,7 +22,7 @@ The three files, each with the sum in the row above:
 Added by the director on 25 December 2026, after the joint test's `FREEZE.json` was bound:
 
 ```
-GRADE-GENERATORS BOUND 2026-12-25 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 33a2954b61e6577b8d8aac441b2b13c185929783ccfb4b931947afe0f284122b
+> GRADE-GENERATORS BOUND 2026-12-25 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 33a2954b61e6577b8d8aac441b2b13c185929783ccfb4b931947afe0f284122b
 ```
 
 The four files, each with the sum in the row above:
@@ -36,7 +36,7 @@ The four files, each with the sum in the row above:
 Added by the director on 26 December 2026, after the two lists were rebuilt from the bound task list and the fetched sums:
 
 ```
-GRADE-SHAPES BOUND 2026-12-26 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 8ed77ee4f6eedea695c2041ea501ce3c7c8945cd5dac1dcb00828e8a89ec3071 ratios 857766a3a5c7418d21e86c42414913bd9d147c4f0303053a99eb7071c55fbe16
+> GRADE-SHAPES BOUND 2026-12-26 without 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b with c3261d16e17b067cc40218abf3b9d5c89d28da599f457c16f7c9bba5a7ff2e8b shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 8ed77ee4f6eedea695c2041ea501ce3c7c8945cd5dac1dcb00828e8a89ec3071 ratios 857766a3a5c7418d21e86c42414913bd9d147c4f0303053a99eb7071c55fbe16
 ```
 
 The five files, each with the sum in the row above:
@@ -45,3 +45,19 @@ The five files, each with the sum in the row above:
 - ratios: `shapes-ratios.sha256`, beside this file. It lists the five ratio files that define the truths.
 
 **This row doesn't start the reading either.** The director gives the start separately. If one of the five files changes before that, the check of the row is repeated.
+
+## The three grades with version 2's new covariance
+
+By the director, 27 December 2026, after the new covariance was accepted and before any of these grades was made with it. For `docs/orchestration/state/v2-20261130/closure139-20261222/ADDED-LINES.md`. The three old rows stay there with "> " in front. Limits, truths and outcome rules don't change. Both readings, without and with the scaling, come from one run. The grade is read once for each row, whatever comes out.
+
+```
+GRADE-PRIOR-TILT BOUND 2026-12-27 without c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240 with 910a17fa1e25359f793b9415a8e9a2e927b43b9b7244c44933a93b6247674ee7 shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc
+GRADE-GENERATORS BOUND 2026-12-27 without c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240 with 910a17fa1e25359f793b9415a8e9a2e927b43b9b7244c44933a93b6247674ee7 shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 33a2954b61e6577b8d8aac441b2b13c185929783ccfb4b931947afe0f284122b
+GRADE-SHAPES BOUND 2026-12-27 without c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240 with 910a17fa1e25359f793b9415a8e9a2e927b43b9b7244c44933a93b6247674ee7 shifts 473206c8a67e2b579dd37c794bd978e8961ab0d9b8e96f60a3f120e51c03bffc files 8ed77ee4f6eedea695c2041ea501ce3c7c8945cd5dac1dcb00828e8a89ec3071 ratios 857766a3a5c7418d21e86c42414913bd9d147c4f0303053a99eb7071c55fbe16
+```
+
+- without: `docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz`
+- with: `docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/block/vf_block.npz`
+- shifts and the lists: the same files as in the old rows. The starting-shape term was taken over unchanged.
+
+**Start:** given, for one run of each reading, as soon as the new files and these rows are on main.

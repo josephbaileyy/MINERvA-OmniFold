@@ -48,7 +48,7 @@ the second F0 fetch AND eav139's final gate sha. The login's f0-mode sha and dif
 
 ## Tests
 
-`test_verify_f0_class.py` (19 tests) builds the F0 layout on the consumer's fixture (`F0Fixture`, from
+`test_verify_f0_class.py` (27 tests) builds the F0 layout on the consumer's fixture (`F0Fixture`, from
 `test_class_verify_f0.py`) and makes one change per case. The guard's view of this tool is tested in
 `../verify-arrays-20261211/tests/test_verify_guard_f0.py`: stub cases, plus one end-to-end case of the real chain
 under the guard.
@@ -59,12 +59,30 @@ under the guard.
 
 The tool passes `samecode-validation.json` to the consumer as `--expect-code-sha256`: writer -> {role -> {file ->
 sha256}}, each F0 (writer, role)'s PASSING 135 validation code set (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i),
-DIR-RULING-F0-ROLE-1220). Both the file and its pin `SAMECODE_SHA` come from the re-validation's PASS run records
-(final-members-20261210 `submit-r`: m5, m6, m7, m4e), committed with its receipt. Until then SAMECODE_SHA is None and
-the tool refuses before writing anything. `f0-class.json` gains `samecode_sha256` and `code_error`. Tests: `SameCode`,
-27 OK at d2429ff0.
+DIR-RULING-F0-ROLE-1220). `make_samecode.py` writes
+both the file and its pin `SAMECODE_SHA` from the re-validation's PASS run records (final-members-20261210 `submit-r`,
+jobs 63988577 and 63988579; receipt `submit-r-run/fetch-20261227T085234Z/s.out.txt`). It runs that package's pass rule
+`check_reval.py` on the receipt first, then takes writer, role and code set from each record; none is typed (the
+director's C2 on #2452). The map holds exactly four entries: s5p_nullexp/null (m5), s5n_pseudo/pseudo (m6),
+pvl_unfold/closure (m7), s5p_nullexp/expectation (m4e). `test_make_samecode.py` asserts that set.
+`f0-class.json` gains `samecode_sha256` and `code_error`.
 
-OPEN, binding on whoever fills SAMECODE_SHA (the director's C2 on #2452, 2026-12-20): the generator of
-`samecode-validation.json` takes writer AND role from each re-validation PASS run record (`writer`, `role`), never
-typed. The map holds exactly four entries and nothing else: s5p_nullexp/null (m5), s5n_pseudo/pseudo (m6),
-pvl_unfold/closure (m7), s5p_nullexp/expectation (m4e). A test asserts that set. It lands with the generator.
+    python3 -B make_samecode.py --check
+    python3 -B test_make_samecode.py
+
+After any change here: `git add`, then `../sparse-deploy-20261220/make_deploy_needs.py`, `git add` the list, then
+`../verify-arrays-20261211/fill_verify_pins.py`.
+
+## Result for rows 1-4 (hadronic-energy, eav139, 2026-12-27): SCOPED_PASS
+
+Job 64027195 (COMPLETED 0:0, 107 s) ran at `5733a132786c93203f823e6c8436e300b98a1283` on `eav139-f0-submit-20261218T203236Z`:
+
+- **Verdict:** SCOPED_PASS, 222 of 222 members verified, 0 missing, 0 failed. `f0_rc` 0, `code_error` null, and the census of the production
+  folder is the same before and after. It holds for rows 1-4 (222 of 8,545), never for the F0 class.
+- **What was missing before:** job 63539428 of 20 December also verified 222 of 222, but ended SCOPED_INCOMPLETE, because C-SAMECODE had no
+  reference. It has one now, `samecode-validation.json` at `7d9dbdd8c9f1fca41abed8838f01a78ddec6c81bd5a34efec0d70d8126f96475`.
+- **Limit on m5:** in the re-validation, m5's product identity was not compared, because no reference for it is committed. m5's code set was
+  compared and equals F0's, and its product is the same in both passes. m5 is the first member of row 5, which this check doesn't cover.
+  <!-- absence-ok: the statement of the signed form, GO-FORM-F0CLASS.md, repeated -->
+- **Files:** `receipts/f0-20261227T190237Z` (submit) and `receipts/fetch-20261227T191236Z` (`s.out.txt` holds `f0-class.json`,
+  sha256 `20919016ff9f3d0702fc2c0155b541b96e98b71c295bdf13f940a99946b7289a`). Both were committed before they were read.

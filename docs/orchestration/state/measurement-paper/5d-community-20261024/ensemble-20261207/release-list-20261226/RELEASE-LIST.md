@@ -3,7 +3,7 @@
 **In short**
 - **Every file behind a printed number now exists in two verified places, except five small ones.** Two tries to upload them broke off on 26 December. That rests until after the release, which doesn't wait for them (the director).
 - **The copy of the 62 input files (#2920) is done and good:** 62 of 62 have the accepted size and sha256 in the project folder. One line for each file is below.
-- **The permanent copies:** the order and the director's decisions of 26 December are at the end.
+- **The permanent copies:** rows 1 to 5 and version 2's new runs are done (27 December). The order, the results and the director's decisions of 26 December are at the end.
 
 Made from records. At home the generator files and the event file of the central value were also checked against their sums on 26 December. Nothing was connected to.
 
@@ -99,6 +99,22 @@ Each class would need an entry of its own with the accepted list, its sums and e
 **The tool of #2920 fits rows 1 to 5:** it takes a plain list of files with their sums, and those are on record. It needs a new list and your signature for each run.
 **For row 6 it first needs the six tests** that you asked for. The runs' own logs give the weights' sums (looked up for batch 4 of set A only). Estimate: about 12 hours of transfer, from
 the measured speed of the copy on 11 December, so several jobs.
+
+**Done on 27 December 2026: rows 1 to 5, 14 event files for the 2D run, and the new runs with the missed events' own weights.** Each file was read at the source and read back from its copy; all sums are the accepted ones
+(`../permanent-copy-20261226/receipts/COMPARED.txt`). The folders lie under `/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/`; below them the paths are those on scratch.
+
+| | files | bytes | folder | job |
+|---|---:|---:|---|---|
+| row 1 | 49 | 1,601,168,010 | `permanent139-1-20261226` | 63919393 (26 December) |
+| rows 2 to 5 | 5,070 | 5,057,133,346 | `permanent139-2to5-20261226` | 63987240 |
+| event files for the 2D run | 14 | 58,095,346,741 | `permanent139-events2d-20261226` | 63991164 |
+| new runs: archives, tables, logs | 30 | 140,017,359 | `permanent139-newruns-20261227` | 64033451 |
+
+Row 6, the per-event weights, isn't copied. The new runs wrote their own 360 weight files (23,671,902,313 bytes) straight into the project folder
+(`missed-weights-20261226/`). The job of the last line read each of them once; all have their accepted sha256.
+
+**Can be deleted later:** the inputs of the 2D run, `/pscratch/sd/j/josephrb/inputs2d-20261227T112133Z` (21.0 GiB, 106 files), from 21 February 2027 (ibu-chi). They can be made
+again in 15 minutes as long as their sources exist. 14 of the sources lie only on scratch and could go from 6 February.
 
 ## The two choices, decided by the director on 26 December
 

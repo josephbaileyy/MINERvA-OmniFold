@@ -487,15 +487,27 @@ jobs:
           python3 -m pip install --disable-pip-version-check --no-input "lightgbm==4.6.0"
           command -v strace || (sudo apt-get update -qq && sudo apt-get install -y -qq strace)
 
-      # The director, 2026-12-24: no step ran JOINT-139's own tests, and test_freeze139.py sat red on main from #2843 on (fixed by #2850).
-      # Every tracked test_*.py in these folders runs, so a new test file needs no edit here.
-      - name: "code folders: every test of nd-unfolding/joint139, closure139, larger_trees, stick_fit and loop_tests (launch_suites.py --folder)"
+      # 2026-12-28: #3074 changed a listed program as #3071 listed it; each pull request was green alone, and main's export refused.
+      - name: "the minimal set: its tests, the listed files export, and the small example passes from them"
         if: ${{ !cancelled() }}
         env:
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit --folder nd-unfolding/loop_tests
+        run: |
+          python3 -B reproduction/minimal/test_minimal.py
+          python3 -B reproduction/minimal/export.py "${RUNNER_TEMP:?}/minimal"
+          python3 -B reproduction/minimal/small_case/run_case.py --root "${RUNNER_TEMP:?}/minimal" --out "${RUNNER_TEMP:?}/small-example"
+
+      # The director, 2026-12-24: no step ran JOINT-139's own tests, and test_freeze139.py sat red on main from #2843 on (fixed by #2850).
+      # Every tracked test_*.py in these folders runs, so a new test file needs no edit here.
+      - name: "code folders: every test of nd-unfolding/joint139, closure139, larger_trees, stick_fit, loop_tests, w_first_fit, missed_event_2 and net_rounding (launch_suites.py --folder)"
+        if: ${{ !cancelled() }}
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python3 docs/orchestration/launch_suites.py --jobs 4 --folder nd-unfolding/joint139 --folder nd-unfolding/closure139 --folder nd-unfolding/larger_trees --folder nd-unfolding/stick_fit --folder nd-unfolding/loop_tests --folder nd-unfolding/w_first_fit --folder nd-unfolding/missed_event_2 --folder nd-unfolding/net_rounding
 
       - *clean-checkout
 
