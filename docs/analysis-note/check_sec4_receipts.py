@@ -6412,6 +6412,7 @@ V2_PINS = {
     "fold-rules": (V2_FOLD + "T1-RULES.md", "3a20bd5f513e43cb8d794bac2604376b288eadbe6057f3cb555378b9d0e740fe"),
     "fold-clean": ("fold-cleaning-20261224/read-f-1.json", "522d36bc4dc62ce312b6636e743ed198a7128c12274caab1d9c5930314335198"),
     "fold-response": ("fold-response-20261224/recalc-t1g-1.txt", "6d202dd778105fc00762450586c0fb602d77a9ba8aff32001cb217e59327b3a4"),
+    "fold-ibu139": ("fold-ibu-20261224/at-139/b-1.json.txt", "76c90926e81c775dfae418d516a798ec2688dc4f7d4b65a37dde59abd3647be7"),
     "bias-second": ("v2-20261130/model-bias-cover-20261224/second-1.txt", "3b1e314fe7cdb29e7624379b50b9ed5deff5d1d969881d34d445b761a93f18b7"),
     "bias-first": ("v2-20261130/model-bias-cover-20261224/spectra-1.txt", "a781a85cd3df2ebdb041c824d67b7fc4f5486ec0ded50b5d99db4ff63b981c34"),
     "bias-share": ("v2-20261130/model-bias-cover-20261224/share-below08-1.txt", "8e27cf3a60146a8e8f9193ede496b3b3efa51600026cd4ad91ff0ab976da33d6"),
@@ -7497,6 +7498,49 @@ HF_TABLE = ["2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 | R11", "10790 & 12 & 2 & $+16.
 
 
 # (label, file, sentence, fact). A number in the sentence is compared with the record in the fact, at the printed precision
+def _ib_plant(d: dict, who: str, name: str, b: str, value: float) -> dict:
+    """A planted record: another difference in one bin, and the list of missed bins that belongs to it."""
+    import copy
+    d = copy.deepcopy(d)
+    x = d["sets"][who][name]["[bin, misfit %, e %, reported %, counts]"]
+    r = next(q for q in x if q[0] == b)
+    r[1] = value
+    was = d["missed, by name"][who][name]
+    d["missed, by name"][who][name] = [q for q in was if q != b] + ([b] if abs(value) > r[3] else [])
+    return d
+
+
+def _ibu_back139(what: str) -> bool:
+    """The sixteen-region 5D IBU passed back at 139.57 MeV (test A, one run): every count is recounted from the per-bin rows, with and without the scaling."""
+    d = v2rec("fold-ibu139")
+    got, near = {}, {}
+    for who in ("IBU, with", "ours, with", "IBU, without", "ours, without"):
+        for name, n in HF_SETS.items():
+            x = d["sets"][who][name]
+            rows = [r for r in x["[bin, misfit %, e %, reported %, counts]"] if r[0] not in x["bins left out (below 1000 counts)"]]
+            one = [r[0] for r in rows if abs(r[1]) > r[3]]
+            if len(rows) != n or min(r[4] for r in rows) < 1000 or any(abs(r[1]) > r[3] / 2 and abs(r[1]) <= 3 * r[2] for r in rows) or sorted(one) != sorted(d["missed, by name"][who][name]):
+                return False
+            got[who, name] = set(one)
+            near.update({(who, r[0]): r for r in rows})
+    spectra = [k for k in HF_SETS if k != "sixteen"]
+    count = {w: (len(got[w, "sixteen"]), *(len(got[w, k]) for k in spectra)) for w in ("IBU, with", "ours, with", "IBU, without", "ours, without")}
+    good = (count == {"IBU, with": (2, 5, 4, 1, 1), "IBU, without": (2, 5, 4, 1, 1), "ours, with": (2, 2, 0, 0, 0), "ours, without": (2, 2, 0, 0, 0)}
+            and all(got[f"{w}, with", k] == got[f"{w}, without", k] for w in ("IBU", "ours") for k in HF_SETS))
+    if what == "counts" or not good:
+        return good
+    regions = ("R03", "R07", "R10", "R11")
+    table = [[f"{near[w, c][i]:.1f}" for c in regions] for w, i in (("IBU, with", 1), ("ours, with", 1), ("IBU, with", 3))]
+    limit = lambda w, b: tuple(f"{abs(near[w, b][i]):.2f}" for i in (1, 3))
+    fake = d["made-up counts, nothing wrong"]
+    return (got["IBU, with", "sixteen"] == {"R03", "R07"} and got["ours, with", "sixteen"] == {"R10", "R11"} and got["ours, with", "E_avail x W"] == {HF_BINS["low"], HF_BINS["high"]}
+            and got["ours, with", "E_avail x W"] <= got["IBU, with", "E_avail x W"]
+            and table == [["15.7", "13.8", "7.3", "10.3"], ["12.2", "8.3", "11.4", "14.7"], ["13.2", "9.7", "9.2", "13.5"]]
+            and limit("IBU, with", "eavail 0.1-0.2") == ("6.89", "6.87") and limit("IBU, with", "W 0-1.1") == ("9.61", "9.71") and limit("ours, without", "R03") == ("12.18", "12.40")
+            and all(fake["our result as the truth"][k]["middle 95%"] == [[0, 0], [6, 6]] and fake["the simulation as the truth"][k]["mean"] == [0.0, 0.0] for k in ("with", "without"))
+            and d["repeats and seed"][0] == 1000)
+
+
 def _clean_no_cause() -> bool:
     """The step that removes the background: in all six sets it isn't the cause, and it explains less than 1% of the misfit."""
     d = v2rec("fold-clean")["sets"]
@@ -8354,7 +8398,7 @@ FOLD_CLAIMS = (
      "Sixteen regions & 16 & 2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 & R11 \\\\ $(E_{\\mathrm{avail}},W)$ & 41 & 10790 & 12 & 2 & $+16.8$ & 0.9 & 25.0 & $E_{\\mathrm{avail}}$ 1.5--3, $W$ 1.4--1.8 \\\\ $E_{\\mathrm{avail}}$ & 7 & 1224 & 1 & 0 & $+4.4$ & 0.2 & 7.2 & above 3 \\\\ $q_3$ & 7 & 462 & 0 & 0 & $-3.7$ & 0.7 & 8.2 & below 0.2 \\\\ $W$ & 6 & 1019 & 0 & 0 & $+3.1$ & 0.1 & 7.7 & 1.1--1.4 \\\\",
      lambda: _hf_no_fit() and _hf_spectra() and _hf_table() == HF_TABLE),
     ("FOLD-20 App. A.4: the share of the counts in the two bins beyond the reported uncertainty, and the possible causes (read-1.json, recounted)", "appD_reproducibility.tex",
-     "The two bins of $(E_{\\mathrm{avail}},W)$ in which it is larger than the reported uncertainty hold $3.7\\%$ of the counts. The possible causes are the same as for "
+     "The two bins of $(E_{\\mathrm{avail}},W)$ in which the difference is larger than the reported uncertainty hold $3.7\\%$ of the counts. The possible causes are the same as for "
      "the muon counts.",
      lambda: _hf_spectra() and f"{_hf('E_avail x W')['share']:.1f}" == "3.7"),
     ("FOLD-37 Sec. 5.2: what the two tests on the cause showed (fold-cleaning read-f-1.json; fold-response recalc-t1g-1.txt)", "sec5_xsec.tex",
@@ -8363,6 +8407,24 @@ FOLD_CLAIMS = (
      "To test two possible causes of this mismatch, we first compared the step that removes the background with a plain subtraction of the same simulated background. We then changed the simulated detector response to protons, mesons, electromagnetic showers, and other deposits, one at a time, by one standard deviation, and unfolded the data again. From these runs we estimated, after seeing the results, what changes of up to twice that size in all four together would do, assuming their effects add up.", lambda: _clean_no_cause() and _response_below_half()),
     ("FOLD-44 App. A.4: points to the two tests on the cause", "appD_reproducibility.tex",
      "The possible causes are the same as for the muon counts. Section~\\ref{sec:refold-causes} describes our tests of two of them. The sixteen regions also divide the muon variables, so their mismatch can include the one in the muon counts.", lambda: _clean_no_cause() and _response_below_half()),
+    ("FOLD-46 Sec. 5.2: the sixteen-region 5D IBU passed back, bins of the spectra (fold-ibu-20261224/at-139/b-1.json.txt, recounted)", "sec5_xsec.tex",
+     "Passed back in the same way, the sixteen-region 5D IBU misses the counts by more than the reported uncertainty of our result in 11 of the 61 bins of these spectra, against 2 for our result", lambda: _ibu_back139("counts")),
+    ("FOLD-47 Sec. 5.3: the sixteen-region 5D IBU passed back, regions", "sec5_xsec.tex",
+     "The sixteen-region 5D IBU misses the counts by more than the reported uncertainty of our result in 2 of the sixteen regions, against 2 for our result. Both were fitted to these data, so this does not show which is closer to the truth.", lambda: _ibu_back139("counts")),
+    ("FOLD-48 App. A.4: the condition of three statistical uncertainties changes no count", "appD_reproducibility.tex",
+     "In this comparison, a difference counts as larger than the reported uncertainty, or than half of it, only if it is also larger than three times the statistical uncertainty. This condition changes none of the counts, for our result or for IBU.", lambda: _ibu_back139("counts")),
+    ("FOLD-49a records: the sixteen-region 5D IBU passed back, paragraph 1", "records_r19_sec2to6_20261231.tex",
+     "This is the comparison of Secs.~\\ref{sec:part-higher-dimensional} and~\\ref{sec:part-illustrative-multidimensional} at \\SI{139.57}{MeV}. A region or bin counts as missed if the difference from the measured counts is larger than the reported uncertainty of our result and also larger than three times the statistical uncertainty. The second condition changes none of the counts. One bin of $(E_{\\mathrm{avail}},W)$ has fewer than 1000 counts and is left out.", lambda: _ibu_back139("all")),
+    ("FOLD-49b records: the sixteen-region 5D IBU passed back, paragraph 2", "records_r19_sec2to6_20261231.tex",
+     "The IBU misses 2 of the sixteen regions, R03 and R07. Our result misses 2 others, R10 and R11. In all four, the measured counts are above both results. In the order R03, R07, R10, and R11, they are above the IBU by $15.7\\%$, $13.8\\%$, $7.3\\%$, and $10.3\\%$, and above our result by $12.2\\%$, $8.3\\%$, $11.4\\%$, and $14.7\\%$. The reported uncertainties are $13.2\\%$, $9.7\\%$, $9.2\\%$, and $13.5\\%$.", lambda: _ibu_back139("all")),
+    ("FOLD-49c records: the sixteen-region 5D IBU passed back, paragraph 3", "records_r19_sec2to6_20261231.tex",
+     "Of the 61 bins of the spectra, the IBU misses 11: 5 of $(E_{\\mathrm{avail}},W)$, 4 of $E_{\\mathrm{avail}}$, 1 of $q_3$, and 1 of $W$. Our result misses 2, both of $(E_{\\mathrm{avail}},W)$: $1.5<E_{\\mathrm{avail}}<3~\\mathrm{GeV}$ with $W>3~\\mathrm{GeV}$, and $E_{\\mathrm{avail}}>3~\\mathrm{GeV}$ with $2.2<W<3~\\mathrm{GeV}$. The IBU misses these two as well. One miss can count twice, because the spectra of $E_{\\mathrm{avail}}$ and $W$ are sums of the bins of $(E_{\\mathrm{avail}},W)$. Without the scaling of the uncertainties, the same regions and bins are missed.", lambda: _ibu_back139("all")),
+    ("FOLD-49d records: the sixteen-region 5D IBU passed back, paragraph 4", "records_r19_sec2to6_20261231.tex",
+     "Some are close to the limit. The IBU misses $0.1<E_{\\mathrm{avail}}<0.2~\\mathrm{GeV}$ with a difference of $6.89\\%$ against an uncertainty of $6.87\\%$, and does not miss $W<1.1~\\mathrm{GeV}$ with $9.61\\%$ against $9.71\\%$. Without the scaling, our result does not miss R03, with $12.18\\%$ against $12.40\\%$.", lambda: _ibu_back139("all")),
+    ("FOLD-49e records: the sixteen-region 5D IBU passed back, paragraph 5", "records_r19_sec2to6_20261231.tex",
+     "We also passed 1000 sets of made-up counts, drawn from our result, through the same steps. They contain none of the mismatch that our result has with the measured counts. In at least $95\\%$ of the sets, the IBU misses no region and 6 bins. The 11 bins are more than that, also without the two that both results miss. This is only a hint. It names no cause, and another truth could give more. With counts drawn from the prior, the IBU misses none.", lambda: _ibu_back139("all")),
+    ("FOLD-49f records: the sixteen-region 5D IBU passed back, paragraph 6", "records_r19_sec2to6_20261231.tex",
+     "Both results were fitted to the measured counts, so the comparison does not show which is closer to the truth. The IBU of the \\SI{135}{MeV} version also misses 2 regions and 11 bins. Both versions use the same data, so this confirms nothing.", lambda: _ibu_back139("all")),
     ("FOLD-38 Sec. 4.4: both methods fail the joint test of the muon momenta alone (App. A.5; the words are tier3-design's)", "sec4_closure.tex",
      "At both held-out tunes, the joint regions of both contain the truth less often than the minimum that we set in advance for each, and the test cannot rank the two methods (Appendix~\\ref{app:closure-checks}).", _ibu_joint_fails),
     ("FOLD-43 App. A.5: whose IBU it is (Joseph, 2026-12-24; the words are tier3-design's)", "appD_reproducibility.tex",
@@ -10105,7 +10167,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-13", S6, "Passed back through the simulated detector, the five-observable result does not reproduce our measured muon counts: the differences are "
              "larger than the statistical uncertainties allow. ", ""),
             ("FOLD-13", S6, "Muon-only IBU, fitted", "Our 5D binned IBU, fitted"),
-            ("FOLD-37", S5, "explains less than $1\\%$ of the mismatch", "explains about $1\\%$ of the mismatch"), ("FOLD-37", S5, ", although this does not test the simulated background itself", ""), ("FOLD-44", SD, "describes our tests of two of them", "describes our tests of all of them"),
+            ("FOLD-37", S5, "explains less than $1\\%$ of the mismatch", "explains about $1\\%$ of the mismatch"), ("FOLD-37", S5, ", although this does not test the simulated background itself", ""), ("FOLD-46", S5, "in 11 of the 61 bins", "in 2 of the 61 bins"), ("FOLD-47", S5, "in 2 of the sixteen regions, against 2", "in 3 of the sixteen regions, against 2"), ("FOLD-48", SD, "larger than three times the statistical", "larger than twice the statistical"),
+            ("FOLD-49b", "records_r19_sec2to6_20261231.tex", "R03 and R07. Our result misses 2 others", "R03 and R07. Our result misses the same"), ("FOLD-49c", "records_r19_sec2to6_20261231.tex", "misses these two as well", "misses neither of these"), ("FOLD-49e", "records_r19_sec2to6_20261231.tex", "This is only a hint. It names no cause", "It names the cause"),
+            ("FOLD-44", SD, "describes our tests of two of them", "describes our tests of all of them"),
             ("FOLD-37", S5, "By this estimate, the", "The"), ("FOLD-45", S5, "we estimated, after seeing the results, what", "we estimated what"), ("FOLD-45", S5, ", one at a time,", " together"), ("FOLD-45", S5, "a plain subtraction of the same simulated background", "a plain subtraction"), ("FOLD-45", S5, ", assuming their effects add up", ""), ("FOLD-45", S5, "by one standard deviation", "by two standard deviations"),
             ("FOLD-38", S4, "of both contain the truth less often than the minimum", "of both contain the truth more often than the minimum"),
             ("FOLD-43", SD, "is our own unfolding, not MINERvA's published result", "is MINERvA's published result"),
@@ -10252,6 +10316,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-13", "fold", js("folds", "IBU", "G", 2.4), "the binned IBU does not fit"),
             ("FOLD-12", "fold-clean", js("sets", "sixteen", "reading", "is the cause"), "the background removal is the cause"),
             ("FOLD-37", "fold-response", lambda t: t.replace("first-order bound 35.4%", "first-order bound 55.4%"), "the four responses could explain more than half"),
+            ("FOLD-46", "fold-ibu139", lambda d: _ib_plant(d, 'IBU, with', 'q3', 'q3 0.2-0.4', 0.5), "a q3 bin no longer missed"),
+            ("FOLD-47", "fold-ibu139", lambda d: _ib_plant(d, 'ours, with', 'sixteen', 'R03', 14.0), "our result misses a third region"),
+            ("FOLD-49d", "fold-ibu139", lambda d: _ib_plant(d, 'IBU, with', 'W', 'W 0-1.1', 9.5), "another distance to the limit"),
             ("FOLD-37", "fold-clean", js("sets", "W", "share explained, %", 3.0), "it explains 3% in one spectrum"),
             ("FOLD-12", "fold", js("reading", "summed", "method: background removal"), "only one place left for the cause"),
             ("FOLD-13", "fold", js(*own, "reads", "fits"), "our result fits"), ):
