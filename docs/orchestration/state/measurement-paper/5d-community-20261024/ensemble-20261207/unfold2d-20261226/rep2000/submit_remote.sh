@@ -3,12 +3,12 @@
 # In order: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room, all before the first write; one new folder on scratch
 # and one in the project space, for the weights; one sparse
 # clone at the merge commit, checked; the inputs' sizes (nothing opens them here); the job's Python and the tests of its programs; ONE held array job (fv2d_rep2000,
-# 20 CPU node(s), 04:00:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
+# 20 CPU node(s), 04:30:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=917b51ca62010cad1514e8cebc01a030dcc52a5b # the commit with these programs
+C=16626bc44081ef1899048703a3f7b0190731d772 # the commit with these programs
 SHM=/dev/shm
-J=fv2d_rep2000; ACC=m5425; TL=04:00:00; NODE_H=80
+J=fv2d_rep2000; ACC=m5425; TL=04:30:00; NODE_H=90
 NEED_KIB=2097152; NEED_INODES=400                  # 2 GiB, 400 files and folders: the clone with the repository's history (0.8 GB), small products, logs
 CFS=/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226   # the weights: 0.13 GB per run
 MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events
@@ -129,7 +129,7 @@ clean "after the tests"
 fenced
 SENT=1
 b=$(sbatch --parsable --hold --array=0-19 -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
-      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" replicas:301-2000 20 12000 "$MAP" "$MAPSUM") \
+      -o "$PW/logs/job-%a.out" -e "$PW/logs/job-%a.err" "$W/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/sbatch_batch.sh" "$W" "$C" "$OUT" "$STORE" replicas:301-2000 20 13800 "$MAP" "$MAPSUM") \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"
 JOB=$b

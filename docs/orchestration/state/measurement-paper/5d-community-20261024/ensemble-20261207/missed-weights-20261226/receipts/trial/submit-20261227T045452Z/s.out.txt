@@ -1,0 +1,24 @@
+login env: PYTHONPATH unset here
+host=login36 start=2026-12-27T04:54:55Z PW=/pscratch/sd/j/josephrb/fv5d-trial-20261227T045455Z
+map=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz sha256=c780ae74510818d07ace197a37f365a356116ef9997e9f7c16976979608400e2
+squeue: [enspilotfr_repeat ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ]
+m5425                 29.4            10100.0       518.5      10100.0
+scratch: [19600898552 9031567 1873937928 968433] KiB used, files used, KiB free, files free
+clone head=3072e4d736ecda5e63f9c535ccb60e19add5c14f clean, files and folders=90
+inputs: 23 files, 5183570570 bytes
+== few_vars/test_fv_five.py rc=0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 36.448s
+
+OK
+== few_vars/test_fv_batch.py rc=0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 1.797s
+
+OK
+squeue: [enspilotfr_repeat ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ll5d139_main ]
+63991705|fv5d_trial|PENDING
+SUBMITTED job=63991705 PW=/pscratch/sd/j/josephrb/fv5d-trial-20261227T045455Z STORE=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/fv5d-trial-20261227T045455Z
+end=2026-12-27T04:57:12Z rc=0

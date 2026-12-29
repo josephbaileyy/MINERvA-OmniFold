@@ -347,6 +347,22 @@ class Launch(unittest.TestCase):
             (self.d / "bin/squeue").write_text(f"#!/bin/bash\n{STANDINS['squeue']}\n")
             self.assertIn("STOP this test's job has already started", self.batch(step).stdout)
 
+    def test_every_variation_belongs_to_one_step(self):
+        """By name, from the list itself: each run that `first` left over is in `rest` or in `periods`, none in both, none missing, none twice."""
+        sys.path.insert(0, str(Path(REPO) / "nd-unfolding/few_vars"))
+        import fv_batch
+        names = {x: [r["run"] for r in fv_batch.select(PKG / "runs.tsv", x)] for x in ("first", "rest", "periods")}
+        rows = [x.split("\t") for x in (PKG / "runs.tsv").read_text().splitlines()[1:]]
+        self.assertEqual(rows.pop()[0], "data_b{B}_j{J}")                                            # the replicas' pattern: replica 1 is in `first`
+        left = {x[0]: x[1] for x in rows if x[0] not in names["first"]}
+        for run in left:
+            self.assertEqual(names["rest"].count(run) + names["periods"].count(run), 1, run)
+        self.assertEqual(set(names["rest"]) | set(names["periods"]), set(left))
+        self.assertEqual(set(names["first"]), {x[0] for x in rows} - set(left) | {"data_b1_j101"})
+        self.assertEqual({x for x, kind in left.items() if kind == "period-replica"}, set(names["periods"]))
+        self.assertEqual((len(rows), len(left), len(names["rest"]), len(names["periods"])), (234, 226, 197, 29))
+        self.assertEqual({x: MB.STEPS[x][1] for x in ("first", "rest", "periods")}, {x: x for x in ("first", "rest", "periods")})        # each step asks for its own selection
+
     def test_every_project_file_that_a_program_needs_is_in_the_clone(self):
         read = lambda f: (self.repo / f).read_text()
         old = lambda f: subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{self.pin}:{f}"], capture_output=True, text=True, check=True).stdout
@@ -361,6 +377,10 @@ class Launch(unittest.TestCase):
         self.assertEqual(unseen, by_login | {"nd-unfolding/s1_assemble.py"})                         # this one came with small139's list; no program here needs it
         self.assertLessEqual(started, set(files) - unseen)
         self.assertIn(("nd-unfolding/s5p_universe.py", "flux_universe"), not_listed([f for f in files if f != "nd-unfolding/flux_universe.py"], read, ROOT))
+
+    def test_a_submitted_step_keeps_its_commit(self):
+        for step in MB.STEPS:
+            self.assertIn(f"\nC={'917b51ca62010cad1514e8cebc01a030dcc52a5b' if step == 'first' else MB.PIN} # the commit", MB.scripts(step)["submit_remote.sh"])
 
     def test_the_login_step_imports_the_flux_program(self):
         self.assertIn("== flux_universe.py is there\n", self.batch("rest").stdout)

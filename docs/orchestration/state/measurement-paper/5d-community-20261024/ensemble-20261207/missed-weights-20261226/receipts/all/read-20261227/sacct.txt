@@ -1,0 +1,8 @@
+part 63997134_0 COMPLETED 0:0 4271 s
+part 63997134_1 COMPLETED 0:0 4269 s
+part 63997134_2 COMPLETED 0:0 4260 s
+part 63997134_3 COMPLETED 0:0 4271 s
+slowest part 4271 s; time limit 6300: within
+steps that are not COMPLETED 0:0: none
+172 numbered steps; without a memory value: 0
+largest MaxRSS 16562640K = 15.80 GiB; limit 45 GiB: within

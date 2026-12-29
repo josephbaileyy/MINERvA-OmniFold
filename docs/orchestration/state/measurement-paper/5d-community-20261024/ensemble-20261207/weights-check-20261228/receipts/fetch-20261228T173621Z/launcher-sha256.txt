@@ -1,0 +1,1 @@
+288128681430befdf72ddf3e87ee5c7278515586c92ef6014853de1f6a437a29  /tmp/claude-1000/s/213295055587/scratchpad/wcheckc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-check-20261228/connect_wcheck.sh

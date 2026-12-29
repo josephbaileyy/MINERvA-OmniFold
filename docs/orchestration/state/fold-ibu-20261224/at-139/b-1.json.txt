@@ -1,0 +1,3399 @@
+{
+ "schema": "science-b/1",
+ "status": "PRELIMINARY",
+ "program_sha256": "2dccea4abf626b18b00fbb5ddfd993329567c010b5aabf483d23b75a496b30d4",
+ "rules_sha256": "127ba8d68f9130594b3bd0b87ee5f18ea8107c7a44d56f51b04d979391ec8e23",
+ "inputs_sha256": {
+  "events": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "background": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "weights": "db5882b8e6c20e6b36ee62fde9845341374f8a79b062975aea715944800b1bb5",
+  "a.py": "c162f9492d00658d0f51f6b6cda5005c667fe6bb19ca187768d60f9d288af0b5",
+  "t1h sums": "605a10a9dcd45235a0e74f2811749e224e085e6bfe98dd954d60c1082920d1bf",
+  "t1h result": "9a2891af760fefcb0e906d7afd9bba064364db57b893221fc86dce1f7d43a4e4",
+  "t1h program": "4e5a30685b64371f66c8f2b185553fc71af6e832aa9a6810fc3be5ffb25293a7",
+  "t1h step 1": "553c038a1357fc87dbdf314a1bca86ac7ab5670c30dbdf5b3c1afff004d973a2",
+  "readout": "722f4207664f4f320ad7efbb6b3a29e266de0f15bdf65fb80ea9a75ff007fab5",
+  "with, cells": "aac9e77eeaab54d0c02d5f8ac050f37712460876b904986cb3b40c8390ab4063",
+  "with, views": "704122b1cdc9e5e9e5f0912e92eeceee9290e419ff6bf1b3cfda8b848a4e85f7",
+  "without, cells": "191a56fa293248de91fce567311dabee0c069078d8753d4e50a0b4ff20a63b02",
+  "without, views": "b88eeb2d459de545ef9101f8a8f0e32babf00876905d9760f2303d58daf80112"
+ },
+ "code_list_sha256": "9c53486de08ff60ad02fa577d20e5a8a4317b1a97a4e3ae9b37eb050aba33ec9",
+ "controls": {
+  "1 counts, background and simulation in every box as in T1h; the fine bins add up to the boxes": [
+   0.0,
+   0.0,
+   0.0,
+   0,
+   0.0
+  ],
+  "2a the sixteen cells of the IBU come back, largest relative difference": 7.080647179691368e-11,
+  "2b our own sixteen cells come back, largest relative difference": 7.080758201993831e-11,
+  "3 event weights give the IBU's own fold, largest difference over the largest bin": 8.499732737865365e-15,
+  "4 our result's weights give T1h's fold and its sum of squares, largest difference over the largest box": [
+   0.0,
+   0.0
+  ],
+  "5 the simulation misfits and a planted 1% is seen, in every set": {
+   "IBU, with": true,
+   "ours, with": true,
+   "IBU, without": true,
+   "ours, without": true
+  },
+  "6 the second count gives the same cells and bins, by name": {
+   "IBU, with": true,
+   "ours, with": true,
+   "IBU, without": true,
+   "ours, without": true
+  },
+  "7 the short way for made-up counts gives the same factors and folds": [
+   0.0,
+   4.0844792116190485e-14,
+   1.279152726798032e-14
+  ]
+ },
+ "missed [regions, bins of the spectra]": {
+  "IBU, with": [
+   2,
+   11
+  ],
+  "ours, with": [
+   2,
+   2
+  ],
+  "IBU, without": [
+   2,
+   11
+  ],
+  "ours, without": [
+   2,
+   2
+  ]
+ },
+ "outcome of director-note's page": {
+  "with": 2,
+  "without": 2
+ },
+ "missed, by name": {
+  "IBU, with": {
+   "sixteen": [
+    "R03",
+    "R07"
+   ],
+   "E_avail x W": [
+    "eavail 0-0.1, W 0-1.1",
+    "eavail 0-0.1, W 1.1-1.4",
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3",
+    "eavail 3-100, W 3-100"
+   ],
+   "E_avail": [
+    "eavail 0-0.1",
+    "eavail 0.1-0.2",
+    "eavail 0.4-0.8",
+    "eavail 3-100"
+   ],
+   "q3": [
+    "q3 0.2-0.4"
+   ],
+   "W": [
+    "W 1.4-1.8"
+   ]
+  },
+  "ours, with": {
+   "sixteen": [
+    "R10",
+    "R11"
+   ],
+   "E_avail x W": [
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3"
+   ],
+   "E_avail": [],
+   "q3": [],
+   "W": []
+  },
+  "IBU, without": {
+   "sixteen": [
+    "R03",
+    "R07"
+   ],
+   "E_avail x W": [
+    "eavail 0-0.1, W 0-1.1",
+    "eavail 0-0.1, W 1.1-1.4",
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3",
+    "eavail 3-100, W 3-100"
+   ],
+   "E_avail": [
+    "eavail 0-0.1",
+    "eavail 0.1-0.2",
+    "eavail 0.4-0.8",
+    "eavail 3-100"
+   ],
+   "q3": [
+    "q3 0.2-0.4"
+   ],
+   "W": [
+    "W 1.4-1.8"
+   ]
+  },
+  "ours, without": {
+   "sixteen": [
+    "R10",
+    "R11"
+   ],
+   "E_avail x W": [
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3"
+   ],
+   "E_avail": [],
+   "q3": [],
+   "W": []
+  }
+ },
+ "within 2% of the limit": {
+  "IBU, with": [
+   "E_avail: eavail 0.1-0.2: 6.89% of 6.87%",
+   "W: W 0-1.1: 9.61% of 9.71%"
+  ],
+  "IBU, without": [
+   "W: W 0-1.1: 9.61% of 9.62%"
+  ],
+  "ours, with": [],
+  "ours, without": [
+   "sixteen: R03: 12.18% of 12.40%"
+  ]
+ },
+ "above half of the reported uncertainty [regions, bins]": {
+  "IBU, with": [
+   7,
+   30
+  ],
+  "ours, with": [
+   5,
+   15
+  ],
+  "IBU, without": [
+   7,
+   30
+  ],
+  "ours, without": [
+   5,
+   15
+  ]
+ },
+ "made-up counts, nothing wrong": {
+  "our result as the truth": {
+   "with": {
+    "on the mean counts [cells, bins]": [
+     0,
+     6
+    ],
+    "mean": [
+     0.0,
+     6.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [
+     "E_avail x W: eavail 0-0.1, W 0-1.1",
+     "E_avail x W: eavail 0.1-0.2, W 0-1.1",
+     "E_avail: eavail 0-0.1",
+     "E_avail: eavail 0.1-0.2",
+     "q3: q3 0-0.2",
+     "q3: q3 0.2-0.4"
+    ],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   },
+   "without": {
+    "on the mean counts [cells, bins]": [
+     0,
+     6
+    ],
+    "mean": [
+     0.0,
+     6.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [
+     "E_avail x W: eavail 0-0.1, W 0-1.1",
+     "E_avail x W: eavail 0.1-0.2, W 0-1.1",
+     "E_avail: eavail 0-0.1",
+     "E_avail: eavail 0.1-0.2",
+     "q3: q3 0-0.2",
+     "q3: q3 0.2-0.4"
+    ],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   }
+  },
+  "the simulation as the truth": {
+   "with": {
+    "on the mean counts [cells, bins]": [
+     0,
+     0
+    ],
+    "mean": [
+     0.0,
+     0.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   },
+   "without": {
+    "on the mean counts [cells, bins]": [
+     0,
+     0
+    ],
+    "mean": [
+     0.0,
+     0.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   }
+  }
+ },
+ "repeats and seed": [
+  1000,
+  13957
+ ],
+ "true cells with simulated events": 29,
+ "sets": {
+  "IBU, with": {
+   "sixteen": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 2819.9,
+    "n": 16,
+    "limits": [
+     36.2,
+     72.4
+    ],
+    "chi2, data statistics alone": 3322.6,
+    "chi2, fold scaled to the measured total": 2817.9,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 14,
+    "above half of the reported uncertainty": [
+     "R02",
+     "R03",
+     "R06",
+     "R07",
+     "R10",
+     "R11",
+     "R15"
+    ],
+    "above the whole": [
+     "R03",
+     "R07"
+    ],
+    "share of the counts above half and above the whole, %": [
+     9.08,
+     2.91
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.447,
+    "largest misfit": {
+     "bin": "R03",
+     "misfit, %": 15.73,
+     "e, %": 0.49,
+     "reported, %": 13.2
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.036,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "R00",
+      -1.211,
+      0.154,
+      7.48,
+      520839
+     ],
+     [
+      "R01",
+      -0.902,
+      0.176,
+      7.76,
+      428577
+     ],
+     [
+      "R02",
+      7.324,
+      0.561,
+      14.13,
+      43821
+     ],
+     [
+      "R03",
+      15.727,
+      0.494,
+      13.2,
+      66147
+     ],
+     [
+      "R04",
+      -0.189,
+      0.124,
+      4.99,
+      840529
+     ],
+     [
+      "R05",
+      -0.896,
+      0.239,
+      8.15,
+      233262
+     ],
+     [
+      "R06",
+      5.398,
+      0.597,
+      7.33,
+      37324
+     ],
+     [
+      "R07",
+      13.808,
+      0.545,
+      9.72,
+      52933
+     ],
+     [
+      "R08",
+      -1.289,
+      0.277,
+      6.89,
+      159381
+     ],
+     [
+      "R09",
+      -1.353,
+      0.208,
+      6.99,
+      294885
+     ],
+     [
+      "R10",
+      7.316,
+      0.557,
+      9.15,
+      45300
+     ],
+     [
+      "R11",
+      10.326,
+      0.655,
+      13.47,
+      35369
+     ],
+     [
+      "R12",
+      0.259,
+      0.176,
+      7.2,
+      406684
+     ],
+     [
+      "R13",
+      0.888,
+      0.285,
+      11.89,
+      161961
+     ],
+     [
+      "R14",
+      -1.542,
+      0.143,
+      5.92,
+      673866
+     ],
+     [
+      "R15",
+      5.398,
+      0.387,
+      8.58,
+      90701
+     ]
+    ]
+   },
+   "E_avail x W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 26744.0,
+    "n": 41,
+    "limits": [
+     70.7,
+     141.4
+    ],
+    "chi2, data statistics alone": 32835.2,
+    "chi2, fold scaled to the measured total": 26783.5,
+    "counts over fold - 1, all used bins, %": 0.095,
+    "above 2 e": 38,
+    "above half of the reported uncertainty": [
+     "eavail 0-0.1, W 0-1.1",
+     "eavail 0-0.1, W 1.1-1.4",
+     "eavail 0-0.1, W 1.8-2.2",
+     "eavail 0.1-0.2, W 0-1.1",
+     "eavail 0.1-0.2, W 1.4-1.8",
+     "eavail 0.2-0.4, W 1.4-1.8",
+     "eavail 0.2-0.4, W 1.8-2.2",
+     "eavail 0.4-0.8, W 1.4-1.8",
+     "eavail 0.4-0.8, W 1.8-2.2",
+     "eavail 0.8-1.5, W 1.1-1.4",
+     "eavail 0.8-1.5, W 1.4-1.8",
+     "eavail 1.5-3, W 1.1-1.4",
+     "eavail 1.5-3, W 1.4-1.8",
+     "eavail 1.5-3, W 1.8-2.2",
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 1.4-1.8",
+     "eavail 3-100, W 1.8-2.2",
+     "eavail 3-100, W 2.2-3",
+     "eavail 3-100, W 3-100"
+    ],
+    "above the whole": [
+     "eavail 0-0.1, W 0-1.1",
+     "eavail 0-0.1, W 1.1-1.4",
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 2.2-3",
+     "eavail 3-100, W 3-100"
+    ],
+    "share of the counts above half and above the whole, %": [
+     47.82,
+     18.4
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 9.91,
+    "largest misfit": {
+     "bin": "eavail 0-0.1, W 1.1-1.4",
+     "misfit, %": 24.17,
+     "e, %": 1.09,
+     "reported, %": 18.96
+    },
+    "bins left out (below 1000 counts)": [
+     "eavail 3-100, W 1.1-1.4"
+    ],
+    "largest share of the fold with undefined true q3 or W, %": 0.191,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1, W 0-1.1",
+      17.468,
+      0.279,
+      6.46,
+      213515
+     ],
+     [
+      "eavail 0-0.1, W 1.1-1.4",
+      24.17,
+      1.093,
+      18.96,
+      16325
+     ],
+     [
+      "eavail 0-0.1, W 1.4-1.8",
+      2.916,
+      1.56,
+      23.54,
+      5764
+     ],
+     [
+      "eavail 0-0.1, W 1.8-2.2",
+      13.427,
+      2.023,
+      20.42,
+      3955
+     ],
+     [
+      "eavail 0-0.1, W 2.2-3",
+      12.546,
+      1.81,
+      53.67,
+      4765
+     ],
+     [
+      "eavail 0-0.1, W 3-100",
+      16.306,
+      2.266,
+      37.08,
+      3197
+     ],
+     [
+      "eavail 0.1-0.2, W 0-1.1",
+      9.91,
+      0.276,
+      10.56,
+      213085
+     ],
+     [
+      "eavail 0.1-0.2, W 1.1-1.4",
+      4.401,
+      0.403,
+      14.4,
+      91417
+     ],
+     [
+      "eavail 0.1-0.2, W 1.4-1.8",
+      -11.229,
+      0.933,
+      21.84,
+      12536
+     ],
+     [
+      "eavail 0.1-0.2, W 1.8-2.2",
+      -3.901,
+      1.351,
+      17.22,
+      7031
+     ],
+     [
+      "eavail 0.1-0.2, W 2.2-3",
+      3.341,
+      1.349,
+      51.04,
+      7999
+     ],
+     [
+      "eavail 0.1-0.2, W 3-100",
+      4.016,
+      1.738,
+      30.47,
+      4907
+     ],
+     [
+      "eavail 0.2-0.4, W 0-1.1",
+      5.808,
+      0.271,
+      16.44,
+      193120
+     ],
+     [
+      "eavail 0.2-0.4, W 1.1-1.4",
+      -1.939,
+      0.181,
+      11.46,
+      379034
+     ],
+     [
+      "eavail 0.2-0.4, W 1.4-1.8",
+      -18.491,
+      0.392,
+      23.0,
+      57058
+     ],
+     [
+      "eavail 0.2-0.4, W 1.8-2.2",
+      -13.245,
+      0.696,
+      16.74,
+      20549
+     ],
+     [
+      "eavail 0.2-0.4, W 2.2-3",
+      -8.503,
+      0.743,
+      51.78,
+      19970
+     ],
+     [
+      "eavail 0.2-0.4, W 3-100",
+      -5.602,
+      1.016,
+      36.39,
+      11412
+     ],
+     [
+      "eavail 0.4-0.8, W 0-1.1",
+      2.993,
+      0.404,
+      31.01,
+      81202
+     ],
+     [
+      "eavail 0.4-0.8, W 1.1-1.4",
+      -1.677,
+      0.204,
+      6.77,
+      287288
+     ],
+     [
+      "eavail 0.4-0.8, W 1.4-1.8",
+      -12.891,
+      0.162,
+      14.27,
+      363191
+     ],
+     [
+      "eavail 0.4-0.8, W 1.8-2.2",
+      -14.177,
+      0.367,
+      21.88,
+      71032
+     ],
+     [
+      "eavail 0.4-0.8, W 2.2-3",
+      -17.125,
+      0.463,
+      34.6,
+      42529
+     ],
+     [
+      "eavail 0.4-0.8, W 3-100",
+      -11.527,
+      0.721,
+      25.54,
+      19479
+     ],
+     [
+      "eavail 0.8-1.5, W 0-1.1",
+      2.577,
+      0.759,
+      20.58,
+      23451
+     ],
+     [
+      "eavail 0.8-1.5, W 1.1-1.4",
+      9.659,
+      0.638,
+      14.39,
+      36404
+     ],
+     [
+      "eavail 0.8-1.5, W 1.4-1.8",
+      5.595,
+      0.224,
+      9.07,
+      271915
+     ],
+     [
+      "eavail 0.8-1.5, W 1.8-2.2",
+      3.543,
+      0.195,
+      17.87,
+      350401
+     ],
+     [
+      "eavail 0.8-1.5, W 2.2-3",
+      -11.484,
+      0.278,
+      32.16,
+      136615
+     ],
+     [
+      "eavail 0.8-1.5, W 3-100",
+      -11.925,
+      0.574,
+      24.46,
+      31887
+     ],
+     [
+      "eavail 1.5-3, W 0-1.1",
+      -0.324,
+      1.189,
+      23.71,
+      9691
+     ],
+     [
+      "eavail 1.5-3, W 1.1-1.4",
+      12.844,
+      2.04,
+      22.83,
+      3935
+     ],
+     [
+      "eavail 1.5-3, W 1.4-1.8",
+      15.608,
+      0.917,
+      25.0,
+      19994
+     ],
+     [
+      "eavail 1.5-3, W 1.8-2.2",
+      10.089,
+      0.35,
+      14.0,
+      123969
+     ],
+     [
+      "eavail 1.5-3, W 2.2-3",
+      -1.418,
+      0.175,
+      14.55,
+      419341
+     ],
+     [
+      "eavail 1.5-3, W 3-100",
+      -11.713,
+      0.351,
+      10.05,
+      91003
+     ],
+     [
+      "eavail 3-100, W 0-1.1",
+      2.679,
+      2.024,
+      27.87,
+      4062
+     ],
+     [
+      "eavail 3-100, W 1.4-1.8",
+      16.556,
+      3.261,
+      20.83,
+      1862
+     ],
+     [
+      "eavail 3-100, W 1.8-2.2",
+      14.032,
+      2.125,
+      22.78,
+      4046
+     ],
+     [
+      "eavail 3-100, W 2.2-3",
+      9.645,
+      0.525,
+      8.52,
+      59038
+     ],
+     [
+      "eavail 3-100, W 3-100",
+      9.177,
+      0.227,
+      7.4,
+      372838
+     ]
+    ]
+   },
+   "E_avail": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 13603.3,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 16588.3,
+    "chi2, fold scaled to the measured total": 13628.6,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 7,
+    "above half of the reported uncertainty": [
+     "eavail 0-0.1",
+     "eavail 0.1-0.2",
+     "eavail 0.4-0.8",
+     "eavail 3-100"
+    ],
+    "above the whole": [
+     "eavail 0-0.1",
+     "eavail 0.1-0.2",
+     "eavail 0.4-0.8",
+     "eavail 3-100"
+    ],
+    "share of the counts above half and above the whole, %": [
+     46.24,
+     46.24
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 6.892,
+    "largest misfit": {
+     "bin": "eavail 0-0.1",
+     "misfit, %": 17.32,
+     "e, %": 0.26,
+     "reported, %": 6.85
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.131,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1",
+      17.324,
+      0.26,
+      6.85,
+      247521
+     ],
+     [
+      "eavail 0.1-0.2",
+      6.892,
+      0.214,
+      6.87,
+      336975
+     ],
+     [
+      "eavail 0.2-0.4",
+      -2.189,
+      0.135,
+      8.13,
+      681143
+     ],
+     [
+      "eavail 0.4-0.8",
+      -8.373,
+      0.11,
+      6.16,
+      864721
+     ],
+     [
+      "eavail 0.8-1.5",
+      1.032,
+      0.123,
+      8.49,
+      850673
+     ],
+     [
+      "eavail 1.5-3",
+      -0.466,
+      0.14,
+      6.39,
+      667933
+     ],
+     [
+      "eavail 3-100",
+      9.255,
+      0.206,
+      7.21,
+      442613
+     ]
+    ]
+   },
+   "q3": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 2817.6,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 3457.6,
+    "chi2, fold scaled to the measured total": 2819.0,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 7,
+    "above half of the reported uncertainty": [
+     "q3 0-0.2",
+     "q3 0.2-0.4",
+     "q3 0.4-0.6",
+     "q3 0.8-1.2"
+    ],
+    "above the whole": [
+     "q3 0.2-0.4"
+    ],
+    "share of the counts above half and above the whole, %": [
+     27.34,
+     4.15
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 2.749,
+    "largest misfit": {
+     "bin": "q3 0.2-0.4",
+     "misfit, %": 10.46,
+     "e, %": 0.3,
+     "reported, %": 6.4
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 1.057,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "q3 0-0.2",
+      7.032,
+      0.773,
+      8.28,
+      22051
+     ],
+     [
+      "q3 0.2-0.4",
+      10.464,
+      0.3,
+      6.4,
+      169786
+     ],
+     [
+      "q3 0.4-0.6",
+      2.749,
+      0.213,
+      5.25,
+      320012
+     ],
+     [
+      "q3 0.6-0.8",
+      2.295,
+      0.193,
+      5.78,
+      354909
+     ],
+     [
+      "q3 0.8-1.2",
+      -4.171,
+      0.137,
+      6.34,
+      606696
+     ],
+     [
+      "q3 1.2-2",
+      1.644,
+      0.128,
+      7.33,
+      784884
+     ],
+     [
+      "q3 2-100",
+      -0.929,
+      0.085,
+      5.7,
+      1833241
+     ]
+    ]
+   },
+   "W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 8399.5,
+    "n": 6,
+    "limits": [
+     20.1,
+     40.1
+    ],
+    "chi2, data statistics alone": 10336.8,
+    "chi2, fold scaled to the measured total": 8412.2,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 5,
+    "above half of the reported uncertainty": [
+     "W 0-1.1",
+     "W 1.4-1.8",
+     "W 2.2-3"
+    ],
+    "above the whole": [
+     "W 1.4-1.8"
+    ],
+    "share of the counts above half and above the whole, %": [
+     52.81,
+     17.9
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 2.994,
+    "largest misfit": {
+     "bin": "W 0-1.1",
+     "misfit, %": 9.61,
+     "e, %": 0.14,
+     "reported, %": 9.71
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.048,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "W 0-1.1",
+      9.611,
+      0.144,
+      9.71,
+      738126
+     ],
+     [
+      "W 1.1-1.4",
+      -0.212,
+      0.125,
+      7.7,
+      815170
+     ],
+     [
+      "W 1.4-1.8",
+      -6.462,
+      0.122,
+      5.94,
+      732320
+     ],
+     [
+      "W 1.8-2.2",
+      1.626,
+      0.15,
+      7.27,
+      580983
+     ],
+     [
+      "W 2.2-3",
+      -3.959,
+      0.133,
+      6.89,
+      690257
+     ],
+     [
+      "W 3-100",
+      2.029,
+      0.173,
+      7.36,
+      534723
+     ]
+    ]
+   }
+  },
+  "ours, with": {
+   "sixteen": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 2774.2,
+    "n": 16,
+    "limits": [
+     36.2,
+     72.4
+    ],
+    "chi2, data statistics alone": 3300.0,
+    "chi2, fold scaled to the measured total": 2761.2,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 14,
+    "above half of the reported uncertainty": [
+     "R02",
+     "R03",
+     "R07",
+     "R10",
+     "R11"
+    ],
+    "above the whole": [
+     "R10",
+     "R11"
+    ],
+    "share of the counts above half and above the whole, %": [
+     5.95,
+     1.97
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 2.426,
+    "largest misfit": {
+     "bin": "R11",
+     "misfit, %": 14.74,
+     "e, %": 0.68,
+     "reported, %": 13.47
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.046,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "R00",
+      0.333,
+      0.158,
+      7.48,
+      520839
+     ],
+     [
+      "R01",
+      -2.302,
+      0.174,
+      7.76,
+      428577
+     ],
+     [
+      "R02",
+      8.39,
+      0.565,
+      14.13,
+      43821
+     ],
+     [
+      "R03",
+      12.183,
+      0.481,
+      13.2,
+      66147
+     ],
+     [
+      "R04",
+      -0.555,
+      0.125,
+      4.99,
+      840529
+     ],
+     [
+      "R05",
+      3.244,
+      0.248,
+      8.15,
+      233262
+     ],
+     [
+      "R06",
+      1.113,
+      0.575,
+      7.33,
+      37324
+     ],
+     [
+      "R07",
+      8.348,
+      0.522,
+      9.72,
+      52933
+     ],
+     [
+      "R08",
+      1.645,
+      0.284,
+      6.89,
+      159381
+     ],
+     [
+      "R09",
+      -2.55,
+      0.206,
+      6.99,
+      294885
+     ],
+     [
+      "R10",
+      11.418,
+      0.575,
+      9.15,
+      45300
+     ],
+     [
+      "R11",
+      14.744,
+      0.677,
+      13.47,
+      35369
+     ],
+     [
+      "R12",
+      0.243,
+      0.176,
+      7.2,
+      406684
+     ],
+     [
+      "R13",
+      0.788,
+      0.284,
+      11.89,
+      161961
+     ],
+     [
+      "R14",
+      -1.608,
+      0.144,
+      5.92,
+      673866
+     ],
+     [
+      "R15",
+      3.687,
+      0.381,
+      8.58,
+      90701
+     ]
+    ]
+   },
+   "E_avail x W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 10789.7,
+    "n": 41,
+    "limits": [
+     70.7,
+     141.4
+    ],
+    "chi2, data statistics alone": 13310.7,
+    "chi2, fold scaled to the measured total": 10808.5,
+    "counts over fold - 1, all used bins, %": 0.215,
+    "above 2 e": 36,
+    "above half of the reported uncertainty": [
+     "eavail 0-0.1, W 1.1-1.4",
+     "eavail 0.1-0.2, W 1.4-1.8",
+     "eavail 0.1-0.2, W 1.8-2.2",
+     "eavail 0.2-0.4, W 1.8-2.2",
+     "eavail 0.4-0.8, W 1.8-2.2",
+     "eavail 0.8-1.5, W 1.1-1.4",
+     "eavail 0.8-1.5, W 1.4-1.8",
+     "eavail 1.5-3, W 1.1-1.4",
+     "eavail 1.5-3, W 1.4-1.8",
+     "eavail 1.5-3, W 1.8-2.2",
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 1.4-1.8",
+     "eavail 3-100, W 1.8-2.2",
+     "eavail 3-100, W 2.2-3"
+    ],
+    "above the whole": [
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 2.2-3"
+    ],
+    "share of the counts above half and above the whole, %": [
+     18.08,
+     3.67
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 5.607,
+    "largest misfit": {
+     "bin": "eavail 1.5-3, W 1.4-1.8",
+     "misfit, %": 16.75,
+     "e, %": 0.92,
+     "reported, %": 25.0
+    },
+    "bins left out (below 1000 counts)": [
+     "eavail 3-100, W 1.1-1.4"
+    ],
+    "largest share of the fold with undefined true q3 or W, %": 0.149,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1, W 0-1.1",
+      1.212,
+      0.247,
+      6.46,
+      213515
+     ],
+     [
+      "eavail 0-0.1, W 1.1-1.4",
+      13.025,
+      1.017,
+      18.96,
+      16325
+     ],
+     [
+      "eavail 0-0.1, W 1.4-1.8",
+      -7.969,
+      1.434,
+      23.54,
+      5764
+     ],
+     [
+      "eavail 0-0.1, W 1.8-2.2",
+      -0.971,
+      1.816,
+      20.42,
+      3955
+     ],
+     [
+      "eavail 0-0.1, W 2.2-3",
+      -2.634,
+      1.61,
+      53.67,
+      4765
+     ],
+     [
+      "eavail 0-0.1, W 3-100",
+      0.641,
+      2.014,
+      37.08,
+      3197
+     ],
+     [
+      "eavail 0.1-0.2, W 0-1.1",
+      -1.729,
+      0.255,
+      10.56,
+      213085
+     ],
+     [
+      "eavail 0.1-0.2, W 1.1-1.4",
+      4.198,
+      0.41,
+      14.4,
+      91417
+     ],
+     [
+      "eavail 0.1-0.2, W 1.4-1.8",
+      -11.195,
+      0.946,
+      21.84,
+      12536
+     ],
+     [
+      "eavail 0.1-0.2, W 1.8-2.2",
+      -8.875,
+      1.312,
+      17.22,
+      7031
+     ],
+     [
+      "eavail 0.1-0.2, W 2.2-3",
+      -3.838,
+      1.29,
+      51.04,
+      7999
+     ],
+     [
+      "eavail 0.1-0.2, W 3-100",
+      -4.089,
+      1.65,
+      30.47,
+      4907
+     ],
+     [
+      "eavail 0.2-0.4, W 0-1.1",
+      0.851,
+      0.261,
+      16.44,
+      193120
+     ],
+     [
+      "eavail 0.2-0.4, W 1.1-1.4",
+      1.943,
+      0.19,
+      11.46,
+      379034
+     ],
+     [
+      "eavail 0.2-0.4, W 1.4-1.8",
+      -9.88,
+      0.429,
+      23.0,
+      57058
+     ],
+     [
+      "eavail 0.2-0.4, W 1.8-2.2",
+      -11.119,
+      0.715,
+      16.74,
+      20549
+     ],
+     [
+      "eavail 0.2-0.4, W 2.2-3",
+      -7.082,
+      0.76,
+      51.78,
+      19970
+     ],
+     [
+      "eavail 0.2-0.4, W 3-100",
+      -4.6,
+      1.037,
+      36.39,
+      11412
+     ],
+     [
+      "eavail 0.4-0.8, W 0-1.1",
+      3.011,
+      0.405,
+      31.01,
+      81202
+     ],
+     [
+      "eavail 0.4-0.8, W 1.1-1.4",
+      2.735,
+      0.211,
+      6.77,
+      287288
+     ],
+     [
+      "eavail 0.4-0.8, W 1.4-1.8",
+      -4.024,
+      0.176,
+      14.27,
+      363191
+     ],
+     [
+      "eavail 0.4-0.8, W 1.8-2.2",
+      -12.614,
+      0.373,
+      21.88,
+      71032
+     ],
+     [
+      "eavail 0.4-0.8, W 2.2-3",
+      -13.979,
+      0.478,
+      34.6,
+      42529
+     ],
+     [
+      "eavail 0.4-0.8, W 3-100",
+      -6.979,
+      0.754,
+      25.54,
+      19479
+     ],
+     [
+      "eavail 0.8-1.5, W 0-1.1",
+      2.946,
+      0.761,
+      20.58,
+      23451
+     ],
+     [
+      "eavail 0.8-1.5, W 1.1-1.4",
+      10.23,
+      0.641,
+      14.39,
+      36404
+     ],
+     [
+      "eavail 0.8-1.5, W 1.4-1.8",
+      5.607,
+      0.224,
+      9.07,
+      271915
+     ],
+     [
+      "eavail 0.8-1.5, W 1.8-2.2",
+      2.711,
+      0.194,
+      17.87,
+      350401
+     ],
+     [
+      "eavail 0.8-1.5, W 2.2-3",
+      -10.925,
+      0.279,
+      32.16,
+      136615
+     ],
+     [
+      "eavail 0.8-1.5, W 3-100",
+      -12.075,
+      0.574,
+      24.46,
+      31887
+     ],
+     [
+      "eavail 1.5-3, W 0-1.1",
+      0.343,
+      1.196,
+      23.71,
+      9691
+     ],
+     [
+      "eavail 1.5-3, W 1.1-1.4",
+      13.536,
+      2.051,
+      22.83,
+      3935
+     ],
+     [
+      "eavail 1.5-3, W 1.4-1.8",
+      16.754,
+      0.925,
+      25.0,
+      19994
+     ],
+     [
+      "eavail 1.5-3, W 1.8-2.2",
+      10.907,
+      0.352,
+      14.0,
+      123969
+     ],
+     [
+      "eavail 1.5-3, W 2.2-3",
+      1.343,
+      0.179,
+      14.55,
+      419341
+     ],
+     [
+      "eavail 1.5-3, W 3-100",
+      -12.091,
+      0.351,
+      10.05,
+      91003
+     ],
+     [
+      "eavail 3-100, W 0-1.1",
+      1.166,
+      2.003,
+      27.87,
+      4062
+     ],
+     [
+      "eavail 3-100, W 1.4-1.8",
+      14.548,
+      3.222,
+      20.83,
+      1862
+     ],
+     [
+      "eavail 3-100, W 1.8-2.2",
+      12.94,
+      2.112,
+      22.78,
+      4046
+     ],
+     [
+      "eavail 3-100, W 2.2-3",
+      11.641,
+      0.533,
+      8.52,
+      59038
+     ],
+     [
+      "eavail 3-100, W 3-100",
+      3.201,
+      0.218,
+      7.4,
+      372838
+     ]
+    ]
+   },
+   "E_avail": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma/2",
+    "chi2": 1224.1,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 1514.5,
+    "chi2, fold scaled to the measured total": 1222.3,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 7,
+    "above half of the reported uncertainty": [
+     "eavail 3-100"
+    ],
+    "above the whole": [],
+    "share of the counts above half and above the whole, %": [
+     10.82,
+     0.0
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.388,
+    "largest misfit": {
+     "bin": "eavail 3-100",
+     "misfit, %": 4.45,
+     "e, %": 0.2,
+     "reported, %": 7.21
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.099,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1",
+      1.552,
+      0.231,
+      6.85,
+      247521
+     ],
+     [
+      "eavail 0.1-0.2",
+      -0.834,
+      0.204,
+      6.87,
+      336975
+     ],
+     [
+      "eavail 0.2-0.4",
+      -0.277,
+      0.138,
+      8.13,
+      681143
+     ],
+     [
+      "eavail 0.4-0.8",
+      -2.647,
+      0.116,
+      6.16,
+      864721
+     ],
+     [
+      "eavail 0.8-1.5",
+      0.843,
+      0.123,
+      8.49,
+      850673
+     ],
+     [
+      "eavail 1.5-3",
+      1.388,
+      0.142,
+      6.39,
+      667933
+     ],
+     [
+      "eavail 3-100",
+      4.447,
+      0.199,
+      7.21,
+      442613
+     ]
+    ]
+   },
+   "q3": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "below sigma/2 in every bin",
+    "chi2": 462.0,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 567.0,
+    "chi2, fold scaled to the measured total": 445.2,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 6,
+    "above half of the reported uncertainty": [],
+    "above the whole": [],
+    "share of the counts above half and above the whole, %": [
+     0.0,
+     0.0
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.388,
+    "largest misfit": {
+     "bin": "q3 0-0.2",
+     "misfit, %": -3.72,
+     "e, %": 0.71,
+     "reported, %": 8.28
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.829,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "q3 0-0.2",
+      -3.719,
+      0.705,
+      8.28,
+      22051
+     ],
+     [
+      "q3 0.2-0.4",
+      1.388,
+      0.281,
+      6.4,
+      169786
+     ],
+     [
+      "q3 0.4-0.6",
+      -0.351,
+      0.212,
+      5.25,
+      320012
+     ],
+     [
+      "q3 0.6-0.8",
+      1.925,
+      0.195,
+      5.78,
+      354909
+     ],
+     [
+      "q3 0.8-1.2",
+      0.744,
+      0.144,
+      6.34,
+      606696
+     ],
+     [
+      "q3 1.2-2",
+      1.689,
+      0.128,
+      7.33,
+      784884
+     ],
+     [
+      "q3 2-100",
+      -0.89,
+      0.086,
+      5.7,
+      1833241
+     ]
+    ]
+   },
+   "W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "below sigma/2 in every bin",
+    "chi2": 1018.8,
+    "n": 6,
+    "limits": [
+     20.1,
+     40.1
+    ],
+    "chi2, data statistics alone": 1269.5,
+    "chi2, fold scaled to the measured total": 1005.3,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 6,
+    "above half of the reported uncertainty": [],
+    "above the whole": [],
+    "share of the counts above half and above the whole, %": [
+     0.0,
+     0.0
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.549,
+    "largest misfit": {
+     "bin": "W 1.1-1.4",
+     "misfit, %": 3.07,
+     "e, %": 0.13,
+     "reported, %": 7.7
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.043,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "W 0-1.1",
+      0.481,
+      0.135,
+      9.71,
+      738126
+     ],
+     [
+      "W 1.1-1.4",
+      3.072,
+      0.129,
+      7.7,
+      815170
+     ],
+     [
+      "W 1.4-1.8",
+      -0.801,
+      0.129,
+      5.94,
+      732320
+     ],
+     [
+      "W 1.8-2.2",
+      1.481,
+      0.15,
+      7.27,
+      580983
+     ],
+     [
+      "W 2.2-3",
+      -1.984,
+      0.135,
+      6.89,
+      690257
+     ],
+     [
+      "W 3-100",
+      -1.617,
+      0.169,
+      7.36,
+      534723
+     ]
+    ]
+   }
+  },
+  "IBU, without": {
+   "sixteen": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 2819.9,
+    "n": 16,
+    "limits": [
+     36.2,
+     72.4
+    ],
+    "chi2, data statistics alone": 3322.6,
+    "chi2, fold scaled to the measured total": 2817.9,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 14,
+    "above half of the reported uncertainty": [
+     "R02",
+     "R03",
+     "R06",
+     "R07",
+     "R10",
+     "R11",
+     "R15"
+    ],
+    "above the whole": [
+     "R03",
+     "R07"
+    ],
+    "share of the counts above half and above the whole, %": [
+     9.08,
+     2.91
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.447,
+    "largest misfit": {
+     "bin": "R03",
+     "misfit, %": 15.73,
+     "e, %": 0.49,
+     "reported, %": 12.4
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.036,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "R00",
+      -1.211,
+      0.154,
+      7.17,
+      520839
+     ],
+     [
+      "R01",
+      -0.902,
+      0.176,
+      7.5,
+      428577
+     ],
+     [
+      "R02",
+      7.324,
+      0.561,
+      13.64,
+      43821
+     ],
+     [
+      "R03",
+      15.727,
+      0.494,
+      12.4,
+      66147
+     ],
+     [
+      "R04",
+      -0.189,
+      0.124,
+      4.83,
+      840529
+     ],
+     [
+      "R05",
+      -0.896,
+      0.239,
+      7.72,
+      233262
+     ],
+     [
+      "R06",
+      5.398,
+      0.597,
+      6.34,
+      37324
+     ],
+     [
+      "R07",
+      13.808,
+      0.545,
+      8.61,
+      52933
+     ],
+     [
+      "R08",
+      -1.289,
+      0.277,
+      6.55,
+      159381
+     ],
+     [
+      "R09",
+      -1.353,
+      0.208,
+      6.82,
+      294885
+     ],
+     [
+      "R10",
+      7.316,
+      0.557,
+      8.71,
+      45300
+     ],
+     [
+      "R11",
+      10.326,
+      0.655,
+      13.1,
+      35369
+     ],
+     [
+      "R12",
+      0.259,
+      0.176,
+      6.9,
+      406684
+     ],
+     [
+      "R13",
+      0.888,
+      0.285,
+      11.44,
+      161961
+     ],
+     [
+      "R14",
+      -1.542,
+      0.143,
+      5.72,
+      673866
+     ],
+     [
+      "R15",
+      5.398,
+      0.387,
+      8.23,
+      90701
+     ]
+    ]
+   },
+   "E_avail x W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 26744.0,
+    "n": 41,
+    "limits": [
+     70.7,
+     141.4
+    ],
+    "chi2, data statistics alone": 32835.2,
+    "chi2, fold scaled to the measured total": 26783.5,
+    "counts over fold - 1, all used bins, %": 0.095,
+    "above 2 e": 38,
+    "above half of the reported uncertainty": [
+     "eavail 0-0.1, W 0-1.1",
+     "eavail 0-0.1, W 1.1-1.4",
+     "eavail 0-0.1, W 1.8-2.2",
+     "eavail 0.1-0.2, W 0-1.1",
+     "eavail 0.1-0.2, W 1.4-1.8",
+     "eavail 0.2-0.4, W 1.4-1.8",
+     "eavail 0.2-0.4, W 1.8-2.2",
+     "eavail 0.4-0.8, W 1.4-1.8",
+     "eavail 0.4-0.8, W 1.8-2.2",
+     "eavail 0.8-1.5, W 1.1-1.4",
+     "eavail 0.8-1.5, W 1.4-1.8",
+     "eavail 1.5-3, W 1.1-1.4",
+     "eavail 1.5-3, W 1.4-1.8",
+     "eavail 1.5-3, W 1.8-2.2",
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 1.4-1.8",
+     "eavail 3-100, W 1.8-2.2",
+     "eavail 3-100, W 2.2-3",
+     "eavail 3-100, W 3-100"
+    ],
+    "above the whole": [
+     "eavail 0-0.1, W 0-1.1",
+     "eavail 0-0.1, W 1.1-1.4",
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 2.2-3",
+     "eavail 3-100, W 3-100"
+    ],
+    "share of the counts above half and above the whole, %": [
+     47.82,
+     18.4
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 9.91,
+    "largest misfit": {
+     "bin": "eavail 0-0.1, W 1.1-1.4",
+     "misfit, %": 24.17,
+     "e, %": 1.09,
+     "reported, %": 18.92
+    },
+    "bins left out (below 1000 counts)": [
+     "eavail 3-100, W 1.1-1.4"
+    ],
+    "largest share of the fold with undefined true q3 or W, %": 0.191,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1, W 0-1.1",
+      17.468,
+      0.279,
+      6.32,
+      213515
+     ],
+     [
+      "eavail 0-0.1, W 1.1-1.4",
+      24.17,
+      1.093,
+      18.92,
+      16325
+     ],
+     [
+      "eavail 0-0.1, W 1.4-1.8",
+      2.916,
+      1.56,
+      23.49,
+      5764
+     ],
+     [
+      "eavail 0-0.1, W 1.8-2.2",
+      13.427,
+      2.023,
+      20.37,
+      3955
+     ],
+     [
+      "eavail 0-0.1, W 2.2-3",
+      12.546,
+      1.81,
+      53.65,
+      4765
+     ],
+     [
+      "eavail 0-0.1, W 3-100",
+      16.306,
+      2.266,
+      37.05,
+      3197
+     ],
+     [
+      "eavail 0.1-0.2, W 0-1.1",
+      9.91,
+      0.276,
+      10.48,
+      213085
+     ],
+     [
+      "eavail 0.1-0.2, W 1.1-1.4",
+      4.401,
+      0.403,
+      14.34,
+      91417
+     ],
+     [
+      "eavail 0.1-0.2, W 1.4-1.8",
+      -11.229,
+      0.933,
+      21.8,
+      12536
+     ],
+     [
+      "eavail 0.1-0.2, W 1.8-2.2",
+      -3.901,
+      1.351,
+      17.16,
+      7031
+     ],
+     [
+      "eavail 0.1-0.2, W 2.2-3",
+      3.341,
+      1.349,
+      51.02,
+      7999
+     ],
+     [
+      "eavail 0.1-0.2, W 3-100",
+      4.016,
+      1.738,
+      30.44,
+      4907
+     ],
+     [
+      "eavail 0.2-0.4, W 0-1.1",
+      5.808,
+      0.271,
+      16.38,
+      193120
+     ],
+     [
+      "eavail 0.2-0.4, W 1.1-1.4",
+      -1.939,
+      0.181,
+      11.39,
+      379034
+     ],
+     [
+      "eavail 0.2-0.4, W 1.4-1.8",
+      -18.491,
+      0.392,
+      22.96,
+      57058
+     ],
+     [
+      "eavail 0.2-0.4, W 1.8-2.2",
+      -13.245,
+      0.696,
+      16.68,
+      20549
+     ],
+     [
+      "eavail 0.2-0.4, W 2.2-3",
+      -8.503,
+      0.743,
+      51.76,
+      19970
+     ],
+     [
+      "eavail 0.2-0.4, W 3-100",
+      -5.602,
+      1.016,
+      36.36,
+      11412
+     ],
+     [
+      "eavail 0.4-0.8, W 0-1.1",
+      2.993,
+      0.404,
+      30.96,
+      81202
+     ],
+     [
+      "eavail 0.4-0.8, W 1.1-1.4",
+      -1.677,
+      0.204,
+      6.63,
+      287288
+     ],
+     [
+      "eavail 0.4-0.8, W 1.4-1.8",
+      -12.891,
+      0.162,
+      14.21,
+      363191
+     ],
+     [
+      "eavail 0.4-0.8, W 1.8-2.2",
+      -14.177,
+      0.367,
+      21.84,
+      71032
+     ],
+     [
+      "eavail 0.4-0.8, W 2.2-3",
+      -17.125,
+      0.463,
+      34.57,
+      42529
+     ],
+     [
+      "eavail 0.4-0.8, W 3-100",
+      -11.527,
+      0.721,
+      25.5,
+      19479
+     ],
+     [
+      "eavail 0.8-1.5, W 0-1.1",
+      2.577,
+      0.759,
+      20.47,
+      23451
+     ],
+     [
+      "eavail 0.8-1.5, W 1.1-1.4",
+      9.659,
+      0.638,
+      14.23,
+      36404
+     ],
+     [
+      "eavail 0.8-1.5, W 1.4-1.8",
+      5.595,
+      0.224,
+      8.83,
+      271915
+     ],
+     [
+      "eavail 0.8-1.5, W 1.8-2.2",
+      3.543,
+      0.195,
+      17.74,
+      350401
+     ],
+     [
+      "eavail 0.8-1.5, W 2.2-3",
+      -11.484,
+      0.278,
+      32.13,
+      136615
+     ],
+     [
+      "eavail 0.8-1.5, W 3-100",
+      -11.925,
+      0.574,
+      24.42,
+      31887
+     ],
+     [
+      "eavail 1.5-3, W 0-1.1",
+      -0.324,
+      1.189,
+      23.51,
+      9691
+     ],
+     [
+      "eavail 1.5-3, W 1.1-1.4",
+      12.844,
+      2.04,
+      22.66,
+      3935
+     ],
+     [
+      "eavail 1.5-3, W 1.4-1.8",
+      15.608,
+      0.917,
+      24.87,
+      19994
+     ],
+     [
+      "eavail 1.5-3, W 1.8-2.2",
+      10.089,
+      0.35,
+      13.93,
+      123969
+     ],
+     [
+      "eavail 1.5-3, W 2.2-3",
+      -1.418,
+      0.175,
+      14.48,
+      419341
+     ],
+     [
+      "eavail 1.5-3, W 3-100",
+      -11.713,
+      0.351,
+      9.95,
+      91003
+     ],
+     [
+      "eavail 3-100, W 0-1.1",
+      2.679,
+      2.024,
+      27.68,
+      4062
+     ],
+     [
+      "eavail 3-100, W 1.4-1.8",
+      16.556,
+      3.261,
+      20.59,
+      1862
+     ],
+     [
+      "eavail 3-100, W 1.8-2.2",
+      14.032,
+      2.125,
+      22.73,
+      4046
+     ],
+     [
+      "eavail 3-100, W 2.2-3",
+      9.645,
+      0.525,
+      8.41,
+      59038
+     ],
+     [
+      "eavail 3-100, W 3-100",
+      9.177,
+      0.227,
+      7.27,
+      372838
+     ]
+    ]
+   },
+   "E_avail": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 13603.3,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 16588.3,
+    "chi2, fold scaled to the measured total": 13628.6,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 7,
+    "above half of the reported uncertainty": [
+     "eavail 0-0.1",
+     "eavail 0.1-0.2",
+     "eavail 0.4-0.8",
+     "eavail 3-100"
+    ],
+    "above the whole": [
+     "eavail 0-0.1",
+     "eavail 0.1-0.2",
+     "eavail 0.4-0.8",
+     "eavail 3-100"
+    ],
+    "share of the counts above half and above the whole, %": [
+     46.24,
+     46.24
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 6.892,
+    "largest misfit": {
+     "bin": "eavail 0-0.1",
+     "misfit, %": 17.32,
+     "e, %": 0.26,
+     "reported, %": 6.72
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.131,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1",
+      17.324,
+      0.26,
+      6.72,
+      247521
+     ],
+     [
+      "eavail 0.1-0.2",
+      6.892,
+      0.214,
+      6.75,
+      336975
+     ],
+     [
+      "eavail 0.2-0.4",
+      -2.189,
+      0.135,
+      8.03,
+      681143
+     ],
+     [
+      "eavail 0.4-0.8",
+      -8.373,
+      0.11,
+      6.01,
+      864721
+     ],
+     [
+      "eavail 0.8-1.5",
+      1.032,
+      0.123,
+      8.32,
+      850673
+     ],
+     [
+      "eavail 1.5-3",
+      -0.466,
+      0.14,
+      6.25,
+      667933
+     ],
+     [
+      "eavail 3-100",
+      9.255,
+      0.206,
+      7.08,
+      442613
+     ]
+    ]
+   },
+   "q3": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 2817.6,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 3457.6,
+    "chi2, fold scaled to the measured total": 2819.0,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 7,
+    "above half of the reported uncertainty": [
+     "q3 0-0.2",
+     "q3 0.2-0.4",
+     "q3 0.4-0.6",
+     "q3 0.8-1.2"
+    ],
+    "above the whole": [
+     "q3 0.2-0.4"
+    ],
+    "share of the counts above half and above the whole, %": [
+     27.34,
+     4.15
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 2.749,
+    "largest misfit": {
+     "bin": "q3 0.2-0.4",
+     "misfit, %": 10.46,
+     "e, %": 0.3,
+     "reported, %": 6.26
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 1.057,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "q3 0-0.2",
+      7.032,
+      0.773,
+      8.17,
+      22051
+     ],
+     [
+      "q3 0.2-0.4",
+      10.464,
+      0.3,
+      6.26,
+      169786
+     ],
+     [
+      "q3 0.4-0.6",
+      2.749,
+      0.213,
+      5.08,
+      320012
+     ],
+     [
+      "q3 0.6-0.8",
+      2.295,
+      0.193,
+      5.62,
+      354909
+     ],
+     [
+      "q3 0.8-1.2",
+      -4.171,
+      0.137,
+      6.2,
+      606696
+     ],
+     [
+      "q3 1.2-2",
+      1.644,
+      0.128,
+      7.15,
+      784884
+     ],
+     [
+      "q3 2-100",
+      -0.929,
+      0.085,
+      5.54,
+      1833241
+     ]
+    ]
+   },
+   "W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 8399.5,
+    "n": 6,
+    "limits": [
+     20.1,
+     40.1
+    ],
+    "chi2, data statistics alone": 10336.8,
+    "chi2, fold scaled to the measured total": 8412.2,
+    "counts over fold - 1, all used bins, %": 0.097,
+    "above 2 e": 5,
+    "above half of the reported uncertainty": [
+     "W 0-1.1",
+     "W 1.4-1.8",
+     "W 2.2-3"
+    ],
+    "above the whole": [
+     "W 1.4-1.8"
+    ],
+    "share of the counts above half and above the whole, %": [
+     52.81,
+     17.9
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 2.994,
+    "largest misfit": {
+     "bin": "W 0-1.1",
+     "misfit, %": 9.61,
+     "e, %": 0.14,
+     "reported, %": 9.62
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.048,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "W 0-1.1",
+      9.611,
+      0.144,
+      9.62,
+      738126
+     ],
+     [
+      "W 1.1-1.4",
+      -0.212,
+      0.125,
+      7.59,
+      815170
+     ],
+     [
+      "W 1.4-1.8",
+      -6.462,
+      0.122,
+      5.74,
+      732320
+     ],
+     [
+      "W 1.8-2.2",
+      1.626,
+      0.15,
+      7.12,
+      580983
+     ],
+     [
+      "W 2.2-3",
+      -3.959,
+      0.133,
+      6.74,
+      690257
+     ],
+     [
+      "W 3-100",
+      2.029,
+      0.173,
+      7.23,
+      534723
+     ]
+    ]
+   }
+  },
+  "ours, without": {
+   "sixteen": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 2774.2,
+    "n": 16,
+    "limits": [
+     36.2,
+     72.4
+    ],
+    "chi2, data statistics alone": 3300.0,
+    "chi2, fold scaled to the measured total": 2761.2,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 14,
+    "above half of the reported uncertainty": [
+     "R02",
+     "R03",
+     "R07",
+     "R10",
+     "R11"
+    ],
+    "above the whole": [
+     "R10",
+     "R11"
+    ],
+    "share of the counts above half and above the whole, %": [
+     5.95,
+     1.97
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 2.426,
+    "largest misfit": {
+     "bin": "R11",
+     "misfit, %": 14.74,
+     "e, %": 0.68,
+     "reported, %": 13.1
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.046,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "R00",
+      0.333,
+      0.158,
+      7.17,
+      520839
+     ],
+     [
+      "R01",
+      -2.302,
+      0.174,
+      7.5,
+      428577
+     ],
+     [
+      "R02",
+      8.39,
+      0.565,
+      13.64,
+      43821
+     ],
+     [
+      "R03",
+      12.183,
+      0.481,
+      12.4,
+      66147
+     ],
+     [
+      "R04",
+      -0.555,
+      0.125,
+      4.83,
+      840529
+     ],
+     [
+      "R05",
+      3.244,
+      0.248,
+      7.72,
+      233262
+     ],
+     [
+      "R06",
+      1.113,
+      0.575,
+      6.34,
+      37324
+     ],
+     [
+      "R07",
+      8.348,
+      0.522,
+      8.61,
+      52933
+     ],
+     [
+      "R08",
+      1.645,
+      0.284,
+      6.55,
+      159381
+     ],
+     [
+      "R09",
+      -2.55,
+      0.206,
+      6.82,
+      294885
+     ],
+     [
+      "R10",
+      11.418,
+      0.575,
+      8.71,
+      45300
+     ],
+     [
+      "R11",
+      14.744,
+      0.677,
+      13.1,
+      35369
+     ],
+     [
+      "R12",
+      0.243,
+      0.176,
+      6.9,
+      406684
+     ],
+     [
+      "R13",
+      0.788,
+      0.284,
+      11.44,
+      161961
+     ],
+     [
+      "R14",
+      -1.608,
+      0.144,
+      5.72,
+      673866
+     ],
+     [
+      "R15",
+      3.687,
+      0.381,
+      8.23,
+      90701
+     ]
+    ]
+   },
+   "E_avail x W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma",
+    "chi2": 10789.7,
+    "n": 41,
+    "limits": [
+     70.7,
+     141.4
+    ],
+    "chi2, data statistics alone": 13310.7,
+    "chi2, fold scaled to the measured total": 10808.5,
+    "counts over fold - 1, all used bins, %": 0.215,
+    "above 2 e": 36,
+    "above half of the reported uncertainty": [
+     "eavail 0-0.1, W 1.1-1.4",
+     "eavail 0.1-0.2, W 1.4-1.8",
+     "eavail 0.1-0.2, W 1.8-2.2",
+     "eavail 0.2-0.4, W 1.8-2.2",
+     "eavail 0.4-0.8, W 1.8-2.2",
+     "eavail 0.8-1.5, W 1.1-1.4",
+     "eavail 0.8-1.5, W 1.4-1.8",
+     "eavail 1.5-3, W 1.1-1.4",
+     "eavail 1.5-3, W 1.4-1.8",
+     "eavail 1.5-3, W 1.8-2.2",
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 1.4-1.8",
+     "eavail 3-100, W 1.8-2.2",
+     "eavail 3-100, W 2.2-3"
+    ],
+    "above the whole": [
+     "eavail 1.5-3, W 3-100",
+     "eavail 3-100, W 2.2-3"
+    ],
+    "share of the counts above half and above the whole, %": [
+     18.08,
+     3.67
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 5.607,
+    "largest misfit": {
+     "bin": "eavail 1.5-3, W 1.4-1.8",
+     "misfit, %": 16.75,
+     "e, %": 0.92,
+     "reported, %": 24.87
+    },
+    "bins left out (below 1000 counts)": [
+     "eavail 3-100, W 1.1-1.4"
+    ],
+    "largest share of the fold with undefined true q3 or W, %": 0.149,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1, W 0-1.1",
+      1.212,
+      0.247,
+      6.32,
+      213515
+     ],
+     [
+      "eavail 0-0.1, W 1.1-1.4",
+      13.025,
+      1.017,
+      18.92,
+      16325
+     ],
+     [
+      "eavail 0-0.1, W 1.4-1.8",
+      -7.969,
+      1.434,
+      23.49,
+      5764
+     ],
+     [
+      "eavail 0-0.1, W 1.8-2.2",
+      -0.971,
+      1.816,
+      20.37,
+      3955
+     ],
+     [
+      "eavail 0-0.1, W 2.2-3",
+      -2.634,
+      1.61,
+      53.65,
+      4765
+     ],
+     [
+      "eavail 0-0.1, W 3-100",
+      0.641,
+      2.014,
+      37.05,
+      3197
+     ],
+     [
+      "eavail 0.1-0.2, W 0-1.1",
+      -1.729,
+      0.255,
+      10.48,
+      213085
+     ],
+     [
+      "eavail 0.1-0.2, W 1.1-1.4",
+      4.198,
+      0.41,
+      14.34,
+      91417
+     ],
+     [
+      "eavail 0.1-0.2, W 1.4-1.8",
+      -11.195,
+      0.946,
+      21.8,
+      12536
+     ],
+     [
+      "eavail 0.1-0.2, W 1.8-2.2",
+      -8.875,
+      1.312,
+      17.16,
+      7031
+     ],
+     [
+      "eavail 0.1-0.2, W 2.2-3",
+      -3.838,
+      1.29,
+      51.02,
+      7999
+     ],
+     [
+      "eavail 0.1-0.2, W 3-100",
+      -4.089,
+      1.65,
+      30.44,
+      4907
+     ],
+     [
+      "eavail 0.2-0.4, W 0-1.1",
+      0.851,
+      0.261,
+      16.38,
+      193120
+     ],
+     [
+      "eavail 0.2-0.4, W 1.1-1.4",
+      1.943,
+      0.19,
+      11.39,
+      379034
+     ],
+     [
+      "eavail 0.2-0.4, W 1.4-1.8",
+      -9.88,
+      0.429,
+      22.96,
+      57058
+     ],
+     [
+      "eavail 0.2-0.4, W 1.8-2.2",
+      -11.119,
+      0.715,
+      16.68,
+      20549
+     ],
+     [
+      "eavail 0.2-0.4, W 2.2-3",
+      -7.082,
+      0.76,
+      51.76,
+      19970
+     ],
+     [
+      "eavail 0.2-0.4, W 3-100",
+      -4.6,
+      1.037,
+      36.36,
+      11412
+     ],
+     [
+      "eavail 0.4-0.8, W 0-1.1",
+      3.011,
+      0.405,
+      30.96,
+      81202
+     ],
+     [
+      "eavail 0.4-0.8, W 1.1-1.4",
+      2.735,
+      0.211,
+      6.63,
+      287288
+     ],
+     [
+      "eavail 0.4-0.8, W 1.4-1.8",
+      -4.024,
+      0.176,
+      14.21,
+      363191
+     ],
+     [
+      "eavail 0.4-0.8, W 1.8-2.2",
+      -12.614,
+      0.373,
+      21.84,
+      71032
+     ],
+     [
+      "eavail 0.4-0.8, W 2.2-3",
+      -13.979,
+      0.478,
+      34.57,
+      42529
+     ],
+     [
+      "eavail 0.4-0.8, W 3-100",
+      -6.979,
+      0.754,
+      25.5,
+      19479
+     ],
+     [
+      "eavail 0.8-1.5, W 0-1.1",
+      2.946,
+      0.761,
+      20.47,
+      23451
+     ],
+     [
+      "eavail 0.8-1.5, W 1.1-1.4",
+      10.23,
+      0.641,
+      14.23,
+      36404
+     ],
+     [
+      "eavail 0.8-1.5, W 1.4-1.8",
+      5.607,
+      0.224,
+      8.83,
+      271915
+     ],
+     [
+      "eavail 0.8-1.5, W 1.8-2.2",
+      2.711,
+      0.194,
+      17.74,
+      350401
+     ],
+     [
+      "eavail 0.8-1.5, W 2.2-3",
+      -10.925,
+      0.279,
+      32.13,
+      136615
+     ],
+     [
+      "eavail 0.8-1.5, W 3-100",
+      -12.075,
+      0.574,
+      24.42,
+      31887
+     ],
+     [
+      "eavail 1.5-3, W 0-1.1",
+      0.343,
+      1.196,
+      23.51,
+      9691
+     ],
+     [
+      "eavail 1.5-3, W 1.1-1.4",
+      13.536,
+      2.051,
+      22.66,
+      3935
+     ],
+     [
+      "eavail 1.5-3, W 1.4-1.8",
+      16.754,
+      0.925,
+      24.87,
+      19994
+     ],
+     [
+      "eavail 1.5-3, W 1.8-2.2",
+      10.907,
+      0.352,
+      13.93,
+      123969
+     ],
+     [
+      "eavail 1.5-3, W 2.2-3",
+      1.343,
+      0.179,
+      14.48,
+      419341
+     ],
+     [
+      "eavail 1.5-3, W 3-100",
+      -12.091,
+      0.351,
+      9.95,
+      91003
+     ],
+     [
+      "eavail 3-100, W 0-1.1",
+      1.166,
+      2.003,
+      27.68,
+      4062
+     ],
+     [
+      "eavail 3-100, W 1.4-1.8",
+      14.548,
+      3.222,
+      20.59,
+      1862
+     ],
+     [
+      "eavail 3-100, W 1.8-2.2",
+      12.94,
+      2.112,
+      22.73,
+      4046
+     ],
+     [
+      "eavail 3-100, W 2.2-3",
+      11.641,
+      0.533,
+      8.41,
+      59038
+     ],
+     [
+      "eavail 3-100, W 3-100",
+      3.201,
+      0.218,
+      7.27,
+      372838
+     ]
+    ]
+   },
+   "E_avail": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "above sigma/2",
+    "chi2": 1224.1,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 1514.5,
+    "chi2, fold scaled to the measured total": 1222.3,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 7,
+    "above half of the reported uncertainty": [
+     "eavail 3-100"
+    ],
+    "above the whole": [],
+    "share of the counts above half and above the whole, %": [
+     10.82,
+     0.0
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.388,
+    "largest misfit": {
+     "bin": "eavail 3-100",
+     "misfit, %": 4.45,
+     "e, %": 0.2,
+     "reported, %": 7.08
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.099,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "eavail 0-0.1",
+      1.552,
+      0.231,
+      6.72,
+      247521
+     ],
+     [
+      "eavail 0.1-0.2",
+      -0.834,
+      0.204,
+      6.75,
+      336975
+     ],
+     [
+      "eavail 0.2-0.4",
+      -0.277,
+      0.138,
+      8.03,
+      681143
+     ],
+     [
+      "eavail 0.4-0.8",
+      -2.647,
+      0.116,
+      6.01,
+      864721
+     ],
+     [
+      "eavail 0.8-1.5",
+      0.843,
+      0.123,
+      8.32,
+      850673
+     ],
+     [
+      "eavail 1.5-3",
+      1.388,
+      0.142,
+      6.25,
+      667933
+     ],
+     [
+      "eavail 3-100",
+      4.447,
+      0.199,
+      7.08,
+      442613
+     ]
+    ]
+   },
+   "q3": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "below sigma/2 in every bin",
+    "chi2": 462.0,
+    "n": 7,
+    "limits": [
+     21.8,
+     43.7
+    ],
+    "chi2, data statistics alone": 567.0,
+    "chi2, fold scaled to the measured total": 445.2,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 6,
+    "above half of the reported uncertainty": [],
+    "above the whole": [],
+    "share of the counts above half and above the whole, %": [
+     0.0,
+     0.0
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.388,
+    "largest misfit": {
+     "bin": "q3 0-0.2",
+     "misfit, %": -3.72,
+     "e, %": 0.71,
+     "reported, %": 8.17
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.829,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "q3 0-0.2",
+      -3.719,
+      0.705,
+      8.17,
+      22051
+     ],
+     [
+      "q3 0.2-0.4",
+      1.388,
+      0.281,
+      6.26,
+      169786
+     ],
+     [
+      "q3 0.4-0.6",
+      -0.351,
+      0.212,
+      5.08,
+      320012
+     ],
+     [
+      "q3 0.6-0.8",
+      1.925,
+      0.195,
+      5.62,
+      354909
+     ],
+     [
+      "q3 0.8-1.2",
+      0.744,
+      0.144,
+      6.2,
+      606696
+     ],
+     [
+      "q3 1.2-2",
+      1.689,
+      0.128,
+      7.15,
+      784884
+     ],
+     [
+      "q3 2-100",
+      -0.89,
+      0.086,
+      5.54,
+      1833241
+     ]
+    ]
+   },
+   "W": {
+    "reading": "doesn't fit",
+    "why not decided": null,
+    "size": "below sigma/2 in every bin",
+    "chi2": 1018.8,
+    "n": 6,
+    "limits": [
+     20.1,
+     40.1
+    ],
+    "chi2, data statistics alone": 1269.5,
+    "chi2, fold scaled to the measured total": 1005.3,
+    "counts over fold - 1, all used bins, %": 0.216,
+    "above 2 e": 6,
+    "above half of the reported uncertainty": [],
+    "above the whole": [],
+    "share of the counts above half and above the whole, %": [
+     0.0,
+     0.0
+    ],
+    "above half, above the whole, but within 3 e (not counted)": [
+     0,
+     0
+    ],
+    "median misfit, %": 1.549,
+    "largest misfit": {
+     "bin": "W 1.1-1.4",
+     "misfit, %": 3.07,
+     "e, %": 0.13,
+     "reported, %": 7.59
+    },
+    "bins left out (below 1000 counts)": [],
+    "largest share of the fold with undefined true q3 or W, %": 0.043,
+    "[bin, misfit %, e %, reported %, counts]": [
+     [
+      "W 0-1.1",
+      0.481,
+      0.135,
+      9.62,
+      738126
+     ],
+     [
+      "W 1.1-1.4",
+      3.072,
+      0.129,
+      7.59,
+      815170
+     ],
+     [
+      "W 1.4-1.8",
+      -0.801,
+      0.129,
+      5.74,
+      732320
+     ],
+     [
+      "W 1.8-2.2",
+      1.481,
+      0.15,
+      7.12,
+      580983
+     ],
+     [
+      "W 2.2-3",
+      -1.984,
+      0.135,
+      6.74,
+      690257
+     ],
+     [
+      "W 3-100",
+      -1.617,
+      0.169,
+      7.23,
+      534723
+     ]
+    ]
+   }
+  }
+ }
+}
