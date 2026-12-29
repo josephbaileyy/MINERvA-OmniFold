@@ -5351,7 +5351,7 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "bfe2a5e8e579a5dc9d35d0927177f20ab868ca3e9ca43032c80f315682b48f79"
+CPUB_SHA = "f402fb2407cf03e5efc4ae3e7ac2bd8691855899a765c64baca125ea9a8dde3b"
 CPUB_NSITES = 2645
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -8447,7 +8447,7 @@ FOLD_CLAIMS = (
      "\\multicolumn{2}{c}{Bins that differ by} & \\multicolumn{4}{c}{Largest difference [\\%]} \\\\ \\cmidrule(lr){4-5}\\cmidrule(l){6-9} Compared in & Bins & "
      "$\\chi^2$ & $\\sigma/2$ to $\\sigma$ & over $\\sigma$ & & stat. & $\\sigma$ & where \\\\", lambda: _hf_table() == HF_TABLE),
     ("FOLD-21 Sec. 5.3: the misfit in the sixteen cells, and the five cells it matters for (read-1.json)", "sec5_xsec.tex",
-     "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the sixteen-region result differs from the measured counts by up to $14.7\\%$. This mismatch is more than the reported uncertainty in two regions, and more than half of it in three others (Table~\\ref{tab:sixteen-cell-cross-sections}). These are five of the seven regions with $E_{\\mathrm{avail}}$ above $0.8~\\mathrm{GeV}$. The cause may lie in the unfolding, in the simulation, or in both. Each would affect the cross sections differently, so we cannot say how large an error the mismatch implies (Sec.~\\ref{sec:refold-causes}).",
+     "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the sixteen-region result differs from the measured counts by up to $14.7\\%$. This mismatch is more than the reported uncertainty in two regions, and more than half of it in three others (Table~\\ref{tab:sixteen-cell-cross-sections}). These are five of the seven regions with high $E_{\\mathrm{avail}}$. The cause may lie in the unfolding, in the simulation, or in both. Each would affect the cross sections differently, so we cannot say how large an error the mismatch implies (Sec.~\\ref{sec:refold-causes}).",
      lambda: _hf_cells() and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7")),
     ("FOLD-22 Sec. 5.2: the misfit in the spectra (read-1.json)", "sec5_xsec.tex",
      "\\phantomsection\\label{sec:hadronic-refold}Passed back through the simulated detector, the five-observable result does not reproduce the "

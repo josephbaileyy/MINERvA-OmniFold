@@ -181,11 +181,12 @@ REGION_LIMITS = ({"eavail": "<", "q3": "<"}, {"q3": ">", "W": ">"}, {"eavail": "
                  {"eavail": "<", "q3": "<"}, {"q3": ">", "W": ">"}, {"eavail": ">", "q3": "<", "W": "<"}, {"eavail": ">", "q3": "<", "W": ">"},
                  {"eavail": "<", "W": "<"}, {"W": ">"}, {"eavail": ">", "q3": "<", "W": "<"}, {"eavail": ">", "q3": ">", "W": "<"},
                  {"eavail": "<", "q3": "<"}, {"q3": ">", "W": "<"}, {"q3": ">", "W": ">"}, {"eavail": ">", "q3": "<"})
-REGION_AXES = {"eavail": (r"E_{\mathrm{avail}}", 0.8, r"~\mathrm{GeV}"), "q3": ("q_3", 2, r"~\mathrm{GeV}/c"), "W": ("W", 1.8, r"~\mathrm{GeV}")}
+REGION_AXES = {"eavail": (r"E_{\mathrm{avail}}", 0.8), "q3": ("q_3", 2), "W": ("W", 1.8)}
 
 
 def hadronic_words(k: int) -> str:
-    x = [f"${REGION_AXES[a][0]}{way}{REGION_AXES[a][1]}{REGION_AXES[a][2]}$" for a, way in REGION_LIMITS[k].items()]
+    """Low and high for every observable (Joseph, 2026-12-29); Sec. 5.3 gives the threshold of each."""
+    x = [f"{'low' if way == '<' else 'high'} ${REGION_AXES[a][0]}$" for a, way in REGION_LIMITS[k].items()]
     return x[0] if len(x) == 1 else " and ".join(x) if len(x) == 2 else ", ".join(x[:-1]) + ", and " + x[-1]
 
 
@@ -448,7 +449,7 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
     times = f"{n:.1f}" if n < 3 else f"{n:.0f}"
     first, times = "the first of these", f"holds ${printed[4]}$ in the same units, about ${times}$ times as much as the next." if even else f"holds about ${times}$ times as much as the next."
     v["vp-PASSAGE-r16-split"] = " ".join(x for ok, x in (
-        (even, f"At low $p_T$ and low $p_\\parallel$, the region with {hadronic_words(0)} and the one with {hadronic_words(1)} are the largest, at ${printed[0]}$ and ${printed[1]}\\times10^{{-40}}~\\mathrm{{cm}}^2$ per nucleon."),
+        (even, f"At low $p_T$ and low $p_\\parallel$, the two largest regions are the one with {hadronic_words(0)} and the one with {hadronic_words(1)}, at ${printed[0]}$ and ${printed[1]}\\times10^{{-40}}~\\mathrm{{cm}}^2$ per nucleon."),
         (n >= 1.5, rf"At low $p_T$ and high $p_\parallel$, {first if even else 'the region with ' + hadronic_words(4)} {times}")) if ok)
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
     some = rf"the four hydrocarbon predictions fall below our result in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
@@ -1108,8 +1109,8 @@ def self_test() -> int:
     t = cells()
     say(r"at $2.00$ and $1.80\times10^{-40}~\mathrm{cm}^2$ per nucleon." in t["vp-PASSAGE-r16-split"] and "holds $5.00$ in the same units, about $5$ times" in t["vp-PASSAGE-r16-split"], "both sentences on the split")
     u = cells([2.0, 1.5, *f[2:]])["vp-PASSAGE-r16-split"]
-    say(u.startswith(r"At low $p_T$ and high $p_\parallel$, the region with $E_{\mathrm{avail}}<0.8") and "the largest" not in u and "units" not in u, "R01 below 80% of R00: that sentence goes")
-    say("the largest" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
+    say(u.startswith(r"At low $p_T$ and high $p_\parallel$, the region with low $E_{\mathrm{avail}}$ and low $q_3$ holds") and "largest" not in u and "units" not in u, "R01 below 80% of R00: that sentence goes")
+    say("largest" not in cells([2.0, 1.8, 1.9, 0.4, *f[4:]])["vp-PASSAGE-r16-split"], "a third cell between them: the same")
     say("about $1.5$ times" in cells([*f[:4], 1.52, *f[5:]])["vp-PASSAGE-r16-split"], "a ratio below 3 keeps one decimal")
     say(cells([2.0, 1.0, 0.3, 0.4, 1.2, *f[5:]])["vp-PASSAGE-r16-split"] == "", "neither: no sentence")
     say(all("every high-$p_T$ region" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 32 below")

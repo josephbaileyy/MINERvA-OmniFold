@@ -49,7 +49,7 @@ TOTAL = mvp.REPORTED[0]
 # names the note may still print from the older values files, and why: \fvval names as they are, the others as the note writes them
 KEPT = {
     r"box-R\d\d-(pt|pz|eavail|q3|W)": "the cells' boundaries: the same in both versions (compared below)",
-    r"h2-(edges-(W|eavail|q3)|mid-(pt|pz)|nboxes|nmerge|nsupported|lowstab-(cells|max|min)|stab-rest-(max|min))":
+    r"h2-(edges-(W|eavail|q3)|mid-(pt|pz|eavail|q3|W)|nboxes|nmerge|nsupported|lowstab-(cells|max|min)|stab-rest-(max|min))":
         "how the cells were made, on the 135 MeV simulation: the cells did not change",
     r"cmodel-gibuu-enu|f1-tune-(ar23|g18)": "names and range of generator samples",
     r"c2c1-(der|dibu)": "the separate 2D result and the binned unfolding: neither uses E_avail",
