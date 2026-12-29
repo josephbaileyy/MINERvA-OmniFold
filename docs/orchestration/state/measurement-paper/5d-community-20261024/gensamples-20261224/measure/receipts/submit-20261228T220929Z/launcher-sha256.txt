@@ -1,0 +1,1 @@
+ffac704f9f5942d8a70d9f7686b6ca5f039a6a88333f14470dd3603f9e146c19  /tmp/claude-1000/s/194001756937/scratchpad/gs-run/docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure/connect_gensize.sh

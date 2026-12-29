@@ -1,0 +1,17 @@
+login env: PYTHONPATH unset here
+host=login37 start=2026-12-28T23:48:02Z PW=/pscratch/sd/j/josephrb/gensize-20261228T234802Z
+squeue: [fv2d_periods ll5d139_stat_all fv2d_rest fv2d_rep300 ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all fv2d_rest ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+m5425                103.0            10100.0       638.6      10100.0
+scratch: [19649052520 9067110 1825783960 932890] KiB used, files used, KiB free, files free
+clone head=bf8230dcd3449010a5e243a6775b2dd95c33ef3d clean, files and folders=70
+input bytes=4780351 /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz
+== larger_samples/test_gensize.py rc=0
+......
+----------------------------------------------------------------------
+Ran 6 tests in 77.965s
+
+OK
+squeue: [fv2d_periods fv2d_rep300 fv2d_rest ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all fv2d_rest ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+64101348|gensize|PENDING
+SUBMITTED job=64101348 PW=/pscratch/sd/j/josephrb/gensize-20261228T234802Z
+end=2026-12-28T23:50:53Z rc=0
