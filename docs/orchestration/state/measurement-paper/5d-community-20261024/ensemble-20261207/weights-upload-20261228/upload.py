@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """Send the package of per-event weights to private Zenodo drafts, and compare every file with ours. It can't publish anything.
 
-    python3 upload.py records.json STATE.json [--check] [--sandbox]
+    python3 upload.py records.json STATE.json [--check] [--sandbox] [--at-once=N]
 
 Whoever starts it has a Zenodo token with the one scope `deposit:write`, which doesn't allow publishing. The program asks for it, and what is typed isn't shown.
 It is never written to a file, a log or a command line. start.sh starts this program in a session that goes on when the window is closed.
 
 records.json (from mk_records.py) names, for each record, its metadata and its files with path, size and sha256. STATE.json holds the drafts' numbers and what
 has arrived; it is made by the first start. The program can be stopped and started again at any time: it goes on with the files that are missing.
-Every minute it says how much has arrived. STATE.json.running shows that it is at work, so that nobody starts it a second time, on this machine or another.
+Every minute it says how much has arrived, and how fast it went in that minute. STATE.json.running shows that it is at work, so that nobody starts it a second time, on this machine or another.
  1. It makes the drafts that STATE.json doesn't have yet, and prints their page and reserved DOI.
  2. It puts the drafts' DOIs where records.json says "DOI of record 2" and so on. Where a draft that exists needs other metadata, it changes these fields and no
     others: what was written on the web page stays.
- 3. It asks Zenodo which files are there, and sends those that are missing or wrong, three at a time. While it reads a file it calculates the sha256, which has to be ours, and the md5, which has to be the one that
+ 3. It asks Zenodo which files are there, and sends those that are missing or wrong, three at a time or N (1 to 12). While it reads a file it calculates the sha256, which has to be ours, and the md5, which has to be the one that
     Zenodo calculated from what arrived. A file of the list that doesn't exist yet is named and left for a later start.
  4. It asks Zenodo for the list of files in each draft and compares names, sizes and md5. Its last line is DONE, or says what is missing.
 --check does only step 4. --sandbox uses Zenodo's test site, with a token of that site.
+Zenodo takes a file only as a whole. So a file that was under way when the program stopped, or whose connection broke, is sent again from its beginning.
 It never deletes a file or a draft, and touches no record that isn't in STATE.json."""
 import contextlib
 import getpass
@@ -34,7 +35,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 SITE, TEST_SITE = "https://zenodo.org", "https://sandbox.zenodo.org"
-AT_ONCE, TRIES, WAIT, BLOCK, TIMEOUT = 3, 6, 30, 1 << 20, 900
+AT_ONCE, MOST, TRIES, WAIT, BLOCK, TIMEOUT = 3, 12, 6, 30, 1 << 20, 900
 MINUTE, SILENT = 60, 300                                                          # seconds between two signs of life; after how many without one it counts as ended
 ON = "Type the same line again: it goes on where it stopped"
 AGENT = "weights-upload/1.0"
@@ -154,13 +155,17 @@ class Alive:
             self.part[record, name] = n
 
     def run(self):
+        before, t = None, time.monotonic()
         while not self.end.wait(MINUTE):
             with contextlib.suppress(OSError):
                 self.path.touch()
             if self.total:
                 with self.lock:
                     n = sum(self.part.values())
-                say(f"still running, {n / 1e9:.1f} of {self.total / 1e9:.1f} GB")
+                now = time.monotonic()
+                speed = "" if before is None or n < before else f", {(n - before) / 1e6 / (now - t):.1f} MB/s"    # fewer than before: a file began again
+                before, t = n, now
+                say(f"still running, {n / 1e9:.1f} of {self.total / 1e9:.1f} GB{speed}")
 
     def close(self):
         self.end.set()
@@ -283,7 +288,10 @@ def look(z, site, records, state):
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     paths = [a for a in argv if not a.startswith("--")]
-    if len(paths) != 2 or not flags <= {"--check", "--sandbox"}:
+    number = [a.removeprefix("--at-once=") for a in flags if a.startswith("--at-once=")]
+    flags = {a for a in flags if not a.startswith("--at-once=")}
+    at_once = int(number[0]) if number and number[0].isascii() and number[0].isdigit() else AT_ONCE if not number else 0
+    if len(paths) != 2 or not flags <= {"--check", "--sandbox"} or len(number) > 1 or not 1 <= at_once <= MOST:
         print(__doc__)
         return 2
     site = TEST_SITE if "--sandbox" in flags else SITE
@@ -326,7 +334,7 @@ def main(argv):
                 except BaseException:
                     stopped.set()
                     raise
-            with ThreadPoolExecutor(AT_ONCE) as pool:
+            with ThreadPoolExecutor(at_once) as pool:
                 try:
                     for x in [pool.submit(one, nf) for nf in todo if Path(nf[1]["path"]).is_file()]:
                         x.result()

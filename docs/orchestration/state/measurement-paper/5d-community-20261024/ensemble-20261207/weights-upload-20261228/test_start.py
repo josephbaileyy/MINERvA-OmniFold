@@ -41,10 +41,10 @@ class Start(unittest.TestCase):
         self.tool("screen", 'if [ "$1" = -ls ]; then echo "No Sockets found"; exit 1; fi\necho "screen $1 $2"; shift 2; exec "$@"\n')
         self.assertEqual(self.run_it("test"), 0, self.said)
         self.assertIn("screen -S weights-upload-test\n", self.said)
-        self.assertIn("args records-test.json STATE-test.json --sandbox\nDONE\n", self.said)
+        self.assertIn("args records-test.json STATE-test.json --at-once=3 --sandbox\nDONE\n", self.said)
         self.assertEqual(self.run_it(), 0, self.said)
         self.assertIn("screen -S weights-upload\n", self.said)
-        self.assertIn("args records.json STATE.json\nDONE\n", self.said)
+        self.assertIn("args records.json STATE.json --at-once=3\nDONE\n", self.said)
         self.assertIn("DONE", (self.here / "upload.log").read_text()); self.assertIn("--sandbox", (self.here / "upload-test.log").read_text())
 
     def test_it_shows_the_session_that_runs(self):
@@ -59,10 +59,18 @@ class Start(unittest.TestCase):
         self.run_it(); self.assertIn("screen -S weights-upload ", self.said)
 
     def test_with_tmux_and_with_neither(self):
-        self.assertEqual(self.run_it(), 0); self.assertIn("LEAVE THIS WINDOW OPEN", self.said); self.assertIn("args records.json STATE.json\n", self.said)
+        self.assertEqual(self.run_it(), 0); self.assertIn("LEAVE THIS WINDOW OPEN", self.said); self.assertIn("args records.json STATE.json --at-once=3\n", self.said)
         self.tool("tmux", 'echo "tmux $1 $2 $3 $4"; shift 4; exec "$@"\n')
         self.assertEqual(self.run_it("test"), 0); self.assertIn("tmux new-session -A -s weights-upload-test\n", self.said); self.assertIn("--sandbox", self.said)
         self.assertNotIn("LEAVE THIS", self.said)
+
+    def test_how_many_at_once(self):
+        for tool, text in (("none", ""), ("tmux", "shift 4; exec \"$@\"\n"), ("screen", 'if [ "$1" = -ls ]; then exit 1; fi\nshift 2; exec "$@"\n')):
+            self.tool(tool, text)
+            for args, said in ((("8",), "args records.json STATE.json --at-once=8\n"), (("test", "12"), "args records-test.json STATE-test.json --at-once=12 --sandbox\n"), (("10", "test"), "--at-once=10 --sandbox\n")):
+                self.assertEqual(self.run_it(*args), 0, self.said); self.assertIn(said, self.said)
+            for args in (("0",), ("13",), ("08",), ("8x",), ("test", "-1"), ("",)):
+                self.assertEqual(self.run_it(*args), 2, args); self.assertNotIn("args", self.said); self.assertIn("STOP", self.said)
 
     def test_it_says_what_went_wrong(self):
         self.upload(2)
