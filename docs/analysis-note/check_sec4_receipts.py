@@ -5351,8 +5351,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "64da663b467913b94957f9f1ff4b288c573c44f2b37d02994a90fab1c28ccbfc"
-CPUB_NSITES = 2646
+CPUB_SHA = "bfe2a5e8e579a5dc9d35d0927177f20ab868ca3e9ca43032c80f315682b48f79"
+CPUB_NSITES = 2645
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7076,7 +7076,7 @@ def _four_way(s: dict[str, str]) -> bool:
             and (STATE / FOURWAY_SRC / "draw.py").read_text().count(FOURWAY_CODE) == 1)
 
 
-S5R_BELOW = "In central value, every hydrocarbon prediction falls below the data in every high-$p_T$ region"
+S5R_BELOW = "In central value, all four hydrocarbon predictions lie below our result in every high-$p_T$ region"
 
 
 def _s5r_below(s: dict[str, str]) -> bool:
@@ -7221,16 +7221,18 @@ S5R_CLAIMS = (
     ("S5R-58 Sec. 5.3: the reported covariance, and no coverage test (shares.json's notes; tier3-design's sentence A, only with Sec. 5.3's general one)",
      "The uncertainty on each share comes from the reported covariance and has no coverage test of its own.",
      lambda s: bool(_sh139()) and text("sec5_xsec.tex", s).count(Q10_NOSIG) == 1),
-    ("S5R-59 Sec. 5.3: NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
+    ("S5R-59 records r19 (until 29 December 2026 in Sec. 5.3): NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
      "For the sixteen regions, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $95.5$ on hydrocarbon and $89.5$ for a separate sample on carbon. Neither is a calibrated significance, and neither takes into account that our result misses the measured counts in these regions.", lambda s: _v2_nuwro_chi2(s) and _hf_cells()),
-    ("S5R-60 Sec. 5.3: the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
-     "The part of our uncertainty that comes from the generator models still uses predictions on carbon.", _v2_carbon_term),
+    ("S5R-60 Sec. 3.3 (until 29 December 2026 in Sec. 5.3): the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
+     "we reweight the prior by the ratio, calculated on carbon, of GENIE with MEC, NuWro, or GiBUU to GENIE without MEC,", _v2_carbon_term),
     ("S5R-62 Sec. 5.3: our flux and MINERvA's current table are below the 2019 flux above 15 GeV, by up to 17% at 40-50 GeV (flux-tail result)",
-     "Our flux agrees with MINERvA's current flux table~\\cite{MINERvA:fluxTableME}, but above 15~GeV both are lower than MINERvA's 2019 flux~\\cite{Valencia:2019nue}, by up to $17\\%$ at 40--50~GeV.", _v2_flux_tail),
-    ("S5R-63 Sec. 5.3: what the 2019 flux would change in the sixteen regions (flux-tail result, that flux in both "
-     "the predictions and our result)",
-     "With the 2019 flux in both the predictions and our result, whose unfolding we did not repeat, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region with the largest cross section, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would not change. We made this check after seeing the comparison.", _v2_flux_effect),
-    ("S5R-26 Sec. 5.3: every hydrocarbon prediction below the data in every high-pT cell (fived16_combined_values.json; the sentence "
+     "Our flux agrees with MINERvA's current flux table~\\cite{MINERvA:fluxTableME}, but above 15~GeV both are lower than MINERvA's 2019 flux~\\cite{Valencia:2019nue}, by up to $17\\%$.", _v2_flux_tail),
+    ("S5R-63 Sec. 5.3: what the 2019 flux would change in the sixteen regions, less than half of our uncertainty in each (flux-tail result, that "
+     "flux in both the predictions and our result)",
+     "With the 2019 flux in both the predictions and our result (without repeating our unfolding), the four hydrocarbon predictions would rise relative to our result by less than half of our uncertainty in every region. We made this check after seeing the comparison.", _v2_flux_effect),
+    ("S5R-64 records r19 (until 29 December 2026 in Sec. 5.3): the same with its numbers, and the order by chi2 (flux-tail result)",
+     "With the 2019 flux in both the predictions and our result, whose unfolding we did not repeat, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region with the largest cross section, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would not change.", _v2_flux_effect),
+    ("S5R-26 Sec. 5.3: all four hydrocarbon predictions below our result in every high-pT region (fived16_combined_values.json; the sentence "
      "is generated)", "\\fvval{vp-PASSAGE-r16-below}", _s5r_below),
     ("S5R-47 App. A.4: the comparison over an assumed correlation, two families, every rho from 0 to 1, the 95% limit "
      "(rho-scan placement.tsv, run.txt)",
@@ -7306,12 +7308,14 @@ S5R_PRINTED = (
 
 # 2026-12-23 (Joseph: "yes all of the cuts look good"): these sentences moved from Sec. 5.1 to App. A.4, Details of the muon comparison
 S5R_APPD = ("S5R-6", "S5R-61", "S5R-7", "S5R-47", "S5R-29", "S5R-49")
+S5R_ELSEWHERE = {"S5R-59": "records_r19_sec2to6_20261231.tex", "S5R-64": "records_r19_sec2to6_20261231.tex", "S5R-60": "sec3_strategy.tex"}
 
 
 def sec5r_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     out, t5, tD = [], text("sec5_xsec.tex", sources), text("appD_reproducibility.tex", sources)
     for lab, sent, fact in S5R_CLAIMS:
-        n = (tD if lab.split()[0] in S5R_APPD else t5).count(sent)
+        k = lab.split()[0]
+        n = (text(S5R_ELSEWHERE[k], sources) if k in S5R_ELSEWHERE else tD if k in S5R_APPD else t5).count(sent)
         try:
             good = bool(fact(sources))
         except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, OSError, AttributeError) as e:
@@ -7461,7 +7465,7 @@ def _hf_mec() -> bool:
     rows = _hf("sixteen")["rows"]
     pred = {x["name"]: x["residual_pct"]["R07"] for x in v2rec("cells16")["series"] if x["name"] in ("genie_cv", "genie_mec")}
     return (_hf_cells() and mvp.CELL_MISFIT == {c: round(rows[c][1], 2) for c in ("R02", "R03", "R07", "R10", "R11")}
-            and len(pred) == 2 and max(map(abs, pred.values())) < rows["R07"][1])
+            and len(pred) == 2 and max(map(abs, pred.values())) < rows["R07"][1] and abs(pred["genie_mec"]) > abs(pred["genie_cv"]))
 
 
 def _q3_no_trend() -> bool:
@@ -8473,8 +8477,8 @@ FOLD_CLAIMS = (
      "This region contains the two bins of $(E_{\\mathrm{avail}},W)$ in which our result misses the measured counts by more than the reported "
      "uncertainty, in opposite directions (Sec.~\\ref{sec:hadronic-refold}). Summed over the region, the counts are $2.2\\%$ above our result.",
      _hf_region),
-    ("FOLD-30 Sec. 5.3, generated: in the region R07 both differences are smaller than the misfit (fived16_combined_values.json; read-1.json)", "values_note.tex",
-     "In one of these, at low $p_T$ and high $p_\\parallel$ with $E_{\\mathrm{avail}}>0.8~\\mathrm{GeV}$, $q_3<2~\\mathrm{GeV}/c$, and $W>1.8~\\mathrm{GeV}$, both differences are smaller than our result's mismatch with the measured counts (see below), so this region should not be read as evidence for or against the MEC contribution.", _hf_mec),
+    ("FOLD-30 Sec. 5.3, generated: in the region R07 both differences are smaller than the misfit, and MEC moves GENIE farther there (fived16_combined_values.json; read-1.json)", "values_note.tex",
+     "farther from it in $4$. In one of these $4$, both differences are smaller than our result's mismatch with the measured counts (see below), so it says nothing about the MEC contribution.", _hf_mec),
     ("FOLD-31 Sec. 6, first sentences: the checks show where it falls short", "sec6_conclusions.tex",
      "This analysis shows that unbinned, multidimensional cross-section extraction is feasible with the public data of an accelerator neutrino "
      "experiment. Our checks also show where it still falls short (Secs.~\\ref{sec:closure-tests}, \\ref{sec:results-refold} "
@@ -10094,7 +10098,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-27", S5, "marked $\\dagger$, and by more than half of it in", "marked $\\dagger$, and by less than half of it in"),
             ("FOLD-28", S5, "If it has the same mismatch, the cause could affect these tests, and could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
-            ("FOLD-30", "values_note.tex", "In one of these, at low $p_T$ and high", "In one of these, at low $p_T$ and low"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
+            ("FOLD-30", "values_note.tex", "In one of these $4$, both differences are smaller", "In one of these $4$, both differences are larger"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
             ("BIAS-1", S5, "in $6$ of the $42$ bins", "in $5$ of the $42$ bins"),
             ("BIAS-1", S5, "in $2$ and $6$ of the $34$ bins", "in $2$ of the $34$ bins"),
             ("BIAS-2", S5, "is only a third to a half of the true one", "is close to the true one"),
@@ -10364,17 +10368,17 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-57", S5, "so they do not test its $W$ intervals separately", "so they test its $W$ intervals separately"),
               ("S5R-58", S5, "and has no coverage test of its own.", "and has a coverage test of its own."),
               ("S5R-58", S5, "with the prior or with generators. A fit", "with the prior or with other generators. A fit"),
-              ("S5R-59", S5, "is $95.5$ on hydrocarbon", "is $59.5$ on hydrocarbon"),
-              ("S5R-59", S5, "Neither is a calibrated significance", "Both are calibrated significances"),
-              ("S5R-60", S5, "still uses predictions on carbon", "uses predictions on hydrocarbon"),
-              ("S5R-62", S5, "by up to $17\\%$ at 40--50~GeV", "by about $20\\%$ at 40--50~GeV"),
+              ("S5R-59", "records_r19_sec2to6_20261231.tex", "is $95.5$ on hydrocarbon", "is $59.5$ on hydrocarbon"),
+              ("S5R-59", "records_r19_sec2to6_20261231.tex", "on carbon. Neither is a calibrated significance, and neither takes into account that", "on carbon. Both are calibrated significances, and neither takes into account that"),
+              ("S5R-60", "sec3_strategy.tex", "calculated on carbon", "calculated on hydrocarbon"),
+              ("S5R-62", S5, "by up to $17\\%$.", "by up to $20\\%$."),
               ("S5R-62", S5, "both are lower than MINERvA's 2019 flux", "both are higher than MINERvA's 2019 flux"),
-              ("S5R-63", S5, "just under half of our uncertainty there", "well within our uncertainty there"),
-              ("S5R-63", S5, "Their order by $\\chi^2$ would not change", "Their order by $\\chi^2$ would change"),
+              ("S5R-64", "records_r19_sec2to6_20261231.tex", "in the region with the largest cross section, just under half of our uncertainty there", "in the region with the largest cross section, well within our uncertainty there"), ("S5R-63", S5, "less than half of our uncertainty in every", "less than a tenth of our uncertainty in every"),
+              ("S5R-64", "records_r19_sec2to6_20261231.tex", "in the region with the largest cross section, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would not change", "in the region with the largest cross section, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would change"),
               ("S5R-63", S5, "We made this check after seeing the comparison.", "We planned this check before seeing the comparison."),
-              ("S5R-63", S5, "whose unfolding we did not repeat", "whose unfolding we repeated"),
+              ("S5R-64", "records_r19_sec2to6_20261231.tex", "our result, whose unfolding we did not repeat, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region", "our result, whose unfolding we repeated, the four hydrocarbon predictions would rise relative to our result by about $3\\%$ in the region"), ("S5R-63", S5, "(without repeating our unfolding)", "(repeating our unfolding)"),
               ("S5R-26", S5, "\\fvval{vp-PASSAGE-r16-below}", "\\fvval{vp-PASSAGE-r16-far}"),
-              ("S5R-26", VN, "every hydrocarbon prediction falls below the data in every", "every hydrocarbon prediction falls below the data in most"),
+              ("S5R-26", VN, "all four hydrocarbon predictions lie below our result in every", "all four hydrocarbon predictions lie below our result in most"),
               ("S5R-47", SD, "We modeled the correlation in two ways", "We modeled the correlation in three ways"),
               ("S5R-29", SD, "more than the $95\\%$ limit of the test", "more than the $68\\%$ limit of the test"),
               ("S5R-29", SD, "the choice we had fixed in advance", "a choice we made afterwards"),

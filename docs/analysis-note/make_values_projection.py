@@ -206,7 +206,7 @@ def check_region_words(cells: list) -> None:
         assert (b["pt"][0] == 0.7, b["pz"][0] == 4.5) == (k // 4 in (2, 3), k // 4 in (1, 3)), f"{c['cell']}: the quadrant"
 
 
-MEC_MISFIT = ("In one of these, " + region_words(7) + r", both differences are smaller than our result's mismatch with the measured counts (see below), so this region should not be read as evidence for or against the MEC contribution.")
+MEC_MISFIT = "both differences are smaller than our result's mismatch with the measured counts (see below), so it says nothing about the MEC contribution."
 
 
 def mec_misfit(moved: list[int], f: list, gcv: list, gmec: list, misfit: dict) -> str:
@@ -214,7 +214,10 @@ def mec_misfit(moved: list[int], f: list, gcv: list, gmec: list, misfit: dict) -
     are smaller than the misfit to the counts."""
     small = [c for c, m in misfit.items() if (k := int(c[1:])) in moved and max(abs(gcv[k] / f[k] - 1), abs(gmec[k] / f[k] - 1)) * 100 < m]
     assert small in ([], ["R07"]), f"the sentence on Valencia MEC names R07 only, but these regions qualify: {small}"
-    return " " + MEC_MISFIT if small else ""
+    if not small:
+        return ""
+    closer = [k for k in moved if abs(gmec[k] - f[k]) < abs(gcv[k] - f[k])]
+    return f" In one of the ${len(closer)}$ regions where it moves closer, {MEC_MISFIT}" if 7 in closer else f" In one of these ${len(moved) - len(closer)}$, {MEC_MISFIT}"
 
 
 def agreement_passage(agr: dict) -> str:
@@ -448,22 +451,22 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
         (even, f"At low $p_T$ and low $p_\\parallel$, the region with {hadronic_words(0)} and the one with {hadronic_words(1)} are the largest, at ${printed[0]}$ and ${printed[1]}\\times10^{{-40}}~\\mathrm{{cm}}^2$ per nucleon."),
         (n >= 1.5, rf"At low $p_T$ and high $p_\parallel$, {first if even else 'the region with ' + hadronic_words(4)} {times}")) if ok)
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
-    some = rf"the four hydrocarbon predictions fall below the data in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
-    v["vp-PASSAGE-r16-below"] = "In central value, " + (r"every hydrocarbon prediction falls below the data in every high-$p_T$ region" if below == 32 else some)
+    some = rf"the four hydrocarbon predictions fall below our result in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
+    v["vp-PASSAGE-r16-below"] = "In central value, " + (r"all four hydrocarbon predictions lie below our result in every high-$p_T$ region" if below == 32 else some)
     v["vp-PASSAGE-r16-below-caption"] = "In central value, " + (
         r"all four hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ region" if below == 32 else some)
     v["vp-PASSAGE-r16-below-conclusions"] = (
         r"All four hydrocarbon generator predictions lie below the unfolded central values in every high-$p_T$ region" if below == 32 else "In central value, " + some)
     far = sorted((k for k in range(16) if all(abs(g[k] - f[k]) > 2 * sigma[k] for g in (gcv, gmec, tune, nuwro))), key=lambda k: -f[k])
     says = [("the region with the largest cross section, " if k == hi else "") + region_words(k) for k in far]
-    scale = " by more than twice the uncertainty of the region, used here as a scale rather than a test."
+    scale = " by more than twice our uncertainty there, which we use as a scale rather than a significance claim."
     v["vp-PASSAGE-r16-far"] = ("In no region do all four miss" + scale if not far else f"All four miss one region{scale} It is {says[0]}." if len(far) == 1 else
                                f"All four miss two regions{scale} One is {says[0]}. The other is {says[1]}." if len(far) == 2 else
                                f"All four miss {len(far)} of the sixteen regions{scale} They are: {'; '.join(says[:-1])}; and {says[-1]}.")
     moved = [k for k in range(16) if abs(gmec[k] - gcv[k]) >= 0.1 * sigma[k]]                  # ANSWER.md, C6: less can't matter here
     closer = sum(abs(gmec[k] - f[k]) < abs(gcv[k] - f[k]) for k in moved)
-    v["vp-PASSAGE-r16-mec"] = (f"In central value, adding Valencia MEC moves the prediction closer to the data in ${closer}$ of the sixteen regions and farther from it "
-                               f"in ${len(moved) - closer}$." + mec_misfit(moved, f, gcv, gmec, misfit or {}) + (f" In the other ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
+    v["vp-PASSAGE-r16-mec"] = (f"Adding Valencia MEC moves the GENIE prediction closer to our result in ${closer}$ of the sixteen regions and farther from it "
+                               f"in ${len(moved) - closer}$." + mec_misfit(moved, f, gcv, gmec, misfit or {}) + (f" In the remaining ${16 - len(moved)}$, it changes the prediction by less than a tenth of our uncertainty."
                                                                if len(moved) < 16 else ""))
     return v
 
@@ -1110,10 +1113,10 @@ def self_test() -> int:
     say("about $1.5$ times" in cells([*f[:4], 1.52, *f[5:]])["vp-PASSAGE-r16-split"], "a ratio below 3 keeps one decimal")
     say(cells([2.0, 1.0, 0.3, 0.4, 1.2, *f[5:]])["vp-PASSAGE-r16-split"] == "", "neither: no sentence")
     say(all("every high-$p_T$ region" in t[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "all 32 below")
-    say("in $24$ of $32$ comparisons" in cells(d=1.05)["vp-PASSAGE-r16-below"] and "All four" not in cells(d=1.05)["vp-PASSAGE-r16-below-conclusions"], "NuWro alone above the data")
+    say("in $24$ of $32$ comparisons" in cells(d=1.05)["vp-PASSAGE-r16-below"] and "All four" not in cells(d=1.05)["vp-PASSAGE-r16-below-conclusions"], "NuWro alone above our result")
     say(cells(sig=0.02, d=0.97)["vp-PASSAGE-r16-far"].startswith("In no region do all four miss"), "NuWro alone within twice our uncertainty")
     u = cells(b=1.05)
-    say(all("fall below the data in $24$ of $32$ comparisons" in u[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "24 of 32 below")
+    say(all("fall below our result in $24$ of $32$ comparisons" in u[k] for k in ("vp-PASSAGE-r16-below", "vp-PASSAGE-r16-below-caption", "vp-PASSAGE-r16-below-conclusions")), "24 of 32 below")
     say(t["vp-PASSAGE-r16-far"].startswith("In no region do all four miss") and cells(sig=0.02)["vp-PASSAGE-r16-far"].startswith("All four miss 16 of the sixteen regions"), "cells that all four miss by more than twice our uncertainty")
     one = sixteen(f, [0.02 * q if k == 8 else q for k, q in enumerate(f)], *([x * q for q in f] for x in (0.9, 0.95, 0.92, 0.93)), text16)["vp-PASSAGE-r16-far"]
     say(one.startswith("All four miss one region by more") and one.endswith("It is " + region_words(8) + "."), "one such region")
@@ -1128,7 +1131,7 @@ def self_test() -> int:
     except AssertionError as e:
         say("R03" in str(e), "words that are not the box's are refused")
     say("in $16$ of the sixteen regions and farther from it in $0$." in t["vp-PASSAGE-r16-mec"] and "in $0$ of the sixteen regions and farther from it in $16$." in cells(b=1.2)["vp-PASSAGE-r16-mec"]
-        and "In the other" not in t["vp-PASSAGE-r16-mec"], "MEC closer or farther")
+        and "In the remaining" not in t["vp-PASSAGE-r16-mec"], "MEC closer or farther")
     say(MEC_MISFIT in cells(misfit={"R07": 10.1})["vp-PASSAGE-r16-mec"], "both differences in R07 smaller than the misfit: the sentence")
     say(MEC_MISFIT not in cells(misfit={"R07": 9.9})["vp-PASSAGE-r16-mec"] and MEC_MISFIT not in cells(b=0.904, misfit={"R07": 10.1})["vp-PASSAGE-r16-mec"],
         "one difference in R07 larger, or R07 not counted: no sentence")
@@ -1136,7 +1139,7 @@ def self_test() -> int:
         cells(misfit={"R07": 10.1, "R10": 10.1}); say(False, "a second such cell is refused")
     except AssertionError as e:
         say("names R07 only" in str(e), "a second such cell is refused")
-    say(cells(b=0.904)["vp-PASSAGE-r16-mec"].endswith("in $0$. In the other $16$, it changes the prediction by less than a tenth of our uncertainty."), "MEC changes almost nothing")
+    say(cells(b=0.904)["vp-PASSAGE-r16-mec"].endswith("in $0$. In the remaining $16$, it changes the prediction by less than a tenth of our uncertainty."), "MEC changes almost nothing")
     source_and_claim_test(say)
     say(percent(0.0004) == "0.04" and percent(0.1) == "10.0", "a percentage never prints as 0.0 when it isn't zero")
     plants = (
