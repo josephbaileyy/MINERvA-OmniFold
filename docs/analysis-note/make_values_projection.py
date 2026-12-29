@@ -206,7 +206,7 @@ def check_region_words(cells: list) -> None:
         assert (b["pt"][0] == 0.7, b["pz"][0] == 4.5) == (k // 4 in (2, 3), k // 4 in (1, 3)), f"{c['cell']}: the quadrant"
 
 
-MEC_MISFIT = ("In one of these, " + region_words(7) + r", both differences are smaller than our result's misfit to the measured counts (Sec.~\ref{sec:sixteen-cell-refold}), so this region should not be read as evidence for or against the MEC contribution.")
+MEC_MISFIT = ("In one of these, " + region_words(7) + r", both differences are smaller than our result's mismatch with the measured counts (Sec.~\ref{sec:sixteen-cell-refold}), so this region should not be read as evidence for or against the MEC contribution.")
 
 
 def mec_misfit(moved: list[int], f: list, gcv: list, gmec: list, misfit: dict) -> str:
