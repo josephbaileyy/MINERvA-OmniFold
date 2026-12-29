@@ -11,6 +11,7 @@ By limitation-resolver, 26 December 2026. **State: written and tested on stand-i
 
 - **"Less than 1% in every bin" holds** if |shift| + 2 statistical errors is below 1% for both variations, at −1 and +1 sigma, in all seven E_avail bins at 139.57 MeV.
 - **Otherwise** the note gives the largest shift as a number.
+- **No answer at all** if a variation leaves the weights unchanged in any process: `readout.py` stops then, because a shift of 0 would pass the rule.
 - The 135 MeV shifts come from the same events. They are shown beside the old 0.74% and 0.82% and decide nothing.
 
 ## What runs
@@ -20,7 +21,7 @@ One job, `pionfsi`, on one CPU node of m5425 for at most 30 minutes (0.5 node-ho
 - **Events:** 120 processes make 40,000 events each, 4.8 million together, on hydrocarbon from 0 to 50 GeV, with today's GENIE set-up. The old result had 2 million.
 - **New events, on purpose:** the old event files may be deleted by NERSC at any time. The new ones use version 2's flux directly, so no later flux correction is needed.
 - **Weights:** GENIE's own tool `grwght1p` at −1, 0 and +1 sigma, called as in `run_fsi_reweight.sh`.
-- **Sums:** `pion_sums.py` adds up the weights per E_avail bin, for both mass values. Only these sums come home, as text; the events stay in the node's memory and are deleted.
+- **Sums:** `pion_sums.py` adds up the weights per E_avail bin, for both mass values. These sums come home as text, with a table of times and the last lines of one process's logs, which can show single simulated events. The events stay in the node's memory and are deleted.
 - **At home:** `readout.py` gives the shifts, their errors, and the rule's answer. The error comes from leaving out one process at a time.
 
 **What a shift is:** a bin's share of all charged-current events with the variation's weights, over its share without them, minus 1. The variations move energy between particles and leave the total cross section alone, so this is the shift of dσ/dE_avail.

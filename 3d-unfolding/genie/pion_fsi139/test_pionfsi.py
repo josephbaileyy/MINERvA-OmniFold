@@ -77,6 +77,11 @@ class Sums(unittest.TestCase):
             change(bad["FrAbs_pi"])
             with self.assertRaises(SystemExit):
                 S.sums(e, bad)
+        for k in ("pt", "pz", "eav0"):
+            bad = {**e, k: e[k].copy()}
+            bad[k][7] = np.nan
+            with self.assertRaises(SystemExit):
+                S.sums(bad, w)
         np.testing.assert_array_equal(S.align([2, 0, 1], np.arange(9).reshape(3, 3), 3)[:, 0], [3, 6, 0])
         for numbers in ([0, 0, 1], [1, 2, 3], [0, 1]):
             with self.assertRaises(SystemExit):
@@ -130,7 +135,11 @@ class Readout(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("DOES NOT HOLD", r.stdout)
             self.assertEqual(json.loads(out.read_text())["events"], 24000)
-        for bad in (rows[:-1], rows + rows[:1]):
+        dead = {}
+        for j in (0, 2):                                                  # one variation without effect, at one sigma, in one process
+            dead[j] = json.loads(json.dumps(rows))
+            dead[j][5]["bins"]["FrAbs_pi/139.57"][j] = dead[j][5]["bins"]["FrAbs_pi/139.57"][1]
+        for bad in (rows[:-1], rows + rows[:1], dead[0], dead[2]):
             with self.assertRaises(SystemExit):
                 R.readout(bad)
 
@@ -145,8 +154,8 @@ class Files(unittest.TestCase):
         t = ROOT.TTree("gst", "")
         iev, neu, nf, pdgf = (array.array("i", [0] * k) for k in (1, 1, 1, 250))
         cc = array.array("b", [0])
-        px, py, pz, ef = (array.array("d", [0.0] * k) for k in (1, 1, 1, 250))
-        for name, a, kind in (("iev", iev, "iev/I"), ("neu", neu, "neu/I"), ("cc", cc, "cc/O"), ("pxl", px, "pxl/D"), ("pyl", py, "pyl/D"), ("pzl", pz, "pzl/D"),
+        px, py, pz, ef, wght = (array.array("d", [1.0] * k) for k in (1, 1, 1, 250, 1))
+        for name, a, kind in (("iev", iev, "iev/I"), ("neu", neu, "neu/I"), ("cc", cc, "cc/O"), ("wght", wght, "wght/D"), ("pxl", px, "pxl/D"), ("pyl", py, "pyl/D"), ("pzl", pz, "pzl/D"),
                               ("nf", nf, "nf/I"), ("pdgf", pdgf, "pdgf[nf]/I"), ("Ef", ef, "Ef[nf]/D")):
             t.Branch(name, a, kind)
         want = []

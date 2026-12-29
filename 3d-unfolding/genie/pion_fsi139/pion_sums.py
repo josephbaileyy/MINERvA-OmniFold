@@ -41,6 +41,7 @@ def in_phase_space(pt, pz):
 
 def sums(e: dict, weights: dict) -> dict:
     """``e``: one value per event of cc, pt, pz, eav0, npi. ``weights``: dial -> events x 3."""
+    need(all(np.isfinite(e[k]).all() for k in ("pt", "pz", "eav0")), "a momentum or an energy that is not a number")
     cc = np.asarray(e["cc"], bool)
     inside = cc & in_phase_space(e["pt"], e["pz"])
     out = {"events": int(cc.size), "cc": int(cc.sum()), "inside": int(inside.sum()), "largest_weight": {}, "all_cc": {}, "bins": {}}
@@ -81,9 +82,10 @@ def read_weights(ROOT, path, dial, n):
 
 
 def read_events(ROOT, path, n):
-    d = ROOT.RDataFrame("gst", path).Define("eav0", EAV0).Define("npi", NPI).AsNumpy(["iev", "neu", "cc", "pxl", "pyl", "pzl", "eav0", "npi"])
+    d = ROOT.RDataFrame("gst", path).Define("eav0", EAV0).Define("npi", NPI).AsNumpy(["iev", "neu", "cc", "wght", "pxl", "pyl", "pzl", "eav0", "npi"])
     need(np.array_equal(d["iev"], np.arange(n)), f"the events are not numbered 0 to {n - 1}")
     need((d["neu"] == 14).all(), "an event without a muon neutrino")
+    need((d["wght"] == 1).all(), "an event with a weight of its own")
     return {"cc": d["cc"].astype(bool), "pt": np.hypot(d["pxl"], d["pyl"]), "pz": d["pzl"], "eav0": d["eav0"], "npi": d["npi"]}
 
 

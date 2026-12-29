@@ -38,6 +38,9 @@ def with_error(B, A):
 def readout(rows):
     need(sorted(r["process"] for r in rows) == list(range(PROCESSES)), f"not the {PROCESSES} processes, once each")
     need(len({r["events"] for r in rows}) == 1, "the processes made different numbers of events")
+    for r in rows:                                             # a variation that does nothing would pass the rule with a shift of 0
+        for key, b in r["bins"].items():
+            need(b[0] != b[1] and b[2] != b[1], f"process {r['process']}, {key} MeV: the variation doesn't change the weights")
     out = {"events": sum(r["events"] for r in rows), "charged_current": sum(r["cc"] for r in rows), "in_phase_space": sum(r["inside"] for r in rows),
            "outside_the_bins": {m: sum(r["outside_the_bins"][m] for r in rows) for m in MASS}, "edges_GeV": EDGES, "shifts": {}}
     for d in DIALS:
