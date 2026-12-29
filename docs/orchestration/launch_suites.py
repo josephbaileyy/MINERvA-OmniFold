@@ -262,6 +262,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, note-exec: 100 resamplings for the second part of the nominal closure criterion at 139.57 (rules SECOND-PART.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/boot139-20261226":
         "The resamplings of one nominal pseudo-experiment at 139.57 (login route, one CPU job)",
+    # 2026-12-29, loop-tests: parts of the resampling for two nominal pseudo-experiments, made from boot139's scripts
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/parts139-20261229":
+        "Resamplings of parts of two nominal pseudo-experiments at 139.57 (login route, one CPU job)",
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
