@@ -235,6 +235,9 @@ EXTRA_PACKAGES = {
     # 2026-12-27, coverage-139: 1,950 more statistical replicas per tune for the joint test of the 205 muon bins (the director, 26 December 2026); it also runs nd-unfolding/tests/test_stat139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-stat-20261227":
         "3,908 statistical replicas for the joint test of the 205 muon bins at 139.57 MeV (login route, two CPU jobs)",
+    # 2026-12-28, coverage-139: small runs that explain the coverage test (the director, 28 December 2026); it also runs nd-unfolding/tests/test_why139.py
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-why-20261228":
+        "up to 810 unfoldings that explain the coverage test at 139.57 MeV, each with one change (login route, one CPU job per step)",
     # 2026-12-25, eav139: four of the five physics truths at 139.57 (rules FIVE-SHAPES.md, bound by the director 2026-12-25)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/shapes139-20261225":
         "The physics truths at 139.57 (login route, one CPU job)",
@@ -293,6 +296,7 @@ SLOW = {
     _E + "final-members-20261210/test_final_c.py": 120,
     _E + "ll5d139-own-20261227/tests/test_scripts_own139.py": 190,
     _E + "ll5d139-stat-20261227/tests/test_scripts_stat139.py": 200,
+    _E + "ll5d139-why-20261228/tests/test_scripts_why139.py": 200,
     _E + "ll5d139-launch-20261223/tests/test_scripts139.py": 100,
     _E + "copyhome-20261222/tests/test_copyhome.py": 80,
     _E + "arrays-a-20261210/tests/test_setA139.py": 80,
