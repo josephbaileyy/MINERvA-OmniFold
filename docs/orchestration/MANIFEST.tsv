@@ -43731,6 +43731,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/test_why_read.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/why.json.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/why/why_read.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/connect_pionfsi.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/fetch_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/mk_pionfsi.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/submit_remote.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch/tests/test_pionfsi_launch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/AMENDMENT-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
