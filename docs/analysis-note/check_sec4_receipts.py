@@ -5354,8 +5354,8 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 2026-12-25: the closure values at 139.57 MeV (note:v2:closure), and the definition of pseudo-experiments in Sec. 3 (literal:12, 55). Was 6bdff559, 2578.
 # 2026-12-25: the shorter paragraph on the two pion masses in Sec. 4 (literal:68); the records print trig-z once more, which four rows list; and the prior as the truth in Sec. 4.1 and the records, no longer in App. A.5 (literal:54, note:v2:closure). Was b222198d, 2585.
 # 2026-12-25: the 42 bins also in Sec. 5.1 (literal:50), and the energy at which GiBUU's sample ends in Sec. 5.3 (fived16:with:cmodel); the two ends of the ratio and their bins in Sec. 5.2 (note:v2:q3). Was 6b58a0bf, 2587.
-CPUB_SHA = "3305423bb8cf46278334fb710a8a6bfd354ef4f654b898c8d65c8900aa85c68e"
-CPUB_NSITES = 2650
+CPUB_SHA = "c393b7a6faaafc1e6c6f0b33f45f27151e49e96baeeb1c216bea81ba660d149a"
+CPUB_NSITES = 2648
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -7118,6 +7118,27 @@ def _muon_shares(what: str) -> bool:
             and [i for i, b in enumerate(pt) if abs(b[1]) > 2] == [0, 1, 2, 12, 13] and [i for i, b in enumerate(pz) if abs(b[1]) > 2] == [12, 13, 14, 15])
 
 
+def _hadron_shares(s: dict[str, str]) -> bool:
+    """Sec. 5.2: the shares of the 20 single bins (recalculated from projection.json) and of the two regions (shares.json) against the prior's."""
+    d, out, bins = v2rec("projection")["views"], {}, 0
+    for v in ("P-Eav", "P-q3", "P-W"):
+        x, sg, c, p = (d[v][k] for k in ("f_B", "sigma", "correlation", "prior_tune_v1"))
+        n, tot = len(x), sum(x)
+        bins += n
+        for i in range(n):
+            a, q = x[i] / tot, p[i] / sum(p)
+            j = [((k == i) - a) / tot for k in range(n)]
+            z = (a - q) / math.sqrt(sum(j[k] * j[l] * c[k][l] * sg[k] * sg[l] for k in range(n) for l in range(n)))
+            if abs(z) > 2:
+                out[v, i] = a / q - 1
+    r = v2rec("shares")["regions"]
+    return (bins == 20 and set(out) == {("P-Eav", 3), ("P-q3", 4), ("P-W", 2), ("P-W", 5)} and f"{100 * out['P-W', 5]:.0f}" == "13"
+            and all(-0.12 < out[k] < -0.08 for k in out if k != ("P-W", 5)) and abs(r["a"]["z"]) < 2 and abs(r["b"]["z"]) < 2
+            and f"{100 * (d['TOT']['ratio_to_prior'][0] - 1):.0f}" == "13" and _sh_within(s)
+            and text("sec5_xsec.tex", s).count("We have not tested sums of bins either, such as the low-recoil cross sections and the shares given above,") == 1
+            and text("sec5_xsec.tex", s).count("In two bins of $(E_{\\mathrm{avail}},W)$, it is more than the reported uncertainty,") == 1)
+
+
 def _slices_closer(s: dict[str, str]) -> bool:
     """"In all N bins": N is every bin of the two projections, 14 + 16."""
     d = v2rec("comparison")["with_minerva_1D"]
@@ -7230,29 +7251,29 @@ S5R_CLAIMS = (
     # R10-2 and R10-3 still bind the records' copy of the same comparison.
     # Retired 2026-12-23: S5R-19 to S5R-25, the 135 MeV version's shares. The note prints them at 139.57 MeV now (S5R-51 to S5R-58);
     # the R11 rows still bind the records' copy of the older ones.
-    ("S5R-51 Sec. 5.3: the five-dimensional total over the 205 bins is 1.133 +- 0.055 times the prior's (shares.json)",
+    ("S5R-51 records r19 (until 29 December 2026 in Sec. 5.3): the five-dimensional total over the 205 bins is 1.133 +- 0.055 times the prior's (shares.json)",
      "The total of the five-dimensional result, over the 205 reported muon bins, is $1.133\\pm0.055$ times that of the "
      "prior, MINERvA Tune~v1.", _sh_total),
-    ("S5R-52 Sec. 5.3: a share removes the common normalization and the common flux part (shares.json: the parts add up to the total)",
+    ("S5R-52 records r19 (until 29 December 2026 in Sec. 5.3): a share removes the common normalization and the common flux part (shares.json: the parts add up to the total)",
      "To compare shapes without the overall normalization, we divide each region's integral by the total of its own spectrum. This also "
      "removes the common part of the flux uncertainty.", _sh_norm),
-    ("S5R-53 Sec. 5.3: the record's four regions, all within two standard uncertainties of the prior's (shares.json)",
+    ("S5R-53 records r19 (until 29 December 2026 in Sec. 5.3): the record's four regions, all within two standard uncertainties of the prior's (shares.json)",
      "We compare the shares of the low-recoil region, its two parts, and one high-$W$ region; all are within two standard "
      "uncertainties of the prior's.", _sh_within),
-    ("S5R-54 Sec. 5.3: region b's definition and numbers, and it has the largest difference (shares.json)",
+    ("S5R-54 records r19 (until 29 December 2026 in Sec. 5.3): region b's definition and numbers, and it has the largest difference (shares.json)",
      "The largest difference is in the region with $E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$ and $W\\geq1.8~\\mathrm{GeV}$, at 0.380 "
      "against 0.360 ($z=1.37$).", _sh_b),
-    ("S5R-55 Sec. 5.3: region a's definition and numbers (shares.json)",
+    ("S5R-55 records r19 (until 29 December 2026 in Sec. 5.3): region a's definition and numbers (shares.json)",
      "The low-recoil region, $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$, is at 0.182 against 0.184 "
      "($z=-0.19$).", lambda s: _sh_prints("a", "0.182", "0.184", "-0.19")),
-    ("S5R-56 Sec. 5.3: its two parts, below and above q3 = 0.6 (shares.json)",
-     "Its two parts, below and above $q_3=0.6~\\mathrm{GeV}/c$, are at 0.069 against 0.071 ($z=-1.30$) and at 0.114 against 0.113 ($z=0.10$).", lambda s: _sh_prints("a1", "0.069", "0.071", "-1.30") and _sh_prints("a2", "0.114", "0.113", "0.10")),
-    ("S5R-57 Sec. 5.3: the low-recoil region and its parts have no bounds in W (shares.json)",
+    ("S5R-56 records r19 (until 29 December 2026 in Sec. 5.3): its two parts, below and above q3 = 0.6, z = -1.31 as printed with the earlier covariance, -1.30 now (shares.json)",
+     "Its two parts, below and above $q_3=0.6~\\mathrm{GeV}/c$, are at 0.069 against 0.071 ($z=-1.31$) and at 0.114 against 0.113 ($z=0.10$).", lambda s: _sh_prints("a1", "0.069", "0.071", "-1.30") and _sh_prints("a2", "0.114", "0.113", "0.10")),
+    ("S5R-57 records r19 (until 29 December 2026 in Sec. 5.3): the low-recoil region and its parts have no bounds in W (shares.json)",
      "The low-recoil region and its parts span all $W$, so they do not test its $W$ intervals separately.",
      lambda s: bool(_sh139()) and not any("W" in v2rec("shares")["notes"]["definitions"][k] for k in ("a", "a1", "a2"))),
     # 2026-12-23, the shorter text: without "so these z values are not calibrated significances", which Sec. 3.1.1 now says of every
     # comparison with the prior (tier3-design's sentence A). If Sec. 3.1.1 loses that sentence, the longer one has to come back.
-    ("S5R-58 Sec. 5.3: the reported covariance, and no coverage test (shares.json's notes; tier3-design's sentence A, only with Sec. 5.3's general one)",
+    ("S5R-58 records r19 (until 29 December 2026 in Sec. 5.3): the reported covariance, and no coverage test (shares.json's notes; tier3-design's sentence A, only with Sec. 5.3's general one)",
      "The uncertainty on each share comes from the reported covariance and has no coverage test of its own.",
      lambda s: bool(_sh139()) and text("sec5_xsec.tex", s).count(Q10_NOSIG) == 1),
     ("S5R-59 records r19 (until 29 December 2026 in Sec. 5.3): NuWro's chi2 on hydrocarbon and on carbon, both printed (nuwro_ch_values.json; NUWRO-CH-1223)",
@@ -7305,6 +7326,8 @@ S5R_CLAIMS = (
      "we find a larger integrated cross section than the prior, by $13.3\\pm5.5\\%$ compared with their", lambda s: _muon_shares("total")),
     ("S5R-81 Sec. 5.1: the muon shapes against the prior, and Ref. [7]'s directions (projection.json, four-results.json, recalculated)",
      "As a share of the total, our result has up to $20\\%$ less than the prior at low $p_T$, and up to $31\\%$ more at high $p_T$ and high $p_\\parallel$. The largest differences are more than twice our uncertainty. Ref.~\\cite{MINERvA:2021owq} differs from the prior in the same directions.", lambda s: _muon_shares("shares")),
+    ("S5R-82 Sec. 5.2: the shares against the prior, regions and single bins; the paragraph on coverage and the two bins beyond our uncertainty stay (projection.json, shares.json; director, 2026-12-29)",
+     "Our total cross section is $13\\%$ above the prior's (Sec.~\\ref{sec:results-xsec}). To see whether the shape differs as well, we divide each part of a spectrum by that spectrum's total. At low recoil ($E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, $0.4\\leq q_3<1.2~\\mathrm{GeV}/c$) and at high $E_{\\mathrm{avail}}$ and $W$ ($E_{\\mathrm{avail}}\\geq1.5~\\mathrm{GeV}$, $W\\geq1.8~\\mathrm{GeV}$), our share is within two standard uncertainties of the prior's. In four of the 20 single bins of $E_{\\mathrm{avail}}$, $q_3$, and $W$, it is not: it is about $10\\%$ lower at $0.4\\leq E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$, $0.8\\leq q_3<1.2~\\mathrm{GeV}/c$, and $1.4\\leq W<1.8~\\mathrm{GeV}$, and about $13\\%$ higher at $W>3~\\mathrm{GeV}$.", _hadron_shares),
     ("S5R-79 Sec. 5.1: the limit of 10 bins set before the result, and 11 found (agreement.json; the table's 24 values from pairs.json.txt)",
      "Before calculating our result, we had decided to call it and muon-only OmniFold in agreement only if at most 10 of the 205 bins differed by more than our uncertainty. We find 11, so the two do not agree.", _muon_pairs),
     ("S5R-49 App. A.4, Fig. muon-four-way caption: the open triangles (draw.py; installed figure 1db762f3)",
@@ -7345,7 +7368,7 @@ S5R_PRINTED = (
 
 # 2026-12-23 (Joseph: "yes all of the cuts look good"): these sentences moved from Sec. 5.1 to App. A.4, Details of the muon comparison
 S5R_APPD = ("S5R-6", "S5R-61", "S5R-7", "S5R-47", "S5R-29", "S5R-49")
-S5R_ELSEWHERE = {"S5R-59": "records_r19_sec2to6_20261231.tex", "S5R-64": "records_r19_sec2to6_20261231.tex", "S5R-60": "sec3_strategy.tex"}
+S5R_ELSEWHERE = {"S5R-51": "records_r19_sec2to6_20261231.tex", "S5R-52": "records_r19_sec2to6_20261231.tex", "S5R-53": "records_r19_sec2to6_20261231.tex", "S5R-54": "records_r19_sec2to6_20261231.tex", "S5R-55": "records_r19_sec2to6_20261231.tex", "S5R-56": "records_r19_sec2to6_20261231.tex", "S5R-57": "records_r19_sec2to6_20261231.tex", "S5R-58": "records_r19_sec2to6_20261231.tex", "S5R-59": "records_r19_sec2to6_20261231.tex", "S5R-64": "records_r19_sec2to6_20261231.tex", "S5R-60": "sec3_strategy.tex"}
 
 
 def sec5r_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -8510,7 +8533,7 @@ FOLD_CLAIMS = (
      "We did not run this check on the \\SI{135}{MeV} version that these tests use. If it has the same mismatch, the cause could have contributed to the rejections. "
      "We also do not know how often these tests would reject a correct prediction on real data.",
      _hf_no_fit),
-    ("FOLD-29 Sec. 5.3, the shares: the two bins beyond the reported uncertainty, and the region as a whole, 2.2% (read-1.json, summed)", "sec5_xsec.tex",
+    ("FOLD-29 records r19, the shares: the two bins beyond the reported uncertainty, and the region as a whole, 2.2% (read-1.json, summed)", "records_r19_sec2to6_20261231.tex",
      "This region contains the two bins of $(E_{\\mathrm{avail}},W)$ in which our result misses the measured counts by more than the reported "
      "uncertainty, in opposite directions (Sec.~\\ref{sec:hadronic-refold}). Summed over the region, the counts are $2.2\\%$ above our result.",
      _hf_region),
@@ -10134,7 +10157,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-24", S6, "In the five regions named above, neither", "In R02, R03, R07, and R10, neither"),
             ("FOLD-27", S5, "marked $\\dagger$, and by more than half of it in", "marked $\\dagger$, and by less than half of it in"),
             ("FOLD-28", S5, "If it has the same mismatch, the cause could have contributed to the rejections.", "This does not affect these tests."),
-            ("FOLD-29", S5, "in opposite directions", "in the same direction"), ("FOLD-29", S5, "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
+            ("FOLD-29", "records_r19_sec2to6_20261231.tex", "in opposite directions", "in the same direction"), ("FOLD-29", "records_r19_sec2to6_20261231.tex", "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "records_r19_sec2to6_20261231.tex", "In one of these $4$, both differences are smaller", "In one of these $4$, both differences are larger"), ("FOLD-31", S6, " Our checks also show where it still falls short", " Our checks confirm this"),
             ("BIAS-1", S5, "in $6$ of the $42$ bins", "in $5$ of the $42$ bins"),
             ("BIAS-1", S5, "in $2$ and $6$ of the $34$ bins", "in $2$ of the $34$ bins"),
@@ -10389,23 +10412,25 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-7", SD, "brings muon-only IBU closer still but moves muon-only OmniFold further away",
                "brings our binned IBU further away but moves the separate 2D unfolding closer"),
               ("S5R-7", SD, "that choice does not explain the difference between them.", "that choice explains the difference between them."),
-              ("S5R-51", S5, "is $1.133\\pm0.055$ times", "is $1.123\\pm0.055$ times"),
+              ("S5R-51", "records_r19_sec2to6_20261231.tex", "is $1.133\\pm0.055$ times", "is $1.123\\pm0.055$ times"),
               ("S5R-5", S5, "$\\fvval{c2c1-der}$ for muon-only OmniFold", "$\\fvval{c2c1-dibu}$ for muon-only OmniFold"), ("S5R-74", S5, "lowers the first to 0.20", "lowers the first to 0.02"), ("S5R-74", S5, "raises the second to 2.21", "lowers the second to 2.21"),
               ("S5R-10", S5, "by $5.9\\%$ for $0.6\\leq q_3<1.2", "by $5.9\\%$ for $0.6\\leq q_3<0.9"), ("S5R-10", S5, "are $5.8\\%$ and $8.6\\%$, and", "are $5.8\\%$ and $6.8\\%$, and"), ("S5R-10", S5, "$p_\\parallel<\\SI{20}{GeV/c}$, by", "$p_\\parallel<\\SI{40}{GeV/c}$, by"),
               ("S5R-31", S5, "changes these bins by at most $0.15\\%$", "changes these bins by at most $0.05\\%$"), ("S5R-31", S5, "their slightly different definition of available energy", "their equal definition of available energy"),
               ("S5R-68", S5, "which is not known, and on", "which is known, and on"), ("S5R-68", S5, "the answer depends on the correlation", "the answer does not depend on the correlation"), ("S5R-75", S5, "The shapes differ at the", "The shapes agree at the"), ("S5R-75", VN, "{fv@vp-shape-chi2-pub}{1135}", "{fv@vp-shape-chi2-pub}{215}"),
               ("S5R-66", S5, "in 2 of the 198 bins tested, by up to", "in 3 of the 198 bins tested, by up to"), ("S5R-66", S5, "and more accurate in none.", "and more accurate in most."), ("S5R-66", SD, "\\fvval{vp-PASSAGE-closer-to-truth}", ""),
               ("S5R-42", S5, "These are not statistical pulls (", "These are statistical pulls ("), ("S5R-42", S5, "pulls (Sec.~\\ref{sec:results-compare}).}", "pulls (Sec.~\\ref{sec:results-tension}).}"), ("S5R-42", S5, "between the two results, which is not known, and", "between the two results and"),
+              ("S5R-82", S5, "In four of the 20 single bins", "In three of the 20 single bins"), ("S5R-82", S5, "about $13\\%$ higher at $W>3", "about $13\\%$ lower at $W>3"),
+              ("S5R-82", S5, "We have not tested sums of bins either", "We have also tested sums of bins"), ("S5R-82", S5, "it is more than the reported uncertainty, and in 12", "it is close to the reported uncertainty, and in 12"),
               ("S5R-80", S5, "by $13.3\\pm5.5\\%$ compared", "by $13.3\\pm5.3\\%$ compared"), ("S5R-81", S5, "has up to $20\\%$ less", "has up to $10\\%$ less"),
               ("S5R-81", S5, "in the same directions", "in the opposite directions"), ("S5R-81", S5, "The largest differences are more", "All differences are more"),
               ("S5R-48", S5, "Our result is also closer to", "Our result is no closer to"), ("S5R-76", S5, "by $17.5\\pm7.5\\%$", "by $15.7\\pm7.5\\%$"), ("S5R-76", S5, "but only by about our uncertainty", "but by more than our uncertainty"), ("S5R-76", VN, "The gap is $17.5\\pm7.5\\%$", "The gap is $17.9\\pm7.5\\%$"), ("S5R-77", S5, "by $18\\pm8\\%$ in the lowest", "by $18\\pm6\\%$ in the lowest"), ("S5R-77", VN, "{fv@vp-eav-r-mid-hi}{1.09}", "{fv@vp-eav-r-mid-hi}{1.19}"), ("S5R-78", S5, "the excess is $13\\pm7\\%$", "the excess is $17\\pm3\\%$"), ("S5R-78", VN, "$12.7\\pm7.2\\%$", "$14.7\\pm7.2\\%$"), ("S5R-79", S5, "We find 11, so the two do not agree.", "We find 11, so the two agree."), ("S5R-79", VN, "{fv@pair-ours-of-n1}{11}", "{fv@pair-ours-of-n1}{10}"), ("S5R-79", S5, "\\fvval{pair-ours-ibu-med}", "\\fvval{pair-ours-ref-med}"),
-              ("S5R-52", S5, "This also removes the common part", "This also keeps the common part"),
-              ("S5R-53", S5, "within two standard uncertainties of the prior's", "within one standard uncertainty of the prior's"),
-              ("S5R-54", S5, "against 0.360 ($z=1.37$)", "against 0.361 ($z=1.95$)"),
-              ("S5R-55", S5, "is at 0.182 against 0.184", "is at 0.181 against 0.183"),
-              ("S5R-56", S5, "($z=-1.30$) and at 0.114", "($z=1.31$) and at 0.114"),
-              ("S5R-57", S5, "so they do not test its $W$ intervals separately", "so they test its $W$ intervals separately"),
-              ("S5R-58", S5, "and has no coverage test of its own.", "and has a coverage test of its own."),
+              ("S5R-52", "records_r19_sec2to6_20261231.tex", "This also removes the common part", "This also keeps the common part"),
+              ("S5R-53", "records_r19_sec2to6_20261231.tex", "within two standard uncertainties of the prior's", "within one standard uncertainty of the prior's"),
+              ("S5R-54", "records_r19_sec2to6_20261231.tex", "against 0.360 ($z=1.37$)", "against 0.361 ($z=1.95$)"),
+              ("S5R-55", "records_r19_sec2to6_20261231.tex", "is at 0.182 against 0.184", "is at 0.181 against 0.183"),
+              ("S5R-56", "records_r19_sec2to6_20261231.tex", "($z=-1.31$) and at 0.114", "($z=1.31$) and at 0.114"),
+              ("S5R-57", "records_r19_sec2to6_20261231.tex", "so they do not test its $W$ intervals separately", "so they test its $W$ intervals separately"),
+              ("S5R-58", "records_r19_sec2to6_20261231.tex", "and has no coverage test of its own.", "and has a coverage test of its own."),
               ("S5R-58", S5, "with the prior or with generators. A fit", "with the prior or with other generators. A fit"),
               ("S5R-59", "records_r19_sec2to6_20261231.tex", "is $95.5$ on hydrocarbon", "is $59.5$ on hydrocarbon"),
               ("S5R-59", "records_r19_sec2to6_20261231.tex", "on carbon. Neither is a calibrated significance, and neither takes into account that", "on carbon. Both are calibrated significances, and neither takes into account that"),
@@ -10565,6 +10590,8 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
              lambda d: d["relative_sigma_reported_pct"].__setitem__("R05", 1.1 * d["relative_sigma_reported_pct"]["R05"])),
             ("S5R-79", "our result closer to IBU by one bin", "pairs", _put("with the scaling", "ours-ibu", "beyond_ours", [39, 12])),
             ("S5R-79", "the limit met", "agree", _put("holds", "b", True)),
+            ("S5R-82", "a W spectrum with the prior's last bin", "projection", lambda d: d["views"]["P-W"]["f_B"].__setitem__(5, 1.1329 * d["views"]["P-W"]["prior_tune_v1"][5])),
+            ("S5R-82", "a region at two standard uncertainties", "shares", _put("regions", "b", "z", 2.0)),
             ("S5R-80", "a larger uncertainty of the total", "projection", _put("views", "TOT", "ratio_to_prior_sigma", [0.065])),
             ("S5R-81", "a last bin of the p_T spectrum as the prior has it", "projection", lambda d: d["views"]["P-pT"]["f_B"].__setitem__(13, 1.1329 * d["views"]["P-pT"]["prior_tune_v1"][13])),
             ("S5R-81", "Ref. [7] in other cells", "four", lambda d: d["cells"].reverse()),
