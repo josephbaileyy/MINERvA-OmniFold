@@ -1,0 +1,1 @@
+75a14e3caf8c259c53503723665cfe038217547421e4fb86e4e0626bf8c49982  /tmp/claude-1000/s/213295055587/scratchpad/cal/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copyhome-20261222/connect_calib4.sh

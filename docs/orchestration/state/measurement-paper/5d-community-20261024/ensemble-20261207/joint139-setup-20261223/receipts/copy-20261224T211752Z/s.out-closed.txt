@@ -1,0 +1,1 @@
+s.out: 97792000 bytes, closed. It holds the 80 half-simulation files and stays outside git; nobody opens it before the director says so.

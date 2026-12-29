@@ -1,0 +1,90 @@
+host=login39 start=2026-12-28T17:36:24Z PW=/pscratch/sd/j/josephrb/wcheck-20261228T151956Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64077201|weights_check|m5425|regular_1|TIMEOUT|0:0|2026-12-28T08:33:36|2026-12-28T09:33:45|3609|nid006050|
+64077201.batch|batch|m5425||CANCELLED|0:9|2026-12-28T08:33:36|2026-12-28T09:34:17|3641|nid006050|10657448K
+64077201.extern|extern|m5425||COMPLETED|0:0|2026-12-28T08:33:36|2026-12-28T09:34:15|3639|nid006050|
+== FILE code/SHA256SUMS sha256=c2b275ee8cc350b373bce3e976415c780b4841d83d9a2c483853aa45bef75a97 bytes=2197
+d186948fad2512ab0f16658ec517aa8c4dc3e2a1ec898d10688ed8548858f94d  check_factors.py
+310a7e4536d40235ce7a2098f429511e8f0811f8b23a6bac64457f4d9754278b  compare.py
+7399d075265fb12d586604061016a831db6999b92244a072b237091821e15d80  comparison/W.json
+c9450552fdc3c6c651cd4af887841e94e8918aa21ff7414ece78b53a444d1344  comparison/W.npz
+25d0b396e8de5befaf68842276cc68bea8f47d3a5122b01b8df450e80691de30  comparison/eavail.json
+17f0bcef4fd4eef29df10f508e166a06d6c4ac2c3594b72bad72ef61fe1a559a  comparison/eavail.npz
+382acc9607a05d1854160aea6fdededfc2810dd3a2c72ce7e1bfbd8cc430e16a  comparison/eavail_W.json
+59cc17302618e7e1883841d96c9d6f269fe0fe1d7180cd4c574c9bf2a2ee20e0  comparison/eavail_W.npz
+af2592548c914d431e8fdd1b9a21c717b81c618cb56aefadfd7538726b23201e  comparison/eavail_q3.json
+291a91b5195da77cf1071e6f58087dc9b83973c51bfad28663035d1a2bddd483  comparison/eavail_q3.npz
+6b5d3dec13cbc3351470e159d9924ad362d51570c4e65e7e1c3405dbd7164ff7  comparison/pt.json
+622c00d74456b51493b15a5bbcde8e93362f2c37afa92ca4d858da67f574854d  comparison/pt.npz
+e02f1045174eba06dcbc4a4462cc6d9b63a0e69f10ffb7079fc03220aea3fee9  comparison/pt_pz.json
+84546bd3cc14417c0152986582f6df9f16bc6110fc9465400cdab5148f1833fd  comparison/pt_pz.npz
+dc46045da3b0c6130909934636ecf7cd7444772ddbbcecfec7e778ce80372de5  comparison/pz.json
+f3be2f1716850c8b693402439b916f788504c411a77492dd11f059f5998478ee  comparison/pz.npz
+11e70fc245d753e32f5ce45c79414a959f712a472a5dde59e8085760b5fd8620  comparison/q3.json
+74f0468c9f677e1327a465c600697fd1496935384f9d6cf5c00113c8b1874d82  comparison/q3.npz
+04f6ce698c76ebbe1ecbb4ba73decf4209d7caafc3547d88d459d66790ed5de2  comparison/sixteen.npz
+da8122e8912759a0683f94a6930b4568b36f59f67f4a137b5874c457f8b730b6  comparison/total.json
+155f8382c90ff9be6d4fe58dc6e97640a350f315d92d959c4cf952576620a657  comparison/total.npz
+3fcde11480f70e4d6e4e322cb00ebbced76f49e70b78ff6bba3f1133f38ea714  constants.json
+750f8cc85671587e7798246a47c5c964ead3cc51c9b1b2094e239f74c1a7c427  job.sh
+20cd88c1c7ac7d0e6a78637ba0d11a0472b3045c03a2bb269713526d08873f9c  newbins.py
+af54d73628f3d8eb57ce39a449cc65dcec7458dd030809ecb7aa9ae80729ea5f  ownbins.py
+782ff0ac39f455f21fd1c8ebc007328f65f43d56718a89327eec76677ebf238a  h5py.whl
+
+== END code/SHA256SUMS
+== FILE logs/job-64077201.out sha256=4facc6ecc4a852470857edb6bfbf625613158dcf69ae3db755785e1c4490bfb2 bytes=123
+host=nid006050 job=64077201 start=2026-12-28T16:33:44Z
+16:39:57 newbins eavail: rc=0, 8 processes, 370 s, at most 9402 MiB
+
+== END logs/job-64077201.out
+== FILE logs/job-64077201.err sha256=d85401068d1d301371b1a5874a5a519eee7067a587ae9b38f70915773f9f8fe9 bytes=118
+[2026-12-28T17:33:45.214] error: *** JOB 64077201 ON nid006050 CANCELLED AT 2026-12-28T17:33:45 DUE TO TIME LIMIT ***
+
+== END logs/job-64077201.err
+== FILE run/newbins-eavail.log sha256=60318f385184bb621e0f1aea7db48d304d13bd8e5091067aa05edea9c869dbcf bytes=197
+2204 unfoldings, 2000 of 2000 statistical replicas
+events without a true q3 or W are left out: 0.0097 % of the total cross section
+7 bins in: eavail
+"scaling carried over, by assumption": all bins
+
+== END run/newbins-eavail.log
+== ABSENT run/newbins-pt_pz.log
+== ABSENT run/newbins-pt.log
+== ABSENT run/newbins-pz.log
+== ABSENT run/newbins-total.log
+== ABSENT run/newbins-q3.log
+== ABSENT run/newbins-W.log
+== ABSENT run/newbins-eavail_q3.log
+== ABSENT run/newbins-eavail_W.log
+== ABSENT run/newbins-sixteen.log
+== FILE run/sums.log sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END run/sums.log
+== ABSENT run/factors.log
+== ABSENT run/compare-eavail.log
+== ABSENT run/compare-pt_pz.log
+== ABSENT run/compare-pt.log
+== ABSENT run/compare-pz.log
+== ABSENT run/compare-total.log
+== ABSENT run/compare-q3.log
+== ABSENT run/compare-W.log
+== ABSENT run/compare-eavail_q3.log
+== ABSENT run/compare-eavail_W.log
+== ABSENT run/compare-sixteen.log
+== ABSENT run/ownbins.log
+== ABSENT run/STOP
+== ABSENT run/DONE
+== ABSENT run/products.sha256
+== SIZES
+9 job.jobid
+118 logs/job-64077201.err
+123 logs/job-64077201.out
+8 run/memory-eavail.txt
+197 run/newbins-eavail.log
+11880 run/store.sha256
+0 run/sums.log
+355174 run/theirs/eavail.npz
+== PRODUCTS
+the job left no DONE, or a STOP
+NO RESULTS SENT
+end=2026-12-28T17:36:26Z rc=4
