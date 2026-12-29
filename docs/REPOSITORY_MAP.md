@@ -39,7 +39,7 @@ rebuilt. See [Setup](#setup).
 | Avoid repeating a closed study | [Closed approaches](#closed-approaches) |
 | Read research beyond the adopted analysis (interaction-model studies; proposals only, nothing adopted) | `docs/research/MINERVA-MODEL-STUDIES-SYNTHESIS-20261012.md` |
 | Tell a current instruction from a historical record | [Current versus historical documents](#current-versus-historical-documents) |
-| Build the note, primer or paper | `docs/analysis-note/` and [Deliverables](#deliverables) |
+| Build the note or the primer | `docs/analysis-note/` and [Deliverables](#deliverables) |
 | Check the article and its release package | `docs/publication/submission/PACKAGE-MANIFEST-20261006.md`; code in `publication/` |
 | Reproduce the joint-5D generator inference | `reproduction/s5p/README.md` |
 | Run version 2's unfolding and covariance programs from a small folder, on simulated events | `reproduction/minimal/README.md` |
@@ -57,7 +57,7 @@ it as orientation and a map, never as evidence.
 
 ## Which program made which result
 
-One row for each main cross section and covariance, version 2 (139.57 MeV, preliminary), and one for the 3D
+One row for each main cross section and covariance, version 2 (139.57 MeV, preliminary; the coming release, version 1.0), and one for the 3D
 closure test. The commit is the one the program ran at, not today's: read it with `git show COMMIT:PATH`, in a full clone (not `--depth 1`).
 Commands are shortened to the options that define the result. The linked record has the inputs, their
 checksums, and the whole command, except in two rows: for the covariance of the separate 2D unfolding it is the
@@ -101,7 +101,7 @@ summaries of `AGENTS.md`; re-read the routed artifact before relying on one.
 
 The 1D binned $p_T^\mu$ study is a closed equivalence/debug cross-check, not a
 publication result. Its workspace was retired from `main` on 2026-08-20 and is
-recoverable in full from the pushed evidence tag:
+recoverable in full, in a full clone, from the pushed evidence tag:
 
 ```bash
 git show evidence/prepublication-2026-08-20-0b329e8a:2d-unfolding/binned_study/README.md
@@ -114,7 +114,7 @@ git show evidence/prepublication-2026-08-20-0b329e8a:2d-unfolding/binned_study/R
 The directories are not independent pipelines. A change to one of the hubs below reaches every
 consumer listed with it, so read the consumer's tests before editing a hub. This was measured with
 `git grep` over imports and `sys.path` insertions on 2026-10-07; re-run the grep rather than trusting
-the list.
+the list. AI agents search with the safe search instead ([AGENTS.md](../AGENTS.md), rule 2).
 
 | Shared code | What it provides | Main consumers |
 |---|---|---|
@@ -432,6 +432,8 @@ Audience-tiered PDFs are built from one shared LaTeX source set in
 |---|---|---|
 | Internal analysis note | `main_note.tex` | full detail, including retracted values shown struck |
 | Primer | `main_primer.tex` | short orientation |
+| PET note | `pet_note.tex` | the point-cloud (PET) method development |
+| Records document, internal, never posted | `main_records.tex` | the note's records: provenance, audit, superseded and withdrawn values |
 | Short paper, retired 2026-11-21 | `main_paper.tex`, at `evidence/short-paper-retired-45402896` (`main`) and `evidence/short-paper-retired-a54f255e` (the rewrite branch) | no longer built; see `docs/analysis-note/README.md` |
 
 Build instructions are in [`docs/analysis-note/README.md`](analysis-note/README.md). The article's

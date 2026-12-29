@@ -13,7 +13,7 @@ or an existing campaign contract.
 
 ## Next-action discipline
 
-There is no standing authorization here for a new scientific analysis. Read `docs/CURRENT_WORK.md` for the exact authorized action and terminal-event posture, then the governing `OI-*` record; `LIVE-STATE.md` is a measurement and route-health view and carries no authored action. In particular:
+There is no standing authorization here for a new scientific analysis. Read `docs/CURRENT_WORK.md` for the exact authorized action and terminal-event posture (it can lag: ask whoever gave you the task), then the governing `OI-*` record; `LIVE-STATE.md` is a measurement and route-health view and carries no authored action. In particular:
 
 1. Do not repeat the completed `OI-126` containment, tail-geometry, target-factor, extraction, or signal-MC occupancy probes; their surviving conclusions and retractions are already recorded.
 2. Treat independent verification of the existing `C_stat` construction as distinct from scientific adoption or pairing, and perform it only under the exact current authorization.
@@ -42,7 +42,7 @@ There is no standing authorization here for a new scientific analysis. Read `doc
 | What is happening now? | `docs/orchestration/LIVE-STATE.md` (measurements and route health only; the authorized action lives in `docs/CURRENT_WORK.md`); on Perlmutter run `/usr/bin/python3.11 docs/orchestration/generate_live_state.py --check-freshness` from canonical main (task worktrees do not inherit main's regenerated view), then query the scheduler/source directly |
 | What should happen next? | `docs/CURRENT_WORK.md`, then the exact cited row in `docs/OPEN_ITEMS.md`; consult `docs/CURRENT_WORK_BACKLOG.md` when reprioritizing |
 | Quote a number | `VALIDATION_LEDGER.md`, then its exact product summary or receipt |
-| Find the indexed results on estimator X (any registered name: paper label, contract letter, code flag) | `python3 tools/registry/whatis.py "X"`: indexed metric families under three roots, attributed only where a cited line supports it; read "What the checks do not do" in `docs/orchestration/RECORDS-RULES.md` before calling any result absent |
+| Find the indexed results on estimator X (any registered name: paper label, contract letter, code flag) | `python3 tools/registry/whatis.py --no-grep "X"` (without `--no-grep` it also runs `git grep` over the whole repository, which rule 2 of `AGENTS.md` doesn't allow): indexed metric families under three roots, attributed only where a cited line supports it; read "What the checks do not do" in `docs/orchestration/RECORDS-RULES.md` before calling any result absent |
 | Assess a physics claim | For the article, `docs/publication/CLAIMS-20261005-claim-to-evidence.md`; for the August full-event campaign (`CLM-*`), `docs/orchestration/CLAIMS.md`; then the claim's original evidence and independent check |
 | Find the record that governs a plan, decision, outcome or receipt | `docs/orchestration/CATALOG.md` (`## Current work`, `## Task routes`); a document's live/archival class is in `docs/orchestration/MANIFEST.tsv`, never in its path |
 | See entry points, how the workstreams share code and products, or what was tried and closed | `docs/REPOSITORY_MAP.md` ("Workstreams", "How the workstreams connect", "Closed approaches", "Current versus historical documents") |
@@ -53,7 +53,7 @@ There is no standing authorization here for a new scientific analysis. Read `doc
 | Apply process rules | `docs/orchestration/PLAYBOOK.md`; open `FINDINGS.md` only by routed `BEN-*` id |
 | Recover history or a path removed from main | First find the path's removal family and its tag in `docs/POST_PUBLICATION_REORG_PLAN.md` (the 2026-08-20 compaction, A2, A3), or in `docs/orchestration/CATALOG.md` § Frozen pre-compaction evidence; then `git show <tag>:<old-path>`. Pre-freeze history is at `evidence/prepublication-2026-08-20-0b329e8a`. Never load the orchestration directory wholesale |
 | Local checkouts, disk use, or a file removed from a local machine | `docs/LOCAL_CHECKOUTS_AND_STORAGE.md` (worktree conventions, out-of-repo evidence epochs, local archive records and recovery commands) |
-| Build deliverables | `docs/analysis-note/`; `build_all.sh` must build note, PET note (`pet_note.tex`, the companion split from the note on 2026-10-12), primer, and paper; then synchronize, build, commit, and push the standalone `MINERvA-OmniFold-Analysis-Note` repository (Correction, 28 December 2026: the short paper was retired on 21 November 2026; `build_all.sh` builds the note, the PET note, the primer and the records document.) |
+| Build deliverables | `docs/analysis-note/`; `build_all.sh` must build the note, the PET note (`pet_note.tex`), the primer and the records document (the short paper was retired on 2026-11-21); then synchronize, build, commit, and push the standalone `MINERvA-OmniFold-Analysis-Note` repository |
 
 ## Deliverable synchronization
 
