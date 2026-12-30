@@ -2,11 +2,13 @@
 """Write the inputs file of cov_2d.py. It hashes files and calculates nothing.
 
     python3 -I -B mk_inputs.py --out INPUTS.json --status REAL|TRIAL --replicas N --step FOLDER=NAMES [--step ...] --central RECORD SIDE
-        --flux-constraint FILE --x01 FILE [--periods-rule FILE --exposure FILE --added FILE --truths FOLDER --split FOLDER] [--scale-rule FILE --scale none|L|added [--matrix FILE]]
+        --flux-constraint FILE --x01 FILE [--periods-rule FILE --exposure FILE --added FILE --truths FOLDER --split FOLDER --event-sums FILE --playlists FILE] [--scale-rule FILE --scale none|L|added [--matrix FILE]]
 
 FOLDER is what unpack.py wrote for one step (part-<k>.tsv and part-<k>.tar). NAMES is the receipt of the same fetch, s.out-NAMES.txt, committed before anybody read
 the output: every table and archive must have the checksum that stands there, and none that stands there may be missing. TRUTHS holds period_<P>_truth.npz from
-read_look.py, SPLIT version 2's truth_<P>.union.npz, and --added is record.added.npz of version 2's run ms139_tune_v1."""
+read_look.py, SPLIT version 2's truth_<P>.union.npz, --added is record.added.npz of version 2's run ms139_tune_v1,
+--event-sums what truth_sums.py wrote from version 2's event file, and --playlists the exposures of the twelve playlists
+(2d-closeout/playlist-spread-20261014/outputs/potcheck.json)."""
 import argparse
 import hashlib
 import json
@@ -46,15 +48,16 @@ def main(argv=None) -> int:
     ap.add_argument("--central", nargs=2, required=True)
     for k in ("--flux-constraint", "--x01"):
         ap.add_argument(k, required=True)
-    for k in ("--periods-rule", "--exposure", "--added", "--truths", "--split", "--scale-rule", "--matrix"):
+    for k in ("--periods-rule", "--exposure", "--added", "--truths", "--split", "--event-sums", "--playlists", "--scale-rule", "--matrix"):
         ap.add_argument(k)
     ap.add_argument("--scale", choices=("none", "L", "added"))
     a = ap.parse_args(argv)
-    five = (a.periods_rule, a.exposure, a.added, a.truths, a.split)
-    if any(five) != all(five) or bool(a.scale) != bool(a.scale_rule) or bool(a.matrix) != (a.scale in ("L", "added")):
-        raise SystemExit("STOP: the run periods need all five files, the scale factors their rule, and L or added a matrix")
+    seven = (a.periods_rule, a.exposure, a.added, a.truths, a.split, a.event_sums, a.playlists)
+    if any(seven) != all(seven) or bool(a.scale) != bool(a.scale_rule) or bool(a.matrix) != (a.scale in ("L", "added")):
+        raise SystemExit("STOP: the run periods need all seven files, the scale factors their rule, and L or added a matrix")
     per = {"rule": pin(a.periods_rule), "exposure": pin(a.exposure), "added": pin(a.added), "truths": {P: pin(Path(a.truths) / f"period_{P}_truth.npz") for P in ("PA", "PB", "PC")},
-           "split": {P: pin(Path(a.split) / f"truth_{P}.union.npz") for P in ("PA", "PB", "PC")}} if all(five) else None
+           "split": {P: pin(Path(a.split) / f"truth_{P}.union.npz") for P in ("PA", "PB", "PC")},
+           "event_sums": pin(a.event_sums), "playlists": pin(a.playlists)} if all(seven) else None
     d = {"schema": "cov2d-inputs/1", "status": a.status, "replicas": a.replicas, "runs": pin(Path(__file__).resolve().parents[1] / "runs.tsv"),
          "central": dict(zip(("record", "side"), map(pin, a.central))), "parts": [p for s in a.step for p in parts_of(s)], "flux_constraint": pin(a.flux_constraint), "x01": pin(a.x01),
          "periods": per, "scale": {"rule": pin(a.scale_rule), "kind": a.scale, "matrix": pin(a.matrix) if a.matrix else None} if a.scale else None, "noise": NOISE}
