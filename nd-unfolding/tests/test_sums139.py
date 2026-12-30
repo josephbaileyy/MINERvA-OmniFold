@@ -49,7 +49,7 @@ class World(TR.World):
 
     def sums139(self, step, out, module=S, **change):
         f = {"data-files": self.d / "muon-step-data-files.json", "first-class": self.first_class, "own-class": self.own_class, "new-class": self.new_class, "rule": self.d / "rule.md",
-             "seeds": self.d / "sums-seeds.json", "spectra-seeds": self.d / "seeds5.json", "added-files": self.d / "added.json", "entries": self.d / "entries.json"}
+             "seeds": self.d / "sums-seeds.json", "spectra-seeds": self.d / "seeds.json", "added-files": self.d / "added.json", "entries": self.d / "entries.json"}
         if step == "read":
             f["prepared"] = self.d / "sums-ready" / "prepare.json"
         f.update({k.replace("_", "-"): x for k, x in change.items()})
@@ -87,14 +87,14 @@ class World(TR.World):
         return cls.sums(u if s is None else u * s[tc.PARENT][:, None, None, None, None], where)
 
     def by_hand_entry(self, t, i):
-        """One entry: the truth, the value after the steps, and per reading its first-order sigma, for its own sums only."""
+        """One entry: the truth, the value after the steps, per reading its first-order sigma, for its own sums only, and the parts of S and of N inside the sixteen regions."""
         on = np.arange(len([p for p in CELLS[i] if p is not None]))
         T, hat, C, inside = self.by_hand_all(t, i, on)
         c = self.bins(f"ll5d_{t}_central_T", i)
         if on.size == 1:
-            return T[:, 0], hat[:, 0], {r: np.sqrt(x[0, 0]) for r, x in C.items()}, inside[0]
+            return T[:, 0], hat[:, 0], {r: np.sqrt(x[0, 0]) for r, x in C.items()}, (inside[0], None)
         relative = {r: x[0, 0] / c[0] ** 2 + x[1, 1] / c[1] ** 2 - 2 * x[0, 1] / (c[0] * c[1]) for r, x in C.items()}      # the textbook form for a ratio
-        return T[:, 0] / T[:, 1], hat[:, 0] / hat[:, 1], {r: c[0] / c[1] * np.sqrt(x) for r, x in relative.items()}, inside[0]
+        return T[:, 0] / T[:, 1], hat[:, 0] / hat[:, 1], {r: c[0] / c[1] * np.sqrt(x) for r, x in relative.items()}, tuple(inside)
 
     def compare(self, folder):
         """A prepared folder against the second calculation: the first difference, or None."""
@@ -103,7 +103,8 @@ class World(TR.World):
             x = d["tunes"][t]
             for i in range(len(ENTRIES)):
                 sigma, inside = self.by_hand_entry(t, i)[2:]
-                if abs(x["inside_the_sixteen_regions"][i] - inside) > 1e-9:
+                total = x["total_inside_the_sixteen_regions"][i]
+                if abs(x["inside_the_sixteen_regions"][i] - inside[0]) > 1e-9 or (total is None) != (inside[1] is None) or (total is not None and abs(total - inside[1]) > 1e-9):
                     return f"{t} {i}: inside"
                 for r, s in sigma.items():
                     if abs(np.sqrt(z[f"{t}/{r}"][i, i]) / s - 1) > 1e-7:
@@ -133,6 +134,10 @@ class Numbers(World):
             r, n = x["reading"], int((np.abs(hat - T) <= sigma[x["reading"]]).sum())
             self.assertEqual((int(x["covered"]), int(x["of"]), x["kind"]), (n, M.N_TOYS, "share" if i in (0, 3) else "sum"))
             self.assertAlmostEqual(float(x["sigma"]) / (sigma[r] / T.mean()), 1, delta=1e-7)
+            self.assertAlmostEqual(float(x["inside_the_sixteen_regions"]), inside[0], delta=1e-9)
+            self.assertEqual(x["total_inside_the_sixteen_regions"] == "", x["kind"] == "sum")
+            if x["kind"] == "share":
+                self.assertAlmostEqual(float(x["total_inside_the_sixteen_regions"]), inside[1], delta=1e-9)
             main, other = ("tested", "scaling") if r == "tested" else ("scaling", "tested")
             q = {k: {y: z[i] for y, z in before["tunes"][x["tune"]]["expected"][k][r]["bins"].items()} for k in (main, other)}
             self.assertAlmostEqual(float(x["expected"]), M.N_TOYS * q[main]["share"], delta=1e-12)
@@ -142,6 +147,33 @@ class Numbers(World):
             self.assertEqual(x["says"], A.SAYS[r])
         self.assertEqual((d["verdict"], d["joint_count"]), (None, "none"))
         self.assertEqual(d["muon_bins_not_reported_are_empty"], {t: {"unfolded": "no", "truth": "no"} for t in v.TUNES})      # the made-up histograms fill them
+
+    def test_the_errors_are_those_of_the_real_ratio(self):
+        """One pseudo-experiment gets twice the total, and a share 0.75 sigma below its truth. The real ratio is covered; its first order is 1.5 sigma off, so the count would be one less."""
+        z, real, n = np.load(self.d / "sums-ready" / "covariances.npz"), S.pairs139.experiments, len(ENTRIES)
+
+        def far(t, *rest):
+            x = real(t, *rest)
+            after, (s, N) = x["after"].copy(), x["T"][0, [0, n]]
+            after[0, [0, n]] = 2 * N * (s / N - 0.75 * np.sqrt(z[f"{t}/tested"][0, 0])), 2 * N
+            return {**x, "after": after}
+        old, bad = 'values(x["after"], c["place"]) - T,', types.ModuleType("sums139_with_the_first_order")
+        text, bad.__file__ = Path(S.__file__).read_text(), S.__file__
+        self.assertEqual(text.count(old), 1)
+        exec(compile(text.replace(old, '(x["after"] - x["T"]) @ slopes(y["at"]["X_T"], c["place"]).T,'), S.__file__, "exec"), bad.__dict__)  # noqa: S102
+        got = {}
+        with mock.patch.object(S.pairs139, "experiments", far):
+            for name, module in (("real", S), ("first-order", bad)):
+                rc, log = self.sums139("read", f"far-{name}", module=module)
+                self.assertEqual(rc, 0, log)
+                with open(self.d / f"far-{name}" / "entries.tsv") as fh:
+                    got[name] = {x["tune"]: int(x["covered"]) for x in csv.DictReader(fh, delimiter="\t") if (x["entry"], x["reading"]) == (ENTRIES[0]["name"], "tested")}
+        for t in v.TUNES:
+            T, hat, sigma = self.by_hand_entry(t, 0)[:3]
+            e = hat - T
+            e[0] = -0.75 * sigma["tested"]
+            want = int((np.abs(e) <= sigma["tested"]).sum())
+            self.assertEqual((got["real"][t], got["first-order"][t]), (want, want - 1), t)
 
     def test_the_muon_bins_that_are_not_reported(self):
         class Files:
@@ -168,6 +200,7 @@ ERRORS = {
     "J at the data's values": ("slopes(X, place), p)", 'slopes(got[rep.CENTRAL]["X"][TABLE], place), p)'),
     "a share not divided": ("1 if k < 0 else 1 / X[k]", "1"),
     "N with the wrong sign": ("J[i, k] -= X[i]", "J[i, k] += X[i]"),
+    "S's part inside the regions printed for N": ('float(y["inside"][k]) if k >= 0', 'float(y["inside"][0]) if k >= 0'),
     "another entry's N": ("len(entries) + np.arange(len(totals))", "len(entries) + np.arange(len(totals))[::-1]"),
 }
 OWN = "\n\ndef _own(C, J):\n    n = J.shape[0]\n    keep = np.ones_like(C)\n    keep[:n, n:] = keep[n:, :n] = 0\n    return keep\n"
@@ -184,7 +217,7 @@ class Planted(World):
                 exec(compile(text.replace(old, new).replace("\nNO_JOINT = ", OWN + "\n\nNO_JOINT = "), S.__file__, "exec"), bad.__dict__)  # noqa: S102
                 rc, log = self.sums139("prepare", f"error-{i}", module=bad)
                 # by the numbers, or by check_matched: the draws no longer make up the covariance
-                self.assertRegex(log if rc else str(self.compare(self.d / f"error-{i}")), r"sigma|share|^STOP Refusal at fd_1b_null.py:88")
+                self.assertRegex(log if rc else str(self.compare(self.d / f"error-{i}")), r"inside|sigma|share|^STOP Refusal at fd_1b_null.py:88")
 
     def test_the_first_order_in_place_of_the_real_ratio_is_found(self):
         """The errors of a pseudo-experiment are those of the real ratio: with the first order the two differ."""
@@ -208,6 +241,10 @@ class Stops(World):
         self.refused("two entries have one name", entries=entries(lambda e: e[1].update(name=e[0]["name"])))
         self.refused("other fields", entries=entries(lambda e: e[1].update(divided_by=WHOLE)))
         self.refused("not an edge of the grid", entries=entries(lambda e: e[2]["boxes"][0].update(pz=[1.5, 19])))
+        self.refused("an axis that doesn't exist", entries=entries(lambda e: e[1]["boxes"][0].update(x=[0, 1])))
+        for name in ("q3", "cells", "own", "sums"):
+            with mock.patch.object(S, "TABLE", name):
+                self.refused("a name that the readers use themselves", seeds=other("seeds", {"schema": A.SCHEMA_SEEDS, "seeds": {t: {name: x["entries"]} for t, x in SEEDS.items()}}))
         self.refused("a cell is in two boxes", entries=entries(lambda e: e[3]["divide_by"].append({})))
         with mock.patch.object(J.muon139, "read_member", TR.TP.READ_MEMBER):        # the world's cache knows a table by its name only
             self.refused("a share divides a sum by itself", entries=entries(lambda e: e[0].update(divide_by=e[0]["boxes"])))
@@ -225,6 +262,12 @@ class Stops(World):
             return self.d / "again" / "prepare.json"
         for k in ("rule_sha256", "entries_sha256", "spectra_seeds_sha256", "classes_sha256", "schema"):
             self.refused("another one's", "read", prepared=put({**d, k: "0"}))
+        code, mine = d["code_sha256"], "nd-unfolding/ensemble/ll5d139/sums139.py"
+        self.assertEqual(code[mine], digest(Path(S.__file__)))
+        self.assertIn("nd-unfolding/ensemble/ll5d139/reported139.py", code)
+        with mock.patch.object(J, "load", side_effect=AssertionError("a member was opened")):
+            for changed in ({**code, mine: "0" * 64}, {k: x for k, x in code.items() if k != mine}, {}, None):
+                self.refused("the code is not the first step's", "read", prepared=put({**d, "code_sha256": changed}))
         C = z["g18/reported"].copy()
         C[0, 0] *= 1 + 1e-9
         self.refused("a covariance is not the prepared one", "read", prepared=put(d, **{"g18/reported": C}))

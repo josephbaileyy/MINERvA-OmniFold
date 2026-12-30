@@ -15,7 +15,7 @@ An entry without ``divide_by`` is a sum S. With it, it is the share R = S / N, a
     expected counts   the made-up errors of S and N times J, against that sigma
 Single counts only: no joint count, and no bound reading to compare with. The ``tested`` reading has this program's own expected count.
 
-``read`` also records, by yes or no, whether the muon bins that aren't reported are empty in the pseudo-experiments and in their truths.
+``read`` runs with the first step's code only. It also records, by yes or no, whether the muon bins that aren't reported are empty in the pseudo-experiments and in their truths.
 
 Everything else is reported139.py's: its functions, controls 2 to 4, two steps, and what it says beside each number. Standard output has checksums only.
 MEASURES, when run: counts beside the numbers expected. CANNOT AUTHORIZE: a verdict, or a sentence in the note. Exit: 0 written, 3 STOP.
@@ -126,14 +126,16 @@ def common(a, m: dict, p, toys: bool) -> dict:
         y = rep.covariances(t, TABLE, use, x, w, m, p)
         X = y["at"]["X_T"]
         need(not (values(X, place)[place >= 0] == 1).any(), "a share divides a sum by itself")
-        out[t] = {**first_order(y, slopes(X, place), p), "at": y["at"], "inside": y["inside"][:len(entries)], "value": values(X, place)}
+        out[t] = {**first_order(y, slopes(X, place), p), "at": y["at"], "value": values(X, place),
+                  "inside": y["inside"][:len(entries)], "inside_total": [float(y["inside"][k]) if k >= 0 else None for k in place]}
     return {"w": w, "members": ms, "entries": entries, "place": place, "tunes": out, "seeds": seeds, "edges": edges, "controls": controls, "seen": {**w["seen"], **files.seen}}
 
 
 def prepare(a, m: dict, p) -> tuple[dict, dict, dict]:
     c = common(a, m, p, toys=False)
     need(not any("_toy_" in n for n in c["w"]["got"]), "a pseudo-experiment was opened")
-    out = {t: {"expected": rep.expected(y, c["seeds"][t][TABLE], NO_JOINT, p.v), "inside_the_sixteen_regions": y["inside"], "seeds": c["seeds"][t][TABLE]} for t, y in c["tunes"].items()}
+    out = {t: {"expected": rep.expected(y, c["seeds"][t][TABLE], NO_JOINT, p.v), "inside_the_sixteen_regions": y["inside"],
+               "total_inside_the_sixteen_regions": y["inside_total"], "seeds": c["seeds"][t][TABLE]} for t, y in c["tunes"].items()}
     return ({"tunes": out, "names": [e["name"] for e in c["entries"]], "vectors": rep.N_VECTORS, "eigenvalue_ratio_at_the_group_edges": c["edges"], "controls": c["controls"]},
             c["seen"], {f"{t}/{r}": C for t, y in c["tunes"].items() for r, C in y["C"].items()})
 
@@ -142,9 +144,10 @@ def identity(a) -> dict:
     return {**{f"{k}_sha256": getattr(a, f"expect_{k}_sha256") for k in ("rule", "seeds", "spectra_seeds", "entries", "added_files")}, "classes_sha256": j205.classes(a)}
 
 
-def prepared(a) -> tuple[dict, dict]:
+def prepared(a, code: dict) -> tuple[dict, dict]:
     d = json.loads(read139.pinned(a.prepared, a.expect_prepared_sha256))
     need((d.get("schema"), d.get("step")) == (SCHEMA, "prepare") and all(d.get(k) == x for k, x in identity(a).items()), "the prepared record is another one's")
+    rep.same_code(d.get("code_sha256"), code)
     with np.load(io.BytesIO(read139.pinned(a.prepared.with_name(rep.MATRICES), d.get("covariances_sha256"))), allow_pickle=False) as z:
         return d, {k: z[k] for k in z.files}
 
@@ -162,14 +165,14 @@ def not_reported(names: list[str], ms: dict, cells, files, v) -> dict[str, str]:
 COLUMNS = ("covered", "of", "sigma", "expected", "expected_with_the_other_draws", "share", "share_for_low", "share_for_high", "chance_this_low", "chance_this_high")
 
 
-def read(a, m: dict, p) -> tuple[dict, dict, str]:
+def read(a, m: dict, p, code: dict) -> tuple[dict, dict, str]:
     v = p.v
-    d, matrices = prepared(a)
+    d, matrices = prepared(a, code)                                 # before a member is opened
     c = common(a, m, p, toys=True)
     now = {f"{t}/{r}": C for t, y in c["tunes"].items() for r, C in y["C"].items()}
     need(sorted(now) == sorted(matrices) and all(j205.same_matrix(C, matrices[k]) for k, C in now.items()), "a covariance is not the prepared one")     # before any error is formed
     files, empty, w = p.run.Files(), {}, c["w"]
-    lines = ["\t".join(("entry", "kind", "tune", "reading", "inside_the_sixteen_regions", *COLUMNS, "says"))]
+    lines = ["\t".join(("entry", "kind", "tune", "reading", "inside_the_sixteen_regions", "total_inside_the_sixteen_regions", *COLUMNS, "says"))]
     for t, y in c["tunes"].items():
         x = pairs139.experiments(t, TABLE, np.ones(len(as_bins(c["entries"])[0]), bool), y["at"], w, m, v)
         T = values(x["T"], c["place"])
@@ -181,7 +184,8 @@ def read(a, m: dict, p) -> tuple[dict, dict, str]:
             for i, entry in enumerate(c["entries"]):
                 one = rep.one_count(int(n[i]), len(E), r, {k: {q: z["bins"] for q, z in b.items()} for k, b in e.items()}, lambda q, i=i: float(q[i]), None, v.null)
                 one["sigma"] = float(sigma[i] / mean[i])
-                lines.append("\t".join((entry["name"], "share" if "divide_by" in entry else "sum", t, r, repr(float(y["inside"][i])), *(repr(one[k]) for k in COLUMNS), rep.SAYS[r])))
+                lines.append("\t".join((entry["name"], "share" if "divide_by" in entry else "sum", t, r, repr(float(y["inside"][i])),
+                                        "" if y["inside_total"][i] is None else repr(y["inside_total"][i]), *(repr(one[k]) for k in COLUMNS), rep.SAYS[r])))
     doc = {"verdict": None, "bound_verdicts": "unchanged by this reading, whatever it shows", "joint_count": "none", "replicas": j205.N_ALL, "vectors": d["vectors"],
            "muon_bins_not_reported_are_empty": empty, "eigenvalue_ratio_at_the_group_edges": c["edges"], "prepared_sha256": a.expect_prepared_sha256,
            "entries": c["entries"], "controls": {**c["controls"], "2_existing_replicas_equal": j205.N_CONTROLS}}
@@ -227,11 +231,11 @@ def run(a) -> dict[str, str]:
             texts[rep.MATRICES] = buffer.getvalue()
             doc["covariances_sha256"] = p.run.sha(texts[rep.MATRICES])
         else:
-            doc, seen, table = read(a, bind139.modules(), p)
+            doc, seen, table = read(a, bind139.modules(), p, code["code_sha256"])
             texts["entries.tsv"] = table.encode()
     after = e139.loaded(mods)
     need(before["pass"] and after["pass"], "a loaded module is not the producer checkout's own")
-    texts[f"{a.step}.json"] = dump({"schema": SCHEMA, "step": a.step, "definition": "139", **identity(a), **doc})
+    texts[f"{a.step}.json"] = dump({"schema": SCHEMA, "step": a.step, "definition": "139", **identity(a), "code_sha256": code["code_sha256"], **doc})
     texts["record.json"] = dump({"schema": f"{SCHEMA}-record", "step": a.step, "inputs_sha256": seen, "binding": binding, "proof": proof, "loaded_before": before, "loaded_after": after,
                                  **code, "numpy": np.__version__, "outputs_sha256": {k: p.run.sha(x) for k, x in texts.items()}})
     return rep.write(a.out, texts)
