@@ -18,11 +18,14 @@ INPUTS.json (``p2d-inputs/1``); a pin is {path, sha256}, paths from the file's o
 ``limits`` makes the clipping check, before anything else, and then the limits from simulated sets. **It opens no simulated experiment.** Its output is committed before ``read`` runs.
 ``read`` opens the 600 experiments, once. It takes only the limits file that was made from the same inputs, and makes it again for a part of the sets as a control.
 If a test finds too much scatter, it also derives k and checks each tune's k at the other tune.
+C_e, the limits and the tests use the detector variations with the weights that the experiments were drawn with. ``read`` also gives, without a verdict, C_e's variance with version 2's detector
+weights over that one, in the 235 bins, and names the bins where it is larger by more than 5%.
 
 It prints names, checks and sha256, and no result. The output stays closed until the director opens it."""
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import io
 import json
@@ -42,6 +45,7 @@ import pseudo_read as pr  # noqa: E402
 
 KEYS = ("schema", "status", "declaration", "sets", "check", "parts", "covariance", "flux_constraint", "clipping")
 TUNES = pb.TUNES
+LARGER = 1.05                                                      # version 2's detector weights: the declaration names the bins above this
 MADE_AGAIN = 200                                                   # sets of ``limits`` that ``read`` makes again as a control
 Refused = pr.Refused
 need = pr.need
@@ -71,7 +75,7 @@ class Files:
         if d["declaration"]:
             c2.pinned_bytes(d["declaration"], self.base, "the declaration")
         check = c2.strict_json(c2.pinned_bytes(d["check"], self.base, "the check of the products"), "the check of the products")
-        need(check["schema"] == "p2d-check/1" and check["verdict"] == "PASS" and check["products"] == len(check["product_sha256"]) == 1188, "the products' check isn't a PASS of all 1,188")
+        need(check["schema"] == "p2d-check/1" and check["verdict"] == "PASS" and check["products"] == len(check["product_sha256"]) == 1206, "the products' check isn't a PASS of all 1,206")
         need(check["pseudo_2d_sha256"] == c2.sha((HERE / "pseudo_2d.py").read_bytes()), "the products were made by another program")
         self.where = {}
         for k, part in enumerate(d["parts"]):
@@ -94,8 +98,16 @@ class Files:
         self.opened.append(name)
         return a, json.loads(str(a["meta"]))
 
-    def bins(self, tune, role, item) -> np.ndarray:
-        return c2.bins(self.product(f"p2d_{tune}_{role}_{item}")[0]["side_xsec"])
+    def bins(self, tune, role, item, tag=pb.p2d.TAG) -> np.ndarray:
+        return c2.bins(self.product(f"{tag}_{tune}_{role}_{item}")[0]["side_xsec"])
+
+    def version2_detector(self, t: str, x: pr.Tune) -> np.ndarray:
+        """C_e's variance with version 2's detector weights over the one that the tests use."""
+        new = {}
+        for u in pb.p2d.DETECTOR:
+            new.setdefault(u.rpartition("_")[0], []).append(self.bins(t, "block", u, pb.p2d.TAG_2))
+        y = dataclasses.replace(x, bands=x.bands | {b: np.array(v) for b, v in new.items()})
+        return y.variances(y.stat)[2] / x.variances(x.stat)[2]
 
     def shifts(self) -> tuple[np.ndarray, np.ndarray]:
         """From version 2's 2D result, relative: half the difference of each muon shift's two ends, and each generator's shift. The covariance doesn't say which end is up. The experiments
@@ -185,9 +197,11 @@ def reading(files: Files, lim: dict, workers: int) -> dict:
         got, true, signs, z = data[t]
         one = pr.summary(x, got, true, signs, z, x.stat)
         ce, off = x.variances(x.stat)[2], (got - true).mean(0) @ x.M.T
+        larger = files.version2_detector(t, x)
         res[t] = pr.tests(one, lim["tunes"][t], chance, used) | {
             "ratio": one[0], "count": one[1], "share_of_replicas": one[2], "share_of_generators": one[3], "expected_count": lim["tunes"][t]["expected_count"], "used": used,
-            "count_beside": files.beside_counts(x, data[t]), "error_of_k": pr.error_of_k(x, got, true, lim["tunes"][t]["mean_r"], used), "mean_offset_over_C_e": off / np.sqrt(ce), "mean_offset_over_all": off / np.sqrt(ce + x.v_mod)}
+            "count_beside": files.beside_counts(x, data[t]), "error_of_k": pr.error_of_k(x, got, true, lim["tunes"][t]["mean_r"], used), "mean_offset_over_C_e": off / np.sqrt(ce), "mean_offset_over_all": off / np.sqrt(ce + x.v_mod),
+            "C_e_with_version_2_detector_weights_over_C_e": larger, "larger_by_more_than_5_percent": [b for b, v in zip(out["bins"], larger) if v > LARGER]}
     out |= {"verdict": "READ", "outcome": pr.outcome(res), "tunes": res}
     if out["outcome"]["row"] == "B":
         plan = pr.enlargements({t: res[t]["k"] for t in TUNES})
@@ -197,7 +211,7 @@ def reading(files: Files, lim: dict, workers: int) -> dict:
                 k, used = plan["checked_with"][t], np.array(lim["clipping"][t]["used"], bool)
                 larger = pr.limits(pr.simulate(x, pr.SEEDS[t], files.d["sets"], k=k, workers=workers), chance, used)
                 got, true, signs, z = data[t]
-                out["enlargement"]["checks"][t] = {"with": k, "limits": larger["limits"]} | pr.tests(pr.summary(x, got, true, signs, z, x.stat, k=k, scale=k), larger, chance, used)      # scale: question 4 to the declaration's author
+                out["enlargement"]["checks"][t] = {"with": k, "limits": larger["limits"]} | pr.tests(pr.summary(x, got, true, signs, z, x.stat, k=k, scale=k), larger, chance, used)      # scale=k: the declaration, what was drawn is larger by k, too
             out["enlargement"]["holds_at_both"] = not any(any(c["beyond"].values()) for c in out["enlargement"]["checks"].values())
     return out
 

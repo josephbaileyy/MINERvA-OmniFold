@@ -43,16 +43,18 @@ def smooth(g, n, a):
 
 
 class World:
-    """All 1,188 products of two made-up tunes, and the other inputs."""
+    """All 1,206 products of two made-up tunes, and the other inputs."""
 
     def __init__(self, scatter=1.0, offset=0.0):
         g = np.random.default_rng(5)
         self.F, self.S, self.G = 1e-39 * (1 + .5 * np.cos(np.arange(N) / 9)), smooth(g, 5, .01), smooth(g, 3, .02)
         self.w = g.uniform(.2, 1, 100)
-        self.tunes, self.toys, self.raw = {}, {}, {}
+        self.tunes, self.toys, self.raw, self.newer = {}, {}, {}, {}
+        h = np.random.default_rng(6)
         for t in pb.TUNES:
             f = self.F * (1 + .1 * g.random())
             bands = {b: f * (1 + smooth(g, n, .03 if b == "Flux" else .012)) for b, n in sa.EXPECT.items()}
+            self.newer[t] = {b: bands[b] * (1 + smooth(h, 2, .01)) for b in ("MinosEfficiency", "GEANT_Neutron", "GEANT_Pion", "GEANT_Proton")}
             x = self.tunes[t] = pr.Tune(f, bands, self.w / self.w.sum(), f * (1 + .03 * g.normal(size=(50, N))), self.S, self.G, q.views())
             e = g.normal(size=(300, 50)) @ x.R / 7
             for b, z in x.Z.items():
@@ -80,7 +82,7 @@ class World:
             v = x.stat[int(item) - 1]
         if role == "block":
             b, _, i = item.rpartition("_")
-            v = x.bands[b][int(i)]
+            v = (self.newer[m["truth"]] if m["version2"] else x.bands)[b][int(i)]
         return npz(side_xsec=side(v), meta=json.dumps(meta))
 
     def write(self, d, **change):
@@ -91,7 +93,7 @@ class World:
             (d / name).write_bytes(raw)
             return {"path": name, "sha256": sha(raw)}
         raw = self.raw | change.pop("raw", {})
-        checked = {"schema": "p2d-check/1", "verdict": "PASS", "products": 1188, "product_sha256": {n: sha(r) for n, r in self.raw.items()}, "pseudo_2d_sha256": c2.sha((q.HERE / "pseudo_2d.py").read_bytes())} | change.pop("checked", {})
+        checked = {"schema": "p2d-check/1", "verdict": "PASS", "products": 1206, "product_sha256": {n: sha(r) for n, r in self.raw.items()}, "pseudo_2d_sha256": c2.sha((q.HERE / "pseudo_2d.py").read_bytes())} | change.pop("checked", {})
         names, parts = sorted(raw), []
         for k in range(2):
             rows, f = ["\t".join(pb.HEAD)], io.BytesIO()
@@ -184,6 +186,12 @@ class Reads(Temp):
             off = (GOOD.toys[t][0] - GOOD.toys[t][1]).mean(0) @ x.M.T
             np.testing.assert_allclose(got["tunes"][t]["mean_offset_over_C_e"], off / np.sqrt(x.variances(x.stat)[2]), rtol=1e-6)
             np.testing.assert_allclose(got["tunes"][t]["mean_offset_over_all"], off / np.sqrt(x.variances(x.stat)[2] + x.v_mod), rtol=1e-6)
+            y = pr.Tune(x.centre, x.bands | GOOD.newer[t], x.flux_p, x.stat, x.lateral, x.models, x.sums)
+            more = y.variances(y.stat)[2] / x.variances(x.stat)[2]
+            np.testing.assert_allclose(got["tunes"][t]["C_e_with_version_2_detector_weights_over_C_e"], more, rtol=1e-9)
+            names = got["tunes"][t]["larger_by_more_than_5_percent"]
+            self.assertEqual(names, [b for b, v in zip(got["bins"], more) if v > 1.05])
+            self.assertTrue(0 < len(names) < 235)
             self.assertAlmostEqual(got["tunes"][t]["error_of_k"], pr.error_of_k(x, *GOOD.toys[t][:2], want["mean_r"]), 8)
         self.assertEqual((len(got["bins"]), got["bins"][13:15], got["bins"][30]), (235, ["pT 13", "p-parallel 0"], f"pT {c2.KEEP[0] // 16}, p-parallel {c2.KEEP[0] % 16}"))
         self.assertNotIn("row", said)                              # what it prints holds no result
@@ -272,8 +280,8 @@ class Refuses(Temp):
 
     def test_the_check_of_the_products(self):
         self.stops("isn't a PASS", checked={"verdict": "FAIL"})
-        self.stops("isn't a PASS", checked={"products": 1187})
-        self.stops("isn't a PASS", checked={"products": 1187, "product_sha256": dict(list({n: sha(r) for n, r in GOOD.raw.items()}.items())[1:])})
+        self.stops("isn't a PASS", checked={"products": 1205})
+        self.stops("isn't a PASS", checked={"products": 1205, "product_sha256": dict(list({n: sha(r) for n, r in GOOD.raw.items()}.items())[1:])})
         self.stops("made by another program", checked={"pseudo_2d_sha256": "0" * 64})
 
     def test_products(self):
