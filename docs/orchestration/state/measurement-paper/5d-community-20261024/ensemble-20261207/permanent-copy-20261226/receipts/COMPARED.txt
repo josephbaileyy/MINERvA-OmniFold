@@ -2,3 +2,4 @@ permcopy1: job 63919393: 49 files, 1601168010 bytes in /global/cfs/cdirs/m3246/j
 permcopy2: job 63987240: 5070 files, 5057133346 bytes in /global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-2to5-20261226: complete, every sum equal
 permcopy3: job 63991164: 14 files, 58095346741 bytes in /global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-events2d-20261226: complete, every sum equal
 permcopy4: job 64033451: 30 files, 140017359 bytes in /global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent139-newruns-20261227, weights=360 weight_bytes=23671902313 wrong=0: complete, every sum equal
+permcopy5: job 64077382: 12 files, 13702781002 bytes in /global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/permanent-mp2-s1-20261228: complete, every sum equal

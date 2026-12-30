@@ -11,4 +11,4 @@ By bias-plan, 25 December 2026, bound by the director before anything ran. Simul
 
 - **Weight 0:** where a truth is empty, the weight stays exactly 0 in all methods, also where the true weights are given to the fits. The Tier 3 test at 139.57 MeV used 0.0001 at that place.
 - **Changed on 27 December:** `RULES.md` replaces the version bound on 25 December (`67486b76…`). Only the last point of section 9, on what the author knew, is different: it now gives the search, and it names three earlier truths that come from the same generators as some of these eight. The director agreed.
-- **State:** nothing has run. The programs are being reviewed.
+- **State, 29 December:** nothing has run. The programs and the dry job's package are on main; the main job's package is `../../launch-2-main`.

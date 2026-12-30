@@ -114,15 +114,18 @@ def screen(files, readers=False, also=frozenset()):
 
 def listed():
     lines = [x for x in (HERE / "FILES.tsv").read_text().splitlines() if x and not x.startswith("#")]
-    if lines[0].split("\t") != COLUMNS:
+    if not lines or lines[0].split("\t") != COLUMNS:
         raise SystemExit(f"FILES.tsv: the columns must be {COLUMNS}")
     rows = [dict(zip(COLUMNS, x.split("\t"), strict=True)) for x in lines[1:]]
+    if not rows:
+        raise SystemExit("FILES.tsv: no files listed")
     paths = [r["path"] for r in rows]
     if len(set(paths)) != len(paths):
         raise SystemExit("FILES.tsv: a path is listed twice")
     for r in rows:
         p = PurePosixPath(r["path"])
-        if p.is_absolute() or ".." in p.parts or (p.suffix not in KINDS and p.name != "CMakeLists.txt") or r["checked"] not in CHECKED:
+        if (p.as_posix() != r["path"] or p.is_absolute() or ".." in p.parts
+                or (p.suffix not in KINDS and p.name != "CMakeLists.txt") or r["checked"] not in CHECKED):
             raise SystemExit(f"FILES.tsv: not allowed: {r}")
     return rows
 
@@ -131,7 +134,7 @@ def contents():
     out, wrong = {}, []
     for r in listed():
         p = REPO / r["path"]
-        raw = p.read_bytes() if p.is_file() and not p.is_symlink() else None
+        raw = p.read_bytes() if p.resolve() == p and p.is_file() else None
         if raw is None or hashlib.sha256(raw).hexdigest() != r["sha256"] or len(raw) > LARGEST:
             wrong.append(f"{r['path']}: " + ("missing" if raw is None else "too large" if len(raw) > LARGEST else "changed since the small case was run"))
         out[r["path"]] = raw
@@ -152,7 +155,9 @@ def main(argv):
     target = Path(argv[0]).resolve()
     if target == REPO or REPO in target.parents:
         raise SystemExit("the new folder must be outside the repository")
-    target.mkdir()
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        raise SystemExit("the export folder must be empty")
+    target.mkdir(exist_ok=True)
     for path, raw in files.items():
         (target / path).parent.mkdir(parents=True, exist_ok=True)
         (target / path).write_bytes(raw)

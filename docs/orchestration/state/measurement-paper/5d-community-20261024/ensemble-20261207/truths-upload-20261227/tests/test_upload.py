@@ -3,7 +3,6 @@ Nothing connects anywhere, and the five real files are never opened.
 
     python3 -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/truths-upload-20261227/tests/test_upload.py
 """
-import base64
 import hashlib
 import os
 import re
@@ -34,12 +33,15 @@ class Upload(unittest.TestCase):
         for x in (self.pkg, self.home, self.to.parent, self.d / "bin"):
             x.mkdir(parents=True)
         (self.d / "priv").mkdir(mode=0o700)
-        self.data = {n: f"made up {n}\n".encode() + bytes(range(256)) * k for n, k in zip(NAMES, (900, 130, 120, 121, 122))}
+        self.data = {n: f"made up {n}\n".encode() + bytes(range(256)) * k for n, k in zip(NAMES, (9000, 130, 120, 121, 122))}
         for n, b in self.data.items():
             (self.home / n).write_bytes(b)
         script = (PKG / "upload.sh").read_text()
         self.assertEqual(script.count(f"D={TARGET}\n"), 1)
         script = script.replace(f"D={TARGET}\n", f"D={self.to}\n")
+        self.assertEqual(script.count("mktemp -d /tmp/truths139."), 1)
+        (self.d / "tmp").mkdir()
+        script = script.replace("mktemp -d /tmp/", f"mktemp -d {self.d}/tmp/")
         for size, h, n in mk.table(script):
             script = script.replace(f"{size} {h} {n}", f"{len(self.data[n])} {sha(self.data[n])} {n}")
         self.script = script
@@ -68,10 +70,11 @@ class Upload(unittest.TestCase):
         (self.d / "bin" / name).write_text(f"#!/bin/bash\n{body}\n")
         (self.d / "bin" / name).chmod(0o755)
 
-    def go(self, *args, **env):
+    def go(self, *args, kill=False, **env):
         r = subprocess.run(["bash", str(self.pkg / "connect.sh"), *(args or (self.sha, TOKEN, "upload"))], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
                            env={**os.environ, "PATH": f"{self.d}/bin:{os.environ['PATH']}", **env})
         self.assertEqual(list((self.d / "priv/snap").iterdir()) if (self.d / "priv/snap").exists() else [], [], "the private snapshot is still there")
+        self.assertEqual([] if kill else list((self.d / "tmp").iterdir()), [], "the temporary folder is still there")
         return r
 
     def out(self) -> Path:
@@ -102,7 +105,7 @@ class Upload(unittest.TestCase):
         kept = b"".join(p.read_bytes() for p in self.out().iterdir()) + r.stdout.encode()
         for n, b in self.data.items():
             self.assertIn(sha(b).encode(), kept)
-            self.assertFalse(b[:16] in kept or base64.b64encode(b)[:20] in kept, n)
+            self.assertNotIn(b[:16], kept, n)
             self.assertEqual((self.home / n).read_bytes(), b)
 
     def test_a_target_that_exists_is_a_stop_and_stays(self):
@@ -116,6 +119,7 @@ class Upload(unittest.TestCase):
         for link in (self.d / "else", self.d / "nowhere"):
             self.to.symlink_to(link)
             self.assertEqual((self.go().returncode, list((self.d / "else").iterdir()), (self.d / "nowhere").exists()), (9, [], False))
+            self.assertIn(f"STOP {self.to} exists", self.log())
             self.again()
             self.to.unlink()
         self.to.write_text("a file")
@@ -130,7 +134,7 @@ class Upload(unittest.TestCase):
         cuts = [at // 2]
         for b in self.data.values():
             cuts.append(at + 1000)
-            at += len(base64.b64encode(b)) + 1
+            at += len(b)
         # the last two: all five files have arrived, but not the end
         for cut in (*cuts, at, at + 2):
             with self.subTest(cut=cut):
@@ -141,14 +145,25 @@ class Upload(unittest.TestCase):
 
     def test_the_step_checks_size_and_sum_itself(self):
         # the files as sent stay the good ones: only the script's own table is wrong, or the last line
-        for old, new, end, says in ((sha(self.data["truth_PB.union.npz"]), "0" * 64, "END", "at its sha256"),
-                                    (f"{len(self.data['truth_PC.union.npz'])} ", "17 ", "END", "at its size"), ("", "", "more", "the end did not arrive")):
-            with self.subTest(says):
+        pc = len(self.data["truth_PC.union.npz"])
+        for old, new, end, says in ((sha(self.data["truth_PB.union.npz"]), "0" * 64, "END\n", "truth_PB.union.npz did not arrive at its sha256"),
+                                    (f"{pc} ", "17 ", "END\n", "truth_PC.union.npz did not arrive at its sha256"), (f"{pc} ", f"{pc + 9} ", "END\n", "did not arrive whole"),
+                                    *(("", "", e, "the end did not arrive") for e in ("more\n", "", "END", "END\nmore\n", "\0END\n"))):
+            with self.subTest(says, end=end):
                 script = self.script.replace(old, new) if old else self.script
                 self.assertEqual(script != self.script, bool(old))
-                body = script + "".join(base64.b64encode(b).decode() + "\n" for b in self.data.values()) + end + "\n"
-                r = subprocess.run(["bash", "-s"], input=body, capture_output=True, text=True, timeout=60)
-                self.assertEqual((r.returncode, self.to.exists(), says in r.stdout), (9, False, True), r.stdout)
+                r = subprocess.run(["bash", "-s"], input=script.encode() + b"".join(self.data.values()) + end.encode(), capture_output=True, timeout=60)
+                self.assertEqual((r.returncode, self.to.exists(), says in r.stdout.decode(), list((self.d / "tmp").iterdir())), (9, False, True, []), r.stdout)
+
+    def test_no_room_on_the_login_node_is_a_stop_before_anything_is_written(self):
+        real, size = shutil.which("head"), len(self.data["truth_PA.union.npz"])
+        self.fake("head", f'[ "$2" = {size} ] && exit 1; exec {real} "$@"')
+        self.assertEqual((self.go().returncode, "could not take in truth_PA" in self.log()[-2], self.to.exists()), (9, True, False))
+        (self.d / "bin/head").unlink()
+        self.again()
+        (self.d / "tmp").rmdir()
+        (self.d / "tmp").write_text("")
+        self.assertEqual((self.go(kill=True).returncode, "no temporary folder" in self.log()[-2], self.to.exists()), (9, True, False))
 
     def test_a_stop_after_the_first_write_leaves_what_is_there(self):
         real = shutil.which("dd")
@@ -170,7 +185,7 @@ class Upload(unittest.TestCase):
 
     def test_a_step_cut_off_at_the_mkdir_has_said_so(self):
         self.fake("mkdir", 'case "$*" in *project/truths) kill -9 $PPID ;; *) exec /bin/mkdir "$@" ;; esac')
-        r = self.go()
+        r = self.go(kill=True)
         self.assertNotIn(r.returncode, (0, 1, 5, 9))
         self.assertIn("now making", self.log()[-1])
 
@@ -212,8 +227,12 @@ class Committed(unittest.TestCase):
         self.assertEqual(sum(s for s, _, _ in rows), 6991412)
         self.assertEqual({k: v.rsplit("/", 1)[-1] for k, v in mk.HOME.items()}, {n: n for n in NAMES})
 
-    def test_it_deletes_submits_and_lists_nothing(self):
+    def test_it_deletes_only_its_temporary_folder_submits_and_lists_nothing(self):
         code = "\n".join(x for x in (PKG / "upload.sh").read_text().splitlines() if not x.startswith("#"))
+        clean = """  trap 'rm -rf -- "${T:?}"' EXIT\n"""
+        self.assertEqual((code.count(clean), len(re.findall(r"\bT=", code))), (1, 1))
+        self.assertLess(code.index("  T=$(mktemp -d /tmp/truths139.XXXXXXXX) || stop"), code.index(clean))
+        code = code.replace(clean, "")
         self.assertIsNone(re.search(r"\b(rm|rmdir|mv|unlink|sbatch|srun|scancel|squeue|hsi|htar|ls|find|cp|ln)\b", code))
         self.assertEqual((code.count("mkdir "), "mkdir -p" in code), (1, False))
 

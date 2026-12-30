@@ -1,0 +1,23 @@
+login env: PYTHONPATH unset here
+host=login02 start=2026-12-28T22:09:32Z PW=/pscratch/sd/j/josephrb/gensize-20261228T220932Z
+squeue: [loop_w ll5d139_stat_all fv2d_periods fv2d_rep300 fv2d_rest ll5d139_stat_all ll5d139_stat_all weights_check ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+m5425                 92.7            10100.0       628.2      10100.0
+scratch: [19647879488 9064119 1826956992 935881] KiB used, files used, KiB free, files free
+clone head=cfb27709ca75b6d91d941ae2fa16d4d9bb630044 clean, files and folders=70
+input bytes=4780351 /pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz
+== larger_samples/test_gensize.py rc=1
+....F.
+======================================================================
+FAIL: test_every_process_gets_a_row_and_memory_is_cleared (__main__.Job.test_every_process_gets_a_row_and_memory_is_cleared)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/pscratch/sd/j/josephrb/gensize-20261228T220932Z/code/3d-unfolding/genie/larger_samples/test_gensize.py", line 92, in test_every_process_gets_a_row_and_memory_is_cleared
+    self.assertTrue(all(float(x[5]) >= 0 and int(x[6]) > 0 and int(x[7]) > 0 for x in rows))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 6 tests in 75.077s
+
+FAILED (failures=1)
+STOP the tests did not pass; nothing was submitted
+end=2026-12-28T22:11:38Z rc=2

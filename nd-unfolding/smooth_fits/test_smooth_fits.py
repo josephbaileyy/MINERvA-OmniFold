@@ -370,6 +370,34 @@ class SmoothFitsTests(unittest.TestCase):
         with self.assertRaisesRegex(sf.RunStoppedError, "negative weight"):
             sf.compute_knots(rows, rows, keep, keep, [1, -1], [1, 1])
 
+    def test_a_fit_without_a_finite_solution_stops(self):
+        # One side of a fit without weight, or only zero targets: the loss falls for ever, and its gradient gets small on the way.
+        basis = sf.SplineBasis(TRUTH_KNOTS)
+        rows = events(40)
+        one, none, no_rows = np.ones(40), np.zeros(40), np.empty((0, 5))
+        cases = {
+            "first fit: the measured": lambda: sf.fit_first(basis, rows, one, rows, none, rows, one, threads=2),
+            "first fit: the simulated": lambda: sf.fit_first(basis, rows, none, rows, one, no_rows, [], threads=2),
+            "last fit: the new": lambda: sf.fit_last(basis, rows, one, none, threads=2),
+            "last fit: the original": lambda: sf.fit_last(basis, rows, none, one, threads=2),
+            "missed-event fit: the targets": lambda: sf.fit_missed(basis, rows, none, rows, threads=2),
+        }
+        for message, fit in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(sf.RunStoppedError, message):
+                fit()
+        # Background alone is enough for the simulated side.
+        factors, _ = sf.fit_first(basis, rows, none, rows, one, rows, one, threads=2)
+        assert_allclose(factors, 1, atol=1e-10)
+
+    def test_a_zero_or_infinite_factor_stops(self):
+        # A finite solution exists (a factor of 1e14 or 1e-14), but these starts already have a gradient below the tolerance.
+        basis = sf.SplineBasis(TRUTH_KNOTS)
+        for original, new, constant in ((1e-14, 1.0, 800.0), (1.0, 1e-14, -800.0)):
+            start = np.zeros(sf.N_COEFFICIENTS)
+            start[-1] = constant
+            with self.subTest(constant), self.assertRaisesRegex(sf.RunStoppedError, "zero or infinite factor"):
+                sf.fit_last(basis, events(1), [original], [new], start=start, threads=2)
+
     def test_threads_restored_on_success_and_error(self):
         library = CDLL(_fblas.__file__)
         get = getattr(library, "scipy_openblas_get_num_threads",
