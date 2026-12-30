@@ -39,7 +39,7 @@ for _p in (HERE.parent / "features139", HERE.parent):
         sys.path.insert(0, str(_p))
 import features_139 as F  # noqa: E402
 
-PLAN = None                                                                     # sha256 of the bound plan: filled in after the binding; without it nothing runs
+PLAN = "673b13afb247b2a1b2d04acd76dd967f65d00be5f25afd9b85c0b3a880ede036"             # sha256 of the plan, bound by the director on 30 December 2026
 CONTROL = "beb14f84e1741bd64e8509a5934e3faf90874f44ac7b52122278c9dabb834388"            # sha256 of Sec. 4.4's control2.npz, from its committed record
 M_MU, M_N = 0.1056583745, (1.5 * 0.93956536 + 0.938272013) / 2.5                # GeV; MINERvA101 event/CVUniverse.h, M_nucleon
 CODE = {"nd-unfolding/features139/features_139.py": "1d0e8f9909361bb4c86a7c9428f6dd690617f9e42852a6d4d854219dbf87a75f"}  # beside features_139.CODE, which can't name itself
