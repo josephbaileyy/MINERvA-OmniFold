@@ -1,0 +1,1 @@
+7919e64638cd7760bdbe10f712e2b027d0e114c74d3ea9090d7800a2ce6b2013  /tmp/claude-1000/s/194001756937/scratchpad/look-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-20261229/connect_period_look.sh

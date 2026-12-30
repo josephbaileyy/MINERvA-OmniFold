@@ -1,0 +1,1 @@
+4d4566bbfa8b24ee300c3764a4eaa7d5cdd48b3132379c863842d64c5e0d2126  /tmp/claude-1000/s/194001756937/scratchpad/look-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-20261229/period_look.py (sent as its verified snapshot)
