@@ -149,17 +149,12 @@ class Gibuu(unittest.TestCase):
             said = io.StringIO()
             with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
                 return G.main([*map(str, a)]), said.getvalue()
-        import met_partb as B
-        def require(path, sha, opener=None):                    # met_partb opens through ref_g1, which only study_grid loads
-            if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
-                raise ValueError("another file")
-        with mock.patch.object(B, "require_sha", require):
-            rc, said = run("--generator", "gibuu", "--files", lst, "--out", d / "g.npz")
-            self.assertEqual((rc, said), (0, f"written: {d / 'g.npz'}; control passes\n"))
-            self.assertEqual(run("--generator", "gibuu", "--files", lst, "--out", d / "g.npz")[0], 2)
-            self.assertEqual(run("--generator", "nuwro", "--files", lst, "--out", d / "n.npz")[0], 2)
-            lst.write_text("0" * 64 + f"  {self.files[0]}\n")
-            self.assertEqual(run("--generator", "gibuu", "--files", lst, "--out", d / "x.npz")[0], 2)
+        rc, said = run("--generator", "gibuu", "--files", lst, "--out", d / "g.npz")
+        self.assertEqual((rc, said), (0, f"written: {d / 'g.npz'}; control passes\n"))
+        self.assertEqual(run("--generator", "gibuu", "--files", lst, "--out", d / "g.npz")[0], 2)
+        self.assertEqual(run("--generator", "nuwro", "--files", lst, "--out", d / "n.npz")[0], 2)
+        lst.write_text("0" * 64 + f"  {self.files[0]}\n")
+        self.assertEqual(run("--generator", "gibuu", "--files", lst, "--out", d / "x.npz")[0], 2)
         self.assertEqual(sorted(p.name for p in d.iterdir()), ["files.txt", "g.npz"])
 
 

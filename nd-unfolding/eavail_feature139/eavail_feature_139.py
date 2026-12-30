@@ -36,7 +36,7 @@ import met_arms as MA  # noqa: E402
 import s5e_trace  # noqa: E402
 import s5p_numerics  # noqa: E402
 
-PLAN = None                                                                     # sha256 of the bound plan: filled in after the binding; without it nothing runs
+PLAN = "37c85070e033ac512c909c3bd4c68773f363dac8965253dc95c59a68c301b279"             # sha256 of the plan, bound by the director on 30 December 2026
 RECORD = "6ef89549c9a4397487618ca4e2f7460e98f8273124ce55443f1b83fa30af0b87"             # sha256 of Sec. 4.4's committed numbers.json
 CODE = {   # the files below that features_139.CODE doesn't name -> sha256
     "nd-unfolding/missed_event/met_arms.py": "7b2b5a99f9eee14a175437534f14623e4e36c03fb1c708b607d75d4db943f8ba",
