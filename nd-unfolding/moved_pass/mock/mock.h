@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 #include "Math/Vector4D.h"
+#include "TError.h"
+#include "TH1D.h"
 struct MichelEvent {};
 namespace PlotUtils {
 struct ChainWrapper {
@@ -16,7 +18,7 @@ struct ChainWrapper {
   long long GetEntries() const { const char* n = std::getenv("MOCK_N"); return n ? std::atoll(n) : 6000; }
 };
 struct MinervaUniverse {
-  static void SetNuEConstraint(bool) {}
+  static void SetNuEConstraint(bool) { new TH1D("late", "", 1, 0, 1); }  // the library loads histograms late
   static void SetPlaylist(const std::string&) {}
   static void SetAnalysisNuPDG(int) {}
   static void SetNFluxUniverses(int) {}
@@ -31,7 +33,7 @@ struct CVUniverse {
   int id; bool lateral; long long e = -1;   // id: 0 central, 1..175 weight-only, 1000..1009 shifted
   explicit CVUniverse(PlotUtils::ChainWrapper*, int i = 0, bool l = false) : id(i), lateral(l) {}
   virtual ~CVUniverse() {}
-  void SetEntry(long long i) { e = i; }
+  void SetEntry(long long i) { e = i; if (i == 50 && std::getenv("MOCK_ROOT_ERROR")) ::Error("TBranch::GetEntry", "a damaged block"); }
   bool IsVerticalOnly() const { return !lateral; }
   long long at() const { if (e < 0) throw std::logic_error("read before SetEntry"); return e; }
   int k() const { return lateral ? id - 1000 : 0; }

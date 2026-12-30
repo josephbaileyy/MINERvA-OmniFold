@@ -20,6 +20,7 @@
 #include "systematics/Systematics.h"
 #include "cuts/MaxPzMu.h"
 #include "cuts/MaxPtMu.h"
+#include "PlotUtils/CrashOnROOTMessage.h"  // as production: a value that ROOT can't read ends the program; without it the old value would stay
 #include "PlotUtils/ChainWrapper.h"
 #include "PlotUtils/Cutter.h"
 #include "PlotUtils/CCInclusiveCuts.h"
@@ -33,6 +34,7 @@
 #include "PlotUtils/RPAReweighter.h"
 #include "Math/Vector4D.h"
 #include "TFile.h"
+#include "TH1.h"
 #include "TNamed.h"
 #include "TParameter.h"
 #include "TTree.h"
@@ -203,6 +205,7 @@ int main(int argc, char** argv)
     std::cerr << "usage: moved_dump PLAYLIST MANIFEST OUT.root [MAX_ENTRIES]\n";
     return 2;
   }
+  TH1::AddDirectory(false);  // as production: no histogram of the library gets into the output file
   const std::string playlist(argv[1]), manifest(argv[2]), outPath(argv[3]);
   const long long maxEntries = argc == 5 ? std::atoll(argv[4]) : -1;
   if (argc == 5 && maxEntries <= 0) { std::cerr << "MAX_ENTRIES must be positive\n"; return 2; }
@@ -273,6 +276,7 @@ int main(int argc, char** argv)
   }
   CVUniverse* cv = new CVUniverse(chain);
 
+  if (std::ifstream(outPath)) { std::cerr << outPath << " exists\n"; return 5; }  // before ROOT, whose message would end the program without a word of ours
   TFile out(outPath.c_str(), "CREATE");  // never over an existing file
   if (out.IsZombie()) { std::cerr << "cannot create " << outPath << "\n"; return 5; }
   TTree tb("bkg", "central background rows with their truth"), tm("moved", "rows that may move: every variation"),

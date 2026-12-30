@@ -16,8 +16,9 @@ CONFIG's periods the report says "partial": then the rest of the file can't be c
   bank      the same rows' weight in each of the 175 variations, for the rows that may move (float32)
   shifted   the ten shifted muon versions: the same as bkg, so no row can be missing
   signal    the sampled signal rows found in the event file: measured and true coordinates, both weights
-  new       what nobody saved before can't be compared. A row that may move needs a finite true muon, finite recoil energies, and a truth-mode weight wherever its
-            reco-mode weight is finite. Only reported: rows without a finite true E_avail, q3 or W, and variations in which reco-mode over truth-mode weight isn't
+  new       what nobody saved before, for the rows that may move. The recoil energies: 1.17 (blob_all - fuzz) must be reco E_avail, and q0 + M must be
+            sqrt(q3^2 + W^2) of the reco values where W > 0 (CVUniverse.h), both to 1e-9 GeV; all 18 are finite. Each row needs a finite true muon and a truth-mode weight
+            wherever its reco-mode weight is finite. Only reported: how far the five blobs miss blob_all, and the rows in which q0 falls while the sum of the ten parts rises; rows without a finite true E_avail, q3 or W, and variations in which reco-mode over truth-mode weight isn't
             the central ratio. For flux and interaction it should be, because only detector corrections make the two differ
 
 It prints and writes counts only. Exit 0: everything agrees; 1: something doesn't; 2: refused."""
@@ -33,6 +34,7 @@ import numpy as np
 
 AXES = ("pt", "pz", "eavail", "q3", "W")
 RANGE = ((0.0, 4.5), (1.5, 60.0))
+EAVAIL_SCALE, NUCLEON, SAME_GEV = 1.17, (1.5 * 0.93956536 + 0.938272013) / 2.5, 1e-9      # CVUniverse.h: NewEavail, M_nucleon (GeV)
 
 
 def stop(why):
@@ -213,7 +215,7 @@ def check(cfg, files):
             bad.append(f"bank: {n} differs in {d} rows")
 
     # what is new in the rows that may move
-    out["new"] = {"rows": 0, "no_true_value": {a: 0 for a in AXES[2:]}, "other_ratio": {}}
+    out["new"] = {"rows": 0, "no_true_value": {a: 0 for a in AXES[2:]}, "other_ratio": {}, "recoil": {}}
     for p in periods:
         m, may = moved[p], t[p]["may_move"] == 1
         out["new"]["rows"] += int(may.sum())
@@ -222,6 +224,16 @@ def check(cfg, files):
         recoil = [k for k in m if k in ("q0", "fuzz") or k.startswith(("part_", "blob_"))]
         if len(recoil) != 18 or not all(np.isfinite(m[k]).all() for k in recoil):
             bad.append(f"new: {p} has {len(recoil)} recoil columns, not 18, or one isn't finite")
+        elif may.any():
+            ea, q3, W = (t[p][f"reco_{a}"][may] for a in AXES[2:])
+            for name, d in (("blob_all and fuzz against reco E_avail", EAVAIL_SCALE * (m["blob_all"] - m["fuzz"]) / 1000 - ea),
+                            ("q0 against reco q3 and W", (np.sqrt(q3 ** 2 + W ** 2) - m["q0"] / 1000 - NUCLEON)[W > 0])):
+                if not (np.abs(d) <= SAME_GEV).all():
+                    bad.append(f"new: {name}: {int((~(np.abs(d) <= SAME_GEV)).sum())} rows of {p}")
+            r = out["new"]["recoil"][p] = {"rows without W": int((~(W > 0)).sum())}
+            r["blobs_miss_blob_all_MeV"] = float(np.abs(sum(m[k] for k in m if k.startswith("blob_") and k != "blob_all") - m["blob_all"]).max())
+            q = m["q0"][np.argsort(sum(m[k] for k in m if k.startswith("part_")), kind="stable")]
+            r["q0_falls"] = int((q < np.maximum.accumulate(q)).sum())
         cv = t[p]["w_reco"][may], t[p]["w_truth"][may]
         for n in ["cv", *names]:
             wr, wt = cv if n == "cv" else (m[f"w_reco_{n}"], m[f"w_truth_{n}"])

@@ -50,6 +50,16 @@ def truth(rng, may):
     return d
 
 
+def recoil(rng, b, may):
+    """Recoil energies (MeV) that belong to the reconstructed E_avail, q3 and W of the rows ``may``."""
+    ea, q3, W = (b[f"reco_{a}"][may] for a in ("eavail", "q3", "W"))
+    fuzz, q0 = rng.uniform(0, 50, may.sum()), 1000 * (np.hypot(q3, W) - (1.5 * 0.93956536 + 0.938272013) / 2.5)
+    q0[W == 0] = 7.0                                             # W was cut at zero: q0 can't be told
+    d = {"q0": q0, "fuzz": fuzz, "blob_all": 1000 * ea / 1.17 + fuzz}
+    part, blob = rng.dirichlet(np.ones(10), may.sum()), rng.dirichlet(np.ones(5), may.sum())
+    return d | {f"part_{k}": part[:, k] * (q0 + 2000) for k in range(10)} | {f"blob_{k}": blob[:, k] * d["blob_all"] for k in range(5)}
+
+
 def inside(d):
     return (d["reco_pt"] <= 4.5) & (d["reco_pz"] <= 60)
 
@@ -72,8 +82,9 @@ class Check(unittest.TestCase):
         for p in PERIODS:
             b = rows(rng, 60)
             may = np.arange(60) % 4 == 1
+            b["reco_W"][5] = 0.0
             b |= {"entry": np.arange(60, dtype=np.int64) * 3, **truth(rng, may)}
-            m = {"entry": b["entry"][may], **{f"w_reco_{v}": rng.uniform(0, 2, may.sum()) for v in VARIED}, **{k: rng.uniform(0, 900, may.sum()) for k in RECOIL}}
+            m = {"entry": b["entry"][may], **{f"w_reco_{v}": rng.uniform(0, 2, may.sum()) for v in VARIED}, **recoil(rng, b, may)}
             m |= {f"w_truth_{v}": m[f"w_reco_{v}"] * (b["w_truth"] / b["w_reco"])[may] for v in VARIED}
             m["w_reco_Flux_3"][2] = np.nan
             shifted = [rows(rng, 30) | truth(rng, np.arange(30) % 3 == 1) for _ in SHIFTED]
@@ -157,7 +168,11 @@ class Check(unittest.TestCase):
         self.assertEqual((o["bank"]["variations"], o["bank"]["rows"]), (175, sum(int((inside(x["bkg"]) & x["bkg"]["may_move"]).sum()) for x in self.d.values())))
         self.assertEqual({v["rows"] for v in o["shifted"].values()}, {75})
         self.assertEqual({(v["new_rows"], v["may_move"], *v["first_row"].values()) for v in o["shifted"].values()}, {(75, 30, 25, 0, 50)})
-        self.assertEqual(o["new"], {"rows": 45, "no_true_value": {"eavail": 0, "q3": 0, "W": 0}, "other_ratio": {}})
+        self.assertEqual({k: v for k, v in o["new"].items() if k != "recoil"}, {"rows": 45, "no_true_value": {"eavail": 0, "q3": 0, "W": 0}, "other_ratio": {}})
+        self.assertEqual(sorted(o["new"]["recoil"]), sorted(PERIODS))
+        for v in o["new"]["recoil"].values():
+            self.assertEqual(v["rows without W"], 1)
+            self.assertLess(v["blobs_miss_blob_all_MeV"], 1e-9)
         self.assertEqual(o["signal"], {"sample": sum(int(inside({k: v[::4] for k, v in self.d[p]["sig"].items()}).sum()) for p in PERIODS), "not_found": 0,
                                        "true_eavail_one_step": 0, "true_eavail_further": 0})
         self.assertEqual(len(o["sha256"]), 3 + 1 + 175 + 10 + 1)
@@ -291,7 +306,24 @@ class Check(unittest.TestCase):
         self.wrong("new")
         self.rewritten("1B", bkg={"true_q3": nan(b["true_q3"], may[2]), "true_W": nan(b["true_W"], 0)}, moved={"w_truth_Flux_9": m["w_truth_Flux_9"] * 1.001})
         rc, o = self.run_check()
+        o["new"].pop("recoil")
         self.assertEqual((rc, o["new"]), (0, {"rows": 45, "no_true_value": {"eavail": 0, "q3": 1, "W": 0}, "other_ratio": {"Flux_9": 15}}))
+
+    def test_wrong_recoil_energies(self):
+        """The four kinds of review's reading, and the two that are only reported."""
+        m = self.d["1B"]["moved"]
+        two = lambda *names, f=2.0: {k: m[k] * f for k in names}
+        for name, new in (("q0 doubled", two("q0")), ("blob_all and fuzz doubled", two("blob_all", "fuzz")), ("fuzz alone", two("fuzz")), ("all zero", two(*RECOIL, f=0.0)),
+                          ("from the row before", {k: np.roll(m[k], 1) for k in RECOIL}), ("a millionth", two("q0", f=1 + 1e-6))):
+            with self.subTest(name):
+                self.rewritten("1B", moved=new)
+                self.wrong("new")
+        self.rewritten("1B", moved={"blob_2": m["blob_2"] + 3.0, "part_4": m["part_4"][::-1] * 50})
+        rc, o = self.run_check()
+        self.assertEqual(rc, 0)
+        self.assertAlmostEqual(o["new"]["recoil"]["1B"]["blobs_miss_blob_all_MeV"], 3.0, delta=1e-6)
+        self.assertGreater(o["new"]["recoil"]["1B"]["q0_falls"], 0)
+        self.assertEqual(o["new"]["recoil"]["1A"]["q0_falls"], 0)
 
     def test_a_file_that_cannot_be_read(self):
         (self.w / "1A.root").write_text("not a ROOT file")

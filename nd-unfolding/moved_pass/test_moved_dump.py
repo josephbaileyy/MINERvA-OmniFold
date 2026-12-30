@@ -179,6 +179,18 @@ class Dump(unittest.TestCase):
         f = ROOT.TFile.Open(str(self.tmp / "short.root"))
         self.assertEqual((f.Get("n_entries").GetVal(), f.Get("n_read").GetVal()), (N, 1000))
 
+    def test_a_message_of_root_ends_the_program(self):
+        r = self.run_dump("damaged.root", MOCK_ROOT_ERROR="1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("a damaged block", r.stderr)
+
+    def test_only_its_own_objects_are_in_the_file(self):
+        import ROOT
+        f = ROOT.TFile.Open(str(self.tmp / "full.root"))
+        names = {k.GetName() for k in f.GetListOfKeys()}
+        self.assertTrue({"bkg", "moved", "lat", "sig"} <= names)
+        self.assertNotIn("late", names)
+
     def test_refusals(self):
         (self.tmp / "gap.txt").write_text("a.root\nmissing.root\n")
         (self.tmp / "empty.txt").write_text("")
