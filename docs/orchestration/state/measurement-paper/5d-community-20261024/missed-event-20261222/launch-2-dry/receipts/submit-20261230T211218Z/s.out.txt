@@ -1,0 +1,23 @@
+login env: PYTHONPATH unset here
+host=login21 start=2026-12-30T21:12:21Z PW=/pscratch/sd/j/josephrb/mt2139-20261230T211221Z
+squeue: [64234111 hidden_count PENDING;]
+m5425                211.6            10100.0       786.0      10100.0
+scratch: [19390403860 8956430 2084432620 1043570] KiB used, files used, KiB free, files free
+clone head=07fdc83ad9889eb7437ed51dfca4992bd05bdb02 clean, files and folders=141 cap=400
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=2163649648 /pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz
+input bytes=526131 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json
+input bytes=548970 /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json
+ratio files: 4 in /pscratch/sd/j/josephrb/mt2-ratios-20261225, each at its sum
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_mt2_probe rc=0 seconds=86: Ran 28 tests in 83.216s OK
+{"queued": {"dry": 8, "main": 206}}
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  fence.txt
+96df45ae5211a48e8efc99c56d11dbffbc30f7129cdafa655fe6fcdc80f89f49  old-runs.txt
+051e8bb481dde7da649ce9f64a5c95758ca4bac2dceae776f52c44e51a64c52f  manifest.json
+88015f6c6633d949bab8d252c1155bfbbb0e54fd27102d2a15d89d084fe69a36  queues/dry.tsv
+bccb6f4d02fa2012e32aeb8a276b222569ec064a752d9272b593264aa0af5420  queues/main.tsv
+64234267|mt2_dry|PENDING
+SUBMITTED job=64234267 PW=/pscratch/sd/j/josephrb/mt2139-20261230T211221Z
+end=2026-12-30T21:14:40Z rc=0
