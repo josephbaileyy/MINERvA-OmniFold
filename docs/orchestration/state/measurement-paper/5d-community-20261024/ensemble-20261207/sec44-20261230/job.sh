@@ -11,9 +11,9 @@ C=@C@
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what version 2's central ran with
 [[ $PW =~ ^/pscratch/sd/j/josephrb/sec44-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 W=$PW/code
-{ read -r _ npz; read -r _ record; } < "$PW/inputs.sha256"
+{ read -r _ npz; read -r _ record; read -r _ control; } < "$PW/inputs.sha256"
 case "$T" in
-  res) run=("$W/nd-unfolding/resolution139/resolution_139.py" run --npz "$npz") ;;
+  res) run=("$W/nd-unfolding/resolution139/resolution_139.py" run --npz "$npz" --control "$control") ;;
   eav) run=("$W/nd-unfolding/eavail_feature139/eavail_feature_139.py" run --npz "$npz" --record "$record") ;;
   *) echo "STOP bad test [$T]"; exit 2 ;;
 esac

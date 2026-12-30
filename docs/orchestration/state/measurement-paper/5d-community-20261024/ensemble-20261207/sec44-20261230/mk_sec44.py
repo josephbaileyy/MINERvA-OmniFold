@@ -4,8 +4,8 @@
     python3 -B mk_sec44.py            writes the three files below
     python3 -B mk_sec44.py --check    compares them; exit 1 on any difference
 
-inputs.sha256       the event file and Sec. 4.4's numbers.json, with the sums that the two programs demand.
-submit_remote.sh    feat139's login step with the edits in HEAD and TAIL, this package's sent files, then submit_tail.sh.
+inputs.sha256       the event file and two files of Sec. 4.4's run, with the sums that the two programs demand.
+submit_remote.sh    feat139's login step with the edits in HEAD, this package's sent files, then submit_tail.sh.
 connect_sec44.sh    feat139's launcher with the names, the closed folder and the two scripts' sums changed.
 
 C is the frozen commit: the merge that brings the two bound plans' sums into the programs. Until it is filled in, nothing is generated.
@@ -20,7 +20,8 @@ REPO = HERE.parents[6]
 FEAT = HERE.parent / "feat139-20261224"
 C = None
 PS = "/pscratch/sd/j/josephrb"
-PATHS = {"npz": f"{PS}/eav139-b1-run2/out/of_inputs_5d_v2.npz", "record": f"{PS}/feat139-20261226T094446Z/out/numbers.json"}
+PATHS = {"npz": f"{PS}/eav139-b1-run2/out/of_inputs_5d_v2.npz", "record": f"{PS}/feat139-20261226T094446Z/out/numbers.json",
+         "control": f"{PS}/feat139-20261226T094446Z/out/control2.npz"}
 SENT, END = ("inputs.sha256", "cone.txt", "job.sh"), "@@END-OF-SENT-FILE@@"
 TITLE = (b"Added features and a changed resolution at 139.57 MeV", b"Two further tests for Sec. 4.4")
 STOP = b"""  if [ -n "$JOB" ]; then timeout 20 scancel "$JOB" && echo "cancelled $JOB" || echo "CANCEL FAILED $JOB: tell cov2d and the director"
@@ -36,7 +37,7 @@ NEWSTOP = b"""  if [ -n "$SENT" ]; then local x   # by number, and by name too: 
 HEAD = [
     TITLE, (b"(feat139-20261224)", b"(sec44-20261230)"), (b"by mk_feat139.py from submit_head.sh and submit_tail.sh", b"by mk_sec44.py from feat139's login step and submit_tail.sh"),
     (b"the three input files hashed in full without moving their access times; ONE held job on one CPU node, read back,\n# then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number.",
-     b"the two input files hashed in full without moving their access times; TWO held jobs, one CPU node each, read back,\n# then released. Any failure from sbatch on cancels both, by number and by name."),
+     b"the three input files hashed in full without moving their access times; TWO held jobs, one CPU node each, read back,\n# then released. Any failure from sbatch on cancels both, by number and by name."),
     (b"C=3d5062b8b043621f2bac1ede198d8445763f86a0\n", b"C=@C@\n"),
     (b"J=feat139; ACC=m5425\n", b"J=sec44; ACC=m5425                                 # the jobs: sec44_res and sec44_eav\n"),
     (b"TL=01:55:00; NODE_H=2                              # one node; the rules' limit is 2 node-hours", b"TL_res=01:15:00; TL_eav=02:15:00; NODE_H=3.5       # one node each; the plans' limits are 1.25 and 2.25 node-hours"),
@@ -45,7 +46,6 @@ HEAD = [
     (b"""awk -v j="$J" '$2 == j {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running\"""", b"""awk -v j="^${J}_" '$2 ~ j {f=1} END {exit f}' <<< "$sq" || stop "a $J job is queued or running\""""),
     (b"""old=$(compgen -G "$P/$J-*/tmp") && stop "a $J job has already started: $old"      # job.sh makes tmp/ first""", b"""old=$(compgen -G "$P/$J-*/tmp-*") && stop "a $J job has already started: $old"    # job.sh makes tmp-<test>/ first"""),
 ]
-TAIL = [(b"# The three input files, there", b"# The two input files, there"), (b"len(rows) != 3)", b"len(rows) != 2)")]
 
 
 def sha(b):
@@ -67,21 +67,19 @@ def expected():
         return got[0]
     nd = REPO / "nd-unfolding"
     eav, res = ((nd / p).read_text() for p in ("eavail_feature139/eavail_feature_139.py", "resolution139/resolution_139.py"))
-    for name, text in (("PLAN", eav), ("PLAN", res), ("CONTROL_XSEC", res)):
-        pin(name, text)
+    for text in (eav, res):
+        pin("PLAN", text)
     npz, = re.findall(r'(?m)^SHA = \{"npz": "([0-9a-f]{64})"', (nd / "features139/features_139.py").read_text())
-    return {"npz": npz, "record": pin("RECORD", eav)}
+    return {"npz": npz, "record": pin("RECORD", eav), "control": pin("CONTROL", res)}
 
 
 def submit(commit, inputs):
-    """The login step: feat139's text before its first sent file and after its last one, up to its sbatch, both with their edits."""
+    """The login step: feat139's text before its first sent file and after its last one, up to its sbatch. The first part gets the edits."""
     old = (FEAT / "submit_remote.sh").read_bytes()
     head, mid = old[:old.index(b"put inputs.sha256 ")], old[old.rindex(END.encode() + b"\n") + len(END) + 1:]
     mid = mid[:mid.index(b"SENT=1\n")]
     for x, y in HEAD:
         head = once(head, x, y)
-    for x, y in TAIL:
-        mid = once(mid, x, y)
     out = [once(head, b"@C@", commit.encode())]
     for name in SENT:
         raw = inputs if name == "inputs.sha256" else (HERE / name).read_bytes()

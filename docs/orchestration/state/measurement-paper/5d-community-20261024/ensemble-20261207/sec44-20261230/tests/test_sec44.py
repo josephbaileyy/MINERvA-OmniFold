@@ -1,7 +1,7 @@
 """Tests of sec44-20261230 (local; no NERSC, no real event).
     python3 -B tests/test_sec44.py [-v]
 
-The login step runs for real on a made-up pscratch with stub Slurm commands and a real sparse clone of this repository, with two made-up input files. Both
+The login step runs for real on a made-up pscratch with stub Slurm commands and a real sparse clone of this repository, with three made-up input files. Both
 jobs then run from the files it wrote; only the two programs are replaced, which have their own tests in nd-unfolding. Made after feat139's tests."""
 import contextlib
 import hashlib
@@ -91,7 +91,7 @@ class Remote(unittest.TestCase):
                                 'for n in $made; do echo "SECRET $t $n" > "$2/$n"; done; echo "$say"; [ -z "${TOUCH:-}" ] || echo "#" >> "$TOUCH"; exit "$prc"; }; '
                                 f'case "$*" in *"numpy, lightgbm"*) echo "${{ENVV:-python 3.11.14 numpy 1.26.4 lightgbm 4.6.0}}"; exit ;; esac; exec {sys.executable} "$@"'}.items():
             fake_bin(self.d, n, b)
-        self.files = [self.root / x for x in ("a.npz", "record.json")]
+        self.files = [self.root / x for x in ("a.npz", "record.json", "control.npz")]
         for f in self.files:
             f.write_text(f.name)
             os.utime(f, ns=(OLD, f.stat().st_mtime_ns))
@@ -174,13 +174,13 @@ class Remote(unittest.TestCase):
         self.assertEqual(c, [*(f"sbatch --parsable --hold -A m5425 -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t {tl} -J sec44_{t} --chdir {pw} "
                                f"-o {pw}/logs/job-%j.out -e {pw}/logs/job-%j.err {pw}/job.sh {pw} {t}" for t, tl in (("res", "01:15:00"), ("eav", "02:15:00"))), "release 777", "release 778"])
         self.assertIn(f"777|sec44_res|PENDING\n778|sec44_eav|PENDING\nSUBMITTED jobs=777,778 PW={pw}\nend=", r.stdout)
-        self.assertEqual((r.stdout.count(": OK\n"), [f.name for f in self.files if f.stat().st_atime_ns != OLD]), (2, []))
+        self.assertEqual((r.stdout.count(": OK\n"), [f.name for f in self.files if f.stat().st_atime_ns != OLD]), (3, []))
         self.assertLess(int(re.search(r"clone files=(\d+)", r.stdout).group(1)), 1100)
         jobs = self.both(pw)
         for t, j in jobs.items():
             self.assertEqual((j.returncode, j.stderr), (0, ""), j.stdout[-2000:])
-        a, b = self.files
-        self.assertEqual(self.calls()[4:], [f"program -B {pw}/code/nd-unfolding/{PROGRAM['res']} run --npz {a} --out {pw}/out-res",
+        a, b, x = self.files
+        self.assertEqual(self.calls()[4:], [f"program -B {pw}/code/nd-unfolding/{PROGRAM['res']} run --npz {a} --control {x} --out {pw}/out-res",
                                             f"program -B {pw}/code/nd-unfolding/{PROGRAM['eav']} run --npz {a} --record {b} --out {pw}/out-eav"])
         r = self.ended(pw, jobs)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
@@ -389,8 +389,8 @@ class Generated(unittest.TestCase):
         fake = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, fake)
         text = {f: (REPO / "nd-unfolding" / f).read_text() for f in (*PROGRAM.values(), "features139/features_139.py")}
-        fill = {f: re.sub(r"(?m)^(PLAN|CONTROL_XSEC|RECORD) = (None|\"[0-9a-f]{64}\")", lambda m: f'{m[1]} = "{"ab" * 32}"', t) for f, t in text.items()}
-        for gap in (None, *((f, k) for f, k in ((PROGRAM["res"], "PLAN"), (PROGRAM["res"], "CONTROL_XSEC"), (PROGRAM["eav"], "PLAN"), (PROGRAM["eav"], "RECORD")))):
+        fill = {f: re.sub(r"(?m)^(PLAN|CONTROL|RECORD) = (None|\"[0-9a-f]{64}\")", lambda m: f'{m[1]} = "{"ab" * 32}"', t) for f, t in text.items()}
+        for gap in (None, *((f, k) for f, k in ((PROGRAM["res"], "PLAN"), (PROGRAM["res"], "CONTROL"), (PROGRAM["eav"], "PLAN"), (PROGRAM["eav"], "RECORD")))):
             for f, t in fill.items():
                 (fake / "nd-unfolding" / f).parent.mkdir(parents=True, exist_ok=True)
                 (fake / "nd-unfolding" / f).write_text(re.sub(rf"(?m)^{gap[1]} = \"\w+\"", f"{gap[1]} = None", t) if gap and gap[0] == f else t)
@@ -398,8 +398,8 @@ class Generated(unittest.TestCase):
                 if gap:
                     self.assertRaisesRegex(SystemExit, f"{gap[1]} is not filled in", MK.expected)
                 else:
-                    self.assertEqual(MK.expected(), {"npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "record": "ab" * 32})
-                    self.assertEqual(MK.generate(HEAD)["inputs.sha256"].decode(), f"{MK.expected()['npz']}  {MK.PATHS['npz']}\n{'ab' * 32}  {MK.PATHS['record']}\n")
+                    self.assertEqual(MK.expected(), {"npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "record": "ab" * 32, "control": "ab" * 32})
+                    self.assertEqual(MK.generate(HEAD)["inputs.sha256"].decode(), f"{MK.expected()['npz']}  {MK.PATHS['npz']}\n{'ab' * 32}  {MK.PATHS['record']}\n{'ab' * 32}  {MK.PATHS['control']}\n")
 
     @unittest.skipUnless(MK.C, "the frozen commit is not filled in yet")
     def test_generated_files_match(self):
