@@ -129,7 +129,7 @@ class Plan(unittest.TestCase):
             p.shares(1)
 
     def test_other_seeds_are_noticed(self):
-        with mock.patch.dict(p.TOYS, g18=4_751_000), self.assertRaisesRegex(p.p2d.Stop, "aren't the declaration's"):
+        with mock.patch.dict(p.TOYS, g18=4_821_001), self.assertRaisesRegex(p.p2d.Stop, "aren't the declaration's"):
             p.members()
 
     def test_the_first_step(self):
