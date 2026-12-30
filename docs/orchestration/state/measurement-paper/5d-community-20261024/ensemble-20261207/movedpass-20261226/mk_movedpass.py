@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = "28242260b2b0d451aa7aaa62615b07a71a1aeacd"      # the frozen commit: the one that brings the program
+C = "363c3410fc8249024733e742406e2f3428350126"      # the frozen commit: the one that brings the program
 # The three headers that aren't in this repository: the production tree's sums (docs/orchestration/state/geanttw-20261124/code/S0-src_base.sha256).
 HEADERS = {"cuts/MaxPzMu.h": "c50f6b5ae4e95e85de3f7a50b704232ead767231c1604951a597e9faafb3e56c",
            "event/MichelEvent.h": "8c42b494801235ff0a4f8fa6f315995f8ce117b17afde233d4792a35422a54c3",

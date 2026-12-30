@@ -6,7 +6,7 @@
 # queue, read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=28242260b2b0d451aa7aaa62615b07a71a1aeacd
+C=363c3410fc8249024733e742406e2f3428350126
 J=movedpass; ACC=m5425
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TL=01:30:00; CPUS=16; MEM=29G; NODE_H=0.1          # 16 of a node's 256 CPUs for 1:30 h is 0.094 node-hours
@@ -715,13 +715,13 @@ put cone.txt 66820f65ff2dae5a359a4796ed722aebe33370e3d11f85fbf4e89c4b1fe9af25 <<
 /2d-unfolding/playlist_manifests/*_MC.txt
 /nd-unfolding/moved_pass/
 @@END-OF-SENT-FILE@@
-put job.sh 5c576a2fd1de27c1352f1fc482262de331ab33ab80f084f827c81f41579a9805 <<'@@END-OF-SENT-FILE@@'
+put job.sh ea596148b96cadacac3d513d401d8e372c18b14e9b478a6cc684d55e5f90876f <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # One pass over the simulation's event files (movedpass-20261226): job.sh <PW>, 16 CPUs of one shared CPU node on m5425. It runs
 # nd-unfolding/moved_pass/run_moved.py once, for the run periods in periods.txt. It writes only under <PW>; the results stay there.
 umask 077
 PW=$1
-C=28242260b2b0d451aa7aaa62615b07a71a1aeacd
+C=363c3410fc8249024733e742406e2f3428350126
 SETUP=/pscratch/sd/j/josephrb/MINERvA-OmniFold/setup_salloc_env.sh
 SETUP_SHA=ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48
 ENV_WANT="python 3.11.14 numpy 1.26.4"
