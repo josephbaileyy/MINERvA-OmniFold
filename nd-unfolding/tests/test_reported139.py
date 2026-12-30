@@ -305,6 +305,8 @@ ERRORS = {
     "the statistics missing in C_e": ('if k != "model")', 'if k not in ("model", "stat"))'),
     "groups from another C_e: the other tune's": ('scaling16(j205.covariance(t, "own"', 'scaling16(j205.covariance(v.TUNES[::-1][v.TUNES.index(t)], "own"'),
     "groups from another C_e: the first weights'": ('scaling16(j205.covariance(t, "own"', 'scaling16(j205.covariance(t, "first"'),
+    "groups from the data's C_e": ("p.b5d.fluctuation_block(Ce, trig)[0] - Ce", '(lambda S: S @ Ce @ S)((lambda V, f: (V * f) @ V.T)(np.linalg.eigh(matrix16((p.v.REPO / '
+                                   'PINS["version 1\'s C_e"][0]).read_bytes()))[1][:, ::-1], np.sqrt(np.repeat([x["phi"] if x["active"] else 1.0 for x in trig.values()], (4, 4, 8))))) - Ce'),
     "C_e with the 50 old replicas": ('range(1, j205.N_ALL + 1), "cells"', 'range(1, j205.N_OLD + 1), "cells"'),
     "the factors in another order": ('trig = {r: f["trigger"][f"R{r + 1}"]', 'trig = {r: f["trigger"][f"R{3 - r}"]'),
     "the factors in another order after control 3": ("p.b5d.fluctuation_block(Ce, trig)", "p.b5d.fluctuation_block(Ce, {0: trig[2], 1: trig[1], 2: trig[0]})"),
@@ -364,6 +366,38 @@ class Stops(World):
         f = self.d / f"other-{name}"
         f.write_text(text if isinstance(text, str) else json.dumps(text))
         return f
+
+    def control2(self, out, **change):
+        """The step with control 2 alone. It has no option for a folder of a tune, a replica or a pseudo-experiment."""
+        f = {"data-files": self.d / "muon-step-data-files.json", "added-files": self.d / "added.json", **{k.replace("_", "-"): x for k, x in change.items()}}
+        a = {"producer-repo": self.d, "root": self.d / "root", "added-root": self.d, "out": self.d / out, "expect-pins-sha256": "0" * 64, **f, **{f"expect-{k}-sha256": digest(x) for k, x in f.items()}}
+        with mock.patch.object(bd, "read_pins", lambda path: {**self.pins, "sha256": "0" * 64}), contextlib.redirect_stdout(io.StringIO()) as log:
+            rc = A.main(["control2", *(str(x) for k, y in a.items() for x in (f"--{k}", y))])
+        return rc, log.getvalue()
+
+    def test_control_2_alone(self):
+        closed = AssertionError("a member was opened")
+        with mock.patch.object(J, "load", side_effect=closed), mock.patch.object(J, "members", side_effect=closed), mock.patch.object(J.muon139, "read_member", side_effect=closed):
+            self.assertEqual(self.control2("alone"), (0, "CONTROL 2: pass\n"))
+            seen = json.loads((self.d / "alone" / "record.json").read_text())["inputs_sha256"]
+            self.assertEqual([k for k in seen if k.startswith("union/")], ["union/data_b-_j-"])
+            self.assertEqual(sorted(k for k in seen if k.startswith("added/")), sorted(f"added/{n}" for n in A.ADDED))
+            self.assertFalse([k for k in seen if any(w in k for w in ("ll5d_", "_stat_", "_toy_", "product/"))])
+            for name, edit, line in (("projection", lambda d: d["views"]["J-Eav-W"]["sigma_of_each_block"]["C_resp"].__setitem__(5, 1.0), "C_resp in eavail_w"),
+                                     ("projection", lambda d: d["views"]["P-W"]["sigma_of_each_block"]["C_PL5D"].__setitem__(0, 1.0), "C_PL5D in w"),
+                                     ("run periods", lambda d: d["C_PL5D"]["C_PL5D_rel"][3].__setitem__(4, 1.0), "the run periods on the sixteen regions")):
+                d = json.loads(self.texts[name])
+                edit(d)
+                with mock.patch.dict(A.PINS, {name: self.put(name, json.dumps(d))}):
+                    self.assertEqual(self.control2("not-alone"), (3, f"STOP control 2: {line}\n"))
+                self.assertFalse((self.d / "not-alone").exists())
+            d = json.loads((self.d / "muon-step-data-files.json").read_text())
+            other = copy.deepcopy(d)
+            other["members"]["data_b-_j-"]["union"][0] = "../x.npz"
+            self.assertEqual(self.control2("not-alone", data_files=self.other("data-files", other)), (3, "STOP data_b-_j-: a bad path\n"))
+            other = copy.deepcopy(d)
+            other["members"]["data_b-_j-"]["union"][1] = "0" * 64
+            self.assertRegex(self.control2("not-alone", data_files=self.other("data-files", other))[1], "^STOP control 1: .* is not at its sha256\n$")
 
     def test_the_seeds(self):
         def seeds(edit):
