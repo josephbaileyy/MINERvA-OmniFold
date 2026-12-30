@@ -6,7 +6,7 @@
 # if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=0000000000000000000000000000000000000000 # the commit with these programs
+C=8f5de4d7d793b08f37f49f243fa88809c50e6624 # the commit with these programs
 SHM=/dev/shm
 J=ibu2d_part1; ACC=m5425; TL=01:00:00; NODE_H=1.0
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs

@@ -21,8 +21,8 @@ import mk_ibu2d as MK  # noqa: E402
 import test_launch as TL  # noqa: E402
 
 PS, GIT, subst = TL.PS, TL.GIT, TL.subst
-# did.py's main() imports these, and fv_member.py part_replica.py only for a run with --vary; IBU calls neither. scipy is a package.
-NOT_CALLED = {("docs/orchestration/state/next-preparation-20261009/d-id/did.py", x) for x in ("s5p_converge", "s5c_coverage", "s5e_geometry", "scipy")} \
+# did.py's main() imports these and reads config.json, and fv_member.py part_replica.py only for a run with --vary; IBU calls neither. scipy is a package.
+NOT_CALLED = {("docs/orchestration/state/next-preparation-20261009/d-id/did.py", x) for x in ("s5p_converge", "s5c_coverage", "s5e_geometry", "scipy", "docs/orchestration/state/next-preparation-20261009/d-id/config.json")} \
     | {("nd-unfolding/few_vars/fv_member.py", x) for x in ("part_replica", "nd-unfolding/one_program/part_replica.py")}
 MCFS, MAPSUM = TL.MCFS, "a1" * 32
 NAMES = {s: ["part-0.tsv", "part-0.tar", "results.tar", f"part-replicas-{MK.STEPS[s][2]}.tsv", f"part-replicas-{MK.STEPS[s][2]}.tar"] for s in MK.STEPS}
