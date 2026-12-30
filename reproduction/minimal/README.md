@@ -13,13 +13,25 @@ replaces them.
 | `small_case/covariance.py` | the covariance steps on made-up results |
 | `small_case/expected.json` | the stored numbers of the small case. They describe the invented events and mean nothing for physics |
 
+To match CI, use Python 3.12 and install the pinned packages.
+
+```sh
+python3 -m pip install numpy==1.26.4 scipy==1.15.2 scikit-learn==1.6.1 lightgbm==4.6.0
+```
+
 ```
 python3 reproduction/minimal/export.py /some/new/folder
 python3 reproduction/minimal/small_case/run_case.py --root /some/new/folder --out /some/other/new/folder
 ```
 
-The second command needs numpy, scipy, scikit-learn and LightGBM, but no ROOT. It takes one to three minutes with one thread. Its last
-line is PASS or FAIL. It also fails if a program opens a file that isn't on the list.
+The second command needs no ROOT: a small stand-in takes its place. The stored numbers were made with Python 3.11.14, NumPy 1.26.4
+and LightGBM 4.6.0. Allow one to three minutes with one thread. The export and output folders may be new or empty; choose them
+outside the checkout and keep them apart. The last line is PASS or FAIL; check the exit status too. The last digits of a result depend
+on the number of threads and the processor type (recorded relative differences are about 1e-11 to 6e-11), so the comparison allows 1e-9.
+
+It also fails if a program opens a file that isn't on the list. That check sees what Python's audit hook records in the runs' processes,
+not what a native library reads by itself. The comparison takes every fortieth bin, the sum and the number of positive bins. The
+`wrapped_...` checks also repeat their case bit for bit.
 
 The small case has one run of each kind that version 2 and the unbinned two-variable result need:
 
@@ -31,13 +43,17 @@ The small case has one run of each kind that version 2 and the unbinned two-vari
 | `shifted`, `response` | a detector variation; a member of the response term |
 | `period` | one run period |
 | `start` | another starting shape, for the model term |
-| `muon_...` | the same kinds of runs in two variables, p_T and p_∥, through `few_vars/fv_member.py` |
+| `muon_central`, `muon_replica`, `muon_seed_replica`, `muon_varied`, `muon_flux`, `muon_shifted`, `muon_period`, `muon_start` | the corresponding runs in p_T and p_∥ through `few_vars/fv_member.py`. The `response` fixture varies only E_avail and has no muon case |
+| `two_central`, `two_replica`, `two_shifted`, `two_varied` | runs on two-variable input tables with the older programs. `two_varied` is expected to be refused |
+| `wrapped_central`, `wrapped_varied`, `wrapped_shifted` | checks through `ensemble/ensemble_data.py` that rerun the corresponding cases and store each event's weight |
 | `covariance`, `covariance_own` | the covariance from made-up results; the same with the missed events' own weights in the 167 weight variations |
 
 `seed_replica` gives the same numbers as `replica`: these trees draw nothing at random, so their seed changes nothing. The case shows only
 that the option runs.
 
-`--only central,flux` runs only the named ones.
+`--only central,flux` selects `central` and `flux`. A `wrapped_...` check runs automatically with its base case.
+Selecting any `muon_...` case also runs `central`. `--only covariance` runs both covariance checks; `--only covariance_own` compares
+only the second.
 
 ## How the list was made
 
@@ -115,8 +131,8 @@ The set holds programs and settings, no result files. Some programs carry a few 
 
 `nd-unfolding/few_vars/fv_member.py` starts the same programs. It takes the five-variable table and keeps only p_T and p_∥, right before data and
 background are put together, so all weights and all events stay. For the shifted tables and the run periods, which were made again with
-two variables, it gets the number of events instead (`--rows`). The cases `muon_...` run every kind. A replica gives each event the
-same Poisson number as the five-variable replica of the same index (`one_program/paired_replica.py`).
+two variables, it gets the number of events instead (`--rows`). A replica gives each event the same Poisson number as the five-variable
+replica of the same index (`one_program/paired_replica.py`).
 
 The cases `two_...` use the older programs directly, on a table that holds only these two variables. The central result, a replica and a
 detector variation give the same numbers as `muon_...`, bit for bit. `two_varied` must be refused: `s5p_universe.py` insists on 2,801 events
