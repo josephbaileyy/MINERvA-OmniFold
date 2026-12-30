@@ -1,11 +1,11 @@
 #!/bin/bash
-# The run in pT and p-parallel, the coverage test, all 1,188 unfoldings: the login step, sent on stdin as `bash -s submit`. Written by cover/mk_cover.py.
+# The run in pT and p-parallel, the coverage test, all 1,206 unfoldings: the login step, sent on stdin as `bash -s submit`. Written by cover/mk_cover.py.
 # In order: the queue against the fence, cov2d's jobs, the m5425 balance and the scratch room, all before the first write; one new folder on scratch; one sparse
 # clone at the merge commit, checked; the inputs' sizes (nothing opens them here); the job's Python and the tests of its programs; ONE held array job (fv2d_covermain,
 # 10 CPU node(s), 04:45:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=639f9e984ed64dd8c58e7b0d063dbe0c82e710ef # the commit with these programs
+C=8bbddf833d5699747de701d17cce6207f72a7364 # the commit with these programs
 SHM=/dev/shm
 J=fv2d_covermain; ACC=m5425; TL=04:45:00; NODE_H=47.5
 NEED_KIB=2097152; NEED_INODES=300                  # 2 GiB, 300 files and folders: the clone with the repository's history (0.8 GB), small products, logs

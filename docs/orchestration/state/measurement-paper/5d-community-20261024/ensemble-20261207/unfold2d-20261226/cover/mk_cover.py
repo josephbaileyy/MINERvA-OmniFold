@@ -3,7 +3,7 @@
 
     python3 -B mk_cover.py --repo <a clone with main> [--check]
 
-Three steps, each in its own folder here with submit_remote.sh, fetch_remote.sh and a launcher: clip (the clipping draws), first (eight runs on one node), main (all 1,188 on ten nodes).
+Three steps, each in its own folder here with submit_remote.sh, fetch_remote.sh and a launcher: clip (the clipping draws), first (eight runs on one node), main (all 1,206 on ten nodes).
 The login scripts are the ones that ../mk_batch.py makes for an array step, with the changes below; the launchers are ../mk_launch.py's."""
 import hashlib
 import sys
@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "639f9e984ed64dd8c58e7b0d063dbe0c82e710ef"  # the commit with the programs of these jobs
+PIN = "8bbddf833d5699747de701d17cce6207f72a7364"  # the commit with the programs of these jobs
 P = "/pscratch/sd/j/josephrb/"
 PK = MB.PK + "cover/"
 E5 = "docs/orchestration/state/measurement-paper/5d-community-20261024/"
@@ -24,7 +24,7 @@ REFERENCE = "ll5d139-main-20261226T094923Z/main/task-56/ll5d_g18_toy_all_4821000
 # step: title, nodes, time limit, last start of a run in s, node-hours at most, the sbatch script and its arguments after <clone> <commit> <run folder>, the programs' tests, files on scratch
 STEPS = {"clip": ("the coverage test, the draws for the clipping", 1, "01:00:00", 0, 1, "sbatch_clip.sh", "9000 120", ("test_pseudo_clip.py:9",), 250),
          "first": ("the coverage test, eight runs on one node", 1, "01:00:00", 600, 1, "sbatch_unfold.sh", "first 1 600", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:14"), 250),
-         "main": ("the coverage test, all 1,188 unfoldings", 10, "04:45:00", 15300, 47.5, "sbatch_unfold.sh", "main 10 15300", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:14"), 300)}
+         "main": ("the coverage test, all 1,206 unfoldings", 10, "04:45:00", 15300, 47.5, "sbatch_unfold.sh", "main 10 15300", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:14"), 300)}
 for _s, (_t, _n, _tl, _last, _h, *_x) in STEPS.items():             # as in mk_batch.STEPS; the step before is written below
     MB.STEPS["cover" + _s] = (_t, "-", _n, _tl, _last, _h, "central", 0)
     MB.ROOM["cover" + _s] = _x[-1]
