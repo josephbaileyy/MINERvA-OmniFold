@@ -2,7 +2,7 @@
 
 **State:** review said yes to the program on 29 December 2026 (#3111). Changed the same day, after a second program that Codex wrote from this page, and waiting for review: a run twice in one table or archive is refused, the period truths are split and compared more exactly, and too few replicas are refused in plain words.
 On made-up runs the two programs agreed to 5e-15. This one has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
-This folder holds no value. The one real run waits for the rule for the scale factors and for the look at the periods' true counts.
+This folder holds no value. The one real run waits for the look at the periods' true counts. `mk_added.py` is new on 30 December 2026 and waits for review.
 
 **Why:** the note's next version gets a cross section in the muon variables, unfolded in pT and p∥ alone, with all uncertainties. The runs are described in `../README.md`.
 
@@ -26,9 +26,9 @@ In MINERvA's 205 reported muon bins, always both, with the same runs and in one 
 
 There is no part for the training seed: in these settings the seed changes nothing (`seed45` in the step `central`).
 
-**Two rules must be bound before the real run** (the second is), and the inputs file names both by sha256:
+**Two rules must be bound before the real run** (both are), and the inputs file names both by sha256:
 
-1. **The scale factors.** Version 2 made its three factors for the sixteen five-variable cells. Whether and how they apply here is decided by a rule that tier3-design drafts and the director binds. Without such a rule the 2D result has none.
+1. **The scale factors.** Version 2 made its three factors for the sixteen five-variable cells. The rule by tier3-design, bound by the director on 30 December 2026 (sha256 bd7453b7c853c7ae30433f7b4a00f4ae27a357f30967a67386c912a9efc3f665), says: **both covariances are always shown, equally visible.** "Without" is the 2D result's own, labelled "without scaling; coverage not tested". "With" adds what the factors add to the five-variable result in each bin, as a relative uncertainty, labelled "scaling carried over from the five-observable result, by assumption". `mk_added.py` makes this matrix from version 2's files on `main`, and `cov_2d.py` takes it as scale "added".
 2. **The run periods.** They are covered by the rule for the difference between this result and the five-variable one, written by loop-tests and bound on 29 December 2026 (sha256 72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6).
 
 A run marked REAL stops without them, or with another number of replicas than 2,000.
@@ -68,13 +68,18 @@ Both limits were set on 29 December 2026, before the look has run, and haven't c
 
 If a check fails, it stops with the reason and writes nothing.
 
+**The matrix for the scale factors** (`mk_added.py`) is made by the rule's formula and must equal the difference of version 2's two covariances in the 205 bins, within 1e-10 of the uncertainties. The program stops if a bin has more than 1 % of its cross section outside the
+sixteen regions, or no positive value, because the rule gives such a bin no scaled uncertainty. With version 2's files no bin is concerned: the largest such share is 3e-6. The two results have the same error sources, except the training seed, which changes nothing in the 2D settings.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `cov_2d.py` | the program. It prints checksums and checks, and no result |
+| `mk_added.py` | makes the matrix that carries version 2's scale factors over; it reads version 2's files only, no 2D result |
 | `mk_inputs.py` | writes its inputs file from the fetched folders and their receipts |
 | `test_cov_2d.py` | the tests, on made-up runs with the real list: `python3 -B test_cov_2d.py` |
+| `test_mk_added.py` | the tests of `mk_added.py`, on a made-up version 2: `python3 -B test_mk_added.py` |
 
 It writes `cov2d.npz` (both covariances, every part, the sums over pT, over p∥ and over all bins), `readout.json` and `SUMMARY.md` with the same numbers to read.
 **These files stay on our machine** until the director or Joseph says that they may be opened. The program compares with no other result.
