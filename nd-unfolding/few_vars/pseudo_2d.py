@@ -2,7 +2,7 @@
 """The coverage test's simulated experiments and variations, unfolded in pT and p-parallel alone, by the coverage test's own program.
 
     pseudo_2d.py --variables pt,pz|pt,pz,eavail,q3,W --own LIST.json --expect-own-sha256 H --map miss_map.npz
-                 --detector-2d FOLDER --detector-2d-list products.tsv --expect-detector-2d-list-sha256 H [--compare-draws] -- unfold <ll5d_b.py's arguments>
+                 [--detector-2d FOLDER --detector-2d-list products.tsv --expect-detector-2d-list-sha256 H] [--compare-draws] -- unfold <ll5d_b.py's arguments>
 
 ``ll5d_b.py`` makes every item (central, seed, block, stat, toy, clipmean), with its own loading, checks, seeds and products. Nothing in it or in the modules it calls is changed.
 For this run, the functions in PLACES are replaced from outside, and only that:
@@ -14,8 +14,9 @@ For this run, the functions in PLACES are replaced from outside, and only that:
       the events that only this unfolding uses have a stream of their own, seed + OTHERS.
   MISSED EVENTS carry each variation's own weight (own139.py's list and map), in the variations and in what the simulated experiments are drawn from. The draws don't change: a missed event
       has no reconstructed muon. The truth does.
-  DETECTOR VARIATIONS as variations (role block) use the 2D runs' weight files, in which events without a true q3 or W have the variation's weight. A simulated experiment uses the old files,
-      in which they have the central weight. With others, its draws would not be the five-variable test's.
+  DETECTOR VARIATIONS use the five-variable test's weight files, in which events without a true q3 or W have the central weight: in the simulated experiments, because their draws would be others
+      otherwise, and as variations (role block), because the test compares the two. With the three --detector-2d options, one detector variation is unfolded with version 2's files instead, in
+      which those events have the variation's weight. Nothing else differs between the files. Its product is named p2dv2_..., and is only for a comparison.
 
 With all five variables nothing is replaced: the products must then be the coverage test's, bit for bit. A second control: ``--role control --truth data --items central2d`` unfolds the real
 data as version 2's 2D central value was; its w_sha256 must be the known one. A third: with ``--compare-draws``, the coverage test's own function makes the same simulated experiment or replica in
@@ -46,7 +47,8 @@ bind139, common, ll5d, mc, onc, sp, toys = own139.e139.bind139, fm.common, lb.ll
 OTHERS = pr.OTHERS                         # 30,000,000
 CENTRAL = "central2d"
 SCHEMA = "p2d/1"                          # not ll5d_b.py's, so that no program for the five-variable products takes one of these
-DETECTOR_FILES = 16
+TAG, TAG_2 = "p2d", "p2dv2"                 # TAG_2: a detector variation with version 2's weights
+DETECTOR = tuple(f"{b}_{i}" for b in ("MinosEfficiency", "GEANT_Neutron", "GEANT_Pion", "GEANT_Proton") for i in (0, 1))
 
 
 class Stop(RuntimeError):
@@ -118,12 +120,12 @@ class Run:
 
     def __init__(self, own, the_map, detector, compare=False):
         self.compare = compare
-        self.own, self.map, self.detector = own, the_map, detector          # detector: {(universe, "wt" or "wr"): (path, sha256)}
+        self.own, self.map, self.detector = own, the_map, detector          # detector: {(universe, "wt" or "wr"): (path, sha256)}, or empty: the five-variable test's files
         self.role, self.seen, self.said, self.truth = None, [], {}, None
         self.real = {k: getattr(m, k) for m, k in PLACES}
 
     def verified_weights(self, world, a, tag):
-        """ll5d.verified_weights, then the missed events' own weights or, for a detector variation as a variation, the 2D runs' files."""
+        """ll5d.verified_weights, then the missed events' own weights or, for a detector variation if they were asked for, version 2's files."""
         keep, zero = self.real["verified_weights"](world, a, tag)
         x = self.own["universes"][tag]
         name = str(mc.universe_dir(tag, a.bank, a.detector_dir) / f"{tag}_wt.npy")
@@ -132,7 +134,8 @@ class Run:
         if x["kind"] != "detector":
             new["wt"] = own139.corrected(keep["wt"], keep["tdw"], self.map)
             need(own139.npy_sha256(new["wt"].astype(own139.dtype_of(Path(name)))) == x["own_wt_sha256"], f"{tag}: the missed events' own weights aren't those of the earlier runs")
-        elif self.role == "block":
+        elif self.detector:
+            need(self.role == "block", f"{tag}: version 2's detector weights are only for a variation")
             for k in ("wt", "wr"):
                 path, want = self.detector[tag, k]
                 new[k] = ll5d.read_pinned_npy(Path(path), want)
@@ -280,6 +283,7 @@ def finish(run, got, arrays, meta):
         k = np.asarray(t["pass_truth"], bool)
         arrays["side_xtrue"] = on_side_grid(t["MCgen"][k], np.asarray(t["w_truth"], float)[k] * r[k], x, t["edges"], "truth")
     return arrays, dict(meta, two_variables={"variables": list(cv.MUON), "w_sha256": digest(w), "universes_loaded": run.seen, "drawn": run.said or None,
+                                             "detector_weights": "version 2" if run.detector else "five-variable test",
                                              "pseudo_2d_sha256": common.sha256_file(Path(__file__).resolve())})
 
 
@@ -290,6 +294,7 @@ def two_variables(own, the_map, detector, compare=False):
     def run_item(a, world, role, item, unfold_fn=None):
         need(unfold_fn is None, "an unfolding of its own isn't meant here")
         need(not compare or role in ("toy", "stat"), "only a simulated experiment or a replica has draws to compare")
+        need(not detector or (role == "block" and item in DETECTOR), "version 2's detector weights are only for a detector variation")
         run = Run(own, the_map, detector, compare)
         run.role = role
         with replaced(run), kept() as got, driver.completeness_forwarding():      # a replica's efficiency: from the weights before the draw
@@ -313,7 +318,7 @@ def detector_list(raw: bytes, want: str, folder: Path) -> dict:
         name = Path(path).name
         if Path(path).parent.name == "detector" and name.endswith((".npy",)):
             out[name[:-7], name[-6:-4]] = (folder / name, digest_)
-    need(len(out) == DETECTOR_FILES and {k for _, k in out} == {"wt", "wr"}, f"the list names {len(out)} detector weight files, not {DETECTOR_FILES}")
+    need(set(out) == {(u, k) for u in DETECTOR for k in ("wt", "wr")}, f"the list names {len(out)} detector weight files, not the 16")
     return out
 
 
@@ -331,18 +336,19 @@ def main(argv=None) -> int:
         ap.add_argument(f"--expect-{x}-sha256")
     ap.add_argument("--compare-draws", action="store_true")
     a, rest = ap.parse_args(argv[:k]), argv[k + 1:]
-    two = [a.own, a.map, a.detector_2d, a.detector_2d_list, a.expect_own_sha256, a.expect_detector_2d_list_sha256]
+    two, new = [a.own, a.map, a.expect_own_sha256], [a.detector_2d, a.detector_2d_list, a.expect_detector_2d_list_sha256]
     real, tag, schema = lb.run_item, lb.TAG, lb.SCHEMA
     try:
         out = Path(fm.one_option(rest, "--out"))
         need(not out.exists(), f"{out} exists: ll5d_b.py would skip its products silently")
         small = a.variables == ",".join(cv.MUON)
-        need(all(x is not None for x in two) if small else all(x is None for x in two), "the lists and the map belong to two variables, all of them, and to nothing else")
+        need(all(x is not None for x in two) if small else all(x is None for x in two), "the list and the map belong to two variables, both of them, and to nothing else")
+        need(all(x is None for x in new) or small and all(x is not None for x in new), "version 2's detector weights: all three options, with two variables, or none")
         need(small or not a.compare_draws, "the comparison of the draws is made by the run in two variables")
         if small:
             own = own139.read_list(own139.bytes_of(a.own), a.expect_own_sha256)
-            made = detector_list(own139.bytes_of(a.detector_2d_list), a.expect_detector_2d_list_sha256, a.detector_2d)
-            lb.TAG, lb.SCHEMA = "p2d", SCHEMA
+            made = detector_list(own139.bytes_of(a.detector_2d_list), a.expect_detector_2d_list_sha256, a.detector_2d) if a.detector_2d else {}
+            lb.TAG, lb.SCHEMA = TAG_2 if made else TAG, SCHEMA
             lb.run_item = two_variables(own, own139.read_map(a.map, own["map"]["sha256"]), made, a.compare_draws)
         step = "unfold-control" if fm.one_option(rest, "--role") == "control" else "unfold"
         # with five variables, the coverage test's own route: its pseudo-experiments and replicas ran inside the completeness fix, the others plain
