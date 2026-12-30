@@ -24,7 +24,7 @@ has the rest: the workstreams, the code they share, closed approaches, the setup
 | `.githooks/`, `.github/`, `.agents/` | checks at commit, checks on GitHub, skills for AI agents |
 
 Each workstream's `*_STATUS.md` holds its history and can lag the note. For where to go with a question, see the
-[README](../README.md#where-to-go).
+[README](../README.md#where-to-go), which also says what is measured.
 
 ## Which program made which result
 

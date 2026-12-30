@@ -1,7 +1,7 @@
 # Evidence routes: where to look, by task
 
 The sections below stood in `AGENTS.md` until 28 December 2026 (last changed there on that day) and moved here unchanged.
-This page is neither evidence nor permission: open the source before you quote or decide.
+This page is neither evidence nor permission: open the source before you quote or decide. The rules are in [AGENTS.md](../../AGENTS.md).
 
 ## Before any campaign work: read the session and campaign review
 

@@ -1,6 +1,7 @@
 # Start here
 
-For a reader of the analysis note: where its text, its numbers and the code are. This page quotes no result.
+For a reader of the analysis note: where its text, its numbers and the code are. This page quotes no result; what is
+measured is in the [README](README.md).
 
 - **The note:** `docs/analysis-note/`, starting at `main_note.tex`. The repository holds no PDF of the current note.
 - **The numbers:** `docs/analysis-note/values_note.tex` holds those of version 1.0 (called version 2 in our records;
