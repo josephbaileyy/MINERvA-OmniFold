@@ -1,7 +1,7 @@
 # Why the unfolding misses the added E_avail feature
 
-**State:** program and tests, not run, and it can't run yet: one sum is still missing (below). Simulation only.
-**Rules:** `hub/loop-tests-20261224/eavail-feature/PLAN-draft-4.md`, sha256 37c85070e033ac512c909c3bd4c68773f363dac8965253dc95c59a68c301b279. science said yes to the design, review to draft 3; draft 4 adds review's sentence on IBU that is still improving. The director binds it.
+**State:** program and tests, not run. It runs only through `sec44-20261230`, on the director's signature. Simulation only.
+**Rules:** `hub/loop-tests-20261224/eavail-feature/PLAN.md`, sha256 37c85070e033ac512c909c3bd4c68773f363dac8965253dc95c59a68c301b279, bound by the director on 30 December 2026. science said yes to the design, review to draft 3; draft 4 adds review's sentence on IBU that is still improving.
 
 Sec. 4.4 adds an invented feature to the true E_avail, and most of it is missing in five joint cells of the result. The program changes one thing at a time and asks which change brings it back.
 
@@ -19,10 +19,6 @@ Sec. 4.4 adds an invented feature to the true E_avail, and most of it is missing
 **`read`** applies the plan's limits, once. The products, `numbers.json` and `readout.json` hold results: whoever runs the job doesn't open them.
 
 ## Before a run
-| still missing in the program | from |
-|---|---|
-| `PLAN` | the director's binding |
-
 It needs the event file 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f, Sec. 4.4's `numbers.json` (6ef89549c9a4397487618ca4e2f7460e98f8273124ce55443f1b83fa30af0b87), and one CPU node with at least 128 CPUs. Python, numpy and LightGBM as in `features139/README.md`.
 Time: about 1.1 node-hours expected, 2.25 at most.
 

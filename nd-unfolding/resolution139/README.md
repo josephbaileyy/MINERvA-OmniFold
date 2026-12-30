@@ -1,7 +1,7 @@
 # What a wrong muon resolution does to the 205 muon bins
 
-**State:** program and tests, not run, and it can't run yet: one sum is still missing (below). Simulation only.
-**Rules:** `hub/loop-tests-20261224/resolution/PLAN-draft-5.md`, sha256 673b13afb247b2a1b2d04acd76dd967f65d00be5f25afd9b85c0b3a880ede036. review said yes to draft 4, science to its design; draft 5 holds science's changes to the reading. The director binds it.
+**State:** program and tests, not run. It runs only through `sec44-20261230`, on the director's signature. Simulation only.
+**Rules:** `hub/loop-tests-20261224/resolution/PLAN.md`, sha256 673b13afb247b2a1b2d04acd76dd967f65d00be5f25afd9b85c0b3a880ede036, bound by the director on 30 December 2026. review said yes to draft 4, science to its design; draft 5 holds science's changes to the reading.
 
 Each detected event's measurement error of the muon is made larger or smaller in the simulated data, and nothing else changes. No event gets more weight.
 
@@ -18,10 +18,6 @@ Each detected event's measurement error of the muon is made larger or smaller in
 An event whose changed momentum would be zero or negative leaves the simulated data, as an event beyond the grid does. The checks count these events.
 
 ## Before a run
-| still missing in the program | from |
-|---|---|
-| `PLAN` | the director's binding |
-
 It needs the event file 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f, `control2.npz` of Sec. 4.4's run (beb14f84e1741bd64e8509a5934e3faf90874f44ac7b52122278c9dabb834388), and one CPU node with at least 128 CPUs. Python, numpy and LightGBM as in `features139/README.md`.
 Time: about 0.6 node-hours expected, 1.25 at most.
 
