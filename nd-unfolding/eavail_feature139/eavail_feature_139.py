@@ -59,7 +59,7 @@ CELLS = {"eavail_W": (15, 16, 17), "eavail_q3": (19, 20)}                       
 CELL_NAMES = ("W 1.8 to 2.2 GeV", "W 2.2 to 3.0 GeV", "W above 3.0 GeV", "q3 1.2 to 2.0 GeV/c", "q3 above 2.0 GeV/c")
 SPECTRA = ("pT", "pparallel", "eavail", "q3", "W", "eavail_q3", "eavail_W")
 SAME, EXACT, IDENTITY = 1e-12, 1e-12, 1e-9
-MOST, PART, CHANCE = 0.5, 0.2, 0.05
+MOST, PART, CHANCE, RISING = 0.5, 0.2, 0.05, 0.05                                # RISING: IBU's gain from 100 to 1,000 iterations
 JUDGED = {"larger": ("larger", 5), "more": ("more", 20), "first_step": ("first_step", 5)}
 Stop = F.Stop
 
@@ -256,12 +256,14 @@ def judge(n: dict) -> dict:
         near += [f"{c} at {PART}" for c, g, m in zip(CELL_NAMES, cells, moves) if not alone and gain >= MOST and abs(g - PART) < m]
         ans[name] = {"gain": gain, "gain_in_each_cell": cells.tolist(), "answer": answer(gain, cells, alone), "at_the_limit": near} | (
             {"cells_below_0.2": [c for c, g in zip(CELL_NAMES, cells) if g < PART]} if alone else {})
+    ans["ibu"]["rise_since_100"] = (R["ibu", IBU_KS[-2]] - R["ibu", IBU_KS[-1]]) / r0
     first, cure = ans["first_step"], [x for x in ("larger", "more") if ans[x]["answer"] == "most"]
     names = " and ".join({"larger": "larger trees", "more": "more iterations"}[x] for x in cure)
     if first["answer"] == "most":
         say = "The first step loses at least half of it" + (f", and {names} can cure it." if cure else (
             ". IBU after 1,000 iterations removes most of the loss: the measured quantities hold enough, and the loop is slow." if ans["ibu"]["answer"] == "most" else
-            ". IBU after 1,000 iterations doesn't remove most of the loss either: the measured quantities hold too little, at least in IBU's bins."))
+            ". IBU after 1,000 iterations doesn't remove most of the loss either, but its gain is still rising: open." if ans["ibu"]["rise_since_100"] > RISING else
+            ". IBU after 1,000 iterations doesn't remove most of the loss either, and has stopped improving: the measured quantities hold too little, at least in IBU's bins."))
         say += f" Cells in which the exact first step gains less than 0.2: {', '.join(first['cells_below_0.2'])}." if first["cells_below_0.2"] else ""
         say += " What is left is what the later steps lose with a perfect first step; in today's loop the steps act on each other, so the two parts needn't add up to the whole loss."
     else:

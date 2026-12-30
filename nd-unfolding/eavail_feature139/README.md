@@ -1,7 +1,7 @@
 # Why the unfolding misses the added E_avail feature
 
 **State:** program and tests, not run, and it can't run yet: one sum is still missing (below). Simulation only.
-**Rules:** `hub/loop-tests-20261224/eavail-feature/PLAN-draft-3.md`, sha256 184e3b796a1387b8b755ceba9152ee28843b575053fe178d8b76dd4f9d240bd5. review said yes to draft 2, science to its design; draft 3 holds science's changes to the reading table. The director binds it.
+**Rules:** `hub/loop-tests-20261224/eavail-feature/PLAN-draft-4.md`, sha256 37c85070e033ac512c909c3bd4c68773f363dac8965253dc95c59a68c301b279. science said yes to the design, review to draft 3; draft 4 adds review's sentence on IBU that is still improving. The director binds it.
 
 Sec. 4.4 adds an invented feature to the true E_avail, and most of it is missing in five joint cells of the result. The program changes one thing at a time and asks which change brings it back.
 

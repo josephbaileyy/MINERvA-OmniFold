@@ -201,7 +201,7 @@ def numbers(shares: dict) -> dict:
         out = np.zeros(like.shape)
         out.flat[c] = m
         return out
-    every = {("today", 5): .8, ("larger", 5): .8, ("more", 5): .8, ("more", 10): .8, ("more", 20): .8, ("first_step", 5): .8, ("all_exact", 1): .1, ("all_exact", 2): .1, ("repeat", 5): .8, ("ibu", 5): .8, ("ibu", 1000): .8} | shares
+    every = {("today", 5): .8, ("larger", 5): .8, ("more", 5): .8, ("more", 10): .8, ("more", 20): .8, ("first_step", 5): .8, ("all_exact", 1): .1, ("all_exact", 2): .1, ("repeat", 5): .8, ("ibu", 5): .8, ("ibu", 100): .8, ("ibu", 1000): .8} | shares
     out = {}
     for (n, k), m in every.items():
         out.setdefault(n, {})[str(k)] = result(m)
@@ -209,9 +209,9 @@ def numbers(shares: dict) -> dict:
 
 
 class Read(unittest.TestCase):
-    def judged(self, **shares):
+    def judged(self, more_runs=None, **shares):
         k = {"larger": 5, "more": 20, "first_step": 5, "repeat": 5, "today": 5, "ibu": 1000}
-        return V.judge(numbers({(n, k[n]): v for n, v in shares.items()}))
+        return V.judge(numbers({n if isinstance(n, tuple) else (n, k[n]): v for n, v in (shares | (more_runs or {})).items()}))
 
     def test_the_cells(self):
         edges = [T.E[2], T.E[3], T.E[4]]
@@ -264,8 +264,11 @@ class Read(unittest.TestCase):
             self.assertEqual(self.judged(first_step=share)["answers"]["first_step"]["answer"], want)
 
     def test_what_ibu_says(self):
-        for share, has in ((.399, "hold enough, and the loop is slow"), (.401, "hold too little"), ([.1, .1, .1, .1, .7], "hold too little")):
-            self.assertIn(has, self.judged(first_step=.1, ibu=share)["reading"])
+        for share, at100, has in ((.399, .8, "hold enough, and the loop is slow"), (.401, .401, "stopped improving: the measured quantities hold too little"), ([.1, .1, .1, .1, .7], .25, "hold too little"),
+                                  (.401, .440, "hold too little"), (.401, .442, "still rising: open"), (.7, .8, "still rising: open"), (.7, .5, "hold too little")):
+            say = self.judged({("ibu", 100): at100}, first_step=.1, ibu=share)["reading"]    # 0.05 of 0.8 is 0.04
+            self.assertIn(has, say)
+            self.assertEqual("hold too little" in say, has.endswith("hold too little"))
         self.assertNotIn("IBU", self.judged(first_step=.7, ibu=.1)["reading"])
 
     def test_at_the_limit(self):
