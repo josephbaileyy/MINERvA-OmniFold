@@ -196,6 +196,9 @@ EXTRA_PACKAGES = {
     # 2026-12-29, bias-plan: smooth fits in the unfolding loop, first test, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch":
         "The unfolding loop with smooth fits, first test (login route, one CPU job)",
+    # 2026-12-30, bias-plan: the hidden-property test's one job, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/hidden-property-20261230/launch":
+        "The hidden-property test, counts by class in five simulations (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
@@ -271,6 +274,9 @@ EXTRA_PACKAGES = {
     # 2026-12-29, loop-tests: parts of the resampling for two nominal pseudo-experiments, made from boot139's scripts
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/parts139-20261229":
         "Resamplings of parts of two nominal pseudo-experiments at 139.57 (login route, one CPU job)",
+    # 2026-12-30, tier3-design: pions and protons, step 1 (rule bound by the director 2026-12-30)
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119":
+        "Pions and protons, step 1 (login route, one debug job)",
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
@@ -307,6 +313,12 @@ EXCLUDED = {
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/tests/test_pn_read.py": (
         "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
         "(22 tests OK, 2026-12-24), as do 38 planted faults, all caught (mutants.txt)", "fs4-readout", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_read.py": (
+        "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
+        "(22 tests OK, 2026-12-30), as do 65 planted faults, all caught (NOTES.md beside it)", "tier3-design", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_fit.py": (
+        "needs LightGBM, which this runner does not install for the packages. It runs on omni-fleet (22 tests OK, 2026-12-30), as do "
+        "97 planted faults (NOTES.md beside it)", "tier3-design", "2027-01-31"),
 }
 
 # Rough seconds of the slow suites on a hosted runner (medians of 30 logs, 22 to 24 December 2026), only to make the
