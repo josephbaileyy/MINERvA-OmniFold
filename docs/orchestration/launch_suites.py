@@ -310,6 +310,12 @@ EXCLUDED = {
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/tests/test_pn_read.py": (
         "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
         "(22 tests OK, 2026-12-24), as do 38 planted faults, all caught (mutants.txt)", "fs4-readout", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_read.py": (
+        "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
+        "(22 tests OK, 2026-12-30), as do 65 planted faults, all caught (NOTES.md beside it)", "tier3-design", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_fit.py": (
+        "needs LightGBM, which this runner does not install for the packages. It runs on omni-fleet (22 tests OK, 2026-12-30), as do "
+        "97 planted faults (NOTES.md beside it)", "tier3-design", "2027-01-31"),
 }
 
 # Rough seconds of the slow suites on a hosted runner (medians of 30 logs, 22 to 24 December 2026), only to make the
