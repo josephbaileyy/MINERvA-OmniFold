@@ -23,7 +23,7 @@ LOOP = HERE.parents[2] / "loop-tests-20261224"
 sys.path.insert(0, str(LOOP / "launch-w"))
 from mk_loopw import END, edited, sha  # noqa: E402
 
-C = "91bc74e025ccb80f9e88f83fab2f8f5abff9913f"  # the commit with the reviewed code
+C = "b5e353f9db591e327d749e9f93f04f484b14207f"  # the commit with the reviewed code
 CODE = "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229"
 FROM = {  # the reviewed files, by their bytes
     "launch-w/submit_remote.sh": "09ec4bb913ba2215aa01df7328ea12892998c9e6bea41e1b2b11300f8decf0a3",
@@ -111,7 +111,7 @@ cmp -s "$PW/fence.txt" "$OUT/fence.txt" || stop "the job's fence.txt is another 
 if [ -n "$NEW" ]; then
   sr manifest && sr tasks --job test0 || stop "the manifest or the queue"
   ( job_env ready && cd "$W/$S" && python3 -B -c 'import os, sr_probe as Q
-for f in [e["src"] for e in Q.L.SOURCES] + [Q.L.CLOUDS]: print("input bytes=%d %s" % (os.stat(f).st_size, f))
+for f in [e["src"] for e in Q.L.SOURCES] + [Q.CLOUDS]: print("input bytes=%d %s" % (os.stat(f).st_size, f))
 for k in Q.D_RUNS: Q.stored(*k)
 print("test D: %d stored runs, each at its pinned sha256" % len(Q.D_RUNS))' 2>&1 ) || stop "an input or a stored run of test D is missing or another one"
 else
@@ -125,6 +125,7 @@ fi
 TL=$(sr limit --job "$M") && [[ $TL =~ ^(1:00:00|1:30:00|0:48:00|1:12:00)$ ]] || stop "sr_probe.py's limit is [$TL]"
 TL=0$TL
 """),
+    ("--licenses=scratch -q", "--licenses=scratch,cfs -q"),
     ('"$W/nd-unfolding/w_first_fit/sbatch_wf.sh" "$W" "$C" "$OUT")', '"$W/$S/sbatch_sr.sh" "$M" "$W" "$C" "$OUT" $MORE)'),
     ("""echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"\n""", """( set -C; echo "$JOB" > "$PW/job-$TAG.jobid" ) || stop "job-$TAG.jobid"\n"""),
 )

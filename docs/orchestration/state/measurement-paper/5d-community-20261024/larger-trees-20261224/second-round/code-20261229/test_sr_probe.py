@@ -109,7 +109,7 @@ class MadeUp:
         for n in FILES:
             (new / n).write_text((HERE / n).read_text() if (HERE / n).exists() else "")
         text = (new / "sr_probe.py").read_text()
-        for a, b in ((Q.D_RUN, str(self.d_out)), *((Q.D_RUNS[k], sums[k]) for k in sums), (Q.LOOP_TESTS["lp_probe.py"], TL.L.sha256_path(self.deploy / "nd-unfolding/loop_tests/lp_probe.py"))):
+        for a, b in ((Q.D_RUN, str(self.d_out)), (Q.CLOUDS, lp.M.CLOUDS), *((Q.D_RUNS[k], sums[k]) for k in sums), (Q.LOOP_TESTS["lp_probe.py"], TL.L.sha256_path(self.deploy / "nd-unfolding/loop_tests/lp_probe.py"))):
             assert text.count(a) == 1, a
             text = text.replace(a, b)
         (new / "sr_probe.py").write_text(text)

@@ -57,6 +57,9 @@ LOOP_TESTS = {  # the files that made test D
     "lp_probe.py": "7c534d1b4966123b684fc5ec9ef02dfc32638cf2994c3fd93f8c1b31d7ce734b",
     "lp_rules.py": "d114f4231671d08c12efa0300d3d51f4cc62aaa572155382778f5df3d8c3d844"}
 CODE_PINS = {**L.CODE_PINS, **{f"nd-unfolding/loop_tests/{n}": h for n, h in LOOP_TESTS.items()}}
+# The old cluster file's copy in the project space, made and read back twice by job 63944547 on 26 December 2026
+# (loop-tests-20261224/cluster-copy-20261226). lp_probe's path is on scratch, where NERSC deletes the file on 11 January 2027. The sum is lp_probe's.
+CLOUDS = "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/clusterfile-20261226/MINERvA-OmniFold/nd-unfolding/of_inputs_pc_fullcloud.npz"
 D_RUN = "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run"
 D_RUNS = {  # test D's runs of today's method: receipts of fetch-20261228T204744Z
     ("gibuu", 997000): "107dd0d74eb769d7aa10aeab3a5ad110b9fe7c0a47270943676ea18e2866e0bb", ("gibuu", 997001): "7302b2ea24bc2302a7342a76aa8d3757c52d76f22436d5373250df7d1b90ad9d",
@@ -471,7 +474,7 @@ def queue_text(run_dir: Path, job: str) -> str:
 
 def manifest() -> dict:
     return {"schema": SCHEMA, "rules_sha256": D.RULES_SHA256, "addendum_sha256": D.ADDENDUM_SHA256, "files": L.SOURCES,
-            "clouds": {"src": L.CLOUDS, "sha256": L.CLOUDS_SHA256}, "test_d": {f"{t} {s}": h for (t, s), h in D_RUNS.items()},
+            "clouds": {"src": CLOUDS, "sha256": L.CLOUDS_SHA256}, "test_d": {f"{t} {s}": h for (t, s), h in D_RUNS.items()},
             "readers": {n: sha256_path(HERE / n) for n in READERS}}
 
 
@@ -515,7 +518,7 @@ def prepare(run_dir: Path) -> int:
     out = run_dir / COLUMNS
     out.parent.mkdir(parents=True, exist_ok=True)
     at = L.check_stage(read_json(run_dir / "stage.json"))["of_inputs_5d"]
-    rc = C.main(["--clouds", L.CLOUDS, "--clouds-sha256", L.CLOUDS_SHA256, "--events", str(at), "--events-sha256", M.pin_of("of_inputs_5d"), "--out", str(out)])
+    rc = C.main(["--clouds", CLOUDS, "--clouds-sha256", L.CLOUDS_SHA256, "--events", str(at), "--events-sha256", M.pin_of("of_inputs_5d"), "--out", str(out)])
     if rc:
         return rc
     inputs = s5c_unfold.load_inputs(at)

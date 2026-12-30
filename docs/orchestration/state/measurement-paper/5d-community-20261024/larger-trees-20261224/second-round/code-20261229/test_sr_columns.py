@@ -2,10 +2,12 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -153,6 +155,15 @@ class Whole(unittest.TestCase):
         self.assertFalse(self.read("b.npz")[1]["four_ok"])
 
     def test_other_events_or_another_file(self):
+        real = C.P.per_block
+        for n, (times, want) in enumerate((((1, 0), 0), ((0, 1), 3))):            # another last access is allowed, another change isn't
+            def moved(path, *a):
+                s = path.stat()
+                os.utime(path, ns=(s.st_atime_ns + times[0] * 10**12, s.st_mtime_ns + times[1] * 10**12))
+                return real(path, *a)
+            with mock.patch.object(C.P, "per_block", moved):
+                rc, said = self.go(f"moved{n}.npz")
+            self.assertEqual((rc, "time of change or inode moved" in said), (want, want == 3))
         rc, said = self.go(w_reco=self.ev["w_reco"][::-1])
         self.assertEqual((rc, "w_reco" in said, (self.d / "out.npz").exists()), (3, True, False))
         with contextlib.redirect_stdout(io.StringIO()):
