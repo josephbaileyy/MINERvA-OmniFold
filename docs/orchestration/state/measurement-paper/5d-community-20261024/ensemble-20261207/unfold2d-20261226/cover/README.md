@@ -17,6 +17,8 @@ the programs are in `nd-unfolding/few_vars/`: `pseudo_2d.py` (one unfolding), `p
 
 Together at most 49.5 of the declaration's 55 node-hours. The rest is for runs that passed every check and then crashed as Python ended (KNOWN_ISSUES 132). `pseudo_batch.py run --step again` makes those again; its scripts are written only if it's needed, because they have to name the runs, and they need their own approval.
 
+**Two parts of `main` can get the same node,** because they are separate jobs. A repeat made on its first run's node still has to be the same bit for bit, but it says nothing about another node. `pseudo_batch.py check` counts such repeats apart, and it says PASS only if at least 100 of the 134 come from another node.
+
 **`first` stops everything if a control fails:** version 2's central value in pT and p∥ from the real data, and one five-variable experiment of the coverage test at 139.57 MeV, must both come out again bit for bit; the numbers drawn in two variables must be the
 five-variable test's for the same seed. `main` doesn't start before `first` has ended well.
 
