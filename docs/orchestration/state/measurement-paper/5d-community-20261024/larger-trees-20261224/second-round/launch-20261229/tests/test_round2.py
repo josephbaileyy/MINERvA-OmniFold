@@ -84,7 +84,7 @@ class Base(TL.Base):
             (self.stored / x).write_text(f"made up {x}\n")
 
     def script(self, *edits):
-        ready = ("import os, sr_probe as Q\n", f"import os, sr_probe as Q\nQ.L.SOURCES, Q.L.CLOUDS = [dict(src=\"{self.stored}/input\")], \"{self.stored}/clouds\"\n"
+        ready = ("import os, sr_probe as Q\n", f"import os, sr_probe as Q\nQ.L.SOURCES, Q.CLOUDS = [dict(src=\"{self.stored}/input\")], \"{self.stored}/clouds\"\n"
                  f"Q.D_RUNS = {{(\"gibuu\", 1): \"{sha(b'made up run' + bytes([10]))}\"}}\nQ.L.product_path = lambda *a: Q.Path(\"{self.stored}/run\")\n"
                  "Q.np.load = lambda *a, **k: open(os.devnull)\nQ.stored = (lambda old: lambda *k: sha_only(old, k))(Q.stored)\n"
                  "def sha_only(old, k):\n    try: old(*k)\n    except AttributeError: pass  # the bytes carried their pin; a made-up file has no arrays\n")
@@ -138,7 +138,7 @@ class Submit(Base):
         pw, = self.ps.iterdir()
         w, out, c = pw / "code", pw / "run", self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "--exclusive", "--no-requeue", "-q regular", "-t 01:00:00", "-J sr_test0", f"--chdir {pw} "):
+        for x in ("--hold", "-A m5425", "-C cpu", "-N 1", "--exclusive", "--no-requeue", "--licenses=scratch,cfs", "-q regular", "-t 01:00:00", "-J sr_test0", f"--chdir {pw} "):
             self.assertIn(x, c[0])
         self.assertTrue(c[0].endswith(f"{w}/{MK.CODE}/sbatch_sr.sh test0 {w} {self.fake_c} {out}"), c[0])
         self.assertIn(f"777|sr_test0|PENDING\nSUBMITTED job=777 PW={pw}\n", r.stdout)
@@ -314,6 +314,11 @@ class Submit(Base):
         self.assertIn(f"\nSL_SHA={sha(GEN['submit_remote.sh'])}\n", GEN["connect_round2.sh"].decode())
         self.assertIn(f"\nSR_SHA={sha(GEN['fetch_remote.sh'])}\n", GEN["connect_round2_fetch.sh"].decode())
         self.assertEqual(SUBMIT.count(f"\nC={MK.C} "), 1)
+        copy, probe = MK.LOOP / "cluster-copy-20261226", (self.repo / MK.CODE / "sr_probe.py").read_text()   # the cluster file's path and sum against the copy's own records
+        to = re.search(r"^DEST=(\S+)$", (copy / "submit_remote.sh").read_text(), re.M).group(1)
+        row = dict(zip(*(x.split("\t") for x in (copy / "files.tsv").read_text().splitlines())))
+        self.assertEqual(re.findall(r'^CLOUDS = "(.*)"$', probe, re.M), [f"{to}/{row['path']}"])
+        self.assertIn(f'\nCLOUDS_SHA256 = "{row["sha256"]}"', (self.repo / "nd-unfolding/loop_tests/lp_probe.py").read_text())
         for n, b in GEN.items():
             code = re.sub(r"(^|\s)#.*", "", b.decode(), flags=re.M).replace("W's unpack_loopw.py; do not hand-edit", "")
             self.assertIsNone(re.search(r"loopw|loop_w|wf_|log-w|w_first_fit|@[A-Z]+@|…", code), n)

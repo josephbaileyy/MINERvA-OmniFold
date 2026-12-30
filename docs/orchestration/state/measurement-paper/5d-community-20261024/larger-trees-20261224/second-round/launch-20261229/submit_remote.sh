@@ -11,7 +11,7 @@
 # from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted but the tests' own folder in /dev/shm.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=91bc74e025ccb80f9e88f83fab2f8f5abff9913f         # the reviewed code; it must be on main
+C=b5e353f9db591e327d749e9f93f04f484b14207f         # the reviewed code; it must be on main
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"  # what version 2's central ran with (small139-20261222/README.md)
 SHM=/dev/shm
@@ -97,18 +97,18 @@ put fence.txt 5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c <
 cov2d
 met_
 @@END-OF-SENT-FILE@@
-put code.sha256 e87ab391109623525cfec5cdaf95dee5c911ce56ad0482c9c89192495fa0c7ac <<'@@END-OF-SENT-FILE@@'
-9252f4db0e12e9311799100587981349bee7240c82c99528c29412f16186ea93  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_columns.py
+put code.sha256 0d6d8522c88f500a77e93ecfe8ba86fabbccea37169a9572a55681b516442c9c <<'@@END-OF-SENT-FILE@@'
+a5ee848a9fa3830e77987dd3e65c2f4e37c2284d32dbfce44fb7671a7690a237  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_columns.py
 4df49e2fc1d2344f0e287d04b8edcfac406f13c7ab6e4887c05dc46a17aa7769  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_design.py
 4b83123da546196775cf880312a67521e52acb29c4014349698365f8b0a0106a  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_loop.py
-f442c8c247d9c208a729682a8770de1da3e5a0ffce2125bf29193f6f0d353455  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_probe.py
+a8550e72824a24eda461db7eccddc13bbcb555285b2f553e86397085af7f9d62  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_probe.py
 39915e3afcd83ff70eb30814fe04b41e0002e5f1418d30ed165bd5c6cb110b80  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_read.py
 16e12b4b35911bde5d6d533d1817b9078fffc1692751574acb7b139483d08283  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sr_test0.py
 5d166d36f00a25e210bd43b1814588cd65050f76bcff8c2f635675a329700e9f  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/sbatch_sr.sh
 eb14a87240b95754c141657aaa882826f57b4dac5ccaaf0b37cf96630824a003  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sbatch_sr.py
-51686c51be13ec541b5cee6d95f9e4ac425b60989bf9039bd88a273e17c0cf0b  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_columns.py
+7f610e9fbc5930bd3a8b74e16059c57048876f650c8ee41fe8630ee8c191b5a7  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_columns.py
 33a024672b31541f75d52b0b668ba5004e988fc70998d24819866ca07e6e8a62  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_loop.py
-d89d6d4ce55d56674c5253daa1e559729e78ef8562d9a1de62742b76f8a62001  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_probe.py
+7d4afd7c1ecb7bc80993d4838079274c12740b7fb2b0dbcad9a988d3bbed73b8  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_probe.py
 75b753e6952108ae14681a95d9dd2c98e7b7a0e5c8659f7d70235f12cc1007b7  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_read.py
 29bed2583a156732332d5164ca6941a6573c958bcda509126fb665c5a7591041  docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/code-20261229/test_sr_test0.py
 7c534d1b4966123b684fc5ec9ef02dfc32638cf2994c3fd93f8c1b31d7ce734b  nd-unfolding/loop_tests/lp_probe.py
@@ -292,7 +292,7 @@ sr() { ( job_env "sr-$1" && cd "$W" && python3 -B "$S/sr_probe.py" "$@" --run-di
 if [ -n "$NEW" ]; then
   sr manifest && sr tasks --job test0 || stop "the manifest or the queue"
   ( job_env ready && cd "$W/$S" && python3 -B -c 'import os, sr_probe as Q
-for f in [e["src"] for e in Q.L.SOURCES] + [Q.L.CLOUDS]: print("input bytes=%d %s" % (os.stat(f).st_size, f))
+for f in [e["src"] for e in Q.L.SOURCES] + [Q.CLOUDS]: print("input bytes=%d %s" % (os.stat(f).st_size, f))
 for k in Q.D_RUNS: Q.stored(*k)
 print("test D: %d stored runs, each at its pinned sha256" % len(Q.D_RUNS))' 2>&1 ) || stop "an input or a stored run of test D is missing or another one"
 else
@@ -309,7 +309,7 @@ clean "before the submission"
 sq=$(squeue --me -h -o '%i %j %T') || stop "squeue failed"
 fenced
 SENT=1
-b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q regular -t "$TL" -J "$J" --chdir "$PW" \
+b=$(sbatch --parsable --hold -A "$ACC" -C cpu -N 1 --exclusive --no-requeue --licenses=scratch,cfs -q regular -t "$TL" -J "$J" --chdir "$PW" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$W/$S/sbatch_sr.sh" "$M" "$W" "$C" "$OUT" $MORE) \
   || stop "sbatch failed and printed [$b]"         # JOB is still empty here and on the next line, so stop cancels by name
 b=${b%%;*}; [[ $b =~ ^[0-9]+$ ]] || stop "sbatch printed [$b]"

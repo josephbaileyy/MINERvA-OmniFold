@@ -53,7 +53,8 @@ python3 -I -B unpack_round2.py <OUT> <round2-UTC> <test0|methods>
 |---|---|---|
 | the six inputs of the loop tests | the first login step | size only |
 | | the first job | hashed and copied through O_NOATIME; the runs read the copies |
-| the old cluster file | the first job, once | as test D read it |
+| the old cluster file's copy in the project space (`cluster-copy-20261226`) | the first login step | size only |
+| | the first job, once | as test D read the original, by the same sum; only its last access isn't compared. The original on scratch is deleted by NERSC on 11 January |
 | test D's nine runs of today's method, in `loop139-20261226T080948Z/run/runs` | the first login step, both jobs | in the ordinary way; our own files |
 | the jobs' own folder `round2-<UTC>` | everything here | in the ordinary way; the fetch reads what it sends home with O_NOATIME |
 
