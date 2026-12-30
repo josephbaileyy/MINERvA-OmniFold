@@ -300,6 +300,15 @@ class Follows(unittest.TestCase):
                 r = ok.copy()
                 r[part] = x
                 self.assertEqual(p.clipping(r, no, zero, ok, ok)["stop"], [f"the mean over the {n} is over its limit"])
+            # beyond the noise limit: 1.0505 and 0.9495 stop, 1.0495 and 0.9505 (its logarithm is beyond 0.05) don't. Within the noise limit nothing stops
+            for x, limit, beyond, stops in ((1.0505, .02, True, True), (.9495, .02, True, True), (1.0495, .02, True, False), (.9505, .02, True, False), (1.1, .2, False, False), (1.001, .02, False, False)):
+                r = ok.copy()
+                r[part] = x
+                got = p.clipping(r, {"spectra": limit, "single bins": limit}, zero, ok, ok)
+                self.assertEqual((bool(got["stop"]), got["mean"][n]["stops"], got["mean"][n]["beyond_noise"]), (stops, stops, beyond), (n, x))
+                self.assertAlmostEqual(got["mean"][n]["e^m"], x, 12)
+                other = got["mean"]["spectra" if n == "single bins" else "single bins"]
+                self.assertEqual(other, {"e^m": 1.0, "beyond_noise": False, "stops": False})
 
     def test_the_row(self):
         def res(*bad, more=False):

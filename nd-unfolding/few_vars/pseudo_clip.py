@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What the clipping of negative weights does to the simulated experiments' truth in pT and p-parallel: the draws of DECLARATION-C-DRAFT-7.md, section "Clipping, checked first". No unfolding.
+"""What the clipping of negative weights does to the simulated experiments' truth in pT and p-parallel: the draws of the declaration for choice C (scaling-2d-20261229), section "Clipping, checked first". No unfolding.
 
     pseudo_clip.py --own LIST --expect-own-sha256 H --map F --out NEW --draws 9000 --processes N <the coverage test's inputs, as for ll5d_b.py unfold>
 
@@ -12,7 +12,8 @@ Draws: the coverage test's own function and seeds, counted on from the 300 exper
 ORDER. First the limits, from made-up sets without any clipping, written to limits.json; only then the draws:
     ratio             in each of the 235 bins (14 of pT, 16 of p-parallel, 205): the variance of the clipped truth over the draws / the variance that the bands predict (the sum of each band's own)
     mean_log_limit    for the 30 bins of the spectra and for the 205: the value that |mean of log ratio| goes beyond in at most SHARE of the made-up sets with as many draws. SHARE = 1% / 4, because
-                      there are two groups at two tunes: so noise alone stops the test in at most 1% of cases
+                      there are two groups at two tunes: so noise alone stops the test in at most 1% of cases. pseudo_read.clipping stops it only if the effect is
+                      also larger than 5% in the variance
     truth_shift       clipped minus unclipped, mean over the 300 experiments' draws: the clipping's unfolding (``clipmean``) was made from the same 300
     truth_clipped     the 300 truths in the 205 bins. pseudo_readout.py compares them with the products
 clip-<tune>.npz is a result of simulation: it stays closed until the reading. This program prints checks, counts and sha256 only."""

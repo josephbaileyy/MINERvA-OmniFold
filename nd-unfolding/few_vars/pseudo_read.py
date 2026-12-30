@@ -37,6 +37,7 @@ N_PT, N_PZ, N_BIN = 14, 16, 205
 ALL = N_PT + N_PZ + N_BIN
 SPECTRA, SINGLE = slice(0, N_PT + N_PZ), slice(N_PT + N_PZ, ALL)
 SETS, BEYOND, MORE = 20000, 0.005, 0.025
+SMALL = 0.05                                                       # the clipping check: a mean effect on the variance up to this never stops the test
 REPEATS = 2000                                                     # for the standard error of k
 SEEDS = {"g18": 20_270_116_01, "ar23": 20_270_116_02, "error of k": 20_270_116_03, "tests": 20_270_116_99}
 NAMES = ("scatter, mean", "scatter, spectra", "scatter, single bins", "coverage, mean", "coverage, single bins")
@@ -223,13 +224,15 @@ def error_of_k(t: Tune, unfolded, true, mean_r, used=None, repeats=REPEATS, seed
 
 def clipping(ratio, mean_log_limit, shift, sigma_e, sigma):
     """The clipping check of one tune, before anything is counted. ``ratio``: the variance with clipping over the one without, from the draws; ``shift``: the unfolding's shift minus the truth's.
-    A bin over a limit is left out. Nothing is counted if the mean, more than ten single bins or a bin of a spectrum is over its limit."""
+    A bin over a limit is left out. Nothing is counted if a mean stops the test, or if more than ten single bins or a bin of a spectrum are left out. The mean of the logarithm, m, stops it only
+    if it's beyond its noise limit AND e^m differs from 1 by more than SMALL. Both means are in the result in any case."""
     log = np.log(ratio)
     out = (np.abs(ratio - 1) > 0.20) | (np.abs(shift) / sigma_e > 0.25)
     means = {"spectra": float(log[SPECTRA].mean()), "single bins": float(log[SINGLE].mean())}
-    why = ([f"the mean over the {n} is over its limit" for n, x in means.items() if abs(x) > mean_log_limit[n]] + (["more than ten of the 205 bins are left out"] if out[SINGLE].sum() > 10 else [])
+    effect = {n: {"e^m": float(np.exp(x)), "beyond_noise": abs(x) > mean_log_limit[n], "stops": abs(x) > mean_log_limit[n] and bool(abs(np.exp(x) - 1) > SMALL)} for n, x in means.items()}
+    why = ([f"the mean over the {n} is over its limit" for n, e in effect.items() if e["stops"]] + (["more than ten of the 205 bins are left out"] if out[SINGLE].sum() > 10 else [])
            + (["a bin of a spectrum is over a limit"] if out[SPECTRA].any() else []))
-    return {"used": ~out, "left_out": np.flatnonzero(out).tolist(), "stop": why, "shift_over_C_e": shift / sigma_e, "shift_over_all": shift / sigma}
+    return {"used": ~out, "left_out": np.flatnonzero(out).tolist(), "stop": why, "mean": effect, "shift_over_C_e": shift / sigma_e, "shift_over_all": shift / sigma}
 
 
 def outcome(results):

@@ -55,6 +55,8 @@ class World:
             f = self.F * (1 + .1 * g.random())
             bands = {b: f * (1 + smooth(g, n, .03 if b == "Flux" else .012)) for b, n in sa.EXPECT.items()}
             self.newer[t] = {b: bands[b] * (1 + smooth(h, 2, .01)) for b in ("MinosEfficiency", "GEANT_Neutron", "GEANT_Pion", "GEANT_Proton")}
+            for b, v in self.newer[t].items():                     # and smaller than the older set in a half of the cells
+                v[:, :N // 2] = (f + .1 * (bands[b] - f))[:, :N // 2]
             x = self.tunes[t] = pr.Tune(f, bands, self.w / self.w.sum(), f * (1 + .03 * g.normal(size=(50, N))), self.S, self.G, q.views())
             e = g.normal(size=(300, 50)) @ x.R / 7
             for b, z in x.Z.items():
@@ -189,8 +191,9 @@ class Reads(Temp):
             y = pr.Tune(x.centre, x.bands | GOOD.newer[t], x.flux_p, x.stat, x.lateral, x.models, x.sums)
             more = y.variances(y.stat)[2] / x.variances(x.stat)[2]
             np.testing.assert_allclose(got["tunes"][t]["C_e_with_version_2_detector_weights_over_C_e"], more, rtol=1e-9)
-            names = got["tunes"][t]["larger_by_more_than_5_percent"]
-            self.assertEqual(names, [b for b, v in zip(got["bins"], more) if v > 1.05])
+            names = got["tunes"][t]["differs_by_more_than_5_percent"]
+            self.assertEqual(names, [b for b, v in zip(got["bins"], more) if v > 1.05 or v < .95])
+            self.assertTrue(more.max() > 1.05 and more.min() < .95)
             self.assertTrue(0 < len(names) < 235)
             self.assertAlmostEqual(got["tunes"][t]["error_of_k"], pr.error_of_k(x, *GOOD.toys[t][:2], want["mean_r"]), 8)
         self.assertEqual((len(got["bins"]), got["bins"][13:15], got["bins"][30]), (235, ["pT 13", "p-parallel 0"], f"pT {c2.KEEP[0] // 16}, p-parallel {c2.KEEP[0] % 16}"))
@@ -238,6 +241,16 @@ class Reads(Temp):
         self.assertEqual((got["verdict"], lim["verdict"]), ("NOT EVALUATED: clipping",) * 2)
         self.assertEqual(lim["why"], ["g18: a bin of a spectrum is over a limit", "ar23: a bin of a spectrum is over a limit"])
         self.assertNotIn("outcome", got)
+
+    def test_the_clipping_s_mean(self):
+        for x, stops in ((1.04, False), (1.06, True)):             # both beyond the noise limit
+            (self.d / str(x)).mkdir()
+            got, lim, _ = both(GOOD, self.d / str(x), clip={"ratio": np.full(pr.ALL, x), "limit": .02})
+            self.assertEqual(lim["verdict"], "NOT EVALUATED: clipping" if stops else "LIMITS")
+            self.assertEqual(lim["why"], [f"{t}: the mean over the {n} is over its limit" for t in pb.TUNES for n in ("spectra", "single bins")] if stops else [])
+            for t in pb.TUNES:
+                self.assertEqual({(round(e["e^m"], 9), e["beyond_noise"], e["stops"]) for e in lim["clipping"][t]["mean"].values()}, {(x, True, stops)})
+            self.assertEqual(got["verdict"], "NOT EVALUATED: clipping" if stops else "READ")
 
     def test_clipping_leaves_a_bin_out(self):
         ratio = np.full(pr.ALL, 1.0)
