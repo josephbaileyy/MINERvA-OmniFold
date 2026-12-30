@@ -145,7 +145,27 @@ int main(''', 1).replace("std::vector<std::string> files;", "readFlux(); std::ve
 
     def test_a_program_that_does_not_compile(self):
         (self.here / "moved_dump.cpp").write_text("nonsense\n")
-        self.stops("doesn't compile")
+        self.assertIn("protected flux file after: ", self.stops("doesn't compile").stdout)
+
+    def test_periods_that_fail_at_once_are_recorded(self):
+        source = self.here / "moved_dump.cpp"
+        source.write_text(source.read_text().replace("  std::vector<std::string> files;", "  std::exit(7);\n  std::vector<std::string> files;", 1))
+        shutil.copy(self.here.parents[1] / "2d-unfolding/playlist_manifests/1B_MC.txt", self.here.parents[1] / "2d-unfolding/playlist_manifests/1C_MC.txt")
+        run = self.here / "run_moved.py"                         # each start takes long enough for the one before to end
+        run.write_text(run.read_text().replace("            c = subprocess.Popen(", "            time.sleep(0.5)\n            c = subprocess.Popen(", 1))
+        self.stops("moved_dump failed for ['1L', '1B', '1C']", "1L", "1B", "1C")
+        self.assertEqual({p: x["rc"] for p, x in json.loads((self.work / "records.json").read_text())["periods"].items()}, {"1L": 7, "1B": 7, "1C": 7})
+
+    def test_our_two_headers_are_used(self):
+        for n in OURS:
+            source = self.here / "moved_dump.cpp"
+            text = source.read_text()
+            self.assertEqual(text.count(f'#include "{n}"\n'), 1)
+            source.write_text(text.replace(f'#include "{n}"\n', ""))
+            self.stops(f"this repository's ['{n}'] weren't used")
+            source.write_text(text)
+            shutil.rmtree(self.work)
+            (self.work / "logs").mkdir(parents=True)
 
     def test_a_period_that_fails(self):
         lists = self.here.parents[1] / "2d-unfolding/playlist_manifests"

@@ -31,6 +31,11 @@ def in_range(i, k=0):
     return 0 <= pt <= 4.5 and 1.5 <= 1 + i % 67 <= 60
 
 
+def measured(i, k):
+    """The closed range of the measured muon."""
+    return 0.01 * (i % 500) + 0.1 * k <= 4.5 and 1.5 <= 0.02 * i + k <= 60
+
+
 def weight(uid, i, truth):
     return 1.0 + 0.001 * uid + 1e-6 * i + (0.5 if truth else 0.0)
 
@@ -73,7 +78,6 @@ class Dump(unittest.TestCase):
                 cls.t[name] = {k: list(v) for k, v in ROOT.RDataFrame(name, str(cls.tmp / "full.root")).AsNumpy().items()}
         f = ROOT.TFile.Open(str(cls.tmp / "full.root")) if cls.done.returncode == 0 else None
         cls.names = f.Get("lateral_names").GetTitle().split(",") if f else None
-        cls.window = [f.Get("n_window_" + n).GetVal() for n in LATERAL] if f else None
         cls.counts = (f.Get("n_entries").GetVal(), f.Get("n_read").GetVal()) if f else None
 
     @classmethod
@@ -140,20 +144,23 @@ class Dump(unittest.TestCase):
     def test_shifted_versions_select_their_own_events(self):
         self.assertEqual(self.names, LATERAL)
         t = self.t["lat"]
-        rows = [(i, u) for i in range(N) if signal(i) for u, uid in enumerate(IDS)
-                if (i + uid - 1000) % 2 == 0 and not denom(i, uid - 1000) and in_range(i, uid - 1000)]
+        may = lambda i, k: signal(i) and in_range(i, k)
+        rows = [(i, u) for i in range(N) for u, uid in enumerate(IDS) if (k := uid - 1000) + 1 and (i + k) % 2 == 0 and not (signal(i) and denom(i, k)) and (may(i, k) or measured(i, k))]
         self.same(list(zip(t["entry"], t["u"])), rows)
+        marks = [ord(x) if isinstance(x, str) else int(x) for x in t["may_move"]]
+        self.same(marks, [int(may(i, IDS[u] - 1000)) for i, u in rows])
+        self.assertEqual({(m, measured(i, IDS[u] - 1000)) for m, (i, u) in zip(marks, rows)}, {(0, True), (1, True), (1, False)})
         self.assertTrue({i % 2 for i, _ in rows} == {0, 1})  # also events that the central selection rejects
         self.check_rows(t, [i for i, _ in rows], [IDS[u] for _, u in rows])
 
     def test_background_rows_of_each_shifted_version(self):
-        """Their number in the saved files of the shifted versions: every kind of background, in the closed range of the measured muon."""
-        def n(k):
-            pt = lambda i: 0.01 * (i % 500) + 0.1 * k
-            pz = lambda i: 0.02 * i + k
-            return sum((i + k) % 2 == 0 and not (signal(i) and denom(i, k)) and 0 <= pt(i) <= 4.5 and 1.5 <= pz(i) <= 60 for i in range(N))
-        self.assertEqual(self.window, [n(uid - 1000) for uid in IDS])
-        self.assertGreater(len(set(self.window)), 5)
+        """All that its saved file has: every kind of background, in the closed range of the measured muon."""
+        t, n = self.t["lat"], []
+        for u, uid in enumerate(IDS):
+            want = [i for i in range(N) if (i + uid - 1000) % 2 == 0 and not (signal(i) and denom(i, uid - 1000)) and measured(i, uid - 1000)]
+            self.same([i for i, v, pt, pz in zip(t["entry"], t["u"], t["reco_pt"], t["reco_pz"]) if v == u and pt <= 4.5 and 1.5 <= pz <= 60], want)
+            n.append(len(want))
+        self.assertGreater(len(set(n)), 5)
 
     def test_signal_sample(self):
         first = lambda i: not (i % 600 == 400 and denom(i - 300) and signal(i - 300))

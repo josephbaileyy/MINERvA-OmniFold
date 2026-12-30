@@ -10,8 +10,10 @@
 //          - the recoil energies from which SpeciesResponseUniverse.h makes the detector-response versions (MeV, as in
 //            the files): the total "q0", the ten parts "part_<p>", the five "blob_<b>", their totals and the muon fuzz
 //   lat    for each of the ten shifted muon versions, the entries that ITS OWN selection sends to mc_background and that
-//          may move by its own true muon. "u" indexes the names in the object "lateral_names"
-//   sig    every 100th entry that goes to mc_signal_reco (after its deduplication): a control against the saved rows
+//          lie in the closed range of the measured muon (the rows that version 2 saved, so all can be compared) or may move
+//          by its own true muon ("may_move"). "u" indexes the names in the object "lateral_names"
+//   sig    of the files' entries 0, 100, 200, ... those that go to mc_signal_reco (after its deduplication): a control
+//          against the saved rows. The deduplication sees the reconstructed tree only, not production's truth tree
 // The exact rule (lower edges in, upper edges out) is applied later, from the saved values. No measured data are read.
 #include "event/CVUniverse.h"
 #include "event/MichelEvent.h"
@@ -274,7 +276,7 @@ int main(int argc, char** argv)
   TFile out(outPath.c_str(), "CREATE");  // never over an existing file
   if (out.IsZombie()) { std::cerr << "cannot create " << outPath << "\n"; return 5; }
   TTree tb("bkg", "central background rows with their truth"), tm("moved", "rows that may move: every variation"),
-      tl("lat", "shifted muon versions: rows that may move"), ts("sig", "every 100th entry of mc_signal_reco");
+      tl("lat", "shifted muon versions: background rows"), ts("sig", "signal rows among every 100th entry");
   Row b, l, s;
   b.attach(tb);
   UChar_t may_move = 0;
@@ -290,14 +292,15 @@ int main(int argc, char** argv)
   Recoil recoil;
   recoil.attach(tm);
   int lu = 0;
+  UChar_t l_move = 0;
   tl.Branch("u", &lu);
+  tl.Branch("may_move", &l_move);
   l.attach(tl);
   s.attach(ts);
 
   std::unordered_set<uint64_t> seenSig;
   const long long all = chain->GetEntries();
   const long long n = maxEntries > 0 && maxEntries < all ? maxEntries : all;
-  std::vector<long long> nWindow(lateral.size(), 0);
   long long nSel = 0, nBkg = 0, nMove = 0, nSig = 0, nDup = 0, nLat = 0, nDisagree = 0;
   for (long long i = 0; i < n; ++i)
   {
@@ -355,9 +358,9 @@ int main(int argc, char** argv)
       u.SetEntry(i);
       if ((cuts.isSignal(u, 1.0) && cuts.isEfficiencyDenom(u, 1.0)) || !selected(u, cuts)) continue;
       const double pt = u.GetMuonPT(), pz = u.GetMuonPz();  // the saved files keep the closed window of the measured muon
-      nWindow[k] += pt >= 0 && pt <= 4.5 && pz >= 1.5 && pz <= 60;
       l.fill(u, model, i, weightOf(u, model, i, false));
-      if (!l.mayMove()) continue;
+      l_move = l.mayMove();
+      if (!l_move && !(pt >= 0 && pt <= 4.5 && pz >= 1.5 && pz <= 60)) continue;
       lu = static_cast<int>(k);
       tl.Fill();
       ++nLat;
@@ -374,11 +377,6 @@ int main(int argc, char** argv)
   {
     std::cerr << "writing the names failed\n";
     return 6;
-  }
-  for (size_t k = 0; k < lateral.size(); ++k)
-  {
-    TParameter<long long> p(("n_window_" + lateral[k].first).c_str(), nWindow[k]);
-    if (out.WriteTObject(&p) <= 0) { std::cerr << "writing a count failed\n"; return 6; }
   }
   if (!writeTree(out, tb) || !writeTree(out, tm) || !writeTree(out, tl) || !writeTree(out, ts)) return 6;
   const long long nS = ts.GetEntries();

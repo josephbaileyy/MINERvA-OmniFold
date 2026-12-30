@@ -75,8 +75,8 @@ def build(cfg, work, prefix, env):
     theirs = {os.path.relpath(p, src): s for p, s in sums.items() if p.startswith(f"{src}/")}
     if theirs != cfg["headers"]["sha256"]:
         stop(f"other headers were used from {src} than the named ones: {theirs}")
-    if str(OURS / "event/CVUniverse.h") not in used:
-        stop("this repository's CVUniverse.h wasn't used")
+    if missing := [n for n in ("event/CVUniverse.h", "cuts/MaxPtMu.h") if str(OURS / n) not in used]:
+        stop(f"this repository's {missing} weren't used")
     print(f"built: {len(used)} headers, {len(theirs)} of them from {src}; moved_dump sha256={sha(work / 'moved_dump')}", flush=True)
 
 
@@ -86,14 +86,16 @@ def run(work, periods, env):
     for p in periods:
         manifest = REPO / f"2d-unfolding/playlist_manifests/{p}_MC.txt"
         with open(work / f"logs/{p}.log", "x") as fh:
-            todo[subprocess.Popen([str(work / "moved_dump"), p, str(manifest), str(work / f"{p}.root")], stdout=fh, stderr=subprocess.STDOUT, env=env, cwd=work).pid] = p
+            c = subprocess.Popen([str(work / "moved_dump"), p, str(manifest), str(work / f"{p}.root")], stdout=fh, stderr=subprocess.STDOUT, env=env, cwd=work)
+        todo[c.pid] = p, c                                       # c is kept: Python itself waits for a child whose object is gone, and then wait4 finds none
     while todo:
         pid, status, use = os.wait4(-1, 0)
-        p = todo.pop(pid, None)
-        if p is None:
+        if pid not in todo:
             continue
+        p, c = todo.pop(pid)
+        c.returncode = os.waitstatus_to_exitcode(status)
         f = work / f"{p}.root"
-        done[p] = {"rc": os.waitstatus_to_exitcode(status), "seconds": round(time.time() - t0, 1), "cpu_seconds": round(use.ru_utime + use.ru_stime, 1),
+        done[p] = {"rc": c.returncode, "seconds": round(time.time() - t0, 1), "cpu_seconds": round(use.ru_utime + use.ru_stime, 1),
                    "max_rss_kib": use.ru_maxrss, "bytes": f.stat().st_size if f.exists() else None}
         print(f"{p}: {json.dumps(done[p])}", flush=True)
     return done
@@ -116,10 +118,12 @@ def main(argv):
     print(f"protected flux file before: {before} {time.strftime('%FT%TZ', time.gmtime())}", flush=True)
     private_parameters(original, work / "MParamFiles", cfg["flux_sha256"])
     env |= {"MPARAMFILESROOT": str(work / "MParamFiles"), "MPARAMFILES": str(work / "MParamFiles/data"), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
-    build(cfg, work, prefix, env)
-    records = {"periods": run(work, periods, env)}
-    after = times(original / FLUX)
-    print(f"protected flux file after: {after} {time.strftime('%FT%TZ', time.gmtime())}", flush=True)
+    try:
+        build(cfg, work, prefix, env)
+        records = {"periods": run(work, periods, env)}
+    finally:                                                     # also after a step that failed
+        after = times(original / FLUX)
+        print(f"protected flux file after: {after} {time.strftime('%FT%TZ', time.gmtime())}", flush=True)
     records |= {"flux_times": {"before": before, "after": after}}
     with open(work / "records.json", "x") as fh:
         json.dump(records, fh, indent=1)

@@ -5,15 +5,20 @@ exception: the saved true E_avail was corrected to the charged pion's mass 139.5
   python3 -B check_moved.py CONFIG.json OUT.json 1A=/…/1A.root [1B=/…/1B.root …]
 
 CONFIG: {"periods": ["1A", …], "bkg": "/…/bkg_dump.npz", "bank": {"Flux_0": "/…/Flux_0_bkgw.npy", …}, "shifted": {"Beam_Angle_X_0": "/…/lat_…_bkg.npz", …},
-         "signal": "/…/of_inputs_5d_v2.npz", "sha256": {path: sum of each saved file}}      every sum is recorded; a saved file without its sum is refused
+         "signal": "/…/of_inputs_5d_v2.npz", "counts": {"1A": [entries, background rows], …}, "sha256": {path: sum of each saved file}}      every sum is recorded; a saved file without its sum is refused
 The POT ratio is the one in bkg_dump.npz's own record.
 The run periods' order in the saved file isn't assumed: each period's rows must be one block, and the blocks must fill the file. With only some of
-CONFIG's periods the report says "partial": then the rest of the file, and the number of the shifted versions' rows, can't be compared.
+CONFIG's periods the report says "partial": then the rest of the file can't be compared.
 
+  counts    each period's entries and background rows, inside the range or not, against the pass of November 2026 (another program)
+  marks     which rows may move, made again here from the true muon, the neutrino and the current; at least one in each period
   bkg       coordinates (float32) and weight x POT ratio (float64) of every background row in the reported range of the measured muon
   bank      the same rows' weight in each of the 175 variations, for the rows that may move (float32)
-  shifted   the ten shifted muon versions: the number of all rows, and each written row found in order, with coordinates and weight
-  signal    every 100th signal row found in the event file: measured and true coordinates, both weights
+  shifted   the ten shifted muon versions: the same as bkg, so no row can be missing
+  signal    the sampled signal rows found in the event file: measured and true coordinates, both weights
+  new       what nobody saved before can't be compared. A row that may move needs a finite true muon, finite recoil energies, and a truth-mode weight wherever its
+            reco-mode weight is finite. Only reported: rows without a finite true E_avail, q3 or W, and variations in which reco-mode over truth-mode weight isn't
+            the central ratio. For flux and interaction it should be, because only detector corrections make the two differ
 
 It prints and writes counts only. Exit 0: everything agrees; 1: something doesn't; 2: refused."""
 import hashlib
@@ -37,7 +42,10 @@ def stop(why):
 
 def read(path, sums, pins):
     """The bytes of a saved file with the pinned sum, without touching its access time."""
-    fd = os.open(path, os.O_RDONLY | os.O_NOATIME)
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOATIME)
+    except OSError as e:
+        stop(f"{path}: {e}")
     with open(fd, "rb") as fh:
         h = hashlib.file_digest(fh, "sha256")
         sums[str(path)] = h.hexdigest()
@@ -47,18 +55,26 @@ def read(path, sums, pins):
         return io.BytesIO(fh.read())
 
 
+def opened(path):
+    import ROOT
+    try:                                                         # newer versions of ROOT raise, older ones return nothing
+        f = ROOT.TFile.Open(str(path))
+    except OSError:
+        f = None
+    return f if f and not f.IsZombie() else stop(f"{path} can't be read")
+
+
 def tree(path, name, columns=None):
     import ROOT
-    f = ROOT.TFile.Open(str(path))
-    if not f or f.IsZombie() or not f.Get(name):
+    f = opened(path)
+    if not f.Get(name):
         stop(f"{path} has no {name}")
     d = ROOT.RDataFrame(name, str(path)).AsNumpy(columns)
     return {k: np.asarray([ord(x) if isinstance(x, str) else x for x in v]) if v.dtype == object else np.asarray(v) for k, v in d.items()}
 
 
 def values(path, names):
-    import ROOT
-    f = ROOT.TFile.Open(str(path))
+    f = opened(path)
     return [(o.GetTitle() if o.InheritsFrom("TNamed") and not o.InheritsFrom("TParameter<Long64_t>") else o.GetVal()) if (o := f.Get(n)) else stop(f"{path} has no {n}")
             for n in names]
 
@@ -72,6 +88,14 @@ def kept(t):
     return ok
 
 
+def moves(t):
+    """The rows that may move, by the rule of moved_dump.cpp, from the saved columns."""
+    ok = (t["nu_pdg"] == 14) & (t["current"] == 1)
+    for a, (lo, hi) in zip(AXES, RANGE):
+        ok &= (t[f"true_{a}"] >= lo) & (t[f"true_{a}"] <= hi)
+    return ok
+
+
 def keys(*columns):
     """One bytes key per row of float columns, so that equal means equal bit for bit (-0.0 counts as 0.0)."""
     a = np.ascontiguousarray(np.column_stack([np.asarray(c, np.float64) for c in columns]) + 0.0)
@@ -80,6 +104,8 @@ def keys(*columns):
 
 def in_order(want, have):
     """For each of ``want``'s rows its place in ``have``, in the same order; -1 if it can't be found."""
+    if not len(want) or not len(have):
+        return np.full(len(want), -1)
     first = lambda a: a.view(np.uint64).reshape(len(a), -1)[:, 0]
     maybe = np.flatnonzero(np.isin(first(have), first(want)))      # the first column alone leaves few of them to sort
     order = maybe[np.argsort(have[maybe], kind="stable")]
@@ -113,7 +139,7 @@ def blocks(files, saved, partial):
     for p, k in files.items():
         if not len(k):
             stop(f"{p} has no background row")
-        starts = [i for i in np.flatnonzero(saved[: n - len(k) + 1] == k[0]) if np.array_equal(saved[i:i + len(k)], k)]
+        starts = [i for i in np.flatnonzero(saved[: max(0, n - len(k) + 1)] == k[0]) if np.array_equal(saved[i:i + len(k)], k)]
         if len(starts) != 1:
             return None, f"{p}: its {len(k)} rows are at {len(starts)} places in the saved file"
         at[p] = int(starts[0])
@@ -137,6 +163,8 @@ def check(cfg, files):
         name, all_, got, pion = values(path, ["playlist", "n_entries", "n_read", "eavail_mass_pion_MeV"])
         if name != p or all_ != got or pion != "139.57":
             stop(f"{path} is of {name}, read {got} of {all_} entries, pion mass {pion}")
+        if all_ != cfg["counts"][p][0]:
+            bad.append(f"counts: {p} has {all_} entries, not {cfg['counts'][p][0]}")
         with open(path, "rb") as fh:
             sums[str(path)] = hashlib.file_digest(fh, "sha256").hexdigest()
 
@@ -146,13 +174,20 @@ def check(cfg, files):
     pot = record["data_pot"] / record["mc_pot"]
 
     # the background rows
-    t = {p: tree(files[p], "bkg", [*(f"reco_{a}" for a in AXES), "w_reco", "entry", "may_move"]) for p in periods}
+    marks = ["true_pt", "true_pz", "nu_pdg", "current", "may_move"]
+    t = {p: tree(files[p], "bkg", [*(f"reco_{a}" for a in AXES), "w_reco", "entry", "w_truth", "true_eavail", "true_q3", "true_W", *marks]) for p in periods}
+    for p in periods:
+        may = t[p]["may_move"] == 1
+        if len(may) != cfg["counts"][p][1]:
+            bad.append(f"counts: {p} has {len(may)} background rows, not {cfg['counts'][p][1]}")
+        if not may.any() or not np.array_equal(may, moves(t[p])):
+            bad.append(f"marks: {p} has {may.sum()} marked rows, and {moves(t[p]).sum()} may move")
     ok = {p: kept(t[p]) for p in periods}
     new = {p: keys(*(f32(t[p][f"reco_{a}"][ok[p]]) for a in AXES), t[p]["w_reco"][ok[p]] * pot) for p in periods}
     at, why = blocks(new, old, partial)
     out["bkg"] = {"rows": len(old), "new_rows": sum(map(len, new.values())), "first_row": at}
     if why:
-        return {**out, "sha256": sums}, [f"bkg: {why}"]
+        return {**out, "sha256": sums}, [*bad, f"bkg: {why}"]
 
     # the variations' weights of the rows that may move
     moved = {p: tree(files[p], "moved") for p in periods}
@@ -177,9 +212,32 @@ def check(cfg, files):
             out["bank"]["different"][n] = d
             bad.append(f"bank: {n} differs in {d} rows")
 
-    # the shifted muon versions, in the periods' order of the saved file
+    # what is new in the rows that may move
+    out["new"] = {"rows": 0, "no_true_value": {a: 0 for a in AXES[2:]}, "other_ratio": {}}
+    for p in periods:
+        m, may = moved[p], t[p]["may_move"] == 1
+        out["new"]["rows"] += int(may.sum())
+        for a in AXES[2:]:
+            out["new"]["no_true_value"][a] += int((~np.isfinite(t[p][f"true_{a}"][may])).sum())
+        recoil = [k for k in m if k in ("q0", "fuzz") or k.startswith(("part_", "blob_"))]
+        if len(recoil) != 18 or not all(np.isfinite(m[k]).all() for k in recoil):
+            bad.append(f"new: {p} has {len(recoil)} recoil columns, not 18, or one isn't finite")
+        cv = t[p]["w_reco"][may], t[p]["w_truth"][may]
+        for n in ["cv", *names]:
+            wr, wt = cv if n == "cv" else (m[f"w_reco_{n}"], m[f"w_truth_{n}"])
+            if (np.isfinite(wr) & ~np.isfinite(wt)).any():
+                bad.append(f"new: {n} has rows without a truth-mode weight in {p}")
+            with np.errstate(invalid="ignore"):
+                d = int((np.abs(wr * cv[1] - wt * cv[0]) > 1e-9 * np.abs(wr * cv[1])).sum())
+            if d:
+                out["new"]["other_ratio"][n] = out["new"]["other_ratio"].get(n, 0) + d
+
+    # the shifted muon versions
     order = sorted(periods, key=at.get)
-    lat = {p: tree(files[p], "lat", [*(f"reco_{a}" for a in AXES), "w_reco", "u"]) for p in periods}
+    lat = {p: tree(files[p], "lat", [*(f"reco_{a}" for a in AXES), "w_reco", "u", *marks]) for p in periods}
+    for p in periods:
+        if not np.array_equal(lat[p]["may_move"] == 1, moves(lat[p])):
+            bad.append(f"marks: the shifted rows of {p}")
     label = values(files[order[0]], ["lateral_names"])[0].split(",")
     if sorted(label) != sorted(cfg["shifted"]) or any(values(files[p], ["lateral_names"])[0].split(",") != label for p in periods):
         stop("the shifted versions of the files aren't those of the configuration")
@@ -187,16 +245,15 @@ def check(cfg, files):
     for u, n in enumerate(label):
         with np.load(read(cfg["shifted"][n], sums, pins), allow_pickle=False) as z:
             saved = keys(*(z["bkg_reco"][:, j] for j in range(5)), z["bkg_w"])
-        rows = sum(values(files[p], [f"n_window_{n}"])[0] for p in periods)
-        want = []
-        for p in order:
+        new = {}
+        for p in periods:
             m = (lat[p]["u"] == u) & kept(lat[p])
-            want.append(keys(*(f32(lat[p][f"reco_{a}"][m]) for a in AXES), lat[p]["w_reco"][m] * pot))
-        want = np.concatenate(want)
-        lost = int((in_order(want, saved) < 0).sum())
-        out["shifted"][n] = {"rows": len(saved), "new_rows": int(rows), "written": len(want), "not_found": lost}
-        if (rows > len(saved) if partial else rows != len(saved)) or lost:
-            bad.append(f"shifted: {n} has {rows} rows for {len(saved)}, and {lost} of {len(want)} aren't found")
+            new[p] = keys(*(f32(lat[p][f"reco_{a}"][m]) for a in AXES), lat[p]["w_reco"][m] * pot)
+        first, why = blocks(new, saved, partial)
+        out["shifted"][n] = {"rows": len(saved), "new_rows": sum(map(len, new.values())), "first_row": first,
+                             "may_move": int(sum(((lat[p]["u"] == u) & (lat[p]["may_move"] == 1)).sum() for p in periods))}
+        if why:
+            bad.append(f"shifted: {n}: {why}")
 
     # the sample of signal rows
     s = {p: tree(files[p], "sig", [*(f"{x}_{a}" for x in ("reco", "true") for a in AXES), "w_reco", "w_truth"]) for p in order}

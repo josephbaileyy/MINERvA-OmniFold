@@ -27,6 +27,7 @@ POT, PERIODS = DATA_POT / MC_POT, ("1A", "1B", "1C")
 SHIFTED = [f"Beam_Angle_X_{i}" for i in range(5)] + [f"Muon_Energy_MINOS_{i}" for i in range(5)]
 GENIE = ["GENIE_D2_MaRES", "GENIE_EP_MvRES", *(f"GENIE_X{i}" for i in range(35))]
 VARIED = [f"Flux_{i}" for i in range(100)] + [f"{g}_{j}" for g in GENIE for j in (0, 1)] + ["HighQ2_0"]
+RECOIL = ["q0", "blob_all", "fuzz", *(f"part_{k}" for k in range(10)), *(f"blob_{k}" for k in range(5))]
 SHORT = {v: v.replace("GENIE_", "").replace("D2_", "").replace("EP_", "") for v in VARIED}      # as the bank calls them
 f32 = np.float32
 
@@ -36,6 +37,16 @@ def rows(rng, n):
     d = {"reco_pt": rng.uniform(0, 4.5, n), "reco_pz": rng.uniform(1.5, 60, n), "reco_eavail": rng.uniform(0, 2, n), "reco_q3": rng.uniform(0, 3, n),
          "reco_W": rng.uniform(0, 4, n), "w_reco": rng.uniform(0.5, 1.5, n)}
     d["reco_pz"][::7] = 61
+    return d
+
+
+def truth(rng, may):
+    """A true muon, neutrino and current for each row, so that exactly the rows ``may`` may move. The others fail in one of six ways, in turn."""
+    n, no, how = len(may), ~may, np.arange(len(may)) % 6
+    d = {"true_pt": rng.uniform(0, 4.5, n), "true_pz": rng.uniform(1.5, 60, n), "nu_pdg": np.full(n, 14, np.int32), "current": np.ones(n, np.int32), "may_move": may,
+         **{f"true_{a}": rng.uniform(0, 5, n) for a in ("eavail", "q3", "W")}, "w_truth": rng.uniform(0.5, 1.5, n)}
+    for k, (name, v) in enumerate((("true_pt", 4.6), ("true_pz", 1.4), ("true_pz", 60.1), ("nu_pdg", -14), ("current", 2), ("true_pt", -0.1))):
+        d[name][no & (how == k)] = v
     return d
 
 
@@ -60,13 +71,14 @@ class Check(unittest.TestCase):
         cls.d = {}
         for p in PERIODS:
             b = rows(rng, 60)
-            b["entry"], b["may_move"] = np.arange(60, dtype=np.int64) * 3, np.arange(60) % 4 == 1
-            may = b["may_move"]
-            m = {"entry": b["entry"][may], **{f"w_reco_{v}": rng.uniform(0, 2, may.sum()) for v in VARIED}}
+            may = np.arange(60) % 4 == 1
+            b |= {"entry": np.arange(60, dtype=np.int64) * 3, **truth(rng, may)}
+            m = {"entry": b["entry"][may], **{f"w_reco_{v}": rng.uniform(0, 2, may.sum()) for v in VARIED}, **{k: rng.uniform(0, 900, may.sum()) for k in RECOIL}}
+            m |= {f"w_truth_{v}": m[f"w_reco_{v}"] * (b["w_truth"] / b["w_reco"])[may] for v in VARIED}
             m["w_reco_Flux_3"][2] = np.nan
-            shifted = [rows(rng, 30) for _ in SHIFTED]                       # every background row of each version …
-            lat = {k: np.concatenate([x[k][::2] for x in shifted]) for k in shifted[0]}       # … of which the file has some
-            lat["u"] = np.repeat(np.arange(10, dtype=np.int32), 15)
+            shifted = [rows(rng, 30) | truth(rng, np.arange(30) % 3 == 1) for _ in SHIFTED]
+            lat = {k: np.concatenate([x[k] for x in shifted]) for k in shifted[0]}
+            lat["u"] = np.repeat(np.arange(10, dtype=np.int32), 30)
             s = rows(rng, 40)
             s |= {k: rng.uniform(0, 5, 40) for k in TRUE} | {"w_truth": rng.uniform(0.5, 1.5, 40)}
             cls.d[p] = {"bkg": b, "moved": m, "lat": lat, "sig": s, "shifted": shifted}
@@ -87,7 +99,7 @@ class Check(unittest.TestCase):
             t = ROOT.TFile.Open(f, "UPDATE")
             for k, v in {"playlist": p, "eavail_mass_pion_MeV": "139.57", "lateral_names": ",".join(SHIFTED), **over.get("text", {})}.items():
                 ROOT.TNamed(k, v).Write()
-            for k, v in {"n_entries": 100, "n_read": 100, **{f"n_window_{n}": int(inside(y).sum()) for n, y in zip(SHIFTED, x["shifted"])}, **over.get("number", {})}.items():
+            for k, v in {"n_entries": 100, "n_read": 100, **over.get("number", {})}.items():
                 ROOT.TParameter("Long64_t")(k, v).Write()
             t.Close()
         b = [d[p]["bkg"] for p in order]
@@ -118,6 +130,7 @@ class Check(unittest.TestCase):
         w = self.w
         return {"periods": list(PERIODS), "bkg": str(w / "bkg.npz"), "bank": {SHORT[v]: str(w / f"{v}.npy") for v in VARIED},
                 "shifted": {n: str(w / f"{n}.npz") for n in SHIFTED}, "signal": str(w / "signal.npz"),
+                "counts": {p: [100, 60] for p in PERIODS},
                 "sha256": {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in [*w.glob("*.npy"), *w.glob("*.npz")]}, **edit}
 
     def run_check(self, files=None, **edit):
@@ -143,7 +156,8 @@ class Check(unittest.TestCase):
         self.assertEqual(o["bkg"], {"rows": sum(n.values()), "new_rows": sum(n.values()), "first_row": {"1A": n["1B"], "1B": 0, "1C": n["1B"] + n["1A"]}})
         self.assertEqual((o["bank"]["variations"], o["bank"]["rows"]), (175, sum(int((inside(x["bkg"]) & x["bkg"]["may_move"]).sum()) for x in self.d.values())))
         self.assertEqual({v["rows"] for v in o["shifted"].values()}, {75})
-        self.assertEqual({v["written"] for v in o["shifted"].values()}, {sum(int(inside({k: v[::2] for k, v in self.d[p]["shifted"][0].items()}).sum()) for p in PERIODS)})
+        self.assertEqual({(v["new_rows"], v["may_move"], *v["first_row"].values()) for v in o["shifted"].values()}, {(75, 30, 25, 0, 50)})
+        self.assertEqual(o["new"], {"rows": 45, "no_true_value": {"eavail": 0, "q3": 0, "W": 0}, "other_ratio": {}})
         self.assertEqual(o["signal"], {"sample": sum(int(inside({k: v[::4] for k, v in self.d[p]["sig"].items()}).sum()) for p in PERIODS), "not_found": 0,
                                        "true_eavail_one_step": 0, "true_eavail_further": 0})
         self.assertEqual(len(o["sha256"]), 3 + 1 + 175 + 10 + 1)
@@ -153,7 +167,7 @@ class Check(unittest.TestCase):
         n = {p: int(inside(self.d[p]["bkg"]).sum()) for p in PERIODS}
         self.assertEqual((rc, o["pass"], o["partial"]), (0, True, True))
         self.assertEqual(o["bkg"], {"rows": sum(n.values()), "new_rows": n["1A"], "first_row": {"1A": n["1B"]}})
-        self.assertEqual({(v["rows"], v["new_rows"], v["not_found"]) for v in o["shifted"].values()}, {(75, 25, 0)})
+        self.assertEqual({(v["rows"], v["new_rows"], v["first_row"]["1A"]) for v in o["shifted"].values()}, {(75, 25, 25)})
         for f in (f"{SHIFTED[0]}.npz",):                         # fewer saved rows than this period alone has
             self.edit(f, bkg_reco=lambda a: a[25:49], bkg_w=lambda a: a[25:49])
             rc, o = self.run_check({"1A": self.w / "1A.root"})
@@ -206,15 +220,95 @@ class Check(unittest.TestCase):
         n = SHIFTED[6]
         self.edit(f"{n}.npz", bkg_w=lambda a: a.__setitem__(slice(None), np.nextafter(a, 9)))
         o = self.wrong("shifted")["shifted"]
-        self.assertEqual([k for k, v in o.items() if v["not_found"]], [n])
-        self.assertEqual(o[n]["not_found"], o[n]["written"])
+        self.assertEqual([k for k, v in o.items() if v["first_row"] is None], [n])
         shutil.copy(self.base / f"{n}.npz", self.w)
         self.edit(f"{n}.npz", bkg_reco=lambda a: np.r_[a, a[:1]], bkg_w=lambda a: np.r_[a, 9.0])            # one row more, found by the count only
-        self.assertEqual((o := self.wrong("shifted")["shifted"][n])["not_found"], 0)
+        o = self.wrong("shifted")["shifted"][n]
         self.assertEqual((o["rows"], o["new_rows"]), (76, 75))
         shutil.copy(self.base / f"{n}.npz", self.w)
         self.edit(f"{n}.npz", bkg_reco=lambda a: a[::-1], bkg_w=lambda a: a[::-1])
-        self.assertGreater(self.wrong("shifted")["shifted"][n]["not_found"], 0)
+        self.wrong("shifted")
+
+    def rewritten(self, p, **trees):
+        """Period ``p`` written again with other columns in some trees; the saved files stay those of the true events."""
+        d = {q: {**self.d[q], **{k: {**self.d[q][k], **v} for k, v in trees.items()}} if q == p else self.d[q] for q in PERIODS}
+        to = self.t / "again"
+        to.mkdir()
+        self.write(to, d)
+        shutil.copy(to / f"{p}.root", self.w)
+        shutil.rmtree(to)
+
+    def test_a_shifted_row_that_is_missing_is_noticed_in_one_period_alone(self):
+        x = self.d["1A"]["lat"]
+        for name, there in {"a row that may move": np.arange(300) != 4, "every row that may move": ~x["may_move"], "one version's rows": x["u"] != 3}.items():
+            with self.subTest(name):
+                self.rewritten("1A")
+                d = {**self.d, "1A": {**self.d["1A"], "lat": {k: v[there] for k, v in x.items()}}}
+                (to := self.t / "again").mkdir()
+                self.write(to, d)
+                shutil.copy(to / "1A.root", self.w)
+                shutil.rmtree(to)
+                if name == "one version's rows":
+                    with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                        self.run_check({"1A": self.w / "1A.root"})
+                else:
+                    rc, o = self.run_check({"1A": self.w / "1A.root"})
+                    self.assertEqual((rc, {w.split(":")[0] for w in o["wrong"]}), (1, {"shifted"}))
+
+    def test_the_marks_are_made_again(self):
+        b, x = self.d["1C"]["bkg"], self.d["1C"]["lat"]
+        flip = lambda a, i: np.where(np.arange(len(a)) == i, ~a, a)
+        for i in (0, 6, 2, 3, 4, 5, 1):                          # one row of each way not to move, and one that moves
+            with self.subTest("shifted", row=i):
+                self.rewritten("1C", lat={"may_move": flip(x["may_move"], i)})
+                self.wrong("marks")
+        none = {k: v[:0] for k, v in self.d["1C"]["moved"].items()}
+        for name, may, moved in (("a row more", flip(b["may_move"], 0), None), ("no row at all", np.zeros(60, bool), none)):
+            with self.subTest(name):
+                e = b["entry"][may]
+                m = moved if moved is not None else {k: np.r_[v[:1], v] if k != "entry" else e for k, v in self.d["1C"]["moved"].items()}
+                self.rewritten("1C", bkg={"may_move": may}, moved=m)
+                rc, o = self.run_check()
+                self.assertEqual(rc, 1)
+                self.assertIn(f"marks: 1C has {may.sum()} marked rows, and 15 may move", o["wrong"])
+        self.rewritten("1C", bkg={"may_move": np.zeros(60, bool), "nu_pdg": np.full(60, -14, np.int32)}, moved=none)      # it agrees with itself, but is empty
+        self.assertEqual(self.wrong("marks")["new"]["rows"], 30)
+
+    def test_novembers_counts(self):
+        good = {p: [100, 60] for p in PERIODS}
+        for v in ([101, 60], [100, 61]):
+            self.wrong("counts", counts={**good, "1B": v})
+
+    def test_what_is_new(self):
+        m, b = self.d["1B"]["moved"], self.d["1B"]["bkg"]
+        nan = lambda a, i=4: np.where(np.arange(len(a)) == i, np.nan, a)
+        for name in ("w_truth_Flux_7", "q0", "part_3", "blob_all"):
+            with self.subTest(name):
+                self.rewritten("1B", moved={name: nan(m[name])})
+                self.wrong("new")
+        may = np.flatnonzero(b["may_move"])
+        self.rewritten("1B", bkg={"w_truth": nan(b["w_truth"], may[2])})
+        self.wrong("new")
+        self.rewritten("1B", bkg={"true_q3": nan(b["true_q3"], may[2]), "true_W": nan(b["true_W"], 0)}, moved={"w_truth_Flux_9": m["w_truth_Flux_9"] * 1.001})
+        rc, o = self.run_check()
+        self.assertEqual((rc, o["new"]), (0, {"rows": 45, "no_true_value": {"eavail": 0, "q3": 1, "W": 0}, "other_ratio": {"Flux_9": 15}}))
+
+    def test_a_file_that_cannot_be_read(self):
+        (self.w / "1A.root").write_text("not a ROOT file")
+        with self.assertRaises(SystemExit) as x, contextlib.redirect_stderr(io.StringIO()):
+            self.run_check()
+        self.assertEqual(x.exception.code, 2)
+        c = self.config()
+        c["sha256"][str(self.w / "gone.npz")] = "0" * 64
+        shutil.copy(self.base / "1A.root", self.w)
+        with self.assertRaises(SystemExit) as x, contextlib.redirect_stderr(io.StringIO()):
+            self.run_check(bkg=str(self.w / "gone.npz"), sha256=c["sha256"])
+        self.assertEqual(x.exception.code, 2)
+
+    def test_nothing_to_find(self):
+        k = C.keys(np.arange(3.0))
+        self.assertEqual((list(C.in_order(k[:0], k)), list(C.in_order(k, k[:0]))), ([], [-1, -1, -1]))
+        self.assertEqual((list(C.in_order(k[[0, 2]], k)), list(C.in_order(k[[2, 0]], k))), ([0, 2], [2, -1]))      # found, but not in this order
 
     def test_signal_that_differs(self):
         for k in ("MCreco", "MCgen", "w_reco", "w_truth"):

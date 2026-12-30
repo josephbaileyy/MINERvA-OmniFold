@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Planted faults for check_moved.py: each must make test_check_moved.py fail."""
+"""Planted faults for check_moved.py: each must make test_check_moved.py fail. usage: mutants_check_moved.py [first last]"""
 import os
 import re
 import subprocess
@@ -21,16 +21,31 @@ FAULTS = [
     ("one period passes as the whole", '"partial": partial', '"partial": False'),
     ("the whole file is compared as if one period were missing", 'partial = set(files) < set(cfg["periods"])', "partial = True"),
     ("an unknown period accepted", 'if not files or not set(files) <= set(cfg["periods"]):', "if not files:"),
-    ("one period may have more shifted rows than there are", "rows > len(saved) if partial else", "False if partial else"),
     ("the marked rows not compared", '        if not np.array_equal(moved[p]["entry"], t[p]["entry"][may]):', "        if False:"),
     ("a variation read at the wrong rows", "at[p] + (np.cumsum(ok[p]) - 1)[may][inside]", "at[p] + np.cumsum(ok[p])[may][inside]"),
-    ("a difference in the bank isn't counted", "        if d:\n", "        if d > 5:\n"),
+    ("a difference in the bank isn't counted", "        if d:\n            out[\"bank\"]", "        if d > 5:\n            out[\"bank\"]"),
     ("not-a-number on one side accepted", "~(np.isnan(x) & np.isnan(y))", "~(np.isnan(x) | np.isnan(y))"),
     ("not-a-number on both sides refused", " & ~(np.isnan(x) & np.isnan(y))", ""),
-    ("a shifted version's weight not compared", '["w_reco"][m] * pot))\n        want', '["w_reco"][m] * 0 + saved.view(float).reshape(len(saved), -1)[0, 5]))\n        want'),
-    ("another shifted version compared", '(lat[p]["u"] == u)', '(lat[p]["u"] == (u + 1) % 10)'),
-    ("the number of shifted rows not compared", "if (rows > len(saved) if partial else rows != len(saved)) or lost:", "if lost:"),
-    ("shifted rows that aren't found accepted", "rows != len(saved)) or lost:", "rows != len(saved)):"),
+    ("a shifted version's weight not compared", 'lat[p]["w_reco"][m] * pot)', 'lat[p]["w_reco"][m] * 0 + saved.view(float).reshape(len(saved), -1)[0, 5])'),
+    ("another shifted version compared", 'm = (lat[p]["u"] == u)', 'm = (lat[p]["u"] == (u + 1) % 10)'),
+    ("shifted rows that differ accepted", '            bad.append(f"shifted: {n}: {why}")', "            pass"),
+    ("the entries not compared with November", 'if all_ != cfg["counts"][p][0]:', "if False:"),
+    ("the background rows not compared with November", 'if len(may) != cfg["counts"][p][1]:', "if False:"),
+    ("the marks not made again", "if not may.any() or not np.array_equal(may, moves(t[p])):", "if not may.any():"),
+    ("no row to move accepted", "if not may.any() or not np.array_equal", "if not np.array_equal"),
+    ("the shifted marks not made again", 'if not np.array_equal(lat[p]["may_move"] == 1, moves(lat[p])):', "if False:"),
+    ("marks without the neutrino", '(t["nu_pdg"] == 14) & (t["current"] == 1)', '(t["current"] == 1)'),
+    ("marks without the current", '(t["nu_pdg"] == 14) & (t["current"] == 1)', '(t["nu_pdg"] == 14)'),
+    ("marks without the lower edges", 'ok &= (t[f"true_{a}"] >= lo) & (t[f"true_{a}"] <= hi)', 'ok &= (t[f"true_{a}"] <= hi)'),
+    ("marks without the upper edges", 'ok &= (t[f"true_{a}"] >= lo) & (t[f"true_{a}"] <= hi)', 'ok &= (t[f"true_{a}"] >= lo)'),
+    ("recoil that isn't finite accepted", "or not all(np.isfinite(m[k]).all() for k in recoil)", ""),
+    ("a missing truth-mode weight accepted", "if (np.isfinite(wr) & ~np.isfinite(wt)).any():", "if False:"),
+    ("the central truth-mode weight not looked at", 'for n in ["cv", *names]:', "for n in names:"),
+    ("other ratios not reported", "            if d:\n                out", "            if False:\n                out"),
+    ("true values not reported", '(~np.isfinite(t[p][f"true_{a}"][may])).sum()', "0"),
+    ("a broken file isn't refused", "    except OSError:\n        f = None\n", "    except ZeroDivisionError:\n        f = None\n"),
+    ("a file that can't be opened isn't refused", '        stop(f"{path}: {e}")\n', "        raise\n"),
+    ("empty lists not looked at", "    if not len(want) or not len(have):\n", "    if False:\n"),
     ("the order isn't compared", 'k = np.searchsorted(places, at, "right")', "k = 0"),
     ("true coordinates of the signal not compared", '"MCgen"]\n', '"MCgen"] * 0\n'),
     ("signal rows that aren't found accepted", "if lost or far or not len(want):", "if far or not len(want):"),
@@ -49,17 +64,20 @@ FAULTS = [
     ("writes over a report", 'open(argv[1], "x")', 'open(argv[1], "w")'),
     ("always passes", "return int(bool(bad))", "return 0"),
 ]
+first, last = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) == 3 else (1, len(FAULTS))
 bad = 0
 for n, (name, a, b) in enumerate(FAULTS, 1):
+    if not first <= n <= last:
+        continue
     if SRC.count(a) != 1:
         print(f"{n:2d} NOT PLANTED ({SRC.count(a)} places)  {name}", flush=True)
         bad += 1
         continue
     with tempfile.TemporaryDirectory() as d:
         (p := Path(d) / "check_moved.py").write_text(SRC.replace(a, b))
-        r = subprocess.run([sys.executable, "-B", str(HERE / "test_check_moved.py")], capture_output=True, text=True, env={**os.environ, "CHECK_MOVED": str(p)})
+        r = subprocess.run([sys.executable, "-B", str(HERE / "test_check_moved.py"), "-f"], capture_output=True, text=True, env={**os.environ, "CHECK_MOVED": str(p)})
     by = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", r.stderr, re.M)))
     bad += not by
     print(f"{n:2d} {'found' if by else 'NOT FOUND'}  {name}: {', '.join(by)}", flush=True)
-print(f"{len(FAULTS) - bad} of {len(FAULTS)} found")
+print(f"{last - first + 1 - bad} of {last - first + 1} found")
 sys.exit(bool(bad))
