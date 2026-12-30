@@ -28,6 +28,7 @@ mc, toys, sp, lb, ll5d = p.mc, p.toys, p.sp, p.lb, p.ll5d
 N, NB, SEED, STAT = 40000, 3000, 777001, 900
 EDGES = [np.asarray(p.common.OUR_PT, float), np.array([1.5, 3., 5., 60.]), np.array([0., .4, 3.]), np.array([0., .8, 5.]), np.array([0., 1.8, 5.])]
 SEEN = {}
+OWN_LIST = p.HERE.parents[1] / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227/own139.json"
 
 
 def made_up():
@@ -283,14 +284,18 @@ class Weights(Case):
             self.assertEqual(run.seen, ["MaRES_0"])
 
     def test_detector_variations(self):
+        """The coverage test's files, unless version 2's were asked for."""
+        for role in ("block", "toy"):
+            keep, zero, _ = self.load("GEANT_Pion_0", role, made={})
+            for k in ("wt", "wr", "bkgw"):
+                np.testing.assert_array_equal(keep[k], self.a["GEANT_Pion_0"][k])
+                np.testing.assert_array_equal(zero[k], self.a["GEANT_Pion_0"][k])
         keep, zero, _ = self.load("GEANT_Pion_0", "block")
         np.testing.assert_array_equal(keep["wr"], self.new["wr"])
         np.testing.assert_array_equal(zero["wr"], np.nan_to_num(self.new["wr"], nan=0.))
         np.testing.assert_array_equal(zero["wt"], self.new["wt"])
         np.testing.assert_array_equal(zero["bkgw"], self.a["GEANT_Pion_0"]["bkgw"])
-        _, zero, _ = self.load("GEANT_Pion_0", "toy")
-        for k in ("wt", "wr", "bkgw"):
-            np.testing.assert_array_equal(zero[k], self.a["GEANT_Pion_0"][k])
+        self.stops("only for a variation", self.load, "GEANT_Pion_0", "toy")
 
     def test_refusals(self):
         change = lambda tag, **kw: {"universes": {**self.own["universes"], tag: {**self.own["universes"][tag], **kw}}}  # noqa: E731
@@ -311,6 +316,9 @@ class Weights(Case):
         self.stops("isn't at its sha256", p.detector_list, raw, "0" * 64, Path("/here"))
         less = "\n".join(["path\tbytes\tsha256", *rows[1:]]).encode()
         self.stops("names 15", p.detector_list, less, hashlib.sha256(less).hexdigest(), Path("/here"))
+        other = raw.replace(b"GEANT_Pion_0_wt", b"GEANT_Kaon_0_wt")
+        self.stops("not the 16", p.detector_list, other, hashlib.sha256(other).hexdigest(), Path("/here"))
+        self.assertEqual({u for u, x in p.own139.read_list(OWN_LIST.read_bytes(), hashlib.sha256(OWN_LIST.read_bytes()).hexdigest())["universes"].items() if x["kind"] == "detector"}, set(p.DETECTOR))
 
 
 class Items(Case):
@@ -319,7 +327,7 @@ class Items(Case):
     def world(self):
         return {"inputs": INPUTS, "bkg": BKG, "bank_cv": None, "tdw_ref": None, "flux": None, "groups": None}
 
-    def item(self, role, item, truth="g18"):
+    def item(self, role, item, truth="g18", made=None):
         a = types.SimpleNamespace(truth=truth, prep=None, threads=1, flux_constraint=None, clip_prep=None, expect_clip_prep_sha256=None)
         cp = {"signal_negative_lambda_sum_all": np.full(N, .5), "background_negative_lambda_sum_all": np.full(NB, .5)}
         with mock.patch.object(ll5d, "truths_r", lambda w, prep, ts: ({ts[0]: R}, {ts[0]: {"passes": True}})), \
@@ -328,7 +336,7 @@ class Items(Case):
                 mock.patch.object(toys, "flux_probabilities", lambda *x: None), mock.patch.object(mc, "via_noatime", lambda f, x: None), \
                 mock.patch.object(toys, "draw_for_seed", lambda *x: {}), mock.patch.object(mc, "draw_universes", lambda d: ["Flux_3"]), \
                 mock.patch.object(ll5d, "reading_draws", lambda d, r: d), mock.patch.object(lb, "read_clip_prep", lambda *x: cp):
-            return p.two_variables({"universes": {}}, None, {})(a, self.world(), role, item)
+            return p.two_variables({"universes": {}}, None, made or {})(a, self.world(), role, item)
 
     def stand_ins(self):
         return mock.patch.multiple(p.driver, unfold=stand_in), mock.patch.object(p.onc, "omnifold_loop", stand_in_loop), mock.patch.object(s5e_trace, "measured_side", stand_in_side), \
@@ -348,7 +356,7 @@ class Items(Case):
                 self.assertAlmostEqual((arrays["side_xsec"] * wide).sum() / total(arrays["xsec_flat"]), 1, 6)
                 if has_truth:
                     self.assertAlmostEqual((arrays["side_xtrue"] * wide).sum() / total(arrays["xtrue_flat"]), 1, 9)
-                self.assertEqual(meta["two_variables"]["variables"], ["pt", "pz"])
+                self.assertEqual((meta["two_variables"]["variables"], meta["two_variables"]["detector_weights"]), (["pt", "pz"], "five-variable test"))
                 self.assertEqual(meta["two_variables"]["drawn"] is None, role in ("central", "seed", "block", "clipmean"))
                 json.dumps(meta["two_variables"])
 
@@ -362,6 +370,10 @@ class Items(Case):
             self.assertIs(SEEN["dtype"], np.float32)                                          # as version 2's central value
             self.assertEqual(meta["two_variables"]["w_sha256"], p.digest(SEEN["weights"]))
             self.stops("the only control", self.item, "control", "setA_b1", "data")
+            made = {("GEANT_Pion_0", "wt"): None}
+            self.assertEqual(self.item("block", "GEANT_Pion_0", made=made)[1]["two_variables"]["detector_weights"], "version 2")
+            for role, item in (("block", "MaRES_0"), ("central", "T"), ("stat", "7"), ("toy", "GEANT_Pion_0")):
+                self.stops("only for a detector variation", self.item, role, item, made=made)
 
     def test_the_comparison_belongs_to_draws(self):
         run_item = p.two_variables({"universes": {}}, None, {}, True)
@@ -410,6 +422,8 @@ class Command(Case):
         with tempfile.TemporaryDirectory() as d:
             rest = ("--", "unfold", "--role", "toy", "--out")
             for argv, words in ((("--variables", five, *rest, d), "exists"), (("--variables", two, *rest, d + "/new"), "belong to two variables"),
+                                (("--variables", two, "--own", "a", "--expect-own-sha256", "h", "--map", "m", "--detector-2d", "d", *rest, d + "/new"), "all three options"),
+                                (("--variables", five, "--detector-2d", "d", "--detector-2d-list", "l", "--expect-detector-2d-list-sha256", "h", *rest, d + "/new"), "all three options"),
                                 (("--variables", five, "--map", "x", *rest, d + "/new"), "belong to two variables"), (("--variables", five, "--compare-draws", *rest, d + "/new"), "in two variables")):
                 rc, said = self.go(*argv)
                 self.assertEqual(rc, 1)
@@ -425,14 +439,14 @@ class Command(Case):
                     self.assertEqual(self.go("--variables", five, "--", "unfold", "--role", role, "--out", d + "/new")[0], 0)
                 m = {"map": {"sha256": "x"}}
                 with mock.patch.object(p.own139, "read_list", lambda *a: m), mock.patch.object(p.own139, "read_map", lambda *a: None), mock.patch.object(p.own139, "bytes_of", lambda f: b""), \
-                        mock.patch.object(p, "detector_list", lambda *a: {}), mock.patch.object(p, "two_variables", wraps=p.two_variables) as made:
-                    rc, said = self.go("--variables", two, "--own", "a", "--expect-own-sha256", "h", "--map", "m", "--detector-2d", "d", "--detector-2d-list", "l", "--expect-detector-2d-list-sha256", "h", "--compare-draws",
-                                       "--", "unfold", "--role", "block", "--out", d + "/new")
-                    self.assertEqual(rc, 0, said)
-                    self.assertEqual(made.call_args.args, (m, None, {}, True))
+                        mock.patch.object(p, "detector_list", lambda *a: {"some": "files"}), mock.patch.object(p, "two_variables", wraps=p.two_variables) as made:
+                    for more, want in ((("--compare-draws",), (m, None, {}, True)), (("--detector-2d", "d", "--detector-2d-list", "l", "--expect-detector-2d-list-sha256", "h"), (m, None, {"some": "files"}, False))):
+                        rc, said = self.go("--variables", two, "--own", "a", "--expect-own-sha256", "h", "--map", "m", *more, "--", "unfold", "--role", "block", "--out", d + "/new")
+                        self.assertEqual(rc, 0, said)
+                        self.assertEqual(made.call_args.args, want)
                 self.assertEqual(self.go("--variables", five, "--", "unfold", "--role", "control", "--out", d + "/new")[0], 0)
-                self.assertEqual(steps, ["unfold"] * 3 + ["unfold-control"])
-            self.assertEqual([x[1:] for x in seen], [(True, "ll5d ll5d-b/1", True, "3fcf34c2"), (True, "ll5d ll5d-b/1", False, "3fcf34c2"), (False, "p2d p2d/1", False, "3fcf34c2"), (True, "ll5d ll5d-b/1", False, "3fcf34c2")])
+                self.assertEqual(steps, ["unfold"] * 4 + ["unfold-control"])
+            self.assertEqual([x[1:] for x in seen], [(True, "ll5d ll5d-b/1", True, "3fcf34c2"), (True, "ll5d ll5d-b/1", False, "3fcf34c2"), (False, "p2d p2d/1", False, "3fcf34c2"), (False, "p2dv2 p2d/1", False, "3fcf34c2"), (True, "ll5d ll5d-b/1", False, "3fcf34c2")])
             self.assertEqual((lb.run_item is real, lb.TAG, lb.SCHEMA), (True, "ll5d", "ll5d-b/1"))
 
 
