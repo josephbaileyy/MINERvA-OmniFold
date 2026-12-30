@@ -1,0 +1,12 @@
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1A/MasterAnaDev_mc_AnaTuple_run00110020_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1B/MasterAnaDev_mc_AnaTuple_run00111005_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1C/MasterAnaDev_mc_AnaTuple_run00111040_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1D/MasterAnaDev_mc_AnaTuple_run00111130_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1E/MasterAnaDev_mc_AnaTuple_run00111350_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1F/MasterAnaDev_mc_AnaTuple_run00111525_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1G/MasterAnaDev_mc_AnaTuple_run00110180_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1L/MasterAnaDev_mc_AnaTuple_run00113003_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1M/MasterAnaDev_mc_AnaTuple_run00113089_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1N/MasterAnaDev_mc_AnaTuple_run00113285_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1O/MasterAnaDev_mc_AnaTuple_run00113383_Playlist.root
+/pscratch/sd/j/josephrb/minerva/minerva_large_files/MC/StandardMC/Playlist1P/MasterAnaDev_mc_AnaTuple_run00112010_Playlist.root

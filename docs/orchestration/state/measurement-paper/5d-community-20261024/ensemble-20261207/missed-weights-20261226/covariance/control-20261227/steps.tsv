@@ -1,0 +1,185 @@
+2026-12-27T04:17:29Z	001	START	assemble	$C/repo/nd-unfolding/v2_s1_assemble.py --inputs $C/repo/docs/v2-own-weights-assembly-inputs.json.txt --expect-inputs-sha256 b9434f1a0c42c5abdfe0419046085194d5d02f4b69d80e72b5529e2bc658b6b5 --out $C/runs/assembly.npz
+2026-12-27T04:17:49Z	001	END	assemble	rc 0, 20 s, 001-assemble.txt fbf3a7396d0811f146b84e74b1e0b6d77aa443cbf5b7e05d8aa4dad8fb944001
+2026-12-27T04:17:49Z	002	START	convert	$C/repo/nd-unfolding/v2_to_s1_layout.py convert --assembly $C/runs/assembly.npz --assembly-sha256 c4a487083e5c821e66be3f719d24d1ae826ad192d6797c229b49abdd32a97a0a --readout $C/runs/assembly.json --readout-sha256 b95510c0968c9a4a79687439a1afa8a98bb5ad45486efea886c46ce0916b5089 --inputs $C/repo/docs/v2-own-weights-assembly-inputs.json.txt --definition-label 139 --definition $C/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json --out $C/runs/s1_assembly.npz
+2026-12-27T04:17:49Z	002	END	convert	rc 0, 0 s, 002-convert.txt 14a7e09fb886d4c209f7ee651fc34e3fce633ade4c0a69235b1ed337c2f9c86a
+2026-12-27T04:17:50Z	003	START	cresp	$C/repo/nd-unfolding/v2_cresp.py --inputs $C/runs/cresp-inputs.json.txt --expect-inputs-sha256 3e8f46b5eea99e3892834c436f8736b0ee74a87652bd750ecc93e56ae1ab5c67 --out-dir $C/runs/cresp
+2026-12-27T04:17:50Z	003	END	cresp	rc 0, 0 s, 003-cresp.txt d84fa5a3e09e02a7536576db47524a2bc26ea6337c22398ebbe23ae0d5bc7942
+2026-12-27T04:17:51Z		COMMIT	real-inputs.json of the run	1c4b746828041eb7e1b59d9ba4483aa50d9efb5a
+2026-12-27T04:17:51Z	004	START	v2_to_s1_layout	$C/repo/nd-unfolding/v2_to_s1_layout.py check --assembly $C/runs/assembly.npz --assembly-sha256 c4a487083e5c821e66be3f719d24d1ae826ad192d6797c229b49abdd32a97a0a --readout $C/runs/assembly.json --readout-sha256 b95510c0968c9a4a79687439a1afa8a98bb5ad45486efea886c46ce0916b5089 --inputs $C/repo/docs/v2-own-weights-assembly-inputs.json.txt --definition-label 139 --definition $C/repo/nd-unfolding/pv-ladder/readouts/h2_definition.json --out $C/runs/s1_assembly.npz
+2026-12-27T04:17:51Z	004	END	v2_to_s1_layout	rc 0, 0 s, 004-v2_to_s1_layout.txt ff483801fe90518a0bf5fb3822cff59f85454577e3aabbf6a590dc373b8b0fb0
+2026-12-27T04:17:52Z		COMMIT	5a-inputs.json of the run	6926ab467bc7ecd95215a9715a5ca4e33deaaf44
+2026-12-27T04:17:52Z	005	START	v2_period_offsets	$C/repo/nd-unfolding/v2_period_offsets.py --inputs $C/given/5a-inputs.json --expect-inputs-sha256 8e39a2e39794ad23d57087659f3a3b73617b4ab6447a5f0b286551d97c2cad8d --out $C/runs/5a.json
+2026-12-27T04:17:53Z	005	END	v2_period_offsets	rc 0, 1 s, 005-v2_period_offsets.txt 1a25bee085b01992e4a7b3a75a241be4aaf3dc91d38729a75c48f803c0e0b279
+2026-12-27T04:17:53Z		COMMIT	5a.json of the run	3f9cc5b3506ffd15450758ffc7fb84f36be3cb20
+2026-12-27T04:17:54Z	006	START	run-periods	$C/repo/nd-unfolding/v2_run_periods.py --inputs $C/runs/periods-inputs.json.txt --expect-inputs-sha256 e5a6cd6d3925907f209919400a272254f887e03d0dc26bb62467e06191f22be7 --out $C/runs/run-periods.json
+2026-12-27T04:17:54Z	006	END	run-periods	rc 0, 1 s, 006-run-periods.txt 804d81d6a91d860a72453c1d5bcbedbd085620cce8d170ad0082650e97869ec8
+2026-12-27T04:17:54Z	007	START	stay	$C/repo/nd-unfolding/v2_own_compare.py stay --cresp /home/agent/ens-build-closed/runs/cresp/cresp.npz $C/runs/cresp/cresp.npz --periods $C/repo/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json $C/runs/run-periods.json
+2026-12-27T04:17:55Z	007	END	stay	rc 0, 0 s, 007-stay.txt 683f392950ec6ef0c5cd629d25a1296d7fc555a864acfc2173be694ac2146a8e
+2026-12-27T04:17:56Z		COMMIT	audit-inputs.json of the run	202bea301cba3dd8839a4e64b3c8dd414f27d73e
+2026-12-27T04:17:56Z	008	START	v2_period_audit	$C/repo/nd-unfolding/v2_period_audit.py --inputs $C/given/audit-inputs.json --expect-inputs-sha256 33b8be9a12e822a5d77ea8eb6d5bd047fa642a4c49d7f0d1e11773f3ff4d3884 --out $C/runs/audit.json
+2026-12-27T04:17:57Z	008	END	v2_period_audit	rc 0, 2 s, 008-v2_period_audit.txt 9247b1f7b91bd45577b66ac4f1d7ef2d5e7261c9be1a51304838afe01e3a6adf
+2026-12-27T04:17:58Z		COMMIT	audit.json of the run	010f7f555601056507879515d1eea6a9d935e05f
+2026-12-27T04:17:58Z		GO	control: V2-PROJ FIRST NUMBER GO 22993808712d370583f173cdba47195f72f7c99361a9e1459ddee17ce96e73ce 48125fe54508ffd3eff954af24ad9a3e04ee7646a5a77df4971563d047ed0c53
+2026-12-27T04:17:59Z	009	START	v2_place	$C/repo/nd-unfolding/v2_place.py file assembly $C/runs/s1_assembly.npz c2363ebff74196ae87ecdb62831c652f7298b8074a9fbaae7a0d5a553c7b3fe1 --scratch $C/scratch
+2026-12-27T04:17:59Z	009	END	v2_place	rc 0, 0 s, 009-v2_place.txt 7d7f29ed4789bbb8aad42a840d37aeafd6e9ad1be913e87b783008003a8b0ebf
+2026-12-27T04:18:00Z		COMMIT	assembly in its place	65173262aeab30115c9d77d4490100d83e75d152
+2026-12-27T04:18:00Z	010	START	v2_place	$C/repo/nd-unfolding/v2_place.py file assembly-readout $C/given/flux/s1_assembly.json 6ea6f65c76f57d7b773a8aa495557a8b2274564c4e6c0c72e5fdf20fcec0889c --scratch $C/scratch
+2026-12-27T04:18:00Z	010	END	v2_place	rc 0, 0 s, 010-v2_place.txt 584bc394248eae21239fd99a6ac9f5b59b18623713078dd987f8d4ae201aaa25
+2026-12-27T04:18:01Z		COMMIT	assembly-readout in its place	ee165bbff669983986c66f7a0c5b0ea431a1c3c8
+2026-12-27T04:18:01Z	011	START	v2_place	$C/repo/nd-unfolding/v2_place.py file cresp $C/runs/cresp/cresp.npz 47094d3c5206d0ecd9d30d954ac212900ae902222b4d46aad53abc429ce713c4 --scratch $C/scratch
+2026-12-27T04:18:01Z	011	END	v2_place	rc 0, 0 s, 011-v2_place.txt 580033b794f46b4b1057326ea513712c7eddee7366d7aa2583c9d1c8448087e0
+2026-12-27T04:18:02Z		COMMIT	cresp in its place	9f9e26d80316fb8cd3ca02d52858ef256e27566c
+2026-12-27T04:18:02Z	012	START	v2_place	$C/repo/nd-unfolding/v2_place.py file cresp-readout $C/runs/cresp/cresp.json 81d9d2a35be812420c1c9163ab2e7a6fbb1694d8126bcadef49e0615cb19e443 --scratch $C/scratch
+2026-12-27T04:18:02Z	012	END	v2_place	rc 0, 0 s, 012-v2_place.txt 5d969b91ba14472e02717215b177101f59d2cad59b46ca4403ff9ffb592aeb39
+2026-12-27T04:18:03Z		COMMIT	cresp-readout in its place	1fd06c7352eb5c3e313460b62622da747e38c9cc
+2026-12-27T04:18:03Z	013	START	v2_place	$C/repo/nd-unfolding/v2_place.py file cresp-table $C/runs/cresp/CRESP-TABLE.md bd0672da5be6629de03fae4673a8f4ed7433c07192546d8eee21e5635e68129c --scratch $C/scratch
+2026-12-27T04:18:03Z	013	END	v2_place	rc 0, 0 s, 013-v2_place.txt 39bfcbea4b2d3cd353316674fc9f7f7a80eebf1c4a1f7b513f799cb08ac7ea0b
+2026-12-27T04:18:04Z		COMMIT	cresp-table in its place	fed7184b8faaf898d5dd0cd0b7dd56b3c4d3a65f
+2026-12-27T04:18:04Z	014	START	v2_place	$C/repo/nd-unfolding/v2_place.py file periods $C/runs/run-periods.json c4fdcc133dc7ec148a90be8850ad4ead8e16495af7d1dd038e00534a3b36ed56 --scratch $C/scratch
+2026-12-27T04:18:04Z	014	END	v2_place	rc 0, 0 s, 014-v2_place.txt e2f8d7e224abb3c1cb264a7b0e3c9e63b2bf08857f6973cac7d235b37918301a
+2026-12-27T04:18:05Z		COMMIT	periods in its place	5a1c42decc053501b29864fcc14d68672b6cd8c4
+2026-12-27T04:18:05Z	015	START	v2_place	$C/repo/nd-unfolding/v2_place.py file audit $C/runs/audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --scratch $C/scratch
+2026-12-27T04:18:06Z	015	END	v2_place	rc 0, 0 s, 015-v2_place.txt ead9a7afc0185f8cfa6793db495500fffa9ad9c89bed9245a566a44c844c2b52
+2026-12-27T04:18:06Z		COMMIT	audit in its place	fa86759d044b552e2f469401b9448ec8aa4faf9d
+2026-12-27T04:18:07Z	016	START	v2_place	$C/repo/nd-unfolding/v2_place.py folder flux $C/given/flux 6ea6f65c76f57d7b773a8aa495557a8b2274564c4e6c0c72e5fdf20fcec0889c --scratch $C/scratch
+2026-12-27T04:18:07Z	016	END	v2_place	rc 0, 0 s, 016-v2_place.txt 2532a984f2e7eaac3f9b0aeb8c8fb8e14f3364cd5440559e067c977fe77f52a7
+2026-12-27T04:18:08Z		COMMIT	flux in its place	acf76c215836b7059364d40b64b0f8a5d2925728
+2026-12-27T04:18:08Z	017	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:18:08Z	017	END	v2_profile	rc 0, 0 s, 017-v2_profile.txt a6210277c680abd6112d0e5ac3aa686d24b540bcae5c7d640b6a4b3a60d31bab, p0.json ac2c87ce2289ecad988d70fc2ee45d4a852d974b09c1c63c13b7933fe23ebbed
+2026-12-27T04:18:08Z	018	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:18:09Z	018	END	v2_period_labels	rc 0, 0 s, 018-v2_period_labels.txt 9eefd3489a37cb3e80262ea3a21a44ad54f47783fa2d0ba81f492bf01d923669
+2026-12-27T04:18:09Z	019	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:18:09Z	019	END	fd_chain_profile	rc 0, 0 s, 019-fd_chain_profile.txt 1e2b42b5f5215dc8c385e9749ee247b6f536fc32729b755f3aa5c06075cc27c9, v2.json 73259b7c649de6710d2dfceb045819b14f3345870c45626d600c15f7afaba4df
+2026-12-27T04:18:09Z		COMMIT	the profile	1e9a845ff88f46e2dd2cec742c7726dfdcbfa736
+2026-12-27T04:18:10Z	020	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 73259b7c649de6710d2dfceb045819b14f3345870c45626d600c15f7afaba4df cpl-block -- --audit-json $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json --periods-json $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_periods.json --s1-npz $C/scratch/s1/s1_assembly.npz --cresp-npz $C/scratch/cresp/cresp.npz --out-dir $C/runs/cpl-block
+2026-12-27T04:18:10Z	020	END	fd_chain_profile	rc 0, 0 s, 020-fd_chain_profile.txt 54c59a548a1ebd9f84ee6ac0fcd75b8b736cf962aac84ab261068839e5699681
+2026-12-27T04:18:10Z	021	START	v2_result	$C/repo/nd-unfolding/v2_result.py --block $C/runs/cpl-block/cpl_block.npz 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b --block-json $C/runs/cpl-block/cpl_block.json 31c3753dd672710a7b6e7a464d7362392194d52dba233fa491bb792efde9a79d --run-record $C/runs/cpl-block/PROFILE.json e06be8be9f528731a66d0dac9a784457e6839f0ed0ba56210d0f71c4ddb85fc8 --cresp $C/scratch/cresp/cresp.npz 47094d3c5206d0ecd9d30d954ac212900ae902222b4d46aad53abc429ce713c4 --out $C/runs/R.npz
+2026-12-27T04:18:10Z	021	END	v2_result	rc 0, 0 s, 021-v2_result.txt e8d943f51676ba21d145caaa1ee67c97122321e53953cff4f1fe4e9c033824b4
+2026-12-27T04:18:10Z	022	START	fd_gencmp139	$C/repo/nd-unfolding/fd_gencmp139.py refs --carbon /home/agent/ibu-chi-data/copyhome/gencmp-20261222T050823Z/unpacked/gencmp139-20261222T044554Z --hydrogen /home/agent/ibu-chi-data/copyhome/gencmpH-20261222T072725Z/unpacked/gencmpH139-20261222T065712Z --job-log /home/agent/ibu-chi-data/gencmp139-refs/job-63664442.out --native /home/agent/ibu-chi-data/copyhome/gencmpN-20261222T081524Z/unpacked/gencmpN139-20261222T073539Z --native-log /home/agent/ibu-chi-data/gencmp139-refs/job-63666823.out --out $C/runs/refs
+2026-12-27T04:18:11Z	022	END	fd_gencmp139	rc 0, 0 s, 022-fd_gencmp139.txt 3f8bc0232e68c763660413820e1e5697c44410d5f6055459ff41b63419a07018
+2026-12-27T04:18:11Z	023	START	fd_gencmp139	$C/repo/nd-unfolding/fd_gencmp139.py defs --refs $C/runs/refs/refs.json --result $C/runs/R.npz c290c5614a19d4975f6af5cf8e64172c0c5dda89d539f597a001a365e8edf0de --out $C/runs/defs.json
+2026-12-27T04:18:11Z	023	END	fd_gencmp139	rc 0, 0 s, 023-fd_gencmp139.txt fedbb6e58df4855554c12c6df605ee9db1789723663e2f4027b42599753d6e61
+2026-12-27T04:18:11Z	024	START	v2_place	$C/repo/nd-unfolding/v2_place.py file defs $C/runs/defs.json 1f304aa37e663053a578d9529c7e766557f0dd74d2a514824081c891bca8718e --scratch $C/scratch
+2026-12-27T04:18:12Z	024	END	v2_place	rc 0, 0 s, 024-v2_place.txt 3a3f19d8683c5fd7b252cdc39fe42bec63ac94bc5b0b14dd94ff8d78bf5f21a2
+2026-12-27T04:18:13Z		COMMIT	defs in its place	4bc0da4e4e0b494188a8771e07be3308c80bf506
+2026-12-27T04:18:13Z	025	START	fd_gencmp139	$C/repo/nd-unfolding/fd_gencmp139.py native --refs $C/runs/refs/refs.json --result $C/runs/R.npz c290c5614a19d4975f6af5cf8e64172c0c5dda89d539f597a001a365e8edf0de --out $C/runs/native.json
+2026-12-27T04:18:13Z	025	END	fd_gencmp139	rc 0, 0 s, 025-fd_gencmp139.txt 91dde8369e3f5c7ddaa0ebc2a9cdc52de4a01bb134113f3f31416cc825889870
+2026-12-27T04:18:13Z	026	START	v2_place	$C/repo/nd-unfolding/v2_place.py file native $C/runs/native.json a7096425f952d0fc6cb60ecc3aad36ca4dd3bb187572e1ee07923826059dbe69 --scratch $C/scratch
+2026-12-27T04:18:13Z	026	END	v2_place	rc 0, 0 s, 026-v2_place.txt d95616b36d0e23d205c9bc55f4827a0bb7e53a477275df887a05a51981671089
+2026-12-27T04:18:14Z		COMMIT	native in its place	a2df021c5b276a9ff1b8c77062e89509abd92979
+2026-12-27T04:18:14Z	027	START	fd_g_predictions139	$C/repo/nd-unfolding/fd_g_predictions139.py --refs $C/runs/refs/refs.json --carbon /home/agent/ibu-chi-data/copyhome/gencmp-20261222T050823Z/unpacked/gencmp139-20261222T044554Z --hydrogen /home/agent/ibu-chi-data/copyhome/gencmpH-20261222T072725Z/unpacked/gencmpH139-20261222T065712Z --defs $C/runs/defs.json 1f304aa37e663053a578d9529c7e766557f0dd74d2a514824081c891bca8718e --result $C/runs/R.npz c290c5614a19d4975f6af5cf8e64172c0c5dda89d539f597a001a365e8edf0de --tune /home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_ALL/truth_ALL.npz --out $C/runs/pred
+2026-12-27T04:18:14Z	027	END	fd_g_predictions139	rc 0, 0 s, 027-fd_g_predictions139.txt 22ab158695c1026e0f38cffb0c300ee82b1bf8d1f1faa38ef359c34ef5788324
+2026-12-27T04:18:14Z	028	START	v2_place	$C/repo/nd-unfolding/v2_place.py folder fig10 $C/runs/pred/fig10 907b28025bbd134aa54d78207a4b54ae8010fd175cc38e49b91356f095362ad9 --scratch $C/scratch
+2026-12-27T04:18:15Z	028	END	v2_place	rc 0, 0 s, 028-v2_place.txt c6480dea55eda36330a448a370eadd4329eb2d933d474f9c98dd6a7d28409475
+2026-12-27T04:18:15Z		COMMIT	fig10 in its place	227bbfc2529fa678e672ef016d12b66981ec4441
+2026-12-27T04:18:16Z	029	START	v2_place	$C/repo/nd-unfolding/v2_place.py folder ch-set $C/runs/pred/ch fa57aaa0334a6a9574ec49d33e62d47b460f2c0db359d8ae4e87ff0fc180b5b1 --scratch $C/scratch
+2026-12-27T04:18:16Z	029	END	v2_place	rc 0, 0 s, 029-v2_place.txt 557d21d181f9145aec570ee0ca774ed8a6fe8711832bcddfc7ee2fdb5c49a8ed
+2026-12-27T04:18:16Z		COMMIT	ch-set in its place	473322e113e2ada1964d0f33eec3d5f1f5f0dead
+2026-12-27T04:18:17Z	030	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:18:17Z	030	END	v2_profile	rc 0, 0 s, 030-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:18:17Z	031	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:18:17Z	031	END	v2_period_labels	rc 0, 0 s, 031-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:18:17Z	032	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:18:18Z	032	END	fd_chain_profile	rc 0, 0 s, 032-fd_chain_profile.txt 4ccdb6788ed8127c184940af2920b665c819a5cc23fee2951a1ea20c753ec8a6, v2.json f57c197fee2cbb10cdc45b54d723b3fe1c3cabff92ce4a378558f99b4168771b
+2026-12-27T04:18:18Z		COMMIT	the profile	cc0c9d99f3a0e4a2b54bbfec991f3dd0dbe1824d
+2026-12-27T04:18:18Z	033	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 f57c197fee2cbb10cdc45b54d723b3fe1c3cabff92ce4a378558f99b4168771b first-without -- --scratch $C/scratch --run-dir $C/runs/first-without
+2026-12-27T04:18:27Z	033	END	fd_chain_profile	rc 0, 9 s, 033-fd_chain_profile.txt bec1d48e7e10ad648c092015f326b538933305eefce74c71b5d8f78b091d5e18
+2026-12-27T04:18:27Z	034	START	v2_place	$C/repo/nd-unfolding/v2_place.py run first-without $C/runs/first-without --scratch $C/scratch
+2026-12-27T04:18:28Z	034	END	v2_place	rc 0, 0 s, 034-v2_place.txt ad3bd5e4b2203fe4998fe1085e63cb2c5d0019ced4857345f4e9163c923722a6
+2026-12-27T04:18:28Z		COMMIT	first-without in its place	ceaff45527610873f9525a12308ff83faf156b63
+2026-12-27T04:18:28Z	035	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:18:28Z	035	END	v2_profile	rc 0, 0 s, 035-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:18:28Z	036	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:18:29Z	036	END	v2_period_labels	rc 0, 0 s, 036-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:18:29Z	037	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:18:29Z	037	END	fd_chain_profile	rc 0, 0 s, 037-fd_chain_profile.txt cff7538091dc12e1642a7d2a6345dbb630242430921378f3afa50e486407b215, v2.json 2ad97c71e3fadb7e10cfee29e95dbdf811db15d9caafd924cc11dc4dd6672615
+2026-12-27T04:18:29Z		COMMIT	the profile	af284fa07b02acb51c899fa812eb115aca67526f
+2026-12-27T04:18:29Z	038	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 2ad97c71e3fadb7e10cfee29e95dbdf811db15d9caafd924cc11dc4dd6672615 cpl-chain -- --scratch $C/scratch --run-dir $C/runs/cpl-chain
+2026-12-27T04:18:46Z	038	END	fd_chain_profile	rc 0, 16 s, 038-fd_chain_profile.txt 44b5aa79c15df54f13ab3fccedf5d1f2a1078a42341e85fbe3a3bee6f9e8c092
+2026-12-27T04:18:46Z	039	START	v2_place	$C/repo/nd-unfolding/v2_place.py run cpl-chain $C/runs/cpl-chain --block $C/runs/cpl-block/cpl_block.npz 49d031a700552e3b613b30cf21100a9076beb0693a64d547866374066608d22b --result $C/runs/R.npz c290c5614a19d4975f6af5cf8e64172c0c5dda89d539f597a001a365e8edf0de --scratch $C/scratch
+2026-12-27T04:18:46Z	039	END	v2_place	rc 0, 0 s, 039-v2_place.txt cc7cb8ee2a16d4c7064acf3876b613197234bb724159863c5b2293f932d55b42
+2026-12-27T04:18:47Z		COMMIT	cpl-chain in its place	4d1cc808a557c2f7fbfff5480666415f253638d5
+2026-12-27T04:18:47Z	040	START	fd_gencmp139	$C/repo/nd-unfolding/fd_gencmp139.py ch --refs $C/runs/refs/refs.json --result $C/runs/R.npz c290c5614a19d4975f6af5cf8e64172c0c5dda89d539f597a001a365e8edf0de --g-reported $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/readout/fd_g_readout.json 952ad5c50e7ad1d8dc5c1e9892fcac656ac6539fb4ac75f49d5579a7ec492974 --g-nopl $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_g_readout.json b651848d6ad1983354971e2d0c1611a53fe1dc64d92e1be7f07695e7c613a39e --defs $C/runs/defs.json 1f304aa37e663053a578d9529c7e766557f0dd74d2a514824081c891bca8718e --out $C/runs/ch.json
+2026-12-27T04:18:47Z	040	END	fd_gencmp139	rc 0, 0 s, 040-fd_gencmp139.txt a9b35e33ceac1b976708b59b364a1ddcb1516e42c46396c4f20613463cebfcd1
+2026-12-27T04:18:47Z	041	START	v2_place	$C/repo/nd-unfolding/v2_place.py file ch $C/runs/ch.json e97297521fb71f77750440ec3fab3b79746a68ee2e1cfd23e2365ed47fe7f3ba --scratch $C/scratch
+2026-12-27T04:18:47Z	041	END	v2_place	rc 0, 0 s, 041-v2_place.txt dc3fccdae65b90b696f0616e08ba439d78ff56f04df43262b9a2f7ae87666f02
+2026-12-27T04:18:48Z		COMMIT	ch in its place	fa7c96541c3ec77109b91030b5d1939df4f823ca
+2026-12-27T04:18:48Z	042	START	v2_vf_inputs	$C/repo/nd-unfolding/v2_vf_inputs.py --product $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json a83087635f80f831c2ad5851f1d9e3ed44c7507f6a9f60a20ae28aab300ff610 --s1 $C/scratch/s1/s1_assembly.npz c2363ebff74196ae87ecdb62831c652f7298b8074a9fbaae7a0d5a553c7b3fe1 --out $C/runs/vf-inputs
+2026-12-27T04:18:48Z	042	END	v2_vf_inputs	rc 0, 0 s, 042-v2_vf_inputs.txt f9ea94c80339581a5981b04330e8a9eacde5c8f5f600c72fe1c1ae55285e7684
+2026-12-27T04:18:48Z	043	START	v2_place	$C/repo/nd-unfolding/v2_place.py folder vf-inputs $C/runs/vf-inputs eef63d0a53038750f629de95133e8742ddc54ffc5cf8933139625d730a239de5 --scratch $C/scratch
+2026-12-27T04:18:48Z	043	END	v2_place	rc 0, 0 s, 043-v2_place.txt 00532b6732add810244164e059d50f5a59130b230ba291ec252ab383cd58ce07
+2026-12-27T04:18:49Z		COMMIT	vf-inputs in its place	62e4128b45372387ca04629b6d05cd1bd298c532
+2026-12-27T04:18:49Z	044	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:18:49Z	044	END	v2_profile	rc 0, 0 s, 044-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:18:49Z	045	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:18:50Z	045	END	v2_period_labels	rc 0, 1 s, 045-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:18:50Z	046	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:18:50Z	046	END	fd_chain_profile	rc 0, 0 s, 046-fd_chain_profile.txt 7b0ba90397468f091ade90df4bdae7832d71ca659d100dbd97acf94479e2e036, v2.json 50eb077a6fa4005d21f12ea148c9323d4221517620858e08438c6f64a1e1d816
+2026-12-27T04:18:51Z		COMMIT	the profile	9d7267606399f80399c334e4791c347acece8ee1
+2026-12-27T04:18:51Z	047	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 50eb077a6fa4005d21f12ea148c9323d4221517620858e08438c6f64a1e1d816 vf-block -- --repo $C/repo --out-dir $C/runs/vf-block
+2026-12-27T04:18:51Z	047	END	fd_chain_profile	rc 0, 0 s, 047-fd_chain_profile.txt 85ada0d65ac5eb375d1786e84b5fec2717a2646182f898dff0ae2f4cbf7f1d50
+2026-12-27T04:18:51Z	048	START	v2_place	$C/repo/nd-unfolding/v2_place.py run vf-block $C/runs/vf-block --scratch $C/scratch
+2026-12-27T04:18:51Z	048	END	v2_place	rc 0, 0 s, 048-v2_place.txt 61cc0af42b727815d6ffbacb3b001912e55b5e0df5de5fc5ff13f185d29050db
+2026-12-27T04:18:52Z		COMMIT	vf-block in its place	641836b533a40a9766df3678ee02a1d69d069bc4
+2026-12-27T04:18:52Z	049	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:18:52Z	049	END	v2_profile	rc 0, 0 s, 049-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:18:52Z	050	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:18:52Z	050	END	v2_period_labels	rc 0, 0 s, 050-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:18:53Z	051	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:18:53Z	051	END	fd_chain_profile	rc 0, 0 s, 051-fd_chain_profile.txt 74425699a3f02cab2b62eb6721a05e84206e3e91758f91ba7ce15af541b45b1f, v2.json bbf7cc73b6e434474ef3c03736ce763ecea4b522d058e5bb2d00f1691f303532
+2026-12-27T04:18:55Z		COMMIT	the profile	ce73668376490eefc682daaadb6823ef5c6efea8
+2026-12-27T04:18:55Z	052	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 bbf7cc73b6e434474ef3c03736ce763ecea4b522d058e5bb2d00f1691f303532 first-ch -- --run-e $C/scratch/run-e --run-dir $C/runs/first-ch
+2026-12-27T04:19:06Z	052	END	fd_chain_profile	rc 0, 12 s, 052-fd_chain_profile.txt 3341f2d4473453d5f2a11ddbd2886e2e1e462712e0964411e753f4da6ecf391c
+2026-12-27T04:19:06Z	053	START	v2_place	$C/repo/nd-unfolding/v2_place.py run first-ch $C/runs/first-ch --scratch $C/scratch
+2026-12-27T04:19:07Z	053	END	v2_place	rc 0, 0 s, 053-v2_place.txt e39ee97f02b916c0d806f645d4fd4721184bd172f19f9c16ef153ddaf356f6a3
+2026-12-27T04:19:07Z		COMMIT	first-ch in its place	502f416cf04e6f63a0f9d0333f5474041cb2a55d
+2026-12-27T04:19:07Z	054	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:19:07Z	054	END	v2_profile	rc 0, 0 s, 054-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:19:08Z	055	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:19:08Z	055	END	v2_period_labels	rc 0, 0 s, 055-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:19:08Z	056	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:19:08Z	056	END	fd_chain_profile	rc 0, 0 s, 056-fd_chain_profile.txt c1536c1f7c632b60d78bce53a1255a42bba38f71487d882887d4a860332a60b8, v2.json dbe5014cedc21d99bd3a9b368b8f1d6d7ba79afa93ba79520ec9ad1f8bfce3b7
+2026-12-27T04:19:08Z		COMMIT	the profile	3ed91b6f34d3d4d25c64bcec9e2446df605541d9
+2026-12-27T04:19:09Z	057	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 dbe5014cedc21d99bd3a9b368b8f1d6d7ba79afa93ba79520ec9ad1f8bfce3b7 vf-chain -- --scratch $C/scratch --run-e $C/scratch/run-e --run-dir $C/runs/vf-chain
+2026-12-27T04:19:35Z	057	END	fd_chain_profile	rc 0, 27 s, 057-fd_chain_profile.txt f65c13745f55ee7e60f41aa61e3d62a507bfa331378579d4f01e35e4a081f9cc
+2026-12-27T04:19:35Z	058	START	v2_place	$C/repo/nd-unfolding/v2_place.py run vf-chain $C/runs/vf-chain --scratch $C/scratch
+2026-12-27T04:19:36Z	058	END	v2_place	rc 0, 1 s, 058-v2_place.txt 1104e7ff31292321dd42dbfc8a11fcf9d6776ee44c12a5b3fca158d2130d4aef
+2026-12-27T04:19:37Z		COMMIT	vf-chain in its place	48a0d0cca5a4716266764abd663e25ecf75f3dd0
+2026-12-27T04:19:37Z	059	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:19:37Z	059	END	v2_profile	rc 0, 0 s, 059-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:19:37Z	060	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:19:38Z	060	END	v2_period_labels	rc 0, 0 s, 060-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:19:38Z	061	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:19:39Z	061	END	fd_chain_profile	rc 0, 1 s, 061-fd_chain_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, v2.json c1c673a4085f8ef8374be66f61a0cd4a7ad407c36e826a110783838c02475dfb
+2026-12-27T04:19:40Z		COMMIT	the profile	713d9998a269ce0d5c106def47fbd1a7a20a725f
+2026-12-27T04:19:40Z	062	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py run --profile $C/repo/nd-unfolding/profiles/v2.json --profile-sha256 c1c673a4085f8ef8374be66f61a0cd4a7ad407c36e826a110783838c02475dfb p2 -- --only gdefs gnat gch --out-dir $C/runs/p2
+2026-12-27T04:19:40Z	062	END	fd_chain_profile	rc 0, 0 s, 062-fd_chain_profile.txt 2c6e0d56c8da0c7028f803378080ca0808e9a6115d6176d8ad26310e5984bc45
+2026-12-27T04:19:40Z	063	START	v2_place	$C/repo/nd-unfolding/v2_place.py run p2 $C/runs/p2 --scratch $C/scratch
+2026-12-27T04:19:41Z	063	END	v2_place	rc 0, 0 s, 063-v2_place.txt 0c0cc1836bec974a594f508b959bc34b4b0ce7971801864489370f81c85e5325
+2026-12-27T04:19:42Z		COMMIT	p2 in its place	9474d3f626f8cdd0185e5a7b1e332b6c5b21a151
+2026-12-27T04:19:42Z	064	START	v2_profile	$C/repo/nd-unfolding/v2_profile.py --scratch $C/scratch
+2026-12-27T04:19:43Z	064	END	v2_profile	rc 0, 0 s, 064-v2_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, p0.json 293aae4cd45f92de705c2c9cd73204bca09bc077852bfe580a19d6f7e815fb33
+2026-12-27T04:19:43Z	065	START	v2_period_labels	$C/repo/nd-unfolding/v2_period_labels.py --audit $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/readout/fd_ct_5b_audit.json 193e45f8f68512e265924c4ccb8987bd47997674ce6e035aa2374ea155825179 --profile $C/runs/p0.json --out $C/runs/p1.json
+2026-12-27T04:19:43Z	065	END	v2_period_labels	rc 0, 0 s, 065-v2_period_labels.txt 828808fcea21ca556facda4dca4116fec356957bccfc33223b81d00eaeffcd78
+2026-12-27T04:19:43Z	066	START	fd_chain_profile	$C/repo/nd-unfolding/fd_chain_profile.py fill --profile $C/runs/p1.json
+2026-12-27T04:19:44Z	066	END	fd_chain_profile	rc 0, 1 s, 066-fd_chain_profile.txt fb11b334a5836ea75a170afb6412a2868e6b7bcf73af2f970664fd14d199bf79, v2.json c1c673a4085f8ef8374be66f61a0cd4a7ad407c36e826a110783838c02475dfb
+2026-12-27T04:19:45Z		COMMIT	the profile	5f9f8cf381572108b516ada9ca2b030391ab9b26
+2026-12-27T04:19:45Z	067	START	v2_place	$C/repo/nd-unfolding/v2_place.py committed
+2026-12-27T04:19:46Z	067	END	v2_place	rc 0, 1 s, 067-v2_place.txt d3a0df2e1965f4af3e3bacf073d741ab9218d8f50d5b5f8e4f3bdbaaf14ce2bd
+2026-12-27T04:19:46Z	068	START	v2_cr	$C/repo/nd-unfolding/v2_cr.py --product $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/data-product/fd_data_product_vf.json 31bbc3d4981a5e698bed517e33be683c77537b20147cef8cfeb3b043dc22a83c --central /home/agent/ibu-chi-data/copyhome/run5a-20261222T095516Z/unpacked/ensemble-refree-leg-20261211/main/r1/product/data_b-_j-.npz 91a5ae1c6ac21fc493d3b05c6e819797874d82c70584dcbf97763c737c832365 --tune /home/agent/ibu-chi-data/copyhome/ptruth-20261222T090537Z/unpacked/eav139-u1b/lane0/out/check_ALL/truth_ALL.npz --out $C/runs/cr139.json
+2026-12-27T04:19:46Z	068	END	v2_cr	rc 0, 0 s, 068-v2_cr.txt 34237b6e4a901d9906e7cfe2aaee13e077327a2d29d5c116aa1080b4420d9b18
+2026-12-27T04:19:46Z	069	START	replay	$C/repo/nd-unfolding/v2_projection.py replay --files /home/agent/ibu-chi-data/copyhome/v1replay-20261222T121940Z/unpacked/evw5d-20261125-r2/evw5d --out $C/runs/replay
+2026-12-27T04:19:57Z	069	END	replay	rc 0, 10 s, 069-replay.txt 5081bed524dc96ff1050338da592d32aa4fbb474de1a2a8b6add9d229c56f401
+2026-12-27T04:19:59Z		COMMIT	inputs of the projection	ae57e58be802b7b95546895eb65ef141aebe1bad
+2026-12-27T04:19:59Z	070	START	measure	$C/repo/nd-unfolding/v2_projection.py measure --inputs $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/inputs.json.txt --expect-inputs-sha256 aa10e5a0e4acab270c49325009c3137da99853d778f87a3f93c13dbf9e435c43 --out $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/projection
+2026-12-27T04:21:09Z	070	END	measure	rc 0, 69 s, 070-measure.txt 443ebe349886c73607c321d2a4b746966d976725d9449e8e49231d65f827f2a4
+2026-12-27T04:21:09Z		COMMIT	controls of the projection	2f3bdbe062b3d3e1008abbf81c7f11a63f5e69c7
+2026-12-27T04:21:09Z	071	START	check	$C/repo/nd-unfolding/v2_projection_check_read.py measure --inputs $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/inputs.json.txt --expect-inputs-sha256 aa10e5a0e4acab270c49325009c3137da99853d778f87a3f93c13dbf9e435c43 --theirs $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/projection --out $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/check
+2026-12-27T04:23:25Z	071	END	check	rc 0, 136 s, 071-check.txt 420f8199987c01c32d0979d89518602ab59096cab725b56d9a5418e69caffea0
+2026-12-27T04:23:26Z	072	START	compare	$C/repo/nd-unfolding/v2_projection_compare.py --projection $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/projection --expect-controls-sha256 4172b93d8d3203e27a5d51310e7347f51a0c56a141df67b72e759a70456723e3 --out $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/comparison
+2026-12-27T04:23:42Z	072	END	compare	rc 0, 17 s, 072-compare.txt 2c44661f2083dac7f71d375dc57dfac2ad37eced602d567f845fa282f7ee9645
+2026-12-27T04:23:42Z	073	START	check-compare	$C/repo/nd-unfolding/v2_projection_check_read.py compare --check $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/check --expect-check-sha256 e5cb9b89773e17f3d896ce191bd179a64015c845bfdbb9024698ae1730bacd67 --theirs $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/comparison --out $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/check-comparison.json
+2026-12-27T04:24:02Z	073	END	check-compare	rc 0, 20 s, 073-check-compare.txt b8cd10820da49193033aa8cb6597d8a6b48ae7ac26c4e5f678f0cf37055b55f2
+2026-12-27T04:24:02Z	074	START	figure	$C/repo/nd-unfolding/v2_projection_figure.py --four-results $C/repo/docs/orchestration/state/v2-5d-own-weights-20261227/projection/comparison/four-results.json --expect-sha256 cbe29214e6d9ad2b404f7fdfd24178ad4506cd2c9a62c14893b9d034e87db609 --out $C/runs/figure
+2026-12-27T04:24:05Z	074	END	figure	rc 0, 3 s, 074-figure.txt ea5d01c25cc0473d4dbf6f243f5e33d2a7a1d49275943e17d34c4825c0528cfc
+2026-12-27T04:24:06Z		COMMIT	the projection	ade994ae6213fc853c61194f531caf9769856af8

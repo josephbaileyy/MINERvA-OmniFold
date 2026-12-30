@@ -1,0 +1,11 @@
+variations that the missed events' own weights leave as they were: EtaNCEL_0 EtaNCEL_1 MaNCEL_0 MaNCEL_1 NormDISCC_0 NormDISCC_1 NormNCRES_0 NormNCRES_1
+S1_GEANT_Neutron_1: known cross section; side file, for information: the same numbers as version 2's
+S1_GEANT_Pion_0: known cross section; side file, for information: the same numbers as version 2's
+S1_GEANT_Pion_1: known cross section; side file, for information: the same numbers as version 2's
+S1_GEANT_Proton_0: known cross section; side file, for information: the same numbers as version 2's
+S1_GEANT_Proton_1: known cross section; side file, for information: the same numbers as version 2's
+S1_MinosEfficiency_0: known cross section; side file, for information: the same numbers as version 2's
+S1_MinosEfficiency_1: known cross section; side file, for information: the same numbers as version 2's
+172 of 172 runs read; classifier as text for 172; largest |c - 1| of the 165 runs with a limit: 0.0
+new runs whose cross section equals version 2's old one: 8 of 165: S1_EtaNCEL_0 S1_EtaNCEL_1 S1_MaNCEL_0 S1_MaNCEL_1 S1_NormDISCC_0 S1_NormDISCC_1 S1_NormNCRES_0 S1_NormNCRES_1
+PASS /Users/josephbailey/ens-build-data/fv5d/read-all-20261227/members.tsv add22a0a3c32be866d0e44901162df8ae4ff43cda95af2cce0d319b2b70f3bea

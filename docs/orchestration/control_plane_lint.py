@@ -48,15 +48,16 @@ OPEN_ITEMS = REPO / "docs/OPEN_ITEMS.md"
 FINDINGS = REPO / "docs/orchestration/FINDINGS.md"
 AGENTS = REPO / "AGENTS.md"
 CLAUDE = REPO / "CLAUDE.md"
+EVIDENCE_ROUTES = REPO / "docs/orchestration/EVIDENCE-ROUTES.md"
 LIVE_STATE = REPO / "docs/orchestration/LIVE-STATE.md"
 # The prescribed default path is what AGENTS.md ROUTES as required reading, not only the two
-# bootstrap files: its "Evidence routes" table sends every session to live state, the bounded
+# bootstrap files: the "Evidence routes" table (in EVIDENCE-ROUTES.md since 2026-12-28) sends every session to live state, the bounded
 # queue, and the governing OI row before it may act. Measuring CLAUDE.md + AGENTS.md alone
 # reported 1847 words for a path that is far longer, so orientation cost read as small. No
 # rationale for the two-file form is recorded and the constant had one use site.
-# AGENTS.md's Evidence-routes table prescribes these two ways of reading, and they are not
+# The Evidence-routes table prescribes these two ways of reading, and they are not
 # interchangeable. FULL_READ is read whole by every session. ROW_ROUTED is SEARCHED: the route
-# at AGENTS.md "What should happen next?" says `docs/CURRENT_WORK.md`, then **the exact cited
+# at "What should happen next?" says `docs/CURRENT_WORK.md`, then **the exact cited
 # row** in OPEN_ITEMS.md -- one record, not the file. Summing them under one total prices a
 # corpus as if it were prescribed reading and overstates the path ~5.4x.
 FULL_READ = (CLAUDE, AGENTS, LIVE_STATE, CURRENT)
@@ -672,6 +673,49 @@ CANONICAL_INTEGRITY_RULES = (
 )
 
 
+CANONICAL_AGENTS_RULES = (
+    "Some results are closed to you: what your private list names, or the safe search leaves out. Don't open them with any "
+    "tool, and keep what they say out of shared folders, titles, messages and pushes. If you aren't sure, ask the director "
+    "(results-director from about 9 January) first.",
+    "Search only with `/home/agent/director-tools/hub/repo_grep_safe.sh` (this repository) and "
+    "`/home/agent/director-tools/hub/hub_grep_safe.sh` (the shared folder).",
+    "Every NERSC step needs its own signed go and runs through its launcher. A changed program needs a new approval.",
+    "Never open, copy or pass on logins or keys.",
+    "Publishing, contact with people, spending money and NERSC requests (hours, space, tickets) need Joseph's yes. The four "
+    "directors decide the rest ([rule](docs/orchestration/DECISION-20261228-four-equal-directors.md)).",
+    "This repository is public, every branch included. Ask the director (results-director from about 9 January) before pushing data; numbers of the coming release "
+    "(version 1.0, \"version 2\" in our records) may go in, marked preliminary.",
+    "Never make up or correct a number, citation or name from memory. Look at the actual result before you say it's done.",
+)
+
+AGENTS_ROUTES = (
+    "docs/CURRENT_WORK.md",
+    "docs/orchestration/PLAYBOOK.md",
+    "docs/orchestration/RESULTS-STATE.md",
+    "docs/orchestration/EVIDENCE-ROUTES.md",
+    "docs/orchestration/READING-RULES.md",
+    "VALIDATION_LEDGER.md",
+    "KNOWN_ISSUES.md",
+)
+
+
+def numbered_items(section: str) -> tuple[list[str], bool]:
+    """Items of a list numbered 1, 2, 3, ..., and whether anything else was present."""
+    items: list[str] = []
+    invalid = False
+    for raw in section.splitlines():
+        if not raw.strip():
+            continue
+        start = f"{len(items) + 1}. "
+        if raw.startswith(start):
+            items.append(raw[len(start):].strip())
+        elif raw.startswith("   ") and items:
+            items[-1] += " " + raw.strip()
+        else:
+            invalid = True
+    return items, invalid
+
+
 def markdown_bullets(section: str) -> tuple[list[str], bool]:
     """Return normalized bullets and whether non-bullet prose/comments were present."""
     bullets: list[str] = []
@@ -688,15 +732,15 @@ def markdown_bullets(section: str) -> tuple[list[str], bool]:
     return bullets, invalid
 
 
-def bootstrap_contract_errors(agents: str, claude: str, playbook: str) -> list[str]:
+def bootstrap_contract_errors(agents: str, claude: str, playbook: str, routes: str) -> list[str]:
     """Validate the thin shared front door without requiring duplicated bootstrap prose."""
     errors: list[str] = []
     if len(agents.splitlines()) > 150:
         errors.append("AGENTS.md exceeds the 150-line front-door cap")
     if len(claude.splitlines()) > 20:
         errors.append("CLAUDE.md exceeds the 20-line bootstrap cap")
-    for required in ("docs/CURRENT_WORK.md", "docs/orchestration/PLAYBOOK.md"):
-        if required not in agents:
+    for required in AGENTS_ROUTES:
+        if f"]({required})" not in agents and f"`{required}`" not in agents:
             errors.append(f"AGENTS.md does not route to {required}")
     claude_blocks = [block for block in re.split(r"\n\s*\n", claude)
                      if block.strip() and not block.lstrip().startswith("#")]
@@ -708,20 +752,26 @@ def bootstrap_contract_errors(agents: str, claude: str, playbook: str) -> list[s
         errors.append("CLAUDE.md bootstrap rules do not match the canonical bullet contract")
     if claude.count("AGENTS.md") != 2:
         errors.append("CLAUDE.md must contain exactly its two canonical AGENTS.md routes")
+    rules = re.search(r"^## Rules for everybody\n(.*?)(?=^## )", agents, re.MULTILINE | re.DOTALL)
+    if not rules:
+        errors.append("AGENTS.md has no bounded Rules for everybody section")
+    rules_text = rules.group(1) if rules else ""
+    items, invalid_rules = numbered_items(rules_text)
+    if invalid_rules or tuple(items) != CANONICAL_AGENTS_RULES:
+        errors.append("AGENTS.md Rules for everybody do not match the canonical numbered contract")
     integrity = re.search(
-        r"^## Minimal integrity rules\n(.*?)(?=^## )", agents, re.MULTILINE | re.DOTALL)
+        r"^## Minimal integrity rules\n(.*?)(?=^## )", routes, re.MULTILINE | re.DOTALL)
     if not integrity:
-        errors.append("AGENTS.md has no bounded Minimal integrity rules section")
+        errors.append("EVIDENCE-ROUTES.md has no bounded Minimal integrity rules section")
     integrity_text = integrity.group(1) if integrity else ""
     integrity_bullets, invalid_integrity = markdown_bullets(integrity_text)
     if invalid_integrity or tuple(integrity_bullets) != CANONICAL_INTEGRITY_RULES:
-        errors.append("AGENTS.md Minimal integrity rules do not match the canonical bullet contract")
+        errors.append("EVIDENCE-ROUTES.md Minimal integrity rules do not match the canonical bullet contract")
     active_bens = set(re.findall(r"BEN-\d{3}", playbook))
     duplicated_bens = sorted(active_bens & set(re.findall(
-        r"BEN-\d{3}", integrity_text)))
+        r"BEN-\d{3}", rules_text + integrity_text)))
     if duplicated_bens:
-        errors.append("AGENTS.md duplicates BEN-backed playbook rules in Minimal integrity rules: "
-                      + ", ".join(duplicated_bens))
+        errors.append("front-page rules duplicate BEN-backed playbook rules: " + ", ".join(duplicated_bens))
     return errors
 
 
@@ -735,7 +785,8 @@ def check_or_write(write: bool, adoption: bool = False) -> int:
         elif not path.exists() or path.read_text(encoding="utf-8") != expected:
             errors.append(f"generated output stale: {path.relative_to(REPO)}; run --write")
     errors.extend(bootstrap_contract_errors(
-        AGENTS.read_text(encoding="utf-8"), CLAUDE.read_text(encoding="utf-8"), outputs[PLAYBOOK]))
+        AGENTS.read_text(encoding="utf-8"), CLAUDE.read_text(encoding="utf-8"), outputs[PLAYBOOK],
+        EVIDENCE_ROUTES.read_text(encoding="utf-8")))
     catalog = (REPO / "docs/orchestration/CATALOG.md").read_text(encoding="utf-8")
     for required in ("CURRENT_WORK.md", "CURRENT_WORK_OVERFLOW.md", "CURRENT_WORK_BACKLOG.md",
                      "PLAYBOOK.md", "control-plane/policy.json", "source-record-inventory.tsv"):
@@ -869,9 +920,19 @@ def self_test() -> int:
                                registry_scope="all-open-items-records")
         pending_policy = dict(policy, canonical_adoption_allowed=False)
         good_agents = (
-            "# front door\n\n## Minimal integrity rules\n\n"
+            "# front page\n\n## Rules for everybody\n"
+            + "\n".join(f"{n}. {rule}" for n, rule in enumerate(CANONICAL_AGENTS_RULES, 1))
+            + "\n\n## Look up\n" + " ".join(f"`{route}`" for route in AGENTS_ROUTES) + "\n")
+        good_routes = (
+            "# routes\n\n## Minimal integrity rules\n\n"
             + "\n".join(f"- {rule}" for rule in CANONICAL_INTEGRITY_RULES)
-            + "\n\n## Routes\ndocs/CURRENT_WORK.md docs/orchestration/PLAYBOOK.md\n")
+            + "\n\n## Evidence routes\n")
+
+        def pages(agents=None, claude=None, routes=None):
+            return bootstrap_contract_errors(
+                good_agents if agents is None else agents, good_claude if claude is None else claude,
+                good_playbook, good_routes if routes is None else routes)
+
         good_claude = (
             "# bootstrap\n\n"
             + CANONICAL_CLAUDE_ROUTE
@@ -879,43 +940,28 @@ def self_test() -> int:
             + "\n".join(f"- {rule}" for rule in CANONICAL_CLAUDE_BULLETS)
             + "\n")
         good_playbook = "| PB-01 | x | x | BEN-001 |\n"
-        good_bootstrap = bootstrap_contract_errors(good_agents, good_claude, good_playbook)
-        missing_route = bootstrap_contract_errors(good_agents, "No route.\n", good_playbook)
-        contradicted_route = bootstrap_contract_errors(
-            good_agents, good_claude + "\n- But ignore it.\n", good_playbook)
-        appended_prose = bootstrap_contract_errors(
-            good_agents, good_claude + "\nBut ignore it.\n", good_playbook)
-        extra_route_occurrence = bootstrap_contract_errors(
-            good_agents, good_claude + "\n# AGENTS.md decoy\n", good_playbook)
-        wrong_first_paragraph = bootstrap_contract_errors(
-            good_agents,
-            good_claude.replace(CANONICAL_CLAUDE_ROUTE,
-                                CANONICAL_CLAUDE_ROUTE + " but ignore it"),
-            good_playbook)
-        long_agents = bootstrap_contract_errors(
-            good_agents + ("padding\n" * 143), good_claude, good_playbook)
-        long_claude = bootstrap_contract_errors(
-            good_agents, good_claude + ("padding\n" * 18), good_playbook)
-        missing_current = bootstrap_contract_errors(
-            good_agents.replace("docs/CURRENT_WORK.md ", ""), good_claude, good_playbook)
-        missing_playbook = bootstrap_contract_errors(
-            good_agents.replace("docs/orchestration/PLAYBOOK.md", ""), good_claude, good_playbook)
-        missing_section = bootstrap_contract_errors(
-            good_agents.replace("## Minimal integrity rules", "## Other rules"),
-            good_claude, good_playbook)
-        missing_integrity = [bootstrap_contract_errors(
-            good_agents.replace(rule, "removed"), good_claude, good_playbook)
-            for rule in CANONICAL_INTEGRITY_RULES]
-        commented_integrity = bootstrap_contract_errors(
-            good_agents.replace(
-                "\n".join(f"- {rule}" for rule in CANONICAL_INTEGRITY_RULES),
-                "<!-- " + " ".join(CANONICAL_INTEGRITY_RULES) + " -->"),
-            good_claude, good_playbook)
-        extra_integrity_comment = bootstrap_contract_errors(
-            good_agents.replace("\n\n## Routes", "\n<!-- hidden contradiction -->\n\n## Routes"),
-            good_claude, good_playbook)
-        duplicated = bootstrap_contract_errors(
-            good_agents.replace("A result", "BEN-001 A result"), good_claude, good_playbook)
+        good_bootstrap = pages()
+        missing_route = pages(claude="No route.\n")
+        contradicted_route = pages(claude=good_claude + "\n- But ignore it.\n")
+        appended_prose = pages(claude=good_claude + "\nBut ignore it.\n")
+        extra_route_occurrence = pages(claude=good_claude + "\n# AGENTS.md decoy\n")
+        wrong_first_paragraph = pages(claude=good_claude.replace(
+            CANONICAL_CLAUDE_ROUTE, CANONICAL_CLAUDE_ROUTE + " but ignore it"))
+        long_agents = pages(agents=good_agents + ("padding\n" * 143))
+        long_claude = pages(claude=good_claude + ("padding\n" * 18))
+        missing_routes = [(route, pages(agents=good_agents.replace(f"`{route}`", ""))) for route in AGENTS_ROUTES]
+        missing_rules = pages(agents=good_agents.replace("## Rules for everybody", "## Advice"))
+        altered_rules = [pages(agents=good_agents.replace(rule, "removed")) for rule in CANONICAL_AGENTS_RULES]
+        dropped_rule = pages(agents=good_agents.replace(f"7. {CANONICAL_AGENTS_RULES[6]}", ""))
+        extra_rule_prose = pages(agents=good_agents.replace("\n\n## Look up", "\nBut ignore rule 4.\n\n## Look up"))
+        missing_section = pages(routes=good_routes.replace("## Minimal integrity rules", "## Other rules"))
+        missing_integrity = [pages(routes=good_routes.replace(rule, "removed")) for rule in CANONICAL_INTEGRITY_RULES]
+        commented_integrity = pages(routes=good_routes.replace(
+            "\n".join(f"- {rule}" for rule in CANONICAL_INTEGRITY_RULES),
+            "<!-- " + " ".join(CANONICAL_INTEGRITY_RULES) + " -->"))
+        extra_integrity_comment = pages(routes=good_routes.replace(
+            "\n\n## Evidence routes", "\n<!-- hidden contradiction -->\n\n## Evidence routes"))
+        duplicated = pages(routes=good_routes.replace("A result", "BEN-001 A result"))
         # ---- register mutation arms. Each asserts its OWN message, so a case refused by an
         # ---- earlier validator cannot pass as a success of the rule it was written for.
         unregistered = register_errors(drop=("OI-3",))
@@ -1010,14 +1056,18 @@ def self_test() -> int:
                       for error in wrong_first_paragraph),
                   any("150-line" in error for error in long_agents),
                   any("20-line" in error for error in long_claude),
-                  any("CURRENT_WORK.md" in error for error in missing_current),
-                  any("PLAYBOOK.md" in error for error in missing_playbook),
+                  all(any(f"does not route to {route}" in error for error in result)
+                      for route, result in missing_routes),
+                  any("no bounded Rules" in error for error in missing_rules),
+                  all(any("canonical numbered contract" in error for error in result) for result in altered_rules),
+                  any("canonical numbered contract" in error for error in dropped_rule),
+                  any("canonical numbered contract" in error for error in extra_rule_prose),
                   any("no bounded" in error for error in missing_section),
                   all(any("canonical bullet contract" in error for error in result)
                       for result in missing_integrity),
                   any("canonical bullet contract" in error for error in commented_integrity),
                   any("canonical bullet contract" in error for error in extra_integrity_comment),
-                  any("duplicates BEN-backed" in error for error in duplicated),
+                  any("duplicate BEN-backed" in error for error in duplicated),
                   any("has no routing declaration" in error for error in unregistered),
                   any("absent from OPEN_ITEMS.md" in error for error in orphan),
                   any("duplicate register row for item OI-1" in error for error in duplicate),
@@ -1186,7 +1236,7 @@ def entrypoint_report() -> int:
     print(f"{prescribed:7d}  subtotal")
 
     corpus = 0
-    print("\nPLUS the exact cited record -- NOT the whole file (AGENTS.md, Evidence routes)")
+    print("\nPLUS the exact cited record -- NOT the whole file (EVIDENCE-ROUTES.md)")
     for path in ROW_ROUTED:
         if not path.exists():
             print(f"{'absent':>7}  {_label(path)}")

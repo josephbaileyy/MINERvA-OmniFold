@@ -1,0 +1,14 @@
+login env: PYTHONPATH unset here
+host=login38 start=2026-12-27T23:55:05Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_trees
+squeue: [64037265_[0-3] ll5d139_own_all PENDING;]
+m5425                 39.2            10100.0       534.0      10100.0
+scratch: [19636468520 9048950 1838367960 951050] KiB used, files used, KiB free, files free
+test D stopped in the first job: the cloud file is not what we expect: a cluster's energy is negative or not finite
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+runs=61 training seeds=3
+e29a10be7ace85566e1f831cf150c12f880d7ff6a6b89a16c898dbe573bfe87a  queues/trees.tsv
+c01c8f3e2f39559e17347041d16c69b4caeb76282a3aaad2f979883c8ab3a69c  rates.json
+squeue: [64037265_[0-3] ll5d139_own_all PENDING;]
+64039371|loop_trees|PENDING
+SUBMITTED job=64039371 PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z
+end=2026-12-27T23:55:20Z rc=0

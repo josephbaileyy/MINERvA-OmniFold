@@ -8,5 +8,6 @@
 7	m4e may also have more	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
 8	m5 may have m4e's flags	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
 9	m6 and m7 may have the key	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
-10	only the main pass is checked	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
-10 faults and the control: 11 of 11 as wanted
+10	a missing key is accepted	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+11	only the main pass is checked	noticed	rc=1	FAIL ['test_development_flags'] ERROR []
+11 faults and the control: 12 of 12 as wanted

@@ -627,22 +627,64 @@ V2_RECORDS = {
     "s1/readout/s1_assembly.json":
         ("5f0667c7004e3279865d50c272cfb333c93d9c61764c54787308ada4701a0445", "members"),
 }
+# 2026-12-27: the same records of the run with the new covariance, at their new bytes.
+V2_OWN_DIR = "docs/orchestration/state/v2-5d-own-weights-20261227/"
+V2_OWN_RECORDS = {
+    "fd/gencmp-e/rerun1/chain/chdefs/nopl/readout/fd_g_followup_readout.json":
+        ("1b4bfe86b5a5dc8525fa25689dd55f963562dc29e052c230e1c678c01a983806", "replicas"),
+    "fd/gencmp-e/rerun1/chain/chdefs/with/readout/fd_g_followup_readout.json":
+        ("adb36a6e475c660bdaa24e85e7a0ad51f5a3977aacdeea114c71b6738e7a189e", "replicas"),
+    "fd/readout/fd_g_followup_readout.json":
+        ("32e06072bbeb312b9c8cba7bfc4cc157e06550757db26a7122749f86ba0d2d50", "replicas"),
+    "fd/with-cpl/readout/fd_g_followup_readout.json":
+        ("aa82f6ada28c19fde43e6a06e90f27564ae976ccc32b6536e94a48475bb9e940", "replicas"),
+    "fd/with-vf/readout/vf-nopl-E/fd_g_followup_readout.json":
+        ("41e8bc5bf0a9dadd346b2771db18c939f232e09a354aec8e1e16896fd82a8baa", "replicas"),
+    "fd/with-vf/readout/vf-with-E/fd_g_followup_readout.json":
+        ("ae0d55eea41a4f013f9dd84fb4d8c3bdefab99009e5e020a423f8edc67c88964", "replicas"),
+    "fd/with-cpl/block/cpl_block.json":
+        ("e5fa7d838bc6c7c836e18d65945dc085a7ddb54cbbbc99c2d2581ca415084c9e", "playlist"),
+    "fd/with-cpl/data-product/fd_data_product_cpl.json":
+        ("50308175bd79ca050298f9146a85a1fd2a44108b1e684ae3eee8a853e2b80ccc", "playlist"),
+    "fd/with-cpl/deposit-candidate/deposit.json":
+        ("e6a2a591b80ddcc0998528d3e79e7b3d33878e54a1f297cdd9ed4c09cca49fb0", "playlist"),
+    "fd/with-cpl/table/fd_cpl_table.json":
+        ("dd6fc79116f7d6b090928043a5fd2e8b2a1dd6ecc1b58ac8f6dadefc2aa1323c", "playlist"),
+    "fd/with-vf/data-product/fd_data_product_vf.json":
+        ("a72401959aec3d5e81586671235e4acb650c6cc29ab48d624895a2cadd4b690e", "playlist"),
+    "fd/with-vf/deposit-candidate/deposit.json":
+        ("1584a6002db31c65fcc5a8cd2ff141ed3f26592d3cb1b18ba39900e07e62caf1", "playlist"),
+    "run-inputs/5a.json":
+        ("18f3f235d405dfaf399521e6c9b264cceb17f9e8e610026d74fe665f91453332", "playlist"),
+    "s1/readout/s1_assembly.json":
+        ("d47169f53193bf06afa9432cf8b2841e38efb0bbc0971bded8b1985760ab1870", "members"),
+}
 
 
-def _v2_files():
-    """{file: (sha256, number of records that name it)} of v2-5d-20261222/untracked-inputs.tsv."""
-    with open(os.path.join(REPO, V2_DIR, "untracked-inputs.tsv"), encoding="utf-8") as fh:
+def _v2_files(folder=V2_DIR):
+    """{file: (sha256, number of records that name it)} of the folder's untracked-inputs.tsv."""
+    with open(os.path.join(REPO, folder, "untracked-inputs.tsv"), encoding="utf-8") as fh:
         rows = [ln.rstrip("\n").split("\t") for ln in fh if not ln.startswith("#")]
     assert rows[0] == ["file", "sha256", "records_that_name_it", "path"]
     return {r[0]: (r[1], int(r[2])) for r in rows[1:]}
 
 
-def _v2_tokens(kind):
-    return {f for f in _v2_files() if {"replicas": f.startswith("data_b"), "playlist": f == "playlist_term.npz",
+def _v2_tokens(kind, folder=V2_DIR):
+    return {f for f in _v2_files(folder) if {"replicas": f.startswith("data_b"), "playlist": f == "playlist_term.npz",
                                       "members": f != "playlist_term.npz"}[kind]}
 
 
 V2_PINS = frozenset((V2_DIR + rel, digest, tok) for rel, (digest, kind) in V2_RECORDS.items() for tok in _v2_tokens(kind))
+V2_OWN_PINS = frozenset((V2_OWN_DIR + rel, digest, tok) for rel, (digest, kind) in V2_OWN_RECORDS.items()
+                        for tok in _v2_tokens(kind, V2_OWN_DIR))
+V2_OWN_SECOND_PIN = (V2_OWN_DIR + "without-scaling/fd/with-vf/data-product/fd_data_product_vf.json",
+                     "a58fe2a071d1295ee795cb1a5ef7b84751eacb418b514c15cfb5d17aebe6a6a8", "playlist_term.npz")
+# 2026-12-28: the correlation scan's two control values at rho = 0; both inputs are tracked in other folders.
+RHO0_139_PINS = frozenset(
+    ("docs/orchestration/state/v2-5d-own-weights-scan-20261227/rho-scan/" + rel, digest, tok)
+    for rel, digest in (("rho0.json", "f17e7e08237b4c4bd92de080b02a0e1d4ca3107869fe576915335c6e78be9b63"),
+                        ("rho0-without-scaling.json", "70097c2de7ae905eca150afef5b13ec6ca72c9e5567c6e6de12588c4951a20c4"))
+    for tok in ("projection.npz", "release.root"))
 
 
 def _read(path):
@@ -669,16 +711,17 @@ class PinnedExemptionInventory(unittest.TestCase):
     2026-12-20's MS139 tables (1 token x 2 files) and 2026-12-20's re-validation table (DIR-OK-EXEMPT-BARE-REVAL-1220,
     2 tokens) and 2026-12-21's KI-113 item (4) replica names (KI113-GUARDS-1221, 100 tokens x 1 file) and
     2026-12-22's run periods' part files (PERIODS-PARTS-1222, 3 tokens and 30 tokens) and 2026-12-23's records of version
-    2's run (V2-EXEMPT-1223, 312 triples in 14 files).
+    2's run (V2-EXEMPT-1223, 312 triples in 14 files) and 2026-12-27's same records with the new covariance (312 more, and 1 in its second set)
+    and 2026-12-28's two control values of the correlation scan (2 tokens x 2 files).
     Any other triple, or a missing one, fails here."""
 
-    def test_exactly_four_hundred_eighty_two_pins(self):
-        self.assertEqual(482, len(V.EXEMPT_BARE))
+    def test_exactly_seven_hundred_ninety_nine_pins(self):
+        self.assertEqual(799, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
         self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS
                          | SMOKE_LR_PINS | SMOKE_FINAL_PINS | MS_PINS | MS139_PINS | REVAL_PINS | KI113_RB_PINS
-                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS,
+                         | PERIODS139_PART_PINS | PERIODS139R_PART_PINS | V2_PINS | V2_OWN_PINS | {V2_OWN_SECOND_PIN} | RHO0_139_PINS,
                          set(V.EXEMPT_BARE))
 
     def test_the_final_table_pins_are_needed_and_sufficient(self):
@@ -718,11 +761,15 @@ class PinnedExemptionInventory(unittest.TestCase):
         self.assertEqual(30, len(missing))
         self.assertEqual(sorted(tok for _, _, tok in PERIODS139R_PART_PINS), missing)
 
-    def test_the_real_corpus_counts_four_hundred_eighty_two_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_seven_hundred_ninety_nine_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(482, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(799, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
+
+    def test_the_rho0_control_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(RHO0_139_PINS))
+        self.assertEqual(["projection.npz", "projection.npz", "release.root", "release.root"], missing)
 
     def test_the_self_test_reports_the_exemptions_narrow(self):
         self.assertTrue(V.self_test(REPO)["exemptions_narrow"])
@@ -840,6 +887,7 @@ class PinnedV2Exemptions(unittest.TestCase):
     """V2-EXEMPT-1223: 312 triples in 14 records of version 2's run. The planted errors go through the checker's own scan,
     in a small repository that holds one record of each kind at its real path and bytes."""
 
+    DIR, RECORDS, PINS = V2_DIR, V2_RECORDS, V2_PINS
     KINDS = {"replicas": ("fd/readout/fd_g_followup_readout.json", 20),
              "playlist": ("fd/with-vf/deposit-candidate/deposit.json", 1), "members": ("s1/readout/s1_assembly.json", 185)}
 
@@ -847,38 +895,38 @@ class PinnedV2Exemptions(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="vra-v2-") as d:
             root = os.path.realpath(d)
             for rel, _ in self.KINDS.values():
-                text = _read(V2_DIR + rel)
+                text = _read(self.DIR + rel)
                 if edit and edit[0] == rel:
                     self.assertNotEqual(text, edit[1](text))
                     text = edit[1](text)
-                os.makedirs(os.path.dirname(os.path.join(root, V2_DIR + rel)))
-                with open(os.path.join(root, V2_DIR + rel), "w", encoding="utf-8") as fh:
+                os.makedirs(os.path.dirname(os.path.join(root, self.DIR + rel)))
+                with open(os.path.join(root, self.DIR + rel), "w", encoding="utf-8") as fh:
                     fh.write(text)
-            beside = V2_DIR + "s1/readout/s1_assembly/"           # its 100 flux universes are committed there: names only here
+            beside = self.DIR + "s1/readout/s1_assembly/"           # its 100 flux universes are committed there: names only here
             os.makedirs(os.path.join(root, beside))
             for name in os.listdir(os.path.join(REPO, beside)):
                 open(os.path.join(root, beside + name), "w").close()
             for a in (["init", "-q"], ["add", "-A", "-f"]):
                 subprocess.run(["git", "-C", root] + a, check=True, capture_output=True)
             found = V.apply(_REAL_COLLECT(root=root), V.EXEMPT_BARE if pins is None else frozenset(pins))["findings"]
-        return sorted((f["receipt"][len(V2_DIR):], f["artifact"].rsplit("/", 1)[-1]) for f in found
+        return sorted((f["receipt"][len(self.DIR):], f["artifact"].rsplit("/", 1)[-1]) for f in found
                       if f["artifact"].endswith(".npz"))
 
     def test_120_and_7_and_185_make_312(self):
-        n = {k: sum(len(_v2_tokens(k)) for _, kind in V2_RECORDS.values() if kind == k) for k in self.KINDS}
+        n = {k: sum(len(_v2_tokens(k, self.DIR)) for _, kind in self.RECORDS.values() if kind == k) for k in self.KINDS}
         self.assertEqual({"replicas": 120, "playlist": 7, "members": 185}, n)
-        self.assertEqual((312, 14, 186), (len(V2_PINS), len(V2_RECORDS), len(_v2_files())))
-        self.assertEqual(312, sum(count for _, count in _v2_files().values()))
+        self.assertEqual((312, 14, 186), (len(self.PINS), len(self.RECORDS), len(_v2_files(self.DIR))))
+        self.assertEqual(312, sum(count for _, count in _v2_files(self.DIR).values()))
 
     def test_every_file_has_the_sha256_on_record(self):
-        rec = json.loads(_read(V2_DIR + "s1/readout/s1_assembly.json"))["meta"]["inputs_sha256"]
-        rec["playlist_term.npz"] = json.loads(_read(V2_DIR + "run-inputs/audit-inputs.json"))["playlist_npz"]["sha256"]
-        for name, (digest, _) in _v2_files().items():
+        rec = json.loads(_read(self.DIR + "s1/readout/s1_assembly.json"))["meta"]["inputs_sha256"]
+        rec["playlist_term.npz"] = json.loads(_read(self.DIR + "run-inputs/audit-inputs.json"))["playlist_npz"]["sha256"]
+        for name, (digest, _) in _v2_files(self.DIR).items():
             self.assertEqual(rec[name], digest, name)
 
     def test_the_pins_are_needed_and_sufficient(self):
-        found = {(f["receipt"], f["artifact"].rsplit("/", 1)[-1]) for f in _findings_without(V2_PINS)}
-        self.assertEqual({(r, t) for r, _, t in V2_PINS}, found)
+        found = {(f["receipt"], f["artifact"].rsplit("/", 1)[-1]) for f in _findings_without(self.PINS)}
+        self.assertEqual({(r, t) for r, _, t in self.PINS}, found)
 
     def test_the_unchanged_records_pass(self):
         self.assertEqual([], self.scan())
@@ -896,9 +944,22 @@ class PinnedV2Exemptions(unittest.TestCase):
 
     def test_one_exemption_too_few_is_found(self):
         for kind, (rel, _) in self.KINDS.items():
-            pin = (V2_DIR + rel, V2_RECORDS[rel][0], sorted(_v2_tokens(kind))[0])
+            pin = (self.DIR + rel, self.RECORDS[rel][0], sorted(_v2_tokens(kind, self.DIR))[0])
             self.assertIn(pin, V.EXEMPT_BARE)
             self.assertEqual([(rel, pin[2])], self.scan(pins=V.EXEMPT_BARE - {pin}))
+
+
+class PinnedV2OwnWeightsExemptions(PinnedV2Exemptions):
+    """The same for the run with the new covariance (27 December 2026)."""
+
+    DIR, RECORDS, PINS = V2_OWN_DIR, V2_OWN_RECORDS, V2_OWN_PINS
+
+    def test_the_second_sets_record_holds_only_at_its_bytes(self):
+        path, _, token = V2_OWN_SECOND_PIN
+        text = _read(path)
+        self.assertTrue(V.is_exempt(path, token, text))
+        self.assertFalse(V.is_exempt(path, token, text + " "))
+        self.assertFalse(V.is_exempt(path, "data_b1_j101.npz", text))
 
 
 def _live_findings_without(pins):

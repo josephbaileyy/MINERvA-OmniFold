@@ -22,6 +22,7 @@ FAULTS = [
     ("m4e may also have more", LINE, 'if not (a == "m4e" and set(flags) >= set(FLAGS[a])) and flags != FLAGS.get(a, "ABSENT"):'),
     ("m5 may have m4e's flags", LINE, 'if not (a == "m5" and flags == FLAGS["m4e"]) and flags != FLAGS.get(a, "ABSENT"):'),
     ("m6 and m7 may have the key", LINE, 'if flags != FLAGS.get(a, "ABSENT") and not (a in ("m6", "m7") and flags == []):'),
+    ("a missing key is accepted", LINE, 'if flags != FLAGS.get(a, "ABSENT") and flags != "ABSENT":'),
     ("only the main pass is checked", LINE, 'if p == "main" and flags != FLAGS.get(a, "ABSENT"):'),
 ]
 bad = 0

@@ -1,0 +1,252 @@
+controls {"1 counts, background and simulation in every box as in T1h; the fine bins add up to the boxes": [0.0, 0.0, 0.0, 0, 0.0], "2a the sixteen cells of the IBU come back, largest relative difference": 7.080647179691368e-11, "2b our own sixteen cells come back, largest relative difference": 7.080758201993831e-11, "3 event weights give the IBU's own fold, largest difference over the largest bin": 8.499732737865365e-15, "4 our result's weights give T1h's fold and its sum of squares, largest difference over the largest box": [0.0, 0.0], "5 the simulation misfits and a planted 1% is seen, in every set": {"IBU, with": true, "ours, with": true, "IBU, without": true, "ours, without": true}, "6 the second count gives the same cells and bins, by name": {"IBU, with": true, "ours, with": true, "IBU, without": true, "ours, without": true}, "7 the short way for made-up counts gives the same factors and folds": [0.0, 4.0844792116190485e-14, 1.279152726798032e-14]} {"1": true, "2a": true, "2b": true, "3": true, "4": true, "5": true, "6": true, "7": true}
+{
+ "missed [regions, bins of the spectra]": {
+  "IBU, with": [
+   2,
+   11
+  ],
+  "ours, with": [
+   2,
+   2
+  ],
+  "IBU, without": [
+   2,
+   11
+  ],
+  "ours, without": [
+   2,
+   2
+  ]
+ },
+ "outcome of director-note's page": {
+  "with": 2,
+  "without": 2
+ },
+ "missed, by name": {
+  "IBU, with": {
+   "sixteen": [
+    "R03",
+    "R07"
+   ],
+   "E_avail x W": [
+    "eavail 0-0.1, W 0-1.1",
+    "eavail 0-0.1, W 1.1-1.4",
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3",
+    "eavail 3-100, W 3-100"
+   ],
+   "E_avail": [
+    "eavail 0-0.1",
+    "eavail 0.1-0.2",
+    "eavail 0.4-0.8",
+    "eavail 3-100"
+   ],
+   "q3": [
+    "q3 0.2-0.4"
+   ],
+   "W": [
+    "W 1.4-1.8"
+   ]
+  },
+  "ours, with": {
+   "sixteen": [
+    "R10",
+    "R11"
+   ],
+   "E_avail x W": [
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3"
+   ],
+   "E_avail": [],
+   "q3": [],
+   "W": []
+  },
+  "IBU, without": {
+   "sixteen": [
+    "R03",
+    "R07"
+   ],
+   "E_avail x W": [
+    "eavail 0-0.1, W 0-1.1",
+    "eavail 0-0.1, W 1.1-1.4",
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3",
+    "eavail 3-100, W 3-100"
+   ],
+   "E_avail": [
+    "eavail 0-0.1",
+    "eavail 0.1-0.2",
+    "eavail 0.4-0.8",
+    "eavail 3-100"
+   ],
+   "q3": [
+    "q3 0.2-0.4"
+   ],
+   "W": [
+    "W 1.4-1.8"
+   ]
+  },
+  "ours, without": {
+   "sixteen": [
+    "R10",
+    "R11"
+   ],
+   "E_avail x W": [
+    "eavail 1.5-3, W 3-100",
+    "eavail 3-100, W 2.2-3"
+   ],
+   "E_avail": [],
+   "q3": [],
+   "W": []
+  }
+ },
+ "within 2% of the limit": {
+  "IBU, with": [
+   "E_avail: eavail 0.1-0.2: 6.89% of 6.87%",
+   "W: W 0-1.1: 9.61% of 9.71%"
+  ],
+  "IBU, without": [
+   "W: W 0-1.1: 9.61% of 9.62%"
+  ],
+  "ours, with": [],
+  "ours, without": [
+   "sixteen: R03: 12.18% of 12.40%"
+  ]
+ },
+ "made-up counts, nothing wrong": {
+  "our result as the truth": {
+   "with": {
+    "on the mean counts [cells, bins]": [
+     0,
+     6
+    ],
+    "mean": [
+     0.0,
+     6.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [
+     "E_avail x W: eavail 0-0.1, W 0-1.1",
+     "E_avail x W: eavail 0.1-0.2, W 0-1.1",
+     "E_avail: eavail 0-0.1",
+     "E_avail: eavail 0.1-0.2",
+     "q3: q3 0-0.2",
+     "q3: q3 0.2-0.4"
+    ],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   },
+   "without": {
+    "on the mean counts [cells, bins]": [
+     0,
+     6
+    ],
+    "mean": [
+     0.0,
+     6.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [
+     "E_avail x W: eavail 0-0.1, W 0-1.1",
+     "E_avail x W: eavail 0.1-0.2, W 0-1.1",
+     "E_avail: eavail 0-0.1",
+     "E_avail: eavail 0.1-0.2",
+     "q3: q3 0-0.2",
+     "q3: q3 0.2-0.4"
+    ],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   }
+  },
+  "the simulation as the truth": {
+   "with": {
+    "on the mean counts [cells, bins]": [
+     0,
+     0
+    ],
+    "mean": [
+     0.0,
+     0.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   },
+   "without": {
+    "on the mean counts [cells, bins]": [
+     0,
+     0
+    ],
+    "mean": [
+     0.0,
+     0.0
+    ],
+    "middle 95%": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "share of the repeats with at least as many as on the real counts": [
+     0.0,
+     0.0
+    ],
+    "missed in at least half of the repeats": [],
+    "reading": [
+     "above what this IBU misses when nothing is wrong",
+     "above what this IBU misses when nothing is wrong"
+    ]
+   }
+  }
+ }
+}

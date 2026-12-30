@@ -6,8 +6,10 @@ The rule says when a new unfolding method may replace today's. A reader who knew
 |---|---|
 | `blind-question.md`, `blind-answer.md` | the first question, and the rule itself |
 | `blind-question-2.md`, `blind-answer-2.md` | three open points, and the same reader's answers |
+| `blind-question-4.md`, `blind-answer-4.md` | a second round of new methods: how many may be judged, how they are chosen, when it ends. **Bound** on 25 December. It was asked with the rule and the earlier answers attached |
+| `blind-question-5.md`, `blind-answer-5.md` | may the full uncertainties of the first round's method be computed before the second round ends? **Bound** on 26 December. It replaces one sentence in section 7 of the fourth answer. It covers these two rounds only, not the method of the current release |
 | `RULE-APPLICATION.md` | how both are applied. **Bound** on 24 December as it stands; its title still says "draft 3" |
-| `FINAL-TEST-TRUTHS.md` | which truths the final test uses, and what its report must say. It replaces two places in `RULE-APPLICATION.md` |
+| `FINAL-TEST-TRUTHS.md` | which truths the final test uses, and what its report must say. It carries out the reader's third answer. It replaces two places in `RULE-APPLICATION.md` |
 | `KEPT-SHAPES.md` | how two of the kept shapes are defined and drawn. **Bound** on 25 December |
 
 ## Words that aren't explained in RULE-APPLICATION.md

@@ -1196,10 +1196,11 @@ class Harness:
         if any(r.status in FAILING for r in rows):
             return 1
         ab = [r for r in rows if r.tier in (A, B)]
-        if not {"A", "B", "D"} <= set(tiers) or not ab or any(r.status not in PASSING for r in ab):
+        if not {"A", "B", "D"} <= set(tiers) or {r.tier for r in ab} != {A, B} or any(r.status not in PASSING for r in ab):
             return 2
         d = [r for r in rows if r.tier == D]
-        if not any(r.check == "joint:replay" and r.status in PASSING for r in d):
+        passed = {r.check for r in d if r.status in PASSING}
+        if not {"joint:replay", "joint:replay-labels"} <= passed:
             return 2
         if any(r.status not in PASSING and D_NON_GRADES.get(r.check) != r.status for r in d):
             return 2
@@ -1460,6 +1461,9 @@ def cmd_pin(config: dict, out: Path, extend: Path | None = None) -> int:
         for spec in h._expand(specs):
             p = roots.spec(spec)
             groups[group][spec] = {"sha256": sha256(p), "bytes": p.stat().st_size}
+    empty = sorted(group for group, entries in groups.items() if not entries)
+    if empty or not groups:
+        raise SystemExit(f"no inputs found for pin groups: {empty if groups else 'all'}")
     doc = {"schema": "s5p-reproduction-pins/2" if extend else "s5p-reproduction-pins/1", "measured_utc": now(),
            "host": platform.node(),
            "measured_by": "reproduction/s5p/repro_s5p.py pin (lane-measured; no producer recorded these digests)",
@@ -1494,11 +1498,23 @@ def cmd_stage(config: dict, pins: dict, to: Path) -> int:
             name, rel = spec.split(":", 1)
             files.setdefault((name, rel), set()).add(("lane-pin", want["sha256"]))
     to.mkdir(parents=True, exist_ok=True)
-    manifest, absent, nbytes = [], [], 0
+    manifest, absent, archive, mismatches, nbytes = [], [], [], [], 0
     for (name, rel), bases in sorted(files.items()):
+        spec = f"{name}:{rel}"
+        recorded = f"{S.RECORDED_ROOTS[name]}/{rel}"
+        declared = S.DECLARED_DIFFERENCES.get(recorded)
         src = roots.local_roots[name] / rel
         if not src.is_file():
-            absent.append(f"{name}:{rel}")
+            exported = export_of(recorded)
+            if exported and all(basis == "receipt" for basis, _ in bases):
+                got = git_blob_sha256(*exported)
+                if got is not None:
+                    if all(want == got for _, want in bases):
+                        archive.append(spec)
+                    else:
+                        mismatches.append(spec)
+                    continue
+            absent.append(spec)
             continue
         dst = to / name / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -1506,6 +1522,9 @@ def cmd_stage(config: dict, pins: dict, to: Path) -> int:
         s_src, s_dst = sha256(src), sha256(dst)
         if s_src != s_dst:
             raise SystemExit(f"copy of {src} changed its digest")
+        if any(want != s_dst and not (basis == "receipt" and declared and declared[:2] == (want, s_dst))
+               for basis, want in bases):
+            mismatches.append(spec)
         nbytes += dst.stat().st_size
         manifest.append({"root": name, "rel": rel, "sha256": s_dst, "bytes": dst.stat().st_size,
                          "bases": sorted(b for b, _ in bases), "matches_declared": sorted({w == s_dst for _, w in bases})})
@@ -1513,20 +1532,24 @@ def cmd_stage(config: dict, pins: dict, to: Path) -> int:
         (to / name).mkdir(exist_ok=True)
     doc = {"schema": "s5p-reproduction-staging/1", "created_utc": now(), "host": platform.node(),
            "from_roots": config["roots"], "roots": {k: str(to / k) for k in S.RECORDED_ROOTS},
-           "n_files": len(manifest), "bytes": nbytes, "absent_at_source": absent, "files": manifest}
+           "n_files": len(manifest), "bytes": nbytes, "absent_at_source": absent, "verified_in_git": archive,
+           "mismatches": mismatches, "files": manifest}
     (to / "staging-manifest.json").write_text(json.dumps(doc, indent=1) + "\n")
-    print(json.dumps({k: doc[k] for k in ("roots", "n_files", "bytes")} | {"absent_at_source": len(absent)}, indent=1))
-    return 0
+    print(json.dumps({k: doc[k] for k in ("roots", "n_files", "bytes")} |
+                     {"absent_at_source": len(absent), "mismatches": len(mismatches)}, indent=1))
+    return 1 if mismatches else 2 if absent or not files else 0
 
 
 _QUOTED = re.compile(r'"(/[^"]*)"')
+_READ_OPEN = re.compile(r'\b(?:open|openat|openat2)\(.*\bO_RDONLY\b')
+_OPENED = re.compile(r'\)\s+=\s+\d+\s*$')
 
 
 def cmd_scan_trace(trace: Path, expect_prefix: str) -> int:
     """Every path an strace %file trace touched under a RECORDED root or an ORIGINAL route (a relocated run must touch
-    none). Exit 0 if none and the trace demonstrably saw the run (it touched ``expect_prefix``); 1 on any access under
-    a recorded root or an original route; 2 if the trace saw nothing under ``expect_prefix`` (it could not have
-    looked). Original routes (scope.ORIGINAL_ROUTES) are the original locations of inputs the config names explicitly,
+    none). Exit 0 if none and the trace saw a successful read-only, non-directory open under ``expect_prefix``;
+    1 on any access under a recorded root or an original route; 2 if the trace saw no such open.
+    Original routes (scope.ORIGINAL_ROUTES) are the original locations of inputs the config names explicitly,
     outside every recorded root, such as joint.independent_compare."""
     roots = list(S.RECORDED_ROOTS.values())
     routes = list(S.ORIGINAL_ROUTES.values())
@@ -1535,7 +1558,8 @@ def cmd_scan_trace(trace: Path, expect_prefix: str) -> int:
         for line in fh:
             n_lines += 1
             for p in _QUOTED.findall(line):
-                if under(p, expect_prefix):
+                if (under(p, expect_prefix) and p != expect_prefix and _READ_OPEN.search(line)
+                        and _OPENED.search(line) and "O_DIRECTORY" not in line):
                     seen += 1
                 for pre in roots:
                     if under(p, pre):

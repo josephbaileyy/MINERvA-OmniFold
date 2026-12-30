@@ -1,0 +1,35 @@
+login env: PYTHONPATH unset here
+host=login27 start=2026-12-28T15:19:56Z PW=/pscratch/sd/j/josephrb/wcheck-20261228T151956Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+squeue: [fv2d_central ll5d139_stat_all ]
+m5425                 58.0            10100.0       592.5      10100.0
+scratch: [19642175816 9056912 1832660664 943088] KiB used, files used, KiB free, files free
+check_factors.py: OK
+compare.py: OK
+comparison/W.json: OK
+comparison/W.npz: OK
+comparison/eavail.json: OK
+comparison/eavail.npz: OK
+comparison/eavail_W.json: OK
+comparison/eavail_W.npz: OK
+comparison/eavail_q3.json: OK
+comparison/eavail_q3.npz: OK
+comparison/pt.json: OK
+comparison/pt.npz: OK
+comparison/pt_pz.json: OK
+comparison/pt_pz.npz: OK
+comparison/pz.json: OK
+comparison/pz.npz: OK
+comparison/q3.json: OK
+comparison/q3.npz: OK
+comparison/sixteen.npz: OK
+comparison/total.json: OK
+comparison/total.npz: OK
+constants.json: OK
+job.sh: OK
+newbins.py: OK
+ownbins.py: OK
+h5py.whl: OK
+squeue: [fv2d_central ll5d139_stat_all ]
+64077201|weights_check|PENDING
+SUBMITTED job=64077201 PW=/pscratch/sd/j/josephrb/wcheck-20261228T151956Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+end=2026-12-28T15:20:03Z rc=0

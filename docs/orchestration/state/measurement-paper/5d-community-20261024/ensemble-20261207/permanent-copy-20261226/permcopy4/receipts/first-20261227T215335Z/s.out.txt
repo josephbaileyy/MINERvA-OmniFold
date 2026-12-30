@@ -1,0 +1,21 @@
+login env: PYTHONPATH unset here
+host=login20 start=2026-12-27T21:53:37Z PW=/pscratch/sd/j/josephrb/permcopy4-20261227T215337Z run=first
+squeue: [ll5d139_own_trial refg1u ]
+m3246                 94670     102400         92       42503079    75000000          56
+scratch: [19636435156 9048790 1838401324 951210] KiB used, files used, KiB free, files free
+copy_inputs.py: OK
+files.tsv: OK
+job.sh: OK
+test_copy_inputs.py: OK
+check_weights.py: OK
+weights.tsv: OK
+== tests rc=0
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.114s
+
+OK
+squeue: [ll5d139_own_trial refg1u ]
+64033451|enscopy_perm4|PENDING
+SUBMITTED job=64033451 PW=/pscratch/sd/j/josephrb/permcopy4-20261227T215337Z
+end=2026-12-27T21:53:45Z rc=0

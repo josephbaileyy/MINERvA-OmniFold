@@ -902,8 +902,19 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: nothing removed or repointed: replay/replay.json (91908ee0), and the model-spread unfoldings' class-verify.json.txt (6c9d369b)
 #: and class-manifest.tsv (fd34f7ce), which nd-unfolding/ref_g1_139/config.json now names (they were null). The inventory with
 #: main's config.json is exactly main's 578 (digest ef210a9e). Power-tested: MISMATCH on each of the 3 when its pin is flipped, rc 1.
-RECEIPT_BINDING_COUNT = 581
-RECEIPT_BINDING_SHA256 = "791ea1f64a94d7dea70975ea58608f061fdc0432872482798fb1c85664a3147e"
+#: 581 -> 584, digest 791ea1f6 -> 456e0dcd (2026-12-27, ens-build: version 2's run with the new covariance). 3 ADDED, all OK, nothing removed or
+#: repointed; the list is in state/v2-5d-own-weights-20261227/binding-delta.txt. The inventory without that folder is exactly main's 581
+#: (digest 791ea1f6). Power-tested: MISMATCH on each added file when its pin is flipped, rc 1.
+#: 584 -> 589, digest 456e0dcd -> 4cc2fc81 (2026-12-27, ibu-chi: REF-G1-139's units with the missed events' own weights). 5 ADDED, all OK,
+#: nothing removed: amendment 1 (4d999aea), the two lists of OmniFold's new runs (7be5525b, add22a0a), and their checks (89d203e2, 7311beec), which
+#: nd-unfolding/ref_g1_139/config.json now names. 1 REPOINTED, the listing with the 167 new products (56db62c8 to 65e7f6b5).
+#: Power-tested: MISMATCH on each of the 6 when its pin is flipped, rc 1.
+#: 589 -> 593, digest 4cc2fc81 -> 86076f34 (2026-12-28, note-exec: the sources of the constants for the packed per-event weights
+#: (weights-check-20261228)). 4 ADDED, all OK, nothing removed or repointed: minos_rescaled.npz (8912376e),
+#: sorted_NuEConstraint_FHC_RHC_IMD.txt (e38ad7d2), fd_ct_5b_periods.json (9d468ca3), vf_block.npz (910a17fa). The inventory without
+#: the new files is exactly the one before (digest 4cc2fc81). Power-tested: MISMATCH on each of them when its pin is changed, rc 1.
+RECEIPT_BINDING_COUNT = 593
+RECEIPT_BINDING_SHA256 = "86076f344ea3b2766505c033c74b1f2bd354f551540e0e48dbf816512a461c64"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

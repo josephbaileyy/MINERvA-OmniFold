@@ -1,0 +1,1 @@
+319dd5e1c3aaa612fb7011791a4ea483d7487576bfcefdfc8d41c95a911b45e1  /home/agent/loopw-launch-ae0c2134/docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w/fetch_remote.sh (sent as its verified snapshot)

@@ -1,0 +1,1 @@
+167a40ac1836f6c78b36d67f45d23193c84438b4e95da38611a5510437e2f46a  /tmp/claude-1000/s/213295055587/scratchpad/ownc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d139-own-20261227/login_own139.sh (sent as its verified snapshot)

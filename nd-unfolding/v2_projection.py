@@ -54,6 +54,7 @@ _ND = Path(__file__).resolve().parent
 if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
 import v2_cresp as vc  # noqa: E402
+import v2_own_weights as ow  # noqa: E402
 import v2_run_periods as vp  # noqa: E402
 import v2_s1_assemble as va  # noqa: E402
 import v2_union_cells as uc  # noqa: E402
@@ -684,6 +685,20 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     for k in cells:
         s = scale.get(k, np.ones(f[k].size))
         V[k] = total[at_of[k], at_of[k]] * np.outer(s, s)
+    # with the missed events' own weights: in the muon bins, the 34 blocks of the weight-only variations come from the variations' own values with every
+    # event, those without a true q3 or W included, instead of from the others' relative uncertainty
+    spec, direct, assumed = d_asm["classes"]["universe"].get("own_weights"), {}, {}
+    if spec:
+        vectors, central_part, n_none = ow.muon_vectors(spec, at, have["universe"][0], "139", uc.grid("M224", {"pt": uc.PUBLISHED_PT, "pz": PZ.tolist()}, "integral"))
+        eight = float(np.max(np.abs(central_part - ev["added"])) / ev["added"].max())
+        bands = [b for b in blocks if ow.made_again(b)]
+        for k in MUON:
+            s, rest = scale[k], total[at_of[k], at_of[k]] - sum(blocks[b][at_of[k], at_of[k]] for b in bands)
+            for b in bands:
+                band = b.removeprefix("C_band_")
+                rows = np.array([muon_views(vectors[f"S1_{band}_{i}"], cells)[k] for i in range(sa.EXPECT[band])])
+                direct[k, b] = va.mirrored(np.atleast_2d(sa.mat_cov(rows, flux_w if band == sa.FLUX else None)))
+            assumed[k], V[k] = V[k], rest * np.outer(s, s) + sum(direct[k, b] for b in bands)
     seven = {k: matrix_problem(v) for k, v in {**V, "DeltaC_e": dC}.items()}
     same_seed = bool(np.all(seed_means == seed_means[0]))      # the block of equal means is zero up to the mean's own rounding
     controls = {
@@ -704,6 +719,10 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
           "3": three <= 1e-3 and bool(big.any()), "4": not four["failed"],
           "5": within(1e-12, *five.values()) and within(1e-9, abs(corner), *five_h.values()),
           "7": not controls["7"]["problems"], "seed": same_seed}
+    if spec:
+        controls["8"] = {"what": "the runs' sums of the events without a true q3 or W, with version 2's central weights, are the central's own; their number too",
+                         "max_over_largest": eight, "events": [n_none, ev["added_events"]], "tol": 1e-9}
+        ok["8"] = within(1e-9, eight) and n_none == ev["added_events"]
     for k, v in ok.items():
         controls[k]["pass"] = bool(v)
 
@@ -716,12 +735,16 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
     for k in cells:
         s, a = scale.get(k, np.ones(f[k].size)), at_of[k]
         sig = np.sqrt(np.diag(V[k]))
+        var = {b: np.diag(direct[k, b]) if (k, b) in direct else s ** 2 * np.diag(m)[a] for b, m in blocks.items()} if spec else None
         arrays.update({f"{k}/f": f[k], f"{k}/V": V[k], f"{k}/cells": cells[k], f"{k}/g": g[a]})
         views[k] = {"cells": cells[k].tolist(), "labels": labels[k], "f_B": f[k].tolist(), "sigma": sig.tolist(),
                     "sigma_by_block": {n: (s * np.sqrt(sum(np.diag(blocks[b])[a] for b in names))).tolist() for n, names in groups.items()},
                     "sigma_of_each_block": {b: (s * np.sqrt(np.diag(m)[a])).tolist() for b, m in blocks.items()},
                     "correlation": (V[k] / np.outer(sig, sig)).tolist(), "empty_bins": lists["empty"][k],
                     "blank_bins_g_zero": lists["cells"][k][~own[k]].tolist()}
+        if spec:
+            views[k].update(sigma_by_block={n: np.sqrt(sum(var[b] for b in names)).tolist() for n, names in groups.items()},
+                            sigma_of_each_block={b: np.sqrt(v).tolist() for b, v in var.items()})
         if k in MUON:
             views[k].update(g_B=g[a].tolist(), added_share=(added[k] / f[k]).tolist())
         if k in prior:
@@ -741,6 +764,10 @@ def build(d: dict, base: Path) -> tuple[dict, dict, dict]:
                      "C_model": f"positive control: {verdict}", "coverage": "DECLARATION V2-PROJ rev 2: coverage has not been tested at these binnings",
                      "inflation": "the content of the four unreported boxes gets none"},
            "members": {"cresp": cresp_used["members"], "periods": per_used["members"], "models": model_used["members"]}}
+    if spec:
+        doc["notes"]["added"] = ("in the 34 blocks of the weight-only variations, the events with no true q3 or W carry their own values; in every other block they are "
+                                 "given the fractional uncertainty of the others in their bin: an assumption")
+        doc["muon_blocks"] = {f"{k}/{b}": C for (k, b), C in direct.items()} | {f"assumed/{k}/V": C for k, C in assumed.items()}
     return controls, arrays, doc
 
 
@@ -794,9 +821,12 @@ def measure(inputs: Path, expect_sha256: str, out: Path) -> tuple[int, dict]:
                     "pass": not failed, "replay_sha256": d["replay"]["sha256"], "outputs_sha256": {}}
     files = {}
     if not failed:
-        buf = io.BytesIO()
-        np.savez_compressed(buf, **arrays)
-        files = {"projection.npz": buf.getvalue(), "projection.json": dump({**doc, **head})}
+        def packed(a: dict) -> bytes:
+            buf = io.BytesIO()
+            np.savez_compressed(buf, **a)
+            return buf.getvalue()
+        single = doc.pop("muon_blocks", None)
+        files = {"projection.npz": packed(arrays), "projection.json": dump({**doc, **head}), **({"muon_blocks.npz": packed(single)} if single else {})}
         out_controls["outputs_sha256"] = {k: sha(v) for k, v in files.items()}
     done = write_dir(out, {**files, "controls.json": dump(out_controls)})
     return (3 if failed else 0), {"failed": failed, "wrote": done}

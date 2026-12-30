@@ -1,0 +1,17 @@
+{
+ "schema": "ll5d139-reported-seeds/1",
+ "seeds": {
+  "g18": {
+   "entries": {
+    "tested": 4862101,
+    "scaling": 4862102
+   }
+  },
+  "ar23": {
+   "entries": {
+    "tested": 4862201,
+    "scaling": 4862202
+   }
+  }
+ }
+}
