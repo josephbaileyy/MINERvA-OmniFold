@@ -28,7 +28,7 @@ Path(a["--out"]).write_text("%s %d\\n" % (name, len(files)))
 print("written; control passes")
 '''
 ROOT = '''#!/bin/bash
-case "${ROOT_:-}" in silent) exit 0 ;; fails) exit 1 ;; lib) echo "cannot open shared object file" ;; esac
+case "${ROOT_:-}" in term) kill -TERM 0 ;; silent) exit 0 ;; fails) exit 1 ;; lib) echo "cannot open shared object file" ;; esac
 a=${!#}; a=${a#*(\\"}; in=${a%%\\"*}; out=${a#*\\",\\"}; out=${out%%\\"*}
 cat "$in" > "$out"; [ "${ROOT_:-}" != half ] || exit 0; echo "nuwro_particles: wrote $out with 9 events"
 '''
@@ -139,7 +139,8 @@ class Job(unittest.TestCase):
             (b / f"mc/usr/lib64/lib{n}.so.1.0.1e").write_text(n)
         (b / "bin").mkdir()
         for n, text in (("squeue", '#!/bin/bash\n[ -z "${SQ_BAD:-}" ] || exit 1\nprintf "%s\\n" "hidden_count|RUNNING|777" "${SQ:-}"\n'),
-                        ("conda", "#!/bin/bash\necho 'conda() { :; }'\n"), ("root", ROOT)):
+                        ("conda", "#!/bin/bash\necho 'conda() { :; }'\n"), ("root", ROOT),
+                        ("rm", '#!/bin/bash\n[ -z "${RM_TERM:-}" ] || kill -TERM 0\nexec /bin/rm "$@"\n')):
             (b / "bin" / n).write_text(text)
             (b / "bin" / n).chmod(0o755)
         g = [GIT, "-C", str(b / "deploy"), "-c", "user.name=t", "-c", "user.email=t@t"]
@@ -160,7 +161,7 @@ class Job(unittest.TestCase):
     def job(self, *args, script=None, **env):
         env = {"PATH": f"{self.base / 'bin'}:{Path(sys.executable).parent}:/usr/bin:/bin", "SLURM_JOB_ID": "777", "SLURM_JOB_NAME": "hidden_count", "SHM_": str(self.shm), "HOME": str(self.base), **env}
         return subprocess.run(["bash", "-c", script or self.script, "sbatch_hp.sh", *map(str, args or (self.base / "deploy", self.pin, self.out))],
-                              env=env, capture_output=True, text=True, timeout=60)
+                              env=env, capture_output=True, text=True, timeout=60, start_new_session=True)
 
     def ended(self, r, rc, tables):
         log = self.out / "log-hidden_count"
@@ -200,6 +201,16 @@ class Job(unittest.TestCase):
         self.addCleanup(f.write_bytes, old)
         f.write_bytes(b"other")
         self.ended(self.job(), 2, [])
+
+    def test_a_signal_cannot_cut_off_the_clean_up(self):
+        """Each signal goes to the job's whole process group. The one in RM_TERM comes while finish removes the inputs' copies."""
+        for env in ({"ROOT_": "term"}, {"ROOT_": "term", "RM_TERM": "1"}):
+            self.setUp()
+            r = self.job(**env)
+            self.ended(r, 143, [])
+            self.assertIn("[hp] end rc=143 ", r.stdout)
+        self.setUp()
+        self.ended(self.job(RM_TERM="1"), 0, NAMES)
 
     def test_another_library_stops(self):
         self.ended(self.job(script=self.script.replace(sha(b"ssl"), "0" * 64)), 1, [])

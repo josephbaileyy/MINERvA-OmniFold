@@ -53,6 +53,7 @@ watch=
 finish() {
     local rc=$?
     trap - EXIT
+    trap '' INT TERM
     [[ -z $watch ]] || kill "$watch" 2>/dev/null || true
     if ! (cd "$out" && shopt -s nullglob && t=(tables/*.npz) && { ((${#t[@]} == 0)) || sha256sum -- "${t[@]}"; }) > "$log/SHA256SUMS"; then
         echo "[hp] could not checksum the tables" >&2
@@ -65,8 +66,9 @@ finish() {
 }
 mkdir -- "$mem" || { echo "rc=2: $mem" > "$log/STOP"; refuse "$mem"; }
 trap finish EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+# The first signal ends the job; every later one is ignored, here and in what finish starts, so that nothing cuts the clean-up off.
+trap 'trap "" INT TERM; exit 130' INT
+trap 'trap "" INT TERM; exit 143' TERM
 mkdir -- "$out/tables" "$mem/tmp" "$mem/compat" "$mem/nuwro" "$mem/particles"
 export TMPDIR=$mem/tmp
 echo "[hp] host=$(hostname) start $(date -u +%FT%TZ)"
