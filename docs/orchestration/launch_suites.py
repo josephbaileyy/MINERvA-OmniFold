@@ -205,6 +205,9 @@ EXTRA_PACKAGES = {
     # 2026-12-28, ens-build: the simulated true counts of the three run periods, for loop-tests' rule
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-20261229":
         "The run periods' simulated true counts, read-only (login route)",
+    # 2026-12-30, ens-build: are the January runs' input files still on scratch? (the director, 2026-12-30)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-look-20261230":
+        "The January runs' input files: there and unchanged? Read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
