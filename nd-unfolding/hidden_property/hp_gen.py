@@ -185,12 +185,12 @@ def count(mine: dict, theirs: dict, edges, max_angle: float) -> dict:
 
 # ------------------------------------------------------------------------------------------- the program
 def pinned(listing: Path) -> list[Path]:
-    """The files of a list "sha256  path", each checked without moving its access time."""
+    """The files of a list "sha256  path", each checked. They are the job's own copies (hp_inputs.py): ROOT and loadtxt move access times."""
     import met_partb as B
     rows = [x.split(None, 1) for x in listing.read_text().splitlines() if x.strip()]
     need(rows and all(len(r) == 2 for r in rows), "the list of files can't be read")
     for sha, path in rows:
-        B.require_sha(Path(path.strip()), sha, B.open_original)
+        B.require_sha(Path(path.strip()), sha)
     return [Path(p.strip()) for _, p in rows]
 
 
