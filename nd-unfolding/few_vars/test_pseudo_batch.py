@@ -167,7 +167,7 @@ class Node(Case):
         self.assertEqual((rc, [n for n in names if rows[n]["state"] != "PASS"]), (1, [names[2]]))
         self.assertIn(p.CRASHED, rows[names[2]]["state"])
         rc, rows, _ = self.go("--step", "again", "--part", "0/1", "--only", f"{names[2]},p2d_g18_central_T.again", out="more")
-        self.assertEqual((rc, list(rows)), (0, [names[2], "p2d_g18_central_T.again"]))
+        self.assertEqual((rc, sorted(rows)), (0, ["p2d_g18_central_T.again", names[2]]))
 
     def test_the_two_controls(self):
         n0, n1 = (m["name"] for m in p.first()[:2])
