@@ -1,7 +1,7 @@
 # Why the unfolding misses the added E_avail feature
 
 **State:** program and tests, not run, and it can't run yet: one sum is still missing (below). Simulation only.
-**Rules:** `hub/loop-tests-20261224/eavail-feature/PLAN-draft-2.md`, sha256 b0cec8fdca878c39186bb18b19915d8ba6e22fc17e64158441e347a338da653b. review has said yes; the director binds it after the release.
+**Rules:** `hub/loop-tests-20261224/eavail-feature/PLAN-draft-4.md`, sha256 37c85070e033ac512c909c3bd4c68773f363dac8965253dc95c59a68c301b279. science said yes to the design, review to draft 3; draft 4 adds review's sentence on IBU that is still improving. The director binds it.
 
 Sec. 4.4 adds an invented feature to the true E_avail, and most of it is missing in five joint cells of the result. The program changes one thing at a time and asks which change brings it back.
 
@@ -27,5 +27,5 @@ It needs the event file 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e
 Time: about 1.1 node-hours expected, 2.25 at most.
 
 ## Tests
-`python3 -B test_eavail_feature_139.py`: 11 tests, most on made-up events, with a small model in place of LightGBM. They run the whole job and the read, and try each limit of the plan on both sides. 36 faults planted in copies of the program: each makes a test fail.
+`python3 -B test_eavail_feature_139.py`: 14 tests, most on made-up events, with a small model in place of LightGBM. They run the whole job and the read, and try each limit of the plan on both sides. 36 faults planted in copies of the program: each makes a test fail.
 **Not tested:** the real LightGBM, the real event file, the memory that larger trees need.

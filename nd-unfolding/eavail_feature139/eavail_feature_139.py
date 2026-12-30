@@ -56,9 +56,10 @@ RUNS = {"today": ("B0", 5, None, (5,), False), "larger": ("B0", 5, (400, 31), (5
 LANES = {"lane1": ("more",), "lane2": ("larger", "all_exact"), "lane3": ("today", "first_step", "repeat"), "lane4": ("ibu",)}
 JITTER, IBU_KS = 1, (5, 20, 100, 1000)
 CELLS = {"eavail_W": (15, 16, 17), "eavail_q3": (19, 20)}                        # E_avail 0.2 to 0.4 GeV; W 1.8-2.2, 2.2-3.0, above 3.0; q3 1.2-2.0, above 2.0
+CELL_NAMES = ("W 1.8 to 2.2 GeV", "W 2.2 to 3.0 GeV", "W above 3.0 GeV", "q3 1.2 to 2.0 GeV/c", "q3 above 2.0 GeV/c")
 SPECTRA = ("pT", "pparallel", "eavail", "q3", "W", "eavail_q3", "eavail_W")
 SAME, EXACT, IDENTITY = 1e-12, 1e-12, 1e-9
-MOST, PART, CHANCE = 0.5, 0.2, 0.05
+MOST, PART, CHANCE, RISING = 0.5, 0.2, 0.05, 0.05                                # RISING: IBU's gain from 100 to 1,000 iterations
 JUDGED = {"larger": ("larger", 5), "more": ("more", 20), "first_step": ("first_step", 5)}
 Stop = F.Stop
 
@@ -228,8 +229,9 @@ def missing(n: dict, run: str, k: int) -> np.ndarray:
     return (t - x) / (t - b)
 
 
-def answer(gain: float, cells: np.ndarray) -> str:
-    return "most" if gain >= MOST and (cells >= PART).all() else "part" if gain >= PART else "no"
+def answer(gain: float, cells: np.ndarray, mean_alone: bool = False) -> str:
+    """``mean_alone``: for "exact first step" no single cell decides; one below 0.2 is named."""
+    return "most" if gain >= MOST and (mean_alone or (cells >= PART).all()) else "part" if gain >= PART else "no"
 
 
 def judge(n: dict) -> dict:
@@ -246,18 +248,29 @@ def judge(n: dict) -> dict:
     if chance > CHANCE:
         return out | {"answers": None, "reading": "No answer: rounding alone moves R by more than 0.05."}
     ans = {}
-    for name, (r, k) in JUDGED.items():
+    moves = np.abs(np.abs(missing(n, "repeat", 5)) - np.abs(today)) / np.abs(today)  # how far rounding moves the gain in each cell
+    for name, (r, k) in (JUDGED | {"ibu": ("ibu", IBU_KS[-1])}).items():
         cells = 1 - np.abs(missing(n, r, k)) / np.abs(today)
-        gain = 1 - R[r, k] / r0
-        ans[name] = {"gain": gain, "gain_in_each_cell": cells.tolist(), "answer": answer(gain, cells)}
+        gain, alone = 1 - R[r, k] / r0, name == "first_step"
+        near = [f"the mean gain at {x}" for x in (MOST, PART) if abs(gain - x) < chance / r0]
+        near += [f"{c} at {PART}" for c, g, m in zip(CELL_NAMES, cells, moves) if not alone and gain >= MOST and abs(g - PART) < m]
+        ans[name] = {"gain": gain, "gain_in_each_cell": cells.tolist(), "answer": answer(gain, cells, alone), "at_the_limit": near} | (
+            {"cells_below_0.2": [c for c, g in zip(CELL_NAMES, cells) if g < PART]} if alone else {})
+    ans["ibu"]["rise_since_100"] = (R["ibu", IBU_KS[-2]] - R["ibu", IBU_KS[-1]]) / r0
     first, cure = ans["first_step"], [x for x in ("larger", "more") if ans[x]["answer"] == "most"]
     names = " and ".join({"larger": "larger trees", "more": "more iterations"}[x] for x in cure)
     if first["answer"] == "most":
-        say = f"The first step loses most of it, and {names} can cure it." if cure else (
-            "The first step loses most of it. Either the measured quantities hold too little, or both changes are needed together, or more than 20 iterations. IBU after 1,000 iterations is a hint.")
+        say = "The first step loses at least half of it" + (f", and {names} can cure it." if cure else (
+            ". IBU after 1,000 iterations removes most of the loss: the measured quantities hold enough, and the loop is slow." if ans["ibu"]["answer"] == "most" else
+            ". IBU after 1,000 iterations doesn't remove most of the loss either, but its gain is still rising: open." if ans["ibu"]["rise_since_100"] > RISING else
+            ". IBU after 1,000 iterations doesn't remove most of the loss either, and has stopped improving: the measured quantities hold too little, at least in IBU's bins."))
+        say += f" Cells in which the exact first step gains less than 0.2: {', '.join(first['cells_below_0.2'])}." if first["cells_below_0.2"] else ""
+        say += " What is left is what the later steps lose with a perfect first step; in today's loop the steps act on each other, so the two parts needn't add up to the whole loss."
     else:
         say = "A good part is lost after the first step. 'Exact weights for all' says whether in the fit for missed events or in the last fit." + (f" The change that cures it: {names}." if cure else "")
-    return out | {"answers": ans, "reading": f"{say} An exact first step alone gains {first['gain']:.2f}."}
+    used = ["first_step", "larger", "more"] + ["ibu"] * (first["answer"] == "most" and not cure)
+    near = [f"{x} ({', '.join(ans[x]['at_the_limit'])})" for x in used if ans[x]["at_the_limit"]]
+    return out | {"answers": ans, "reading": f"{say} An exact first step alone gains {first['gain']:.2f}." + (f" At the limit: {'; '.join(near)}." if near else "")}
 
 
 def read(a) -> int:

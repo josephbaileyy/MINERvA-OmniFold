@@ -201,7 +201,7 @@ def numbers(shares: dict) -> dict:
         out = np.zeros(like.shape)
         out.flat[c] = m
         return out
-    every = {("today", 5): .8, ("larger", 5): .8, ("more", 5): .8, ("more", 10): .8, ("more", 20): .8, ("first_step", 5): .8, ("all_exact", 1): .1, ("all_exact", 2): .1, ("repeat", 5): .8, ("ibu", 5): .8} | shares
+    every = {("today", 5): .8, ("larger", 5): .8, ("more", 5): .8, ("more", 10): .8, ("more", 20): .8, ("first_step", 5): .8, ("all_exact", 1): .1, ("all_exact", 2): .1, ("repeat", 5): .8, ("ibu", 5): .8, ("ibu", 100): .8, ("ibu", 1000): .8} | shares
     out = {}
     for (n, k), m in every.items():
         out.setdefault(n, {})[str(k)] = result(m)
@@ -209,9 +209,9 @@ def numbers(shares: dict) -> dict:
 
 
 class Read(unittest.TestCase):
-    def judged(self, **shares):
-        k = {"larger": 5, "more": 20, "first_step": 5, "repeat": 5, "today": 5}
-        return V.judge(numbers({(n, k[n]): v for n, v in shares.items()}))
+    def judged(self, more_runs=None, **shares):
+        k = {"larger": 5, "more": 20, "first_step": 5, "repeat": 5, "today": 5, "ibu": 1000}
+        return V.judge(numbers({n if isinstance(n, tuple) else (n, k[n]): v for n, v in (shares | (more_runs or {})).items()}))
 
     def test_the_cells(self):
         edges = [T.E[2], T.E[3], T.E[4]]
@@ -243,8 +243,8 @@ class Read(unittest.TestCase):
         self.assertEqual(V.judge(n)["answers"]["more"]["answer"], "no")
 
     def test_the_table(self):
-        for first, larger, more, has, hasnt in ((.1, .1, .8, ["loses most of it, and larger trees can cure"], ["more iterations"]), (.1, .1, .1, ["larger trees and more iterations can cure"], []),
-                                                (.1, .5, .8, ["loses most of it. Either"], ["cure"]), (.5, .8, .8, ["lost after the first step", "alone gains 0.38"], ["cures"]),
+        for first, larger, more, has, hasnt in ((.1, .1, .8, ["loses at least half of it, and larger trees can cure", "needn't add up"], ["more iterations", "IBU", "less than", "At the limit"]), (.1, .1, .1, ["larger trees and more iterations can cure"], []),
+                                                (.1, .5, .8, ["loses at least half of it. IBU", "hold too little, at least in IBU's bins"], ["cure", "slow"]), (.5, .8, .8, ["lost after the first step", "alone gains 0.38"], ["cures"]),
                                                 (.8, .8, .1, ["lost after the first step", "cures it: more iterations", "alone gains 0.00"], ["larger"])):
             say = self.judged(first_step=first, larger=larger, more=more)["reading"]
             for x in has:
@@ -252,6 +252,39 @@ class Read(unittest.TestCase):
             for x in hasnt:
                 self.assertNotIn(x, say)
             self.assertIn("An exact first step alone gains", say)
+
+    def test_the_first_step_by_its_mean_gain(self):
+        """Science's case: a large gain with one cell below 0.2. The first step is judged by the mean, and the cell is named; the other changes aren't."""
+        s = [.05, .05, .05, .48, .7]
+        x = self.judged(first_step=s, larger=s)
+        self.assertEqual((x["answers"]["first_step"]["answer"], x["answers"]["larger"]["answer"]), ("most", "part"))
+        self.assertEqual(x["answers"]["first_step"]["cells_below_0.2"], ["q3 above 2.0 GeV/c"])
+        self.assertIn("gains less than 0.2: q3 above 2.0 GeV/c.", x["reading"])
+        for share, want in ((.399, "most"), (.401, "part")):
+            self.assertEqual(self.judged(first_step=share)["answers"]["first_step"]["answer"], want)
+
+    def test_what_ibu_says(self):
+        for share, at100, has in ((.399, .8, "hold enough, and the loop is slow"), (.401, .401, "stopped improving: the measured quantities hold too little"), ([.1, .1, .1, .1, .7], .25, "hold too little"),
+                                  (.401, .440, "hold too little"), (.401, .442, "still rising: open"), (.7, .8, "still rising: open"), (.7, .5, "hold too little")):
+            say = self.judged({("ibu", 100): at100}, first_step=.1, ibu=share)["reading"]    # 0.05 of 0.8 is 0.04
+            self.assertIn(has, say)
+            self.assertEqual("hold too little" in say, has.endswith("hold too little"))
+        self.assertNotIn("IBU", self.judged(first_step=.7, ibu=.1)["reading"])
+
+    def test_at_the_limit(self):
+        """The rounding repeat moves every gain by 0.01 / 0.8 = 0.0125."""
+        for name in ("first_step", "larger", "more"):
+            for gain, at in ((.511, .5), (.489, .5), (.514, None), (.486, None), (.211, .2), (.214, None)):
+                x = self.judged(repeat=.79, **{name: .8 * (1 - gain)})
+                self.assertEqual(x["answers"][name]["at_the_limit"], [f"the mean gain at {at}"] if at else [], (name, gain))
+                self.assertEqual(f"At the limit: {name}" in x["reading"], bool(at))
+        for gain, near in ((.211, 1), (.189, 1), (.214, 0)):                                  # one cell, which decides for the changes and not for the first step
+            s = [.1, .1, .1, .1, .8 * (1 - gain)]
+            x = self.judged(repeat=.79, larger=s, first_step=s)["answers"]
+            self.assertEqual((len(x["larger"]["at_the_limit"]), x["first_step"]["at_the_limit"]), (near, []))
+        x = self.judged(repeat=.79, first_step=.1, ibu=.8 * .489)                             # IBU's limit counts only where IBU decides
+        self.assertIn("At the limit: ibu", x["reading"])
+        self.assertNotIn("At the limit", self.judged(repeat=.79, first_step=.1, larger=.1, ibu=.8 * .489)["reading"])
 
     def test_printed_beside(self):
         x = self.judged(larger=[.5, .4, .3, .2, .1])
