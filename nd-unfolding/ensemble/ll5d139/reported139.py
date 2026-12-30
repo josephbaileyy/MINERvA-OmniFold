@@ -8,7 +8,6 @@
     --rule F          the bound rule of this reading; the program makes no choice of its own
     --seeds F         ``ll5d139-reported-seeds/1``: {"seeds": {TUNE: {TABLE: {"tested": N, "scaling": N}}}}
     --added-files F   ``ll5d139-added-files/1``: {"members": {NAME: [PATH, SHA256]}}, paths below --added-root; the sums have to be those of ADDED
-    --sets F          optional, ``ll5d139-bin-sets/1``: more tables of bins, each bin a sum of boxes on the grid, with limits on any of the five axes
 
 Three readings, always side by side. The pseudo-experiments and their errors are the same in all three; only the covariance changes:
     tested     the bound reading's covariance (own weights, 2,000 replicas)
@@ -16,7 +15,7 @@ Three readings, always side by side. The pseudo-experiments and their errors are
     reported   the same + the scaling + the energy response + the run periods, the last two carried over from data as relative uncertainties
 
 prepare   the covariances, the conditions for a joint count and every expected count. It opens no pseudo-experiment but to compare its sha256
-read      builds the same covariances again, compares them with the stored ones, and only then forms the errors: the counts and the chances
+read      runs with the same code only. It builds the same covariances again, compares them with the stored ones, and only then forms the errors: the counts and the chances
 
 The arithmetic is the measurement's own: b5d_build.fluctuation_block, s1_assemble.mat_cov and fd_ct_5b_audit.p_block, unchanged, and for the tested covariance
 joint205_139.covariance. Controls, each a STOP with nothing written: 1, without the added terms the bound reading comes back; 2, on data the added terms are the ones
@@ -50,7 +49,7 @@ import read139  # noqa: E402
 from read139 import need  # noqa: E402
 
 SCHEMA = "ll5d139-reported/1"
-SCHEMA_SEEDS, SCHEMA_ADDED, SCHEMA_SETS = "ll5d139-reported-seeds/1", "ll5d139-added-files/1", "ll5d139-bin-sets/1"
+SCHEMA_SEEDS, SCHEMA_ADDED = "ll5d139-reported-seeds/1", "ll5d139-added-files/1"
 RC_STOP = 3
 N_VECTORS = 2_000_000
 MATRICES = "covariances.npz"
@@ -104,7 +103,7 @@ def programs() -> SimpleNamespace:
 # ------------------------------------------------------------------------------------------------ the bins, as sets of cells
 
 class Tables:
-    """Every table of bins as sets of cells of the union grid: the five spectra, the sixteen regions, and the tables of ``--sets``."""
+    """Every table of bins as sets of cells of the union grid: the five spectra, the sixteen regions, and sums139's table of bins (``more``)."""
 
     def __init__(self, definition: Path, more: dict, m: dict, p):
         v, h, sa = p.v, p.h, m["sa"]
@@ -114,7 +113,7 @@ class Tables:
         fine = np.asarray(sa.fine_map(definition)).reshape(v.MUON[0], *v.SHAPE[1:])
         self.region = fine[v.common.union_to_fine_pt(v.UNION, v.FINE)].ravel()
         self.cells["cells"] = [np.flatnonzero(self.region == r) for r in range(16)]
-        need(not set(more) & {*self.cells, *v.EDGE_SETS, "sums"}, "a table of --sets has a name that the readers use themselves")
+        need(not set(more) & {*self.cells, *v.EDGE_SETS, "sums"}, "an added table has a name that the readers use themselves")
         self.names = {s: [had.bin_name(s, i, p) for i in range(h.N_BINS[s])] for s in h.SPECTRA}
         for name, bins in more.items():
             self.cells[name], self.names[name] = [self.boxes(b, at) for b in bins], [b["name"] for b in bins]
@@ -122,7 +121,7 @@ class Tables:
 
     def boxes(self, b: dict, at) -> np.ndarray:
         """The cells of one bin. A limit has to be an edge of the grid, and no cell may count twice."""
-        need(set(b) == {"name", "boxes"} and b["boxes"], "a bin of --sets needs a name and at least one box")
+        need(set(b) == {"name", "boxes"} and b["boxes"], "a bin needs a name and at least one box")
         times = np.zeros(self.v.VOLUME.size, int)
         for box in b["boxes"]:
             need(set(box) <= set(AXES), f"{b['name']}: an axis that doesn't exist")
@@ -155,7 +154,7 @@ class Tables:
 
 
 class Place(had.Place):
-    """hadronic139's bins, unchanged, and the tables of ``--sets``."""
+    """hadronic139's bins, unchanged, and sums139's table."""
 
     def __init__(self, cells, definition: Path, p, tables: Tables):
         super().__init__(cells, definition, p)
@@ -369,23 +368,17 @@ def band(share, null) -> dict:
 # ---------------------------------------------------------------------------------------------------------- the two steps
 
 def used(s: str, lists: dict, got: dict, p) -> dict:
-    """The bins of a table that are read: hadronic139's for the five spectra; in a table of --sets, those with a positive result on data and at both tunes."""
-    centrals = [got[n]["X"][s] for n in (CENTRAL, *(f"ll5d_{t}_central_T" for t in p.v.TUNES))]
-    if s in p.h.SPECTRA:
-        return p.h.tested(s, lists[s], centrals)
-    return {"use": (np.array(centrals) > 0).all(axis=0), "empty": [], "joint_allowed": False}
+    """The bins of a spectrum that are read: hadronic139's."""
+    return p.h.tested(s, lists[s], [got[n]["X"][s] for n in (CENTRAL, *(f"ll5d_{t}_central_T" for t in p.v.TUNES))])
 
 
 def common(a, m: dict, p, toys: bool) -> tuple[dict, dict, dict, dict, dict]:
     """Everything that both steps need: the members, the files of the added terms, and every table's bins and covariances at both tunes, after controls 1 to 4."""
     v, files = p.v, p.run.Files()
     read139.pinned(a.rule, a.expect_rule_sha256)
-    more = table_of(read139.pinned(a.sets, a.expect_sets_sha256), SCHEMA_SETS, "tables") if a.sets else {}
     files.repo("h2_definition")
-    tables = Tables(v.REPO / p.run.PINS["h2_definition"][0], more, m, p)
-    names = [*p.h.SPECTRA, *more]
+    tables, names = Tables(v.REPO / p.run.PINS["h2_definition"][0], {}, m, p), list(p.h.SPECTRA)
     seeds = read_seeds(a, names, p)
-    p.reader.run.Place = lambda cells, definition: Place(cells, definition, p, tables)
     x = {"tables": tables, "exposure": exposure(files, p), "added": read_added(a, files, tables, v)}
     trig, lists = factors(files, p), had.empty_lists(files, p)
     w = j205.load(a, m, p.reader, toys=toys)
@@ -427,13 +420,19 @@ def prepare(a, m: dict, p) -> tuple[dict, dict, dict]:
 
 def identity(a) -> dict:
     """What has to be the same in both steps."""
-    return {"rule_sha256": a.expect_rule_sha256, "seeds_sha256": a.expect_seeds_sha256, "sets_sha256": a.expect_sets_sha256, "added_files_sha256": a.expect_added_files_sha256,
+    return {"rule_sha256": a.expect_rule_sha256, "seeds_sha256": a.expect_seeds_sha256, "added_files_sha256": a.expect_added_files_sha256,
             "classes_sha256": j205.classes(a)}
 
 
-def prepared(a) -> tuple[dict, dict]:
+def same_code(before, now: dict) -> None:
+    """The expected counts come from the first step, so both steps have to run the same files of the repository, byte for byte."""
+    need(bool(now) and before == now, "the code is not the first step's: prepare has to run again")
+
+
+def prepared(a, code: dict) -> tuple[dict, dict]:
     d = json.loads(read139.pinned(a.prepared, a.expect_prepared_sha256))
     need((d.get("schema"), d.get("step")) == (SCHEMA, "prepare") and all(d.get(k) == x for k, x in identity(a).items()), "the prepared record is another one's")
+    same_code(d.get("code_sha256"), code)
     with np.load(io.BytesIO(read139.pinned(a.prepared.with_name(MATRICES), d.get("covariances_sha256"))), allow_pickle=False) as z:
         return d, {k: z[k] for k in z.files}
 
@@ -475,9 +474,9 @@ def one_count(covered: int, of: int, r: str, e: dict, pick, bound, null) -> dict
 COLUMNS = ("covered", "of", "sigma", "expected", "expected_with_the_other_draws", "share", "share_for_low", "share_for_high", "chance_this_low", "chance_this_high")
 
 
-def read(a, m: dict, p) -> tuple[dict, dict, str]:
+def read(a, m: dict, p, code: dict) -> tuple[dict, dict, str]:
     v, null = p.v, p.v.null
-    d, matrices = prepared(a)
+    d, matrices = prepared(a, code)                                 # before a member is opened
     told, rows = bound_reading(a)
     w, bins, every, more, seen = common(a, m, p, toys=True)
     need(sorted(matrices) == sorted(f"{t}/{s}/{r}" for s in every for t in v.TUNES for r in READINGS) and
@@ -496,7 +495,7 @@ def read(a, m: dict, p) -> tuple[dict, dict, str]:
             for r, C in y["C"].items():
                 n = v.counts(E, C / np.outer(y["sigma"], y["sigma"]), joint[r])
                 sigma = np.sqrt(np.diag(C)) / mean
-                bound = control1(s, t, {**n, "sigma": sigma}, at, told, rows) if r == "tested" and s in told else {"bins": [None] * at.size, "joint": None}
+                bound = control1(s, t, {**n, "sigma": sigma}, at, told, rows) if r == "tested" else {"bins": [None] * at.size, "joint": None}
                 fails = {k: z["conditions"][r]["fails"] for k, z in d["tables"][s].items() if z["conditions"][r]["fails"]}
                 doc[s][t][r] = {"says": SAYS[r], "joint": one_count(n["joint"], of, r, {k: {q: z["joint"] for q, z in b.items()} for k, b in e.items()}, float, bound["joint"], null) if joint[r]
                                 else {"covered": None, "says": "no joint count", "because": fails or "the bound reading has none"}}
@@ -523,13 +522,10 @@ def parse(argv) -> argparse.Namespace:
         p.add_argument(f"--{k}", type=Path, required=True)
     p.add_argument("--pins", type=Path, default=bind139.PINS)
     p.add_argument("--expect-pins-sha256", required=True)
-    for k in (*SHARED, *(ONLY_READ if argv[:1] == ["read"] else ()), "sets"):
-        p.add_argument(f"--{k}", type=Path, required=k != "sets")
-        p.add_argument(f"--expect-{k}-sha256", required=k != "sets")
-    a = p.parse_args(argv)
-    if (a.sets is None) != (a.expect_sets_sha256 is None):
-        p.error("--sets and its sha256 go together")
-    return a
+    for k in (*SHARED, *(ONLY_READ if argv[:1] == ["read"] else ())):
+        p.add_argument(f"--{k}", type=Path, required=True)
+        p.add_argument(f"--expect-{k}-sha256", required=True)
+    return p.parse_args(argv)
 
 
 def write(out: Path, texts: dict[str, bytes]) -> dict[str, str]:
@@ -575,11 +571,11 @@ def run(a) -> dict[str, str]:
             texts[MATRICES] = buffer.getvalue()
             doc["covariances_sha256"] = p.run.sha(texts[MATRICES])
         else:
-            doc, seen, table = read(a, bind139.modules(), p)
+            doc, seen, table = read(a, bind139.modules(), p, code["code_sha256"])
             texts["bins.tsv"] = table.encode()
     after = e139.loaded(mods)
     need(before["pass"] and after["pass"], "a loaded module is not the producer checkout's own")
-    texts[f"{a.step}.json"] = dump({"schema": SCHEMA, "step": a.step, "definition": "139", **identity(a), **doc})
+    texts[f"{a.step}.json"] = dump({"schema": SCHEMA, "step": a.step, "definition": "139", **identity(a), "code_sha256": code["code_sha256"], **doc})
     texts["record.json"] = dump({"schema": f"{SCHEMA}-record", "step": a.step, "inputs_sha256": seen, "binding": binding, "proof": proof, "loaded_before": before, "loaded_after": after,
                                  **code, "numpy": np.__version__, "outputs_sha256": {k: p.run.sha(x) for k, x in texts.items()}})
     return write(a.out, texts)
