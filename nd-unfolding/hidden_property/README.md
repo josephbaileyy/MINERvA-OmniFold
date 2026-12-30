@@ -1,10 +1,10 @@
 # The hidden-property test: does the selection depend on more than the five observables, and what does that cost?
 
-**State, 29 December 2026:** written, read by `review`, and tested on made-up events only. It authorizes no run: opening a real event file needs the director's signed form, which names these programs by their sums.
+**State, 30 December 2026:** written and tested on made-up events only. `review` has read the counting programs; the job script and `hp_inputs.py` are new. It authorizes no run: opening a real event file needs the director's signed form, which names these programs by their sums.
 
 **Rules,** all three bound by the director: `HIDDEN-PLAN.md` (`e49b62967d30de259d2e1f3be9bfe35f50783b181ac03f82b68d2e3da2d05af7`, in `docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/readout/other-truths/`), `ADDENDUM-1.md` (`1f843f14b6c7e3e52674f7ca363cf80ee9984e15ea6da8041269fd4d30dea523`) and `ADDENDUM-2.md` (`ee2006c7a5f3ac0db7c4e77d300b92a87ef3e8a7dd3884692d93cd3047b3eace`). The addenda aren't in the repository yet.
 
-**Tests:** `python3 -B test_hp_cost.py`, and the same for `test_hp_count.py`, `test_hp_sim.py` and `test_hp_gen.py`.
+**Tests:** `python3 -B test_hp_cost.py`, and the same for `test_hp_count.py`, `test_hp_sim.py`, `test_hp_gen.py` and `test_hp_job.py`.
 
 | file | what it does |
 |---|---|
@@ -12,10 +12,14 @@
 | `hp_sim.py` | step 1: our simulation, from December's event file and the particle file |
 | `hp_gen.py` | step 2: one generator, with gen_to_xsec5d.py's selection, observables and weights |
 | `nuwro_particles.C` | writes NuWro's particles in the form of GENIE's tree (review tried it with a made-up library; NuWro's real one is untested) |
+| `inputs.tsv`, `hp_inputs.py` | the 102 input files with their sums, and their copy into the node's memory |
+| `sbatch_hp.sh` | the one job, `hidden_count`: copy, NuWro's particles, then the five counts side by side |
 | `hp_answer.py` | step 3, at home: costs, outcomes and the report's numbers |
 | `hp_cost.py` | bound with ADDENDUM-2.md |
 
 **On screen:** the output's name and whether the controls pass, or a refusal. Numbers go only into the output files.
+
+**The job:** if one generator stops, the others' tables stay and the job ends with STOP; nothing is repeated by itself. NuWro's flat files are the ones the closure truths were made from (sums in `eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/job.out.txt`), so the control compares with exactly those. The other sums are from order 3's `inputs.json`, and those of the two files of the simulation are the ones `hp_sim.py` asks for.
 
 **Choices the plan leaves open**
 1. Generator events are counted as generated: no flux correction, and no extra events above 50 GeV. At equal pT, p∥, q3 and W the neutrino's energy is fixed, so within a fine cell the correction is nearly the same for all classes.
