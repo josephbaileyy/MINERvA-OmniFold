@@ -2,7 +2,7 @@
 """The coverage test's simulated experiments and variations, unfolded in pT and p-parallel alone, by the coverage test's own program.
 
     pseudo_2d.py --variables pt,pz|pt,pz,eavail,q3,W --own LIST.json --expect-own-sha256 H --map miss_map.npz
-                 --detector-2d FOLDER --detector-2d-list products.tsv --expect-detector-2d-list-sha256 H -- unfold <ll5d_b.py's arguments>
+                 --detector-2d FOLDER --detector-2d-list products.tsv --expect-detector-2d-list-sha256 H [--compare-draws] -- unfold <ll5d_b.py's arguments>
 
 ``ll5d_b.py`` makes every item (central, seed, block, stat, toy, clipmean), with its own loading, checks, seeds and products. Nothing in it or in the modules it calls is changed.
 For this run, the functions in PLACES are replaced from outside, and only that:
@@ -18,7 +18,8 @@ For this run, the functions in PLACES are replaced from outside, and only that:
       in which they have the central weight. With others, its draws would not be the five-variable test's.
 
 With all five variables nothing is replaced: the products must then be the coverage test's, bit for bit. A second control: ``--role control --truth data --items central2d`` unfolds the real
-data as version 2's 2D central value was; its w_sha256 must be the known one.
+data as version 2's 2D central value was; its w_sha256 must be the known one. A third: with ``--compare-draws``, the coverage test's own function makes the same simulated experiment or replica in
+all five variables, too, and every number that both use is compared, event by event. A difference is a STOP. The product is the same with and without it.
 
 A product has ll5d_b.py's arrays in our bins (14 pT x 16 p-parallel), and on the side grid that has MINERvA's pT edges, too (17 x 16): side_xsec, and side_xtrue where there is a truth. Its header says
 under ``two_variables`` what was drawn. This program prints names, seconds and checks, and no cross section. Exit 0: all is well. 1: STOP, with the reason. Else ll5d_b.py's own code."""
@@ -114,7 +115,8 @@ def simulation_and_template(exp, b, template, others):
 class Run:
     """The replacements for one item, and what they saw. ``real``: the functions as they are in their modules."""
 
-    def __init__(self, own, the_map, detector):
+    def __init__(self, own, the_map, detector, compare=False):
+        self.compare = compare
         self.own, self.map, self.detector = own, the_map, detector          # detector: {(universe, "wt" or "wr"): (path, sha256)}
         self.role, self.seen, self.said, self.truth = None, [], {}, None
         self.real = {k: getattr(m, k) for m, k in PLACES}
@@ -138,6 +140,21 @@ class Run:
             keep[k], zero[k] = v, np.nan_to_num(v.copy(), nan=0.0, posinf=0.0, neginf=0.0)
         self.seen.append(tag)
         return keep, zero
+
+    def same_draws(self, name, args, rep, observed, template):
+        """The third control: the coverage test's own function, five variables, same seeds; then the comparison."""
+        if not self.compare:
+            return
+        with put_back(self):
+            five = getattr(mc, name)(*args)
+        five = five[0] if name == "toy_experiment" else five
+        (o5, o2), (t5, t2) = observed, template
+        at, tm = o5[o2], t5[t2]                                  # of the rows that this unfolding uses: those of the five-variable test
+        same = {"observed_coordinates": np.array_equal(five["obs"][:, :2], rep["obs"][at]), "observed_counts": np.array_equal(five["obs_counts"], rep["obs_counts"][at]),
+                "simulated_truth_weights": np.array_equal(five["w_truth"], rep["w_truth"]), "simulated_reconstructed_weights": np.array_equal(five["w_reco"], rep["w_reco"]),
+                "simulated_coordinates": np.array_equal(five["MCreco"][:, :2], rep["MCreco"]), "background_template": np.array_equal(five["tmpl_w"], rep["tmpl_w"][tm])}
+        need(all(same.values()), f"{name}: not the five-variable test's numbers: {[k for k, ok in same.items() if not ok]}")
+        self.said["compared_with_five_variables"] = {"same": sorted(same), "observed_rows": int(at.sum()), "background_rows": int(tm.sum()), "simulated_events": int(rep["w_truth"].size)}
 
     def build_full(self, inputs, bkg, r, fs, fb, seed, expectation):
         """toys.build_full, which gets the chosen variables; its truth is kept for the side grid."""
@@ -167,6 +184,7 @@ class Run:
         rep["obs_counts"] = exp["obs_counts"]                   # the simulated data are already the data's Poisson draw
         self.said |= {"observed_rows": {"five_variables": int(five.sum()), "only_fewer_variables": int((small & ~five).sum())},
                       "observed_five_sha256": digest(rep["obs_counts"][five[small]].astype("<f8"))}
+        self.same_draws("toy_experiment", (inputs, bkg, ui, ub, r, seed), rep, (five, small), template)
         return rep, x_true
 
     def stat_experiment(self, inputs, bkg, r, seed, b):
@@ -186,6 +204,7 @@ class Run:
         self.said["numbers_sha256"]["data"] = digest(n.astype("<i8"))
         self.said |= {"observed_rows": {"five_variables": int(five.sum()), "only_fewer_variables": int((small & ~five).sum())},
                       "observed_five_sha256": digest(n[five].astype("<f8"))}
+        self.same_draws("stat_experiment", (inputs, bkg, r, seed, b), rep, (five, small), template)
         self.truth = None                                       # a replica's product has no truth
         return rep
 
@@ -202,6 +221,18 @@ def replaced(run):
     finally:
         for m, k in PLACES:
             setattr(m, k, run.real[k])
+
+
+@contextlib.contextmanager
+def put_back(run):
+    """The functions as they are in their modules, for as long as this is open."""
+    try:
+        for m, k in PLACES:
+            setattr(m, k, run.real[k])
+        yield
+    finally:
+        for m, k in PLACES:
+            setattr(m, k, getattr(run, k))
 
 
 @contextlib.contextmanager
@@ -251,13 +282,14 @@ def finish(run, got, arrays, meta):
                                              "pseudo_2d_sha256": common.sha256_file(Path(__file__).resolve())})
 
 
-def two_variables(own, the_map, detector):
+def two_variables(own, the_map, detector, compare=False):
     """ll5d_b.run_item in pT and p-parallel."""
     real = lb.run_item
 
     def run_item(a, world, role, item, unfold_fn=None):
         need(unfold_fn is None, "an unfolding of its own isn't meant here")
-        run = Run(own, the_map, detector)
+        need(not compare or role in ("toy", "stat"), "only a simulated experiment or a replica has draws to compare")
+        run = Run(own, the_map, detector, compare)
         run.role = role
         with replaced(run), kept() as got, driver.completeness_forwarding():      # a replica's efficiency: from the weights before the draw
             if role == "control":
@@ -296,6 +328,7 @@ def main(argv=None) -> int:
         ap.add_argument(f"--{x}", type=Path)
     for x in ("own", "detector-2d-list"):
         ap.add_argument(f"--expect-{x}-sha256")
+    ap.add_argument("--compare-draws", action="store_true")
     a, rest = ap.parse_args(argv[:k]), argv[k + 1:]
     two = [a.own, a.map, a.detector_2d, a.detector_2d_list, a.expect_own_sha256, a.expect_detector_2d_list_sha256]
     real, tag = lb.run_item, lb.TAG
@@ -304,10 +337,11 @@ def main(argv=None) -> int:
         need(not out.exists(), f"{out} exists: ll5d_b.py would skip its products silently")
         small = a.variables == ",".join(cv.MUON)
         need(all(x is not None for x in two) if small else all(x is None for x in two), "the lists and the map belong to two variables, all of them, and to nothing else")
+        need(small or not a.compare_draws, "the comparison of the draws is made by the run in two variables")
         if small:
             own = own139.read_list(own139.bytes_of(a.own), a.expect_own_sha256)
             made = detector_list(own139.bytes_of(a.detector_2d_list), a.expect_detector_2d_list_sha256, a.detector_2d)
-            lb.run_item, lb.TAG = two_variables(own, own139.read_map(a.map, own["map"]["sha256"]), made), "p2d"
+            lb.run_item, lb.TAG = two_variables(own, own139.read_map(a.map, own["map"]["sha256"]), made, a.compare_draws), "p2d"
         step = "unfold-control" if fm.one_option(rest, "--role") == "control" else "unfold"
         # with five variables, the coverage test's own route: its pseudo-experiments and replicas ran inside the completeness fix, the others plain
         fix = not small and fm.one_option(rest, "--role") in ("toy", "stat")

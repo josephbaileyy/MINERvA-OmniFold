@@ -167,6 +167,33 @@ class Draws(Case):
             self.assertIn(p.driver.COMP_KEY, two)                                              # a replica's efficiency comes from the undrawn weights
         self.stops("isn't made here", self.run.stat_experiment, INPUTS, BKG, None, None, 1)
 
+    def test_the_comparison_with_five_variables(self):
+        for name, call in (("toy_experiment", lambda: mc.toy_experiment(INPUTS, BKG, UI, UB, R, SEED)[0]), ("stat_experiment", lambda: mc.stat_experiment(INPUTS, BKG, R, STAT, 7))):
+            five = call()
+            with p.replaced(self.run):
+                plain = call()
+            run = p.Run({"universes": {}}, None, {}, True)
+            with p.replaced(run):
+                two = call()
+                self.assertTrue(all(getattr(m, k) == getattr(run, k) for m, k in p.PLACES))        # and afterwards the replacements are there again
+            for k in ("obs", "obs_counts", "w_truth", "w_reco", "tmpl_w"):
+                np.testing.assert_array_equal(plain[k], two[k])                                    # the comparison changes nothing
+            self.assertNotIn("compared_with_five_variables", self.run.said)
+            got = run.said["compared_with_five_variables"]
+            self.assertEqual((got["observed_rows"], got["background_rows"], got["simulated_events"], len(got["same"])), (five["obs"].shape[0], five["tmpl_w"].size, N, 6))
+            # each of the six kinds of number, changed in one event of the five-variable experiment
+            for k in ("obs", "obs_counts", "w_truth", "w_reco", "MCreco", "tmpl_w"):
+                def changed(*x, real=self.run.real[name], key=k):
+                    out = real(*x)
+                    e = out[0] if isinstance(out, tuple) else out
+                    e[key] = np.array(e[key], copy=True)
+                    e[key].reshape(-1)[0] += 1
+                    return out
+                bad = p.Run({"universes": {}}, None, {}, True)
+                bad.real[name] = changed
+                with p.replaced(bad):
+                    self.stops("not the five-variable test's numbers", call)
+
     def test_the_mean_experiment_and_a_variation(self):
         five, _ = mc.mean_experiment(INPUTS, BKG, R)
         with p.replaced(self.run):
@@ -336,6 +363,10 @@ class Items(Case):
             self.assertEqual(meta["two_variables"]["w_sha256"], p.digest(SEEN["weights"]))
             self.stops("the only control", self.item, "control", "setA_b1", "data")
 
+    def test_the_comparison_belongs_to_draws(self):
+        run_item = p.two_variables({"universes": {}}, None, {}, True)
+        self.stops("has draws to compare", run_item, types.SimpleNamespace(), {}, "central", "T")
+
     def test_the_side_grid_by_hand(self):
         with contextlib.ExitStack() as s:
             for x in self.stand_ins():
@@ -379,7 +410,7 @@ class Command(Case):
         with tempfile.TemporaryDirectory() as d:
             rest = ("--", "unfold", "--role", "toy", "--out")
             for argv, words in ((("--variables", five, *rest, d), "exists"), (("--variables", two, *rest, d + "/new"), "belong to two variables"),
-                                (("--variables", five, "--map", "x", *rest, d + "/new"), "belong to two variables")):
+                                (("--variables", five, "--map", "x", *rest, d + "/new"), "belong to two variables"), (("--variables", five, "--compare-draws", *rest, d + "/new"), "in two variables")):
                 rc, said = self.go(*argv)
                 self.assertEqual(rc, 1)
                 self.assertIn(words, said)
@@ -394,10 +425,11 @@ class Command(Case):
                     self.assertEqual(self.go("--variables", five, "--", "unfold", "--role", role, "--out", d + "/new")[0], 0)
                 m = {"map": {"sha256": "x"}}
                 with mock.patch.object(p.own139, "read_list", lambda *a: m), mock.patch.object(p.own139, "read_map", lambda *a: None), mock.patch.object(p.own139, "bytes_of", lambda f: b""), \
-                        mock.patch.object(p, "detector_list", lambda *a: {}):
-                    rc, said = self.go("--variables", two, "--own", "a", "--expect-own-sha256", "h", "--map", "m", "--detector-2d", "d", "--detector-2d-list", "l", "--expect-detector-2d-list-sha256", "h",
+                        mock.patch.object(p, "detector_list", lambda *a: {}), mock.patch.object(p, "two_variables", wraps=p.two_variables) as made:
+                    rc, said = self.go("--variables", two, "--own", "a", "--expect-own-sha256", "h", "--map", "m", "--detector-2d", "d", "--detector-2d-list", "l", "--expect-detector-2d-list-sha256", "h", "--compare-draws",
                                        "--", "unfold", "--role", "block", "--out", d + "/new")
                     self.assertEqual(rc, 0, said)
+                    self.assertEqual(made.call_args.args, (m, None, {}, True))
                 self.assertEqual(self.go("--variables", five, "--", "unfold", "--role", "control", "--out", d + "/new")[0], 0)
                 self.assertEqual(steps, ["unfold"] * 3 + ["unfold-control"])
             self.assertEqual([x[1:] for x in seen], [(True, "ll5d", True, "3fcf34c2"), (True, "ll5d", False, "3fcf34c2"), (False, "p2d", False, "3fcf34c2"), (True, "ll5d", False, "3fcf34c2")])
