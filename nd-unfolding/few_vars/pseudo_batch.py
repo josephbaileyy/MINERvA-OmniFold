@@ -5,20 +5,21 @@
     pseudo_batch.py check --out NEW.json FOLDER [FOLDER ...]
 
 THE UNFOLDINGS (``members``): at each of the two tunes the central value, the seed check, 175 variations, 50 replicas, 300 simulated experiments and one with the mean effect of clipping,
-as ll5d_b.py lists them for the coverage test at 139.57 MeV. That's 1,056. Every eighth is made a second time, on another node: 132 more, named NAME.again.
+as ll5d_b.py lists them for the coverage test at 139.57 MeV. That's 1,056. The 8 detector variations come a second time, with version 2's weights, for a comparison (p2dv2_...): 1,072.
+Every eighth is made again, on another node: 134 more, named NAME.again.
 
 ``first``   one node, before anything else. The three controls and one run of each expensive kind:
               version 2's 2D central value from the real data has to come out again, weights and cross section, bit for bit;
               with all five variables, one simulated experiment of the coverage test has to come out again, all arrays bit for bit (the product on scratch is only compared);
               the numbers drawn for two simulated experiments and one replica are compared with the five-variable test's, event by event (--compare-draws).
-``main``    part K of N of all 1,188. A second run never lies on its first one's node.
+``main``    part K of N of all 1,206. A second run never lies on its first one's node.
 ``again``   the runs of --only: they passed every check, and then Python crashed as it ended (KNOWN_ISSUES 132). part 0/1
 
 As soon as one run ends, the next one starts. Each product is checked on the node (``judge``): its name, its header (which member, settings, seeds, inputs, program), its arrays' names and
 shapes, every value finite, no cross section negative. After a failure nothing new starts on this node, but for a crash after a run that passed every check. Nothing starts after
 --last-start seconds, and no part is started twice. Results: ``part-K.tsv``, one line for each run, and ``part-K.tar`` with products and logs. No program here prints a value of a product.
 
-``check`` reads the folders with the parts of ``main`` and ``again``, checks every product once more, and that all 1,188 are there, each once, made by one program, and that the repeats equal
+``check`` reads the folders with the parts of ``main`` and ``again``, checks every product once more, and that all 1,206 are there, each once, made by one program, and that the repeats equal
 their first runs bit for bit, from another node. Exit 0: all is well. 1: not. 2: refused before anything ran."""
 import argparse
 import hashlib
@@ -60,19 +61,22 @@ need = p2d.need
 
 # --------------------------------------------------------------------------------------------------------------------- which runs
 
-def member(truth, role, item, variables="pt,pz", compare=False):
-    tag = "p2d" if variables == "pt,pz" else lb.TAG
-    return {"name": f"{tag}_{truth}_{role}_{item}", "product": f"{tag}_{truth}_{role}_{item}.npz", "truth": truth, "role": role, "item": item, "variables": variables, "compare": compare}
+def member(truth, role, item, variables="pt,pz", compare=False, version2=False):
+    """``version2``: a detector variation with version 2's weights instead of the coverage test's."""
+    tag = (p2d.TAG_2 if version2 else p2d.TAG) if variables == "pt,pz" else lb.TAG
+    return {"name": f"{tag}_{truth}_{role}_{item}", "product": f"{tag}_{truth}_{role}_{item}.npz", "truth": truth, "role": role, "item": item, "variables": variables, "compare": compare,
+            "version2": version2}
 
 
 def members():
-    """The 1,056, in the coverage test's own order."""
+    """The 1,056, in the coverage test's own order, and the 16 with version 2's detector weights."""
     with bind139.bound("unfold"):
         out = [member(t, r, i) for t in TUNES for r, i in lb.items(t)]
     n = {(t, r): sum((m["truth"], m["role"]) == (t, r) for m in out) for t in TUNES for r in (*TRUE, "stat")}
     need(all(n[t, r] == k for t in TUNES for r, k in (("central", 1), ("seed", 1), ("block", 175), ("stat", 50), ("toy", 300), ("clipmean", 1))) and len(out) == 1056
          and [m["item"] for m in out if m["role"] == "toy"] == [f"all_{TOYS[t] + i}" for t in TUNES for i in range(300)], "these aren't the declaration's 1,056 unfoldings")
-    return out
+    need(all((t, u) in {(m["truth"], m["item"]) for m in out if m["role"] == "block"} for t in TUNES for u in p2d.DETECTOR), "a detector variation isn't one of the coverage test's")
+    return out + [member(t, "block", u, version2=True) for t in TUNES for u in p2d.DETECTOR]
 
 
 def second(m):
@@ -94,7 +98,7 @@ def shares(n):
 def first():
     s = [f"all_{TOYS[t]}" for t in TUNES]
     return [member("data", "control", p2d.CENTRAL), member("g18", "toy", s[0], variables=",".join(p2d.cv.VARIABLES)), member("g18", "toy", s[0], compare=True), member("ar23", "toy", s[1], compare=True),
-            member("g18", "stat", "1", compare=True), member("g18", "block", "MaRES_0"), member("ar23", "block", "GEANT_Pion_0"), member("ar23", "clipmean", "all")]
+            member("g18", "stat", "1", compare=True), member("g18", "block", "MaRES_0"), member("ar23", "block", "GEANT_Pion_0", version2=True), member("ar23", "clipmean", "all")]
 
 
 # --------------------------------------------------------------------------------------------------------------------- one product
@@ -138,6 +142,7 @@ def judge(raw, m, world):
         want = {"xsec_flat": (nx[0] * 16,), "side_xsec": (nx[1], 16), **({"xtrue_flat": (nx[0] * 16,), "side_xtrue": (nx[1], 16)} if truth else {})}
         two = meta["two_variables"]
         need(two["variables"] == ["pt", "pz"] and two["pseudo_2d_sha256"] == ec.sha256_file(HERE / "pseudo_2d.py"), "the product was made by another program")
+        need(two["detector_weights"] == ("version 2" if m["version2"] else "five-variable test"), "the detector weights are the other set")
         need((two["drawn"] or {}).get("seeds") == seeds_of(m), "the numbers were drawn with other seeds")
         need(m["role"] not in ("central", "seed", "stat", "clipmean", "control") or two["universes_loaded"] == [], "a run without a variation loaded one")
         need(m["role"] != "block" or two["universes_loaded"] == [m["item"]], "another variation was loaded")
@@ -173,8 +178,9 @@ def same_as_reference(raw, path, want):
 def command(a, m, world, out):
     opts = ["--variables", m["variables"]]
     if m["variables"] == "pt,pz":
-        opts += ["--own", str(a.own[0]), "--expect-own-sha256", a.own[1], "--map", str(a.map), "--detector-2d", str(a.detector_2d), "--detector-2d-list", str(a.detector_2d_list[0]),
-                 "--expect-detector-2d-list-sha256", a.detector_2d_list[1], *(["--compare-draws"] if m["compare"] else [])]
+        opts += ["--own", str(a.own[0]), "--expect-own-sha256", a.own[1], "--map", str(a.map), *(["--compare-draws"] if m["compare"] else [])]
+    if m["version2"]:
+        opts += ["--detector-2d", str(a.detector_2d), "--detector-2d-list", str(a.detector_2d_list[0]), "--expect-detector-2d-list-sha256", a.detector_2d_list[1]]
     return [*a.launcher, sys.executable, "-I", "-B", str(a.program), *opts, "--", *t139.writer_argv(world, m, out)]
 
 
@@ -274,7 +280,7 @@ def check(folders, world):
     for where, r, raw in (x for f in folders for x in rows_of(f)):
         n = r["name"]
         if n not in known:
-            bad.append(f"{where}: {n} isn't one of the 1,188")
+            bad.append(f"{where}: {n} isn't one of the 1,206")
         elif r["state"].endswith(CRASHED):
             crashed.add(n)                                         # its product isn't used: ``again`` has to have made it
         elif r["state"] != "PASS":

@@ -31,7 +31,7 @@ def product(m, fault=None):
     if small:
         drawn = p.seeds_of(m) and {"seeds": p.seeds_of(m)} | ({"compared_with_five_variables": {"same": list("abcdef")}} if m["compare"] else {})
         meta["two_variables"] = {"variables": ["pt", "pz"], "w_sha256": "w", "drawn": drawn, "pseudo_2d_sha256": p.ec.sha256_file(p.HERE / "pseudo_2d.py"),
-                                 "universes_loaded": [m["item"]] if m["role"] == "block" else ["Flux_1", "MaRES_0"] if m["role"] == "toy" else []}
+                                 "detector_weights": "version 2" if m["version2"] else "five-variable test", "universes_loaded": [m["item"]] if m["role"] == "block" else ["Flux_1", "MaRES_0"] if m["role"] == "toy" else []}
     if fault:
         FAULTS[fault][0](a, meta)
     return a, meta
@@ -50,6 +50,7 @@ FAULTS = {                                                         # what is cha
     "program": (lambda a, m: put(m, "two_variables", "pseudo_2d_sha256", value="0"), "another program"), "variables": (lambda a, m: put(m, "two_variables", "variables", value=["pt"]), "another program"),
     "draws": (lambda a, m: put(m, "two_variables", "drawn", "seeds", "others", value=1), "other seeds"), "no draws": (lambda a, m: put(m, "two_variables", "drawn", value=None), "other seeds"),
     "variation": (lambda a, m: put(m, "two_variables", "universes_loaded", value=["Flux_1", "x"]), "variation"), "no variation": (lambda a, m: put(m, "two_variables", "universes_loaded", value=[]), "variation"),
+    "detector": (lambda a, m: put(m, "two_variables", "detector_weights", value="x"), "the other set"),
     "nan": (lambda a, m: put(a["side_xsec"], (3, 4), value=np.nan), "isn't finite"), "negative": (lambda a, m: put(a["side_xsec"], (3, 4), value=-1e-9), "negative"),
     "float32": (lambda a, m: put(a, "xsec_flat", value=a["xsec_flat"].astype(np.float32)), "another type"), "shape": (lambda a, m: put(a, "side_xsec", value=a["side_xsec"].T), "other shapes"),
     "no side": (lambda a, m: a.pop("side_xsec"), "other shapes"), "extra truth": (lambda a, m: put(a, "xtrue_flat", value=np.ones(224)), "other shapes"), "no truth": (lambda a, m: a.pop("xtrue_flat"), "other shapes"),
@@ -68,7 +69,8 @@ def stand_in(argv):
     """Called as pseudo_2d.py would be. PLAN, a JSON file, says for each run's name what goes wrong."""
     k = argv.index("--")
     head, opt = argv[:k], lambda n: argv[argv.index(n) + 1]
-    m = p.member(opt("--truth"), opt("--role"), opt("--items"), opt("--variables"), "--compare-draws" in head)
+    m = p.member(opt("--truth"), opt("--role"), opt("--items"), opt("--variables"), "--compare-draws" in head, "--detector-2d" in head)
+    assert not m["version2"] or (opt("--detector-2d"), opt("--detector-2d-list"), opt("--expect-detector-2d-list-sha256")) == ("d", "l", "2")
     assert argv[k + 1] == "unfold" and opt("--threads") == "32" and ("--clip-prep" in argv) == (m["role"] == "clipmean") and ("--own" in head) == (m["variables"] == "pt,pz")
     out = Path(opt("--out"))
     assert not out.exists() and Path("nd-unfolding/ll5d_b.py").is_file() and Path(opt("--pins")).is_file()        # it runs in the repository's folder
@@ -113,23 +115,33 @@ class Case(unittest.TestCase):
 class Plan(unittest.TestCase):
     def test_the_runs(self):
         want = {m["name"] for m in p.members()}
-        self.assertEqual(len(want), 1056)
+        self.assertEqual(len(want), 1072)
+        new = {f"p2dv2_{t}_block_{b}_{i}" for t in ("g18", "ar23") for b in ("MinosEfficiency", "GEANT_Neutron", "GEANT_Pion", "GEANT_Proton") for i in (0, 1)}
+        self.assertEqual({x for x in want if x.startswith("p2dv2")}, new)
+        self.assertLessEqual({x.replace("p2dv2", "p2d") for x in new}, want)                         # beside those with the coverage test's weights, not instead of them
+        self.assertEqual({m["name"] for m in p.members() if m["version2"]}, new)
         self.assertLessEqual({"p2d_g18_toy_all_4821000", "p2d_ar23_toy_all_4831299", "p2d_g18_stat_50", "p2d_ar23_clipmean_all", "p2d_g18_seed_T"}, want)
         for n in (2, 3, 8, 10, 12):
             s = p.shares(n)
             names = [m["name"] for x in s for m in x]
             again = [x for x in names if x.endswith(".again")]
-            self.assertEqual((len(names), len(set(names)), len(again), want <= set(names)), (1188, 1188, 132, True))
+            self.assertEqual((len(names), len(set(names)), len(again), want <= set(names)), (1206, 1206, 134, True))
             at = {m["name"]: k for k, x in enumerate(s) for m in x}
             self.assertTrue(all(at[x] != at[x.removesuffix(".again")] for x in again))
             self.assertTrue(n % 8 == 0 or n < 9 or max(map(len, s)) - min(map(len, s)) <= 1)
         roles = {x.split("_")[1] + x.split("_")[2] for x in again}
         self.assertLessEqual({"g18toy", "g18block", "g18stat", "ar23toy", "ar23block", "ar23stat"}, roles)
+        self.assertEqual(sum(x.startswith("p2dv2") for x in again), 2)
         with self.assertRaises(p.p2d.Stop):
             p.shares(1)
+        with mock.patch.object(p.p2d, "DETECTOR", ("Other_0",)), self.assertRaisesRegex(p.p2d.Stop, "isn't one of the coverage test's"):
+            p.members()
 
     def test_other_seeds_are_noticed(self):
         with mock.patch.dict(p.TOYS, g18=4_821_001), self.assertRaisesRegex(p.p2d.Stop, "aren't the declaration's"):
+            p.members()
+        real = p.lb.items
+        with mock.patch.object(p.lb, "items", lambda t: [*real(t), ("other", "x")]), self.assertRaisesRegex(p.p2d.Stop, "aren't the declaration's"):
             p.members()
 
     def test_the_first_step(self):
@@ -138,6 +150,7 @@ class Plan(unittest.TestCase):
         self.assertEqual([m["name"] in known for m in f], [False, False] + [True] * 6)
         self.assertEqual([m["name"] for m in f if m["compare"]], ["p2d_g18_toy_all_4821000", "p2d_ar23_toy_all_4831000", "p2d_g18_stat_1"])
         self.assertIn(f[1]["name"], p.FIVE[0])
+        self.assertEqual([m["name"] for m in f if m["version2"]], ["p2dv2_ar23_block_GEANT_Pion_0"])
 
 
 class Node(Case):
@@ -212,10 +225,11 @@ class Judge(Case):
     def test_every_fault(self):
         t = p.member("g18", "toy", "all_4821005")
         s, b = p.member("ar23", "stat", "9"), p.member("ar23", "block", "MaRES_0")
-        for m in (t, s, b, *p.first()):
+        two = p.member("g18", "block", "GEANT_Pion_1", version2=True)
+        for m in (t, s, b, two, *p.first()):
             self.assertEqual(set(p.judge(raw_of(m), m, WORLD)), set(p.HEAD[-3:]))
         self.assertEqual({f for f in FAULTS} - {"extra truth", "variation"}, {f for f in FAULTS if self.refused(t, f)})
-        for m, faults in ((s, ("extra truth", "variation", "draws", "compared")), (b, ("variation", "no variation", "seed")), (p.member("g18", "central", "T"), ("variation", "seed", "no truth")), (p.first()[2], ("no draws",))):
+        for m, faults in ((s, ("extra truth", "variation", "draws", "compared")), (b, ("variation", "no variation", "seed", "detector")), (two, ("variation", "detector")), (p.member("g18", "central", "T"), ("variation", "seed", "no truth")), (p.first()[2], ("no draws",))):
             for f in faults:
                 self.assertTrue(self.refused(m, f), (m["name"], f))
         self.assertTrue(self.refused(p.member("g18", "seed", "T"), None, estimator_seed=42))
@@ -245,7 +259,7 @@ class Judge(Case):
 
 
 class Home(Case):
-    """The check of all 1,188, from three nodes."""
+    """The check of all 1,206, from three nodes."""
 
     def parts(self, change=lambda m, r, raw: (r, raw), nodes=("n0", "n1", "n2"), folder="main"):
         d = self.d / folder
@@ -280,9 +294,9 @@ class Home(Case):
     def test_all_good(self):
         d = self.parts()
         rc, got = self.check(d)
-        self.assertEqual((rc, got["verdict"], got["products"], len(got["product_sha256"]), got["wrong"]), (0, "PASS", 1188, 1188, []))
+        self.assertEqual((rc, got["verdict"], got["products"], len(got["product_sha256"]), got["wrong"]), (0, "PASS", 1206, 1206, []))
         rc, got = self.check(d, d)                                 # everything twice
-        self.assertEqual((rc, len(got["wrong"])), (1, 1188))
+        self.assertEqual((rc, len(got["wrong"])), (1, 1206))
         (self.d / "main/part-1.tsv").write_text("x\n")
         self.assertEqual(self.check(d)[0], 2)
 
@@ -318,7 +332,7 @@ class Home(Case):
         self.assertEqual((rc, got["wrong"], got["made_again_after_a_crash"]), (1, [f"{x} is missing"], [x]))
         self.go("--step", "again", "--part", "0/1", "--only", x, out="again")
         rc, got = self.check(d, self.d / "again")
-        self.assertEqual((rc, got["products"]), (0, 1188))
+        self.assertEqual((rc, got["products"]), (0, 1206))
 
 
 if __name__ == "__main__":
