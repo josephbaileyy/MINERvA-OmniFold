@@ -69,7 +69,10 @@ They are the five of `closure139-20261222/shapes-ratios.sha256`. The event file 
 | doesn't | stands out | "{Names} {stands / stand} out with OmniFold, but not with IBU." |
 | doesn't | doesn't | all five: "None of the five other truths stands out with either method." Some: "The other {number} of these truths stand out with neither method." |
 
-**B. Without the scaling,** only where IBU's verdict is different, directly after A: "Without the scaling, {name} {stands out / does not stand out} with IBU." A difference of OmniFold's own verdict is already said where the note gives its grades.
+**Always directly after A, if one of the four shapes** (`stage0c_gibuu`, `W1`, `W2`, `W3`) stands out with only one of the two methods:
+"For four of these truths, OmniFold's bias is the average over 20 simulated experiments, while IBU's comes from a single one without statistical fluctuations, so a different outcome alone does not show that one method is better."
+
+**B. Without the scaling,** only where IBU's verdict is different, after that: "Without the scaling, {name} {stands out / does not stand out} with IBU." A difference of OmniFold's own verdict is already said where the note gives its grades.
 
 **C. The probability:** if a truth stands out with IBU, sentence P of amendment 2 holds for it as well.
 
@@ -84,7 +87,7 @@ They are the five of `closure139-20261222/shapes-ratios.sha256`. The event file 
 1. `review` reads this text and the program. The director binds both by sha256 and names the files that the run may open.
 2. Control 2, then one run of `unfold` into the closed folder, by ibu-chi. It prints no result. Its sha256 goes to the director. A run is repeated only after a machine fault that left no output.
 3. The director's one line in `BOUND-3.md`: `IBU-TRUTHS139-MORE READ <date> mine <sha256> grades <sha256>`. "grades" is OmniFold's committed `result.json` of the reading `shapes` with the new covariance.
-4. One reading. **Proposal:** tier3-design runs it, as for the first six, because ibu-chi still has limits of its own to fix for the same sixteen cells. It is a run of a fixed program; the words above are not tier3-design's to change.
+4. One reading, run by tier3-design, because ibu-chi still has limits of its own to fix for the same sixteen cells (interval test, S296). It is a run of a fixed program; the words above are not tier3-design's to change. **ibu-chi hears nothing of the result, from tier3-design or `review`, until those limits are bound** (director, 30 December). If the sentences go into the note earlier, tier3-design hands them to director-note.
 5. `review` recalculates with its own program. Both must agree before anything goes into the note.
 
 **Price:** minutes on this machine, one process, no contact with NERSC.
