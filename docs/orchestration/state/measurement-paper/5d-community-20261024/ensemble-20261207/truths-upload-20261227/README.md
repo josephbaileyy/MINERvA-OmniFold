@@ -1,6 +1,11 @@
 # Upload of five files that exist on one machine only (ens-build, 24 December 2026)
 
-**Not run yet.** One login step copies five files from this machine into the project folder at NERSC. The copy there is their second place, which the
+**State, 30 December 2026: not done yet.** Both tries of 26 December ended with exit 255 before anything was written (`receipts/`): NERSC's bash crashed
+(`malloc_consolidate(): unaligned fastbin chunk detected`) while it read the files as text lines of up to 5.9 MB. Since then the files go as plain bytes, and
+no file passes through a variable of bash; `../weights-place-20261228` sends its tar in the same way, and that worked on 28 December. The next try needs a new
+form, a new signature and a new fence, and runs from 16 January 2027.
+
+One login step copies five files from this machine into the project folder at NERSC. The copy there is their second place, which the
 release of version 2 asks for, and their permanent copy.
 
 **Why:** the last programs of version 2 read the four period truths on MINERvA's published pT edges. `../period-truth-union-20261222/build_ptruth.py` made
@@ -23,17 +28,18 @@ them here from `s.out`, a tar of histograms that a login step wrote straight to 
 ## What the step does
 
 1. The launcher checks each file against its sha256 and sends them behind the script, over one connection.
-2. At NERSC, `upload.sh` checks the size and sha256 of all five, and that the target folder doesn't exist. Until then nothing is written.
+2. At NERSC, `upload.sh` puts them into a new temporary folder in the login node's `/tmp`. It checks the size and sha256 of all five, and that the target folder
+   doesn't exist. Until then nothing is written in the project folder. The temporary folder is deleted at the end, also after a stop.
 3. It makes the folder once, creates each file new (O_EXCL), flushes it, reads it back and compares the size and sha256.
 4. Its last line is `DONE files=5 bytes=6991412`. The launcher fails (exit 5) if that line is missing.
 
-It opens nothing at NERSC but its own five files, lists no folder, deletes nothing and submits no job.
+It opens nothing at NERSC but its own five files, lists no folder, deletes nothing but its temporary folder and submits no job.
 
 **If it stops halfway,** what is there stays, nobody starts it again, and it goes to the director. A second start can't write anything, because the folder
-exists. The step's exit codes: 0 done, 9 nothing written, 1 stopped after the folder was made.
+exists. The step's exit codes: 0 done, 9 nothing written in the project folder, 1 stopped after the folder was made.
 
 **With any other exit code** (such as 124, 137, 142 or 255) the step was cut off, and nobody knows whether something was written. The folder is then looked at
-in a step of its own. The step prints `all five files arrived whole; now making ...` right before it makes the folder, but a break can lose that line too, so its
+in a step of its own. The temporary folder, 7 MB readable for its owner only, may then be left in `/tmp`. The step prints `all five files arrived whole; now making ...` right before it makes the folder, but a break can lose that line too, so its
 absence proves nothing.
 
 **If the upload slips:** the inputs of these five files exist in two places, and one recorded login step (`../period-truth-union-20261222/connect_ptruth.sh`,
