@@ -1,0 +1,16 @@
+login env: PYTHONPATH unset here
+host=login34 start=2026-12-30T21:07:26Z PW=/pscratch/sd/j/josephrb/hidden-20261230T210726Z
+squeue: [;]
+m5425                211.6            10100.0       786.0      10100.0
+scratch: [19389556156 8956309 2085280324 1043691] KiB used, files used, KiB free, files free
+clone head=506c79da0bde6ace2bcf2d2c7185aaa689cda8d3 clean, files and folders=99 cap=400
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_hp_cost rc=0 seconds=20: Ran 33 tests in 15.412s OK
+TEST test_hp_count rc=0 seconds=4: Ran 22 tests in 1.595s OK
+TEST test_hp_sim rc=0 seconds=33: Ran 9 tests in 29.865s OK
+TEST test_hp_gen rc=0 seconds=11: Ran 11 tests in 8.412s OK
+TEST test_hp_job rc=0 seconds=13: Ran 12 tests in 9.619s OK
+there: 102 files, 18.2 GB; none was read
+64234111|hidden_count|PENDING
+SUBMITTED job=64234111 PW=/pscratch/sd/j/josephrb/hidden-20261230T210726Z
+end=2026-12-30T21:09:44Z rc=0

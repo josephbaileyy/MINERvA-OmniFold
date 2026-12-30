@@ -1,0 +1,1 @@
+e469416a2ad736868de57578ee1c62c2255eb042d37bcaff08902f2e561c5361  /tmp/claude-1000/s/213295055587/scratchpad/hpc/docs/orchestration/state/measurement-paper/5d-community-20261024/hidden-property-20261230/launch/submit_remote.sh (sent as its verified snapshot)

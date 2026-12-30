@@ -1,0 +1,1 @@
+368ca4fec4c08d70ec6aad25767d8c0faa87474b09716bcfebfbea13af48695f  /tmp/claude-1000/s/213295055587/scratchpad/hpc/docs/orchestration/state/measurement-paper/5d-community-20261024/hidden-property-20261230/launch/connect_hp.sh
