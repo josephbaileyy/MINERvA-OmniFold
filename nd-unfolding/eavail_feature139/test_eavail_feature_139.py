@@ -38,6 +38,11 @@ def events():
     return d | {"denom_nd": selected / .6}
 
 
+class Pins(unittest.TestCase):
+    def test_the_sums_are_those_of_the_files(self):
+        self.assertEqual(V.CODE, {p: F.winj.file_sha(F.REPO / p) for p in V.MORE_CODE})
+
+
 class Job(unittest.TestCase):
     def setUp(self):
         td = tempfile.TemporaryDirectory()

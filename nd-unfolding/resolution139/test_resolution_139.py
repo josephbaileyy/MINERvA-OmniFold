@@ -227,7 +227,8 @@ class Job(unittest.TestCase):
         with T.Case.fresh(), contextlib.redirect_stdout(io.StringIO()) as said:
             rc = F.main(["unfold", "--name", "control2", *(x for k in ("npz", "bkg", "ratio") for x in (f"--{k}", str(self.npz))), "--out", str(c)])
         self.assertEqual(rc, 0, said.getvalue())
-        p = mock.patch.object(R, "CONTROL_XSEC", F.digest(F.product(c, "control2")[0]))
+        self.control = c / "control2.npz"
+        p = mock.patch.object(R, "CONTROL", F.winj.file_sha(self.control))
         p.start()
         self.addCleanup(p.stop)
 
@@ -240,7 +241,7 @@ class Job(unittest.TestCase):
 
     def go(self):
         with contextlib.redirect_stdout(io.StringIO()) as said:
-            rc = R.main(["run", "--npz", str(self.npz), "--out", str(self.out)])
+            rc = R.main(["run", "--npz", str(self.npz), "--control", str(self.control), "--out", str(self.out)])
         return rc, said.getvalue()
 
     def test_the_whole_job_and_the_read(self):
@@ -270,7 +271,13 @@ class Job(unittest.TestCase):
         self.assertTrue((self.at / "read/readout.json").exists())
 
     def test_another_control_stops_after_the_first_four(self):
-        with mock.patch.object(R, "CONTROL_XSEC", "0" * 64):
+        with np.load(self.control) as z:
+            other = {k: z[k] for k in z.files}
+        k = int(np.argmax(other["xsec_flat"]))
+        other["xsec_flat"][k] = np.nextafter(other["xsec_flat"][k], 0)           # one bin, its last digit
+        self.control = self.at / "other.npz"
+        np.savez(self.control, **other)
+        with mock.patch.object(R, "CONTROL", F.winj.file_sha(self.control)):
             rc, said = self.go()
         self.assertEqual(rc, 3)
         self.assertIn("doesn't give the bytes", said)
@@ -278,11 +285,11 @@ class Job(unittest.TestCase):
         self.assertFalse((self.out / "numbers.json").exists())
 
     def test_nothing_runs_before_the_plan_is_bound(self):
-        for k in ("PLAN", "CONTROL_XSEC"):
-            with mock.patch.object(R, k, None):
+        for k, v, why in (("PLAN", None, "nothing runs"), ("CONTROL", "0" * 64, "not the declared control")):
+            with mock.patch.object(R, k, v):
                 rc, said = self.go()
             self.assertEqual(rc, 3)
-            self.assertIn("nothing runs", said)
+            self.assertIn(why, said)
             self.assertFalse(self.out.exists())
         with mock.patch.object(R, "CODE", dict.fromkeys(R.CODE, "0")):
             rc, said = self.go()

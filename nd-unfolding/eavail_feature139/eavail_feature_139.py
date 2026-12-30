@@ -37,8 +37,16 @@ import s5e_trace  # noqa: E402
 import s5p_numerics  # noqa: E402
 
 PLAN = None                                                                     # sha256 of the bound plan: filled in after the binding; without it nothing runs
-RECORD = None                                                                   # sha256 of Sec. 4.4's committed numbers.json
-CODE = {}                                                                       # the files below that features_139.CODE doesn't name -> sha256, filled in with the package
+RECORD = "6ef89549c9a4397487618ca4e2f7460e98f8273124ce55443f1b83fa30af0b87"             # sha256 of Sec. 4.4's committed numbers.json
+CODE = {   # the files below that features_139.CODE doesn't name -> sha256
+    "nd-unfolding/missed_event/met_arms.py": "7b2b5a99f9eee14a175437534f14623e4e36c03fb1c708b607d75d4db943f8ba",
+    "nd-unfolding/tier3/t3p_arms.py": "4a685bde238dcc6dc25e9b1121029994f33becafab486cbec1a7bf846206bf84",
+    "nd-unfolding/ibu_features139/ibu_features139.py": "cf230915a85ebb6171cdeffae7420a8f8e785537383cf56bbbccf6b82f5a0fe4",
+    "nd-unfolding/ibu_limits/ibu_limits.py": "9f45f03329c25c5dc09c8368edcd0101796d1e122db50aaa51986320f1a8af89",
+    "nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+    "nd-unfolding/s5p_truths.py": "40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913",
+    "nd-unfolding/features139/features_139.py": "1d0e8f9909361bb4c86a7c9428f6dd690617f9e42852a6d4d854219dbf87a75f",
+}
 MORE_CODE = ("nd-unfolding/missed_event/met_arms.py", "nd-unfolding/tier3/t3p_arms.py", "nd-unfolding/ibu_features139/ibu_features139.py", "nd-unfolding/ibu_limits/ibu_limits.py",
              "nd-unfolding/s5p_numerics.py", "nd-unfolding/s5p_truths.py", "nd-unfolding/features139/features_139.py")
 NAME = "Eavail"

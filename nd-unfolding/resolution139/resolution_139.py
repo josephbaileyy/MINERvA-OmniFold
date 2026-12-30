@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A better test of the detector's resolution for Sec. 4.4: each event's measurement error of the muon is made larger or smaller, and no event gets more weight.
 
-    python3 -B resolution139/resolution_139.py run --npz of_inputs_5d_v2.npz --out NEW_DIR
+    python3 -B resolution139/resolution_139.py run --npz of_inputs_5d_v2.npz --control control2.npz --out NEW_DIR
     python3 -B resolution139/resolution_139.py read --numbers numbers.json --expect-sha256 SHA --uncertainty A.npz --expect-uncertainty-sha256 SHA --out NEW_DIR
 
 Eight unfoldings of simulated data without background or noise, as in features139/features_139.py, whose functions do everything but the changed events. ONLY THE
@@ -14,7 +14,7 @@ and p_T, p_parallel, q3 and W follow, with the recoil energy q0 of the event unc
 measured one) leaves the simulated data; it is counted and stays out of the slopes of control 5.
 
 run:  1. the versions, the sums of the code and of the input file; 2. the changed events of every run, without training (plan, controls 3 to 5); 3. four unfoldings side by
-side, among them "nothing changed", which must have the bytes of Sec. 4.4's own control (control 2); 4. the other four, and the settings that each product records. Only
+side, among them "nothing changed", which must have the bytes of Sec. 4.4's own control, --control (control 2); 4. the other four, and the settings that each product records. Only
 then is numbers.json written. The program prints pass or fail and no number of it.
 read: the plan's rules, once.
 
@@ -40,7 +40,7 @@ for _p in (HERE.parent / "features139", HERE.parent):
 import features_139 as F  # noqa: E402
 
 PLAN = None                                                                     # sha256 of the bound plan: filled in after the binding; without it nothing runs
-CONTROL_XSEC = None                                                             # sha256 of the xsec_flat of Sec. 4.4's control2, from its committed record
+CONTROL = "beb14f84e1741bd64e8509a5934e3faf90874f44ac7b52122278c9dabb834388"            # sha256 of Sec. 4.4's control2.npz, from its committed record
 M_MU, M_N = 0.1056583745, (1.5 * 0.93956536 + 0.938272013) / 2.5                # GeV; MINERvA101 event/CVUniverse.h, M_nucleon
 CODE = {"nd-unfolding/features139/features_139.py": "1d0e8f9909361bb4c86a7c9428f6dd690617f9e42852a6d4d854219dbf87a75f"}  # beside features_139.CODE, which can't name itself
 RUNS = {"nothing": (0.0, 0.0), "angle_minus": (0.0, -0.02), "angle_plus": (0.0, 0.02), "repeat": (0.0, 0.0),
@@ -202,14 +202,18 @@ def child(step: str, a, name: str) -> list:
 
 
 def run(a) -> int:
-    if PLAN is None or CONTROL_XSEC is None:
-        raise Stop("the plan isn't bound yet, or the control's sum is missing: nothing runs")
+    if PLAN is None:
+        raise Stop("the plan isn't bound yet: nothing runs")
     if bad := [p for p, s in (F.CODE | CODE).items() if F.winj.file_sha(F.REPO / p) != s]:
         raise Stop(f"not the declared code: {', '.join(bad)}")
     if F.versions() != F.VERSIONS:
         raise Stop(f"not the declared versions: {F.versions()}")
     if F.winj.file_sha(a.npz) != F.SHA["npz"]:
         raise Stop(f"{a.npz} isn't the declared event file")
+    if F.winj.file_sha(a.control) != CONTROL:
+        raise Stop("not the declared control of Sec. 4.4")
+    with np.load(a.control, allow_pickle=False) as z:
+        control = z["xsec_flat"]
     if len(os.sched_getaffinity(0)) < 4 * F.THREADS:
         raise Stop(f"fewer than 4 x {F.THREADS} CPUs")
     a.out.mkdir()                                                               # new: nothing is overwritten, no unfolding is repeated
@@ -220,7 +224,7 @@ def run(a) -> int:
     print("the changed events passed controls 3 to 5", flush=True)
     names = list(RUNS)
     F.side_by_side({n: child("unfold", a, n) for n in names[:4]}, a.out, F.THREADS)
-    if F.digest(F.product(a.out, "nothing")[0]) != CONTROL_XSEC:
+    if F.digest(F.product(a.out, "nothing")[0]) != F.digest(control):
         raise Stop("'nothing changed' doesn't give the bytes of Sec. 4.4's control")
     print("'nothing changed' gives the bytes of Sec. 4.4's control", flush=True)
     F.side_by_side({n: child("unfold", a, n) for n in names[4:]}, a.out, F.THREADS)
@@ -292,8 +296,7 @@ def main(argv=None) -> int:
         p = sub.add_parser(step, allow_abbrev=False)
         p.add_argument("--npz", type=Path, required=True)
         p.add_argument("--out", type=Path, required=True)
-        if step != "run":
-            p.add_argument("--name", choices=tuple(RUNS), required=True)
+        p.add_argument(*(("--control",) if step == "run" else ("--name",)), **({"type": Path} if step == "run" else {"choices": tuple(RUNS)}), required=True)
     p = sub.add_parser("read", allow_abbrev=False)
     for k, t in (("--numbers", Path), ("--expect-sha256", str), ("--uncertainty", Path), ("--expect-uncertainty-sha256", str), ("--out", Path)):
         p.add_argument(k, type=t, required=True)

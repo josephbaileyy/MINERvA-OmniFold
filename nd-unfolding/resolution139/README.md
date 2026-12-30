@@ -1,6 +1,6 @@
 # What a wrong muon resolution does to the 205 muon bins
 
-**State:** program and tests, not run, and it can't run yet: two sums are still missing (below). Simulation only.
+**State:** program and tests, not run, and it can't run yet: one sum is still missing (below). Simulation only.
 **Rules:** `hub/loop-tests-20261224/resolution/PLAN-draft-4.md`, sha256 364f97cd4309a902634937f2db54ba59a997af48be6aeb06074149c128af9db7. review has said yes to draft 3; draft 4 adds what happens to a momentum at or below zero, as review asked; the director binds it after the release.
 
 Each detected event's measurement error of the muon is made larger or smaller in the simulated data, and nothing else changes. No event gets more weight.
@@ -21,9 +21,8 @@ An event whose changed momentum would be zero or negative leaves the simulated d
 | still missing in the program | from |
 |---|---|
 | `PLAN` | the director's binding |
-| `CONTROL_XSEC`, the sha256 of `xsec_flat` in Sec. 4.4's `control2` | its owner; only the sum is needed |
 
-It needs the event file 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f and one CPU node with at least 128 CPUs. Python, numpy and LightGBM as in `features139/README.md`.
+It needs the event file 3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f, `control2.npz` of Sec. 4.4's run (beb14f84e1741bd64e8509a5934e3faf90874f44ac7b52122278c9dabb834388), and one CPU node with at least 128 CPUs. Python, numpy and LightGBM as in `features139/README.md`.
 Time: about 0.6 node-hours expected, 1.25 at most.
 
 ## Tests
