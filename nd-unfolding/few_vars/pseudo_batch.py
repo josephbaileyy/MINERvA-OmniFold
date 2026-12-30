@@ -12,7 +12,7 @@ Every eighth is made again, on another node: 134 more, named NAME.again.
               version 2's 2D central value from the real data has to come out again, weights and cross section, bit for bit;
               with all five variables, one simulated experiment of the coverage test has to come out again, all arrays bit for bit (the product on scratch is only compared);
               the numbers drawn for two simulated experiments and one replica are compared with the five-variable test's, event by event (--compare-draws).
-``main``    part K of N of all 1,206. A second run never lies on its first one's node.
+``main``    part K of N of all 1,206. A second run is never in its first one's part.
 ``again``   the runs of --only: they passed every check, and then Python crashed as it ended (KNOWN_ISSUES 132). part 0/1
 
 As soon as one run ends, the next one starts. Each product is checked on the node (``judge``): its name, its header (which member, settings, seeds, inputs, program), its arrays' names and
@@ -20,7 +20,8 @@ shapes, every value finite, no cross section negative. After a failure nothing n
 --last-start seconds, and no part is started twice. Results: ``part-K.tsv``, one line for each run, and ``part-K.tar`` with products and logs. No program here prints a value of a product.
 
 ``check`` reads the folders with the parts of ``main`` and ``again``, checks every product once more, and that all 1,206 are there, each once, made by one program, and that the repeats equal
-their first runs bit for bit, from another node. Exit 0: all is well. 1: not. 2: refused before anything ran."""
+their first runs bit for bit. The parts are separate jobs, so two of them can get the same node: repeats made on their first run's node are counted apart, and at least
+100 of the 134 have to come from another node. Exit 0: all is well. 1: not. 2: refused before anything ran."""
 import argparse
 import hashlib
 import io
@@ -52,6 +53,7 @@ CENTRAL = {"w_sha256": "a9db8b8258f69fdaa24996e5bbe8fbb1fdda1ce493351360b98cfdf8
            "xsec_sha256": "698b1ae36acdf3a26c8a8663bbc02b879c69620971162f7d7761f5db4555d197"}
 FIVE = ("/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z/main/task-56/ll5d_g18_toy_all_4821000/ll5d_g18_toy_all_4821000.npz",
         "8ee8db2a7da692f42f5d574aa3c45871824f420f36b0682e698ae75084368063")                       # ll5d139-launch-20261223/receipts/fetch-20261227T135452Z
+ELSEWHERE = 100                                                    # of the 134 repeats: at least so many from another node (the declaration)
 HEAD = ["name", "truth", "role", "item", "state", "seconds", "node", "product_sha256", "identity_sha256", "arrays_sha256"]
 TRUE = ("central", "seed", "block", "toy", "clipmean")
 BROKEN = (p2d.Stop, OSError, ValueError, KeyError, TypeError, IndexError, EOFError, zipfile.BadZipFile, zlib.error)
@@ -295,13 +297,16 @@ def check(folders, world):
             except BROKEN as exc:
                 bad.append(f"{where}: {n}: {type(exc).__name__}: {exc}"[:300])
     bad += [f"{n} is missing" for n in known if n not in seen]
+    here, elsewhere = [], []
     for n in [n for n in seen if n.endswith(".again")]:
         one = seen.get(n.removesuffix(".again"))
         if one and one["identity_sha256"] != seen[n]["identity_sha256"]:
             bad.append(f"{n} differs from its first run")
-        if one and one["node"] == seen[n]["node"]:
-            bad.append(f"{n} was made on its first run's node")
-    return {"schema": "p2d-check/1", "verdict": "FAIL" if bad else "PASS", "wrong": bad, "products": len(seen), "made_again_after_a_crash": sorted(crashed),
+        elif one:
+            (here if one["node"] == seen[n]["node"] else elsewhere).append(n)
+    if len(elsewhere) < ELSEWHERE:
+        bad.append(f"only {len(elsewhere)} repeats equal their first runs from another node, {ELSEWHERE} are needed: to the director before anything is read")
+    return {"schema": "p2d-check/1", "verdict": "FAIL" if bad else "PASS", "wrong": bad, "products": len(seen), "repeats_from_another_node": len(elsewhere), "repeats_on_the_same_node": sorted(here), "made_again_after_a_crash": sorted(crashed),
             "pseudo_2d_sha256": ec.sha256_file(HERE / "pseudo_2d.py"), "pseudo_batch_sha256": ec.sha256_file(Path(__file__)),
             "product_sha256": {n: seen[n]["product_sha256"] for n in sorted(seen)}}
 

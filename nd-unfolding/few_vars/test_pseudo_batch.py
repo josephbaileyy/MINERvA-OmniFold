@@ -322,8 +322,34 @@ class Home(Case):
             self.assertEqual(rc, 1, name)
             self.assertRegex("\n".join(got["wrong"]), words)
             self.assertLessEqual(len(got["wrong"]), 2)
+
+    def test_two_parts_on_one_node(self):
+        again = sorted(m["name"] for s in p.shares(3) for m in s if m["name"].endswith(".again"))
+        first = {m["name"]: f"n{k}" for k, s in enumerate(p.shares(3)) for m in s}
+        self.assertEqual(len(again), 134)
+        for same, rc in ((0, 0), (34, 0), (35, 1)):
+            moved = again[:same]
+            d = self.parts(lambda m, r, raw, moved=moved: ({**r, "node": first[m["name"].removesuffix(".again")]} if m["name"] in moved else r, raw), folder=f"same-{same}")
+            code, got = self.check(d)
+            self.assertEqual((code, got["repeats_from_another_node"], got["repeats_on_the_same_node"]), (rc, 134 - same, moved))
+            self.assertEqual(len(got["wrong"]), rc)
+        self.assertRegex(got["wrong"][0], "^only 99 repeats .* 100 are needed")
+        bad, other = "p2d_g18_central_T.again", p.member("g18", "central", "T")
+
+        def differs(m, r, raw):                                    # on its first run's node, and not the same: wrong, and in neither count
+            if m["name"] != bad:
+                return r, raw
+            a, meta = product(other)
+            a["side_xsec"][0, 0] += 1
+            b = io.BytesIO()
+            np.savez_compressed(b, **a, meta=json.dumps(meta))
+            return {**r, **p.judge(b.getvalue(), other, WORLD), "node": first[bad.removesuffix(".again")]}, b.getvalue()
+        code, got = self.check(self.parts(differs, folder="differs"))
+        self.assertEqual((code, got["wrong"], got["repeats_from_another_node"], got["repeats_on_the_same_node"]), (1, [f"{bad} differs from its first run"], 133, []))
         rc, got = self.check(self.parts(nodes=("n0", "n0", "n2"), folder="nodes"))
-        self.assertTrue(rc == 1 and all("first run's node" in w for w in got["wrong"]))
+        self.assertEqual(rc == 0, got["repeats_from_another_node"] >= 100)
+        self.assertEqual(got["repeats_from_another_node"] + len(got["repeats_on_the_same_node"]), 134)
+        self.assertTrue(got["repeats_on_the_same_node"])
 
     def test_after_a_crash(self):
         x = "p2d_g18_block_MaRES_0"
