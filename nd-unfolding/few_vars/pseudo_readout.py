@@ -19,7 +19,7 @@ INPUTS.json (``p2d-inputs/1``); a pin is {path, sha256}, paths from the file's o
 ``read`` opens the 600 experiments, once. It takes only the limits file that was made from the same inputs, and makes it again for a part of the sets as a control.
 If a test finds too much scatter, it also derives k and checks each tune's k at the other tune.
 C_e, the limits and the tests use the detector variations with the weights that the experiments were drawn with. ``read`` also gives, without a verdict, C_e's variance with version 2's detector
-weights over that one, in the 235 bins, and names the bins where it is larger by more than 5%.
+weights over that one, in the 235 bins, and names the bins where it differs by more than 5%, in either direction.
 
 It prints names, checks and sha256, and no result. The output stays closed until the director opens it."""
 from __future__ import annotations
@@ -45,7 +45,7 @@ import pseudo_read as pr  # noqa: E402
 
 KEYS = ("schema", "status", "declaration", "sets", "check", "parts", "covariance", "flux_constraint", "clipping")
 TUNES = pb.TUNES
-LARGER = 1.05                                                      # version 2's detector weights: the declaration names the bins above this
+DIFFERS = 0.05                                                     # version 2's detector weights: the declaration names the bins where the variance differs by more than this
 MADE_AGAIN = 200                                                   # sets of ``limits`` that ``read`` makes again as a control
 Refused = pr.Refused
 need = pr.need
@@ -197,11 +197,11 @@ def reading(files: Files, lim: dict, workers: int) -> dict:
         got, true, signs, z = data[t]
         one = pr.summary(x, got, true, signs, z, x.stat)
         ce, off = x.variances(x.stat)[2], (got - true).mean(0) @ x.M.T
-        larger = files.version2_detector(t, x)
+        newer = files.version2_detector(t, x)
         res[t] = pr.tests(one, lim["tunes"][t], chance, used) | {
             "ratio": one[0], "count": one[1], "share_of_replicas": one[2], "share_of_generators": one[3], "expected_count": lim["tunes"][t]["expected_count"], "used": used,
             "count_beside": files.beside_counts(x, data[t]), "error_of_k": pr.error_of_k(x, got, true, lim["tunes"][t]["mean_r"], used), "mean_offset_over_C_e": off / np.sqrt(ce), "mean_offset_over_all": off / np.sqrt(ce + x.v_mod),
-            "C_e_with_version_2_detector_weights_over_C_e": larger, "larger_by_more_than_5_percent": [b for b, v in zip(out["bins"], larger) if v > LARGER]}
+            "C_e_with_version_2_detector_weights_over_C_e": newer, "differs_by_more_than_5_percent": [b for b, v in zip(out["bins"], newer) if abs(v - 1) > DIFFERS]}
     out |= {"verdict": "READ", "outcome": pr.outcome(res), "tunes": res}
     if out["outcome"]["row"] == "B":
         plan = pr.enlargements({t: res[t]["k"] for t in TUNES})
