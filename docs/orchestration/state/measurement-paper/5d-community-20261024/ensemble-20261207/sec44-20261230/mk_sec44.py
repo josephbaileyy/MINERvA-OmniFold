@@ -8,7 +8,7 @@ inputs.sha256       the event file and two files of Sec. 4.4's run, with the sum
 submit_remote.sh    feat139's login step with the edits in HEAD, this package's sent files, then submit_tail.sh.
 connect_sec44.sh    feat139's launcher with the names, the closed folder and the two scripts' sums changed.
 
-C is the frozen commit: the merge that brings the two bound plans' sums into the programs. Until it is filled in, nothing is generated.
+C is the frozen commit: the one that brings the two bound plans' sums into the programs. The login step wants it on main.
 """
 import hashlib
 import re
@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 FEAT = HERE.parent / "feat139-20261224"
-C = None
+C = "1fe64e6faaee1fe2410268724cf9168ed9e527a6"
 PS = "/pscratch/sd/j/josephrb"
 PATHS = {"npz": f"{PS}/eav139-b1-run2/out/of_inputs_5d_v2.npz", "record": f"{PS}/feat139-20261226T094446Z/out/numbers.json",
          "control": f"{PS}/feat139-20261226T094446Z/out/control2.npz"}

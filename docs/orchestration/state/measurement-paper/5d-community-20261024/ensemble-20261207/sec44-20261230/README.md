@@ -1,7 +1,6 @@
 # Two further tests for Sec. 4.4: launch package
 
-**State:** not run, and it can't run yet. The director binds both plans after the release. Then their sums go into the two programs (below), that change is merged, and its merge commit goes into `C` in `mk_sec44.py`.
-Until then `mk_sec44.py` writes nothing, so there is no launcher.
+**State:** complete, not run. The director bound both plans on 30 December 2026. Each step still needs its signature, cov2d's fence and window, and a line in the daily plan.
 
 | Job | Program | What it does | Limit | Expected |
 |---|---|---|---|---|
@@ -10,13 +9,8 @@ Until then `mk_sec44.py` writes nothing, so there is no launcher.
 
 Each job has one whole CPU node of m5425, regular queue: at most 3.5 node-hours together, about 1.7 expected. They may run at the same time. Simulation only. The rules are the two plans named in the programs' READMEs; each test has its own.
 
-## Still missing
-| Where | What | From |
-|---|---|---|
-| both programs | `PLAN` | the director's binding |
-| `mk_sec44.py` | `C` | the merge that brings both to main |
-
-After that: `python3 -B mk_sec44.py` writes `inputs.sha256`, `submit_remote.sh` and `connect_sec44.sh`; `--check` compares them. The launcher then needs its row in `login-pins.txt`.
+## Generated files
+`python3 -B mk_sec44.py` writes `inputs.sha256`, `submit_remote.sh` and `connect_sec44.sh` from the programs at commit `C`; `--check` compares them. If a program changes, `C` changes.
 
 ## Inputs, hashed in full before any job exists, and again by the programs
 | File | Path on scratch |
