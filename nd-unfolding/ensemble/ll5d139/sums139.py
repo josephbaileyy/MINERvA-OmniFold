@@ -44,6 +44,7 @@ from read139 import need  # noqa: E402
 
 SCHEMA, SCHEMA_ENTRIES = "ll5d139-sums-reading/1", "ll5d139-sums/1"
 TABLE = "entries"
+GROUP, N_GROUP = ("A3 ", "A4 ", "A5 "), 20                          # every bin of E_avail, q3 and W: the entries whose lowest count is named
 NO_JOINT = dict.fromkeys(rep.READINGS, False)
 
 
@@ -55,6 +56,7 @@ def read_entries(a) -> list[dict]:
     names = [e.get("name") for e in d["entries"]]
     need(all(set(e) in ({"name", "boxes"}, {"name", "boxes", "divide_by"}) for e in d["entries"]), "an entry has other fields than name, boxes and divide_by")
     need(all(isinstance(n, str) and n and "\t" not in n and "\n" not in n for n in names) and len(set(names)) == len(names), "two entries have one name, or a name is missing")
+    need(sum(n.startswith(GROUP) for n in names) == N_GROUP, f"not {N_GROUP} entries A3 to A5")
     return d["entries"]
 
 
@@ -127,7 +129,7 @@ def common(a, m: dict, p, toys: bool) -> dict:
         X = y["at"]["X_T"]
         need(not (values(X, place)[place >= 0] == 1).any(), "a share divides a sum by itself")
         out[t] = {**first_order(y, slopes(X, place), p), "at": y["at"], "value": values(X, place),
-                  "inside": y["inside"][:len(entries)], "inside_total": [float(y["inside"][k]) if k >= 0 else None for k in place]}
+                  **{k: y[k][:len(entries)] for k in ("inside", "ratio")}, **{f"{k}_total": [float(y[k][i]) if i >= 0 else None for i in place] for k in ("inside", "ratio")}}
     return {"w": w, "members": ms, "entries": entries, "place": place, "tunes": out, "seeds": seeds, "edges": edges, "controls": controls, "seen": {**w["seen"], **files.seen}}
 
 
@@ -135,7 +137,7 @@ def prepare(a, m: dict, p) -> tuple[dict, dict, dict]:
     c = common(a, m, p, toys=False)
     need(not any("_toy_" in n for n in c["w"]["got"]), "a pseudo-experiment was opened")
     out = {t: {"expected": rep.expected(y, c["seeds"][t][TABLE], NO_JOINT, p.v), "inside_the_sixteen_regions": y["inside"],
-               "total_inside_the_sixteen_regions": y["inside_total"], "seeds": c["seeds"][t][TABLE]} for t, y in c["tunes"].items()}
+               "total_inside_the_sixteen_regions": y["inside_total"], "tune_over_data": y["ratio"], "total_tune_over_data": y["ratio_total"], "seeds": c["seeds"][t][TABLE]} for t, y in c["tunes"].items()}
     return ({"tunes": out, "names": [e["name"] for e in c["entries"]], "vectors": rep.N_VECTORS, "eigenvalue_ratio_at_the_group_edges": c["edges"], "controls": c["controls"]},
             c["seen"], {f"{t}/{r}": C for t, y in c["tunes"].items() for r, C in y["C"].items()})
 
@@ -171,23 +173,29 @@ def read(a, m: dict, p, code: dict) -> tuple[dict, dict, str]:
     c = common(a, m, p, toys=True)
     now = {f"{t}/{r}": C for t, y in c["tunes"].items() for r, C in y["C"].items()}
     need(sorted(now) == sorted(matrices) and all(j205.same_matrix(C, matrices[k]) for k, C in now.items()), "a covariance is not the prepared one")     # before any error is formed
-    files, empty, w = p.run.Files(), {}, c["w"]
-    lines = ["\t".join(("entry", "kind", "tune", "reading", "inside_the_sixteen_regions", "total_inside_the_sixteen_regions", *COLUMNS, "says"))]
+    files, empty, low, w = p.run.Files(), {}, {}, c["w"]
+    text = lambda q: "" if q is None else repr(float(q))  # noqa: E731
+    beside = ("inside", "inside_total", "ratio", "ratio_total")
+    lines = ["\t".join(("entry", "kind", "tune", "reading", "inside_the_sixteen_regions", "total_inside_the_sixteen_regions", "tune_over_data", "total_tune_over_data", *COLUMNS, "says"))]
     for t, y in c["tunes"].items():
+        low[t] = {}
         x = pairs139.experiments(t, TABLE, np.ones(len(as_bins(c["entries"])[0]), bool), y["at"], w, m, v)
         T = values(x["T"], c["place"])
         E, mean, e = values(x["after"], c["place"]) - T, T.mean(axis=0), d["tunes"][t]["expected"]
         empty[t] = not_reported([f"ll5d_{t}_toy_all_{s}" for s in m["ll5d"].TOY_SEEDS[t]], c["members"], w["cells"], files, v)
         for r, C in y["C"].items():
             sigma = np.sqrt(np.diag(C))
-            n = (np.abs(E) <= sigma).sum(axis=0)
+            n, group = (np.abs(E) <= sigma).sum(axis=0), []
             for i, entry in enumerate(c["entries"]):
                 one = rep.one_count(int(n[i]), len(E), r, {k: {q: z["bins"] for q, z in b.items()} for k, b in e.items()}, lambda q, i=i: float(q[i]), None, v.null)
                 one["sigma"] = float(sigma[i] / mean[i])
-                lines.append("\t".join((entry["name"], "share" if "divide_by" in entry else "sum", t, r, repr(float(y["inside"][i])),
-                                        "" if y["inside_total"][i] is None else repr(y["inside_total"][i]), *(repr(one[k]) for k in COLUMNS), rep.SAYS[r])))
+                lines.append("\t".join((entry["name"], "share" if "divide_by" in entry else "sum", t, r, *(text(y[k][i]) for k in beside),
+                                        *(repr(one[k]) for k in COLUMNS), rep.SAYS[r])))
+                if entry["name"].startswith(GROUP):
+                    group.append(({"name": entry["name"]}, one))
+            low[t][r] = rep.lowest(group)
     doc = {"verdict": None, "bound_verdicts": "unchanged by this reading, whatever it shows", "joint_count": "none", "replicas": j205.N_ALL, "vectors": d["vectors"],
-           "muon_bins_not_reported_are_empty": empty, "eigenvalue_ratio_at_the_group_edges": c["edges"], "prepared_sha256": a.expect_prepared_sha256,
+           "lowest_of_A3_to_A5": low, "muon_bins_not_reported_are_empty": empty, "eigenvalue_ratio_at_the_group_edges": c["edges"], "prepared_sha256": a.expect_prepared_sha256,
            "entries": c["entries"], "controls": {**c["controls"], "2_existing_replicas_equal": j205.N_CONTROLS}}
     return doc, {**c["seen"], **files.seen}, "\n".join(lines) + "\n"
 

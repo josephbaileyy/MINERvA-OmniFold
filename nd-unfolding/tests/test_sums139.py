@@ -27,10 +27,10 @@ from test_ll5d139 import bd, digest  # noqa: E402
 A, J, M, TJ, v, tc = TR.A, TR.J, TR.M, TR.TJ, TR.v, TR.tc
 E, U = [float(x) for x in v.UNION[2]], v.UNION
 WHOLE = [{}]
-ENTRIES = [{"name": "low recoil, share", "boxes": [{"eavail": [E[0], E[3]], "q3": [float(U[3][2]), float(U[3][5])]}], "divide_by": WHOLE},
+ENTRIES = [{"name": "A3 low recoil, share", "boxes": [{"eavail": [E[0], E[3]], "q3": [float(U[3][2]), float(U[3][5])]}], "divide_by": WHOLE},
            {"name": "total", "boxes": WHOLE},
            {"name": "low recoil, p_par limit", "boxes": [{"eavail": [E[0], E[3]], "q3": [float(U[3][2]), float(U[3][3])], "pz": [float(U[1][0]), 20.0]}]},
-           {"name": "high W, share of two boxes", "boxes": [{"w": [float(U[4][5]), float(U[4][6])]}], "divide_by": [{"w": [float(U[4][0]), float(U[4][2])]}, {"w": [float(U[4][3]), float(U[4][6])]}]}]
+           {"name": "A5 high W, share of two boxes", "boxes": [{"w": [float(U[4][5]), float(U[4][6])]}], "divide_by": [{"w": [float(U[4][0]), float(U[4][2])]}, {"w": [float(U[4][3]), float(U[4][6])]}]}]
 ALL = (slice(None),) * 5
 #: the cells of S and of N, written out by hand
 CELLS = [([(*ALL[:2], slice(0, 3), slice(2, 5), slice(None))], [ALL]), ([ALL], None), ([(slice(None), slice(0, 14), slice(0, 3), slice(2, 3), slice(None))], None),
@@ -42,6 +42,7 @@ class World(TR.World):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.enterClassContext(mock.patch.object(S, "N_GROUP", 2))
         (cls.d / "entries.json").write_text(json.dumps({"schema": S.SCHEMA_ENTRIES, "entries": ENTRIES}))
         (cls.d / "sums-seeds.json").write_text(json.dumps({"schema": A.SCHEMA_SEEDS, "seeds": SEEDS}))
         rc, log = cls("args").sums139("prepare", "sums-ready")
@@ -124,6 +125,7 @@ class Numbers(World):
         rc, log = self.sums139("read", "sums-read")
         self.assertEqual(rc, 0, log)
         self.assertEqual([len(x.split()[0]) for x in log.splitlines()[:-1]], [64] * 3)
+        lows = {}
         before, d = json.loads((self.d / "sums-ready" / "prepare.json").read_text()), json.loads((self.d / "sums-read" / "read.json").read_text())
         with open(self.d / "sums-read" / "entries.tsv") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
@@ -135,7 +137,13 @@ class Numbers(World):
             self.assertEqual((int(x["covered"]), int(x["of"]), x["kind"]), (n, M.N_TOYS, "share" if i in (0, 3) else "sum"))
             self.assertAlmostEqual(float(x["sigma"]) / (sigma[r] / T.mean()), 1, delta=1e-7)
             self.assertAlmostEqual(float(x["inside_the_sixteen_regions"]), inside[0], delta=1e-9)
-            self.assertEqual(x["total_inside_the_sixteen_regions"] == "", x["kind"] == "sum")
+            ratio = self.bins(f"ll5d_{x['tune']}_central_T", i) / self.bins("data_b-_j-", i)
+            np.testing.assert_allclose([float(x[k]) for k in ("tune_over_data", "total_tune_over_data") if x[k]], ratio, rtol=1e-9)
+            self.assertEqual({x[k] == "" for k in ("total_inside_the_sixteen_regions", "total_tune_over_data")}, {x["kind"] == "sum"})
+            y = before["tunes"][x["tune"]]
+            self.assertEqual([repr(y["tune_over_data"][i]), y["total_tune_over_data"][i]], [x["tune_over_data"], float(x["total_tune_over_data"]) if x["kind"] == "share" else None])
+            if i in (0, 3):
+                lows.setdefault((x["tune"], r), []).append((n, x["entry"], float(x["expected"])))
             if x["kind"] == "share":
                 self.assertAlmostEqual(float(x["total_inside_the_sixteen_regions"]), inside[1], delta=1e-9)
             main, other = ("tested", "scaling") if r == "tested" else ("scaling", "tested")
@@ -145,6 +153,10 @@ class Numbers(World):
             self.assertAlmostEqual(float(x["chance_this_low"]), v.null.binom_cdf(n, M.N_TOYS, q[main]["less"]), delta=1e-9)
             self.assertAlmostEqual(float(x["chance_this_high"]), 1 - v.null.binom_cdf(n - 1, M.N_TOYS, q[main]["more"]), delta=1e-9)
             self.assertEqual(x["says"], A.SAYS[r])
+        for (t, r), got in lows.items():
+            k = min(got)[0]
+            self.assertEqual(d["lowest_of_A3_to_A5"][t][r], {"covered": k, "of": M.N_TOYS, "at": [{"name": b, "expected": e} for a, b, e in got if a == k]})
+        self.assertEqual(len(lows), 6)
         self.assertEqual((d["verdict"], d["joint_count"]), (None, "none"))
         self.assertEqual(d["muon_bins_not_reported_are_empty"], {t: {"unfolded": "no", "truth": "no"} for t in v.TUNES})      # the made-up histograms fill them
 
@@ -161,7 +173,7 @@ class Numbers(World):
         text, bad.__file__ = Path(S.__file__).read_text(), S.__file__
         self.assertEqual(text.count(old), 1)
         exec(compile(text.replace(old, '(x["after"] - x["T"]) @ slopes(y["at"]["X_T"], c["place"]).T,'), S.__file__, "exec"), bad.__dict__)  # noqa: S102
-        got = {}
+        bad.N_GROUP, got = 2, {}
         with mock.patch.object(S.pairs139, "experiments", far):
             for name, module in (("real", S), ("first-order", bad)):
                 rc, log = self.sums139("read", f"far-{name}", module=module)
@@ -200,7 +212,7 @@ ERRORS = {
     "J at the data's values": ("slopes(X, place), p)", 'slopes(got[rep.CENTRAL]["X"][TABLE], place), p)'),
     "a share not divided": ("1 if k < 0 else 1 / X[k]", "1"),
     "N with the wrong sign": ("J[i, k] -= X[i]", "J[i, k] += X[i]"),
-    "S's part inside the regions printed for N": ('float(y["inside"][k]) if k >= 0', 'float(y["inside"][0]) if k >= 0'),
+    "S's part inside the regions printed for N": ('float(y[k][i]) if i >= 0', 'float(y[k][0]) if i >= 0'),
     "another entry's N": ("len(entries) + np.arange(len(totals))", "len(entries) + np.arange(len(totals))[::-1]"),
 }
 OWN = "\n\ndef _own(C, J):\n    n = J.shape[0]\n    keep = np.ones_like(C)\n    keep[:n, n:] = keep[n:, :n] = 0\n    return keep\n"
@@ -215,6 +227,7 @@ class Planted(World):
                 bad = types.ModuleType("sums139_with_an_error")
                 bad.__file__ = S.__file__
                 exec(compile(text.replace(old, new).replace("\nNO_JOINT = ", OWN + "\n\nNO_JOINT = "), S.__file__, "exec"), bad.__dict__)  # noqa: S102
+                bad.N_GROUP = 2
                 rc, log = self.sums139("prepare", f"error-{i}", module=bad)
                 # by the numbers, or by check_matched: the draws no longer make up the covariance
                 self.assertRegex(log if rc else str(self.compare(self.d / f"error-{i}")), r"inside|sigma|share|^STOP Refusal at fd_1b_null.py:88")
@@ -254,6 +267,7 @@ class Stops(World):
             e = copy.deepcopy(ENTRIES)
             edit(e)
             return other("entries", {"schema": S.SCHEMA_ENTRIES, "entries": e})
+        self.refused("not 2 entries A3 to A5", entries=entries(lambda e: e[3].update(name="B5 high W")))
         self.refused("two entries have one name", entries=entries(lambda e: e[1].update(name=e[0]["name"])))
         self.refused("other fields", entries=entries(lambda e: e[1].update(divided_by=WHOLE)))
         self.refused("not an edge of the grid", entries=entries(lambda e: e[2]["boxes"][0].update(pz=[1.5, 19])))
