@@ -9,7 +9,10 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
 id=$(cat job.jobid) && [[ $id =~ ^[0-9]+$ ]] || { echo "STOP no job id"; exit 2; }
 sq=$(squeue --me -h -o '%i') || { echo "STOP squeue failed"; exit 2; }
 ! grep -qx "$id" <<< "$sq" || { echo "STOP job $id has not ended"; exit 2; }
-sacct -j "$id" -P -o JobID,JobName,Account,QOS,State,ExitCode,Start,End,ElapsedRaw,TotalCPU,MaxRSS,AllocTRES,NodeList || { echo "FETCH-ERROR sacct"; RC=3; }
+sa=$(sacct -j "$id" -P -o JobID,JobName,Account,QOS,State,ExitCode,Start,End,ElapsedRaw,TotalCPU,MaxRSS,AllocTRES,NodeList) || { echo "FETCH-ERROR sacct"; RC=3; }
+echo "$sa"
+st=$(awk -F'|' -v id="$id" '$1 == id {print $5 " " $6}' <<< "$sa")
+[ "$st" = "COMPLETED 0:0" ] || { echo "JOB NOT GOOD: Slurm says [$st]"; RC=3; }      # the files are still printed: they say why
 mapfile -t periods < periods.txt
 files=("logs/job-$id.out" "logs/job-$id.err" logs/setup.txt sent.sha256 products.sha256 work/records.json work/check.json work/headers.sha256 work/logs/build.log)
 for p in "${periods[@]}"; do files+=("work/logs/$p.log"); done

@@ -6,10 +6,10 @@
 # queue, read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=525c508eec42ea9bea806ef153cf08079b6e910b
+C=28242260b2b0d451aa7aaa62615b07a71a1aeacd
 J=movedpass; ACC=m5425
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-TL=01:30:00; CPUS=16; MEM=30G; NODE_H=0.1          # 16 of a node's 256 CPUs for 1:30 h is 0.094 node-hours
+TL=01:30:00; CPUS=16; MEM=29G; NODE_H=0.1          # 16 of a node's 256 CPUs for 1:30 h is 0.094 node-hours
 NEED_KIB=2097152; NEED_INODES=1000                 # 2 GiB: 0.76 GiB of clone, the event rows of the smallest run period and the logs
 INODE_CAP=900                                      # the clone (README); more is a STOP
 umask 077
@@ -52,7 +52,7 @@ put() {   # put <name> <sha256>: one sent file from stdin, an exclusive create, 
   s=$(sha256sum < "$f") && [ "${s%% *}" = "$2" ] || stop "$1 is ${s%% *}, not $2"
   printf '%s  %s\n' "$2" "$1" >> "$PW/sent.sha256" || stop "sent.sha256"
 }
-put config.json 2e641282500b6b2dfbe8a2f4f9b020fe5b31b50274be40316bfe367c08b7d3a4 <<'@@END-OF-SENT-FILE@@'
+put config.json 6071ce33b44e67ae019928817645d63767c42859e90b71ae7370b0ae6a20bcd2 <<'@@END-OF-SENT-FILE@@'
 {
  "periods": [
   "1A",
@@ -258,6 +258,56 @@ put config.json 2e641282500b6b2dfbe8a2f4f9b020fe5b31b50274be40316bfe367c08b7d3a4
   "Muon_Energy_MINERvA_1": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
   "Muon_Energy_MINOS_0": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
   "Muon_Energy_MINOS_1": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz"
+ },
+ "counts": {
+  "1A": [
+   7601356,
+   52626
+  ],
+  "1B": [
+   2050050,
+   14182
+  ],
+  "1C": [
+   3914293,
+   26898
+  ],
+  "1D": [
+   11360928,
+   78987
+  ],
+  "1E": [
+   9498175,
+   66077
+  ],
+  "1F": [
+   12905280,
+   92219
+  ],
+  "1G": [
+   10935664,
+   76742
+  ],
+  "1L": [
+   1056661,
+   7820
+  ],
+  "1M": [
+   16317862,
+   120642
+  ],
+  "1N": [
+   9333464,
+   70774
+  ],
+  "1O": [
+   2767183,
+   22038
+  ],
+  "1P": [
+   3649448,
+   29222
+  ]
  },
  "sha256": {
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",
@@ -665,13 +715,13 @@ put cone.txt 66820f65ff2dae5a359a4796ed722aebe33370e3d11f85fbf4e89c4b1fe9af25 <<
 /2d-unfolding/playlist_manifests/*_MC.txt
 /nd-unfolding/moved_pass/
 @@END-OF-SENT-FILE@@
-put job.sh e63589df6197dc0013e861a60762f40fb8b81f803e5c3c9a4e8837bd4b3032c1 <<'@@END-OF-SENT-FILE@@'
+put job.sh 5c576a2fd1de27c1352f1fc482262de331ab33ab80f084f827c81f41579a9805 <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
 # One pass over the simulation's event files (movedpass-20261226): job.sh <PW>, 16 CPUs of one shared CPU node on m5425. It runs
 # nd-unfolding/moved_pass/run_moved.py once, for the run periods in periods.txt. It writes only under <PW>; the results stay there.
 umask 077
 PW=$1
-C=525c508eec42ea9bea806ef153cf08079b6e910b
+C=28242260b2b0d451aa7aaa62615b07a71a1aeacd
 SETUP=/pscratch/sd/j/josephrb/MINERvA-OmniFold/setup_salloc_env.sh
 SETUP_SHA=ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48
 ENV_WANT="python 3.11.14 numpy 1.26.4"

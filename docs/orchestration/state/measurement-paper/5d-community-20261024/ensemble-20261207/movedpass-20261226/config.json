@@ -204,6 +204,56 @@
   "Muon_Energy_MINOS_0": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
   "Muon_Energy_MINOS_1": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz"
  },
+ "counts": {
+  "1A": [
+   7601356,
+   52626
+  ],
+  "1B": [
+   2050050,
+   14182
+  ],
+  "1C": [
+   3914293,
+   26898
+  ],
+  "1D": [
+   11360928,
+   78987
+  ],
+  "1E": [
+   9498175,
+   66077
+  ],
+  "1F": [
+   12905280,
+   92219
+  ],
+  "1G": [
+   10935664,
+   76742
+  ],
+  "1L": [
+   1056661,
+   7820
+  ],
+  "1M": [
+   16317862,
+   120642
+  ],
+  "1N": [
+   9333464,
+   70774
+  ],
+  "1O": [
+   2767183,
+   22038
+  ],
+  "1P": [
+   3649448,
+   29222
+  ]
+ },
  "sha256": {
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",
   "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_1_bkgw.npy": "fa8db1cc73920467145acc834990d1b363e89112fc27c482b7b8425165ce0a75",

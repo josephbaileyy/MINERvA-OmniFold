@@ -4,7 +4,7 @@
     python3 -B mk_movedpass.py            writes the files below
     python3 -B mk_movedpass.py --check    compares them; exit 1 on any difference
 
-config.json           run_moved.py's and check_moved.py's: the saved files with their sums, from two committed tables, the flux file's sum, the three headers.
+config.json           run_moved.py's and check_moved.py's: the saved files with their sums, from two committed tables, November's counts for each period, the flux file's sum, the three headers.
 files.tsv             what the job reads on scratch: those saved files and the event files of the periods in periods.txt, with a size where a table has one.
 submit_tail.sh        the replay package's, with CHECK in place of its two input files.
 submit_remote.sh      the replay's head with HEAD's edits, the sent files, submit_tail.sh.
@@ -12,12 +12,13 @@ connect_movedpass.sh  the replay's launcher with the names changed; its gates ar
 """
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
-C = "525c508eec42ea9bea806ef153cf08079b6e910b"      # the frozen commit: the one that brings the program
+C = "28242260b2b0d451aa7aaa62615b07a71a1aeacd"      # the frozen commit: the one that brings the program
 # The three headers that aren't in this repository: the production tree's sums (docs/orchestration/state/geanttw-20261124/code/S0-src_base.sha256).
 HEADERS = {"cuts/MaxPzMu.h": "c50f6b5ae4e95e85de3f7a50b704232ead767231c1604951a597e9faafb3e56c",
            "event/MichelEvent.h": "8c42b494801235ff0a4f8fa6f315995f8ce117b17afde233d4792a35422a54c3",
@@ -39,13 +40,14 @@ NPZ = f"{PS}/eav139-b1-run2/out/of_inputs_5d_v2.npz"
 BKG = f"{PS}/eav139-u1a/lane4/out/bkg/bkg_dump.npz"
 PERIODS = ["1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P"]
 SENT = ("config.json", "files.tsv", "periods.txt", "cone.txt", "job.sh")
+NOVEMBER = REPO / "docs/orchestration/state/oofv-convention-20261126/receipts/attempt3-r3/rest-readout.txt"
 TITLE = b"One pass over the simulation's event files"
 HEAD = [
     (R.TITLE, TITLE), (b"(refg1replay-20261224)", b"(movedpass-20261226)"), (b"mk_refg1r.py", b"mk_movedpass.py"),
     (b"both input files hashed in full without moving their access times;", b"every input file looked at, none opened;"),
     (b"J=refg1r; ACC=m5425\n", b"J=movedpass; ACC=m5425\n"),
     (b"TL=00:30:00; CPUS=12; MEM=22G; NODE_H=0.03         # 12 of a node's 256 CPUs for 0:30 h is 0.024 node-hours; gibu1 alone took 49 s",
-     b"TL=01:30:00; CPUS=16; MEM=30G; NODE_H=0.1          # 16 of a node's 256 CPUs for 1:30 h is 0.094 node-hours"),
+     b"TL=01:30:00; CPUS=16; MEM=29G; NODE_H=0.1          # 16 of a node's 256 CPUs for 1:30 h is 0.094 node-hours"),
     (b"NEED_KIB=3145728; NEED_INODES=1000                 # 3 GiB: 0.75 GiB of clone, 1.5 GiB of staged inputs while the job runs, and the logs",
      b"NEED_KIB=2097152; NEED_INODES=1000                 # 2 GiB: 0.76 GiB of clone, the event rows of the smallest run period and the logs"),
     # cov2d: protected files lie directly in the scratch folder, so no wildcard there. Slurm's own record says whether such a job has ever run.
@@ -75,6 +77,14 @@ def periods():
     return (HERE / "periods.txt").read_text().split()
 
 
+def counts():
+    """{period: [entries, background rows]} of November's pass over the same files, made by another program."""
+    found = re.findall(r"(?m)^oofvc_dump (1[A-P]) entries (\d+) selected \d+ to_bkg (\d+) ", NOVEMBER.read_text())
+    if [p for p, _, _ in found] != PERIODS:
+        raise SystemExit(f"November's record has the periods {[p for p, _, _ in found]}")
+    return {p: [int(n), int(b)] for p, n, b in found}
+
+
 def config():
     w = json.loads((ENS / "ll5d139-launch-20261223/inputs/weights139.json").read_text())["files"]
     bank = {Path(p).name.removesuffix("_bkgw.npy"): p for p in w if p.endswith("_bkgw.npy")}
@@ -98,7 +108,7 @@ def config():
     if (both["of_inputs_5d"], both["bkg_dump"]) != (NPZ, BKG):
         raise SystemExit("REF-G1-139 reads other files")
     pins = {NPZ: both["of_inputs_5d_sha256"], BKG: both["bkg_dump_sha256"], **{p: w[p]["sha256"] for p in bank.values()}, **reads}
-    return {"periods": PERIODS, "bkg": BKG, "signal": NPZ, "bank": dict(sorted(bank.items())), "shifted": dict(sorted(shifted.items())), "sha256": dict(sorted(pins.items())),
+    return {"periods": PERIODS, "bkg": BKG, "signal": NPZ, "bank": dict(sorted(bank.items())), "shifted": dict(sorted(shifted.items())), "counts": counts(), "sha256": dict(sorted(pins.items())),
             "prefix": f"{PS}/MINERvA-OmniFold/MINERvA101/opt", "flux_sha256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2",
             "headers": {"folder": f"{PS}/ibuchi-evloop-20261123/src", "sha256": HEADERS}}
 

@@ -82,7 +82,7 @@ class Remote(unittest.TestCase):
         self.ps, self.root = self.d / "ps", self.d / "root"
         self.ps.mkdir(), self.root.mkdir()
         show = ('echo "JobId=777 JobName=movedpass Account=${T_ACC:-m5425} TimeLimit=${T_TL:-01:30:00} QOS=${T_QOS:-shared} NumNodes=1 NumCPUs=${T_CPU:-16} '
-                'MinMemoryNode=${T_MEM:-30G} JobState=PENDING Reason=JobHeldUser x"')
+                'MinMemoryNode=${T_MEM:-29G} JobState=PENDING Reason=JobHeldUser x"')
         for n, b in {"squeue": 'printf "%s" "${SQ:-}"', "sacct": 'printf "%s" "${SA:-}"',
                      "iris": 'echo "m5425 0.0 10100.0 ${USED:-319.3} 10100.0"',
                      "lfs": 'echo "      /pscratch ${KIB:-19283522952}  21474836480 32212254720       - ${FILES:-9021743}  10000000 11000000       -"',
@@ -122,6 +122,7 @@ class Remote(unittest.TestCase):
         return self.fetch(pw, **env)
 
     def fetch(self, pw, **env):
+        env.setdefault("SA", "JobID|JobName|Account|QOS|State|ExitCode|Start\n777|movedpass|m5425|shared|COMPLETED|0:0|x\n777.batch|batch|m5425||COMPLETED|0:0|x\n")
         return self.sh(subst((PKG / "fetch_remote.sh").read_text(), (f"\nP={P}\n", f"\nP={self.ps}\n")), "fetch", pw.name, **env)
 
     def calls(self):
@@ -147,7 +148,7 @@ class Remote(unittest.TestCase):
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout[-2500:])
         pw, c = self.pw(), self.calls()
         self.assertEqual((len(c), c[1]), (2, "release 777"))
-        self.assertEqual(c[0], f"sbatch --parsable --hold -A m5425 -C cpu -N 1 -n 1 -c 16 --mem=30G --no-requeue --licenses=scratch -q shared -t 01:30:00 -J movedpass --chdir {pw} "
+        self.assertEqual(c[0], f"sbatch --parsable --hold -A m5425 -C cpu -N 1 -n 1 -c 16 --mem=29G --no-requeue --licenses=scratch -q shared -t 01:30:00 -J movedpass --chdir {pw} "
                                f"-o {pw}/logs/job-%j.out -e {pw}/logs/job-%j.err {pw}/job.sh {pw}")
         self.assertIn("777|movedpass|PENDING\nSUBMITTED job=777 ", r.stdout)
         self.assertIn("input files as recorded: 3 of 3\n", r.stdout)
@@ -158,9 +159,9 @@ class Remote(unittest.TestCase):
         self.assertEqual(self.calls()[2:], [f"program {pw}/config.json {pw}/work 1L | {pw}/tmp /opt/mnv unset /env"])
         self.assertRegex(j.stdout, r"\nsize: \d+ KiB in work, \d+ KiB in code\nMOVEDPASS rc=0 ")
         self.assertEqual(len((pw / "products.sha256").read_text().splitlines()), 5)
-        r = self.ended(pw, j, SA="777|movedpass|COMPLETED\n")
+        r = self.ended(pw, j)
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout[-800:])
-        for x in ("777|movedpass|COMPLETED\n", "\nmade records.json\n", "\nmade check.json\n", "\nmade headers.sha256\n", "\nmoved_dump 1L\n", "\nsetup\n", "\nwork/1L.root 5 bytes\n"):
+        for x in ("\n777|movedpass|m5425|shared|COMPLETED|0:0|x\n", "\nmade records.json\n", "\nmade check.json\n", "\nmade headers.sha256\n", "\nmoved_dump 1L\n", "\nsetup\n", "\nwork/1L.root 5 bytes\n"):
             self.assertIn(x, r.stdout)
         self.assertNotIn("VALUE", r.stdout)
         n = len(self.calls())
@@ -259,6 +260,16 @@ class Remote(unittest.TestCase):
             self.assertEqual((r.returncode, self.calls()[-1], "SUBMITTED" in r.stdout), (2, f"scancel {last}", False), r.stdout[-600:])
             self.clear()
 
+    def test_the_fetch_says_when_the_job_was_not_good(self):
+        r = self.submit()
+        self.assertEqual(r.returncode, 0, r.stdout[-600:])
+        pw = self.pw()
+        j = self.job(pw)
+        good = "777|movedpass|m5425|shared|COMPLETED|0:0|x\n"
+        for sa, rc in ((good, 0), ("", 3), (good.replace("COMPLETED", "FAILED"), 3), (good.replace("0:0", "2:0"), 3), (good.replace("777|", "778|"), 3), (good.replace("777|", "777.batch|"), 3)):
+            r = self.ended(pw, j, SA=sa)
+            self.assertEqual((r.returncode, "JOB NOT GOOD" in r.stdout, "== FILE work/check.json" in r.stdout), (rc, rc == 3, True), sa)
+
     def test_the_fetch_refuses_other_names(self):
         src = (PKG / "fetch_remote.sh").read_text()
         for bad in (("fetch",), ("fetch", "../x"), ("submit", "movedpass-20270105T010203Z"), ("fetch", "refg1r-20270105T010203Z")):
@@ -291,6 +302,7 @@ class Generated(unittest.TestCase):
         self.assertEqual((len(c["bank"]), len(set(c["bank"].values())), len(c["shifted"]), len(c["sha256"])), (175, 175, 10, 187))
         self.assertEqual({c["sha256"][p] for p in (c["bkg"], c["signal"])}, {"d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a", "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"})
         self.assertTrue(all(re.fullmatch("[0-9a-f]{64}", s) for s in c["sha256"].values()))
+        self.assertEqual((list(c["counts"]), c["counts"]["1L"], c["counts"]["1M"], sum(n for n, _ in c["counts"].values())), (c["periods"], [1056661, 7820], [16317862, 120642], 91390364))
         rows = [ln.split("\t") for ln in MK.files().decode().splitlines()]
         self.assertEqual((len(rows), len({p for p, _ in rows}), sum(n != "-" for _, n in rows)), (193, 193, 175))
         self.assertTrue(all(p.startswith(P + "/") for p, _ in rows))
@@ -309,7 +321,7 @@ class Generated(unittest.TestCase):
         head = MK.submit(HEAD, {}).decode()
         (h, m, c, g, n), = re.findall(r"(?m)^TL=(\d\d):(\d\d):00; CPUS=(\d+); MEM=(\d+)G; NODE_H=([\d.]+) ", head)
         self.assertLessEqual((int(h) + int(m) / 60) * int(c) / 256, float(n))
-        self.assertLessEqual(int(g) * 1024, int(c) * 1952)   # MB; no more memory than these CPUs' share, or Slurm charges for more CPUs
+        self.assertLessEqual(int(g) * 1024, int(c) * 1905)   # MB for each CPU in the shared queue, as measured in stageB/diagnostics/p4/DESIGN.md; with more, Slurm gives more CPUs
 
     def test_nothing_deletes_and_no_wildcard_on_scratch(self):
         own = "".join((PKG / f).read_text() for f in ("job.sh", "fetch_remote.sh")) + MK.tail(b"x\n").decode()

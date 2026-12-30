@@ -97,8 +97,8 @@ esac
 # <<< fleet portability
 SL=$HERE/submit_remote.sh
 SF=$HERE/fetch_remote.sh
-SL_SHA=8814fee515b8c425f12097875477540fa4bd7336610cb58ccd5d76ca61ac13d7
-SF_SHA=634c5832a6d42da4e84620cdff814dd16a4b0956aa07a249d65c871856b58086
+SL_SHA=aa60c33268d067775dd50d8774a6556c79214caec6c9cf81e8d5e6e0cb147138
+SF_SHA=8346dd2422529094c12b56bd33c48697fe959e219d52ee72358517daddfd4ae8
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
