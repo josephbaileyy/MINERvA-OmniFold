@@ -190,6 +190,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, loop-tests: the test without W in the first fit, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w":
         "The unfolding loop without W in its first fit (login route, one CPU job)",
+    # 2026-12-29, loop-tests: the second round's first tests, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/launch-20261229":
+        "The second round's first tests at 139.57 (login route, two CPU jobs)",
     # 2026-12-29, bias-plan: smooth fits in the unfolding loop, first test, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch":
         "The unfolding loop with smooth fits, first test (login route, one CPU job)",
@@ -265,6 +268,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, note-exec: 100 resamplings for the second part of the nominal closure criterion at 139.57 (rules SECOND-PART.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/boot139-20261226":
         "The resamplings of one nominal pseudo-experiment at 139.57 (login route, one CPU job)",
+    # 2026-12-29, loop-tests: parts of the resampling for two nominal pseudo-experiments, made from boot139's scripts
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/parts139-20261229":
+        "Resamplings of parts of two nominal pseudo-experiments at 139.57 (login route, one CPU job)",
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
