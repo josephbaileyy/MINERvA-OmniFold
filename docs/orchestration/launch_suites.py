@@ -131,6 +131,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-30, loop-tests: two further tests for Sec. 4.4 (waits for the binding of both plans; its launcher is made after that)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/sec44-20261230":
+        "Two further tests for Sec. 4.4: a wrong muon resolution, and what loses the added E_avail feature (login route, two CPU jobs)",
     # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
         "The removal of T0's finished code copy (login route, list first, then delete)",
