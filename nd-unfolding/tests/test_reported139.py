@@ -173,6 +173,25 @@ class World(TP.World):
             rc = module.main([step, *(str(x) for k, y in a.items() for x in (f"--{k}", y))])
         return rc, log.getvalue()
 
+    @staticmethod
+    def raised_by_hand(used):
+        """The target whose value less three standard errors is ``used``, by halving, and then three standard errors more."""
+        se, low, high = lambda q: 3 * np.sqrt(q * (1 - q) / 20_000), used, 1.0
+        for _ in range(200):
+            q = (low + high) / 2
+            low, high = (q, high) if q - se(q) < used else (low, q)
+        return min(low + se(low), 1)
+
+    @staticmethod
+    def with_error(old, new):
+        """The program with one place of its text changed."""
+        text, bad = Path(A.__file__).read_text(), types.ModuleType("reported139_with_an_error")
+        assert text.count(old) == 1, old
+        bad.__file__ = A.__file__
+        exec(compile(text.replace(old, new), A.__file__, "exec"), bad.__dict__)  # noqa: S102
+        bad.N_VECTORS, bad.ADDED, bad.PINS = 20_000, A.ADDED, A.PINS
+        return bad
+
     def stops(self, why, step="prepare", **change):
         rc, log = self.program(step, "stopped", **change)
         self.assertEqual((rc, log.count("\n")), (3, 1), log)
@@ -258,11 +277,19 @@ class Numbers(World):
                     x = before["tables"][s][t]["expected"]
                     np.testing.assert_allclose(col("expected"), M.N_TOYS * np.array(x[main][r]["bins"]["share"]), rtol=1e-12)
                     np.testing.assert_allclose(col("expected_with_the_other_draws"), M.N_TOYS * np.array(x[other][r]["bins"]["share"]), rtol=1e-12)
-                    less = np.array(x[main][r]["bins"]["less"])
+                    less, more = (np.array(x[main][r]["bins"][k]) for k in ("less", "more"))
                     if r == "tested":                                  # the bound target stays
                         less = np.array([float(y[f"{t}_target_used_2000"]) for y in old if y["spectrum"] == s and y["state"] == "tested"])
+                        more = np.array([self.raised_by_hand(q) for q in less])
+                    np.testing.assert_allclose(col("share_for_low"), less, rtol=1e-12)
+                    np.testing.assert_allclose(col("share_for_high"), more, rtol=1e-12)
+                    np.testing.assert_allclose(col("tune_over_data"), self.bins(f"ll5d_{t}_central_T", s)[on] / self.bins("data_b-_j-", s)[on], rtol=1e-9)
+                    np.testing.assert_allclose(before["tables"][s][t]["tune_over_data"], col("tune_over_data"), rtol=1e-12)
+                    low = d["tables"][s][t][r]["lowest"]
+                    self.assertEqual((low["covered"], low["of"], [y["bin"] for y in low["at"]]), (n.min(), M.N_TOYS, on[n == n.min()].tolist()))
+                    self.assertEqual([(y["name"], y["expected"]) for y in low["at"]], [(y["name"], float(y["expected"])) for y in mine if int(y["covered"]) == n.min()])
                     np.testing.assert_allclose(col("chance_this_low"), [cdf(int(a), M.N_TOYS, b) for a, b in zip(n, less)], rtol=1e-9)
-                    np.testing.assert_allclose(col("chance_this_high"), [1 - cdf(int(a) - 1, M.N_TOYS, b) for a, b in zip(n, x[main][r]["bins"]["more"])], rtol=1e-9)
+                    np.testing.assert_allclose(col("chance_this_high"), [1 - cdf(int(a) - 1, M.N_TOYS, b) for a, b in zip(n, more)], rtol=1e-9)
                     self.assertEqual({y["says"] for y in mine}, {A.SAYS[r]})
                     j = d["tables"][s][t][r]["joint"]
                     g = np.sqrt(np.diag(c))
@@ -270,8 +297,17 @@ class Numbers(World):
                     self.assertEqual((j["covered"], j["of"]), (int(inside_joint.sum()), M.N_TOYS))
                     self.assertEqual(j["expected"], M.N_TOYS * x[main][r]["joint"]["share"])
                     self.assertEqual(j["share_for_low"], bound[s]["tunes"][t]["joint"]["target_used"] if r == "tested" else x[main][r]["joint"]["less"])
+                    q = bound[s]["tunes"][t]["joint"]["target"]
+                    self.assertAlmostEqual(j["share_for_high"], q + 3 * np.sqrt(q * (1 - q) / 20_000) if r == "tested" else x[main][r]["joint"]["more"], delta=1e-12)
                 self.assertTrue((np.diag(C["scaled"]) > np.diag(C["tested"])).all() and (np.diag(C["reported"]) > np.diag(C["scaled"])).all())
         self.assertEqual(d["controls"]["2_existing_replicas_equal"], 8)
+        # the high chance of the bound reading from its own draws, as it was before the third draft of the rule: found by the numbers above
+        rc, log = self.program("read", "read-with-an-error", module=self.with_error('pick(main["more"])) if bound is None else bound', 'pick(main["more"])) if bound is None else (bound[0], pick(main["more"]))'))
+        self.assertEqual(rc, 0, log)
+        with open(self.d / "read-with-an-error" / "bins.tsv") as fh:
+            wrong = list(csv.DictReader(fh, delimiter="\t"))
+        self.assertEqual({x["reading"] for x, y in zip(rows, wrong) if x != y}, {"tested"})
+        self.assertEqual({k for x, y in zip(rows, wrong) for k in x if x[k] != y[k]}, {"share_for_high", "chance_this_high"})
 
     def test_a_condition_that_fails_takes_that_reading_s_joint_count_from_both_tunes(self):
         rc, log = self.program("prepare", "whole")
@@ -338,18 +374,12 @@ ERRORS = {
 
 class Planted(World):
     def test_each_planted_error_is_found(self):
-        text = Path(A.__file__).read_text()
         rc, log = self.program("prepare", "right")
         self.assertEqual((rc, self.compare(self.d / "right")), (0, None), log)
         found = {}
         for i, (what, (old, new)) in enumerate(ERRORS.items()):
             with self.subTest(what):
-                self.assertEqual(text.count(old), 1, what)
-                bad = types.ModuleType("reported139_with_an_error")
-                bad.__file__ = A.__file__
-                exec(compile(text.replace(old, new), A.__file__, "exec"), bad.__dict__)  # noqa: S102
-                bad.N_VECTORS, bad.ADDED, bad.PINS = 20_000, A.ADDED, A.PINS
-                rc, log = self.program("prepare", f"error-{i}", module=bad)
+                rc, log = self.program("prepare", f"error-{i}", module=self.with_error(old, new))
                 found[what] = log.strip() if rc else self.compare(self.d / f"error-{i}")
                 self.assertTrue(found[what], what)
                 self.assertNotRegex(str(found[what]), r"STOP \w*Error at")          # found by a control or by the numbers, not by a crash
@@ -398,6 +428,26 @@ class Stops(World):
             other = copy.deepcopy(d)
             other["members"]["data_b-_j-"]["union"][1] = "0" * 64
             self.assertRegex(self.control2("not-alone", data_files=self.other("data-files", other))[1], "^STOP control 1: .* is not at its sha256\n$")
+
+    def test_a_tested_bin_that_is_not_positive_stops(self):
+        """hadronic139's function leaves such a bin out. The controls that would see the changed number first are switched off here."""
+        real = J.load
+        without = self.with_error('    need(int(b["use"].sum()) == N_TESTED[s],', '    need(True,')
+        for name, value in (("ll5d_ar23_central_T", 0.0), (A.CENTRAL, -1.0)):
+            def load(*a, name=name, value=value, **k):
+                w = real(*a, **k)
+                X = {s: np.array(x) for s, x in w["got"][name]["X"].items() if s != "sums"}
+                X["q3"][2] = value
+                return {**w, "got": {**w["got"], name: {**w["got"][name], "X": {**w["got"][name]["X"], **X}}}}
+            off = {"control4": lambda *a: None, "control2": lambda *a: "off"}
+            with mock.patch.object(J, "load", load), mock.patch.object(H, "committed_centrals", lambda *a: 0.0):
+                with mock.patch.multiple(A, **off):
+                    self.stops("q3: not the bound reading's bins")
+                if name == "ll5d_ar23_central_T":                   # without the check the bin would be missing and nothing would say so
+                    with mock.patch.multiple(without, **off):
+                        rc, log = self.program("prepare", "one-bin-less", module=without)
+                    self.assertEqual(rc, 0, log)
+                    self.assertEqual(json.loads((self.d / "one-bin-less" / "prepare.json").read_text())["tables"]["q3"]["g18"]["bins"], [0, 1, 3, 4, 5, 6])
 
     def test_the_seeds(self):
         def seeds(edit):
@@ -523,6 +573,18 @@ class Rules(unittest.TestCase):
         self.assertEqual(A.MAIN, {"tested": "tested", "scaled": "scaling", "reported": "scaling"})
         sentence = "The scaling was measured with pseudo-experiments of these same two generator tunes, at a pion mass of 135 MeV. So this reading is not an independent test of it."
         self.assertTrue(all(A.SAYS[r].startswith(sentence) for r in ("scaled", "reported")) and "an assumption" in A.SAYS["reported"])
+        self.assertTrue(A.SAYS["reported"].endswith("The pseudo-experiments never vary them. The count is compared with the expected count beside it, not with 68.27%."))
+        self.assertEqual((A.N_TESTED, sum(A.N_TESTED.values())), ({"eavail": 7, "q3": 7, "w": 6, "eavail_q3": 34, "eavail_w": 42}, 96))
+
+    def test_the_lowest_count_names_every_bin_that_has_it(self):
+        c = [({"bin": i}, {"covered": k, "of": 300, "expected": e}) for i, (k, e) in enumerate(((201, 205.0), (190, 204.0), (190, 230.0)))]
+        self.assertEqual(A.lowest(c), {"covered": 190, "of": 300, "at": [{"bin": 1, "expected": 204.0}, {"bin": 2, "expected": 230.0}]})
+
+    def test_the_bound_target_raised(self):
+        for p in (0.683, 0.5, 0.99, 0.02):
+            se = 3 * (p * (1 - p) / 2_000_000) ** 0.5
+            self.assertAlmostEqual(A.raised(p - se, v.null), p + se, delta=1e-12)
+        self.assertEqual(A.raised(1.0, v.null), 1.0)
 
     def test_the_chances_by_plain_counting(self):
         from math import comb

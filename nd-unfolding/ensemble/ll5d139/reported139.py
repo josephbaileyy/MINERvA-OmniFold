@@ -88,7 +88,9 @@ _SCALING = "The scaling was measured with pseudo-experiments of these same two g
 #: what stands beside every number of a reading
 SAYS = {"tested": "The bound reading's covariance.", "scaled": _SCALING,
         "reported": _SCALING + " Energy response and run periods are carried over from data as relative uncertainties, which is an assumption. The pseudo-experiments never vary "
-                               "them, so the count should lie above 68.27%, and a count near 68.27% would be low."}
+                               "them. The count is compared with the expected count beside it, not with 68.27%."}
+#: the bins of the bound reading, 96 in all
+N_TESTED = {"eavail": 7, "q3": 7, "w": 6, "eavail_q3": 34, "eavail_w": 42}
 
 
 # -------------------------------------------------------------------------------------------------------- the programs
@@ -274,7 +276,7 @@ def covariances(t: str, s: str, use, x: dict, w: dict, m: dict, p) -> dict:
     need(np.array_equal(with_terms(at["C"], {k: 0 * y for k, y in terms.items()}, terms), at["C"]), "control 1: with the added terms off, the covariance is another one")
     C = {r: with_terms(at["C"], terms, names) for r, names in READINGS.items()}
     need(all(np.isfinite(y).all() and (np.diag(y) > 0).all() for y in C.values()), f"{t}: {s}: a covariance has a bad diagonal")
-    return {"at": at, "terms": terms, "C": C, "inside": share}
+    return {"at": at, "terms": terms, "C": C, "inside": share, "ratio": X / F}
 
 
 # ------------------------------------------------------------------------------------------------------------ controls
@@ -371,8 +373,10 @@ def band(share, null) -> dict:
 # ---------------------------------------------------------------------------------------------------------- the two steps
 
 def used(s: str, lists: dict, got: dict, p) -> dict:
-    """The bins of a spectrum that are read: hadronic139's."""
-    return p.h.tested(s, lists[s], [got[n]["X"][s] for n in (CENTRAL, *(f"ll5d_{t}_central_T" for t in p.v.TUNES))])
+    """The bins of a spectrum that are read: hadronic139's. That function leaves out a bin whose result isn't positive; here it is a stop, because X / F has no meaning there."""
+    b = p.h.tested(s, lists[s], [got[n]["X"][s] for n in (CENTRAL, *(f"ll5d_{t}_central_T" for t in p.v.TUNES))])
+    need(int(b["use"].sum()) == N_TESTED[s], f"{s}: not the bound reading's bins: our result on data or a tune's is not positive in one of them")
+    return b
 
 
 def common(a, m: dict, p, toys: bool) -> tuple[dict, dict, dict, dict, dict]:
@@ -431,7 +435,7 @@ def prepare(a, m: dict, p) -> tuple[dict, dict, dict]:
         joint, out[s] = joint_of(s, bins, cond), {}
         for t, y in tunes.items():
             matrices |= {f"{t}/{s}/{r}": C for r, C in y["C"].items()}
-            out[s][t] = {"expected": expected(y, more["seeds"][t][s], joint, v), "conditions": cond[t], "joint": joint, "inside_the_sixteen_regions": y["inside"],
+            out[s][t] = {"expected": expected(y, more["seeds"][t][s], joint, v), "conditions": cond[t], "joint": joint, "inside_the_sixteen_regions": y["inside"], "tune_over_data": y["ratio"],
                          "bins": np.flatnonzero(bins[s]["use"]), "seeds": more["seeds"][t][s]}
     return {"tables": out, "vectors": N_VECTORS, "eigenvalue_ratio_at_the_group_edges": more["edges"], "controls": more["controls"]}, seen, matrices
 
@@ -461,18 +465,32 @@ def bound_reading(a) -> tuple[dict, dict]:
     need((d.get("schema"), d.get("definition"), d.get("classes_sha256")) == (pairs139.SCHEMA, "139", j205.classes(a)), "the bound reading is not pairs139's of these members")
     head, *rows = [x.split("\t") for x in read139.pinned(a.pairs_bins, a.expect_pairs_bins_sha256).decode().splitlines()]
     rows = [dict(zip(head, r, strict=True)) for r in rows]
+    need(d.get("vectors") == pairs139.N_VECTORS, "the bound targets come from another number of draws")
     return {**d["pairs"], **d["beside_no_verdict"]}, {(r["spectrum"], int(r["bin"])): r for r in rows if r["state"] == "tested"}
 
 
-def control1(s: str, t: str, x: dict, at, told: dict, rows: dict) -> dict:
-    """The reading without the added terms is the bound one: every count, the joint count, and the sigmas to 1e-12. Returns the bound targets."""
+def raised(used: float, null) -> float:
+    """The bound target raised by three standard errors of its draws, from the lowered one: p - 3 sqrt(p (1 - p) / n) = ``used`` is solved for p."""
+    c = null.SE_MARGIN ** 2 / pairs139.N_VECTORS
+    b = 2 * used + c
+    return above(min((b + np.sqrt(max(b * b - 4 * (1 + c) * used * used, 0))) / (2 * (1 + c)), 1.0), null)
+
+
+def above(p: float, null) -> float:
+    return float(min(p + null.SE_MARGIN * np.sqrt(p * (1 - p) / pairs139.N_VECTORS), 1))
+
+
+def control1(s: str, t: str, x: dict, at, told: dict, rows: dict, null) -> dict:
+    """The reading without the added terms is the bound one: every count, the joint count, and the sigmas to 1e-12. Returns the bound targets, lowered and raised."""
     mine = [rows.get((s, int(i))) for i in at]
     need(None not in mine and len([k for k in rows if k[0] == s]) == len(mine), f"control 1: {t}: {s}: the bound reading tested other bins")
     need([int(r[f"{t}_covered_2000"]) for r in mine] == x["bins"].tolist() and np.allclose([float(r[f"{t}_sigma_2000"]) for r in mine], x["sigma"], rtol=1e-12, atol=0),
          f"control 1: {t}: {s}: the bound reading doesn't come back")
     j = told[s]["tunes"][t]["joint"]
     need((None if j is None else j["covered"]) == x["joint"], f"control 1: {t}: {s}: the bound joint count doesn't come back")
-    return {"bins": np.array([float(r[f"{t}_target_used_2000"]) for r in mine]), "joint": j and j["target_used"]}
+    need(j is None or abs(raised(j["target_used"], null) - above(j["target"], null)) <= 1e-12, f"control 1: {t}: {s}: the bound joint target and the lowered one don't belong together")
+    low = [float(r[f"{t}_target_used_2000"]) for r in mine]
+    return {"bins": [(q, raised(q, null)) for q in low], "joint": j and (j["target_used"], above(j["target"], null))}
 
 
 def chances(covered: int, of: int, less: float, more: float, null) -> tuple[float, float]:
@@ -481,12 +499,18 @@ def chances(covered: int, of: int, less: float, more: float, null) -> tuple[floa
 
 
 def one_count(covered: int, of: int, r: str, e: dict, pick, bound, null) -> dict:
-    """One count beside what is expected. The low chance of the bound reading keeps its bound target."""
+    """One count beside what is expected. ``bound``: the bound target, lowered and raised by three standard errors. The bound reading takes both chances from it."""
     main, other = (e[n][r] for n in (MAIN[r], next(n for n in DRAWS if n != MAIN[r])))
-    less = pick(main["less"]) if bound is None else bound
-    low, high = chances(covered, of, less, pick(main["more"]), null)
-    return {"covered": covered, "of": of, "expected": of * pick(main["share"]), "share": pick(main["share"]), "share_for_low": less, "share_for_high": pick(main["more"]),
+    less, more = (pick(main["less"]), pick(main["more"])) if bound is None else bound
+    low, high = chances(covered, of, less, more, null)
+    return {"covered": covered, "of": of, "expected": of * pick(main["share"]), "share": pick(main["share"]), "share_for_low": less, "share_for_high": more,
             "chance_this_low": low, "chance_this_high": high, "expected_with_the_other_draws": of * pick(other["share"]), "drawn_from": MAIN[r]}
+
+
+def lowest(counts: list[tuple[dict, dict]]) -> dict:
+    """The lowest count of a group, with everything that has it. ``counts``: what names a bin, and its count."""
+    k = min(c["covered"] for _, c in counts)
+    return {"covered": k, "of": counts[0][1]["of"], "at": [{**name, "expected": c["expected"]} for name, c in counts if c["covered"] == k]}
 
 
 COLUMNS = ("covered", "of", "sigma", "expected", "expected_with_the_other_draws", "share", "share_for_low", "share_for_high", "chance_this_low", "chance_this_high")
@@ -500,7 +524,7 @@ def read(a, m: dict, p, code: dict) -> tuple[dict, dict, str]:
     need(sorted(matrices) == sorted(f"{t}/{s}/{r}" for s in every for t in v.TUNES for r in READINGS) and
          all(j205.same_matrix(C, matrices[f"{t}/{s}/{r}"]) for s, tunes in every.items() for t, y in tunes.items() for r, C in y["C"].items()),
          "a covariance is not the prepared one")                     # before any error is formed
-    doc, lines = {}, ["\t".join(("table", "bin", "name", "tune", "reading", "inside_the_sixteen_regions", *COLUMNS, "says"))]
+    doc, lines = {}, ["\t".join(("table", "bin", "name", "tune", "reading", "inside_the_sixteen_regions", "tune_over_data", *COLUMNS, "says"))]
     for s, tunes in every.items():
         use, doc[s] = bins[s]["use"], {}
         at = np.flatnonzero(use)
@@ -513,14 +537,17 @@ def read(a, m: dict, p, code: dict) -> tuple[dict, dict, str]:
             for r, C in y["C"].items():
                 n = v.counts(E, C / np.outer(y["sigma"], y["sigma"]), joint[r])
                 sigma = np.sqrt(np.diag(C)) / mean
-                bound = control1(s, t, {**n, "sigma": sigma}, at, told, rows) if r == "tested" else {"bins": [None] * at.size, "joint": None}
+                bound = control1(s, t, {**n, "sigma": sigma}, at, told, rows, null) if r == "tested" else {"bins": [None] * at.size, "joint": None}
                 fails = {k: z["conditions"][r]["fails"] for k, z in d["tables"][s].items() if z["conditions"][r]["fails"]}
                 doc[s][t][r] = {"says": SAYS[r], "joint": one_count(n["joint"], of, r, {k: {q: z["joint"] for q, z in b.items()} for k, b in e.items()}, float, bound["joint"], null) if joint[r]
                                 else {"covered": None, "says": "no joint count", "because": fails or "the bound reading has none"}}
+                counts = []
                 for i, b in enumerate(at):
                     c = one_count(int(n["bins"][i]), of, r, {k: {q: z["bins"] for q, z in y_.items()} for k, y_ in e.items()}, lambda q, i=i: float(q[i]), bound["bins"][i], null)
                     c["sigma"] = float(sigma[i])
-                    lines.append("\t".join((s, str(b), more["names"][s][b], t, r, repr(float(y["inside"][i])), *(repr(c[k]) for k in COLUMNS), SAYS[r])))
+                    counts.append(({"bin": int(b), "name": more["names"][s][b]}, c))
+                    lines.append("\t".join((s, str(b), more["names"][s][b], t, r, repr(float(y["inside"][i])), repr(float(y["ratio"][i])), *(repr(c[k]) for k in COLUMNS), SAYS[r])))
+                doc[s][t][r]["lowest"] = lowest(counts)
     controls = {**more["controls"], "1": "the bound reading comes back: every count, and the sigmas to 1e-12", "2_existing_replicas_equal": j205.N_CONTROLS}
     return {"tables": doc, "verdict": None, "bound_verdicts": "unchanged by this reading, whatever it shows", "replicas": j205.N_ALL, "vectors": d["vectors"],
             "eigenvalue_ratio_at_the_group_edges": more["edges"], "prepared_sha256": a.expect_prepared_sha256,
