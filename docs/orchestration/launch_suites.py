@@ -271,6 +271,9 @@ EXTRA_PACKAGES = {
     # 2026-12-29, loop-tests: parts of the resampling for two nominal pseudo-experiments, made from boot139's scripts
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/parts139-20261229":
         "Resamplings of parts of two nominal pseudo-experiments at 139.57 (login route, one CPU job)",
+    # 2026-12-30, tier3-design: pions and protons, step 1 (rule bound by the director 2026-12-30)
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119":
+        "Pions and protons, step 1 (login route, one debug job)",
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
