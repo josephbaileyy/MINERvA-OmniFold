@@ -418,7 +418,7 @@ class Command(Case):
             real, bound = lb.run_item, p.bind139.bound
 
             def ll5d_main(rest):
-                seen.append((rest, lb.run_item is real, lb.TAG, s5e_trace.unf_inputs.__qualname__ != "unf_inputs", lb.sa.INPUT_NPZ_SHA256[:8]))
+                seen.append((rest, lb.run_item is real, lb.TAG + " " + lb.SCHEMA, s5e_trace.unf_inputs.__qualname__ != "unf_inputs", lb.sa.INPUT_NPZ_SHA256[:8]))
                 return 0
             with mock.patch.object(lb, "main", ll5d_main), mock.patch.object(p.bind139, "bound", lambda step: steps.append(step) or bound(step)):
                 for role in ("toy", "block"):
@@ -432,8 +432,8 @@ class Command(Case):
                     self.assertEqual(made.call_args.args, (m, None, {}, True))
                 self.assertEqual(self.go("--variables", five, "--", "unfold", "--role", "control", "--out", d + "/new")[0], 0)
                 self.assertEqual(steps, ["unfold"] * 3 + ["unfold-control"])
-            self.assertEqual([x[1:] for x in seen], [(True, "ll5d", True, "3fcf34c2"), (True, "ll5d", False, "3fcf34c2"), (False, "p2d", False, "3fcf34c2"), (True, "ll5d", False, "3fcf34c2")])
-            self.assertEqual((lb.run_item is real, lb.TAG), (True, "ll5d"))
+            self.assertEqual([x[1:] for x in seen], [(True, "ll5d ll5d-b/1", True, "3fcf34c2"), (True, "ll5d ll5d-b/1", False, "3fcf34c2"), (False, "p2d p2d/1", False, "3fcf34c2"), (True, "ll5d ll5d-b/1", False, "3fcf34c2")])
+            self.assertEqual((lb.run_item is real, lb.TAG, lb.SCHEMA), (True, "ll5d", "ll5d-b/1"))
 
 
 if __name__ == "__main__":

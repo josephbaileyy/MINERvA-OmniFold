@@ -45,6 +45,7 @@ import s5p_numerics as num  # noqa: E402
 bind139, common, ll5d, mc, onc, sp, toys = own139.e139.bind139, fm.common, lb.ll5d, lb.mc, driver.onc, lb.s5n_pseudo, lb.toys
 OTHERS = pr.OTHERS                         # 30,000,000
 CENTRAL = "central2d"
+SCHEMA = "p2d/1"                          # not ll5d_b.py's, so that no program for the five-variable products takes one of these
 DETECTOR_FILES = 16
 
 
@@ -331,7 +332,7 @@ def main(argv=None) -> int:
     ap.add_argument("--compare-draws", action="store_true")
     a, rest = ap.parse_args(argv[:k]), argv[k + 1:]
     two = [a.own, a.map, a.detector_2d, a.detector_2d_list, a.expect_own_sha256, a.expect_detector_2d_list_sha256]
-    real, tag = lb.run_item, lb.TAG
+    real, tag, schema = lb.run_item, lb.TAG, lb.SCHEMA
     try:
         out = Path(fm.one_option(rest, "--out"))
         need(not out.exists(), f"{out} exists: ll5d_b.py would skip its products silently")
@@ -341,7 +342,8 @@ def main(argv=None) -> int:
         if small:
             own = own139.read_list(own139.bytes_of(a.own), a.expect_own_sha256)
             made = detector_list(own139.bytes_of(a.detector_2d_list), a.expect_detector_2d_list_sha256, a.detector_2d)
-            lb.run_item, lb.TAG = two_variables(own, own139.read_map(a.map, own["map"]["sha256"]), made, a.compare_draws), "p2d"
+            lb.TAG, lb.SCHEMA = "p2d", SCHEMA
+            lb.run_item = two_variables(own, own139.read_map(a.map, own["map"]["sha256"]), made, a.compare_draws)
         step = "unfold-control" if fm.one_option(rest, "--role") == "control" else "unfold"
         # with five variables, the coverage test's own route: its pseudo-experiments and replicas ran inside the completeness fix, the others plain
         fix = not small and fm.one_option(rest, "--role") in ("toy", "stat")
@@ -351,7 +353,7 @@ def main(argv=None) -> int:
         print(json.dumps({"pseudo_2d": "STOP", "why": f"{type(exc).__name__}: {exc}"[:1500]}), flush=True)
         return 1
     finally:
-        lb.run_item, lb.TAG = real, tag
+        lb.run_item, lb.TAG, lb.SCHEMA = real, tag, schema
 
 
 if __name__ == "__main__":
