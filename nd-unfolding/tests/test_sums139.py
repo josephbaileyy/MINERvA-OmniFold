@@ -219,6 +219,22 @@ class Planted(World):
                 # by the numbers, or by check_matched: the draws no longer make up the covariance
                 self.assertRegex(log if rc else str(self.compare(self.d / f"error-{i}")), r"inside|sigma|share|^STOP Refusal at fd_1b_null.py:88")
 
+    def test_the_ratio_of_the_part_used_for_the_total_is_found(self):
+        """The energy response of N is carried over with N's own ratio of the tune to data, not with that of S."""
+        real, place = A.response, S.as_bins(ENTRIES)[1]
+
+        def wrong(added, where, use, ratio, sa):
+            if where == S.TABLE:
+                ratio = np.array(ratio)
+                for i, k in enumerate(place):
+                    if k >= 0:
+                        ratio[k] = ratio[i]
+            return real(added, where, use, ratio, sa)
+        with mock.patch.object(A, "response", wrong):
+            rc, log = self.sums139("prepare", "ratio-of-S")
+        self.assertEqual(rc, 0, log)
+        self.assertRegex(str(self.compare(self.d / "ratio-of-S")), "reported: sigma")
+
     def test_the_first_order_in_place_of_the_real_ratio_is_found(self):
         """The errors of a pseudo-experiment are those of the real ratio: with the first order the two differ."""
         place = np.array([1])
