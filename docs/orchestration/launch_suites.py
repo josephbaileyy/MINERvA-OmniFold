@@ -196,6 +196,9 @@ EXTRA_PACKAGES = {
     # 2026-12-29, bias-plan: smooth fits in the unfolding loop, first test, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch":
         "The unfolding loop with smooth fits, first test (login route, one CPU job)",
+    # 2026-12-30, bias-plan: the hidden-property test's one job, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/hidden-property-20261230/launch":
+        "The hidden-property test, counts by class in five simulations (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
