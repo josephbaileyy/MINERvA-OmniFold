@@ -17,8 +17,8 @@ leads to. A result counts only once its evidence and records are committed.
 4. Never open, copy or pass on logins or keys.
 5. Publishing, contact with people, spending money and NERSC requests (hours, space, tickets) need Joseph's yes. The four
    directors decide the rest ([rule](docs/orchestration/DECISION-20261228-four-equal-directors.md)).
-6. This repository is public, every branch included. Ask the director (results-director from about 9 January) before pushing data; numbers of the coming release
-   (version 1.0, "version 2" in our records) may go in, marked preliminary.
+6. This repository is public, every branch included. Ask the director (results-director from about 9 January) before
+   pushing data; numbers of the coming release (version 1.0, "version 2" in our records) may go in, marked preliminary.
 7. Never make up or correct a number, citation or name from memory. Look at the actual result before you say it's done.
 
 ## Look up when you need it

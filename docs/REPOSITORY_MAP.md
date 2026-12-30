@@ -27,7 +27,7 @@ rebuilt. See [Setup](#setup).
 |---|---|
 | Read the analysis note, trace its text, figures and numbers to their sources, and tell current material from history | `START_HERE.md`, a short reader's guide |
 | Orient on the science, and be routed to the governing evidence | `AGENTS.md` — the front door, and the one file to read first |
-| Quote a number | `VALIDATION_LEDGER.md`, then the product summary or receipt it cites |
+| Quote a number | `VALIDATION_LEDGER.md`, then the product summary or receipt it cites; for version 1.0's numbers, which it doesn't hold, `START_HERE.md` |
 | Know what is being worked on now | `docs/CURRENT_WORK.md`, then the exact row in `docs/OPEN_ITEMS.md` |
 | Find the 2D closeout dependencies and preparation documents | [Closeout navigation](preparation/NAVIGATION-20261016.md); [preparation index](orchestration/CATALOG.md#2d-closeout-preparation-2026-10-16) |
 | Change code | `KNOWN_ISSUES.md`, the workstream's `*_STATUS.md`, and its callers/tests |
@@ -364,7 +364,7 @@ are tracked:
 
 ## Setup
 
-To rebuild the analysis environment from a fresh clone:
+To rebuild the analysis environment from a fresh clone (steps 4 to 6 are written for NERSC):
 
 1. **Clone the MINERvA 101 tutorial bundle** into `MINERvA101/`:
    ```bash

@@ -1,8 +1,8 @@
 # MINERvA OmniFold
 
 Neutrinos with a mean energy of about 6 GeV hit a target of plastic scintillator (hydrocarbon) in the MINERvA detector. We
-measure the inclusive charged-current cross section for muon neutrinos, unfolded without bins with
-[OmniFold](https://arxiv.org/abs/1911.09107).
+measure the inclusive charged-current cross section for muon neutrinos, flux-averaged and per nucleon, from MINERvA's open
+data, unfolded without bins with [OmniFold](https://arxiv.org/abs/1911.09107).
 
 **This is work in progress.** Nothing is published yet and results may still change. Treat every number here as preliminary.
 
@@ -13,10 +13,17 @@ measure the inclusive charged-current cross section for muon neutrinos, unfolded
 | 2D | the muon's momentum across and along the beam, p<sub>T</sub> and p<sub>∥</sub>, compared with MINERvA's published result ([arXiv:2106.16210](https://arxiv.org/abs/2106.16210)) |
 | 3D | adds the available energy: roughly, what the detector can see of the other particles |
 | 4D and 5D | 4D adds the three-momentum transfer q3; 5D also adds the invariant mass W, computed as if the neutrino had hit a free nucleon at rest |
-| Full event | studies of methods that use the particles themselves, for comparison only; they are not counted in the measurement's uncertainties |
+| Full event | studies of methods that use the detector's clusters and the simulated particles one by one, for comparison only; they are not counted in the measurement's uncertainties |
 
-The main result of the coming release, version 1.0, is the one in five variables. Its two-variable numbers are summed from it, and a separate
-two-variable unfolding is compared with them.
+The main result of the coming release, version 1.0 (version 2 in our records), is the one in five variables: the cross section
+in sixteen regions of them, with its uncertainties. The numbers in fewer variables, the muon's two among them, are summed
+from it, and a separate two-variable unfolding is compared with those two.
+
+## Where the result is
+
+It isn't released yet. When it is, this page will link the analysis note and the data package with its numbers and
+uncertainties. Until then the note is here as LaTeX source, without a PDF, and [START_HERE.md](START_HERE.md) shows where its
+text, figures and preliminary numbers are.
 
 ## Try the code
 
