@@ -13,6 +13,21 @@ A second round of new unfolding methods is planned. The final method must resist
 | `RULES-10-combinations.md` | 1 + 10 and 3 + 10: the same for both combinations. **Bound,** with caps of 7 and 4 node-hours | `a452558996ea8433a4f0a0b2656cbd051c1741e42fe9c8c7a9cba8d8d6c6214a` |
 | `blind-question-7.md` | five places in `RULES-candidate-10.md` that can be read in more than one way: the question to another reader who knows no result (29 December). Only those rules were attached | `455e3ee7a52883b5a6a0dfd8549c898278b95098b975348b9caa61c4e4a8043a` |
 | `blind-answer-7.md` | the answer, unchanged. **Bound** on 29 December, before any first test. Only point 5 is settled by the rules' own text; points 1 to 4 are the reader's choices. Point 4 changes no weight | `33d41078cb8b8a2d693910ecc38b44d886ac91b0b1e34d31cc3ce5a6ef51b5fd` |
-| `LIST.md` | the list of candidates, as it stood on 27 December. A list, not a rule | `26f06e6a9b55b43fd44858051fcbc890e03ecdad93f5e84717fd80d868eb9653` |
+| `blind-question-8.md` | what "19 January" and "assured" mean in the fifth answer's sentence on computing hours: the question to a reader who knows no result (29 December). Attached were `../blind-rule/blind-answer-4.md` and `../blind-rule/blind-answer-5.md`, word for word; they are left out here. The file as sent has the sha256 `0a30a3d52da30dc818afe596c5c56a356a3dd726c7bb2396f9fba674ee47b970` | `53c55bf36f54c843e13f2dab6295c67b441faf3af27c87d678f608c8844e260e` |
+| `blind-answer-8.md` | the answer, unchanged. Bound on 29 December, before the first round was read. **Its condition on hours is replaced by answer 9** | `6c2ec3718e111c341786a7cd9b706aacdfdb0a217fcd73d5d902577cf9bb8bda` |
+| `blind-question-9.md` | which condition on hours takes its place: the question to a third reader (29 December). Attached were `../blind-rule/blind-answer-4.md`, `../blind-rule/blind-answer-5.md` and `blind-answer-8.md`, word for word; they are left out here. The file as sent has the sha256 `cf079dd72c4fc508bfe0618153a7f2d77d6bdbe45a3f47ba0e3a6eb487f154bc` | `32178eb7241c9ecf894f89cb0be57d9152319b9e68ffa4388227cb2b454f4c0a` |
+| `blind-answer-9.md` | the answer, unchanged. **Bound** on 29 December; it holds from 30 December 2026, 08:00 UTC. See "A condition changed after a reading" below | `0099b66b26d96164d64858244574757f9e6530420cfd60bdc73efa0f64f7bbe0` |
+| `blind-question-10.md` | on which events the two extra fits of candidate 10's first test run (29 December). Attached was `RULES-candidate-10.md`, word for word; it is left out here. The file as sent has the sha256 `9a51e661179e1581dca8af1a050e6c103ae8f7bd5ab50062f72ff7a1f10a830b` | `f5192f768d697182a663d9598dc22315a062833c99fda404804053ad8f4fbd5f` |
+| `blind-answer-10.md` | the answer, unchanged: the unfolded half of split 997000. **Bound** on 29 December, before any first test. The reader chose this; the rules don't state it. No rule rests on these two fits | `9d71fb76f3b8e54b3df559203ab0b631c76d866499ce02f6895dee827406c7c5` |
+| `LIST.md` | the list of candidates, as it stood on 27 December. A list, not a rule. One word was corrected on 29 December: candidate 10's rules are bound, no longer a draft | `e2dd14979899a998ce579cb79edff8b83d264b52bab313b9d99801cd83973784` |
 
 - **If no method meets both conditions,** today's method stays, and the publication says that it fails the rounding test.
+
+## A condition changed after a reading
+
+**What changed:** the condition on computing hours. By answer 8, the second round would have been left out unless a written award covered the round, a replacement's full uncertainties and the second study on the day the first round ended. By answer 9, a written award has to cover the first two by 16 February 2027. That day is not moved again. By answer 9, the second study waits until the round has ended, and it needs written hours of its own.
+
+- **When:** on 29 December 2026, after the first round's result had been read. No first test of the second round had run.
+- **Why:** nobody here had seen a written award that day, and the head of the project decided to go on with the second round. That decision came before anyone here knew of an award for 2027.
+- **Who wrote it:** a reader who was told that the first round had been read, but not how it came out.
+- **What stays:** every other rule and limit of both rounds.
