@@ -1,5 +1,5 @@
 #!/bin/bash
-# The run in pT and p-parallel, one run of every class: the read-only fetch, sent on stdin as `bash -s fetch <PW name>`. It prints sacct, the job's logs, every file's size
+# The run in pT and p-parallel, one run of every class, and the five-variable check: the read-only fetch, sent on stdin as `bash -s fetch <PW name>`. It prints sacct, the job's logs, every file's size
 # and, each part's table and the archive of its small files (records, products, logs) as base64, for unpack.py at home. It opens no product and reads
 # nothing in the project space.
 P=/pscratch/sd/j/josephrb

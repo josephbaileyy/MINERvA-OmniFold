@@ -1,0 +1,2 @@
+0ae3e02bb1defbe644ffec2c24b3f738365ac3118f48f01dd5304ba8fe79c83c  s.out
+9451520 bytes; not in git: it holds files of MINERvA

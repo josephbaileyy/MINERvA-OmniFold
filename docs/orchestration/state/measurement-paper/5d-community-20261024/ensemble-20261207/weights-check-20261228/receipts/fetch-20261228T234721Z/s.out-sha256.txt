@@ -1,0 +1,2 @@
+37ebfa055da49e2b714d887f0de52993fcc052752099d1cd23894f08a022a4dd  s.out
+28702720 bytes; not in git: it is the tar with the results in ten binnings

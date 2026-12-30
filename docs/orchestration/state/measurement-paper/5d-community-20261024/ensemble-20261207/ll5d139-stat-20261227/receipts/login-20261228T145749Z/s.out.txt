@@ -1,0 +1,21 @@
+host=login09 start=2026-12-28T14:57:51Z M=0aa6f2660c0b1823a6d17d52ef093d4ac8eef14b mode=all PW=/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z node_h_at_most=177
+squeue: [fv2d_central ]
+node-hours used by earlier steps 13.72, this step at most 177, limit 200
+m5425                 58.0            10100.0       592.5      10100.0
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   18.29TiB |    20.00TiB |          91.5% |      9.06M |      10.00M |          90.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +10737418240 bytes and +17500 inodes, 30000 spare (one display unit added): space 18.310 of 18.500 TiB, inodes 9117500 of 9200000: ok
+M=0aa6f2660c0b1823a6d17d52ef093d4ac8eef14b mode=all PW=/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z
+/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z/deploy/wrapper head=0aa6f2660c0b1823a6d17d52ef093d4ac8eef14b changed=0
+/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 changed=0
+files of /pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z: 2501 (files and folders, before the job)
+the trial is good: 755 s per replica on average, 1007 s in the slowest call
+squeue: [fv2d_central ]
+job 64076189 ll5d139_stat_all regular 14:45:00 array=0-11 last_start=45100
+files of /pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z: 2502 (files and folders, at the end of this call)
+SUBMITTED mode=all jobs=64076189 PW=/pscratch/sd/j/josephrb/ll5d139-stat-20261228T124726Z
+end=2026-12-28T14:58:03Z rc=0

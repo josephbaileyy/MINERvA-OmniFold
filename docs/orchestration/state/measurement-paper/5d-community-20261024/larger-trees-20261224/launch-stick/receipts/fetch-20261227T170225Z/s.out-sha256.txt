@@ -1,0 +1,2 @@
+4578fdc4e5041479c0bb5d1e1c4a18840ccf63e36fba73a490810c10ab3c7be3  s.out
+146334 bytes; not in git: it can hold results

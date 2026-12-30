@@ -4,7 +4,10 @@
     python3 -B test_launch.py        (outside the repository: FV_REPO=<a clone with main>)
 
 The login script runs for real on a made-up scratch with stand-in Slurm commands, against a made-up repository that holds the listed files. Then the job
-script runs from that clone: srun runs its command, and a stand-in answers for the programs. Then the fetch and the unpacking."""
+script runs from that clone: srun runs its command, and a stand-in answers for the programs. Then the fetch and the unpacking.
+
+One test reads the programs themselves: every project file that they import or open by its name has to be in the clone's list."""
+import ast
 import json
 import os
 import re
@@ -32,6 +35,10 @@ IN = ("eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_du
 CFS = "/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226"
 MCFS = "/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226"
 MAP = "a1" * 32
+OUTSIDE = {"ROOT", "lightgbm", "numpy", "omnifold", "sklearn", "tensorflow", "xgboost"}            # packages; every other name that isn't Python's own is a project file
+# s5e_trace.py imports this one in its own main(), which no run calls: the runs use its functions
+UNUSED = {("nd-unfolding/s5e_trace.py", "s5c_coverage")}
+NO_FLUX = {("nd-unfolding/s5p_universe.py", "flux_universe")}                                       # imported for a flux variation only; the central value isn't one
 STANDINS = {
     "squeue": 'case "$*" in *"%j %l"*) echo "${ME:-fv2d_central 30:00}" ;; *) echo x >> "$T/asked"; if [ -n "${SQ2:-}" ] && [ "$(wc -l < "$T/asked")" -ge 2 ]; then echo "$SQ2"; else echo "${SQ:-other_job}"; fi ;; esac',
     "sacct": 'printf "%s" "${SA:-}"',
@@ -43,7 +50,9 @@ STANDINS = {
                 'echo "JobId=777 JobName=fv2d_central Account=m5425 TimeLimit=${TLIM:-00:30:00} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "srun": 'echo "srun $*" >> "$T/calls"; while [ "${1#-}" != "$1" ]; do if [ "$1" = -c ] || [ "$1" = --mem ]; then shift; fi; shift; done; exec "$@"',
     "python3": '''case "$*" in
-  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; echo "Ran ${NTEST:-17} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *check_paired_events.py*) echo "$*" >> "$T/calls"; echo "${PAIRED:-SAME WEIGHTS}"; exit "${PRC:-0}" ;;
+  *test_paired_replica.py*) echo "Ran ${NTEST3:-8} tests in 1s"; echo OK ;;
+  *test_fv_member.py*) [ -z "${REAL:-}" ] || exec "$PY" "$@"; [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "why"; n=17; [ ! -e "${3%/few_vars/*}/one_program/paired_replica.py" ] || n=18; echo "Ran ${NTEST:-$n} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *"import sys, numpy, lightgbm, ROOT"*) echo "${VERS:-''' + VERS + '''}" ;;
   *test_fv_batch.py*) echo "Ran ${NTEST2:-10} tests in 1s"; echo OK ;;
   *"fv_batch.py --runs "*) echo "$*" >> "$T/calls"; while [ $# -gt 0 ]; do case "$1" in --part) k=${2%/*} ;; --out) o=$2 ;; esac; shift; done
@@ -64,6 +73,34 @@ def subst(text, *edits):
     return text
 
 
+def not_listed(files, read, root):
+    """(program, name) for every project file that a listed program or job script needs and the list doesn't have: imports wherever they stand, also inside
+    functions and through import_module("name"); paths written out in a program, if such a file is in the repository; paths below the clone in a job script; and
+    the writers that runs.tsv names. ``read`` gives a listed file's text, ``root`` is a full checkout."""
+    have, out = {Path(f).stem for f in files if f.endswith(".py")}, set()
+    for f in files:
+        names = set()
+        if f.endswith("/runs.tsv"):
+            rows = [x.split("\t") for x in read(f).splitlines()]
+            names = {x[rows[0].index("writer")] for x in rows[1:]}
+        elif f.endswith(".sh"):
+            out |= {(f, x) for x in re.findall(r"\$\{?D\}?/([\w./-]+)", read(f)) if x not in files}
+        elif f.endswith(".py"):
+            for n in ast.walk(ast.parse(read(f))):
+                if isinstance(n, ast.Import):
+                    names |= {a.name.split(".")[0] for a in n.names}
+                elif isinstance(n, ast.ImportFrom):
+                    names.add((n.module or "").split(".")[0])
+                elif isinstance(n, ast.Call) and ast.unparse(n.func).split(".")[-1] in ("import_module", "__import__") and isinstance(n.args[0], ast.Constant):
+                    names.add(n.args[0].value.split(".")[0])
+                elif isinstance(n, ast.Constant) and isinstance(n.value, str) and re.fullmatch(r"[\w-][\w./-]*\.(py|sh|json|tsv|txt)", n.value):
+                    for base in (Path(f).parent, Path(f).parent.parent, Path("nd-unfolding"), Path()):
+                        if (root / base / n.value).is_file() and str(base / n.value) not in files:
+                            out.add((f, str(base / n.value)))
+        out |= {(f, x) for x in names if x not in have | OUTSIDE | set(sys.stdlib_module_names)}
+    return out
+
+
 class Launch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -76,7 +113,8 @@ class Launch(unittest.TestCase):
         cls.pin = re.search(r"\nC=([0-9a-f]{40}) ", cls.text)[1]
         for f in {*cls.files, *more}:                                                        # the bytes that the job will run, not this checkout's
             (cls.repo / f).parent.mkdir(parents=True, exist_ok=True)
-            here, rev = Path(REPO) / f, "HEAD" if cls.pin == "0" * 40 else cls.pin          # before the commit is pinned: this checkout's
+            pin = MB.PIN if f in more else cls.pin                                           # the later steps have a commit of their own
+            here, rev = Path(REPO) / f, "HEAD" if pin == "0" * 40 else pin                  # before the commit is pinned: this checkout's
             (cls.repo / f).write_bytes(here.read_bytes() if rev == "HEAD" and here.exists() else
                                        subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{rev}:{f}"], capture_output=True, check=True).stdout)
         (cls.repo / "not-listed.txt").write_text("the clone must not hold this file\n")
@@ -309,6 +347,68 @@ class Launch(unittest.TestCase):
             (self.d / "bin/squeue").write_text(f"#!/bin/bash\n{STANDINS['squeue']}\n")
             self.assertIn("STOP this test's job has already started", self.batch(step).stdout)
 
+    def test_every_variation_belongs_to_one_step(self):
+        """By name, from the list itself: each run that `first` left over is in `rest` or in `periods`, none in both, none missing, none twice."""
+        sys.path.insert(0, str(Path(REPO) / "nd-unfolding/few_vars"))
+        import fv_batch
+        names = {x: [r["run"] for r in fv_batch.select(PKG / "runs.tsv", x)] for x in ("first", "rest", "periods")}
+        rows = [x.split("\t") for x in (PKG / "runs.tsv").read_text().splitlines()[1:]]
+        self.assertEqual(rows.pop()[0], "data_b{B}_j{J}")                                            # the replicas' pattern: replica 1 is in `first`
+        left = {x[0]: x[1] for x in rows if x[0] not in names["first"]}
+        for run in left:
+            self.assertEqual(names["rest"].count(run) + names["periods"].count(run), 1, run)
+        self.assertEqual(set(names["rest"]) | set(names["periods"]), set(left))
+        self.assertEqual(set(names["first"]), {x[0] for x in rows} - set(left) | {"data_b1_j101"})
+        self.assertEqual({x for x, kind in left.items() if kind == "period-replica"}, set(names["periods"]))
+        self.assertEqual((len(rows), len(left), len(names["rest"]), len(names["periods"])), (234, 226, 197, 29))
+        self.assertEqual({x: MB.STEPS[x][1] for x in ("first", "rest", "periods")}, {x: x for x in ("first", "rest", "periods")})        # each step asks for its own selection
+
+    def test_every_project_file_that_a_program_needs_is_in_the_clone(self):
+        read = lambda f: (self.repo / f).read_text()
+        old = lambda f: subprocess.run([GIT, "-C", REPO, "cat-file", "blob", f"{self.pin}:{f}"], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(not_listed(self.files, old, ROOT), UNUSED | NO_FLUX)                        # the central value has an older commit
+        for step in MB.STEPS:
+            files = re.search(r'\nFILES="([^"]*)"\n', MB.scripts(step)["submit_remote.sh"])[1].split()
+            self.assertEqual(not_listed(files, read, ROOT), UNUSED, step)
+        started = {"nd-unfolding/few_vars/fv_batch.py", "nd-unfolding/one_program/check_paired_events.py", MB.PK + "runs.tsv", "setup_salloc_env.sh",
+                   "nd-unfolding/pv-ladder/readouts/h2_definition.json"}
+        by_login = {f for f in files if Path(f).name.startswith("test_") or f == MB.PK + "sbatch_batch.sh"}          # the login step starts these itself
+        unseen = {f for f in files if not not_listed([x for x in files if x != f], read, ROOT) - UNUSED}            # each file taken out in turn
+        self.assertEqual(unseen, by_login | {"nd-unfolding/s1_assemble.py"})                         # this one came with small139's list; no program here needs it
+        self.assertLessEqual(started, set(files) - unseen)
+        self.assertIn(("nd-unfolding/s5p_universe.py", "flux_universe"), not_listed([f for f in files if f != "nd-unfolding/flux_universe.py"], read, ROOT))
+
+    def test_a_submitted_step_keeps_its_commit(self):
+        for step in MB.STEPS:
+            self.assertIn(f"\nC={'917b51ca62010cad1514e8cebc01a030dcc52a5b' if step == 'first' else MB.PIN} # the commit", MB.scripts(step)["submit_remote.sh"])
+
+    def test_the_login_step_imports_the_flux_program(self):
+        self.assertIn("== flux_universe.py is there\n", self.batch("rest").stdout)
+        self.clear()
+        (self.d / "bin/python3").write_text("#!/bin/bash\n" + STANDINS["python3"].replace("case \"$*\" in\n", 'case "$*" in\n  *"import flux_universe"*) exit 1 ;;\n', 1))
+        for x in self.ps.glob("fv2d-rest-*"):
+            shutil.rmtree(x)
+        r = self.batch("rest")
+        self.assertEqual((r.returncode, "STOP the tests did not pass; nothing was submitted" in r.stdout, self.calls()), (2, True, []), r.stdout[-800:])
+
+    def test_the_replicas_are_compared_before_the_first_step(self):
+        self.assertEqual(self.batch("first").returncode, 0)
+        pw, = (x.parent for x in self.ps.glob("fv2d-first-2*Z/code"))
+        call = [c for c in self.calls() if c.startswith("sbatch ")][-1].split("sbatch_batch.sh ")[1].split()
+        job = (pw / "code" / MB.PK / "sbatch_batch.sh").read_text()
+        (self.d / "bin/squeue").write_text('#!/bin/bash\ncase "$*" in *" -j "*) echo "$ME" ;; *) echo other_job ;; esac\n')
+        run = lambda k, **e: self.sh(job, *call, SLURM_JOB_ID="778", SLURM_ARRAY_TASK_ID=str(k), ME="fv2d_first", **e)
+        for k, bad in enumerate(({"PAIRED": "DIFFERENT WEIGHTS", "PRC": "1"}, {"PAIRED": "DIFFERENT WEIGHTS"}, {"PRC": "2"}), 5):
+            j = run(k, **bad)
+            self.assertEqual((j.returncode, "STOP the replicas aren't paired" in j.stdout, (pw / f"run/log/STOP-{k}").exists()), (2, True, True), j.stdout + j.stderr)
+            self.assertFalse([c for c in self.calls() if "fv_batch.py --runs" in c])
+        j = run(0)
+        self.assertEqual((j.returncode, "SAME WEIGHTS" in j.stdout), (0, True), j.stdout + j.stderr)
+        names = ["check_paired_events.py" if "check_paired" in c else "fv_batch.py" for c in self.calls() if "check_paired" in c or "fv_batch.py --runs" in c]
+        self.assertEqual(names[-2:], ["check_paired_events.py", "fv_batch.py"])
+        first = json.loads((PKG / "runs.tsv").read_text().splitlines()[1].split("\t")[8])               # the same two files as the five-variable check
+        self.assertIn(" ".join(x for f in first for x in f[1:]), next(c for c in self.calls() if "check_paired" in c))
+
     def a_part_without_files(self, step, pw, parts, whole):
         """A node that failed before it wrote its table and archive: the other parts still come home. A cut output doesn't."""
         out, last = self.d / "s.out", parts - 1
@@ -387,8 +487,9 @@ class Launch(unittest.TestCase):
         self.stops("signal", cancelled="scancel 777", SIG="1")
 
     def test_the_launchers_are_small139s(self):
-        small, pinned = MK.small139(REPO, "HEAD" if self.pin == "0" * 40 else self.pin), self.pin != "0" * 40
+        small = MK.small139(REPO, "HEAD" if self.pin == "0" * 40 else self.pin)
         for step in ("central", *MB.STEPS):
+            pinned = (self.pin if step == "central" else MB.PIN) != "0" * 40
             p = PKG / MK.name_of(step)
             body = MK.launcher(step, small, (p.parent / "submit_remote.sh").read_bytes(), (p.parent / "fetch_remote.sh").read_bytes())
             self.assertEqual(p.read_bytes() if p.exists() else None, body if pinned else None)       # no launcher before the commit is pinned

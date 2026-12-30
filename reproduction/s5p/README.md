@@ -25,15 +25,24 @@ value is read from the committed receipts, never from this README.
 
 ## Commands (Perlmutter login node, about 4–10 min depending on login-node load; 244 s on 2026-10-06)
 
+Use a local checkout and Python with NumPy to inspect the scope and run the controls without the preserved inputs:
+
+```bash
+python3 reproduction/s5p/repro_s5p.py list
+python3 -m unittest discover -s reproduction/s5p/tests
+```
+
+For the full run, the environment below supplies PyROOT and matplotlib. Relocation also requires Linux `strace`
+and permission to trace child processes. Point all four `roots` and `joint.independent_compare` at the preserved
+inputs before running.
+
 ```bash
 git clone https://github.com/josephbaileyy/MINERvA-OmniFold.git CHECKOUT   # full history: tier A reads git blobs
 cd CHECKOUT && git checkout <commit>
 eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook)"
 conda activate "$HOME/.conda/envs/root_6_28"      # Python 3.11.14, numpy 1.26.4, ROOT 6.28/12, matplotlib 3.10.8
 export TMPDIR=$SCRATCH/tmp
-cp reproduction/s5p/config.example.json /path/config.json   # set out_dir to a NEW directory
-python3 reproduction/s5p/repro_s5p.py list                  # the declared scope
-python3 -m unittest discover -s reproduction/s5p/tests      # controls; no products or ROOT needed
+cp reproduction/s5p/config.example.json /path/config.json   # edit input paths and set a new out_dir
 python3 reproduction/s5p/repro_s5p.py run --config /path/config.json \
     --pins reproduction/s5p/pins/unrecorded-inputs-20261006.json
 ```
@@ -42,7 +51,7 @@ python3 reproduction/s5p/repro_s5p.py run --config /path/config.json \
 provenance under `out_dir`. Exit codes:
 
 - **0** only if tiers A, B and D all ran; every A/B row is `REPRODUCED`, `REPRODUCED_WITHIN_TOLERANCE` or one of
-  the seven `DECLARED_DIFFERENCE`s; the joint replay reproduced; and every other D row passed or is one of D's two
+  the seven `DECLARED_DIFFERENCE`s; the joint evaluation and label steps reproduced; and every other D row passed or is one of D's two
   declared non-grades (`joint:independent-verification` `INFO`, `joint:figures` `PENDING`);
 - **1** on any `MISMATCH`, or on any `ERROR` (a harness exception, recorded as a row), in any tier;
 - **2** otherwise: a missing input, environment or pins file, a `NOT_RUN` or `INFO` row in A/B, any other
@@ -118,9 +127,12 @@ predictions, with ratio panels: `note-figfix-20261120`'s `make_fig_eavailW_ratio
 `docs/orchestration/state/s5p-eavailw-pin-20261202/check_eavailw_current.sh`. s5p's 2026-10-06 reproduction covered the
 09-27 version.
 
-**Relocation.** `stage` copies exactly the declared inventory into a new tree, `<to>/<root>/<relative path>`,
-and checks each copy's digest. The declared inventory is every receipt-recorded file plus every lane-pinned
-file. Point `roots` at `<to>/{s5p,analysis,s5e,cvmfs}` and trace the run:
+**Relocation.** `stage` copies the declared inputs into a new tree, `<to>/<root>/<relative path>`, and checks each copy
+against the source and the declared digests. `staging-manifest.json` lists copies, absent sources, legacy code exports
+verified in Git, and unexplained digest differences. The command exits 1 on an unexplained digest difference
+and 2 if the inventory is empty or any source is missing without a verified Git copy. A digest difference declared
+in `scope.py` is accepted only for the recorded and observed pair. Point `roots` at `<to>/{s5p,analysis,s5e,cvmfs}`
+and trace the run:
 
 ```bash
 python3 reproduction/s5p/repro_s5p.py stage --config CONFIG --pins PINS --to STAGE      # reads only; writes STAGE
@@ -131,7 +143,7 @@ python3 reproduction/s5p/repro_s5p.py scan-trace --trace TRACE --expect-prefix S
 
 `scan-trace` exits 1 if the run touched any path under a recorded root or under an original route
 (`scope.ORIGINAL_ROUTES`: the original locations of inputs the config names explicitly, outside every recorded
-root). It exits 2 if the trace shows no access under `STAGE`, meaning it could not have looked. If the run reports
+root). It exits 2 if the trace shows no successful, read-only file open using an absolute path under `STAGE`. If the run reports
 `INPUT_MISSING`, the declared inventory is incomplete.
 
 **Requirement for a relocated run (since 2026-12-02).** `joint.independent_compare` is not part of the declared

@@ -90,7 +90,8 @@ The rest of this page is the detail.
   - `archive/2026-08-23-pre-restructure/` holds the frozen PDFs from before the August restructure;
   - `history-cuts/` holds text cut from earlier versions;
   - `records-reorg/` holds the tooling of the November records reorganization;
-  - `release-package-20260922/` holds a September package that was never shipped (its README says so).
+  - `release-package-20260922/` holds a September package that was never shipped (its README says so):
+    135 MeV version, superseded, not for statistical tests.
 - **`docs/sep-09-presentation/`** holds the materials of the 2026-09-09 talk.
 - **Dated records in `docs/orchestration/`** whose `MANIFEST.tsv` class is `ARCHIVAL` are history. Where the row
   names a `canonical_successor`, read that instead.

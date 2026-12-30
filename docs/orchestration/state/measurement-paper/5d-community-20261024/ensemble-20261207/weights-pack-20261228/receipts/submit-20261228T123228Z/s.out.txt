@@ -1,0 +1,28 @@
+login env: PYTHONPATH unset here
+host=login09 start=2026-12-28T12:32:32Z PW=/pscratch/sd/j/josephrb/wpack-20261228T123232Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+squeue: [ ]
+m5425                 56.1            10100.0       583.6      10100.0
+m3246                 94859     102400         92       42503600    75000000          56
+scratch: [19641180868 9054278 1833655612 945722] KiB used, files used, KiB free, files free
+central-table.txt: OK
+edges.npz: OK
+job.sh: OK
+list.tsv: OK
+made_up.py: OK
+minos-0.npy: OK
+minos-1.npy: OK
+newbins.py: OK
+pack_weights.py: OK
+test_pack.py: OK
+h5py.whl: OK
+inputs: 4253 files are there
+== tests rc=0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 8.361s
+
+OK
+squeue: [ ]
+64069911|weights_pack|PENDING
+SUBMITTED job=64069911 PW=/pscratch/sd/j/josephrb/wpack-20261228T123232Z STORE=/global/cfs/cdirs/m3246/josephrb/unbinned-weights-20261228
+end=2026-12-28T12:32:49Z rc=0

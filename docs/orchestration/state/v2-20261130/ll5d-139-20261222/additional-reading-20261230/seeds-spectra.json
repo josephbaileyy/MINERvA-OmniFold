@@ -1,0 +1,49 @@
+{
+ "schema": "ll5d139-reported-seeds/1",
+ "seeds": {
+  "g18": {
+   "eavail": {
+    "tested": 4861111,
+    "scaling": 4861112
+   },
+   "q3": {
+    "tested": 4861121,
+    "scaling": 4861122
+   },
+   "w": {
+    "tested": 4861131,
+    "scaling": 4861132
+   },
+   "eavail_q3": {
+    "tested": 4861141,
+    "scaling": 4861142
+   },
+   "eavail_w": {
+    "tested": 4861151,
+    "scaling": 4861152
+   }
+  },
+  "ar23": {
+   "eavail": {
+    "tested": 4861211,
+    "scaling": 4861212
+   },
+   "q3": {
+    "tested": 4861221,
+    "scaling": 4861222
+   },
+   "w": {
+    "tested": 4861231,
+    "scaling": 4861232
+   },
+   "eavail_q3": {
+    "tested": 4861241,
+    "scaling": 4861242
+   },
+   "eavail_w": {
+    "tested": 4861251,
+    "scaling": 4861252
+   }
+  }
+ }
+}

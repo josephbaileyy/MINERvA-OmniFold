@@ -30,10 +30,17 @@ nd-unfolding/xsec_nd.py	from unfolded events to the cross section	ran	454001f3c9
 nd-unfolding/flux_universe.py	the flux of a flux variation	ran	75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c
 nd-unfolding/writer_temp.py	names of temporary files	ran	6f08a1b0e358c48340295eadf877a0ab538a4d3afcbf78092417df39a9c5d9cc
 2d-unfolding/unfold_2d_omnifold_unbinned.py	the refinement of the background weights; the bins of pT and p_parallel	ran	74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56
+# The same runs with two variables
+nd-unfolding/few_vars/fv_member.py	START: the same runs with chosen variables, for the two-variable result; stores every event's weight	ran	3e5454154cc58ec2a0b6e1c26e7378c21bd34e1c4078e22f65119ff1e1fa87ba
+nd-unfolding/one_program/chosen_variables.py	keeps only the chosen variables of the five-variable table	ran	5083039503f4387ade559f996148ffd520d97bd8e8e39134abcc9c0cf16abc22
+nd-unfolding/one_program/paired_replica.py	a replica with chosen variables gives each event the number of the five-variable replica	ran	2a7fa8e88b4285932f0f530794e67c93740bfdd21fd66334d6b557fddb8bf9d0
+nd-unfolding/one_program/part_replica.py	a replica in which only the data or only the simulation varies	own test	c4ae3c04e98694a7888485b3fcc5774950f39499a8b15b11469e80b9511d831f
+nd-unfolding/one_program/generator_ratio.py	two variables: another starting shape for events without a true q3 or W	ran	0c07b916967f4475f907e480417d5635e9a0e279b9d01eb97a7c6d001806a951
+nd-unfolding/few_vars/fv_batch.py	START: many such runs on one computer; gives the missed events their own weights	own test	95fcde54356aed87a4f509b1e2b65aa583d13fcba1d510e140c0ab8f9a678ead
 # The same runs with the weight of every event
 nd-unfolding/ensemble/ensemble_data.py	START: repeats a stored result bit for bit and stores every event's weight	ran	cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6
 nd-unfolding/ensemble/ensemble_common.py	shared pieces	ran	6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70
-nd-unfolding/ensemble/fixval/ens_data_fix.py	START: the same for replicas and seeds, with the right completeness (KNOWN_ISSUES 113)	own test	579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad
+nd-unfolding/ensemble/fixval/ens_data_fix.py	START: the same for replicas and seeds, with the efficiency from the simulation before the replica is drawn	own test	579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad
 nd-unfolding/ensemble/fixval/ens_identity.py	checks which stored result belongs to a run	own test	29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7
 nd-unfolding/ensemble/fixval/fixval_core.py	shared pieces	own test	0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8
 nd-unfolding/ensemble/periodfix/ens_period_fix.py	START: the same for the run periods	own test	b2c0c24526b6ac3db67887e8c49a3d778c6fff7ac99a78f3d0409660ab0ef484

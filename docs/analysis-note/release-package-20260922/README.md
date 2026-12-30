@@ -1,5 +1,9 @@
 # Appendix F result package — assembled 2026-09-22, IN-REPO, **NOT SHIPPED**
 
+> **135 MeV version, superseded, not for statistical tests.** (Added 2026-12-30.) These files hold an unfolding of all five observables with binned purity
+> subtraction, made with a charged-pion mass of 135 MeV in E_avail, and its (E_avail, W) covariance. The reported result uses 139.57 MeV and
+> negative-weight subtraction. The public data package doesn't include these files (director's decision of 2026-12-30). They stay here as a record.
+
 **CITABLE FOR:** the identity, contents and self-checks of this package.
 **NOT CITABLE FOR:** publication readiness, any grade, or any claim that the scalar-5D adoption is
 qualified differently than its adoption record says.

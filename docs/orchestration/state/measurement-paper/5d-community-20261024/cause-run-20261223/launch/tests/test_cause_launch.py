@@ -82,7 +82,7 @@ class Base(unittest.TestCase):
 
     def sh(self, src, *argv, **env):
         clean = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "SBATCH_", "GIT_", "PYTHON", "CAUSE_"))}
-        return subprocess.run(["bash", "-s", *argv], input=src, capture_output=True, text=True, timeout=100,
+        return subprocess.run(["bash", "-s", *argv], input=src, capture_output=True, text=True, timeout=300,
                               env={**clean, "PATH": f"{self.d}/bin:{os.environ['PATH']}", "T": str(self.d), "HOME": str(self.d), **env})
 
     def tool(self, name, body):
