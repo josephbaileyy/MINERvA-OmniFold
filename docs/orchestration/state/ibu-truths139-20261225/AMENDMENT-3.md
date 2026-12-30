@@ -67,9 +67,9 @@ They are the five of `closure139-20261222/shapes-ratios.sha256`. The event file 
 | stands out | doesn't | "{Names} {stands / stand} out with IBU, but not with OmniFold." |
 | stands out | stands out | "{Names} {stands / stand} out with both methods." |
 | doesn't | stands out | "{Names} {stands / stand} out with OmniFold, but not with IBU." |
-| doesn't | doesn't | all five: "None of the five other truths stands out with either method." Some: "The other {number} of these truths stand out with neither method." |
+| doesn't | doesn't | all five: "None of the five other truths stands out with either method." Some: "The other {number} of these truths stand out with neither method." One left: "The other truth stands out with neither method." |
 
-**Always directly after A, if one of the four shapes** (`stage0c_gibuu`, `W1`, `W2`, `W3`) stands out with only one of the two methods:
+**Always, if one of the four shapes** (`stage0c_gibuu`, `W1`, `W2`, `W3`) stands out with only one of the two methods, with or without the scaling. It follows directly after A if they differ with the scaling, and directly after B if they differ only without it:
 "For four of these truths, OmniFold's bias is the average over 20 simulated experiments, while IBU's comes from a single one without statistical fluctuations, so a different outcome alone does not show that one method is better."
 
 **B. Without the scaling,** only where IBU's verdict is different, after that: "Without the scaling, {name} {stands out / does not stand out} with IBU." A difference of OmniFold's own verdict is already said where the note gives its grades.
