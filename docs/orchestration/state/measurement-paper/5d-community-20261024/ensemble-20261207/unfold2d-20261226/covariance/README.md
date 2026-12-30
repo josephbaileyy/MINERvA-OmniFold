@@ -79,7 +79,7 @@ The limits were set on 29 December 2026, before the look had run. The first one 
 (which doesn't fit, because it holds the weights after the unfolding and is no truth); and, for the events with a true q3 and W, version 2's stored truth of all periods over the plain sum of the three, per pT bin and without the
 exposure ratios. Not seen: the truth weights of the 2,801 events in version 2's event file, S, Q, w, 2a per bin and 2b.
 
-`truth_sums.py` makes the sums of version 2's event file. It opens the true coordinates, the truth flag and the truth weights, and nothing measured.
+`truth_sums.py` makes the sums of version 2's event file. It opens only the true coordinates, the truth flag and the truth weights; the measured events in the same file stay closed.
 
 ## What it checks
 
