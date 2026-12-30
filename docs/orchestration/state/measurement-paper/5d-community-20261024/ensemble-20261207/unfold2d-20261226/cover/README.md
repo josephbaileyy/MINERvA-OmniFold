@@ -1,0 +1,40 @@
+# The coverage test in pT and p∥ alone: the jobs
+
+**Status: written, not signed, nothing has run.** These scripts permit no run. The test's declaration isn't bound yet, and each step below needs its own signed line, `cov2d`'s fence and a held window. The runs are planned for 16 January to 2 February 2027.
+
+**Question:** do the uncertainties of version 2's result in pT and p∥ alone cover the truth as often as they should? 300 simulated experiments at each of two tunes are unfolded as the data were. The declaration (`tier3-design`) fixes the tests and their limits;
+the programs are in `nd-unfolding/few_vars/`: `pseudo_2d.py` (one unfolding), `pseudo_batch.py` (one node's share, and the check at home), `pseudo_clip.py` (the clipping draws), `pseudo_readout.py` (the reading).
+
+## Three steps
+
+| step | what it does | nodes | limit | node-hours at most |
+|---|---|---|---|---|
+| `clip` | 9,000 draws at each tune for the clipping of negative weights. No unfolding | 1 | 1:00 h | 1 |
+| `first` | three controls and one run of each expensive kind, eight side by side | 1 | 1:00 h | 1 |
+| `main` | all 1,188 unfoldings, 118 or 119 on each node, eight side by side | 10 | 4:45 h | 47.5 |
+
+Together at most 49.5 of the declaration's 55 node-hours. The rest is for runs that passed every check and then crashed as Python ended (KNOWN_ISSUES 132). `pseudo_batch.py run --step again` makes those again; its scripts are written only if it's needed, because they have to name the runs, and they need their own approval.
+
+**`first` stops everything if a control fails:** version 2's central value in pT and p∥ from the real data, and one five-variable experiment of the coverage test at 139.57 MeV, must both come out again bit for bit; the numbers drawn in two variables must be the
+five-variable test's for the same seed. `main` doesn't start before `first` has ended well.
+
+**Time:** an unfolding of this test took 13 to 18 minutes with five variables, eight side by side. With fifteen rounds that would be 3.6 to 4.1 h per node; two variables should be faster. `first` measures it. No run of `main` starts after 15,300 s, which leaves 30 minutes for the last one.
+The clipping draws should take about 10 minutes, most of it for reading the 175 weight files (an estimate from made-up events of the real size).
+
+## Files
+
+| File | What it is |
+|---|---|
+| `mk_cover.py` | writes the login scripts, the fetch scripts and the launchers of the three steps, from `../mk_batch.py` and `../mk_launch.py`; with `--check` it compares them |
+| `sbatch_clip.sh`, `sbatch_unfold.sh` | the jobs |
+| `clip/`, `first/`, `main/` | each step's `submit_remote.sh`, `fetch_remote.sh` and launcher |
+| `test_cover.py` | their tests. With `FV_PY=<a Python with lightgbm and ROOT>` they also run the programs' own tests from the job's clone |
+
+The programs read every input without moving its access time. The login step looks only whether the inputs are there, and how large. Each step makes one folder on scratch with at most 300 files and 2 GiB, and nothing in the project space.
+
+## At home
+
+What a fetch brings home holds simulated results. Its checksums are committed before anything is opened; the files stay on our machine. `../unpack.py s.out FOLDER <number of parts>` writes them (the clipping step has one part, whose archive holds `clip/`). Then:
+1. `pseudo_batch.py check` reads `main`'s parts: all 1,188 there, each once, and the 132 repeats equal to their first runs;
+2. `pseudo_readout.py limits` makes the clipping check and the limits, without opening an experiment. Its output is committed;
+3. `pseudo_readout.py read` opens the 600 experiments once.
