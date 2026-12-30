@@ -29,12 +29,7 @@ from test_ll5d139 import REPO, bd, digest  # noqa: E402
 
 TJ, H, J, M, N, v, tc = TP.TJ, TP.H, TP.J, TP.M, TP.N, TP.v, TP.tc
 VOL = v.VOLUME.reshape(v.SHAPE)
-SEEDS = {t: {s: {"tested": 910_000 + 100 * i + 10 * j, "scaling": 910_001 + 100 * i + 10 * j} for j, s in enumerate((*h.SPECTRA, "quoted"))} for i, t in enumerate(v.TUNES)}
-#: three sums of cells: one box, one with a limit on the longitudinal momentum, one made of two boxes
-SETS = {"quoted": [{"name": "low E_avail", "boxes": [{"eavail": [float(v.UNION[2][0]), float(v.UNION[2][2])]}]},
-                 {"name": "low p_par", "boxes": [{"pz": [float(v.UNION[1][0]), float(v.UNION[1][5])], "w": [float(v.UNION[4][1]), float(v.UNION[4][3])]}]},
-                 {"name": "two boxes", "boxes": [{"q3": [float(v.UNION[3][0]), float(v.UNION[3][1])]}, {"q3": [float(v.UNION[3][2]), float(v.UNION[3][4])]}]}]}
-CUT = [(slice(None), slice(None), slice(0, 2)), (slice(None), slice(0, 5), slice(None), slice(None), slice(1, 3)), None]
+SEEDS = {t: {s: {"tested": 910_000 + 100 * i + 10 * j, "scaling": 910_001 + 100 * i + 10 * j} for j, s in enumerate(h.SPECTRA)} for i, t in enumerate(v.TUNES)}
 
 
 class World(TP.World):
@@ -46,7 +41,7 @@ class World(TP.World):
         known, before = {}, J.muon139.read_member
 
         def once(name, e, files, place, v_, scale=None):
-            """Reads a member once per set of bins; the world below doesn't know the tables of --sets."""
+            """Reads a member once per set of bins; the world below doesn't know sums139's table."""
             more = getattr(getattr(place, "tables", None), "more", None)
             if not more:
                 return before(name, e, files, place, v_, scale)
@@ -63,9 +58,6 @@ class World(TP.World):
         cls.version2()
         (cls.d / "rule.md").write_text("made up")
         (cls.d / "seeds.json").write_text(json.dumps({"schema": A.SCHEMA_SEEDS, "seeds": SEEDS}))
-        five = {t: {s: y for s, y in x.items() if s != "quoted"} for t, x in SEEDS.items()}
-        (cls.d / "seeds5.json").write_text(json.dumps({"schema": A.SCHEMA_SEEDS, "seeds": five}))
-        (cls.d / "sets.json").write_text(json.dumps({"schema": A.SCHEMA_SETS, "tables": SETS}))
         cls.enterClassContext(mock.patch.object(A, "N_VECTORS", 20_000))
 
     @classmethod
@@ -118,19 +110,14 @@ class World(TP.World):
         y = u * VOL
         if where == "cells":
             return np.array([y[r].sum() for r in cls.regions])
-        if where == "quoted":
-            return np.array([y[CUT[0]].sum(), y[CUT[1]].sum(), y[:, :, :, 0].sum() + y[:, :, :, 2:4].sum()])
         return np.einsum("abeqw->" + TP.KEEP[where], y).ravel()
 
     @classmethod
     def bins(cls, name, where, key="X"):
-        if where not in ("cells", "quoted") or (where == "cells" and name not in getattr(cls, "kept", {})):
+        if where != "cells" or name not in getattr(cls, "kept", {}):
             return super().bins(name, where, key)
-        if name in cls.kept:
-            with np.load(cls.d / "new-unions" / f"{name}.union.npz") as z:
-                u = z["union_xsec"]
-        else:
-            u = cls.hist[f"own:{name}" if cls.own and "_block_" in name else name][key]
+        with np.load(cls.d / "new-unions" / f"{name}.union.npz") as z:
+            u = z["union_xsec"]
         s = cls.scale.get(name)
         return cls.sums(u if s is None else u * s[tc.PARENT][:, None, None, None, None], where)
 
@@ -172,10 +159,10 @@ class World(TP.World):
 
     # -------------------------------------------------------------------------------------------------- the program
 
-    def program(self, step, out, module=A, with_sets=True, **change):
+    def program(self, step, out, module=A, **change):
         """The program from its command line. ``change``: another file in place of one of the inputs."""
         f = {"data-files": self.d / "muon-step-data-files.json", "first-class": self.first_class, "own-class": self.own_class, "new-class": self.new_class, "rule": self.d / "rule.md",
-             "seeds": self.d / ("seeds.json" if with_sets else "seeds5.json"), "added-files": self.d / "added.json", **({"sets": self.d / "sets.json"} if with_sets else {})}
+             "seeds": self.d / "seeds.json", "added-files": self.d / "added.json"}
         if step == "read":
             f |= {"prepared": self.d / "ready" / "prepare.json", "pairs-readout": self.d / "bound" / "pairs.json", "pairs-bins": self.d / "bound" / "bins.tsv"}
         f.update({k.replace("_", "-"): x for k, x in change.items()})
@@ -194,11 +181,9 @@ class World(TP.World):
 
     def listed(self, s):
         """The tested bins: all but the committed empty ones."""
-        if s == "quoted":
-            return np.arange(3)
         return np.setdiff1d(np.arange(h.N_BINS[s]), json.loads((REPO / H.PINS["empty"][0]).read_text())["binnings"][N.NAMES139[s]]["empty"])
 
-    def compare(self, folder, tables=(*h.SPECTRA, "quoted")):
+    def compare(self, folder, tables=tuple(h.SPECTRA)):
         """The covariances and every expected share of a prepared folder against the second calculation. Returns the first difference, or None."""
         d, z = json.loads((folder / "prepare.json").read_text()), np.load(folder / "covariances.npz")
         with bd.bound("muon", self.pins):
@@ -215,8 +200,6 @@ class World(TP.World):
                     g = np.sqrt(np.diag(want))
                     if not np.allclose(z[f"{t}/{s}/{r}"] / np.outer(g, g), want / np.outer(g, g), rtol=0, atol=1e-8):
                         return f"{t} {s} {r}: covariance"
-                if s == "quoted":
-                    continue
                 with bd.bound("muon", self.pins):
                     at = J.covariance(t, "own", range(1, TJ.N_ALL + 1), s, np.isin(np.arange(h.N_BINS[s]), on), w, bd.modules(), v)
                 sg = np.sqrt(np.diag(C["tested"]))
@@ -253,13 +236,13 @@ class Numbers(World):
         self.assertIsNone(d["verdict"])
         with open(self.d / "read" / "bins.tsv") as fh:
             rows = list(csv.DictReader(fh, delimiter="\t"))
-        self.assertEqual(len(rows), (34 + 42 + 7 + 7 + 6 + 3) * 2 * 3)
+        self.assertEqual(len(rows), (34 + 42 + 7 + 7 + 6) * 2 * 3)
         bound = json.loads((self.d / "bound" / "pairs.json").read_text())
         bound = {**bound["pairs"], **bound["beside_no_verdict"]}
         old = [dict(zip(x[0], y)) for x in [[ln.split("\t") for ln in (self.d / "bound" / "bins.tsv").read_text().splitlines()]] for y in x[1:]]
         cdf = v.null.binom_cdf
         for t in v.TUNES:
-            for s in (*h.SPECTRA, "quoted"):
+            for s in h.SPECTRA:
                 on = self.listed(s)
                 T, hat, C, inside = self.by_hand_all(t, s, on)
                 e, mean = hat - T, T.mean(axis=0)
@@ -276,15 +259,12 @@ class Numbers(World):
                     np.testing.assert_allclose(col("expected"), M.N_TOYS * np.array(x[main][r]["bins"]["share"]), rtol=1e-12)
                     np.testing.assert_allclose(col("expected_with_the_other_draws"), M.N_TOYS * np.array(x[other][r]["bins"]["share"]), rtol=1e-12)
                     less = np.array(x[main][r]["bins"]["less"])
-                    if r == "tested" and s != "quoted":                # the bound target stays
+                    if r == "tested":                                  # the bound target stays
                         less = np.array([float(y[f"{t}_target_used_2000"]) for y in old if y["spectrum"] == s and y["state"] == "tested"])
                     np.testing.assert_allclose(col("chance_this_low"), [cdf(int(a), M.N_TOYS, b) for a, b in zip(n, less)], rtol=1e-9)
                     np.testing.assert_allclose(col("chance_this_high"), [1 - cdf(int(a) - 1, M.N_TOYS, b) for a, b in zip(n, x[main][r]["bins"]["more"])], rtol=1e-9)
                     self.assertEqual({y["says"] for y in mine}, {A.SAYS[r]})
                     j = d["tables"][s][t][r]["joint"]
-                    if s == "quoted":
-                        self.assertEqual((j["covered"], j["says"], j["because"]), (None, "no joint count", "the bound reading has none"))
-                        continue
                     g = np.sqrt(np.diag(c))
                     inside_joint = np.einsum("ij,jk,ik->i", e / g, np.linalg.inv(c / np.outer(g, g)), e / g) <= v.null.chi2_ppf(v.null.P0, len(on))
                     self.assertEqual((j["covered"], j["of"]), (int(inside_joint.sum()), M.N_TOYS))
@@ -294,7 +274,7 @@ class Numbers(World):
         self.assertEqual(d["controls"]["2_existing_replicas_equal"], 8)
 
     def test_a_condition_that_fails_takes_that_reading_s_joint_count_from_both_tunes(self):
-        rc, log = self.program("prepare", "whole", with_sets=False)
+        rc, log = self.program("prepare", "whole")
         self.assertEqual(rc, 0, log)
         real, calls = v.conditioning, []
 
@@ -307,7 +287,7 @@ class Numbers(World):
                     return {**x, "rank": 41, "holds": False}
             return x
         with mock.patch.object(v, "conditioning", fails):
-            rc, log = self.program("prepare", "one-less", with_sets=False)
+            rc, log = self.program("prepare", "one-less")
         self.assertEqual(rc, 0, log)
         a, b = (json.loads((self.d / k / "prepare.json").read_text())["tables"] for k in ("whole", "one-less"))
         for t in v.TUNES:
@@ -445,16 +425,7 @@ class Stops(World):
         with pin("version 1's V_F", "\n".join([head, ",".join([x[0], repr(float(x[1]) * (1 + 1e-9)), *x[2:]]), *rest]) + "\n"):
             self.stops("control 3")
 
-    def test_the_sets_of_cells(self):
-        def sets(edit):
-            d = copy.deepcopy(SETS)
-            edit(d)
-            return self.other("sets", {"schema": A.SCHEMA_SETS, "tables": d})
-        self.stops("not an edge of the grid", sets=sets(lambda d: d["quoted"][1]["boxes"][0]["pz"].__setitem__(1, 4.123456)))
-        self.stops("a cell is in two boxes", sets=sets(lambda d: d["quoted"][2]["boxes"].append(d["quoted"][2]["boxes"][0])))
-        self.stops("an axis that doesn't exist", sets=sets(lambda d: d["quoted"][0]["boxes"][0].update(x=[0, 1])))
-        for name in ("q3", "cells", "own", "sums"):
-            self.stops("a name that the readers use themselves", sets=sets(lambda d: d.update({name: d.pop("quoted")})))
+    def test_the_bins_made_from_sets_of_cells(self):
         with mock.patch.object(A.Tables, "project", lambda self, u, names=None, f=A.Tables.project: {k: y * (1 + 1e-9) for k, y in f(self, u, names).items()}):
             self.stops("control [24]")
 
@@ -467,8 +438,14 @@ class Stops(World):
             sha = tc.savez(self.d / "again" / "covariances.npz", **z)[0]
             (self.d / "again" / "prepare.json").write_text(json.dumps({**doc, "covariances_sha256": sha}))
             return self.d / "again" / "prepare.json"
-        for k in ("rule_sha256", "seeds_sha256", "sets_sha256", "classes_sha256", "step"):
+        for k in ("rule_sha256", "seeds_sha256", "added_files_sha256", "classes_sha256", "step"):
             self.stops("another one's", "read", prepared=put({**d, k: "0"}))
+        code, mine = d["code_sha256"], "nd-unfolding/ensemble/ll5d139/reported139.py"
+        self.assertEqual(code[mine], digest(Path(A.__file__)))
+        self.assertLessEqual({"nd-unfolding/fd_ct_5b_audit.py", "nd-unfolding/ensemble/ll5d139/joint205_139.py"}, set(code))
+        with mock.patch.object(J, "load", side_effect=AssertionError("a member was opened")):
+            for other in ({**code, mine: "0" * 64}, {k: x for k, x in code.items() if k != mine}, {**code, "one_more.py": "0" * 64}, {}, None):
+                self.stops("the code is not the first step's", "read", prepared=put({**d, "code_sha256": other}))
         C = np.load(self.d / "ready" / "covariances.npz")["ar23/w/reported"].copy()
         C[1, 2] += 1e-9 * np.sqrt(C[1, 1] * C[2, 2])
         self.stops("a covariance is not the prepared one", "read", prepared=put(d, **{"ar23/w/reported": C}))
