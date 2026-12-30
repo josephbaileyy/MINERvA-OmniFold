@@ -84,6 +84,20 @@ class Inputs(unittest.TestCase):
             self.assertEqual((self.d / f"to/{name}.list").read_text().splitlines(), want)
             self.assertEqual(len(want), n)
 
+    def test_a_look_reads_and_writes_nothing(self):
+        rows = self.made()
+        for _, _, f in rows:
+            os.utime(f, (1, 1))
+        def look():
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+                return I.main(["--table", str(self.table(rows)), "--look"]), said.getvalue()
+        self.assertEqual(look(), (0, "there: 102 files, 0.0 GB; none was read\n"))
+        self.assertEqual({os.stat(f).st_atime for _, _, f in rows}, {1.0})
+        self.assertEqual({p.name for p in self.d.iterdir()}, {"from", "t.tsv"})
+        os.unlink(rows[50][2])
+        self.assertEqual(look(), (2, f"refusing: Refused: {rows[50][0]}: no file\n"))
+
     def test_refusals(self):
         good = self.made()
         self.assertEqual(self.run_(good, to="x0")[0], 0)

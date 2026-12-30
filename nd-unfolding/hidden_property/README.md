@@ -12,7 +12,7 @@
 | `hp_sim.py` | step 1: our simulation, from December's event file and the particle file |
 | `hp_gen.py` | step 2: one generator, with gen_to_xsec5d.py's selection, observables and weights |
 | `nuwro_particles.C` | writes NuWro's particles in the form of GENIE's tree (review tried it with a made-up library; NuWro's real one is untested) |
-| `inputs.tsv`, `hp_inputs.py` | the 102 input files with their sums, and their copy into the node's memory |
+| `inputs.tsv`, `hp_inputs.py` | the 102 input files with their sums, and their copy into the node's memory; `--look` only checks that all are there |
 | `sbatch_hp.sh` | the one job, `hidden_count`: copy, NuWro's particles, then the five counts side by side |
 | `hp_answer.py` | step 3, at home: costs, outcomes and the report's numbers |
 | `hp_cost.py` | bound with ADDENDUM-2.md |

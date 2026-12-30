@@ -3,7 +3,8 @@
 
 The originals are opened without moving their access time (ref_g1.copy_noatime, which also reads each copy back). ``--to`` must not
 exist. Beside the copies: one list "sha256  path" for each generator, in the table's order, as hp_gen.py takes it. If one file is
-missing or differs, the program stops with an error and writes no list.
+missing or differs, the program stops with an error and writes no list. ``--look`` only opens every file in the same way, reads none
+and writes nothing: for the login step, before a node is asked for.
 
 MEASURES: nothing. CANNOT AUTHORIZE: a run, or the opening of a file that the director's form doesn't name.
 """
@@ -39,12 +40,20 @@ def table(path: Path) -> list[tuple[str, str, Path]]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="hp_inputs.py", allow_abbrev=False)
     ap.add_argument("--table", type=Path, default=HERE / "inputs.tsv")
-    ap.add_argument("--to", type=Path, required=True)
+    what = ap.add_mutually_exclusive_group(required=True)
+    what.add_argument("--to", type=Path)
+    what.add_argument("--look", action="store_true")
     a = ap.parse_args(argv)
     try:
         rows = table(a.table)
-        a.to.mkdir()
+        for place, _, src in rows:
+            need(src.is_file(), f"{place}: no file")
+            R.open_noatime(src).close()
         size = sum(src.stat().st_size for _, _, src in rows)
+        if a.look:
+            print(f"there: {len(rows)} files, {size / 1e9:.1f} GB; none was read")
+            return 0
+        a.to.mkdir()
         need(2 * size < shutil.disk_usage(a.to).free, "less than twice the files' size is free")
         for place, _, _ in rows:
             (a.to / place).parent.mkdir(parents=True, exist_ok=True)
