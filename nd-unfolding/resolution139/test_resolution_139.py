@@ -256,7 +256,7 @@ class Job(unittest.TestCase):
         self.assertEqual(len({x.tobytes() for x in got}), 4)
         A = self.at / "A.npz"
         cells = F.muon_bins()
-        np.savez(A, cells=cells, central=np.full(205, 2.), V_with=np.eye(205) * .01)
+        np.savez(A, cells=cells, central=np.full(205, 2.), V_with=np.eye(205) * .01, V_without=np.eye(205) * .0081)
         s = [hashlib.sha256(x.read_bytes()).hexdigest() for x in (self.out / "numbers.json", A)]
         # the small made-up sample leaves muon bins empty: fill them for the read
         n["true"] = {k: np.maximum(v, 1e-60).tolist() for k, v in n["true"].items()}
@@ -265,10 +265,15 @@ class Job(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as said:
             rc = R.main(["read", "--numbers", str(self.at / "n.json"), "--expect-sha256", s[0], "--uncertainty", str(A), "--expect-uncertainty-sha256", s[1], "--out", str(self.at / "read")])
             bad = R.main(["read", "--numbers", str(self.at / "n.json"), "--expect-sha256", s[1], "--uncertainty", str(A), "--expect-uncertainty-sha256", s[1], "--out", str(self.at / "read2")])
-            np.savez(self.at / "B.npz", cells=cells[::-1], central=np.full(205, 2.), V_with=np.eye(205) * .01)
+            np.savez(self.at / "B.npz", cells=cells[::-1], central=np.full(205, 2.), V_with=np.eye(205) * .01, V_without=np.eye(205) * .0081)
             other = R.main(["read", "--numbers", str(self.at / "n.json"), "--expect-sha256", s[0], "--uncertainty", str(self.at / "B.npz"), "--expect-uncertainty-sha256", F.L.sha256_path(self.at / "B.npz"), "--out", str(self.at / "read3")])
         self.assertEqual((rc, bad, other), (0, 3, 3), said.getvalue())
-        self.assertTrue((self.at / "read/readout.json").exists())
+        r = json.loads((self.at / "read/readout.json").read_text())                     # 0.1 / 2 = 0.05 with the scale factors, 0.09 / 2 = 0.045 without
+        want = R.judge(n, np.eye(205) * .0025, np.full(205, .045), R.spectra_uncertainty())
+        for k in ("X_percent", "Y_percent", "X_percent_without_the_scale_factors"):
+            self.assertEqual(r["angle"][k], want["angle"][k])
+        self.assertGreater(r["angle"]["X_percent_without_the_scale_factors"], r["angle"]["X_percent"])
+        self.assertAlmostEqual(r["joint_205_bins"]["angle"] / want["joint_205_bins"]["angle"], 1, 9)
 
     def test_another_control_stops_after_the_first_four(self):
         with np.load(self.control) as z:
@@ -313,6 +318,10 @@ class Job(unittest.TestCase):
 
 class Read(unittest.TestCase):
     U = np.full(205, .05)
+    S = {"eavail": np.full(7, .05), "q3": np.full(7, .05), "W": np.full(6, .05)}
+
+    def judge(self, n, u=U, plain=U / 2, s=S):
+        return R.judge(n, np.diag(u ** 2), plain, s)
 
     def numbers(self, **half):
         """Made-up results: +-half of each pair around the truth, in every bin."""
@@ -325,14 +334,14 @@ class Read(unittest.TestCase):
         return {"plan_sha256": "plan", "cells": F.muon_bins().tolist(), "checks": {}, "true": true, "unfolded": got}
 
     def test_half_the_difference(self):
-        r = R.judge(self.numbers(momentum=.003, angle=.004, both=.02, repeat=.001), self.U)
+        r = self.judge(self.numbers(momentum=.003, angle=.004, both=.02, repeat=.001))
         for p, x in (("momentum", .003), ("angle", .004), ("both", .02), ("repeat", .001)):
             self.assertAlmostEqual(r["half_difference"][p]["median_absolute_muon205"], x, 12)
         self.assertAlmostEqual(r["own_error"]["both_minus"]["largest"]["q3"]["value"], -.02, 12)
 
     def test_twice_the_rounding(self):
         for x, above in ((.00199, False), (.00201, True)):
-            r = R.judge(self.numbers(angle=x, repeat=.001), self.U)
+            r = self.judge(self.numbers(angle=x, repeat=.001))
             self.assertIs(r["above_rounding"]["angle"], above)
             self.assertEqual("no larger than rounding" in r["note_sentence_angle"], not above)
 
@@ -340,20 +349,57 @@ class Read(unittest.TestCase):
         x = np.full(205, .001)
         for v, small in ((.3199, True), (.3201, False)):
             x[7] = -v * .05
-            r = R.judge(self.numbers(angle=x), self.U)
+            r = self.judge(self.numbers(angle=x))
             self.assertIs(r["angle"]["small"], small)
+            self.assertEqual((r["angle"]["spectrum_bins_beyond"], r["angle"]["Y_percent"]), ([], .1))
             self.assertEqual(r["angle"]["bins_beyond"], [] if small else [int(F.muon_bins()[7])])
-            self.assertIn("at most 5.0% in any" if small else f"up to 5.0% in the muon bins, and by more than 5% in the bins {F.muon_bins()[7]}.", r["note_sentence_angle"])
+            self.assertIn("at most 5.0% in any muon bin and at most 0.1% in any bin of" if small else
+                          f"up to 5.0% in the muon bins and up to 0.1% in the bins of the E_avail, q3 and W spectra, and by more than 5% in the muon bins {F.muon_bins()[7]}.", r["note_sentence_angle"])
+
+    def test_the_limit_in_the_spectra(self):
+        """The same limit, each bin with its own uncertainty; a muon bin beyond it isn't needed."""
+        n = self.numbers(angle=.001)
+        for k, i, name in (("eavail", 1, "E_avail"), ("q3", 6, "q3"), ("W", 0, "W")):
+            for v, small in ((.3199, True), (.3201, False)):
+                s = {q: x.copy() for q, x in self.S.items()}
+                s[k][i] = .001 / v
+                r = self.judge(n, s=s)
+                self.assertEqual((r["angle"]["small"], r["angle"]["bins_beyond"], len(r["angle"]["spectrum_bins_beyond"]), r["angle"]["X_percent"], r["angle"]["Y_percent"]), (small, [], 1 - small, .1, 5.0))
+                self.assertEqual(f"by more than 5% in the bins {name} " in r["note_sentence_angle"], not small)
+        self.assertEqual([R.bin_name("eavail", 2), R.bin_name("q3", 5), R.bin_name("W", 3)], ["E_avail 0.2 to 0.4 GeV", "q3 1.2 to 2 GeV/c", "W 1.8 to 2.2 GeV"])
+
+    def test_the_joint_number(self):
+        r = self.judge(self.numbers(angle=.005, repeat=.002))["joint_205_bins"]
+        self.assertAlmostEqual(r["angle"], 205 * .01, 9)                                 # (0.005 / 0.05)^2 in each bin
+        self.assertAlmostEqual(r["repeat"], 205 * .0016, 9)
+        C = .05 ** 2 * (.5 * np.eye(205) + .5)                                          # neighbors that move together
+        x = R.judge(self.numbers(angle=.005), C, self.U, self.S)["joint_205_bins"]["angle"]
+        self.assertAlmostEqual(x, .01 * 205 / (.5 + .5 * 205), 9)
+        with self.assertRaises(np.linalg.LinAlgError):
+            R.judge(self.numbers(angle=.005), np.full((205, 205), .0025), self.U, self.S)
+        C = .05 ** 2 * np.eye(205)
+        C[0, 1] = C[1, 0] = 1.2 * C[0, 0]                                              # it can be inverted, but it is no covariance
+        with self.assertRaises(np.linalg.LinAlgError):
+            R.judge(self.numbers(angle=.005), C, self.U, self.S)
+
+    def test_the_spectra_uncertainty(self):
+        u = R.spectra_uncertainty()
+        self.assertEqual({k: len(v) for k, v in u.items()}, {"eavail": 7, "q3": 7, "W": 6})
+        with mock.patch.object(R, "SPECTRA_SHA", "0" * 64), self.assertRaisesRegex(R.Stop, "isn't the declared file"):
+            R.spectra_uncertainty()
+        with mock.patch.object(R, "SPECTRA", {"eavail": ("q3", R.EAV, "GeV")}), self.assertRaisesRegex(R.Stop, "other bins"):
+            R.spectra_uncertainty()
 
     def test_x_is_rounded_up(self):
-        r = R.judge(self.numbers(angle=.05 * .1), self.U)                               # sqrt(1.01) - 1 = 0.4988%
-        self.assertEqual(r["angle"]["X_percent"], .5)
-        r = R.judge(self.numbers(angle=.05 * .11), self.U)                              # 0.6032%
+        r = self.judge(self.numbers(angle=.05 * .1))                               # sqrt(1.01) - 1 = 0.4988%
+        self.assertEqual((r["angle"]["X_percent"], r["angle"]["Y_percent"], r["angle"]["X_percent_without_the_scale_factors"]), (.5, .5, 2.0))    # sqrt(1.04) - 1 = 1.98%
+        r = self.judge(self.numbers(angle=.05 * .11))                              # 0.6032%
         self.assertEqual(r["angle"]["X_percent"], .7)
 
     def test_an_uncertainty_of_zero(self):
-        with self.assertRaises(R.Stop):
-            R.judge(self.numbers(), self.U * 0)
+        for a in ((self.U * 0,), (self.U, self.U * 0), (self.U, self.U, self.S | {"W": self.S["W"] * 0}), (self.U, self.U, self.S | {"W": self.S["q3"]})):
+            with self.assertRaises(R.Stop):
+                self.judge(self.numbers(), *a)
 
 
 if __name__ == "__main__":

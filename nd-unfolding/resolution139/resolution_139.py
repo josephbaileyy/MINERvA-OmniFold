@@ -51,6 +51,9 @@ PT, PZ, EAV, Q3, W = range(5)
 THETA_MAX = math.radians(20.0) + 1e-6                                          # the selection's limit, with room for the stored values' float32 rounding
 TOL_LINEAR, TOL_W2, TOL_SLOPE, TOL_SUM = 1e-6, 1e-4, 1e-5, 1e-9                 # relative; GeV^2 (review); absolute; relative
 SMALL, TIMES_ROUNDING = 0.32, 2.0
+SPECTRA_FILE = HERE.parent / "larger_trees" / "spectra_sigma.json"             # version 2's relative total uncertainty, without scale factors
+SPECTRA_SHA = "8e342eaf3c55ab8ada46a752564a2f229f848b963e4a81ff958fb5390a89fd9e"
+SPECTRA = {"eavail": ("E_avail", EAV, "GeV"), "q3": ("q3", Q3, "GeV/c"), "W": ("W", W, "GeV")}   # our name -> (the file's, the axis, the unit)
 Stop = F.Stop
 
 
@@ -244,11 +247,35 @@ def run(a) -> int:
 
 # --- the read
 
-def judge(numbers: dict, u: np.ndarray) -> dict:
-    """The plan's section 'What is reported'. ``u``: the reported relative uncertainty of the 205 bins, with the scale factors."""
+def spectra_uncertainty() -> dict:
+    raw = SPECTRA_FILE.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != SPECTRA_SHA:
+        raise Stop("the spectra's uncertainty isn't the declared file")
+    d = json.loads(raw)
+    if any(not np.array_equal(d["edges"][name], F.L.FINE[F.AXES[axis]]) for name, axis, _ in SPECTRA.values()):
+        raise Stop("the spectra's uncertainty is of other bins")
+    return {k: np.array(d["spectra"][name]["rel_sigma"]) for k, (name, _, _) in SPECTRA.items()}
+
+
+def bin_name(k: str, i: int) -> str:
+    name, axis, unit = SPECTRA[k]
+    e = F.L.FINE[F.AXES[axis]]
+    return f"{name} {e[i]:g} to {e[i + 1]:g} {unit}"
+
+
+def up(x) -> float:
+    """In percent, rounded up to one decimal."""
+    return math.ceil(round(1000 * float(np.max(x)), 9)) / 10
+
+
+def judge(numbers: dict, C: np.ndarray, plain: np.ndarray, spectra: dict) -> dict:
+    """The plan's section 'What is reported'. ``C``: the reported covariance of the 205 bins with the scale factors, over the measured cross sections;
+    ``plain``: their relative uncertainty without the factors; ``spectra``: that of the E_avail, q3 and W bins."""
+    u = {"muon205": np.sqrt(np.diag(C)), **spectra}
     true = {k: np.array(v) for k, v in numbers["true"].items()}
     got = {n: {k: np.array(v) for k, v in s.items()} for n, s in numbers["unfolded"].items()}
-    if not all((t > 0).all() for t in true.values()) or u.shape != true["muon205"].shape or not (np.isfinite(u) & (u > 0)).all():
+    if (not all((t > 0).all() for t in true.values()) or {k: v.shape for k, v in u.items()} != {k: v.shape for k, v in true.items()} or plain.shape != u["muon205"].shape
+            or not all((np.isfinite(v) & (v > 0)).all() for v in (*u.values(), plain))):
         raise Stop("a true spectrum or an uncertainty isn't above zero")
 
     def facts(half: dict) -> dict:
@@ -256,16 +283,24 @@ def judge(numbers: dict, u: np.ndarray) -> dict:
     half = {p: {k: (got[hi][k] - got[lo][k]) / 2 / true[k] for k in true} for p, (lo, hi) in PAIRS.items()}
     half["repeat"] = {k: (got["repeat"][k] - got["nothing"][k]) / 2 / true[k] for k in true}
     bar = TIMES_ROUNDING * float(np.median(np.abs(half["repeat"]["muon205"])))
-    r = half["angle"]["muon205"] / u
-    more = np.sqrt(1 + r ** 2) - 1
-    x, over = math.ceil(round(1000 * float(more.max()), 9)) / 10, np.flatnonzero(np.abs(r) > SMALL)
+    r = {k: half["angle"][k] / v for k, v in u.items()}
+    more = {k: np.sqrt(1 + v ** 2) - 1 for k, v in r.items()}
+    x, y = up(more["muon205"]), up(np.concatenate([more[k] for k in SPECTRA]))
+    over, over_s = np.flatnonzero(np.abs(r["muon205"]) > SMALL), [bin_name(k, i) for k in SPECTRA for i in np.flatnonzero(np.abs(r[k]) > SMALL)]
+    np.linalg.cholesky(C)                                                       # stops if C isn't positive definite
+    joint = {p: float(half[p]["muon205"] @ np.linalg.solve(C, half[p]["muon205"])) for p in ("angle", "repeat")}
     cells = np.array(numbers["cells"])
     out = {"schema": "resolution-139-readout/1", "status": "PRELIMINARY", "plan_sha256": numbers["plan_sha256"],
            "half_difference": {p: facts(h) for p, h in half.items()}, "own_error": {n: facts({k: got[n][k] / true[k] - 1 for k in true}) for n in got},
            "above_rounding": {p: float(np.median(np.abs(half[p]["muon205"]))) > bar for p in PAIRS},
-           "angle": {"small": not len(over), "largest_r": float(np.abs(r).max()), "X_percent": x, "bins_beyond": cells[over].tolist()}, "events": {n: c for n, c in numbers["checks"].items()}}
+           "angle": {"small": not len(over) and not over_s, "largest_r": {k: float(np.abs(v).max()) for k, v in r.items()}, "X_percent": x, "Y_percent": y, "bins_beyond": cells[over].tolist(),
+                     "spectrum_bins_beyond": over_s, "X_percent_without_the_scale_factors": up(np.sqrt(1 + (half["angle"]["muon205"] / plain) ** 2) - 1)},
+           "joint_205_bins": joint | {"what": "d C^-1 d with d half the difference over the truth. No limit. 'Small' holds for single bins only, not for joint comparisons"}, "events": {n: c for n, c in numbers["checks"].items()}}
     head = "In simulation, MINERvA's 2% uncertainty on the angular resolution, which we do not include, would enlarge our uncertainty by "
-    say = head + (f"at most {x:.1f}% in any muon bin." if not len(over) else f"up to {x:.1f}% in the muon bins, and by more than 5% in the bins {', '.join(map(str, cells[over]))}.")
+    named = [f"the muon bins {', '.join(map(str, cells[over]))}"] * bool(len(over)) + [f"the bins {', '.join(over_s)}"] * bool(over_s)
+    where = "the bins of the E_avail, q3 and W spectra"
+    say = head + (f"up to {x:.1f}% in the muon bins and up to {y:.1f}% in {where}, and by more than 5% in {' and '.join(named)}." if named else
+                  f"at most {x:.1f}% in any muon bin and at most {y:.1f}% in any bin of the E_avail, q3 and W spectra.")
     out["note_sentence_angle"] = say + ("" if out["above_rounding"]["angle"] else " The effect is no larger than rounding.")
     return out
 
@@ -278,10 +313,11 @@ def read(a) -> int:
     if n.get("schema") != "resolution-139-numbers/1" or PLAN is None or n.get("plan_sha256") != PLAN:
         raise Stop("not this plan's numbers")
     with np.load(a.uncertainty, allow_pickle=False) as z:
-        cells, u = z["cells"], np.sqrt(np.diag(z["V_with"])) / z["central"]
+        cells, c = z["cells"], z["central"]
+        C, plain = z["V_with"] / np.outer(c, c), np.sqrt(np.diag(z["V_without"])) / c
     if cells.tolist() != n["cells"]:
         raise Stop("the uncertainty is of other bins")
-    r = judge(n, u) | {"numbers_sha256": a.expect_sha256, "uncertainty_sha256": a.expect_uncertainty_sha256}
+    r = judge(n, C, plain, spectra_uncertainty()) | {"numbers_sha256": a.expect_sha256, "uncertainty_sha256": a.expect_uncertainty_sha256, "spectra_uncertainty_sha256": SPECTRA_SHA}
     os.umask(0o077)
     a.out.mkdir()
     F.write(a.out / "readout.json", r)
@@ -303,7 +339,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     try:
         return {"run": run, "check": check, "unfold": unfold, "read": read}[a.step](a)
-    except (Stop, F.winj.Stop, OSError, KeyError, ValueError, RuntimeError, ImportError, F.subprocess.SubprocessError) as e:
+    except (Stop, F.winj.Stop, OSError, KeyError, ValueError, RuntimeError, ImportError, np.linalg.LinAlgError, F.subprocess.SubprocessError) as e:
         print(f"STOP {type(e).__name__}: {e}")
         return 3
 
