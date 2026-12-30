@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The additional reading of LL5D-139's 300 pseudo-experiments per tune: the five hadronic spectra with the REPORTED uncertainty, 2,000 replicas per tune.
 
+    reported139.py control2 --producer-repo D --root D --data-files F --added-root D --added-files F --out NEW_DIR
     reported139.py prepare <files> --out NEW_DIR
     reported139.py read    <files> --prepared DIR/prepare.json --expect-prepared-sha256 H --pairs-readout F --pairs-bins F (each with its --expect-...-sha256 H) --out NEW_DIR
 
@@ -14,6 +15,8 @@ Three readings, always side by side. The pseudo-experiments and their errors are
     scaled     the same + the scaling of the fluctuations: W (V_F - C_e) W^T, with V_F from the tune's own C_e and version 1's three factors
     reported   the same + the scaling + the energy response + the run periods, the last two carried over from data as relative uncertainties
 
+control2  control 2 alone, for a try before the rule is bound. It takes the data's result and version 2's files only: no replica, no pseudo-experiment, no file of a tune.
+          It prints pass, or STOP with the name of the part that failed
 prepare   the covariances, the conditions for a joint count and every expected count. It opens no pseudo-experiment but to compare its sha256
 read      runs with the same code only. It builds the same covariances again, compares them with the stored ones, and only then forms the errors: the counts and the chances
 
@@ -398,6 +401,21 @@ def common(a, m: dict, p, toys: bool) -> tuple[dict, dict, dict, dict, dict]:
     return w, bins, all_of, {"seeds": seeds, "edges": edges, "controls": says, "names": tables.names}, {**w["seen"], **files.seen}
 
 
+def alone(a, m: dict, p) -> tuple[dict, dict]:
+    """Control 2 by itself. Of the members it opens one: our result on data."""
+    v, files = p.v, p.run.Files()
+    files.repo("h2_definition")
+    tables = Tables(v.REPO / p.run.PINS["h2_definition"][0], {}, m, p)
+    d = json.loads(read139.pinned(a.data_files, a.expect_data_files_sha256))
+    need(d.get("schema") == j205.muon139.SCHEMA_FILES and CENTRAL in d.get("members", {}), "not the list of the data's files")
+    path, want = d["members"][CENTRAL]["union"]
+    need(not Path(path).is_absolute() and ".." not in Path(path).parts, f"{CENTRAL}: a bad path")
+    z = files.npz(a.root / path, want, f"union/{CENTRAL}")
+    need(all(np.array_equal(z[f"union_edges_{i}"], x) for i, x in enumerate(v.UNION)), f"{CENTRAL}: other bin edges")
+    x = {"exposure": exposure(files, p), "added": read_added(a, files, tables, v)}
+    return {"control_2": control2(x, tables.project(z["union_xsec"]), files, m, p)}, files.seen
+
+
 def joint_of(s: str, bins: dict, cond: dict) -> dict[str, bool]:
     """A reading has a joint count where the bound reading allows one and the conditions hold for its covariance at both tunes."""
     return {r: bool(bins[s]["joint_allowed"] and all(c[r]["holds"] for c in cond.values())) for r in READINGS}
@@ -517,12 +535,13 @@ ONLY_READ = ("prepared", "pairs-readout", "pairs-bins")
 
 def parse(argv) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="reported139.py", allow_abbrev=False)
-    p.add_argument("step", choices=("prepare", "read"))
-    for k in ("producer-repo", "root", "assembly", "added-root", "out", *(f"{g}-{d}" for g in ("first", "own", "new") for d in ("unfolds", "unions"))):
+    p.add_argument("step", choices=("control2", "prepare", "read"))
+    one = argv[:1] == ["control2"]
+    for k in ("producer-repo", "root", "added-root", "out", *(() if one else ("assembly", *(f"{g}-{d}" for g in ("first", "own", "new") for d in ("unfolds", "unions"))))):
         p.add_argument(f"--{k}", type=Path, required=True)
     p.add_argument("--pins", type=Path, default=bind139.PINS)
     p.add_argument("--expect-pins-sha256", required=True)
-    for k in (*SHARED, *(ONLY_READ if argv[:1] == ["read"] else ())):
+    for k in ("data-files", "added-files") if one else (*SHARED, *(ONLY_READ if argv[:1] == ["read"] else ())):
         p.add_argument(f"--{k}", type=Path, required=True)
         p.add_argument(f"--expect-{k}-sha256", required=True)
     return p.parse_args(argv)
@@ -564,7 +583,9 @@ def run(a) -> dict[str, str]:
     dump = lambda d: (json.dumps(listed(d), indent=1, sort_keys=True, allow_nan=False) + "\n").encode()  # noqa: E731
     texts: dict[str, bytes] = {}
     with bind139.bound("muon", pins) as binding:
-        if a.step == "prepare":
+        if a.step == "control2":
+            doc, seen = alone(a, bind139.modules(), p)
+        elif a.step == "prepare":
             doc, seen, matrices = prepare(a, bind139.modules(), p)
             buffer = io.BytesIO()
             np.savez(buffer, **matrices)
@@ -575,7 +596,7 @@ def run(a) -> dict[str, str]:
             texts["bins.tsv"] = table.encode()
     after = e139.loaded(mods)
     need(before["pass"] and after["pass"], "a loaded module is not the producer checkout's own")
-    texts[f"{a.step}.json"] = dump({"schema": SCHEMA, "step": a.step, "definition": "139", **identity(a), "code_sha256": code["code_sha256"], **doc})
+    texts[f"{a.step}.json"] = dump({"schema": SCHEMA, "step": a.step, "definition": "139", **({} if a.step == "control2" else identity(a)), "code_sha256": code["code_sha256"], **doc})
     texts["record.json"] = dump({"schema": f"{SCHEMA}-record", "step": a.step, "inputs_sha256": seen, "binding": binding, "proof": proof, "loaded_before": before, "loaded_after": after,
                                  **code, "numpy": np.__version__, "outputs_sha256": {k: p.run.sha(x) for k, x in texts.items()}})
     return write(a.out, texts)
@@ -588,6 +609,9 @@ def main(argv=None) -> int:
     except (Exception, SystemExit) as x:
         print(had.stop_line(x), flush=True)
         return RC_STOP
+    if a.step == "control2":
+        print("CONTROL 2: pass")
+        return 0
     for k, x in out.items():
         print(f"{x}  {k}")
     print(f"LL5D139-REPORTED {a.step} written: the values are only in the files")
