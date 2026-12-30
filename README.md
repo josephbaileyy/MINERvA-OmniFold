@@ -1,10 +1,12 @@
 # MINERvA OmniFold
 
-Neutrinos with a mean energy of about 6 GeV hit a target of plastic scintillator (hydrocarbon) in the MINERvA detector. We
-measure the inclusive charged-current cross section for muon neutrinos, flux-averaged and per nucleon, from MINERvA's open
-data, unfolded without bins with [OmniFold](https://arxiv.org/abs/1911.09107).
+Neutrinos with a mean energy of about 6 GeV hit a target of plastic scintillator (hydrocarbon) in the
+[MINERvA detector](https://arxiv.org/abs/1305.5199). We measure the inclusive charged-current cross section for muon
+neutrinos, flux-averaged and per nucleon, from [MINERvA's open data](https://doi.org/10.15484/3022562), unfolded without bins
+with [OmniFold](https://arxiv.org/abs/1911.09107).
 
-**This is work in progress.** Nothing is published yet and results may still change. Treat every number here as preliminary.
+**This is work in progress, and it is not an official result of the MINERvA Collaboration.** Nothing is published yet and
+results may still change. Treat every number here as preliminary.
 
 ## What is measured
 
@@ -58,6 +60,13 @@ take 2.7 GB.
 
 ## Citing, license, questions
 
+- **The data:** MINERvA Collaboration, *MINERvA Experiment Open Data Release* (2025),
+  [doi:10.15484/3022562](https://doi.org/10.15484/3022562), [released under CC0](https://minerva.fnal.gov/opendata/). We used
+  an earlier production of these files, so a download today doesn't give exactly our input.
+- **The detector:** L. Aliaga *et al.* (MINERvA Collaboration), *Design, Calibration, and Performance of the MINERvA
+  Detector*, Nucl. Instrum. Meth. A **743**, 130 (2014), [arXiv:1305.5199](https://arxiv.org/abs/1305.5199).
+- **Acknowledgement:** The authors thank the MINERvA Collaboration for making their data, simulated data, and analysis tools
+  available to the community.
 - **The method:** A. Andreassen, P. T. Komiske, E. M. Metodiev, B. Nachman and J. Thaler, Phys. Rev. Lett. **124**, 182001
   (2020), [arXiv:1911.09107](https://arxiv.org/abs/1911.09107).
 - **The published measurement we compare with:** D. Ruterbories *et al.* (MINERvA Collaboration), Phys. Rev. D **104**, 092007
