@@ -26,8 +26,8 @@ that agents follow, see `AGENTS.md`.
     provenance of the records the note cites (`app_provenance.tex`, where the note's record citations resolve) and
     the note's history (`app_history.tex`).
 - **Build:** `bash docs/analysis-note/build_all.sh` builds all four. It is written for a NERSC login node, and its
-  comments, in the header and beside each stage, explain what each of its checks guards. No PDF of the note is in the
-  repository.
+  comments, in the header and beside each stage, explain what each of its checks guards. The repository holds no PDF of the
+  current note.
 
 ## The numbers in the note
 

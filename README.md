@@ -22,8 +22,9 @@ from it, and a separate two-variable unfolding is compared with those two.
 ## Where the result is
 
 It isn't released yet. When it is, this page will link the analysis note and the data package with its numbers and
-uncertainties. Until then the note is here as LaTeX source, without a PDF, and [START_HERE.md](START_HERE.md) shows where its
-text, figures and preliminary numbers are.
+uncertainties. The release will also give the unfolded data without bins, as a weight for each simulated event. Until then
+the current note is here as LaTeX source, without a PDF, and [START_HERE.md](START_HERE.md) shows where its text, figures and
+preliminary numbers are.
 
 ## Try the code
 
