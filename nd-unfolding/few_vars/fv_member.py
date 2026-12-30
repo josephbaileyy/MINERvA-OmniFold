@@ -10,6 +10,10 @@
 ``s5p_universe``, or ``pvl_unfold`` for the other generators) with its own arguments. One thing is
 put in: right before ``s5n_pseudo.build_data``, ``one_program/chosen_variables.select_variables`` keeps only the chosen variables. A variation's weights and a replica's
 shift of the coordinates are in place by then; the replica is drawn afterwards. With all five variables nothing changes.
+With fewer variables, from a file with all five, ``one_program/paired_replica.py`` draws the replica in place of ``s5n_pseudo.bootstrap_replica``: each data,
+background and simulated event that version 2's replica of the same number uses gets the same Poisson number, and the events that only the smaller result
+uses get a stream of their own. The record and the weight file say so under ``replica``, with the seeds, the numbers of events and the sha256 of all numbers.
+A file with pT and p-parallel only can't tell those events apart: its replica is ``bootstrap_replica``'s and isn't paired, and ``replica`` says that.
 
 The weight per event is the driver's histogram weight, push weight times truth weight, as float32, over the truth-passing rows of the input file: the same
 rows in the same order as version 2's 5D weights. ``--released`` is version 2's central weight file. Its header says which event table those rows
@@ -19,6 +23,13 @@ Version 2 has no weights with these rows. The file's sha256 fixes them, and N is
 
 ``--weights-dir`` is a folder outside scratch. The file is written there under a temporary name, flushed, read back and compared bit for bit, and only
 then gets its final name, which must be new. Without it the weights are compared by checksum only and not kept.
+
+``--vary data --shift none`` or ``--vary simulation,background --shift none`` (all five variables, a replica of ``s5p_numerics``): ``one_program/part_replica.py``
+draws the replica, and only the named streams vary. ``--vary none --shift 103``: no replica, only the shift of all coordinates with that seed. The writer gets its
+replica and its shift from ``--pairs`` as always; these two options say what it must have been. After the unfolding the input files are read again, and what the
+unfolding received is compared with the central arrays, number by number: the weights of the named streams must differ, all others must be equal, and the coordinates
+of the data, the simulation and the background must differ if a seed is named and be equal if not (control ``streams``). ``replica`` in the record names the streams
+and the shift. Such a run keeps no weights, so ``--weights-dir`` is refused with it.
 
 With pT and p-parallel alone there is also a fine histogram, stored beside the weights in the same way: the sum of push weight times truth weight, in
 double precision, in 900 steps of 0.005 GeV/c in pT times the grid's p-parallel bins. Our pT edges and MINERvA's lie on its steps. Added up to our bins it
@@ -92,11 +103,21 @@ def one_option(argv, name):
     return argv[at[0] + 1]
 
 
-def unfold_once(writer, variables, argv):
+def received_streams(measured, simulated, central, vary, shift):
+    """What the unfolding received against the central arrays: which weights and which coordinates differ, and whether these are the ones asked for."""
+    pairs = lambda keys: {s: [(have[k], central[k]) for have, k in v] for s, v in keys.items()}  # noqa: E731
+    weights = pairs({"data": [(measured, "obs_counts")], "simulation": [(simulated, "w_truth"), (simulated, "w_reco")], "background": [(measured, "tmpl_w")]})
+    coords = pairs({"data": [(measured, "obs")], "simulation": [(simulated, "MCgen"), (simulated, "MCreco")], "background": [(measured, "tmpl")]})
+    differ = {what: {s: [not np.array_equal(a, b) for a, b in v] for s, v in d.items()} for what, d in (("weights", weights), ("coordinates", coords))}
+    ok = all(x == (s in vary) for s, v in differ["weights"].items() for x in v) and all(x == (shift is not None) for v in differ["coordinates"].values() for x in v)
+    return {"differ_from_central": differ, "pass": bool(ok)}
+
+
+def unfold_once(writer, variables, argv, vary=None, shift=None):
     """Runs the writer's main with the selection in place. Returns the file's variables and truth coordinates, what its one unfolding received and
-    gave, the push weights, the unfolded sums and the correction factors per bin, before flux and normalization, and the last second classifier; and, for
-    another generator in pT and p-parallel only, the counts of one_program/generator_ratio.py, else None. That rule gives the events without a true q3 or W
-    the average ratio of the others in their bin. With all five variables it is never used."""
+    gave, the push weights, the unfolded sums and the correction factors per bin, before flux and normalization, and the last second classifier; what the
+    replica drew, or None without one; and, for another generator in pT and p-parallel only, the counts of one_program/generator_ratio.py, else None. That rule gives the events without a true q3 or W
+    the average ratio of the others in their bin. With all five variables it is never used. ``vary`` (a list, empty for a shift alone) and ``shift``: see above."""
     driver, pseudo = importlib.import_module("s5c_unfold"), importlib.import_module("s5n_pseudo")
     main, onc = importlib.import_module(writer), driver.onc
     own = main if writer == "pvl_unfold" else driver           # pvl_unfold has an unfold of its own, and its own name for the extraction
@@ -104,7 +125,12 @@ def unfold_once(writer, variables, argv):
     rule = importlib.import_module("generator_ratio").filled(main.L, variables) if own is main and variables == MUON else contextlib.nullcontext([None])
     chosen = None if variables == FIVE else importlib.import_module("chosen_variables")
     names = FIVE if chosen is None else chosen.file_variables(Path(one_option(argv, "--npz")))
+    paired = importlib.import_module("paired_replica") if chosen is not None and names == FIVE else None
     build, loop, unfold, load, extract = pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd
+    part = importlib.import_module("part_replica") if vary is not None else None
+    trace = importlib.import_module("s5e_trace")
+    measured_side, measured = trace.measured_side, []
+    bootstrap, used, drawn = pseudo.bootstrap_replica, [], []
     built, loops, unfolds, stored, sums, comps, models = [], [], [], [], [], [], []
     make = onc.make_estimators
 
@@ -124,10 +150,27 @@ def unfold_once(writer, variables, argv):
         return value
 
     def build_selected(inputs, bkg):
+        if paired is not None:
+            used.append(paired.used_rows(inputs, bkg, [names.index(v) for v in variables]))
         # select_variables refuses unless the file's truth-passing rows give its own truth denominator in every 5D cell
         out = build(inputs, bkg) if chosen is None else build(*chosen.select_variables(inputs, bkg, variables, names))
         built.append(len(out["edges"]))
         return out
+
+    def keep_measured(exp, *a, **k):
+        measured.append(exp)
+        return measured_side(exp, *a, **k)
+
+    def draw(exp, b):
+        if paired is not None:
+            rep, facts = paired.replica(exp, b, used[-1])
+        elif part is not None:
+            need(vary, "--vary names no stream, and this run draws a replica")
+            rep, facts = part.part_replica(exp, b, vary), {"replica": b}
+        else:
+            rep, facts = bootstrap(exp, b), {"replica": b}
+        drawn.append({"paired_with_five_variables": variables == FIVE or paired is not None, **facts})
+        return rep
 
     def keep_push(*a, **k):
         value = loop(*a, **k)
@@ -139,20 +182,31 @@ def unfold_once(writer, variables, argv):
         unfolds.append((a[0] if a else k["inputs"], np.asarray(value[0])))
         return value
 
-    pseudo.build_data, onc.omnifold_loop, own.unfold = build_selected, keep_push, keep_unfold
+    pseudo.build_data, pseudo.bootstrap_replica, onc.omnifold_loop, own.unfold = build_selected, draw, keep_push, keep_unfold
     driver.load_inputs, own.extract_cross_section_nd, onc.make_estimators = keep_coords, keep_sums, keep_models
+    if part is not None:
+        trace.measured_side = keep_measured
     try:
         with driver.completeness_forwarding(), rule as facts:  # a replica's efficiency comes from the undrawn weights (KNOWN_ISSUES 113)
             rc = main.main(argv)
     finally:
         pseudo.build_data, onc.omnifold_loop, own.unfold, driver.load_inputs, own.extract_cross_section_nd = build, loop, unfold, load, extract
-        onc.make_estimators = make
+        onc.make_estimators, pseudo.bootstrap_replica, trace.measured_side = make, bootstrap, measured_side
     need(rc == 0, f"{writer} returned {rc}")
     counts = [len(x) for x in (built, loops, unfolds, stored, sums)]
     need(counts == [1] * 5, f"{counts} data sets, loops, unfoldings, input files and extractions, not one of each")
     need(len(models) == 1, f"{len(models)} sets of estimators, not one")
+    need(len(drawn) <= 1, f"{len(drawn)} replicas in one run")
+    streams = None
+    if part is not None:
+        need(drawn or not vary, f"--vary names {vary}, and this run drew no replica")
+        need(len(measured) == 1, f"{len(measured)} measured sides, not one")
+        with np.load(one_option(argv, "--bkg"), allow_pickle=True) as z:
+            central = build(load(Path(one_option(argv, "--npz"))), {k: z[k] for k in ("bkg_reco", "bkg_w", "bkg_nd")})      # both files again, as in the central run
+        streams = received_streams(measured[0], unfolds[0][0], central, vary, shift)
+        drawn = [{"paired_with_five_variables": True, "replica": None, **(drawn[0] if drawn else {}), "varied": part.names(vary) if vary else [], "shift": "none" if shift is None else shift}]
     need(built[0] == len(variables), f"the data have {built[0]} variables, not {len(variables)}")
-    return names, stored[0][:, [names.index(v) for v in variables]], *unfolds[0], loops[0], sums[0], comps[0], models[0], facts[0]
+    return names, stored[0][:, [names.index(v) for v in variables]], *unfolds[0], loops[0], sums[0], comps[0], models[0], drawn[0] if drawn else None, facts[0], streams
 
 
 def product_of(argv):
@@ -285,8 +339,12 @@ def run(a, argv):
     variables = tuple(a.variables.split(","))
     need(not a.record.exists(), f"{a.record} exists")
     need((a.released is None) != (a.rows is None) and (a.rows is None or variables == MUON and not a.must_equal_released), "give --released, or --rows for a file in pT and p-parallel")
+    need((a.vary is None) == (a.shift is None), "--vary and --shift go together")
+    vary, shift = None if a.vary is None else [] if a.vary == "none" else a.vary.split(","), None if a.shift in (None, "none") else int(a.shift)
+    need(vary is None or (variables == FIVE and a.writer == "s5p_numerics" and a.weights_dir is None), "--vary is for a replica in all five variables that keeps no weights")
+    need(vary != [] or shift is not None, "without a varied stream and without a shift this is the central run")
     meta0, w0 = released_header(a.released, a.expect_released_sha256) if a.rows is None else ({"definition": "139", "table_sha256": None}, None)
-    names, stored, d, xs, push, own_sums, comp, model, ratio_rule = unfold_once(a.writer, variables, argv)
+    names, stored, d, xs, push, own_sums, comp, model, drawn, ratio_rule, streams = unfold_once(a.writer, variables, argv, vary, shift)
     product, product_sha, saved = product_of(argv)
     controls = {"product": {"pass": same_bits(np.ravel(xs, order="C"), saved["xsec_flat"])}}
 
@@ -311,10 +369,17 @@ def run(a, argv):
 
     record = {"schema": SCHEMA, "variables": variables, "file_variables": names, "writer": a.writer, "writer_argv": argv, **rows,
               "w_sha256": sha(w), "xsec_sha256": sha(saved["xsec_flat"]), "product": {"path": str(product), "sha256": product_sha}, "weights": None}
+    if drawn is not None:
+        record["replica"] = drawn
     if ratio_rule is not None:
         record["ratio_rule"] = ratio_rule
     if a.expect_xsec_sha256 is not None:
         controls["xsec"] = {"pass": record["xsec_sha256"] == a.expect_xsec_sha256}
+    header = json.loads(str(saved["meta"]))
+    if streams is not None:
+        controls["streams"] = streams
+        controls["seeds"] = {"bootstrap": header["bootstrap_seed"], "shift": header["jitter_seed"], "pass": header["jitter_seed"] == shift and (header["bootstrap_seed"] is None) == (not vary)}
+    record["bank_weight_sha256"] = header.get("bank_weight_sha256")      # in any choice of variables: fv_batch.py compares it with the weights that it made
     if variables == FIVE:
         controls["completeness"] = completeness(comp, np.asarray(d["denom_nd"], float), a.completeness_limit)
         side, ok = union_side(coords, w, fi, saved, edges, d, meta0, npz_sha)
@@ -323,8 +388,6 @@ def run(a, argv):
         record["union"] = {"path": str(path), "sha256": common.write_npz_x(path, side)}
         text = classifier_text(model, d, push)
         record["push_text"] = {"gives_every_push_weight": text is not None}
-        header = json.loads(str(saved["meta"]))
-        record["bank_weight_sha256"] = header.get("bank_weight_sha256")
     if variables != names or variables == MUON:
         side, ue, controls["side"] = side_grid(coords, w, fi, saved["xsec_flat"], edges)
         path = a.record.with_name(a.record.stem + ".side.npz")
@@ -335,7 +398,7 @@ def run(a, argv):
         record["fine_sha256"] = sha(fine)
     if a.weights_dir is not None and all(c["pass"] for c in controls.values()):
         meta = common.column_meta(entry, entry, DTYPE, definition=meta0["definition"], input_npz_sha256=npz_sha, table_sha256=meta0["table_sha256"],
-                                  variables=list(variables), product_sha256=product_sha, product_identity_sha256=common.product_identity_sha256(saved))
+                                  variables=list(variables), product_sha256=product_sha, product_identity_sha256=common.product_identity_sha256(saved), **({"replica": drawn} if drawn is not None else {}))
         record["weights"] = write_checked(a.weights_dir, f"{product.stem}.w.npz", {"w": w, "meta": np.array(json.dumps(meta, sort_keys=True))})
         if variables == FIVE and text is not None:
             path = a.weights_dir / f"{product.stem}.push.txt"
@@ -358,7 +421,8 @@ def run(a, argv):
     record.update(controls=controls, verdict="PASS" if ok else "FAIL", seconds=round(time.monotonic() - t0, 1),
                   peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, slurm_job=os.environ.get("SLURM_JOB_ID"),
                   code_sha256={p.name: common.sha256_file(p) for p in (Path(__file__).resolve(), Path(common.__file__).resolve(), HERE.parent / "one_program/generator_ratio.py",
-                                                                    HERE.parent / "one_program/chosen_variables.py")})
+                                                                    HERE.parent / "one_program/chosen_variables.py", HERE.parent / "one_program/paired_replica.py",
+                                                                    HERE.parent / "one_program/part_replica.py")})
     common.write_json_atomic(a.record, record)
     print(json.dumps({k: record[k] for k in ("verdict", "variables", "n_rows", "w_sha256", "xsec_sha256", "weights", "controls", "seconds", "peak_rss_kib")}))
     return 0 if ok else 1
@@ -387,6 +451,8 @@ def main(argv):
     ap.add_argument("--expect-released-sha256")
     ap.add_argument("--rows", type=int)
     ap.add_argument("--weights-dir", type=Path)
+    ap.add_argument("--vary")
+    ap.add_argument("--shift")
     ap.add_argument("--must-equal-released", action="store_true")
     ap.add_argument("--expect-xsec-sha256")
     ap.add_argument("--completeness-limit", type=float)

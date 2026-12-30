@@ -35,7 +35,7 @@ Truths: tilt, GiBUU, NuWro and "more protons" (the five true quantities unchange
 | **7** | **One direct fit with a smooth network** (agy) | as 6, without steps | tilt, five starts: they agree within 0.2 statistical uncertainties, and 10% | 1 GPU | Codex, 9 Jan |
 | **8** | **A better starting simulation:** its own 67 variations are fitted to the counts first | the bias pulls toward the start, so a closer start pulls less | 10% at GiBUU, NuWro and GENIE without MEC; no harm at the tilt | 0.5 | Codex, 9 Jan |
 | **9** | **A first fit that must describe the counts:** its weights are scaled in coarse detector bins until they do | science's open point, above | tilt and GiBUU: misfit halved, and 10% | 0.5 | Codex, 8 Jan |
-| **10** | **Smooth fits with one best solution,** in all three fits of the loop (below) | not mainly made for that: it goes for the rounding. It may help where trees are too coarse | error no larger than today's, and "more protons" at most 10% worse; then the rounding test. `RULES-candidate-10.md`, draft | 0.5 to 1.5 | Codex writes, `loop-tests` runs, 12 Jan |
+| **10** | **Smooth fits with one best solution,** in all three fits of the loop (below) | not mainly made for that: it goes for the rounding. It may help where trees are too coarse | error no larger than today's, and "more protons" at most 10% worse; then the rounding test. `RULES-candidate-10.md`, bound | 0.5 to 1.5 | Codex writes, `loop-tests` runs, 12 Jan |
 | **1 + 10** | **More detector information with smooth fits** | as 1, in a loop that may pass the rounding test | as 10 | 0.5 to 1.5 | after 10's program |
 | **3 + 10** | **True protons and pions with smooth fits** | as 3, in such a loop | as 10, with harder neutrons as for 3 | 0.5 to 1.5 | after 10's program |
 

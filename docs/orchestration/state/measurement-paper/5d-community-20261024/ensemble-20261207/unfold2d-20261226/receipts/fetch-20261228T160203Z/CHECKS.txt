@@ -1,0 +1,33 @@
+Checks of the step `central`, read on 28 December 2026 after cov2d's clearance. Job 64076011, COMPLETED, 0:0, 770 s on one node (0.21 node-hours). No cross section is in this file.
+five: version 2's released weights come out bit for bit (0 of 32,849,103 events differ).
+two, again, seed45: weights, cross section and fine sums are equal bit for bit (the job's own comparison, and the sums below).
+
+five: PASS, variables pt,pz,eavail,q3,W, 705 s, 15.6 GiB; passed: completeness, coordinates, float32, index, product, released, rows, union; failed: none
+    w_sha256 51abbc4dbfceb3f34e9a1d7ebc711fdecb87bfbe96bc9583edcd07cfa2576a1b
+    xsec_sha256 89f60db080ff5d7abfbd7675956a8ee7631060d7eb87f81102559349245b9fb2
+two: PASS, variables pt,pz, 692 s, 11.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 a9db8b8258f69fdaa24996e5bbe8fbb1fdda1ce493351360b98cfdf8387d32dc
+    xsec_sha256 698b1ae36acdf3a26c8a8663bbc02b879c69620971162f7d7761f5db4555d197
+    fine_sha256 5f754abf5d30b882943a634abc51f65d57ed6614668114ace77f228c117e9c2f
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-central-20261228T145151Z/data_b-_j-.w.npz 131399588 eac8434105b75f47e29d54929c7a0df31d63397bc179649740626dde2395cccc
+again: PASS, variables pt,pz, 628 s, 11.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 a9db8b8258f69fdaa24996e5bbe8fbb1fdda1ce493351360b98cfdf8387d32dc
+    xsec_sha256 698b1ae36acdf3a26c8a8663bbc02b879c69620971162f7d7761f5db4555d197
+    fine_sha256 5f754abf5d30b882943a634abc51f65d57ed6614668114ace77f228c117e9c2f
+seed45: PASS, variables pt,pz, 630 s, 11.7 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w_sha256 a9db8b8258f69fdaa24996e5bbe8fbb1fdda1ce493351360b98cfdf8387d32dc
+    xsec_sha256 698b1ae36acdf3a26c8a8663bbc02b879c69620971162f7d7761f5db4555d197
+    fine_sha256 5f754abf5d30b882943a634abc51f65d57ed6614668114ace77f228c117e9c2f
+
+The unpacked files, on our machine only:
+214c5ffacb2a64bc60f10ed096a8082e730da0fb0da7eaf28d69b00e157a1ed7  products/again/data_b-_j-.npz
+483e59f332be49608a734a3abbb82d150d024d65d760c42c8e085573f133d12e  products/five/data_b-_j-.npz
+d74ee02fcf20fe192b99c761086b9f6ce9755704593b476acb33d79492c71bdb  products/seed45/data_b-_j-.npz
+d86897b755cf545fc5c2d13d13b155c345ea5998c3a79e62889bfa14786ef781  products/two/data_b-_j-.npz
+ba58e582633abf2d85a6715c3c311efe6dad4f437e828d6af32063eaa3e2c91c  records/again.json
+35bb5970f3d3bddc78a4068d3bc17f639b537a997d8daaaa0b1f03ff8bf4a6a2  records/again.side.npz
+ef3f663d7fe56c658321c9517171ec6fc5ed3fe6e3d8d755d7698c831be3a7d1  records/five.json
+43f241bd86fd1c31a60411c6375b69ce94969bd44de94d86c7ace366d43423c3  records/seed45.json
+4f1d0c84e9790a3e06337e267e2c9a8ab06967adab77f9f7edcaf44c66d4b0d7  records/seed45.side.npz
+f023d8695ad6dbeb84bac98801016704282f227d7af8e3c06b040b7ee441e462  records/two.json
+273309fe66ae1b3cdadb34283c25120fa04e1f3c42e30594c9d051e314e65bd9  records/two.side.npz

@@ -22,4 +22,19 @@ Each test can only rule its change out. Simulated truths only.
 - **What:** any number from 1 tree to the declared one is accepted. The limit on the leaves stays. In every round the last fit's answer must equal the starting simulation to 1e-12.
 - Everywhere else the exact number of trees stays. The declaration's text is unchanged.
 
+**Record, 28 December 2026: the limit of that exception is now 1e-6, allowed by the director for this check only.** The old limit was 1e-12.
+- **When:** it was changed after a stop, and after the tests of the code. `loop_trees` (job 64039371) stopped on 27 December at this check, in the run `lp_opL_nominal_s997000`. No result of any of these runs had been read before the change.
+- **Not known:** how far from 1 the answer was in the failed run. The distance was only written into a product, and a refused run writes none.
+- **Cause:** 1e-12 is less than the rounding of LightGBM. It adds the weights of both classes, which are the same here, but on many events the two sums differ in the last digits. The trees split on that difference. The tests before the runs had used too few events to show it.
+- **Measured at home on 28 December,** with the 16,426,374 simulated events of one half and their weights at 135 MeV, 8 threads, all true weights 1. The largest distance of any answer from 1:
+
+  | last fit | rounds | largest distance |
+  |---|---|---|
+  | 400 trees, 31 leaves | 2 | 3.1e-9 |
+  | 100 trees, 8 leaves, continued | 5 | 3.9e-9, growing by about 0.8e-9 per round |
+
+- **How:** `lp_from_one.py` sets the limit in the unchanged code. It prints the distance of each round, also when the run passes, and the product's record names both limits. A run whose answers are all off by the same factor, or one single event, is still refused above 1e-6.
+- **What runs again:** the 54 runs that `loop_trees` didn't finish, as `loop_trees2`. The eight finished ones stay. The new job will count only seven of them, because the eighth, test D's cluster run, isn't in its list of 61 runs.
+- **The one read** must start `lp_read.py` through `lp_from_one.py` too, or control 5 fails there.
+
 The code is in `nd-unfolding/loop_tests/`, that of note 2 in `nd-unfolding/w_first_fit/`.

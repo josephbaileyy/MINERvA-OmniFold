@@ -26,6 +26,7 @@ RECORDS = "5ec87d212933c3481ff21914f05becfc4b30d3dc"               # the records
 OLD, HOME = E + "inputs-copy-20261227/", E + "copyhome-20261222/"
 TAKEN = ["copy_inputs.py", "job.sh", "submit.tmpl.sh", "fetch_remote.sh", "mk_launch.py", "test_copy_inputs.py", "test_launch.py"]
 EAV = "docs/orchestration/state/v2-20261130/eavail139/"
+MP2 = "docs/orchestration/state/measurement-paper/phase1/mp2/"
 SCRATCH = "/pscratch/sd/j/josephrb/"
 SUMS = E + NAME + "/permcopy4/sums/"                              # written by take_sums.py from the fetches, which stay closed
 # copy: title, job name (enscopy_ is what every login step and cov2d's fence look for), target folder, and its sets with receipt (a folder of HOME's receipts/, or a file), files and bytes
@@ -61,7 +62,10 @@ COPIES = {"permcopy1": ("49 of version 2's oldest files", "enscopy_perm1", "perm
     # the products of version 2's new runs (#3004); their weights are in the project space already, so the job only compares those with their list
     "permcopy4": ("the products of version 2's new runs", "enscopy_perm4", "permanent139-newruns-20261227", [
         ("trial", SUMS + "trial-products.tsv", 6, 6230414),
-        ("all", SUMS + "all-products.tsv", 24, 133786945)])}
+        ("all", SUMS + "all-products.tsv", 24, 133786945)]),
+    # an old study's files with the interaction type of every simulated event; the job that wrote them summed them itself
+    "permcopy5": ("12 files with the interaction type of every simulated event", "enscopy_perm5", "permanent-mp2-s1-20261228", [
+        ("mp2s1", MP2 + "s1_receipt.json", 12, 13702781002)])}
 WEIGHTS = {"permcopy4": 360}                                       # the number of weight files that the copy's job compares
 BATCHES = ("v2b2", "v2b3", "v2b4")                                 # pinned in fetch_v2batches.sh, not in files.tsv
 JOBS = {"gencmp": ("out.sha256", "out/"), "gencmpH": ("out.sha256", ""), "gencmpN": ("out.sha256", ""),      # pinned by the job's own sum file: its
@@ -110,6 +114,9 @@ def pins(repo, name, receipt, log):
         steps = [x for job in ("mp1", "b5") for x in json.loads(show(repo, f"{EAV}binding3/config-p-{job}.json"))["steps"]]
         name_of = re.compile(r"/merged/runEventLoopOmniFold_5D_(MEFHC|PA|PB|PC)_\w+\.root$")
         return [(x["sha256"], "-", x["path"].removeprefix(SCRATCH)) for x in steps if "sha256" in x and name_of.search(x.get("path", ""))]
+    if name == "mp2s1":                                                    # the job's own sum list, with bare names
+        rows = re.findall(r"^([0-9a-f]{64})  (s1_1[A-Z]\.npz)$", show(repo, MP2 + "s1_npz_sha256.txt").decode(), re.M)
+        return [(sha, "-", f"measurement-paper/phase1/mp2/s1/{n}") for sha, n in rows]
     text = show(repo, HOME + ("fetch_v2batches.sh" if name in BATCHES else "files.tsv")).decode()
     return [tuple(r[1:]) for r in (x.split("\t") for x in text.splitlines()) if r[0] == name and len(r) == 4]
 
@@ -134,6 +141,9 @@ def lines(name, log, mine):
     if name == "events2d":                                                 # one JSON object for each folder, with every file's sha256 and size
         found = {f"{x['path']}/{n}".removeprefix(SCRATCH): e for x in map(json.loads, log.splitlines()) for n, e in (x.get("entries") or {}).items()}
         return "".join(f"OK {found[p]['sha256']} {found[p]['stat']['size']} {p}\n" for _, _, p in mine if p in found)
+    if name == "mp2s1":                                                    # the job's receipt: one entry for each run period, with the file's path, size and sha256
+        found = json.loads(log)["playlists"].values()
+        return "".join(f"OK {x['sha256']} {x['bytes']} {x['file'].removeprefix(SCRATCH)}\n" for x in found)
     return log
 
 

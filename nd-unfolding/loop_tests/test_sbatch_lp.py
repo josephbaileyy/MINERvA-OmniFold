@@ -94,7 +94,8 @@ class JobScript(Base):
     def test_refusals_before_the_run_folder_is_ready(self):
         self.refused("first", "deploy HEAD", pin="0" * 40)
         self.refused("all", "mode all")
-        self.refused("first", "fifth argument", "again")
+        self.refused("first", "fifth argument", "twice")
+        self.refused("first", "only trees may run again", "again")
         self.refused("first", "not inside a Slurm job", LP_SMOKE="")
         self.refused("first", "job name", LP_NAME="loop_trees")
         self.refused("first", "exceeds", LP_TIMELIMIT="1:00:01")

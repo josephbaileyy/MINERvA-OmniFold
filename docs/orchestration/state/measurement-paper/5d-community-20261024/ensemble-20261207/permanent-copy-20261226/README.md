@@ -8,7 +8,8 @@ project space there, the oldest first, all by 15 January 2027.
 | `permcopy1` | the periods' 2D unfoldings, the playlist term and four older inputs, the central value's repeat, the pool of the 2D measurement | 49 | 1,601,168,010 | `permanent139-1-20261226` | 31 December (done on the 26th) |
 | `permcopy2` | rows 2 to 5 of `../release-list-20261226/RELEASE-LIST.md`: the central value with its events and weights, closures, order test, shifted inputs, model spread, seeds, periods, universes, set A, detector response, generators, small closures, purity test, converted assembly | 5,070 | 5,057,133,346 | `permanent139-2to5-20261226` | 30 December (done on the 27th) |
 | `permcopy3` | 14 event files that the 2D run needs: the detector variations' 11 and the three run periods' | 14 | 58,095,346,741 | `permanent139-events2d-20261226` | 30 December (done on the 27th) |
-| `permcopy4` | version 2's new runs (`../missed-weights-20261226/runs`), trial and full job: each part's archive and table, the logs, the DONE notes, the jobs' own checksum lists | 30 | 140,017,359 | `permanent139-newruns-20261227` | after the director's signature |
+| `permcopy4` | version 2's new runs (`../missed-weights-20261226/runs`), trial and full job: each part's archive and table, the logs, the DONE notes, the jobs' own checksum lists | 30 | 140,017,359 | `permanent139-newruns-20261227` | done on 27 December |
+| `permcopy5` | an old study's files with the interaction type of every simulated event, one for each run period (`mp2/s1`); not a part of version 2 | 12 | 13,702,781,002 | `permanent-mp2-s1-20261228` | done on 28 December |
 
 Each is an entry of `COPIES` in `mk_perm.py` and runs as a job of its own, so a missing file stops only its own copy. The per-event weights aren't part of this; `permcopy4` only compares those of the new runs.
 
@@ -43,7 +44,11 @@ It stops at the first difference, file by file, and if a set doesn't have the nu
 - **The changes** to the derived job, fetch and tests are all in `weights_edits.py`.
 - **Not in the list:** `job.jobid`, `logs/env.log` and the logs of the programs' tests, for which the fetch has no sum, and the five error logs, which are empty.
 
-**Results:** the first three copies are complete. Their outputs and the comparison with the lists are in `receipts/`; `python3 -B check_report.py` compares them again.
+**Results:** all five copies are complete. Their outputs are in `receipts/` and `permcopy4/receipts/`, the comparison with the lists is `receipts/COMPARED.txt`; `python3 -B check_report.py` compares them again.
+
+**`permcopy5`:** the job that wrote the twelve files (60045652, 20 October 2026) summed them itself. Its list, `../../../phase1/mp2/s1_npz_sha256.txt`, gives each sha256, and its receipt, `s1_receipt.json` beside it,
+gives each file's path, size and sha256 again. The two must agree. That sha256, compared at the source and in the copy, shows that these are the files the study made. The receipt also has each period's number of
+events. They add up to 32,849,103, and the job found each of these events, in the same order, in the main simulated sample at 135 MeV of that time (its controls C1 and C2).
 
 ## To read the difference
 

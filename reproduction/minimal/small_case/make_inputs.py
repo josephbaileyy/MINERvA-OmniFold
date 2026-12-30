@@ -173,6 +173,7 @@ def main(out: Path) -> int:
     (out / "start.json").write_text(json.dumps(starting_shape()))
     save_pair(out, "response.npz", "response_background.npz", *response(central, back))
     save_pair(out, "period.npz", "period_background.npz", *period(central, back))
+    save_pair(out, "two_period.npz", "two_period_background.npz", *first_two(*period(central, back)))
     two_edges = [two["edges_0"], two["edges_1"]]          # the other form the program accepts: the filled denominator itself
     np.save(out / "two_bank/2p2h_0_denom_nd.npy", histogram(two["MCgen"], varied["tdw"], two_edges))
     central, back, _ = events(np.random.default_rng(SEED), 1.01)

@@ -67,7 +67,11 @@ class Perm(unittest.TestCase):
                 ("permcopy2", "/stage-20261223T135807Z/s.err", b" 12926 ", b" 12927 "),
                 ("permcopy3", "/config-p-b5.json", b"9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129", zero),
                 ("permcopy3", "/inventory.jsonl", b"\"size\": 850424490", b"\"size\": 850424491"),
-                ("permcopy4", "/trial-products.tsv", b"\t6225920\t", b"\t6225921\t"), ("permcopy4", "/all-products.tsv", b"/run/part-3.tar", b"/run/part-2.tar")):
+                ("permcopy4", "/trial-products.tsv", b"\t6225920\t", b"\t6225921\t"), ("permcopy4", "/all-products.tsv", b"/run/part-3.tar", b"/run/part-2.tar"),
+                ("permcopy5", "/s1_npz_sha256.txt", b"bb333f5def7b92aa180eb88d15540ee66592d255e33bdfbb47d311bae414c248", zero),     # the job's list and its receipt
+                ("permcopy5", "/s1_receipt.json", b"bb333f5def7b92aa180eb88d15540ee66592d255e33bdfbb47d311bae414c248", zero),       # are two records
+                ("permcopy5", "/s1_receipt.json", b"572513768", b"572513769"), ("permcopy5", "/s1_npz_sha256.txt", b"  s1_1P.npz", b"  s1_1P.npy"),
+                ("permcopy5", "/s1_receipt.json", b"/mp2/s1/s1_1P.npz", b"/mp2/s2/s1_1P.npz")):
             hits = []
 
             def changed(repo, path):
@@ -85,10 +89,11 @@ class Perm(unittest.TestCase):
     def test_what_the_lists_name(self):
         rows = {c: [x.split("\t") for x in (PKG / c / "files.tsv").read_text().splitlines()[1:]] for c in MP.COPIES}
         paths = [r[2] for c in rows for r in rows[c]]
-        self.assertEqual((len(paths), len(set(paths))), (49 + 5070 + 14 + 30, 49 + 5070 + 14 + 30))      # no file is in two copies
+        self.assertEqual((len(paths), len(set(paths))), (49 + 5070 + 14 + 30 + 12, 49 + 5070 + 14 + 30 + 12))      # no file is in two copies
         self.assertEqual([p for p in paths if p.startswith("ll5d139-staged-")], ["ll5d139-staged-20261224/s1/s1_assembly.npz", "ll5d139-staged-20261224/cresp.npz"])
         self.assertEqual([p for p in paths if p.startswith("s5p-20260926/")], ["s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz"])
         self.assertFalse([p for p in paths if "_ALL_" in p])
+        self.assertEqual([r[2] for r in rows["permcopy5"]], [f"measurement-paper/phase1/mp2/s1/s1_1{x}.npz" for x in "ABCDEFGLMNOP"])      # the twelve run periods
         weights = [x.split("\t")[0] for x in (PKG / "permcopy4/weights.tsv").read_text().splitlines()[1:]]
         runs = {p.split("/")[0] for p in weights}
         self.assertEqual((len(weights), runs), (360, {r[2].split("/")[0] for r in rows["permcopy4"]}))      # weights and products of the same runs
@@ -129,6 +134,27 @@ class Report(unittest.TestCase):
                     bad = [str(e)]
                 self.assertTrue(bad and (want is None or any(want in b for b in bad)), bad)
         self.assertTrue(CR.problems(raw, b"0", listed + b"\n", dest)[0])
+
+    def test_the_weights_table_of_permcopy4(self):
+        copy = "permcopy4"
+        raw, listed, asked = (PKG / CR.FETCHES[copy] / "s.out.txt").read_bytes(), *((PKG / copy / n).read_bytes() for n in ("files.tsv", "weights.tsv"))
+        dest = CR.TARGET + MP.COPIES[copy][2]
+        self.assertEqual(CR.problems(raw, b"0\n", listed, dest, asked)[0], [])
+        self.assertTrue(CR.problems(raw, b"0\n", listed, dest)[0])                               # without the second list the last line isn't the right one
+        head, body = re.search(rb"== cat run/WEIGHTS-64033451\.tsv sha256=(\w{64}) bytes=\d+\n", raw), CR.block(raw, b"run/WEIGHTS-64033451.tsv")
+        rows = body.splitlines(keepends=True)
+        path, size, read, accepted, _ = rows[1].split(b"\t")
+
+        def put(new):
+            return raw[:head.start()] + b"== cat run/WEIGHTS-64033451.tsv sha256=%s bytes=%d\n" % (hashlib.sha256(new).hexdigest().encode(), len(new)) + new + raw[head.end() + len(body):]
+        for why, new, want in (("another sum read", body.replace(b"\t" + read + b"\t", b"\t" + b"0" * 64 + b"\t", 1), "not the accepted weights"),
+                               ("another size", body.replace(b"\t" + size + b"\t", b"\t1\t", 1), "not the accepted weights"),
+                               ("a row that isn't right", body.replace(b"\tright\n", b"\tanother sha256\n", 1), "not the accepted weights"),
+                               ("a missing row", b"".join(rows[:-1]), "rows are not the list's")):
+            with self.subTest(why):
+                self.assertNotEqual(new, body)
+                bad = CR.problems(put(new), b"0\n", listed, dest, asked)[0]
+                self.assertTrue(any(want in b for b in bad), bad)
 
 
 class Sums(unittest.TestCase):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the launchers of all five steps, or check them: connect_fv2d.sh here and <step>/connect_fv2d_<step>.sh for the steps of mk_batch.py. Each is
+"""Write the launchers of all steps, or check them: connect_fv2d.sh here and <step>/connect_fv2d_<step>.sh for the steps of mk_batch.py. Each is
 small139-20261222's launcher with its name, title, output folder and two script digests changed, and the hub's NERSC-STOP file as one gate more.
 
     python3 -B mk_launch.py --repo <a clone with main> [--check]
@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from mk_batch import STEPS  # noqa: E402
+from mk_batch import PIN, STEPS  # noqa: E402
 
 SMALL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/small139-20261222/connect_small139.sh"
 SMALL_SHA = "7286b2782bda7c112e50ecdb91d30291c40bc5f6a5c8d1ebee12719a6df3d1fe"  # the bytes that submitted small139
@@ -66,6 +66,8 @@ def generate(repo):
     c = re.search(rb"\nC=([0-9a-f]{40}) ", (HERE / "submit_remote.sh").read_bytes()).group(1).decode()
     if c == "0" * 40:
         raise SystemExit("submit_remote.sh has no commit yet")
+    if PIN == "0" * 40:
+        raise SystemExit("mk_batch.py has no commit yet")
     small, out = small139(repo, c), {}
     for step in ("central", *STEPS):
         folder = (HERE / name_of(step)).parent

@@ -1,0 +1,27 @@
+login env: PYTHONPATH unset here
+host=login20 start=2026-12-27T13:58:32Z PW=/pscratch/sd/j/josephrb/stick135-20261227T135832Z
+squeue: [;]
+m5425                 34.6            10100.0       526.5      10100.0
+scratch: [19626786872 9041165 1848049608 958835] KiB used, files used, KiB free, files free
+clone head=e3f3112759646a1139a10e9f40c1bd1efa5c8222 clean, files and folders=135 cap=400
+input bytes=3978 /pscratch/sd/j/josephrb/fd-prr-20261108/stage.json
+input bytes=2601 /pscratch/sd/j/josephrb/fd-prr-20261108/stage-a4.json
+input bytes=1548438020 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/of_inputs_5d.npz
+input bytes=16017201 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/bkg_dump.npz
+input bytes=2163648810 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/bank/cv.npz
+input bytes=547429 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/pvl/prep/ratios/L-5D-PV/nuwro.json
+input bytes=184571 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/fd-stab/stab_control_nominal_s991000.npz
+input bytes=184716 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/fd-stab/stab_control_A7_gibuu_s991000.npz
+input bytes=37568 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-genie_cv-F.npz
+input bytes=37982 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-genie_mec-F.npz
+input bytes=39772 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-gibuu_cv-F.npz
+input bytes=42605 /pscratch/sd/j/josephrb/fd-prr-20261108/stage/s5p-nullsF/rho-nuwro_cv-F.npz
+input bytes=27257 /pscratch/sd/j/josephrb/fd-prr-20261108/queues/cap.tsv
+input bytes=12403 /pscratch/sd/j/josephrb/fd-prr-20261108/queues/dry.tsv
+input bytes=39873 /pscratch/sd/j/josephrb/fd-prr-20261108/queues/iter.tsv
+input bytes=81962 /pscratch/sd/j/josephrb/fd-prr-20261108/queues/misc.tsv
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_stick rc=0 seconds=15: Ran 33 tests in 12.769s OK
+64017701|stick_fit|PENDING
+SUBMITTED job=64017701 PW=/pscratch/sd/j/josephrb/stick135-20261227T135832Z
+end=2026-12-27T14:00:07Z rc=0

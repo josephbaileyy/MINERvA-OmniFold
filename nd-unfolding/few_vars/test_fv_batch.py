@@ -61,7 +61,7 @@ class Batch(unittest.TestCase):
         self.where = np.array([2, 0, 3, 1])
         np.savez(self.d / "map.npz", truth_row=self.where, missed=self.missed)
         rows = [self.row("w1", "weight", 1, "a", bank=True, swap=1), self.row("w2", "weight", 0, "a", bank=True), *[self.row(f"s{i}", "shifted", i == 1, f"s{i}") for i in (1, 2, 3)],
-                self.row("g1", "generator", 1, "a", ratio=True), self.row("data_b{B}_j{J}", "replica", 1, "a")]
+                self.row("p1", "period-replica", 1, "a"), self.row("p2", "period-replica", 0, "a"), self.row("g1", "generator", 1, "a", ratio=True), self.row("data_b{B}_j{J}", "replica", 1, "a")]
         self.write(rows)
 
     def file(self, name, values=None):
@@ -99,7 +99,7 @@ class Batch(unittest.TestCase):
         return rc, got
 
     def test_the_selections_and_the_parts(self):
-        for what, want in (("first", {"w1", "s1", "g1", "data_b1_j101"}), ("rest", {"w2", "s2", "s3"}), ("replicas:2-4", {"data_b2_j102", "data_b3_j103", "data_b4_j104"})):
+        for what, want in (("first", {"w1", "s1", "p1", "g1", "data_b1_j101"}), ("rest", {"w2", "s2", "s3"}), ("periods", {"p2"}), ("replicas:2-4", {"data_b2_j102", "data_b3_j103", "data_b4_j104"})):
             rows = FB.select(self.d / "runs.tsv", what)
             self.assertEqual({r["run"] for r in rows}, want)
         rc, a = self.go("rest", "0/2")
@@ -115,7 +115,7 @@ class Batch(unittest.TestCase):
         np.save(self.d / "want.npy", np.array([1, 10, 3, 20], np.float32))          # the missed events 1 and 3 take the rows 0 and 1 of the other list
         self.assertEqual(got["w1"][3:], ["1", "2", str(self.d / "store/weight/w1.w.npz"), "9", "3", sha(self.d / "want.npy")])
         self.assertEqual(got["g1"][-1], "-")
-        self.assertEqual(sorted(str(p.relative_to(self.d / "store")) for p in (self.d / "store").rglob("*.npz")), ["generator/g1.w.npz", "replica/data_b1_j101.w.npz", "shifted/s1.w.npz", "weight/w1.w.npz"])
+        self.assertEqual(sorted(str(p.relative_to(self.d / "store")) for p in (self.d / "store").rglob("*.npz")), ["generator/g1.w.npz", "period-replica/p1.w.npz", "replica/data_b1_j101.w.npz", "shifted/s1.w.npz", "weight/w1.w.npz"])
         self.assertEqual(sorted(p.name for p in (self.d / "out").iterdir()), ["part-0.tar", "part-0.tsv"])
         with tarfile.open(self.d / "out/part-0.tar") as t:         # readable to its end, with every run
             names = t.getnames()

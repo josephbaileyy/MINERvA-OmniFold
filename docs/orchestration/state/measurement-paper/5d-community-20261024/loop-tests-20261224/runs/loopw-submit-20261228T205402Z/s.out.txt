@@ -1,0 +1,18 @@
+login env: PYTHONPATH unset here
+host=login12 start=2026-12-28T20:54:05Z PW=/pscratch/sd/j/josephrb/loopw-20261228T205405Z
+squeue: [64086672 weights_check PENDING;64076189_[8-11] ll5d139_stat_all PENDING;64076189_7 ll5d139_stat_all RUNNING;64076189_0 ll5d139_stat_all RUNNING;64076189_6 ll5d139_stat_all RUNNING;64076189_4 ll5d139_stat_all RUNNING;64076189_5 ll5d139_stat_all RUNNING;64076189_1 ll5d139_stat_all RUNNING;64076189_2 ll5d139_stat_all RUNNING;64076189_3 ll5d139_stat_all RUNNING;]
+m5425                 84.2            10100.0       619.7      10100.0
+scratch: [19643884024 9061634 1830952456 938366] KiB used, files used, KiB free, files free
+clone head=c5fd347b65c2b490c732da4ed55d7f56b5e5fbc1 clean, files and folders=141 cap=400
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_wf_rules rc=0 seconds=3: Ran 14 tests in 0.078s OK
+TEST test_wf_read rc=0 seconds=4: Ran 10 tests in 1.521s OK
+TEST test_wf_probe rc=0 seconds=33: Ran 26 tests in 30.411s OK
+TEST test_sbatch_wf rc=0 seconds=44: Ran 8 tests in 41.843s OK
+{"queued": 16}
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  fence.txt
+efe3167b91d69cd04f65361c4f1c6a46b2c323045d7a63ccd5b768f1ade7a92c  manifest.json
+3a4c174f385dc756f8d9fb741162bd8d57677c0159bef7ec618e121df7ceec8d  queues/w.tsv
+64093546|loop_w|PENDING
+SUBMITTED job=64093546 PW=/pscratch/sd/j/josephrb/loopw-20261228T205405Z
+end=2026-12-28T20:57:12Z rc=0

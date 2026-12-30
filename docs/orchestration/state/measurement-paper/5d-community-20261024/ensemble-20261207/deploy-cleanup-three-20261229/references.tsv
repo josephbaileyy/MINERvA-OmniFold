@@ -1,0 +1,21 @@
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/README.md	the table of the package's modes; it reads nothing	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh	the launcher that made smoke-r and submit-r and fetched them; both have run. A new run would make a new folder	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/fetch_f.sh	the fetch script of both; it has run	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/login_f.sh	the script that made both folders; it has run	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/make_final_c.py	the program that writes the scripts above, with the folders' names	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/mutants_final_c.py	planted faults for those scripts; it opens nothing at NERSC	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/smoke-r-run/fetch-20261226T175635Z/s.out.txt	the fetched logs, sums and sizes of smoke-r	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/submit-r-run/fetch-20261227T085234Z/s.out.txt	the fetched logs, sums and sizes of submit-r	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/test_final_c.py	their tests; they open nothing at NERSC	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/real-input-20261211/check_real_input_rs2.py	a check on the first run's fetched text on main; the folder's name is only the start of the paths in that text	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/DESIGN.md	the plan of the first run	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py	a list of folder names that may not be used again. Its comment says each is kept as evidence; the run's 105 other entries are, its code copy goes	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/mutants-run17.txt	output of planted faults	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/mutants_pilot_part.py	planted faults for that list of names	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/read-codex-school2-8-roots/report.txt	an outside reader's report on the first run's package	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/test_pilot_part.py	the test of that list of names; it opens nothing at NERSC	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261211T160743Z/s.out	the fetched logs of the first run; some lines name paths in deploy/	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/smoke-20261211T152229Z/s.out	the receipt of the first run's launch: it made the folder	OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/test_ms.py	a test that compares two generated scripts; one line of them holds submit-r's name	OK
+docs/orchestration/state/pscratch-listing-20261212/listing-20261212T111213Z/listing.json	a listing of our scratch space on 12 December	OK
+docs/orchestration/state/pscratch-listing-20261212/listing-20261212T111213Z/listing.txt	the same listing as text	OK
