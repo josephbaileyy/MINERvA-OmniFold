@@ -1,0 +1,22 @@
+read_look.py c501e79d0de25d68f3513a5bb65b3e4989ba086053333db6e7c43e2053d61117 (f50d35fd), after cov2d's CLEAN, exit code 0. The three files it wrote stay on our machine.
+OK   PA: the table fits its bin edges
+OK   PA: the edges rise and are the same as in PA
+OK   PA: counts finite, none below zero, not all zero
+OK   PA: flux, exposure and number of nucleons finite and above zero
+OK   PA: one flux value for each bin of pT, one exposure, one number of nucleons
+OK   PA: number of nucleons the same as in PA
+OK   PB: the table fits its bin edges
+OK   PB: the edges rise and are the same as in PA
+OK   PB: counts finite, none below zero, not all zero
+OK   PB: flux, exposure and number of nucleons finite and above zero
+OK   PB: one flux value for each bin of pT, one exposure, one number of nucleons
+OK   PB: number of nucleons the same as in PA
+OK   PC: the table fits its bin edges
+OK   PC: the edges rise and are the same as in PA
+OK   PC: counts finite, none below zero, not all zero
+OK   PC: flux, exposure and number of nucleons finite and above zero
+OK   PC: one flux value for each bin of pT, one exposure, one number of nucleons
+OK   PC: number of nucleons the same as in PA
+0ba877702212729e3096729d574acfdd9a816a84fedfed7f9d04704617e4ed70 period_PA_truth.npz from 77abd81c5f35cbe4218673a93866650740e258e7d409dc47f22c9e1a126b21b1
+ce25d9b8add78344840c00e794b8a74813d21f9dd7a4ea4f5fcfd7c0933da5e9 period_PB_truth.npz from 6038dfc64c1567076b6ab4dfea1ef31a7b0462960d1665b1c157b2e913e97495
+d8cc19333b65dd76937d4463369d37f8765657016dde8153071630dd19c55742 period_PC_truth.npz from 83069bce2f09bf20710b298d74ae957d7a7b0235cd303dd943b740051c6dd963
