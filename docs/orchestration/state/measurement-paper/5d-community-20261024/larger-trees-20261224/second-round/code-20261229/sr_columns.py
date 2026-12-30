@@ -111,11 +111,16 @@ def particles(block: np.ndarray) -> np.ndarray:
     return np.column_stack([np_, tp, npi, tpi, tn, d]).astype(np.float32)
 
 
+def unmoved(path: Path) -> dict:
+    """Size, time of the last change and inode. Not the last access: the copy lies in the project space, where nobody has tried whether O_NOATIME keeps it, and nothing there is deleted by age."""
+    return {k: v for k, v in P.stat_of(path).items() if k != "atime_ns"}
+
+
 def prepare(clouds: Path, clouds_sha256: str, events: Path, events_sha256: str) -> tuple[dict, dict]:
     if P.sha256_of(events) != events_sha256:
         raise P.PrepError("the event file is not the pinned one")
     try:
-        before, sha = P.stat_of(clouds), P.sha256_of(clouds)
+        before, sha = unmoved(clouds), P.sha256_of(clouds)
         if sha != clouds_sha256:
             raise P.NoD(f"the cloud file's sha256 is {sha}, not the recorded one")
         same = P.same_events(clouds, events)
@@ -129,8 +134,8 @@ def prepare(clouds: Path, clouds_sha256: str, events: Path, events_sha256: str) 
             kept.append(fifteen(block[mine], count))
             return np.zeros(len(block), bool)
         P.per_block(clouds, "part_reco", 3, n, summaries)
-        if P.stat_of(clouds) != before:
-            raise P.NoD("the cloud file's size, times or inode moved while it was read")
+        if unmoved(clouds) != before:
+            raise P.NoD("the cloud file's size, time of change or inode moved while it was read")
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as e:  # the event file was the pinned one
         raise P.NoD(f"the cloud file can't be read: {type(e).__name__}: {e}") from None
     summary, missed, detected = np.concatenate(kept), truth & ~det, int(det.sum())
