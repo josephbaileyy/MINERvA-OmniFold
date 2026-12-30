@@ -250,6 +250,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
         "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
+    # 2026-12-30, ibu-chi: the uncertainty of the binned IBU in pT and p-parallel (plan bound by the director, 30 December 2026; trial approved in kind, plan line 115)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ibu2d-20261230":
+        "Uncertainty of the binned IBU in pT and p-parallel (login route, two CPU jobs)",
     # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
         "Data, simulation and shift varied separately in five variables (login route, one array job)",
