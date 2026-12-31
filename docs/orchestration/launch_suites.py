@@ -152,9 +152,6 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ibu-chi: REF-G1-139's replay on the 135 MeV inputs (declaration bound by the director; its section 2, G-IBU1)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1replay-20261224":
         "The IBU comparison's replay at 135 MeV (login route, one shared CPU job)",
-    # 2026-12-24, ibu-chi: REF-G1-139's IBU units for version 2 (the same declaration)
-    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refg1units-20261224":
-        "The IBU comparison's units at 139.57 MeV (login route, one CPU job)",
     # 2026-12-24, ens-build: the starting-normalization test (declaration: prior-norm-20261223/DECLARATION.md); its first test also runs nd-unfolding/prior_norm's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/prior-norm-20261223/launch":
         "The starting-normalization test at 139.57 (login route, one CPU job)",
@@ -262,6 +259,9 @@ EXTRA_PACKAGES = {
     # 2026-12-30, ibu-chi: the uncertainty of the binned IBU in pT and p-parallel (plan bound by the director, 30 December 2026; trial approved in kind, plan line 115)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ibu2d-20261230":
         "Uncertainty of the binned IBU in pT and p-parallel (login route, two CPU jobs)",
+    # 2026-12-31, ibu-chi: the binned IBU in five observables on the measured data (rules bound by the director, 30 December 2026); no launcher until the grid is chosen
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ibu5d-20261231":
+        "The binned IBU in five observables on the measured data (login route, two CPU jobs)",
     # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
         "Data, simulation and shift varied separately in five variables (login route, one array job)",

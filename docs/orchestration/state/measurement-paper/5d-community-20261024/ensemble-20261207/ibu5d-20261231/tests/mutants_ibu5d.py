@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plants one fault at a time in the package's scripts and runs its tests; every fault must be noticed.   python3 -B tests/mutants_ibu5d.py"""
+"""Plants one fault at a time in the package's scripts and runs its tests; every fault must be noticed.   python3 -B tests/mutants_ibu5d.py [numbers]"""
 import shutil
 import subprocess
 import sys
@@ -32,6 +32,7 @@ FAULTS = [(JOB, "variations that failed count as passed", ' || bad="not all vari
           (UN, "a changed byte accepted", "if hashlib.sha256(raw).hexdigest() != digest or len(raw) != size:", "if False:"),
           (UN, "a cut output accepted", "if not found or list(found) != [n for n in want if n not in absent]:", "if not found:"),
           (UN, "a missing file isn't named", "return int(bool(absent))", "return 0")]
+ONLY = {int(x) for x in sys.argv[1:]}                              # some of them alone
 
 
 def main():
@@ -43,6 +44,8 @@ def main():
         (copy / ".git").symlink_to(ROOT / ".git")                  # the tests read pinned bytes from it
         here = copy / PKG.relative_to(ROOT)
         for i, (file, name, old, new) in enumerate(FAULTS, 1):
+            if ONLY and i not in ONLY:
+                continue
             text = (PKG / file).read_text()
             if text.count(old) != 1:
                 raise SystemExit(f"{name}: its place is there {text.count(old)} times")
@@ -57,7 +60,7 @@ def main():
             print(f"{i:3d} {'noticed' if failed else 'NOT NOTICED'}  {name}  {failed}", flush=True)
             if not failed:
                 missed.append(name)
-    print(f"{len(FAULTS)} planted, {len(missed)} not noticed: {missed}")
+    print(f"{len(ONLY or FAULTS)} planted, {len(missed)} not noticed: {missed}")
     return int(bool(missed))
 
 

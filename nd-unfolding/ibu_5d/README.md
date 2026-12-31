@@ -11,7 +11,7 @@ The rules were bound by the director on 30 December 2026: RULES.md 88951abc7d99b
   with more threads the bit-for-bit control can fail in the last digit.
 
 - **`ibu5_truths.py`:** section 4, seven known truths. `unfold` makes IBU's results in the chosen grid, `read` puts OmniFold's beside them and writes the range of their differences. Both
-  need a line of the director's own. `test_ibu5_truths.py`: 10 tests, again with a textbook unfolding; `mutants_ibu5_truths.py`: 47 planted faults.
+  need a line of the director's own. `test_ibu5_truths.py`: 11 tests, again with a textbook unfolding; `mutants_ibu5_truths.py`: 47 planted faults.
 
 - **`ibu5_read.py`:** at home. `factors` (ens-build runs it) gives the events without a true q3 or W, run by run; `vectors` checks every run and makes one file; `prepare` and `read` are those of
   `rule205/diff205.py`, unchanged, with the grid's pull, the range of the known truths and the bound words. `test_ibu5_read.py`: 13 tests; `mutants_ibu5_read.py`: 65 planted faults.
