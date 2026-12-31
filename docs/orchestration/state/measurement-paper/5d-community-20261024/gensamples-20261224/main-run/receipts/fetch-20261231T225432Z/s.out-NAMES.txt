@@ -1,0 +1,38 @@
+== cat logs/job-64280607.out sha256=8aeb76b872a772e5a3860c1c60d722d1cd1228d56ea917ec542edfb74977015c bytes=227
+== cat logs/job-64280607.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat run/log/STOP sha256=bb92fddb8925e164ac49f95b43e0b2149bdc1a9dee7e5dd800ca5412a6ec473c bytes=40
+== ABSENT run/log/DONE
+== cat run/log/inputs.txt sha256=d9599b917332ec37abbe933de2f217e3f785db13409155b137dfd7e7589775eb bytes=154
+== cat run/log/genie-setup.log sha256=15e7cce6c43849c77e0b185bb625c2588071dce3f4a7ef02d09b19205b0c9e7f bytes=439
+== cat run/log/nuwro-setup.log sha256=7e638e96b9a4848d6e2d25f7cfee94ec6370d19709aa539adcfa87dc5366ca27 bytes=163
+== cat run/log/fill-setup.log sha256=45acafc800ee687d1696aa8ce45bd7ed0603eaf8047ced29595012a0d7c7ff13 bytes=404
+== cat run/log/slices.txt sha256=57bc0d6a470ca844cce027933e3589893c1e40338184487fbc4a0af6168ca62b bytes=60
+== cat run/log/fill-start.txt sha256=cb425f8475cbf27021e3869ffe778d6de8cd353884b5a386c794cde6975e1e2c bytes=138
+== cat run/log/graphs.log sha256=1073ebc71ccd0153f8e0f10164ca3251d963241c9d43f18e4f6416d30fe49cbf bytes=2605
+== cat run/log/table.tsv sha256=79a48f0eb96fd9a1cc17237733504cf3d39d34a6d64fd4cf20d01d0a2d5802a0 bytes=9464
+== cat run/log/slices.sha256 sha256=b48e27175e8b4483f7262cc217b622fe13947fd29d5751d5751563bd75b03806 bytes=674
+== cat run/log/merge-genie_cv.0-10.txt sha256=9d03fa1b8fc789024290985e64eac65b7af70a97c041dc249824e25bc44a12b0 bytes=96
+== cat run/log/merge-genie_cv.10-50.txt sha256=dd9afc661967b4bde58299e5bfc047445a3a78f07a5392e2dabd618999ecf1f7 bytes=98
+== cat run/log/merge-genie_cv.50-100.txt sha256=714ffabd29c64e89bacc4ef7ad4e575e46e1662abc74405a6cafb5db556c6d7e bytes=97
+== cat run/log/merge-genie_mec.0-10.txt sha256=27fc42db8dca1fde366c11852dcfc114825e10ea93128a19e40fa506e0a1dfce bytes=135
+== cat run/log/merge-genie_mec.10-50.txt sha256=c19b513f3a656ac7f59da8bf3579cb935c4a8c31bfa22065e39b65859e24523d bytes=138
+== cat run/log/merge-genie_mec.50-100.txt sha256=0316a69e00d74cbd14933c81f35852591db80fd00ced113c1272bb4919c097cf bytes=138
+== cat run/log/merge-nuwro.0.5-10.txt sha256=375008f1751c29f08c40e90d6e4d28d894a4c7cf7309b720a259d88b471bbf9d bytes=21
+== cat run/log/merge-nuwro.10-50.txt sha256=c09cfb78f40b0be727923caa5039d13e84a1afb828f451556f34c0ba16674054 bytes=21
+== cat run/log/merge-nuwro.50-100.txt sha256=4c6724bbc05cdc276074a4dbfea920cc5fee1333d3cefe39ecfbf8544e3af392 bytes=162
+== cat run/log/failed/nuwro.0.5-10.19.txt sha256=401c01c88a44bd1338ef4bd929785f2a9147fedff68fd8880968f990c20746a2 bytes=108448
+== cat run/log/failed/nuwro.0.5-10.21.txt sha256=089e12f821420f5ff28c7aa4edae7dae9d589ebc5d5bb80f33dd26e088246c34 bytes=93344
+== cat run/log/failed/nuwro.0.5-10.35.txt sha256=aa57866daacf4939063d55d51ab7d65754b683f27688c5e6f4fa604c32c59c5b bytes=114132
+== cat run/log/failed/nuwro.10-50.15.txt sha256=386140bde63b1e2df9698669885dca5b06d195a11b639b5d170fcfbaaf4c9949 bytes=6058
+== cat run/log/failed/nuwro.10-50.23.txt sha256=5e4e5932c3ab432d694eb7da3060390a512bfccb360477f9d5a689ca6fd71330 bytes=2627
+== cat run/log/failed/nuwro.10-50.8.txt sha256=7e54ca7da9dee0d4f8c9ce8ffcc2efe31fd8df0d6dd57052a4af1dd356f1da5c bytes=31304
+== base64 run/genie_cv.0-10.npz sha256=e8c797daa781708c1bd711e151795be9a970b9fdf2fc88b07c7884e89e8dad26 bytes=453152
+== base64 run/genie_cv.10-50.npz sha256=c8808d7cb9c54a5bb07abe5eb6eb07046d1137e64a60ac35012950c2719db120 bytes=312936
+== base64 run/genie_cv.50-100.npz sha256=7f72c6c74fd02d387431847022937fcb7002009012969aa8febf2f28d5b69ad3 bytes=83122
+== base64 run/genie_mec.0-10.npz sha256=c44cbab112092fa672be9a6815751dd11e00ac6705ce0c8a614b5c6aad280d2f bytes=523948
+== base64 run/genie_mec.10-50.npz sha256=2cd8609daedd6d10dcb0a572815828214647d72aee83ef56a8d58298c814defe bytes=344689
+== base64 run/genie_mec.50-100.npz sha256=150e8857dcb74d87a5f543ea2889ee29ba03e7c7669b8ef8145bc88a96b6e978 bytes=88924
+== ABSENT run/nuwro.0.5-10.npz
+== ABSENT run/nuwro.10-50.npz
+== base64 run/nuwro.50-100.npz sha256=80d7f0ebc866cb5edde59f68f6338fd673ab3834abc4b47a82ff6781b1e9d8e5 bytes=113055
+== base64 run/graphs.root sha256=3c040c3e0063bbea7ab6264db7b96db7b19c73e1ca454835cf1e691bb0099ae6 bytes=2395952

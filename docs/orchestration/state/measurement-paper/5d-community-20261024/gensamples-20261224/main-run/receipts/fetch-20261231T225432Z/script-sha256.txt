@@ -1,0 +1,1 @@
+203a3d72c01cc37393dc276653f1162225673c06c27d29b42496b2902a8a8d22  /tmp/claude-1000/s/194001756937/scratchpad/gen-run/docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/main-run/fetch_remote.sh (sent as its verified snapshot)
