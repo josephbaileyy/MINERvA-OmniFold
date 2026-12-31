@@ -1,0 +1,9 @@
+s.out stays local: it holds cross sections. bytes=1072851 sha256=c43fbb457879d0f6b6c0a80ffbfdb3cb732575368eacf84e574f155b799d082a
+== cat logs/job-0.out sha256=b2b4409f7263655db66732f76ddcd5f037af5e565bfd24ff7d830b75be0e1b1f bytes=1743
+== cat logs/job-0.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== ABSENT run/log/STOP-0
+== cat run/log/DONE-0 sha256=fc7d5d54634a332b868d6552cb8e6711a827ad8d09d707895880211e5b59ced7 bytes=93
+== cat run/log/part-0/env.log sha256=82b7c2387078ed7df478261ce2ce288ebe6dac998df4be19396273c660928de5 bytes=412
+== cat run/log/part-0/SHA256SUMS sha256=a684aca98097cf256ef02476e4c2eb3ed27b49e110b091739e6c974011ab90b2 bytes=154
+== base64 run/part-0.tsv sha256=de3b57d777ac80a23b571fbacd93d16c68afd6962bce537b87c4d7a27b274733 bytes=10599
+== base64 run/part-0.tar sha256=d4ec893fc4e926bcede991bb4f2b52fbb9888e5f343316aa3525c325eaebeb2c bytes=778240

@@ -1,0 +1,23 @@
+first f15be631a70319c0c20992377b1139091a46416139809e69394e9683c15fa617
+second 762f8e16c8a833ed405ea59a1c830e2007551698444a4af61679dfdbe7e58dce
+agrees  153: names 153
+agrees  153: sigma largest difference 7.8e-14, limit 1e-09
+agrees  153: mean_pull largest difference 5.8e-13, limit 1e-09
+agrees  153: t largest difference 4.8e-12, limit 1e-07
+agrees  153: verdict 
+agrees  153: names with |t| > 3 
+agrees  153: misses 
+agrees  153: sentence N 
+agrees  sixteen: names 16
+agrees  sixteen: sigma largest difference 8.4e-14, limit 1e-09
+agrees  sixteen: mean_pull largest difference 5.3e-13, limit 1e-09
+agrees  sixteen: t largest difference 3.3e-12, limit 1e-07
+agrees  sixteen: verdict 
+agrees  sixteen: names with |t| > 3 
+agrees  sixteen: misses 
+agrees  sixteen: sentence N 
+agrees  outcome 
+agrees  largest ratio, 153 difference 1.2e-13
+agrees  largest ratio, sixteen difference 1.4e-13
+agrees  largest ratio, 42 difference 1.2e-13
+ALL AGREE

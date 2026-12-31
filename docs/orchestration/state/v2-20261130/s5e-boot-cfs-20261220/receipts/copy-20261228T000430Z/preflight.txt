@@ -1,0 +1,1 @@
+gates passed: launcher 99743773ae5a34f01cd974c7ef3e446bb4362414463fb2e370a66c7d0d3d2a05, mode copy, script c2d55366d056c75923d0c6b2d17d7d40f3652f535d5ce2a7e0147c15f694c65b, token ACK-COV2D-S5EBOOTCOPY-20261228T000408Z, window to 2026-12-28T01:04:08Z, fleet omni-fleet, cert 32576s

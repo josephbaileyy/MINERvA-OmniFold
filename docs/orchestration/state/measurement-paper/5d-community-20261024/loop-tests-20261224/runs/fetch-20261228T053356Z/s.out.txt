@@ -1,0 +1,358 @@
+host=login27 start=2026-12-28T05:33:59Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_trees
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64039371|loop_trees|m5425|regular_1|FAILED|1:0|2026-12-27T20:31:41|2026-12-27T20:59:16|1655|nid005355|
+64039371.batch|batch|m5425||FAILED|1:0|2026-12-27T20:31:41|2026-12-27T20:59:16|1655|nid005355|104563496K
+64039371.extern|extern|m5425||COMPLETED|0:0|2026-12-27T20:31:41|2026-12-27T20:59:21|1660|nid005355|
+== FILE logs/job-64039371.out sha256=7965bc42d4767c30c9d3f790f660ed9f6f39e5c41c856545a60fa9180683f883 bytes=669
+[lp] mode=trees job=64039371 host=nid005355 pin=0b3b4b55e62a881079455f7b4001a5053a36a2dd limit=2:00:00 start=2026-12-28T04:32:17Z
+[lp] cluster energies: {"note_sha256": "6ca13244ac1d683ef37d9219751c074fba1b0847961e2a6ba6149711d02a2f4e", "pass": true, "why": null, "negative": 0, "undefined": 1, "events_with_one": 1, "detected_with_one": 1, "detected": 20404292}
+[lp] lp_clusters_gibuu_s997000 start=1798432407.2426934 end=1798432916.905021
+[lp] loop_trees with test D: 1.42 h projected of 2.00
+[lp] log-first/SHA256SUMS rows=9 sha256=76fbc8abe85f5592a64625ec2ae17c52f942b02d106a76a815638315e8f09b43
+[lp] test D goes on
+[lp] trees queue rc=123 end=2026-12-28T04:59:12Z
+
+== END logs/job-64039371.out
+== FILE logs/job-64039371.err sha256=66329c9f41e5165124169a0aaa7dda5a18b7d13e580d2e57c2eaab343b66cf3f bytes=83
+[lp] STOP: see /pscratch/sd/j/josephrb/loop139-20261226T080948Z/run/log-trees/STOP
+
+== END logs/job-64039371.err
+== ABSENT run/log-trees/DONE
+== FILE run/log-trees/STOP sha256=5d3eb21ff2deb85251faa088ff356cbc84b1188a9a84430fcc80f0920439cb62 bytes=76
+run lp_opL_nominal_s997000 stopped at a check or a fault in the code (rc=2)
+
+== END run/log-trees/STOP
+== ABSENT run/log-trees/FAILED
+== FILE run/log-trees/SHA256SUMS sha256=9ac9404ccd9a3a03f225616284237f5d746377606c7c3acfa4d09149670bc244 bytes=740
+67892797d3036efb23c2018d6d73ca5900d3806950c2a6c9a1c9d50e85ddf64b  runs/cont/gibuu/lp_cont_gibuu_s997001.npz
+46c784560b9c80b487f65c786bdbe556301d1b1314387e3148898fce6984cbe1  runs/cont/nominal/lp_cont_nominal_s997000.npz
+65a121229a86acbad10d95a157b144133f54288072b65832f420d122bea9506f  runs/cont/nuwro/lp_cont_nuwro_s997000.npz
+633c1c2f266c4e4fdbbe1e11d613bd8b5544239d20b57992043e9568bacb59f3  runs/cont/nuwro/lp_cont_nuwro_s997001.npz
+b3c295e4df6e01cf89eb3766dbfed311b1c3b5daf471dd5e2a0cbb9d6eab4649  runs/cont/q3/lp_cont_q3_s997000.npz
+765a543d5315a0f1638f374cd0469ca847b525f0f9c4065d45e8eacdd14eaffa  runs/cont/q3/lp_cont_q3_s997001.npz
+7ec83a5c39785e2cb06e224d3d2cd797dfafdf9ebc6371fca070628019b1af34  runs/opL/q3/lp_opL_q3_s997000.npz
+
+== END run/log-trees/SHA256SUMS
+== FILE run/log-trees/todo.txt sha256=ea34401c47c126932e00e8face4fbc9cda7f7d566cc44da62e491ebc624bbb6a bytes=1435
+lp_cont_gibuu_s997001
+lp_cont_nominal_s997000
+lp_cont_nuwro_s997000
+lp_cont_nuwro_s997001
+lp_cont_q3_s997000
+lp_cont_q3_s997001
+lp_opL_nominal_s997000
+lp_opL_q3_s997000
+lp_opR_gibuu_s997000
+lp_opR_nominal_s997000
+lp_opR_q3_s997000
+lp_opC_gibuu_s997000
+lp_opC_nominal_s997000
+lp_opC_q3_s997000
+lp_clusters_gibuu_s997001
+lp_clusters_nominal_s997000
+lp_clusters_nuwro_s997000
+lp_clusters_nuwro_s997001
+lp_clusters_protons_s997000
+lp_clusters_protons_s997001
+lp_clusters_q3_s997000
+lp_clusters_q3_s997001
+lp_plain_gibuu_s997000
+lp_plain_gibuu_s997001
+lp_plain_nominal_s997000
+lp_plain_nuwro_s997000
+lp_plain_nuwro_s997001
+lp_plain_protons_s997000
+lp_plain_protons_s997001
+lp_plain_q3_s997000
+lp_plain_q3_s997001
+lp_shuffled_gibuu_s997000
+lp_shuffled_protons_s997000
+lp_shuffled_protons_s997001
+lp_shuffled_q3_s997000
+lp_startG_gibuu_old_s997000
+lp_startG_gibuu_old_s997001
+lp_startG_gibuu_s997000
+lp_startG_gibuu_s997001
+lp_startG_nominal_s997000
+lp_startG_q3_s997000
+lp_startG_q3_s997001
+lp_startW_gibuu_old_s997000
+lp_startW_gibuu_old_s997001
+lp_startW_gibuu_s997000
+lp_startW_gibuu_s997001
+lp_startW_nominal_s997000
+lp_startW_q3_s997000
+lp_startW_q3_s997001
+lp_today_gibuu_old_s997000
+lp_today_gibuu_old_s997001
+lp_today_gibuu_s997001
+lp_today_nominal_s997000
+lp_today_nuwro_s997000
+lp_today_nuwro_s997001
+lp_today_q3_s997000
+lp_today_q3_s997001
+lp_truecols_gibuu_s997000
+lp_truecols_q3_s997000
+lp_opS_nominal_s997000
+lp_opS_q3_s997000
+
+== END run/log-trees/todo.txt
+== ABSENT run/log-trees/controls.log
+== TASKS
+== FILE run/log-trees/verify-stage.log sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END run/log-trees/verify-stage.log
+lp_cont_gibuu_s997001 start=1798432920.7910085 end=1798433927.0908544 Maximum resident set size (kbytes)=14169752;Exit status=0;
+lp_cont_nominal_s997000 start=1798432920.7980652 end=1798433863.8045259 Maximum resident set size (kbytes)=14010400;Exit status=0;
+lp_cont_nuwro_s997000 start=1798432920.7942858 end=1798433948.2979343 Maximum resident set size (kbytes)=14163156;Exit status=0;
+lp_cont_nuwro_s997001 start=1798432920.7907262 end=1798433856.9725974 Maximum resident set size (kbytes)=14247456;Exit status=0;
+lp_cont_q3_s997000 start=1798432920.791163 end=1798433952.87743 Maximum resident set size (kbytes)=14169384;Exit status=0;
+lp_cont_q3_s997001 start=1798432920.7904165 end=1798433834.4850028 Maximum resident set size (kbytes)=14261024;Exit status=0;
+lp_opL_nominal_s997000 start=1798432920.790617 end=none Maximum resident set size (kbytes)=13321648;Exit status=2;
+-- lp_opL_nominal_s997000, last lines of its log
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+refusing: nothing is written: the last fit had nothing to learn, and its answer is not the starting simulation
+lp_opL_q3_s997000 start=1798432920.7951088 end=1798433483.1315756 Maximum resident set size (kbytes)=13644516;Exit status=0;
+lp_opR_gibuu_s997000 start=none end=none 
+lp_opR_nominal_s997000 start=none end=none 
+lp_opR_q3_s997000 start=none end=none 
+lp_opC_gibuu_s997000 start=none end=none 
+lp_opC_nominal_s997000 start=none end=none 
+lp_opC_q3_s997000 start=none end=none 
+lp_clusters_gibuu_s997001 start=none end=none 
+lp_clusters_nominal_s997000 start=none end=none 
+lp_clusters_nuwro_s997000 start=none end=none 
+lp_clusters_nuwro_s997001 start=none end=none 
+lp_clusters_protons_s997000 start=none end=none 
+lp_clusters_protons_s997001 start=none end=none 
+lp_clusters_q3_s997000 start=none end=none 
+lp_clusters_q3_s997001 start=none end=none 
+lp_plain_gibuu_s997000 start=none end=none 
+lp_plain_gibuu_s997001 start=none end=none 
+lp_plain_nominal_s997000 start=none end=none 
+lp_plain_nuwro_s997000 start=none end=none 
+lp_plain_nuwro_s997001 start=none end=none 
+lp_plain_protons_s997000 start=none end=none 
+lp_plain_protons_s997001 start=none end=none 
+lp_plain_q3_s997000 start=none end=none 
+lp_plain_q3_s997001 start=none end=none 
+lp_shuffled_gibuu_s997000 start=none end=none 
+lp_shuffled_protons_s997000 start=none end=none 
+lp_shuffled_protons_s997001 start=none end=none 
+lp_shuffled_q3_s997000 start=none end=none 
+lp_startG_gibuu_old_s997000 start=none end=none 
+lp_startG_gibuu_old_s997001 start=none end=none 
+lp_startG_gibuu_s997000 start=none end=none 
+lp_startG_gibuu_s997001 start=none end=none 
+lp_startG_nominal_s997000 start=none end=none 
+lp_startG_q3_s997000 start=none end=none 
+lp_startG_q3_s997001 start=none end=none 
+lp_startW_gibuu_old_s997000 start=none end=none 
+lp_startW_gibuu_old_s997001 start=none end=none 
+lp_startW_gibuu_s997000 start=none end=none 
+lp_startW_gibuu_s997001 start=none end=none 
+lp_startW_nominal_s997000 start=none end=none 
+lp_startW_q3_s997000 start=none end=none 
+lp_startW_q3_s997001 start=none end=none 
+lp_today_gibuu_old_s997000 start=none end=none 
+lp_today_gibuu_old_s997001 start=none end=none 
+lp_today_gibuu_s997001 start=none end=none 
+lp_today_nominal_s997000 start=none end=none 
+lp_today_nuwro_s997000 start=none end=none 
+lp_today_nuwro_s997001 start=none end=none 
+lp_today_q3_s997000 start=none end=none 
+lp_today_q3_s997001 start=none end=none 
+lp_truecols_gibuu_s997000 start=none end=none 
+lp_truecols_q3_s997000 start=none end=none 
+lp_opS_nominal_s997000 start=none end=none 
+lp_opS_q3_s997000 start=none end=none 
+== SIZES
+6275 code.sha256
+11 fence.txt
+442 inputs.txt
+9 job-nets.jobid
+12878 job-nets.sh
+9 job-trees.jobid
+12878 job-trees.sh
+9 job.jobid
+392 logs/env-lp-limit.log
+392 logs/env-lp-manifest.log
+392 logs/env-lp-tasks.log
+392 logs/env-nets-limit.log
+392 logs/env-nets-tasks.log
+392 logs/env-nets-versions.log
+392 logs/env-test_lp_arms.log
+392 logs/env-test_lp_net.log
+392 logs/env-test_lp_prep.log
+392 logs/env-test_lp_probe.log
+392 logs/env-test_net_estimator.log
+392 logs/env-test_sbatch_lp.log
+392 logs/env-trees-limit.log
+392 logs/env-trees-versions.log
+392 logs/env-versions.log
+0 logs/job-63932442.err
+327 logs/job-63932442.out
+83 logs/job-64039371.err
+669 logs/job-64039371.out
+0 logs/job-64040227.err
+129 logs/job-64040227.out
+27041 logs/test_lp_arms.log
+1747 logs/test_lp_net.log
+1830 logs/test_lp_prep.log
+1212 logs/test_lp_probe.log
+2508 logs/test_net_estimator.log
+1173 logs/test_sbatch_lp.log
+9488 lp_repair.py
+11 run/fence.txt
+203 run/log-first/DONE
+998 run/log-first/SHA256SUMS
+882 run/log-first/SHA256SUMS.first
+1541 run/log-first/controls.json
+1136 run/log-first/controls.log
+18 run/log-first/lp_clusters_gibuu_s997000.end
+19 run/log-first/lp_clusters_gibuu_s997000.start
+19 run/log-first/lp_cont_gibuu_s997000.end
+18 run/log-first/lp_cont_gibuu_s997000.start
+19 run/log-first/lp_net1s1_gibuu_s997000.end
+19 run/log-first/lp_net1s1_gibuu_s997000.start
+18 run/log-first/lp_net2s1_gibuu_s997000.end
+19 run/log-first/lp_net2s1_gibuu_s997000.start
+18 run/log-first/lp_netRs1_gibuu_s997000.end
+19 run/log-first/lp_netRs1_gibuu_s997000.start
+19 run/log-first/lp_opL_gibuu_s997000.end
+18 run/log-first/lp_opL_gibuu_s997000.start
+19 run/log-first/lp_opS_gibuu_s997000.end
+18 run/log-first/lp_opS_gibuu_s997000.start
+19 run/log-first/lp_today_gibuu_s997000.end
+19 run/log-first/lp_today_gibuu_s997000.start
+19 run/log-first/lp_untraced_gibuu_s997000.end
+19 run/log-first/lp_untraced_gibuu_s997000.start
+135 run/log-first/prepare.log
+1030 run/log-first/prepare.time
+127 run/log-first/rates.log
+14 run/log-first/stage.log
+3455 run/log-first/tasks/lp_clusters_gibuu_s997000.log
+1905 run/log-first/tasks/lp_clusters_gibuu_s997000.time
+7062 run/log-first/tasks/lp_cont_gibuu_s997000.log
+1897 run/log-first/tasks/lp_cont_gibuu_s997000.time
+521 run/log-first/tasks/lp_net1s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net1s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_net2s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net2s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_netRs1_gibuu_s997000.log
+1902 run/log-first/tasks/lp_netRs1_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opL_gibuu_s997000.log
+1890 run/log-first/tasks/lp_opL_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opS_gibuu_s997000.log
+1892 run/log-first/tasks/lp_opS_gibuu_s997000.time
+3678 run/log-first/tasks/lp_today_gibuu_s997000.log
+1898 run/log-first/tasks/lp_today_gibuu_s997000.time
+3681 run/log-first/tasks/lp_untraced_gibuu_s997000.log
+1904 run/log-first/tasks/lp_untraced_gibuu_s997000.time
+185 run/log-first/todo.txt
+19 run/log-nets/lp_net2s1_nominal_s997000.start
+19 run/log-nets/lp_net2s1_q3_s997000.start
+19 run/log-nets/lp_net2s2_gibuu_s997000.start
+19 run/log-nets/lp_net2s2_q3_s997000.start
+19 run/log-nets/lp_net2s3_gibuu_s997000.start
+19 run/log-nets/lp_net2s3_q3_s997000.start
+19 run/log-nets/lp_netRs1_q3_s997000.start
+18 run/log-nets/lp_netRs2_gibuu_s997000.start
+452 run/log-nets/tasks/lp_net2s1_nominal_s997000.log
+0 run/log-nets/tasks/lp_net2s1_nominal_s997000.time
+452 run/log-nets/tasks/lp_net2s1_q3_s997000.log
+0 run/log-nets/tasks/lp_net2s1_q3_s997000.time
+452 run/log-nets/tasks/lp_net2s2_gibuu_s997000.log
+0 run/log-nets/tasks/lp_net2s2_gibuu_s997000.time
+452 run/log-nets/tasks/lp_net2s2_q3_s997000.log
+0 run/log-nets/tasks/lp_net2s2_q3_s997000.time
+452 run/log-nets/tasks/lp_net2s3_gibuu_s997000.log
+0 run/log-nets/tasks/lp_net2s3_gibuu_s997000.time
+452 run/log-nets/tasks/lp_net2s3_q3_s997000.log
+0 run/log-nets/tasks/lp_net2s3_q3_s997000.time
+452 run/log-nets/tasks/lp_netRs1_q3_s997000.log
+0 run/log-nets/tasks/lp_netRs1_q3_s997000.time
+452 run/log-nets/tasks/lp_netRs2_gibuu_s997000.log
+0 run/log-nets/tasks/lp_netRs2_gibuu_s997000.time
+359 run/log-nets/todo.txt
+0 run/log-nets/verify-stage.log
+29 run/log-trees/ABORT
+740 run/log-trees/SHA256SUMS
+76 run/log-trees/STOP
+19 run/log-trees/lp_cont_gibuu_s997001.end
+19 run/log-trees/lp_cont_gibuu_s997001.start
+19 run/log-trees/lp_cont_nominal_s997000.end
+19 run/log-trees/lp_cont_nominal_s997000.start
+19 run/log-trees/lp_cont_nuwro_s997000.end
+19 run/log-trees/lp_cont_nuwro_s997000.start
+19 run/log-trees/lp_cont_nuwro_s997001.end
+19 run/log-trees/lp_cont_nuwro_s997001.start
+17 run/log-trees/lp_cont_q3_s997000.end
+18 run/log-trees/lp_cont_q3_s997000.start
+19 run/log-trees/lp_cont_q3_s997001.end
+19 run/log-trees/lp_cont_q3_s997001.start
+18 run/log-trees/lp_opL_nominal_s997000.start
+19 run/log-trees/lp_opL_q3_s997000.end
+19 run/log-trees/lp_opL_q3_s997000.start
+7062 run/log-trees/tasks/lp_cont_gibuu_s997001.log
+1897 run/log-trees/tasks/lp_cont_gibuu_s997001.time
+7063 run/log-trees/tasks/lp_cont_nominal_s997000.log
+1754 run/log-trees/tasks/lp_cont_nominal_s997000.time
+7062 run/log-trees/tasks/lp_cont_nuwro_s997000.log
+1897 run/log-trees/tasks/lp_cont_nuwro_s997000.time
+7061 run/log-trees/tasks/lp_cont_nuwro_s997001.log
+1897 run/log-trees/tasks/lp_cont_nuwro_s997001.time
+7060 run/log-trees/tasks/lp_cont_q3_s997000.log
+1906 run/log-trees/tasks/lp_cont_q3_s997000.time
+7059 run/log-trees/tasks/lp_cont_q3_s997001.log
+1906 run/log-trees/tasks/lp_cont_q3_s997001.time
+1241 run/log-trees/tasks/lp_opL_nominal_s997000.log
+1783 run/log-trees/tasks/lp_opL_nominal_s997000.time
+1192 run/log-trees/tasks/lp_opL_q3_s997000.log
+1900 run/log-trees/tasks/lp_opL_q3_s997000.time
+1435 run/log-trees/todo.txt
+0 run/log-trees/verify-stage.log
+1906 run/manifest.json
+83 run/prep/NO-D.first
+295646691 run/prep/extras.npz
+77 run/prep/extras.npz.sha256
+220 run/prep/repair.json
+10712 run/queues/first.tsv
+18848 run/queues/nets.tsv
+69886 run/queues/trees.tsv
+805 run/rates.json
+1638334 run/runs/clusters/gibuu/lp_clusters_gibuu_s997000.npz
+2592136 run/runs/cont/gibuu/lp_cont_gibuu_s997000.npz
+2588003 run/runs/cont/gibuu/lp_cont_gibuu_s997001.npz
+2589848 run/runs/cont/nominal/lp_cont_nominal_s997000.npz
+2591605 run/runs/cont/nuwro/lp_cont_nuwro_s997000.npz
+2587520 run/runs/cont/nuwro/lp_cont_nuwro_s997001.npz
+2591257 run/runs/cont/q3/lp_cont_q3_s997000.npz
+2587307 run/runs/cont/q3/lp_cont_q3_s997001.npz
+858238 run/runs/net1s1/gibuu/lp_net1s1_gibuu_s997000.npz
+858268 run/runs/net2s1/gibuu/lp_net2s1_gibuu_s997000.npz
+858334 run/runs/netRs1/gibuu/lp_netRs1_gibuu_s997000.npz
+1029397 run/runs/opL/gibuu/lp_opL_gibuu_s997000.npz
+1029983 run/runs/opL/q3/lp_opL_q3_s997000.npz
+1029438 run/runs/opS/gibuu/lp_opS_gibuu_s997000.npz
+1638532 run/runs/today/gibuu/lp_today_gibuu_s997000.npz
+187385 run/runs/untraced/gibuu/lp_untraced_gibuu_s997000.npz
+3956 run/stage.json
+2163649648 run/stage/bank/cv.npz
+16017221 run/stage/bkg_dump.npz
+1548458731 run/stage/of_inputs_5d_v2.npz
+545333 run/stage/ratios/genie_mec.json
+526131 run/stage/ratios/gibuu.json
+548970 run/stage/ratios/nuwro.json
+2890 run_tests.py
+310 sent.sha256
+end=2026-12-28T05:34:00Z rc=0

@@ -1,0 +1,306 @@
+host=login15 start=2026-12-28T23:47:46Z PW=/pscratch/sd/j/josephrb/loopw-20261228T205405Z job=loop_w
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64093546|loop_w|m5425|regular_1|COMPLETED|0:0|2026-12-28T14:37:54|2026-12-28T15:02:49|1495|nid006957|
+64093546.batch|batch|m5425||COMPLETED|0:0|2026-12-28T14:37:54|2026-12-28T15:02:49|1495|nid006957|140001184K
+64093546.extern|extern|m5425||COMPLETED|0:0|2026-12-28T14:37:54|2026-12-28T15:02:50|1496|nid006957|
+== FILE logs/job-64093546.out sha256=b5d5ff77c9e1c3ad1f9a10557338449269232145ae9b973c5e73cd1291a17fb3 bytes=170
+[wf] job=64093546 host=nid006957 pin=c5fd347b65c2b490c732da4ed55d7f56b5e5fbc1 limit=0:36:00 start=2026-12-28T22:39:33Z
+[wf] queue rc=0 end=2026-12-28T23:02:46Z
+[wf] done
+
+== END logs/job-64093546.out
+== FILE logs/job-64093546.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-64093546.err
+== FILE run/log-w/DONE sha256=4826d4cef4d2e3b9632b13592eed2f93f9e43b746ce8fd7e7684f1e084ae1c7f bytes=170
+{"job": "w", "tasks": 16, "ended": 16, "controls_pass": true, "slurm_job": "64093546", "note_sha256": "bc51091890d15c535640e3766577644f2aca0dbc66e1d94c6ec8df60f3a00579"}
+
+== END run/log-w/DONE
+== ABSENT run/log-w/STOP
+== ABSENT run/log-w/FAILED
+== FILE run/log-w/SHA256SUMS sha256=dc7fae3775a809fa1e5aea624a4f1af9ec2f3897812725524ed4230fd4a32920 bytes=2324
+c5c328257f33b202d51b5b768fbbb689cb2938afb072197e08be2e556dd33488  runs/wless/q3/lp_wless_q3_s997000.npz
+dd0d9b0f0ccc09cdca653957025098575f5b28b480571f066c2043b29f3b692a  runs/wless/gibuu/lp_wless_gibuu_s997000.npz
+e8236eb151585bc2e15d1469fcd019ce6c8a36163c613708a48e8e0bf488a53c  runs/wless/nuwro/lp_wless_nuwro_s997000.npz
+a16429d20768a8b45c5bb6c4e17c7344a336577723c773cbbe29f5634e3986f5  runs/wless/q3/lp_wless_q3_s997001.npz
+95110e45ef81445551a5167c27909b9e287893e8645eaa63098ac2522d689b2e  runs/wless/gibuu/lp_wless_gibuu_s997001.npz
+c9a40b14d7ecb4ab682867e9390d89cce910164183dfd246b7dbe653925497b0  runs/wless/nuwro/lp_wless_nuwro_s997001.npz
+c3e2323ba9d2863203aa096a83f6917770e1aea14436e7ca1e14ec17a9527003  runs/again/gibuu/lp_again_gibuu_s997000.npz
+d5dcdea1e90597d823f55f635051e3e5591804c390a213735c196cdcd9138385  runs/round1/q3/lp_round1_q3_s997000.npz
+6845c79faa604b254c955b6f756ad40923669e0265e76b2077fc9e890ea04314  runs/round1/gibuu/lp_round1_gibuu_s997000.npz
+4acbaad344f66e194099ac5a01c7d72bc8ddb38cf7371e1c73c9974e7d5cb969  runs/round1/nuwro/lp_round1_nuwro_s997000.npz
+6bd363fc9b34513294b6a760514176f4f1013e42a81ba875fa34ca32846e14ca  runs/round1/q3/lp_round1_q3_s997001.npz
+c45d419ba61f1338a61b05a150fa516b01698f29d7bb39f04087ff3a59fc707b  runs/round1/gibuu/lp_round1_gibuu_s997001.npz
+f825a9459c86946bd8095183c5637c8e2474b2bd8c82ea828de2395b0fe396da  runs/round1/nuwro/lp_round1_nuwro_s997001.npz
+109d967d835997ed8fe25bd23471859faacac1631c8852c678f4cd7a6e60ec62  runs/round2/q3/lp_round2_q3_s997000.npz
+0547653b0165b2592a044fa3f7cb9322ff5ffb394285c54823be93e578c49abd  runs/round2/gibuu/lp_round2_gibuu_s997000.npz
+ba2c10ed5d99cbab37b1e9ee52b753087f9b803cfd99e5042eefda13d4dca15b  runs/round2/nuwro/lp_round2_nuwro_s997000.npz
+6fadf214973ea2f1858b8930782626ae10fbefdaef4c7f571c5f2e135184f156  ref/lp_today_q3_s997000.npz
+19d796c85949289e2d016e6565caf61b54ec9d79ee2669e349428a492a73dcf3  ref/lp_today_gibuu_s997000.npz
+03a2e7f74069f788682550670b3506fef5eff52d30e435b03ec4c742d357b410  ref/lp_today_nuwro_s997000.npz
+6a27e5c21847a050e33c1a858dbd80795b6eee507a505c669a1a27491defe4fe  ref/lp_today_q3_s997001.npz
+ddb254327a99108f429a1a0d7778ea8452fa0237f24ead6abbaebb81269b3d3f  ref/lp_today_gibuu_s997001.npz
+8423ba940520db7a93ac90cb600a918c8420bd3daadf5189fb604c247d71d2de  ref/lp_today_nuwro_s997001.npz
+
+== END run/log-w/SHA256SUMS
+== FILE run/log-w/todo.txt sha256=90101ea6931f98ce7cfcae9c4109fcb47db149f5f6c00121f3179fe3eee9c3f8 bytes=362
+lp_wless_q3_s997000
+lp_wless_gibuu_s997000
+lp_wless_nuwro_s997000
+lp_wless_q3_s997001
+lp_wless_gibuu_s997001
+lp_wless_nuwro_s997001
+lp_again_gibuu_s997000
+lp_round1_q3_s997000
+lp_round1_gibuu_s997000
+lp_round1_nuwro_s997000
+lp_round1_q3_s997001
+lp_round1_gibuu_s997001
+lp_round1_nuwro_s997001
+lp_round2_q3_s997000
+lp_round2_gibuu_s997000
+lp_round2_nuwro_s997000
+
+== END run/log-w/todo.txt
+== FILE run/log-w/references.log sha256=b2581585fe054b3cfa126ea4da7d309ab8e12d08705d063f1cfb5901277d9340 bytes=18
+{"references": 6}
+
+== END run/log-w/references.log
+== FILE run/log-w/verify-stage.log sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END run/log-w/verify-stage.log
+== FILE run/log-w/controls.log sha256=23682434e1830a45b63b77086e5317d5043ce3fdb5b6ac84ce0aa3a71bc0cbb6 bytes=781
+{"control": "product", "pass": true, "checked": 16, "largest_deviation": 0.0, "failed": 0}
+{"control": "inputs-139", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0}
+{"control": "references", "pass": true, "checked": 6, "largest_deviation": 0.0, "failed": 0}
+{"control": "same-result", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0}
+{"control": "settings", "pass": true, "checked": 16, "largest_deviation": 0.0, "failed": 0}
+{"control": "weights", "pass": true, "checked": 8, "largest_deviation": 0.0, "failed": 0}
+{"control": "same-bins", "pass": true, "checked": 16, "largest_deviation": 0.0, "failed": 0}
+{"control": "sums", "pass": true, "checked": 16, "largest_deviation": 3.4416913763379853e-15, "failed": 0}
+{"tasks": 16, "pass": true}
+
+== END run/log-w/controls.log
+== FILE sent.sha256 sha256=a1ea90a70e377b2b935074ecb16e562f359f4019de5e734d3f1b2daff75a78f5 bytes=233
+5f6bfd3ba07f8420a5de1127662c4237f653bed6f8d6b405d64b41d10b238b7c  fence.txt
+d867c8e3c610b4c02488463aa9e36684995332f7aece41989c98078e3c9e2ec5  code.sha256
+43c07461205042ad278bc42db356dc631ebe1393fdaa87ae69c6e23fa6be2dec  run_tests.py
+
+== END sent.sha256
+== FILE run/manifest.json sha256=efe3167b91d69cd04f65361c4f1c6a46b2c323045d7a63ccd5b768f1ade7a92c bytes=1867
+{
+ "schema": "w-first-fit/1",
+ "note_sha256": "bc51091890d15c535640e3766577644f2aca0dbc66e1d94c6ec8df60f3a00579",
+ "declaration_sha256": "89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2",
+ "loop": "/pscratch/sd/j/josephrb/loop139-20261226T080948Z/run",
+ "files": [
+  {
+   "role": "of_inputs_5d",
+   "src": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+   "name": "of_inputs_5d_v2.npz",
+   "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+  },
+  {
+   "role": "bkg_dump",
+   "src": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+   "name": "bkg_dump.npz",
+   "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+  },
+  {
+   "role": "bank_cv",
+   "src": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz",
+   "name": "bank/cv.npz",
+   "sha256": "a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd"
+  },
+  {
+   "role": "ratio_gibuu",
+   "src": "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/gibuu.json",
+   "name": "ratios/gibuu.json",
+   "sha256": "99b3c379485d8034bfacefc83529abbe7772925f58c3e7728b43b7ae11ff860a"
+  },
+  {
+   "role": "ratio_nuwro",
+   "src": "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/nuwro.json",
+   "name": "ratios/nuwro.json",
+   "sha256": "87c87d6919d7687aec1ccc52c24be5368000a0bacfc91347000105919debe6b0"
+  },
+  {
+   "role": "ratio_genie_mec",
+   "src": "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/genie_mec.json",
+   "name": "ratios/genie_mec.json",
+   "sha256": "ed06b388aaa2cef0cb823f307adef44ee6da041dd43595b72cef95d670d53b77"
+  }
+ ],
+ "readers": {
+  "wf_read.py": "284643bea0e4ca0bc4f1f85307c03d05b514b706106a31931a4c4168f1549c4f",
+  "wf_rules.py": "094c71054c9a81dda6044bc659a4d6c754617f28ba0c8c99a6525b0f1427e39c"
+ }
+}
+
+== END run/manifest.json
+== TASKS
+lp_wless_q3_s997000 start=1798497603.642183 end=1798498222.938842 Maximum resident set size (kbytes)=14313756;Exit status=0;
+lp_wless_gibuu_s997000 start=1798497603.6324372 end=1798498242.9606302 Maximum resident set size (kbytes)=14338804;Exit status=0;
+lp_wless_nuwro_s997000 start=1798497603.5497909 end=1798498230.7748578 Maximum resident set size (kbytes)=14403124;Exit status=0;
+lp_wless_q3_s997001 start=1798497603.642693 end=1798498196.2290304 Maximum resident set size (kbytes)=14411408;Exit status=0;
+lp_wless_gibuu_s997001 start=1798497603.6423216 end=1798498256.2589443 Maximum resident set size (kbytes)=14365760;Exit status=0;
+lp_wless_nuwro_s997001 start=1798497603.5485528 end=1798498205.3347025 Maximum resident set size (kbytes)=14269904;Exit status=0;
+lp_again_gibuu_s997000 start=1798497603.6392965 end=1798498210.9814131 Maximum resident set size (kbytes)=14545540;Exit status=0;
+lp_round1_q3_s997000 start=1798497603.635297 end=1798498318.1619387 Maximum resident set size (kbytes)=18331028;Exit status=0;
+lp_round1_gibuu_s997000 start=1798498198.560175 end=1798498843.9648998 Maximum resident set size (kbytes)=18453564;Exit status=0;
+lp_round1_nuwro_s997000 start=1798498207.3089128 end=1798498833.323418 Maximum resident set size (kbytes)=18446248;Exit status=0;
+lp_round1_q3_s997001 start=1798498212.4883292 end=1798498907.5726252 Maximum resident set size (kbytes)=18474180;Exit status=0;
+lp_round1_gibuu_s997001 start=1798498224.3001647 end=1798498858.7647154 Maximum resident set size (kbytes)=18434664;Exit status=0;
+lp_round1_nuwro_s997001 start=1798498232.027314 end=1798498966.2142005 Maximum resident set size (kbytes)=18423216;Exit status=0;
+lp_round2_q3_s997000 start=1798498244.3703136 end=1798498845.1728942 Maximum resident set size (kbytes)=18384496;Exit status=0;
+lp_round2_gibuu_s997000 start=1798498257.4694715 end=1798498903.701161 Maximum resident set size (kbytes)=18471224;Exit status=0;
+lp_round2_nuwro_s997000 start=1798498320.3384185 end=1798498949.4100978 Maximum resident set size (kbytes)=18374164;Exit status=0;
+== SIZES
+6583 code.sha256
+11 fence.txt
+9 job.jobid
+384 logs/env-test_sbatch_wf.log
+384 logs/env-test_wf_probe.log
+384 logs/env-test_wf_read.log
+384 logs/env-test_wf_rules.log
+384 logs/env-versions.log
+384 logs/env-wf-limit.log
+384 logs/env-wf-manifest.log
+384 logs/env-wf-preflight.log
+384 logs/env-wf-tasks.log
+0 logs/job-64093546.err
+170 logs/job-64093546.out
+1110 logs/test_sbatch_wf.log
+2532 logs/test_wf_probe.log
+1166 logs/test_wf_read.log
+1709 logs/test_wf_rules.log
+11 run/fence.txt
+170 run/log-w/DONE
+2324 run/log-w/SHA256SUMS
+987 run/log-w/controls.json
+781 run/log-w/controls.log
+19 run/log-w/lp_again_gibuu_s997000.end
+19 run/log-w/lp_again_gibuu_s997000.start
+19 run/log-w/lp_round1_gibuu_s997000.end
+18 run/log-w/lp_round1_gibuu_s997000.start
+19 run/log-w/lp_round1_gibuu_s997001.end
+19 run/log-w/lp_round1_gibuu_s997001.start
+18 run/log-w/lp_round1_nuwro_s997000.end
+19 run/log-w/lp_round1_nuwro_s997000.start
+19 run/log-w/lp_round1_nuwro_s997001.end
+18 run/log-w/lp_round1_nuwro_s997001.start
+19 run/log-w/lp_round1_q3_s997000.end
+18 run/log-w/lp_round1_q3_s997000.start
+19 run/log-w/lp_round1_q3_s997001.end
+19 run/log-w/lp_round1_q3_s997001.start
+18 run/log-w/lp_round2_gibuu_s997000.end
+19 run/log-w/lp_round2_gibuu_s997000.start
+19 run/log-w/lp_round2_nuwro_s997000.end
+19 run/log-w/lp_round2_nuwro_s997000.start
+19 run/log-w/lp_round2_q3_s997000.end
+19 run/log-w/lp_round2_q3_s997000.start
+19 run/log-w/lp_wless_gibuu_s997000.end
+19 run/log-w/lp_wless_gibuu_s997000.start
+19 run/log-w/lp_wless_gibuu_s997001.end
+19 run/log-w/lp_wless_gibuu_s997001.start
+19 run/log-w/lp_wless_nuwro_s997000.end
+19 run/log-w/lp_wless_nuwro_s997000.start
+19 run/log-w/lp_wless_nuwro_s997001.end
+19 run/log-w/lp_wless_nuwro_s997001.start
+18 run/log-w/lp_wless_q3_s997000.end
+18 run/log-w/lp_wless_q3_s997000.start
+19 run/log-w/lp_wless_q3_s997001.end
+18 run/log-w/lp_wless_q3_s997001.start
+18 run/log-w/references.log
+3678 run/log-w/tasks/lp_again_gibuu_s997000.log
+1895 run/log-w/tasks/lp_again_gibuu_s997000.time
+3679 run/log-w/tasks/lp_round1_gibuu_s997000.log
+1898 run/log-w/tasks/lp_round1_gibuu_s997000.time
+3678 run/log-w/tasks/lp_round1_gibuu_s997001.log
+1898 run/log-w/tasks/lp_round1_gibuu_s997001.time
+3678 run/log-w/tasks/lp_round1_nuwro_s997000.log
+1898 run/log-w/tasks/lp_round1_nuwro_s997000.time
+3679 run/log-w/tasks/lp_round1_nuwro_s997001.log
+1899 run/log-w/tasks/lp_round1_nuwro_s997001.time
+3676 run/log-w/tasks/lp_round1_q3_s997000.log
+1907 run/log-w/tasks/lp_round1_q3_s997000.time
+3676 run/log-w/tasks/lp_round1_q3_s997001.log
+1907 run/log-w/tasks/lp_round1_q3_s997001.time
+3679 run/log-w/tasks/lp_round2_gibuu_s997000.log
+1898 run/log-w/tasks/lp_round2_gibuu_s997000.time
+3679 run/log-w/tasks/lp_round2_nuwro_s997000.log
+1898 run/log-w/tasks/lp_round2_nuwro_s997000.time
+3676 run/log-w/tasks/lp_round2_q3_s997000.log
+1907 run/log-w/tasks/lp_round2_q3_s997000.time
+3678 run/log-w/tasks/lp_wless_gibuu_s997000.log
+1895 run/log-w/tasks/lp_wless_gibuu_s997000.time
+3678 run/log-w/tasks/lp_wless_gibuu_s997001.log
+1895 run/log-w/tasks/lp_wless_gibuu_s997001.time
+3678 run/log-w/tasks/lp_wless_nuwro_s997000.log
+1895 run/log-w/tasks/lp_wless_nuwro_s997000.time
+3678 run/log-w/tasks/lp_wless_nuwro_s997001.log
+1895 run/log-w/tasks/lp_wless_nuwro_s997001.time
+3675 run/log-w/tasks/lp_wless_q3_s997000.log
+1904 run/log-w/tasks/lp_wless_q3_s997000.time
+3674 run/log-w/tasks/lp_wless_q3_s997001.log
+1904 run/log-w/tasks/lp_wless_q3_s997001.time
+362 run/log-w/todo.txt
+0 run/log-w/verify-stage.log
+1867 run/manifest.json
+18886 run/queues/w.tsv
+1638532 run/ref/lp_today_gibuu_s997000.npz
+1636528 run/ref/lp_today_gibuu_s997001.npz
+1638502 run/ref/lp_today_nuwro_s997000.npz
+1636078 run/ref/lp_today_nuwro_s997001.npz
+1638385 run/ref/lp_today_q3_s997000.npz
+1635986 run/ref/lp_today_q3_s997001.npz
+567 run/refs.json
+1638952 run/runs/again/gibuu/lp_again_gibuu_s997000.npz
+1639136 run/runs/round1/gibuu/lp_round1_gibuu_s997000.npz
+1636910 run/runs/round1/gibuu/lp_round1_gibuu_s997001.npz
+1638824 run/runs/round1/nuwro/lp_round1_nuwro_s997000.npz
+1636363 run/runs/round1/nuwro/lp_round1_nuwro_s997001.npz
+1638650 run/runs/round1/q3/lp_round1_q3_s997000.npz
+1636301 run/runs/round1/q3/lp_round1_q3_s997001.npz
+1639141 run/runs/round2/gibuu/lp_round2_gibuu_s997000.npz
+1638987 run/runs/round2/nuwro/lp_round2_nuwro_s997000.npz
+1638752 run/runs/round2/q3/lp_round2_q3_s997000.npz
+1639065 run/runs/wless/gibuu/lp_wless_gibuu_s997000.npz
+1636709 run/runs/wless/gibuu/lp_wless_gibuu_s997001.npz
+1638728 run/runs/wless/nuwro/lp_wless_nuwro_s997000.npz
+1636442 run/runs/wless/nuwro/lp_wless_nuwro_s997001.npz
+1638752 run/runs/wless/q3/lp_wless_q3_s997000.npz
+1636246 run/runs/wless/q3/lp_wless_q3_s997001.npz
+2890 run_tests.py
+233 sent.sha256
+== USED files and folders 281, of them in the clone 141; KiB 885340
+== TAR
+OK 4826d4cef4d2e3b9632b13592eed2f93f9e43b746ce8fd7e7684f1e084ae1c7f 170 log-w/DONE
+OK dc7fae3775a809fa1e5aea624a4f1af9ec2f3897812725524ed4230fd4a32920 2324 log-w/SHA256SUMS
+OK 9cbc06f15d3940ef38411bdab635b9c43d9fce8119f99473d37d301226219a74 987 log-w/controls.json
+OK efe3167b91d69cd04f65361c4f1c6a46b2c323045d7a63ccd5b768f1ade7a92c 1867 manifest.json
+OK 19d796c85949289e2d016e6565caf61b54ec9d79ee2669e349428a492a73dcf3 1638532 ref/lp_today_gibuu_s997000.npz
+OK ddb254327a99108f429a1a0d7778ea8452fa0237f24ead6abbaebb81269b3d3f 1636528 ref/lp_today_gibuu_s997001.npz
+OK 03a2e7f74069f788682550670b3506fef5eff52d30e435b03ec4c742d357b410 1638502 ref/lp_today_nuwro_s997000.npz
+OK 8423ba940520db7a93ac90cb600a918c8420bd3daadf5189fb604c247d71d2de 1636078 ref/lp_today_nuwro_s997001.npz
+OK 6fadf214973ea2f1858b8930782626ae10fbefdaef4c7f571c5f2e135184f156 1638385 ref/lp_today_q3_s997000.npz
+OK 6a27e5c21847a050e33c1a858dbd80795b6eee507a505c669a1a27491defe4fe 1635986 ref/lp_today_q3_s997001.npz
+OK 9be2c675d6e11b3ba11ffb3a86c0d5d7dbf3206f035d88bf3024459b9187df2a 567 refs.json
+OK c3e2323ba9d2863203aa096a83f6917770e1aea14436e7ca1e14ec17a9527003 1638952 runs/again/gibuu/lp_again_gibuu_s997000.npz
+OK 6845c79faa604b254c955b6f756ad40923669e0265e76b2077fc9e890ea04314 1639136 runs/round1/gibuu/lp_round1_gibuu_s997000.npz
+OK c45d419ba61f1338a61b05a150fa516b01698f29d7bb39f04087ff3a59fc707b 1636910 runs/round1/gibuu/lp_round1_gibuu_s997001.npz
+OK 4acbaad344f66e194099ac5a01c7d72bc8ddb38cf7371e1c73c9974e7d5cb969 1638824 runs/round1/nuwro/lp_round1_nuwro_s997000.npz
+OK f825a9459c86946bd8095183c5637c8e2474b2bd8c82ea828de2395b0fe396da 1636363 runs/round1/nuwro/lp_round1_nuwro_s997001.npz
+OK d5dcdea1e90597d823f55f635051e3e5591804c390a213735c196cdcd9138385 1638650 runs/round1/q3/lp_round1_q3_s997000.npz
+OK 6bd363fc9b34513294b6a760514176f4f1013e42a81ba875fa34ca32846e14ca 1636301 runs/round1/q3/lp_round1_q3_s997001.npz
+OK 0547653b0165b2592a044fa3f7cb9322ff5ffb394285c54823be93e578c49abd 1639141 runs/round2/gibuu/lp_round2_gibuu_s997000.npz
+OK ba2c10ed5d99cbab37b1e9ee52b753087f9b803cfd99e5042eefda13d4dca15b 1638987 runs/round2/nuwro/lp_round2_nuwro_s997000.npz
+OK 109d967d835997ed8fe25bd23471859faacac1631c8852c678f4cd7a6e60ec62 1638752 runs/round2/q3/lp_round2_q3_s997000.npz
+OK dd0d9b0f0ccc09cdca653957025098575f5b28b480571f066c2043b29f3b692a 1639065 runs/wless/gibuu/lp_wless_gibuu_s997000.npz
+OK 95110e45ef81445551a5167c27909b9e287893e8645eaa63098ac2522d689b2e 1636709 runs/wless/gibuu/lp_wless_gibuu_s997001.npz
+OK e8236eb151585bc2e15d1469fcd019ce6c8a36163c613708a48e8e0bf488a53c 1638728 runs/wless/nuwro/lp_wless_nuwro_s997000.npz
+OK c9a40b14d7ecb4ab682867e9390d89cce910164183dfd246b7dbe653925497b0 1636442 runs/wless/nuwro/lp_wless_nuwro_s997001.npz
+OK c5c328257f33b202d51b5b768fbbb689cb2938afb072197e08be2e556dd33488 1638752 runs/wless/q3/lp_wless_q3_s997000.npz
+OK a16429d20768a8b45c5bb6c4e17c7344a336577723c773cbbe29f5634e3986f5 1636246 runs/wless/q3/lp_wless_q3_s997001.npz
+SIZE-TOTAL 36037884
+end=2026-12-28T23:47:47Z files=27 rc=0

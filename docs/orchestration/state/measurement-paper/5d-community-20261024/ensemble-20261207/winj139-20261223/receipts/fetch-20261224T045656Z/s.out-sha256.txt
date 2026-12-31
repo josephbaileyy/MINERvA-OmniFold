@@ -1,0 +1,2 @@
+26fbfc8b8d6ef46171c7cfe8360c457e11014dac22b3f1b052700190ffbc134b  s.out
+47222 bytes; not in this commit: it holds the result

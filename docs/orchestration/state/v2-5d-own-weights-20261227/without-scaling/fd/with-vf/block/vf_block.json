@@ -1,0 +1,210 @@
+{
+ "schema": "fd-vf-block/1",
+ "labels": {
+  "block": "DeltaC_e = C_e^infl - C_e, the covariance increment; C_e^infl = L C_e L^T is this result's own C_e with its eigenvalues of ranks 1-4, 5-8 and 9-16 (largest first) multiplied by the variance factors (band factors) phi_1, phi_2 and phi_3 (V_F.csv and vf_inputs.json, where C_e^infl is called V_F). Band factors derived from pseudo-experiments run on the 135 MeV version of this analysis. They are carried over unchanged (values: blocks5d-20261124/record/blocks5d.json; ruling: vf-carry-20261222/README.md); C_e, its ranks and L are at 139.57 MeV. The effect of the pion mass on the factors is expected to largely cancel, because each is a ratio of two quantities at 135 MeV, but it has not been measured. Neither has the effect of the later completeness fix (KNOWN_ISSUES 113), which the factors predate. The estimated band ratio r_hat_j, which sets phi_j, measures the pseudo-experiments' spread relative to the rebuilt reference block of the same study (LL5D); the two were sampled differently, so part of it can come from that difference. C_e^infl enters the reported covariance C_rep = C_e^infl + C_model + C_resp + C_PL,5D, as adopted by DECISION-20261125 section 3",
+  "not_citable_for": [
+   "a validated size for C_e^infl; the size of the effect of the pion mass, or of the completeness fix, on the band factors",
+   "a coverage or calibration statement: the factors were measured on pseudo-experiments at two generator tunes (G18 and AR23), so a coverage test at those tunes that includes this block is partly circular"
+  ],
+  "without_scaling": "the second set, without the scaling. The three scaling factors are 1, DeltaC_e is zero, C_e_infl is C_e (Addition 2 to RULES.md). Not the reported covariance"
+ },
+ "controls_passed": [
+  "V0",
+  "V1",
+  "V2",
+  "V3",
+  "V4"
+ ],
+ "cells": [
+  "R00",
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05",
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12",
+  "R13",
+  "R14",
+  "R15"
+ ],
+ "npz": {
+  "file": "vf_block.npz",
+  "sha256": "1505740e7b4f40cffba85743b30f66b745907c32d41d1c82f9a578aa05c752b6",
+  "keys": [
+   "f",
+   "C_e",
+   "C_e_infl",
+   "DeltaC_e",
+   "C_resp_plus_DeltaC_e",
+   "C_resp_plus_C_PL5D_plus_DeltaC_e",
+   "C_total_plus_C_resp_plus_DeltaC_e",
+   "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
+  ],
+  "extra_blocks": [
+   {
+    "key": "DeltaC_e",
+    "name": "DeltaC_e"
+   },
+   {
+    "key": "C_resp_plus_DeltaC_e",
+    "name": "C_resp + DeltaC_e"
+   },
+   {
+    "key": "C_resp_plus_C_PL5D_plus_DeltaC_e",
+    "name": "C_resp + C_PL5D + DeltaC_e"
+   }
+  ]
+ },
+ "relative_sigma": {
+  "C_e": [
+   0.06857338526639613,
+   0.06540244950617859,
+   0.07789522104099807,
+   0.08670977835335077,
+   0.040764769028975675,
+   0.053938884778577306,
+   0.04697154551294172,
+   0.07146017799453047,
+   0.04986875194836859,
+   0.04825930962910246,
+   0.07164030354179951,
+   0.07369945442816148,
+   0.06209727101913224,
+   0.08424799057565888,
+   0.04916792372383003,
+   0.061826203481724046
+  ],
+  "C_e_infl": [
+   0.06857338526639613,
+   0.06540244950617859,
+   0.07789522104099807,
+   0.08670977835335077,
+   0.040764769028975675,
+   0.053938884778577306,
+   0.04697154551294172,
+   0.07146017799453047,
+   0.04986875194836859,
+   0.04825930962910246,
+   0.07164030354179951,
+   0.07369945442816148,
+   0.06209727101913224,
+   0.08424799057565888,
+   0.04916792372383003,
+   0.061826203481724046
+  ],
+  "DeltaC_e": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "C_resp_plus_DeltaC_e": [
+   0.019832722306299084,
+   0.024251162985994154,
+   0.02453619789798785,
+   0.01692657807346749,
+   0.007689216971313935,
+   0.03373036428679954,
+   0.015215458229186473,
+   0.011613760440844329,
+   0.037286167190272806,
+   0.02207639847967614,
+   0.026665677110773542,
+   0.028902637084678696,
+   0.02032941082719315,
+   0.022191144349621644,
+   0.018635971275152763,
+   0.015904403934579203
+  ],
+  "C_resp_plus_C_PL5D_plus_DeltaC_e": [
+   0.02041906533583033,
+   0.036232659081640986,
+   0.027063079389431956,
+   0.022503560889884807,
+   0.024504294740308786,
+   0.046059591857734276,
+   0.032119405270615804,
+   0.029070431644710265,
+   0.03736473930677002,
+   0.03511546072628629,
+   0.030021553635615733,
+   0.0368758301060019,
+   0.02994202447210603,
+   0.03444659845080628,
+   0.028293122622221077,
+   0.028709832651627135
+  ],
+  "C_total_plus_C_resp_plus_DeltaC_e": [
+   0.07157190775602944,
+   0.06998284619394499,
+   0.13588788617295403,
+   0.12311068632183172,
+   0.04236283715503407,
+   0.07053823989960777,
+   0.056686014841890786,
+   0.08191308432013335,
+   0.0654434251879987,
+   0.062492647682183745,
+   0.08601530527149565,
+   0.12896991796269827,
+   0.06540245624954365,
+   0.11134559603124627,
+   0.05306822435940432,
+   0.07871114202147972
+  ],
+  "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e": [
+   0.07173659690107778,
+   0.07498190074517001,
+   0.13636679532534005,
+   0.12400057376512419,
+   0.04833162913571109,
+   0.07719709719487823,
+   0.06335179795766656,
+   0.08613921259954566,
+   0.06548822321653788,
+   0.06819867466832075,
+   0.08711410957972712,
+   0.13098741983436119,
+   0.06899797945143663,
+   0.1144201162944647,
+   0.05717899788390658,
+   0.08226024741450592
+  ]
+ },
+ "inputs_sha256": {
+  "v_f_csv": "699a94b857de77ddd761e0f7291abb40e053a101ea1abec92c0e46e738ed27ef",
+  "blocks5d_json": "1c76f0c5fd4f18f5f95ccfe4905c16d122c2bd6ca069265f2f92f69549546683",
+  "c_e_csv": "5ffbc8440b5794941c6c30c1c3528626d7e4ea7949493db2037a3d54652fba6b",
+  "data_product_cpl": "50308175bd79ca050298f9146a85a1fd2a44108b1e684ae3eee8a853e2b80ccc",
+  "cpl_block_npz": "c8ff16e97e78836ec66af6e1f6a95538a3d43936ef3ff9a7fbd7bf09a2de3240"
+ },
+ "inputs": {
+  "v_f_csv": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/inputs/V_F.csv",
+  "blocks5d_json": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-vf/inputs/vf_inputs.json",
+  "c_e_csv": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl_C_e.csv",
+  "data_product_cpl": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/data-product/fd_data_product_cpl.json",
+  "cpl_block_npz": "docs/orchestration/state/v2-5d-own-weights-20261227/fd/with-cpl/block/cpl_block.npz"
+ },
+ "code_sha256": {
+  "fd_vf_addition.py": "3ba320bd8f3de0f2a873e882e327a868a8a385a0a13a511f105a606cc8b77487",
+  "fd_cpl_addition.py": "7c5fe70882599c1d1da0b0061397ccd162eca9c5baa2d27619c0ff5be9fd2685"
+ }
+}

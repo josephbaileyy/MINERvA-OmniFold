@@ -1,0 +1,265 @@
+PRELIMINARY. Simulation only. Closed to COVFIX and tune-generator for good.
+The hadronic spectra of five generator truths at 139.57 MeV, by FIVE-TRUTHS-AMENDMENT-2.md.
+Uncertainty: projection.json, sha256 b88eeb2d459de545ef9101f8a8f0e32babf00876905d9760f2303d58daf80112.
+135 MeV check: 2361 numbers agree.
+
+Counts: bins above sigma, bins above 2 sigma. First: unfolded / true - 1. Second: 1 - true / unfolded.
+
+== mnvtune_v1
+J-Eav-W   42 bins | first [0, 0] largest 0.01 in eavail5/W5, covered | second [0, 0] largest 0.01 in eavail5/W5 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0000, shape 0.0000
+J-Eav-q3  34 bins | first [0, 0] largest 0.14 in eavail4/q33, covered | second [0, 0] largest 0.16 in eavail2/q30 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0], without the thin bins [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0], without the thin bins [0, 0]
+    distance from the starting simulation: median 0.0000, shape 0.0000
+P-Eav      7 bins | first [0, 0] largest 0.00 in eavail0, covered | second [0, 0] largest 0.00 in eavail0 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0000, shape 0.0000
+P-q3       7 bins | first [0, 0] largest 0.02 in q30, covered | second [0, 0] largest 0.02 in q30 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0000, shape 0.0000
+P-W        6 bins | first [0, 0] largest 0.00 in W2, covered | second [0, 0] largest 0.00 in W2 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0000, shape 0.0000
+E_avail below 0.4 GeV, W above 3 GeV, unfolded / true: ['1.000', '0.998', '0.999'], sum 0.999, share 0.070%
+S1: unfolded 43.73%, true 43.73%, shift +0.00 of the uncertainty
+S2: unfolded 36.02%, true 36.02%, shift -0.00 of the uncertainty
+S3: unfolded 7.10%, true 7.10%, shift +0.01 of the uncertainty
+S4: unfolded 11.29%, true 11.29%, shift +0.00 of the uncertainty
+
+== genie_cv
+J-Eav-W   42 bins | first [0, 0] largest 0.78 in eavail1/W2, covered | second [0, 0] largest 0.94 in eavail1/W2 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [7, 2], without it [6, 0]
+    second: lowered [0, 0], model term only [8, 2], without it [7, 0]
+    distance from the starting simulation: median 0.0975, shape 0.0405
+J-Eav-q3  34 bins | first [8, 0] largest 1.84 in eavail1/q31, as often as a normal error | second [6, 1] largest 2.03 in eavail1/q35 | share above 2 sigma 0.0000 0.0048
+    first: lowered [7, 0], model term only [15, 10], without it [12, 2], without the thin bins [6, 0]
+    second: lowered [6, 1], model term only [14, 9], without it [12, 1], without the thin bins [6, 1]
+      eavail1/q35: -2.03 sigma, unfolded / true 0.825, share 0.482%
+    distance from the starting simulation: median 0.1447, shape 0.0430
+P-Eav      7 bins | first [0, 0] largest 0.48 in eavail1, covered | second [0, 0] largest 0.49 in eavail1 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0857, shape 0.0292
+P-q3       7 bins | first [0, 0] largest 0.70 in q30, covered | second [0, 0] largest 0.74 in q30 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [2, 2], without it [0, 0]
+    second: lowered [0, 0], model term only [2, 2], without it [0, 0]
+    distance from the starting simulation: median 0.1157, shape 0.0361
+P-W        6 bins | first [0, 0] largest 0.41 in W0, covered | second [0, 0] largest 0.39 in W0 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [1, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [1, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0661, shape 0.0321
+E_avail below 0.4 GeV, W above 3 GeV, unfolded / true: ['1.167', '1.169', '1.170'], sum 1.169, share 0.059%
+S1: unfolded 41.45%, true 41.77%, shift -0.31 of the uncertainty
+S2: unfolded 36.52%, true 36.35%, shift +0.12 of the uncertainty
+S3: unfolded 5.99%, true 5.90%, shift +0.49 of the uncertainty
+S4: unfolded 9.82%, true 10.04%, shift -0.29 of the uncertainty
+
+== genie_mec
+J-Eav-W   42 bins | first [0, 0] largest 0.89 in eavail2/W3, covered | second [1, 0] largest 1.04 in eavail2/W3 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [4, 1], without it [5, 0]
+    second: lowered [1, 0], model term only [4, 1], without it [6, 0]
+    distance from the starting simulation: median 0.0823, shape 0.0330
+J-Eav-q3  34 bins | first [5, 0] largest 1.48 in eavail1/q35, as often as a normal error | second [4, 0] largest 1.75 in eavail1/q35 | share above 2 sigma 0.0000 0.0000
+    first: lowered [4, 0], model term only [11, 7], without it [7, 1], without the thin bins [4, 0]
+    second: lowered [4, 0], model term only [10, 7], without it [7, 1], without the thin bins [4, 0]
+    distance from the starting simulation: median 0.1042, shape 0.0287
+P-Eav      7 bins | first [0, 0] largest 0.37 in eavail1, covered | second [0, 0] largest 0.38 in eavail1 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0630, shape 0.0214
+P-q3       7 bins | first [0, 0] largest 0.66 in q30, covered | second [0, 0] largest 0.70 in q30 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [2, 2], without it [0, 0]
+    second: lowered [0, 0], model term only [2, 2], without it [0, 0]
+    distance from the starting simulation: median 0.0555, shape 0.0156
+P-W        6 bins | first [0, 0] largest 0.43 in W0, covered | second [0, 0] largest 0.41 in W0 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [0, 0], without it [0, 0]
+    distance from the starting simulation: median 0.0351, shape 0.0217
+E_avail below 0.4 GeV, W above 3 GeV, unfolded / true: ['1.125', '1.058', '1.068'], sum 1.081, share 0.063%
+S1: unfolded 43.40%, true 43.66%, shift -0.25 of the uncertainty
+S2: unfolded 35.33%, true 35.08%, shift +0.18 of the uncertainty
+S3: unfolded 6.60%, true 6.47%, shift +0.69 of the uncertainty
+S4: unfolded 10.62%, true 10.76%, shift -0.19 of the uncertainty
+
+== nuwro_cv
+J-Eav-W   42 bins | first [14, 0] largest 1.81 in eavail1/W5, not covered | second [16, 6] largest 5.42 in eavail0/W5, beyond | share above 2 sigma 0.0000 0.0169
+    first: lowered [14, 0], model term only [18, 6], without it [25, 17]
+    second: lowered [16, 6], model term only [18, 9], without it [24, 15]
+      eavail0/W5: -5.42 sigma, unfolded / true 0.332, share 0.059%
+      eavail1/W2: -2.82 sigma, unfolded / true 0.619, share 0.629%
+      eavail1/W3: -2.44 sigma, unfolded / true 0.705, share 0.252%
+      eavail1/W5: -4.03 sigma, unfolded / true 0.449, share 0.032%
+      eavail2/W3: -2.06 sigma, unfolded / true 0.744, share 0.622%
+      eavail2/W5: -3.59 sigma, unfolded / true 0.434, share 0.093%
+    distance from the starting simulation: median 0.1277, shape 0.0601
+J-Eav-q3  34 bins | first [13, 2] largest 2.87 in eavail1/q35, not covered | second [12, 2] largest 4.11 in eavail1/q35 | share above 2 sigma 0.0053 0.0103
+    first: lowered [12, 2], model term only [19, 8], without it [19, 10], without the thin bins [12, 2]
+      eavail1/q30: 2.14 sigma, unfolded / true 1.561, share 0.007%
+      eavail1/q35: -2.87 sigma, unfolded / true 0.700, share 0.522%
+    second: lowered [12, 2], model term only [19, 8], without it [17, 7], without the thin bins [12, 2]
+      eavail1/q35: -4.11 sigma, unfolded / true 0.700, share 0.522%
+      eavail1/q36: -2.19 sigma, unfolded / true 0.640, share 0.507%
+    distance from the starting simulation: median 0.1192, shape 0.0477
+P-Eav      7 bins | first [0, 0] largest 0.75 in eavail4, covered | second [0, 0] largest 0.70 in eavail4 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [3, 0], without it [1, 0]
+    second: lowered [0, 0], model term only [2, 0], without it [1, 0]
+    distance from the starting simulation: median 0.0360, shape 0.0330
+P-q3       7 bins | first [0, 0] largest 0.76 in q30, covered | second [0, 0] largest 0.80 in q30 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [4, 1], without it [0, 0]
+    second: lowered [0, 0], model term only [4, 1], without it [0, 0]
+    distance from the starting simulation: median 0.0608, shape 0.0263
+P-W        6 bins | first [0, 0] largest 0.99 in W3, covered | second [1, 0] largest 1.06 in W3 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [5, 1], without it [1, 0]
+    second: lowered [1, 0], model term only [5, 1], without it [1, 0]
+    distance from the starting simulation: median 0.0773, shape 0.0378
+E_avail below 0.4 GeV, W above 3 GeV, unfolded / true: ['0.332', '0.449', '0.434'], sum 0.404, share 0.184%
+S1: unfolded 42.15%, true 42.35%, shift -0.20 of the uncertainty
+S2: unfolded 37.88%, true 38.23%, shift -0.24 of the uncertainty
+S3: unfolded 6.85%, true 6.77%, shift +0.45 of the uncertainty
+S4: unfolded 11.04%, true 10.82%, shift +0.29 of the uncertainty
+
+== gibuu_cv
+J-Eav-W   42 bins | first [18, 3] largest 2.16 in eavail5/W5, not covered | second [18, 6] largest 6.16 in eavail1/W5, beyond | share above 2 sigma 0.0090 0.0142
+    first: lowered [18, 3], model term only [23, 12], without it [26, 17]
+      eavail1/W5: -2.14 sigma, unfolded / true 0.348, share 0.030%
+      eavail3/W5: -2.01 sigma, unfolded / true 0.488, share 0.175%
+      eavail5/W5: -2.16 sigma, unfolded / true 0.785, share 0.700%
+    second: lowered [18, 6], model term only [23, 15], without it [26, 17]
+      eavail0/W5: -4.79 sigma, unfolded / true 0.360, share 0.045%
+      eavail1/W5: -6.16 sigma, unfolded / true 0.348, share 0.030%
+      eavail2/W5: -5.16 sigma, unfolded / true 0.348, share 0.085%
+      eavail3/W5: -4.11 sigma, unfolded / true 0.488, share 0.175%
+      eavail4/W5: -3.58 sigma, unfolded / true 0.534, share 0.387%
+      eavail5/W5: -2.75 sigma, unfolded / true 0.785, share 0.700%
+    distance from the starting simulation: median 0.2017, shape 0.1063
+J-Eav-q3  34 bins | first [16, 6] largest 6.59 in eavail4/q34, not covered, beyond | second [15, 6] largest 3.97 in eavail4/q34, beyond | share above 2 sigma 0.0436 0.0483
+    first: lowered [16, 6], model term only [20, 11], without it [22, 16], without the thin bins [14, 5]
+      eavail0/q35: 3.24 sigma, unfolded / true 1.323, share 0.455%
+      eavail1/q31: 2.68 sigma, unfolded / true 1.261, share 0.718%
+      eavail2/q35: -2.21 sigma, unfolded / true 0.802, share 1.420%
+      eavail3/q31: 2.73 sigma, unfolded / true 1.832, share 0.000%
+      eavail4/q34: 6.59 sigma, unfolded / true 1.658, share 0.654%
+      eavail5/q35: -2.41 sigma, unfolded / true 0.687, share 1.118%
+    second: lowered [15, 6], model term only [18, 10], without it [23, 15], without the thin bins [14, 6]
+      eavail0/q35: 2.45 sigma, unfolded / true 1.323, share 0.455%
+      eavail1/q31: 2.12 sigma, unfolded / true 1.261, share 0.718%
+      eavail1/q35: -2.06 sigma, unfolded / true 0.823, share 0.469%
+      eavail2/q35: -2.76 sigma, unfolded / true 0.802, share 1.420%
+      eavail4/q34: 3.97 sigma, unfolded / true 1.658, share 0.654%
+      eavail5/q35: -3.50 sigma, unfolded / true 0.687, share 1.118%
+    distance from the starting simulation: median 0.2515, shape 0.0959
+P-Eav      7 bins | first [1, 0] largest 1.14 in eavail1, as often as a normal error | second [1, 0] largest 1.23 in eavail1 | share above 2 sigma 0.0000 0.0000
+    first: lowered [1, 0], model term only [2, 1], without it [2, 0]
+    second: lowered [1, 0], model term only [2, 1], without it [2, 0]
+    distance from the starting simulation: median 0.2246, shape 0.0731
+P-q3       7 bins | first [1, 0] largest 1.09 in q32, as often as a normal error | second [1, 0] largest 1.04 in q32 | share above 2 sigma 0.0000 0.0000
+    first: lowered [1, 0], model term only [3, 1], without it [1, 0]
+    second: lowered [1, 0], model term only [3, 1], without it [1, 0]
+    distance from the starting simulation: median 0.2213, shape 0.0346
+P-W        6 bins | first [0, 0] largest 0.54 in W3, covered | second [0, 0] largest 0.56 in W3 | share above 2 sigma 0.0000 0.0000
+    first: lowered [0, 0], model term only [1, 0], without it [0, 0]
+    second: lowered [0, 0], model term only [1, 0], without it [0, 0]
+    distance from the starting simulation: median 0.1810, shape 0.0715
+E_avail below 0.4 GeV, W above 3 GeV, unfolded / true: ['0.360', '0.348', '0.348'], sum 0.351, share 0.160%
+S1: unfolded 47.41%, true 49.13%, shift -1.71 of the uncertainty
+S2: unfolded 33.16%, true 32.23%, shift +0.65 of the uncertainty
+S3: unfolded 8.48%, true 8.09%, shift +2.20 of the uncertainty
+S4: unfolded 13.05%, true 13.91%, shift -1.13 of the uncertainty
+
+GiBUU below 10 GeV/c in p_par, against the uncertainty of the whole range: J-Eav-W first [17, 1] second [18, 6]; J-Eav-q3 first [16, 6] second [15, 6]; P-Eav first [2, 0] second [1, 0]; P-q3 first [1, 0] second [0, 0]; P-W first [0, 0] second [0, 0]
+
+For the note, by the amendment's rules:
+{
+ "named": [
+  "genie_cv",
+  "nuwro_cv",
+  "gibuu_cv"
+ ],
+ "two_dimensional": {
+  "genie_cv": {
+   "J-Eav-W": {
+    "above_2": [
+     0,
+     0
+    ],
+    "largest_share": 0.0
+   },
+   "J-Eav-q3": {
+    "above_2": [
+     0,
+     1
+    ],
+    "largest_share": 0.004819996093055434
+   }
+  },
+  "nuwro_cv": {
+   "J-Eav-W": {
+    "above_2": [
+     0,
+     6
+    ],
+    "largest_share": 0.016871019840627065
+   },
+   "J-Eav-q3": {
+    "above_2": [
+     2,
+     2
+    ],
+    "largest_share": 0.010299740027911411
+   }
+  },
+  "gibuu_cv": {
+   "J-Eav-W": {
+    "above_2": [
+     3,
+     6
+    ],
+    "largest_share": 0.014212205805529947
+   },
+   "J-Eav-q3": {
+    "above_2": [
+     6,
+     6
+    ],
+    "largest_share": 0.0483347305487623
+   }
+  }
+ },
+ "single": {
+  "first": [
+   1.1388963254264017,
+   "gibuu_cv",
+   "P-Eav",
+   "eavail1"
+  ],
+  "second": [
+   1.233804114317873,
+   "gibuu_cv",
+   "P-Eav",
+   "eavail1"
+  ],
+  "without_unfolded_value": []
+ },
+ "shares": {
+  "genie_cv": {},
+  "nuwro_cv": {},
+  "gibuu_cv": {
+   "S1": -1.7131979154078256,
+   "S3": 2.1975410214283047,
+   "S4": -1.1250662325586407
+  }
+ },
+ "region": [
+  0.3324818485015597,
+  0.4492698726159905
+ ],
+ "region_left_out": [
+  "genie_cv"
+ ]
+}

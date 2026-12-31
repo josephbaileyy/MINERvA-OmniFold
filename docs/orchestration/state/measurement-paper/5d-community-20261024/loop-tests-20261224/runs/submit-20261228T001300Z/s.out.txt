@@ -1,0 +1,15 @@
+login env: PYTHONPATH unset here
+host=login32 start=2026-12-28T00:13:03Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_nets
+squeue: [64039976 weights_pack PENDING;64039371 loop_trees PENDING;64037265_[0-3] ll5d139_own_all PENDING;]
+m5425                 39.3            10100.0       534.4      10100.0
+scratch: [19636474160 9048973 1838362320 951027] KiB used, files used, KiB free, files free
+test D stopped in the first job: the cloud file is not what we expect: a cluster's energy is negative or not finite
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+{"queued": {"nets": 16}}
+runs=16 training seeds=3
+878e7d45a3be645107f475984120a151de79ea525fb0c1bb48ee357aac47055a  queues/nets.tsv
+c01c8f3e2f39559e17347041d16c69b4caeb76282a3aaad2f979883c8ab3a69c  rates.json
+squeue: [64039976 weights_pack PENDING;64039371 loop_trees PENDING;64037265_[0-3] ll5d139_own_all PENDING;]
+64040227|loop_nets|PENDING
+SUBMITTED job=64040227 PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z
+end=2026-12-28T00:13:23Z rc=0

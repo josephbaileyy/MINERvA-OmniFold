@@ -1,7 +1,16 @@
 # inputs2d-20261226: the 2D run's input files
 
 One CPU job makes the 24 event files, and the weights of eight detector variations, that the new 2D unfolding needs and that don't exist yet. The director approved the list, the price and
-the limit of 2 node-hours on 26 December 2026. **Not submitted. It waits for review's read, a GO, and version 2's four jobs.**
+the limit of 2 node-hours on 26 December 2026. **Done on 27 December 2026: the files are made, and the director has released them for the 2D run. This package isn't run again.**
+
+## Result
+
+- Job 64007637 on m5425: all 34 tasks done, exit code 0, 15 minutes, 0.25 node-hours. The logins' output is in `receipts/`.
+- `table.txt` is the first look, made by `read_records.py`. The 21 files of the whole exposure each got 2,801 events on top, as many as the central file has, and the three run periods got 2,801 together. No
+  background event came on top.
+- `products.tsv` lists the 72 files for the 2D run with size and sha256: 24 event files, their 24 background files, 16 detector weights, and 8 records of the check of the 175 variations' weights.
+  The sums are those that the tasks recorded. The central file was made again only as a test and isn't kept.
+- They lie in `/pscratch/sd/j/josephrb/inputs2d-20261227T112133Z/out`, 21.0 GiB. NERSC may delete them from 21 February 2027.
 
 ## Why
 

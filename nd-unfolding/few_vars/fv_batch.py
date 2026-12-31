@@ -4,21 +4,25 @@
     fv_batch.py --runs runs.tsv --select SELECTION --part K/N --out FOLDER --store FOLDER --lanes 8 --last-start SECONDS
                 [--map miss_map.npz --map-sha256 H]
 
-SELECTION: ``first`` (the runs marked so), ``rest`` (all others except the replicas), or ``replicas:A-B`` (bootstrap A to B, both
-included; number 1 belongs to ``first``). The replicas' pattern, if the list has one, is its last row.
+SELECTION: ``first`` (the runs marked so), ``rest`` (all others except the replicas), ``periods`` (the replicas of the run periods), or
+``replicas:A-B`` (bootstrap A to B, both included; number 1 belongs to ``first``). The replicas' pattern, if the list has one, is its last row.
+``streams:A-B``: replicas A to B of every pattern of a list whose patterns have the extra column ``vary``, {"streams": names, "shift": "none" or "{J}", "to": the
+pattern's last replica}: fv_member.py's --vary (an empty list is "none") and --shift. They keep no weights.
 The selected runs are ordered by input file and cut into N equal parts, so that a node needs few input files; this call does part K (from 0).
 
 A run with ``swap`` 1 is a weight-only variation. In its own copy of the truth weights, every missed event takes the value at its row of the list of true
 events, by the map that miss_map.py made (NAME_wt[missed] = NAME_tdw[truth_row[missed]]). That happens in the node's memory, after both files' sums are
 checked. The original files stay as they are, and the sum of the new file goes into ``part-K.tsv`` (own_wt_sha256) and must be the one the run read.
 
+``released`` is a 5D weight file with the run's events, or {"rows": N} for an event file made again with pT and p-parallel only (fv_member.py --rows).
 A run's ``known`` answers are passed on to fv_member.py: its released weights and its cross section, bit for bit. ``limit`` is the largest |c - 1| allowed.
 
 Every input is copied into the node's memory without moving its access time, its sha256 is compared on the way, and the runs see only the copies. A run's
 weights go straight into ``--store`` (fv_member.py writes, reads back and compares them). Its record, side file, product and log are added to one archive,
-``part-K.tar`` in ``--out``, as soon as it ends, and one line to ``part-K.tsv``. If a run fails, no further run of its class starts here. Nothing is
-started twice, and nothing after ``--last-start`` seconds. Exit 0: all of this part's runs passed. 1: not all did; part-K.tsv says which and why."""
+``part-K.tar`` in ``--out``, as soon as it ends, and one line to ``part-K.tsv``. If a run fails, no further run of its class starts here; the
+replicas, which are many and alike, stop only after a second failure. Nothing is started twice, and nothing after ``--last-start`` seconds. Exit 0: all of this part's runs passed. 1: not all did; part-K.tsv says which and why."""
 import argparse
+import collections
 import hashlib
 import json
 import os
@@ -46,22 +50,32 @@ class Bad(Exception):
 def select(path, what):
     """The selected rows, ordered by their event file."""
     lines = path.read_text().splitlines()
-    if lines[0].split("\t") != COLUMNS:
+    cols = lines[0].split("\t")
+    if cols not in (COLUMNS, [*COLUMNS, "vary"]):
         raise SystemExit(f"{path} has other columns")
-    rows = [dict(zip(COLUMNS, x.split("\t"), strict=True)) for x in lines[1:]]
+    rows = [{"vary": "null"} | dict(zip(cols, x.split("\t"), strict=True)) for x in lines[1:]]
     for r in rows:
-        r.update({k: json.loads(r[k]) for k in ("swap", "limit", "known", "shared", "own", "released", "argv")})
-    pattern = rows.pop() if rows[-1]["run"] == "data_b{B}_j{J}" else None
+        r.update({k: json.loads(r[k]) for k in ("swap", "limit", "known", "shared", "own", "released", "argv", "vary")})
+    pattern = rows.pop() if rows[-1]["run"] == "data_b{B}_j{J}" and rows[-1]["vary"] is None else None
+    streams = [r for r in rows if r["vary"] is not None]
+    rows = [r for r in rows if r["vary"] is None]
+    if any(not re.search(r"\{[BJ]\}", r["run"]) or not re.search(r"--pairs=\S*\{[BJ]\}", " ".join(r["argv"])) or set(r["vary"]) != {"streams", "shift", "to"} for r in streams) or len({r["run"] for r in streams}) != len(streams) or (streams and pattern):
+        raise SystemExit(f"{path}: the rows with varied streams aren't patterns of their own")
     if any("{B}" in r["run"] for r in rows) or len({r["run"] for r in rows}) != len(rows):
         raise SystemExit(f"{path}: a run is there twice, or the replicas' pattern isn't the last row")
 
-    def replica(b):
+    def replica(b, pattern=pattern):
         put = lambda x: x.replace("{B}", str(b)).replace("{J}", str(b + 100))
-        return pattern | {"run": put(pattern["run"]), "argv": [put(x) for x in pattern["argv"]]}
+        vary = pattern["vary"] and pattern["vary"] | {"shift": put(pattern["vary"]["shift"])}
+        return pattern | {"run": put(pattern["run"]), "argv": [put(x) for x in pattern["argv"]], "vary": vary}
     if what == "first":
         got = [r for r in rows if r["first"] == "1"] + ([replica(1)] if pattern else [])
-    elif what == "rest":
-        got = [r for r in rows if r["first"] == "0"]
+    elif what in ("rest", "periods"):                             # the replicas of the run periods have a step of their own
+        got = [r for r in rows if r["first"] == "0" and (r["class"] == "period-replica") == (what == "periods")]
+    elif m := re.fullmatch(r"streams:(\d+)-(\d+)", what):
+        if not streams or not 1 <= int(m[1]) <= int(m[2]) <= 2000:
+            raise SystemExit(f"not a selection: {what}")
+        got = [replica(b, p) for b in range(int(m[1]), int(m[2]) + 1) for p in streams if b <= p["vary"]["to"]]
     else:
         m = re.fullmatch(r"replicas:(\d+)-(\d+)", what)
         if not m or not pattern or not 2 <= int(m[1]) <= int(m[2]) <= 2000:
@@ -130,7 +144,7 @@ class Memory:
 
     @staticmethod
     def shared(r):
-        return [*r["shared"], ["--released", *r["released"]]]
+        return [*r["shared"], *([["--released", *r["released"]]] if isinstance(r["released"], list) else [])]
 
     def prepare(self, r):
         """Copies what isn't there yet and returns the options with the copies' paths."""
@@ -173,7 +187,8 @@ def command(a, r, d, opts, work):
     return [*a.launcher, sys.executable, "-I", "-B", str(a.member), "run", "--variables", r["variables"], "--writer", r["writer"], "--record", str(work / "record.json"), "--run", r["run"],
             *(["--must-equal-released"] if r["known"]["weights"] else []), *(["--expect-xsec-sha256", r["known"]["xsec"]] if r["known"]["xsec"] else []),
             *(["--completeness-limit", repr(r["limit"])] if r["limit"] is not None else []),
-            "--released", str(given["--released"][0]), "--expect-released-sha256", given["--released"][1], "--weights-dir", str(a.store / r["class"]),
+            *(["--released", str(given["--released"][0]), "--expect-released-sha256", given["--released"][1]] if "--released" in given else ["--rows", str(r["released"]["rows"])]),
+            *(["--vary", ",".join(r["vary"]["streams"]) or "none", "--shift", r["vary"]["shift"]] if r.get("vary") else ["--weights-dir", str(a.store / r["class"])]),
             "--", *argv, "--out", str(out)]
 
 
@@ -182,8 +197,12 @@ def finish(a, r, k, work, state, seconds, own_wt=None):
     f = work / "record.json"
     rec = json.loads(f.read_text()) if f.is_file() else {}
     w = rec.get("weights") or {}
-    if state == "PASS" and (rec.get("verdict") != "PASS" or not w):
-        state = "no record of a passed run with weights"
+    if state == "PASS" and (rec.get("verdict") != "PASS" or bool(w) == bool(r.get("vary"))):
+        state = "no record of a passed run with weights" if not r.get("vary") else "no record of a passed run without weights"
+    if state == "PASS" and r.get("vary"):
+        have = rec.get("replica") or {}
+        if (have.get("varied"), str(have.get("shift"))) != (r["vary"]["streams"], r["vary"]["shift"]):
+            state = "the run varied other streams than the ones asked for, or had another shift"
     if state == "PASS" and own_wt is not None and (rec.get("bank_weight_sha256") or {}).get("wt") != own_wt:
         state = "the run read other truth weights than the ones made for it"
     if work.is_dir():
@@ -202,13 +221,13 @@ def finish(a, r, k, work, state, seconds, own_wt=None):
 
 def work_through(a, rows, k, base):
     the_map = read_map(a.map, a.map_sha256, base) if any(r["swap"] for r in rows) else None
-    t0, mem, waiting, active, stopped, good = time.monotonic(), Memory(base, rows, the_map), list(rows), [], set(), 0
+    t0, mem, waiting, active, stopped, good = time.monotonic(), Memory(base, rows, the_map), list(rows), [], collections.Counter(), 0
     (base / "work").mkdir()
     while waiting or active:
         while waiting and len(active) < a.lanes:
             r, work, t = waiting.pop(0), base / "work", time.monotonic()
             work = work / r["run"]
-            why = f"not started: a run of class {r['class']} failed" if r["class"] in stopped else "not started: no time left" if t - t0 > a.last_start else None
+            why = f"not started: a run of class {r['class']} failed" if stopped[r["class"]] >= (2 if r["class"] == "replica" or r.get("vary") else 1) else "not started: no time left" if t - t0 > a.last_start else None
             if why is None:
                 work.mkdir()
                 try:
@@ -218,7 +237,7 @@ def work_through(a, rows, k, base):
                     continue
                 except (Bad, OSError) as exc:
                     why = f"input: {exc}"
-                    stopped.add(r["class"])
+                    stopped[r["class"]] += 1
             finish(a, r, k, work, why, 0)
             mem.release(r)
         for x in [x for x in active if x[3].poll() is not None]:
@@ -227,7 +246,7 @@ def work_through(a, rows, k, base):
             ok = finish(a, r, k, work, "PASS" if p.returncode == 0 else f"exit {p.returncode}", time.monotonic() - t, mem.own_wt.get(r["run"]))
             good += ok
             if not ok:
-                stopped.add(r["class"])
+                stopped[r["class"]] += 1
             mem.release(r)
         time.sleep(a.poll)
     return good
@@ -259,7 +278,7 @@ def main(argv):
         raise SystemExit("these runs need the map of the missed events and its sha256")
     with open(a.out / f"part-{k}.tsv", "x") as t:                  # fails if this part has been started before
         t.write(HEAD)
-    for c in {r["class"] for r in mine}:
+    for c in {r["class"] for r in mine if not r.get("vary")}:
         (a.store / c).mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix="fv2d-batch.", dir=a.memory))
     try:

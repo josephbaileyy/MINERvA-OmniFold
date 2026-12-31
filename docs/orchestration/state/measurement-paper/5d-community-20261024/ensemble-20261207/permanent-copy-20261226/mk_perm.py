@@ -7,13 +7,16 @@
 
 <copy> is a key of COPIES. Its folder beside this file gets files.tsv, submit_remote.sh, fetch_remote.sh and connect_<copy>.sh.
 The list takes each file's sha256 from the pins with which the file was fetched home, and its size from the receipt of that fetch; it stops if the two
-disagree, or if a set doesn't have the number of files and bytes on record. pins() says where each set's pins are."""
+disagree, or if a set doesn't have the number of files and bytes on record. pins() says where each set's pins are.
+permcopy4 differs: its lists come from take_sums.py, and its job also compares weight files that are in the project space already (weights_edits.py)."""
 import hashlib
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+import weights_edits as WE
 
 HERE = Path(__file__).resolve().parent
 NAME = "permanent-copy-20261226"
@@ -23,7 +26,9 @@ RECORDS = "5ec87d212933c3481ff21914f05becfc4b30d3dc"               # the records
 OLD, HOME = E + "inputs-copy-20261227/", E + "copyhome-20261222/"
 TAKEN = ["copy_inputs.py", "job.sh", "submit.tmpl.sh", "fetch_remote.sh", "mk_launch.py", "test_copy_inputs.py", "test_launch.py"]
 EAV = "docs/orchestration/state/v2-20261130/eavail139/"
+MP2 = "docs/orchestration/state/measurement-paper/phase1/mp2/"
 SCRATCH = "/pscratch/sd/j/josephrb/"
+SUMS = E + NAME + "/permcopy4/sums/"                              # written by take_sums.py from the fetches, which stay closed
 # copy: title, job name (enscopy_ is what every login step and cov2d's fence look for), target folder, and its sets with receipt (a folder of HOME's receipts/, or a file), files and bytes
 COPIES = {"permcopy1": ("49 of version 2's oldest files", "enscopy_perm1", "permanent139-1-20261226", [
     ("period2d", "period2d-20261222T100615Z", 36, 2188824),
@@ -53,13 +58,23 @@ COPIES = {"permcopy1": ("49 of version 2's oldest files", "enscopy_perm1", "perm
         ("staged139", E + "ll5d139-launch-20261223/receipts/stage-20261223T135807Z/s.err.txt", 2, 132697)]),
     # the 14 event files that the 2D run needs
     "permcopy3": ("14 event files for the 2D run", "enscopy_perm3", "permanent139-events2d-20261226", [
-        ("events2d", EAV + "inventory/run-20261201/inventory.jsonl", 14, 58095346741)])}
+        ("events2d", EAV + "inventory/run-20261201/inventory.jsonl", 14, 58095346741)]),
+    # the products of version 2's new runs (#3004); their weights are in the project space already, so the job only compares those with their list
+    "permcopy4": ("the products of version 2's new runs", "enscopy_perm4", "permanent139-newruns-20261227", [
+        ("trial", SUMS + "trial-products.tsv", 6, 6230414),
+        ("all", SUMS + "all-products.tsv", 24, 133786945)]),
+    # an old study's files with the interaction type of every simulated event; the job that wrote them summed them itself
+    "permcopy5": ("12 files with the interaction type of every simulated event", "enscopy_perm5", "permanent-mp2-s1-20261228", [
+        ("mp2s1", MP2 + "s1_receipt.json", 12, 13702781002)])}
+WEIGHTS = {"permcopy4": 360}                                       # the number of weight files that the copy's job compares
 BATCHES = ("v2b2", "v2b3", "v2b4")                                 # pinned in fetch_v2batches.sh, not in files.tsv
 JOBS = {"gencmp": ("out.sha256", "out/"), "gencmpH": ("out.sha256", ""), "gencmpN": ("out.sha256", ""),      # pinned by the job's own sum file: its
         "small139": ("products.sha256", ""), "purity139": ("products.sha256", "")}                           # name, and what its rows leave out of a path
 
 
 def show(repo, path):
+    if path.startswith(SUMS):
+        return (HERE / "permcopy4/sums" / path[len(SUMS):]).read_bytes()
     commit = M if path.startswith(OLD) else RECORDS
     return subprocess.run(["git", "-C", repo, "show", f"{commit}:{path}"], capture_output=True, check=True).stdout
 
@@ -81,6 +96,8 @@ def job_pins(repo, name, receipt, log):
 
 def pins(repo, name, receipt, log):
     """[(sha256, size or "-", path below scratch)] of a set, in the order of the record that pinned it. Never from the receipt's lines alone."""
+    if receipt.startswith(SUMS):                                           # the fetch's own sizes and sums, hashed again by take_sums.py
+        return [(s, n, p) for p, n, s in (x.split("\t") for x in log.splitlines()[1:])]
     if name in JOBS:
         return job_pins(repo, name, receipt, log)
     if name == "events139":                                                # one file, named and pinned in its own fetch
@@ -97,8 +114,20 @@ def pins(repo, name, receipt, log):
         steps = [x for job in ("mp1", "b5") for x in json.loads(show(repo, f"{EAV}binding3/config-p-{job}.json"))["steps"]]
         name_of = re.compile(r"/merged/runEventLoopOmniFold_5D_(MEFHC|PA|PB|PC)_\w+\.root$")
         return [(x["sha256"], "-", x["path"].removeprefix(SCRATCH)) for x in steps if "sha256" in x and name_of.search(x.get("path", ""))]
+    if name == "mp2s1":                                                    # the job's own sum list, with bare names
+        rows = re.findall(r"^([0-9a-f]{64})  (s1_1[A-Z]\.npz)$", show(repo, MP2 + "s1_npz_sha256.txt").decode(), re.M)
+        return [(sha, "-", f"measurement-paper/phase1/mp2/s1/{n}") for sha, n in rows]
     text = show(repo, HOME + ("fetch_v2batches.sh" if name in BATCHES else "files.tsv")).decode()
     return [tuple(r[1:]) for r in (x.split("\t") for x in text.splitlines()) if r[0] == name and len(r) == 4]
+
+
+def weights(repo, copy):
+    """weights.tsv: the lists of the copy's steps, one after the other."""
+    parts = [show(repo, s[1].replace("-products.tsv", "-weights.tsv")).decode().splitlines(keepends=True) for s in COPIES[copy][3]]
+    rows = [x for p in parts for x in p[1:]]
+    if {p[0] for p in parts} != {"path\tbytes\tsha256\n"} or len({x.split("\t")[0] for x in rows}) != len(rows) or len(rows) != WEIGHTS[copy]:
+        raise SystemExit(f"{len(rows)} weight files, not {WEIGHTS[copy]}, or one is named twice")
+    return "".join([parts[0][0], *rows]).encode()
 
 
 def lines(name, log, mine):
@@ -112,6 +141,9 @@ def lines(name, log, mine):
     if name == "events2d":                                                 # one JSON object for each folder, with every file's sha256 and size
         found = {f"{x['path']}/{n}".removeprefix(SCRATCH): e for x in map(json.loads, log.splitlines()) for n, e in (x.get("entries") or {}).items()}
         return "".join(f"OK {found[p]['sha256']} {found[p]['stat']['size']} {p}\n" for _, _, p in mine if p in found)
+    if name == "mp2s1":                                                    # the job's receipt: one entry for each run period, with the file's path, size and sha256
+        found = json.loads(log)["playlists"].values()
+        return "".join(f"OK {x['sha256']} {x['bytes']} {x['file'].removeprefix(SCRATCH)}\n" for x in found)
     return log
 
 
@@ -122,7 +154,7 @@ def table(repo, copy):
         record = receipt if "/" in receipt else f"{HOME}receipts/{receipt}/s.err.txt"
         log = show(repo, record).decode()
         mine = pins(repo, name, receipt, log)
-        log = lines(name, log, mine)
+        log = "".join(f"OK {s} {n} {p}\n" for s, n, p in mine) if record.startswith(SUMS) else lines(name, log, mine)
         sizes = {p: int(n) for n, p in re.findall(r"^(?:SIZE|OK [0-9a-f]{64}) (\d+) (\S+)$", log, re.M)}
         sums = {p: s for s, p in re.findall(r"^OK ([0-9a-f]{64}) (?:\d+ )?(\S+)$", log, re.M)}
         for sha, want, path in mine:
@@ -153,6 +185,9 @@ def package(repo, copy):
         for n in where:
             out[n] = out[n].replace(old, new)
     out["files.tsv"] = table(repo, copy)
+    if copy in WEIGHTS:
+        out["check_weights.py"], out["weights.tsv"] = (HERE / "check_weights.py").read_bytes(), weights(repo, copy)
+        WE.apply(out)
     mk = {"__name__": "mk_launch", "__file__": str(HERE / copy / "mk_launch.py")}
     exec(compile(out["mk_launch.py"], "mk_launch.py", "exec"), mk)
 
@@ -170,11 +205,11 @@ def main(argv):
         raise SystemExit("usage: mk_perm.py --repo <clone> <copy> [--check | --out <new folder>]")
     repo, copy = argv[1], argv[2]
     out, folder, rc = package(repo, copy), HERE / copy, 0
-    names = ["files.tsv", "submit_remote.sh", "fetch_remote.sh", f"connect_{copy}.sh"]
+    names = ["files.tsv", *["weights.tsv"][:copy in WEIGHTS], "submit_remote.sh", "fetch_remote.sh", f"connect_{copy}.sh"]
     if argv[3:4] == ["--out"]:
         folder, names = Path(argv[4]), sorted(out)
     if argv[3:] != ["--check"]:
-        folder.mkdir()
+        folder.mkdir(exist_ok=copy in WEIGHTS and argv[3:4] != ["--out"])                        # permcopy4's folder has its sums already
     for n in names:
         p = folder / n
         if argv[3:] == ["--check"]:

@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 140}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 144}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3822,7 +3822,15 @@ class SubstitutionFenceS1(unittest.TestCase):
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 138 -> 139.
         # 347 -> 348 on 2026-12-25: the test without W in the first fit (note bc510918) added w_first_fit/sbatch_wf.sh, reviewed and OUT-OF-SCOPE
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 139 -> 140.
-        self.assertEqual(len(neither), 348,
+        # 348 -> 349 on 2026-12-27: the second missed-event test (rules fe42778c) added missed_event_2/sbatch_mt2.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 140 -> 141.
+        # 349 -> 350 on 2026-12-27: the rounding test for networks (plan 37549b13) added net_rounding/sbatch_nr.sh, classified OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 141 -> 142.
+        # 350 -> 351 on 2026-12-29: the smooth fits' first test (rules 1e17ab85) added smooth_fits/sbatch_sf.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 142 -> 143.
+        # 351 -> 352 on 2026-12-30: the hidden-property test (rules e49b6296) added hidden_property/sbatch_hp.sh, classified OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 143 -> 144.
+        self.assertEqual(len(neither), 352,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3897,12 +3905,20 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      (the four loop tests; row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-25: w_first_fit/sbatch_wf.sh
         #                      (the test without W in the first fit; row in tests/s1_neither_inventory.tsv)
-        #     = 368
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-27: missed_event_2/sbatch_mt2.sh
+        #                      (the second missed-event test; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-27: net_rounding/sbatch_nr.sh
+        #                      (the rounding test for networks; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-29: smooth_fits/sbatch_sf.sh
+        #                      (the smooth fits' first test; row in tests/s1_neither_inventory.tsv)
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-30: hidden_property/sbatch_hp.sh
+        #                      (the hidden-property test; row in tests/s1_neither_inventory.tsv)
+        #     = 372
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 18
+        CLASSIFIED_AFTER_A4C = 22
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,

@@ -1,0 +1,8 @@
+[v2_run_zen] before: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+[v2_run_zen] after: numpy.libs/libopenblas64_p-r0-0cf96a72.3.23.dev.so 0.3.23.dev core Zen threads 1
+sum_stored and central: 0 bins filled in one only, 26 of 49 filled bins differ, largest relative difference 8.166e-16, limit 1.0e-12: pass
+sum_released and central: 0 bins filled in one only, 26 of 49 filled bins differ, largest relative difference 8.166e-16, limit 1.0e-12: pass
+sum and sum_stored: 0 bins filled in one only, 49 of 49 filled bins differ, largest relative difference 3.481e-08, limit 6.0e-08: pass
+for the record: sum and central: 0 bins filled in one only, 49 of 49 filled bins differ, largest relative difference 3.481e-08
+bins with events and bins with a central sum: the same
+ALL THREE HOLD

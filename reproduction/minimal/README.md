@@ -13,13 +13,47 @@ replaces them.
 | `small_case/covariance.py` | the covariance steps on made-up results |
 | `small_case/expected.json` | the stored numbers of the small case. They describe the invented events and mean nothing for physics |
 
+To match CI, use Python 3.12 and install the pinned packages.
+
+```sh
+python3 -m pip install numpy==1.26.4 scipy==1.15.2 scikit-learn==1.6.1 lightgbm==4.6.0
+```
+
 ```
 python3 reproduction/minimal/export.py /some/new/folder
 python3 reproduction/minimal/small_case/run_case.py --root /some/new/folder --out /some/other/new/folder
 ```
 
-The second command needs numpy, scipy, scikit-learn and LightGBM, but no ROOT. It takes about a minute with one thread. Its last
-line is PASS or FAIL. It also fails if a program opens a file that isn't on the list.
+The second command needs no ROOT: a small stand-in takes its place. The stored numbers were made with Python 3.11.14, NumPy 1.26.4
+and LightGBM 4.6.0. Allow one to three minutes with one thread. The export and output folders may be new or empty; choose them
+outside the checkout and keep them apart. The last line is PASS or FAIL; check the exit status too. The last digits of a result depend
+on the number of threads and the processor type (recorded relative differences are about 1e-11 to 6e-11), so the comparison allows 1e-9.
+
+It also fails if a program opens a file that isn't on the list. That check sees what Python's audit hook records in the runs' processes,
+not what a native library reads by itself. The comparison takes every fortieth bin, the sum and the number of positive bins. The
+`wrapped_...` checks also repeat their case bit for bit.
+
+The small case has one run of each kind that version 2 and the unbinned two-variable result need:
+
+| Case | Kind of run |
+|---|---|
+| `central` | the result itself |
+| `replica`, `seed_replica` | a bootstrap replica; the same replica with another random seed of the trees |
+| `varied`, `flux` | other event weights; a variation of the neutrino flux, which also has its own integrated flux |
+| `shifted`, `response` | a detector variation; a member of the response term |
+| `period` | one run period |
+| `start` | another starting shape, for the model term |
+| `muon_central`, `muon_replica`, `muon_seed_replica`, `muon_varied`, `muon_flux`, `muon_shifted`, `muon_period`, `muon_start` | the corresponding runs in p_T and p_∥ through `few_vars/fv_member.py`. The `response` fixture varies only E_avail and has no muon case |
+| `two_central`, `two_replica`, `two_shifted`, `two_varied` | runs on two-variable input tables with the older programs. `two_varied` is expected to be refused |
+| `wrapped_central`, `wrapped_varied`, `wrapped_shifted` | checks through `ensemble/ensemble_data.py` that rerun the corresponding cases and store each event's weight |
+| `covariance`, `covariance_own` | the covariance from made-up results; the same with the missed events' own weights in the 167 weight variations |
+
+`seed_replica` gives the same numbers as `replica`: these trees draw nothing at random, so their seed changes nothing. The case shows only
+that the option runs.
+
+`--only central,flux` selects `central` and `flux`. A `wrapped_...` check runs automatically with its base case.
+Selecting any `muon_...` case also runs `central`. `--only covariance` runs both covariance checks; `--only covariance_own` compares
+only the second.
 
 ## How the list was made
 
@@ -49,7 +83,8 @@ versions of the replicas; both again with those of the seeds and the periods, wh
 combinations of the weight variations; detector variation with those of the detector variations, which are also those of the
 response term. Every result was the same bit for bit. This is a comparison on 20,000 invented events, not a repeat of version 2's runs.
 
-The records cover the unfolding. The programs that calculate the uncertainties from its results aren't compared here.
+The records cover the unfolding, except the runs with other starting shapes (`pvl_unfold.py`), which aren't among the 2,306. Those runs and
+the programs that calculate the uncertainties aren't compared here.
 
 ## The labels
 
@@ -79,13 +114,13 @@ The set holds programs and settings, no result files. Some programs carry a few 
 - **The rest of the event loop.** The four files here are this project's changes to MINERvA's public tutorial
   (<https://github.com/MinervaExpt/MINERvA-101-Cross-Section>). They can't be built alone: ten header files (such as `util/Variable.h`
   and `systematics/Systematics.h`) and the folders `playlists` and `util` come from there, and MAT, MAT-MINERvA and the other packages from
-  the main README's section "Setup". Which version of the tutorial was used isn't recorded. Its version of 29 May 2026 (`5fdc3f86`) has all
+  the section "Setup" of `docs/REPOSITORY_MAP.md`. Which version of the tutorial was used isn't recorded. Its version of 29 May 2026 (`5fdc3f86`) has all
   ten, and none of them uses `util/Binning.h`.
 - **The real inputs.** They are the experiment's files and stay with it. Several programs accept only these files, by checksum. That
   is on purpose and wasn't changed.
 - **Tests of the method** (closure, coverage), the binned comparison (IBU), the generators, the figures.
-- **The two-variable result of October 2026.** Version 2 still prints it. It was made with older programs, which are
-  kept only for repeating that result: `2d-unfolding/re2/re2_driver.py`, and for its covariance `2d-unfolding/re2/partc/`
+- **The two-variable result of October 2026.** Version 2 still prints it. It was made with programs of its own, which this
+  set leaves out and the repository keeps: `2d-unfolding/re2/re2_driver.py`, and for its covariance `2d-unfolding/re2/partc/`
   (`re2c_analyze.py`, `re2c_rollup.py`, `re2c_export_cov.py`, `re2c_periods.py`, `re2c_analyze_periods.py`,
   `re2c_playlist_term.py`, `re2c_combine.py`).
 - **Imports that only other commands of these programs use** (figures, older comparisons): `unbinned_unfolding/python/omnifold.py`,
@@ -94,10 +129,11 @@ The set holds programs and settings, no result files. Some programs carry a few 
 
 ## The two-variable result
 
-The same programs make it: the input table then has two columns instead of five. In the small case the central result, a bootstrap
-replica and a detector variation run without any change.
+`nd-unfolding/few_vars/fv_member.py` starts the same programs. It takes the five-variable table and keeps only p_T and p_∥, right before data and
+background are put together, so all weights and all events stay. For the shifted tables and the run periods, which were made again with
+two variables, it gets the number of events instead (`--rows`). A replica gives each event the same Poisson number as the five-variable
+replica of the same index (`one_program/paired_replica.py`).
 
-One step doesn't yet: `s5p_universe.py`, the weight variations. It insists on 2,801 events without a true q3 or W, the number in the
-five-variable table, and stops for a table without these variables. The small case checks that it stops. `ensemble_data.py`,
-which stores the weight of every event, asks for five variables too. Both need a small change before the two-variable result
-has all its uncertainties. No program of version 2 is changed before its release.
+The cases `two_...` use the older programs directly, on a table that holds only these two variables. The central result, a replica and a
+detector variation give the same numbers as `muon_...`, bit for bit. `two_varied` must be refused: `s5p_universe.py` insists on 2,801 events
+without a true q3 or W, the number in the five-variable table. That program is version 2's and stays as it is.

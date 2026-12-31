@@ -1,0 +1,161 @@
+s.out stays local: it holds cross sections. bytes=68353251 sha256=766e28fc83c5b498d86687d00291b0f158d61a30cc4f7d945fcffc76cf67b4cf
+== cat logs/job-0.out sha256=bb17c8595bbacd6d7a23b0154a36befe30736c52c0e8f29a23a3101a41884b81 bytes=4397
+== cat logs/job-0.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-1.out sha256=fe7243dbb023a6e2b0e40e821e0a57182917d5cd13982d72b1f7742354c8466a bytes=4397
+== cat logs/job-1.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-2.out sha256=a8ed3af0d2ebf60e39a73d34884685c3738910070bcbdd08e4c83d1669a6bc35 bytes=4397
+== cat logs/job-2.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-3.out sha256=7a22b7f32bad48d3489e99fd185692efa41827f6412629f3dbc103026920b510 bytes=4397
+== cat logs/job-3.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-4.out sha256=a0dfbf35fe73668b63dc6b5dbf320fa3d2fa01da63c2d8dd8b0132f3f723b8e7 bytes=4397
+== cat logs/job-4.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-5.out sha256=96a8833bd1bfdb2f1441176e080c411e58b071153a856b5e9fd958836ef3b4e6 bytes=4397
+== cat logs/job-5.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-6.out sha256=deedd104fedc5411fb85202d3b0b6891629eea2bc056366b4eccc4500a874f6e bytes=4397
+== cat logs/job-6.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-7.out sha256=b24b1997e16aac4b455ea98f1ad9a621a8909cf4a3d9e9f0b8087bf1fb497b38 bytes=4478
+== cat logs/job-7.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-8.out sha256=b82ee87ddcd104d92bf7488091298c760929539af5ebc2acb4db445d2f5fcf2d bytes=4548
+== cat logs/job-8.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-9.out sha256=2d6574d42eddbd71fe5f0433d4dce098980deed6ca6047d6290f136ebe6a7852 bytes=4567
+== cat logs/job-9.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-10.out sha256=f1746403166307f0c3e1b78ea3457b958fd21f8c3d0ab5acc815cc7ef5197ce4 bytes=4570
+== cat logs/job-10.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-11.out sha256=37cad544ec35c2922f6002edef26c5dc517dc8713f6db1ca8c42b79d1ed51e07 bytes=4570
+== cat logs/job-11.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-12.out sha256=6b6d0903d391ea2eb80424cb70eac664d305667db3c375cbbeb29099b5f3366b bytes=4570
+== cat logs/job-12.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-13.out sha256=bd5f896c5834612de7099b287ea3e89bd04c3a831639fd565023ba9017718de2 bytes=4570
+== cat logs/job-13.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-14.out sha256=a69ae1320b93193e9bdec66ac423e9f3a5f23fa8b4abe502b7930f0966e8a617 bytes=4570
+== cat logs/job-14.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-15.out sha256=b8c4abae617513506923c9019b3363fb09196ecf0c97018af8c1e7633b10bcd2 bytes=4570
+== cat logs/job-15.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-16.out sha256=c45fb28a7d40f77a7a9114c968ce5f2d1ce8c5476aafc90175db7464110b7b32 bytes=4570
+== cat logs/job-16.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-17.out sha256=5bf324986821e6c29819ba69fccce63134d5c40fcf15fa29d0ec974a42c0be97 bytes=4570
+== cat logs/job-17.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-18.out sha256=f90c79dec6c837d92a890378a26f5ff57885af40fa5afd00c2c451861938b745 bytes=4570
+== cat logs/job-18.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== cat logs/job-19.out sha256=0a3af1fbc9ac62ed95c54a09694f7c43ec16e2171eceebbdb948cbd97e6a40b1 bytes=4570
+== cat logs/job-19.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+== ABSENT run/log/STOP-0
+== ABSENT run/log/STOP-1
+== ABSENT run/log/STOP-2
+== ABSENT run/log/STOP-3
+== ABSENT run/log/STOP-4
+== ABSENT run/log/STOP-5
+== ABSENT run/log/STOP-6
+== ABSENT run/log/STOP-7
+== ABSENT run/log/STOP-8
+== ABSENT run/log/STOP-9
+== ABSENT run/log/STOP-10
+== ABSENT run/log/STOP-11
+== ABSENT run/log/STOP-12
+== ABSENT run/log/STOP-13
+== ABSENT run/log/STOP-14
+== ABSENT run/log/STOP-15
+== ABSENT run/log/STOP-16
+== ABSENT run/log/STOP-17
+== ABSENT run/log/STOP-18
+== ABSENT run/log/STOP-19
+== cat run/log/DONE-0 sha256=0ee10bec764c18b7d1a97f876b53287fb7e4e0310e1eae1a17681cea1a0ff89c bytes=93
+== cat run/log/DONE-1 sha256=87e111322acfcb5457b368a5f65325479b6bfdb31855940f73198058401131cc bytes=93
+== cat run/log/DONE-2 sha256=2cad81a0e37024644d0a20117493d2a76a2539b8237524974fb72f6ea51d0364 bytes=93
+== cat run/log/DONE-3 sha256=63ee8226a73208baffd258e2e4244135a05e4d64e7314be2a231fb89514c31ca bytes=93
+== cat run/log/DONE-4 sha256=63289a452fd7c98235c6a5fcdf57f138a52dd241d9aa4dbfc906ab7d07f777e8 bytes=93
+== cat run/log/DONE-5 sha256=32e13953fdc2c469e03011c446c37e91d38bb0a9d3d721ac3ad9bae1f20e79b7 bytes=93
+== cat run/log/DONE-6 sha256=df8fde0a2c6b90592eea687d2d084dbd0b6c346741320ae40280d0f537b03489 bytes=93
+== cat run/log/DONE-7 sha256=ec983d41c37bc397c91bf158e4ee1c456138845385c85a954d258177dccffc22 bytes=93
+== cat run/log/DONE-8 sha256=ab8cdc70d9e8e25d751404fed66cb54d13338bf1de34e1612b0dbfd98e7f2a15 bytes=93
+== cat run/log/DONE-9 sha256=7edab89b27d9c710f8ba4bef093de9ade24327b3d7b44b422f866fdf5630ff8a bytes=93
+== cat run/log/DONE-10 sha256=9759f48c6ee6bfbe6b339b1390be7fdbc21d11ee64bbf6bb0e3d550a66eadfc6 bytes=94
+== cat run/log/DONE-11 sha256=386892356b297cb2cd1c70843a46a9083d2c5be21dfd95f69e2b80049c3eb11f bytes=94
+== cat run/log/DONE-12 sha256=4e611417c9cb8e0b5b3aabcce184e34acab7929c1ef48535716f3f4947fab965 bytes=94
+== cat run/log/DONE-13 sha256=b91e811f839caad2eefcccf18f4295a2600f616714bb8d5cf0f399e887549c26 bytes=94
+== cat run/log/DONE-14 sha256=0f336e1b8d958ae62c263e58243ac8b44ef8a03568f82d00714218ab01c770de bytes=94
+== cat run/log/DONE-15 sha256=d4bbd31a36fb00fb88887c9149b5310be62dea2d9115057be20807a8bbb169a7 bytes=94
+== cat run/log/DONE-16 sha256=ae442a9c7e3601afdeda40ccca5d880f1bdbd2072b1b5d53413a2bb6a6c6ace8 bytes=94
+== cat run/log/DONE-17 sha256=70492a13e5d7a2bef68748a1e9a0312a79656214f603b1e5fae606078e271327 bytes=94
+== cat run/log/DONE-18 sha256=dffdd3fb95ed37f861de1b46465948e3268dc86b9dc1e13be7a42a351721caae bytes=94
+== cat run/log/DONE-19 sha256=b2b730dcadfd99ae25ae5c6b77617e2bce0ece37dac3741799738d5e6f1e1dac bytes=94
+== cat run/log/part-0/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-0/SHA256SUMS sha256=ce38445d4bc450a779170dc1ccf11a4656f3fda771368b29696152622558552d bytes=154
+== cat run/log/part-1/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-1/SHA256SUMS sha256=4ff17cea404efe01a2043894ffab4fdccf091ab618dcda67956073575c332c8d bytes=154
+== cat run/log/part-2/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-2/SHA256SUMS sha256=9e5dc6c4555b357811d974e3bf2854a17070323ba46f2593bb709ed4bd7c98d0 bytes=154
+== cat run/log/part-3/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-3/SHA256SUMS sha256=9207d2cdd583d6c4c195050ecee79913297546ca009e6f5829d31ddda3c9a380 bytes=154
+== cat run/log/part-4/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-4/SHA256SUMS sha256=8226b80e6e6a3f03b0fac42c5379df9eecf0615b7602262db677375f1c7d14ad bytes=154
+== cat run/log/part-5/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-5/SHA256SUMS sha256=020cd4dda31db5eba5d47b9996fc8a26f12b78c88de7a374617d65da4a3c0181 bytes=154
+== cat run/log/part-6/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-6/SHA256SUMS sha256=911d64d45cb750ded958f0100873a097150b3c6ed4780ec3e8a11f776c9810fa bytes=154
+== cat run/log/part-7/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-7/SHA256SUMS sha256=b3b25f991e136cfbdcf6dd417984fad236442ad3e0857dc1de07782a7a73da98 bytes=154
+== cat run/log/part-8/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-8/SHA256SUMS sha256=37143ceff9010f858b6db8e8262b78eee747da2c6e558176ff1402d8879e4236 bytes=154
+== cat run/log/part-9/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-9/SHA256SUMS sha256=277c6a0f68f3097f8e34dcff313574f9291a255deb3c15f3b905d6d7d02eb542 bytes=154
+== cat run/log/part-10/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-10/SHA256SUMS sha256=94a8cd5c9df43ee5b60a7752a32b22e68e12c56dfe2fcd8d366cdb52a9dd4116 bytes=156
+== cat run/log/part-11/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-11/SHA256SUMS sha256=8fceef9d3af69875a19e48b8f4462555faeaf7a413389494c18694678c65acb7 bytes=156
+== cat run/log/part-12/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-12/SHA256SUMS sha256=c473703ff130e4931903dbfa311303a605b20843fab4b011a3c47c5fc6b12366 bytes=156
+== cat run/log/part-13/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-13/SHA256SUMS sha256=8501f6185e9c3e3df58e68538193e78141bae142cac23bb3e26f96b437643d5e bytes=156
+== cat run/log/part-14/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-14/SHA256SUMS sha256=5d55a10c573cc3c5de07231d4beabc3d8d8cbc42cf647b590334fecfe155431c bytes=156
+== cat run/log/part-15/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-15/SHA256SUMS sha256=2fbd7113345a6ba4204cefb064bdff3daf30be024163f6b7e8c0341a12f681ff bytes=156
+== cat run/log/part-16/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-16/SHA256SUMS sha256=5fb8f1eaef1c313fd0787c1174b327dc78140aeb89681b2d87b133d3832ad943 bytes=156
+== cat run/log/part-17/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-17/SHA256SUMS sha256=5cfe6bc997f16117633ae3bffc83dcab87bf2196ffb35993008b70816eb1171c bytes=156
+== cat run/log/part-18/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-18/SHA256SUMS sha256=ac61c1b13e2bd99d67259b9caaa84326b36ff5be32e4866c8a5ecec0968d6a2f bytes=156
+== cat run/log/part-19/env.log sha256=61f5afd5551961d68c4f2ea6cedb5c2b2fce005bff246a0a04aea125062fcf1f bytes=412
+== cat run/log/part-19/SHA256SUMS sha256=6dc9f61dc9361e8635a8efbcfe1555e4b30adb51788f467cfed57a0c842c8180 bytes=156
+== base64 run/part-0.tsv sha256=c87a2f41088deca22fffa7a1239c30e5907a9bf7a99eee87acac49cbb33e489c bytes=29766
+== base64 run/part-0.tar sha256=923159b8b07af4eddc870610be09180601882ef7d9cc55c7563ab844aec18f9e bytes=2488320
+== base64 run/part-1.tsv sha256=9c7a3a2de6cc1c9ed6109991e347bed8939a5b9d06ab513dd01086716f1fff41 bytes=29766
+== base64 run/part-1.tar sha256=55e908ab4b07e706ef8df06d807036ff0ba7c7c8277e25a8e97b9c92f2bc2f1d bytes=2488320
+== base64 run/part-2.tsv sha256=a0a74958a9d9979a83390362dcb2ccf01895a020e28f0285042a1fd934faa33c bytes=29766
+== base64 run/part-2.tar sha256=fe1c922025abe31aa25af63a732ac5202a9f316618573e5288387418720dfb49 bytes=2488320
+== base64 run/part-3.tsv sha256=4078a55e286ef8c9c2badad2059ec97f8a791a8881749b2ed0ae926a21907121 bytes=29766
+== base64 run/part-3.tar sha256=93f41d979bbf2aa084273aa2588bf8f8636bb5f2f700dabd0d703ddf2f29efc5 bytes=2488320
+== base64 run/part-4.tsv sha256=7e02e005a5397cff61b5322a479e6c962c2ab1d34a07ecfac68dc7f397b62576 bytes=29766
+== base64 run/part-4.tar sha256=5ee8a0f3b842f975aff0c4f532bb9ea82b5eb992ed0d94afab6a5510a6bbc708 bytes=2488320
+== base64 run/part-5.tsv sha256=1f095147862b9a8ed841a8f6b0301d10885598fd3504c120c9b8ae1dd14270e5 bytes=29766
+== base64 run/part-5.tar sha256=1f49c304149e304414b371911d6103a6ba533dac3ca05ff4a79a1621113cc48c bytes=2488320
+== base64 run/part-6.tsv sha256=1153e984631d19d42597bd4709ae8eb7033f65c076d21250cd26f55c6769948a bytes=29766
+== base64 run/part-6.tar sha256=8c331823b9d8ab013401bb6a96a99117b504fdcb7b5675ce32742c95ff3f4fd9 bytes=2488320
+== base64 run/part-7.tsv sha256=9dafd4d8ca41bc099069a15f8e02d0f973640bb12313002bcd68a9f656572db5 bytes=29928
+== base64 run/part-7.tar sha256=494f185249ebfeca7766d442566f5d105ca372ca59ce923008580941860aa4c5 bytes=2488320
+== base64 run/part-8.tsv sha256=ca044ecfc71dcf647fba0f136ab9ec894a7715d494992063b8facc05aea3d63f bytes=30068
+== base64 run/part-8.tar sha256=787257ba1b00ca74d32f67a31603f50eeeb473296cdad59c45fd5d406cb797d1 bytes=2488320
+== base64 run/part-9.tsv sha256=8390aff128998ee171fa7abb9108c2bfb137687b0f985a69824263c7a42136ef bytes=30106
+== base64 run/part-9.tar sha256=5f5fcd85d56a414a509fe96b8e2e0c81e0ca81454cb9645fae7ba9ef7f9906b9 bytes=2488320
+== base64 run/part-10.tsv sha256=69a3efd8b72bb44acc37dd53541dcdcaa6975202658f54acdcfc1334c9467fbd bytes=30106
+== base64 run/part-10.tar sha256=ea2ea0483f0e766b3dc631348518f77f4b28e4db96770a6be24384c254b77710 bytes=2488320
+== base64 run/part-11.tsv sha256=746f65c17da9e2d2794ded474e219a69a70000adbd19b59477de8db3e93527a3 bytes=30106
+== base64 run/part-11.tar sha256=958e89df5968077dd9e72860914a4fbb3692507e41af70986b256cd5e6a9fa89 bytes=2488320
+== base64 run/part-12.tsv sha256=9c69167b726f10682b4cc0cf144f8716fa2ada6887c473404af33ef8dfd51601 bytes=30106
+== base64 run/part-12.tar sha256=a7b6bed0dc18b33c951294978d77fe8e5a3d203ff84ed7e5473935a8d115d632 bytes=2488320
+== base64 run/part-13.tsv sha256=2fa3a382b9730a2f13a7b1f17358363f6a3675c9f0e5a68ca5b25c5afe833000 bytes=30106
+== base64 run/part-13.tar sha256=0e025f75a0ca93b1f354542d3e30e541e6e3eb545c3e0d7c59921ef42b47a6ca bytes=2488320
+== base64 run/part-14.tsv sha256=3c8d52c56b2c2671a2f66f8522691f5d9a3289475b4aeb2628925b1934dd8284 bytes=30106
+== base64 run/part-14.tar sha256=b1eaa5ddb01fe2e0e609266e893e84ddb9c6044134987e1f88364e80f98e53ba bytes=2488320
+== base64 run/part-15.tsv sha256=95a0f444dc702930597e364b2044bcf9a56ca24e2ccda0c3f7a90040399473c8 bytes=30106
+== base64 run/part-15.tar sha256=706fa3644d7316a1b36ca421c76ce734dc64ee170e2f51375b4cb9a826ab54fd bytes=2488320
+== base64 run/part-16.tsv sha256=38ca38a994fdd5b688686a420a64d51ea97bde0b495212291f870236c4e82bbf bytes=30106
+== base64 run/part-16.tar sha256=e942ab7db1a65a1dc6b646cf75f69ee930e63a7828700cf2bb3730213a1302f0 bytes=2488320
+== base64 run/part-17.tsv sha256=362f051c578eb083b199e01a0f10521c5f21119b13708e6d1894a01d23d23b80 bytes=30106
+== base64 run/part-17.tar sha256=0b8219a968f1d517ae8b64752041161a54f4ac552403506db147ede8763bcabc bytes=2488320
+== base64 run/part-18.tsv sha256=458baffc40d6dcbc6fc07729315074cd5a961c9fccb1138b1e901fae06a3fbed bytes=30106
+== base64 run/part-18.tar sha256=1b5c36694b9eb2f3b71161f86fc53b2fd18b8bc7c2be765b942c44423ad6f6da bytes=2488320
+== base64 run/part-19.tsv sha256=b3f2078171dbfd73de6106dc794dba3fc9802f6bf106387da55b2dfc11ed6930 bytes=30106
+== base64 run/part-19.tar sha256=9df560bc0dd4478af8df58edd3284a9a168ab9037ef66c2b0e37287797c6198e bytes=2488320

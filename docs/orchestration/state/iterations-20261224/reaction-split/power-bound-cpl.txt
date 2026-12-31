@@ -1,0 +1,54 @@
+{
+ "cpl: made-up genie_mec, fitted genie_mec": {
+  "highest rate": 0.96575,
+  "shares R12, R15 made-up": [
+   0.0,
+   0.8
+  ],
+  "fitted": [
+   0.0,
+   0.8
+  ],
+  "k": 1.18,
+  "rate with both shares 0.3": 0.724
+ },
+ "cpl: made-up nuwro_CH, fitted nuwro_CH": {
+  "highest rate": 0.96625,
+  "shares R12, R15 made-up": [
+   0.0,
+   0.5
+  ],
+  "fitted": [
+   0.0,
+   0.5
+  ],
+  "k": 1.44,
+  "rate with both shares 0.3": 0.96175
+ },
+ "cpl: made-up nuwro_CH, fitted genie_mec": {
+  "highest rate": 0.6055,
+  "shares R12, R15 made-up": [
+   0.7,
+   1.0
+  ],
+  "fitted": [
+   0.7,
+   1.0
+  ],
+  "k": 1.36,
+  "rate with both shares 0.3": 0.55775
+ },
+ "cpl: made-up genie_mec, fitted nuwro_CH": {
+  "highest rate": 0.6005,
+  "shares R12, R15 made-up": [
+   0.1,
+   1.0
+  ],
+  "fitted": [
+   0.2,
+   1.0
+  ],
+  "k": 1.17,
+  "rate with both shares 0.3": 0.166
+ }
+}

@@ -8,7 +8,11 @@
 "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/setA139-b4/class-manifest.tsv": "bc008fb737b2ed62b1cd01ecca7c3071d1b5583b8d8ea3c40c37e7663368a919",
 "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/class-reports-139-20261222/universes139/class-manifest.tsv": "507638a8dd1741a2621c2dd7335bba2e20ad43bf60ea629fbee0f93c13f3d3ec",
 "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/central139-20261222/class-verify-20261222T111355Z/class-manifest.tsv": "11f4ce03f5481f5a037216bbb361ab753a78202d5f2b7c93c83b2071674a15c3",
-"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/files.tsv": "21bf4930339827b58cded3454203ee2a8083cb4b0544a737d6252d298fdaf9b2"
+"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cmodel139-20261222/files.tsv": "21bf4930339827b58cded3454203ee2a8083cb4b0544a737d6252d298fdaf9b2",
+"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/trial-members.tsv": "7be5525b2cae844ed288de97cb39b15b68b9161288d714ff5259326eba01fa5c",
+"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/trial-members.tsv.check.json": "89d203e2570576458cc56f992dc7790ca9f6112e1deaf8ea321967e683ee6e83",
+"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/all-members.tsv": "add22a0a3c32be866d0e44901162df8ae4ff43cda95af2cce0d319b2b70f3bea",
+"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/runs/check-20261227/all-members.tsv.check.json": "7311beec73a3d30c4bea00c0958d2ca9698b5e3f44ee41227c3aa862e222ee23"
 },
 "counts": {
 "e_central": 1,
@@ -8028,132 +8032,12 @@
 ],
 "e_universes": [
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_2p2h_0/product/S1_2p2h_0.npz",
-"pin": "24c54043d26088eb01fe6bc410e220c6e850c95f2e1bc9006fff17dcda0d13c1"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_0/product/S1_Flux_0.npz",
-"pin": "538799c633917414f9715ae9de8f0b6cadd1a9ef48f05e7a570282cf68dbeead"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_1/product/S1_Flux_1.npz",
-"pin": "0fa755504b634513ec7d57e3ce3754bdd52c23a8c7fd52c582a1bc524233988e"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_2/product/S1_Flux_2.npz",
-"pin": "7a160991338a096a97cbde9d803a783f8c91e38406d5c987413a5757758c561b"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_3/product/S1_Flux_3.npz",
-"pin": "19a8e8e07893df52b3b09cb04bcff5284e73083c75efe96a3dd11069b82c7536"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_4/product/S1_Flux_4.npz",
-"pin": "ce3940c128a701c6362b1219ef970072855a79a3baaae3b63c53a6b8ac699cde"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_5/product/S1_Flux_5.npz",
-"pin": "340f6e567999364b220a1637a21431bc705cc89a75198436e49bae37c936e029"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_6/product/S1_Flux_6.npz",
-"pin": "a020510a85c366b856fc0c99f896b6742bd82a71e26168c5a2a8420ff0ae50d4"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_7/product/S1_Flux_7.npz",
-"pin": "f79e47ad3ff3afab88416d670fdb2a4377b76cff642d7264c4bfd8bf7df87c29"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_8/product/S1_Flux_8.npz",
-"pin": "6a355fab365c519c59162f5d708cd5e438f2791f727892537c95ab22a0cf9ea0"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_9/product/S1_Flux_9.npz",
-"pin": "198cd30678d012fb1d04101f7958303bf5009d2cd0e22f8dbf4670663ade214e"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_Flux_99/product/S1_Flux_99.npz",
-"pin": "fec55a57bd61ff996f8ffb11e378f2315e2bcbbf60884b9c45fc92867b3d7e6f"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_FrAbs_pi_0/product/S1_FrAbs_pi_0.npz",
-"pin": "e0240bf696082326b51aa75fc36bccf1740c23cde0695233e23642e6a1d0dec5"
-},
-{
 "path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_GEANT_Neutron_1/product/S1_GEANT_Neutron_1.npz",
 "pin": "45a70e13eb9c3405ae9daadd4249ba3ed7e31ecb827a74f47726363b471f3f7e"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_MaCCQE_1/product/S1_MaCCQE_1.npz",
-"pin": "cdecfbdd00bf87a466e49a36581ef1927520a434092134bd9c0627e9a38fc19a"
-},
-{
 "path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-0/S1_MinosEfficiency_0/product/S1_MinosEfficiency_0.npz",
 "pin": "a9e7bfcedcfc9800913c7d1cfecc5464a8a3cfeb43473fd97d471a3b5ea0be08"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_10/product/S1_Flux_10.npz",
-"pin": "316c8f433f3abaf5d622284cca85928cd2f051e9cdeee772d196065c19bdac2a"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_11/product/S1_Flux_11.npz",
-"pin": "0c9866252f8bbd5817f01c66db3c9485cf4d0d530ae584975e1578248d316e0f"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_12/product/S1_Flux_12.npz",
-"pin": "3b9824d4c1477c6536e76a846c0967b2d12314d6fdde38eb6fd71ca9c2865715"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_13/product/S1_Flux_13.npz",
-"pin": "b333c4efc5cc227c5a8523bc3c474a615402da2f3fe7cb5ba9491865810b5a70"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_14/product/S1_Flux_14.npz",
-"pin": "f1622777636a2e1fb30a97bd2fa0c10cc565d0045d83e1213ac921fa8f3a7501"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_15/product/S1_Flux_15.npz",
-"pin": "6bcd76718d69662f3cc04e3bf233707e23b9734cab1eb60565ed7e5bca752590"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_16/product/S1_Flux_16.npz",
-"pin": "7079d060b036b2b36ef8a92a542ea7ae967c26ba7ac36c33fb08ed37a7586d77"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_17/product/S1_Flux_17.npz",
-"pin": "31201d860f6221b60fdd4aed1b27233b015f064e2441dd078e804a2523fed18d"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_18/product/S1_Flux_18.npz",
-"pin": "106c25402a61b650fec5c79542c0ba365c9a482bd9cd0f691357ea74e10ae71c"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_19/product/S1_Flux_19.npz",
-"pin": "df5c07da449633d49cbaaf820b00ee4613db7efc13d0d626e4647a64b04b10b4"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_20/product/S1_Flux_20.npz",
-"pin": "ff27f48a80dfce8c65150b5728285e29681f3e3b3ae3142b91c8b768abfd5fd3"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_21/product/S1_Flux_21.npz",
-"pin": "aa4daabc71e0decd38e8d5ee3ae77a2e0ac6f14c5cd5ebf6cc5b201a29281a2d"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_22/product/S1_Flux_22.npz",
-"pin": "5f44aa545fbd1e7cc940af50c3b39509fa3c5d27356355740a5db0f4e2ddbbe9"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_23/product/S1_Flux_23.npz",
-"pin": "c28a747e7f0bbb02b9579d6c7eb936149b08a954a413ea39c76b500bdf3c748a"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_24/product/S1_Flux_24.npz",
-"pin": "480c8515cbe588f4d2d906ca72d7f31a905578e25c9fa3035a8f8563dd54f5f6"
-},
-{
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-1/S1_Flux_25/product/S1_Flux_25.npz",
-"pin": "93b7edca70fe7479760333d4796343c319c883bdab622529f0c948542994f068"
 },
 {
 "path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_GEANT_Neutron_0/product/S1_GEANT_Neutron_0.npz",
@@ -8180,552 +8064,672 @@
 "pin": "57dd57ccd8cf5bc9fcd72c6578226ca52c809e0b89d5617841b876c926937ee3"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Rvn1pi_1/product/S1_Rvn1pi_1.npz",
-"pin": "9cffacbcb05bf0e67a8d04a401feff92fda62e7f52c6f5d196a9b72f9a0a623e"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_2p2h_0.npz",
+"pin": "76526d5cff65c11381b93cb626cddecf53460517b9ab2ea0870fb77f1e626f43"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Rvn2pi_0/product/S1_Rvn2pi_0.npz",
-"pin": "39c73d327fc2855c2150763d0183ec827af64a322b7c930ce548a751dee8e048"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_2p2h_1.npz",
+"pin": "e693134f7f6db25b93b7b61630abd3fe7615908c95f6f2215761e416dc631531"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Rvn2pi_1/product/S1_Rvn2pi_1.npz",
-"pin": "8c12de746a0a31fde6353151579247de494e97a1986aadee058af72fcdb572f8"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_2p2h_2.npz",
+"pin": "bc0c2909ac2d54cdcdd97674ae182068410a3a84228bf682bd3ecc173d2901e7"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Rvp2pi_0/product/S1_Rvp2pi_0.npz",
-"pin": "8f87bbb78ed3d77d1635ac83d6f7b95d654fab5a684add1020c8aa5f371bf1f5"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_AGKYxF1pi_0.npz",
+"pin": "3e93c9df17f6342097ec956b262230ca24144c060f83ad6b964eb29ab94edf01"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Rvp2pi_1/product/S1_Rvp2pi_1.npz",
-"pin": "9c7d777ea6bd21ad0848d67aa84b939cfe65f3b01d57bf8c492e202dd5fd000f"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_AGKYxF1pi_1.npz",
+"pin": "05a4c2a1967306b624fe5c1a70f4077b2e274222009b16ceff81eddd9d239dd9"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Theta_Delta2Npi_0/product/S1_Theta_Delta2Npi_0.npz",
-"pin": "442449da993a90f291395c9afdf4da379a018d712b9a85f3869286cc6b032cc1"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_AhtBY_0.npz",
+"pin": "0b30cd90ef9235e55dc8c9be7e1d1adf897743538888500085b7edf298070b8a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_Theta_Delta2Npi_1/product/S1_Theta_Delta2Npi_1.npz",
-"pin": "11c9873729796d1e52194803c5ee215eefc303421491d115524aa1786acdcc8b"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_AhtBY_1.npz",
+"pin": "e4ada729111f88faea2f83e093761c7070f20e5263e4511dbfd08a972966dbcf"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_VecFFCCQEshape_0/product/S1_VecFFCCQEshape_0.npz",
-"pin": "a5d8844dfe268268f345fa5caf12a1c528d35187c8328728aa2743a10b5a25b7"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_BhtBY_0.npz",
+"pin": "020a1dc01fea8eef573d8ef41dc210aa7ee8093fe0ebc1d2c80463b6951b6b65"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-10/S1_VecFFCCQEshape_1/product/S1_VecFFCCQEshape_1.npz",
-"pin": "e724f8cf944ffdbe85b31d2b2d8748c4fd8d3773facf7aa33a370eee768ffe59"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_BhtBY_1.npz",
+"pin": "7066d870bee9f3e289f2367edb5728c333e8b5678d88b017f962c84c9883472a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_26/product/S1_Flux_26.npz",
-"pin": "327f4e0df9449fd893fc7c2f33008735448305e4c54a87925d43d6f8d747cf98"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_CCQEPauliSupViaKF_0.npz",
+"pin": "c3e5823e880fe12cf5ca8802fafb1d6257f80e1babdb2cf46b649ca3accdb93b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_27/product/S1_Flux_27.npz",
-"pin": "97a0e17809e784edc60a0cd23485edc6b11d103491a3eefabffbf1dbf823408c"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_CCQEPauliSupViaKF_1.npz",
+"pin": "0487c51cbc1f85e36b6799eef54b6c3ca7737463b00ff7a64a081d9903a6a640"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_28/product/S1_Flux_28.npz",
-"pin": "619000e818b3e71339752d8829abeab5c04928b519ad5f044e3b0971ec7a3470"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_CV1uBY_0.npz",
+"pin": "ebd7d62e22b5258f3978bb039fd99f9eb2889f768ab804c6f6696ef895ad786c"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_29/product/S1_Flux_29.npz",
-"pin": "63795f3c07a3a9066e268af6db0c0960ba015b79bce7877cda10cbf9d858ae61"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_CV1uBY_1.npz",
+"pin": "446daa95991ad2304c11e9ce27764f004ff5efd6b7a0a27fd3f58e0b2f0e7395"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_30/product/S1_Flux_30.npz",
-"pin": "9534f6aed0afd99d9b2dd1728ad34c7ea676f53d5d34afdaec040ee0c4ebe009"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_CV2uBY_0.npz",
+"pin": "ad214c3176885ce2c0a5700e0539d2de23a604f9689425584764b51647b4dc83"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_31/product/S1_Flux_31.npz",
-"pin": "883a9f4ddf73aa3aa6eb4aa010698f7b1581a76340687ae871a0f9ecac43bfb2"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_CV2uBY_1.npz",
+"pin": "fec8bcf3efbb10e1833283b2cf3af12cac447623d25efd93008a3447b17a409e"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_32/product/S1_Flux_32.npz",
-"pin": "3ba7d0c91bfdbda7699693d976b925f2615e9a45ca5900f9bbc0da0e6ec9101a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_EtaNCEL_0.npz",
+"pin": "9872420aeeece54cbeb839ac8af52089d5dedfa54a3c489d9d312399804574e1"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_33/product/S1_Flux_33.npz",
-"pin": "45d32c53a190c3fdbf3313c2e2b0219feaec1e121d356cd8e7ee818039a200f5"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_EtaNCEL_1.npz",
+"pin": "45aadc3da952497e3b2bf91d4770f8f076d61620eb0d54d66b3b84cd711eb632"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_34/product/S1_Flux_34.npz",
-"pin": "c490f3bb655dd03df899b3ba73a45181e5430ba45cc590a5ea9b04ffa25916f2"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_0.npz",
+"pin": "eb181517ee4b223db785f69592fcea20b0cf2dff7f042b993b46be55cc2adc06"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_35/product/S1_Flux_35.npz",
-"pin": "b217e8056a77e349eb10058ddd2cf467de0ce5ed6bef9bde60c72371b92d1d3a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_1.npz",
+"pin": "2461d18e7887eed0afd189924c5350d825216f31d943592646e815dd84873648"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_36/product/S1_Flux_36.npz",
-"pin": "46d795500c3368e4747b7d1216a983c960621ab2a7372d044ac432a2d605eb06"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_10.npz",
+"pin": "e38e2f56ce8a51b5dcd70a394fc7bf074cb08efc92bbb8cc23dbaaaddb63bf86"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_37/product/S1_Flux_37.npz",
-"pin": "4f7cc1264f5682370102fbf87ec0d1276f88345d1ff4ff4f04f6df903ef60577"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_11.npz",
+"pin": "4eaa02f86d278be87b47837af3820bcfc777a0ba83037dc615503fd5b9a4f64c"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_38/product/S1_Flux_38.npz",
-"pin": "a67778ba292a1359356141001b16115c9c345340a0782c930f36d4f7d85afedd"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_12.npz",
+"pin": "030c1f51d1acb41fb8541cf004d5fef0a49aac1685d4a16ed831980c044df7de"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_39/product/S1_Flux_39.npz",
-"pin": "46b39345e6aad2cb207903326bdcf168591acc4345a8d6a3bd2f17e718f5f92e"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_13.npz",
+"pin": "52a2003442b95fd7f1558f0b17a82483ede40284e7e607d60b2c0c92dd928e14"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_40/product/S1_Flux_40.npz",
-"pin": "de25aef4426da3d755668e66b3805978d1ddbf2f958762834e3282663c48c25a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_14.npz",
+"pin": "32df94091425c999e0f48a60679199e085ced1ad6c16e3e2c9edf46c70ff4b24"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-2/S1_Flux_41/product/S1_Flux_41.npz",
-"pin": "24d96547baba51ebd9aee85044f58c26130b1be75e9b4fb4f891e290bbade844"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_15.npz",
+"pin": "44d623ebd1571d490d61f732888b6744b2dbda0a63d0242c4fe0c4cfbb84854c"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_42/product/S1_Flux_42.npz",
-"pin": "ae9844034dd1b62c48d0e5675cadf211133e8335d5066ab7c3c3006fecf0b804"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_16.npz",
+"pin": "458fda41a20c4be74228cfcaee7481ab402fe8f4e46c09ecbc315476d3e85691"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_43/product/S1_Flux_43.npz",
-"pin": "fd6411f5d204d46105b0d58a9e977edf58c82da8aff53004f0a980b157ec24d1"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_17.npz",
+"pin": "86053ee8018729da6fa2afa376088235cdc75c91bd945910b81a48912120868d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_44/product/S1_Flux_44.npz",
-"pin": "e9527dbe8303740ac077658b8120e9ac3fad42ce7d949b2ab2a6ffb4a47620ac"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_18.npz",
+"pin": "90c37e69f5250e818d561cbce8d844bdcabc2f2708db39241a93b4b91dec5cb5"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_45/product/S1_Flux_45.npz",
-"pin": "ddd2a01d7327175e81a436f07f4d3a7a780c6df700c9e98714615e1b96671688"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_19.npz",
+"pin": "a3e6447045ee59436434e17943f12df4cfd3ceb9acf86c9ba0c79d3d2ce9e293"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_46/product/S1_Flux_46.npz",
-"pin": "b199b0e6fa8d99257f1bfa45a0f8e5a15e211fe005815077fd2d655f3e18a81a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_2.npz",
+"pin": "8fb1a62ae7d509f752d4f7c0fc0daa1992e0ee12a5dea1b165e45e9e05650ec3"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_47/product/S1_Flux_47.npz",
-"pin": "8a2c4aa0f59431451bf72296d1fb6590beb21904750d186f9988c4bea9506ceb"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_20.npz",
+"pin": "5eb81c814a8bc98511b566d373ddb75481998636b37ed0b48a271672f59b4d29"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_48/product/S1_Flux_48.npz",
-"pin": "a8803c3ef7040a95fc674911894c2f64c35bdab5085fe0bd525ca1fa094e2045"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_21.npz",
+"pin": "ca754c68258ca564341929718b4b58018cbdb62f6fdc7f04f8d06861f6d91b78"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_49/product/S1_Flux_49.npz",
-"pin": "290b41f8e60ba23b547c77ba2eefbd305a3f38492d1c8f8f5b423d3e307f9bcb"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_22.npz",
+"pin": "b298ea0deeec63d4b7e2cddcde9282831e981715acd128e3325c8134bc1cd549"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_50/product/S1_Flux_50.npz",
-"pin": "2aff0e3e2de679ea0372e33d00ba94035307919cfebb7e7048feeab9b32b1ac5"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_23.npz",
+"pin": "885d12c1804eb4cbee5741a33d5c1eb2fb616b5dfb7b67aa77263f677a4b158f"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_51/product/S1_Flux_51.npz",
-"pin": "1d17c41f0f88e237ea0b5d8cd41faac2411ff20c02c412a1592508d362d85f9b"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_24.npz",
+"pin": "bc4050236fc0da0d93f836c98d8cd7cc65eac9a6f43d07795c93e3bd86cd073d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_52/product/S1_Flux_52.npz",
-"pin": "4363793dabe5ea3885dfe1fd5c3b1ef70a7d863a2ba58fc73ffb697ce4654fca"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_25.npz",
+"pin": "6e4df5ab227d2645961d58a32fd7a6996bf19530c3b60d77752955f7bbc93d9e"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_53/product/S1_Flux_53.npz",
-"pin": "c343a86504df3abbefc94307aa23b5c981549d0b6aa5061d887e68b99b09ff21"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_26.npz",
+"pin": "ece1780f415bd647c114f489595f9507c727e2222049989afb67058ba5461d60"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_54/product/S1_Flux_54.npz",
-"pin": "4f6e4850bc965ef3ee33f670774b81a6d7d6e0fd785a8c6be530ea046d4719f3"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_27.npz",
+"pin": "8cb55bd88cd47d2f7c429719bf74cf80fe72192f253a3a2cde7fc9253eccc513"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_55/product/S1_Flux_55.npz",
-"pin": "5a5ff24984a06b5c49259056427c1f26f94b05062120b3ba9a1e22df895b2cf3"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_28.npz",
+"pin": "6f70a913d0084d010fdc8053d322d5cb0f971128df99345642f7db1a854652e6"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_56/product/S1_Flux_56.npz",
-"pin": "33da5a72f8d3f81a44f595af6689d84de2c47cfb6a56d42461cccd93d7cf6646"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_29.npz",
+"pin": "f521ecf25d64c56819f1834e6190d26da24dc01d7a14d72ad253ec705167845d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-3/S1_Flux_57/product/S1_Flux_57.npz",
-"pin": "85ea2e5cf0babe9f289beefc4b357756a08bc85af89e66fc4a4c013a88093af1"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_3.npz",
+"pin": "1827c387e02f78e481a42c548f41a4556d3b33e2a745ce6de60ec66bb48a3a6a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_58/product/S1_Flux_58.npz",
-"pin": "4a4af3c14f89145ecfac8ebf66c726120b34f8ac8270e48d252841e489850b19"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_30.npz",
+"pin": "25376df8f3fbac37173d81aaafb47bae5ab056024b0f3448becaefd5cf6e1611"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_59/product/S1_Flux_59.npz",
-"pin": "278ca97288f23684a359c539d4913db71edbd68fe5815df7b7506f48f317350c"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_31.npz",
+"pin": "3114aacd11c6074b0d90d441ab8cf9aecacb8857b5ad7e722bab369ca2bfcfd5"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_60/product/S1_Flux_60.npz",
-"pin": "3afd7372dc01db8d306e542b4666f9305f9f7cdc605df488e01b40073c0ae515"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_32.npz",
+"pin": "73338b692e0cae2408f9f4e10e7e2d71e88314b80786f80541c524b7f297ffe5"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_61/product/S1_Flux_61.npz",
-"pin": "79d1f5c71083b8ca8cc4b07daaaf02f9cbfae831dc20601e4d5a62f9fcb582b2"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_33.npz",
+"pin": "ff47b6bc2c2bfa70e93b859694ba01da5abfb7e036d64bcb6a0e41e92f6fefec"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_62/product/S1_Flux_62.npz",
-"pin": "5ae56cf5fea703e8e94bc46b0000aa86a0dc0c86dddb4694409029d5dd9cd319"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_34.npz",
+"pin": "b176084a6c37e34d13723f9f0531086218a6f6c0a55535a65c0e8ae4482e0ba2"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_63/product/S1_Flux_63.npz",
-"pin": "1d5d87e99ab4d0c0641fc804af24ef2707dfb1d76dd6d0d171ced66527a06723"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_35.npz",
+"pin": "1914d109a81d66d03a26f6fa4acf6a4e6f8f0128b397eeb162bf4fa93e035eb1"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_64/product/S1_Flux_64.npz",
-"pin": "a663d5a16736bd32b3dcfbb002028d76d5d1202895ccbfcc0a7c163db10b1360"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_36.npz",
+"pin": "37165b2f322687fd47c5c33cb150868c23caf908721cbc68fb4b0f487f4430c3"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_65/product/S1_Flux_65.npz",
-"pin": "612a956e8dbe1646bee1fe115d5c227f7f60e3af7646c3333ea5e2709954b8d1"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_37.npz",
+"pin": "97460b2f39103c7ed6d6b67151506a35ef69448f021a5594a53f54113a258199"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_66/product/S1_Flux_66.npz",
-"pin": "42bf699ed7f0a5fb3be79e1eea6e91196c31be6e0ea1679abae3811c78d12847"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_38.npz",
+"pin": "448b6263798af142ac55b38a1812ba11773dd2a578656e2cd05789cd0ae7b88e"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_67/product/S1_Flux_67.npz",
-"pin": "d1fd27cfda01a22afe980dab37c4361125344df317f620c1b728947bd360ad3a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_39.npz",
+"pin": "12c88ca91ee07a7184083d18adee982df3c065373a4b27e7c878d27f8b43a99a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_68/product/S1_Flux_68.npz",
-"pin": "4e4a4cb78abddc94c6da8ba6e4986a9e5251ea3c2440d1bf8ae07f95afd6dcc5"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_4.npz",
+"pin": "e22e19157c79921ce7eb20a51d6308b63d95ad1cfaec0f859facaddc0256b8d6"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_69/product/S1_Flux_69.npz",
-"pin": "ce7df09f939b435a798060128f0b8e2175173645fe44ab74403bccb2b1e46aa3"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_40.npz",
+"pin": "91411daacdedd7b9822c167b98bc86bf640a3193d7adf8eae0cd00e6728034ec"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_70/product/S1_Flux_70.npz",
-"pin": "76b249560cde516a4506cdd2fd386b825661b5432929c152648b1c466fe857d8"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_41.npz",
+"pin": "5d18bc980d1419f5dfe0992b39607c7005a00c31d47dcef698adf89d8d92b586"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_71/product/S1_Flux_71.npz",
-"pin": "45a986c0e22f3201be8bf9207a642730ae0800d58fd492eea91f1d939186c17a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_42.npz",
+"pin": "51a706270de8b20fe4c555ffd55d4673c67b0e98468b44ac671112c34c057a30"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_72/product/S1_Flux_72.npz",
-"pin": "57abb570790d4a96265b0066859b825662033cbadd62f37059c1274af483dd3a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_43.npz",
+"pin": "ec6b166c47a6352b53b17f39fd8ab95663d71f3944e6a829fcb36c89c1e8caa1"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-4/S1_Flux_73/product/S1_Flux_73.npz",
-"pin": "c443f15299d1e52f047b1261f2befe5fe65e9eb948a6923b7d7ac5af286b02be"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_44.npz",
+"pin": "4f24bf57a0f716445ea7792db04a3ea7a8958be788cb671d2e79414fe67da423"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_74/product/S1_Flux_74.npz",
-"pin": "32919b28bd1357ee613f18cccaa998346fb1dbe204cf3d56fb841218d551a17f"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_45.npz",
+"pin": "ae7b1a991da3609296265ac252ed9db652c07ec0943a566fa90057c2f85c0d81"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_75/product/S1_Flux_75.npz",
-"pin": "9e4758a582aea86a290991ab67f540963ad6122f0882f5c867f88b846f26fd51"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_46.npz",
+"pin": "4606a6c7fde9d73de1fe1d72930eea7af2c130267f0309b78bcb80be10bf94bf"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_76/product/S1_Flux_76.npz",
-"pin": "68e8a1346ca25b717b5ea538d8fbcc5c6813bedeeab48143631811f35c15c12e"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_47.npz",
+"pin": "c7cc924d11bf2e5efeab7f3c34db97504cf9221b44359eacc04278d240520e69"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_77/product/S1_Flux_77.npz",
-"pin": "094c9830a6472e93dce97af8757e3901bc8ddebf4394ba8bdf1444cd1d238e26"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_48.npz",
+"pin": "b79c1cc30fa2c75145c63a8838e723939dbbc16b1903f8671072cf9bc3f34735"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_78/product/S1_Flux_78.npz",
-"pin": "4936f91b7664adb2045ae88a8526fe47f8a7b99c3e785b863dce7623db880ec9"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_49.npz",
+"pin": "0e126489b948225fc986d187dc5e67e732bb9d7ead12683a03b162fe67df61dd"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_79/product/S1_Flux_79.npz",
-"pin": "5630ada99c56f93c173ff82a70955e4da975fc5d08fddb0dd7b56d7ab6066057"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_5.npz",
+"pin": "d5626e2537c6c425c8cce745de5d54633eeae98e8924aee02505a02d5f6f3d01"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_80/product/S1_Flux_80.npz",
-"pin": "e137ef051235f396eb0d13d870245fe5fe9454a6cc4275643b63522dc6af1a8f"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_50.npz",
+"pin": "a3bdc25e9cd906f4628e3a0ed891744b8caa9fcf94a3ab954fa10dc63e6e9c40"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_81/product/S1_Flux_81.npz",
-"pin": "72a4236f4bb755d2b408a545d2524f3e30ad6c76bb47f9391b95c70a46b47659"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_51.npz",
+"pin": "cc6d0328e8e8a7e7cfbc9504d72764c0b9096e95d3173869fe7453032f802161"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_82/product/S1_Flux_82.npz",
-"pin": "ff26f386bb2eed3653ceed99421aa585ed6b7254914fa255237db059c0b5e639"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_52.npz",
+"pin": "0dacd57f8ee5842368ff89659ca56f329a76775c698b2ed061fb4804754013bd"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_83/product/S1_Flux_83.npz",
-"pin": "3aba17cd8b387b63e7478d755cb74ad5ef3619a12b59317887c142ee7d570f51"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_53.npz",
+"pin": "acfa809f3efa860f510ce5dbacf1fc0850bcc617fddd21f9718c98ce7cde6517"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_84/product/S1_Flux_84.npz",
-"pin": "ed44d0408f40906603f3fca0756d7e98195707b72bb664ae959425f377759891"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_54.npz",
+"pin": "62b4cf0da66bc9f308a7ce5ea705f0e6f090c2bb46f556af536b2b12a604a457"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_85/product/S1_Flux_85.npz",
-"pin": "fe2bfb06bc680e0577e4e7898d6ddfa20e3ad689831424de57ad37db4d255773"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_55.npz",
+"pin": "80a3cf377356c4bd81790e4939ef052bb9728ea2f1ad1f86ac14a379e5f3f9e8"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_86/product/S1_Flux_86.npz",
-"pin": "4d1640b0ad2b0b0fe5265b8f491a20c9cc410a6298d7698c669684cb81c310c7"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_56.npz",
+"pin": "ab0f40e100ad9c11134d8d6229f1112910884e231026c1781f25482a63931d41"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_87/product/S1_Flux_87.npz",
-"pin": "391a6b8fbbe9cad63fb681ab2cc355f2bfe0bfe311ff1cd567e457e18b9edd82"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_57.npz",
+"pin": "5536d1731939f63708c60b3222e31cd7674a4724721cfca77c8c692eb0fad7e5"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_88/product/S1_Flux_88.npz",
-"pin": "fcefb8a22ccb24d48cc56cc4c53e0f007fd8aa8b443560228d6f31b767c894a6"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_58.npz",
+"pin": "faebfae2fd4acc0f6fc88ec3b0c80024b3b95ac00df2ce486382d8c7ef3e3e83"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-5/S1_Flux_89/product/S1_Flux_89.npz",
-"pin": "1ee29e8134909ebb4882a05d52cc1aef3a354fbe8795dfc550de0f55fa66bf37"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_59.npz",
+"pin": "bf905172431fabaa91ecef6fd8a69415d68fb7359c987479f76692b7340d1888"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_2p2h_1/product/S1_2p2h_1.npz",
-"pin": "f77903cd3720b51ecd7aa0f4e3a67150f53b0b8138c6a59375caecf2932c0666"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_6.npz",
+"pin": "b77cb8f5e0af5b9f7242de51761d3d91a8dbfc897d7459c4a682c58ccfce876d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_2p2h_2/product/S1_2p2h_2.npz",
-"pin": "f197bd2ce68bf3f338d1397d048e05e95ce2fd47368b9dd134f9faf775a6ea51"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_60.npz",
+"pin": "43ee79e3d83e227ffa0ba65ffffe598ba1105f57e44603fb19fce9bc299a6c0e"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_AGKYxF1pi_0/product/S1_AGKYxF1pi_0.npz",
-"pin": "939731f098fd8664e352f8d503201bb75e0a67c0500d601c5efea2d390bf3cad"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_61.npz",
+"pin": "df75d9f9ee2720a3ebd8981df249414574e5900ef04a20404d14e542bdba0e4a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_AGKYxF1pi_1/product/S1_AGKYxF1pi_1.npz",
-"pin": "4079eb276ffc1ec47d1bd1ce868f77b2ab44056e8adc640e066f77f760e5248d"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_62.npz",
+"pin": "ac5ad1455e216f80bf4d02154138b81fedf76e3650d792dd428031bc65b8dcad"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_AhtBY_0/product/S1_AhtBY_0.npz",
-"pin": "74b8aa55ad139ba122f99b6e8f6912ba5b32f1bb0fc34c2633fadb1b42871d5f"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_63.npz",
+"pin": "6fe062848baaaae5bfc93226dbfe03fef7ef3661c127b4434acabaa68002327b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_AhtBY_1/product/S1_AhtBY_1.npz",
-"pin": "e30c26419a9036542f2c5c48bf4f482a819e2ef0e159504df7fcb87f85df94fe"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_64.npz",
+"pin": "e101fedc9910cdc33b6aac1397015c08d7db8eb737abe17a0387e1ddfa19a7b7"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_BhtBY_0/product/S1_BhtBY_0.npz",
-"pin": "4f5b956ceb0fe10a80a563252773109aaf41b63e432da56ef8f0f9e4e9087f70"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_65.npz",
+"pin": "ca2b77edf92b3acc10cc314ed1f3607ecd809f4087b1c19bf59a54b872599575"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_90/product/S1_Flux_90.npz",
-"pin": "850f47cbd9ad7346e1814bc7f32dd975665829b981bf0ab4a81f443f7c918e5c"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_66.npz",
+"pin": "79d4109e2e7ce4369fa1053a962c5b8842ad90e6f1bd909fe540db7fc504fa6c"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_91/product/S1_Flux_91.npz",
-"pin": "222b8e399b78d9ca588d4936378dba018ec64df88692879ea02e0da6ef0f45f2"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_67.npz",
+"pin": "ac873cccaf33bb4a67e1ad8480684c08f2e2452092897b3fb67d61edd3aa5eaf"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_92/product/S1_Flux_92.npz",
-"pin": "f121fdbb38421789f7044ce626e81e859539783f08a9f7f76002f258a8302b58"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_68.npz",
+"pin": "6651fb994bbf20850300754a352ab8be33b9a01da3de31baf64094c84526031b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_93/product/S1_Flux_93.npz",
-"pin": "c1b4fed26adacff76ceb23461b22f8e036841fb651453b78ef530539266162ef"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_69.npz",
+"pin": "eb575e3446a23bec5b75b9d831cc7f08d9b03363bce4593b1e0edcc22c403419"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_94/product/S1_Flux_94.npz",
-"pin": "8f08c28a2b45b229ca789c055a7a70f4bc86c4a4153c7d43a4c7e56ffd5f00b7"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_7.npz",
+"pin": "e3bae19f0e7dacdb91de0851746121f96e638d68cd80e53e1fe9cd718b3476ef"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_95/product/S1_Flux_95.npz",
-"pin": "9f0a74d5a6bf256dc387d292bb04d9f1713478819e1c99e495be224f77e2f110"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_70.npz",
+"pin": "bd709e4d24ca95de8aab90642aa448462a5345e263cc736e32966c67a907abf9"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_96/product/S1_Flux_96.npz",
-"pin": "63b395eda79b67cda6984bf2bd70beab727d8cdc27c07f9e28cc80633db7e828"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_71.npz",
+"pin": "389f940a65e90797782a372b3651fb7ed357205fa8d9411347704aa3d4b24e55"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_97/product/S1_Flux_97.npz",
-"pin": "1d220ea1e2ee9d0674d15ac04ab1cf53bdea8168089a511889ce67a88ed700ca"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_72.npz",
+"pin": "6fda77b22df87ae44ce95e85cfe902699b619aa0f9d70cab4cab789481f5ea17"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-6/S1_Flux_98/product/S1_Flux_98.npz",
-"pin": "452f05788864713bc4192d78a0ccdee82fe93275ee932ce8befe861725026f5f"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_73.npz",
+"pin": "e667cbbc6b7c7e711829db08e79796f6a3c6ccff014643efe11d87f651b47012"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_BhtBY_1/product/S1_BhtBY_1.npz",
-"pin": "214a4ba15b452ae68f1333522c41e77e5d52fccb712b2be2c42506822aaaad8c"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_74.npz",
+"pin": "82bab0fee521d16b4a1d6148120cb0a9d68d2911613ebe8a252b81da2f21952b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_CCQEPauliSupViaKF_0/product/S1_CCQEPauliSupViaKF_0.npz",
-"pin": "ba991182f12e1d9396a0a8c8d2863576136d855555184744f186b829f98b0aa9"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_75.npz",
+"pin": "20e0f0c43de372da921e8636cf613d91533207bdcaeb93d061ae576489b3c401"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_CCQEPauliSupViaKF_1/product/S1_CCQEPauliSupViaKF_1.npz",
-"pin": "2526b5de9a8790e73eea8eb936eb478a2467d211a5d6a62b20c5716dfca7efe5"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_76.npz",
+"pin": "ca682d3d97c184241551f0d840bfa2de004f3b9efab32a857db0ec80d90c8e7c"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_CV1uBY_0/product/S1_CV1uBY_0.npz",
-"pin": "a087db99c59a16193afb0c82dd1ebfe0aae5c454a0eb00b6f88adfa42bed020a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_77.npz",
+"pin": "1113536aa15ab4e5bbec9a48ecf13d4ddab08cb12cefdc340ecbddcf02419c54"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_CV1uBY_1/product/S1_CV1uBY_1.npz",
-"pin": "51fccee931f2d832f368ce09649680d43e4db4f1bca764fad54e6d2fe4805398"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_78.npz",
+"pin": "56e716bab35284df42efcacec917181ef21797ba29733da620d9e4f5b5ea3baa"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_CV2uBY_0/product/S1_CV2uBY_0.npz",
-"pin": "33bf424d9f6f280f04608ed9bb631e48b781f04d1f9fc1799c5260c4c4818fcb"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_79.npz",
+"pin": "7db8e8493b391f01197df05a67a8e7634183c173c7b51c4cb89594d516dd154e"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_CV2uBY_1/product/S1_CV2uBY_1.npz",
-"pin": "bd9865f8c7b6f6cbb59080da3a259c027665d7a46194dde5d3a93117ad3539ab"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_8.npz",
+"pin": "ffb723148078194ccb5b0c85d54cdd0bf8d7561e7230e56193945b271c96035d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_EtaNCEL_0/product/S1_EtaNCEL_0.npz",
-"pin": "47048557ba957d2d9e78c7406463e80798107b73697dbaf469f02ab9838d9489"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_80.npz",
+"pin": "d870c063581091c6740cdfee2b8e2db6e9352a19a922ee28e46d15dffd76719a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_EtaNCEL_1/product/S1_EtaNCEL_1.npz",
-"pin": "f628e92ab114fc2abd38c8207c73407dfcc364ec45e25ba857e15422644126ef"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_81.npz",
+"pin": "1858d1fb7594e587a2575382f489fe5f7795c57cbadc520d4afe1d05081b7cb4"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrAbs_N_0/product/S1_FrAbs_N_0.npz",
-"pin": "a1ddea4a8956a8c66f7dbe5cc0ff00849d28e8a9a2092e2fec11c65273794ace"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_82.npz",
+"pin": "6a9c1661820ab12e846ea0e0e2d1e34f3c62d03a4155924aa9b3c7cf635cc2a4"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrAbs_N_1/product/S1_FrAbs_N_1.npz",
-"pin": "6eedce135263b1875bcc4bd1a021261af085ecb6e41f50e5981732ecbc140627"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_83.npz",
+"pin": "443d5ac2474b39a05b21e8468aec17e53792b2f4828846028806362131541bc6"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrAbs_pi_1/product/S1_FrAbs_pi_1.npz",
-"pin": "a9f33afcc59926a18c90f170ba4692ed4992577ac0cf33239e52729b69e1f152"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_84.npz",
+"pin": "38f5bea7b443a4a7f91484c4e00bdd933b299074c754fe1bf00db3e0b8e9e05d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrCEx_N_0/product/S1_FrCEx_N_0.npz",
-"pin": "381a842402c0d160c899c87c49cd0d0f5673d6fb0d89a3d84588a39ec8e2ce45"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_85.npz",
+"pin": "39835b813af446ccf9eca78e0a8bcc6d223b7c9f24ae4071fa34b318e6fdc9f5"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrCEx_N_1/product/S1_FrCEx_N_1.npz",
-"pin": "4317fd373db547da77582d85f0d2118304585dfd0a29cf363d1ef01a1267dfe2"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_86.npz",
+"pin": "f1acf684bd6ee4220861d5e32b44eff753897c9858972e40bdd577e9661ebc0a"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrCEx_pi_0/product/S1_FrCEx_pi_0.npz",
-"pin": "e6f749259a292671a1703edbff67678a858fa83e198faf4c5d9f44fb7f7f6077"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_87.npz",
+"pin": "d4d59d942f8848fe5cbeaa2b2b2d7095a5d9d8ecf5053e8567d01e5417abf2e7"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-7/S1_FrCEx_pi_1/product/S1_FrCEx_pi_1.npz",
-"pin": "433a1213fef11a6c7b57626cd23266063118309d6eb68925b77ffcaa5139f327"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_88.npz",
+"pin": "5216aea5e715466c0b42ed4a89bf4fcdc015fd34d53a74f57d896f4bf23a1dd8"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrElas_N_0/product/S1_FrElas_N_0.npz",
-"pin": "57be34a4092002d6af8bdae0c5540d2e8561569cf6913414385d405ea5697900"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_89.npz",
+"pin": "2940fc2946c69d9d8875fecb4897c6890064d0b801bb7809a242da31f4784d1f"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrElas_N_1/product/S1_FrElas_N_1.npz",
-"pin": "c76ce661c4fd63617912c9944064cf96ec6d81a57a6b1bec6786b54d29633599"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_9.npz",
+"pin": "1fae5e39652d72144352198914f47a324469009975a6d4e6a13ea6541b4c9a85"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrElas_pi_0/product/S1_FrElas_pi_0.npz",
-"pin": "bd77fa134cc4cd7073803014fa0b987ee095041bc620f5f75880b072007fbb5f"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_90.npz",
+"pin": "03f6091664c2a7505f7d3863c03b965544b31a0e7937fd99c92364b9573d5a1b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrElas_pi_1/product/S1_FrElas_pi_1.npz",
-"pin": "2f4f933ed28d8aebba7d13f01fd2df7bb403b4d763308a673d531f10a29ac901"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_91.npz",
+"pin": "6376f6accc9c55d1ab1c580a82c87c54523d100b462ed01d7cbebbe91dc1ae97"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrInel_N_0/product/S1_FrInel_N_0.npz",
-"pin": "a53cbd658f85a0566333fd7f47995caf71ae7ba368dd75ae1de307984e2751e8"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_92.npz",
+"pin": "178e6b55b9a66aac8b841e9fb556b6cd645cd3b857c93e7a966828b64eec8e35"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrInel_N_1/product/S1_FrInel_N_1.npz",
-"pin": "a49a20122cfe1e0d8923ac11a11b26c6c32523c720ddf2f79035440883216cf2"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_93.npz",
+"pin": "d9cd45cd210182a1ab07ed2f4e3a472dba894c0f88a4b79a97350b0ffc293b42"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrPiProd_N_0/product/S1_FrPiProd_N_0.npz",
-"pin": "7c9beb67635786571edae2d8c6767d5a348d06933eb828e7e4fc359df1da5f73"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_94.npz",
+"pin": "da92156965180bc9212351fd323f7b2dfcbda2bd6414b1d50873e162c77ee30f"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrPiProd_N_1/product/S1_FrPiProd_N_1.npz",
-"pin": "ab78b30ccfd23be73310d26aa47cb7499820a2b6e7a7d2634431a955e17ace57"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_95.npz",
+"pin": "76754c4cac5e9e24968f3d0404bf28b25592a27ae174af49108a047de1c17510"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrPiProd_pi_0/product/S1_FrPiProd_pi_0.npz",
-"pin": "4f613ded269da811f01f84c092ea98150817e2b8ec26981553b3e2a46b7b4203"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_96.npz",
+"pin": "017d7096da4fccaf3071810b985673890ee33bbc72ab93974699303f1b7ee021"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_FrPiProd_pi_1/product/S1_FrPiProd_pi_1.npz",
-"pin": "d752cf4addf64e0eb94b03f412d06a9512eca35968ff91495f665859439b5906"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_97.npz",
+"pin": "02bab34b8924e9024caf67e0cf94d0dbfc9e8b604dd862fa4d272b4a09fd5a9b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_HighQ2_0/product/S1_HighQ2_0.npz",
-"pin": "d75f50ec41bd8ad4f566d5146beb00decb8978a1cc7b6d2d845ceff166f8cb8a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_98.npz",
+"pin": "bfff3c908cb1ad652ca7882418e9a47eed945dfcc32aa202484cdc6cb63f9515"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_HighQ2_1/product/S1_HighQ2_1.npz",
-"pin": "e420eb36997434cd6c754ae0a5f97fc46369d863fa02d254b6b0db967f4d6a67"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Flux_99.npz",
+"pin": "32c0567371e5612c27e595daf1e4e8a3d08d2c1afc52b59e555f5b44329acdf7"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_LowQ2_0/product/S1_LowQ2_0.npz",
-"pin": "cf41ea52f8dce89c2441bc66fab3c81d0c062e437fb5e244e7e8df11da0f90f0"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrAbs_N_0.npz",
+"pin": "187d8355d04cd0024a31939a8285cdea64c65ffc762e3a4cdc6bde60448b615b"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_LowQ2_1/product/S1_LowQ2_1.npz",
-"pin": "8ed1402437e5fe55d5557d65d7e6ee4f38c1b3344d2fd219d3bcef54819f1b24"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrAbs_N_1.npz",
+"pin": "0c70d3127014a60017b8cff91e172681033a306cd5cbf8cab74738677cb77b85"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_MaCCQE_0/product/S1_MaCCQE_0.npz",
-"pin": "f97094c4feecad84254cbfefe8b53dea53b6857539e3056cfb703cfcbae1b95a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrAbs_pi_0.npz",
+"pin": "fd1f567e67b46ddc4ea5b2b5f10f8fcaedfdbe3de1a818048112caf0bb102ea3"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-8/S1_MaNCEL_0/product/S1_MaNCEL_0.npz",
-"pin": "c2590fba80046827edf8b0ed648c42b3b59268f4c2f3b6296903cc139fdb1ed3"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrAbs_pi_1.npz",
+"pin": "5eb0467bf59b180ab37307efc0942e9cd1cd0d5cb2ca4794179015a645ab24ed"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MFP_N_0/product/S1_MFP_N_0.npz",
-"pin": "575a0de8c25c7d112ea8b0b7d280da1ad425c5fbb5727258c4d4aa9207cf7c36"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrCEx_N_0.npz",
+"pin": "c1536367c5cdc72c14cf716b839b2a5ad683e767244d9b43bee6aca7df988842"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MFP_N_1/product/S1_MFP_N_1.npz",
-"pin": "7504a283d1d69072bf51e2c8504b7a60c198126f1835431b0c0a249ed27d80d4"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrCEx_N_1.npz",
+"pin": "cb79fa04fb72fb575cb6a9c9ce2dda1526bb9e52dd9f822c47d03e50ab0a03d1"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MFP_pi_0/product/S1_MFP_pi_0.npz",
-"pin": "b2ddb22e04e2741ccba0d7a6574e5fea09de81e1e56f13f858f3f6ef8804cf65"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrCEx_pi_0.npz",
+"pin": "f250acd089324e231a87ebc54bfce0e0f49de558ef6068bf3a031543f04a8858"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MFP_pi_1/product/S1_MFP_pi_1.npz",
-"pin": "0a16df4ce2f7480506bcad2a97c6d476f8b81263d092f25bf279e0e606139083"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrCEx_pi_1.npz",
+"pin": "1b31157791f90edd5b6f2085cb7d2db77e6d17521c3b73f354b79280a2637660"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MaNCEL_1/product/S1_MaNCEL_1.npz",
-"pin": "00f4f3a63545ffc52959643fa6e4b5adacea22cb2c0a5812b907c96688741aea"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrElas_N_0.npz",
+"pin": "fe2332a3ca50ac4639001065254f020c854b8e0ad95e3cf4847e0a37141bbd3d"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MaRES_0/product/S1_MaRES_0.npz",
-"pin": "605b5142d49dad2818c4394c3de482a886c0a0f9a0cfcadc4be8a1084180d121"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrElas_N_1.npz",
+"pin": "7e6b65f237616cbab7b3956bf7de40452e72f62568d65f0b91fdb2041785e736"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MaRES_1/product/S1_MaRES_1.npz",
-"pin": "93aab25c4018af4163fc3ceb21435c8cfebab52f8f1c2653bc3de5d5b85be102"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrElas_pi_0.npz",
+"pin": "e279e566928cf3095a7b15e6a61c6b63d9f6a0318a4e8a065e288a411cceb4dc"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MvRES_0/product/S1_MvRES_0.npz",
-"pin": "df662ca24550e6ad2839e8801e603d8f382b112726ab113edf53ee3e775e3a23"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrElas_pi_1.npz",
+"pin": "ba912c5e7cdc8edc5586ab1591355d8f67e15e7e419767e9291988e29c518482"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_MvRES_1/product/S1_MvRES_1.npz",
-"pin": "d16c3ec85ce6667328d6a5fb5637f5822fd18538e2e1e2de8069f2ef326b4fa8"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrInel_N_0.npz",
+"pin": "fe685d364e23a2d79aae8118877dd3bdae3595ad6e810420885ea52c9f4b51d6"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_NormDISCC_0/product/S1_NormDISCC_0.npz",
-"pin": "ec24adbc7f27da36a0388b82b29dcf68f7e534304a811d930adefb9d0926b6bb"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrInel_N_1.npz",
+"pin": "98f3dc52b9b179538768032656defa6800bde6a40571f2dbf4c4d00bccea4386"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_NormDISCC_1/product/S1_NormDISCC_1.npz",
-"pin": "5ffb44d679d984fc32a0dc93fe50d4c9e5ac2c42c0520fbde372b0fea404052c"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrPiProd_N_0.npz",
+"pin": "2b22ed5dbcc992d203f66b5b58636e97a237d2a4744b06f93cb4737ed28ba066"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_NormNCRES_0/product/S1_NormNCRES_0.npz",
-"pin": "df1816bd465e0acfa19764262dd064fc6c81f85e8f685452f4ea1ee50ea1b107"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrPiProd_N_1.npz",
+"pin": "1f4cf97077ea0af22c37805f46313eb4a0c11e0bd272411a2d53b5738f014de1"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_NormNCRES_1/product/S1_NormNCRES_1.npz",
-"pin": "081b1662d4ed8e4b2256c995aaafe3ee8384d1ad543ff4216789a26b20134c5a"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrPiProd_pi_0.npz",
+"pin": "efde2cd66a4c9bb66300a8089600a7d6e867f4b811bdb4e19cd00c0413e07071"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_RDecBR1gamma_0/product/S1_RDecBR1gamma_0.npz",
-"pin": "c3e47a19fa65f0ad9982e9df7a9e82a2c2ac4fa56a1d43c7a5c5821fff467eda"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_FrPiProd_pi_1.npz",
+"pin": "4d958c67e852a7c5b6706b1ee79bf16c6748f4d482d0127ffeb9f8a2105c95ef"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_RDecBR1gamma_1/product/S1_RDecBR1gamma_1.npz",
-"pin": "76177cbc103a0691d37df21dd497fbb78c3bd5d287b229f3fe285656f377f2b5"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_HighQ2_0.npz",
+"pin": "2d9214d42c1094bdc152fad518c7c759330d58da179fd5af1df7a48e77c6cece"
 },
 {
-"path": "/home/agent/ibu-chi-data/copyhome/v2members-20261222T115224Z/unpacked/ensemble-arraysa-universes139-20261221T031354Z/main/task-9/S1_Rvn1pi_0/product/S1_Rvn1pi_0.npz",
-"pin": "933ed102e84aeff4d01e450d14487dd5a8d3b6c9fc0e640e8360e2e1075d0f40"
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_HighQ2_1.npz",
+"pin": "6005077472f185ea501cef2166c720d3fa703a71f9b71985f76125d1cea7715f"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_LowQ2_0.npz",
+"pin": "657afedf1eb315b4122783593e585216b11dde88e891791c7e647318d81bb6e9"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_LowQ2_1.npz",
+"pin": "328497fd601604fdb8b15970421a271ec0af4a93a66a29c343af0ada7df5d43b"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MFP_N_0.npz",
+"pin": "047993a320192cd0320ad7779473eade8fff2a555480a6b43926d8c48da72c28"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MFP_N_1.npz",
+"pin": "1dc9e64abb68d438e86471954fb2aa1d7aaae2fb918253fd116bd8faa86eeb1a"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MFP_pi_0.npz",
+"pin": "2e2a92b5e32c825ad80238ea1c00cb32245c8442cd6b7260842e62b9bca2b9d4"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MFP_pi_1.npz",
+"pin": "6963612feb097395802404d6197b79279ac04cb273e8539dcc67d9b96e56e091"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MaCCQE_0.npz",
+"pin": "a24593b0c2118489fbc832063a5f7b048f1765f363c8287319ec5adaf7584968"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MaCCQE_1.npz",
+"pin": "22fe69c5cc4cc183603fdc7b73a1d95213b714294d3cce6315efcd30f17506d7"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MaNCEL_0.npz",
+"pin": "50ff55f304174987204a247fc8f0ae29624deefe1886d552edfd9afbb44a90b8"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MaNCEL_1.npz",
+"pin": "c31c429527d8493a9ecbbae4d144aeaa659c7683fd802d4bc81cf6540d3ccc09"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MaRES_0.npz",
+"pin": "7518eef96a5093574cf5df4a127d2e4ce784381c1d63c0bdbecaefd94f3be418"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MaRES_1.npz",
+"pin": "e561dec9a8822b99dbec903198ffc85e1fb6c6c8b69a605196fce7b14ee01777"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MvRES_0.npz",
+"pin": "bac019fed5587ebd5b20f73f76ba95e87262960be99a2b986d013bb1243eded2"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_MvRES_1.npz",
+"pin": "14b367a95fc3e49a2f7f55a8b3cc62fffdab83a698d3205e154f8417a500bbec"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_NormDISCC_0.npz",
+"pin": "a7639e4290eddcef876bffaf0d7cb99288f388285d39997008ada1b46c2b0c12"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_NormDISCC_1.npz",
+"pin": "8f7d82cb2e8d3195a8e1fbeff5e1983229f4b5618deef2939656b06a49ff804a"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_NormNCRES_0.npz",
+"pin": "17ed07ea0a4f359e1c7219b3c554e480e3da6bed70f6111bae33c1dcf887efa7"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_NormNCRES_1.npz",
+"pin": "00a214b4b199140602849d1e5c50bcd732e2ea174a1de8c4ed95702a9d60f115"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_RDecBR1gamma_0.npz",
+"pin": "01d2007e3790d921d6bd173b3902df5736627ac342acd21efc9dbdbab58052d1"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_RDecBR1gamma_1.npz",
+"pin": "826a65b8550c93b52aad49a47057777cb0b5b817a69826fe9505425cfd4a82f5"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Rvn1pi_0.npz",
+"pin": "4736be6f1943497f1ac2757d11525ab80f1a518b41c00993d46397b63a5a92c0"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Rvn1pi_1.npz",
+"pin": "dcc59a84fb909a7ef28382d98c13d663dc19bec68d4061e8610d66258ca69393"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Rvn2pi_0.npz",
+"pin": "09e7d2ca99d5ffbadbfcebe379febfc3c557406666f809d44e184ed8b0de5e89"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Rvn2pi_1.npz",
+"pin": "df698eb3acab58d595d4f89c4b55a68686aeb4b605e298f62b3fa386d1faa5e0"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Rvp2pi_0.npz",
+"pin": "3e2fa27c20625787ffb62b8a58a83240acb0d64e01d61c5e659d02e16143031b"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Rvp2pi_1.npz",
+"pin": "b5c3144332def752cb468119c941f8e850f1eab90412aee72768e945461867cf"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Theta_Delta2Npi_0.npz",
+"pin": "56aeaf3baec3cbc81a8a488d3dc70dd49df95dda57a8ae9b4380dceb64a0df15"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_Theta_Delta2Npi_1.npz",
+"pin": "8c89dc4d0acfe0e01831c1355f4a8aa12ab9978a92e6c2844f474a08f98d2b8f"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_VecFFCCQEshape_0.npz",
+"pin": "1379985a8283853662f8e2ba3130d4bf6b29c8ed010a7f6cedb111c05ed42473"
+},
+{
+"path": "/home/agent/ibu-chi-data/ref-g1-139/own-weights/S1_VecFFCCQEshape_1.npz",
+"pin": "78f246283e0ef8fae38dc03d8d70aba9260576b32bd8df67bf58d287aba0ee5b"
 }
 ],
 "e_ladder_unfolds": [

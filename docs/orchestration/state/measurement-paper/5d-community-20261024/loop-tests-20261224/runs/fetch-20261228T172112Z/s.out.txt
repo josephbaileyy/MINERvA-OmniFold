@@ -1,0 +1,333 @@
+host=login38 start=2026-12-28T17:21:17Z PW=/pscratch/sd/j/josephrb/loop139-20261226T080948Z job=loop_nets
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS
+64040227|loop_nets|m5425|regular_1|COMPLETED|0:0|2026-12-27T21:25:37|2026-12-27T22:07:34|2517|nid006749|
+64040227.batch|batch|m5425||COMPLETED|0:0|2026-12-27T21:25:37|2026-12-27T22:07:34|2517|nid006749|97507284K
+64040227.extern|extern|m5425||COMPLETED|0:0|2026-12-27T21:25:37|2026-12-27T22:07:42|2525|nid006749|
+== FILE logs/job-64040227.out sha256=a9d903b457fee4d8fa08c18717f4107e0fc0f7e655b51c8ba254472f1fe9ced6 bytes=185
+[lp] mode=nets job=64040227 host=nid006749 pin=0b3b4b55e62a881079455f7b4001a5053a36a2dd limit=1:30:00 start=2026-12-28T05:26:47Z
+[lp] nets queue rc=0 end=2026-12-28T06:07:26Z
+[lp] done
+
+== END logs/job-64040227.out
+== FILE logs/job-64040227.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END logs/job-64040227.err
+== FILE run/log-nets/DONE sha256=14f9ca7aeee0c795d6284575af44c23cf3e672008dd6a92947e74759ccc3d647 bytes=201
+{"job": "nets", "tasks": 16, "ended": 16, "controls_pass": true, "tests_stopped": [], "slurm_job": "64040227", "declaration_sha256": "89884156b7b750d6241990b9c086c191096ddf81eda341a955445c0a7134c2a2"}
+
+== END run/log-nets/DONE
+== ABSENT run/log-nets/STOP
+== ABSENT run/log-nets/FAILED
+== FILE run/log-nets/SHA256SUMS sha256=6feb91d0a175ce3f6af7a18779c46459feee039651bb226e968e0cecb4a13ed4 bytes=1742
+326f75cbfa2638c44b4cfa76828b604591d34d92f0f7903b819e736e4a820db5  runs/net2s1/nominal/lp_net2s1_nominal_s997000.npz
+4dce08ebbdada8ae67f4a52d14c472c0ff1455cc81fcaba953e3f7617c8c838e  runs/net2s1/q3/lp_net2s1_q3_s997000.npz
+9454f01c79b161fdb688e03911b48aef8df019e55c2520f0c9d745d269eb4cc8  runs/net2s2/gibuu/lp_net2s2_gibuu_s997000.npz
+2322991a25c919fc439d68f7cbd8fcee99889e030987473becb5c0212b51332a  runs/net2s2/q3/lp_net2s2_q3_s997000.npz
+fbc4d3bc1dda5b7ecd696e35e4ce7bd2ad0c671551c7d4123338b6ff393e7894  runs/net2s3/gibuu/lp_net2s3_gibuu_s997000.npz
+cc6cfc4c5c3fa87dbc8b9918d9a418ce841ed6558ff4e97960a5113b25fa78a5  runs/net2s3/q3/lp_net2s3_q3_s997000.npz
+d222fb1aa03d054ea637ffe35f0e7364d2b92775dbe4163c9b0efd58bdf53dda  runs/netRs1/q3/lp_netRs1_q3_s997000.npz
+7ab05348c028d53b83fe2c41fb4aaed864c099f2814705922d2f595e66d35162  runs/netRs2/gibuu/lp_netRs2_gibuu_s997000.npz
+3c0a86578914c57e11d25ea95330c674ac2ac80c6e6b64bdea568185e5fe7bcc  runs/netRs2/q3/lp_netRs2_q3_s997000.npz
+1f29d2e8d41bbc6bbc5ea881ba441dc30ff6a0ffcab52c9ad351f433e52a4c11  runs/netRs3/gibuu/lp_netRs3_gibuu_s997000.npz
+dd5fc1480343a3f2d04e2286f8ef8931ca90ee33952610b782af25edf4e1933c  runs/netRs3/q3/lp_netRs3_q3_s997000.npz
+e9822a25ac59c2a63291d6ee96e15ff7ebde16e00bf21ba4d6403731f94ef372  runs/net1s1/q3/lp_net1s1_q3_s997000.npz
+08bc36d63b1892254783eccc8faa8299815104a850e546863a411c6bfb26d5b4  runs/net1s2/gibuu/lp_net1s2_gibuu_s997000.npz
+cde1865776d34f7bb00647aa2ff9da7626915d49835a17d5936265ac36ce76ab  runs/net1s2/q3/lp_net1s2_q3_s997000.npz
+1dd9c58ec93a6894883ee3cc9c50572145701d6a4f3cd85b57215c2fb6f4ace9  runs/net1s3/gibuu/lp_net1s3_gibuu_s997000.npz
+3ab317434b5371e7c628b3a3f598a1c434de9d049818dd8ea9b987bc025f7239  runs/net1s3/q3/lp_net1s3_q3_s997000.npz
+
+== END run/log-nets/SHA256SUMS
+== FILE run/log-nets/todo.txt sha256=dfba933e5757f11e264a2b8517721a4a2d1f86407a7c7da3d7c6edd433d5fd87 bytes=359
+lp_net2s1_nominal_s997000
+lp_net2s1_q3_s997000
+lp_net2s2_gibuu_s997000
+lp_net2s2_q3_s997000
+lp_net2s3_gibuu_s997000
+lp_net2s3_q3_s997000
+lp_netRs1_q3_s997000
+lp_netRs2_gibuu_s997000
+lp_netRs2_q3_s997000
+lp_netRs3_gibuu_s997000
+lp_netRs3_q3_s997000
+lp_net1s1_q3_s997000
+lp_net1s2_gibuu_s997000
+lp_net1s2_q3_s997000
+lp_net1s3_gibuu_s997000
+lp_net1s3_q3_s997000
+
+== END run/log-nets/todo.txt
+== FILE run/log-nets/controls.log sha256=aa4d130ff0081086d60efd924ecbe8629f296456141bb268e70ac546f17ae377 bytes=1137
+{"control": "product", "pass": true, "checked": 25, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "inputs-139", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "same-estimator", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "same-events", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "starts", "pass": true, "checked": 0, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "settings", "pass": true, "checked": 25, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "true-weights", "pass": true, "checked": 21, "largest_deviation": 6.661338147750939e-16, "failed": 0, "voids": []}
+{"control": "truth", "pass": true, "checked": 25, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "first-iteration", "pass": true, "checked": 1, "largest_deviation": 0.0, "failed": 0, "voids": []}
+{"control": "sums", "pass": true, "checked": 24, "largest_deviation": 2.6645352591003757e-15, "failed": 0, "voids": []}
+{"job": "nets", "tasks": 25, "pass": true}
+
+== END run/log-nets/controls.log
+== TASKS
+== FILE run/log-nets/verify-stage.log sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== END run/log-nets/verify-stage.log
+lp_net2s1_nominal_s997000 start=1798435616.7345564 end=1798436739.0920515 Maximum resident set size (kbytes)=11817160;Exit status=0;
+lp_net2s1_q3_s997000 start=1798435616.7349548 end=1798436814.2832046 Maximum resident set size (kbytes)=12049812;Exit status=0;
+lp_net2s2_gibuu_s997000 start=1798435616.7342868 end=1798436815.615297 Maximum resident set size (kbytes)=12054756;Exit status=0;
+lp_net2s2_q3_s997000 start=1798435616.7347877 end=1798436740.3930054 Maximum resident set size (kbytes)=12096276;Exit status=0;
+lp_net2s3_gibuu_s997000 start=1798435616.7592044 end=1798436984.4036174 Maximum resident set size (kbytes)=12026976;Exit status=0;
+lp_net2s3_q3_s997000 start=1798435616.7592072 end=1798437091.3807812 Maximum resident set size (kbytes)=12088068;Exit status=0;
+lp_netRs1_q3_s997000 start=1798435616.7541513 end=1798436580.974873 Maximum resident set size (kbytes)=12067308;Exit status=0;
+lp_netRs2_gibuu_s997000 start=1798435616.751867 end=1798436608.971011 Maximum resident set size (kbytes)=12017572;Exit status=0;
+lp_netRs2_q3_s997000 start=1798436584.087009 end=1798437545.0150325 Maximum resident set size (kbytes)=12015116;Exit status=0;
+lp_netRs3_gibuu_s997000 start=1798436611.2982275 end=1798437565.8657453 Maximum resident set size (kbytes)=12065620;Exit status=0;
+lp_netRs3_q3_s997000 start=1798436740.7119231 end=1798437563.4810174 Maximum resident set size (kbytes)=12053772;Exit status=0;
+lp_net1s1_q3_s997000 start=1798436742.1279209 end=1798437686.086112 Maximum resident set size (kbytes)=11979412;Exit status=0;
+lp_net1s2_gibuu_s997000 start=1798436816.181554 end=1798437636.7280025 Maximum resident set size (kbytes)=12096988;Exit status=0;
+lp_net1s2_q3_s997000 start=1798436817.6338844 end=1798437874.5116832 Maximum resident set size (kbytes)=12070248;Exit status=0;
+lp_net1s3_gibuu_s997000 start=1798436986.4241686 end=1798438046.5448973 Maximum resident set size (kbytes)=12070724;Exit status=0;
+lp_net1s3_q3_s997000 start=1798437093.394852 end=1798438044.694971 Maximum resident set size (kbytes)=12092556;Exit status=0;
+== SIZES
+6275 code.sha256
+11 fence.txt
+442 inputs.txt
+9 job-nets.jobid
+12878 job-nets.sh
+9 job-trees.jobid
+12878 job-trees.sh
+9 job.jobid
+392 logs/env-lp-limit.log
+392 logs/env-lp-manifest.log
+392 logs/env-lp-tasks.log
+392 logs/env-nets-limit.log
+392 logs/env-nets-tasks.log
+392 logs/env-nets-versions.log
+392 logs/env-test_lp_arms.log
+392 logs/env-test_lp_net.log
+392 logs/env-test_lp_prep.log
+392 logs/env-test_lp_probe.log
+392 logs/env-test_net_estimator.log
+392 logs/env-test_sbatch_lp.log
+392 logs/env-trees-limit.log
+392 logs/env-trees-versions.log
+392 logs/env-versions.log
+0 logs/job-63932442.err
+327 logs/job-63932442.out
+83 logs/job-64039371.err
+669 logs/job-64039371.out
+0 logs/job-64040227.err
+185 logs/job-64040227.out
+27041 logs/test_lp_arms.log
+1747 logs/test_lp_net.log
+1830 logs/test_lp_prep.log
+1212 logs/test_lp_probe.log
+2508 logs/test_net_estimator.log
+1173 logs/test_sbatch_lp.log
+9488 lp_repair.py
+11 run/fence.txt
+203 run/log-first/DONE
+998 run/log-first/SHA256SUMS
+882 run/log-first/SHA256SUMS.first
+1541 run/log-first/controls.json
+1136 run/log-first/controls.log
+18 run/log-first/lp_clusters_gibuu_s997000.end
+19 run/log-first/lp_clusters_gibuu_s997000.start
+19 run/log-first/lp_cont_gibuu_s997000.end
+18 run/log-first/lp_cont_gibuu_s997000.start
+19 run/log-first/lp_net1s1_gibuu_s997000.end
+19 run/log-first/lp_net1s1_gibuu_s997000.start
+18 run/log-first/lp_net2s1_gibuu_s997000.end
+19 run/log-first/lp_net2s1_gibuu_s997000.start
+18 run/log-first/lp_netRs1_gibuu_s997000.end
+19 run/log-first/lp_netRs1_gibuu_s997000.start
+19 run/log-first/lp_opL_gibuu_s997000.end
+18 run/log-first/lp_opL_gibuu_s997000.start
+19 run/log-first/lp_opS_gibuu_s997000.end
+18 run/log-first/lp_opS_gibuu_s997000.start
+19 run/log-first/lp_today_gibuu_s997000.end
+19 run/log-first/lp_today_gibuu_s997000.start
+19 run/log-first/lp_untraced_gibuu_s997000.end
+19 run/log-first/lp_untraced_gibuu_s997000.start
+135 run/log-first/prepare.log
+1030 run/log-first/prepare.time
+127 run/log-first/rates.log
+14 run/log-first/stage.log
+3455 run/log-first/tasks/lp_clusters_gibuu_s997000.log
+1905 run/log-first/tasks/lp_clusters_gibuu_s997000.time
+7062 run/log-first/tasks/lp_cont_gibuu_s997000.log
+1897 run/log-first/tasks/lp_cont_gibuu_s997000.time
+521 run/log-first/tasks/lp_net1s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net1s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_net2s1_gibuu_s997000.log
+1901 run/log-first/tasks/lp_net2s1_gibuu_s997000.time
+520 run/log-first/tasks/lp_netRs1_gibuu_s997000.log
+1902 run/log-first/tasks/lp_netRs1_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opL_gibuu_s997000.log
+1890 run/log-first/tasks/lp_opL_gibuu_s997000.time
+1195 run/log-first/tasks/lp_opS_gibuu_s997000.log
+1892 run/log-first/tasks/lp_opS_gibuu_s997000.time
+3678 run/log-first/tasks/lp_today_gibuu_s997000.log
+1898 run/log-first/tasks/lp_today_gibuu_s997000.time
+3681 run/log-first/tasks/lp_untraced_gibuu_s997000.log
+1904 run/log-first/tasks/lp_untraced_gibuu_s997000.time
+185 run/log-first/todo.txt
+201 run/log-nets/DONE
+1742 run/log-nets/SHA256SUMS
+1433 run/log-nets/controls.json
+1137 run/log-nets/controls.log
+18 run/log-nets/lp_net1s1_q3_s997000.end
+19 run/log-nets/lp_net1s1_q3_s997000.start
+19 run/log-nets/lp_net1s2_gibuu_s997000.end
+18 run/log-nets/lp_net1s2_gibuu_s997000.start
+19 run/log-nets/lp_net1s2_q3_s997000.end
+19 run/log-nets/lp_net1s2_q3_s997000.start
+19 run/log-nets/lp_net1s3_gibuu_s997000.end
+19 run/log-nets/lp_net1s3_gibuu_s997000.start
+18 run/log-nets/lp_net1s3_q3_s997000.end
+18 run/log-nets/lp_net1s3_q3_s997000.start
+19 run/log-nets/lp_net2s1_nominal_s997000.end
+19 run/log-nets/lp_net2s1_nominal_s997000.start
+19 run/log-nets/lp_net2s1_q3_s997000.end
+19 run/log-nets/lp_net2s1_q3_s997000.start
+18 run/log-nets/lp_net2s2_gibuu_s997000.end
+19 run/log-nets/lp_net2s2_gibuu_s997000.start
+19 run/log-nets/lp_net2s2_q3_s997000.end
+19 run/log-nets/lp_net2s2_q3_s997000.start
+19 run/log-nets/lp_net2s3_gibuu_s997000.end
+19 run/log-nets/lp_net2s3_gibuu_s997000.start
+19 run/log-nets/lp_net2s3_q3_s997000.end
+19 run/log-nets/lp_net2s3_q3_s997000.start
+18 run/log-nets/lp_netRs1_q3_s997000.end
+19 run/log-nets/lp_netRs1_q3_s997000.start
+18 run/log-nets/lp_netRs2_gibuu_s997000.end
+18 run/log-nets/lp_netRs2_gibuu_s997000.start
+19 run/log-nets/lp_netRs2_q3_s997000.end
+18 run/log-nets/lp_netRs2_q3_s997000.start
+19 run/log-nets/lp_netRs3_gibuu_s997000.end
+19 run/log-nets/lp_netRs3_gibuu_s997000.start
+19 run/log-nets/lp_netRs3_q3_s997000.end
+19 run/log-nets/lp_netRs3_q3_s997000.start
+517 run/log-nets/tasks/lp_net1s1_q3_s997000.log
+1911 run/log-nets/tasks/lp_net1s1_q3_s997000.time
+520 run/log-nets/tasks/lp_net1s2_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net1s2_gibuu_s997000.time
+518 run/log-nets/tasks/lp_net1s2_q3_s997000.log
+1910 run/log-nets/tasks/lp_net1s2_q3_s997000.time
+521 run/log-nets/tasks/lp_net1s3_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net1s3_gibuu_s997000.time
+517 run/log-nets/tasks/lp_net1s3_q3_s997000.log
+1911 run/log-nets/tasks/lp_net1s3_q3_s997000.time
+523 run/log-nets/tasks/lp_net2s1_nominal_s997000.log
+1759 run/log-nets/tasks/lp_net2s1_nominal_s997000.time
+518 run/log-nets/tasks/lp_net2s1_q3_s997000.log
+1911 run/log-nets/tasks/lp_net2s1_q3_s997000.time
+521 run/log-nets/tasks/lp_net2s2_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net2s2_gibuu_s997000.time
+517 run/log-nets/tasks/lp_net2s2_q3_s997000.log
+1911 run/log-nets/tasks/lp_net2s2_q3_s997000.time
+521 run/log-nets/tasks/lp_net2s3_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_net2s3_gibuu_s997000.time
+517 run/log-nets/tasks/lp_net2s3_q3_s997000.log
+1911 run/log-nets/tasks/lp_net2s3_q3_s997000.time
+517 run/log-nets/tasks/lp_netRs1_q3_s997000.log
+1911 run/log-nets/tasks/lp_netRs1_q3_s997000.time
+520 run/log-nets/tasks/lp_netRs2_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_netRs2_gibuu_s997000.time
+517 run/log-nets/tasks/lp_netRs2_q3_s997000.log
+1910 run/log-nets/tasks/lp_netRs2_q3_s997000.time
+520 run/log-nets/tasks/lp_netRs3_gibuu_s997000.log
+1902 run/log-nets/tasks/lp_netRs3_gibuu_s997000.time
+517 run/log-nets/tasks/lp_netRs3_q3_s997000.log
+1910 run/log-nets/tasks/lp_netRs3_q3_s997000.time
+359 run/log-nets/todo.txt
+0 run/log-nets/verify-stage.log
+29 run/log-trees/ABORT
+740 run/log-trees/SHA256SUMS
+76 run/log-trees/STOP
+19 run/log-trees/lp_cont_gibuu_s997001.end
+19 run/log-trees/lp_cont_gibuu_s997001.start
+19 run/log-trees/lp_cont_nominal_s997000.end
+19 run/log-trees/lp_cont_nominal_s997000.start
+19 run/log-trees/lp_cont_nuwro_s997000.end
+19 run/log-trees/lp_cont_nuwro_s997000.start
+19 run/log-trees/lp_cont_nuwro_s997001.end
+19 run/log-trees/lp_cont_nuwro_s997001.start
+17 run/log-trees/lp_cont_q3_s997000.end
+18 run/log-trees/lp_cont_q3_s997000.start
+19 run/log-trees/lp_cont_q3_s997001.end
+19 run/log-trees/lp_cont_q3_s997001.start
+18 run/log-trees/lp_opL_nominal_s997000.start
+19 run/log-trees/lp_opL_q3_s997000.end
+19 run/log-trees/lp_opL_q3_s997000.start
+7062 run/log-trees/tasks/lp_cont_gibuu_s997001.log
+1897 run/log-trees/tasks/lp_cont_gibuu_s997001.time
+7063 run/log-trees/tasks/lp_cont_nominal_s997000.log
+1754 run/log-trees/tasks/lp_cont_nominal_s997000.time
+7062 run/log-trees/tasks/lp_cont_nuwro_s997000.log
+1897 run/log-trees/tasks/lp_cont_nuwro_s997000.time
+7061 run/log-trees/tasks/lp_cont_nuwro_s997001.log
+1897 run/log-trees/tasks/lp_cont_nuwro_s997001.time
+7060 run/log-trees/tasks/lp_cont_q3_s997000.log
+1906 run/log-trees/tasks/lp_cont_q3_s997000.time
+7059 run/log-trees/tasks/lp_cont_q3_s997001.log
+1906 run/log-trees/tasks/lp_cont_q3_s997001.time
+1241 run/log-trees/tasks/lp_opL_nominal_s997000.log
+1783 run/log-trees/tasks/lp_opL_nominal_s997000.time
+1192 run/log-trees/tasks/lp_opL_q3_s997000.log
+1900 run/log-trees/tasks/lp_opL_q3_s997000.time
+1435 run/log-trees/todo.txt
+0 run/log-trees/verify-stage.log
+1906 run/manifest.json
+83 run/prep/NO-D.first
+295646691 run/prep/extras.npz
+77 run/prep/extras.npz.sha256
+220 run/prep/repair.json
+10712 run/queues/first.tsv
+18848 run/queues/nets.tsv
+69886 run/queues/trees.tsv
+805 run/rates.json
+1638334 run/runs/clusters/gibuu/lp_clusters_gibuu_s997000.npz
+2592136 run/runs/cont/gibuu/lp_cont_gibuu_s997000.npz
+2588003 run/runs/cont/gibuu/lp_cont_gibuu_s997001.npz
+2589848 run/runs/cont/nominal/lp_cont_nominal_s997000.npz
+2591605 run/runs/cont/nuwro/lp_cont_nuwro_s997000.npz
+2587520 run/runs/cont/nuwro/lp_cont_nuwro_s997001.npz
+2591257 run/runs/cont/q3/lp_cont_q3_s997000.npz
+2587307 run/runs/cont/q3/lp_cont_q3_s997001.npz
+858238 run/runs/net1s1/gibuu/lp_net1s1_gibuu_s997000.npz
+858612 run/runs/net1s1/q3/lp_net1s1_q3_s997000.npz
+858266 run/runs/net1s2/gibuu/lp_net1s2_gibuu_s997000.npz
+858639 run/runs/net1s2/q3/lp_net1s2_q3_s997000.npz
+858300 run/runs/net1s3/gibuu/lp_net1s3_gibuu_s997000.npz
+858634 run/runs/net1s3/q3/lp_net1s3_q3_s997000.npz
+858268 run/runs/net2s1/gibuu/lp_net2s1_gibuu_s997000.npz
+857927 run/runs/net2s1/nominal/lp_net2s1_nominal_s997000.npz
+858636 run/runs/net2s1/q3/lp_net2s1_q3_s997000.npz
+858221 run/runs/net2s2/gibuu/lp_net2s2_gibuu_s997000.npz
+858642 run/runs/net2s2/q3/lp_net2s2_q3_s997000.npz
+858280 run/runs/net2s3/gibuu/lp_net2s3_gibuu_s997000.npz
+858638 run/runs/net2s3/q3/lp_net2s3_q3_s997000.npz
+858334 run/runs/netRs1/gibuu/lp_netRs1_gibuu_s997000.npz
+858701 run/runs/netRs1/q3/lp_netRs1_q3_s997000.npz
+858388 run/runs/netRs2/gibuu/lp_netRs2_gibuu_s997000.npz
+858767 run/runs/netRs2/q3/lp_netRs2_q3_s997000.npz
+858364 run/runs/netRs3/gibuu/lp_netRs3_gibuu_s997000.npz
+858757 run/runs/netRs3/q3/lp_netRs3_q3_s997000.npz
+1029397 run/runs/opL/gibuu/lp_opL_gibuu_s997000.npz
+1029983 run/runs/opL/q3/lp_opL_q3_s997000.npz
+1029438 run/runs/opS/gibuu/lp_opS_gibuu_s997000.npz
+1638532 run/runs/today/gibuu/lp_today_gibuu_s997000.npz
+187385 run/runs/untraced/gibuu/lp_untraced_gibuu_s997000.npz
+3956 run/stage.json
+2163649648 run/stage/bank/cv.npz
+16017221 run/stage/bkg_dump.npz
+1548458731 run/stage/of_inputs_5d_v2.npz
+545333 run/stage/ratios/genie_mec.json
+526131 run/stage/ratios/gibuu.json
+548970 run/stage/ratios/nuwro.json
+2890 run_tests.py
+310 sent.sha256
+end=2026-12-28T17:21:18Z rc=0
