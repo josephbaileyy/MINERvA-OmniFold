@@ -1,0 +1,10 @@
+host=login21 start=2026-12-31T20:11:41Z PW=/pscratch/sd/j/josephrb/movedpass-20261231T201141Z
+squeue: [64280747_2 fv2d_split PENDING;64280747_3 fv2d_split PENDING;64282224 mt2_main PENDING;64281657_[0] ibu2d_part1 PENDING;64280607 gensamples RUNNING;64281011 smooth_first RUNNING;64280747_0 fv2d_split RUNNING;64280747_1 fv2d_split RUNNING;]
+m5425                212.0            10100.0       788.6      10100.0
+scratch room: [2075746892 1044818] KiB and files
+clone head=363c3410fc8249024733e742406e2f3428350126 porcelain=[] cone=[/MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h /MINERvA101/MINERvA-101-Cross-Section/cuts/MaxPtMu.h /MINERvA101/MINERvA-101-Cross-Section/util/Binning.h /2d-unfolding/playlist_manifests/*_MC.txt /nd-unfolding/moved_pass/ ]
+clone files=106 cap=900
+input files as recorded: 193 of 193
+64282472|movedpass|PENDING
+SUBMITTED job=64282472 PW=/pscratch/sd/j/josephrb/movedpass-20261231T201141Z
+end=2026-12-31T20:12:22Z rc=0
