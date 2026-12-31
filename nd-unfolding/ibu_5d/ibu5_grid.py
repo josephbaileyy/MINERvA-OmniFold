@@ -161,7 +161,7 @@ class Bench(T.Bench):
 def code() -> dict:
     for rel, sha in CODE.items():
         T.pinned(T.REPO / rel, sha)
-    return T.CODE | CODE | {str(Path(__file__).resolve().relative_to(T.REPO)): T.file_sha(Path(__file__).resolve())}
+    return T.code() | CODE | {str(Path(__file__).resolve().relative_to(T.REPO)): T.file_sha(Path(__file__).resolve())}
 
 
 def allowed(line: Path) -> None:

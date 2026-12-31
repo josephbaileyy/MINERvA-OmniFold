@@ -169,6 +169,8 @@ class Unfold(unittest.TestCase):
             self.assertEqual(BENCH.grids[mine][1], have[theirs][1])
         np.testing.assert_array_equal(BENCH.grids["muon"][0], np.arange(65856) // 294)
         self.assertEqual((OURS["cells"].size, len(set(OURS["cells"].tolist())), OURS["cells"].max() < 224), (205, 205, True))
+        view = json.loads(M.RESULT.read_text())["views"]["M205"]
+        np.testing.assert_allclose(OURS["u"] * np.array(view["f_B"]), view["sigma"], rtol=1e-12)
         self.assertTrue(0.03 < OURS["u_total"] < 0.06 and (OURS["u"] > OURS["u_total"] / 2).all())
 
 
@@ -184,6 +186,9 @@ class Choice(unittest.TestCase):
         self.assertAlmostEqual(x["scatter2"], 0.15 ** 2, places=9)
         self.assertAlmostEqual(x["pull2"], 0.2 ** 2 - (0.5 ** 2 + 0.15 ** 2) / 20, places=9)   # the sums' own statistical part, over 20, is off
         self.assertAlmostEqual(x["value"], np.sqrt(x["pull2"] + x["scatter2"]), places=12)
+        n = OURS["cells"].size
+        truth = np.linspace(1, 3, n + 16)[:n]                                              # the total is that of the 205 bins, without the sixteen regions
+        self.assertAlmostEqual(got["gibuu_cv, total"]["mean_pull_over_u"], 0.2 * (truth @ OURS["u"]) / truth.sum() / OURS["u_total"], places=9)
 
     def test_numbers_by_hand(self):
         shift, full, muon, u = np.array([[1., 2], [3, 4]]), np.array([[1., 1], [3, 5]]), np.array([[1., 1], [2, 2]]), np.array([2., 4])
@@ -246,6 +251,13 @@ class Files(unittest.TestCase):
             rc, out, seen = self.go()
             self.assertEqual((rc, seen), (3, []), bad)
             self.assertIn("not exactly one line of the director's", out)
+
+    def test_a_changed_program_stops(self):
+        for path in (*M.CODE, *T.CODE):
+            real = T.file_sha
+            with self.subTest(path), mock.patch.object(T, "file_sha", lambda p, path=path: "0" * 64 if Path(p) == T.REPO / path else real(p)):
+                rc, out, _ = self.go()
+                self.assertEqual((rc, path in out), (3, True), out)
 
     def test_run_writes_one_file_per_experiment_and_never_again(self):
         rc, out, seen = self.go()
