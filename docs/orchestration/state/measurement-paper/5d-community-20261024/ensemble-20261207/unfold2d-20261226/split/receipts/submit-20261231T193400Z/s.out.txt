@@ -1,0 +1,40 @@
+login env: PYTHONPATH unset here
+host=login35 start=2026-12-31T19:34:03Z PW=/pscratch/sd/j/josephrb/fv2d-split-20261231T193403Z
+squeue: [gensamples ]
+m5425                211.9            10100.0       788.5      10100.0
+scratch: [19396545848 8954738 2078290632 1045262] KiB used, files used, KiB free, files free
+clone head=5511c28ceb9c0b195f71a772a9f8ba3fea7bf096 clean, files and folders=96
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=131399136 /pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
+input bytes=131399508 /pscratch/sd/j/josephrb/ensemble-arraysa-setA139-20261222T091021Z/main/task-0/data_b1_j101/product/ensemble-columns/data_b1_j101.w.npz
+== flux_universe.py is there
+== few_vars/test_fv_member.py rc=0
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 25.728s
+
+OK
+== few_vars/test_fv_batch.py rc=0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 2.283s
+
+OK
+== one_program/test_part_replica.py rc=0
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.016s
+
+OK
+== few_vars/test_fv_split.py rc=0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 43.321s
+
+OK
+squeue: [gensamples ]
+64280747|fv2d_split|PENDING
+job 64280747 fv2d_split regular 04:00:00 array=0-3 -
+SUBMITTED job=64280747 PW=/pscratch/sd/j/josephrb/fv2d-split-20261231T193403Z
+end=2026-12-31T19:36:08Z rc=0
