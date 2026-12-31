@@ -324,6 +324,25 @@ class Replicas(Base):
         self.assertEqual((rc, "1 of 2 passed" in said), (1, True))
         self.assertEqual({r["run"]: r["state"] for r in table(out / "part-replicas-2-3.tsv")}, {"data_b2_j102": "ValueError: made up", "data_b3_j103": "PASS"})
 
+    def test_a_variation_through_the_batch_program(self):
+        runs, out, store = self.runs(), self.d / "out", self.d / "store"
+        out.mkdir()
+        store.mkdir()
+        lines = runs.read_text().splitlines(keepends=True)
+        runs.write_text("".join(lines[:-1]))                        # the list of the variations has no row for the replicas
+        starter = self.d / "member.py"                              # the member runs in a process of its own, where only this file can name the made-up choice
+        starter.write_text(f"import sys\nfrom pathlib import Path\nsys.path.insert(0, {str(HERE)!r})\nimport ibu5_data\nibu5_data.CHOICE = Path({str(self.choice)!r})\nsys.exit(ibu5_data.main(sys.argv[1:]))\n")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            rc = fv_batch.main(["--runs", str(runs), "--select", "first", "--part", "0/1", "--out", str(out), "--store", str(store), "--lanes", "1", "--last-start", "100", "--memory", str(self.d),
+                                "--member", str(starter), "--launcher-json", "[]", "--poll", "0.1"])
+        self.assertEqual(rc, 0, said.getvalue())
+        row, = table(out / "part-0.tsv")
+        with tarfile.open(out / "part-0.tar") as t:
+            rec = json.loads(t.extractfile(f"{row['run']}/record.json").read())
+        stored = store / "shifted" / "lat_Shift_0_b-_j-.w.npz"
+        self.same(dict(np.load(stored)), textbook(self.a, self.b))
+        self.assertEqual((row["state"], row["w_sha256"], row["weights_sha256"], rec["weights"]["sha256"]), ("PASS", rec["w_sha256"], file_sha(stored), file_sha(stored)))
+
     def test_refusals(self):
         self.assertIn("replicas 0-3", self.go("0-3")[2])
         runs = self.runs()

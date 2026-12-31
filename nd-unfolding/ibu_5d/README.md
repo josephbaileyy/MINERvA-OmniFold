@@ -13,8 +13,11 @@ The rules were bound by the director on 30 December 2026: RULES.md 88951abc7d99b
 - **`ibu5_truths.py`:** section 4, seven known truths. `unfold` makes IBU's results in the chosen grid, `read` puts OmniFold's beside them and writes the range of their differences. Both
   need a line of the director's own. `test_ibu5_truths.py`: 10 tests, again with a textbook unfolding; `mutants_ibu5_truths.py`: 47 planted faults.
 
+- **`ibu5_read.py`:** at home. `factors` (ens-build runs it) gives the events without a true q3 or W, run by run; `vectors` checks every run and makes one file; `prepare` and `read` are those of
+  `rule205/diff205.py`, unchanged, with the grid's pull, the range of the known truths and the bound words. `test_ibu5_read.py`: 13 tests; `mutants_ibu5_read.py`: 65 planted faults.
+- **NERSC:** the package `ibu5d-20261231` beside the 2D one (`ibu2d-20261230`): run list, job, login and fetch scripts. It gets its launchers when the chosen grid is on main.
 - **`ibu5_data.py`:** section 5, the measured data. `run` makes one variation, started by `few_vars/fv_batch.py`; `replicas` makes the central value and the replicas. It needs `choice.json`,
-  which `ibu5_grid.py choose` writes, beside it. The central run also saves section 7's arrays. `test_ibu5_data.py`: 11 tests; `mutants_ibu5_data.py`: 61 planted faults.
+  which `ibu5_grid.py choose` writes, beside it. The central run also saves section 7's arrays. `test_ibu5_data.py`: 12 tests; `mutants_ibu5_data.py`: 61 planted faults.
 - **Two sets of pT edges:** six of our own pT rows end at 0.07, 0.33 or 0.47 GeV/c, MINERvA's bins at 0.075, 0.325 or 0.475. `ibu5_data.py` gives MINERvA's bins. `ibu5_grid.py` and
   `ibu5_truths.py` compare in our own rows, the same on both sides of every ratio.
 
