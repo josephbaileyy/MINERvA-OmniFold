@@ -2,6 +2,7 @@
 """Tests of the pion variations: the sums, the readout, and the job with stand-ins for GENIE.   python3 -I -B test_pionfsi.py
 
 Where PyROOT is there (at NERSC, before the submit), the reading of the event and weight files is tested too, and must not be skipped."""
+import hashlib
 import json
 import os
 import re
@@ -207,7 +208,7 @@ class Job(unittest.TestCase):
             (d / "bin" / n).chmod(0o755)
         spl = d / "g/gxspl_CH.xml.gz"
         if not env.pop("NOSPLINES", None):
-            spl.write_text("x")
+            spl.write_text(env.pop("SPLINES_ARE", "x"))
             os.utime(spl, (1e9, 1.1e9))
         (d / GEN / "setup_genie.sh").write_text("return 1\n" if env.pop("NOGENIE", None) else SETUP)
         (d / "code/setup_salloc_env.sh").write_text("")
@@ -215,7 +216,7 @@ class Job(unittest.TestCase):
             (d / "old" / x).parent.mkdir(parents=True, exist_ok=True)
             (d / "old" / x).write_text("")
         src = (HERE / "sbatch_pionfsi.sh").read_text()
-        for a, b in ((r"\nSPLINES=\S+ ", f"\nSPLINES={spl} "), (r"\nSHM=/dev/shm\n", f"\nSHM={d}/shm\n"), (r"\nOLD_LIBS=\S+ ", f"\nOLD_LIBS={d}/old "),
+        for a, b in ((r"\nSPLINES=\S+ ", f"\nSPLINES={spl} "), (r"\nSPLINES_SHA=[0-9a-f]{64}\n", f"\nSPLINES_SHA={hashlib.sha256(b'x').hexdigest()}\n"), (r"\nSHM=/dev/shm\n", f"\nSHM={d}/shm\n"), (r"\nOLD_LIBS=\S+ ", f"\nOLD_LIBS={d}/old "),
                      (r"\nLAST=1440; END=1620 ", f"\n{env.pop('LIMITS', 'LAST=1440; END=1620')} ")):
             src, n = re.subn(a, b, src)
             self.assertEqual(n, 1, a)
@@ -247,7 +248,7 @@ class Job(unittest.TestCase):
             self.assertFalse((d / "out/log/DONE").exists())
             self.assertTrue((d / "out/log/table.tsv").exists())
         self.assertIn("== process 3, generate.log", (d / "out/log/logs-one-process.txt").read_text())
-        for env, why in (({"FLUXRC": "1"}, "the flux file"), ({"NOSPLINES": "1"}, "the cross-section table"), ({"NOGENIE": "1"}, "GENIE's set-up")):
+        for env, why in (({"FLUXRC": "1"}, "the flux file"), ({"NOSPLINES": "1"}, "the cross-section table\n"), ({"SPLINES_ARE": "y"}, "the cross-section table has another sum"), ({"NOGENIE": "1"}, "GENIE's set-up")):
             d, r = self.go(**env)
             self.assertIn(f"STOP {why}", r.stdout)
         for env, why in (({"HEAD": "abd"}, "the clone is at abd"), ({"JOBSAYS": "pionfsi 1:00:00"}, "this job is [pionfsi 1:00:00]")):
