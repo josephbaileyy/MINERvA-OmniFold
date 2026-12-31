@@ -1,0 +1,1 @@
+8c9de8eb65015debef22a6b4942f2f4c63af03d96b1951c63d0d10c803ac9d28  /tmp/claude-1000/s/213295055587/scratchpad/wpr/docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/home_remote.sh (sent as its verified snapshot)

@@ -1,0 +1,1 @@
+3a9880be4f92ab83c48a680ef151f8e1db064ff695f1877b04dd93d37cc0ccef  /tmp/claude-1000/s/213295055587/scratchpad/wpr/docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/connect_wproducts.sh

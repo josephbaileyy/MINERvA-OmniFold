@@ -45093,6 +45093,15 @@ docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/submit_
 docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/tests/made_up.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/tests/plant_faults.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224/tests/test_wstudy.py	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/LABEL.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/s.out-sha256.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/utc.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
+docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102/receipts/home-20261231T204147Z/window.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-readout-20261226/README.md	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-readout-20261226/report.json.txt	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/w-study-20261223/sigma-stat-J109.json	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
