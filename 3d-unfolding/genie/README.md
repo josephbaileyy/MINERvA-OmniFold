@@ -174,7 +174,9 @@ source `setup_genie.sh` once to export it, or pass `--graphs`.)
   put the conda lib **before** the gcc lib on `LD_LIBRARY_PATH` so the newer
   `libstdc++` wins the `GLIBCXX` clash; (iv) a writable `buuinput_local/` mirror
   (read-only CVMFS can't be opened) that **keeps the `.bz2`** sentinels
-  (`input.f90:446` dir-existence check) alongside the decompressed `.dat`; (v) a
+  (`input.f90:446` dir-existence check). It holds no file that GiBUU's own folder
+  doesn't have; 12 `.bz2` files have no unpacked file beside them (names and sizes
+  read 2026-12-28); (v) a
   short symlink `/pscratch/sd/j/josephrb/gbi` to dodge GiBUU's fixed-length
   Fortran filename truncation (~93 chars). Jobcard `work_gibuu/gibuu_mefhc_numu.job`
   (CC νμ on C12, all channels, numEnsembles=4000, num_runs_SameEnergy=1, MINERvA

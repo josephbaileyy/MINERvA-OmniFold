@@ -382,9 +382,41 @@ class Balance(unittest.TestCase):
             res, _ = B.run(*self._w(c, h))
             self.assertFalse(res["controls_pass"])
             fails = [k for k, v in res["controls"].items() if not v]
-            self.assertEqual([name in k for k in fails], [True], (name, res["controls"]))
+            both = [True] * (2 if "init_drop_share" in c else 1)               # a loss of both kinds fails for all events and for DIS alone
+            self.assertEqual([name in k for k in fails], both, (name, res["controls"]))
             detail_lines = B._format_fail_details(res["controls"], res["control_details"])
             self.assertTrue(any("CONTROL FAIL:" in ln and any(ch.isdigit() for ch in ln) for ln in detail_lines), detail_lines)
+
+    def few_dis(self, tasks, seed, lost, **kw):
+        """10,000 events without 2p2h, 200 of them DIS; `lost` of the DIS events have no row in PertParticles_Init."""
+        ev, init, n = [], [], 10_000 // tasks
+        for i in range(tasks):
+            d, rows = made_pair(n=3 * n, seed=seed + i, **kw)
+            mu = d[d[:, 2] == 902]
+            dis, other = mu[mu[:, 13] == 34][:200 // tasks, 1], mu[mu[:, 13] == 2][:n - 200 // tasks, 1]
+            gone = set(dis[:lost * (i + 1) // tasks - lost * i // tasks])
+            keep = {*dis, *other}
+            self.assertEqual(len(keep), n)
+            ev.append(d[np.isin(d[:, 1], list(keep))])
+            init.append(write_init_pair(self.tmp / f"few{seed}-{lost}-{i}", [r for r in rows if r[11] in keep and r[11] not in gone]))
+        return ev, init
+
+    def test_dis_events_alone_must_match_too(self):
+        """Half of the DIS events unmatched is 1% of all: the control over all events passes, the one over DIS events stops (ens-build, 2026-12-29)."""
+        every, dis = (f"at least 99% of {x} events match PertParticles_Init" for x in ("non-2p2h", "DIS"))
+        c, h, _ = self.few_dis(8, 10, 0, **IN_CARBON), self.few_dis(4, 30, 0), None
+        res, _ = B.run(*c, *h, h[0])
+        self.assertTrue(res["controls_pass"], res["control_details"])
+        for bad in ((*self.few_dis(8, 10, 100, **IN_CARBON), *h, h[0]), (*c, *self.few_dis(4, 30, 100), h[0])):
+            res, _ = B.run(*bad)
+            self.assertEqual([k for k, v in res["controls"].items() if not v], [dis], res["control_details"])
+            self.assertTrue(res["controls"][every])
+            self.assertIn("=0.500000", res["control_details"][dis])
+
+    def test_a_no_shows_how_close_it_is(self):
+        q = B.question1([14.5, 4.5] * 4)
+        self.assertEqual((q["answer"], round(q["D_MeV"], 1), round(q["error_MeV"], 1)), ("NO", 9.5, 1.9))
+        self.assertIn("(median, 9.5 +- 1.9 MeV)", q["sentence"])
 
     def test_each_carbon_control_can_fail_alone(self):
         for bad, good, name in (

@@ -16,13 +16,14 @@ import fd_g_compare as fg  # noqa: E402
 
 FROZEN = (REPO / "3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job").read_text()
 CELLS = list(fg.GIBUU_CELLS)
+IN = "/tmp/gibuuc-Ab3xYz90/in"
 
 
 class Cards(unittest.TestCase):
     def test_every_task_differs_only_as_declared(self):
         for t in K.CARBON + K.HYDROGEN:
-            a = K.assignments(K.make(FROZEN, t))
-            self.assertEqual(K.problems(FROZEN, t, K.make(FROZEN, t)), [])
+            a = K.assignments(K.make(FROZEN, t, IN))
+            self.assertEqual(K.problems(FROZEN, t, IN, K.make(FROZEN, t, IN)), [])
             self.assertEqual(a[("input", "numtimesteps")], "0")
             self.assertEqual(a[("input", "printparticlevectors")], ".true.")
             self.assertEqual((a[("neutrinoanalysis", "inclusiveanalysis")], a[("insertion", "minimumenergy")]), (".true.", "0.0"))
@@ -34,7 +35,7 @@ class Cards(unittest.TestCase):
     def test_each_old_settings_task_is_a_hydrogen_task_with_output_settings_back(self):
         self.assertEqual(K.OLD, {2201: 2101, 2202: 2102, 2203: 2103, 2204: 2104})
         for new, old in ((2101, 2201), (2102, 2202), (2103, 2203), (2104, 2204)):
-            a, b = (K.assignments(K.make(FROZEN, t)) for t in (new, old))
+            a, b = (K.assignments(K.make(FROZEN, t, IN)) for t in (new, old))
             self.assertEqual({k: (a[k], b[k]) for k in a if a[k] != b.get(k)}, {
                 ("neutrinoanalysis", "inclusiveanalysis"): (".true.", ".false."),
                 ("insertion", "minimumenergy"): ("0.0", "0.005"),
@@ -43,18 +44,31 @@ class Cards(unittest.TestCase):
                 ("input", "printparticlevectors"): (".true.", ".false."),
             })
             self.assertEqual(set(a), set(b))
-            self.assertEqual(K.problems(FROZEN, old, K.make(FROZEN, old)), [])
+            self.assertEqual(K.problems(FROZEN, old, IN, K.make(FROZEN, old, IN)), [])
+
+    def test_the_small_first_run_is_a_carbon_task_with_fewer_ensembles(self):
+        a, b = (K.assignments(K.make(FROZEN, t, IN)) for t in (2000, 2001))
+        self.assertEqual({k: (a[k], b[k]) for k in a if a[k] != b.get(k)},
+                         {("input", "numensembles"): ("400", "4000"), ("initrandom", "seed"): (str(K.seed(2000)), str(K.seed(2001)))})
+        self.assertEqual(K.problems(FROZEN, 2000, IN, K.make(FROZEN, 2000, IN)), [])
+
+    def test_the_input_folder(self):
+        self.assertEqual(K.assignments(K.make(FROZEN, 2001, IN))[("input", "path_to_input")], f"'{IN}'")
+        self.assertTrue(K.problems(FROZEN, 2001, IN, K.make(FROZEN, 2001, "/pscratch/sd/j/josephrb/gbi")))
+        for bad in ("/tmp/gibuuc-Ab3xYz90/inputs2", "relative/in", "/tmp/a'b", ""):
+            with self.assertRaises(SystemExit):
+                K.make(FROZEN, 2001, bad)
 
     def test_the_seeds_are_new_and_different(self):
-        s = [K.seed(t) for t in K.CARBON + K.HYDROGEN]
+        s = [K.seed(t) for t in (K.PROBE, *K.CARBON, *K.HYDROGEN)]
         old = {n * 7919 + 12345 for n in [*range(1, 81), *range(1000, 1081)]}
-        self.assertEqual(len(set(s)), 12)
+        self.assertEqual(len(set(s)), 13)
         self.assertFalse(old & set(s))
         with self.assertRaises(SystemExit):
             K.seed(5)
 
     def test_any_other_difference_is_found(self):
-        c = K.make(FROZEN, 2001)
+        c = K.make(FROZEN, 2001, IN)
         for old, new in (
             ("numTimeSteps=0", "numTimeSteps=150"),
             ("printParticleVectors=.true.", "printParticleVectors=.false."),
@@ -69,12 +83,12 @@ class Cards(unittest.TestCase):
             ("PARP(91)=0.44", ""),
         ):
             self.assertEqual(c.count(old), 1, old)
-            self.assertTrue(K.problems(FROZEN, 2001, c.replace(old, new)), old)
-        self.assertTrue(K.problems(FROZEN, 2101, c))
+            self.assertTrue(K.problems(FROZEN, 2001, IN, c.replace(old, new)), old)
+        self.assertTrue(K.problems(FROZEN, 2101, IN, c))
 
     def test_a_frozen_card_without_the_expected_value_stops(self):
         with self.assertRaises(SystemExit):
-            K.make(FROZEN.replace("numTimeSteps=150", "numTimeSteps=120"), 2001)
+            K.make(FROZEN.replace("numTimeSteps=150", "numTimeSteps=120"), 2001, IN)
 
 
 class Evaluate(unittest.TestCase):

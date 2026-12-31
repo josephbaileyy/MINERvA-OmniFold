@@ -225,6 +225,7 @@ def summary(e):
         "struck_energy_off_MeV_max": float(MEV * e["struck_off"].max()),
         "written_minus_free_energy_of_final_nucleons_MeV_q16_50_84": q(MEV * e["potential"]) if e["potential"].size else None,
         "init_matched_share_non2p2h": float(np.mean(e["matched"][non2p2h])),
+        "init_matched_share_DIS": float(np.mean(e["matched"][dis])),
         "L_DIS_MeV_q16_50_84": q(L[dis]), "L_other_MeV_q16_50_84": q(L[other]),
         "L_DIS_MeV_weighted_median": median(L[good], w[good]), "L_DIS_MeV_unweighted_median": float(np.median(L[good])),
         "L_init_DIS_MeV_q16_50_84": q(Li[dis_m]), "L_init_other_MeV_q16_50_84": q(Li[other_m]),
@@ -248,10 +249,10 @@ def summary(e):
     }
 
 
-def sentence(answer, D=None):
+def sentence(answer, D=None, err=None):
     """Question 1 in words. What the test doesn't measure always stands beside the answer (the director, 2026-12-24)."""
     s = {"YES": f"GiBUU's DIS events on carbon lose energy: {D or 0:.0f} MeV (median).",
-         "NO": f"GiBUU's DIS events on carbon lose less than {LOSS_MIN:.0f} MeV (median) where they are made.",
+         "NO": f"GiBUU's DIS events on carbon lose less than {LOSS_MIN:.0f} MeV where they are made (median, {D or 0:.1f} +- {err or 0:.1f} MeV).",
          "NOT SETTLED": "Whether GiBUU's DIS events on carbon lose energy is not settled."}[answer]
     return f"{s} {REMAINS}"
 
@@ -326,7 +327,7 @@ def question1(per_task):
         a = "NO"
     else:
         a = "NOT SETTLED"
-    return {"answer": a, "sentence": sentence(a, mean), "D_MeV": mean, "error_MeV": err, "per_task_MeV": d.tolist()}
+    return {"answer": a, "sentence": sentence(a, mean, err), "D_MeV": mean, "error_MeV": err, "per_task_MeV": d.tolist()}
 
 
 def join_lite(es):
@@ -371,6 +372,9 @@ def run(carbon, carbon_init, hydrogen, hydrogen_init, old):
         "at least 99% of non-2p2h events match PertParticles_Init": (
             c12["init_matched_share_non2p2h"] >= SHARE_C and hyd["init_matched_share_non2p2h"] >= SHARE_C
         ),
+        "at least 99% of DIS events match PertParticles_Init": (
+            c12["init_matched_share_DIS"] >= SHARE_C and hyd["init_matched_share_DIS"] >= SHARE_C
+        ),
         "one struck nucleon in every event": C["one_struck"] and H["one_struck"],
         "the struck nucleon's energy is free, within 0.1 MeV": (
             max(c12["struck_energy_off_MeV_max"], hyd["struck_energy_off_MeV_max"]) <= STRUCK_TOL
@@ -387,6 +391,9 @@ def run(carbon, carbon_init, hydrogen, hydrogen_init, old):
     ctl_details = {
         "at least 99% of non-2p2h events match PertParticles_Init": (
             f"C12={c12['init_matched_share_non2p2h']:.6f}, H={hyd['init_matched_share_non2p2h']:.6f}, limit >= {SHARE_C:.2f}"
+        ),
+        "at least 99% of DIS events match PertParticles_Init": (
+            f"C12={c12['init_matched_share_DIS']:.6f}, H={hyd['init_matched_share_DIS']:.6f}, limit >= {SHARE_C:.2f}"
         ),
         "one struck nucleon in every event": f"C12={C['one_struck']}, H={H['one_struck']}",
         "the struck nucleon's energy is free, within 0.1 MeV": (

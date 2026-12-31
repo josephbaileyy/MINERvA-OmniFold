@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Question 2 of gibuu-carbon-20270104: does the lost energy matter for GiBUU in the eight compared regions?
 
-    evaluate139.py <repository> <balance.json> <shift139.npz> <out.json>
+    evaluate139.py <repository> <s.out of the fetch> <out.json>
 
-Runs at home on the fetched files. The measured values and their covariance are version 2's committed data product, and GiBUU's
+Runs at home on the fetch's own output, and takes the balance and the shift from nowhere else. It refuses them unless the fetch ended well, Slurm calls
+the job COMPLETED, the job's log is of this job and folder and ends with rc=0, and both files have the sums that this job wrote down for them. The measured values and their covariance are version 2's committed data product, and GiBUU's
 present prediction is Stage G's; both are pinned below. It writes and prints only CHANGES, never version 2's own chi2.
 NEGLIGIBLE needs, for C1 and for C2: every region moves by at most 0.1 of its reported uncertainty, and GiBUU's total chi2 changes by
 less than 2.3. The shape-only change is written down but decides nothing. The limits are the director's (2026-12-24), fixed before
 any event was read. If a carbon control failed, C2 decides alone and the answer says so, with hydrogen's share of whole DIS events
 (an odd number of baryons). That share has a limit on carbon and none on hydrogen, so it always stands beside the answer.
-Exit: 0 answered, 3 a control failed (nothing written).
+Exit: 0 answered, 3 a control failed or the fetch is no proof of a good run (nothing written).
 """
+import base64
 import hashlib
+import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +43,41 @@ def pinned(repo, spec):
     b = (Path(repo) / spec[0]).read_bytes()
     need(hashlib.sha256(b).hexdigest() == spec[1], f"{Path(spec[0]).name} is not the pinned file")
     return json.loads(b)
+
+
+def fetched(raw):
+    """{name: bytes} of the balance and the shift, and the job they come from, out of the fetch's output."""
+    files, pos, frame = {}, 0, re.compile(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n", re.M)
+    first = frame.search(raw)
+    need(first, "the fetch holds no file")
+    head = raw[:first.start()].decode()
+    while m := frame.search(raw, pos):
+        name, want, size = m[1].decode(), m[2].decode(), int(m[3])
+        end = b"\n== END " + m[1] + b"\n"
+        if name.endswith("/gibuu.log"):                                                   # only its last lines are sent
+            i = raw.find(end, m.end())
+            need(i >= 0, f"{name} is cut off")
+        else:
+            i = raw.find(end, m.end()) if name.endswith(".npz") else m.end() + size
+            need(i >= 0 and raw[i:i + len(end)] == end and name not in files, f"{name} is cut off or there twice")
+            body = raw[m.end():i]
+            body = base64.b64decode(body) if name.endswith(".npz") else body
+            need(len(body) == size and hashlib.sha256(body).hexdigest() == want, f"{name} isn't the file whose sum the fetch gives")
+            files[name] = body
+        pos = i + len(end)
+    need(re.search(rb"^end=\S+ rc=0\n\Z", raw[pos:], re.M), "the fetch didn't end with rc=0")
+    pw = re.search(r"^host=.* PW=(\S+/gibuuc-\d{8}T\d{6}Z)$", head, re.M)
+    rows = [ln.split("|") for ln in head.splitlines() if re.match(r"\d+\|", ln)]
+    need(pw and len(rows) == 1, "no folder, or not one job, in Slurm's record")
+    job, name, state, code = rows[0][:4]
+    need((name, state, code) == ("gibuuc", "COMPLETED", "0:0"), f"Slurm says {name} {state} {code}, not gibuuc COMPLETED 0:0")
+    log = files.get(f"logs/job-{job}.out", b"").decode()
+    need(re.match(rf"host=\S+ job={job} PW={re.escape(pw[1])} ", log), "the log is of another job or folder")
+    need(re.search(r"^GIBUUC rc=0 end=\S+\n\Z", log, re.M), "the job's log doesn't end with rc=0")
+    wrote = dict(ln.split("  ", 1)[::-1] for ln in files.get("products.sha256", b"").decode().splitlines())
+    for n in ("bal/balance.json", "out/shift139.npz", "out/shift139.json"):
+        need(n in files and wrote.get(n) == hashlib.sha256(files[n]).hexdigest(), f"{n} isn't the file that job {job} wrote")
+    return files, {"job": job, "folder": pw[1]}
 
 
 def changes(f, C, base, case, cells, compare):
@@ -85,23 +124,26 @@ def evaluate(U, f, C, stage_g, balance, z, cells, compare):
 
 
 def main(argv):
-    if len(argv) != 4:
+    if len(argv) != 3:
         print(__doc__)
         return 2
-    repo, bal, shift, out = argv
+    repo, sout, out = argv
     sys.path.insert(0, str(Path(repo) / "nd-unfolding"))
     import fd_g_compare as fg
     import fd_gencmp as G
     try:
+        raw = Path(sout).read_bytes()
+        files, job = fetched(raw)
         dp, sg = pinned(repo, DATA_PRODUCT), pinned(repo, STAGE_G)
-        with np.load(shift, allow_pickle=False) as npz:
+        with np.load(io.BytesIO(files["out/shift139.npz"]), allow_pickle=False) as npz:
             z = {k: np.asarray(npz[k], float) for k in npz.files}
         r = evaluate(G.cell_matrix(), np.asarray(dp["f"], float), np.asarray(dp["matrices"][COV_KEY], float), sg,
-                     json.loads(Path(bal).read_text()), z, list(fg.GIBUU_CELLS), fg.compare)
+                     json.loads(files["bal/balance.json"]), z, list(fg.GIBUU_CELLS), fg.compare)
     except ControlFailed as e:
         print("STOP", e)
         return 3
-    r["inputs_sha256"] = {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (bal, shift)}
+    r["inputs"] = {**job, "fetch_sha256": hashlib.sha256(raw).hexdigest(),
+                   **{n: hashlib.sha256(files[n]).hexdigest() for n in ("bal/balance.json", "out/shift139.npz")}}
     with open(out, "x") as fh:
         json.dump(r, fh, indent=1)
     print(json.dumps({k: r[k] for k in ("question1", "question1_sentence", "question2", "decided_by", "label", "hydrogen_DIS_odd_baryons_share", "within_limits")}))

@@ -18,26 +18,18 @@ spec = importlib.util.spec_from_file_location("mk_gencmp139", OLD / "mk_gencmp13
 M = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(M)
 sha = M.sha
-OURS = ("job.sh", "cards139.py", "balance139.py", "shift139.py")
+OURS = ("job.sh", "inputs139.py", "cards139.py", "balance139.py", "shift139.py")
 N_PINS = 80 + 1 + 1 + 1 + 1 + 6 + 12            # event files, flux, jobcard, product, phi_t, pools, converters
 NOT_READ = re.compile(r"genie|nuwro|xsec_graphs|flux_mefhc|flux_phi_t")
-LOOK = r'''# GiBUU itself, its flux file and its input folder: there, readable and whole, or nothing is submitted
+LOOK = r'''# GiBUU itself, its flux file and its input folder: there, or nothing is submitted. The job makes its own copy of the input files and checks it.
 GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
 [ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || stop "GiBUU is not on CVMFS here"
-[ -d "$P/gbi/" ] && [ -r "$P/gbi/" ] || stop "the input mirror $P/gbi is missing"
-[ "$(readlink "$P/gbi")" = "$P/MINERvA-OmniFold/3d-unfolding/genie/buuinput_local" ] || stop "the link $P/gbi leads to '$(readlink "$P/gbi")', not to the known folder"
-# gbi is a link to a writable copy on scratch, which removes files that nobody has read for 56 days and leaves the folders. So every file of
-# GiBUU's own input folder must be in the copy with the same size. This reads names and sizes only; more files in the copy are fine.
-sizes() { ( set -o pipefail; find -L "$1/" -type f -printf '%s %P\n' | LC_ALL=C sort ); }
-own=$(sizes "$GH/buuinput2019") && [ -n "$own" ] || stop "cannot list GiBUU's own input folder"
-copy=$(sizes "$P/gbi") || stop "cannot list the input mirror"
-lost=$(LC_ALL=C comm -23 <(printf '%s\n' "$own") <(printf '%s\n' "$copy")) || stop "cannot compare the input mirror"
-echo "input mirror: $(readlink -f "$P/gbi"), $(wc -l <<< "$copy") files; GiBUU's own folder has $(wc -l <<< "$own")"
-if [ -n "$lost" ]; then
-  echo "missing in the mirror, or there with another size: $(wc -l <<< "$lost") (at most 40 shown: size, name)"; sed -n 1,40p <<< "$lost"
-  stop "the input mirror is not whole; making it again is a step of its own"
-fi
+own=$(find -L "$GH/buuinput2019/" -type f -printf '.') || stop "cannot list GiBUU's own input folder"
+echo "GiBUU's own input folder: ${#own} files"
+[ "${#own}" -eq 238 ] || stop "GiBUU's own input folder has ${#own} files, not 238"
 '''
+# a whole CPU node instead of gencmp139's GPU node: 16 tasks of 6 threads need 96 cores
+NODE = [("-A m3246_g -C gpu --gpus-per-node=4 -N 1", "-A m5425 -C cpu -N 1"), ('"Account=m3246_g"', '"Account=m5425"'), ('" QOS=gpu_debug "', '" QOS=cpu_debug "')]
 
 STOPGATE = '[ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] || { echo "REFUSED: $STOPFILE exists: no new NERSC step"; exit 3; }\n'      # feat139's
 
@@ -62,7 +54,8 @@ def submit(pins):
         ("# Table IV's generator rebuild at DEF 139 (gencmp139-20261222): the login step", "# GiBUU on carbon (gibuu-carbon-20270104): the login step"),
         ("by mk_gencmp139.py", "by mk_gibuuc.py from gencmp139-20261222's"),
         ("J=gencmp139\n", "J=gibuuc\n"),
-        ("# 5 GiB: 33 products of about 1.6 MB and the logs", "# 5 GiB: sixteen event files, small products and the logs")])
+        ("# 5 GiB: 33 products of about 1.6 MB and the logs", "# 5 GiB: sixteen event files, small products and the logs"),
+        ('$1 == "m3246_g"', '$1 == "m5425"'), ("half the m3246_g balance", "half the m5425 balance")])
     files = [("INPUTS-139.sha256", pins), *((n, (HERE / n).read_bytes()) for n in OURS), ("rebuild139.py", (OLD / "rebuild139.py").read_bytes()),
              ("setup_gibuu.sh", (M.REPO / M.G / "setup_gibuu.sh").read_bytes()), ("jobcard/gibuu_mefhc_numu.job", (M.REPO / M.JOBCARD).read_bytes()),
              *((f"code/{f}", (M.REPO / f).read_bytes()) for f in M.CODE), *((f"tree139/{f}", (M.REPO / f).read_bytes()) for f in M.TREE)]
@@ -71,7 +64,7 @@ def submit(pins):
         if not raw.endswith(b"\n") or M.END.encode() in raw or b"\0" in raw:
             raise SystemExit(f"{name} cannot be carried in a heredoc")
         out.append(f"put {name} {sha(raw)} <<'{M.END}'\n".encode() + raw + f"{M.END}\n".encode())
-    tail = edit((OLD / "submit_tail.sh").read_text(), [("n=0; miss=0\n", LOOK + "n=0; miss=0\n"), ("@NPINS@", str(N_PINS))])
+    tail = edit((OLD / "submit_tail.sh").read_text(), [("n=0; miss=0\n", LOOK + "n=0; miss=0\n"), ("@NPINS@", str(N_PINS)), *NODE])
     return b"".join(out) + tail.encode()
 
 

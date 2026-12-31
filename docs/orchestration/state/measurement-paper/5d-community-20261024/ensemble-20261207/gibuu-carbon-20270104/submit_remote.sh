@@ -24,8 +24,8 @@ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "s
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") || stop "could not read sacct's rows"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
 ir=$(iris 2>&1) || stop "iris failed"
-awk -v n="$NODE_H" '$1 == "m3246_g" {k++; ok = ($4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ && n <= ($5 - $4) / 2); print} END {exit !(k == 1 && ok)}' <<< "$ir" \
-  || stop "iris: $NODE_H node-h is above half the m3246_g balance, or iris is unreadable"
+awk -v n="$NODE_H" '$1 == "m5425" {k++; ok = ($4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ && n <= ($5 - $4) / 2); print} END {exit !(k == 1 && ok)}' <<< "$ir" \
+  || stop "iris: $NODE_H node-h is above half the m5425 balance, or iris is unreadable"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q")
 [[ $head =~ ^[0-9]+$ ]] && [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom [$head] KiB is under $NEED_KIB"
@@ -140,24 +140,26 @@ dd72f87414a695d0abf46245f02453c7e0e88051c51c385a8332407d68803783  @PW@/tree139/3
 4ae386204e95f00f8f794effc5cacdc3adb311bf79975e01b0202b53dc66ad0b  @PW@/tree139/3d-unfolding/unfold_3d_omnifold_unbinned.py
 4dfcff5d462dfefcc3fb43b46e44eb656577d72f03021c0b71c1e7fe7ede5969  @PW@/tree139/3d-unfolding/xsec_3d.py
 @@END-OF-SENT-FILE@@
-put job.sh 23740385dd4dad218c8d01f16d02c7abde9820847198cc8fae49d64a757ff42e <<'@@END-OF-SENT-FILE@@'
+put job.sh b7ae088feed5fd6d5cef0a540defdbf5cd72c1a582b032813abd5156034427ec <<'@@END-OF-SENT-FILE@@'
 #!/bin/bash
-# GiBUU on carbon: do its DIS events lose energy, and does it matter (gibuu-carbon-20270104): job.sh <PW>. One short debug node on m3246_g; it
-# uses no GPU. Sixteen GiBUU tasks side by side with rescattering off, their energy balance (reading PertParticles_Init from node /tmp), then the
-# note's 80 carbon files read again with the loss added back. It writes under <PW>, and in the node's own /tmp, where GiBUU's many small files
+# GiBUU on carbon: do its DIS events lose energy, and does it matter (gibuu-carbon-20270104): job.sh <PW>. One short debug CPU node on m5425.
+# First the checks: room in the node's /tmp, /cvmfs, every pinned input, a fresh copy of GiBUU's input files, one small run.
+# Then sixteen GiBUU tasks side by side with rescattering off, their energy balance (reading PertParticles_Init from node /tmp), then the note's 80 carbon files read again with the loss added back. It writes under <PW>, and in the node's own /tmp, where GiBUU's many small files
 # and PertParticles_Init_* stay: scratch is short of file entries.
 umask 077
 PW=$1
 ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28
 CONDA=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
 LOCAL=/tmp
+GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
+ROOM=20971520                  # KiB in the node's /tmp: 20 GiB; change 2 expects 4 to 6 GB
 CARBON="2001 2002 2003 2004 2005 2006 2007 2008"
 HYDROGEN="2101 2102 2103 2104"
 OLD="2201 2202 2203 2204"      # hydrogen again with the note's own output settings
 export HOME=/global/homes/j/josephrb
 [[ $PW =~ ^/pscratch/sd/j/josephrb/gibuuc-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 cd "$PW" && mkdir tmp gen bal || { echo "STOP mkdir under $PW"; exit 2; }
-echo "host=$(hostname) job=${SLURM_JOB_ID:-none} start=$(date -u +%FT%TZ)"
+echo "host=$(hostname) job=${SLURM_JOB_ID:-none} PW=$PW cpus=$(nproc) start=$(date -u +%FT%TZ)"
 sha256sum -c --quiet --strict sent.sha256 || { echo "STOP a sent file changed"; exit 2; }
 hook=$("$CONDA" shell.bash hook) && eval "$hook" && conda activate "$ENVP" || { echo "STOP conda"; exit 2; }
 unset PYTHONPATH PYTHONHOME PYTHONSTARTUP
@@ -165,12 +167,20 @@ export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=8 MKL_N
 [ "$(python3 -I -c 'import sys; print(sys.prefix)')" = "$ENVP" ] || { echo "STOP python3 is not $ENVP's"; exit 2; }
 L=$(mktemp -d "$LOCAL/gibuuc-XXXXXXXX") || { echo "STOP no folder in $LOCAL"; exit 2; }
 trap 'rm -rf -- "${L:?}"' EXIT
+free() { df -Pk "$L" | awk 'NR == 2 {print $4}'; }
+f=$(free); echo "free in the node's $LOCAL at the start: $f KiB"
+[[ $f =~ ^[0-9]+$ ]] && [ "$f" -ge "$ROOM" ] || { echo "STOP the node's $LOCAL has [$f] KiB free, under $ROOM"; exit 2; }
+[ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || { echo "STOP this node can't read GiBUU on /cvmfs"; exit 2; }
+python3 -I -B inputs139.py pins "$PW" || { echo "STOP a pinned input; no event was made"; exit 2; }
+IN=$L/in                       # short on purpose: GiBUU cuts off long file names
+python3 -I -B inputs139.py copy "$GH/buuinput2019" "$IN" "$PW/inputs-copy.sha256" || { echo "STOP GiBUU's input files; no event was made"; exit 2; }
+echo "CHECKED end=$(date -u +%FT%TZ)"
 
 task() {   # one GiBUU run in the node's own memory; only its card, its logs and FinalEvents.dat come back to scratch
   local n=$1 w=$L/$1 rc
-  mkdir "$w" "gen/$n" && python3 -B cards139.py write jobcard/gibuu_mefhc_numu.job "$n" "gen/$n/task.job" || return 2
+  mkdir "$w" "gen/$n" && python3 -B cards139.py write jobcard/gibuu_mefhc_numu.job "$n" "$IN" "gen/$n/task.job" || return 2
   ( export OMP_NUM_THREADS=6; source ./setup_gibuu.sh > "$PW/gen/$n/setup.log" && cd "$w" \
-      && exec timeout -k 10 900 "$GIBUU_BIN" < "$PW/gen/$n/task.job" > "$PW/gen/$n/gibuu.log" 2>&1 )
+      && exec timeout -k 10 "${2:-900}" "$GIBUU_BIN" < "$PW/gen/$n/task.job" > "$PW/gen/$n/gibuu.log" 2>&1 )
   rc=$?
   [ "$rc" -eq 0 ] && [ -s "$w/FinalEvents.dat" ] || { echo "TASK $n FAILED rc=$rc"; return 1; }
   if [ "$n" -lt 2200 ]; then
@@ -179,12 +189,20 @@ task() {   # one GiBUU run in the node's own memory; only its card, its logs and
   cp "$w/FinalEvents.dat" "gen/$n/FinalEvents.dat" || { echo "TASK $n FAILED copy"; return 1; }
   echo "TASK $n rc=0 end=$(date -u +%FT%TZ)"
 }
+# the small first run: does GiBUU start here, and does it read the packed .bz2 files? Its events are used for nothing
+task 2000 300; rc=$?
+echo "what the small run's log says about packed files (at most 40 lines):"; grep -n -i -m 40 'bz2\|bzip' gen/2000/gibuu.log || echo "  nothing"
+python3 -I -B inputs139.py packed "$IN" inputs-copy.sha256
+[ "$rc" -eq 0 ] || { tail -n 20 gen/2000/gibuu.log; echo "STOP the small first run failed; the sixteen tasks weren't started"; exit 4; }
 pids=()
 for n in $CARBON $HYDROGEN $OLD; do task "$n" & pids+=($!); done
 bad=0
 for p in "${pids[@]}"; do wait "$p" || bad=$((bad + 1)); done
 echo "GENERATED bad=$bad end=$(date -u +%FT%TZ)"
+echo "free in the node's $LOCAL after the tasks: $(free) KiB"
 rc=0
+python3 -I -B inputs139.py packed "$IN" inputs-copy.sha256
+python3 -I -B inputs139.py check "$IN" inputs-copy.sha256 || { echo "STOP GiBUU's input files changed while it ran"; rc=4; }
 [ "$bad" -eq 0 ] || { echo "STOP $bad of 16 GiBUU tasks failed"; rc=4; }
 export OMP_NUM_THREADS=8
 if [ "$rc" -eq 0 ]; then
@@ -201,18 +219,153 @@ if [ "$rc" -eq 0 ]; then
 fi
 sha256sum -c --quiet --strict sent.sha256 || { echo "STOP a sent file changed during the job"; rc=9; }
 shopt -s nullglob
-sha256sum -- gen/*/* bal/* out/*.npz out/*.json > products.sha256 || { echo "STOP cannot hash the outputs"; [ "$rc" -ne 0 ] || rc=9; }
+sha256sum -- inputs-copy.sha256 gen/*/* bal/* out/*.npz out/*.json > products.sha256 || { echo "STOP cannot hash the outputs"; [ "$rc" -ne 0 ] || rc=9; }
 echo "GIBUUC rc=$rc end=$(date -u +%FT%TZ)"
 exit "$rc"
 @@END-OF-SENT-FILE@@
-put cards139.py 6f486af7449ab3ee2b6cff5cca3c6294823deabe7dd0bc4967372868d0f60f95 <<'@@END-OF-SENT-FILE@@'
+put inputs139.py 91b733766ee76c62ccef0af5a15f75ffecbbab28db0c6e7c9ae2433f3ab4c683 <<'@@END-OF-SENT-FILE@@'
+#!/usr/bin/env python3
+"""What the job reads, checked before the first event (gibuu-carbon-20270104).
+
+    inputs139.py pins   <PW>                      every file of INPUTS-139.sha256 has its sum; files on scratch are read with O_NOATIME
+    inputs139.py copy   <GiBUU's own folder> <new folder> <new list>
+                                                  a fresh copy of GiBUU's input files; names and sizes are compared, and the sums written into the list
+    inputs139.py check  <folder> <list>           the copy still has these files with these sums
+    inputs139.py packed <folder> <list>           which of the packed .bz2 files have been opened since copy (from their access times)
+
+`copy` gives every file an old access time, older than its last change, so that the first reading moves it. `packed` first tries this on a file of its own;
+if the node doesn't keep access times, it says so instead of guessing.   Exit: 0, 3 a check failed, 2 usage."""
+import concurrent.futures
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+N_FILES, N_PACKED = 238, 12                       # GiBUU 2019's buuinput2019 (cov2d's look, 2026-12-28)
+MAX_PATH = 27                                     # the length of the old short link: GiBUU cuts off long file names
+OLD_ACCESS, OLD_CHANGE = 1_000_000_000, 1_100_000_000
+
+
+def stop(why):
+    print(f"STOP {why}", flush=True)
+    raise SystemExit(3)
+
+
+def digest(path, noatime=False):
+    h = hashlib.sha256()
+    with open(os.open(path, os.O_RDONLY | (os.O_NOATIME if noatime else 0)), "rb") as fh:
+        while b := fh.read(1 << 22):
+            h.update(b)
+    return h.hexdigest()
+
+
+def rows(path):
+    return [ln.split("  ", 1) for ln in Path(path).read_text().splitlines()]
+
+
+def listing(folder):
+    """{relative name: size} of every file below folder."""
+    out = {}
+
+    def fail(e):
+        stop(f"cannot list {e.filename}")
+    for d, _, names in os.walk(folder, followlinks=True, onerror=fail):
+        for n in names:
+            p = os.path.join(d, n)
+            out[os.path.relpath(p, folder)] = os.stat(p).st_size
+    return out
+
+
+def pins(pw):
+    todo = [(h, p.replace("@PW@", str(pw))) for h, p in rows(Path(pw) / "INPUTS-139.sha256")]
+
+    def one(x):
+        try:
+            return digest(x[1], noatime=x[1].startswith("/pscratch/")) == x[0]
+        except OSError as e:
+            return str(e)
+    with concurrent.futures.ThreadPoolExecutor(16) as ex:
+        bad = [(p, r) for (_, p), r in zip(todo, ex.map(one, todo)) if r is not True]
+    for p, r in bad:
+        print("DIFFERS" if r is False else f"UNREADABLE ({r})", p)
+    if bad or not todo:
+        stop(f"{len(bad)} of {len(todo)} pinned inputs aren't the pinned ones")
+    print(f"pinned inputs: all {len(todo)} sums agree", flush=True)
+
+
+def copy(own, new, out):
+    own, new = Path(own), Path(new)
+    if len(str(new)) > MAX_PATH:
+        stop(f"the path {new} is longer than {MAX_PATH} characters")
+    want = listing(own)
+    packed = sum(n.endswith(".bz2") for n in want)
+    if (len(want), packed) != (N_FILES, N_PACKED):
+        stop(f"GiBUU's own folder has {len(want)} files, {packed} of them .bz2, not {N_FILES} and {N_PACKED}")
+    new.mkdir()
+    sums = {}
+    for n in sorted(want):
+        raw = (own / n).read_bytes()
+        (new / n).parent.mkdir(parents=True, exist_ok=True)
+        with open(new / n, "xb") as fh:
+            fh.write(raw)
+        sums[n] = hashlib.sha256(raw).hexdigest()
+    if listing(new) != want:
+        stop("the copy has other names or sizes than GiBUU's own folder")
+    with open(out, "x") as fh:
+        fh.writelines(f"{h}  {n}\n" for n, h in sums.items())
+    check(new, out)
+    for n in sums:
+        os.utime(new / n, (OLD_ACCESS, OLD_CHANGE))
+    print(f"GiBUU's input files: {len(want)} copied from {own} to {new}, {sum(want.values())} bytes, {packed} of them .bz2; names, sizes and sums agree", flush=True)
+
+
+def check(folder, out):
+    want = dict(r[::-1] for r in rows(out))
+    if set(listing(folder)) != set(want):
+        stop("the copy of GiBUU's input files has other names")
+    if bad := [n for n, h in want.items() if digest(Path(folder) / n) != h]:
+        stop(f"the copy of GiBUU's input files changed: {bad[:5]}")
+
+
+def packed(folder, out):
+    probe = Path(f"{folder}-access")
+    probe.write_text("x")
+    os.utime(probe, (OLD_ACCESS, OLD_CHANGE))
+    probe.read_text()
+    if os.stat(probe).st_atime == OLD_ACCESS:
+        print("PACKED can't be told from access times: this node doesn't keep them")
+        probe.unlink()
+        return
+    probe.unlink()
+    names = [n for _, n in rows(out)]
+    opened = {n for n in names if os.stat(Path(folder) / n).st_atime != OLD_ACCESS}
+    for n in names:
+        if n.endswith(".bz2"):
+            print("PACKED", "opened    " if n in opened else "not opened", n)
+    print(f"PACKED {sum(n.endswith('.bz2') for n in opened)} of the .bz2 files and {len(opened)} of all {len(names)} input files were opened so far", flush=True)
+
+
+def main(argv):
+    n = {"pins": (pins, 2), "copy": (copy, 4), "check": (check, 3), "packed": (packed, 3)}
+    if not argv or argv[0] not in n or len(argv) != n[argv[0]][1]:
+        print(__doc__)
+        return 2
+    n[argv[0]][0](*argv[1:])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+@@END-OF-SENT-FILE@@
+put cards139.py 4f7ef3491a8c45362e75b8ea6ce52e87dcf80d5feee4637419c3ea91ff538231 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """The jobcards of gibuu-carbon-20270104: GiBUU with rescattering off, on carbon and on hydrogen.
 
-    cards139.py write <frozen jobcard> <task> <out>      write one task's card
-    cards139.py check <frozen jobcard> <task> <card>     exit 0 only if it differs from the frozen card as declared, and nowhere else
+    cards139.py write <frozen jobcard> <task> <input folder> <out>      write one task's card
+    cards139.py check <frozen jobcard> <task> <input folder> <card>     exit 0 only if it differs from the frozen card as declared, and nowhere else
 
 Tasks 2001-2008 are carbon, 2101-2104 hydrogen. 2201-2204 are the hydrogen tasks again, same seeds, with the note's own output settings.
+Task 2000 is the small first run: a carbon task with a tenth of the ensembles. Its events are used for nothing.
 The seeds, task * 7919 + 12345, are new: the note's carbon used tasks 1-80, the hydrogen sample 1000-1080.
 Rescattering off is numTimeSteps = 0 (arXiv 2201.04664). Under CHANGE-1 and CHANGE-2:
   - inclusiveAnalysis = .true. and minimumEnergy = 0.0 write bound and slow free-energy nucleons;
@@ -225,7 +378,8 @@ import re
 import sys
 
 CARBON, HYDROGEN, OLD = tuple(range(2001, 2009)), (2101, 2102, 2103, 2104), {t + 100: t for t in range(2101, 2105)}
-SHORT_INPUT = "/pscratch/sd/j/josephrb/gbi"
+PROBE = 2000
+MAX_PATH = 27                                     # the length of the old short link: GiBUU cuts off long file names
 OFF = {
     ("input", "numtimesteps"): ("150", "0"),
     ("neutrinoanalysis", "inclusiveanalysis"): (".false.", ".true."),
@@ -240,23 +394,25 @@ ON_H = {("target", "target_z"): ("6", "1"), ("target", "target_a"): ("12", "1"),
 
 def seed(task):
     task = OLD.get(task, task)
-    if task not in CARBON + HYDROGEN:
+    if task not in (PROBE, *CARBON, *HYDROGEN):
         raise SystemExit(f"STOP task {task} is not declared")
     return task * 7919 + 12345
 
 
 def declared(task):
     off = {k: v for k, v in OFF.items() if task not in OLD or k == ("input", "numtimesteps")}
-    return {**off, **(ON_H if task in HYDROGEN or task in OLD else {})}
+    return {**off, **(ON_H if task in HYDROGEN or task in OLD else {}), **({("input", "numensembles"): ("4000", "400")} if task == PROBE else {})}
 
 
-def make(frozen, task):
+def make(frozen, task, folder):
+    if not re.fullmatch(r"/[\w./-]+", folder) or len(folder) > MAX_PATH:
+        raise SystemExit(f"STOP the input folder {folder!r} is no plain path of at most {MAX_PATH} characters")
     s, txt = seed(task), frozen
     for (_, name), (old, new) in declared(task).items():
         txt, n = re.subn(rf"(?im)^(\s*{name}\s*=\s*){re.escape(old)}(?![\w.])", rf"\g<1>{new}", txt)
         if n != 1:
             raise SystemExit(f"STOP {name}={old} found {n} times, not once")
-    txt, n = re.subn(r"path_to_input='[^']*'", f"path_to_input='{SHORT_INPUT}'", txt)
+    txt, n = re.subn(r"path_to_input='[^']*'", f"path_to_input='{folder}'", txt)
     if n != 1:
         raise SystemExit("STOP path_to_input not found once")
     return f"&initRandom\n      SEED={s}\n/\n{txt}"
@@ -280,31 +436,31 @@ def assignments(txt):
     return out
 
 
-def problems(frozen, task, card):
+def problems(frozen, task, folder, card):
     ref, got = assignments(frozen), assignments(card)
     want = {**declared(task), ("initrandom", "seed"): (None, str(seed(task)))}
     ref_path = ref.get(("input", "path_to_input"))
-    if ref_path != f"'{SHORT_INPUT}'":
-        want[("input", "path_to_input")] = (ref_path, f"'{SHORT_INPUT}'")
+    if ref_path != f"'{folder}'":
+        want[("input", "path_to_input")] = (ref_path, f"'{folder}'")
     diff = {k: (ref.get(k), got.get(k)) for k in {*ref, *got} if ref.get(k) != got.get(k)}
     return [f"{k}: {diff.get(k)}, declared {want.get(k)}" for k in sorted({*diff, *want}) if diff.get(k) != want.get(k)]
 
 
 def main(argv):
-    if len(argv) != 4 or argv[0] not in ("write", "check"):
+    if len(argv) != 5 or argv[0] not in ("write", "check"):
         print(__doc__)
         return 2
     with open(argv[1]) as fh:
         frozen = fh.read()
-    task = int(argv[2])
+    task, folder = int(argv[2]), argv[3]
     if argv[0] == "write":
-        card = make(frozen, task)
-        with open(argv[3], "x") as fh:
+        card = make(frozen, task, folder)
+        with open(argv[4], "x") as fh:
             fh.write(card)
     else:
-        with open(argv[3]) as fh:
+        with open(argv[4]) as fh:
             card = fh.read()
-    bad = problems(frozen, task, card)
+    bad = problems(frozen, task, folder, card)
     print(f"CARD {task} seed {seed(task)} {'PASS' if not bad else 'STOP ' + '; '.join(bad)}")
     return 3 if bad else 0
 
@@ -312,7 +468,7 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 @@END-OF-SENT-FILE@@
-put balance139.py 1c697da85c357a60773d2c4a1762112f6d4244b6978a8ff08f02aa1b36fae740 <<'@@END-OF-SENT-FILE@@'
+put balance139.py 610c4528dbea5b02819a4c0d7cdef16bfc016a644dad943f2f5723c0d0df7100 <<'@@END-OF-SENT-FILE@@'
 #!/usr/bin/env python3
 """Do GiBUU's DIS events lose energy? The balance of events generated with rescattering off (gibuu-carbon-20270104).
 
@@ -540,6 +696,7 @@ def summary(e):
         "struck_energy_off_MeV_max": float(MEV * e["struck_off"].max()),
         "written_minus_free_energy_of_final_nucleons_MeV_q16_50_84": q(MEV * e["potential"]) if e["potential"].size else None,
         "init_matched_share_non2p2h": float(np.mean(e["matched"][non2p2h])),
+        "init_matched_share_DIS": float(np.mean(e["matched"][dis])),
         "L_DIS_MeV_q16_50_84": q(L[dis]), "L_other_MeV_q16_50_84": q(L[other]),
         "L_DIS_MeV_weighted_median": median(L[good], w[good]), "L_DIS_MeV_unweighted_median": float(np.median(L[good])),
         "L_init_DIS_MeV_q16_50_84": q(Li[dis_m]), "L_init_other_MeV_q16_50_84": q(Li[other_m]),
@@ -563,10 +720,10 @@ def summary(e):
     }
 
 
-def sentence(answer, D=None):
+def sentence(answer, D=None, err=None):
     """Question 1 in words. What the test doesn't measure always stands beside the answer (the director, 2026-12-24)."""
     s = {"YES": f"GiBUU's DIS events on carbon lose energy: {D or 0:.0f} MeV (median).",
-         "NO": f"GiBUU's DIS events on carbon lose less than {LOSS_MIN:.0f} MeV (median) where they are made.",
+         "NO": f"GiBUU's DIS events on carbon lose less than {LOSS_MIN:.0f} MeV where they are made (median, {D or 0:.1f} +- {err or 0:.1f} MeV).",
          "NOT SETTLED": "Whether GiBUU's DIS events on carbon lose energy is not settled."}[answer]
     return f"{s} {REMAINS}"
 
@@ -641,7 +798,7 @@ def question1(per_task):
         a = "NO"
     else:
         a = "NOT SETTLED"
-    return {"answer": a, "sentence": sentence(a, mean), "D_MeV": mean, "error_MeV": err, "per_task_MeV": d.tolist()}
+    return {"answer": a, "sentence": sentence(a, mean, err), "D_MeV": mean, "error_MeV": err, "per_task_MeV": d.tolist()}
 
 
 def join_lite(es):
@@ -686,6 +843,9 @@ def run(carbon, carbon_init, hydrogen, hydrogen_init, old):
         "at least 99% of non-2p2h events match PertParticles_Init": (
             c12["init_matched_share_non2p2h"] >= SHARE_C and hyd["init_matched_share_non2p2h"] >= SHARE_C
         ),
+        "at least 99% of DIS events match PertParticles_Init": (
+            c12["init_matched_share_DIS"] >= SHARE_C and hyd["init_matched_share_DIS"] >= SHARE_C
+        ),
         "one struck nucleon in every event": C["one_struck"] and H["one_struck"],
         "the struck nucleon's energy is free, within 0.1 MeV": (
             max(c12["struck_energy_off_MeV_max"], hyd["struck_energy_off_MeV_max"]) <= STRUCK_TOL
@@ -702,6 +862,9 @@ def run(carbon, carbon_init, hydrogen, hydrogen_init, old):
     ctl_details = {
         "at least 99% of non-2p2h events match PertParticles_Init": (
             f"C12={c12['init_matched_share_non2p2h']:.6f}, H={hyd['init_matched_share_non2p2h']:.6f}, limit >= {SHARE_C:.2f}"
+        ),
+        "at least 99% of DIS events match PertParticles_Init": (
+            f"C12={c12['init_matched_share_DIS']:.6f}, H={hyd['init_matched_share_DIS']:.6f}, limit >= {SHARE_C:.2f}"
         ),
         "one struck nucleon in every event": f"C12={C['one_struck']}, H={H['one_struck']}",
         "the struck nucleon's energy is free, within 0.1 MeV": (
@@ -11113,22 +11276,12 @@ def main():
 if __name__ == "__main__":
     main()
 @@END-OF-SENT-FILE@@
-# GiBUU itself, its flux file and its input folder: there, readable and whole, or nothing is submitted
+# GiBUU itself, its flux file and its input folder: there, or nothing is submitted. The job makes its own copy of the input files and checks it.
 GH=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/Linux64bit+2.6-2.12-e15/GiBUU
 [ -x "$GH/bin/GiBUU.x" ] && [ -r "$GH/buuinput2019/neutrino/MINERvA_MEflux.dat" ] || stop "GiBUU is not on CVMFS here"
-[ -d "$P/gbi/" ] && [ -r "$P/gbi/" ] || stop "the input mirror $P/gbi is missing"
-[ "$(readlink "$P/gbi")" = "$P/MINERvA-OmniFold/3d-unfolding/genie/buuinput_local" ] || stop "the link $P/gbi leads to '$(readlink "$P/gbi")', not to the known folder"
-# gbi is a link to a writable copy on scratch, which removes files that nobody has read for 56 days and leaves the folders. So every file of
-# GiBUU's own input folder must be in the copy with the same size. This reads names and sizes only; more files in the copy are fine.
-sizes() { ( set -o pipefail; find -L "$1/" -type f -printf '%s %P\n' | LC_ALL=C sort ); }
-own=$(sizes "$GH/buuinput2019") && [ -n "$own" ] || stop "cannot list GiBUU's own input folder"
-copy=$(sizes "$P/gbi") || stop "cannot list the input mirror"
-lost=$(LC_ALL=C comm -23 <(printf '%s\n' "$own") <(printf '%s\n' "$copy")) || stop "cannot compare the input mirror"
-echo "input mirror: $(readlink -f "$P/gbi"), $(wc -l <<< "$copy") files; GiBUU's own folder has $(wc -l <<< "$own")"
-if [ -n "$lost" ]; then
-  echo "missing in the mirror, or there with another size: $(wc -l <<< "$lost") (at most 40 shown: size, name)"; sed -n 1,40p <<< "$lost"
-  stop "the input mirror is not whole; making it again is a step of its own"
-fi
+own=$(find -L "$GH/buuinput2019/" -type f -printf '.') || stop "cannot list GiBUU's own input folder"
+echo "GiBUU's own input folder: ${#own} files"
+[ "${#own}" -eq 238 ] || stop "GiBUU's own input folder has ${#own} files, not 238"
 n=0; miss=0
 while read -r _ p; do
   case "$p" in "@PW@/"*) p=$PW/${p#"@PW@/"} ;; esac
@@ -11136,13 +11289,13 @@ while read -r _ p; do
 done < <(grep -E '^[0-9a-f]{64}  ' "$PW/INPUTS-139.sha256")
 echo "pinned inputs: $n listed, $miss missing"
 [ "$n" -eq 102 ] && [ "$miss" -eq 0 ] || stop "pinned inputs are missing"
-JOB=$(sbatch --parsable -A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue --licenses=scratch -q debug -t "$TL" -J "$J" \
+JOB=$(sbatch --parsable -A m5425 -C cpu -N 1 --exclusive --no-requeue --licenses=scratch -q debug -t "$TL" -J "$J" \
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$PW/job.sh" "$PW") || stop "sbatch"
 JOB=${JOB%%;*}; [[ $JOB =~ ^[0-9]+$ ]] || { b=$JOB; JOB=; timeout 20 scancel -u josephrb -n "$J"; stop "sbatch printed [$b]"; }
 echo "$JOB" > "$PW/job.jobid" || stop "job.jobid"
 kv=" $(scontrol show job "$JOB" | tr '\n' ' ') " || stop "scontrol"
-for w in "JobName=$J" "Account=m3246_g" "TimeLimit=$TL"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done
-[[ $kv == *" QOS=debug "* || $kv == *" QOS=gpu_debug "* ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $JOB is not one debug node"
+for w in "JobName=$J" "Account=m5425" "TimeLimit=$TL"; do [[ $kv == *" $w "* ]] || stop "job $JOB does not show $w"; done
+[[ $kv == *" QOS=debug "* || $kv == *" QOS=cpu_debug "* ]] && [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $JOB is not one debug node"
 trap '' PIPE
 echo "SUBMITTED job=$JOB PW=$PW"
 echo "end=$(date -u +%FT%TZ) rc=0"
