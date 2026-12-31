@@ -226,6 +226,9 @@ EXTRA_PACKAGES = {
     # 2026-12-31, fs4-readout: that comparison's 33 products, home (the director, 26 December 2026)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102":
         "The products of the comparison with and without W, home, read-only (login route)",
+    # 2026-12-31, fs4-readout: the 72 closure files of T1 and T0, home (the director, 31 December 2026)
+    "docs/orchestration/state/measurement-scoping/pv-ladder/w-closures-20261231":
+        "The closure files of T1 and T0, home, read-only (login route)",
     # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
         "The small proton run (login route, one debug job)",
