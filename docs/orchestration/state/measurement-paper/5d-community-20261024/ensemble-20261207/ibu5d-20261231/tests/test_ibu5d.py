@@ -32,7 +32,7 @@ STANDINS = {**{k: v for k, v in TL.STANDINS.items() if k not in ("scontrol", "py
                 'echo "JobId=777 ArrayTaskId=${TASKS:-0} JobName=$NAME Account=m5425 TimeLimit=${TLIM:-$LIMIT} QOS=${QOS:-regular_1} NumNodes=${NN:-1-1} JobState=PENDING Reason=${WHY:-JobHeldUser} x"',
     "python3": '''case "$*" in
   *"import flux_universe"*) exit "${FLUXRC:-0}" ;;
-  *test_ibu5_data.py*) [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "Ran ${NTEST:-12} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
+  *test_ibu5_data.py*) [ -z "${LITTER:-}" ] || echo x > "$(dirname "$3")/litter.txt"; echo "Ran ${NTEST:-13} tests in 1s"; echo "${TOUT:-OK}"; exit "${TRC:-0}" ;;
   *test_paired_replica.py*) echo "Ran 8 tests in 1s"; echo OK ;;
   *test_fv_batch.py*) echo "Ran 10 tests in 1s"; echo OK ;;
   *"import sys, numpy, lightgbm, ROOT"*) echo "${VERS:-''' + TL.VERS + '''}" ;;
@@ -54,9 +54,6 @@ class Package(unittest.TestCase):
         for f in cls.listed["trial"]:
             (cls.repo / f).parent.mkdir(parents=True, exist_ok=True)
             here = ROOT / f                                     # before the commit is pinned: this checkout's; afterwards the pinned bytes
-            if f.endswith("choice.json") and not here.exists():         # the grid isn't chosen yet
-                (cls.repo / f).write_text("{}")
-                continue
             (cls.repo / f).write_bytes(here.read_bytes() if MK.C == "0" * 40 and here.exists() else
                                        subprocess.run([GIT, "-C", str(ROOT), "cat-file", "blob", f"{'HEAD' if MK.C == '0' * 40 else MK.C}:{f}"], capture_output=True, check=True).stdout)
         (cls.repo / "not-listed.txt").write_text("the clone must not hold this file\n")
@@ -220,7 +217,7 @@ class Package(unittest.TestCase):
         files = [f for f in self.listed["trial"] if f not in MK.PROGRAMS]                # the others: the next test
         self.assertEqual(self.listed["trial"], self.listed["main"])
         self.assertEqual(len(set(files)), len(files))
-        self.assertIn("nd-unfolding/ibu_5d/choice.json", self.listed["trial"])        # the tests don't need it, the runs do
+        self.assertFalse([f for f in self.listed["trial"] if "choice" in f])          # the file with the choice stays at home
         needs = TL.not_listed(files, read, ROOT) - TL.UNUSED - NOT_CALLED - {(MK.E + "ibu5d-20261231/sbatch_ibu5d.sh", MK.E.rstrip("/"))}
         for x in re.findall(r"\$E/([\w./-]+)", read(MK.E + "ibu5d-20261231/sbatch_ibu5d.sh")):
             self.assertIn(MK.E + x, files)

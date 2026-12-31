@@ -4,7 +4,8 @@
     ibu5_data.py run      <the options of few_vars/fv_member.py run>                 one variation; few_vars/fv_batch.py starts it with --member ibu5_data.py
     ibu5_data.py replicas --runs runs.tsv --numbers A-B --workers N --out FOLDER     the central value and the replicas A to B, both included
 
-**The grid** is the one in choice.json beside this file, which ibu5_grid.py wrote from simulation. Without it nothing runs.
+**The grid** is the one that ibu5_grid.py chose from simulation. Its name and the sha256 of the file with the choice stand below as GRID; the file itself stays closed at home, where
+ibu5_read.py compares both with every run's record (the director, 31 December 2026).
 
 **The same events.** As in ibu_2d/ibu2.py: ``run`` starts the writer that makes OmniFold's run with that run's own arguments and stops it where the training would begin. All five
 observables stay, so nothing is left out or filled in. ``replicas`` reads the event file once and draws every replica with ``paired_replica.py``; with five observables these are
@@ -48,19 +49,15 @@ Stop, need, sha = fv.Stop, fv.need, fv.sha
 SCHEMA, CENTRAL, SAME = "ibu-5d/1", "central", 1e-12
 SIDE = np.asarray(common.UNION_PT, float)                                                 # the 17 parts, from both sets of pT edges
 OWN, PUBLISHED = (np.searchsorted(np.asarray(e, float), SIDE[:-1], side="right") - 1 for e in (common.OUR_PT, common.PUB_PT))   # the row of each part
-CHOICE = HERE / "choice.json"
+GRID = ("3x3x3", "66b7432eeacce059763c19390e92bd271bc97c9fd80f20b6f016d78baef0c4ec")                 # what the file with this sum says
 GRID_PROGRAM = "d373e2e8db839d7cb7d8bdfcf9ee52cdc1cd827f44b55c3d3095831944205abb"
 
 
 def chosen() -> tuple[str, str]:
-    """The grid and the sha256 of the file that chose it."""
+    """GRID, if ibu5_grid.py is the program that chose it."""
     need(T.file_sha(HERE / "ibu5_grid.py") == GRID_PROGRAM, "ibu5_grid.py isn't the one that chose the grid")
-    need(CHOICE.is_file(), f"no {CHOICE.name}: the grid hasn't been chosen")
-    rec = json.loads(CHOICE.read_text())
-    need((rec.get("schema"), rec.get("rules"), (rec.get("code_sha256") or {}).get("nd-unfolding/ibu_5d/ibu5_grid.py")) == ("ibu5-grid-choose/1", M.RULES, GRID_PROGRAM),
-         f"{CHOICE.name} isn't a choice of ibu5_grid.py under these rules")
-    need(rec.get("chosen") in M.GRIDS, "no grid passed, so nothing runs on the measured data")
-    return rec["chosen"], T.file_sha(CHOICE)
+    need(GRID[0] in M.GRIDS, f"{GRID[0]} isn't one of the grids that could be chosen")
+    return GRID
 
 
 # ---------------------------------------------------------------------------------------------------------------- the unfolding

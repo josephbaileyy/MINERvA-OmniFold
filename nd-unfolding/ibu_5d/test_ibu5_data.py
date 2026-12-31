@@ -120,12 +120,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(dir=self.base))
         self.enterContext(mock.patch.object(importlib.import_module("s5p_universe"), "SENTINEL_ROWS", 0))
-        self.choice = self.d / "choice.json"
-        self.enterContext(mock.patch.object(D, "CHOICE", self.choice))
-        self.choose()
-
-    def choose(self, chosen="2x2x2", **change):
-        self.choice.write_text(json.dumps({"schema": "ibu5-grid-choose/1", "rules": M.RULES, "code_sha256": {"nd-unfolding/ibu_5d/ibu5_grid.py": D.GRID_PROGRAM}, "chosen": chosen} | change))
+        self.enterContext(mock.patch.object(D, "GRID", ("2x2x2", "a" * 64)))      # the fastest one; the real one has its own test
 
     def variation(self, name, argv, writer="s5p_numerics", rows=None, files=None, variables="pt,pz,eavail,q3,W"):
         """(exit code, record or what was said, the stored arrays)"""
@@ -146,13 +141,17 @@ class Base(unittest.TestCase):
         np.testing.assert_allclose(got["regions"], regions(want["x"]), rtol=1e-9, atol=0)
 
 
+class Chosen(unittest.TestCase):
+    def test_the_grid_is_the_one_on_the_directors_page(self):
+        self.assertEqual(D.chosen(), ("3x3x3", "66b7432eeacce059763c19390e92bd271bc97c9fd80f20b6f016d78baef0c4ec"))              # hub/ibu-5d-muon-bins-20261230/CHOICE-20261231.md
+
+
 class One(Base):
     def test_the_central_value_in_every_grid_with_the_arrays_for_the_pass_back(self):
         for grid in M.GRIDS:
-            self.choose(grid)
-            with mock.patch.object(D, "CENTRAL", f"c-{grid}"):
+            with mock.patch.object(D, "GRID", (grid, "b" * 64)), mock.patch.object(D, "CENTRAL", f"c-{grid}"):
                 rc, rec, got = self.variation(f"c-{grid}", DATA)
-            self.assertEqual((rc, rec["verdict"], rec["grid"], rec["choice_sha256"], rec["iterations"]), (0, "PASS", grid, file_sha(self.choice), 5), rec)
+            self.assertEqual((rc, rec["verdict"], rec["grid"], rec["choice_sha256"], rec["iterations"]), (0, "PASS", grid, "b" * 64, 5), rec)
             want = textbook(self.a, self.b, grid)
             self.same(got, want)
             for k in ("data", "background", "known", "simulated", "unfolded", "predicted"):
@@ -232,16 +231,13 @@ class One(Base):
         self.assertIn("only all five", self.variation("muon", DATA, variables="pt,pz")[1])
 
     def test_nothing_runs_without_a_chosen_grid(self):
-        for change in ({"schema": "x"}, {"rules": "x"}, {"code_sha256": {}}, {"chosen": None}, {"chosen": "own"}):
-            self.choose(**change)
-            with mock.patch.object(D, "experiment", side_effect=AssertionError("went on")):
-                rc, said, _ = self.variation(f"c{len(str(change))}{list(change)[0]}", DATA)
-            self.assertEqual((rc, said[:7]), (1, "refused"), change)
-        self.choose()
+        for grid in (None, "own", "muon"):
+            with mock.patch.object(D, "GRID", (grid, "a" * 64)), mock.patch.object(D, "experiment", side_effect=AssertionError("went on")):
+                rc, said, _ = self.variation(f"c-{grid}", DATA)
+            self.assertEqual(rc, 1)
+            self.assertIn("isn't one of the grids", said)
         with mock.patch.object(D, "GRID_PROGRAM", "0" * 64):
             self.assertIn("isn't the one", self.variation("program", DATA)[1])
-        self.choice.unlink()
-        self.assertIn("hasn't been chosen", self.variation("none", DATA)[1])
 
     def test_a_failed_check_leaves_no_result(self):
         real = M.unfold
@@ -330,8 +326,8 @@ class Replicas(Base):
         store.mkdir()
         lines = runs.read_text().splitlines(keepends=True)
         runs.write_text("".join(lines[:-1]))                        # the list of the variations has no row for the replicas
-        starter = self.d / "member.py"                              # the member runs in a process of its own, where only this file can name the made-up choice
-        starter.write_text(f"import sys\nfrom pathlib import Path\nsys.path.insert(0, {str(HERE)!r})\nimport ibu5_data\nibu5_data.CHOICE = Path({str(self.choice)!r})\nsys.exit(ibu5_data.main(sys.argv[1:]))\n")
+        starter = self.d / "member.py"                              # the member runs in a process of its own, where only this file can name the tests' grid
+        starter.write_text(f"import sys\nfrom pathlib import Path\nsys.path.insert(0, {str(HERE)!r})\nimport ibu5_data\nibu5_data.GRID = {D.GRID!r}\nsys.exit(ibu5_data.main(sys.argv[1:]))\n")
         with contextlib.redirect_stdout(io.StringIO()) as said:
             rc = fv_batch.main(["--runs", str(runs), "--select", "first", "--part", "0/1", "--out", str(out), "--store", str(store), "--lanes", "1", "--last-start", "100", "--memory", str(self.d),
                                 "--member", str(starter), "--launcher-json", "[]", "--poll", "0.1"])
@@ -348,8 +344,8 @@ class Replicas(Base):
         runs = self.runs()
         runs.write_text(runs.read_text().replace(self.files[2], "0" * 64))
         self.assertIn("has sha256", self.go("1-1", runs)[2])
-        self.choice.unlink()
-        self.assertIn("hasn't been chosen", self.go("1-1")[2])
+        with mock.patch.object(D, "GRID", (None, "a" * 64)):
+            self.assertIn("isn't one of the grids", self.go("1-1")[2])
 
 
 if __name__ == "__main__":

@@ -7,9 +7,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FAULTS = [
     ("the grid program's sum isn't checked", 'need(T.file_sha(HERE / "ibu5_grid.py") == GRID_PROGRAM, "ibu5_grid.py isn\'t the one that chose the grid")', 'pass'),
-    ('a choice under other rules', 'rec.get("rules"), (rec', 'M.RULES, (rec'),
-    ('a choice by another program', '(rec.get("code_sha256") or {}).get("nd-unfolding/ibu_5d/ibu5_grid.py")) ==', 'GRID_PROGRAM) =='),
-    ('any schema of the choice', 'need((rec.get("schema"),', 'need(("ibu5-grid-choose/1",'),
     ('every reconstructed event counted as known', 'int(w.known_rows.size)', 'int(np.sum(w.rflat >= 0))'),
     ("the background's number for the data's", '"data": int(len(exp["obs"]))', '"data": int(len(exp["tmpl"]))'),
     ('zero values accepted', 'np.isfinite(values).all() and np.all(values > 0)', 'np.isfinite(values).all() or True'),
@@ -25,7 +22,9 @@ FAULTS = [
     ("the parts aren't kept", '"values": values, "side": side, "regions"', '"values": values, "regions"'),
     ("the reported bins from the parts' start", 'values = b.reported(side)', 'values = b.reported(np.roll(side, 1))'),
     ('the closure without the shares', 'off = float(np.max(np.abs(start(solve(', 'off = 0 * float(np.max(np.abs(start(solve('),
-    ('no grid chosen, and it goes on', 'need(rec.get("chosen") in M.GRIDS, "no grid passed, so nothing runs on the measured data")', 'pass'),
+    ('no grid chosen, and it goes on', 'need(GRID[0] in M.GRIDS, f"{GRID[0]} isn\'t one of the grids that could be chosen")', 'pass'),
+    ('another grid', 'GRID = ("3x3x3"', 'GRID = ("2x2x2"'),
+    ("another file's sum", '"66b7432e', '"66b7432f'),
     ('always the finest grid', 'M.grids(lib.s1)[grid], M', 'M.grids(lib.s1)["fine"], M'),
     ('completeness from the drawn weights', 'R.completeness_truth(w, half, exp)', 'M.Sums(w, half).u_fine'),
     ('the background subtracted', 'ibu1.n_variants(w, exp)["fold"]', 'ibu1.n_variants(w, exp)["sub"]'),

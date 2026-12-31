@@ -59,7 +59,6 @@ nd-unfolding/ibu1/ibu1.py
 nd-unfolding/ibu1/ibu1_read.py
 nd-unfolding/ibu1/test_ibu1.py
 nd-unfolding/ibu_2d/ibu2.py
-nd-unfolding/ibu_5d/choice.json
 nd-unfolding/ibu_5d/ibu5_data.py
 nd-unfolding/ibu_5d/ibu5_grid.py
 nd-unfolding/ibu_5d/test_ibu5_data.py
@@ -152,7 +151,7 @@ TT=$(mktemp -d "$SHM/ibu5d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
   python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
-  for t in ibu_5d/test_ibu5_data.py:12 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do
+  for t in ibu_5d/test_ibu5_data.py:13 few_vars/test_fv_batch.py:10 one_program/test_paired_replica.py:8; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1

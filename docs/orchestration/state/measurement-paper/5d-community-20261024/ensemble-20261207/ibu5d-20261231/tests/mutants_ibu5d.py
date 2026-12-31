@@ -26,11 +26,11 @@ FAULTS = [(JOB, "variations that failed count as passed", ' || bad="not all vari
           (MK, "the main step leaves out a replica", '"rest", "4-2000"', '"rest", "5-2000"'),
           (MK, "a longer trial", '"00:30:00"', '"01:30:00"'),
           (MK, "the program isn't in the clone", 'nd-unfolding/ibu_5d/ibu5_data.py\nnd', 'nd'),
-          (MK, "the chosen grid isn't in the clone", 'nd-unfolding/ibu_5d/choice.json\n', ''),
+          (MK, "the program that chose the grid isn't in the clone", 'nd-unfolding/ibu_5d/ibu5_grid.py\n', ''),
           (MK, "a queued job of the 2D package isn't seen", """'met_ ll5d139 ibu2d_ cover139_ ibu5d_"'""", """'met_ ll5d139 cover139_ ibu5d_"'"""),
           (MK, "a queued job of OmniFold's coverage test isn't seen by the login step", """'met_ ll5d139 ibu2d_ cover139_ ibu5d_"'""", """'met_ ibu2d_ cover139_ ibu5d_"'"""),
           (JOB, "nor by the job", "met_ ll5d139 ibu2d_ cover139_", "met_ ibu2d_ cover139_"),
-          (MK, "fewer tests than there are", "N_TESTS = 16, 48, 12", "N_TESTS = 16, 48, 11"),
+          (MK, "fewer tests than there are", "N_TESTS = 16, 48, 13", "N_TESTS = 16, 48, 12"),
           (UN, "a changed byte accepted", "if hashlib.sha256(raw).hexdigest() != digest or len(raw) != size:", "if False:"),
           (UN, "a cut output accepted", "if not found or list(found) != [n for n in want if n not in absent]:", "if not found:"),
           (UN, "a missing file isn't named", "return int(bool(absent))", "return 0")]

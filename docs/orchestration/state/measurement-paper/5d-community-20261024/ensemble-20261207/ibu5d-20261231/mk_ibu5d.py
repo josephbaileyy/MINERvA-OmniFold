@@ -4,7 +4,7 @@ package (../ibu2d-20261230) with the changes below, so every check of the login 
 
     python3 -B mk_ibu5d.py [--check]
 
-C is the commit with the programs and with nd-unfolding/ibu_5d/choice.json, the chosen grid. As long as it is zero, no launcher is written."""
+C is the commit with the programs; ibu5_data.py names the chosen grid. As long as it is zero, no launcher is written."""
 import csv
 import hashlib
 import io
@@ -28,7 +28,7 @@ RESPONSE = ("em", "meson", "other", "proton")                       # version 2'
 # step: title, selection, replicas, time limit, last start of a variation in s, node-hours at most, the 2D step whose scripts it takes, the step before it
 STEPS = {"trial": ("the trial: one variation of each kind, the central value and three replicas", "first", "1-3", "00:30:00", 900, 0.5, "trial", None),
          "main": ("all other variations and replicas", "rest", "4-2000", "02:30:00", 6000, 2.5, "part1", "trial")}
-LANES, WORKERS, N_TESTS = 16, 48, 12
+LANES, WORKERS, N_TESTS = 16, 48, 13
 PROGRAMS = """docs/orchestration/state/next-preparation-20261009/d-id/did.py
 docs/orchestration/state/s5c/contract.json
 docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py
@@ -43,7 +43,6 @@ nd-unfolding/ibu1/ibu1.py
 nd-unfolding/ibu1/ibu1_read.py
 nd-unfolding/ibu1/test_ibu1.py
 nd-unfolding/ibu_2d/ibu2.py
-nd-unfolding/ibu_5d/choice.json
 nd-unfolding/ibu_5d/ibu5_data.py
 nd-unfolding/ibu_5d/ibu5_grid.py
 nd-unfolding/ibu_5d/test_ibu5_data.py
