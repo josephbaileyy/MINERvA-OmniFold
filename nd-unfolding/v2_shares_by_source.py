@@ -20,7 +20,7 @@ GROUPS = {"flux": "flux", "interaction": "interaction model", "detector": "detec
 CELLS = {"C_model": "C_model_abs", "C_resp": "C_resp", "C_PL5D": "C_PL5D", "inflation": "DeltaC_e"}     # the data product's names; the others are the event part's
 TOTAL = "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
 VIEWS = {"R16": "the sixteen cells", "M205": "205 muon bins (pT, p∥)", "P-pT": "pT", "P-pz": "p∥", "P-Eav": "E_avail", "P-q3": "q3", "P-W": "W",
-         "J-Eav-q3": "E_avail and q3", "J-Eav-W": "E_avail and W", "LR": "E_avail below and above 0.8 GeV", "TOT": "total cross section"}
+         "J-Eav-q3": "E_avail and q3", "J-Eav-W": "E_avail and W", "LR": "E_avail below 0.4 GeV, q3 0.4 to 0.6 and 0.6 to 1.2 GeV (p∥ below 20 GeV)", "TOT": "total cross section"}
 
 
 def load(arg):

@@ -427,6 +427,7 @@ docs/orchestration/EVIDENCE-20260919-cause7-migration-census-and-declared-policy
 docs/orchestration/EVIDENCE-20260919-lateral-bands-are-seed-pinned.md	LIVE	open	
 docs/orchestration/EVIDENCE-20260920-sproj-resolution-floor-and-seed-effect.md	LIVE	open	
 docs/orchestration/EVIDENCE-20261005-scalar-measurement-successor.md	ARCHIVAL	terminal	""
+docs/orchestration/EVIDENCE-ROUTES.md	LIVE	open	
 docs/orchestration/EXCEPTION-20260927-s5p-pilot-negative-rate-resubmission.md	LIVE	open	
 docs/orchestration/FEASIBILITY-20260925-s5c-scalar5d-measurement-and-inference.md	LIVE	open	
 docs/orchestration/FINDING-20260730-event-feature-nonfinite.md	ARCHIVAL	terminal	
@@ -718,6 +719,7 @@ docs/orchestration/REPRODUCTION-20260918-scalar5d-trunk-path.md	LIVE	open
 docs/orchestration/REQUIREMENTS-20260814-cstat-assembly-conventions.md	ARCHIVAL	terminal	
 docs/orchestration/RESTORE-2026-08-03.md	ARCHIVAL	terminal	
 docs/orchestration/RESULT-20260923-issue26-issue5.md	ARCHIVAL	terminal	
+docs/orchestration/RESULTS-STATE.md	LIVE	open	
 docs/orchestration/REVIEW-20260902-pet-typed-semantic-evidence.md	LIVE	open	""
 docs/orchestration/REVIEW-20260910-z-acceptance-criteria-independent-derivation-partF.md	LIVE	open	
 docs/orchestration/REVIEW-20260910-z-acceptance-criteria-independent-derivation-partG.md	LIVE	open	

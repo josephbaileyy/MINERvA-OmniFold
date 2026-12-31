@@ -140,6 +140,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
         "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: one pass over the simulation's event files (approved in kind by the director 2026-12-26, plan line 62)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedpass-20261226":
+        "One pass over the simulation's event files, first run period (login route, one shared CPU job)",
     # 2026-12-29, eav139: a code copy and two finished runs' folders on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229":
         "The removal of three finished places (login route, list first, then delete)",
@@ -208,6 +211,12 @@ EXTRA_PACKAGES = {
     # 2026-12-30, ens-build: are the January runs' input files still on scratch? (the director, 2026-12-30)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-look-20261230":
         "The January runs' input files: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the same look at seven files, before the outage of January (the director, 2026-12-30)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pool-look-20270105":
+        "The larger generator samples' pool and one control file: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the muon-only central value's per-event weights, for the data package (the director, yes in kind, 31 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-home-20261231":
+        "The muon-only central value's per-event weights, home, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
@@ -250,9 +259,15 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
         "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
+    # 2026-12-30, ibu-chi: the uncertainty of the binned IBU in pT and p-parallel (plan bound by the director, 30 December 2026; trial approved in kind, plan line 115)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ibu2d-20261230":
+        "Uncertainty of the binned IBU in pT and p-parallel (login route, two CPU jobs)",
     # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
         "Data, simulation and shift varied separately in five variables (login route, one array job)",
+    # 2026-12-30, ens-build: the coverage test in pT and p-parallel alone (declaration by tier3-design, draft 7; planned by the director for 16 January to 2 February 2027)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/cover":
+        "The coverage test in pT and p-parallel (login route, three CPU jobs)",
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",

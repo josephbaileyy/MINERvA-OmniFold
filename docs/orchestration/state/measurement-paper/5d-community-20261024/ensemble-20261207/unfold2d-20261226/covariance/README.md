@@ -1,8 +1,7 @@
 # The covariance of the result in pT and p∥
 
-**State:** review said yes to the program on 29 December 2026 (#3111). Changed the same day, after a second program that Codex wrote from this page, and waiting for review: a run twice in one table or archive is refused, the period truths are split and compared more exactly, and too few replicas are refused in plain words.
-On made-up runs the two programs agreed to 5e-15. This one has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
-This folder holds no value. The one real run waits for the look at the periods' true counts. `mk_added.py` is new on 30 December 2026 and waits for review.
+**State:** the one real run was made on 30 December 2026, from commit 27c7edca5af0719adee95a9bf862054d1b7c5264 (#3161, with review's yes), with all 2,000 replicas, the run periods and the matrix of `mk_added.py`. All checks passed, those against the periods' true counts included. It isn't repeated.
+`review` calculates the covariance again with a program of its own before anybody opens the result. This folder holds no value.
 
 **Why:** the note's next version gets a cross section in the muon variables, unfolded in pT and p∥ alone, with all uncertainties. The runs are described in `../README.md`.
 
@@ -51,11 +50,35 @@ as these events are. Their places come from `record.added.npz` of version 2's ru
 *Why not all of it like version 2's truth, as in #3111:* these events sit at p∥ above 10 GeV/c and at the lowest pT. In five bins the truth was up to 1.9 % off. The error is nearly the same in the three periods, so most of it
 cancels in C_PL.
 
-The two truths are compared twice: in our own pT bins, and after the split in MINERvA's. In every bin above 1e-5 of the total they must agree within 1e-3 + (m + 4 √m + 4) / n. All bins together must agree within 5e-4.
-Here n is the period's number of simulated events in the bin, from the period run's own record, and m is how many of them should have no true q3 or W: the 2,801 events in their places, times the period's part of all events.
+The two truths are compared twice: in our own pT bins, and after the split in MINERvA's. In every bin above 1e-5 of the total they must agree within 1e-3 + (e S + 4 √(e Q) + 4 w) / n. All bins together must agree within 5e-4.
+Here n is the period's number of simulated events in the bin and e its part of all simulated events, both from the period runs' own records. S and Q are the sum and the sum of squares of the weights of those of the
+2,801 events that lie in the bin, over the mean weight of all true events; w is their mean over all 2,801. These weights come from version 2's event file, which knows nothing of the look.
 They are whole events, so in a bin where about one is expected there can easily be four.
 Such events are about 1e-4 of all, but above 1e-3 in 15 of the 205 bins and up to 28 % in the bins at pT below 0.075 GeV/c and p∥ above 10 GeV/c.
-Both limits were set on 29 December 2026, before the look has run, and haven't changed since. In a simulation with made-up counts, about 2 correct runs in 10,000 would stop.
+In a simulation with made-up counts of equally heavy events, about 2 correct runs in 10,000 would stop.
+
+### The first limit was wrong, and what replaces it
+
+The limits were set on 29 December 2026, before the look had run. The first one was 1e-3 + (m + 4 √m + 4) / n, with the number m of these events expected in the bin: it took all simulated events as equally heavy. On 30 December, after the look, it would have stopped the program.
+**The error was found after that was seen.** The number of these events is right (1,428, 866 and 507, together exactly 2,801), but they are heavier than the average. The director decided on the same day what replaces it:
+
+1. The limit counts these events with their weights, bin by bin. With equal weights it is the first one, and the 5e-4 stays. For some hours the plan was one mean weight for all bins; review showed that this would stop a
+   correct run if the events are heavier in the bins that matter, and proposed this form. That was before anybody had opened version 2's event file for it. The program prints w and the smallest and largest mean weight of
+   a bin before it compares anything. If w is above 5, it stops and the director decides, because then a correct run could miss the 5e-4.
+2. **Two new comparisons without any allowance for scatter,** with limits set before anybody had calculated them. `two_loops` compares the periods' files with version 2's event file, as weighted counts in each of our own bins:
+   - **2a, events with a true q3 and W.** The period files come from a later run of the event loop than version 2's file. This tests only whether the two runs agree.
+   - **2b, the 2,801 events without.** These are the same events on both sides.
+
+   The limit is 1e-3 of the bin's total, or the mean weight of one event if that is more: another run can put one event on the other side of a bin's edge. The two p∥ bins with an event on their shared edge
+   (COMPLETENESS-1222) are judged together. A bin below 1e-5 of the total counts only if it holds one of the 2,801 events; the program names the reported bins below that floor.
+   Each event file multiplies its weights by its own data exposure over its simulated exposure. So each period is first divided by its ratio over that of all periods together, which the program calculates from
+   the committed exposures of the twelve playlists. If 2a fails, 2b isn't calculated. If either fails, these period truths aren't used, and nothing is adjusted.
+
+**What ens-build had seen before these limits were set:** the weight that version 2's truth lacks, per period and bin; how much of the first limit the bins use; its sum over the periods beside the column `sum` in `record.added.npz`
+(which doesn't fit, because it holds the weights after the unfolding and is no truth); and, for the events with a true q3 and W, version 2's stored truth of all periods over the plain sum of the three, per pT bin and without the
+exposure ratios. Not seen: the truth weights of the 2,801 events in version 2's event file, S, Q, w, 2a per bin and 2b.
+
+`truth_sums.py` makes the sums of version 2's event file. It opens only the true coordinates, the truth flag and the truth weights; the measured events in the same file stay closed.
 
 ## What it checks
 
@@ -63,7 +86,7 @@ Both limits were set on 29 December 2026, before the look has run, and haven't c
 - Every run of `../runs.tsv` and every replica is there exactly once, also inside each table and each archive. Each passed its own controls, has the arguments of `runs.tsv`, and read the input files and weight files that `runs.tsv` names, by sha256.
 - The file with the cross section belongs to the record: same weights, same product, right bin edges. No two runs share a product, and no two replicas are equal.
 - Tune v1 equals the central value bit for bit, and all responses equal their reference bit for bit.
-- The period truths agree as above, and their exposures give version 2's exposure shares.
+- The period truths agree as above, with each other and with version 2's event file. Their exposures times their mean flux give version 2's exposure shares to 1e-6. The check left the flux out at first; it was corrected on 30 December 2026, after it had stopped the values step and before anybody had seen a value of the result. The shares used in the calculation are version 2's, before and after.
 - Every part and both sums are finite, symmetric and without a negative eigenvalue (version 2's control 7).
 
 If a check fails, it stops with the reason and writes nothing.
@@ -77,8 +100,10 @@ sixteen regions, or no positive value, because the rule gives such a bin no scal
 |---|---|
 | `cov_2d.py` | the program. It prints checksums and checks, and no result |
 | `mk_added.py` | makes the matrix that carries version 2's scale factors over; it reads version 2's files only, no 2D result |
+| `truth_sums.py` | counts and weights of the true events in version 2's event file, per bin; its output stays on our machine |
 | `mk_inputs.py` | writes its inputs file from the fetched folders and their receipts |
 | `test_cov_2d.py` | the tests, on made-up runs with the real list: `python3 -B test_cov_2d.py` |
+| `test_truth_sums.py` | the tests of `truth_sums.py`, on made-up events: `python3 -B test_truth_sums.py` |
 | `test_mk_added.py` | the tests of `mk_added.py`, on a made-up version 2: `python3 -B test_mk_added.py` |
 
 It writes `cov2d.npz` (both covariances, every part, the sums over pT, over p∥ and over all bins), `readout.json` and `SUMMARY.md` with the same numbers to read.

@@ -25,3 +25,19 @@ These rules apply to every assistant working for this project, whichever company
    publish or spend money unless Joseph has allowed it.
 8. **The checkout you start in can be old.** For the current version of a file, use `git show origin/main:<path>`.
 <!-- read-rules:end -->
+
+## Carried over from `AGENTS.md`, 28 December 2026
+
+**What nobody opens.** Four rules for every assistant; the rest is in [`READING-RULES.md`](READING-RULES.md).
+1. **Never open, list or search a folder marked as closed:** one that the private list you got at the start names, or that the safe search refuses or leaves out; don't open it directly either. Search this repository only with `bash ~/director-tools/hub/repo_grep_safe.sh -n -e PATTERN -- FOLDER`, never `git grep`, `rg`, `grep -r` or `find`. With neither list nor script, ask first.
+2. **Use the NERSC key only in a step with a signed GO, and only through that step's launcher.** The launcher uses the key; never open, copy or pass on the file yourself.
+3. **If you meet something closed by accident,** stop reading, don't repeat what you saw, and say in your report that it happened. Give the path only to the director.
+4. **Network access changes none of this.** Send nothing closed, private or secret out of this machine, and don't write to people, publish or spend money unless Joseph has allowed it. Check this yourself before anything goes out: no saved login, key or personal data in a prompt, message, search or pull request, and no closed result in a title, commit message or shared page. If no check has run, the record says "NOT CHECKED", not "PASS". Never contact mathjobs.com, not even in a test.
+
+**Prompts to other models and new lanes.**
+- Ask a neutral question instead of giving an order.
+- Don't show your own answer, draft, opinion or the result you expect. Compare afterwards.
+- Don't add constraints. Standing rules belong in this file, and the answer is checked when it comes back.
+- Use as few words as possible.
+- **When exact conditions are needed** (code to a specification, a review with fixed acceptance rules, limits on what may be opened): put them in a file and let the prompt point to it. The conditions say what must hold, not what you think the answer is.
+- **Not affected:** prompts and templates already approved by sha256. They change only with a new approval.
