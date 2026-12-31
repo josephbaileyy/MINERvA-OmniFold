@@ -5,7 +5,7 @@
     pseudo_readout.py read   --inputs INPUTS.json --expect-inputs-sha256 H --limits LIMITS.json --expect-limits-sha256 H --out NEW.json [--workers N]
 
 INPUTS.json (``p2d-inputs/1``); a pin is {path, sha256}, paths from the file's own folder:
-  status        "REAL" or "TRIAL". REAL needs the bound declaration, 20,000 simulated sets and a check with the verdict PASS
+  status        "REAL" or "TRIAL". REAL needs the bound declaration (DECLARATION), 20,000 simulated sets and a check with the verdict PASS
   declaration   pin of the bound text, or null (TRIAL only)
   sets          number of simulated sets
   check         pin of pseudo_batch.py's check. Every product has to be the one named there
@@ -45,6 +45,7 @@ import pseudo_read as pr  # noqa: E402
 
 KEYS = ("schema", "status", "declaration", "sets", "check", "parts", "covariance", "flux_constraint", "clipping")
 TUNES = pb.TUNES
+DECLARATION = "df0dfb9fbc5c9b89ce3c609f24bae25f6a6b1cb0c38d2fdc999aef0d85a65d5e"        # the bound text, draft 10
 DIFFERS = 0.05                                                     # version 2's detector weights: the declaration names the bins where the variance differs by more than this
 MADE_AGAIN = 200                                                   # sets of ``limits`` that ``read`` makes again as a control
 Refused = pr.Refused
@@ -71,21 +72,22 @@ class Files:
         d = self.d
         c2.exact_keys(d, KEYS, "inputs")
         need(d["schema"] == "p2d-inputs/1" and d["status"] in ("REAL", "TRIAL") and type(d["sets"]) is int and d["sets"] >= 200, "the inputs file is not p2d-inputs/1, REAL or TRIAL, with a number of sets")
-        need(d["status"] == "TRIAL" or (d["declaration"] and d["sets"] == pr.SETS), "a REAL reading needs the bound declaration and 20,000 sets")
+        need(d["status"] == "TRIAL" or (d["declaration"] and d["declaration"]["sha256"] == DECLARATION and d["sets"] == pr.SETS), "a REAL reading needs the bound declaration and 20,000 sets")
         if d["declaration"]:
             c2.pinned_bytes(d["declaration"], self.base, "the declaration")
         check = c2.strict_json(c2.pinned_bytes(d["check"], self.base, "the check of the products"), "the check of the products")
         need(check["schema"] == "p2d-check/1" and check["verdict"] == "PASS" and check["products"] == len(check["product_sha256"]) == 1206, "the products' check isn't a PASS of all 1,206")
         need(check["pseudo_2d_sha256"] == c2.sha((HERE / "pseudo_2d.py").read_bytes()), "the products were made by another program")
-        self.where = {}
+        self.where, more = {}, set(check["repeats_run_again"])      # these repeats are there more than once. The check compared every one and names the one that counts
+        need(all(n.endswith(".again") for n in more), "a run that isn't a repeat was made again")
         for k, part in enumerate(d["parts"]):
             c2.exact_keys(part, ("tsv", "tar"), f"inputs: part {k}")
             lines = [x.split("\t") for x in c2.pinned_bytes(part["tsv"], self.base, f"table {k}").decode().splitlines()]
             need(lines[0] == pb.HEAD, f"table {k} has another form")
             tar = tarfile.open(fileobj=io.BytesIO(c2.pinned_bytes(part["tar"], self.base, f"archive {k}")))
             for row in (dict(zip(pb.HEAD, x)) for x in lines[1:]):
-                if row["state"] == "PASS":
-                    need(row["name"] not in self.where, f"{row['name']} is there twice")
+                if row["state"] == "PASS" and not (row["name"] in more and row["product_sha256"] != check["product_sha256"][row["name"]]):
+                    need(row["name"] not in self.where or row["name"] in more, f"{row['name']} is there twice")
                     self.where[row["name"]] = tar
         need(set(self.where) == set(check["product_sha256"]), "the archives don't hold exactly the checked products")
         self.product_sha = check["product_sha256"]
@@ -211,7 +213,7 @@ def reading(files: Files, lim: dict, workers: int) -> dict:
                 k, used = plan["checked_with"][t], np.array(lim["clipping"][t]["used"], bool)
                 larger = pr.limits(pr.simulate(x, pr.SEEDS[t], files.d["sets"], k=k, workers=workers), chance, used)
                 got, true, signs, z = data[t]
-                out["enlargement"]["checks"][t] = {"with": k, "limits": larger["limits"]} | pr.tests(pr.summary(x, got, true, signs, z, x.stat, k=k, scale=k), larger, chance, used)      # scale=k: the declaration, what was drawn is larger by k, too
+                out["enlargement"]["checks"][t] = {"with": k} | pr.tests(pr.summary(x, got, true, signs, z, x.stat, k=k, scale=k), larger, chance, used)      # scale=k: the declaration, what was drawn is larger by k, too
             out["enlargement"]["holds_at_both"] = not any(any(c["beyond"].values()) for c in out["enlargement"]["checks"].values())
     return out
 

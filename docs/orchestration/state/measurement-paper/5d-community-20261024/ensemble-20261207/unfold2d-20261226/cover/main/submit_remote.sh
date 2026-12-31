@@ -5,7 +5,7 @@
 # 10 CPU node(s), 04:45:00), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=c37d23f015a57231a146314e3da9a4f50cdbc8ce # the commit with these programs
+C=52add092bcccb053f7c333aa76e76457dec2f41c # the commit with these programs
 SHM=/dev/shm
 J=fv2d_covermain; ACC=m5425; TL=04:45:00; NODE_H=47.5
 NEED_KIB=2097152; NEED_INODES=300                  # 2 GiB, 300 files and folders: the clone with the repository's history (0.8 GB), small products, logs
@@ -143,7 +143,7 @@ TT=$(mktemp -d "$SHM/fv2d-test.XXXXXX") || { TT=; stop "mktemp"; }
 ( source "$W/setup_salloc_env.sh" > "$PW/logs/env.log" 2>&1; unset PYTHONPATH
   export TMPDIR=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
   python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import flux_universe; print("== flux_universe.py is there")' "$W/nd-unfolding" || exit 1
-  for t in few_vars/test_pseudo_2d.py:19 few_vars/test_pseudo_batch.py:15; do
+  for t in few_vars/test_pseudo_2d.py:19 few_vars/test_pseudo_batch.py:16; do
     log=$PW/logs/$(basename "${t%:*}" .py).log
     timeout 300 python3 -I -B "$W/nd-unfolding/${t%:*}" > "$log" 2>&1; rc=$?; echo "== ${t%:*} rc=$rc"; tail -n 200 "$log"
     [ "$rc" -eq 0 ] && grep -q "^Ran ${t#*:} tests " "$log" && [ "$(tail -n 1 "$log")" = OK ] || exit 1

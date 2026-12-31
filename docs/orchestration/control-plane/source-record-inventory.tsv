@@ -1,8 +1,8 @@
 source_record	lifecycle	queue	classification_rule	source_row_sha256	state_prefix
 OI-200	active	NOW	declared	47422eb803029d25e992843ddd3f5fb92e65a55556c46b92736537fd8e832a86	ACTIVE — COV2D campaign (c), 2D method coverage: the AR23 pseudo-data rerun under addendum A2, bound 2026-11-06
-OI-201	active	NOW	declared	032a6afe297e4ab4fad780a4b84a688c711dfc34951eed3bf4cf28c0907f96dc	ACTIVE — 1B staged method coverage, stage 1: the redesign's gate, decided 2026-11-04, awaits its amendment
-OI-202	active	NOW	declared	db628e17dfa7c421ecd1a0da1694ddadc2f6b626a4eda3b9afb21e92461661cc	ACTIVE — REF-G1, the 16-cell binned head-to-head: addendum A1 BOUND at M' 0bb9a1bf (#814); its run sequence is under lim
-OI-203	active	NOW	declared	438df267299e90ac0e618685993f55f261c33a97989e55efe3ce4e28f87dc316	ACTIVE — REF-C2C1, the 2D binned cross-check (c2) and the joint-test estimator (c1): step two COMPLETE 2026-11-06; read
+OI-201	retired	-	declared	852742be9565cc76c5f93129473b0a1f458520e3728d6839c36c5b445edad69e	CLOSED 2026-12-30: its closing condition was met on 2026-11-06 (docs/orchestration/RECORD-20261230-oi201-203-retired.md)
+OI-202	retired	-	declared	dbc7d06f559095e43150df2394ef48a33e2fc324e9a53b9bb0ea3fa83d49d9a9	CLOSED 2026-12-30: its closing condition was met on 2026-11-06 (docs/orchestration/RECORD-20261230-oi201-203-retired.md)
+OI-203	retired	-	declared	aac4786133ec2ca3c37dd35781de8f856707dd3f74a716cf3f779274e4ee6eea	CLOSED 2026-12-30: its closing condition was met on 2026-11-06 (docs/orchestration/RECORD-20261230-oi201-203-retired.md)
 OI-204	retired	-	declared	e4040c59b31a07cb3038eac3382c4cb75275cf2c2c7c91e179140936e59ecf36	CLOSED 2026-12-11 — on d2's C-E3 STOP, with d1 not run (director-bailey 12-11, docs/orchestration/state/measurement-pape
 OI-205	retired	-	declared	3d377345716294770636488d86ad27120f8b3d7a89da4f31b75f474439a419c2	CLOSED 2026-11-17 — Joseph answered the framing: measurement (docs/orchestration/DECISION-20261117-joseph-note-measureme
 OI-210	deferred	-	declared	b065bc12cffc6d4261362aa64b0b969f492d4cb2ecc8caee1e5f48b27e5cb3d7	OPEN — EAVAIL139: v1 keeps every truth-E_avail result at 135 MeV (LABEL-135; DECISION-20261206-eavail139-v1-stays-135-o5

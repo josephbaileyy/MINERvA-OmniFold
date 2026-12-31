@@ -95,7 +95,7 @@ class World:
             (d / name).write_bytes(raw)
             return {"path": name, "sha256": sha(raw)}
         raw = self.raw | change.pop("raw", {})
-        checked = {"schema": "p2d-check/1", "verdict": "PASS", "products": 1206, "product_sha256": {n: sha(r) for n, r in self.raw.items()}, "pseudo_2d_sha256": c2.sha((q.HERE / "pseudo_2d.py").read_bytes())} | change.pop("checked", {})
+        checked = {"schema": "p2d-check/1", "verdict": "PASS", "products": 1206, "repeats_run_again": [], "product_sha256": {n: sha(r) for n, r in self.raw.items()}, "pseudo_2d_sha256": c2.sha((q.HERE / "pseudo_2d.py").read_bytes())} | change.pop("checked", {})
         names, parts = sorted(raw), []
         for k in range(2):
             rows, f = ["\t".join(pb.HEAD)], io.BytesIO()
@@ -258,6 +258,9 @@ class Reads(Temp):
         got, lim, _ = both(GOOD, self.d, clip={"ratio": ratio})
         self.assertEqual([lim["clipping"][t]["left_out"] for t in pb.TUNES], [[100], [100]])
         self.assertFalse(got["tunes"]["g18"]["used"][100])
+        for t in pb.TUNES:
+            self.assertEqual(lim["clipping"][t]["ratio"], ratio.tolist())
+            self.assertEqual(got["tunes"][t]["limits"], lim["tunes"][t]["limits"])
         x, used = as_read(GOOD, "g18"), np.arange(pr.ALL) != 100
         r = pr.summary(x, *GOOD.toys["g18"], x.stat)[0]
         want = pr.limits(pr.simulate(x, pr.SEEDS["g18"], SETS), CHANCE, used)
@@ -306,6 +309,8 @@ class Refuses(Temp):
     def test_a_real_reading_needs_the_run_periods(self):
         with mock.patch.object(pr, "SETS", SETS):
             real = dict(status="REAL", declaration=self.put("d.md", b"bound"))
+            self.stops("a REAL reading needs the bound declaration", **real)                 # another text than the bound one
+            self.enterContext(mock.patch.object(q, "DECLARATION", sha(b"bound")))
             with mock.patch.object(World, "beside", staticmethod(lambda: {"run periods": np.zeros((N, N)), "scale factors": np.eye(N)})):
                 self.stops("the run periods and the carried-over", **real)
             i, h = GOOD.write(self.d, **real)
@@ -329,6 +334,26 @@ class Refuses(Temp):
         d["parts"].append(d["parts"][0])
         i.write_text(json.dumps(d))
         self.assertIn("is there twice", limits(self.d, i, sha(i.read_bytes()))[1])
+
+    def test_a_repeat_run_again(self):
+        """On its first run's node in one part, and once more in another part: only if the check names it, and then the one that the check names."""
+        n = "p2d_g18_central_T.again"
+        old = npz(x=np.arange(3))
+        for named, more, at in (([n], None, 0), ([n], None, 9), ([], "is there twice", 0), (["p2d_g18_central_T"], "isn't a repeat", 0)):
+            i, _ = GOOD.write(self.d, checked={"repeats_run_again": named})
+            d, f = json.loads(i.read_text()), io.BytesIO()
+            with tarfile.open(fileobj=f, mode="w") as tar:
+                info = tarfile.TarInfo(f"{n}/out/{n.removesuffix('.again')}.npz")
+                info.size = len(old)
+                tar.addfile(info, io.BytesIO(old))
+            row = "\t".join([n, "t", "r", "i", "PASS", "1", "nid", sha(old), "-", "-"])
+            d["parts"].insert(at, {"tsv": self.put("more.tsv", ("\t".join(pb.HEAD) + "\n" + row).encode()), "tar": self.put("more.tar", f.getvalue())})
+            i.write_text(json.dumps(d))
+            if more:
+                self.assertIn(more, limits(self.d, i, sha(i.read_bytes()))[1])
+            else:
+                files = q.Files(i, sha(i.read_bytes()))
+                self.assertEqual(files.where[n].extractfile(f"{n}/out/{n.removesuffix('.again')}.npz").read(), GOOD.raw[n])                 # the counted one, not ``old``
 
     def test_a_shift_with_more_than_one_direction(self):
         i, _ = GOOD.write(self.d)
