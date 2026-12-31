@@ -31,5 +31,10 @@ director merges it. Measured at `origin/main` `f06396e8b5924a89d3fc6aa9a1d38304a
 
 - Each outcome record's own "licenses" and "does not license" parts stay in force. Nothing here permits any text.
 - The OI-202 outcome record puts one question to Joseph (whether the dependence on the unfolding method enters as an
-  uncertainty, a stated limitation, or both). This record did not check whether it was answered.
+  uncertainty, a stated limitation, or both). Joseph answered it on 2026-11-08: a stated limitation
+  ([`DECISION-20261108-joseph-note-framing-and-estimator-dependence.md`](DECISION-20261108-joseph-note-framing-and-estimator-dependence.md),
+  item 3).
+- OI-201: after this stop, a new 5D coverage test was declared, on Joseph's word
+  ([`DECISION-20261108-joseph-5d-coverage-and-parallel-studies.md`](DECISION-20261108-joseph-5d-coverage-and-parallel-studies.md),
+  item 1). Retiring OI-201 says nothing about that test.
 - OI-200 is not covered: it was not checked here.
