@@ -7073,7 +7073,7 @@ def _four_way(s: dict[str, str]) -> bool:
             and (STATE / FOURWAY_SRC / "draw.py").read_text().count(FOURWAY_CODE) == 1)
 
 
-S5R_BELOW = "In central value, all four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and the prior) lie below our result in every high-$p_T$ region"
+S5R_BELOW = "In central value, all four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and Tune~v1) lie below our result in every high-$p_T$ region"
 
 
 def _s5r_below(s: dict[str, str]) -> bool:

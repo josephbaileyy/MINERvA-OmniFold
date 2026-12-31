@@ -437,7 +437,7 @@ def sixteen(f: list, sigma: list, gcv: list, gmec: list, tune: list, nuwro: list
                                  "events are expected, with some 2p2h events, and those with high $W$, where deep inelastic scattering and the transition to it are expected.") if large <= set(kinds) else ""
     below = sum(g[k] < f[k] for g in (gcv, gmec, tune, nuwro) for k in range(8, 16))
     some = rf"the four hydrocarbon predictions fall below our result in ${below}$ of $32$ comparisons in the eight high-$p_T$ regions"
-    named = "the four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and the prior)"
+    named = "the four hydrocarbon predictions (GENIE without MEC, GENIE with MEC, NuWro, and Tune~v1)"
     v["vp-PASSAGE-r16-below"] = "In central value, " + (named.replace("the four", "all four") + r" lie below our result in every high-$p_T$ region" if below == 32 else some.replace("the four hydrocarbon predictions", named))
     v["vp-PASSAGE-r16-below-caption"] = "In central value, " + (
         r"all four hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ region" if below == 32 else some)
