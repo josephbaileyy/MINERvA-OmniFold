@@ -6,12 +6,12 @@
 # if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=fd0b3103f8f52ee32c35b53f5843160e3423e90f # the commit with these programs
+C=0000000000000000000000000000000000000000 # the commit with these programs
 SHM=/dev/shm
 J=cover139_main; ACC=m5425; TL=02:30:00; NODE_H=5.0
 NEED_KIB=4194304; NEED_INODES=600                  # the clone with the repository's history (0.8 GB), the archives and the logs
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
-FENCE="cov2d small139 purity139 met_ ibu2d_ ibu5d_ cover139_"
+FENCE="cov2d small139 purity139 met_ ll5d139 ibu2d_ ibu5d_ cover139_"
 FILES="2d-unfolding/cov2d/cov2d.py
 2d-unfolding/cov2d/cov2d_receipt.py
 2d-unfolding/uq/coverage_fixed_truth/score_coverage.py

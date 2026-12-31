@@ -256,7 +256,7 @@ class Stops(Case):
             self.assertEqual(self.calls()[-1], "scancel 777")
 
     def test_what_stops_the_login(self):
-        for name in ("small139", "purity139", "cov2d_x", "met_main", "ibu2d_part1", "ibu5d_main", "cover139_main"):
+        for name in ("small139", "purity139", "cov2d_x", "met_main", "ll5d139_own", "ibu2d_part1", "ibu5d_main", "cover139_main"):
             self.assertRegex(self.submit(SQ=name).stdout, r"STOP a job \w+\* is queued")
         self.assertIn("STOP a cov2d job is unended", self.submit(SA="9|cov2d_a|RUNNING\n").stdout)
         self.assertIn("STOP iris: 0.5 node-h is above half", self.submit(USED="3999.5").stdout)
@@ -301,6 +301,7 @@ class Stops(Case):
         self.stopped("a part ended with 7", DRC0="7")
         self.stopped("the Python is not REF-G1-139's", parts=0, VERS="python 3.12")
         self.stopped("a job met_* is queued", parts=0, SQ="met_main")
+        self.stopped("a job ll5d139* is queued", parts=0, SQ="ll5d139_own")
         self.stopped("part 1 isn't done", step="main", parts=2, DRC1="3")
         self.stopped("on the node of its first run", step="main", parts=2, SAME="5")
         self.stopped("on the node of its first run", step="main", parts=2, FIRST="1")

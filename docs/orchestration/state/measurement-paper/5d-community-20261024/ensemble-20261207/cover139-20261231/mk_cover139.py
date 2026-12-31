@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent / "ibu2d-20261230"))
 import mk_ibu2d as MK2  # noqa: E402
 
 E, NAME = MK2.E, "cover139-20261231"
-C = "fd0b3103f8f52ee32c35b53f5843160e3423e90f"
+C = "0" * 40
 MK2_SHA = "0dbb608bb081ec74803d40558b1ac09b7b27d25ddee84233bc85fa512cff6644"                                                  # mk_ibu2d.py: its scripts are the ones that review has read
 CALIB, CALIB_SHA = E + "ll5d139-launch-20261223/inputs/calib-reads139.txt", "5c520f209d09ac643371de9f52879d6996a1e994edae4813f19aada8c41216d6"
 WORLD, OWN, SHIFTED = "nd-unfolding/ensemble/ll5d139/world139.json", E + "ll5d139-own-20261227/own139.json", "nd-unfolding/ibu_cover139/shifted-muons.tsv"
@@ -142,7 +142,7 @@ def submit(step: str) -> str:
                (f"; ACC=m5425; TL={was[3]}; NODE_H={was[5]}\n", f"; ACC=m5425; TL={limit}; NODE_H={hours}\n"),
                ("NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs",
                 f"NEED_KIB={kib}; NEED_INODES={files}                  # the clone with the repository's history (0.8 GB), the archives and the logs"),
-               ("MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events\n", ""), ('met_ ibu2d_"', 'met_ ibu2d_ ibu5d_ cover139_"'),
+               ("MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events\n", ""), ('met_ ibu2d_"', 'met_ ll5d139 ibu2d_ ibu5d_ cover139_"'),
                (re.search(r'\nINPUTS="[^"]*"\n', t)[0], f"\nREADS={E}{NAME}/reads.txt                     # every file that the job opens, with its sum\n"),
                (re.search(r"\nfor f in \$INPUTS; do .*\n", t)[0],
                 '\nn=0; while read -r _ f; do [ -f "$f" ] && [ ! -L "$f" ] || stop "no input $f"; n=$((n + 1)); done < "$W/$READS"\n'

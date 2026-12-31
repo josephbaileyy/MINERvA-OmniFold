@@ -5,7 +5,7 @@
 # DONE-0 only if every part passed and no two parts, nor the trial, had the same node; else STOP-0. The logs name runs, times and sizes, never a value of a result.
 D=${1:?clone}; C=${2:?commit}; OUT=${3:?run folder}; STEP=${4:?step}; NODE1=${5:?node of the trial}; PART=${6:-}
 ENV_WANT="python 3.11.14 numpy 1.26.4 scipy 1.16.3"        # as REF-G1-139's units, which control 3 makes again bit for bit
-FENCE="cov2d small139 purity139 met_ ibu2d_ ibu5d_"        # these jobs stop if an input's access time moves while they copy it
+FENCE="cov2d small139 purity139 met_ ll5d139 ibu2d_ ibu5d_"        # these jobs stop if an input's access time moves while they copy it
 SHM=/dev/shm; MEM=; ROOM_KIB=8388608                        # 8 GiB in the node's memory for its files and their archive's sources
 L=$OUT/log; SELF=$D/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/cover139-20261231/sbatch_cover139.sh
 [ -d "$L" ] || { echo "STOP no $L"; exit 2; }
