@@ -1,0 +1,171 @@
+# DECLARATION (DRAFT rev 5): coverage of five-observable binned IBU in the sixteen cells at 139.57 MeV
+
+**By** ibu-chi, 26 December 2026; rev 5 of 30 December (section 5: a fixed offset and its controls; the seed search; dates). To be read by review, then bound by the director by this file's sha256. **In force only then,** and before the first unfolding.
+**Basis:** `TASK.md` (05890ce5497bd0bb5256ca265e187bacc041ac9e1c013854cc8334eccddebb4a) and the director's `RULING-1.md` (f99943a787705ae42d581a66781f353f8d51cb300e271abd7ff7b53690aa1c40).
+**CANNOT AUTHORIZE:** a run, a fetch, a reading or a note text. Each step at NERSC needs its own signed line.
+
+**What it is.** The test of OmniFold's intervals at 139.57 MeV, reading A, made again with binned IBU in OmniFold's place and with the same 600 pseudo-experiments. Everything not listed here is as in that test:
+- `ll5d-139-20261222/DECLARATION.md`, a362b254a72d4a14cc29178b649ab27cc26f45e5514c4e919261aa0734d25bfd ("LL5D-139"), with `DECISIONS-20261223.md`;
+- its parent `LL5D-DECLARATION.md`, 6748d41891eff7bbbc65a2e6a89009d3df6541ab0c7146bc8cd56e6f9c1db6ba ("LL5D").
+
+Binned IBU itself is that of the sixteen-cell comparison, `ref-g1-139-20261222/DECLARATION.md`, bcad6b525b1d5d877555c9b72ac381419bca239bf8844277397f413b47f26e38 ("REF-G1-139"), with its amendment 1, 4d999aea0b32333d2e5439439e7c7dc0f3303f49c2aad5cc2b36f7546b09ec25, bound on 26 December.
+
+**Known to the author before writing:**
+- At 135 MeV OmniFold's joint coverage is low at both tunes, and its largest mean offsets in a cell are 0.79 σ (G18) and 0.75 σ (AR23).
+- On data at 135 MeV the two methods differ: T = 194.4 against a 95% limit of 28.1, with the largest differences +21%, −18%, +12% and −7% (R11, R06, R05, R03). They grow with IBU's number of iterations.
+- The pseudo-experiments' calibration and both gates at 139.57 MeV have run (LL5D-139's amendment 2 says so). The author has not opened any of their output, nor any reading of OmniFold's test at 139.57 MeV, nor IBU's data results at 139.57 MeV.
+
+## 1. What is fixed by the earlier texts
+
+- **Cells:** the sixteen. **Tunes:** G18 and AR23. **Pseudo-experiments:** the 300 per tune of LL5D-139, seeds 4,821,000–4,821,299 and 4,831,000–4,831,299. None is added.
+- **Binned IBU:** 5 iterations, its truth grid, the background folded in. They aren't chosen again.
+- **Completeness:** from the un-resampled truth weights in every resampled member, as for OmniFold.
+- **The error** of a pseudo-experiment is unfolded minus true in each cell, after the shifted-muon and normalization steps, which are drawn at scoring.
+- **The covariance graded** has no fluctuation term, no detector-response term and no run-period term, as in reading A.
+
+## 2. What differs from OmniFold's test
+
+| item | OmniFold | binned IBU |
+|---|---|---|
+| estimator seed | 42, with a check at 45 | none: the method has no random seed, so the check falls away |
+| expected probabilities | from OmniFold's covariance | from binned IBU's own, by the same function |
+| statistical part, 175 variations, normalization | rebuilt at each tune | rebuilt at each tune with binned IBU, from the same realization (4,840,100 / 4,840,200) and the same 50 replicas |
+| model spread | version 2's four model unfoldings | binned IBU's own, from REF-G1-139's units on data. **The generators are the same in both:** the central simulation, GENIE + MEC, NuWro and GiBUU. None is missing |
+| shifted muons | version 2's ten unfoldings of data | **binned IBU's own ten,** from the same event files (section 4) |
+| missed events | present weights in reading A; graded again with their own | both, and **the covariance with their own weights decides** (section 3) |
+| calibration and the two gates | made before the unfoldings | not repeated: they compare the drawn truths with variations at truth level, and no unfolding is in them. Their record is used as it is |
+| repeats on another node | one member of every production task, to see whether each production node gives the same bytes again on another | the trial's four pseudo-experiments and eight members of the covariance (control 6). The method uses no graphics card and no random seed |
+| procedure controls | four of version 2's products made again: replica 1, MaRES_0, Flux_0, GEANT_Pion_0 | the same four and the central one, against REF-G1-139's units (control 3) |
+| readings B, C and D | fluctuation term, its factors, hadronic spectra | not made |
+
+## 3. The missed events' weights
+
+In a weight-only variation, an event that wasn't reconstructed carries its central weight in the unfolding ("stand-in") or the variation's own weight ("own").
+- **The covariance with own weights decides.** Its result is the one that section 6 uses.
+- **The covariance with stand-in weights is graded too** and goes into the record, next to OmniFold's first grading. It never replaces the other, whatever either shows.
+- **What changes between them:** only the 167 variations per tune with truth weights of their own (100 flux, 3 2p2h, 64 model). The 8 detector variations, the 50 replicas, the central value, the carried parts and the 600 pseudo-experiments stay.
+- **The own weights** come as in OmniFold's repeat: from the variation's list of true events, by the same map and the same function (`swap` in `fv_batch.py`), on a copy in the node's memory. No corrected files are kept. The map has to have the pinned sha256, and each changed column the sha256 that OmniFold's repeat lists for it.
+- **Both gradings are made in one run of the reading program.** If the own weights are missing or a control on them fails, neither is graded, and the question goes to the director.
+
+## 4. The two parts that come from data
+
+- **Model spread:** the fractional matrix of the units above at 5 iterations, by `build_cmodel5d.py`'s formula, scaled to each tune's central value.
+- **Shifted muons:** ten unfoldings of data, two for each of the five bands, by the rule for OmniFold's. The differences are carried to each tune in relative form. All 20 files (ten event files, ten background files) were there and readable on 26 December, and may be deleted from 12 February 2027 (`cov2d-status-look6-20261226/RESULT-20261226T175505Z.tsv`, 1eb9e14dc9fc960d19f4e0b6b7888f5af4c2e4f2a1b7cbd2d485813b69b8d24b). Their sha256 values are compared when they are read (`PATHS-shifted-muons.txt`, b112f2d70f7aa3e48e53f244406357a5587f2c8cf2b87ec4eeeb8db4214ea04f).
+- **If one of the 20 is missing or differs,** OmniFold's part is used as a whole and labelled so. The two are never mixed.
+- **Order:** these ten, and any use of the units on data, come after REF-G1-139's limits are committed and pushed. The programs print no value of them.
+
+## 5. The rule
+
+At each tune, as LL5D section 6 and LL5D-139 section 3, by the same function (`fd_1b_null.py`, unchanged):
+- **per cell:** low if the binomial probability of so few covered pseudo-experiments of 300 is below 0.025/16;
+- **jointly:** low if it is below 0.025.
+
+**Expected probabilities:** 2,000,000 random vectors from the additive model behind the graded covariance, lowered by three Monte Carlo standard errors. New seeds:
+
+| | G18 | AR23 |
+|---|---|---|
+| own weights (decides) | 4,852,110 | 4,852,210 |
+| stand-in weights | 4,852,120 | 4,852,220 |
+
+On 30 December a search of main at f06396e8b5924a89d3fc6aa9a1d38304a1a47ae4, of the 18 pull requests open then and of the hub, where packages wait that are bound but not merged, found no whole number from 4,852,000 to 4,852,999 except in
+this lane's own pages. It left out the folders closed to this lane. It is repeated at the program's own commit.
+
+**For orientation, at an expected 68.27%:** a cell is low at 180 or fewer of 300, the joint region at 188 or fewer. A cell that truly covers 58% is found with probability 78%, a joint region that truly covers 60% with probability 84%.
+
+**Size:** if every uncertainty were right and the model spread were drawn anew each time, the chance of any "low" is at most 5% per tune and 10% over both.
+
+**A fixed offset, printed beside the limits.** The model spread stands for what the choice of generator does to the unfolding. The limits above draw it anew for every pseudo-experiment, as in OmniFold's test. But the 300 pseudo-experiments
+of a tune share one truth, so for them it is one unknown offset that stays the same. The expected count is right either way, but real counts scatter more than the limits allow for, so "low" comes up more often than 5% per tune even if every
+uncertainty is right.
+- **The limits, and what counts as "low", stay as they are.** They are the same as for OmniFold.
+- **Beside them stands the chance of "low" with the offset drawn once per set of 300:** for each cell, for the joint region, and how many of the 16 cells are then low in a set. For a count that is low, also the chance of a count at least that small.
+- **How:** `offset_chance.py` (3affbc70255b30471b4ce0018cf1c4e2e4d4b4cebc9ce15dd59ec75fbd5af223), unchanged, with the three rows of binned IBU's own model spread (section 4) at each tune, for both gradings. Seeds: own weights 4,852,310 (G18) and
+  4,852,410 (AR23); stand-in weights 4,852,320 and 4,852,420.
+- **Its controls:** the three rows give back the graded model-spread matrix to 10⁻¹² relative. With the term drawn anew the program gives back the expected probabilities above, as they are before three Monte Carlo standard errors are taken off:
+  each cell within five standard errors of plain draws (`control_anew`), and the joint region within five standard errors of one run. That error is fixed by eight more runs with seeds of their own: it is the standard deviation (divisor 7) of
+  their eight joint shares. Seeds: own weights 4,852,311–4,852,318 (G18) and 4,852,411–4,852,418 (AR23); stand-in weights 4,852,321–4,852,328 and 4,852,421–4,852,428. Only the first run's chances are printed; the eight serve this control alone.
+  If a control fails, these chances aren't printed and the question goes to the director. The gradings don't depend on it.
+- **It never takes a "low" back.** The text says with every "low": a low count shows that the uncertainty is too small for this truth, not necessarily that it is too small in general.
+
+**Nothing is computed early.** No count, offset, spread or χ² of a pseudo-experiment is formed before all 600 exist and have passed section 8.
+
+**Clipping.** One more unfolding per tune measures how far the clipping of negative weights moves each cell, in units of binned IBU's own σ from the covariance that decides (own weights). If it reaches 0.667 σ in any cell, that goes to the director and Joseph before grading, as for OmniFold. In a flagged cell it is named, but never takes a flag back.
+
+## 6. What follows
+
+| result | facts that the text may use |
+|---|---|
+| joint low at a tune | the tune, count, expected value and limit, and the chance with a fixed offset (section 5) |
+| joint not low at either | no joint shortfall was detected for binned IBU at this sensitivity |
+| one or more cells low | each cell, tune, count and expected value, with its mean offset in units of σ and the chance with a fixed offset (section 5) |
+| no cell low | no shortfall per cell was detected at this sensitivity |
+| invalid | which control failed, and that there is no result |
+<!-- absence-ok: this table fixes what the text may say for each possible outcome; it does not claim that a result is missing -->
+
+- **A weakened pass,** as in LL5D section 6: a pass in a cell whose clipped variance ratio is below 0.9 in the gates' record counts as weakened. The text names such a cell wherever it says that no cell is low.
+- **The result is reported whatever it shows,** for binned IBU and OmniFold side by side, like with like: own weights beside own weights, stand-in beside stand-in.
+- **If OmniFold's grading with own weights isn't there yet,** that comparison waits, and binned IBU's result is reported alone. Its result with own weights is never set beside OmniFold's with stand-in weights.
+- **Always said with it:** both methods were tested with the same pseudo-experiments, so the two results aren't independent; two GENIE tunes; the parts left out of the covariance.
+- **Never said:** that intervals are "validated"; that one method is better because one is low and the other isn't; that the printed uncertainties are too small, because they hold parts that this test leaves out.
+- **Nothing changes because of it:** no central value, uncertainty, number of iterations or binning of either method, and binned IBU doesn't become the reported estimator.
+- tier3-design words every sentence.
+
+## 7. Printed beside, with no verdict
+
+- Per cell: the mean offset with its standard error, and in units of σ. Jointly: its two numbers as in `DECISIONS-20261223.md`, point 2.
+- The spread of the 300 against the covariance without the model spread.
+- Per cell, the change of σ from stand-in to own weights.
+- **Both methods on the same pseudo-experiments:** per cell and jointly, how many of the 300 are covered by both, by one only and by neither. It is made only after both results are committed.
+- The files hold IBU's other iteration numbers and the variant with the background subtracted. **They aren't graded.** Grading them needs its own declaration.
+
+## 8. Controls. If one fails, nothing is graded and it goes to the director unrepaired
+
+1. **The same pseudo-experiments.** For all 600, a program compares binned IBU's record with OmniFold's: the truth, the drawn variations and the three sets of clipped weights bit for bit, and the numbers of observed and template rows. It reads these fields by name and no other. The Poisson numbers themselves weren't saved, so the observed rows are the only direct check on them.
+2. **The same tunes.** Each tune's noise-free truth equals OmniFold's bit for bit. Every tune ratio is positive.
+3. **The same binned IBU.** On data, the new program gives REF-G1-139's units again bit for bit: central, replica 1, MaRES_0, Flux_0 and GEANT_Pion_0. MaRES_0 and Flux_0 are made with their own weights there (amendment 1 of REF-G1-139). It prints only equal or not equal.
+4. **No draws, no change.** With no variation drawn and every Poisson number at its mean, a pseudo-experiment's inputs equal the tune's noise-free ones bit for bit.
+5. **Own weights.** The 16 detector variations made with the own-weights program equal the stand-in ones bit for bit.
+6. **Repeats.** These are made again in the main job on another node and must be equal bit for bit: the trial's four pseudo-experiments and, at each tune, MaRES_0 with stand-in and with own weights, GEANT_Pion_0 and replica 1.
+7. **The covariance.** Symmetric and positive semi-definite at 10⁻¹² relative. The additive model gives it back to 10⁻¹². LL5D's Cholesky rule holds. A cell with a true value of zero or below stops the test.
+8. **Complete and of one kind.** Every member is there once, with its tune, role and seed, made by one program version from one set of inputs. Every input has its sha256.
+9. **Reading at NERSC** without moving an access time, with no fallback.
+
+## 9. Order
+
+1. review reads this text; the director binds it. From then on ibu-chi may be told OmniFold's result.
+2. The program, its tests and its planted faults. review reads them and runs the package once in its closed box.
+3. **Before the first unfolding:** OmniFold's 1,060 are home and have passed their class check; REF-G1-139's units have run and its limits are pushed. The part with own weights also needs the map and OmniFold's list of column sums.
+4. **Trial:** two pseudo-experiments per tune, the first two seeds. It reports time, memory and control 1, and no unfolded value. The four count among the 600. **If it predicts more than 10 node-hours for everything, trial included, the run stops and the director is asked.**
+5. The rest. All unfoldings together, 1,431:
+
+| | unfoldings |
+|---|---|
+| pseudo-experiments, with 4 repeats | 604 |
+| covariance and central value at both tunes, 2 × 226 | 452 |
+| repeats from the covariance, 2 × 4 | 8 |
+| clipping, 2 × 1 | 2 |
+| own weights, 2 × 167, and the 16 of control 5 | 350 |
+| shifted muons on data | 10 |
+| control 3 | 5 |
+
+6. Controls 1 to 9, then the two gradings, once. ibu-chi runs them, and review recalculates them from the unfolded files with its own code.
+7. The full output is committed before any sentence is written. If a fault in a program is found after that, the corrected program needs a new line from the director, and both outputs stay in the record.
+
+**Dates (estimates):** bound by 8 January. NERSC's machine is down from 11 January 14:00Z to 16 January 06:00Z, so the trial runs from 16 January and the rest after it, by 2 February 18:00Z, when we plan for the 2026 hours to end.
+
+**Who doesn't see it:** COVFIX and tune-generator see neither this page nor the result. Because branches are public, the director decides where the bound text and the result are committed.
+
+## 10. Not tested
+
+- Any truth other than these two GENIE tunes, which share parts with each other and with the simulation used for unfolding.
+- The parts carried from data (model spread, shifted muons) at the tunes themselves.
+- The parts left out of the covariance (section 1).
+- The effect of only 50 replicas: each statistical uncertainty is itself uncertain by about 10%, and all 300 of a tune are compared with the same matrix.
+- Other samples of simulated events: all pseudo-experiments share one, so each result is conditional on it.
+
+## 11. For the director: additions that no earlier text has
+
+1. The table of pseudo-experiments covered by both, one or neither method (section 7).
+2. Both gradings in one run, so that nobody sees the stand-in result first (section 3).
+3. The clipping stop is taken over, but measured with binned IBU's own σ from the start (section 5).
+4. The chance of "low" with a fixed offset, beside the unchanged limits (section 5; the director's line of 30 December, 14:34Z).
