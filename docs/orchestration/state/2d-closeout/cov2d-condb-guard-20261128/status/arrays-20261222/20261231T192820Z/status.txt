@@ -1,0 +1,28 @@
+local start 2026-12-31T19:28:26Z token=ACK-COV2D-STATUS-20261231T192820Z ids=64280012 qos=9
+status host=login34 utc=2026-12-31T19:28:30Z ids=64280012 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64280012_0|ibu2d_trial|regular_milan_ss11|regular_1|PENDING|0:0|2026-12-31T11:11:20|Unknown|Unknown|00:00:00|00:30:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+64280012_0|ibu2d_trial|regular_milan_ss11|regular_1|PENDING|Resources|2026-12-31T11:28:32|0:00|30:00
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+64280012_0|ibu2d_trial|PENDING|Resources|2026-12-31T11:28:32
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.90K |       1.00M |          27.3% |
+|    pscratch |   18.06TiB |    20.00TiB |          90.3% |      8.95M |      10.00M |          89.5% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64280012_0|PENDING|0:0|0:0|Unknown|Unknown|00:00:00|None assigned|487802M|
+== rc 0
+== end
+connect rc 0; local end 2026-12-31T19:28:32Z
