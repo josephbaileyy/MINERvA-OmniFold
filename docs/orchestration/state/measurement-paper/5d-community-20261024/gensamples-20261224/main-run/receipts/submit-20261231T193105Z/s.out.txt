@@ -1,0 +1,29 @@
+login env: PYTHONPATH unset here
+host=login28 start=2026-12-31T19:31:11Z PW=/pscratch/sd/j/josephrb/gensamples-20261231T193111Z
+squeue: [ibu2d_trial ]
+m5425                211.9            10100.0       788.5      10100.0
+scratch: [19395698796 8954623 2079137684 1045377] KiB used, files used, KiB free, files free
+clone head=404e637096d63844aa21c306e6c6d85a058cf4ac clean, files and folders=101
+input bytes=4780351 /global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz
+input bytes=75162272 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b0.npy
+input bytes=357617280 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b1.npy
+input bytes=824090624 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b2.npy
+input bytes=245415520 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b3.npy
+input bytes=66180736 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b4.npy
+input bytes=28529792 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b5.npy
+== larger_samples/test_gensamples.py rc=0
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 14.159s
+
+OK
+== larger_samples/test_fill_sums.py rc=0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 37.989s
+
+OK
+squeue: [ ]
+64280607|gensamples|PENDING
+SUBMITTED job=64280607 PW=/pscratch/sd/j/josephrb/gensamples-20261231T193111Z
+end=2026-12-31T19:32:54Z rc=0
