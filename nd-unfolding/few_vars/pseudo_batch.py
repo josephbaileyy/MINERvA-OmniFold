@@ -13,7 +13,8 @@ Every eighth is made again, on another node: 134 more, named NAME.again.
               with all five variables, one simulated experiment of the coverage test has to come out again, all arrays bit for bit (the product on scratch is only compared);
               the numbers drawn for two simulated experiments and one replica are compared with the five-variable test's, event by event (--compare-draws).
 ``main``    part K of N of all 1,206. A second run is never in its first one's part.
-``again``   the runs of --only: they passed every check, and then Python crashed as it ended (KNOWN_ISSUES 132). part 0/1
+``again``   the runs of --only, part 0/1: runs that passed every check before Python crashed as it ended (KNOWN_ISSUES 132); and, if fewer than 100 repeats come from another node than
+            their first runs, the missing ones. Its job must not get a node of their first runs: ``check`` counts a repeat only from another node
 
 As soon as one run ends, the next one starts. Each product is checked on the node (``judge``): its name, its header (which member, settings, seeds, inputs, program), its arrays' names and
 shapes, every value finite, no cross section negative. After a failure nothing new starts on this node, but for a crash after a run that passed every check. Nothing starts after
@@ -21,7 +22,7 @@ shapes, every value finite, no cross section negative. After a failure nothing n
 
 ``check`` reads the folders with the parts of ``main`` and ``again``, checks every product once more, and that all 1,206 are there, each once, made by one program, and that the repeats equal
 their first runs bit for bit. The parts are separate jobs, so two of them can get the same node: repeats made on their first run's node are counted apart, and at least
-100 of the 134 have to come from another node. Exit 0: all is well. 1: not. 2: refused before anything ran."""
+100 of the 134 have to come from another node. A repeat made on its first run's node may be there once more, from ``again``: both have to equal the first run. Exit 0: all is well. 1: not. 2: refused before anything ran."""
 import argparse
 import hashlib
 import io
@@ -278,7 +279,7 @@ def rows_of(folder):
 
 
 def check(folders, world):
-    known, seen, bad, crashed = {m["name"]: m for s in shares(2) for m in s}, {}, [], set()
+    known, seen, bad, crashed, repeats = {m["name"]: m for s in shares(2) for m in s}, {}, [], set(), {}
     for where, r, raw in (x for f in folders for x in rows_of(f)):
         n = r["name"]
         if n not in known:
@@ -287,26 +288,35 @@ def check(folders, world):
             crashed.add(n)                                         # its product isn't used: ``again`` has to have made it
         elif r["state"] != "PASS":
             bad.append(f"{where}: {n} didn't pass")
-        elif n in seen:
+        elif n in seen and not n.endswith(".again"):
             bad.append(f"{where}: {n} is there twice")
         else:
             try:
                 got = judge(raw, known[n], world)
                 need(all(got[k] == r[k] for k in got), "the product isn't the one in the table")
                 seen[n] = r
+                if n.endswith(".again"):
+                    repeats.setdefault(n, []).append(r)
             except BROKEN as exc:
                 bad.append(f"{where}: {n}: {type(exc).__name__}: {exc}"[:300])
     bad += [f"{n} is missing" for n in known if n not in seen]
     here, elsewhere = [], []
-    for n in [n for n in seen if n.endswith(".again")]:
+    for n, rows in repeats.items():
         one = seen.get(n.removesuffix(".again"))
-        if one and one["identity_sha256"] != seen[n]["identity_sha256"]:
+        if one is None:
+            continue
+        away = [r for r in rows if r["node"] != one["node"]]
+        seen[n] = (away or rows)[0]                                # the one that counts
+        if len(away) > 1:
+            bad.append(f"{n} is there twice, each time from another node than its first run")
+        if any(r["identity_sha256"] != one["identity_sha256"] for r in rows):
             bad.append(f"{n} differs from its first run")
-        elif one:
-            (here if one["node"] == seen[n]["node"] else elsewhere).append(n)
+        else:
+            (elsewhere if away else here).append(n)
     if len(elsewhere) < ELSEWHERE:
-        bad.append(f"only {len(elsewhere)} repeats equal their first runs from another node, {ELSEWHERE} are needed: to the director before anything is read")
-    return {"schema": "p2d-check/1", "verdict": "FAIL" if bad else "PASS", "wrong": bad, "products": len(seen), "repeats_from_another_node": len(elsewhere), "repeats_on_the_same_node": sorted(here), "made_again_after_a_crash": sorted(crashed),
+        bad.append(f"only {len(elsewhere)} repeats equal their first runs from another node, {ELSEWHERE} are needed: the missing ones run again on another node before anything is read, if hours and date allow it; otherwise the test isn't evaluated")
+    return {"schema": "p2d-check/1", "verdict": "FAIL" if bad else "PASS", "wrong": bad, "products": len(seen), "repeats_from_another_node": len(elsewhere), "repeats_on_the_same_node": sorted(here), "repeats_run_again": sorted(n for n, rows in repeats.items() if len(rows) > 1),
+            "made_again_after_a_crash": sorted(crashed),
             "pseudo_2d_sha256": ec.sha256_file(HERE / "pseudo_2d.py"), "pseudo_batch_sha256": ec.sha256_file(Path(__file__)),
             "product_sha256": {n: seen[n]["product_sha256"] for n in sorted(seen)}}
 

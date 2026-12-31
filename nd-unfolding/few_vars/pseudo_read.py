@@ -20,10 +20,10 @@ THE SIMULATED SETS (``simulate``): the truth is the central value. All 300 exper
     new replicas. With an enlargement k, everything that C_e holds is larger by k.
 THE FIVE TESTS (``tests``): k over the 205 bins; the smallest chance of a ratio r among the 30, and among the 205; the mean count over the 205; the smallest chance of a count among the 235.
     Each limit is the value that at most 0.005 of the sets go beyond.
-A bin that the clipping check leaves out is out of the means and of all smallest chances of the REAL set. The limits of tests 2, 3 and 5 are made with all bins, so that leaving one out never
-makes a limit easier to pass ("limits for single bins still divide by the full number of bins"). For k and the mean count, it's left out of the simulated sets, too.
+A bin that the clipping check leaves out is out of the means and of all smallest chances of the REAL set. The limits of tests 2, 3 and 5 are made with all bins: with fewer bins in
+the real set, such a limit is slightly easier to pass. With at most 10 of 205 left out, that's negligible (the declaration). For k and the mean count, it's left out of the simulated sets, too.
 
-CANNOT AUTHORIZE: a run, a reading, or a sentence about coverage. The declaration isn't bound when this is written."""
+CANNOT AUTHORIZE: a run, a reading, or a sentence about coverage. The bound text is draft 10; pseudo_readout.py holds its sha256."""
 from __future__ import annotations
 
 import concurrent.futures
@@ -205,7 +205,7 @@ def tests(one, lim, chance, used=None):
     used = np.ones(ALL, bool) if used is None else used
     pr, pc = chance_of_ratio(r, g), chance(count, h)
     v = values(r, count, pr, pc, lim["mean_r"], used)[0]
-    return {"values": dict(zip(NAMES, v.tolist())), "beyond": {n: bool(beyond(x, lim["limits"][n], big)) for n, x, big in zip(NAMES, v, LARGE)}, "k": float(v[0]),
+    return {"values": dict(zip(NAMES, v.tolist())), "limits": lim["limits"], "beyond": {n: bool(beyond(x, lim["limits"][n], big)) for n, x, big in zip(NAMES, v, LARGE)}, "k": float(v[0]),
             "more_inside_than_expected": bool(v[3] > lim["more_inside_than"]), "chance_of_ratio": pr, "chance_of_count": pc,
             "chance_of_count_new_offset": stats.binom.cdf(count, N_TOY, np.asarray(lim["expected_count"]) / N_TOY),
             "worst_ratio_bin": int(np.argmin(np.where(used, pr, 2))), "lowest_count_bin": int(np.argmin(np.where(used, pc, 2)))}
@@ -225,14 +225,15 @@ def error_of_k(t: Tune, unfolded, true, mean_r, used=None, repeats=REPEATS, seed
 def clipping(ratio, mean_log_limit, shift, sigma_e, sigma):
     """The clipping check of one tune, before anything is counted. ``ratio``: the variance with clipping over the one without, from the draws; ``shift``: the unfolding's shift minus the truth's.
     A bin over a limit is left out. Nothing is counted if a mean stops the test, or if more than ten single bins or a bin of a spectrum are left out. The mean of the logarithm, m, stops it only
-    if it's beyond its noise limit AND e^m differs from 1 by more than SMALL. Both means are in the result in any case."""
+    if it's beyond its noise limit AND e^m differs from 1 by more than SMALL. m is taken over all bins, before any is left out. Both means, and each bin's ratio and shift, are in the result
+    in any case."""
     log = np.log(ratio)
     out = (np.abs(ratio - 1) > 0.20) | (np.abs(shift) / sigma_e > 0.25)
     means = {"spectra": float(log[SPECTRA].mean()), "single bins": float(log[SINGLE].mean())}
     effect = {n: {"e^m": float(np.exp(x)), "beyond_noise": abs(x) > mean_log_limit[n], "stops": abs(x) > mean_log_limit[n] and bool(abs(np.exp(x) - 1) > SMALL)} for n, x in means.items()}
     why = ([f"the mean over the {n} is over its limit" for n, e in effect.items() if e["stops"]] + (["more than ten of the 205 bins are left out"] if out[SINGLE].sum() > 10 else [])
            + (["a bin of a spectrum is over a limit"] if out[SPECTRA].any() else []))
-    return {"used": ~out, "left_out": np.flatnonzero(out).tolist(), "stop": why, "mean": effect, "shift_over_C_e": shift / sigma_e, "shift_over_all": shift / sigma}
+    return {"used": ~out, "left_out": np.flatnonzero(out).tolist(), "stop": why, "mean": effect, "ratio": ratio, "shift_over_C_e": shift / sigma_e, "shift_over_all": shift / sigma}
 
 
 def outcome(results):

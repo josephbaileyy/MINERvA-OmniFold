@@ -351,6 +351,61 @@ class Home(Case):
         self.assertEqual(got["repeats_from_another_node"] + len(got["repeats_on_the_same_node"]), 134)
         self.assertTrue(got["repeats_on_the_same_node"])
 
+    def test_a_repeat_run_again(self):
+        """35 repeats on their first runs' node: 99 count. One more run of one of them on another node makes 100. Every version is compared, and a repeat that counts isn't run again."""
+        first = {m["name"]: f"n{k}" for k, s in enumerate(p.shares(3)) for m in s}
+        again = sorted(n for n in first if n.endswith(".again"))
+        moved, x = again[:35], again[0]
+        there = lambda m, r: {**r, "node": first[m["name"].removesuffix(".again")]} if m["name"] in moved else r  # noqa: E731
+        main = self.parts(lambda m, r, raw: (there(m, r), raw))
+
+        def more(folder, name, node, new=lambda m, r, raw: (r, raw)):
+            def change(m, r, raw):
+                if m["name"] != name:
+                    return None
+                r, raw = new(m, r, raw)
+                return {**r, "node": node}, raw
+            return self.parts(change, folder=folder)
+
+        def differs(m, r, raw):
+            a, meta = product(m)
+            a["side_xsec"][0, 0] += 1
+            b = io.BytesIO()
+            np.savez_compressed(b, **a, meta=json.dumps(meta))
+            return {**r, **p.judge(b.getvalue(), m, WORLD)}, b.getvalue()
+
+        def packed(m, r, raw):                                     # the same content in another file
+            b = io.BytesIO()
+            with np.load(io.BytesIO(raw)) as z:
+                np.savez(b, **z)
+            return {**r, **p.judge(b.getvalue(), m, WORLD)}, b.getvalue()
+        self.assertEqual(self.check(main)[0], 1)
+        good = more("good", x, "n9", packed)
+        rc, got = self.check(main, good)
+        self.assertEqual((rc, got["wrong"], got["repeats_from_another_node"], got["repeats_run_again"], got["products"]), (0, [], 100, [x], 1206))
+        self.assertEqual(got["repeats_on_the_same_node"], moved[1:])
+        sums = [next(y.split("\t")[7] for f in d.glob("*.tsv") for y in f.read_text().splitlines() if y.startswith(x + "\t")) for d in (main, good)]
+        self.assertNotEqual(*sums)
+        self.assertEqual(got["product_sha256"][x], sums[1])        # the one from another node counts, whichever folder comes first
+        self.assertEqual(self.check(good, main)[1]["product_sha256"][x], sums[1])
+        rc, got = self.check(main, more("same node", x, first[x.removesuffix(".again")]))
+        self.assertEqual((rc, got["repeats_from_another_node"], len(got["wrong"])), (1, 99, 1))
+        bad = more("bad", x, "n9", differs)
+        rc, got = self.check(main, bad)
+        self.assertEqual((rc, got["wrong"][0], got["repeats_from_another_node"]), (1, f"{x} differs from its first run", 99))
+        rc, got = self.check(good, main)                           # the order of the folders changes nothing
+        self.assertEqual((rc, got["repeats_from_another_node"]), (0, 100))
+        rc, got = self.check(main, good, more("third", x, "n8"))
+        self.assertEqual((rc, got["wrong"]), (1, [f"{x} is there twice, each time from another node than its first run"]))
+        one = "p2d_g18_central_T"                                  # a first run is never made again
+        rc, got = self.check(main, good, more("first", one, "n8"))
+        self.assertEqual((rc, len(got["wrong"])), (1, 1))
+        self.assertRegex(got["wrong"][0], f"{one} is there twice")
+        # the first version wrong, the new one right: still wrong
+        odd = self.parts(lambda m, r, raw: (there(m, r), raw) if m["name"] != x else (there(m, differs(m, r, raw)[0]), differs(m, r, raw)[1]), folder="odd")
+        rc, got = self.check(odd, good)
+        self.assertEqual((rc, got["wrong"][0]), (1, f"{x} differs from its first run"))
+
     def test_after_a_crash(self):
         x = "p2d_g18_block_MaRES_0"
         d = self.parts(lambda m, r, raw: ({**r, "state": f"exit 134: {p.CRASHED}"}, raw) if m["name"] == x else (r, raw))
