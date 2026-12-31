@@ -1,0 +1,2 @@
+81d5fcb6cca085160db9e7ea9614504bff2d78e7aa365b3837299078c544bca3  s.out
+27808 bytes; not in git: bias-plan reads it
