@@ -4464,9 +4464,9 @@ def _rounding139_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  rounding139: {what}")
         else:
             caught += 1; print(f"  caught      rounding139: {what}")
-    for old, new in (("moved by up to 1.28 statistical", "moved by up to 1.45 statistical"), ("with a median of 0.82.", "with a median of 0.80."),
+    for old, new in (("moved by up to 1.29 statistical", "moved by up to 1.28 statistical"), ("with a median of 0.82.", "with a median of 0.80."),
                      ("set before the test, 1.0 and 0.3.", "set before the test, 1.5 and 0.3."), ("set before the test, 1.0 and 0.3.", "set before the test, 1.0 and 0.9."),
-                     ("were at most 0.039 of", "were at most 0.054 of"), ("standard deviation and 0.40\\%", "standard deviation and 0.35\\%"),
+                     ("were at most 0.04 of", "were at most 0.03 of"), ("standard deviation and 0.41\\%", "standard deviation and 0.40\\%"),
                      ("Both exceed the tolerances", "Both meet the tolerances"), ("In two repeats, we perturbed", "In three repeats, we perturbed")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   rounding139 plant {old!r}"); continue
@@ -5619,7 +5619,7 @@ CHECKS = [
      r"moved by up to ([0-9.]+) statistical standard deviations, with a median of ([0-9.]+)\. Both exceed the tolerances set "
      r"before the test, ([0-9.]+) and ([0-9.]+)\. The statistical replicas vary this rounding too, so our statistical uncertainty "
      r"already includes the effect\. The shifts were at most ([0-9.]+) of each region's reported standard deviation and "
-     r"([0-9.]+)\\% of its cross section, so they were small compared with the reported uncertainties\.", lambda: _rounding139(), "round"),
+     r"([0-9.]+)\\% of its cross section, so they were small compared with the reported uncertainties\.", lambda: _rounding139_printed(), "round"),
     # Retired 2026-12-07: "H07 in Sec. 6" (R2 max and R3 max in the Conclusions). Joseph dropped Sec. 6's rounding
     # sentences in the director-note session (bb01e019: the limits are already stated elsewhere); the sec4_closure row
     # above still binds both numbers and the sec:result-uses row below binds R2 max.
@@ -6481,6 +6481,13 @@ def _rounding139() -> tuple[float, ...]:
             if good else (-1.0,) * 6)
 
 
+def _rounding139_printed() -> tuple[float, ...]:
+    """The same six as the note prints them: what stands after "up to" or "at most" is rounded up at the second decimal (the director's rule)."""
+    x = _rounding139()
+    up = lambda v: math.ceil(round(100 * v, 6)) / 100
+    return x if x[0] < 0 else (up(x[0]), *x[1:4], up(x[4]), up(x[5]))
+
+
 def _nominal139(s: dict[str, str]) -> bool:
     """Records (E3): the limit, the largest mean residual in percent and that residual over its standard error, as printed, are
     the ones the sixteen cells of CLOSURE-139's nominal result give, and by them no cell is beyond the limit."""
@@ -6839,12 +6846,12 @@ FLUX_CH = ("genie_cv", "genie_mec", "nuwro_hydrocarbon", "mnvtune_v1")  # the fo
 
 
 def _v2_flux_tail(s: dict[str, str]) -> bool:
-    """Above 15 GeV the 2019 flux is higher than ours in every bin, most at 40-50 GeV (17%), and the current table is within 1% of ours."""
+    """Above 15 GeV the 2019 flux is higher than ours in every bin, most at 40-50 GeV (17.4%, printed "up to 18%"), and the current table is within 1% of ours."""
     d = v2rec("fluxtail")
     b, cur = d["flux_published_2019_over_ours"], d["minerva_current_table"]
     hi = {k: 100 * (1 - 1 / v["published_over_ours"]) for k, v in b.items() if int(k.split("-")[0]) >= 15}
     return (len(hi) == 10 and all(v > 0 for v in hi.values()) and {k for k, v in hi.items() if f"{v:.0f}" == "17"} == {"40-45", "45-50", "40-50"}
-            and max(hi.values()) < 17.5 and all(abs(b[k]["current_table_over_ours"] - 1) < 0.01 for k in hi if "current_table_over_ours" in b[k])
+            and 17 < max(hi.values()) <= 18 and all(abs(b[k]["current_table_over_ours"] - 1) < 0.01 for k in hi if "current_table_over_ours" in b[k])
             and cur["largest_difference_in_any_bin"] < 0.01 and cur["bins"] == 128 and abs(cur["integral_current_over_ours_minus_1"]) < 0.01)
 
 
@@ -7263,8 +7270,8 @@ S5R_CLAIMS = (
      "For the sixteen regions, NuWro's $\\chi^2$ with the reported covariance and its own statistical uncertainty is $95.5$ on hydrocarbon and $89.5$ for a separate sample on carbon. Neither is a calibrated significance, and neither takes into account that our result misses the measured counts in these regions.", lambda s: _v2_nuwro_chi2(s) and _hf_cells()),
     ("S5R-60 Sec. 3.3 (until 29 December 2026 in Sec. 5.3): the generator term of the covariance was made on carbon (nuwro_ch_values.json, limit)",
      "Each reweights ours by one ratio, of GENIE with MEC, NuWro (carbon), or GiBUU (carbon) to GENIE without MEC,", _v2_carbon_term),
-    ("S5R-62 Sec. 5.3: our flux and MINERvA's current table are below the 2019 flux above 15 GeV, by up to 17% at 40-50 GeV (flux-tail result)",
-     "Our flux agrees with MINERvA's current flux table~\\cite{MINERvA:fluxTableME}, but above 15~GeV both are lower than MINERvA's 2019 flux~\\cite{Valencia:2019nue}, by up to $17\\%$.", _v2_flux_tail),
+    ("S5R-62 Sec. 5.3: our flux and MINERvA's current table are below the 2019 flux above 15 GeV, by up to 18% (17.4%, rounded up) at 40-50 GeV (flux-tail result)",
+     "Our flux agrees with MINERvA's current flux table~\\cite{MINERvA:fluxTableME}, but above 15~GeV both are lower than MINERvA's 2019 flux~\\cite{Valencia:2019nue}, by up to $18\\%$.", _v2_flux_tail),
     ("S5R-63 Sec. 5.3: what the 2019 flux would change in the sixteen regions, less than half of our uncertainty in each (flux-tail result, that "
      "flux in both the predictions and our result)",
      "With the 2019 flux in both the predictions and our result (without repeating our unfolding), the four hydrocarbon predictions would rise relative to our result by less than half of our uncertainty in every region. We made this check after seeing the comparison.", _v2_flux_effect),
@@ -7290,7 +7297,7 @@ S5R_CLAIMS = (
      "In our simulation, their slightly different definition of available energy changes these bins by at most $0.15\\%$.", lambda s: _asc_defs(cite_records(), s) and _s5r_defr(s)),
     ("S5R-41 Fig. modedecomp caption: our points carry the total uncertainty, the predictions none; unit and lower panel (figures.json; "
      "v2_note_figures.py; installed figure 103794cc)",
-     "Red points: our result, with its total uncertainty; the predictions are shown without one.", _q8_fig8),
+     "Red points: our result, with its total uncertainty. The predictions are shown without one.", _q8_fig8),
     ("S5R-42 Fig. muon-standardized-differences caption: not statistical pulls, for the reason Sec. 5.1 gives (the correlation "
      "between the two results is not known: Sec. 5.1's sentence; R10-4's quad4 design)",
      "These are not statistical pulls (Sec.~\\ref{sec:results-compare}).}", _q8_pulls),
@@ -7799,10 +7806,10 @@ def _bias_first_none() -> bool:
 
 
 def _bias_prior() -> bool:
-    """The change of the pion mass in the prior: the largest change of a bin, of the old or the new value, is about 5%, and 0.4 of its uncertainty."""
+    """The change of the pion mass in the prior: the largest change of a bin, of the old or the new value, is about 5%, and 0.41 of its uncertainty, printed rounded up."""
     one = v2rec("bias-prior").split("\n\n")[0]
     m = re.findall(r"largest change ([+-][0-9.]+)% of the old value \(([+-][0-9.]+)% of the new\) in \S+ in relative uncertainties ([0-9.]+) \(([0-9.]+) from the new value\)", one)
-    return len(m) == 5 and {f"{max(abs(float(x[k])) for x in m):.0f}" for k in (0, 1)} == {"5"} and {f"{max(float(x[k]) for x in m):.1f}" for k in (2, 3)} == {"0.4"}
+    return len(m) == 5 and {f"{max(abs(float(x[k])) for x in m):.0f}" for k in (0, 1)} == {"5"} and 0.4 < max(float(x[k]) for x in m for k in (2, 3)) <= 0.5
 
 
 def _iterations() -> bool:
@@ -8500,8 +8507,8 @@ FOLD_CLAIMS = (
      "\\multicolumn{2}{c}{Bins that differ by} & \\multicolumn{4}{c}{Largest difference [\\%]} \\\\ \\cmidrule(lr){4-5}\\cmidrule(l){6-9} Compared in & Bins & "
      "$\\chi^2$ & $\\sigma/2$ to $\\sigma$ & over $\\sigma$ & & stat. & $\\sigma$ & where \\\\", lambda: _hf_table() == HF_TABLE),
     ("FOLD-21 Sec. 5.3: the misfit in the sixteen cells, and the five cells it matters for (read-1.json)", "sec5_xsec.tex",
-     "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the sixteen-region result differs from the measured counts by up to $14.7\\%$. This mismatch is more than the reported uncertainty in two regions, and more than half of it in three others (Table~\\ref{tab:sixteen-cell-cross-sections}). These are five of the seven regions with high $E_{\\mathrm{avail}}$. The cause may lie in the unfolding, in the simulation, or in both. Each would affect the cross sections differently, so we cannot say how large an error the mismatch implies (Sec.~\\ref{sec:refold-causes}).",
-     lambda: _hf_cells() and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7")),
+     "\\phantomsection\\label{sec:sixteen-cell-refold}Passed back through the simulated detector, the sixteen-region result differs from the measured counts by up to $15\\%$. This mismatch is more than the reported uncertainty in two regions, and more than half of it in three others (Table~\\ref{tab:sixteen-cell-cross-sections}). These are five of the seven regions with high $E_{\\mathrm{avail}}$. The cause may lie in the unfolding, in the simulation, or in both. Each would affect the cross sections differently, so we cannot say how large an error the mismatch implies (Sec.~\\ref{sec:refold-causes}).",
+     lambda: _hf_cells() and _hf("sixteen")["top"][0] == "R11" and _hf_is("sixteen", "R11", "14.7") and math.ceil(abs(_hf("sixteen")["top"][1])) == 15),
     ("FOLD-22 Sec. 5.2: the misfit in the spectra (read-1.json)", "sec5_xsec.tex",
      "\\phantomsection\\label{sec:hadronic-refold}Passed back through the simulated detector, the five-observable result does not reproduce the "
      "measured counts in $E_{\\mathrm{avail}}$, $q_3$, $W$, and $(E_{\\mathrm{avail}},W)$ within the statistical uncertainties "
@@ -8671,7 +8678,7 @@ FOLD_CLAIMS = (
     ("FEAT-9 Sec. 4: the tests with the reported pion mass", "sec4_closure.tex",
      "Tests with hadronic observables use the reported pion mass, \\SI{139.57}{MeV}, unless we name the \\SI{135}{MeV} version, the earlier one of Sec.~\\ref{sec:uq-summed-scaling}.", lambda: _tilt139() and _gen139() and _feat_shapes()),
     ("FEAT-10 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
-     "Changing the mass moves no bin of the prior's hadronic spectra by more than about $5\\%$, well within our uncertainty (at most $0.4$ of it), so we expect similar recovery in both versions.", _bias_prior),
+     "Changing the mass moves no bin of the prior's hadronic spectra by more than about $5\\%$, well within our uncertainty (at most $0.5$ of it), so we expect similar recovery in both versions.", _bias_prior),
     ("FEAT-11 Sec. 6: the W feature (features139 readout-20261226)", "sec6_conclusions.tex",
      "When we injected a feature that raised one $W$ bin by $23\\%$, the $W$ spectrum stayed $4.2\\%$ low there, less than a fifth of the feature, but single $(E_{\\mathrm{avail}},W)$ cells stayed up to $9.4\\%$ low, more than twice as far.", lambda: _feat_w_peak() and _feat_w_cells()),
     ("FEAT-12 Sec. 6: the E_avail feature at high W (features139 readout-20261226)", "sec6_conclusions.tex",
@@ -10144,7 +10151,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-40", SD, "in percent of our result", "in percent of the counts"), ("FOLD-40", SD, "$q_3$ in GeV/$c$", "$q_3$ in GeV"),
             ("FOLD-41", SD, "twice the statistical uncertainty \\\\", "three times the statistical uncertainty \\\\"), ("FOLD-42", SD, "& over $\\sigma$ &", "& under $\\sigma$ &"),
             ("FOLD-36", SD, "one bin with fewer than 1000 counts is left out", "no bin is left out"),
-            ("FOLD-21", S5, "more than the reported uncertainty in two regions, and", "more than the reported uncertainty in one region, and"), ("FOLD-21", S5, "so we cannot say how large an error the mismatch implies", "so the error is small"), ("FOLD-21", S5, "in the unfolding, in the simulation, or in both", "in the unfolding"), ("FOLD-21", S5, "counts by up to $14.7\\%$. This", "counts by up to $1.47\\%$. This"),
+            ("FOLD-21", S5, "more than the reported uncertainty in two regions, and", "more than the reported uncertainty in one region, and"), ("FOLD-21", S5, "so we cannot say how large an error the mismatch implies", "so the error is small"), ("FOLD-21", S5, "in the unfolding, in the simulation, or in both", "in the unfolding"), ("FOLD-21", S5, "counts by up to $15\\%$. This", "counts by up to $14\\%$. This"),
             ("FOLD-22", S5, "The largest difference is $16.8\\%$, in", "The largest difference is $18.6\\%$, in"), ("FOLD-22", S5, ", where one bin with fewer than 1000 counts is left out. In two", ". In two"), ("FOLD-22", S5, "and in 12 more it is more than half", "and in 11 more it is more than half"),
             ("FOLD-23", S6, "in two of the sixteen regions and in two", "in R10 of the sixteen cells and in two"),
             ("FOLD-24", S6, "In these five regions, which", "In these four regions, which"),
@@ -10429,7 +10436,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-59", "records_r19_sec2to6_20261231.tex", "is $95.5$ on hydrocarbon", "is $59.5$ on hydrocarbon"),
               ("S5R-59", "records_r19_sec2to6_20261231.tex", "on carbon. Neither is a calibrated significance, and neither takes into account that", "on carbon. Both are calibrated significances, and neither takes into account that"),
               ("S5R-60", "sec3_strategy.tex", "NuWro (carbon), or GiBUU (carbon) to", "NuWro (hydrocarbon), or GiBUU (carbon) to"),
-              ("S5R-62", S5, "by up to $17\\%$.", "by up to $20\\%$."),
+              ("S5R-62", S5, "by up to $18\\%$.", "by up to $20\\%$."),
               ("S5R-62", S5, "both are lower than MINERvA's 2019 flux", "both are higher than MINERvA's 2019 flux"),
               ("S5R-64", "records_r19_sec2to6_20261231.tex", "in the region with the largest cross section, just under half of our uncertainty there", "in the region with the largest cross section, well within our uncertainty there"), ("S5R-63", S5, "less than half of our uncertainty in every", "less than a tenth of our uncertainty in every"),
               ("S5R-64", "records_r19_sec2to6_20261231.tex", "in the region with the largest cross section, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would not change", "in the region with the largest cross section, just under half of our uncertainty there, and by at most $0.12$ of the uncertainty in any other region. Their order by $\\chi^2$ would change"),
@@ -10450,8 +10457,8 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-P13", "records_r20_sec1to6_202701.tex", "For smaller $\\rho$, the answer depends on the conversion,", "For smaller $\\rho$, the shapes agree,"),
               ("S5R-P13", "records_r20_sec1to6_202701.tex", "and from $0.287$ on also on the model", "and from $0.426$ on also on the model"),
               ("S5R-P10", "records_noteapp_statmethods.tex", "and 19.11 when only the 198 modes", "and 19.12 when only the 198 modes"),
-              ("S5R-41", S5, "Red points: our result, with its total uncertainty;", "Red points: our result, with its statistical uncertainty;"),
-              ("S5R-41", S5, "the predictions are shown without one. The outlines", "the predictions are shown with theirs. The outlines"),
+              ("S5R-41", S5, "Red points: our result, with its total uncertainty.", "Red points: our result, with its statistical uncertainty;"),
+              ("S5R-41", S5, "The predictions are shown without one. The outlines", "The predictions are shown with theirs. The outlines"),
               ("S5R-41", S5, "Lower panel: our result and its uncertainty, divided by each prediction.}", "}"),
               ("S5R-41", S5, "in units of $10^{-38}\\,\\mathrm{cm}^2$ per GeV per nucleon.",
                "in units of $10^{-39}\\,\\mathrm{cm}^2$ per GeV per nucleon."),
