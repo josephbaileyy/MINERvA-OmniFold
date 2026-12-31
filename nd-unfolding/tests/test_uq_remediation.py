@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 144}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 145}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3830,7 +3830,9 @@ class SubstitutionFenceS1(unittest.TestCase):
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 142 -> 143.
         # 351 -> 352 on 2026-12-30: the hidden-property test (rules e49b6296) added hidden_property/sbatch_hp.sh, classified OUT-OF-SCOPE
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 143 -> 144.
-        self.assertEqual(len(neither), 352,
+        # 352 -> 353 on 2026-12-31: the rounding test for the smooth fits (plan e2d27836) added smooth_rounding/sbatch_sr.sh, classified OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 144 -> 145.
+        self.assertEqual(len(neither), 353,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3913,12 +3915,14 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      (the smooth fits' first test; row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-30: hidden_property/sbatch_hp.sh
         #                      (the hidden-property test; row in tests/s1_neither_inventory.tsv)
-        #     = 372
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-31: smooth_rounding/sbatch_sr.sh
+        #                      (the rounding test for the smooth fits; row in tests/s1_neither_inventory.tsv)
+        #     = 373
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 22
+        CLASSIFIED_AFTER_A4C = 23
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,
