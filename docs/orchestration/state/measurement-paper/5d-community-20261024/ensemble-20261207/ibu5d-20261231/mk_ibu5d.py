@@ -100,7 +100,7 @@ def submit(step: str) -> str:
     was = MK2.STEPS[two]
     t = renamed(MK2.submit(two), step)
     t = change(t, (f"\nC={MK2.C} ", f"\nC={C} "), ("\n# from OmniFold's step `rest` (../../unfold2d-20261226). In order", f"\n# from the 2D package's step `{two}`. In order"),
-               (f"; ACC=m5425; TL={was[3]}; NODE_H={was[5]}\n", f"; ACC=m5425; TL={limit}; NODE_H={hours}\n"), ('met_ ibu5d_"', 'met_ ibu2d_ ibu5d_"'),
+               (f"; ACC=m5425; TL={was[3]}; NODE_H={was[5]}\n", f"; ACC=m5425; TL={limit}; NODE_H={hours}\n"), ('met_ ibu5d_"', 'met_ ll5d139 ibu2d_ cover139_ ibu5d_"'),
                (f'sbatch_ibu5d.sh" "$W" "$C" "$OUT" {was[1]} {was[2]} {was[4]} ', f'sbatch_ibu5d.sh" "$W" "$C" "$OUT" {select} {numbers} {last} '),
                (f"ibu_2d/test_ibu2.py:{MK2.N_TESTS} ", f"ibu_5d/test_ibu5_data.py:{N_TESTS} "))
     t = t.replace(f"{was[0]}: the login step", f"{title}: the login step").replace(f", {was[3]}), read back", f", {limit}), read back")
@@ -127,7 +127,7 @@ def connect(step: str, sub: str, fet: str) -> str:
 def job() -> str:
     t = renamed(source(HERE.parent / "ibu2d-20261230/sbatch_ibu2d.sh", SCRIPTS["sbatch_ibu2d.sh"]), "trial")
     return change(t, ("16 side by side, with ibu2.py in the place", f"{LANES} side by side, with ibu5_data.py in the place"), ("; then ibu2.py makes the replicas", "; then ibu5_data.py makes the replicas"),
-                  ("fv_batch.py and ibu2.py copy the inputs", "fv_batch.py and ibu5_data.py copy the inputs"), ('met_"  ', 'met_ ibu2d_"  '), ("--lanes 16 ", f"--lanes {LANES} "),
+                  ("fv_batch.py and ibu2.py copy the inputs", "fv_batch.py and ibu5_data.py copy the inputs"), ('met_"  ', 'met_ ll5d139 ibu2d_ cover139_"  '), ("--lanes 16 ", f"--lanes {LANES} "),
                   ('--member "$D/nd-unfolding/ibu_2d/ibu2.py"', '--member "$D/nd-unfolding/ibu_5d/ibu5_data.py"'),
                   ('"$D/nd-unfolding/ibu_2d/ibu2.py" replicas', '"$D/nd-unfolding/ibu_5d/ibu5_data.py" replicas'), ("--workers 48 ", f"--workers {WORKERS} "))
 

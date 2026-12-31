@@ -12,7 +12,7 @@ J=ibu5d_main; ACC=m5425; TL=02:30:00; NODE_H=2.5
 NEED_KIB=2097152; NEED_INODES=250                  # 2 GiB, 250 files and folders: the clone with the repository's history (0.8 GB), small products, logs
 MCFS=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226   # the map of the missed events
 MAX_KIB=19756849561; MAX_INODES=9200000            # the director's limits on scratch, this run included
-FENCE="cov2d small139 purity139 met_ ibu2d_ ibu5d_"
+FENCE="cov2d small139 purity139 met_ ll5d139 ibu2d_ cover139_ ibu5d_"
 FILES="setup_salloc_env.sh
 2d-unfolding/unfold_2d_omnifold_unbinned.py
 nd-unfolding/omnifold_nn_core.py

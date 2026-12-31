@@ -6,7 +6,7 @@
 # DONE-0 only if every run passed, else STOP-0. A failed class doesn't hold up the replicas: both parts always run. It prints no cross section.
 D=${1:?clone}; C=${2:?commit}; OUT=${3:?run folder}; SEL=${4:?selection}; NUM=${5:?replicas}; LAST=${6:?last start}; MAP=${7:?map}; MAPSUM=${8:?sum of the map}
 ENV_WANT="python 3.11.14 numpy 1.26.4 lightgbm 4.6.0"      # as OmniFold's runs
-FENCE="cov2d small139 purity139 met_ ibu2d_"                      # these jobs stop if an input's access time moves while they copy it
+FENCE="cov2d small139 purity139 met_ ll5d139 ibu2d_ cover139_"                      # these jobs stop if an input's access time moves while they copy it
 SHM=/dev/shm; MEM=
 K=${SLURM_ARRAY_TASK_ID:?no array task}; L=$OUT/log
 [ -d "$L" ] || { echo "STOP no $L"; exit 2; }

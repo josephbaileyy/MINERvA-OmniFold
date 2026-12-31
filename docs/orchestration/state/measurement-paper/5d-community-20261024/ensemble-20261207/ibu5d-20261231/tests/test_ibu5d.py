@@ -174,7 +174,7 @@ class Package(unittest.TestCase):
         self.assertIn("SUBMITTED", self.submit("main").stdout)
 
     def test_what_stops_the_login(self):
-        for name in ("small139", "purity139", "cov2d_x", "met_main", "ibu2d_part1", "ibu5d_main"):
+        for name in ("small139", "purity139", "cov2d_x", "met_main", "ll5d139_own", "ibu2d_part1", "cover139_main", "ibu5d_main"):
             self.assertRegex(self.submit(SQ=name).stdout, r"STOP a job \w+\* is queued")
         self.assertIn("STOP a cov2d job is unended", self.submit(SA="9|cov2d_a|RUNNING\n").stdout)
         self.assertIn("STOP iris: 0.5 node-h is above half", self.submit(USED="3999.5").stdout)
@@ -210,6 +210,7 @@ class Package(unittest.TestCase):
         self.stopped("checksums", NOTAR="1")
         self.stopped("the Python is not version 2's", both=False, VERS="python 3.12")
         self.stopped("a job met_* is queued", both=False, SQ="met_main")
+        self.stopped("a job ll5d139* is queued", both=False, SQ="ll5d139_own")
         self.assertIn("SUBMITTED", self.submit().stdout)
         (self.folder() / "code/nd-unfolding/ibu_5d/ibu5_data.py").write_text("changed")
         self.assertIn("not clean", self.job(self.folder()).stdout)
