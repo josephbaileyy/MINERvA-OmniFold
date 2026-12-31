@@ -1,0 +1,37 @@
+login env: PYTHONPATH unset here
+host=login23 start=2026-12-31T20:01:10Z PW=/pscratch/sd/j/josephrb/ibu2d-part1-20261231T200110Z
+map=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz sha256=c780ae74510818d07ace197a37f365a356116ef9997e9f7c16976979608400e2
+squeue: [smooth_first fv2d_split gensamples fv2d_split fv2d_split ]
+m5425                212.0            10100.0       788.6      10100.0
+scratch: [19398240504 8955036 2076595976 1044964] KiB used, files used, KiB free, files free
+clone head=8f5de4d7d793b08f37f49f243fa88809c50e6624 clean, files and folders=100
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=131399136 /pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
+== flux_universe.py is there
+== ibu_2d/test_ibu2.py rc=0
+............
+----------------------------------------------------------------------
+Ran 12 tests in 4.974s
+
+OK
+== few_vars/test_fv_batch.py rc=0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 2.176s
+
+OK
+== one_program/test_paired_replica.py rc=0
+...../global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/traceback.py:237: ResourceWarning: unclosed file <_io.BufferedReader name=3>
+  tb.tb_frame.clear()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...
+----------------------------------------------------------------------
+Ran 8 tests in 0.540s
+
+OK
+squeue: [smooth_first fv2d_split gensamples fv2d_split fv2d_split ]
+64281657|ibu2d_part1|PENDING
+job 64281657 ibu2d_part1 regular 01:00:00 array=0 -
+SUBMITTED job=64281657 PW=/pscratch/sd/j/josephrb/ibu2d-part1-20261231T200110Z
+end=2026-12-31T20:02:19Z rc=0
