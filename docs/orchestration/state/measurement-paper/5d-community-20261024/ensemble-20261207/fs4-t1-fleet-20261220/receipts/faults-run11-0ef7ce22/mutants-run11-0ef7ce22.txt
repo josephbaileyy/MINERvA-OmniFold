@@ -1,0 +1,26 @@
+waiting: only 29.38 GB free
+waiting: only 29.03 GB free
+waiting: only 29.37 GB free
+baseline head=0ef7ce22032d77fbc4081ed229c521ff17340131 rc=0 failed=[] seconds=221.1
+baseline census: clone (165, []), live (165, [])
+BASELINE PASS
+arqueue	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.2	login_t1.sh: the readout's folders renamed with a job queued
+arstate	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.4	login_t1.sh: renamed whatever the readout's state
+ardone	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=27.0	login_t1.sh: renamed though a run job isn't done
+aronce	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=28.0	login_t1.sh: renamed though the target is there
+ardeadlink	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.0	login_t1.sh: a dead link at the target not seen
+arfolder	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.2	login_t1.sh: a missing or linked folder not refused first
+arlinked	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=25.4	login_t1.sh: a linked folder renamed
+arfiles	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=25.4	login_t1.sh: renamed with a report there
+artasks	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.4	login_t1.sh: the empty folder tasks not expected (the stop of 2026-12-26)
+artype	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=27.0	login_t1.sh: a link or a file passes for what it replaces
+ardeep	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.6	login_t1.sh: what lies in tasks not seen
+arhidden	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.6	login_t1.sh: a hidden file not seen
+arnames	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=26.9	login_t1.sh: the refusal names nothing
+arzero	KILLED	rc=1 by=test_aside_readout_refusals_move_nothing seconds=27.8	login_t1.sh: renamed after a readout that ended with 0
+arhalf	KILLED	rc=1 by=test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again seconds=28.1	login_t1.sh: a failed rename not noticed
+arorder	KILLED	rc=1 by=test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again seconds=28.5	login_t1.sh: a stop between the renames names nothing
+ardonefile	KILLED	rc=1 by=test_nothing_is_submitted_unless_both_ties_are_equal seconds=39.2	login_t1.sh: no DONE written
+sraside	KILLED	rc=1 by=test_aside_readout_stopped_between_its_renames_says_so_and_never_starts_again seconds=27.6	login_t1.sh: the readout submitted before the old one is set aside
+mutants: 18 killed, 0 survived, 0 invalid, 0 undone, of 18
+rc 0
