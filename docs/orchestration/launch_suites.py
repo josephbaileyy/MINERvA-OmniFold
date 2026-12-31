@@ -211,6 +211,9 @@ EXTRA_PACKAGES = {
     # 2026-12-30, ens-build: are the January runs' input files still on scratch? (the director, 2026-12-30)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-look-20261230":
         "The January runs' input files: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the same look at seven files, before the outage of January (the director, 2026-12-30)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pool-look-20270105":
+        "The larger generator samples' pool and one control file: there and unchanged? Read-only (login route)",
     # 2026-12-31, ens-build: the muon-only central value's per-event weights, for the data package (the director, yes in kind, 31 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-home-20261231":
         "The muon-only central value's per-event weights, home, read-only (login route)",
