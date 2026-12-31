@@ -11,6 +11,7 @@
 | C1-RESULT.md | Does one change of the energies, the muon, the spread or the background in the simulation give our measured counts? | C1-RULES.md, C1-NOTE-BEFORE-COUNTS.md |
 | none yet; not run | C6a: C1's search with the simulated energy of neutrons and in the electromagnetic calorimeter changed | C6A-RULES.md, C6A-RULES-ADDITION-1.md (26 December, both fixed before the run) |
 | run on 27 December (energy-constants/RUN.md); the outcome isn't in this repository | Which list of energy constants do the event files carry? | energy-constants/RULES.md, energy-constants/RULES-ADDITION-1.md |
+| none yet; not run | A second reading of the event files' energy fields | bound by the director on 31 December, before the run; not in this repository (energy-constants-2/, energy-constants-2-launch/README.md) |
 | none yet; not run | Which scintillator planes do the simulation files have? | simulated-planes/PLANES-RULES.md |
 | reaction-split/SPLIT-POWER.md; no job needed | Which kind of reaction makes the generators lie low at high muon pT? | reaction-split/SPLIT-RULES.md |
 
