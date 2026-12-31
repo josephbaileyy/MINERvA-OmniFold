@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent / "ibu2d-20261230"))
 import mk_ibu2d as MK2  # noqa: E402
 
 E, NAME = MK2.E, "cover139-20261231"
-C = "0" * 40
+C = "e83dc72779fd944484cfcdfaf15b52055afef78d"
 MK2_SHA = "0dbb608bb081ec74803d40558b1ac09b7b27d25ddee84233bc85fa512cff6644"                                                  # mk_ibu2d.py: its scripts are the ones that review has read
 CALIB, CALIB_SHA = E + "ll5d139-launch-20261223/inputs/calib-reads139.txt", "5c520f209d09ac643371de9f52879d6996a1e994edae4813f19aada8c41216d6"
 WORLD, OWN, SHIFTED = "nd-unfolding/ensemble/ll5d139/world139.json", E + "ll5d139-own-20261227/own139.json", "nd-unfolding/ibu_cover139/shifted-muons.tsv"
