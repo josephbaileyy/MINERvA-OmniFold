@@ -36,6 +36,8 @@ def adapted():
         i = s.index(a)
         s = s[:i] + new + s[s.index(b, i):]
     cut("PROGRAM = '''", "\n\ndef subst", PROGRAM)
+    # the first package has run, so this test is skipped there; here it must run
+    cut('    @unittest.skip("has run', "    def test_the_frozen_commit_has_todays_program")
     s = s.replace("movedpass", "movedcmp").replace("MOVEDPASS", "MOVEDCMP")
     one("01:30:00", "00:30:00", 2)
     one("T_CPU:-16", "T_CPU:-34")
