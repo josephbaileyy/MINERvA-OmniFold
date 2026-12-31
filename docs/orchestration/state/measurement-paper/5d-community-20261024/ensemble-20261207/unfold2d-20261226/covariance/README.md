@@ -1,8 +1,7 @@
 # The covariance of the result in pT and p∥
 
-**State:** review said yes to the program on 29 December 2026 (#3111). Changed the same day, after a second program that Codex wrote from this page, and waiting for review: a run twice in one table or archive is refused, the period truths are split and compared more exactly, and too few replicas are refused in plain words.
-On made-up runs the two programs agreed to 5e-15. This one has run on the real files only as a trial with 300 replicas, without run periods and scale factors.
-This folder holds no value. The one real run waits for the look at the periods' true counts. `mk_added.py` is new on 30 December 2026 and waits for review.
+**State:** the one real run was made on 30 December 2026, from commit 27c7edca5af0719adee95a9bf862054d1b7c5264 (#3161, with review's yes), with all 2,000 replicas, the run periods and the matrix of `mk_added.py`. All checks passed, those against the periods' true counts included. It isn't repeated.
+`review` calculates the covariance again with a program of its own before anybody opens the result. This folder holds no value.
 
 **Why:** the note's next version gets a cross section in the muon variables, unfolded in pT and p∥ alone, with all uncertainties. The runs are described in `../README.md`.
 

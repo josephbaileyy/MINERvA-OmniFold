@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent))
 import mk_batch as MB  # noqa: E402
 import mk_launch as MK  # noqa: E402
 
-PIN = "c37d23f015a57231a146314e3da9a4f50cdbc8ce"  # the commit with the programs of these jobs
+PIN = "52add092bcccb053f7c333aa76e76457dec2f41c"  # the commit with the programs of these jobs
 P = "/pscratch/sd/j/josephrb/"
 PK = MB.PK + "cover/"
 E5 = "docs/orchestration/state/measurement-paper/5d-community-20261024/"
@@ -23,8 +23,8 @@ MAP = "/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227
 REFERENCE = "ll5d139-main-20261226T094923Z/main/task-56/ll5d_g18_toy_all_4821000/ll5d_g18_toy_all_4821000.npz"   # first makes this five-variable product again
 # step: title, nodes, time limit, last start of a run in s, node-hours at most, the sbatch script and its arguments after <clone> <commit> <run folder>, the programs' tests, files on scratch
 STEPS = {"clip": ("the coverage test, the draws for the clipping", 1, "01:00:00", 0, 1, "sbatch_clip.sh", "9000 120", ("test_pseudo_clip.py:9",), 250),
-         "first": ("the coverage test, eight runs on one node", 1, "01:00:00", 600, 1, "sbatch_unfold.sh", "first 1 600", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:15"), 250),
-         "main": ("the coverage test, all 1,206 unfoldings", 10, "04:45:00", 15300, 47.5, "sbatch_unfold.sh", "main 10 15300", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:15"), 300)}
+         "first": ("the coverage test, eight runs on one node", 1, "01:00:00", 600, 1, "sbatch_unfold.sh", "first 1 600", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:16"), 250),
+         "main": ("the coverage test, all 1,206 unfoldings", 10, "04:45:00", 15300, 47.5, "sbatch_unfold.sh", "main 10 15300", ("test_pseudo_2d.py:19", "test_pseudo_batch.py:16"), 300)}
 for _s, (_t, _n, _tl, _last, _h, *_x) in STEPS.items():             # as in mk_batch.STEPS; the step before is written below
     MB.STEPS["cover" + _s] = (_t, "-", _n, _tl, _last, _h, "central", 0)
     MB.ROOM["cover" + _s] = _x[-1]

@@ -229,7 +229,7 @@ class Tests(unittest.TestCase):
         used[[50, 60, 70]] = False
         lim = p.limits(SIM, CHANCE, used)
         for n in (p.NAMES[1], p.NAMES[2], p.NAMES[4]):
-            self.assertEqual(lim["limits"][n], LIM["limits"][n])                                             # no limit gets easier
+            self.assertEqual(lim["limits"][n], LIM["limits"][n])                                             # made with all bins
         self.assertNotEqual(lim["mean_r"], LIM["mean_r"])
         self.assertAlmostEqual(lim["mean_r"], SIM[0][:, 30:][:, used[30:]].mean(), 12)
         # sets in which just these bins are the worst: the limits of the smallest chances see them, those of k and of the mean count don't
@@ -260,6 +260,7 @@ class Tests(unittest.TestCase):
         got = p.tests(one, LIM, CHANCE)
         np.testing.assert_allclose(got["chance_of_count_new_offset"], stats.binom.cdf(one[1], 300, SIM[1].mean(0) / 300))
         self.assertEqual(got["values"][p.NAMES[4]], got["chance_of_count"].min())
+        self.assertEqual(got["limits"], LIM["limits"])
         self.assertFalse(got["more_inside_than_expected"])
         self.assertTrue(p.tests((one[0], np.full(235, 300), *one[2:]), LIM, CHANCE)["more_inside_than_expected"])
 
@@ -287,6 +288,8 @@ class Follows(unittest.TestCase):
         r[40], r[41], r[42], s[43], s[44] = 1.21, .79, 1.19, -.26, .24
         got = p.clipping(r, no, s, ok, ok * 2)
         self.assertEqual((got["left_out"], got["stop"]), ([40, 41, 43], []))
+        np.testing.assert_array_equal(got["ratio"], r)             # printed for every bin, left out or not
+        self.assertAlmostEqual(got["mean"]["single bins"]["e^m"], np.exp(np.log([1.21, .79, 1.19]).sum() / 205), 12)             # with the bins that are left out
         self.assertEqual((got["shift_over_C_e"][43], got["shift_over_all"][43]), (-.26, -.13))
         r = ok.copy()
         r[30:40] = 1.3
