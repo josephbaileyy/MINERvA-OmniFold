@@ -309,6 +309,8 @@ EXTRA_PACKAGES = {
         "The factor 1.67 on the measured available energy (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-launch":
         "Science's energy-constants job (login route, one CPU job)",
+    "docs/orchestration/state/iterations-20261224/energy-constants-2-launch":
+        "Science's second reading of the event files' energy fields (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
