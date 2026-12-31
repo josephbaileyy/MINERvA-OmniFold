@@ -23,7 +23,7 @@
   "P-W": "W",
   "J-Eav-q3": "E_avail and q3",
   "J-Eav-W": "E_avail and W",
-  "LR": "E_avail below and above 0.8 GeV",
+  "LR": "E_avail below 0.4 GeV, q3 0.4 to 0.6 and 0.6 to 1.2 GeV (p\u2225 below 20 GeV)",
   "TOT": "total cross section"
  },
  "inputs": {

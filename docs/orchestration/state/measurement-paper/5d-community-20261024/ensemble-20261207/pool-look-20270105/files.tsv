@@ -1,0 +1,8 @@
+number	use	bytes	sha256	path	recorded_in
+1	larger generator samples	75162272	587358a997860d61533dac0610c2098ad2e999b861858c8756714cdb440518d3	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b0.npy	copyhome-20261222/files.tsv
+2	larger generator samples	357617280	71545c153416b7da9e89b47321a5d04e9e005f0ad43b8eed60f5eeea27916761	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b1.npy	copyhome-20261222/files.tsv
+3	larger generator samples	824090624	98c57cecc1606fdf5246a833792cf9fbc381b9d1fdf808944f1f02a5c1d5b64b	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b2.npy	copyhome-20261222/files.tsv
+4	larger generator samples	245415520	7ac7b6f8af5a65dc4ec46421c0d4c0debd5bd89af8a90f355f1155d7c0dab8fb	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b3.npy	copyhome-20261222/files.tsv
+5	larger generator samples	66180736	f0e1db5e3e4a259c08953c5496c9f599e341fead3d5f2dbe31bf9f8a970e4936	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b4.npy	copyhome-20261222/files.tsv
+6	larger generator samples	28529792	722dbcc61c1905b830588ece61a48169a26cc380d057387b4cade6a91d72783b	/pscratch/sd/j/josephrb/measurement-paper/phase1/mp5/run/pool/pool_b5.npy	copyhome-20261222/files.tsv
+7	coverage test in pT and p-parallel, control	-	8ee8db2a7da692f42f5d574aa3c45871824f420f36b0682e698ae75084368063	/pscratch/sd/j/josephrb/ll5d139-main-20261226T094923Z/main/task-56/ll5d_g18_toy_all_4821000/ll5d_g18_toy_all_4821000.npz	ll5d139-launch-20261223/receipts/fetch-20261227T135452Z/s.out.txt

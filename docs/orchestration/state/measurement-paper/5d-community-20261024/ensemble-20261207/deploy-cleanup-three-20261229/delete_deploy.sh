@@ -9,7 +9,8 @@
 #   KEEP: the place isn't, doesn't contain, and doesn't resolve to or into, a folder that must stay;
 #   MUST: every line that must() prints is among the facts, whatever the list said: all ours and writable, nothing outside the
 #     checkouts that isn't on the known list, in the checkouts nothing but the commits' files and Python cache files, no commit of its
-#     own, exactly the known worktrees, no link into it, no checkout that borrows from it, and of the first run 105 entries that stay;
+#     own, exactly the known worktrees, no link into it, no checkout that borrows from it (and both looks
+#     could read everything), and of the first run 105 entries that stay;
 #   FACTS: all facts are, byte for byte, those of the committed list. PENDING until that list has run and been read.
 # Then, one place after the other: KEEP again, rm -rf --one-file-system -- "${PW:?}", and a STOP if the place still exists or if what
 # stays of the first run has changed. After a STOP nothing further is removed.
@@ -379,23 +380,64 @@ kept() {      # what stays of the run's folder: the number of entries, and a dig
   h=$(sort <<< "$h")
   echo "$(wc -l <<< "$h") $(sha256sum <<< "$h" | cut -d' ' -f1)"
 }
-all_links() { # every link among the entries of our scratch and of its ensemble-* folders; and, at any depth, in what stays of the run's folder
-  find "$SCR" "$SCR"/ensemble-* -ignore_readdir_race -maxdepth 1 -type l -print \
-    && { [ "$TR" = "$PW" ] || find "$TR" -xdev -path "$PW" -prune -o -type l -print; }
+# where links into the places and borrowers of their git objects are looked for, by name: our launch programs' folders, and all with a date
+# since 11 December, when the oldest of the three was made. cov2d compared these patterns with its protected folders: none is among them
+LOOK=('ensemble-*' 'fs4-*' 'eav139-*' '*2026121[1-9]*' '*202612[23]*' '*2027*')
+look() {
+  local p d
+  for p in "${LOOK[@]}"; do for d in "$SCR"/$p; do if [ -d "$d" ] && [ ! -L "$d" ]; then echo "$d"; fi; done; done | sort -u
+}
+survey() {    # once, for all places. LINKS: links among the entries of our scratch, of those folders and of their deploy/. ALTS: of the checkouts
+              # at the top of those folders, one level down and in deploy/, the lists of borrowed objects, and a worktree's .git file, which
+              # names its clone. LOOKED: those folders. UNREAD: what couldn't be read
+  local d q c=() s=() p=()
+  LOOKED=0 UNREAD=0 LINKS='' ALTS=()
+  while IFS= read -r d; do
+    LOOKED=$((LOOKED + 1))
+    if [ -r "$d" ] && [ -x "$d" ]; then c+=("$d"); else UNREAD=$((UNREAD + 1)); fi
+  done < <(look)
+  [ "${#c[@]}" -gt 0 ] || return 1
+  q=$(find "${c[@]}" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -print) || return 1
+  mapfile -t s <<< "$q"
+  for d in "${s[@]}"; do
+    [ "${d##*/}" = deploy ] || continue
+    if [ -r "$d" ] && [ -x "$d" ]; then p+=("$d"); else UNREAD=$((UNREAD + 1)); fi
+  done
+  LINKS=$(find "$SCR" "${c[@]}" "${p[@]}" -ignore_readdir_race -maxdepth 1 -type l -print) || return 1
+  if [ "${#p[@]}" -gt 0 ]; then
+    q=$(find "${p[@]}" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -print) || return 1
+    while IFS= read -r d; do s+=("$d"); done <<< "$q"
+  fi
+  for d in "${c[@]}" "${s[@]}"; do
+    [ -n "$d" ] && [ "${d##*/}" != .git ] || continue
+    if [ "${d##*/}" = deploy ] && [ ! -x "$d" ]; then continue; fi          # counted above
+    for q in "$d" "$d/.git" "$d/.git/objects" "$d/.git/objects/info"; do
+      if [ -d "$q" ] && [ ! -x "$q" ]; then UNREAD=$((UNREAD + 1)); continue 2; fi
+    done
+    q=$d/.git/objects/info/alternates
+    [ ! -f "$d/.git" ] || q=$d/.git
+    [ -s "$q" ] || continue
+    if [ -r "$q" ]; then ALTS+=("$q"); else UNREAD=$((UNREAD + 1)); fi
+  done
+}
+all_links() { # the survey's links; and, at any depth, those in what stays of the run's folder
+  echo "$LINKS"
+  [ "$TR" = "$PW" ] || find "$TR" -xdev -path "$PW" -prune -o -type l -print
 }
 links_in() {  # those of them that lead into what goes
-  local l
+  local l r
+  r=$(readlink -m -- "$PW") && [ -n "$r" ] || return 1
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    case "$(readlink -m -- "$l")" in "$PW"|"$PW"/*) echo "$l" ;; esac
+    case "$(readlink -m -- "$l")" in "$r"|"$r"/*) echo "$l" ;; esac
   done <<< "$( { all_links || echo "$PW/unreadable"; } | sort -u)"
 }
-borrowers() { # checkouts that take git objects from the run's folder; at the places where our launch scripts make checkouts
+borrowers() { # checkouts outside the place that take git objects from the run's folder, or are worktrees of a clone there
   local a t
-  for a in "$SCR"/*/.git "$SCR"/ensemble-*/deploy/.git "$SCR"/ensemble-*/deploy/*/.git; do
-    [ -s "$a/objects/info/alternates" ] || continue
-    t=$(dd if="$a/objects/info/alternates" iflag=noatime status=none) || return 1
-    case "$t" in *"${TR##*/}"*) echo "$a" ;; esac
+  for a in "${ALTS[@]}"; do
+    case "$a" in "$PW"/*) continue ;; esac
+    t=$(dd if="$a" iflag=noatime status=none) || return 1
+    case "$t" in *"${TR##*/}"*) echo "${a%/objects/info/alternates}" ;; esac
   done
 }
 lines() { awk 'NF' <<< "$1" | wc -l; }
@@ -405,6 +447,7 @@ facts() {     # facts <target>: all that the delete compares; rc 1 if one thing 
   echo "TARGET $1"; target "$1" || return 1
   [ ! -L "$TR" ] && [ ! -L "$PW" ] && [ -d "$PW" ] || { echo "MISSING-OR-LINK $PW"; return 1; }
   echo "FOLDER $PW"
+  l=$(locked "${PW%/*}" -maxdepth 0) || { echo "PARENT unreadable"; return 1; }; echo "PARENT LOCKED $l"
   if [ "$TR" != "$PW" ]; then x=$(kept) || { echo "KEPT unreadable"; return 1; }; echo "KEPT $x"; fi
   for k in $(sed -n 's/^d\t-\t\([^/]*\)$/\1/p' <<< "$EXPECT"); do
     n=$(count "$PW/$k" -xdev) && l=$(locked "$PW/$k" -xdev) || { echo "KIND $k unreadable"; return 1; }
@@ -420,26 +463,30 @@ facts() {     # facts <target>: all that the delete compares; rc 1 if one thing 
   for c in "${CO[@]:1}"; do [ ! -L "$c/.git" ] && [ -f "$c/.git" ] || { echo "NOT-A-WORKTREE $c"; return 1; }; done
   for c in "${CO[@]}"; do
     k=${c##*/}
+    [ -z "$(g "$c" config --name-only --get-regexp '^filter[.]')" ] || { echo "FILTER $k has a filter of its own"; return 1; }
     n=$(g "$c" rev-parse HEAD) || { echo "HEAD $k unreadable"; return 1; }; echo "HEAD $k $n"
     x=$(g "$c" status --porcelain --ignored --untracked-files=all) || { echo "DIRTY $k unreadable"; return 1; }; echo "DIRTY $k $(lines "$x")"
     x=$(others "$c") || { echo "OTHER $k unreadable"; return 1; }; echo "OTHER $k $(lines "$x")"; names "OTHER-$k" "$x"
-    n=$(g "$c" rev-list --count --branches --reflog HEAD --not --remotes --tags) || { echo "UNPUSHED $k unreadable"; return 1; }; echo "UNPUSHED $k $n"
+    n=$(g "$c" rev-list --count --all --reflog HEAD --not --remotes --tags) || { echo "UNPUSHED $k unreadable"; return 1; }; echo "UNPUSHED $k $n"
   done
   for x in "$W"/.git/worktrees/*; do n=$(cat -- "$x/gitdir") || { echo "WORKTREE unreadable"; return 1; }; echo "WORKTREE $n"; done
   x=$(links_in) || { echo "LINKS-IN unreadable"; return 1; }; echo "LINKS-IN $(lines "$x")"; names LINKS-IN "$x"
   x=$(borrowers) || { echo "BORROWERS unreadable"; return 1; }; echo "BORROWERS $(lines "$x")"; names BORROWERS "$x"
+  echo "UNREAD $UNREAD"
 }
 # <<< facts
 must() {      # the lines that must be among a place's facts, as patterns
   local c
   [ "$TR" = "$PW" ] || echo 'KEPT 105 [0-9a-f]{64}'
   echo 'KIND all [0-9]+ LOCKED 0'
+  echo 'PARENT LOCKED 0'
   echo 'OUTSIDE 0'
   echo "HEAD wrapper $WM"
   for c in $PC; do echo "HEAD producer-$c $c"; echo "WORKTREE $DD/producer-$c/[.]git"; done
   for c in "${CO[@]##*/}"; do echo "OTHER $c 0"; echo "UNPUSHED $c 0"; done
   echo 'LINKS-IN 0'
   echo 'BORROWERS 0'
+  echo 'UNREAD 0'
 }
 # the committed list's facts, for TARGETS
 FACTS='PENDING'
@@ -447,6 +494,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 [ -n "$TARGETS" ] || stop "no target"
 for t in $TARGETS; do target "$t" || stop "unknown target"; keep_guard "$PW"; done
 [ "$FACTS" != PENDING ] || stop "the list's facts are not pinned yet (FACTS is PENDING)"
+survey || UNREAD=$((UNREAD + 1))
 all=
 for t in $TARGETS; do
   target "$t"

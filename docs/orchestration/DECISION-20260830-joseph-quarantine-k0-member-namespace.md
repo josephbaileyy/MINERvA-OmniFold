@@ -77,3 +77,21 @@ condition `F-17(a)` tests and the one that blocked Gate 1 round 1.
 - **No reuse of the quarantined products** in this or any later member. The 2026-08-23 disposition's
   `not_authorized` list already names *"reusing these products in the eventual accepted member"*, and
   that prohibition is carried forward here unchanged.
+
+## Added note, 29 December 2026 (nothing above is changed)
+
+NERSC's own clean-up of scratch, not this project, deleted **795 files** of
+`/pscratch/sd/j/josephrb/quarantine/` on 29 December 2026 at about 10:22Z (measured by the NERSC lane from
+NERSC's list of purged files). By folder: 374 of the files this decision moved
+(`20260830-k0-aa67c426-failed-rehearsal`, the `.root` and `.npz` files), 415 of the 23 August disposition and 6
+of the 22 August one.
+
+- The **143 `.done` files** of this decision's set are in the packed copy made on 29 December
+  (`GO-KEEPPACK-1229`, `/global/cfs/cdirs/m3246/josephrb/keep-list-copy-20261229T132602Z`).
+- For the 374 deleted files of this set and the 415 of 23 August I know of **no second copy**. Their names,
+  sizes and sha256 stay in `state/RECEIPT-20260830-quarantine-k0-aa67c426-member-namespace.json` and
+  `state/RECEIPT-20260823-quarantine-k0-failed-rehearsal.json`.
+- The 6 files of 22 August have a copy on NERSC's home disk, recorded in
+  `state/RECEIPT-20260822-quarantine-member-k000000-stale-replicas.json` (`durability_copy`; not looked at again).
+
+The decision's rule, move and never delete, still binds the project; this loss was not a use of it.

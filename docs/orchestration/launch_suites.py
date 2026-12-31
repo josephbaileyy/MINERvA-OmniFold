@@ -131,12 +131,18 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-30, loop-tests: two further tests for Sec. 4.4 (waits for the binding of both plans; its launcher is made after that)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/sec44-20261230":
+        "Two further tests for Sec. 4.4: a wrong muon resolution, and what loses the added E_avail feature (login route, two CPU jobs)",
     # 2026-12-25, ibu-chi: a finished code copy on scratch (the director's order; plan line 54)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-fs4-20261225":
         "The removal of T0's finished code copy (login route, list first, then delete)",
     # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
         "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: one pass over the simulation's event files (approved in kind by the director 2026-12-26, plan line 62)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedpass-20261226":
+        "One pass over the simulation's event files, first run period (login route, one shared CPU job)",
     # 2026-12-29, eav139: a code copy and two finished runs' folders on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229":
         "The removal of three finished places (login route, list first, then delete)",
@@ -166,6 +172,9 @@ EXTRA_PACKAGES = {
     # 2026-12-28, bias-plan: the missed-event test at the other eight closure truths, its dry job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-dry":
         "The second missed-event test's dry job at 139.57 (login route, one CPU job)",
+    # 2026-12-29, bias-plan: the same test's main job
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-main":
+        "The second missed-event test's main job at 139.57 (login route, one CPU job)",
     # 2026-12-24, bias-plan: the larger-tree test, step 1 (declaration: larger-trees-20261224/DECLARATION.md), its sizes job
     "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/launch-lt-sizes":
         "The larger-tree test's sizes job at 139.57 (login route, one CPU job)",
@@ -184,12 +193,30 @@ EXTRA_PACKAGES = {
     # 2026-12-25, loop-tests: the test without W in the first fit, submit and fetch
     "docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch-w":
         "The unfolding loop without W in its first fit (login route, one CPU job)",
+    # 2026-12-29, loop-tests: the second round's first tests, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/larger-trees-20261224/second-round/launch-20261229":
+        "The second round's first tests at 139.57 (login route, two CPU jobs)",
+    # 2026-12-29, bias-plan: smooth fits in the unfolding loop, first test, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch":
+        "The unfolding loop with smooth fits, first test (login route, one CPU job)",
+    # 2026-12-30, bias-plan: the hidden-property test's one job, submit and fetch
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/hidden-property-20261230/launch":
+        "The hidden-property test, counts by class in five simulations (login route, one CPU job)",
     # 2026-12-23, limitation-resolver: does version 2's background file hold the same events as the one here? (the director, BKG-SAME-1223)
     "docs/orchestration/state/v2-20261130/bkg-same-events-20261223":
         "One look at version 2's background file, read-only (login route)",
     # 2026-12-28, ens-build: the simulated true counts of the three run periods, for loop-tests' rule
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/period-truth-20261229":
         "The run periods' simulated true counts, read-only (login route)",
+    # 2026-12-30, ens-build: are the January runs' input files still on scratch? (the director, 2026-12-30)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-look-20261230":
+        "The January runs' input files: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the same look at seven files, before the outage of January (the director, 2026-12-30)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pool-look-20270105":
+        "The larger generator samples' pool and one control file: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the muon-only central value's per-event weights, for the data package (the director, yes in kind, 31 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-home-20261231":
+        "The muon-only central value's per-event weights, home, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
@@ -202,6 +229,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, ens-build: time and memory of larger GENIE and NuWro samples; its first test also runs 3d-unfolding/genie/larger_samples's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/measure":
         "Larger generator samples, measuring job (login route, one CPU job)",
+    # 2026-12-29, ens-build: the main run after it, its scripts derived from the measuring job's; its first test also runs the job's own tests from a clone
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/gensamples-20261224/main-run":
+        "Larger generator samples, main run (login route, one CPU job)",
     # 2026-12-28, note-exec: the interaction types of the simulated signal in the sixteen regions (asked for by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/interaction-types-20261228":
         "Interaction types of the simulated signal in the sixteen regions (login route, one small job)",
@@ -229,6 +259,15 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
         "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
+    # 2026-12-30, ibu-chi: the uncertainty of the binned IBU in pT and p-parallel (plan bound by the director, 30 December 2026; trial approved in kind, plan line 115)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ibu2d-20261230":
+        "Uncertainty of the binned IBU in pT and p-parallel (login route, two CPU jobs)",
+    # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
+        "Data, simulation and shift varied separately in five variables (login route, one array job)",
+    # 2026-12-30, ens-build: the coverage test in pT and p-parallel alone (declaration by tier3-design, draft 7; planned by the director for 16 January to 2 February 2027)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/cover":
+        "The coverage test in pT and p-parallel (login route, three CPU jobs)",
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",
@@ -250,12 +289,21 @@ EXTRA_PACKAGES = {
     # 2026-12-26, note-exec: 100 resamplings for the second part of the nominal closure criterion at 139.57 (rules SECOND-PART.md)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/boot139-20261226":
         "The resamplings of one nominal pseudo-experiment at 139.57 (login route, one CPU job)",
+    # 2026-12-29, loop-tests: parts of the resampling for two nominal pseudo-experiments, made from boot139's scripts
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/parts139-20261229":
+        "Resamplings of parts of two nominal pseudo-experiments at 139.57 (login route, one CPU job)",
+    # 2026-12-30, tier3-design: pions and protons, step 1 (rule bound by the director 2026-12-30)
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119":
+        "Pions and protons, step 1 (login route, one debug job)",
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
     # 2026-12-26, limitation-resolver: extra columns for neutrons and the ECAL (the director, 2026-12-26)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c6a-20261226":
         "Extra columns for neutrons and the ECAL (login route, one CPU job)",
+    # 2026-12-26, limitation-resolver: GENIE's two pion variations at 139.57 MeV (price approved by the director)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch":
+        "The two pion variations of GENIE (login route, one CPU job)",
     # 2026-12-27, ens-build: version 2's new covariance from the missed events' own weights (RULES.md, bound by the director 2026-12-26)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/covariance":
         "Version 2's new covariance (on omni-fleet, no login)",
@@ -295,6 +343,12 @@ EXCLUDED = {
     _E + "c6a-20261226/test/test_launch.py": (
         "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
         "(6 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_read.py": (
+        "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
+        "(22 tests OK, 2026-12-30), as do 65 planted faults, all caught (NOTES.md beside it)", "tier3-design", "2027-01-31"),
+    "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_fit.py": (
+        "needs LightGBM, which this runner does not install for the packages. It runs on omni-fleet (22 tests OK, 2026-12-30), as do "
+        "97 planted faults (NOTES.md beside it)", "tier3-design", "2027-01-31"),
 }
 
 # Rough seconds of the slow suites on a hosted runner (medians of 30 logs, 22 to 24 December 2026), only to make the

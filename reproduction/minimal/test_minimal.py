@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -46,6 +47,21 @@ class Export(unittest.TestCase):
     def test_it_copies(self):
         self.assertEqual(self.go(self.row), 0)
         self.assertEqual([p.relative_to(self.d / "new").as_posix() for p in (self.d / "new").rglob("*.*")], ["a/p.py"])
+
+    def test_it_copies_to_an_existing_empty_directory(self):
+        (self.d / "new").mkdir()
+        self.assertEqual(self.go(self.row), 0)
+        self.assertEqual((self.d / "new/a/p.py").read_bytes(), b"print(1)\n")
+
+    def test_refuses_a_nonempty_target(self):
+        target = self.d / "used"
+        target.mkdir()
+        (target / "keep").touch()
+        self.refused(self.row, says="must be empty", target="used")
+        self.assertEqual(list(target.iterdir()), [target / "keep"])
+
+    def test_refuses_an_empty_inventory(self):
+        self.refused(says="no files listed")
 
     def test_a_changed_file(self):
         (self.repo / "a/p.py").write_text("print(2)\n")
@@ -186,11 +202,18 @@ class Export(unittest.TestCase):
         (self.repo / "a/l.py").symlink_to("p.py")
         self.refused(["a/l.py", *self.row[1:]], says="missing")
 
+    def test_a_link_in_a_parent_directory(self):
+        (self.repo / "alias").symlink_to("a", target_is_directory=True)
+        self.refused(["alias/p.py", *self.row[1:]], says="missing")
+
     def test_a_path_outside(self):
         self.refused(["../p.py", *self.row[1:]], says="not allowed")
 
     def test_twice(self):
         self.refused(self.row, self.row, says="twice")
+
+    def test_noncanonical_inventory_path(self):
+        self.refused(["a/./p.py", *self.row[1:]], says="not allowed")
 
     def test_an_unknown_label(self):
         self.refused([*self.row[:2], "fine", self.row[3]], says="not allowed")
@@ -233,6 +256,37 @@ class Compare(unittest.TestCase):
         v[1], v[2] = 0.0, v[1] + v[2]
         self.assertFalse(self.good(v))
 
+    def test_zero_reference(self):
+        value = np.zeros(10)
+        expected = run_case.summary(value)
+        self.assertTrue(run_case.compare("zeros", value, expected)[0])
+        value[0] = 0.1
+        self.assertFalse(run_case.compare("zeros", value, expected)[0])
+
+    def test_a_matrix_with_the_same_size(self):
+        self.assertFalse(self.good(self.value.reshape(1, -1)))
+
+
+class RunCase(unittest.TestCase):
+    def test_muon_case_reports_missing_central_weights(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            root, out = Path(t) / "export", Path(t) / "run"
+            root.mkdir()
+            result = subprocess.run(
+                [sys.executable, "-B", run_case.__file__, "--root", root,
+                 "--out", out, "--only", "muon_central"],
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("central: exit", result.stdout)
+        self.assertIn(
+            "muon_central: skipped: missing wrapped_central event weights", result.stdout
+        )
+        self.assertEqual(result.stdout.splitlines()[-1], "FAIL: central, muon_central")
+        self.assertNotIn("Traceback", result.stderr)
+
 
 class Strangers(unittest.TestCase):
     def test_a_file_from_elsewhere(self):
@@ -243,6 +297,69 @@ class Strangers(unittest.TestCase):
                 (d / f).write_text("")
             (d / "log").write_text(f"{d}/in/a\n{d}/b\n{d}/not-there\n")
             self.assertEqual(run_case.strangers(d / "log", (d / "in",))[0], [f"{d}/b"])
+
+    def test_a_file_inside_the_export_but_outside_the_inventory(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t).resolve()
+            (d / "export").mkdir()
+            for f in ("export/a", "export/b"):
+                (d / f).touch()
+            (d / "log").write_text(f"{d}/export/a\n{d}/export/b\n")
+            foreign, opened = run_case.strangers(d / "log", (d / "export",))
+            self.assertEqual(foreign, [])
+            self.assertEqual(run_case.unlisted_files(opened, d / "export", {"a"}), ["b"])
+
+
+class SmallCase(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.d = Path(temporary.name).resolve()
+        self.root = self.d / "export"
+        self.root.mkdir()
+        self.out = self.d / "out"
+        self.argv = ["run_case.py", "--root", str(self.root), "--out", str(self.out)]
+
+    def test_covariance_own_only_uses_existing_empty_target_without_making_event_tables(self):
+        self.out.mkdir()
+        value = np.arange(6, dtype=float)
+        expected = self.d / "expected.json"
+        expected.write_text(json.dumps({"cases": {"covariance_own": run_case.summary(value)}}))
+
+        def produce(case, name, *args):
+            self.assertEqual(name, "covariance")
+            (case.out / name).mkdir()
+            np.savez(case.out / name / "covariance.npz", own_flat=value)
+            case.log.touch()
+            return 0, [""]
+
+        with (mock.patch.object(run_case, "EXPECTED", expected),
+              mock.patch.object(run_case.Case, "run", autospec=True, side_effect=produce),
+              mock.patch.object(sys, "argv", [*self.argv, "--only", "covariance_own"]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(run_case.main(), 0)
+
+    def test_output_inside_export_is_refused(self):
+        self.argv[-1] = str(self.root / "out")
+        with mock.patch.object(sys, "argv", self.argv), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                run_case.main()
+        self.assertFalse((self.root / "out").exists())
+
+    def test_run_refuses_an_empty_case_selection(self):
+        with mock.patch.object(sys, "argv", [*self.argv, "--only", ","]), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                run_case.main()
+        self.assertFalse(self.out.exists())
+
+    def test_wrapped_case_requires_the_stored_weights(self):
+        reference = self.out / "central/example.npz"
+        reference.parent.mkdir(parents=True)
+        reference.touch()
+        case = run_case.Case(self.root, self.out)
+        with mock.patch.object(case, "run", return_value=(0, [""])):
+            problem = case.wrapped("central", "s5p_numerics", [], reference.name, self.out / "inputs")
+        self.assertEqual(problem, "event weights were not written")
 
 
 if __name__ == "__main__":

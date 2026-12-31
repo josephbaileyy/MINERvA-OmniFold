@@ -1,0 +1,10 @@
+The fetch's output s.out holds cross sections and stays on our machine. Here are its size, its sha256 and the names, sizes and sha256 of the files in it; nobody has read it.
+s.out bytes=1372580 sha256=90424f289fe2253b19ca85e4eb42da94142136936605a68209cb5b7e1d78abb0
+c91c09c344581705ec40560ae9be1b9dabcd5eb4d33ab12532431243a5b1c81e 9060 logs/job-0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0 logs/job-0.err
+ABSENT run/log/STOP-0
+9e7bd9d44e18afcb4e1d18ba1079ff991a88fe77246e29a5a72d7dead2b35014 93 run/log/DONE-0
+e46c843c1f4fdbc5a1a8e71df5894477ee6136a16b8d9f22490adb1e1c455f0e 404 run/log/part-0/env.log
+0ba66a0812099894ff74ffa5a6472f03cc4f38d840b94155c8c73d664748cba1 154 run/log/part-0/SHA256SUMS
+333a61c745274ecc976fa74a7c44102fb2c7569631600ebd310271e6a99ece64 3325 run/part-0.tsv
+96954684dbdf1eef9413102ca49ff7150767b9c4b4d47b46eae3b2f1a09ebac7 1003520 run/part-0.tar

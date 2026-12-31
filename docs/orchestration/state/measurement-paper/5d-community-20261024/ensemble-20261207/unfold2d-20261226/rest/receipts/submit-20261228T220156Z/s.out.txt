@@ -1,0 +1,37 @@
+login env: PYTHONPATH unset here
+host=login31 start=2026-12-28T22:01:58Z PW=/pscratch/sd/j/josephrb/fv2d-rest-20261228T220158Z
+map=/global/cfs/cdirs/m3246/josephrb/missed-weights-20261226/missmap-20261227T011354Z/miss_map.npz sha256=c780ae74510818d07ace197a37f365a356116ef9997e9f7c16976979608400e2
+squeue: [loop_w ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all weights_check ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+m5425                 92.7            10100.0       628.2      10100.0
+scratch: [19645307148 9063497 1829529332 936503] KiB used, files used, KiB free, files free
+clone head=16626bc44081ef1899048703a3f7b0190731d772 clean, files and folders=93
+input bytes=1548458731 /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz
+input bytes=16017221 /pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz
+input bytes=131399136 /pscratch/sd/j/josephrb/ensemble-refree-leg-20261211/main/r1/product/ensemble-columns/data_b-_j-.w.npz
+== flux_universe.py is there
+== few_vars/test_fv_member.py rc=0
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 25.722s
+
+OK
+== few_vars/test_fv_batch.py rc=0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 2.002s
+
+OK
+== one_program/test_paired_replica.py rc=0
+...../global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/traceback.py:237: ResourceWarning: unclosed file <_io.BufferedReader name=3>
+  tb.tb_frame.clear()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...
+----------------------------------------------------------------------
+Ran 8 tests in 0.365s
+
+OK
+squeue: [loop_w ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all weights_check ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ll5d139_stat_all ]
+64096544|fv2d_rest|PENDING
+job 64096544 fv2d_rest regular 03:30:00 array=0-2 -
+SUBMITTED job=64096544 PW=/pscratch/sd/j/josephrb/fv2d-rest-20261228T220158Z STORE=/global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-rest-20261228T220158Z
+end=2026-12-28T22:03:50Z rc=0

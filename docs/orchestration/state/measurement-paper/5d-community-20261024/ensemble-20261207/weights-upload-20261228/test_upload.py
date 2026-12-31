@@ -54,6 +54,15 @@ class Stand(BaseHTTPRequestHandler):
             name, files = unquote(part[3]), s.drafts[int(part[2][1:])]["files"]
             bad = s.faults.get(name) or [None]
             what = bad.pop(0)
+            if what == "meet":                                                    # goes on when as many files as the barrier wants are under way
+                with s.lock:
+                    s.now += 1; s.most = max(s.most, s.now)
+                with contextlib.suppress(threading.BrokenBarrierError):
+                    s.barrier.wait(5)
+                time.sleep(.1)                                                    # time for one too many to come
+                with s.lock:
+                    s.now -= 1
+                what = None
             if what == "wait":
                 s.reached.set(); s.go_on.wait(20); what = None
             if what == "cut":
@@ -102,6 +111,7 @@ class Upload(unittest.TestCase):
             s.socket = c.wrap_socket(s.socket, server_side=True)
         s.base, s.token, s.calls, s.drafts, s.faults, s.no_answer, s.elsewhere = f"{'https://localhost' if certificate else 'http://127.0.0.1'}:{s.server_port}", TOKEN, [], {}, {}, False, None
         s.no_sum = False
+        s.lock, s.now, s.most = threading.Lock(), 0, 0
         s.reached, s.go_on = threading.Event(), threading.Event()
         threading.Thread(target=s.serve_forever, args=(.02,), daemon=True).start()
         s.handle_error = lambda *a: None                                          # a connection that upload.py gave up
@@ -192,6 +202,33 @@ class Upload(unittest.TestCase):
             a.count("r", "a", 30 * 10 ** 9); a.count("r", "b", 9 * 10 ** 9); a.count("r", "b", 2 * 10 ** 9); a.total = 50 * 10 ** 9        # b was started again
             time.sleep(.3); a.close()
         self.assertIn("still running, 32.0 of 50.0 GB", said.getvalue())
+
+    def test_how_fast(self):
+        """Bytes and minutes are set by hand: 1 GB, 3 GB a minute later, and in the third minute a file began again."""
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            a = U.Alive(U.State(self.d / "s.json")); a.close(); a.total = 10 ** 10
+            minutes, clock = iter((10 ** 9, 3 * 10 ** 9, 0)), iter((1000, 1060, 1120, 1180))
+
+            def wait(_):
+                n = next(minutes, None)
+                a.count("r", "a", n or 0)
+                return n is None
+            a.end = mock.Mock(wait=wait)
+            with mock.patch.object(U, "time", mock.Mock(wraps=time, monotonic=lambda: next(clock))):
+                a.run()
+        self.assertEqual([x.split("still running, ")[1] for x in said.getvalue().splitlines()], ["1.0 of 10.0 GB", "3.0 of 10.0 GB, 33.3 MB/s", "0.0 of 10.0 GB"])
+
+    def test_how_many_at_once(self):
+        """As many files as asked for are under way together, and never more."""
+        names = [f["name"] for r in self.records.values() for f in r["files"]]
+        for flags, n in (((), 3), (("--at-once=1",), 1), (("--at-once=5",), 5), (("--at-once=8",), 8)):
+            self.s.barrier, self.s.most, self.s.faults = threading.Barrier(n), 0, {x: ["meet"] for x in names[-(8 // n * n):]}
+            (self.d / "state.json").unlink(missing_ok=True); self.s.drafts.clear()
+            self.assertEqual(self.run_it(*flags), 0, self.said)
+            self.assertEqual(self.s.most, n); self.assertFalse(self.s.barrier.broken); self.whole()
+        self.s.calls.clear()
+        for bad in (("--at-once=0",), ("--at-once=13",), ("--at-once=",), ("--at-once=x",), ("--at-once=-1",), ("--at-once=2", "--at-once=4"), ("--at-once",)):
+            self.assertEqual(self.run_it(*bad), 2, bad); self.assertEqual(self.s.calls, [])
 
     def test_an_end_without_a_word(self):
         """The machine went down, or the process was killed: its sign stays, and the next start goes on."""

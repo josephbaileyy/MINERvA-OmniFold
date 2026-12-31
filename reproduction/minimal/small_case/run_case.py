@@ -11,12 +11,13 @@ Cases, one for each kind of run. Five variables: central, replica (one bootstrap
 another random seed of the trees), varied (one set of event weights), flux (a variation of the neutrino flux), shifted (one
 detector variation), response (one member of the response term), period (one run period), start (another starting shape).
 Two variables, from a table that holds only pT and p_parallel: two_central, two_replica, two_shifted; two_varied must be refused
-(see README.md). Two variables through few_vars/fv_member.py, as in the unbinned two-variable result: muon_*, one for each kind of
-run. They read the five-variable table and the weight of every event from wrapped_central, so central runs before them.
+(see README.md). Two variables through few_vars/fv_member.py, as in the unbinned two-variable result: the muon_* cases in README.md.
+The cases that read the five-variable table need the event weights from wrapped_central, so central runs before the muon cases.
 covariance: the assembly of the covariance on made-up results. covariance_own: the same with the missed events' own weights.
-wrapped_*: the same runs through ensemble/ensemble_data.py, which also stores the weight of every event.
+wrapped_central, wrapped_varied, wrapped_shifted: automatic reruns through ensemble/ensemble_data.py that store each event's weight.
 """
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -29,6 +30,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 EXPECTED = HERE / "expected.json"
 RELATIVE_LIMIT = 1e-9        # same program, same packages: the numbers repeat; the limit only allows another processor's rounding
+COVARIANCE = {"covariance": "xsec_flat", "covariance_own": "own_flat"}
 WRITERS = {"s5p_numerics": "nd-unfolding/s5p_numerics.py", "s5p_universe": "nd-unfolding/s5p_universe.py",
            "pvl_unfold": "nd-unfolding/pv-ladder/pvl_unfold.py"}
 # A bootstrap replica must run inside s5c_unfold.completeness_forwarding() (KNOWN_ISSUES 113). In production
@@ -41,10 +43,10 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def starts():
-    """The programs that are started by themselves (START in FILES.tsv)."""
-    rows = [x.split("\t") for x in (HERE.parent / "FILES.tsv").read_text().splitlines() if x and not x.startswith("#")]
-    return [r[0] for r in rows if r[1].startswith("START") and r[0].endswith(".py")]
+def inventory():
+    with (HERE.parent / "FILES.tsv").open() as fh:
+        return {row["path"]: row["job"] for row in csv.DictReader(
+            (line for line in fh if line.strip() and not line.startswith("#")), delimiter="\t")}
 
 
 def cases(inputs):
@@ -100,23 +102,32 @@ class Case:
 
     def bare(self, name, writer, arguments, product):
         target = self.out / name
-        target.mkdir()
         program = ["-c", REPLICA, self.root / "nd-unfolding"] if name.endswith("replica") else [self.root / WRITERS[writer]]
         if name.startswith("muon_"):
+            row_args = self.rows(name)
+            if row_args is None:
+                return None, "skipped: missing wrapped_central event weights"
             program = [self.root / "nd-unfolding/few_vars/fv_member.py", "run", "--variables", "pt,pz", "--writer", writer,
-                       "--record", self.out / f"{name}.json", *self.rows(name), "--"]
+                       "--record", self.out / f"{name}.json", *row_args, "--"]
+        target.mkdir()
         code, last = self.run(name, *program, *arguments, "--out", target / product if writer == "pvl_unfold" else target)
-        if code or not (target / product).is_file():
+        if code:
             return None, f"exit {code}: {last[0][:300]}"
+        if not (target / product).is_file():
+            return None, f"missing output {product}"
         with np.load(target / product, allow_pickle=False) as z:
             return z["xsec_flat"].astype(float), ""
 
     def rows(self, name):
-        """Which events the table must hold: those of the central five-variable weights, or a stated number for another table."""
+        """Return the row arguments, or None if the required central weights are missing."""
         if name in ("muon_shifted", "muon_period"):
             return ["--rows", len(np.load(self.out / "inputs" / ("two_shifted.npz" if name == "muon_shifted" else "two_period.npz"))["MCgen"])]
         stored = self.out / "wrapped_central/product/ensemble-columns/data_b-_j-.w.npz"
-        return ["--released", stored, "--expect-released-sha256", sha(stored)]
+        try:
+            digest = sha(stored)
+        except FileNotFoundError:
+            return None
+        return ["--released", stored, "--expect-released-sha256", digest]
 
     def wrapped(self, name, writer, arguments, product, inputs):
         """The same run through ensemble_data.py: it repeats the stored result bit for bit and stores every event's weight."""
@@ -138,7 +149,10 @@ class Case:
         # float64: with 20,000 events the check's fixed limit of 1e-9 is below single-precision rounding
         code, last = self.run(f"wrapped_{name}", ensemble, *common, "--reference", reference, "--expect-reference-sha256", sha(reference),
                               "--roster", roster, "--expect-roster-sha256", sha(roster), "--out", stem, "--dtype", "float64", *extra)
-        return f"exit {code}: {last[0][:300]}" if code else ""
+        if code:
+            return f"exit {code}: {last[0][:300]}"
+        weights = stem / "product/ensemble-columns" / f"{Path(product).stem}.w.npz"
+        return "" if weights.is_file() else "event weights were not written"
 
 
 def summary(value):
@@ -147,11 +161,14 @@ def summary(value):
 
 def compare(name, value, stored):
     """One line and whether it is good. The stored numbers are every 40th bin of the grid, the sum and the count of filled bins."""
-    if value.size != stored["bins"] or not np.isfinite(value).all():
-        return False, f"{name}: {value.size} bins instead of {stored['bins']}, or a value that is no number"
+    if value.shape != (stored["bins"],) or not value.size or not np.isfinite(value).all():
+        return False, f"{name}: expected {stored['bins']} finite bins, got shape {value.shape}"
     want, have = np.array(stored["every_40th"] + [stored["sum"]]), np.append(value[::40], value.sum())
+    if want.shape != have.shape or not np.isfinite(want).all():
+        return False, f"{name}: invalid expected numbers"
     scale = np.where(want == 0, np.abs(want).max(), np.abs(want))
-    apart = np.abs(have - want) / scale
+    delta = np.abs(have - want)
+    apart = np.divide(delta, scale, out=np.where(delta == 0, 0., np.inf), where=scale != 0)
     i = int(apart.argmax())
     where = "the sum" if i == len(want) - 1 else f"bin {40 * i}"
     good = bool(apart[i] <= RELATIVE_LIMIT) and int((value > 0).sum()) == stored["filled"]
@@ -166,22 +183,41 @@ def strangers(log, allowed):
     return sorted(f for f in opened if not any(f == p or f.startswith(p.rstrip("/") + "/") for p in inside)), opened
 
 
+def unlisted_files(opened, root, listed):
+    return sorted(rel for path in map(Path, opened) if path.is_relative_to(root)
+                  if (rel := path.relative_to(root).as_posix()) not in listed)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--only", default="")
+    ap.add_argument("--only")
     ap.add_argument("--write-expected", action="store_true")
     a = ap.parse_args()
     root, out = a.root.resolve(), a.out.resolve()
-    out.mkdir()
+    chosen = [] if a.only is None else [name.strip() for name in a.only.split(",")]
+    if "" in chosen:
+        ap.error("--only requires comma-separated case names")
+    if not root.is_dir():
+        ap.error("--root must be the folder written by export.py")
+    if out.is_relative_to(root) or root.is_relative_to(out) or out.is_relative_to(HERE.parents[2]):
+        ap.error("--out must be outside the export and source checkout")
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        ap.error("--out must be an empty or new directory")
+    out.mkdir(exist_ok=True)
     case, inputs, bad, stored = Case(root, out), out / "inputs", [], {}
     expected = {} if a.write_expected else json.loads(EXPECTED.read_text())["cases"]
-    if (code := subprocess.run([sys.executable, HERE / "make_inputs.py", inputs]).returncode):
-        print(f"FAIL: the inputs were not made (exit {code})")
-        return 1
-    if not a.only:
-        late = {k: case.loads(k) for k in starts()}
+    listed = inventory()
+    table = {}
+    if not chosen or not set(chosen) <= COVARIANCE.keys():
+        code, last = case.run("make-inputs", HERE / "make_inputs.py", inputs)
+        if code:
+            print(f"FAIL: the inputs were not made (exit {code}): {last[0]}")
+            return 1
+        table = cases(inputs)
+    if not chosen:
+        late = {k: case.loads(k) for k, job in listed.items() if job.startswith("START") and k.endswith(".py")}
         for k, problem in late.items():
             if problem:
                 print(f"{k} doesn't load: {problem}")
@@ -192,9 +228,8 @@ def main():
         print("version 2's profile: " + (f"exit {code}: {last[0][:300]}" if code else "every value is stated"), flush=True)
         if code:
             bad.append("profile")
-    chosen, table = [n for n in a.only.split(",") if n], cases(inputs)
-    if set(chosen) - set(table) - {"covariance"}:
-        raise SystemExit(f"unknown case (covariance runs both of its parts): {sorted(set(chosen) - set(table) - {'covariance'})}")
+    if unknown := set(chosen) - table.keys() - COVARIANCE.keys():
+        ap.error(f"unknown cases: {', '.join(sorted(unknown))}")
     if any(n.startswith("muon_") for n in chosen) and "central" not in chosen:
         chosen.append("central")
     for name, (writer, arguments, product) in table.items():
@@ -217,9 +252,11 @@ def main():
                 good = good and not problem
         if not good:
             bad.append(name)
-    if not chosen or "covariance" in chosen:
+    if not chosen or COVARIANCE.keys() & set(chosen):
         code, last = case.run("covariance", HERE / "covariance.py", root, out / "covariance")
-        for name, key in (("covariance", "xsec_flat"), ("covariance_own", "own_flat")):
+        for name, key in COVARIANCE.items():
+            if chosen and "covariance" not in chosen and name not in chosen:
+                continue
             good = code == 0
             if good:
                 with np.load(out / "covariance/covariance.npz") as z:
@@ -232,13 +269,20 @@ def main():
             if not good:
                 bad.append(name)
     foreign, opened = strangers(case.log, (root, out, HERE))
-    if not a.only:
-        foreign = sorted({*foreign, *strangers(out / "opened-loading.txt", (root, out, HERE))[0]})
+    if not chosen:
+        loading = out / "opened-loading.txt"
+        if loading.exists():
+            load_foreign, load_opened = strangers(loading, (root, out, HERE))
+            foreign = sorted(set(foreign) | set(load_foreign))
+            opened.update(load_opened)
     used = sorted(f[len(str(root)) + 1:] for f in opened if f.startswith(str(root) + "/"))
     (out / "used-files.txt").write_text("\n".join(used) + "\n")
     print(f"{len(used)} files of the folder were used by these runs, {len(foreign)} files from elsewhere", *foreign[:20], sep="\n  " if foreign else " ")
     if foreign:
         bad.append("files from elsewhere")
+    if extra := unlisted_files(opened, root, listed):
+        print("Unlisted files opened in the export:", *extra[:20], sep="\n  ")
+        bad.append("unlisted files")
     if a.write_expected:
         if bad or chosen:
             print(f"FAIL: expected.json not written: {bad or 'only some cases ran'}")

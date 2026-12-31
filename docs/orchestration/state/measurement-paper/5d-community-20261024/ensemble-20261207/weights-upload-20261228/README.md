@@ -1,7 +1,6 @@
 # The packed per-event weights, sent to private Zenodo drafts
 
-**PRELIMINARY. State:** written and tested against a stand-in for Zenodo on our own machine, not started. It authorizes nothing. The upload waits for a good end of the check job
-(`../weights-check-20261228`), and publishing is not part of it: the program has no call for that, and the token it asks for doesn't allow it.
+**PRELIMINARY. State on 29 December 2026:** the owner of the Zenodo account has run the rehearsal, which ended well, and has started the real upload with the programs of merge 8e0681208a649c7e0b7b165c57f368ea48ceb1ad. It is running, much more slowly than the rehearsal. The programs here are newer: the number of files at once can be chosen. They lie ready in case the running upload fails or stays too slow, and aren't at NERSC. This page authorizes nothing. Publishing is not part of it: the program has no call for that, and the token it asks for doesn't allow it.
 
 The packed files (`../weights-pack-20261228`, job 64069911, 201.5 GB) go straight from the project space at NERSC into four drafts:
 
@@ -37,10 +36,28 @@ That is the owner of the Zenodo account, and nobody else. The token is the only 
 
 **What is compared:** each file's sha256 with the packing job's list, while it is read; Zenodo's md5 of what arrived with ours; before the sending and at the end, Zenodo's list of each draft with ours. A file that Zenodo has lost or has wrong is sent again.
 
-**How long it takes isn't known:** nobody here has measured the speed from NERSC to Zenodo. The program prints it after each file.
+## Speed, and more files at once
+
+| 29 December 2026, three files at once | arrived | speed |
+|---|---|---|
+| rehearsal on the test site | 0.6 GB in 22 s | 15 to 20 MB/s for each file |
+| the real site, first 55 minutes | 3.7 GB | 1.1 MB/s for all three together |
+
+The same program read the same folder on the same machine both times, so the cause is probably Zenodo's real site or the way to it. That isn't tested.
+
+- **`bash start.sh 8`** sends eight files at once (1 to 12; without a number three). It helps only if the speed is limited for each connection, which isn't known.
+- **The number counts only for a new start.** While an upload runs, `start.sh` just shows it. To change the number, stop the upload with Ctrl-C, press Enter to close its window, and start it again. Without the Enter, `start.sh` only shows the old window.
+- **A stop costs the files under way:** each is sent again from its beginning. With three files that is at most 13.5 GB, with eight 36 GB. Files that have arrived whole stay.
+- **These programs can't replace the older ones while an upload is at work;** the placing step refuses that. So the order is: Ctrl-C, Enter, wait five minutes, place, start. The best moment is right after a line "arrived whole", when the least is lost.
 
 **Facts about Zenodo** (developers.zenodo.org and help.zenodo.org, read on 28 December 2026): a record holds 50 GB (50,000,000,000 bytes) and 100 files by default, and an account can add up to 150 GB, spread over its drafts.
-`deposit:write` "does not allow publishing the upload". The answer to a file carries its md5. Not tried yet: the program against Zenodo itself; the rehearsal does that.
+`deposit:write` "does not allow publishing the upload". The answer to a file carries its md5.
+
+**What limits Zenodo has for an upload** (read on 29 December 2026 in its help pages, in zenodo/zenodo-rdm at commit 5d344456ed90e4ab7165ea7511642a8897a30705, and in its issue 975; what the site really runs can differ):
+- **Speed:** no limit found. Requests: 100 a minute for an account, far more than this program makes.
+- **Length of one request:** no limit on the whole found. In the settings that a maintainer showed in 2024, a connection is cut after 60 to 120 seconds without any data.
+- **Requests at once:** no limit for one account found. According to the same maintainer, one of Zenodo's machines serves 40 requests at once, so more than about ten from us would be unfriendly.
+- **A file in parts:** not possible for us. The software that Zenodo is built on can do it, but Zenodo's own rules (`site/zenodo_rdm/permissions.py`, `can_draft_set_content_files`) let an account send only whole files.
 
 ## Tests
 
