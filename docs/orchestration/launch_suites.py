@@ -214,6 +214,9 @@ EXTRA_PACKAGES = {
     # 2026-12-31, ens-build: the same look at seven files, before the outage of January (the director, 2026-12-30)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pool-look-20270105":
         "The larger generator samples' pool and one control file: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the muon-only central value's per-event weights, for the data package (the director, yes in kind, 31 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-home-20261231":
+        "The muon-only central value's per-event weights, home, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
