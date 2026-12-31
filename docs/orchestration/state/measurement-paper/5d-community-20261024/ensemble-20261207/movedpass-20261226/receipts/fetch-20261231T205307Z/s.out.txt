@@ -1,0 +1,862 @@
+host=login30 start=2026-12-31T20:53:10Z PW=/pscratch/sd/j/josephrb/movedpass-20261231T201141Z
+JobID|JobName|Account|QOS|State|ExitCode|Start|End|ElapsedRaw|TotalCPU|MaxRSS|AllocTRES|NodeList
+64282472|movedpass|m5425|shared|FAILED|1:0|2026-12-31T12:40:15|2026-12-31T12:47:39|444|06:05.090||billing=16,cpu=16,energy=312501,mem=29G,node=1|nid004125
+64282472.batch|batch|m5425||FAILED|1:0|2026-12-31T12:40:15|2026-12-31T12:47:39|444|06:05.090|30380904K|cpu=16,mem=29G,node=1|nid004125
+64282472.extern|extern|m5425||COMPLETED|0:0|2026-12-31T12:40:15|2026-12-31T12:47:41|446|00:00:00||billing=16,cpu=16,mem=29G,node=1|nid004125
+JOB NOT GOOD: Slurm says [FAILED 1:0]
+== FILE logs/job-64282472.out
+host=nid004125 job=64282472 start=2026-12-31T20:40:17Z
+python 3.11.14 numpy 1.26.4
+root 6.28/12
+protected flux file before: {'atime_ns': 1795745759000000000, 'mtime_ns': 1630424966000000000, 'size': 25403} 2026-12-31T20:40:32Z
+built: 203 headers, 3 of them from /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src; moved_dump sha256=508d8fd3fbce187617c3087657db9c1c09b20e8371db7a7b6b0846f6cc26cfec
+1L: {"rc": 0, "seconds": 305.8, "cpu_seconds": 262.3, "max_rss_kib": 1231804, "bytes": 22403459}
+protected flux file after: {'atime_ns': 1795745759000000000, 'mtime_ns': 1630424966000000000, 'size': 25403} 2026-12-31T20:45:49Z
+{
+ "partial": true,
+ "bkg": {
+  "rows": 621547,
+  "new_rows": 7389,
+  "first_row": {
+   "1L": 383858
+  }
+ },
+ "bank": {
+  "variations": 175,
+  "rows": 6363,
+  "different": {}
+ },
+ "new": {
+  "rows": 6464,
+  "no_true_value": {
+   "eavail": 0,
+   "q3": 0,
+   "W": 0
+  },
+  "other_ratio": {
+   "GEANT_Neutron_0": 3738,
+   "GEANT_Neutron_1": 3738,
+   "GEANT_Pion_0": 4602,
+   "GEANT_Pion_1": 4602,
+   "GEANT_Proton_0": 3097,
+   "GEANT_Proton_1": 3097,
+   "MinosEfficiency_0": 6464,
+   "MinosEfficiency_1": 6464
+  },
+  "recoil": {
+   "1L": {
+    "rows without W": 143,
+    "blobs_miss_blob_all_MeV": 16737.226335594325,
+    "q0_falls": 0
+   }
+  }
+ },
+ "shifted": {
+  "BeamAngleX_0": {
+   "rows": 621943,
+   "new_rows": 7395,
+   "first_row": null,
+   "may_move": 6470
+  },
+  "BeamAngleX_1": {
+   "rows": 621261,
+   "new_rows": 7381,
+   "first_row": null,
+   "may_move": 6457
+  },
+  "BeamAngleY_0": {
+   "rows": 621689,
+   "new_rows": 7390,
+   "first_row": null,
+   "may_move": 6466
+  },
+  "BeamAngleY_1": {
+   "rows": 621539,
+   "new_rows": 7386,
+   "first_row": null,
+   "may_move": 6462
+  },
+  "MuonResolution_0": {
+   "rows": 621297,
+   "new_rows": 7386,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "MuonResolution_1": {
+   "rows": 621760,
+   "new_rows": 7390,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINERvA_0": {
+   "rows": 616675,
+   "new_rows": 7321,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINERvA_1": {
+   "rows": 626887,
+   "new_rows": 7447,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINOS_0": {
+   "rows": 621036,
+   "new_rows": 7380,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINOS_1": {
+   "rows": 622105,
+   "new_rows": 7396,
+   "first_row": null,
+   "may_move": 6464
+  }
+ },
+ "signal": {
+  "sample": 2348,
+  "not_found": 0,
+  "true_eavail_one_step": 0,
+  "true_eavail_further": 0
+ },
+ "pass": false,
+ "wrong": [
+  "shifted: BeamAngleX_0: 1L: its 7395 rows are at 0 places in the saved file",
+  "shifted: BeamAngleX_1: 1L: its 7381 rows are at 0 places in the saved file",
+  "shifted: BeamAngleY_0: 1L: its 7390 rows are at 0 places in the saved file",
+  "shifted: BeamAngleY_1: 1L: its 7386 rows are at 0 places in the saved file",
+  "shifted: MuonResolution_0: 1L: its 7386 rows are at 0 places in the saved file",
+  "shifted: MuonResolution_1: 1L: its 7390 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINERvA_0: 1L: its 7321 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINERvA_1: 1L: its 7447 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINOS_0: 1L: its 7380 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINOS_1: 1L: its 7396 rows are at 0 places in the saved file"
+ ]
+}
+comparison: rc 1, 105 s
+size: 22343 KiB in work, 845088 KiB in code
+MOVEDPASS rc=1 end=2026-12-31T20:47:36Z
+== END logs/job-64282472.out
+== FILE logs/job-64282472.err
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfold found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldBayes found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldBinByBin found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldErrors found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldInvert found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldParms found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldResponse found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldSvd found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldTUnfold found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfold found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldBayes found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldBinByBin found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldErrors found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldInvert found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldParms found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldResponse found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldSvd found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldTUnfold found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+== END logs/job-64282472.err
+== FILE logs/setup.txt
+== END logs/setup.txt
+== FILE sent.sha256
+6071ce33b44e67ae019928817645d63767c42859e90b71ae7370b0ae6a20bcd2  config.json
+c836ecb5b661a1078b7ac977081a55d3a22975b5824081826942f7b2fa934497  files.tsv
+b19b10a7137ad59d27a6abccb1f6c36a6f7f13b385d4fb91f37dcb2feb829d13  periods.txt
+66820f65ff2dae5a359a4796ed722aebe33370e3d11f85fbf4e89c4b1fe9af25  cone.txt
+ea596148b96cadacac3d513d401d8e372c18b14e9b478a6cc684d55e5f90876f  job.sh
+== END sent.sha256
+== FILE products.sha256
+fc228b7a0cc6938e38c21c1283024d4a451ef5212c51b2f0fdfdbe0aa6d82f5c  1L.root
+8e5651ca4113c92b07b68b6b3a4f19134aa2ccf4db75ff084b1000397c0b4ddb  check.json
+934e0b5db1192695ff75d6232d3ea15af43caf890a35881191f554f2e840056d  records.json
+025f49e33b2849cd5bf3e07268df3ba0627ae35a2be2d97e820e372bd3f4b74b  headers.sha256
+508d8fd3fbce187617c3087657db9c1c09b20e8371db7a7b6b0846f6cc26cfec  moved_dump
+== END products.sha256
+== FILE work/records.json
+{
+ "periods": {
+  "1L": {
+   "rc": 0,
+   "seconds": 305.8,
+   "cpu_seconds": 262.3,
+   "max_rss_kib": 1231804,
+   "bytes": 22403459
+  }
+ },
+ "flux_times": {
+  "before": {
+   "atime_ns": 1795745759000000000,
+   "mtime_ns": 1630424966000000000,
+   "size": 25403
+  },
+  "after": {
+   "atime_ns": 1795745759000000000,
+   "mtime_ns": 1630424966000000000,
+   "size": 25403
+  }
+ }
+}
+== END work/records.json
+== FILE work/check.json
+{
+ "partial": true,
+ "bkg": {
+  "rows": 621547,
+  "new_rows": 7389,
+  "first_row": {
+   "1L": 383858
+  }
+ },
+ "bank": {
+  "variations": 175,
+  "rows": 6363,
+  "different": {}
+ },
+ "new": {
+  "rows": 6464,
+  "no_true_value": {
+   "eavail": 0,
+   "q3": 0,
+   "W": 0
+  },
+  "other_ratio": {
+   "GEANT_Neutron_0": 3738,
+   "GEANT_Neutron_1": 3738,
+   "GEANT_Pion_0": 4602,
+   "GEANT_Pion_1": 4602,
+   "GEANT_Proton_0": 3097,
+   "GEANT_Proton_1": 3097,
+   "MinosEfficiency_0": 6464,
+   "MinosEfficiency_1": 6464
+  },
+  "recoil": {
+   "1L": {
+    "rows without W": 143,
+    "blobs_miss_blob_all_MeV": 16737.226335594325,
+    "q0_falls": 0
+   }
+  }
+ },
+ "shifted": {
+  "BeamAngleX_0": {
+   "rows": 621943,
+   "new_rows": 7395,
+   "first_row": null,
+   "may_move": 6470
+  },
+  "BeamAngleX_1": {
+   "rows": 621261,
+   "new_rows": 7381,
+   "first_row": null,
+   "may_move": 6457
+  },
+  "BeamAngleY_0": {
+   "rows": 621689,
+   "new_rows": 7390,
+   "first_row": null,
+   "may_move": 6466
+  },
+  "BeamAngleY_1": {
+   "rows": 621539,
+   "new_rows": 7386,
+   "first_row": null,
+   "may_move": 6462
+  },
+  "MuonResolution_0": {
+   "rows": 621297,
+   "new_rows": 7386,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "MuonResolution_1": {
+   "rows": 621760,
+   "new_rows": 7390,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINERvA_0": {
+   "rows": 616675,
+   "new_rows": 7321,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINERvA_1": {
+   "rows": 626887,
+   "new_rows": 7447,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINOS_0": {
+   "rows": 621036,
+   "new_rows": 7380,
+   "first_row": null,
+   "may_move": 6464
+  },
+  "Muon_Energy_MINOS_1": {
+   "rows": 622105,
+   "new_rows": 7396,
+   "first_row": null,
+   "may_move": 6464
+  }
+ },
+ "signal": {
+  "sample": 2348,
+  "not_found": 0,
+  "true_eavail_one_step": 0,
+  "true_eavail_further": 0
+ },
+ "sha256": {
+  "/pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/1L.root": "fc228b7a0cc6938e38c21c1283024d4a451ef5212c51b2f0fdfdbe0aa6d82f5c",
+  "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/2p2h_0_bkgw.npy": "b4bca3e0b5061dd752b41eef291dec2f476d36d9e174b7d8a7afb031c8ff7c03",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/2p2h_1_bkgw.npy": "da1fec2c10408aa902b0c74393be7f74d64401cd8221ed2444df0a50754fe2d6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/2p2h_2_bkgw.npy": "518ee31497b665e88d2a1051c28e227f475ed0c30876232a1f65c3cdb69a1091",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/AGKYxF1pi_0_bkgw.npy": "3963dd8386a9bd8fdd71c760927d6e853c2d33f6fa3c72ce6df10ac16f032230",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/AGKYxF1pi_1_bkgw.npy": "24733b545bb01397d9c9b2310b6fa5efb78b521275bce78635fbfc7a995893a3",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/AhtBY_0_bkgw.npy": "ed2599213e59840cf9568507c5649858024923363802e03ca454fb5c5c58e1ee",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/AhtBY_1_bkgw.npy": "1d566cf3869c16f11bb7d4153bfc750056576cd9cf54b3110803a22257eed534",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/BhtBY_0_bkgw.npy": "d8c84df306472ddf6185fc39637b664e77adbc4ea3e975f044bdfb6f6d75eca1",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/BhtBY_1_bkgw.npy": "c2ffcf70b6f389dc74c28dcb1b308394cd46816dde3e4878220597084a83450e",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/CCQEPauliSupViaKF_0_bkgw.npy": "ed1153e8230d54b8b2f4c514ca1d948179821b0f1cee5ae073ce37e40720f086",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/CCQEPauliSupViaKF_1_bkgw.npy": "7780c82ac659feca02dfbb68876ba4535ca11303aa3eb98fde64c7dba39d4d2f",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/CV1uBY_0_bkgw.npy": "2f5e22823041d03c83b485ac3e25a9139488447149a2646d288e569e962eaf9d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/CV1uBY_1_bkgw.npy": "ad0c79728565f3883dbe0f0a31a8eec4109d6056f3fcb4064ec530b7d68a585e",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/CV2uBY_0_bkgw.npy": "596adb88029aae124933d285eac2a280c62a09d5059dc0af2443fd1f7295d3a4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/CV2uBY_1_bkgw.npy": "1fdb3e5d6c84bdac084825a376228898e57bcc00607c57ad0ab99e3a8d679ebf",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/EtaNCEL_0_bkgw.npy": "91ba1faf93c13ac2f4e8931a09aa55cfe8a820166698375e12ea82ac3a0690d5",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/EtaNCEL_1_bkgw.npy": "34c4a100e40db1be411d498f6eb482e01827cd8b96f8d857b8c0b904f3b60654",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_0_bkgw.npy": "2d6c934e6e1456f5e31854d45cd74a7087fd6bd6d7158235c3786a77d5b600a9",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_1_bkgw.npy": "c052aa078aa07fc33b63102e646ec52cb076b393c6c87e7b04a5e8cafe2347a4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_10_bkgw.npy": "2f43a53e45e99a1315b0eb14a51c7658a19e946b1e5405dbd955789085537a5a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_11_bkgw.npy": "70a1b8e17c6fcd880d7c66ac744406eb37c0b13a974d8f59cbdd84bfc6a21f41",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_12_bkgw.npy": "c65b09d9c1dd06ec9f69f5d2d1de129a45dbc83a777dab93280ad115562c7f9b",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_13_bkgw.npy": "514db14699fc0713b59fd55706833edb058ae7b88c6a19be27fec05dd281e0e1",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_14_bkgw.npy": "99ae94cdb71c1f5fac712de3daa303df989cad845ac644626086f734900a7f0b",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_15_bkgw.npy": "c42e38e8ada6502c4717d7b101c7d78ee9fa8e7839a5137ed0ecaffa644e45f1",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_16_bkgw.npy": "ead01e02bede9087fef9fd4b94dc56656117b9e821c07d1b3839f46e911e7485",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_17_bkgw.npy": "b89061165921e84af33effb9ac49f8b4566b99c383f0308716b195f8a6bb3529",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_18_bkgw.npy": "04fc8f99dbad29ea4aa3b61f3c4f59fbfa07911538453e3e03f87089754fba34",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_19_bkgw.npy": "f121d4c01700f60a21a0661b680d1134f1dfc95d646e2d0e28439ca1c6fb8acd",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_2_bkgw.npy": "80c375cb7607539b78eb9cc682e8a7eff0fea34c4b69d69b7e5135245f2d3843",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_20_bkgw.npy": "3d87a83644f99a1766d4f4c71784157c468e49aeabeeb79798478305de1d7a69",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_21_bkgw.npy": "ccc9599987232dce4b18cb7e4a8dc79f852ffcdd56a5fd71735119e3639b1080",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_22_bkgw.npy": "8692bb327bd505d31881e55ffd45dd41fd25c86e852afc99c87714ca3f1ae694",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_23_bkgw.npy": "093e9fca09f8380677c534dea819f134bf8470faa8585a2908f642137a91752c",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_24_bkgw.npy": "cdee602bbfac9a5781e5dab7ba3d0679abaabea1b35a85573e62a8608f1c7f73",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_25_bkgw.npy": "f46fc446e6951af99573bad1ac7a80a55a9f28c57d2003e696cb89db94125637",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_26_bkgw.npy": "4f57949590be337691b3e895ad8ef1393d545c1b8f05859054024e7c8091c45a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_27_bkgw.npy": "fcb053927ade62607432051b66be67d4babc64b28c05ca577ba979a3f40b1c54",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_28_bkgw.npy": "e91db3acaccb5875c28c62f7d546941e7777baab3f65d91197c3b1723062c428",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_29_bkgw.npy": "e51dca4405070d281e3cea6b40d097da3447529927e3f7b8c40aa842c0514fef",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_3_bkgw.npy": "5fbf62192245c276d91d2d3407746733380c336d439820a10d3d4163e13d96b4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_30_bkgw.npy": "4d2994c6fc75ccd31762539c0b8c7be7f041412f35cfa1e619ff7485594c08bc",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_31_bkgw.npy": "1f73722c480b67db051d34fbee5eca9dad15d656b5745abb95f165b26d42b2b2",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_32_bkgw.npy": "2f025cc0988a93638baa888c951669916110d330367cd79d728ba2d2f6588fb7",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_33_bkgw.npy": "92b080b6e40113806938c75ced8ab0140864d5c6d0cf8cd67ea35cd058027214",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_34_bkgw.npy": "518e121c65a81c31cf7b524310112620302e73a5261da438ee7a86589a72d6f9",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_35_bkgw.npy": "db436bf63e80f61d3bd43440a5e4d1feb88b0f8b4c1a93c2207fe8ccd0d3cb3c",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_36_bkgw.npy": "05d52f08c4e1da204628a6e0db55d587ab401aff6a2788259d2c93dd88985567",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_37_bkgw.npy": "0b7ab15792fcc7626a23817277aabcca41bdf65245086e1c39d1c18f088ea943",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_38_bkgw.npy": "a0574104367e8d1f7d6a51171e79d307cb3d66263052593029ddf1d46634b512",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_39_bkgw.npy": "85190f0711c3ff250a8894f0d658e44047a68edcc42120fc88554d4cfba6dbae",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_4_bkgw.npy": "6c1e31dc0424e0f3e807799f23ed9e432c8b337f7b8a8c8c06786a17abe6cabe",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_40_bkgw.npy": "185ef21ccfc8f20f94c8b4c037bb41054e8ecd377b3c22b6afe9b94f243dd45d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_41_bkgw.npy": "cea89aabc1a04c9409c65a4ca5bc857c39e0b90ef735aca4aedd536b4448cef0",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_42_bkgw.npy": "9b749411b01261fe48961169fa5bf551860b367e49e5c504bb2e3dd55b5e74b8",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_43_bkgw.npy": "50159d815d7cc12ea461368fe0147fe1c85760c48e5b147f6b868b7d871a6eb4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_44_bkgw.npy": "25a9c54c0ddbffc54db9e22b16dfce39eda5ea80e918c6b358bceb975f0a0b52",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_45_bkgw.npy": "9bd35b9b654d4ec74c26fadae7204ed1ead450d209dee1ae69968806a038c53d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_46_bkgw.npy": "61339714f16882dd4a0bbd74c157ff831c3cacd7008d46fe5fee30d718349609",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_47_bkgw.npy": "898f5fe9e56348378c7b5a1186774b93b5ee067572a1cd8e1e17d21e0e0e5542",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_48_bkgw.npy": "8166a6fa54224921cd966a033ecc595b1ab538c0d2731e806d709a893ed4bf4d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_49_bkgw.npy": "dac3c131a39400ae744bcc4177995ad4d40a0bd10a53a36fd40a5bfa1b1d4c09",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_5_bkgw.npy": "12f1b0ef600fa31df9b973c32326789331939abcc4b7c95c48c065b85c91d3e5",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_50_bkgw.npy": "85157931f5c0018a7ccb5a2488e7d5e468a93e473ac1513a5e49f4d477c08bc2",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_51_bkgw.npy": "c71be5c871f1ff68a95da7486c8e2d584e1558ca66191deb3d141048cfd53f69",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_52_bkgw.npy": "3daa761a737af01277c39f8cce740c72515d66764351d9a9d8cbdb1c06f31c66",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_53_bkgw.npy": "3317f1b4c514bb289484d4fce055042f5d3f4dcb2357cf356ba2d36b0d858b55",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_54_bkgw.npy": "b9b0bc8b658eaf34ba23c0cdab61a4cfb8531fd6fc294cbe94c560abe75b2bcf",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_55_bkgw.npy": "6bb1f439d33dfc4087b6099146bf6a0d2a7f6f17aa5b1156d6f597b93ba6e372",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_56_bkgw.npy": "24ddbf5e2c6663e9d9e2749286390ed3b34ede0a7ddf7b7afafdb9752f56feba",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_57_bkgw.npy": "134322830e872bcdddacd4695a094c2a9ae5fb817536a942fc1e9dc476506c11",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_58_bkgw.npy": "4f1c23dc1c2025c0a062fc8e41ef25244e49b3b69deaab1c4311d8cd7d6f48a4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_59_bkgw.npy": "07edea85219906d921fcee8cea6383efbe1ac891d8df482af06f14f0231ae97b",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_6_bkgw.npy": "dcb6ead49b3d4fe4c88a1f7351f9e5cc272dafbb3141dbfdb37824a82fd95502",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_60_bkgw.npy": "9a7529768030e3b3fa8bbaba9b5d684d40393975e761dc0a1c039259f44bdf42",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_61_bkgw.npy": "2f9e3bac3a9aa9721248f72b5a7a005fae07997f555aa0e89c6828c6f752c142",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_62_bkgw.npy": "529996f8e713c6dde785d796b31949a19cddf2b300708d64fb972045235a12ee",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_63_bkgw.npy": "f45ef3f5c027575f5b3fbb944f8301d3670832247ffa9ec4380b7ae065e27893",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_64_bkgw.npy": "7fa8d67102c995c24697687c577919c439216cc41836e32befc95859fa6a27ea",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_65_bkgw.npy": "a08a47b899d2e227aee25d79dfad0058b5ef978e5af1b33c7ca577e4bee34ee4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_66_bkgw.npy": "4ad6c74877494c9b86498127a9948b5432ddee8623cb7c7cdd0ca3a433821a53",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_67_bkgw.npy": "c7f4611e3d084911469cd15309363eb451b4fdf347837111079a21d052e35785",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_68_bkgw.npy": "8bb883181ed91e124bafc7de3e6a0695a5c5169d202715ca08dd148f4e9d0b5a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_69_bkgw.npy": "9abad33449bc81de2b173d1eaf98797f81933844dfe66bfe7d6833a8a58c634d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_7_bkgw.npy": "bdac7fa4a0ef7a984182fc4a3e4a66b4200023966323bda3e88cd80ec9fa2bc9",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_70_bkgw.npy": "5fb72d6bf02984602c299fea720e66445a51d853e15afbdaef8a0a39b7611454",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_71_bkgw.npy": "6a6b95ee557b7e321460e51fef1233a412598d25aa696d39252fe5910fcca3d3",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_72_bkgw.npy": "fd9c01be98fd3017c6cc5f02e3ab607827b6be0265b33fbc3e2c3ef709803d29",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_73_bkgw.npy": "b8531edcd3388b29048d6e4a5990c23307b673bed7cadd471edd16b0034f22d1",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_74_bkgw.npy": "05537f02146d7f3b9c4780de46c684fc28398bdbec0d2ccb6e9913169d815fa6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_75_bkgw.npy": "2d8ce24c8880e17a6c4630209c959e6495f3cadb8fde0cebf89a457915dc9720",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_76_bkgw.npy": "2165a2d5ace158ad98b4624f30ad51dca221c630e39ab277dfe3efa4e5da8b58",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_77_bkgw.npy": "7fb0f8fb983878a2fdb4709b7e290d9476a1f28504cd43b7c50e176dbd3f2fc6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_78_bkgw.npy": "be4ec400634dc0b9dfc72a7bced6e9ea76bc1cdb8fa4fd345e89f25fbd315327",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_79_bkgw.npy": "665721eccaff2419afcc3dfa1eaca78060cb668efd55c02aeb85ed83cca880f8",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_8_bkgw.npy": "2e6c211e2a79ee73dac1dbd73ccc2a8e38ba452420c4b90dbb5327a998ae5f11",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_80_bkgw.npy": "e6d6a0a93fdb1a6a736a64bf13ba5082f3659b6bbc3dc2a1577ba7f5dbb9d9df",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_81_bkgw.npy": "2a5bd83c6a3b7ecb25f8011dc14cd9a70bd2dae712c5014c542dd603f46f8ed6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_82_bkgw.npy": "45c586a76baf757830618d2a8fcefd0919c0c19f41436dff21537f015a0b4def",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_83_bkgw.npy": "d3c55a18ab6fb9062ba88678573d8ce63f2c00f8930a4d3b6d2bf3eacd9d6bd5",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_84_bkgw.npy": "feda4962fde54d1a5193a4026542d38dfd5d9efe1338d56642675b18806ce5a9",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_85_bkgw.npy": "cf3c42a3c7c880a1fe89d5f4761138c6bb0ba47f3de94c97726f3fbd527bf24b",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_86_bkgw.npy": "0c2012a92f22292b94f7278a77c642fe6a80600068a6210cb417a334b73e205d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_87_bkgw.npy": "88ad87b5db6c8352a4d45c7b881e1ecd01c0c4f166ccb8d311f9f4378f864c28",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_88_bkgw.npy": "d38e12a235f64e20c81839475548194654ad28a8e5a7f8f74ad0d874688ce2fb",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_89_bkgw.npy": "644cb3ba6a0a5c976a8f96d6d72bc934cb1c06877c994d4aaf9b3e36d0a487c7",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_9_bkgw.npy": "1114aa670db1cef70fac9d0e7a50ddf12e7850a3355f425e3f740115ca4627d2",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_90_bkgw.npy": "4a98b3eb6dc41864b0c081c87b205db9ec31f0b497d327dc1bc7f3a301e1716e",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_91_bkgw.npy": "9666f68b6e15aa6ecd4e81a746be80c82fd1e3c26052b1f8af479dcbe59e72d6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_92_bkgw.npy": "19a363aa3f5090a88bc77d1b7b09b1a8cdc94d9068b63b91a3907b09ef30ef6a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_93_bkgw.npy": "a2e94c8a45eab7535c10e1c91b170f2bc8cb13d502043cc6977652721b3b472e",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_94_bkgw.npy": "9f03e0960814d495c4f79ab4c759287849829ca94696602b56e82bcf934bd687",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_95_bkgw.npy": "4301326d1e4432722b88bc8fb262207c16c451df3535c1b7d7ac5027786cc36a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_96_bkgw.npy": "a9f250779028c58b06e3ae84a28289caa0894a0e5cfd294e700bdad31eb21b08",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_97_bkgw.npy": "f4680455ca24e411f09a92c79776bf5f35d2f25eaaf14a8be780e59e0d155674",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_98_bkgw.npy": "70f4a1fd750c587b4e812333ccde10491e40334f23fbe310d414cbb6a32c3bc6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Flux_99_bkgw.npy": "ecd54aaed7c2513d3ddbf41878e1e1322785a225bf6290b47018f19e066a26b6",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrAbs_N_0_bkgw.npy": "5b093c84e4f49634b6066d33dca0d4556ac85657dc63d6efcbec6efedd1ea075",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrAbs_N_1_bkgw.npy": "ab9930c27983ea5cea1f610b8413b5663e76e9b79e1c8fce78ca497e9e04031f",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrAbs_pi_0_bkgw.npy": "86e302db34d2312d55cebc5332e16d8d6417b44504db0398c0c9fb28f4f3001e",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrAbs_pi_1_bkgw.npy": "4cbd41ae188ae52c8e4ac6fa2b5358cf0b45f6f04a1abdf5edaa0c0eacd01a03",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrCEx_N_0_bkgw.npy": "60b00b6c664fd7dfdf12d685a786f08d9b1ce2a4ff5a2a9712c2ec791a2bbac4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrCEx_N_1_bkgw.npy": "779296c30c66947ef11db9e2f506c917f785c9a2c69ec07640b612db25f1d6cc",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrCEx_pi_0_bkgw.npy": "5dc29854c3a2e6b6d030a193d25ac6868f4ec59c203f689061c09033cbc7e31e",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrCEx_pi_1_bkgw.npy": "fa6b769e23f4bf2fc9b8c5668fb201d1e41fba8152e2cdf4e0446be6c0b08c7b",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrElas_N_0_bkgw.npy": "d45ec1b8e0af863c9af071fb58e34cdb4fe6529d60f9f405ba620b358f2d31b9",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrElas_N_1_bkgw.npy": "ac33bc4d4aa588ec4c21968d77e605d757fe39c35b5ba6ee80fbc39912983135",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrElas_pi_0_bkgw.npy": "bd1a796bc3bc6c0d7a68597eb40789dacce504620fc4fe86a7fd81c00db4aa4c",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrElas_pi_1_bkgw.npy": "9dd52ace4d8142b3963d8881c5146f72dbc7684197d293e47b9389123f5ce8bf",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrInel_N_0_bkgw.npy": "c9342fb73ea5fffe15248adec7ee126d8c479c1ca26055f4742ebd4a63334643",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrInel_N_1_bkgw.npy": "11ed980bcc42440dcbb606f0fa84c13584660cd559ed70f183bf9d42343cf95c",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrPiProd_N_0_bkgw.npy": "5d7475dfaea4a09ea40a97a922eb1ce2ab6d5bf8d49d2e3583d99039a0647412",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrPiProd_N_1_bkgw.npy": "1cb6f26cebdad787d9e167e33d3cdc23dbf4e88eeaf39ceedf7a49a093374174",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrPiProd_pi_0_bkgw.npy": "30e520dce33045e10273cb7055a96a0119ee027abac426ea9fcc0a70c4c6a521",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/FrPiProd_pi_1_bkgw.npy": "a1140d16b8dc9147522ac5fa030d41d0f8de196254c7fd0a86b7f5b15c18b110",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_1_bkgw.npy": "fa8db1cc73920467145acc834990d1b363e89112fc27c482b7b8425165ce0a75",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_0_bkgw.npy": "398583a19786a933df8252122d967007fc7c8e448b14e8d135bf30a934f2a9db",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_1_bkgw.npy": "c95f59bb6f925a86d0f429a1eb955d19a5414ddcdcc91f6ac654869e39b81637",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_0_bkgw.npy": "e69b6a2336155e10f6be4d3836113a138a101ddf11da45c95cf194f0eafc61f5",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_1_bkgw.npy": "eaccb0dcfeff1590647eccbd938cafb579a61cd441d9b6fa28ce5ad4fb6753c2",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/HighQ2_0_bkgw.npy": "da236dd551a2f07169368258eb20138ae51a664db46bebeece026a2cf03e9f37",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/HighQ2_1_bkgw.npy": "0ca06b57cf22ec49993f53c9643958988a8706905449c4ea7b7e49b1ac0473fb",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/LowQ2_0_bkgw.npy": "0dad40fc4c84428f48973f03012dbd6fb1b83f4270e7abe627c7692151823ab8",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/LowQ2_1_bkgw.npy": "42a26c9c706a9fda5cb3554df6aa3c26e89e588e8834a666c729a40f3f90a414",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MFP_N_0_bkgw.npy": "ea9f0a33f6ce21dadab0ba1c94c1020f44e428186fd7a173606774edd040ef44",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MFP_N_1_bkgw.npy": "4c25a4ad295f1729ffbedaddca52da85436e342a05750e8f5888789242f143e4",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MFP_pi_0_bkgw.npy": "1ea30eaa8eaa448feff66620462bb01805d5ba99ee057c925c55ab721c3ee084",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MFP_pi_1_bkgw.npy": "da1467dcf12dc311eccdad44fc01c2613e983d76aac97795e6e764407b95dd00",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MaCCQE_0_bkgw.npy": "e426e87cac5679836f0222630a7f39d940d90f71b41ee6e70a3e262c10f8b441",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MaCCQE_1_bkgw.npy": "122efc6881908ff119781a433f594aba0ee4d1f4aa7f6e9b9a5882fd741e5944",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MaNCEL_0_bkgw.npy": "e901609ef5a06c3ec5256990d2c215667ed292726a7b031daa0ad93406152984",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MaNCEL_1_bkgw.npy": "91df53c92363a0d608c7dde9fc7f1390545a9eeeecf12ea6f9e5721beb11f867",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MaRES_0_bkgw.npy": "26e5d74b11ea29f022717faf646dd9946102163e2b2ecc75907f6c014c27c683",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MaRES_1_bkgw.npy": "1140e0eb164b9b4b7136f59dcab594bdcb5215de154e43575cb55a72926a38d2",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/MinosEfficiency_0_bkgw.npy": "3629ae7e1d9dc3b036ed457c0b31cdb887767f5405e44dd849871bf5b4719637",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/MinosEfficiency_1_bkgw.npy": "4dcf31a6af85f0c7a9559ff05fb385be0793b159e6783ab8de388058ddcbb4c0",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MvRES_0_bkgw.npy": "607e452a75689d403628648331c647f5ee986f115c1f03fbe144eac283633eee",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/MvRES_1_bkgw.npy": "72be04730dfefb9ab5b9422fc004c377a335db3c7f4f130b364cfd3e451b6d4d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/NormDISCC_0_bkgw.npy": "fb177e142afa083fcf9fd314839d2652b8ab296f521ea882e00727ba33376942",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/NormDISCC_1_bkgw.npy": "fb177e142afa083fcf9fd314839d2652b8ab296f521ea882e00727ba33376942",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/NormNCRES_0_bkgw.npy": "d4d0f1ad746ae4b98a9e6e29e84b888913de9f5d5e1204ed0964f5c7c3a95ffe",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/NormNCRES_1_bkgw.npy": "fdbe18dad35409a71228c675bc53733ceae2e78637026ad016bf79ebbb4f41b0",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/RDecBR1gamma_0_bkgw.npy": "a9c31338300048ac0ac179532c1c1d0845fa28a6a9236c73fc3b212c44b2bc72",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/RDecBR1gamma_1_bkgw.npy": "0415da756d2239a1fe0be5c4613f3b5431f9c037e34dd24b69294479a28976d5",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvn1pi_0_bkgw.npy": "b1b0366c39c7c40275cd4f5d1aad59237d524fceabb1fad8b2e4aedadb1f2d98",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvn1pi_1_bkgw.npy": "5a593cfbcdec765e0cb335f72b8bf3d8c1e5d5e25afd48820ea96ceb8cc95279",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvn2pi_0_bkgw.npy": "c02c30d0336f299df0d01d1694edcb542944b2f50484d74a3212b28a16e55ede",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvn2pi_1_bkgw.npy": "7c54b6a798c12926a13ba5b2130e0aa97b3e99ef292d0df35ec4ddff29ebb55a",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp2pi_0_bkgw.npy": "75e1b3f94811709d6bb8dca0096ee657b5872ff563b70914cdd809f0bd2598e0",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Rvp2pi_1_bkgw.npy": "1a3fc04b9a911e9fb553dfd974b7c9308c99af7a809bf3bfe14ac593163da5ac",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Theta_Delta2Npi_0_bkgw.npy": "0117ee2cf343616bf78e1b77da9574def433df432620b5cbbe30da8c6f5c3116",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/Theta_Delta2Npi_1_bkgw.npy": "ae21223951f71e2a360dd9c35747e50181cf2b4ba184d5fdcb7b86e4e7432e42",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/VecFFCCQEshape_0_bkgw.npy": "165973eb518b9a3c5dc5d79738b3302bb6730669462acf039dfd9cea5fc5d31d",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/VecFFCCQEshape_1_bkgw.npy": "f312d5e63d0df47a4761aee0adec2ae08ceed1faae4f07a8180ff509cffa9711",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70",
+  "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+ },
+ "pass": false,
+ "wrong": [
+  "shifted: BeamAngleX_0: 1L: its 7395 rows are at 0 places in the saved file",
+  "shifted: BeamAngleX_1: 1L: its 7381 rows are at 0 places in the saved file",
+  "shifted: BeamAngleY_0: 1L: its 7390 rows are at 0 places in the saved file",
+  "shifted: BeamAngleY_1: 1L: its 7386 rows are at 0 places in the saved file",
+  "shifted: MuonResolution_0: 1L: its 7386 rows are at 0 places in the saved file",
+  "shifted: MuonResolution_1: 1L: its 7390 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINERvA_0: 1L: its 7321 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINERvA_1: 1L: its 7447 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINOS_0: 1L: its 7380 rows are at 0 places in the saved file",
+  "shifted: Muon_Energy_MINOS_1: 1L: its 7396 rows are at 0 places in the saved file"
+ ]
+}
+== END work/check.json
+== FILE work/headers.sha256
+75c6cbd3b08eb2bc0f776ef7e172b7db7458f24d36ee24e435f41b56ce618d27  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Bytes.h
+664ba3bd4fa2931d5747ab28198cd4b4b3bb00c8a46bcbdec54795c222831459  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Byteswap.h
+d4708c6b962ccb3a6ad9ebf9061c8f38ff1e28c31e870591f3b2b330bca5f6ee  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Compression.h
+5fae748c94b42252981ab4c971821c8f44aab4e0173d20e70840a466e5530f24  /global/homes/j/josephrb/.conda/envs/root_6_28/include/DllImport.h
+13c59454db299a07f0943d29136b9287e24f2b1c63855f5d1aa8759be4c4d8fb  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ESTLType.h
+afb290c4e11fffa03812673cb32b921e5deb8fedf5cf2349baf9d7f465af84bc  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Foption.h
+ac7673cb436cb28d79f6ba76326e0938e39327b7230ddf70decc3a485d240df1  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/BitReproducible.h
+e0082a4af517da9ad7f86814a85cb536ee60bd19be344095a0d56a1fc8735b7b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/Cartesian3D.h
+b81f415e6e84279efdecd0aec4a3de13bd7ab9ea7a0b3abd8062f847c74e3044  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/CoordinateSystemTags.h
+3531021ca5499c2af94fc7978f924cedaf2a48276f6a36b9209684acacd3bcca  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/DisplacementVector3D.h
+0ceb1c6e28f7983916032e862342087b577960eaf499ed757d19e651f3839e8b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/GenVectorIO.h
+9c7ee3b07936d583d3ed056c5b5bbac69593b532f82ad81f5962d0647aa73fc6  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/GenVector_exception.h
+b3ffde11e9cab6d8f6d7e6c0358ae81e1d87122988390af8c4816cf2a1709ec2  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/LorentzVector.h
+7198077b3aa77fb59415db36e8d40e4ebf8cd3b6aa6b65879009d408e688b63e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/Polar3Dfwd.h
+3ff8c453c169da3d0300d2e01f90d8596b9797767a08ca87cf16f4d8f1487cb3  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/PositionVector3Dfwd.h
+6b341df4c32833034583bf10d19b9e5fad2a6b5cd8ba6157826958715258872a  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/PtEtaPhiE4D.h
+e02002736fcf4927699cdade4a4f9fa18874697ac1f8bbfea3499e84437d1ff5  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/PtEtaPhiM4D.h
+d8d5347e45f6c880e0cdc7a6c9fc24336527bafd8b9373eba63cd4e1b0aa2161  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/PxPyPzE4D.h
+806159a8ab7652be349f43262b4ea972c730d98df8711b60259e8cfbfad1c126  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/PxPyPzM4D.h
+8bc78cb9b9573ebf82262c568587470da8d9189d58543141a2f0d81737a6ade8  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/eta.h
+89f6e8cbc73f26d607ce57a21fc3e61ffc1e5fbaac0564b903a5b547efda12e5  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/GenVector/etaMax.h
+19389489dd4845b8df499942b2a3158f44d3d97d73fcc69f3236c7f7b20e0cec  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/Math.h
+6c3a4528ea3fc550f0120757a85600846edfe157d938b97cf497387044d965bc  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/TRandomEngine.h
+03b4fd401466e0fd9887412d9fbe0cd089f434734b06dd430c1171fc22a977d6  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/Vector4D.h
+1dd7d2b4b5a1dee91db7316fdf3959992d2fd4780ba904acb77714fab30e4048  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Math/Vector4Dfwd.h
+f2e802ac6475c640119952916916de095cc6a536acc01e255bf475a10c1bbea3  /global/homes/j/josephrb/.conda/envs/root_6_28/include/RConfigure.h
+b482fe00a304f9094e9abb7c853ce93f99eb6534a870f56018bb59fc7cb81d2b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/EExecutionPolicy.hxx
+3a739f619ead39975ad2f7b4ee88766af766fef48b3c8b558c305f285646ad43  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/RConcurrentHashColl.hxx
+a73736c11715168ec075e5c45e4f25171fa7a672fb1a7205780bfe45045e12db  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/RConfig.hxx
+a849fea4390096c22b033d1661113e08f39fca0031a98e8ec9be39bd853c4a7b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/RRangeCast.hxx
+bf95cae8cd0249cf6275c65aad4e7589d9f517c2060335d88323209fc0f91f21  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/RSpan.hxx
+96c8f2355828dc305a78509d1734e0bb3cb4f917aa0c418ffcce96e36decf4ca  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/RStringView.hxx
+940c46c2ab540aef615d8c0780300f787cfce94c7b64ac7485bfee336f551eb8  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/TIOFeatures.hxx
+590656b1ab96a2802f23e8adaf3a84d12aa3b21f06702d1e7050e6856d4bc79e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/TRWSpinLock.hxx
+4fc9de9221bad91eb70343bad77998036420cda69d5fa8cdec52c45fe13f4618  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/TSpinMutex.hxx
+94557c297e91ce5ab8f0b784afa7ec90997e927483625db1d855ede214600c9e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/TypeTraits.hxx
+cb6893b023a7145b81de6b5924b41dbf43d27701e428be5582a0c93274d6d66a  /global/homes/j/josephrb/.conda/envs/root_6_28/include/ROOT/span.hxx
+830cde7be01a4218b76ee5eb8b3d8e3bb03fa2513591fc6fa1cd1ac1346ceb4f  /global/homes/j/josephrb/.conda/envs/root_6_28/include/RVersion.h
+79776a69e897049fce9a5c3175d2d1ead90268643dd690313407e107ef1bcd2b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Riostream.h
+300823a2a2a8ef3d3a90fc2dcd7bef02d808638099f7bbfa276ceab676e22be3  /global/homes/j/josephrb/.conda/envs/root_6_28/include/Rtypes.h
+cc6f0038f427e27b1ae875be830fa2bb7dc11e4d7246dad80d79f92974cb4a8f  /global/homes/j/josephrb/.conda/envs/root_6_28/include/RtypesCore.h
+b4602a3bbb0e6bc332195d65d848fdd6f9e65929e2624af033aa7a3be6c391b6  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TArray.h
+5e9a16c376a7559f1c9c7cb5bade5e1bb8c08ed6cee54c800e1d885e0673853e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TArrayC.h
+706bfa3340b032b1951b79017865559bdf24c01f9dca3ca324c9e883ba24c811  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TArrayD.h
+bde64377e9ecc52c73346543ffd6e9c8832a3689baffef5f66138f188a5f0a8e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TArrayF.h
+4ccc73ba34aef9fd773dc3a1edd3f3736c0c9f6847e4969acd75121577bf8fe9  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TArrayI.h
+2eae1c9f75a01a4369027259581d6fa1a861df6130f1f1ce8c6da2033108af44  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TArrayS.h
+da44623066a5fd9bc118928fc5f01e9983403fa1bfa330e94bda296de7e22e56  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TAttAxis.h
+910cca91633f5ebbff42976734fe9f78cff5c38e3fa6828dac13a19a03510549  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TAttFill.h
+458d3251a4f87c3baa981f9fddf49b025aa8715e59975c99f2177260763835c1  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TAttLine.h
+4b7e39a8c2b4436cc65ab509330b71a10cd9c22ef03e3a94d6f462e13daaacc5  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TAttMarker.h
+9a88c3da5e06ea8a0fb7f29b02b1a3e7e2b16e9a2db6055e59feb7094c179b58  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TAxis.h
+526e85ef114fdd3e6f71a68f69d1a72fa10017bc859c2893d2aa2df820be474d  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TBits.h
+a67238feeaf6fbf60df1a08b98bddabcb5c3796a20916b5fd05251a77afa6e74  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TBranch.h
+4920bd7063f9d9c6c5b62227a981ed9f4aa517c1bd07a621f4bafb94a60167a1  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TBranchCacheInfo.h
+c11a356b226c82a0b0e2be5a44dc02ff407fb4932a0264f551238bfcbf185d0a  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TBuffer.h
+7eb3a0834aa84b1839dcb5c15c298f1f45daf2557dfdaed957600e5a272cf65b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TChain.h
+78efe0eff63ad55972a5e481795e7f88bec391b6f74f4068a2f5f924af9c44be  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TClass.h
+30b878631ed679a726f6531473906106369683cb4750837a683c512f5aadf7ba  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TCollection.h
+554fc33a440d501b54323d21436b2031a20fec82a8c21ac2b750dff5a4e0c38e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDataType.h
+b5452646af76da425785edea7872e8c7c8d8cdc91bd3f508939f930eb962f624  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDatime.h
+a45f8446d5fdb4f02da3a3f763d124860a341816c8f39aa851018d69d2e19ce7  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDecompBase.h
+444b57f1d1277de42b7414622d2726ba02af6db8571b98549c47b53f79a8b70b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDecompChol.h
+b5fd0ce468501a62c974ac9d59dcc242562f60db5873a54427d118fca61cf931  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDictionary.h
+fb1130cfbef9222a538b8f19b2b42c8c1435ebd19de0a696b02114799e470d40  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDirectory.h
+9648082d1957e8aafe5c785d175431d092427519cdf7e48a13cf2aba1856160a  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TDirectoryFile.h
+40246a31dee2d0124835fe059b64702205f8750046a33b094688b507e6d796e4  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TError.h
+bd7d784f2f96cacfd962a921a2096e0037a4dd98b01e461a31a1e5b07cd5bacb  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TFile.h
+3477fbc70225b7eb0031f898bf25cf50128fa166fa0c72baa2892e58600d0244  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TFitResultPtr.h
+f1f75c01fcf4888b5c53fb816732c1b25fb0aceecac6f953bd87f9ca0f9f046d  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TGenericClassInfo.h
+fbcaa0542da0753d96f43e0bac7a615229a219ef15872d7647ebda9b9da76485  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TGraph.h
+a69a3cc6606d665861e6157b9e40ce131d6ef87d0e8cdaa81d7174b5d27a94a9  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TH1.h
+112c487ac3447f2a33cd0777b30a9279466eea2263aebef92bd80554490a4f42  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TH1D.h
+cd30e30585a7f8c6dd2e0f1d15d716bc9bed81baad9381c83174b49703db65ae  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TH2.h
+9e9a9edf5c68df84d818876b8714f69668facc86225dbc0d4661d42c09bfd2bd  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TH2D.h
+742220cd5845a0b318a763579572c70034720b44011674bb9d532d24c041f6df  /global/homes/j/josephrb/.conda/envs/root_6_28/include/THashTable.h
+08f7c3bf0400140c4e4f3ee28deccfbc63df38c5f634fe1f6c066f04deabc011  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TIsAProxy.h
+7868bf4bbb35ad071243aac7e08986fa98df24e9c82a8c4a55cd70fa563b60cf  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TIterator.h
+a05cf1201ed03d5b66e87f492e2261b0a7fc505f87255a7ea5f51e7d6fbe12db  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TLeaf.h
+2f31bb96a5e601ac008c25ab65b93b0fd378359b320405e886e3803da59e113e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TList.h
+d2a86b6857156509070feee5e3af0d1820114b20d483ca12b743538c5ca16ad6  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMap.h
+7529562a13d911c4c5d203a1776bbe17c76d13987644b09156076d9fbbee85ef  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMath.h
+cd502f3b1a4c23257b060ce23e113bad45817172a6e34fe4faa09a5ed7786096  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMathBase.h
+a52d2ba179b4c860d22f2530698b37a0287366fde5c4aef4236166b21b0baed8  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrix.h
+b2c4e4e62eb27fa7beeb0ffce96a3898ccf98fb7a5c2ada0671d886819f696df  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixD.h
+71fffef46092eafc1ab4f3dede5f1e06a7f917697acf1e716ade9f79bc9bd684  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDBase.h
+63de64a0fcb06b02a89b93241dede8f1dbfca7985965f3aa3f979c1625f431ba  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDBasefwd.h
+a828beaa811b634eca7668abb4d36346afbf957cbddd9c44ab0ff65575cab30e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDSparse.h
+6f0a2646526150f98bcf38b0f1be06ef45239316ca5f1e0a2cf41554b7231654  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDSparsefwd.h
+c2c92b6373a193b1cb08ae90665f78a8f8763f5f6f1b7957c8c081ff3ecee12d  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDSym.h
+a78b40d90f13cca6394886b98c6a40c43e9e0612ff0798bcf3c53ae2680f5e52  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDSymfwd.h
+c1a351a40d32098fb94a8679126a8663c17f966be0716a8d9cbb125cab0c5a07  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDUtils.h
+ac1901a2af061850267ef6cd7461a7ea07f9e712f9b5335717f91163d6224842  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDUtilsfwd.h
+45d635de7a9f95fffac6eebfff309daf977ee77721de108b548c4b52d45d3078  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixDfwd.h
+1bdb11c94b6a18e567c4240eedf5055a445416cd0e9c79ee38a976107f612d4b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixF.h
+5de54e8b94e2085364f72f501153612d3ec2d69db257c3c95d10427f9bc08018  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixFBasefwd.h
+18d52721baa097847a0c3b6c421138b6a684161b340b53fdfd510a31bd7decb8  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixFUtils.h
+2cf21a7f5d61f984d0bcadaf24a7a5c080165dd98b2f94dd1c5a51dbc83c181c  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixFUtilsfwd.h
+4ea567b13a3e31c153683e00f93359170a12c2fe8dfd120653b0a16d45f26f9a  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixFfwd.h
+d735aed17cc4bbeddc0ab84f8d09147d293856922d5e44f0809ac28b8d23e999  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixT.h
+161f3ec40c26eb25e931ae92fe616c4e9bee254f45e9e70257688fb9e2ee1f0f  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixTBase.h
+dad314c6f4ed472ba000b137eda07e6680018c809fc2b1116ce5a827868da8b7  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixTSparse.h
+e1859c5be4e4fe0747ea58c37a1dd977ee3736584c698d30f196b25e44917d2e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixTSym.h
+25bc6d6bcbeb9501fa9cb9662a03a765f61f69e56124f9cb708f313e450766bf  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TMatrixTUtils.h
+a45bb1b9cc6d9ce42973231542c792a6ec09857efd5709cb101b28a65d55e778  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TNamed.h
+1a84687850f528d0e367b6cd7eaba15963452c171ed9c46311e7f081f75e21a8  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TObjArray.h
+6726e8914043c1b9440a96911220ebf6291a725a926be69a8b03757534ffc153  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TObject.h
+822a77ed4dd83ce447479ae5aa260e22cd5c8fa8fca365c5d0a154ce8169ac90  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TParameter.h
+0892b9330352c3a8225efcec282426eb50f5098d6707949bd7733e8e84212761  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TROOT.h
+cf7f92ef6dfca3039c04d46086fc05000f4c07ce80c3fc6af86767bccc5a7b35  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TRandom.h
+74194b3113b56187ec77f5da777f737985f25f8f3325021e8861fae6a493bf90  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TRandom3.h
+077ff073d24df9c83711cff868041781c27b86bb8c863d163a2f9df6add9fcf0  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TSchemaHelper.h
+c5604161d70dc94f9a8a537a31a25d96e0a2201f5fa6ef8127721ed96d1b5692  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TSeqCollection.h
+eb27e61f518f954ec9154af402929a6a61a57252eb8b53b0b098373535d9cca0  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TSpline.h
+daade2d0d8bc2f47ee2b9d54a30079e29ea3e82d0187d2ba16f5b866b71610f7  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TStorage.h
+3aed5e0e8b3240ca826a289625367ee8abe25599ea547367325f752f11d0e352  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TString.h
+6209ff39a48b6d59638cb542e67ca7c117b4d5b129e4df461edcaf781f496ff6  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TTree.h
+155f0b66d1012fb9052a2ae150b91e9ba2bd6924bb67130068d6d13d7715d7f9  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TUUID.h
+e14ae9311eb50f10018e9db58cf9f9fb2aee1926382ebf14835490d4b80cd203  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TUrl.h
+08dc44b64d416097cb85363611652484cbd995b04d94b9afe69c9eb3a42727e0  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVector2.h
+bf5e404712762571c9ed4bf041ac547d253ce77329750ed470988a94ea7fbc62  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVector3.h
+5857cde7ee2cb6a156c8072381edf70076862a41da48b3d9e0125e687004e735  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVectorD.h
+b0d930a59c10b97251ae3859f3fe3265ddd4cfee7bca2ccb61405787e380a683  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVectorDfwd.h
+edcbb40aaca5802589bbc6fcc3096080c10182d8409279fafb7131e95262719b  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVectorFfwd.h
+0c4dc32aa5ed42f4576626aac2d28fc5000a3c7cf1da9fe9d13d67e719caaa0c  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVectorT.h
+0990ec21d69f3af153feeaedccda2e4f2b04463f170d8e18a81a6a8d6c7f0896  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVersionCheck.h
+66901bd145b708c5ad6b564beb6e0ae6d633d687b6a667146442e33e11d5f527  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVirtualIsAProxy.h
+14009d4952c8cc04667d9dc44fecfeef26ddd9f48d5a1f390ef52310e465644f  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVirtualMutex.h
+80f5e1c337820304230c835932d7ba75cb1232c929f3f787b5afb61c3a56c29a  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVirtualRWMutex.h
+e65e3b2abe4f6bad5fb27544d95e42e5900ca1f03fa9228aa9aeccf0e8ec7f7e  /global/homes/j/josephrb/.conda/envs/root_6_28/include/TVirtualTreePlayer.h
+84b0160507cda1d3c4151ec8951113b6bea21c065c48f2bb65aada90de64f0de  /global/homes/j/josephrb/.conda/envs/root_6_28/include/snprintf.h
+c13ff771ec3bb1f20d1e8a1937488f2c947dd9f14554d72e820f9b7b0017cb4f  /global/homes/j/josephrb/.conda/envs/root_6_28/include/strlcpy.h
+85a2fe03e46798f3df60fbd3dc30d6fd3145aaf09666ffdba88e8713f84a1dfe  /global/homes/j/josephrb/.conda/envs/root_6_28/include/strtok.h
+3686ae216a57009f6df1cd54907ca4a10bbe2bf739614a2d4537eaaef5bf5071  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/AngleSystematics.cxx
+0e066067abca30fa42b217f219b160bb159913afa607d33e3fb873517ae47289  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/AngleSystematics.h
+bfd9e59949c98fdde12cd2248660e590c7b0e3d4fcc25bf400c301269402f90a  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/BaseUniverse.h
+eafc075419bda8d7474fd1db85c0fe6459daf2d6997c25e9abf4a08f583e7283  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/CCInclusiveCuts.h
+cf9ee8c47a983070487db8f94bfa7c3b2831d52a25e66ee3e2ff972cbd9660ca  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/CCInclusiveSignal.h
+dcc8dc995efbec7854fe44ad2d3fc8376f03aaf047c1a2f8bb1a91c704e6e0f4  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/ChainWrapper.h
+31cec942f9520c1a2c7cc9abc440017d30664f3a8d3ff959d94ac91dbea4a8ad  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/CrashOnROOTMessage.h
+328a46284b3573a1f1ae52a2a5087f2f7ecf4cf2d65839fefc129b04a55881ac  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/Cut.h
+0ba468af306edf661c119ba7dd525baacba03c0ae2d00ec99c9c37d4deef019d  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/Cutter.cxx
+29ceeffb0d99de21e388e85b226535ad2b98fd883aaf3b049a732f35c2c3ec9a  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/Cutter.h
+5a6d7e3a4c223e9846c305f357ca4f8503981ba99f011fb88ecd39f2d43c759d  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/ErrorHandler.h
+1bd53893971043773b7b46caa30e926b4067d12445adcaa98f27c821b9a22ea1  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/FluxAndCVReweighter.h
+8c26726d03630d2d8708fabfdc75c29afb2739136482c9fc18514ec91fe49529  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/FluxReweighter.h
+31ce89aa35299707d15576e064927efc5afe58e5d8b36fc5091e3d4731fd2f31  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/FluxSystematics.cxx
+1184167d6db2306270c6950f1f535cc0d7cbf087b23935cfaf5949b5d03f7987  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/FluxSystematics.h
+b9f9b063d0b8541b118344a7fad5672f708db2afd0c4d5896cac00587347780c  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/GENIEReweighter.h
+c2e91e1a73fe7bdf0deab91ed091bba2c70e1e2e114471d4df7fe1e9bf455303  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/GeantHadronSystematics.h
+cd56f12105038090eaa170964fe5d8001d7b8f47648537d5bf586a2d90aa8ee9  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/GenieSystematics.h
+02cd38fb135202a6073938f4b1d0eb8ba92597544d2450d8ee7cc2afe939556e  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/LowRecoil2p2hReweighter.h
+008a4e49d72dd765e4328ff14cf356fb30eba0448b86936e727d4fca70a39717  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MINOSEfficiencyReweighter.h
+8582b3fd0949e2c7c1a452bb5ec4b660b403b05315fccf0d79767946ad8eaa4d  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MinervaUniverse.h
+a7bbd42c07707dec8e8f93a767327be3a38e9ed33b51b86071e2b5929bff0c23  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MinosEfficiencySystematics.cxx
+63ce1d5d0b4536837ba29e8ad998a583f276ce0e7422c4d8a5a884fb922c2ddf  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MinosEfficiencySystematics.h
+490fb4c917e6f8349d1de924bb12e4714f0a5d262ee64a7327106ad0c9b774fc  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MnvH1D.h
+7ede0f236b7b4aa22b9f02e0870e552d29ffdf16d4b90c08947807db23bac28d  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MnvLatErrorBand.h
+2222577352c18dfc53ae9c0f784c2dc2b300e084dc46d88c81b34ec337c69801  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MnvTuneSystematics.h
+2cea0ba4e381c86db8fb70ccc724aa11b33098fb615899a4681b8ca59be49c64  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MnvVertErrorBand.h
+f137b23a50ea1746f12723a517d7e1286103e848552c3dd9ff7e144ac5bae935  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/Model.h
+ddb63e5ba4e290bf099c2842ca820c231f84f229909e60384d1cacf18e4efd30  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MuonFunctions.h
+684d02d54d1ff3a7e13b24c614426b556632a180258883b0bc981b2a6e05d3f3  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MuonResolutionSystematics.cxx
+1167e12d311c278cc9dc70d98e19b08f552df3af8d14d91d150ca1c3ce8d0698  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MuonResolutionSystematics.h
+85780aeed6ce8af2b033f2c78d475fc39ed3c8c530d39b804140da96264143af  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MuonSystematics.cxx
+aaa06fed35e61f63f78b382651038421c29763c2a4f84abd5de2dca2dddfdbeb  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/MuonSystematics.h
+d790a4f557ef29ebaf6750bc9e17883a6698f7433e4e8aaf2d49b1a73425caba  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/NSFDefaults.h
+ee6c5d25346a0791dc59ad50add84e182a0411f49f43229c2460f4274f888bd6  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/RPAReweighter.h
+0a619e82d0422d9843769407e66ff981872a41be110c5f3e9074713031805209  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/Table.cxx
+772e445e4aaa73ccef3546b62ba39c3f9c82e6b041d4bd6704575d45bfdadc34  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/Table.h
+8982acfe687eec589c4f154e6d48677b85655448e55c6f1da23e2f414192c3ea  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/TreeWrapper.h
+e6df35034e94989559f3217ab43a5f139931cb4d8f47402811f8901b4b66f27d  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/TruthFunctions.h
+052653b110387e53d4cfea3a44032d0b3119da546b93b31b8e7f730bba12a9fe  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/PlotUtils/WeightFunctions.h
+0e066067abca30fa42b217f219b160bb159913afa607d33e3fb873517ae47289  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/AngleSystematics.h
+5cf2cdede40ccdd6ccdccba7cdfbc7615e4f10819d38f29b418932c81bb03e81  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/GeantHadronSystematics.cxx
+c2e91e1a73fe7bdf0deab91ed091bba2c70e1e2e114471d4df7fe1e9bf455303  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/GeantHadronSystematics.h
+d33d6dfb2d26bc5c98625958198c40a504de9c6b471b19e65a955d0d73e8fe93  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/GenieSystematics.cxx
+cd56f12105038090eaa170964fe5d8001d7b8f47648537d5bf586a2d90aa8ee9  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/GenieSystematics.h
+63ce1d5d0b4536837ba29e8ad998a583f276ce0e7422c4d8a5a884fb922c2ddf  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/MinosEfficiencySystematics.h
+f99deaa8f2004dfb8de1217a5624889faa46a88551fc7925992a3968175f6a34  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/MnvTuneSystematics.cxx
+2222577352c18dfc53ae9c0f784c2dc2b300e084dc46d88c81b34ec337c69801  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/MnvTuneSystematics.h
+1167e12d311c278cc9dc70d98e19b08f552df3af8d14d91d150ca1c3ce8d0698  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/MuonResolutionSystematics.h
+aaa06fed35e61f63f78b382651038421c29763c2a4f84abd5de2dca2dddfdbeb  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/universes/MuonSystematics.h
+d37342b39c5bcefa9babb32defa81d92e3a1a9f31a91773dc20c78ad2c57a86c  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/utilities/MnvNormalization.h
+d790a4f557ef29ebaf6750bc9e17883a6698f7433e4e8aaf2d49b1a73425caba  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/utilities/NSFDefaults.h
+386979d5a84db1094faf3148b515412cdc8310ee19239908a305296c3f4eb098  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/utilities/PlotUtilsPhysicalConstants.h
+579cad600ca6e8b12919ca43cfcba22e1921da8afcd597570f26642e25b4e30f  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/utilities/TargetUtils.h
+cc970803b63afa3d5640c048b5c74ae2ccad41d6b1f292621c1d4a48d871d2bc  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/MinosMuonEfficiencyCorrection.h
+061cf70b7ef3ad77b822ebdbcfca0682612acc070fcbb9ae13b826c66212775e  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/MnvHadronReweight.h
+a48fcd893005945f3d60d55579442d9749d93d273a2c69b97c790de968c622ff  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/Reweighter.h
+6c808506049294a59bc353996305cb965c7eb6ab76477718a42ab5d7716f3528  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weightCoherentPi.h
+91f8f52b5eca3f0bf3e39407c0817ff079a8a1e6ba137e8238b085f65d497dc7  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weightLowQ2Pi.h
+fb2c2f319e4ea28c16b738414ed3c9c148f2176923e170e2302339d5039e90e1  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weightMK.h
+8d473219df7958c98ddc186c002e41e6b6beec5f52946516e37d31c08ad4f8fb  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weightRPA.h
+6911f95f6688712af3948759b2dcdc1666b90c9c6f71073c6c6ecddf72c128e6  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weightZExp.h
+7568cdd5cde0ca0e05606c86cd4a61c8389ce220a69a9b2d913ec5b2f319b702  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weight_2p2h.h
+d17db61b6cda83778193b362a7d76fab7569824ac22f8be87d0b7618d13ef686  /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/include/weighters/weight_fsi.h
+c50f6b5ae4e95e85de3f7a50b704232ead767231c1604951a597e9faafb3e56c  /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/cuts/MaxPzMu.h
+8c42b494801235ff0a4f8fa6f315995f8ce117b17afde233d4792a35422a54c3  /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/event/MichelEvent.h
+1bdfa4f028e7e5f3d4e39a60d2cadc0c05b366fd12ff345d5183177a9b555086  /pscratch/sd/j/josephrb/ibuchi-evloop-20261123/src/systematics/Systematics.h
+ae4adeb3a5ff0e2f8cab46a4dd9dc40d7b42da6b936311d776fdb7612e2d73ca  /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/code/MINERvA101/MINERvA-101-Cross-Section/cuts/MaxPtMu.h
+e43d14805b226c4d28caf9df729f3e78a037d1eb3c14e8070d69dea2d6af1d2e  /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/code/MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h
+0a893881bfba691998bc2c9fafc326d4deddaecbfc634057e857b44470e5c32e  /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/code/nd-unfolding/moved_pass/moved_dump.cpp
+== END work/headers.sha256
+== FILE work/logs/build.log
+== END work/logs/build.log
+== FILE work/logs/1L.log
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfold found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldBayes found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldBinByBin found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldErrors found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldInvert found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldParms found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldResponse found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldSvd found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Warning in <TInterpreter::ReadRootmapFile>: class  RooUnfoldTUnfold found in libUnfoldUtilsDict.so  is already in libRooUnfold.so 
+Muon Resolution Systematics created with fractional uncertainty 0.004
+Setting up branches for the MHRW.  If you haven't set branch addresses before doing this (ie. MakeClass), this can cause problems for you.
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/new_geant4_xsec.root, graphname: elastic_xsec
+Trying to load filename: /data/hadronReweight/new_geant4_xsec.root, graphname: inelastic_xsec
+Trying to load filename: /data/hadronReweight/new_geant4_xsec.root, graphname: total_xsec
+Using the HD XSec
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_hydrogen_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_hydrogen_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_hydrogen_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: totalXS
+MnvHadronReweight object initialized 
+  Project name Renorm_Kine_Truth
+ Playlist minervame1L
+ Using Elastics 1
+ Using NeutronCV 1
+ Fiducial vol 5991.29 < z < 8408.91, apothem, 850
+  Default particles (p, n, pi) being considered.
+Using the HD XSec
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_hydrogen_hd.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: inelXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_hydrogen_hd.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: elXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_carbon_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_iron_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_lead_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_neutron_hydrogen_hd.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_proton_lead.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_carbon.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_iron.root, graphname: totalXS
+Trying to load filename: /data/hadronReweight/cross_section_pion_lead.root, graphname: totalXS
+Loading file /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/mhrwKineRenorm/Renorm_Kine_Truth_MinervaME1L_v10_HD_withElastics_RwgtNeutronCV_z5991-8408_a850.root
+    ***Loaded renorm factors from file:*** 
+Angle Systematics created with thetaX err 0.001 and thetaY err 0.0009
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-gen2thin-pdg14-minervame1M_rearrangedUniverses.root
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-gen2thin-pdg-14-minervame1M_rearrangedUniverses.root
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-g4numiv6-pdg14-minervame1M_rearrangedUniverses.root
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-g4numiv6-pdg-14-minervame1M_rearrangedUniverses.root
+TH1.Print Name  = hrelratio, Entries= 1331229, Total sum= 1.33123e+06
+weightRPA: have read in ratios from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//outNievesRPAratio-nu12C-20GeV-20170202.root
+weight_2p2h: 2p2h input file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-mec-2d-noScaleDown-penalty00300-best-fit.txt
+weight_2p2h: Reading from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-mec-2d-noScaleDown-penalty00300-best-fit
+weight_2p2h: 2p2h input file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-mec-2d-np-only-noScaleDown-penalty02000-best-fit.txt
+weight_2p2h: Reading from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-mec-2d-np-only-noScaleDown-penalty02000-best-fit
+weight_2p2h: 2p2h input file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-qe-gaussian-noScaleDown-penalty02000-best-fit.txt
+weight_2p2h: Reading from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-qe-gaussian-noScaleDown-penalty02000-best-fit
+TH1.Print Name  = hrelratio, Entries= 1254818, Total sum= 1.25482e+06
+weightRPA: have read in ratios from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//outNievesRPAratio-nu16O-20GeV-20170202.root
+TH1.Print Name  = hrelratio, Entries= -2147483648, Total sum= 9.52233e+10
+weightRPA: have read in ratios from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//outNievesRPAratio-nu56Fe-20GeV-20170202.root
+TH1.Print Name  = hrelratio, Entries= 1942565, Total sum= 1.94257e+06
+weightRPA: have read in ratios from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//outNievesRPAratio-nu208Pb-20GeV-20170202.root
+weight_2p2h: 2p2h input file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-mec-2d-nn-only-noScaleDown-penalty00300-best-fit.txt
+weight_2p2h: Reading from file /pscratch/sd/j/josephrb/movedpass-20261231T201141Z/work/MParamFiles/data/Reweight//fit-mec-2d-nn-only-noScaleDown-penalty00300-best-fit
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-gen2thin-pdg12-minervame1M_rearrangedUniverses.root
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-gen2thin-pdg-12-minervame1M_rearrangedUniverses.root
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-g4numiv6-pdg12-minervame1M_rearrangedUniverses.root
+FRW: this is the flux file I'm using: /pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib/data/flux/flux-g4numiv6-pdg-12-minervame1M_rearrangedUniverses.root
+moved_dump 1L entries 1056661 read 1056661 selected 239943 bkg 7820 may_move 6464 sig 232123 dup 0 lat 74883 sig_sample 2357
+== END work/logs/1L.log
+work/1L.root 22403459 bytes
+end=2026-12-31T20:53:10Z rc=3

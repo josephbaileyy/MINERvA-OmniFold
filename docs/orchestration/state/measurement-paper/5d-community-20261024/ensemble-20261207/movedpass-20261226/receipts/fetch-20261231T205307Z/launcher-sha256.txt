@@ -1,0 +1,1 @@
+ce37fe34b8984916750620cf70666313c2634349da213038fd9a9addce656229  /tmp/claude-1000/s/213295055587/scratchpad/mpc/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedpass-20261226/connect_movedpass.sh
