@@ -9,7 +9,7 @@ the comparison itself: it rounded the new rows to 32 bits, and those ten saved f
 
 ## The job
 - 34 CPUs and 60 GB of one shared CPU node on m5425, at most 30 minutes, so at most 0.07 node-hours. The first comparison took 105 s.
-- **Memory:** the first job had 29 GB, and Slurm recorded a peak of 30,380,904 KiB, which is almost that limit. So the real need isn't known, only that the first job didn't fail for it. This run measures it.
+- **Memory:** the first job had 29 GB, and Slurm recorded a peak of 30,380,904 KiB, which is almost that limit. So it is probably cached file data and not a need. ibu-chi measured the largest step with made-up files of the real size: 7.4 GB. 60 GB is far more than enough, and Slurm's peak may lie near the limit again.
 - **Read on scratch:** 188 files (`files.tsv`). Version 2's 187 saved files only with O_NOATIME and at their pinned sums; `1L.root` in the ordinary way, at the sum that the first run wrote down.
 - **Written:** one new folder `/pscratch/sd/j/josephrb/movedcmp-<UTC>`. Nothing is deleted.
 
@@ -23,4 +23,4 @@ differ, and between which limits saved over new weight lies. The other run perio
 
 ## Checks
 `mk_movedcmp.py` makes the login step and the launcher from the first package's generator. `tests/test_movedcmp.py` runs the first package's tests with this package's edits: login step, job, fetch and launcher on made-up files with stub Slurm commands
-and a real clone. `tests/mutants.py` plants 24 faults; on 31 December each one was found. Not tested before the real run: Slurm itself, and the need of memory.
+and a real clone. `tests/mutants.py` plants 24 faults; on 31 December each one was found. Not tested before the real run: Slurm itself.
