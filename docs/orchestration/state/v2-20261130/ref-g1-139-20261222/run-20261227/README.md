@@ -52,4 +52,6 @@ Exact limits: 27.872061941273593 and 38.78027222070632.
 
 **What it doesn't say** (declaration, section 3): it doesn't make IBU the reported result, adds no uncertainty term, and doesn't show that either method is better.
 
-**Still to come:** the second calculation, by fs4-readout with its own code. The numbers stay preliminary until then.
+**The second calculation,** by fs4-readout with its own code, confirmed this read within all tolerances (30 December 2026).
+
+**When it became visible:** this record was pushed on 28 December 2026 at 00:00:18Z, and the shared search tools left its folder out from 00:11:30Z. The lanes that mustn't see it ran no command between the two times.
