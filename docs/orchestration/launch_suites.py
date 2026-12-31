@@ -140,6 +140,9 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ibu-chi: a finished test's folder on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-debug-20261226":
         "The removal of a finished test's folder (login route, list first, then delete)",
+    # 2026-12-26, ibu-chi: one pass over the simulation's event files (approved in kind by the director 2026-12-26, plan line 62)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/movedpass-20261226":
+        "One pass over the simulation's event files, first run period (login route, one shared CPU job)",
     # 2026-12-29, eav139: a code copy and two finished runs' folders on scratch (the director's order)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/deploy-cleanup-three-20261229":
         "The removal of three finished places (login route, list first, then delete)",
@@ -208,12 +211,21 @@ EXTRA_PACKAGES = {
     # 2026-12-30, ens-build: are the January runs' input files still on scratch? (the director, 2026-12-30)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-look-20261230":
         "The January runs' input files: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the same look at seven files, before the outage of January (the director, 2026-12-30)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pool-look-20270105":
+        "The larger generator samples' pool and one control file: there and unchanged? Read-only (login route)",
+    # 2026-12-31, ens-build: the muon-only central value's per-event weights, for the data package (the director, yes in kind, 31 December 2026)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-home-20261231":
+        "The muon-only central value's per-event weights, home, read-only (login route)",
     # 2026-12-23, limitation-resolver: range muons, q0 and E_avail's sums, data against simulation (the director, RECO-VARS-1223)
     "docs/orchestration/state/v2-20261130/range-q0-20261223":
         "Range muons, q0 and the sum behind E_avail in MINERvA's files, read-only (login route)",
     # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
         "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
+    # 2026-12-31, fs4-readout: that comparison's 33 products, home (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102":
+        "The products of the comparison with and without W, home, read-only (login route)",
     # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
         "The small proton run (login route, one debug job)",
@@ -250,9 +262,15 @@ EXTRA_PACKAGES = {
     # 2026-12-26, ens-build: the run in pT and p-parallel, first step (decided by Joseph, 26 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226":
         "The run in pT and p-parallel (login route, one CPU job and five array jobs)",
+    # 2026-12-30, ibu-chi: the uncertainty of the binned IBU in pT and p-parallel (plan bound by the director, 30 December 2026; trial approved in kind, plan line 115)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ibu2d-20261230":
+        "Uncertainty of the binned IBU in pT and p-parallel (login route, two CPU jobs)",
     # 2026-12-28, ens-build: the data and the simulation varied separately in five variables (page bound by the director, 28 December 2026)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/split":
         "Data, simulation and shift varied separately in five variables (login route, one array job)",
+    # 2026-12-30, ens-build: the coverage test in pT and p-parallel alone (declaration by tier3-design, draft 7; planned by the director for 16 January to 2 February 2027)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/cover":
+        "The coverage test in pT and p-parallel (login route, three CPU jobs)",
     # 2026-12-26, ens-build: the missed events' true weights for all weight-only variations (the director, 26 December 2026); its first test also runs miss_map.py's
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/missed-weights-20261226/match":
         "The match of the missed events with their true weights (login route, one CPU job)",
@@ -283,6 +301,9 @@ EXTRA_PACKAGES = {
     # 2026-12-25, launch-kit: Tier 3's test with true weights at 139.57 (rules bound by the director 2026-12-25); its first test also runs nd-unfolding/tier3/test_t3p139.py
     "docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch":
         "The test with true weights at 139.57 (login route, three CPU jobs)",
+    # 2026-12-26, limitation-resolver: extra columns for neutrons and the ECAL (the director, 2026-12-26)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/c6a-20261226":
+        "Extra columns for neutrons and the ECAL (login route, one CPU job)",
     # 2026-12-26, limitation-resolver: GENIE's two pion variations at 139.57 MeV (price approved by the director)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/pion-fsi139-20261226/launch":
         "The two pion variations of GENIE (login route, one CPU job)",
@@ -316,6 +337,15 @@ EXCLUDED = {
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224/tests/test_pn_read.py": (
         "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
         "(22 tests OK, 2026-12-24), as do 38 planted faults, all caught (mutants.txt)", "fs4-readout", "2027-01-31"),
+    _E + "c6a-20261226/test/test_c6a_columns.py": (
+        "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
+        "(17 tests OK, 2026-12-29)", "limitation-resolver", "2027-01-31"),
+    _E + "c6a-20261226/test/test_job.py": (
+        "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
+        "(13 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
+    _E + "c6a-20261226/test/test_launch.py": (
+        "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
+        "(6 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
     "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_read.py": (
         "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
         "(22 tests OK, 2026-12-30), as do 65 planted faults, all caught (NOTES.md beside it)", "tier3-design", "2027-01-31"),

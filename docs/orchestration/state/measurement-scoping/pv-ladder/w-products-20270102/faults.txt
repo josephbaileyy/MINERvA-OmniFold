@@ -1,0 +1,32 @@
+PASS the package as it is
+CAUGHT home_head.sh: '[ "$#" -eq 1 ] && [ "$1" = home ]' -> '[ "$1" = home ]'
+CAUGHT home_head.sh: '[ "$#" -eq 1 ] && [ "$1" = home ]' -> '[ "$#" -eq 1 ]'
+CAUGHT home_head.sh: 'PW=wstudy-20261226T020924Z' -> 'PW=wstudy-20261226T020925Z'
+CAUGHT home_head.sh: 'say() { echo "$@" >&2; }' -> 'say() { echo "$@"; }'
+SAME home_tail.sh: ' || [ -L "$f" ]' -> '' (no effect: stat gives the link's own length, so the size differs)
+CAUGHT home_tail.sh: '[ "$size" = "$n" ] && [ "${got%% *}" = "$s" ]' -> '[ "${got%% *}" = "$s" ]'
+CAUGHT home_tail.sh: '[ "$size" = "$n" ] && [ "${got%% *}" = "$s" ]' -> '[ "$size" = "$n" ]'
+CAUGHT home_tail.sh: 'dd if="$f" iflag=noatime bs=4M' -> 'dd if="$f" bs=4M'
+CAUGHT home_tail.sh: '--atime-preserve=system ' -> ''
+SAME home_tail.sh: 'cannot read"; BAD=1; continue; }\n' -> 'cannot read"; continue; }\n' (no effect: the count of 33 stops it)
+CAUGHT home_tail.sh: '[ "$BAD" -eq 0 ] && [ "${#LIST[@]}" -eq 33 ]' -> 'true'
+CAUGHT home_tail.sh: 'LIST+=("$PW/products/$name")' -> 'LIST+=("$PW/products/$n")'
+CAUGHT home_tail.sh: '--files-from=<(printf \'%s\\0\' "${LIST[@]}") && RC=0' -> '--files-from=<(printf \'%s\\0\' "${LIST[@]}"); RC=0'
+CAUGHT home_tail.sh: 'RC=3\n' -> 'RC=0\n'
+CAUGHT home_tail.sh: ' && [ ! -L "$P/$path" ]' -> ''
+CAUGHT home_tail.sh: "'%s %X %Y'" -> "'%s %Y %X'"
+CAUGHT home_tail.sh: 'GONE=$((GONE + 1))' -> ':'
+CAUGHT home_tail.sh: '[ "$RC" -ne 0 ] || { [ "$GONE" -eq 0 ] && [ "$SEEN" -eq 72 ]; } || RC=4' -> ''
+CAUGHT home_tail.sh: 'exit "$RC"' -> 'exit 0'
+CAUGHT files.tsv: '\t4D-bump.npz\n' -> '\t4D-bumq.npz\n'
+CAUGHT closures.tsv: 'T1R\tfs4-t1-20261222/runs/T1R/closure/W1/fs4_T1R_W1_s991000.npz' -> 'T1R\tfs4-t1-20261222/runs/T1R/closure/W9/fs4_T1R_W1_s991000.npz'
+CAUGHT mk_wproducts.py: 'b"SF=$HERE/home_remote.sh\\nSF_SHA=" + sha(remote).encode()' -> 'b"SF=$HERE/home_remote.sh\\nSF_SHA=" + sha(b).encode()'
+CAUGHT mk_wproducts.py: '[ "$#" -eq 4 ] && [ "$4" = --check-only ]' -> '[ "$#" -eq 4 ]'
+CAUGHT mk_wproducts.py: 'nice -n 19 bash -s home' -> 'nice -n 19 bash -s'
+CAUGHT unpack.py: 'not m.isreg() or ' -> ''
+CAUGHT unpack.py: 'm.name in got or ' -> ''
+SAME unpack.py: ' or m.name not in want' -> '' (no effect: the comparison of the two sets stops it)
+CAUGHT unpack.py: 'if set(got) != set(want) or len(want) != 33:' -> 'if False:'
+CAUGHT unpack.py: '(hashlib.sha256(b).hexdigest(), len(b)) != want[n]' -> 'len(b) != want[n][1]'
+CAUGHT unpack.py: 'out.mkdir(mode=0o700)' -> 'out.mkdir(mode=0o700, exist_ok=True)'
+27 caught, 3 without effect, 0 missed or wrong

@@ -33,6 +33,8 @@ EVENTS = {"PA": 50_000_000, "PB": 30_000_000, "PC": 20_000_000}                 
 ADDED = np.zeros((17, 16), int)                                                 # all periods' events without a true q3 or W: many at pT < 0.075, p-parallel 20 to 40,
 ADDED[0, 13], ADDED[1, 13] = 60_000, 20_000                                     # and a quarter of them between our own edge, 0.07, and MINERvA's, 0.075
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+REAL_LACKING, c.LACKING = c.LACKING, {"PA": 40_000, "PB": 24_000, "PC": 16_000}       # the made-up world has more of them
+SIMULATED = {"PA": 2.4e21, "PB": 1.6e21, "PC": .9e21}                             # simulated exposures: another ratio in each period
 
 
 def npz(**a) -> bytes:
@@ -102,20 +104,60 @@ AT = {m[0]: k for k, m in enumerate(ALL)}
 UNION = c.uc.UNION_EDGES
 
 
+LEVEL = {"PA": 1.0, "PB": 1.01, "PC": 0.99}        # each period has its own flux, so that the exposures alone don't give the shares
+
+
 def truths(P, extra=0.0, share=None):
-    """What read_look.py and version 2's truth hold for one period. The second lacks ``extra`` of the events."""
+    """What read_look.py and version 2's truth hold for one period. The second lacks ``extra`` of the events. The shares are those of exposure times mean flux."""
     r = rng_of("truth" + P)
     fine = BASE * (1 + .05 * r.standard_normal(GRID)) * np.outer(np.diff(PT), np.diff(PZ))                        # integrals on the side grid
     own = np.zeros((14, 16))
     np.add.at(own, c.own_parent(), fine)
     share = SHARES[P] if share is None else share
-    flux, pot, nuc = 1e-8 * (1 + .01 * np.arange(14)), 1e21 * share, 3e30
+    flux, pot, nuc = 1e-8 * (1 + .01 * np.arange(14)) * LEVEL[P], 1e21 * share / LEVEL[P], 3e30
     extra = np.zeros((14, 16)) + extra
     look = dict(denom_nd=own * flux[:, None] * pot * nuc / 1e4 * (1 + extra), edges_0=c.OWN_PT, edges_1=PZ, nedges=np.array(2), flux=flux, data_pot=np.array(pot), n_nucleons=np.array(nuc))
     vol = [np.diff(e) for e in UNION[2:]]
     in5 = fine[..., None, None, None] / vol[0].sum() / vol[1].sum() / vol[2].sum() * np.ones([v.size for v in vol])
     split = {**{f"union_edges_{k}": e for k, e in enumerate(UNION)}, "union_xsec": in5 / np.outer(np.diff(PT), np.diff(PZ))[..., None, None, None], "meta": np.array(json.dumps({"period": P}))}
     return fine, look, split
+
+
+def playlists(got, change=()):
+    """The exposures of the twelve playlists, each period's shared equally, as in potcheck.json (which also has the files of the variations)."""
+    d = {}
+    for P, names in c.PLAYLISTS.items():
+        for p in names:
+            for tail in ("", "_universes_full"):
+                d[f"/x/runEventLoopOmniFold_{p}{tail}.root"] = {"dataPOTUsed": float(got[P][1]["data_pot"]) / len(names) * (1 if not tail else 9), "mcPOTUsed": SIMULATED[P] / len(names)}
+    return {**d, **dict(change)}
+
+
+def event_sums(got, heavy=1.0, off=None, spread=0.0):
+    """What truth_sums.py writes, from the periods' own counts: each period's weights times all data over all simulated exposure, instead of its own ratio. Such an event weighs
+    ``heavy`` times the average; within a bin these weights scatter by ``spread``. ``off`` = {(array, own pT bin, p-parallel bin): change over the bin's total}."""
+    data = sum(float(got[P][1]["data_pot"]) for P in SHARES)
+    whole, lack = np.zeros((14, 16)), np.zeros((14, 16))
+    for P in SHARES:
+        a, s = got[P][1], got[P][2]
+        k = data / sum(SIMULATED.values()) / (float(a["data_pot"]) / SIMULATED[P])
+        fine = (s["union_xsec"].ravel() * c.uc.union_volume()).reshape(s["union_xsec"].shape).sum((2, 3, 4))
+        old = np.zeros((14, 16))
+        np.add.at(old, c.own_parent(), fine)
+        old = old * a["flux"][:, None] * float(a["data_pot"]) * float(a["n_nucleons"]) / 1e4
+        whole, lack = whole + k * a["denom_nd"], lack + k * (a["denom_nd"] - old)
+    up = c.own_parent()
+    first, sides = [int(np.flatnonzero(up == i)[0]) for i in range(14)], np.bincount(up)[up][:, None]                 # an own bin's weight, shared equally among its side bins
+    there = np.zeros((14, 16))
+    np.add.at(there, up, ADDED)
+    w, wl = whole[up] / sides, lack[up] * ADDED / np.maximum(there, 1)[up]                                            # these events' weight lies where they are
+    for (name, i, k), v in (off or {}).items():
+        for x in {"both": (w, wl), "weights": (w,), "weights_lacking": (wl,)}[name]:
+            x[first[i], k] += v * whole[i, k]
+    few = (lack * (there > 0)).sum()
+    n = heavy * whole.sum() * ADDED.sum() / few if few > 1e-9 * whole.sum() else 1e8
+    events = np.maximum(np.rint(w * (n / whole.sum())), ADDED)
+    return dict(events=events, weights=w, events_lacking=ADDED, weights_lacking=wl, squares_lacking=wl ** 2 / np.maximum(ADDED, 1) * (1 + spread ** 2), outside=np.zeros(2), edges_0=PT, edges_1=PZ)
 
 
 class Case(unittest.TestCase):
@@ -148,13 +190,14 @@ class Case(unittest.TestCase):
                 "flux_constraint": self.pin("".join(f"Flux {i} {w:.17g}\n" for i, w in enumerate([*FLUX_W, 9, 9])).encode()), "x01": self.pin(npz(phi_cv=np.ones(14), scale=X01)),
                 "periods": None, "scale": None, "noise": {"matrices": 3, "vectors": 20, "seed": 1}, **more}
 
-    def periods(self, change=None, **kw):
+    def periods(self, change=None, sums=None, pots=(), **kw):
         got = {P: truths(P, **kw.get(P, {})) for P in SHARES}
         if change:
             change(got)
         e = {"schema": "fd-ct-5b-periods/1", "constants": {"exposure_share": SHARES}}
         v2 = dict(run=np.array("ms139_tune_v1"), events=ADDED, edges_pt=PT, edges_pz=PZ)
-        return {"rule": self.pin(b"rule"), "exposure": self.pin(json.dumps(e).encode()), "added": self.pin(npz(**v2)), "truths": {P: self.pin(npz(**got[P][1])) for P in SHARES},
+        made = event_sums(got, **(sums or {}))
+        return {"event_sums": self.pin(npz(**made)), "playlists": self.pin(json.dumps(playlists(got, pots)).encode()), "rule": self.pin(b"rule"), "exposure": self.pin(json.dumps(e).encode()), "added": self.pin(npz(**v2)), "truths": {P: self.pin(npz(**got[P][1])) for P in SHARES},
                 "split": {P: self.pin(npz(**got[P][2])) for P in SHARES}}
 
     def refused(self, words, d):
@@ -258,7 +301,7 @@ class Numbers(Case):
         """Each bin's limit, in our own pT bins and in MINERvA's, from the places of the events that one truth lacks."""
         fine, look, split = truths("PB", one := np.where(np.arange(224).reshape(14, 16) == 13, .03, 0.))
         lack = ADDED * .3
-        _, said = c.period_truth("PB", look, split, lack, 30_000_000)
+        _, said = c.period_truth("PB", look, split, lack, 30_000_000, lack, lack, 1.0)
         whole = fine.sum() + .03 * fine[0, 13]
         n = 30_000_000 * 1.03 * fine[0, 13] / whole
         limit = lambda n, m: .001 + (m + 4 * m ** .5 + 4) / n  # noqa: E731
@@ -275,14 +318,14 @@ class Numbers(Case):
         fine, look, split = truths("PB", np.where(np.arange(224).reshape(14, 16) == 16 + 5, .005, 0.))
         lack = np.zeros(GRID)
         lack[1, 5] = 1500
-        t, said = c.period_truth("PB", look, split, lack, 30_000_000)
+        t, said = c.period_truth("PB", look, split, lack, 30_000_000, lack, lack, 1.0)
         self.assertLess(said["part_of_limit"], 1)                                                                 # they count for MINERvA's bin 0 to 0.075 too
         old = integral(fine / np.outer(np.diff(PT), np.diff(PZ)))
         self.assertAlmostEqual(t[16 + 5] / old[16 + 5], 1, 12)
         self.assertAlmostEqual((t[5] - old[5]) / (.005 * (fine[1, 5] + fine[2, 5])), 1, 9)
         for gone in (-.0005, 0.):                                                                              # fewer events than version 2's truth has: all side bins alike
             _, look, split = truths("PB", np.where(np.arange(224).reshape(14, 16) == 16 + 5, gone, 0.))
-            t, _ = c.period_truth("PB", look, split, lack, 30_000_000)
+            t, _ = c.period_truth("PB", look, split, lack, 30_000_000, lack, lack, 1.0)
             self.assertAlmostEqual(t[16 + 5] / old[16 + 5], 1 + gone, 12)
 
     def test_two_own_bins_within_their_limits(self):
@@ -294,27 +337,177 @@ class Numbers(Case):
             n = events * fine[up == k, 5].sum() / fine.sum()
             extra[k, 5] = .98 * (.001 + 4 / n)
         _, look, split = truths("PB", extra)
-        self.assertGreater(c.period_truth("PB", look, split, np.zeros(GRID), events)[1]["part_of_limit"], 1)
+        self.assertGreater(c.period_truth("PB", look, split, np.zeros(GRID), events, *np.zeros((2, *GRID)), 1.0)[1]["part_of_limit"], 1)
         extra[6, 5] = 0
         _, look, split = truths("PB", extra)
-        self.assertLess(c.period_truth("PB", look, split, np.zeros(GRID), events)[1]["part_of_limit"], 1)
+        self.assertLess(c.period_truth("PB", look, split, np.zeros(GRID), events, *np.zeros((2, *GRID)), 1.0)[1]["part_of_limit"], 1)
 
     def test_few_events_scatter(self):
         """The same difference in a bin where no event without a true q3 or W is expected: too much for many events, one event's scatter for few."""
         x = {f"5b_{P}_b-_j-": integral(cross_section(f"5b_{P}_b-_j-", "period")) for P in SHARES}
         extra = np.zeros((14, 16))
         extra[4, 5] = 2e-3
+        _, look, split = truths("PB", extra)
+        for events, good in ((30_000_000, False), (300_000, True)):
+            self.assertEqual(c.period_truth("PB", look, split, ADDED * .3, events, ADDED * .3, ADDED * .3, 1.0)[1]["part_of_limit"] < 1, good)
         d = self.periods(PB={"extra": extra})
-        with self.assertRaisesRegex(SystemExit, "two truths"):
+        with self.assertRaisesRegex(SystemExit, "two truths"):                                                 # in one period only, so the sum of the three (2b) is still within 1e-3
             c.periods(d, self.d, x, EVENTS)
         with mock.patch.object(c, "period_truth", wraps=c.period_truth) as f:
             c.periods(self.periods(), self.d, x, EVENTS)
         for call in f.call_args_list:                                                                          # each period has its part of the 2,801 events
             self.close(call.args[3], ADDED * EVENTS[call.args[0]] / sum(EVENTS.values()))
-        self.assertLess(c.periods(d, self.d, x, {**EVENTS, "PB": 300_000})[1]["two_truths"]["PB"]["part_of_limit"], 1)
         for bad in (0, 3e7, None):
             with self.assertRaisesRegex(SystemExit, "PB: .* simulated events"):
                 c.periods(d, self.d, x, {**EVENTS, "PB": bad})
+
+    def test_the_two_event_loops(self):
+        """2a and 2b: what passes, what stops, in this order; the pair of bins; the exposures; the weight w."""
+        x = {f"5b_{P}_b-_j-": integral(cross_section(f"5b_{P}_b-_j-", "period")) for P in SHARES}
+        more = np.where(np.arange(224).reshape(14, 16) == 13, 1e-3, 0.)                                       # where such events are
+        kw = {P: {"extra": more * k} for P, k in zip(SHARES, (1, .7, 1.2))}                                    # not spread over the periods as the exposure is
+        run = lambda **k: c.periods(self.periods(**kw, **k), self.d, x, EVENTS)[1]  # noqa: E731
+        said = run()
+        loops = said["two_event_loops"]
+        a, b = (loops[k]["part_of_limit"] for k in ("2a, events with a true q3 and W", "2b, events without"))
+        self.assertLess(max(a, b), 1e-6)
+        ratio = {P: SHARES[P] / LEVEL[P] / SIMULATED[P] for P in SHARES}
+        mean = sum(SHARES[P] / LEVEL[P] for P in SHARES) / sum(SIMULATED.values())
+        for P in SHARES:
+            self.assertAlmostEqual(said["exposure_factors"][P], ratio[P] / mean, 12)
+        name = "weight_of_the_events_without_a_true_q3_or_W"
+        self.assertAlmostEqual(said[name]["mean"], 1, 5)
+        self.assertAlmostEqual(run(sums={"heavy": 1.3})[name]["mean"], 1.3, 5)
+        with self.assertRaisesRegex(SystemExit, "mean relative weight of 5.10, above 5"):                       # before 2a, which would stop too
+            run(sums={"heavy": 5.1, "off": {("weights", 5, 5): .01}})
+        run(sums={"heavy": 4.9})
+        for good, off in ((True, {("weights", 5, 5): 9e-4}), (False, {("weights", 5, 5): 1.1e-3}), (False, {("weights", 5, 5): -1.1e-3}), (True, {("both", 0, 13): 9e-4}), (False, {("both", 0, 13): 1.1e-3}),
+                          (True, {("weights", 1, 3): 5e-3, ("weights", 1, 4): -5e-3 * self.over(1, 3, 4)}), (False, {("weights", 2, 3): 5e-3, ("weights", 2, 4): -5e-3 * self.over(2, 3, 4)}),
+                          (False, {("weights", 1, 3): 5e-3})):
+            with self.subTest(off=off):
+                if good:
+                    run(sums={"off": off})
+                    continue
+                with self.assertRaisesRegex(SystemExit, "comparison 2b" if "both" in next(iter(off)) else "comparison 2a"):
+                    run(sums={"off": off})
+        both = {("weights", 5, 5): .01, ("both", 0, 13): .002}
+        with self.assertRaisesRegex(SystemExit, "comparison 2a"):                                              # 2a first
+            run(sums={"off": both})
+        with self.assertRaisesRegex(SystemExit, "comparison 2a"):                                              # the exposure factors are needed
+            with mock.patch.object(c, "exposure_factors", return_value=dict.fromkeys(SHARES, 1.0)):
+                run()
+        one = "/x/runEventLoopOmniFold_1L.root"
+        for words, pots in (("data exposures", {one: {"dataPOTUsed": 1e20, "mcPOTUsed": 1e20}}), ("each playlist once", {"/y/runEventLoopOmniFold_1L.root": {"dataPOTUsed": 1e20, "mcPOTUsed": 1e20}}),
+                            ("data exposures", {one: {"dataPOTUsed": .3e21 / LEVEL["PB"] / 3, "mcPOTUsed": 0}} | {f"/x/runEventLoopOmniFold_{p}.root": {"dataPOTUsed": .3e21 / LEVEL["PB"] / 3, "mcPOTUsed": 0} for p in ("1G", "1M")})):
+            with self.assertRaisesRegex(SystemExit, words):
+                run(pots=pots)
+
+    def over(self, i, k, m):
+        """The total of own bin (i, k) over that of (i, m), as the event file has them."""
+        w = event_sums({P: truths(P) for P in SHARES})["weights"]
+        up = c.own_parent()
+        return w[up == i, k].sum() / w[up == i, m].sum()
+
+    def test_the_floor_and_the_few_events(self):
+        """A bin below 1e-5 of the total is compared only if such an event lies in it. In a bin with few events one event may be on the other side of an edge."""
+        up, places = c.own_parent(), ADDED
+        w = np.ones(GRID)
+        first = [int(np.flatnonzero(up == i)[0]) for i in range(14)]
+        w[up == 4, 2] = w[up == 0, 13] = 1e-6
+        z = dict(events=w * 1000, weights=w, events_lacking=places, weights_lacking=np.zeros(GRID), squares_lacking=np.zeros(GRID), outside=np.zeros(2), edges_0=PT, edges_1=PZ)
+        whole, F = c.muon_sum(w, up), dict.fromkeys(SHARES, 1.0)
+
+        def run(at, by):
+            t = whole.copy()
+            t[at] += by
+            old = {P: t * SHARES[P] for P in SHARES}
+            return c.two_loops(z, old, old, F)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            said = run((4, 2), .5)                                                                           # below the floor, no such event: not compared
+            self.assertEqual(said["reported bins below the floor, our own pT edges"], ["pT 0-0.07, p-parallel 15-20", "pT 0.33-0.4, p-parallel 2.5-3"])
+            run((6, 5), .0009)
+            with self.assertRaisesRegex(SystemExit, "comparison 2a"):
+                run((0, 13), .5)                                                                             # below the floor, with such events
+            one = w.sum() / (w * 1000).sum()
+            self.assertAlmostEqual(one, .001, 12)
+            run((0, 13), .9 * one)
+            with self.assertRaisesRegex(SystemExit, "comparison 2a"):
+                run((0, 13), 1.1 * one)
+            for by in (.0009, .0011):                                                                        # 2b where version 2 has no such event
+                old = {P: whole * SHARES[P] for P in SHARES}
+                own = {P: v + np.where(np.arange(224).reshape(14, 16) == 6 * 16 + 5, by * whole[6, 5] / 3, 0) for P, v in old.items()}
+                with self.assertRaisesRegex(SystemExit, "comparison 2b") if by > .001 else contextlib.nullcontext():
+                    c.two_loops(z, own, old, F)
+        self.assertRegex(out.getvalue(), "of the 205 reported bins, .* are below 1e-05 of the total")
+        for words, change in (("other edges", {"edges_0": PT * 1.001}), ("other edges", {"edges_1": PZ * 1.001}), ("other edges", {"events_lacking": np.roll(ADDED, 1, 1)})):
+            with self.assertRaisesRegex(SystemExit, words):
+                c.few_events({**z, **change}, places)
+        with self.assertRaisesRegex(SystemExit, "80001 events"):
+            c.few_events({**z, "events_lacking": (p := ADDED + (np.arange(272).reshape(GRID) == 0))}, p)
+
+    def test_the_committed_numbers(self):
+        """The events without a true q3 or W in each period, against the record of the period files, and the playlists of the periods."""
+        text = (Path(__file__).resolve().parents[2] / "inputs2d-20261226/receipts/fetch-20261227T135552Z/s.out.txt").read_text()
+        got = {}
+        for line in text.splitlines():
+            if line.startswith('{"schema": "two-variable-inputs/1", "kind": "events"') and "_zero.root" in line:
+                r = json.loads(line)
+                got[r["root"].split("_5D_")[1][:2]] = (r["on_top"], r["on_top_true"])
+        self.assertEqual(got.pop("ME"), (2801, 2801))                                                        # all twelve playlists together
+        self.assertEqual(got, {P: (n, n) for P, n in REAL_LACKING.items()})
+        self.assertEqual(sum(REAL_LACKING.values()), 2801)
+        import fd_ct_period_inputs as fp
+        self.assertEqual(c.PLAYLISTS, {P: tuple(fp.PERIODS[P]) for P in c.PLAYLISTS})
+
+    def test_the_weights_in_the_limit(self):
+        """1e-3 + (e S + 4 sqrt(e Q) + 4 w) / n, by hand for the one bin with an excess, in our own pT edges and in MINERvA's."""
+        _, look, split = truths("PB", np.where(np.arange(224).reshape(14, 16) == 13, .03, 0.))
+        rng, e, events, w = np.random.default_rng(3), .3, 30_000_000, 1.25
+        S = ADDED * rng.uniform(.8, 1.7, GRID)
+        Q = S ** 2 / np.maximum(ADDED, 1) * rng.uniform(1, 3, GRID)
+        got = c.period_truth("PB", look, split, ADDED * e, events, S * e, Q * e, w)[1]["part_of_limit"]
+        fine = truths("PB")[0]
+        whole, own = fine.sum() + .03 * fine[0, 13], 1.03 * fine[0, 13]
+        theirs = own + fine[1, 13]
+        want = []
+        for total, rows in ((own, [0]), (theirs, [0, 1])):
+            s, q = S[rows, 13].sum(), Q[rows, 13].sum()
+            want.append(.03 * fine[0, 13] / total / (.001 + (e * s + 4 * (e * q) ** .5 + 4 * w) / (events * total / whole)))
+        self.assertAlmostEqual(got, max(want), 9)
+
+    def test_how_heavy_the_few_events_are(self):
+        places, one = ADDED, .4
+        u = np.random.default_rng(4).uniform(.5, 3, GRID) * (places > 0)
+        z = dict(events=np.full(GRID, 5000.), weights=np.full(GRID, 2000.) + 7, events_lacking=places, weights_lacking=u * places * one, squares_lacking=u ** 2 * places * one ** 2 * 1.5,
+                 outside=np.array([1000., (272 * 5000 + 1000) * one - 272 * 2007]), edges_0=PT, edges_1=PZ)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            S, Q, w, said = c.few_events(z, places)
+        self.close(S, u * places), self.close(Q, u ** 2 * places * 1.5)
+        self.assertAlmostEqual(w, (u * places).sum() / places.sum(), 12)
+        for name, to in (("our own", c.own_parent()), ("MINERvA's", np.searchsorted(c.PT, PT[:-1], side="right") - 1)):
+            r = [(u * places)[to == i, k].sum() / places[to == i, k].sum() for i in range(14) for k in range(16) if places[to == i, k].sum()]
+            np.testing.assert_allclose(said["smallest and largest mean of a bin"][f"{name} pT edges"], [min(r), max(r)], rtol=1e-12)
+        self.assertIn(f"mean {w:.4f}", out.getvalue())
+
+    def test_the_weights_are_said_before_a_comparison_stops(self):
+        x = {f"5b_{P}_b-_j-": integral(cross_section(f"5b_{P}_b-_j-", "period")) for P in SHARES}
+        with contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaisesRegex(SystemExit, "comparison 2a"):
+            c.periods(self.periods(sums={"off": {("weights", 5, 5): .01}}), self.d, x, EVENTS)
+        self.assertIn("relative weight of the events without a true q3 or W: mean", out.getvalue())
+
+    def test_the_weights_reach_the_limit(self):
+        """The period's part of S and Q, and w, are what period_truth gets."""
+        x = {f"5b_{P}_b-_j-": integral(cross_section(f"5b_{P}_b-_j-", "period")) for P in SHARES}
+        more = np.where(np.arange(224).reshape(14, 16) == 13, 1e-3, 0.)
+        d = self.periods(sums={"heavy": 1.3, "spread": .5}, **{P: {"extra": more} for P in SHARES})
+        with mock.patch.object(c, "period_truth", wraps=c.period_truth) as spy, contextlib.redirect_stdout(io.StringIO()):
+            c.periods(d, self.d, x, EVENTS)
+        with np.load(self.d / d["event_sums"]["path"]) as z:
+            one = z["weights"].sum() / z["events"].sum()
+            for call in spy.call_args_list[-3:]:
+                e = EVENTS[call.args[0]] / sum(EVENTS.values())
+                self.close(call.args[5], e * z["weights_lacking"] / one), self.close(call.args[6], e * z["squares_lacking"] / one ** 2)
+                self.assertAlmostEqual(call.args[7], 1.3, 5)
 
     def test_scale_factors(self):
         plain = c.build(self.inputs(), self.d)[0]
@@ -480,12 +673,25 @@ class Refusals(Case):
             return lambda got: got[P][1].__setitem__(key, f(got[P][1][key]))
         one = lambda i, k, v: np.where((np.arange(14)[:, None] == i) & (np.arange(16) == k), v, 0.)  # noqa: E731
         places = lambda **kw: {**self.periods(), "added": self.pin(npz(**{**dict(run=np.array("ms139_tune_v1"), events=ADDED, edges_pt=PT, edges_pz=PZ), **kw}))}  # noqa: E731
-        for words, p in (("two truths", self.periods(PB={"extra": one(4, 5, 2e-3)})), ("two truths", self.periods(PB={"extra": one(0, 13, .2)})), ("two truths", self.periods(PC={"extra": 8e-4})),
+
+        def exposed(got, P, pot, flux):
+            """Another exposure and flux for P, with counts that give the same cross section, so that only the shares can be wrong."""
+            a = got[P][1]
+            a.update(denom_nd=a["denom_nd"] * np.outer(flux / a["flux"], np.ones(16)) * pot / a["data_pot"], data_pot=pot, flux=flux)
+
+        def alone(got):                                         # the exposures without the flux give version 2's shares
+            for P in SHARES:
+                exposed(got, P, np.array(1e21 * SHARES[P]), got[P][1]["flux"])
+
+        def swapped(got):
+            a, b = ((got[P][1]["data_pot"], got[P][1]["flux"]) for P in ("PA", "PB"))
+            exposed(got, "PA", *b), exposed(got, "PB", *a)
+        for words, p in (("two truths", self.periods(PB={"extra": one(4, 5, 2e-3)})), ("comparison 2a", self.periods(PB={"extra": one(4, 5, 5e-3)})), ("two truths", self.periods(PB={"extra": one(0, 13, .2)})), ("two truths", self.periods(PC={"extra": 8e-4})), ("two truths", self.periods(**{P: {"extra": one(0, 13, .3)} for P in SHARES})),
                          ("not counts of", places(run=np.array("S1_Flux_0"))), ("not counts of", places(events=ADDED * 1.)), ("not counts of", places(events=-ADDED)),
-                         ("not counts of", places(edges_pt=PT * 1.001)), ("not counts of", places(edges_pz=PZ * 1.001)), ("not counts of", places(events=ADDED[:14])), ("exposure shares", self.periods(PC={"share": .21})),
+                         ("not counts of", places(edges_pt=PT * 1.001)), ("not counts of", places(edges_pz=PZ * 1.001)), ("not counts of", places(events=ADDED[:14])), ("exposure shares", self.periods(PC={"share": .21})), ("exposure shares", self.periods(alone)), ("exposure shares", self.periods(swapped)),
                          ("other edges", self.periods(look("PA", "edges_0", lambda e: e * 1.001))), ("in one truth only", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(14) > 0)[:, None]))),
                          ("in one truth only", self.periods(look("PA", "denom_nd", lambda e: e * (np.arange(224) > 0).reshape(14, 16)))),
-                         ("two truths", self.periods(look("PA", "denom_nd", lambda e: e * np.where(np.arange(224) > 0, 1, 1e-6).reshape(14, 16)))),
+                         ("comparison 2a", self.periods(look("PA", "denom_nd", lambda e: e * np.where(np.arange(224) > 0, 1, 1e-6).reshape(14, 16)))),
                          ("in one truth only", self.periods(lambda g: g["PA"][2].update(union_xsec=g["PA"][2]["union_xsec"] * (np.arange(17) > 0)[:, None, None, None, None]))),
                          ("another period", self.periods(lambda g: g["PA"][2].update(meta=np.array('{"period": "PB"}')))),
                          ("below zero", self.periods(look("PA", "denom_nd", lambda e: -e)))):
@@ -536,7 +742,7 @@ class Whole(Case):
         (self.d / "a").write_text("\n".join((self.d / "a").read_text().splitlines()[:-1]))
         with self.assertRaisesRegex(SystemExit, "every part"):
             mk_inputs.main(["--out", str(self.d / "in-c.json"), "--step", f"{self.d}/step-a={self.d}/a", *base])
-        with self.assertRaisesRegex(SystemExit, "all five files"):
+        with self.assertRaisesRegex(SystemExit, "all seven files"):
             mk_inputs.main(["--out", str(self.d / "in-c.json"), "--step", f"{self.d}/step-b={self.d}/b", *base, "--truths", "x"])
         self.assertFalse((self.d / "in-c.json").exists())
 
