@@ -1,0 +1,32 @@
+local start 2026-12-31T19:02:07Z token=ACK-COV2D-STATUS-20261231T190139Z ids=64234111,64234267 qos=9
+status host=login09 utc=2026-12-31T19:02:10Z ids=64234111,64234267 qos=9
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+64234111|hidden_count|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-30T13:09:44|2026-12-30T14:24:44|2026-12-30T14:29:44|00:05:00|01:30:00|None
+64234267|mt2_dry|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-30T13:14:38|2026-12-30T14:24:45|2026-12-30T14:37:12|00:12:27|00:45:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== showquota
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.90K |       1.00M |          27.3% |
+|    pscratch |   18.06TiB |    20.00TiB |          90.3% |      8.96M |      10.00M |          89.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+== rc 0
+== sacct steps
+step JobID|State|ExitCode|DerivedExitCode|Start|End|Elapsed|NodeList|ReqMem|MaxRSS
+step 64234111|COMPLETED|0:0|0:0|2026-12-30T14:24:44|2026-12-30T14:29:44|00:05:00|nid006596|487802M|
+step 64234111.batch|COMPLETED|0:0||2026-12-30T14:24:44|2026-12-30T14:29:44|00:05:00|nid006596||40228428K
+step 64234111.extern|COMPLETED|0:0||2026-12-30T14:24:44|2026-12-30T14:29:44|00:05:00|nid006596||
+step 64234267|COMPLETED|0:0|0:0|2026-12-30T14:24:45|2026-12-30T14:37:12|00:12:27|nid006752|487802M|
+step 64234267.batch|COMPLETED|0:0||2026-12-30T14:24:45|2026-12-30T14:37:12|00:12:27|nid006752||108722744K
+step 64234267.extern|COMPLETED|0:0||2026-12-30T14:24:45|2026-12-30T14:37:16|00:12:31|nid006752||
+== rc 0
+== end
+connect rc 0; local end 2026-12-31T19:02:12Z
