@@ -1,0 +1,1 @@
+2f7b28a17e08590eac485be2abd0349ef9e23acdc697417b0283a12347761478  /tmp/claude-1000/s/213295055587/scratchpad/mt2m/docs/orchestration/state/measurement-paper/5d-community-20261024/missed-event-20261222/launch-2-main/connect_mt2139.sh

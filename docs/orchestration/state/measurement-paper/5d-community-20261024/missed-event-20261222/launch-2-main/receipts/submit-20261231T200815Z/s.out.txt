@@ -1,0 +1,11 @@
+login env: PYTHONPATH unset here
+host=login22 start=2026-12-31T20:08:18Z PW=/pscratch/sd/j/josephrb/mt2139-20261230T211221Z
+squeue: [64280747_2 fv2d_split PENDING;64281657_[0] ibu2d_part1 PENDING;64280747_3 fv2d_split PENDING;64280607 gensamples RUNNING;64281011 smooth_first RUNNING;64280747_0 fv2d_split RUNNING;64280747_1 fv2d_split RUNNING;]
+m5425                212.0            10100.0       788.6      10100.0
+scratch: [19399088796 8955168 2075747684 1044832] KiB used, files used, KiB free, files free
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+051e8bb481dde7da649ce9f64a5c95758ca4bac2dceae776f52c44e51a64c52f  manifest.json
+bccb6f4d02fa2012e32aeb8a276b222569ec064a752d9272b593264aa0af5420  queues/main.tsv
+64282224|mt2_main|PENDING
+SUBMITTED job=64282224 PW=/pscratch/sd/j/josephrb/mt2139-20261230T211221Z
+end=2026-12-31T20:08:36Z rc=0
