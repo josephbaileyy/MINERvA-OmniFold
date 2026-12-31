@@ -1,0 +1,1 @@
+7cc96918643f6a4f2a618d618802abf6cd9ec995e9b044eccc382f68bbea9e52  /tmp/claude-1000/s/194001756937/scratchpad/wh-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/weights-home-20261231/send_weights.py (sent as its verified snapshot)
