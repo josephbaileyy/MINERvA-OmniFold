@@ -10,4 +10,7 @@ The rules were bound by the director on 30 December 2026: RULES.md 88951abc7d99b
   that are missing (`--experiments 8-10`, not `1-10`); a leftover `.partial` file has to be removed by hand first. It runs with OMP_NUM_THREADS=1 and OPENBLAS_NUM_THREADS=1:
   with more threads the bit-for-bit control can fail in the last digit.
 
-The known truths (section 4) and the measured data (section 5) aren't in here.
+- **`ibu5_truths.py`:** section 4, seven known truths. `unfold` makes IBU's results in the chosen grid, `read` puts OmniFold's beside them and writes the range of their differences. Both
+  need a line of the director's own. `test_ibu5_truths.py`: 10 tests, again with a textbook unfolding; `mutants_ibu5_truths.py`: 47 planted faults.
+
+The measured data (section 5) aren't in here.

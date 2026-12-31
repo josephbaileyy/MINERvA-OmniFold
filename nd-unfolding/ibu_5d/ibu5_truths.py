@@ -30,8 +30,8 @@ import more_truths139 as F  # noqa: E402
 T, G, R, Stop, ibu1 = M.T, M.T.G, M.T.R, M.T.Stop, M.ibu1
 LINE = r"IBU-5D TRUTHS [0-9]{4}-[0-9]{2}-[0-9]{2} rules (\w{64}) program (\w{64}) events (\w{64}) choice (\w{64}) tilt (\w{64})"
 GRID_PROGRAM = "d373e2e8db839d7cb7d8bdfcf9ee52cdc1cd827f44b55c3d3095831944205abb"
-CODE = {"nd-unfolding/ibu_5d/ibu5_grid.py": GRID_PROGRAM, "nd-unfolding/ibu_truths139/more_truths139.py": "MORE_SHA"}
-HALVES = {n: s for n, s in T.FIRST.items()}                                             # the five generators and the tilt, at their first split
+CODE = {"nd-unfolding/ibu_5d/ibu5_grid.py": GRID_PROGRAM, "nd-unfolding/ibu_truths139/more_truths139.py": "747079ed969b413c215149cfb775a83c22174a7005018f1340569e88257c0ab4"}
+HALVES = dict(T.FIRST)                                                                  # the five generators and the tilt, at their first split
 NAMES = (*HALVES, F.FULL)
 
 
@@ -137,7 +137,37 @@ def read(a, chosen: str, tilt_sha: str) -> dict:
         same |= {f"{n}, truth": T.agree(mine[f"{n}__xtrue_flat"], np.asarray(true, float).ravel()), f"{n}, data": T.agree(mine[f"{n}__sums"], sums)}
     if bad := [k for k, v in same.items() if v == "not equal"]:
         raise Stop(f"CONTROL FAILED: not OmniFold's simulated data: {'; '.join(bad)}")
-    ours = M.our_result()
-    U = M.bin_sums([np.asarray(e, float) for e in T.R.ibu1_config(R.load_config(R.CONFIGS['v2'])).get("edges", [])] or edges(), ours["cells"])
+    fine = R.Lib(R.load_config(R.CONFIGS["v2"])).s1.FINE
+    U = M.bin_sums([fine[k] for k in ("pt", "pz", "eavail", "q3", "W")], M.our_result()["cells"])
     return {"same_simulated_data": same, "true_bins_without_simulated_events": {n: int(mine[f"{n}__empty"]) for n in NAMES}} | table(
         {n: mine[f"{n}__ibu"] for n in NAMES}, {n: U @ np.asarray(files[n][0], float).ravel() for n in NAMES}, {n: mine[f"{n}__truth"] for n in NAMES})
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
+    ap.add_argument("what", choices=("unfold", "read"))
+    for name in ("--npz", "--bkg", "--ratio-dir", "--bound", "--choice", "--mine", "--half-dir", "--tilt", "--closure-dir", "--out"):
+        ap.add_argument(name, type=Path)
+    a = ap.parse_args(argv)
+    need = {"unfold": ("npz", "bkg", "ratio_dir"), "read": ("mine", "half_dir", "tilt", "closure_dir")}[a.what]
+    if missing := [n for n in (*need, "bound", "choice", "out") if getattr(a, n) is None]:
+        ap.error(f"{a.what} needs --{missing[0].replace('_', '-')}")
+    try:
+        if a.out.exists():
+            raise Stop(f"{a.out} exists; a run is never repeated over its own output")
+        chosen, tilt_sha = allowed(a.bound, a.choice)
+        head = {"schema": f"ibu5-truths{'-read' if a.what == 'read' else ''}/1", "rules": M.RULES, "code_sha256": code(), "grid": chosen, "choice": T.file_sha(a.choice)}
+        if a.what == "unfold":
+            T.write_npz(a.out, unfold(a, chosen), head | {"events": T.EVENTS["v2"], "background": T.BKG, "splits": HALVES})
+        else:
+            T.write_json(a.out, head | {"mine": T.file_sha(a.mine), "tilt": tilt_sha} | read(a, chosen, tilt_sha))
+    except (Stop, R.GateFailure, G.Refusal, SystemExit, OSError, KeyError, ValueError, TypeError) as e:
+        print(f"STOP {type(e).__name__}: {e}")
+        return 3
+    print(f"{a.what}: PASS, {len(NAMES)} truths; {a.out.name} {T.file_sha(a.out)}")
+    return 0
+
+
+if __name__ == "__main__":
+    T.noatime139.install()                                                       # before any file is read
+    raise SystemExit(main())
