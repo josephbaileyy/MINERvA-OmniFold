@@ -1,7 +1,7 @@
 # The small example
 
-One case of each kind of run that version 2's five-variable result and the new unbinned two-variable result (p_T, p_∥) need,
-with their uncertainties, on invented events. It shows that a small set of files is enough to run them. Its numbers mean
+One case of each kind of run that the five-variable result of version 1.0 (version 2 in our records) and the new unbinned
+two-variable result (p_T, p_∥) need, with their uncertainties, on invented events. It shows that a small set of files is enough to run them. Its numbers mean
 nothing for physics. The programs stay where they are.
 
 ## Run it
@@ -19,8 +19,8 @@ python3 reproduction/minimal/small_case/run_case.py --root /some/new/folder --ou
   1e-11 to 6e-11), so the comparison allows 1e-9.
 - `--only central,flux` runs those two cases. Selecting any `muon_...` case also runs `central`. `--only covariance` runs both
   covariance checks; `--only covariance_own` compares only the second.
-- The stored numbers were made with Python 3.11.14, NumPy 1.26.4 and LightGBM 4.6.0. GitHub's check uses Python 3.12 with
-  `numpy==1.26.4 scipy==1.15.2 scikit-learn==1.6.1 lightgbm==4.6.0`.
+- The stored numbers were made with Python 3.11.14, NumPy 1.26.4 and LightGBM 4.6.0. The example also passes with other
+  versions: GitHub's check runs it with Python 3.12 and `numpy==1.26.4 scipy==1.15.2 scikit-learn==1.6.1 lightgbm==4.6.0`.
 
 ## The cases
 
@@ -36,9 +36,6 @@ python3 reproduction/minimal/small_case/run_case.py --root /some/new/folder --ou
 | `two_central`, `two_replica`, `two_shifted`, `two_varied` | runs on two-variable input tables with the older programs. `two_varied` is expected to be refused |
 | `wrapped_central`, `wrapped_varied`, `wrapped_shifted` | checks through `ensemble/ensemble_data.py` that rerun the corresponding cases and store each event's weight |
 | `covariance`, `covariance_own` | the covariance from made-up results; the same with the missed events' own weights in the 167 weight variations |
-
-`seed_replica` gives the same numbers as `replica`: these trees draw nothing at random, so their seed changes nothing. The case shows only
-that the option runs.
 
 `seed_replica` gives the same numbers as `replica`: these trees draw nothing at random, so their seed changes nothing. The case
 shows only that the option runs. A `wrapped_...` check runs automatically with its base case.
@@ -72,5 +69,5 @@ The column `checked` in `FILES.tsv`:
 
 ## More
 
-[DETAILS.md](DETAILS.md) says how the list was made, which programs have changed since version 2's runs, which numbers the
+[DETAILS.md](DETAILS.md) says how the list was made, which programs have changed since the runs of version 1.0, which numbers the
 programs carry, what isn't in the set and how the two-variable runs work.

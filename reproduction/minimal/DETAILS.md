@@ -4,7 +4,7 @@ Back to [the small example](README.md).
 
 ## How the list was made
 
-1. The start was version 2's run records: the command lines and the checksums of the programs that ran.
+1. The start was the run records of version 1.0 (version 2 in our records, and in some file names below): the command lines and the checksums of the programs that ran.
 2. From each program, all its imports were followed. Files that a program finds in another way (by a path or a name made at run
    time) were found by running it and writing down every file it opened.
 
