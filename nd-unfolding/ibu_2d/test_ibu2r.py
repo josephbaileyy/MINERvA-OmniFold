@@ -281,12 +281,14 @@ class Rows(unittest.TestCase):
                 out.append((x, w, (pt, pz) if t["nu_pdg"][i] == 14 and t["current"][i] == 1 and 0 <= pt < 4.5 and 1.5 <= pz < 60 else None))
         return out
 
-    def target(self, name, axes=5, order=("1L", "1A", "1B"), version="central", change=lambda x, w: None, factor=None):
+    def target(self, name, axes=5, order=("1L", "1A", "1B"), version="central", change=lambda x, w: None, factor=None, form=None):
+        """``form``: version 2's programs save the central file's rows in 32 bits (s5c_dump_bkg.py) and those of the shifted versions in 64 (s5p_input_dumps.py)."""
+        form = form or (np.float32 if version == "central" else np.float64)
         kept = []
         for p in order:
             t = self.bkg[p] if version == "central" else {k: v[self.lat[p]["u"] == int(version[-1])] for k, v in self.lat[p].items()}
             kept += self.want(t, axes)
-        x, w = np.array([k[0] for k in kept], np.float32), np.array([k[1] for k in kept]) * (factor or self.FACTOR)
+        x, w = np.array([k[0] for k in kept], form), np.array([k[1] for k in kept]) * (factor or self.FACTOR)
         change(x, w)
         f = self.d / f"{name}.npz"
         np.savez(f, bkg_reco=x, bkg_w=w)
@@ -326,7 +328,7 @@ class Rows(unittest.TestCase):
 
     def test_a_file_that_does_not_match_gets_no_table(self):
         def near(x, w):
-            x[7, 0] = np.nextafter(x[7, 0], np.float32(9))
+            x[7, 0] = np.nextafter(x[7, 0], x.dtype.type(9))
 
         def heavier(x, w):
             w[5] *= 1 + 1e-9
@@ -336,6 +338,8 @@ class Rows(unittest.TestCase):
         self.target("good")
         for name, change in (("one value", near), ("one weight", heavier), ("no weight", none)):
             self.target(name, change=change)
+        self.target("one shifted value", version="Beam_0", change=near)
+        self.target("rounded", version="Beam_0", change=lambda x, w: np.copyto(x, x.astype(np.float32)))
         self.target("mixed", version="Beam_0")
         self.targets[-1][1] = "Beam_1"
         self.target("short")
@@ -345,11 +349,11 @@ class Rows(unittest.TestCase):
         self.targets[-1][3] = T.file_sha(self.d / "short.npz")
         rc, out, said = self.go()
         self.assertEqual(rc, 1, said)
-        for name, why in (("one value", "0 periods fit"), ("one weight", "the weights' ratio goes"), ("no weight", "other rows have no weight"), ("mixed", "0 periods fit"), ("short", "0 periods fit")):
+        for name, why in (("one value", "0 periods fit"), ("one weight", "the weights' ratio goes"), ("no weight", "other rows have no weight"), ("one shifted value", "0 periods fit"), ("rounded", "0 periods fit"), ("mixed", "0 periods fit"), ("short", "0 periods fit")):
             self.assertRegex(said, f"{name}: NO TABLE: {why}")
         table = ibu2r.Table(out, T.file_sha(out))
         self.assertEqual([t["name"] for t in table.targets.values()], ["good"])
-        self.assertEqual(json.loads(str(np.load(out)["meta"]))["without_table"], ["one value", "one weight", "no weight", "mixed", "short"])
+        self.assertEqual(json.loads(str(np.load(out)["meta"]))["without_table"], ["one value", "one weight", "no weight", "one shifted value", "rounded", "mixed", "short"])
 
     def test_refusals(self):
         self.target("central")

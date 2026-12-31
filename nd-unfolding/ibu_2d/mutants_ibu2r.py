@@ -56,6 +56,8 @@ B = [("the upper edge belongs to the range", '(t[f"true_{a}"] < hi)', '(t[f"true
      ("huge weights are kept", ' & (t["w_reco"] < 1e6)', ""),
      ("the window's last edge is cut", '(t[f"reco_{a}"] <= hi)', '(t[f"reco_{a}"] < hi)'),
      ("the window isn't cut", 'ok &= (t[f"reco_{a}"] >= lo) & (t[f"reco_{a}"] <= hi)', "pass"),
+     ("the new rows are always rounded", ".astype(reco.dtype)", ".astype(np.float32)"),
+     ("both sides are rounded", "reco[at:at + len(x)], x)", "reco[at:at + len(x)].astype(np.float32), x.astype(np.float32))"),
      ("only the number of rows is compared", "np.array_equal(reco[at:at + len(x)], x)", "len(reco[at:at + len(x)]) == len(x)"),
      ("other weights accepted", "if not f.max() - f.min() <= SAME * f.max():", "if False:"),
      ("a wide limit for the weights", "1e-12", "1e-6"),

@@ -10,8 +10,8 @@ The files 1A to 1P are moved_dump's, one for each run period. CHECK.json is chec
 these very files by their sha256. TARGETS.tsv has the columns name, version, path, sha256: one line for each background file that an unfolding reads. ``version``
 is ``central`` or the name of a shifted muon version, and says which rows of moved_dump's files the target must consist of.
 
-**Matching.** A target holds the rows of whole run periods, one after the other, in the order in which they were read. So each period's rows (measured pT and p-parallel as
-float32, in moved_dump's order, after the target's own cuts) must be found as one block, the blocks must fill the target, and the weights must be the same up to
+**Matching.** A target holds the rows of whole run periods, one after the other, in the order in which they were read. So each period's rows (measured pT and p-parallel in
+the target's own number format, in moved_dump's order, after the target's own cuts) must be found as one block, the blocks must fill the target, and the weights must be the same up to
 one factor for the whole file, the exposure. Then row i of the target is a known event, and its true muon is taken from moved_dump's file. A target that doesn't match gets no
 table, and an unfolding that asks for it stops: for the detector-response versions that is the check that the plan asks for. Exit 0: every target has its table; 1: some don't.
 
