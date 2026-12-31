@@ -1,0 +1,14 @@
+login env: PYTHONPATH unset here
+host=login11 start=2026-12-31T19:43:59Z PW=/pscratch/sd/j/josephrb/smooth-20261231T194359Z
+squeue: [64280607 gensamples PENDING;64280747_[0-3] fv2d_split PENDING;]
+m5425                211.9            10100.0       788.5      10100.0
+scratch: [19397392000 8954845 2077444480 1045155] KiB used, files used, KiB free, files free
+clone head=4d971b137dfe0c64b9167a79a6d973a101f8ca21 clean, files and folders=141 cap=400
+python 3.11.14 numpy 1.26.4 lightgbm 4.6.0
+TEST test_smooth_fits rc=0 seconds=6: Ran 19 tests in 2.972s OK
+TEST test_sf_probe rc=0 seconds=21: Ran 16 tests in 18.190s OK
+TEST test_sf_read rc=0 seconds=3: Ran 12 tests in 0.710s OK
+{"preflight": "reference D", "pass": true}
+64281011|smooth_first|PENDING
+SUBMITTED job=64281011 PW=/pscratch/sd/j/josephrb/smooth-20261231T194359Z
+end=2026-12-31T19:45:24Z rc=0

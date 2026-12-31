@@ -44058,6 +44058,15 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/s1/receipts-S1/
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-pilot.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-prod.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-seed.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/LABEL.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/s-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/s.err.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/s.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/receipts/submit-20261231T194356Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch/INPUTS-T139.sha256	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/true-weights-139-20261225/launch/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
