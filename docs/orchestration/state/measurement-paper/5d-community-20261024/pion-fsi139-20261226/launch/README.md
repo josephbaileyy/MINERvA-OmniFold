@@ -1,6 +1,6 @@
 # GENIE's two pion variations at 139.57 MeV
 
-By limitation-resolver, 26 December 2026. **State: written and tested on stand-ins, not run.** It authorizes nothing: each connection needs its own signed GO and cov2d's window.
+By limitation-resolver, 26 December 2026. **State (31 December): written and tested on stand-ins, not run.** It authorizes nothing: each connection needs its own signed GO and cov2d's window.
 
 **CITABLE FOR:** what the job calculates, and the rule fixed before it.
 **NOT CITABLE FOR:** any shift.
@@ -26,7 +26,7 @@ One job, `pionfsi`, on one CPU node of m5425 for at most 30 minutes (0.5 node-ho
 
 **What a shift is:** a bin's share of all charged-current events with the variation's weights, over its share without them, minus 1. The variations move energy between particles and leave the total cross section alone, so this is the shift of dσ/dE_avail.
 
-**What it reads on scratch:** one file, GENIE's reduced cross-section table `gxspl_CH.xml.gz`, copied without changing its access time. If it's gone, the login step stops, and the table is made again in a step of its own.
+**What it reads besides its clone:** one file, GENIE's reduced cross-section table `gxspl_CH.xml.gz`, from the permanent copy that cov2d made on 29 December, because NERSC may delete the file on scratch. The job copies it without changing its access time and stops if its sum isn't the recorded one. If it's gone, the login step stops.
 
 **Expected time:** about 10 minutes. From the first runs: 2 ms per event for making it, 4 ms per event and variation for the weights. GENIE is stopped 24 minutes after the start in any case.
 

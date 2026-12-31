@@ -5,7 +5,7 @@
 # CPU node, 0:30), read back, then released. Any failure from sbatch on cancels that job, by name if sbatch gave no number. Only the tests' own folder in memory is deleted.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-C=106f6a5969de2110d904dd4e650bf8a039673a12         # the programs and their tests
+C=e07207adc0e528d16b3d9a590d52b1c214537280         # the programs and their tests
 SHM=/dev/shm
 J=pionfsi; ACC=m5425; TL=00:30:00; NODE_H=0.5
 NEED_KIB=5242880; NEED_INODES=300                  # 5 GiB, 300 files; it needs far less, because the events stay in the node's memory
@@ -19,7 +19,7 @@ FILES="setup_salloc_env.sh
 3d-unfolding/genie/pion_fsi139/sbatch_pionfsi.sh
 3d-unfolding/genie/pion_fsi139/test_pionfsi.py
 docs/orchestration/state/v2-5d-20261222/flux-tail-20261223/flux_phi_t.json"
-INPUTS="$P/MINERvA-OmniFold/3d-unfolding/genie/gxspl_CH.xml.gz"
+INPUTS="/global/cfs/cdirs/m3246/josephrb/genie-splines-copy-20261229T084428Z/gxspl_CH.xml.gz"
 umask 077
 [ "$#" -eq 1 ] && [ "$1" = submit ] || { echo "STOP usage: submit"; exit 2; }
 JOB=; SENT=; TT=
