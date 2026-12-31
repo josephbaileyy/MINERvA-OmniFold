@@ -131,6 +131,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, limitation-resolver: added features and a changed resolution at 139.57 (rules bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/feat139-20261224":
         "Added features and a changed resolution at 139.57 (login route, one CPU job)",
+    # 2026-12-24, limitation-resolver; 2026-12-27, gibuu-carbon (CHANGE-2): does GiBUU lose energy on carbon
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/gibuu-carbon-20270104":
+        "GiBUU on carbon with rescattering off (login route)",
     # 2026-12-30, loop-tests: two further tests for Sec. 4.4 (waits for the binding of both plans; its launcher is made after that)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/sec44-20261230":
         "Two further tests for Sec. 4.4: a wrong muon resolution, and what loses the added E_avail feature (login route, two CPU jobs)",
