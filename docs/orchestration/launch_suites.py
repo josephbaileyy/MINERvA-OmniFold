@@ -223,6 +223,9 @@ EXTRA_PACKAGES = {
     # 2026-12-24, fs4-readout: the comparison with and without W (declaration: W-ABLATION-DECLARATION.md; the director's order 2026-12-24)
     "docs/orchestration/state/measurement-scoping/pv-ladder/w-launch-20261224":
         "The comparison with and without W (login route, one job on one GPU node in CPU mode)",
+    # 2026-12-31, fs4-readout: that comparison's 33 products, home (the director, 26 December 2026)
+    "docs/orchestration/state/measurement-scoping/pv-ladder/w-products-20270102":
+        "The products of the comparison with and without W, home, read-only (login route)",
     # 2026-12-24, fs4-readout: does the proton count tell the unfolding something new (rule bound by the director 2026-12-24)
     "docs/orchestration/state/measurement-paper/v21-design/proton-next-20261224":
         "The small proton run (login route, one debug job)",
@@ -312,6 +315,8 @@ EXTRA_PACKAGES = {
         "The factor 1.67 on the measured available energy (login route, one CPU job)",
     "docs/orchestration/state/iterations-20261224/energy-constants-launch":
         "Science's energy-constants job (login route, one CPU job)",
+    "docs/orchestration/state/iterations-20261224/energy-constants-2-launch":
+        "Science's second reading of the event files' energy fields (login route, one CPU job)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

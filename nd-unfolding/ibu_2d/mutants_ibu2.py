@@ -49,7 +49,7 @@ A = [("the last edge of a measured value is inside", "b[~window(np.asarray(x, fl
 B = [("missing runs accepted", "if r not in ibu or r not in omnifold]", "if False]"),
      ("only OmniFold's missing runs", "if r not in ibu or r not in omnifold]", "if r not in omnifold]"),
      ("other events accepted", "event_file(ibu[r]) != event_file(omnifold[r])", "False"),
-     ("the background file isn't compared", "a[a.index(\"--expect-bkg-sha256\") + 1], ", ""),
+     ("the background file isn't compared", "(\"npz\", \"bkg\", \"ratio\")", "(\"npz\", \"ratio\")"),
      ("the number of events isn't compared", "rec[\"n_rows\"], ", ""),
      ("the weight files aren't compared", ", rec.get(\"bank_weight_sha256\")", ""),
      ("the numbers aren't compared", ", \"numbers_sha256\")", ")"),
@@ -57,6 +57,12 @@ B = [("missing runs accepted", "if r not in ibu or r not in omnifold]", "if Fals
      ("the rows aren't compared", "\"rows\", ", ""),
      ("unpaired on both sides accepted", " or drawn(ibu[r])[\"paired_with_five_variables\"] is not True", ""),
      ("the response isn't looked at", "len(response) != RESPONSE or len({ibu[r][\"xsec_sha256\"] for r in response if r in ibu}) != 1", "False"),
+     ("the generator's file isn't compared", "(\"npz\", \"bkg\", \"ratio\")", "(\"npz\", \"bkg\")"),
+     ("IBU's failed runs accepted", "for side in (ibu, omnifold))", "for side in (omnifold,))"),
+     ("OmniFold's failed runs accepted", "for side in (ibu, omnifold))", "for side in (ibu,))"),
+     ("no central value accepted", "CENTRAL not in ibu or TUNE not in ibu or", "CENTRAL in ibu and"),
+     ("a failed central value accepted", "ibu[CENTRAL].get(\"verdict\") != \"PASS\" or ", ""),
+     ("Tune v1 may differ", " or ibu[TUNE][\"xsec_sha256\"] != ibu[CENTRAL][\"xsec_sha256\"]", ""),
      ("a run that is there twice accepted", "if run in got:", "if False:"),
      ("always the same", "return int(not ok)", "return 0")]
 FAULTS = [("ibu2.py", "test_ibu2.py", *f) for f in A] + [("ibu2_pairs.py", "test_ibu2_pairs.py", *f) for f in B]
