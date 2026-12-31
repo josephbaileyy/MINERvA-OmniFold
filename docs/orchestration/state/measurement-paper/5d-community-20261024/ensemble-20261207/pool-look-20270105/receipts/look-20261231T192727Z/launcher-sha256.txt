@@ -1,0 +1,1 @@
+da7b00019e4f346e176e2981e8ed2dc305290f3edd202f1cbee658091c72b679  /tmp/claude-1000/s/194001756937/scratchpad/pool-run/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pool-look-20270105/connect_pool_look.sh
