@@ -1,0 +1,2 @@
+7c80db910fd74b82d3db16a51ed7324271ae4e51037c3a5cf5d14f98245e3a38  s.out
+20480 bytes; not in git: the tables are closed

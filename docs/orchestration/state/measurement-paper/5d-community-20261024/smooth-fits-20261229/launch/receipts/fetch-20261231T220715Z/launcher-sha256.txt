@@ -1,0 +1,1 @@
+eecc106cba35ffccc1122ddd0596c7d9afa80cfd92fb733730eedf34e0c9d5f0  /tmp/claude-1000/s/213295055587/scratchpad/sfc/docs/orchestration/state/measurement-paper/5d-community-20261024/smooth-fits-20261229/launch/connect_sf_fetch.sh
