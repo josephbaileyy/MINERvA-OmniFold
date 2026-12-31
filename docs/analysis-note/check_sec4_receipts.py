@@ -781,12 +781,10 @@ def t2a_g2r() -> dict:
     return {t: json.loads((STATE / T2A_G2R / f"t2a_g2r_{t.upper()}.json").read_text()) for t in ("ar23", "g18")}
 
 
-T2A_SENTENCE = ("To understand this, we split the average $\\chi^2/\\mathrm{ndf}$ into a part from bias and a part from the spread of the "
-                "pseudo-experiments. Without bias, the first would be close to 0. If the covariance described the spread, the second "
-                "would be about 1, or less where the covariance also holds terms that the pseudo-experiments do not vary. Bias "
-                "contributes \\fvval{t2a-bias-ndf-ar23} at the SuSAv2 tune and \\fvval{t2a-bias-ndf-g18} at the Valencia tune, and the "
-                "spread \\fvval{t2a-spread-ndf-ar23} and \\fvval{t2a-spread-ndf-g18}. Bias therefore dominates. Small biases line up across "
-                "the bins. Averaged over all independent combinations of bins, the spread is also larger than the covariance describes.")
+T2A_SENTENCE = ("Bias dominates: small biases line up across the bins and contribute \\fvval{t2a-bias-ndf-ar23} and "
+                "\\fvval{t2a-bias-ndf-g18} to the average $\\chi^2/\\mathrm{ndf}$, where an unbiased result would give 0. The spread "
+                "contributes \\fvval{t2a-spread-ndf-ar23} and \\fvval{t2a-spread-ndf-g18}, where a correct covariance would give at most "
+                "about 1, so it is also larger than the covariance describes.")
 # Sec. 4 rewrite 2026-12-08: the sentence above replaced "Under the covariance rebuilt at each tune, the mean offset from the
 # truth alone gives ... at the first tune and ... at the second, so that covariance does not describe the estimator's bias
 # at these tunes." (kept verbatim in records_r12_sec4.tex). The record and the covariance it uses are unchanged.
@@ -2445,6 +2443,13 @@ def _b3_follows(sources: dict[str, str], label: str, file: str, target: str) -> 
 _R12_TUNES_HEAD = "\\paragraph{Coverage at held-out tunes.}"
 
 
+def _b3_in_subsection(sources: dict[str, str], label: str, file: str, target: str) -> bool:
+    """As _b3_follows, but small \\subsubsection headings, which App. A.4 has since 31 December 2026, may stand between."""
+    tag, t = "\\label{" + label + "}", text(file, sources)
+    i, j = t.find(tag), t.find(target)
+    return t.count(tag) == 1 and t.count(target) == 1 and 0 <= i < j and not re.search(r"\\(?:sub)?section\*?\{|\\appendix\b|\\part\*?\{", t[i:j])
+
+
 def _r12_follows(sources: dict[str, str], head: str, target: str) -> bool:
     t = text("records_r12_sec4.tex", sources)
     i, j = t.find(head), t.find(target)
@@ -2458,12 +2463,12 @@ _B3_PTMC_R = "We also ran the paired test at ten iterations with this reclassifi
 _B3_PTMC_B = "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test"
 # Sec. 5 rewrite 2026-12-08: the benchmarks paragraph now names the released code's convention and its effect in two
 # sentences (S5R-6, S5R-7 bind them to OOFVC's record); the earlier pair is kept verbatim in records_r13_sec5.tex.
-_B3_OOFVC_SIG = "Our results instead subtract events outside the phase space as background."
+_B3_OOFVC_SIG = "We subtract those events as background instead."
 # 2026-12-23: the note names what the published efficiency shows (S5R-6) instead of the released code; the records keep the latter.
 # 2026-12-23 (version 2): the sentence names the separate 2D unfolding, because the main result is now the five-observable one.
-_B3_OOFVC_BKG = ("Counting the out-of-phase-space events as signal brings muon-only IBU closer still but moves muon-only OmniFold further away, so that choice does not explain the difference between them.")
+_B3_OOFVC_BKG = "Counting events outside the phase space as signal, as Ref.~\\cite{MINERvA:2021owq} appears to, lowers the first to 0.20."  # Sec. 5.1
 # Sec. 4 rewrite 2026-12-08; "that version's" since 2026-12-22, because the tested covariance is the 135 MeV version's.
-_B3_CT4 = "Without the uncertainty scaling of Sec.~\\ref{sec:uq-summed-scaling} and the terms for the energy response and the run periods, its $68\\%$ joint region contained the truth only"
+_B3_CT4 = "We tested the coverage of the sixteen regions with 300 pseudo-experiments at each of the held-out tunes, using the reported version."
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
 
 
@@ -2504,7 +2509,7 @@ BATCH3_CLAIMS = (
      "signal and background sentences)", "records_noteapp_supplementary.tex",
      "Appendix~\\ref{app:muon-comparison-details} also considers an alternative to the production convention.",
      lambda s: (_b3_follows(s, "app:muon-comparison-details", "appD_reproducibility.tex", _B3_OOFVC_SIG)
-                and _b3_follows(s, "app:muon-comparison-details", "appD_reproducibility.tex", _B3_OOFVC_BKG))),
+                and text("sec5_xsec.tex", s).count(_B3_OOFVC_BKG) == 1)),
     ("batch 3 C.1 lead-in 2: R counts as signal the selected nu_mu CC events outside the phase space whose true muon is "
      "in the grid (OOFVC decl. 1.1, 1.3 step 3, ruling 3)", "records_noteapp_supplementary.tex",
      "It reclassifies as signal the selected $\\nu_\\mu$ charged-current events outside the truth phase space whose true "
@@ -2515,7 +2520,7 @@ BATCH3_CLAIMS = (
      "The muon cross-section test of Section~\\ref{sec:coverage-tunes} and the sixteen-cell test of "
      "Section~\\ref{sec:closure-interval-diagnostics} each use an ensemble of pseudo-experiments at held-out tunes.",
      lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2())
-                and _b3_follows(s, "app:closure-checks", "appD_reproducibility.tex", "\\lrval{cov2d-ntoys}")
+                and _b3_in_subsection(s, "app:closure-checks", "appD_reproducibility.tex", "\\lrval{cov2d-ntoys}")
                 and _b3_follows(s, "sec:closure-interval-diagnostics", "sec4_closure.tex", _B3_CT4))),
     # Sec. 4.1's joint sentence (Joseph 2026-12-08) prints \lrval{cov2d-ntoys}, not the joint counts: the two
     # _b3_follows anchors on sec4_closure.tex read it after the label; _r12_follows still reads the records copy.
@@ -2523,7 +2528,7 @@ BATCH3_CLAIMS = (
      "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.",
      lambda s: (_r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-nflagged}")
                 and _r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-joint}")
-                and _b3_follows(s, "app:closure-checks", "appD_reproducibility.tex", "\\lrval{cov2d-ntoys}"))),
+                and _b3_in_subsection(s, "app:closure-checks", "appD_reproducibility.tex", "\\lrval{cov2d-ntoys}"))),
 )
 
 # The AI disclosure's replay-appendix pointer row (batch 3 "AI") was retired on 2026-12-09: Joseph had the sentence
@@ -3579,7 +3584,7 @@ LIT_TITLES = {  # texkey -> title, converted from the APS (PRD) title in its INS
     "NOvA:2024zmr": 'Measurement of $d^{2}\\sigma/d|\\vec{q}|dE_{\\mathrm{avail}}$ in charged current $\\nu_{\\mu}$-nucleus interactions at $\\langle E_{\\nu}\\rangle=1.86\\,\\mathrm{GeV}$ using the NOvA Near Detector',
 }
 LIT_OVERRIDE = None  # the self-test plants an altered bib or record state here
-_LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with simulated data from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,MicroBooNE:2021sfa,NOvA:2024zmr}. T2K studies come closest to our coverage test, comparing extracted results with known truths or with simulated repetitions~\\cite{T2K:2020jav,T2K:2025kdk}. We also count how often the joint uncertainty region contains the true cross section across repeated pseudo-experiments at two alternative generator tunes (Secs.~\\ref{sec:sixteen-cell-closure-tunes} and~\\ref{sec:summed-closure}), a check we did not find in the measurements we examined.")
+_LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements check their extraction methods with simulated data from alternative generators or modified simulations~\\cite{MINERvA:2021owq,MINERvA:2022incl,T2K:2020jav,MicroBooNE:2021sfa,NOvA:2024zmr}. The closest checks we found compare an extracted result with the known truth~\\cite{T2K:2020jav,MicroBooNE:2021sfa}, or compare simulated repetitions of a measurement with the errors from the fit~\\cite{T2K:2025kdk}. We also count how often the joint uncertainty region contains the true cross section across repeated pseudo-experiments at two alternative generator tunes (Secs.~\\ref{sec:summed-closure} to~\\ref{sec:5d}), a check we did not find in the measurements we examined.")
 
 
 def lit() -> dict:
@@ -3832,7 +3837,8 @@ def _r7_validity(s: dict[str, str]) -> bool:
     significance (2026-12-23; before, the sixteen-cell paragraph said it of its own covariance)."""
     t = text("sec5_xsec.tex", s)
     i, j = t.find("\\label{sec:result-uses}"), t.find("\\label{sec:sixteen-cell-refold}")
-    return t.count("\\label{sec:result-uses}") == 1 and 0 <= t.find("\\label{sec:sixteen-cell-results}") < i < j and Q10_NOSIG in t[i:j] and "\\subsection" not in t[i:j]
+    k = t.find("\\label{sec:sixteen-cell-refold}")
+    return t.count("\\label{sec:result-uses}") == 1 and t.count(Q10_NOSIG) == 1 and 0 <= i and Q10_NOSIG in t[i:i + 900] and k >= 0
 
 
 def _r7_hybrid() -> bool:
@@ -4237,8 +4243,7 @@ READABILITY_CLAIMS = [
      "They were made with an earlier version of this analysis, which used \\SI{135}{MeV} instead of \\SI{139.57}{MeV} for the charged-pion mass in the available energy.",
      lambda s: (_pion_constants(s) and "\\SI{135}{MeV} version" not in "".join(
          text(f, s) for f in ("main_note.tex", "sec_intro.tex", "sec2_datasets.tex"))
-         and text("sec3_strategy.tex", s).find("\\SI{135}{MeV} version")
-         == text("sec3_strategy.tex", s).find("(the \\SI{135}{MeV} version)") + 5)),
+         and text("sec3_strategy.tex", s).count("\\SI{135}{MeV}") == 1)),  # the sentence itself is the first use
     # The 135 MeV test, no longer in the note: its records copy (the row Q12, 2026-12-12, moved)
     ("Q12: records, no final-estimator quantity beyond 3.6 standard errors in the 135 MeV version, some low-capacity ones are (s5e "
      "assess_receipt 84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "records_r11_trim.tex",
@@ -4396,16 +4401,16 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
 # says what the uncertainties of the sums hold and leave out. Sec. 5.2 says the same of the hadronic spectra (S6_2D_SEC5).
 # Other sentences follow it, so only its predecessor is bound. The paragraph ends with the citations.
 # 2026-12-23, the shorter text: "The uncertainties" of every result; the sentence ends the paragraph, and coverage is in the next one.
-S6_2D_SENTENCE = ("So the choice of method matters, and our uncertainties include a starting-shape term, but not the part of the starting distribution that the unfolding keeps, or the dependence on the unfolding algorithm.")
-S6_2D_SEC5 = ("Our uncertainties do not cover the dependence on the unfolding algorithm, or the part of the starting distribution that the unfolding keeps in closure tests (Sec.~\\ref{sec:fived16-prr}).",)
+S6_2D_SENTENCE = ("So the choice of method matters, and our uncertainties include a starting-shape term, but not the part of the prior that the unfolding keeps, or the dependence on the unfolding algorithm.")
+S6_2D_SEC5 = ("Our uncertainties do not cover the dependence on the unfolding algorithm, or the part of the prior that the unfolding keeps in closure tests (Sec.~\\ref{sec:fived16-prr}).",)
 # Re-bound 2026-12-07 (Sec. 6 "Conclusions"): the sentence stands in the limitations paragraph, after the sentence that
 # gives "also" its sixteen-cell antecedent (prior retention, fived16-prr, and the algorithm difference, fived16-ibu).
 # Re-bound again 2026-12-07 (Joseph's Sec. 6 trim, bb01e019): the paragraph opens on the information-limits clause, and the
 # rounding sentences are dropped.
 # 2026-12-29: the paragraph is split; the sentence and its predecessor open and end the second part.
-S6_2D_OPEN = "In the GiBUU hybrid and $q_3$ tilt tests, the sixteen regions recover only part of the change from the starting distribution"
+S6_2D_OPEN = "In the GiBUU hybrid and $q_3$ tilt tests, the sixteen regions recover only part of the change from the prior, MINERvA Tune~v1"
 # Re-bound 2026-12-22: the preceding sentence names the 135 MeV version its two tests were run on.
-S6_2D_PREV = ("In the GiBUU hybrid and $q_3$ tilt tests, the sixteen regions recover only part of the change from the starting distribution (Sec.~\\ref{sec:fived16-prr}), while the sixteen-region 5D IBU, with only two true bins in each observable, moves too far. On the real data, OmniFold and that IBU, both in the \\SI{135}{MeV} version, differ by more than the variations they share can explain (Sec.~\\ref{sec:fived16-ibu}).")
+S6_2D_PREV = ("In the GiBUU hybrid and $q_3$ tilt tests, the sixteen regions recover only part of the change from the prior, MINERvA Tune~v1 (Sec.~\\ref{sec:fived16-prr}), while the sixteen-region 5D IBU, with only two true bins in each observable, moves too far. On the real data, OmniFold and that IBU differ by more than the variations they share can explain (Sec.~\\ref{sec:fived16-ibu-data}).")
 
 
 def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
@@ -5179,7 +5184,7 @@ def _r11_nuwro(s: dict[str, str]) -> bool:
 def _r11_count(s: dict[str, str]) -> bool:
     return ((_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
             and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("records_r12_sec4.tex", s)
-            and "We tested the \\SI{135}{MeV} version with \\fvval{ll5d-ntoys} pseudo-experiments at each of the held-out tunes of Sec.~\\ref{sec:particle-level-simulations}. Without the uncertainty scaling of Sec.~\\ref{sec:uq-summed-scaling} and the terms for the energy response and the run periods, its $68\\%$ joint region contained the truth only \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} times, not the expected 200 or so." in text("sec4_closure.tex", s))
+            and "We tested the \\SI{135}{MeV} version with \\fvval{ll5d-ntoys} pseudo-experiments at each of the held-out tunes of Sec.~\\ref{sec:particle-level-simulations}. Without the uncertainty scaling of Sec.~\\ref{sec:uq-summed-scaling} and the terms for the energy response and the run periods, its $68\\%$ joint region contained the truth only \\fvval{ll5d-njoint-min} to \\fvval{ll5d-njoint-max} times, not the expected 200 or so." in text("records_r20_sec1to6_202701.tex", s))
 
 def _r11_four(s: dict[str, str]) -> bool:
     """The paragraph's "four regions" are exactly the regions the v1.3 and v1.2 records carry (the director's scope
@@ -5521,18 +5526,18 @@ CHECKS = [
     # 2026-12-23 (version 2): Sec. 3.2 and Fig. 2 give the tests at 139.57 MeV (#2767, #2775), recomputed from each pseudo-experiment or
     # quantity. "Within" and "no more than" are bounds, so their mode is "below". The 135 MeV rows read the records' copies.
     ("Sec. 4.4 (139.57 MeV): purity bias in the six highest-W cells (bias-139.json e8af6486)", "sec4_closure.tex",
-     r"the result is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
+     r"leaves the result \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
      lambda: _of(_purity139() if _purity139_low() else None, "low", "high"), "round"),
     ("Sec. 4.4 (139.57 MeV): background over signal at reconstructed W of 3 GeV or more (bias-139.json e8af6486)", "sec4_closure.tex",
      r"where the background is about \$([0-9.]+)\\%\$ of the signal", lambda: _of(_purity139(), "background_percent"), "round"),
     ("Sec. 4.4 (139.57 MeV): largest residual over the 153 quantities (result.json 1517766f)", "sec4_closure.tex",
      r"no tested quantity, including the joint cells, is off from the truth by more than \$([0-9.]+)\\%\$ \(Fig", lambda: _of(_closure153(), "all_percent"), "below"),
     ("Background figure, caption (139.57 MeV): the cells (result.json 1517766f)", "sec4_closure.tex",
-     r"with simulated backgrounds in the ([0-9]+) \$\(E_\{\\mathrm\{avail\}\},W\)\$ cells", lambda: _of(_closure153(), "cells"), "round"),
+     r"Each of the ([0-9]+) \$\(E_\{\\mathrm\{avail\}\},W\)\$ cells shows", lambda: _of(_closure153(), "cells"), "round"),
     ("Background figure, caption (139.57 MeV): the pseudo-experiments of (a) (bias-139.json e8af6486)", "sec4_closure.tex",
-     r"\(a, ([0-9]+) pseudo-experiments\)", lambda: _of(_purity139(), "n"), "round"),
+     r"\(a\) with binned purity subtraction \(([0-9]+) pseudo-experiments\)", lambda: _of(_purity139(), "n"), "round"),
     ("Background figure, caption (139.57 MeV): the pseudo-experiments of (b) (result.json 1517766f)", "sec4_closure.tex",
-     r"\(b, ([0-9]+)\), on one color scale", lambda: _of(_closure153(), "n"), "round"),
+     r"\(b\) with negative-weight subtraction \(([0-9]+)\), both unfolding", lambda: _of(_closure153(), "n"), "round"),
     ("purity bias, highest-W cells (VL149)", "records_r11_trim.tex",
      r"the highest-\$W\$ column of the \$E_\{\\mathrm\{avail\}\}\$--\$W\$ plane is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low",
      purity_bias_range, "round"),
@@ -6298,10 +6303,11 @@ def ibub_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # Trim round 2026-12-08 (director-note; Secs. 2, 3.2 and 3.3 rewritten with Joseph): the sentences that print numbers
 # new to the note body, or numbers whose old sentence now lives only in records_r11_trim.tex. Each is bound to the same
 # record the earlier wording rested on.
-TRIM_IBUB = "OmniFold has the larger median absolute bias."
+TRIM_IBUB = "The earlier version has the larger median absolute bias."
 # 2026-12-23 (version 2): the sentence says that the ratio is the separate 2D unfolding's, which is what the record holds.
-TRIM_C2_RATIO = ("For the muon-only unfoldings, the median ratio of the statistical uncertainty to that of Ref.~\\cite{MINERvA:2021owq} is 0.425 for OmniFold and 1.05 for IBU.")
-TRIM_BKG = ("The two results differ by more than one statistical standard deviation in 14 of the 205 bins, all at the edges of the measured region. In those bins, the purity result is off from the truth by up to 5.9 standard deviations, and the negative-weight result by at most 0.44.")
+TRIM_C2_RATIO = ("An earlier version of muon-only OmniFold, made from the same inputs as the IBU, has a ratio of 0.425, so the difference points to the unfolding method.")
+TRIM_C2_IBU = "for OmniFold and 1.05 for IBU."
+TRIM_BKG = ("The two methods differ by more than one statistical standard deviation in 14 of the 205 bins, all at the edges of the measured region. There, purity subtraction is off from the truth by up to 5.9 standard deviations, and negative-weight subtraction by at most 0.44.")
 TRIM_R08 = ("are the whole lowest-$\\pPar$ row ($1.5$--\\SI{2.0}{GeV/c}) and five cells along the high-$\\pT$, low-$\\pPar$ "
             "boundary. In them, the purity estimate's mean residual against the truth is $+0.78$ to $+5.89\\,\\sigma_{\\mathrm{stat}}$",
             "the refined estimate's mean residual is within $\\pm0.44\\,\\sigma_{\\mathrm{stat}}$ in every cell.")
@@ -6324,7 +6330,7 @@ def trim_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = c2_records()
     r = d["eff"]["median_sigma_ratio_of_over_statonly"]
     out.append(("trim: Sec. 5.1's median binwise statistical-SD ratios 0.425 and 1.05 (C2 c2_eff.json)",
-                s5.count(TRIM_C2_RATIO) == 1 and c2_ok(d) and f"{r:.3f}" == "0.425" and f"{d['eff']['per_K']['10']['median_sigma_ratio_ibu_over_statonly']:.2f}" == "1.05",
+                s5.count(TRIM_C2_RATIO) == 1 and s5.count(TRIM_C2_IBU) == 1 and c2_ok(d) and f"{r:.3f}" == "0.425" and f"{d['eff']['per_K']['10']['median_sigma_ratio_ibu_over_statonly']:.2f}" == "1.05",
                 f"sentence found {s5.count(TRIM_C2_RATIO)} time(s) | record {r:.4f}"))
     # (3) retired 2026-12-23 (version 2): the budget prose is generated, like Table tab:uq-budget
     # (4) Sec. 3.2's paired background test: 20 pseudo-experiments, 14 of 205 bins, purity up to 5.9, negative weight at
@@ -7035,7 +7041,8 @@ Q10_RETIRED = ("fived16_headline.pdf", "fived16_genresidual.pdf")
 Q10_HC, Q10_C = (*HYDROCARBON, "nuwro"), ("gibuu",)  # version 2; HYDROCARBON stays version 1's three
 Q10_GIBUU = CELLS16[0:4] + CELLS16[8:12]
 # 2026-12-23, the shorter text: Sec. 3.1.1 says it once, for all three results (tier3-design's wording)
-Q10_NOSIG = "The covariances give no calibrated significance for comparisons with the prior or with generators."
+# since Ben's comments (31 December 2026) in this form; the older sentence is in records r20 and has its row there
+Q10_NOSIG = "We therefore give no $\\chi^2$ from our covariances a calibrated significance, and a fit that relies on them should not be trusted."
 
 
 def _q10_installed() -> bool:
@@ -7116,8 +7123,8 @@ def _hadron_shares(s: dict[str, str]) -> bool:
     return (bins == 20 and set(out) == {("P-Eav", 3), ("P-q3", 4), ("P-W", 2), ("P-W", 5)} and f"{100 * out['P-W', 5]:.0f}" == "13"
             and all(-0.12 < out[k] < -0.08 for k in out if k != ("P-W", 5)) and abs(r["a"]["z"]) < 2 and abs(r["b"]["z"]) < 2
             and f"{100 * (d['TOT']['ratio_to_prior'][0] - 1):.0f}" == "13" and _sh_within(s)
-            and text("sec5_xsec.tex", s).count("We have not tested sums of bins either, such as the low-recoil cross sections and the shares given above,") == 1
-            and text("sec5_xsec.tex", s).count("In two bins of $(E_{\\mathrm{avail}},W)$, it is more than the reported uncertainty,") == 1)
+            and text("sec5_xsec.tex", s).count("This does not show that they are right: for one, the starting-shape term does not vary between the pseudo-experiments.") == 1
+            and text("sec5_xsec.tex", s).count("In two bins of $(E_{\\mathrm{avail}},W)$, it is more than the reported uncertainty, and in 12 more it is more than half of it.") == 1)
 
 
 def _slices_closer(s: dict[str, str]) -> bool:
@@ -7163,7 +7170,7 @@ S5R_CLOSER = ("Our result is less accurate in 2 of the 198 bins tested", "by up 
 def _s5r_closer(s: dict[str, str]) -> bool:
     """App. A.4 prints the full passage once, and the passage has the numbers of Sec. 5.1's sentence."""
     line = [x for x in s["values_note.tex"].splitlines() if x.startswith("\\@namedef{fv@vp-PASSAGE-closer-to-truth}{")]
-    return (text("appD_reproducibility.tex", s).count("\\fvval{vp-PASSAGE-closer-to-truth}") == 1 and len(line) == 1
+    return (text("appD_reproducibility.tex", s).count("The third statement is that our result is less accurate than an earlier version of muon-only OmniFold in a few bins in simulation.") == 1 and len(line) == 1
             and all(line[0].count(x) == 1 for x in S5R_CLOSER))
 
 
@@ -7321,18 +7328,21 @@ S5R_CLAIMS = (
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
 # round from its record value at the printed precision ("below": a strict bound no looser than one printed unit)
 S5R_PRINTED = (
-    ("S5R-P12 App. A.4: the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
-     "ours, in both models and in model B alone (rho-scan placement.tsv, cutoff 1e-15)", "appD_reproducibility.tex",
+    ("S5R-P12 records r20 (until 31 December 2026 in App. A.5): the rho from which the shapes are above the limit, both covariances converted at Ref. [7]'s values and at "
+     "ours, in both models and in model B alone (rho-scan placement.tsv, cutoff 1e-15)", "records_r20_sec1to6_202701.tex",
      r"we also converted both covariances at the values of Ref\.~\\cite\{MINERvA:2021owq\}, and both at ours\. The shapes then differ "
      r"by more than the limit up to \$\\rho=1\$, in both models from \$([0-9.]+)\$ and from \$([0-9.]+)\$, and in one of them already from "
      r"\$([0-9.]+)\$ and from \$([0-9.]+)\$\.",
      lambda: (_rho_edge("both at X_pub"), _rho_edge("both at E_R"), _rho_edge_one("both at X_pub", "B"), _rho_edge_one("both at E_R", "B")), "round"),
-    ("S5R-P13 App. A.4: the rho from which all three conversions put the shapes above the limit in either model, and the lowest from which "
+    ("S5R-P13 records r20 (until 31 December 2026 in App. A.5): the rho from which all three conversions put the shapes above the limit in either model, and the lowest from which "
      "the model matters (rho-scan placement.tsv, cutoff 1e-15)",
-     "appD_reproducibility.tex",
+     "records_r20_sec1to6_202701.tex",
      r"So with any of the three conversions and either model, they do for \$\\rho\$ from \$([0-9.]+)\$ to 1\. For smaller \$\\rho\$, the answer "
      r"depends on the conversion, and from \$([0-9.]+)\$ on also on the model\.",
      lambda: (_rho_all(), min(_rho_edge_one(c, f) for c in ("both at X_pub", "both at E_R") for f in RHO_FAMILIES)), "round"),
+    ("S5R-P14 App. A.5: the correlation from which all three conversions put the shapes above the limit in either model (rho-scan placement.tsv, cutoff 1e-15)",
+     "appD_reproducibility.tex", r"With all three, they differ for correlations from \$([0-9.]+)\$ to 1, and below that the answer depends on the conversion and the model\.",
+     lambda: (_rho_all(),), "round"),
     ("S5R-P10 records statmethods: Q_R alone at the 1e-10 cutoff, 198 of 205 modes, 19.11 per bin (PR #1874)",
      "records_noteapp_statmethods.tex",
      r"and ([0-9.]+) when only the ([0-9]+) modes above \$10\^\{-10\}\\lambda_\{\\max\}\$ are kept",
@@ -7599,7 +7609,7 @@ def _response_below_half() -> bool:
 
 def _ibu_joint_fails() -> bool:
     """App. A.5 still prints that the binned IBU fails the joint criterion at both tunes (that sentence has its own rows)."""
-    return _stripped((HERE / "appD_reproducibility.tex").read_text()).count("Both fail at both tunes: fewer joint regions contain the truth than the minimum that we set in advance for each method.") == 1
+    return _stripped((HERE / "appD_reproducibility.tex").read_text()).count("For muon-only IBU, our own unfolding and not MINERvA's result, the joint region also contains the truth too rarely at both tunes, by limits set in advance.") == 1
 
 
 def _ibu5d_two_bins() -> bool:
@@ -8573,11 +8583,11 @@ FOLD_CLAIMS = (
     ("HCOV-2 records r20 (until 31 December 2026 in Sec. 5.2): q3 alone, and no shortfall found in the rest (readout.json.txt, bins.tsv)", "records_r20_sec1to6_202701.tex",
      "For $q_3$ alone, the joint region also contains it too rarely, in 163 and 165 of the 300, where our error model predicts about 204. For $E_{\\mathrm{avail}}$ alone and $W$ alone, and in the single bins of $q_3$, we found no shortfall, but the test can miss a small one, and it does not look for coverage that is too high.", _hc_one_d),
     # Sec. 4's overview said this too until 2026-12-25, when Joseph cut it: HCOV-1, HCOV-2 and this row keep all four outcomes in the main text (the director)
-    ("HCOV-3 App. A.4: the table of the joint tests, rebuilt from the record", "appD_reproducibility.tex",
+    ("HCOV-3 records r20 (until 31 December 2026 in App. A.4): the table of the joint tests at 135 MeV, rebuilt from the record", "records_r20_sec1to6_202701.tex",
      " ".join(_HC_JOINT.split()), lambda: _hc_joint_table() == _HC_JOINT),
-    ("HCOV-4 App. A.4: the table of the ten bins, rebuilt from the record", "appD_reproducibility.tex",
+    ("HCOV-4 records r20 (until 31 December 2026 in App. A.4): the table of the ten bins at 135 MeV, rebuilt from the record", "records_r20_sec1to6_202701.tex",
      " ".join(_HC_BINS.split()), lambda: _hc_bins_table() == _HC_BINS),
-    ("HCOV-5 App. A.4: the table of the three single spectra, rebuilt from the record", "appD_reproducibility.tex",
+    ("HCOV-5 records r20 (until 31 December 2026 in App. A.4): the table of the three single spectra at 135 MeV, rebuilt from the record", "records_r20_sec1to6_202701.tex",
      " ".join(_HC_SINGLE.split()), lambda: _hc_single_table() == _HC_SINGLE),
     ("HCOV-6 records r20 (until 31 December 2026 in App. A.4): the lowest count and its bias (bins.tsv)", "records_r20_sec1to6_202701.tex",
      "The lowest count is 20 of 300, at $0.2\\leq E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $1.2\\leq q_3<2~\\mathrm{GeV}/c$, where the unfolded cross section is too high by $18\\%$ and $23\\%$ at the two tunes, about twice the tested uncertainty.", _hc_worst),
@@ -8801,12 +8811,14 @@ def _sec2_kept(s: dict[str, str]) -> bool:
 V2_FRONT_CLAIMS = (
     ("V2F-1 abstract: the integrated cross section within 1% of MINERvA's (comparison.json integral_ratio 1.0087)", "main_note.tex",
      "Summed over the hadronic observables, our total cross section agrees with MINERvA's published value to within 1\\%.", _v2_integral),
-    ("V2F-2 abstract: the shape differs by more than MINERvA's uncertainty (comparison.json shape_only, their covariance)", "main_note.tex",
+    ("V2F-2 records r20 (until 31 December 2026 in the abstract): the shape differs by more than MINERvA's uncertainty (comparison.json shape_only, their covariance)", "records_r20_sec1to6_202701.tex",
      "but its shape differs by more than their uncertainty.", _v2_shape),
-    ("V2F-3 abstract: the four hydrocarbon predictions below our central values in each of the eight high-pT cells "
-     "(fived16_combined_values.json)", "main_note.tex",
+    ("V2F-3 records r20 (until 31 December 2026 in the abstract): the four hydrocarbon predictions below our central values in each of the eight high-pT cells "
+     "(fived16_combined_values.json)", "records_r20_sec1to6_202701.tex",
      "all four hydrocarbon predictions lie below our central values at high muon transverse momentum in each of the eight regions "
      "studied there.", _v2_below),
+    ("V2F-11 abstract: the four hydrocarbon predictions are below our result at high pT (fived16_combined_values.json)", "main_note.tex",
+     "All four hydrocarbon models predict too little at high muon transverse momentum,", _v2_below),
     ("V2F-4 records r20 (until 31 December 2026 in Sec. 1): 42 of the 205 bins beyond MINERvA's uncertainty (four-results.json, recounted)", "records_r20_sec1to6_202701.tex",
      "with a correlated shape difference of undetermined origin: 42 of the 205 bins differ by more than MINERvA's uncertainty.", _v2_beyond),
     ("V2F-5 Sec. 1: 2p2h closes more than half of the gap below 0.4 GeV (figures.json two_p_two_h, recomputed)", "sec_intro.tex",

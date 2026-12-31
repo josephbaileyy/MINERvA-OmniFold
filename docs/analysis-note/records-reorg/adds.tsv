@@ -426,3 +426,62 @@ Caption: Our result (bars: its uncertainty), muon-only OmniFold, and muon-only I
 Caption: Coverage test of the hadronic spectra with the \SI{135}{MeV} version, with 300 pseudo-experiments at each of two GENIE tunes. Joint: how many of the 300 joint regions contain the truth. Target: how often they should, by our error model, in percent. Limit: the largest count that we call too low, by a rule fixed before the test. Chance: the probability, in percent, that a correct joint region is called too low, without and with the noise of the statistical replicas. Bins: how many single bins are too low by a rule of the same kind. Bold: too low. Events with no defined true $q_3$ or $W$, $0.010\%$ of the cross section, are in none of the spectra.	the replaced paragraphs of the note, kept word for word (January 2027)	P
 Caption: The ten bins of the two-dimensional spectra whose tested uncertainty contains the truth too rarely at one or both tunes, in the test of Table~\ref{tab:hadronic-coverage-joint}. Count: in how many of 300 pseudo-experiments the uncertainty of this bin contains the truth. Target and Limit are as there, for each bin alone. $P$ is the Chance of that table, but in units of $0.01\%$ and given for the bold counts only; at this precision, it is the same without and with the noise. Bias: the mean of unfolded minus true, over the mean true cross section, with its standard error, in percent; $|b|/\sigma$ is its size in units of the tested uncertainty. In both spectra, the bin with the lowest count and the bin with the largest $|b|/\sigma$ are in this table.	the replaced paragraphs of the note, kept word for word (January 2027)	P
 Caption: The bins of the spectra in one hadronic observable with the lowest count and with the largest bias at each tune, in the test of Table~\ref{tab:hadronic-coverage-joint}. In these three spectra, the count of every bin is above its limit, so none is too low. The columns are those of Table~\ref{tab:hadronic-coverage-bins}.	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\subsection{Abstract (earlier wording)}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+We measure medium-energy charged-current neutrino--nucleus cross section in multiple dimensions using the unbinned machine-learning method OmniFold applied to Open Data from MINERvA. The measurement is differential in the muon transverse and longitudinal momentum as well as the available energy ($\Eavail$), three-momentum transfer ($q_{3}$), and hadronic invariant mass ($W$). Summed over the hadronic observables, our integrated cross section is within 1\% of MINERvA's published value, but its shape differs by more than their uncertainty. Consistent with the trend reported by MINERvA, all four hydrocarbon predictions lie below our central values at high muon transverse momentum in each of the eight regions studied there. In addition to presenting the five-dimensional cross section in sixteen phase-space regions with their covariance, we also release the unbinned unfolded data as per-event weights on simulated events, and accompanying software.	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\subsection{Two sentences of Secs.~2 and~4 (earlier wording)}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\ref{sec:fived16-fd}).	the replaced paragraphs of the note, kept word for word (January 2027)	P
+The muon tests of Sec.~\ref{sec:validation} do not use the available energy, except in the event weights that produce the two held-out tunes, which were made with that earlier version.	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\subsection{Tables of the \SI{135}{MeV} coverage tests of the hadronic spectra (earlier layout)}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+The next three tables belong to the three captions above that name the \SI{135}{MeV} version: the joint tests, the ten bins, and the spectra in one observable. In the note, their counts are now a column of the tables of the reported version.	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$(E_{\mathrm{avail}},W)$ & 42 & \textbf{0} & 73.3 & 198 & 0.45/0.72 & \textbf{3} & \textbf{0} & 73.4 & 199 & 0.53/0.79 & \textbf{5} \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$(E_{\mathrm{avail}},q_3)$ & 34 & \textbf{0} & 73.6 & 199 & 0.39/0.48 & \textbf{5} & \textbf{0} & 73.7 & 200 & 0.61/0.74 & \textbf{3} \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$E_{\mathrm{avail}}$ & $q_3$ ($\mathrm{GeV}/c$) & \multicolumn{6}{c}{\fvval{f1-tune-ar23}} & \multicolumn{6}{c@{}}{\fvval{f1-tune-g18}} \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$E_{\mathrm{avail}}$ & 7 & 219 & 68.4 & 183 & 0.43/0.43 & 0 & 187 & 68.4 & 183 & 0.35/0.35 & 0 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$E_{\mathrm{avail}}$ & AR23 & 0.4--0.8 & 207 & 68.3 & 179 & 0.4--0.8 & $-2.5\pm0.2$ & 0.48 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$E_{\mathrm{avail}}$ & G18 & 0--0.1 & 209 & 68.2 & 178 & 0.2--0.4 & $+3.9\pm0.2$ & 0.51 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$W$ & 6 & 227 & 68.3 & 183 & 0.38/0.38 & 0 & 241 & 68.4 & 183 & 0.39/0.39 & 0 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$W$ & AR23 & 3--100 & 202 & 67.8 & 177 & 0--1.1 & $-1.8\pm0.3$ & 0.24 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$W$ & G18 & 3--100 & 209 & 67.7 & 177 & 0--1.1 & $-1.4\pm0.3$ & 0.19 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$q_3$ & 7 & \textbf{163} & 68.0 & 182 & 0.38/0.38 & 0 & \textbf{165} & 68.0 & 181 & 0.18/0.18 & 0 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$q_3$ & AR23 & 0--0.2 & 197 & 68.0 & 178 & 0.6--0.8 & $-1.9\pm0.2$ & 0.41 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+$q_3$ & G18 & 0--0.2 & 205 & 68.0 & 178 & 0.6--0.8 & $-1.5\pm0.2$ & 0.31 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+& & \multicolumn{4}{c}{Lowest count\hspace*{1.5em}} & \multicolumn{3}{c@{}}{Largest $|b|/\sigma$} \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+& Bins & \multicolumn{5}{c}{\fvval{f1-tune-ar23}\hspace*{1.5em}} & \multicolumn{5}{c@{}}{\fvval{f1-tune-g18}} \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+(GeV) & or $W$ (GeV) & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0--0.1 & $q_3$ 1.2--2 & \textbf{78} & 67.7 & 173 & 1.5 & $+17.5\pm0.6$ & 1.59 & \textbf{48} & 67.7 & 173 & 1.3 & $+22.6\pm0.6$ & 2.09 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.1--0.2 & $W$ 1.8--2.2 & \textbf{173} & 68.1 & 174 & 1.8 & $+16.5\pm0.7$ & 0.89 & \textbf{172} & 68.0 & 174 & 1.5 & $+16.2\pm0.7$ & 0.88 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.1--0.2 & $q_3$ 0.4--0.6 & \textbf{163} & 68.0 & 174 & 1.1 & $-4.4\pm0.3$ & 0.88 & 178 & 68.0 & 174 & -- & $-3.4\pm0.3$ & 0.69 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.1--0.2 & $q_3$ 1.2--2 & \textbf{93} & 67.7 & 173 & 2.2 & $+18.4\pm0.6$ & 1.50 & \textbf{60} & 67.7 & 173 & 2.4 & $+22.1\pm0.7$ & 1.80 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.2--0.4 & $W$ 1.8--2.2 & \textbf{170} & 68.1 & 175 & 2.4 & $+15.4\pm0.6$ & 0.88 & \textbf{173} & 68.1 & 175 & 2.1 & $+14.8\pm0.6$ & 0.87 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.2--0.4 & $W$ 3--100 & \textbf{85} & 68.3 & 175 & 1.6 & $-27.4\pm0.3$ & 1.14 & \textbf{85} & 68.2 & 175 & 2.3 & $-27.1\pm0.3$ & 1.13 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.2--0.4 & $q_3$ 1.2--2 & \textbf{45} & 68.0 & 174 & 1.4 & $+18.3\pm0.5$ & 1.91 & \textbf{20} & 68.0 & 174 & 2.3 & $+22.7\pm0.5$ & 2.32 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.4--0.8 & $W$ 1.1--1.4 & 179 & 68.1 & 174 & -- & $-4.0\pm0.3$ & 0.70 & \textbf{172} & 68.2 & 175 & 1.8 & $-4.5\pm0.3$ & 0.83 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+0.8--1.5 & $q_3$ 0.8--1.2 & \textbf{153} & 68.2 & 175 & 1.8 & $+10.2\pm0.4$ & 0.98 & 206 & 68.2 & 175 & -- & $+6.5\pm0.4$ & 0.66 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+3--100 & $W$ 0--1.1 & 172 & 65.9 & 167 & -- & $-5.7\pm1.0$ & 0.33 & \textbf{161} & 66.1 & 168 & 1.2 & $-9.2\pm0.9$ & 0.54 \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+Spectrum & Tune & Bin & Count & Target & Limit & Bin & Bias & $|b|/\sigma$ \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+Spectrum & tested & Joint & Target & Limit & Chance & Bins & Joint & Target & Limit & Chance & Bins \\	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\addlinespace[2pt]	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\begin{tabular}{@{}lc@{\quad}rrrcr@{\quad}rrrcr@{}}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\begin{tabular}{@{}ll@{\enspace}rrrcrr@{\enspace}rrrcrr@{}}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\begin{tabular}{@{}ll@{\qquad}lrrr@{\qquad}lrr@{}}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\bottomrule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\bottomrule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\bottomrule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\end{center}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\end{center}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\end{center}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\end{tabular}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\end{tabular}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\end{tabular}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\midrule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\midrule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\midrule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\toprule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\toprule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\toprule	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.5pt}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.5pt}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.5pt}	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\refstepcounter{table}Table~\thetable\\[2pt]	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\refstepcounter{table}Table~\thetable\\[2pt]	the replaced paragraphs of the note, kept word for word (January 2027)	P
+\refstepcounter{table}Table~\thetable\\[2pt]	the replaced paragraphs of the note, kept word for word (January 2027)	P

@@ -168,7 +168,7 @@ For the \resSixteen{}, the deposit also provides the per-event OmniFold weights 
 
 Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The muon grid uses the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}, with three $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq} (Fig.~\ref{fig:muon-separate-2d}). It reports \lrval{q-ncells} of its 224 cells using the bin mapping of Ref.~\cite{MINERvA:2021owq}. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. Table~\ref{tab:five-dimensional-regions} specifies the sixteen reporting regions. The bold entries in Table~\ref{tab:reproducibility-bin-edges} give the coarser grid used to score the joint generator tests.
 
-{\def\UrlBreaks{\do\/\do-}The \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository} provides the MINERvA 101 event loop (\path{MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp}), the 2D and 3D drivers (\path{2d-unfolding/unfold_2d_omnifold_unbinned.py}, \path{3d-unfolding/unfold_3d_omnifold_unbinned.py}), scalar 4D and 5D production code (\path{nd-unfolding/}, with the five-observable unfolding in \path{nd-unfolding/s5c_unfold.py}), and iterative reweighting (\path{unbinned_unfolding/python/omnifold.py}). The repository documents the upstream dependencies. The deposit's manifests record the input digests for replay and the five-axis products.\par}
+\label{app:analysis-code}{\def\UrlBreaks{\do\/\do-}The \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository} provides the MINERvA 101 event loop (\path{MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp}), the 2D and 3D drivers (\path{2d-unfolding/unfold_2d_omnifold_unbinned.py}, \path{3d-unfolding/unfold_3d_omnifold_unbinned.py}), scalar 4D and 5D production code (\path{nd-unfolding/}, with the five-observable unfolding in \path{nd-unfolding/s5c_unfold.py}), and iterative reweighting (\path{unbinned_unfolding/python/omnifold.py}). The repository documents the upstream dependencies. The deposit's manifests record the input digests for replay and the five-axis products.\par}
 
 \begin{sloppypar} To replay the archived results, unpack the replay package from the deposit. From the unpacked package's top directory, run its verifier \texttt{code/\allowbreak verify\_rc.py} with the pinned NumPy, SciPy, and Matplotlib requirements. In the repository the verifier is at \texttt{publication/\allowbreak release/\allowbreak verify\_rc.py}. A successful replay prints \verb|VERIFY: PASS|. \end{sloppypar}
 
@@ -205,7 +205,7 @@ To understand this, we split the average $\chi^2/\mathrm{ndf}$ into a part from 
 
 \textbf{Comparison with muon-only IBU.} To compare the two methods, we score both once more, without the starting-shape term in their covariances, because we have not derived this term for IBU. Both fail at both tunes: fewer joint regions contain the truth than the minimum that we set in advance for each method. The shortfall is therefore not specific to OmniFold under this test, but the test cannot rank the two methods. This IBU is our own unfolding, not MINERvA's published result, and the rest of its covariance is built the same way. Neither covariance has a run-period term, and for both methods the pseudo-experiments keep the unfolding simulation fixed.
 
-Caption: Muon-only OmniFold of the two muon momenta, on our own $p_T$ edges, as spectra in $p_T$ and $p_\parallel$. Bars show its uncertainty from $\CrepTwoD$, which excludes the prior-shape term. Lower panels: the same uncertainty in percent. Three of the $p_T$ edges, 0.07, 0.33, and \SI{0.47}{GeV/c}, differ from those of Ref.~\cite{MINERvA:2021owq} (0.075, 0.325, and \SI{0.475}{GeV/c}).
+\label{fig:muon-separate-2d}Caption: Muon-only OmniFold of the two muon momenta, on our own $p_T$ edges, as spectra in $p_T$ and $p_\parallel$. Bars show its uncertainty from $\CrepTwoD$, which excludes the prior-shape term. Lower panels: the same uncertainty in percent. Three of the $p_T$ edges, 0.07, 0.33, and \SI{0.47}{GeV/c}, differ from those of Ref.~\cite{MINERvA:2021owq} (0.075, 0.325, and \SI{0.475}{GeV/c}).
 
 Caption: Our result (bars: its uncertainty), muon-only OmniFold, and muon-only IBU (ten iterations), as ratios to Ref.~\cite{MINERvA:2021owq} (band: its uncertainty). The last two are central values only; Fig.~\ref{fig:muon-separate-2d} shows the uncertainty of muon-only OmniFold on our $p_T$ edges. All four use MINERvA data, and ours share one simulation, so their differences are not independent and give no significance. The hatched bin has under 100 simulated events, so ours there are poorly determined. Open triangles mark where our result is less accurate than muon-only OmniFold in \SI{135}{MeV} pseudo-experiments.
 
@@ -215,4 +215,71 @@ Caption: The ten bins of the two-dimensional spectra whose tested uncertainty co
 
 Caption: The bins of the spectra in one hadronic observable with the lowest count and with the largest bias at each tune, in the test of Table~\ref{tab:hadronic-coverage-joint}. In these three spectra, the count of every bin is above its limit, so none is too low. The columns are those of Table~\ref{tab:hadronic-coverage-bins}.
 
+\subsection{Abstract (earlier wording)}
 
+We measure medium-energy charged-current neutrino--nucleus cross section in multiple dimensions using the unbinned machine-learning method OmniFold applied to Open Data from MINERvA. The measurement is differential in the muon transverse and longitudinal momentum as well as the available energy ($\Eavail$), three-momentum transfer ($q_{3}$), and hadronic invariant mass ($W$). Summed over the hadronic observables, our integrated cross section is within 1\% of MINERvA's published value, but its shape differs by more than their uncertainty. Consistent with the trend reported by MINERvA, all four hydrocarbon predictions lie below our central values at high muon transverse momentum in each of the eight regions studied there. In addition to presenting the five-dimensional cross section in sixteen phase-space regions with their covariance, we also release the unbinned unfolded data as per-event weights on simulated events, and accompanying software.
+
+\subsection{Two sentences of Secs.~2 and~4 (earlier wording)}
+
+Because these truths rest on few models, they do not span all plausible differences between simulation and data (Sec.~\ref{sec:fived16-fd}).
+
+The muon tests of Sec.~\ref{sec:validation} do not use the available energy, except in the event weights that produce the two held-out tunes, which were made with that earlier version.
+
+\subsection{Tables of the \SI{135}{MeV} coverage tests of the hadronic spectra (earlier layout)}
+
+The next three tables belong to the three captions above that name the \SI{135}{MeV} version: the joint tests, the ten bins, and the spectra in one observable. In the note, their counts are now a column of the tables of the reported version.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.5pt}
+\refstepcounter{table}\label{tab:hadronic-coverage-joint}Table~\thetable\\[2pt]
+\begin{tabular}{@{}lc@{\quad}rrrcr@{\quad}rrrcr@{}}
+    \toprule
+    & Bins & \multicolumn{5}{c}{\fvval{f1-tune-ar23}\hspace*{1.5em}} & \multicolumn{5}{c@{}}{\fvval{f1-tune-g18}} \\
+    Spectrum & tested & Joint & Target & Limit & Chance & Bins & Joint & Target & Limit & Chance & Bins \\
+    \midrule
+    $E_{\mathrm{avail}}$ & 7 & 219 & 68.4 & 183 & 0.43/0.43 & 0 & 187 & 68.4 & 183 & 0.35/0.35 & 0 \\
+    $q_3$ & 7 & \textbf{163} & 68.0 & 182 & 0.38/0.38 & 0 & \textbf{165} & 68.0 & 181 & 0.18/0.18 & 0 \\
+    $W$ & 6 & 227 & 68.3 & 183 & 0.38/0.38 & 0 & 241 & 68.4 & 183 & 0.39/0.39 & 0 \\
+    $(E_{\mathrm{avail}},q_3)$ & 34 & \textbf{0} & 73.6 & 199 & 0.39/0.48 & \textbf{5} & \textbf{0} & 73.7 & 200 & 0.61/0.74 & \textbf{3} \\
+    $(E_{\mathrm{avail}},W)$ & 42 & \textbf{0} & 73.3 & 198 & 0.45/0.72 & \textbf{3} & \textbf{0} & 73.4 & 199 & 0.53/0.79 & \textbf{5} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.5pt}
+\refstepcounter{table}\label{tab:hadronic-coverage-bins}Table~\thetable\\[2pt]
+\begin{tabular}{@{}ll@{\enspace}rrrcrr@{\enspace}rrrcrr@{}}
+    \toprule
+    $E_{\mathrm{avail}}$ & $q_3$ ($\mathrm{GeV}/c$) & \multicolumn{6}{c}{\fvval{f1-tune-ar23}} & \multicolumn{6}{c@{}}{\fvval{f1-tune-g18}} \\
+    (GeV) & or $W$ (GeV) & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ \\
+    \midrule
+    0--0.1 & $q_3$ 1.2--2 & \textbf{78} & 67.7 & 173 & 1.5 & $+17.5\pm0.6$ & 1.59 & \textbf{48} & 67.7 & 173 & 1.3 & $+22.6\pm0.6$ & 2.09 \\
+    0.1--0.2 & $q_3$ 0.4--0.6 & \textbf{163} & 68.0 & 174 & 1.1 & $-4.4\pm0.3$ & 0.88 & 178 & 68.0 & 174 & -- & $-3.4\pm0.3$ & 0.69 \\
+    0.1--0.2 & $q_3$ 1.2--2 & \textbf{93} & 67.7 & 173 & 2.2 & $+18.4\pm0.6$ & 1.50 & \textbf{60} & 67.7 & 173 & 2.4 & $+22.1\pm0.7$ & 1.80 \\
+    0.2--0.4 & $q_3$ 1.2--2 & \textbf{45} & 68.0 & 174 & 1.4 & $+18.3\pm0.5$ & 1.91 & \textbf{20} & 68.0 & 174 & 2.3 & $+22.7\pm0.5$ & 2.32 \\
+    0.8--1.5 & $q_3$ 0.8--1.2 & \textbf{153} & 68.2 & 175 & 1.8 & $+10.2\pm0.4$ & 0.98 & 206 & 68.2 & 175 & -- & $+6.5\pm0.4$ & 0.66 \\
+    \addlinespace[2pt]
+    0.1--0.2 & $W$ 1.8--2.2 & \textbf{173} & 68.1 & 174 & 1.8 & $+16.5\pm0.7$ & 0.89 & \textbf{172} & 68.0 & 174 & 1.5 & $+16.2\pm0.7$ & 0.88 \\
+    0.2--0.4 & $W$ 1.8--2.2 & \textbf{170} & 68.1 & 175 & 2.4 & $+15.4\pm0.6$ & 0.88 & \textbf{173} & 68.1 & 175 & 2.1 & $+14.8\pm0.6$ & 0.87 \\
+    0.2--0.4 & $W$ 3--100 & \textbf{85} & 68.3 & 175 & 1.6 & $-27.4\pm0.3$ & 1.14 & \textbf{85} & 68.2 & 175 & 2.3 & $-27.1\pm0.3$ & 1.13 \\
+    0.4--0.8 & $W$ 1.1--1.4 & 179 & 68.1 & 174 & -- & $-4.0\pm0.3$ & 0.70 & \textbf{172} & 68.2 & 175 & 1.8 & $-4.5\pm0.3$ & 0.83 \\
+    3--100 & $W$ 0--1.1 & 172 & 65.9 & 167 & -- & $-5.7\pm1.0$ & 0.33 & \textbf{161} & 66.1 & 168 & 1.2 & $-9.2\pm0.9$ & 0.54 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{2.5pt}
+\refstepcounter{table}\label{tab:hadronic-coverage-single}Table~\thetable\\[2pt]
+\begin{tabular}{@{}ll@{\qquad}lrrr@{\qquad}lrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Lowest count\hspace*{1.5em}} & \multicolumn{3}{c@{}}{Largest $|b|/\sigma$} \\
+    Spectrum & Tune & Bin & Count & Target & Limit & Bin & Bias & $|b|/\sigma$ \\
+    \midrule
+    $E_{\mathrm{avail}}$ & AR23 & 0.4--0.8 & 207 & 68.3 & 179 & 0.4--0.8 & $-2.5\pm0.2$ & 0.48 \\
+    $E_{\mathrm{avail}}$ & G18 & 0--0.1 & 209 & 68.2 & 178 & 0.2--0.4 & $+3.9\pm0.2$ & 0.51 \\
+    $q_3$ & AR23 & 0--0.2 & 197 & 68.0 & 178 & 0.6--0.8 & $-1.9\pm0.2$ & 0.41 \\
+    $q_3$ & G18 & 0--0.2 & 205 & 68.0 & 178 & 0.6--0.8 & $-1.5\pm0.2$ & 0.31 \\
+    $W$ & AR23 & 3--100 & 202 & 67.8 & 177 & 0--1.1 & $-1.8\pm0.3$ & 0.24 \\
+    $W$ & G18 & 3--100 & 209 & 67.7 & 177 & 0--1.1 & $-1.4\pm0.3$ & 0.19 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
