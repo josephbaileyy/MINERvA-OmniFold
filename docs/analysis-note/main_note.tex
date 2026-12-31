@@ -10,6 +10,7 @@
 \input{values_fived16}
 \input{values_landed}
 \input{values_note}
+\input{values_muon_only}
 \input{estimator_names}
 \renewcommand{\resFiveAxis}{fine-grid purity diagnostic}
 \renewcommand{\resSixteen}{sixteen-region cross section}
@@ -53,10 +54,8 @@
 %New:
 We measure medium-energy charged-current neutrino--nucleus cross section in
 multiple dimensions using the unbinned machine-learning method OmniFold applied to Open Data from MINERvA.  The  measurement is differential in the muon transverse and longitudinal momentum as well as the available energy ($\Eavail$), three-momentum transfer ($q_{3}$),
-and hadronic invariant mass ($W$).  Summed over the hadronic observables, our integrated cross section is within 1\% of MINERvA's published value, but its shape differs by more than their uncertainty.
-%Summed over the hadronic observables, the five-dimensional result agrees with MINERvA's published muon-only two-dimensional cross section to within $2.5\%$ in each muon quadrant.  
-Consistent with the trend reported by MINERvA, all four hydrocarbon predictions lie below our central values at high muon transverse momentum in each of the eight regions studied there.
-\bencomment{{\color{red}Some statement about the physics we found, with less jargon.  Ideally say something about identifying similar problems as before and highlighting new ones. --bpn}} \jrb{Added.}
+and hadronic invariant mass ($W$).   Summed over the hadronic observables, our total cross section agrees with MINERvA's published value to within 1\%. All four hydrocarbon models predict too little at high muon transverse momentum, most clearly in two regions, one dominated by deep inelastic scattering and one by quasielastic and resonant events. At low available energy, adding multinucleon interactions to GENIE closes more than half of the gap, but an excess remains between 0.1 and 0.4~GeV.
+In addition to presenting the five-dimensional cross section in sixteen phase-space regions with their covariance, we also release the unbinned unfolded data as per-event weights on simulated events, and accompanying software.
 %Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap to the data at low available energy, and all three hydrocarbon generator predictions lie below the unfolded integrals in every high-transverse-momentum cell.  
 %
 In addition to presenting the five-dimensional cross section in sixteen phase-space regions with their covariance, we also release the unbinned unfolded data as per-event weights on simulated events, and accompanying software.

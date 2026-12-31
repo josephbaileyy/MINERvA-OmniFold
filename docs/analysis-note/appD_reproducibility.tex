@@ -5,39 +5,29 @@
 \label{app:result-package}
 \label{app:release}
 
-The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{ZenodoDeposit2026} is an \SI{18.2}{MB} archive of derived inputs and replay code, with a README, SHA-256 checksums, and a verifier. It recomputes the joint generator tests reported in this article (statistics, exceedance counts, $p$ values, decisions, and robustness and power summaries), with and without the recovered pseudo-experiments, together with the matched coarse-projection comparison and the fine-grid refinement ratios. It regenerates the package's $(E_{\mathrm{avail}},W)$ excess-map figure. It also recomputes 18 benchmark values of muon-only OmniFold, from the deposited central values and covariance and the values and covariance of Ref.~\cite{MINERvA:2021owq}. The values of this kind in Sec.~\ref{sec:part-2d} are those of the five-observable result. The replay package's README gives its file inventory, the figures it regenerates, and the verification tolerances.
-% 2026-12-10 (RC12, #1949; director): the replay is RC12, tarball sha256 ce1b58595bd0b49f5b599dcaeb95cae1a2a078cac2184a080f2b8dad2f092fc3
-% (release-zenodo-20261127/rc12). 2026-11-29 (Joseph, "rc11"; director): the replay was RC11. The RC9 notes below are the 2026-11-21 history.
-% 2026-11-21 (Joseph's GO for option A, via the rewrite helper and the director): the replay was RC9 (sha256 c06dab21...),
-% whose code/twod_numbers.py checks 18 printed 2D values against values.tex with the producers' definitions
-% (compare_to_paper_fullcov.py: pinv chi2/ndf over the 205 reported bins; the pull spread is numpy's std, which settles
-% the 0.539-vs-0.535 question in the printed value's favor). Its data/ is 20.15 MB (RC8: 17.45 MB, printed as 16).
-% 2026-12-20 (director's ruling to narrow appD:8; director-note's wording): the size is the RC12 archive, minerva-omnifold-article-release-rc12.tar.gz, 18,224,276 B (release-zenodo-20261127/UPLOAD-MANIFEST.md:108). RC12's data/ was not measured.
-% 2026-11-21 (Joseph via the rewrite helper and the director; option B of zenodo-draft/REPLAY-SCOPE-20261121.md). Measured
-% on RC8 (f62bd82f...) against 3a3a438d5: the 17 printed values_inference macros equal RC8's; RC8's Fig. 2 output equals
-% figures/paper_fig2_joint.pdf (sha256 57f3cc60...); RC8's fig_arrays (E_avail, W) data and generator arrays equal
-% fig:eavailWband's operands exactly; "fine-grid refinement ratios" is RC8's m1_f2_norm_ratio.py check (verifier line
-% "condition (i) L2 ratios 0.504-0.857"). The earlier 2D sentence ("generated from the central values and covariance")
-% is folded into the last clause.
+The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{ZenodoDeposit2026} is an \SI{18.2}{MB} archive of derived inputs and replay code, with a README, SHA-256 checksums, and a verifier. It recomputes the joint generator tests reported in this article (statistics, exceedance counts, $p$ values, decisions, and robustness and power summaries), with and without the recovered pseudo-experiments, together with the matched coarse-projection comparison and the fine-grid refinement ratios. It regenerates the package's $(E_{\mathrm{avail}},W)$ excess-map figure. It also recomputes 18 benchmark values of muon-only OmniFold, from the deposited central values and covariance and the values and covariance of Ref.~\cite{MINERvA:2021owq}. The values of this kind in Sec.~\ref{sec:part-2d} are those of the five-observable result. The replay package's README gives its file inventory, the figures it regenerates, and the verification tolerances. To check these tests, unpack the package and run its verifier, as its README describes.
+
+% 2026-12-10 (RC12, #1949; director): the replay is RC12, tarball sha256 ce1b58595bd0b49f5b599dcaeb95cae1a2a078cac2184a080f2b8dad2f092fc3 (release-zenodo-20261127/rc12). 2026-11-29 (Joseph, "rc11"; director): the replay was RC11. The RC9 notes below are the 2026-11-21 history. 2026-11-21 (Joseph's GO for option A, via the rewrite helper and the director): the replay was RC9 (sha256 c06dab21...), whose code/twod_numbers.py checks 18 printed 2D values against values.tex with the producers' definitions (compare_to_paper_fullcov.py: pinv chi2/ndf over the 205 reported bins; the pull spread is numpy's std, which settles the 0.539-vs-0.535 question in the printed value's favor). Its data/ is 20.15 MB (RC8: 17.45 MB, printed as 16). 2026-12-20 (director's ruling to narrow appD:8; director-note's wording): the size is the RC12 archive, minerva-omnifold-article-release-rc12.tar.gz, 18,224,276 B (release-zenodo-20261127/UPLOAD-MANIFEST.md:108). RC12's data/ was not measured. 2026-11-21 (Joseph via the rewrite helper and the director; option B of zenodo-draft/REPLAY-SCOPE-20261121.md). Measured on RC8 (f62bd82f...) against 3a3a438d5: the 17 printed values_inference macros equal RC8's; RC8's Fig. 2 output equals figures/paper_fig2_joint.pdf (sha256 57f3cc60...); RC8's fig_arrays (E_avail, W) data and generator arrays equal fig:eavailWband's operands exactly; "fine-grid refinement ratios" is RC8's m1_f2_norm_ratio.py check (verifier line "condition (i) L2 ratios 0.504-0.857"). The earlier 2D sentence ("generated from the central values and covariance") is folded into the last clause.
 
 \phantomsection\label{app:release-scope} The deposit also archives the reported muon cross section in its 205 bins, integrated over each bin, with total uncertainties and correlations. For muon-only OmniFold (seed 42 for its central value), it archives the \lrval{q-ncells} central values with their covariance $\CrepTwoD$ and its systematic, statistical, training-seed, and run-period terms. It archives the 2D prior-shape term $V_{\mathrm{prior}}$, which $\CrepTwoD$ excludes. It archives the sixteen refined cross sections with $\CrepFiveD$ and its components, including $V_{\mathrm{prior}}$. It archives the generator predictions for the sixteen regions and the two GENIE predictions of Fig.~\ref{fig:modedecomp}. From the reported five-observable result, at \SI{139.57}{MeV}, it archives the spectra in $(E_{\mathrm{avail}},W)$, $(E_{\mathrm{avail}},q_3)$, $E_{\mathrm{avail}}$, $q_3$, and $W$, as cross sections integrated over each bin, with their total uncertainties and correlations. Correlations between any two of these spectra, the muon cross section, and the sixteen regions are not included. All of them come from the same events, so they cannot be combined as independent measurements. From the \SI{135}{MeV} version of this analysis, it archives the \resFiveAxis{}, an unfolding of all five observables with binned purity subtraction: its central values and support masks, the projection matrix $P$, and the available-energy--mass projection covariance $V_{EW}=PV_ZP^{\mathsf T}$. Unlike $\CrepFiveD$, $V_{EW}$ has no energy-response term. It is not the covariance of the spectra above, and it was not validated for statistical tests. In pseudo-experiments, the statistical uncertainties of the same method, run deterministically, contain the truth too rarely for up to a third of the quantities tested.\phantomsection\label{app:reproducibility-definitions}\label{sec:front-definitions}\label{app:devhistory-method}\label{app:devhistory-seeds}\label{app:devhistory-5d}\label{app:devhistory-recovery-seeds} The matrix $P$ sums over the three dropped axes with their bin widths. The spectrum of $V_{EW}$ extends to the double-precision noise floor, making inversion sensitive to regularization. The projection applies the fine-grid mask with no further acceptance factor at the destination binning. Whether such a factor is needed remains open. Deposited arrays are named after the symbols used here, for example \texttt{V\_2D} for $\CrepTwoD$ and \texttt{V\_EW} for $V_{EW}$. The files of the sixteen regions have their own names; their README matches them to these symbols. The deposit's README gives the array ordering and a worked projection check. \par Apart from the replay package, the deposit contains no code that regenerates this article's tables or figures. It starts from derived inputs. Rebuilding the closure, bias, or covariance-validation results, or extracting statistics from the archived pseudo-experiment products, requires additional inputs. Covariances of other projections of the five-axis fine grid require the full five-axis covariance ($V_Z$ for the \SI{135}{MeV} version), which is not deposited for either version. \par An event-level rerun requires the MINERvA AnaTuples and generator samples, plus the event-loop products or the inputs to regenerate them. The deposit identifies the 2,374 input files by SHA-256, including 2,307 AnaTuples and 67 flux, reweighting, and parameter files~\cite{AnaTuplePreservation2026}. The preserved inputs are outside the public deposit. The ancillary files of Ref.~\cite{MINERvA:2021owq} supply its reference values, bin mapping, and covariance for the 2D comparison~\cite{MINERvA:2021owq}.
-% V_Z "not validated for statistical tests": appC_supplementary.tex:66 (sec:eavailw-adopted, "It did not meet the requirements for inference"); ISSUES.md:989. Search: configuration (a); (a) central value: LightGBM, seed 42 in 2D; (a) central-value estimator; configuration 1 (note, before register batch b5); LightGBM seed-42 matched CV (2D); LightGBM, 100 trees, 8 leaves, learning rate 0.1, --seed 42, purity subtraction; production 5D estimator (lgbm, five iterations, seed 42); purity baseline @ b447fb41798d
-% The coverage: records_noteapp_statmethods.tex, sec:coverage-5d: 51 of 153 quantities with the 68% intervals at the reduced signal rate, 42 with the 95% ones; at nominal truth, 2 with the 95% ones.
+
+% V_Z "not validated for statistical tests": appC_supplementary.tex:66 (sec:eavailw-adopted, "It did not meet the requirements for inference"); ISSUES.md:989. Search: configuration (a); (a) central value: LightGBM, seed 42 in 2D; (a) central-value estimator; configuration 1 (note, before register batch b5); LightGBM seed-42 matched CV (2D); LightGBM, 100 trees, 8 leaves, learning rate 0.1, --seed 42, purity subtraction; production 5D estimator (lgbm, five iterations, seed 42); purity baseline @ b447fb41798d The coverage: records_noteapp_statmethods.tex, sec:coverage-5d: 51 of 153 quantities with the 68% intervals at the reduced signal rate, 42 with the 95% ones; at nominal truth, 2 with the 95% ones.
 
 \phantomsection\label{app:release-weights-2d}The deposit also provides the unbinned central value: the per-event OmniFold weights of the two-dimensional central value on the simulated truth events, with each event's truth $p_T$ and $p_\parallel$, and the cross-section normalization. The weights cover the \num{32849103} simulated events that pass the truth selection. They are the same rows, in the same order, as those of the sixteen-region weights below, and their truth $p_T$ and $p_\parallel$ agree exactly in single precision. Each event is keyed by its entry number in the input file, which the weights file identifies by its SHA-256 digest. It also carries its prior weight. \par The weights come from a rerun of the two-dimensional unfolding with unchanged code and inputs. Histogrammed on our analysis grid, they reproduce the deposited 2D refined central values in every bin to \num{9.2e-12} of their values. Histogrammed on the $p_T$ edges of Ref.~\cite{MINERvA:2021owq}, they reproduce muon-only OmniFold on those edges, which Sec.~\ref{sec:results-xsec} compares with our result, to \num{5.1e-12}. They cover all simulated signal events in the truth phase space, so they need no further correction in any binning, and the flux is a single integrated value. Central values can therefore be formed in any binning in $p_T$ and $p_\parallel$ inside the truth phase space of Sec.~\ref{sec:selection} [Eq.~\eqref{eq:muon-fiducial}]. Only these two grids were compared with full unfoldings. The weights give central values only, so they give no uncertainty for a new binning.
 
-\phantomsection\label{app:release-weights-16}For the \resSixteen{}, the deposit also provides the per-event OmniFold weights on the \num{32849103} simulated events that pass the truth selection. Of these, \num{2801} have an undefined true $q_3$ or $W$ and enter no cell integral: \num{1327} are inverse muon decays on atomic electrons, which have no $q_3$ here, and \num{1474} have a negative $W^2$. The muon cross section counts them, with the same fractional uncertainty as the other events in their bin, and the hadronic spectra leave them out. Each event is keyed by the SHA-256 digest of the input file and its entry number in that file. It carries its five truth variables and its prior and unfolded weights. Separate files give the cross-section normalization and the fine-grid edges, volumes, and completeness. The run that wrote the weights reproduced the reported cross section bit for bit. Summed with the normalization, the weights reproduce the sixteen integrated cross sections to single-precision rounding. Passed through the simulated detector, they do not reproduce the measured counts (Secs.~\ref{sec:results-refold} and~\ref{sec:sixteen-cell-refold}). \par The deposited events are all simulated signal events in the truth phase space, so the weights need no further correction in any binning. The flux enters as a single integrated value, $6.243\times10^{-8}\,\mathrm{cm}^{-2}$ per POT, which is $1.2\%$ below the value quoted in Ref.~\cite{MINERvA:2021owq}. Central values can therefore be formed in any binning inside the truth phase space of Sec.~\ref{sec:selection} [Eq.~\eqref{eq:muon-fiducial}], within the fine grid's range. Like the muon-only weights, they give central values only, so they give no uncertainty for a new binning. Treating the reweighted events as independent in a likelihood can understate uncertainty, because the unfolding correlates their weights. The files also store each fine cell's completeness, the fraction of its simulated signal weight that enters the unfolding. It differs from 1 in 34 cells, by at most \num{4.4e-4}. These cells form 17 adjacent pairs, with differences of opposite sign. Each pair comes from one event whose true variable equals the cell edge in single precision. Setting the stored completeness to 1 changes the sixteen integrated cross sections by at most \num{3.3e-6} of their values. \par No per-event weights are released for the \resFiveAxis{}. The covariances in this release include the starting-shape term, but no term for the bias found in the closure tests. Sections~\ref{sec:closure-interval-diagnostics} and~\ref{sec:summed-closure} and Appendix~\ref{app:closure-checks} give the held-out closure results.
+\phantomsection\label{app:release-weights-16}For the \resSixteen{}, the deposit also provides the per-event OmniFold weights on the \num{32849103} simulated events that pass the truth selection. Of these, \num{2801} have an undefined true $q_3$ or $W$ and enter no cell integral: \num{1327} have the kinematics of a neutrino scattering off an electron at rest (inverse muon decay), not off a nucleon, and have no $q_3$ here, and \num{1474} have a negative $W^2$. The muon cross section counts them, with the same fractional uncertainty as the other events in their bin, and the hadronic spectra leave them out. Each event is keyed by the SHA-256 digest of the input file and its entry number in that file. It carries its five truth variables and its prior and unfolded weights. Separate files give the cross-section normalization and the fine-grid edges, volumes, and completeness. The run that wrote the weights reproduced the reported cross section bit for bit. Summed with the normalization, the weights reproduce the sixteen integrated cross sections to single-precision rounding. Passed through the simulated detector, they do not reproduce the measured counts (Secs.~\ref{sec:results-refold} and~\ref{sec:sixteen-cell-refold}). \par The deposited events are all simulated signal events in the truth phase space, so the weights need no further correction in any binning. The flux enters as a single integrated value, $6.243\times10^{-8}\,\mathrm{cm}^{-2}$ per POT, which is $1.2\%$ below the value quoted in Ref.~\cite{MINERvA:2021owq}. Central values can therefore be formed in any binning inside the truth phase space of Sec.~\ref{sec:selection} [Eq.~\eqref{eq:muon-fiducial}], within the fine grid's range. Like the muon-only weights, they give central values only, so they give no uncertainty for a new binning. Treating the reweighted events as independent in a likelihood can understate uncertainty, because the unfolding correlates their weights. The files also store each fine cell's completeness, the fraction of its simulated signal weight that enters the unfolding. It differs from 1 in 34 cells, by at most \num{4.4e-4}. These cells form 17 adjacent pairs, with differences of opposite sign. Each pair comes from one event whose true variable equals the cell edge in single precision. Setting the stored completeness to 1 changes the sixteen integrated cross sections by at most \num{3.3e-6} of their values. \par No per-event weights are released for the \resFiveAxis{}. The covariances in this release include the starting-shape term, but no term for the bias found in the closure tests. Sections~\ref{sec:closure-interval-diagnostics} and~\ref{sec:summed-closure} and Appendix~\ref{app:closure-checks} give the held-out closure results.
+
 % Sec. 4 rewrite 2026-12-08 (Joseph, director-note session): the rounding-stability paragraph moved here from Sec. 4; its full earlier text is in records_r12_sec4.tex. Numbers as in the replaced paragraph (1.43 in R08, 0.054, 0.35%; check_sec4_receipts.py _rounding_fails binds them). KI-113 (2026-12-16, Joseph via the director): 1.43 -> 1.45, the fixed completeness (item1_a3.json R4_fixed, bound by check_sec4_receipts.py's "H07 in App. D.1" row); verdict unchanged.
 
 \phantomsection\label{sec:higher-dimensional-calibration} The sixteen-region estimator is sensitive to rounding. In two repeats, we perturbed the stored data inputs by up to half a single-precision unit in the last place. The regions moved by up to 1.28 statistical standard deviations, with a median of 0.82. Both exceed the tolerances set before the test, 1.0 and 0.3. The statistical replicas vary this rounding too, so our statistical uncertainty already includes the effect. The shifts were at most 0.039 of each region's reported standard deviation and 0.40\% of its cross section, so they were small compared with the reported uncertainties.
 
 % Flux integral (Joseph 2026-11-29, via rewrite-helper): ours is 6.2433433768512e-4 m^-2/POT = 6.243e-8 cm^-2/POT, the 0-100 GeV nu-e-constrained integral (stageA/REPORT.md:158 sec. 3.5; M4-DEFINITIONS.md:184). Ref. [7] (arXiv:2106.16210v4) quotes "6.32 x 10^-8 +- 3.9% per cm^2 per proton on target" (stageB/diagnostics/c07prime/DETERMINATION.md:23). 1 - 6.2433/6.32 = 1.21%, printed 1.2%.
 
-\phantomsection\label{app:release-edges} Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The muon grid uses the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}, with three $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq} (Fig.~\ref{fig:muon-separate-2d}). It reports \lrval{q-ncells} of its 224 cells using the bin mapping of Ref.~\cite{MINERvA:2021owq}. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. Table~\ref{tab:five-dimensional-regions} specifies the sixteen reporting regions. The bold entries in Table~\ref{tab:reproducibility-bin-edges} give the coarser grid used to score the joint generator tests.
+\phantomsection\label{app:release-edges} Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The muon grid uses the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}, with three $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq}. It reports \lrval{q-ncells} of its 224 cells using the bin mapping of Ref.~\cite{MINERvA:2021owq}. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. Table~\ref{tab:five-dimensional-regions} specifies the sixteen reporting regions. The bold entries in Table~\ref{tab:reproducibility-bin-edges} give the coarser grid used to score the joint generator tests.
 
 \begin{table}[H]
   \centering
-  \caption{Fine-grid bin edges. Bold entries are the edges used to score the joint generator tests (Sec.~\ref{sec:joint5d}).}
+  \caption{Fine-grid bin edges. An event on an edge belongs to the bin above it. Bold entries are the edges used to score the joint generator tests (Sec.~\ref{sec:joint5d}).}
   \label{tab:reproducibility-bin-edges}
   \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.70\textwidth}@{}}
     \toprule
@@ -56,25 +46,6 @@ The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{Zenod
   \end{tabular}
 \end{table}
 
-% figures/muon_separate_2d.pdf (sha256 88111e6cbcf6131e...): nd-unfolding/v2_note_figures.py (db61135cf85c440e...), PR #2610 at eb262b9c20c4; the plotted numbers are in v2-note-figures-20261222/muon_separate_2d.json (88b968361311aee5...).
-\begin{figure}[!tbp]
-  \centering
-  \includegraphics[width=\textwidth]{figures/muon_separate_2d.pdf}
-\caption{Muon-only OmniFold of the two muon momenta, on our own $p_T$ edges, as spectra in $p_T$ and $p_\parallel$. Bars show its uncertainty from $\CrepTwoD$, which excludes the prior-shape term. Lower panels: the same uncertainty in percent. Three of the $p_T$ edges, 0.07, 0.33, and \SI{0.47}{GeV/c}, differ from those of Ref.~\cite{MINERvA:2021owq} (0.075, 0.325, and \SI{0.475}{GeV/c}).}
-  \label{fig:muon-separate-2d}
-\end{figure}
-
-\subsection{Code}
-\label{app:analysis-code}
-\label{app:codebase}
-
-{\def\UrlBreaks{\do\/\do-}The \href{https://github.com/josephbaileyy/MINERvA-OmniFold}{MINERvA OmniFold repository} provides the MINERvA 101 event loop (\path{MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp}), the 2D and 3D drivers (\path{2d-unfolding/unfold_2d_omnifold_unbinned.py}, \path{3d-unfolding/unfold_3d_omnifold_unbinned.py}), scalar 4D and 5D production code (\path{nd-unfolding/}, with the five-observable unfolding in \path{nd-unfolding/s5c_unfold.py}), and iterative reweighting (\path{unbinned_unfolding/python/omnifold.py}). The repository documents the upstream dependencies. The deposit's manifests record the input digests for replay and the five-axis products.\par}
-% Cite the repository tag or commit once it exists.
-
-\begin{sloppypar}
-To replay the archived results, unpack the replay package from the deposit. From the unpacked package's top directory, run its verifier \texttt{code/\allowbreak verify\_rc.py} with the pinned NumPy, SciPy, and Matplotlib requirements. In the repository the verifier is at \texttt{publication/\allowbreak release/\allowbreak verify\_rc.py}. A successful replay prints \verb|VERIFY: PASS|.
-\end{sloppypar}
-
 \subsection{Choices made after results were seen}
 \label{app:choices-after-results}
 \label{app:devhistory}
@@ -90,42 +61,369 @@ To replay the archived results, unpack the replay package from the deposit. From
 \label{app:devhistory-joint}
 \label{app:devhistory-lost}
 
-Some analysis choices were made after a comparison with data or with a published result had been seen. We list them here.
+Some choices were made after we had seen comparisons with data or published results, or the results of tests. We list first those that affect the results, then the uncertainties, then how we judge tests.
 
-We switched to LightGBM, to match the 2D covariance estimator, after comparing both tree implementations with Ref.~\cite{MINERvA:2021owq}. After observing a purity bias in closure, we rebuilt muon-only OmniFold with refined subtraction and adopted the rebuild after reading its distance from Ref.~\cite{MINERvA:2021owq}.
-
-We corrected the GENIE and NuWro predictions after first comparing them with the data. The flux used to generate them lacked hadron-production weights, stopped at \SI{50}{GeV}, and was sampled with its densities as bin contents, which gave too few events at high energies. We weighted the events to the flux of this analysis and added samples from 50 to \SI{100}{GeV}.
+We switched to LightGBM, to match the 2D covariance estimator, after comparing both tree implementations with Ref.~\cite{MINERvA:2021owq}. After finding a purity bias in closure, we rebuilt muon-only OmniFold with refined subtraction, and adopted it after seeing its distance from Ref.~\cite{MINERvA:2021owq}. We also corrected the flux of the GENIE and NuWro predictions after first comparing them with the data. Besides the faults given in Sec.~\ref{sec:particle-level-simulations}, it had been sampled incorrectly, which gave too few events at high energies. We weighted the events to the flux of this analysis and added samples from 50 to \SI{100}{GeV}.
 
 % Search: run-period covariance validation; run-period block scale; C_PL coverage; C_run coverage test; RPD; RPD-RECO; REGRADE (DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md:30: the block's size cannot be validated with three groups; RPD and RPD-RECO diagnose its cause; REGRADE grades toys against C_rep, which includes the block, and does not validate its scale) @ caae27166e85
-We constructed the run-period terms in $\CrepTwoD$ and $\CrepFiveD$ from the observed differences, so they have not been tested independently, and set the sixteen-region omission criteria after seeing the term's size and before evaluating the criteria.
+We built the run-period uncertainty from the differences we observed, so it has not been tested independently. We set the criteria for leaving it out of the sixteen regions after seeing its size, but before applying them.
 
-The statistics and decision rules of the ten joint generator tests were fixed before an independent review computed descriptive per-cell data residuals, and the design was frozen after those residuals had been seen. During production, with observed $p$ values visible, we raised the cap on the number of calibration pseudo-experiments by a bounded amount, so that the stopping rule rather than the cap could end sampling. No statistic, threshold, or stopping rule was changed. We adopted common $W$ and muon-angle definitions after the initial comparison. After reading the joint decisions, we set the criterion for additional discrimination, scanned shifts, and reran the pseudo-experiments lost to time limits.
+We fixed the statistics and decision rules of the joint generator tests before a review computed differences from the data bin by bin, but froze the design afterward. We later raised the cap on pseudo-experiments with $p$ values visible, without changing any statistic, threshold, or stopping rule. After reading the decisions, we set the criterion for additional discrimination, scanned shifts, and reran the pseudo-experiments lost to time limits. We adopted common $W$ and muon-angle definitions for the sixteen regions after the first comparison.
 
-For the simulated tests of the hadronic spectra in Sec.~\ref{sec:part-higher-dimensional}, we had fixed beforehand to divide the error by the true cross section. More than twice the uncertainty is then reached in $0$ bins of $(E_{\mathrm{avail}},W)$ for NuWro and $2$ for the GiBUU hybrid, and in $2$ and $6$ bins of $(E_{\mathrm{avail}},q_3)$. This hides results that are far too low, so we added the count relative to the unfolded cross section, as if the uncertainty were drawn around our result, and quote it in Sec.~\ref{sec:part-higher-dimensional}. The outlines in Figs.~\ref{fig:q3excess} and~\ref{fig:eavailWexcess} use this count. We chose their rule after seeing the results as well, and by the count fixed beforehand no bin would be outlined. In each test, the bins that it finds hold at most $5\%$ of the cross section together. For the GiBUU hybrid, whose sample stops at a neutrino energy of $20~\mathrm{GeV}$, the unfolding also shifts three shares of the cross section by more than their uncertainty: by $1.7$ times for $E_{\mathrm{avail}}<0.8~\mathrm{GeV}$ (a test that we added after seeing the results), and, at $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, by $2.2$ times for $0.4\leq q_3<0.6~\mathrm{GeV}/c$ and $1.1$ times for $0.6\leq q_3<1.2~\mathrm{GeV}/c$. After these tests, we took two single ratios to the prior out of Sec.~\ref{sec:part-higher-dimensional}, because the unfolding alone can be off by as much as they differ from 1. The rules and all numbers are in the analysis repository (App.~\ref{app:analysis-code}).
+In the tests of the finer spectra (Sec.~\ref{sec:hadronic-closure}), we had planned to divide the error by the true cross section. Counted that way, more than twice the uncertainty is reached in $0$ bins of $(E_{\mathrm{avail}},W)$ for NuWro and $3$ for the GiBUU hybrid, in $2$ and $6$ bins of $(E_{\mathrm{avail}},q_3)$, and in none for GENIE without MEC. In $E_{\mathrm{avail}}$ alone, the error is then up to $1.5$ times the uncertainty instead of $1.3$, for the truth that changes $E_{\mathrm{avail}}$ toward GiBUU in the \SI{135}{MeV} version. This count hides results that are far too low, so after seeing the results of the \SI{135}{MeV} version we added one relative to the unfolded cross section. We fixed both counts before testing the reported version. We then also chose the rule for the outlines in Figs.~\ref{fig:q3excess} and~\ref{fig:eavailWexcess}, and added the test of the share below $E_{\mathrm{avail}}=0.8~\mathrm{GeV}$. For the errors in single joint cells with an injected feature (Sec.~\ref{sec:val-fiveaxis}), we had set no limit beforehand. After these tests, we removed two ratios to the prior from Sec.~\ref{sec:part-higher-dimensional}, because the unfolding alone can be off by as much as they differ from 1.
 
-For the ten other truths of Sec.~\ref{sec:val-departure}, we set the limits for a truth to stand out in advance, and had planned to judge the biases by the uncertainty from before we enlarged it to match the spread of pseudo-experiments. After seeing the results, we judge them by the reported uncertainty. The $q_3$ tilt stands out only with the former, the GiBUU hybrid with both.
+For the ten other truths (Sec.~\ref{sec:val-departure}), we had planned to use the uncertainty without the scaling. After seeing the results, we use the reported one, which is more lenient: the $q_3$ tilt stands out only with the former, the GiBUU hybrid with both. The rules and all numbers are in the \href{\repourl}{analysis repository}.
+
+\subsection{Details of the uncertainties}
+\label{app:uncertainty-details}
+
+Nothing calibrates the size of the starting-shape term: which generators we use and how we combine them is our choice.
+
+In the variations of the neutrino flux and the interaction model, and for the choice of starting shape, events that fail the selection get that variation's own weight. The detector variations that change only event weights act on reconstructed events alone. In the muon cross section, events with no defined $q_3$ or $W$ get the relative uncertainty of the other events in their bin.
+
+Adding the covariances of all terms assumes that the terms are independent and that the result responds linearly when several effects change at once. The sum holds only for the chosen learner, regularization, and detector-response model.
+
+The uncertainty scaling (Sec.~\ref{sec:uq-summed-scaling}) was measured without the terms for the muon kinematics and the number of target nucleons, but it enlarges them too.
+
+Figure~\ref{fig:runperiod-steps} shows the change between run periods behind the run-period term (Sec.~\ref{sec:systematics}).
+
+% figures/muon_separate_2d.pdf (sha256 88111e6cbcf6131e...): nd-unfolding/v2_note_figures.py (db61135cf85c440e...), PR #2610 at eb262b9c20c4; the plotted numbers are in v2-note-figures-20261222/muon_separate_2d.json (88b968361311aee5...).
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics{figures/runperiod_steps.pdf}
+  \caption{The run-period step across $p_\parallel=8$~GeV/$c$ is visible before unfolding and is largest in the middle run periods (1G, 1L, and 1M). (a)~The ratio of background-subtracted data to simulated signal for the middle group, divided by that of the early group (1A--1F). The dashed levels give its window averages $q$, and the step is $s=q(8\text{--}15)/q(1.5\text{--}8)-1$. (b)~The step $s$ for each run period before unfolding, with statistical uncertainties.}
+  \label{fig:runperiod-steps}
+\end{figure}
+
+\subsection{Details of the closure tests}
+\label{app:closure-checks}
+\label{sec:muon-cross-section-validation}
+\label{sec:validation}
+
+\subsubsection{Muon cross section}
+
+The tests below unfold only the two muon momenta, the observables of Ref.~\cite{MINERvA:2021owq}.
+
+These tests use the method of muon-only OmniFold on simulated signal without background. We injected a Gaussian feature in $p_T$, or a smooth tilt in $p_\parallel$. The median absolute residuals across the bins are $0.046\%$ and $0.013\%$, but a median says little about a local feature. In the bins where it is largest, the Gaussian feature changes the cross section by $17.2\%$ (root mean square), and the residual there is $1.69\%$.
+
+% absence-ok: our own scope statement on this analysis; tier3-design wrote it or checked it in December 2026
+We made \lrval{cov2d-ntoys} pseudo-experiments at each held-out tune and unfolded each with the same simulation, the prior. At $68\%$ coverage, about two thirds of the joint regions would contain the truth, but for an earlier version of muon-only OmniFold none does at either tune. Bias dominates: small biases line up across the bins and contribute \fvval{t2a-bias-ndf-ar23} and \fvval{t2a-bias-ndf-g18} to the average $\chi^2/\mathrm{ndf}$, where an unbiased result would give 0. The spread contributes \fvval{t2a-spread-ndf-ar23} and \fvval{t2a-spread-ndf-g18}, where a correct covariance would give at most about 1, so it is also larger than the covariance describes. The version shown in this note has not been tested in this way.
+
+For muon-only IBU, our own unfolding and not MINERvA's result, the joint region also contains the truth too rarely at both tunes, by limits set in advance. So this is not specific to OmniFold, but the test cannot rank the two methods. For this comparison we scored both without the starting-shape term, which we had not derived for IBU. Neither covariance has a run-period term, and all pseudo-experiments share one simulation for the unfolding.
+
+\subsubsection{Hadronic spectra}
+
+\phantomsection\label{app:hadronic-coverage}Tables~\ref{tab:hadronic-coverage139-joint} to~\ref{tab:hadronic-coverage139-single} give the tests of Sec.~\ref{sec:hadronic-closure}. The lowest count is 27 of 300, at $0.2\leq E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $1.2\leq q_3<2~\mathrm{GeV}/c$, where the unfolded cross section is too high by $19\%$ and $23\%$ at the two tunes, about twice the tested uncertainty. The tests can miss coverage that is slightly too low. If it were $60\%$ instead of $68\%$, we would notice with a probability of $70\%$ in a joint region of $E_{\mathrm{avail}}$, $q_3$, or $W$, $47\%$ in one of their bins, and $30\%$ in a bin of a two-dimensional spectrum. They do not look for coverage that is too high.
+
+The starting-shape term is about $69\%$ of the variance in the median bin of the two-dimensional spectra. Our probabilities assume that it varies between pseudo-experiments, but it is one fixed offset at each tune. With few exceptions, the probabilities that we give for calling a correct uncertainty too low are therefore far too small. They are right only for the question whether the uncertainty contains the truth often enough at this tune. If the term has the right size, such an offset would on average put about 21 of the 96 bins below our limits at one tune (0 to 60 in $90\%$ of cases), and we find 9 and 7. This does not show that the uncertainties are large enough, because two tunes give only two offsets.
+
+We say that such an offset could explain a low count if, given a correct uncertainty and such an offset, a count this low has a chance above $2.5\%$ at every tune where it is too low. It could explain five of the ten low bins of Table~\ref{tab:hadronic-coverage139-bins} ($11\%$ to $29\%$), among them the one at $0.2\leq E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $W>3~\mathrm{GeV}$, but hardly the other five (at most $0.9\%$). It could explain the joint region of $q_3$ ($20\%$ and $15\%$) and the two single regions of Sec.~\ref{sec:5d} ($12\%$ to $30\%$), but hardly the joint regions of the two-dimensional spectra (at most $0.03\%$) or of the sixteen regions ($0.6\%$ and $0.9\%$). This does not show that any uncertainty is right. A small chance in one bin does not by itself show that it is wrong either, since even with correct uncertainties up to about two of the 96 bins at each tune would have one.
+
+The tests use 50 statistical replicas at each tune, except that the joint tests of the two-dimensional spectra use 2000. We decided on those joint tests after seeing the single bins and the \SI{135}{MeV} results, and used the method and limits of the latter. Which direction of a shift in a measured quantity counts as positive is a convention. The counts in this note use the one we fixed beforehand. The opposite choice for some of the shifts is equally valid and moves two of 232 tests across their limit, both at the Valencia tune: the joint region of $E_{\mathrm{avail}}$ becomes too low (184, with a limit of 184), and the first region of Sec.~\ref{sec:5d} no longer is (182, with a limit of 178). The joint regions of the two-dimensional spectra still never contain the truth.
+
+The \SI{135}{MeV} version gives the same picture (columns 135 of Tables~\ref{tab:hadronic-coverage139-joint} and~\ref{tab:hadronic-coverage139-bins}). The same joint regions and the same ten single bins are too low, and no others. In four of the ten bins, the two versions differ at one of the tunes. Its tests differ also in the number of replicas (2000 for every test) and in the weight of events that fail the selection.
+
+Table~\ref{tab:hadronic-coverage139-full} gives the counts for three uncertainties: the tested one, the same with the uncertainty scaling, and the full one that we report. The added terms only widen the uncertainty, so the counts can only rise. We set no limits for the last two, so they give no verdict. The scaling was measured at these same two tunes, at \SI{135}{MeV}, so neither is an independent test of it. The energy response and run periods are carried over from the data as relative uncertainties. This is an assumption, because the cross sections at the two tunes are $0.68$ to $1.47$ times those in the data, and the pseudo-experiments never vary these two terms. We fixed how to do this before these counts were known, but those who decided on it, reviewed it, and approved it already knew the results above and counts in the sixteen regions with the scaling.
+
+With the scaling, and with the full uncertainty, the ten bins of Table~\ref{tab:hadronic-coverage139-bins} still contain the truth less often than expected, each at one tune or both. So do four others with the scaling, one only just, and three of these with the full uncertainty too (Table~\ref{tab:hadronic-coverage139-full-bins}). The lowest counts in $(E_{\mathrm{avail}},q_3)$ are 54 and 27 with the scaling, where about 204 are expected, and 55 and 30 with the full uncertainty, where about 211 are. In $(E_{\mathrm{avail}},W)$, they are 132 and 126 with the tested uncertainty, 133 and 126 with the scaling, and 136 and 128 with the full one, where about 205 are expected each time. To explain the three bins at $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $1.2\leq q_3<2~\mathrm{GeV}/c$, a fixed offset would have to be more than twice our starting-shape uncertainty. With the tested uncertainty and with the scaling, a fit to $q_3$ alone could also overstate a disagreement. With all three uncertainties, the joint region of $W$, and that of $E_{\mathrm{avail}}$ at the SuSAv2 tune, contain the truth more often than expected, either because the errors scatter less than we assume or by chance. No single bin of $E_{\mathrm{avail}}$, $q_3$, or $W$ is clearly low with any of the three. The nearest to that is $W>3~\mathrm{GeV}$ at the Valencia tune, with the tested uncertainty.
+
+For the last two uncertainties, the expected counts in Tables~\ref{tab:hadronic-coverage139-full} to~\ref{tab:sums-coverage139} assume that the errors scatter as the scaled uncertainty says, and that the energy response and run periods do not vary. So the expected count is higher where these two terms are large. We call a count low there if it has a chance of at most $2.5\%$, which is not the rule of our tests. For each of the three uncertainties, 24 of 192 counts are low, all in the two-dimensional spectra, and 125 to 130 are high by the same standard. If every uncertainty were right and every term varied, up to about 5 would be low on average. With the starting-shape term fixed, it would be about 50 low and 84 high, with a wide spread. For the joint region of $q_3$, the chance of a count this low, if every term varied, is below $0.0001\%$ at both tunes with the tested uncertainty, $1.2\%$ and $0.002\%$ with the scaling, and $76\%$ and $7\%$ with the full one.
+
+Table~\ref{tab:sums-coverage139} gives the sums and shares of Sec.~\ref{sec:part-higher-dimensional} for the same three uncertainties, with no limit or verdict. We counted 25 such quantities at each tune, among them all 20 single bins of $E_{\mathrm{avail}}$, $q_3$, and $W$ as shares. For none of the three is one of these 50 counts low by the standard above, while 40 to 43 are high. The expected count can be below 205 where a single up-or-down variation dominates, because about half of the errors then lie outside. A count for a sum says nothing about its single bins.
+
+After the first results were known, we changed how we report these tests. Low counts moved from Sec.~\ref{sec:part-higher-dimensional}, where our rule had put them, to Sec.~\ref{sec:hadronic-closure} and this appendix. The main text now gives only how many single bins are low, with the counts of the worst one and of the joint regions, and no longer our limits, which the tables here give for the reported version. For the \SI{135}{MeV} version, they give only the counts and which of them are too low. Its targets, limits, chances, and biases are in the \href{\repourl/tree/main/docs/orchestration/state/v2-20261130/hadronic-cov135-20261224/run-135}{analysis repository}. We also noticed the fixed offset only after these results. No limit, count, or verdict changed.
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \caption{Coverage test of the hadronic spectra with the reported version, at \SI{139.57}{MeV}, with 300 pseudo-experiments at each of two GENIE tunes. Joint: how many of the 300 joint regions contain the truth. Target: how often they should, by our error model, in percent. Limit: the largest count that we call too low. By a rule fixed before the test, a count this low or lower has a probability below $0.83\%$ at the target for $E_{\mathrm{avail}}$, $q_3$, and $W$, and below $0.5\%$ for the two-dimensional spectra ($2.5\%$ divided by three and by five). Chance: the probability, in percent, that a correct joint region is called too low, without and with the noise of the statistical replicas. It assumes that the starting-shape term varies between pseudo-experiments. In fact it is fixed at each tune, which makes the probability much larger (Appendix~\ref{app:hadronic-coverage}). Bins: how many single bins are too low by a rule of the same kind, with $0.125\%$ for a bin in one observable and $0.027\%$ for a bin in two. 135: the joint count in the \SI{135}{MeV} version. Bold: too low, in the columns 135 by that version's own limit, made in the same way but with $0.5\%$ for every joint test, which differs from the one printed here by at most two counts. The joint tests of the two-dimensional spectra use 2000 statistical replicas for each tune, all other tests 50. The last three rows repeat the joint tests of $E_{\mathrm{avail}}$, $q_3$, and $W$ with 2000. They change no verdict, and the tests with 50, fixed beforehand, are the ones that count. The \SI{135}{MeV} version used 2000 for every test, so it has no such repeat (dash). The chances come from 50\,000 simulated errors and can be off by about a quarter. Events with no defined true $q_3$ or $W$, about $0.01\%$ of the cross section, are in none of the spectra. $^{a}$ An equally valid choice of random signs in the same pseudo-experiments gives 184, which is too low.}
+  \label{tab:hadronic-coverage139-joint}
+  \begin{tabular}{@{}lc@{\quad}rrrcrr@{\quad}rrrcrr@{}}
+    \toprule
+    & Bins & \multicolumn{6}{c}{\fvval{f1-tune-ar23}\hspace*{1.5em}} & \multicolumn{6}{c@{}}{\fvval{f1-tune-g18}} \\
+    Spectrum & tested & Joint & Target & Limit & Chance & Bins & 135 & Joint & Target & Limit & Chance & Bins & 135 \\
+    \midrule
+    $E_{\mathrm{avail}}$ & 7 & 224 & 68.4 & 184 & 0.52/0.51 & 0 & 219 & 192$^{a}$ & 68.4 & 184 & 0.57/0.57 & 0 & 187 \\
+    $q_3$ & 7 & \textbf{164} & 68.0 & 183 & 0.73/0.80 & 0 & \textbf{163} & \textbf{142} & 68.0 & 183 & 0.47/0.49 & 0 & \textbf{165} \\
+    $W$ & 6 & 224 & 68.4 & 184 & 0.63/0.63 & 0 & 227 & 228 & 68.4 & 184 & 0.79/0.79 & 0 & 241 \\
+    $(E_{\mathrm{avail}},q_3)$ & 34 & \textbf{0} & 73.5 & 199 & 0.21/0.28 & \textbf{5} & \textbf{0} & \textbf{0} & 73.9 & 200 & 0.28/0.35 & \textbf{4} & \textbf{0} \\
+    $(E_{\mathrm{avail}},W)$ & 42 & \textbf{0} & 73.2 & 198 & 0.54/0.84 & \textbf{4} & \textbf{0} & \textbf{0} & 73.3 & 198 & 0.25/0.43 & \textbf{3} & \textbf{0} \\
+    \addlinespace[2pt]
+    $E_{\mathrm{avail}}$, 2000 replicas & 7 & 224 & 68.4 & 184 & 0.56/0.56 &  & -- & 192 & 68.4 & 184 & 0.59/0.59 &  & -- \\
+    $q_3$, 2000 replicas & 7 & \textbf{163} & 68.0 & 183 & 0.71/0.71 &  & -- & \textbf{141} & 68.0 & 183 & 0.51/0.51 &  & -- \\
+    $W$, 2000 replicas & 6 & 224 & 68.4 & 184 & 0.63/0.63 &  & -- & 228 & 68.4 & 184 & 0.80/0.80 &  & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \caption{The ten bins of the two-dimensional spectra whose tested uncertainty contains the truth too rarely at one or both tunes, in the reported version. They are the same ten as in the \SI{135}{MeV} version. Count: in how many of 300 pseudo-experiments the uncertainty of this bin contains the truth. Target and Limit are as in Table~\ref{tab:hadronic-coverage139-joint}, for each bin alone. $P$ is the Chance of that table, but in units of $0.01\%$ and given for the bold counts only. Where it has two values, they are without and with the noise of the replicas. $P$ comes from 50\,000 simulated errors and can be off by about $30\%$, which is why some values lie above the level of the test. Like the Chance there, $P$ is far too small, except in the bin at $E_{\mathrm{avail}}>3~\mathrm{GeV}$, where the starting-shape term is small. Bias: the mean of unfolded minus true, over the mean true cross section, with its standard error, in percent. $|b|/\sigma$ is its size in units of the tested uncertainty. 135: the count in the \SI{135}{MeV} version. Bold: too low, in the column 135 by that version's own limit, which differs from the one printed here by at most one count. In both spectra, the bin with the lowest count and the bin with the largest $|b|/\sigma$ are in this table.}
+  \label{tab:hadronic-coverage139-bins}
+  \begin{tabular}{@{}ll@{\qquad}rrrcrrr@{}}
+    \toprule
+    $E_{\mathrm{avail}}$ (GeV) & $q_3$ ($\mathrm{GeV}/c$) or $W$ (GeV) & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ & 135 \\
+    \midrule
+    \multicolumn{9}{@{}l}{\fvval{f1-tune-ar23}} \\
+    0--0.1 & $q_3$ 1.2--2 & \textbf{74} & 67.6 & 173 & 1.2 & $+18.1\pm0.6$ & 1.70 & \textbf{78} \\
+    0.1--0.2 & $q_3$ 0.4--0.6 & \textbf{168} & 68.1 & 174 & 2.0 & $-4.1\pm0.3$ & 0.85 & \textbf{163} \\
+    0.1--0.2 & $q_3$ 1.2--2 & \textbf{87} & 67.7 & 173 & 1.3 & $+18.5\pm0.7$ & 1.52 & \textbf{93} \\
+    0.2--0.4 & $q_3$ 1.2--2 & \textbf{51} & 68.0 & 174 & 1.7 & $+18.8\pm0.5$ & 1.95 & \textbf{45} \\
+    0.8--1.5 & $q_3$ 0.8--1.2 & \textbf{146} & 68.2 & 175 & 1.6 & $+10.6\pm0.4$ & 1.02 & \textbf{153} \\
+    \addlinespace[2pt]
+    0.1--0.2 & $W$ 1.8--2.2 & \textbf{165} & 68.1 & 174 & 3.1 & $+17.3\pm0.6$ & 0.93 & \textbf{173} \\
+    0.2--0.4 & $W$ 1.8--2.2 & \textbf{170} & 68.2 & 175 & 4.9 & $+16.1\pm0.6$ & 0.91 & \textbf{170} \\
+    0.2--0.4 & $W$ 3--100 & \textbf{132} & 68.3 & 175 & 1.9 & $-26.7\pm0.3$ & 1.03 & \textbf{85} \\
+    0.4--0.8 & $W$ 1.1--1.4 & 178 & 68.1 & 175 & -- & $-4.2\pm0.3$ & 0.74 & 179 \\
+    3--100 & $W$ 0--1.1 & \textbf{160} & 65.6 & 166 & 1.8 & $-6.6\pm1.0$ & 0.39 & 172 \\
+    \midrule
+    \multicolumn{9}{@{}l}{\fvval{f1-tune-g18}} \\
+    0--0.1 & $q_3$ 1.2--2 & \textbf{42} & 67.7 & 173 & 1.6 & $+23.0\pm0.6$ & 2.15 & \textbf{48} \\
+    0.1--0.2 & $q_3$ 0.4--0.6 & \textbf{169} & 68.1 & 175 & 2.0 & $-3.7\pm0.3$ & 0.77 & 178 \\
+    0.1--0.2 & $q_3$ 1.2--2 & \textbf{63} & 67.7 & 173 & 2.4 & $+22.4\pm0.7$ & 1.81 & \textbf{60} \\
+    0.2--0.4 & $q_3$ 1.2--2 & \textbf{27} & 68.0 & 174 & 1.3/1.4 & $+22.7\pm0.5$ & 2.30 & \textbf{20} \\
+    0.8--1.5 & $q_3$ 0.8--1.2 & 201 & 68.2 & 175 & -- & $+6.8\pm0.3$ & 0.68 & 206 \\
+    \addlinespace[2pt]
+    0.1--0.2 & $W$ 1.8--2.2 & 177 & 68.1 & 174 & -- & $+16.1\pm0.6$ & 0.87 & \textbf{172} \\
+    0.2--0.4 & $W$ 1.8--2.2 & 177 & 68.1 & 175 & -- & $+14.7\pm0.6$ & 0.85 & \textbf{173} \\
+    0.2--0.4 & $W$ 3--100 & \textbf{126} & 68.3 & 175 & 1.6 & $-27.1\pm0.3$ & 1.04 & \textbf{85} \\
+    0.4--0.8 & $W$ 1.1--1.4 & \textbf{170} & 68.2 & 175 & 3.6 & $-4.5\pm0.3$ & 0.81 & \textbf{172} \\
+    3--100 & $W$ 0--1.1 & \textbf{159} & 66.0 & 168 & 2.2 & $-7.7\pm1.0$ & 0.46 & \textbf{161} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \caption{The bins of the spectra in one hadronic observable with the lowest count and with the largest bias at each tune, in the reported version. The columns are those of Table~\ref{tab:hadronic-coverage139-bins}. The count of every bin of these three spectra is above its limit, so none is too low. The same holds for the \SI{135}{MeV} version, where the lowest count is 197 and the largest $|b|/\sigma$ is 0.51.}
+  \label{tab:hadronic-coverage139-single}
+  \begin{tabular}{@{}ll@{\qquad}lrrr@{\qquad}lrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Lowest count\hspace*{1.5em}} & \multicolumn{3}{c@{}}{Largest $|b|/\sigma$} \\
+    Spectrum & Tune & Bin & Count & Target & Limit & Bin & Bias & $|b|/\sigma$ \\
+    \midrule
+    $E_{\mathrm{avail}}$ & AR23 & 0.4--0.8 & 219 & 68.3 & 179 & 0.4--0.8 & $-2.5\pm0.2$ & 0.47 \\
+    $E_{\mathrm{avail}}$ & G18 & 0.4--0.8 & 200 & 68.2 & 179 & 0.4--0.8 & $-2.8\pm0.2$ & 0.53 \\
+    $q_3$ & AR23 & 0--0.2 & 204 & 68.0 & 178 & 0.6--0.8 & $-1.9\pm0.2$ & 0.40 \\
+    $q_3$ & G18 & 0.4--0.6 & 197 & 68.5 & 179 & 0.6--0.8 & $-1.7\pm0.2$ & 0.35 \\
+    $W$ & AR23 & 3--100 & 213 & 67.7 & 177 & 0--1.1 & $-1.6\pm0.3$ & 0.21 \\
+    $W$ & G18 & 3--100 & 187 & 67.8 & 177 & 0--1.1 & $-2.0\pm0.3$ & 0.25 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{In how many of the 300 pseudo-experiments at each of two GENIE tunes the uncertainty contains the truth, in the reported version, for three uncertainties. Tested: as in the tests of Sec.~\ref{sec:hadronic-closure}, but with 2000 statistical replicas instead of 50, so some counts differ slightly. With scaling: with the uncertainty scaling added. Full: also with the energy response and the run periods, as we report it. In parentheses: the expected count. The counts can only rise from left to right, so a rise says nothing by itself. Lowest bin: the single bin with the lowest count. The text says what holds for the last two of the three. $^{a}$~$0.4\leq E_{\mathrm{avail}}<0.8~\mathrm{GeV}$. $^{b}$~$q_3<0.2~\mathrm{GeV}/c$. $^{c}$~$0.4\leq q_3<0.6~\mathrm{GeV}/c$. $^{d}$~$W>3~\mathrm{GeV}$. $^{e}$~$1.8\leq W<2.2~\mathrm{GeV}$. $^{f}$~$0.2\leq E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $1.2\leq q_3<2~\mathrm{GeV}/c$. $^{g}$~$0.2\leq E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $W>3~\mathrm{GeV}$.}
+  \label{tab:hadronic-coverage139-full}
+  \begin{tabular}{@{}llrrr@{\quad}rrr@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\fvval{f1-tune-ar23}} & \multicolumn{3}{c@{}}{\fvval{f1-tune-g18}} \\
+    Spectrum & & Tested & With scaling & Full & Tested & With scaling & Full \\
+    \midrule
+    $E_{\mathrm{avail}}$ & Joint & 224 (205) & 232 (205) & 279 (252) & 192 (205) & 202 (205) & 257 (253) \\
+     & Lowest bin & 219$^{a}$ (205) & 220$^{a}$ (205) & 233$^{a}$ (214) & 200$^{a}$ (205) & 204$^{a}$ (205) & 214$^{a}$ (214) \\
+    $q_3$ & Joint & 163 (204) & 185 (204) & 254 (250) & 141 (204) & 169 (204) & 239 (250) \\
+     & Lowest bin & 204$^{b}$ (204) & 208$^{b}$ (204) & 225$^{b}$ (222) & 197$^{c}$ (206) & 200$^{c}$ (205) & 218$^{b}$ (221) \\
+    $W$ & Joint & 224 (205) & 229 (205) & 283 (260) & 228 (205) & 241 (205) & 287 (261) \\
+     & Lowest bin & 213$^{d}$ (203) & 215$^{d}$ (204) & 239$^{e}$ (216) & 187$^{d}$ (203) & 192$^{d}$ (204) & 230$^{e}$ (215) \\
+    $(E_{\mathrm{avail}},q_3)$ & Joint & 0 (221) & 0 (218) & 0 (269) & 0 (222) & 0 (218) & 0 (270) \\
+     & Lowest bin & 51$^{f}$ (204) & 54$^{f}$ (204) & 55$^{f}$ (211) & 27$^{f}$ (204) & 27$^{f}$ (204) & 30$^{f}$ (211) \\
+    $(E_{\mathrm{avail}},W)$ & Joint & 0 (220) & 0 (217) & 0 (267) & 0 (220) & 0 (217) & 0 (267) \\
+     & Lowest bin & 132$^{g}$ (205) & 133$^{g}$ (205) & 136$^{g}$ (205) & 126$^{g}$ (205) & 126$^{g}$ (205) & 128$^{g}$ (205) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Single bins of the two-dimensional spectra whose count is low with at least one of the three uncertainties of Table~\ref{tab:hadronic-coverage139-full}, at one or both tunes. Low: a count this low or lower has a chance of at most $2.5\%$ if every term varies between the pseudo-experiments. This is not the rule of our tests, and we call no bin too low because of it. Italic: low. In parentheses: the expected count. The first five bins of $(E_{\mathrm{avail}},q_3)$ and the first five of $(E_{\mathrm{avail}},W)$ are those of Table~\ref{tab:hadronic-coverage139-bins}. What the text says beside Table~\ref{tab:hadronic-coverage139-full} about the scaling, the two added terms, and what was known beforehand holds here too.}
+  \label{tab:hadronic-coverage139-full-bins}
+  \begin{tabular}{@{}llrrr@{\quad}rrr@{}}
+    \toprule
+    $E_{\mathrm{avail}}$ & $q_3$ ($\mathrm{GeV}/c$) & \multicolumn{3}{c}{\fvval{f1-tune-ar23}} & \multicolumn{3}{c@{}}{\fvval{f1-tune-g18}} \\
+    (GeV) & or $W$ (GeV) & Tested & With scaling & Full & Tested & With scaling & Full \\
+    \midrule
+    0--0.1 & $q_3$ 1.2--2 & \textit{74} (203) & \textit{74} (203) & \textit{81} (211) & \textit{42} (203) & \textit{42} (203) & \textit{44} (211) \\
+    0.1--0.2 & $q_3$ 0.4--0.6 & \textit{168} (204) & \textit{170} (204) & \textit{183} (225) & \textit{169} (204) & \textit{173} (204) & \textit{192} (226) \\
+    0.1--0.2 & $q_3$ 1.2--2 & \textit{86} (203) & \textit{90} (203) & \textit{91} (208) & \textit{63} (203) & \textit{64} (203) & \textit{71} (208) \\
+    0.2--0.4 & $q_3$ 1.2--2 & \textit{51} (204) & \textit{54} (204) & \textit{55} (211) & \textit{27} (204) & \textit{27} (204) & \textit{30} (211) \\
+    0.8--1.5 & $q_3$ 0.8--1.2 & \textit{146} (205) & \textit{156} (205) & \textit{162} (209) & 201 (205) & 208 (205) & 217 (210) \\
+    \addlinespace[2pt]
+    0--0.1 & $q_3$ 0.4--0.6 & 189 (199) & 193 (199) & 211 (218) & 182 (198) & \textit{182} (199) & 202 (217) \\
+    0--0.1 & $q_3$ 0.6--0.8 & \textit{179} (202) & \textit{179} (202) & \textit{189} (211) & 188 (202) & 188 (202) & \textit{192} (210) \\
+    \midrule
+    0.1--0.2 & $W$ 1.8--2.2 & \textit{165} (204) & \textit{166} (204) & \textit{166} (207) & \textit{177} (204) & \textit{178} (204) & \textit{182} (207) \\
+    0.2--0.4 & $W$ 1.8--2.2 & \textit{170} (204) & \textit{170} (204) & \textit{171} (207) & \textit{177} (204) & \textit{177} (204) & \textit{177} (207) \\
+    0.2--0.4 & $W$ 3--100 & \textit{132} (205) & \textit{133} (205) & \textit{136} (205) & \textit{126} (205) & \textit{126} (205) & \textit{128} (205) \\
+    0.4--0.8 & $W$ 1.1--1.4 & \textit{178} (204) & \textit{182} (204) & \textit{191} (213) & \textit{170} (205) & \textit{172} (205) & \textit{180} (214) \\
+    3--100 & $W$ 0--1.1 & \textit{161} (197) & \textit{161} (197) & \textit{163} (201) & \textit{160} (198) & \textit{161} (198) & \textit{168} (203) \\
+    \addlinespace[2pt]
+    0--0.1 & $W$ 1.4--1.8 & 201 (205) & 202 (205) & 203 (206) & \textit{181} (205) & \textit{182} (205) & \textit{185} (206) \\
+    0--0.1 & $W$ 1.8--2.2 & \textit{181} (204) & \textit{181} (204) & \textit{185} (207) & \textit{184} (204) & \textit{184} (204) & \textit{187} (207) \\
+    3--100 & $W$ 3--100 & 209 (203) & 211 (204) & 253 (243) & \textit{186} (203) & 191 (204) & 239 (243) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \caption{As Table~\ref{tab:hadronic-coverage139-full}, whose caption and the text beside it apply here too, for the sums of bins and the shares that we quote. No count is low (Table~\ref{tab:hadronic-coverage139-full-bins}). The shares are those of the total of each spectrum. The first six rows are shares of particular bins. These bins were chosen after our result on data was known. $^{a}$~The lowest count of the 20 single bins of $E_{\mathrm{avail}}$, $q_3$, and $W$ at both tunes, for the tested uncertainty and with the scaling. $^{b}$~The same for the full uncertainty.}
+  \label{tab:sums-coverage139}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash\hangindent=1em}p{5.4cm}rrr@{\quad}rrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{\fvval{f1-tune-ar23}} & \multicolumn{3}{c@{}}{\fvval{f1-tune-g18}} \\
+    & Tested & With scaling & Full & Tested & With scaling & Full \\
+    \midrule
+    Share, $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, $0.4\leq q_3<1.2~\mathrm{GeV}/c$ & 271 (205) & 271 (205) & 293 (230) & 263 (205) & 263 (205) & 284 (230) \\
+    Share, $E_{\mathrm{avail}}\geq1.5~\mathrm{GeV}$, $W\geq1.8~\mathrm{GeV}$ & 297 (205) & 297 (205) & 300 (249) & 297 (205) & 298 (205) & 300 (249) \\
+    Share, $0.4\leq E_{\mathrm{avail}}<0.8~\mathrm{GeV}$ & 234 (205) & 235 (205) & 252 (216) & 202 (205) & 203 (205) & 227 (216) \\
+    Share, $0.8\leq q_3<1.2~\mathrm{GeV}/c$ & 300 (205) & 300 (205) & 300 (214) & 300 (205) & 300 (205) & 300 (214) \\
+    Share, $1.4\leq W<1.8~\mathrm{GeV}$ & 242 (204) & 246 (204) & 268 (242) & 229 (204) & 234 (204) & 267 (242) \\
+    Share, $W>3~\mathrm{GeV}$ (lowest of 20: $^{a}$) & 181 (186) & 182 (186) & 279 (281) & 175 (185) & 177 (185) & 278 (282) \\
+    Share, $q_3<0.2~\mathrm{GeV}/c$ (lowest of 20: $^{b}$) & 228 (203) & 229 (203) & 242 (221) & 187 (203) & 188 (203) & 208 (220) \\
+    $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ & 232 (205) & 236 (205) & 249 (217) & 205 (205) & 209 (205) & 228 (217) \\
+    $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, $0.4\leq q_3<0.6~\mathrm{GeV}/c$, $p_\parallel<20~\mathrm{GeV}/c$ & 220 (205) & 228 (205) & 239 (221) & 208 (206) & 213 (206) & 228 (221) \\
+    $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, $0.6\leq q_3<1.2~\mathrm{GeV}/c$, $p_\parallel<20~\mathrm{GeV}/c$ & 252 (205) & 255 (205) & 262 (215) & 238 (205) & 239 (205) & 249 (215) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Sixteen regions}
+
+Table~\ref{tab:sixteen-coverage139} gives the sixteen regions. In both versions, the joint region contains the truth far less often than expected at both tunes. With the scaling, it contains the truth 89 and 127 times in 300, where about 211 are expected. We set no limit for the counts with the scaling, here or in Table~\ref{tab:sixteen-coverage139-scaled}. The bias term that we tried and left out (Sec.~\ref{sec:5d}) was fit to Tune~v1, GENIE with MEC, NuWro, and the GiBUU hybrid. The scaling multiplies three groups of eigenvalues by $1.09$, $1.29$, and $2.98$. Measured again in the pseudo-experiments of the reported version, these factors are $1.14\pm0.03$, $1.27\pm0.04$, and $2.64\pm0.07$. By a rule fixed beforehand, a factor is too small if the new value exceeds it by more than three standard errors. None is, but these are the same two tunes that the factors came from.
+
+Without the uncertainty scaling, our result and the sixteen-region 5D IBU differ on the real data by up to 2.9 times our uncertainty (Sec.~\ref{sec:fived16-ibu-data}).
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \caption{Coverage of the sixteen regions in the reported version, with 300 pseudo-experiments at each of two GENIE tunes, without the uncertainty scaling and the terms for the energy response and the run periods. Count: how many of the 300 uncertainties contain the truth. Target: how often they should, by our error model, in percent. Limit: the largest count that we call too low, by a rule fixed before the test. Bold: too low. $b/\sigma$: the mean of unfolded minus true, in units of the tested uncertainty. 135: the count in the \SI{135}{MeV} version. A correct uncertainty would be called too low with a probability of about $0.1\%$ in one region and $2.2\%$ for the joint region. This assumes that the starting-shape term varies between pseudo-experiments. In fact it is fixed at each tune, which makes the probability much larger for the joint region and for most single regions (Appendix~\ref{app:hadronic-coverage}). $^{a}$ An equally valid choice of random signs in the same pseudo-experiments gives 182, which is not too low.}
+  \label{tab:sixteen-coverage139}
+  \begin{tabular}{@{}l@{\quad}rrrrr@{\qquad}rrrrr@{}}
+    \toprule
+    & \multicolumn{5}{c}{\fvval{f1-tune-ar23}\hspace*{2em}} & \multicolumn{5}{c@{}}{\fvval{f1-tune-g18}} \\
+    Region & Count & Target & Limit & $b/\sigma$ & 135 & Count & Target & Limit & $b/\sigma$ & 135 \\
+    \midrule
+    R00 & 196 & 66.2 & 173 & $+0.20$ & 205 & 207 & 66.1 & 172 & $+0.10$ & 196 \\
+    R01 & 206 & 66.7 & 174 & $-0.01$ & 203 & 201 & 66.6 & 174 & $-0.08$ & 203 \\
+    R02 & 281 & 68.1 & 179 & $-0.09$ & 287 & 279 & 68.1 & 179 & $-0.11$ & 283 \\
+    R03 & 224 & 67.9 & 178 & $-0.39$ & 237 & 244 & 68.0 & 178 & $-0.30$ & 258 \\
+    \addlinespace[2pt]
+    R04 & 224 & 68.8 & 181 & $-0.06$ & 219 & 210 & 68.7 & 181 & $+0.03$ & 210 \\
+    R05 & 232 & 68.1 & 179 & $+0.25$ & 230 & 212 & 67.9 & 178 & $+0.19$ & 226 \\
+    R06 & 236 & 68.4 & 180 & $-0.03$ & 245 & 224 & 68.4 & 180 & $+0.05$ & 233 \\
+    R07 & \textbf{169} & 67.8 & 178 & $-0.79$ & \textbf{167} & \textbf{177}$^{a}$ & 67.9 & 178 & $-0.59$ & 204 \\
+    \addlinespace[2pt]
+    R08 & 213 & 68.1 & 179 & $+0.33$ & 206 & 188 & 67.9 & 178 & $+0.51$ & 188 \\
+    R09 & 240 & 68.2 & 179 & $+0.08$ & 234 & 224 & 68.1 & 179 & $+0.18$ & 230 \\
+    R10 & 203 & 68.2 & 179 & $-0.44$ & 226 & 227 & 68.1 & 179 & $-0.09$ & 219 \\
+    R11 & 218 & 68.2 & 179 & $-0.63$ & 249 & \textbf{177} & 68.2 & 179 & $-0.87$ & 190 \\
+    \addlinespace[2pt]
+    R12 & 196 & 66.8 & 175 & $+0.01$ & 202 & 185 & 66.7 & 174 & $+0.18$ & 183 \\
+    R13 & 207 & 68.1 & 179 & $-0.55$ & 228 & 204 & 68.0 & 178 & $-0.61$ & 203 \\
+    R14 & 219 & 68.3 & 179 & $+0.11$ & 209 & 187 & 68.2 & 179 & $+0.09$ & 204 \\
+    R15 & 223 & 68.1 & 179 & $+0.07$ & 252 & 228 & 68.1 & 179 & $+0.24$ & 224 \\
+    \midrule
+    Joint & \textbf{6} & 70.6 & 195 & & \textbf{4} & \textbf{15} & 70.5 & 195 & & \textbf{14} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!tbp]
+  \centering\footnotesize
+  \caption{Coverage of the sixteen regions in the reported version with the uncertainty scaling, but without the terms for the energy response and the run periods. We set no limit for these counts beforehand. The scaling was derived at the same two tunes, so this is not an independent test of it. Count: how many of the 300 uncertainties contain the truth. Target: how often they should, by our error model, in percent.}
+  \label{tab:sixteen-coverage139-scaled}
+  \begin{tabular}{@{}l@{\quad}rr@{\qquad}rr@{}}
+    \toprule
+    & \multicolumn{2}{c}{\fvval{f1-tune-ar23}\hspace*{2em}} & \multicolumn{2}{c@{}}{\fvval{f1-tune-g18}} \\
+    Region & Count & Target & Count & Target \\
+    \midrule
+    R00 & 201 & 66.4 & 211 & 66.2 \\
+    R01 & 214 & 66.7 & 209 & 66.7 \\
+    R02 & 282 & 68.1 & 282 & 68.1 \\
+    R03 & 229 & 68.0 & 251 & 67.9 \\
+    \addlinespace[2pt]
+    R04 & 228 & 68.8 & 215 & 68.8 \\
+    R05 & 237 & 68.0 & 220 & 67.9 \\
+    R06 & 244 & 68.3 & 238 & 68.4 \\
+    R07 & 185 & 67.8 & 193 & 67.7 \\
+    \addlinespace[2pt]
+    R08 & 226 & 68.0 & 194 & 67.7 \\
+    R09 & 247 & 68.1 & 227 & 68.2 \\
+    R10 & 211 & 68.1 & 235 & 68.1 \\
+    R11 & 222 & 68.2 & 181 & 68.2 \\
+    \addlinespace[2pt]
+    R12 & 209 & 66.8 & 195 & 66.8 \\
+    R13 & 212 & 68.0 & 207 & 68.0 \\
+    R14 & 223 & 68.3 & 192 & 68.3 \\
+    R15 & 232 & 68.1 & 233 & 68.1 \\
+    \midrule
+    Joint & 89 & 70.4 & 127 & 70.4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Tune~v1 as the truth}
+
+With Tune~v1 as the truth, every tested quantity had to stay within two limits. Its mean offset may be at most 3.6 standard errors, and the largest is 3.57. An offset above three standard errors must also be at most half the statistical uncertainty of one measurement, and the largest ratio is 0.45. This second limit says less than we intended, because except in the sixteen regions that uncertainty is typically about twice the scatter of the pseudo-experiments, which we noticed only afterward. Against the scatter, two of the three offsets concerned would exceed one half. We also know the uncertainty only to about $7\%$, so another estimate could have reversed the answer. For the size of the offsets, we therefore rely on the first limit.
+
 % closure139-20261222/DECLARATION.md, section 4 (the covariance without the added term is the test); state/measurement-paper/5d-community-20261024/fd (both readouts at 135 MeV).
 
 \subsection{Details of the muon comparison}
 \label{app:muon-comparison-details}
 
+Section~\ref{sec:results-xsec} makes four statements about the muon cross section without showing the evidence. We give it here. Figure~\ref{fig:muon-four-way} shows the muon results side by side.
+
 \begin{figure}[!t]
   \centering
   \includegraphics[width=\textwidth]{figures/muon_four_way_ratio.pdf}
-\caption{Our result (bars: its uncertainty), muon-only OmniFold, and muon-only IBU (ten iterations), as ratios to Ref.~\cite{MINERvA:2021owq} (band: its uncertainty). The last two are central values only; Fig.~\ref{fig:muon-separate-2d} shows the uncertainty of muon-only OmniFold on our $p_T$ edges. All four use MINERvA data, and ours share one simulation, so their differences are not independent and give no significance. The hatched bin has under 100 simulated events, so ours there are poorly determined. Open triangles mark where our result is less accurate than muon-only OmniFold in \SI{135}{MeV} pseudo-experiments.}
+\caption{Our result, muon-only OmniFold, and muon-only IBU (ten iterations), as ratios to Ref.~\cite{MINERvA:2021owq}. Bars show our uncertainty and the band that of Ref.~\cite{MINERvA:2021owq}. The muon-only results are shown without uncertainties, and Table~\ref{tab:muon-only-budget} gives that of muon-only OmniFold. All use the same data, and ours share one simulation, so the bars do not show whether a difference is significant. The hatched bin has under 100 simulated events, so ours are poorly determined there. Open triangles mark where our result is less accurate than an earlier version of muon-only OmniFold in \SI{135}{MeV} pseudo-experiments.}
   \label{fig:muon-four-way}
 \end{figure}
 
-With our covariance instead of that of Ref.~\cite{MINERvA:2021owq}, the shape comparison of Sec.~\ref{sec:results-xsec} gives a $\chi^2$ of 3528, corrected for the finite number of statistical replicas. The two results share data and much of the flux model, and their correlation is not known, so neither this value nor the $\fvval{vp-shape-chi2-pub}$ of Sec.~\ref{sec:results-xsec} is a probability. We also compare the shapes of the two results with both covariances, for assumed correlations $\rho$ from 0 to 1. We modeled the correlation in two ways. Comparing shapes means dividing each result by its own total, and the covariances have to be converted accordingly, at the values of one result or the other. With each covariance converted at its own result, the choice we had fixed in advance, the shapes differ by more than the $95\%$ limit of the test for every $\rho$ in both models. After seeing this, we also converted both covariances at the values of Ref.~\cite{MINERvA:2021owq}, and both at ours. The shapes then differ by more than the limit up to $\rho=1$, in both models from $0.433$ and from $0.531$, and in one of them already from $0.287$ and from $0.378$. So with any of the three conversions and either model, they do for $\rho$ from $0.531$ to 1. For smaller $\rho$, the answer depends on the conversion, and from $0.287$ on also on the model. This range does not say which $\rho$ is true, and a distance below the limit does not show agreement.
+Table~\ref{tab:muon-only-budget} gives the uncertainty of muon-only OmniFold by source, both without the scaling and with the scaling of our result carried over. The scaling makes it larger by $\fvval{mo-ratio-typical}\%$ in a typical bin and by at most $\fvval{mo-ratio-max}\%$.
 
-Figure~\ref{fig:muon-four-way} compares our result with muon-only OmniFold and muon-only IBU. \fvval{vp-PASSAGE-closer-to-truth} Section~\ref{sec:results-xsec} gives the distances of all three from Ref.~\cite{MINERvA:2021owq}. These distances describe the differences and are not tests. Our efficiency agrees with Fig.~5 of Ref.~\cite{MINERvA:2021owq} in all but one bin when we count every selected $\nu_\mu$ charged-current event wherever its muon is reconstructed, including events outside the phase space (for example, with a true vertex outside the fiducial volume or a true muon angle above $20^\circ$). The published measurement therefore appears to count events this way. Our results instead subtract events outside the phase space as background. Counting the out-of-phase-space events as signal brings muon-only IBU closer still but moves muon-only OmniFold further away, so that choice does not explain the difference between them.
+\begin{table}[!tbp]
+  \centering\small
+  \caption{Uncertainty of muon-only OmniFold in the 205 muon bins. The columns are those of Table~\ref{tab:muon-uncertainty-budget}. Above $p_\parallel=10~\mathrm{GeV}/c$, in 56 of the bins, the starting-shape term is too small (Sec.~\ref{sec:systematics}).}
+  \label{tab:muon-only-budget}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Source & Median (\%) & $\sqrt{\operatorname{tr}V}$ \\
+    \midrule
+    Flux & \fvval{mo-med-flux} & \fvval{mo-tr-flux} \\
+    Interaction model & \fvval{mo-med-model} & \fvval{mo-tr-model} \\
+    Detector & \fvval{mo-med-detector} & \fvval{mo-tr-detector} \\
+    Muon kinematics & \fvval{mo-med-muon} & \fvval{mo-tr-muon} \\
+    Normalization & \fvval{mo-med-norm} & \fvval{mo-tr-norm} \\
+    Statistics & \fvval{mo-med-stat} & \fvval{mo-tr-stat} \\
+    Starting shape & \fvval{mo-med-prior} & \fvval{mo-tr-prior} \\
+    Run-period differences & \fvval{mo-med-runs} & \fvval{mo-tr-runs} \\
+    \midrule
+    Combined, without scaling; coverage not tested & \fvval{mo-med-without} & \fvval{mo-tr-without} \\
+    Scaling, carried over & \fvval{mo-med-scale} & \fvval{mo-tr-scale} \\
+    Combined, scaling carried over from the five-observable result, by assumption & \fvval{mo-med-with} & \fvval{mo-tr-with} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-% [v2, 2026-12-23] tier3-design's words (v2-note-words-20261222/fold-check-20261223: PASSAGE.md 356c1de3..., FILLED-T1h.md f905bfd7..., section 2), approved by the director; numbers: state/muon-fold-20261223 and state/fold-hadronic-20261223 (guard rows FOLD-1 to FOLD-34)
-Section~\ref{sec:results-refold} compares our result with the measured muon counts. For this we gave the selected simulated events the weights of our result and compared their sum with the counts after background subtraction, in the 205 reconstructed bins with the same edges as the reported ones. The uncertainties are the statistical ones of the data and the simulation. We passed muon-only OmniFold and muon-only IBU through the simulated response bin by bin instead, and our result in both ways (Table~\ref{tab:refold-muon}). The two numbers for our result differ because the first uses the weight of each simulated event and the second the average response of each bin. All three were fitted to these counts, so a small value does not show that a result is closer to the truth.
+% absence-ok: our own scope statement on this analysis; tier3-design wrote it or checked it in December 2026
+Our result and muon-only OmniFold disagree in the 205 bins together, by the test of Sec.~\ref{sec:results-xsec}. We fixed this test before we compared the new muon-only result with ours, but we knew that an earlier version of it did not agree with ours by a limit set in advance. We test the total cross section and the 205 bins together, each at $2.5\%$. The covariance of the difference leaves out the scaling and the run periods, which can only make a difference easier to find. Its starting-shape term is too small in the 56 bins above $p_\parallel=10~\mathrm{GeV}/c$, where our GiBUU sample changes nothing. We do not know in which direction this moves the test. With the run periods included, the outcome is the same. The systematic part rests on few variations, for example three generators for the starting shape. We have not tested how well these describe the correlations between the bins. In patterns that none of these variations produces, the covariance contains little more than statistics, so small differences weigh heavily.
+
+Section~\ref{sec:results-xsec} says that with both sets of uncertainties, whether our shape differs from that of Ref.~\cite{MINERvA:2021owq} depends on their correlation, which is not known. With our covariance in place of that of Ref.~\cite{MINERvA:2021owq}, the $\chi^2$ of $\fvval{vp-shape-chi2-pub}$ becomes 3528, after a correction for the finite number of statistical replicas. Neither value can be turned into a probability, so we used both covariances, for assumed correlations from 0 to 1 in two models. With each covariance converted to shapes at its own result, as we had planned, the shapes differ by more than the $95\%$ limit at every correlation. After seeing this, we tried two other conversions. With all three, they differ for correlations from $0.531$ to 1, and below that the answer depends on the conversion and the model. This does not say which correlation is true, and a distance below the limit would not show agreement.
+
+Section~\ref{sec:results-xsec} also says that Ref.~\cite{MINERvA:2021owq} appears to count events outside the phase space as signal. The evidence is that our efficiency agrees with its Fig.~5 in all but one bin if we count every selected charged-current $\nu_\mu$ event wherever its muon is reconstructed, including those outside the phase space. We subtract those events as background instead.
+
+The third statement is that our result is less accurate than an earlier version of muon-only OmniFold in a few bins in simulation. At two tunes that the analysis does not use, we called one result less accurate in a bin if at both its mean bias exceeded the other's by more than a quarter of our uncertainty and by more than three standard errors. Seven bins are not judged, because these pseudo-experiments leave out events with no defined $q_3$ or $W$. They also share one simulated sample, and we have not bounded the bias this adds. The test does not show which result is closer to the truth in the data.
+
+The last is that our result does not reproduce the measured counts. If a result, the simulated detector, and the background are right, passing it back through the detector should give them. Ours does not, in the muon bins (Table~\ref{tab:refold-muon}), the sixteen regions, or the hadronic spectra (Table~\ref{tab:refold-hadronic}), against limits fixed in advance. Muon-only IBU reproduces the muon counts. Muon-only OmniFold does not either, but comes closer than we do. All three were fitted to these counts, so a good fit does not show that a result is right.
 
 \begin{table}[!tbp]
   \centering
-  \caption{The measured muon counts compared with three results passed back through the simulated detector, in 205 bins. The mean squared difference is the mean of the squared differences, each divided by its squared statistical uncertainty. We had set 2 in advance as the value from which a result does not fit.}
+  \caption{The measured muon counts compared with three results passed back through the simulated detector, in 205 bins. The mean squared difference is the mean of the squared differences, each divided by its squared statistical uncertainty. We had set 2 in advance as the value from which a result does not fit. Event by event uses the weight of each simulated event, and bin by bin uses the average response of each bin.}
   \label{tab:refold-muon}
   \small
   \begin{tabular}{@{}llcc@{}}
@@ -135,15 +433,15 @@ Section~\ref{sec:results-refold} compares our result with the measured muon coun
     \midrule
     Our result & event by event & $9.0$ & $97$ \\
     Our result & bin by bin & $9.4$ & $87$ \\
-Muon-only OmniFold & bin by bin & $3.4$ & $36$ \\
-Muon-only IBU & bin by bin & $0.5$ & $2$ \\
+    Muon-only OmniFold & bin by bin & $3.4$ & $39$ \\
+    Muon-only IBU & bin by bin & $0.5$ & $2$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Part of our result's mismatch changes smoothly across the bins, and for muon-only OmniFold we see no clear mismatch of this kind. At least half of the smooth part of the difference between these two results goes with our result's mismatch. In 27 bins, with $2\%$ of the counts, our result's mismatch is larger than the total uncertainty that we report for the true bin with the same edges. Of these, 13 lie at $40\le p_\parallel<\SI{60}{GeV/c}$, where the counts are $15.6\%$ above those from our result and $14.8\%$ above those from muon-only OmniFold.
+Part of our result's mismatch changes smoothly across the bins, and for muon-only OmniFold we see no clear mismatch of this kind. At least half of the smooth part of the difference between these two results goes with our result's mismatch. In 27 bins, with $2\%$ of the counts, our result's mismatch is larger than the total uncertainty that we report for the true bin with the same edges. Of these, 13 lie at $40\le p_\parallel<\SI{60}{GeV/c}$, where the counts are $15.6\%$ above those from our result and $14.5\%$ above those from muon-only OmniFold.
 
-This comparison does not test the reported uncertainties. Events move between bins, so a mismatch in a reconstructed bin is not the error of the true bin with the same edges. The unfolding and the way back also use the same flux, detector simulation, and background, so errors in these need not show up as a mismatch. The cause may lie in the unfolding itself (its classifiers, the number of iterations, or the correction for missed events), in the simulated hadron response, or in something that we have not varied. 
+This comparison does not test the reported uncertainties. Events move between bins, so a mismatch in a reconstructed bin is not the error of the true bin with the same edges. The unfolding and the way back also use the same flux, detector simulation, and background, so errors in these need not show up as a mismatch. The cause may lie in the unfolding itself (its classifiers, the number of iterations, or the correction for missed events), in the simulated hadron response, or in something that we have not varied.
 
 We made the same comparison in the sixteen regions and in the hadronic spectra, with limits fixed in advance (Table~\ref{tab:refold-hadronic}). Our result does not reproduce the counts in any of them. In two of the sixteen regions, at high $p_T$ and low $p_\parallel$ with $E_{\mathrm{avail}}>0.8~\mathrm{GeV}$ and $W<1.8~\mathrm{GeV}$, the difference is larger than the reported uncertainty. In three more, all at low $p_T$ with $E_{\mathrm{avail}}>0.8~\mathrm{GeV}$, it is larger than half of it. In this comparison, a difference counts as larger than the reported uncertainty, or than half of it, only if it is also larger than three times the statistical uncertainty. This condition changes none of the counts, for our result or for IBU. The two bins of $(E_{\mathrm{avail}},W)$ in which the difference is larger than the reported uncertainty hold $3.7\%$ of the counts. The possible causes are the same as for the muon counts. Section~\ref{sec:refold-causes} describes our tests of two of them. The sixteen regions also divide the muon variables, so their mismatch can include the one in the muon counts.
 
@@ -158,7 +456,7 @@ We made the same comparison in the sixteen regions and in the hadronic spectra, 
     \cmidrule(lr){4-5}\cmidrule(l){6-9}
     Compared in & Bins & $\chi^2$ & $\sigma/2$ to $\sigma$ & over $\sigma$ & & stat. & $\sigma$ & where \\
     \midrule
-Sixteen regions & 16 & 2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 & R11 \\
+    Sixteen regions & 16 & 2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 & R11 \\
     $(E_{\mathrm{avail}},W)$ & 41 & 10790 & 12 & 2 & $+16.8$ & 0.9 & 25.0 & $E_{\mathrm{avail}}$ 1.5--3, $W$ 1.4--1.8 \\
     $E_{\mathrm{avail}}$ & 7 & 1224 & 1 & 0 & $+4.4$ & 0.2 & 7.2 & above 3 \\
     $q_3$ & 7 & 462 & 0 & 0 & $-3.7$ & 0.7 & 8.2 & below 0.2 \\
@@ -166,85 +464,3 @@ Sixteen regions & 16 & 2774 & 3 & 2 & $+14.7$ & 0.7 & 13.5 & R11 \\
     \bottomrule
   \end{tabular}
 \end{table}
-
-\phantomsection\label{app:hadronic-coverage}\textbf{Coverage of the hadronic spectra.} Table~\ref{tab:hadronic-coverage-joint} gives the results of the test of Sec.~\ref{sec:hadronic-coverage}. Table~\ref{tab:hadronic-coverage-bins} lists the single bins whose uncertainty contains the truth too rarely, and Table~\ref{tab:hadronic-coverage-single} the lowest counts and largest biases in the other three spectra. The lowest count is 20 of 300, at $0.2\leq E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $1.2\leq q_3<2~\mathrm{GeV}/c$, where the unfolded cross section is too high by $18\%$ and $23\%$ at the two tunes, about twice the tested uncertainty. The test can miss small shortfalls. If an uncertainty contained the truth in $60\%$ of cases instead of $68\%$, we would notice with a probability of $66\%$ in a joint test, $47\%$ in a bin of $E_{\mathrm{avail}}$, $q_3$, or $W$, and $30\%$ in a bin of the two-dimensional spectra.
-
-\begin{table}[!tbp]
-  \centering\footnotesize
-  \setlength{\tabcolsep}{3.5pt}
-  \caption{Coverage test of the hadronic spectra with the \SI{135}{MeV} version, with 300 pseudo-experiments at each of two GENIE tunes. Joint: how many of the 300 joint regions contain the truth. Target: how often they should, by our error model, in percent. Limit: the largest count that we call too low, by a rule fixed before the test. Chance: the probability, in percent, that a correct joint region is called too low, without and with the noise of the statistical replicas. Bins: how many single bins are too low by a rule of the same kind. Bold: too low. Events with no defined true $q_3$ or $W$, $0.010\%$ of the cross section, are in none of the spectra.}
-  \label{tab:hadronic-coverage-joint}
-  \begin{tabular}{@{}lc@{\quad}rrrcr@{\quad}rrrcr@{}}
-    \toprule
-    & Bins & \multicolumn{5}{c}{\fvval{f1-tune-ar23}\hspace*{1.5em}} & \multicolumn{5}{c@{}}{\fvval{f1-tune-g18}} \\
-    Spectrum & tested & Joint & Target & Limit & Chance & Bins & Joint & Target & Limit & Chance & Bins \\
-    \midrule
-    $E_{\mathrm{avail}}$ & 7 & 219 & 68.4 & 183 & 0.43/0.43 & 0 & 187 & 68.4 & 183 & 0.35/0.35 & 0 \\
-    $q_3$ & 7 & \textbf{163} & 68.0 & 182 & 0.38/0.38 & 0 & \textbf{165} & 68.0 & 181 & 0.18/0.18 & 0 \\
-    $W$ & 6 & 227 & 68.3 & 183 & 0.38/0.38 & 0 & 241 & 68.4 & 183 & 0.39/0.39 & 0 \\
-    $(E_{\mathrm{avail}},q_3)$ & 34 & \textbf{0} & 73.6 & 199 & 0.39/0.48 & \textbf{5} & \textbf{0} & 73.7 & 200 & 0.61/0.74 & \textbf{3} \\
-    $(E_{\mathrm{avail}},W)$ & 42 & \textbf{0} & 73.3 & 198 & 0.45/0.72 & \textbf{3} & \textbf{0} & 73.4 & 199 & 0.53/0.79 & \textbf{5} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[!tbp]
-  \centering\footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \caption{The ten bins of the two-dimensional spectra whose tested uncertainty contains the truth too rarely at one or both tunes, in the test of Table~\ref{tab:hadronic-coverage-joint}. Count: in how many of 300 pseudo-experiments the uncertainty of this bin contains the truth. Target and Limit are as there, for each bin alone. $P$ is the Chance of that table, but in units of $0.01\%$ and given for the bold counts only; at this precision, it is the same without and with the noise. Bias: the mean of unfolded minus true, over the mean true cross section, with its standard error, in percent; $|b|/\sigma$ is its size in units of the tested uncertainty. In both spectra, the bin with the lowest count and the bin with the largest $|b|/\sigma$ are in this table.}
-  \label{tab:hadronic-coverage-bins}
-  \begin{tabular}{@{}ll@{\enspace}rrrcrr@{\enspace}rrrcrr@{}}
-    \toprule
-    $E_{\mathrm{avail}}$ & $q_3$ ($\mathrm{GeV}/c$) & \multicolumn{6}{c}{\fvval{f1-tune-ar23}} & \multicolumn{6}{c@{}}{\fvval{f1-tune-g18}} \\
-    (GeV) & or $W$ (GeV) & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ & Count & Target & Limit & $P$ & Bias & $|b|/\sigma$ \\
-    \midrule
-    0--0.1 & $q_3$ 1.2--2 & \textbf{78} & 67.7 & 173 & 1.5 & $+17.5\pm0.6$ & 1.59 & \textbf{48} & 67.7 & 173 & 1.3 & $+22.6\pm0.6$ & 2.09 \\
-    0.1--0.2 & $q_3$ 0.4--0.6 & \textbf{163} & 68.0 & 174 & 1.1 & $-4.4\pm0.3$ & 0.88 & 178 & 68.0 & 174 & -- & $-3.4\pm0.3$ & 0.69 \\
-    0.1--0.2 & $q_3$ 1.2--2 & \textbf{93} & 67.7 & 173 & 2.2 & $+18.4\pm0.6$ & 1.50 & \textbf{60} & 67.7 & 173 & 2.4 & $+22.1\pm0.7$ & 1.80 \\
-    0.2--0.4 & $q_3$ 1.2--2 & \textbf{45} & 68.0 & 174 & 1.4 & $+18.3\pm0.5$ & 1.91 & \textbf{20} & 68.0 & 174 & 2.3 & $+22.7\pm0.5$ & 2.32 \\
-    0.8--1.5 & $q_3$ 0.8--1.2 & \textbf{153} & 68.2 & 175 & 1.8 & $+10.2\pm0.4$ & 0.98 & 206 & 68.2 & 175 & -- & $+6.5\pm0.4$ & 0.66 \\
-    \addlinespace[2pt]
-    0.1--0.2 & $W$ 1.8--2.2 & \textbf{173} & 68.1 & 174 & 1.8 & $+16.5\pm0.7$ & 0.89 & \textbf{172} & 68.0 & 174 & 1.5 & $+16.2\pm0.7$ & 0.88 \\
-    0.2--0.4 & $W$ 1.8--2.2 & \textbf{170} & 68.1 & 175 & 2.4 & $+15.4\pm0.6$ & 0.88 & \textbf{173} & 68.1 & 175 & 2.1 & $+14.8\pm0.6$ & 0.87 \\
-    0.2--0.4 & $W$ 3--100 & \textbf{85} & 68.3 & 175 & 1.6 & $-27.4\pm0.3$ & 1.14 & \textbf{85} & 68.2 & 175 & 2.3 & $-27.1\pm0.3$ & 1.13 \\
-    0.4--0.8 & $W$ 1.1--1.4 & 179 & 68.1 & 174 & -- & $-4.0\pm0.3$ & 0.70 & \textbf{172} & 68.2 & 175 & 1.8 & $-4.5\pm0.3$ & 0.83 \\
-    3--100 & $W$ 0--1.1 & 172 & 65.9 & 167 & -- & $-5.7\pm1.0$ & 0.33 & \textbf{161} & 66.1 & 168 & 1.2 & $-9.2\pm0.9$ & 0.54 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{table}[!tbp]
-  \centering\footnotesize
-  \caption{The bins of the spectra in one hadronic observable with the lowest count and with the largest bias at each tune, in the test of Table~\ref{tab:hadronic-coverage-joint}. In these three spectra, the count of every bin is above its limit, so none is too low. The columns are those of Table~\ref{tab:hadronic-coverage-bins}.}
-  \label{tab:hadronic-coverage-single}
-  \begin{tabular}{@{}ll@{\qquad}lrrr@{\qquad}lrr@{}}
-    \toprule
-    & & \multicolumn{4}{c}{Lowest count\hspace*{1.5em}} & \multicolumn{3}{c@{}}{Largest $|b|/\sigma$} \\
-    Spectrum & Tune & Bin & Count & Target & Limit & Bin & Bias & $|b|/\sigma$ \\
-    \midrule
-    $E_{\mathrm{avail}}$ & AR23 & 0.4--0.8 & 207 & 68.3 & 179 & 0.4--0.8 & $-2.5\pm0.2$ & 0.48 \\
-    $E_{\mathrm{avail}}$ & G18 & 0--0.1 & 209 & 68.2 & 178 & 0.2--0.4 & $+3.9\pm0.2$ & 0.51 \\
-    $q_3$ & AR23 & 0--0.2 & 197 & 68.0 & 178 & 0.6--0.8 & $-1.9\pm0.2$ & 0.41 \\
-    $q_3$ & G18 & 0--0.2 & 205 & 68.0 & 178 & 0.6--0.8 & $-1.5\pm0.2$ & 0.31 \\
-    $W$ & AR23 & 3--100 & 202 & 67.8 & 177 & 0--1.1 & $-1.8\pm0.3$ & 0.24 \\
-    $W$ & G18 & 3--100 & 209 & 67.7 & 177 & 0--1.1 & $-1.4\pm0.3$ & 0.19 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsection{Details of the closure tests}
-\label{app:closure-checks}
-\label{sec:muon-cross-section-validation}
-\label{sec:validation}
-
-The tests below unfold only the two muon momenta, the observables of Ref.~\cite{MINERvA:2021owq}.
-
-\textbf{Changes to the truth.} These tests use the method of muon-only OmniFold on simulated signal without background. We added a Gaussian feature in $p_T$, or a smooth tilt in $p_\parallel$. The median absolute residuals across the bins are $0.046\%$ and $0.013\%$, but a median says little about a local feature. In the bins where it is largest, the Gaussian feature changes the cross section by $17.2\%$ (root mean square), and the residual there is $1.69\%$.
-
-\textbf{Joint coverage.} We made \lrval{cov2d-ntoys} pseudo-experiments at each held-out tune and unfolded each with the same MINERvA Tune~v1 simulation. At $68\%$ coverage, about two thirds of the joint regions would contain the truth. At each held-out tune, the joint region of muon-only OmniFold contains the truth in none of them, so its coverage is unvalidated.
-
-
-
-To understand this, we split the average $\chi^2/\mathrm{ndf}$ into a part from bias and a part from the spread of the pseudo-experiments. Without bias, the first would be close to 0. If the covariance described the spread, the second would be about 1, or less where the covariance also holds terms that the pseudo-experiments do not vary. Bias contributes \fvval{t2a-bias-ndf-ar23} at the SuSAv2 tune and \fvval{t2a-bias-ndf-g18} at the Valencia tune, and the spread \fvval{t2a-spread-ndf-ar23} and \fvval{t2a-spread-ndf-g18}. Bias therefore dominates. Small biases line up across the bins. Averaged over all independent combinations of bins, the spread is also larger than the covariance describes.
-
-\textbf{Comparison with muon-only IBU.} To compare the two methods, we score both once more, without the starting-shape term in their covariances, because we have not derived this term for IBU. Both fail at both tunes: fewer joint regions contain the truth than the minimum that we set in advance for each method. The shortfall is therefore not specific to OmniFold under this test, but the test cannot rank the two methods. This IBU is our own unfolding, not MINERvA's published result, and the rest of its covariance is built the same way. Neither covariance has a run-period term, and for both methods the pseudo-experiments keep the unfolding simulation fixed.
