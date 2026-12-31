@@ -339,10 +339,10 @@ EXCLUDED = {
         "(17 tests OK, 2026-12-29)", "limitation-resolver", "2027-01-31"),
     _E + "c6a-20261226/test/test_job.py": (
         "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
-        "(13 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
+        "(21 tests OK, 2026-12-31)", "limitation-resolver", "2027-01-31"),
     _E + "c6a-20261226/test/test_launch.py": (
         "needs uproot, awkward and numpy 2, which this runner does not install: it writes small ROOT files. It runs on omni-fleet "
-        "(6 tests OK, 2026-12-26)", "limitation-resolver", "2027-01-31"),
+        "(6 tests OK, 2026-12-31)", "limitation-resolver", "2027-01-31"),
     "docs/orchestration/state/measurement-paper/v21-design/pions-20270119/test_pp_read.py": (
         "needs uproot and awkward, which this runner does not install: it writes small ROOT files with uproot. It runs on omni-fleet "
         "(22 tests OK, 2026-12-30), as do 65 planted faults, all caught (NOTES.md beside it)", "tier3-design", "2027-01-31"),

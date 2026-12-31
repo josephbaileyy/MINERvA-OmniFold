@@ -2,6 +2,7 @@
 # Test C6a, first look at neutrons and the ECAL (c6a-20261226): job.sh <PW>, one whole CPU node on m5425.
 # In order: the sent files and MINERvA's pinned sources and data; the build, before any event is read; playlist 1L, the smallest, with checks 1 to 3; only
 # then the other 11, side by side, each with its own checks; then one file with all 12 and its receipt. Any failure stops the job; nothing is repeated.
+# The event program gets a private parameter folder, <PW>/MParamFiles: the protected flux file in it is a copy, and the original's times are compared at the end.
 # It writes only under <PW>. The log shows pass or fail, counts, and largest deviations, never an event.
 umask 077
 PW=$1
@@ -9,13 +10,16 @@ PW=$1
 P=/pscratch/sd/j/josephrb
 PY=/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python3
 HOME_N=/global/homes/j/josephrb
+FLUX_SHA=e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2   # the protected flux file
 # --- end of the block
 CANON=$P/MINERvA-OmniFold; SRC=$CANON/MINERvA101/MINERvA-101-Cross-Section; OPT=$CANON/MINERvA101/opt
 LISTS=$CANON/2d-unfolding/playlist_manifests
+PARAMS=$OPT/etc/MParamFiles; OWN=$PW/MParamFiles
 PY_WANT="python 3.10.19 numpy 2.2.6 uproot 5.6.9 awkward 2.8.11"
 FIRST=1L; REST="1A 1B 1C 1D 1E 1F 1G 1M 1N 1O 1P"
 PATCHED=557c120ddeee19d93a895dab9beb09a06f06b4111daa34ec44cbae5cbf4ef59a   # runEventLoopOmniFold.cpp after our patch
-stop() { echo "STOP $*"; echo "C6A rc=2 end=$(date -u +%FT%TZ)"; exit 2; }
+flux() { env -u PYTHONPATH -u PYTHONHOME -u LD_LIBRARY_PATH "$PY" -I -B "$PW/private_params.py" "$1" "$PARAMS" "$OWN" "$FLUX_SHA" "$PW/flux-times.json"; }
+stop() { echo "STOP $*"; [ ! -e "$PW/flux-times.json" ] || flux check; echo "C6A rc=2 end=$(date -u +%FT%TZ)"; exit 2; }
 [[ $PW =~ ^/[a-z0-9/_.-]+/c6a-[0-9]{8}T[0-9]{6}Z$ ]] && [ "${PW%/*}" = "$P" ] && [ -d "$PW" ] || { echo "STOP bad PW [$PW]"; exit 2; }
 export HOME=$HOME_N
 cd "$PW" && mkdir tmp out roots runlogs || { echo "STOP mkdir under $PW"; exit 2; }
@@ -34,8 +38,10 @@ for p in $FIRST $REST; do for k in Data MC; do
   while IFS= read -r f; do [ -z "$f" ] || [ -r "$f" ] || stop "a file of ${p}_$k.txt is missing or unreadable"; done < "$l"
 done; done
 echo "playlists: all 24 lists and every file in them are there"
-source "$CANON/setup_salloc_env.sh" > tmp/env.txt 2>&1    # MINERvA's environment; it sets PLOTUTILSROOT
-export TMPDIR=$PW/tmp
+flux make || stop "no private parameter folder"
+source "$CANON/setup_salloc_env.sh" > tmp/env.txt 2>&1    # MINERvA's environment; it sets PLOTUTILSROOT, and the library's two folder variables
+[ "${MPARAMFILESROOT:-$PARAMS}" -ef "$PARAMS" ] && [ "${MPARAMFILES:-$PARAMS/data}" -ef "$PARAMS/data" ] || stop "the environment has another parameter folder"
+export TMPDIR=$PW/tmp MPARAMFILESROOT=$OWN MPARAMFILES=$OWN/data    # from here on the installed folder isn't used
 [ -n "${PLOTUTILSROOT:-}" ] || stop "the environment doesn't set PLOTUTILSROOT"
 [ -n "$(ls -A "$PLOTUTILSROOT/data/mhrwKineRenorm" 2>/dev/null)" ] || stop "no files in data/mhrwKineRenorm: the neutron weights can't be computed"
 [ -s "$PLOTUTILSROOT/data/hadronReweight/new_geant4_xsec.root" ] || stop "no data/hadronReweight/new_geant4_xsec.root: the neutron weights can't be computed"
@@ -58,6 +64,7 @@ echo "build: sha256 $(sha256sum < "$BIN" | cut -c1-64) $(date -u +%FT%TZ)"
 for v in $(compgen -e | grep '^MNV101_'); do unset "$v"; done
 one() {   # one <playlist>: the event program, then the columns and checks 1 to 3
   local p=$1 rc t0=$SECONDS
+  [ "$MPARAMFILESROOT" = "$OWN" ] && [ "$MPARAMFILES" = "$OWN/data" ] || { echo "$p: not the private parameter folder"; return 1; }
   mkdir "$PW/tmp/$p" && cd "$PW/tmp/$p" || return 1
   MNV101_C6A=1 MNV101_DUMP_UNIVERSES=GEANT_Neutron MNV101_DISABLE_TRUTH_MISSES=1 OMP_NUM_THREADS=1 "$BIN" "$LISTS/${p}_Data.txt" "$LISTS/${p}_MC.txt" > "$PW/runlogs/$p.log" 2>&1; rc=$?
   [ $rc = 0 ] && [ -s runEventLoopOmniFold.root ] || { echo "$p: the event program ended with $rc"; return 1; }
@@ -81,6 +88,7 @@ declare -A pid; for p in $REST; do (one "$p") & pid[$p]=$!; done
 bad=; for p in $REST; do wait "${pid[$p]}" || bad="$bad $p"; done
 for p in $REST; do show "$p"; done
 [ -z "$bad" ] || { for p in $bad; do echo "== $p, end of its log"; tail -n 15 "runlogs/$p.log"; done; stop "didn't pass:$bad"; }
+flux check || stop "the protected flux file"    # the event program has ended everywhere
 # 6. one file
 (unset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH; "$PY" -I -B c6a_columns.py merge "$PW/out" "$events" "$background") || stop "the joined file didn't pass"
 (cd out && LC_ALL=C && sha256sum c6a-columns.npz c6a-receipt.json) > products.sha256 || stop "products.sha256"
