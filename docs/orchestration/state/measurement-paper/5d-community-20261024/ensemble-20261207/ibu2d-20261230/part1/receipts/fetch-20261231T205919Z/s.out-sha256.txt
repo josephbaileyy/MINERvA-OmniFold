@@ -1,0 +1,2 @@
+bcb1ecd26663795703dc46ebec4e94902281e3623c822d1e7a8d0bc8194316a6  s.out
+93863827 bytes; not in git: it holds the packed result tables of the trial, unread
