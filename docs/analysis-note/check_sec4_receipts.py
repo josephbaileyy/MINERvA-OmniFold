@@ -2110,7 +2110,7 @@ AUDIT1_CLAIMS = (
      # Ben's review round 2026-12-18 (Codex bcdd194, Joseph-approved 12-15): Sec. 2 now defines it term by term.
       # 139.57 since DECISION-20261222-joseph-sec2-pion-mass.md; was 135.
      lambda d, s: "At truth level, we define $E_{\\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion "
-     "energy minus \\SI{139.57}{MeV}, and the full energy of neutral pions and photons:" in text("sec2_datasets.tex", s)),
+     "energy minus the charged-pion mass of \\SI{139.57}{MeV}~\\cite{ParticleDataGroup:2026mpi}, and the full energy of neutral pions and photons:" in text("sec2_datasets.tex", s)),
 )
 
 
@@ -4331,11 +4331,13 @@ BEN_FREEZE_PINS = {
     # Re-pinned 2026-12-28 (Joseph, DECISION-20261228-joseph-sec2-mec-factor-regions-w.md): MEC at low recoil, 1.67 tested, coarse regions, W as an input. Was 303ba02d....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): the same, and Fig. 1's caption (not yet answered by Joseph). Was 24695d64....
     # Re-pinned 2027-01-01, later (the same record, last part): Joseph's wording of 1 January, no number. Was d876b002....
-    "sec2_datasets.tex": "d4d8dfb8a500c27af5149351c00514994a8a63b49d7105677eab3c8bda9d0c5c",
+    # Re-pinned 2027-01-01, third time (the same record, its newest part): Joseph's wording, no number. Was d4d8dfb8....
+    "sec2_datasets.tex": "5bca686feb064f364c39d52e0409341b56443666e7e34dbcca580dbc23eda1e6",
     # Re-pinned 2026-12-24 (DECISION-20261224-joseph-comments-hidden-in-release.md): the comments are wrapped in \\bencomment{...}; no other byte. Was 177f69bd....
     # Re-pinned 2027-01-01 (DECISION-20270101-joseph-bens-comments-marker-sec4.md): now the whole section; the same, and the sentence on the starting normalization (not yet answered by Joseph). Was 69ad0395....
     # Re-pinned 2027-01-01, later (the same record, last part): Joseph's wording of 1 January, no number. Was 94b868f4....
-    "sec3_strategy.tex": "37b46022af946107ee5359f9d7105e84de35cc1c12e1bcb0c18b5736b16688c7",
+    # Re-pinned 2027-01-01, third time (the same record, its newest part): Joseph's wording, no number. Was 37b46022....
+    "sec3_strategy.tex": "ec447cd6a9f6f79d973ca2c465e04e4bff56af793b5f142193acfc6a9e76d109",
     # new: from the heading through the marker line, 2027-01-01 (the same record)
     # Re-pinned the same day: the marker line is now a source comment; nothing else. Was 90065822....
     "sec4_closure.tex": "1bdc298671080c64226977d47917a0bb563fa108c4dd84100542809db30cc267",
@@ -6437,6 +6439,7 @@ V2_PINS = {
     "fold-clean": ("fold-cleaning-20261224/read-f-1.json", "522d36bc4dc62ce312b6636e743ed198a7128c12274caab1d9c5930314335198"),
     "fold-response": ("fold-response-20261224/recalc-t1g-1.txt", "6d202dd778105fc00762450586c0fb602d77a9ba8aff32001cb217e59327b3a4"),
     "fold-ibu139": ("fold-ibu-20261224/at-139/b-1.json.txt", "76c90926e81c775dfae418d516a798ec2688dc4f7d4b65a37dde59abd3647be7"),
+    "spectra139": ("v2-20261130/model-bias-cover-20261224/spectra-result-20261228/result-scaled.txt", "ba47f5244e90ae31423f6648c7257394e58058fea4bdf4c28d6ddc2aa203edad"),
     "bias-second": ("v2-20261130/model-bias-cover-20261224/second-1.txt", "3b1e314fe7cdb29e7624379b50b9ed5deff5d1d969881d34d445b761a93f18b7"),
     "bias-first": ("v2-20261130/model-bias-cover-20261224/spectra-1.txt", "a781a85cd3df2ebdb041c824d67b7fc4f5486ec0ded50b5d99db4ff63b981c34"),
     "bias-share": ("v2-20261130/model-bias-cover-20261224/share-below08-1.txt", "8e27cf3a60146a8e8f9193ede496b3b3efa51600026cd4ad91ff0ab976da33d6"),
@@ -7767,16 +7770,35 @@ def _bias_over2(view: str, count: str) -> tuple[int, ...]:
     return tuple(b[g][count][1] for g in BIAS_TWO)
 
 
+def _spectra139(view: str) -> dict[str, dict]:
+    """One two-dimensional spectrum of result-scaled.txt (139.57 MeV, our reported uncertainty), the count relative to the unfolded value: truth -> number of
+    bins, bins beyond twice the uncertainty, their share of the true cross section, and each such bin with its error and the ratio unfolded / true."""
+    out = {}
+    for name, block in re.findall(r"^== (\w+)\n((?:.+\n)+)", v2rec("spectra139"), re.M):
+        part = re.search(r"^" + re.escape(view) + r" +(\d+) bins \| first .* \| second \[\d+, (\d+)\] .* \| share above 2 sigma [0-9.]+ ([0-9.]+)\n((?: .*\n)*)", block, re.M)
+        if part is None:
+            raise ValueError(f"{view} {name}: no such line")
+        second = part[4].split("    second:")[1] if "    second:" in part[4] else part[4]
+        bins = [(x[0], float(x[1]), float(x[2])) for x in re.findall(r"^ {6}(\S+): (-?[0-9.]+) sigma, unfolded / true ([0-9.]+),", second, re.M)]
+        if len(bins) != int(part[2]) or any(abs(x[1]) < 2 for x in bins):
+            raise ValueError(f"{view} {name}: the list of bins is not the count")
+        out[name] = dict(n=int(part[1]), over=int(part[2]), share=float(part[3]), bins=bins)
+    return out
+
+
 def _bias_counts() -> bool:
-    return (_bias_over2("EW", "second"), _bias_over2("J-Eav-q3", "second")) == ((6, 6), (2, 6)) and _bias_block("EW")["A7_nuwro"]["n"] == 42 and _bias_block("J-Eav-q3")["A7_nuwro"]["n"] == 34
+    """The table of Sec. 4.2, all ten counts, in the reported version."""
+    a, b = _spectra139("J-Eav-W"), _spectra139("J-Eav-q3")
+    want = {"mnvtune_v1": (0, 0), "genie_cv": (0, 1), "genie_mec": (0, 0), "nuwro_cv": (6, 2), "gibuu_cv": (6, 6)}
+    return {k: (a[k]["over"], b[k]["over"]) for k in a} == want and set(b) == set(want) and {x["n"] for x in a.values()} == {42} and {x["n"] for x in b.values()} == {34}
 
 
 def _bias_worst() -> bool:
-    """For both generators, the bins at E_avail < 0.4 GeV and W > 3 GeV hold a third to a half of the truth, and no other bin has a lower ratio."""
-    b, worst = _bias_block("EW"), {f"eavail{i}/W5" for i in range(3)}
-    for g in BIAS_TWO:
-        r = {x[0]: x[2] for x in b[g]["bins"]}
-        if not (worst <= set(r) and all(0.33 <= r[k] <= 0.5 for k in worst) and max(r[k] for k in worst) < min(v for k, v in r.items() if k not in worst)):
+    """For both generators, the bins at E_avail < 0.4 GeV and W > 3 GeV have the three largest errors, in units of our uncertainty, and hold a third to a half of the truth."""
+    b, worst = _spectra139("J-Eav-W"), {f"eavail{i}/W5" for i in range(3)}
+    for k in ("nuwro_cv", "gibuu_cv"):
+        x = sorted(b[k]["bins"], key=lambda v: -abs(v[1]))[:3]
+        if {v[0] for v in x} != worst or not all(0.33 <= v[2] <= 0.5 for v in x):
             return False
     m = re.findall(r"^our uncertainty there: (\[.*\]) \| our result / simulation, the sum: ([0-9.]+) ", v2rec("bias-second"), re.M)
     return len(m) == 1 and abs(float(m[0][1]) - 1) < min(ast.literal_eval(m[0][0]))  # our result agrees with the prior there
@@ -7876,8 +7898,8 @@ def _bias_declared() -> bool:
 
 
 def _bias_share5() -> bool:
-    s = [_bias_block(v)[g]["share"][1] for v in ("EW", "J-Eav-q3") for g in BIAS_TWO]
-    return 0.045 <= max(s) <= 0.05
+    s = [x["share"] for v in ("J-Eav-W", "J-Eav-q3") for x in _spectra139(v).values()]
+    return len(s) == 10 and 0.045 <= max(s) <= 0.05
 
 
 def _bias_shares() -> bool:
@@ -8714,10 +8736,10 @@ FOLD_CLAIMS = (
      "Passed through the simulated detector, they do not reproduce the measured counts (Secs.~\\ref{sec:results-refold} "
      "and~\\ref{sec:sixteen-cell-refold}).",
      _hf_no_fit),
-    ("BIAS-1 Sec. 5.2: the bins beyond twice the uncertainty with two other generators (second-1.txt, second count)", "sec4_closure.tex",
-     "NuWro, however, is off by that much in $6$ of the $42$ bins in $(E_{\\mathrm{avail}},W)$ and $2$ of the $34$ in $(E_{\\mathrm{avail}},q_3)$, and the GiBUU hybrid in $6$ and $6$.", _bias_counts),
-    ("BIAS-2 Sec. 5.2: the worst region, and what it means there", "sec4_closure.tex",
-     "The worst are at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $W>3~\\mathrm{GeV}$, where the unfolding finds only a third to a half of the true cross section, so agreement with the prior there says little.", _bias_worst),
+    ("BIAS-1 Sec. 4.2, table: the bins beyond twice the uncertainty for five truths (139.57 MeV, result-scaled.txt, second count)", "sec4_closure.tex",
+     "Tune~v1 & $0/42$ & $0/34$ \\\\ GENIE without MEC & $0/42$ & $1/34$ \\\\ GENIE with MEC & $0/42$ & $0/34$ \\\\ NuWro & $6/42$ & $2/34$ \\\\ GiBUU hybrid & $6/42$ & $6/34$ \\\\", _bias_counts),
+    ("BIAS-2 Sec. 4.2: the largest errors in (E_avail, W), and what they mean there (139.57 MeV, result-scaled.txt)", "sec4_closure.tex",
+     "For NuWro and the GiBUU hybrid, the largest errors in $(E_{\\mathrm{avail}},W)$ occur at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$ and $W>3~\\mathrm{GeV}$. In these bins, the unfolding recovers only a third to a half of the true cross section, so agreement with the prior there says little.", _bias_worst),
     ("BIAS-3 records r20 (until 31 December 2026 in Sec. 5.2): the three single spectra (second-1.txt, P-Eav, P-q3, P-W)", "records_r20_sec1to6_202701.tex",
      "$q_3$, and $W$ alone, the error is at most about $1.2$ times the uncertainty for both generators.", _bias_single),
     ("BIAS-3b records r20 (until 31 December 2026 in Sec. 5.2): four more of the ten truths, and which (second-1.txt, second count)", "records_r20_sec1to6_202701.tex",
@@ -8738,8 +8760,8 @@ FOLD_CLAIMS = (
      "Relative to the unfolded value, the ratio for NuWro is 1.22, 1.28 and 1.31 in $(E_{\\mathrm{avail}},W)$ after 20, 30 and 50 iterations of binned IBU, and 1.26, 1.28 and 1.29 in $(E_{\\mathrm{avail}},q_3)$. For the GiBUU hybrid in $(E_{\\mathrm{avail}},W)$, it is 1.18, 1.26 and 1.03. Relative to the truth, no ratio is above 1.25. For both GENIE truths, binned IBU gets worse and has the larger error relative to the unfolded value; for GENIE without MEC, the ratio falls to between 0.67 and 0.75 after 50 iterations; for the GiBUU hybrid in $(E_{\\mathrm{avail}},q_3)$, counted relative to the unfolded value, it falls to 0.55.", _ibu2_records_many),
     ("BIAS-4 records r20 (until 31 December 2026 in App. A.3): the count fixed beforehand (second-1.txt, first count)", "records_r20_sec1to6_202701.tex",
      "More than twice the uncertainty is then reached in $0$ bins of $(E_{\\mathrm{avail}},W)$ for NuWro and $2$ for the GiBUU hybrid, and in $2$ and $6$ bins of $(E_{\\mathrm{avail}},q_3)$.", _bias_declared),
-    ("BIAS-5 App. A.3: the bins found hold at most 5% of the cross section (second-1.txt, second share)", "sec4_closure.tex",
-     "For each truth, these bins together hold only $5\\%$ or less of each spectrum's cross section.", _bias_share5),
+    ("BIAS-5 Sec. 4.2: the bins found hold at most 5% of the cross section (139.57 MeV, result-scaled.txt)", "sec4_closure.tex",
+     "For each truth, these bins account for at most $5\\%$ of the true cross section in each spectrum.", _bias_share5),
     ("BIAS-6 records r20 (until 31 December 2026 in App. A.3): three shares shifted by the unfolding (share-below08-1.txt, mark-bins-1.txt)", "records_r20_sec1to6_202701.tex",
      "the unfolding also shifts three shares of the cross section by more than their uncertainty: by $1.7$ times for $E_{\\mathrm{avail}}<0.8~\\mathrm{GeV}$ (a test that we added after seeing the results), and, at $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$, by $2.2$ times for $0.4\\leq q_3<0.6~\\mathrm{GeV}/c$ and $1.1$ times for $0.6\\leq q_3<1.2~\\mathrm{GeV}/c$.", _bias_shares),
     ("BIAS-7 Figs. 6 and 7, App. A.3: the outlined bins (marks.json, second-1.txt, the figures' record)", "sec5_xsec.tex",
@@ -8844,9 +8866,13 @@ FOLD_CLAIMS = (
     ("FEAT-14 Sec. 4.3: the average rise of the event weights (features139 readout-20261226)", "sec4_closure.tex",
      "which raises the event weights by $0.7\\%$, $1.4\\%$, and $4.2\\%$ on average.", _feat_resolution_mean),
     ("FEAT-9 Sec. 4: the tests with the reported pion mass", "sec4_closure.tex",
-     "Tests with hadronic observables use the reported pion mass, \\SI{139.57}{MeV}, unless we name the \\SI{135}{MeV} version, the earlier one of Sec.~\\ref{sec:uq-summed-scaling}.", lambda: _tilt139() and _gen139() and _feat_shapes()),
+     "Tests involving hadronic observables use a charged-pion mass of \\SI{139.57}{MeV} unless we specify the earlier \\SI{135}{MeV} version (Sec.~\\ref{sec:uq-summed-scaling}).", lambda: _tilt139() and _gen139() and _feat_shapes()),
     ("FEAT-10 Sec. 4: what the change of the pion mass does to the prior (prior-shift-1.txt)", "sec4_closure.tex",
-     "Changing the mass moves no bin of the prior's hadronic spectra by more than about $5\\%$, well within our uncertainty (at most $0.5$ of it), so we expect similar recovery in both versions.", _bias_prior),
+     "Changing the mass shifts the prior's hadronic spectra by at most about $5\\%$ in any bin. These shifts are at most $0.5$ times the corresponding bin uncertainties, so we expect similar recovery in both versions.", _bias_prior),
+    ("FEAT-15 Sec. 4.1: the error left of the features in the muon momenta (features139 readout-20261226)", "sec4_closure.tex",
+     "In the bins where each feature is largest, the error relative to the injected change is typically about $9\\%$ for $p_T$ and less than $3\\%$ for $p_\\parallel$.", _feat_shares),
+    ("FEAT-16 Sec. 4.2: the error left of the features in the hadronic spectra (features139 readout-20261226)", "sec4_closure.tex",
+     "In the bins where each feature is largest, the error relative to the injected change is typically about $5\\%$ for $q_3$, $17\\%$ for $E_{\\mathrm{avail}}$, and $18\\%$ for $W$.", _feat_shares),
     ("FEAT-11 Sec. 6: the W feature (features139 readout-20261226)", "sec6_conclusions.tex",
      "When we injected a feature that raised one $W$ bin by $23\\%$, the $W$ spectrum stayed $4.2\\%$ low there, less than a fifth of the feature, but single $(E_{\\mathrm{avail}},W)$ cells stayed up to $9.4\\%$ low, more than twice as far.", lambda: _feat_w_peak() and _feat_w_cells()),
     ("FEAT-12 Sec. 6: the E_avail feature at high W (features139 readout-20261226)", "sec6_conclusions.tex",
@@ -10342,9 +10368,9 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("FOLD-28", S5, "If it has the same mismatch, the cause could have contributed to the rejections.", "This does not affect these tests."),
             ("FOLD-29", "records_r19_sec2to6_20261231.tex", "in opposite directions", "in the same direction"), ("FOLD-29", "records_r19_sec2to6_20261231.tex", "the counts are $2.2\\%$ above our result", "the counts are $2.2\\%$ below our result"),
             ("FOLD-30", "records_r19_sec2to6_20261231.tex", "In one of these $4$, both differences are smaller", "In one of these $4$, both differences are larger"), ("FOLD-31", S6, " Our checks also show where the method still falls short", " Our checks confirm this"),
-            ("BIAS-1", "sec4_closure.tex", "in $6$ of the $42$ bins", "in $5$ of the $42$ bins"),
-            ("BIAS-1", "sec4_closure.tex", "and $2$ of the $34$ in", "and $3$ of the $34$ in"),
-            ("BIAS-2", "sec4_closure.tex", "where the unfolding finds only a third to a half", "where the unfolding finds most"),
+            ("BIAS-1", "sec4_closure.tex", "NuWro & $6/42$", "NuWro & $5/42$"),
+            ("BIAS-1", "sec4_closure.tex", "GENIE without MEC & $0/42$ & $1/34$", "GENIE without MEC & $0/42$ & $0/34$"),
+            ("BIAS-2", "sec4_closure.tex", "the unfolding recovers only a third to a half", "the unfolding recovers most"),
             ("BIAS-2", "sec4_closure.tex", "so agreement with the prior there says little", "so agreement with the prior there says much"),
             ("BIAS-3", "records_r20_sec1to6_202701.tex", "the error is at most about $1.2$ times", "the error is at most about $1.0$ times"),
             ("BIAS-3b", "records_r20_sec1to6_202701.tex", "in one to seven bins of the two-dimensional spectra for four more", "in one bin of the two-dimensional spectra for one more"), ("BIAS-3b", "records_r20_sec1to6_202701.tex", "GENIE without MEC, the tilt", "GENIE with MEC, the tilt"),
@@ -10361,7 +10387,7 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("BIAS-15", "records_r13_sec5.tex", "(0.84 to 1.14 and 0.85 to 1.21)", "(0.84 to 1.14 and 0.85 to 1.12)"),
             ("BIAS-16", "records_r13_sec5.tex", "is 1.22, 1.28 and 1.31 in", "is 1.22, 1.24 and 1.25 in"),
             ("BIAS-4", "records_r20_sec1to6_202701.tex", "More than twice the uncertainty is then reached in $0$ bins", "More than twice the uncertainty is then reached in $2$ bins"),
-            ("BIAS-5", "sec4_closure.tex", "together hold only $5\\%$ or less", "together hold only $1\\%$ or less"),
+            ("BIAS-5", "sec4_closure.tex", "account for at most $5\\%$", "account for at most $1\\%$"),
             ("BIAS-6", "records_r20_sec1to6_202701.tex", "by $1.7$ times for", "by $0.7$ times for"),
             ("BIAS-6", "records_r20_sec1to6_202701.tex", " (a test that we added after seeing the results)", ""),
             ("BIAS-7", S5, "so they should not be used to exclude a larger cross section", "so they exclude a larger cross section"),
@@ -10402,7 +10428,8 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-6", "records_noteapp_supplementary.tex", "the largest $|z|$ is 0.008 (R01)", "the largest $|z|$ is 0.08 (R01)"),
             ("TILT-7", "records_noteapp_supplementary.tex", "$\\chi^2=22.9$, $p=0.12$", "$\\chi^2=12.9$, $p=0.12$"),
             ("IBUW-1", "records_r18_sec3to6_20261228.tex", "$1.9\\%$ to $15.5\\%$ low", "$1.9\\%$ to $11.2\\%$ low"), ("IBUW-1", "records_r18_sec3to6_20261228.tex", "has only two bins in $W$ and cannot", "has only two bins in $W$ but can"),
-            ("FEAT-13", S4, "median error of $3.33\\%$ for", "median error of $3.35\\%$ for"), ("FEAT-14", S4, "$1.4\\%$, and $4.2\\%$ on average", "$1.4\\%$, and $3.2\\%$ on average"), ("FEAT-1", "records_r20_sec1to6_202701.tex", "by up to 30\\% around", "by up to 20\\% around"), ("FEAT-1", "records_r20_sec1to6_202701.tex", "to $+28\\%$ at the highest", "to $+11\\%$ at the highest"), ("FEAT-2", "records_r20_sec1to6_202701.tex", "17\\% for $E_{\\mathrm{avail}}$, 5\\%", "10\\% for $E_{\\mathrm{avail}}$, 5\\%"), ("FEAT-2", "records_r20_sec1to6_202701.tex", "20\\% that we set in advance", "20\\% that we set afterwards"), ("FEAT-3", "records_r20_sec1to6_202701.tex", "is at most 1.2\\%", "is at most 1.1\\%"), ("FEAT-4", "records_r20_sec1to6_202701.tex", "stays 4.2\\% below", "stays 1.2\\% below"), ("FEAT-5", "records_r20_sec1to6_202701.tex", "1.9\\% to 15.5\\% low", "1.9\\% to 9.4\\% low"), ("FEAT-6", "sec4_closure.tex", "recovers less than a quarter of a $26\\%$ rise", "recovers more than a quarter of a $26\\%$ rise"), ("FEAT-7", "sec4_closure.tex", "by up to $1.8$ times", "by up to $1.3$ times"), ("FEAT-7", "sec4_closure.tex", "In two of the five, the error", "In one of the five, the error"), ("FEAT-8", "sec4_closure.tex", "and $3.35\\%$", "and $3.53\\%$"), ("FEAT-8", "sec4_closure.tex", "The largest change is severe compared with the resolution uncertainty we assign", "The largest change is small compared with the resolution uncertainty we assign"), ("FEAT-9", "sec4_closure.tex", "Tests with hadronic observables use the reported pion mass", "All tests use the reported pion mass"), ("FEAT-10", "sec4_closure.tex", "by more than about $5\\%$", "by more than about $1\\%$"), ("FEAT-11", "sec6_conclusions.tex", "stayed $4.2\\%$ low", "stayed $1.2\\%$ low"), ("FEAT-11", "sec6_conclusions.tex", "low, more than twice as far", "low, within their limit"), ("FEAT-12", "sec6_conclusions.tex", "was mostly missing", "was recovered"), ("IBUW-2", "sec6_conclusions.tex", "Fine-bin 5D IBU leaves them low too", "with fine bins recovers them"),
+            ("FEAT-13", S4, "median error of $3.33\\%$ for", "median error of $3.35\\%$ for"), ("FEAT-14", S4, "$1.4\\%$, and $4.2\\%$ on average", "$1.4\\%$, and $3.2\\%$ on average"), ("FEAT-1", "records_r20_sec1to6_202701.tex", "by up to 30\\% around", "by up to 20\\% around"), ("FEAT-1", "records_r20_sec1to6_202701.tex", "to $+28\\%$ at the highest", "to $+11\\%$ at the highest"), ("FEAT-2", "records_r20_sec1to6_202701.tex", "17\\% for $E_{\\mathrm{avail}}$, 5\\%", "10\\% for $E_{\\mathrm{avail}}$, 5\\%"), ("FEAT-2", "records_r20_sec1to6_202701.tex", "20\\% that we set in advance", "20\\% that we set afterwards"), ("FEAT-3", "records_r20_sec1to6_202701.tex", "is at most 1.2\\%", "is at most 1.1\\%"), ("FEAT-4", "records_r20_sec1to6_202701.tex", "stays 4.2\\% below", "stays 1.2\\% below"), ("FEAT-5", "records_r20_sec1to6_202701.tex", "1.9\\% to 15.5\\% low", "1.9\\% to 9.4\\% low"), ("FEAT-6", "sec4_closure.tex", "recovers less than a quarter of a $26\\%$ rise", "recovers more than a quarter of a $26\\%$ rise"), ("FEAT-7", "sec4_closure.tex", "by up to $1.8$ times", "by up to $1.3$ times"), ("FEAT-7", "sec4_closure.tex", "In two of the five, the error", "In one of the five, the error"), ("FEAT-8", "sec4_closure.tex", "and $3.35\\%$", "and $3.53\\%$"), ("FEAT-8", "sec4_closure.tex", "The largest change is severe compared with the resolution uncertainty we assign", "The largest change is small compared with the resolution uncertainty we assign"), ("FEAT-9", "sec4_closure.tex", "Tests involving hadronic observables use a charged-pion mass", "All tests use a charged-pion mass"), ("FEAT-10", "sec4_closure.tex", "spectra by at most about $5\\%$", "spectra by at most about $1\\%$"), ("FEAT-10", "sec4_closure.tex", "These shifts are at most $0.5$ times", "These shifts are at most $0.4$ times"),
+            ("FEAT-15", "sec4_closure.tex", "is typically about $9\\%$ for $p_T$", "is typically about $2\\%$ for $p_T$"), ("FEAT-16", "sec4_closure.tex", "$17\\%$ for $E_{\\mathrm{avail}}$, and $18\\%$ for $W$", "$7\\%$ for $E_{\\mathrm{avail}}$, and $8\\%$ for $W$"), ("FEAT-11", "sec6_conclusions.tex", "stayed $4.2\\%$ low", "stayed $1.2\\%$ low"), ("FEAT-11", "sec6_conclusions.tex", "low, more than twice as far", "low, within their limit"), ("FEAT-12", "sec6_conclusions.tex", "was mostly missing", "was recovered"), ("IBUW-2", "sec6_conclusions.tex", "Fine-bin 5D IBU leaves them low too", "with fine bins recovers them"),
             ("DPT-1", "records_r18_sec3to6_20261228.tex", "up to $3.43\\%$ for the largest one", "up to $1.14\\%$ for the largest one"),
             ("E3b", S4, "by less than one hundredth of its", "by less than one thousandth of its"), ("E3b", S4, "Averaged over 40 pseudo", "Averaged over 400 pseudo"),
             ("FOLD-34", S5, "we see no clear trend with momentum transfer", "we see a rise with momentum transfer"), 
@@ -10527,14 +10554,14 @@ def _fold_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("TILT-7", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [0.02, *y["z"][1:]]} for y in x["grades"]]} if x["name"] == "mnvtune_v1" else x for x in d["truths"]]}, "the prior's second test 0.02 off"),
             ("GEN-4", "gen139", lambda d: {**d, "truths": [{**x, "grades": [{**y, "z": [*y["z"][:9], 2.5, *y["z"][10:]]} for y in x["grades"]]} if x["name"] == "gibuu_cv" else x for x in d["truths"]]}, "a third cell beyond the limit"),
             ("FOLD-34", "projection", q3_rise, "a clear rise with q3"), ("FOLD-34", "projection", _q3_small_rise, "a rise much larger than its uncertainty"),
-            ("BIAS-2", "bias-second", lambda t: t.replace("('eavail0/W5', -5.51, 0.33, 0.06)", "('eavail0/W5', -5.51, 0.73, 0.06)", 1), "one of the worst bins at 0.73 of the truth"),
+            ("BIAS-2", "spectra139", lambda t: t.replace("eavail0/W5: -5.41 sigma, unfolded / true 0.332", "eavail0/W5: -5.41 sigma, unfolded / true 0.732", 1), "one of the worst bins at 0.73 of the truth"),
             ("BIAS-3", "bias-second", lambda t: t.replace("1  0 1.139 |  1  0 1.236", "1  0 1.139 |  1  0 1.536", 1), "an error of 1.5 in one single spectrum"),
             ("BIAS-4", "bias-second", lambda t: t.replace("A7_nuwro       14  0 1.813", "A7_nuwro       14  1 2.013", 1), "a bin beyond the limit by the first count"),
-            ("BIAS-5", "bias-second", lambda t: t.replace("0.0438 | 0.0485", "0.0438 | 0.0885", 1), "the bins hold 9% of the cross section"),
+            ("BIAS-5", "spectra139", lambda t: t.replace("0.0436 0.0483", "0.0436 0.0883", 1), "the bins hold 9% of the cross section"),
             ("BIAS-6", "bias-share", lambda t: t.replace("= -1.72 of the uncertainty", "= -1.42 of the uncertainty", 1), "another shift below 0.8 GeV"),
             ("BIAS-6", "bias-marks-out", lambda t: t.replace("A7_gibuu: +2.2259", "A7_gibuu: +1.2259", 1), "another shift in the first q3 range"),
             ("BIAS-8", "bias-prior", lambda t: t.replace("-4.97% of the old value (-5.23% of the new)", "-7.97% of the old value (-8.23% of the new)", 1), "a bin that changes by 8%"),
-            ("BIAS-1", "bias-second", lambda t: t.replace("A7_nuwro       14  0 1.813 | 15  6 5.511", "A7_nuwro       14  0 1.813 | 15  7 5.511", 1), "a count that is not its list"),
+            ("BIAS-1", "spectra139", lambda t: t.replace("second [15, 6] largest 5.41", "second [15, 7] largest 5.41", 1), "a count that is not its list"),
             *((k, "bias-marks", lambda d: {**d, "J-Eav-W": [5, 11]}, "a bin missing from the list") for k in ("BIAS-7", "BIAS-7b", "BIAS-7c")),
             ("BIAS-2", "bias-second", lambda t: t.replace("our result / simulation, the sum: 1.09", "our result / simulation, the sum: 2.09", 1), "our result is twice the prior there"),
             ("BIAS-7c", "bias-first", lambda t: re.sub(r"\[\('eavail[^|]*\]$", "[('eavail0/W5', -2.5)]", t, flags=re.M), "the count fixed beforehand finds a bin for both"),

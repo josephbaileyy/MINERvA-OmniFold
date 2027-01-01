@@ -32,3 +32,15 @@ Joseph edited these places with the lane note-editor and said yes to the push in
 - **Sec. 2.1:** GiBUU is compared only in the eight regions that it covers.
 - **Sec. 2.3:** one sentence split in two.
 - **Sec. 3:** "a regressor", and "which can be represented".
+
+## Third part, 1 January 2027: wording of Secs. 2.3, 3.1 and 4 to 4.2
+
+Joseph edited these places with the lane note-editor and said yes to the push in director-note's session (09:14Z). Overleaf: 72757953. tier3-design agreed to every sentence on closure and coverage before the push.
+
+- **Sec. 2.3 (frozen):** the charged-pion mass and its reference stand at the first use. The sentence on MINERvA's public software cites the function that subtracts 135 MeV, `GetEAvailableTrue` in MAT-MINERvA. The sentence that repeated the mass is gone.
+- **Sec. 3.1 (frozen):** one sentence says that the unfolding starts from Tune v1, which serves as our prior.
+- **Sec. 4, opening:** new wording, with a definition of recovery, coverage and undercoverage. The injected features are tested in simulated signal without background.
+- **Sec. 4.1, first paragraph, and Sec. 4.2, first paragraph:** the unfolding is named, and the errors are given in percent of the injected change, as in the record.
+- **Sec. 4.2, finer bins:** the counts are a table. They are the same as before. The sentence that the finer bins "largely can" be trusted for three of the truths is gone, because the table shows it.
+
+The guard's rows for the finer bins now read the record of the reported version. Before, they read that of the 135 MeV version, which has the same counts.

@@ -71,7 +71,7 @@ The available energy, $E_{\mathrm{avail}}$, describes the energy carried by part
 \phantomsection
 \label{sec:3d-method}
 \label{sec:eavail-definition}
-At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus  \SI{139.57}{MeV}, and the full energy of neutral pions and photons:
+At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion energy minus the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi}, and the full energy of neutral pions and photons:
 \begin{equation}
   \begin{aligned}[b]
     E_{\mathrm{avail}}^{\mathrm{true}}
@@ -82,7 +82,7 @@ At truth level, we define $E_{\mathrm{avail}}$ as the sum of proton kinetic ener
   \label{eq:available-energy-true}
   \csname ltx@label\endcsname{eq:eavail-implemented}
 \end{equation}
-Neutrons and other particles are left out. We subtract the charged-pion mass of \SI{139.57}{MeV}~\cite{ParticleDataGroup:2026mpi} from each charged pion's energy. The corresponding function in MINERvA's public analysis software subtracts \SI{135}{MeV}, close to the neutral-pion mass.
+Neutrons and other particles are left out. The corresponding function in MINERvA's public analysis software~\cite{MINERvA:EAvailableTrue} subtracts \SI{135}{MeV}, close to the neutral-pion mass.
 
  \begin{samepage}
 At reconstruction level, we apply the same scale factor of 1.17~\cite{MINERvA:NewEavail} to data and simulation after subtracting the energy attributed to the muon,

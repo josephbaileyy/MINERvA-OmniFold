@@ -3,21 +3,25 @@
 
 % BEN-FREEZE: the text above this line changes only on a decision record
 
-The tests in this section use pseudo-experiments, measurements on simulated data where the truth is known, mainly to test two things: recovery, how close the unfolded value is to the truth, and coverage, whether our uncertainties contain the truth as often as expected. Checks against the measured data are in Sec.~\ref{sec:cross-section-measurement}. Recovery is mostly good, but not everywhere. In several bins of the two-dimensional hadronic spectra, the error can be more than twice our uncertainty (Sec.~\ref{sec:hadronic-closure}). In the sixteen five-dimensional regions, the unfolding recovers only part of the change from the prior, MINERvA Tune~v1, to the GiBUU hybrid or to the $q_3$ distortion (Sec.~\ref{sec:5d}). In most single bins, we find no sign that coverage is too low. Across all bins jointly, coverage is mostly too low. In the sixteen regions, bias is part of the reason.
+We use pseudo-experiments to test the unfolding on simulated data, where the truth is known. \textbf{Recovery} describes how closely the unfolded result reproduces the truth. \textbf{Coverage} describes how often our uncertainty intervals or joint uncertainty regions contain the truth. If they contain it less often than expected, we call this undercoverage. We present checks against the measured data in Sec.~\ref{sec:cross-section-measurement}.
 
-We test the cross sections in the order of Sec.~\ref{sec:cross-section-measurement}: the muon cross section, the hadronic spectra, and the sixteen regions. Tests that concern all of them come last.
+Recovery is generally good. However, in several bins of the two-dimensional hadronic spectra, the error can exceed twice our uncertainty (Sec.~\ref{sec:hadronic-closure}). In two tests of the sixteen five-dimensional regions, the unfolding recovers only part of the change from the prior (Sec.~\ref{sec:5d}). For the GiBUU hybrid, we reweight Tune~v1 to match GiBUU. For the $q_3$ distortion, we shift weight from low to high $q_3$.
 
-To test recovery, we unfold Tune~v1 and simulated events reweighted toward another generator's prediction or distorted in $q_3$. We also inject features of up to $30\%$, each resembling a likely modeling error, to see whether the unfolding recovers a change that the simulation does not contain. A bump in $W$ at the $\Delta$ resonance (\SI{1.23}{GeV}) resembles a wrong resonant rate. Bumps in $E_{\mathrm{avail}}$ at \SI{0.3}{GeV} and $q_3$ at $0.3~\mathrm{GeV}/c$ lie where models have needed more 2p2h to match MINERvA's data~\cite{MINERvA:2016lowrecoil}. A bump in $p_T$ at $0.4~\mathrm{GeV}/c$ and a smooth change in $p_\parallel$ resemble errors in the dependence on momentum transfer and neutrino energy.
+For most individual bins, we find no evidence of undercoverage. Joint coverage across all bins is generally below the expected value. In the sixteen regions, bias contributes to this undercoverage.
 
-\phantomsection\label{sec:coverage-tunes}To test coverage, we use two GENIE v3 tunes held out of the analysis, one with SuSAv2 and one with Valencia 2p2h scattering (Sec.~\ref{sec:particle-level-simulations}). The uncertainty scaling of Sec.~\ref{sec:uq-summed-scaling} was derived from pseudo-experiments at the same two tunes. Uncertainties include it unless we say otherwise.
+To test recovery, we use Tune~v1 and the ten other truths obtained by reweighting it (Sec.~\ref{sec:particle-level-simulations}). We also inject features of up to $30\%$ into simulated signal without background.
 
-Tests with hadronic observables use the reported pion mass, \SI{139.57}{MeV}, unless we name the \SI{135}{MeV} version, the earlier one of Sec.~\ref{sec:uq-summed-scaling}. Changing the mass moves no bin of the prior's hadronic spectra by more than about $5\%$, well within our uncertainty (at most $0.5$ of it), so we expect similar recovery in both versions.
+Each injected feature represents a plausible modeling error. A bump in $W$ at the $\Delta$ resonance (\SI{1.23}{GeV}) mimics an incorrect resonant production rate. Bumps in $E_{\mathrm{avail}}$ at \SI{0.3}{GeV} and $q_3$ at $0.3~\mathrm{GeV}/c$ lie in regions where models have required a larger 2p2h contribution to describe MINERvA's data~\cite{MINERvA:2016lowrecoil}. A bump in $p_T$ at $0.4~\mathrm{GeV}/c$ and a smooth change in $p_\parallel$ mimic errors in the dependence on momentum transfer and neutrino energy.
+
+\phantomsection\label{sec:coverage-tunes}To test coverage, we use the two GENIE v3 tunes held out during development of the unfolding procedure (Sec.~\ref{sec:particle-level-simulations}). We derived the uncertainty scaling in Sec.~\ref{sec:uq-summed-scaling} from pseudo-experiments with these same tunes. Unless otherwise stated, our uncertainties include this scaling.
+
+Tests involving hadronic observables use a charged-pion mass of \SI{139.57}{MeV} unless we specify the earlier \SI{135}{MeV} version (Sec.~\ref{sec:uq-summed-scaling}). Changing the mass shifts the prior's hadronic spectra by at most about $5\%$ in any bin. These shifts are at most $0.5$ times the corresponding bin uncertainties, so we expect similar recovery in both versions.
 
 \subsection{Muon cross section}
 \label{sec:summed-closure}
 
 % absence-ok: our own scope statement on this analysis; tier3-design wrote it or checked it in December 2026
-The unfolding recovers the injected features in the muon momenta well. Where each injection is strongest, the error is typically about a tenth of it for $p_T$ and less than $3\%$ of it for $p_\parallel$. We have not yet tested how well the muon cross section is recovered with other generators as the truth.
+The five-dimensional unfolding recovers both injected features in the muon momenta well. In the bins where each feature is largest, the error relative to the injected change is typically about $9\%$ for $p_T$ and less than $3\%$ for $p_\parallel$. We have not yet tested how well the unfolding recovers the muon cross section for the ten other truths of Sec.~\ref{sec:particle-level-simulations}.
 
 We test the coverage of the muon cross section with pseudo-experiments from the \SI{135}{MeV} version at the held-out tunes. Three parts of our uncertainty only make it larger: the uncertainty scaling, and the energy-response and run-period terms, which these pseudo-experiments do not vary. One bin at a time, even without these three, only 2 of 198 bins contain the truth too rarely. We do not judge the other seven, all at $p_T<0.15~\mathrm{GeV}/c$ and $p_\parallel>10~\mathrm{GeV}/c$, because the pseudo-experiments leave out events with no defined $q_3$ or $W$, which matter there. For all 205 bins jointly, the region never contains the truth, even with all three included, the last two taken from the \SI{139.57}{MeV} version, and although the scaling was derived from these same pseudo-experiments. A fit to all 205 muon bins should therefore not rely on this covariance.
 
@@ -28,9 +32,28 @@ We also unfolded the two muon momenta alone, with an earlier version of muon-onl
 \subsection{Hadronic spectra}
 \label{sec:hadronic-closure}
 
-The unfolding also recovers most of each injected feature in the hadronic spectra. Where each injection is strongest, the error is typically about $5\%$ of it for $q_3$ and about a fifth of it for $E_{\mathrm{avail}}$ and $W$.
+The unfolding also recovers most of each injected feature in the hadronic spectra. In the bins where each feature is largest, the error relative to the injected change is typically about $5\%$ for $q_3$, $17\%$ for $E_{\mathrm{avail}}$, and $18\%$ for $W$.
 
-We also asked whether the finer bins can be trusted for different truths. For Tune~v1 and for GENIE with or without MEC, they largely can. We measure each error relative to our unfolded value (Appendix~\ref{app:choices-after-results} gives the counts relative to the truth), and for these truths at most one bin is off by more than twice our reported uncertainty. NuWro, however, is off by that much in $6$ of the $42$ bins in $(E_{\mathrm{avail}},W)$ and $2$ of the $34$ in $(E_{\mathrm{avail}},q_3)$, and the GiBUU hybrid in $6$ and $6$. For each truth, these bins together hold only $5\%$ or less of each spectrum's cross section. The worst are at $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $W>3~\mathrm{GeV}$, where the unfolding finds only a third to a half of the true cross section, so agreement with the prior there says little.
+We also test how well the unfolding recovers the finer spectra for different truths. We count the bins in which the unfolding error exceeds twice our reported uncertainty (Table~\ref{tab:hadronic-recovery-counts}). We measure the error relative to the unfolded cross section (Appendix~\ref{app:choices-after-results} gives the counts relative to the truth).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Number of bins in which the unfolding error exceeds twice the reported uncertainty, out of the total number of bins in each spectrum.}
+  \label{tab:hadronic-recovery-counts}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Truth & $(E_{\mathrm{avail}},W)$ & $(E_{\mathrm{avail}},q_3)$ \\
+    \midrule
+    Tune~v1 & $0/42$ & $0/34$ \\
+    GENIE without MEC & $0/42$ & $1/34$ \\
+    GENIE with MEC & $0/42$ & $0/34$ \\
+    NuWro & $6/42$ & $2/34$ \\
+    GiBUU hybrid & $6/42$ & $6/34$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For each truth, these bins account for at most $5\%$ of the true cross section in each spectrum. For NuWro and the GiBUU hybrid, the largest errors in $(E_{\mathrm{avail}},W)$ occur at $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$ and $W>3~\mathrm{GeV}$. In these bins, the unfolding recovers only a third to a half of the true cross section, so agreement with the prior there says little.
 
 Sums of bins can be wrong too. We tested four portions of the cross section, each by its share of the total. The first has $E_{\mathrm{avail}}<0.8~\mathrm{GeV}$. The second and third are subsets of it at $E_{\mathrm{avail}}<0.4~\mathrm{GeV}$, with $0.4\leq q_3<0.6~\mathrm{GeV}/c$ and $0.6\leq q_3<1.2~\mathrm{GeV}/c$, where different interaction processes overlap and several generators describe MINERvA's data poorly~\cite{MINERvA:2016lowrecoil,MINERvA:2022incl}. The fourth is at high $E_{\mathrm{avail}}$ and $W$ ($E_{\mathrm{avail}}\geq1.5~\mathrm{GeV}$, $W\geq1.8~\mathrm{GeV}$), where deep inelastic scattering is expected. For Tune~v1, GENIE with or without MEC, and NuWro, all four shares differ from the truth by at most $0.7$ times our reported uncertainty. With the GiBUU hybrid, this holds only for the fourth. The shares of the first three are off by $1.1$ to $2.2$ times that uncertainty. For the first and third, the unfolding finds only about two thirds of the true difference from the prior. The second overshoots the truth, so its error partly cancels that of the third in the low-recoil share that we compare with the prior in Sec.~\ref{sec:part-higher-dimensional}.
 
