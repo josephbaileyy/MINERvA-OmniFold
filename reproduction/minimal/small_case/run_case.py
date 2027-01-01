@@ -183,8 +183,10 @@ def strangers(log, allowed):
     return sorted(f for f in opened if not any(f == p or f.startswith(p.rstrip("/") + "/") for p in inside)), opened
 
 
-def unlisted_files(opened, root, listed):
-    return sorted(rel for path in map(Path, opened) if path.is_relative_to(root)
+def unlisted_files(opened, root, listed, own=HERE):
+    """The files below root that a run opened and the inventory lacks. This check's own files, below own, are not the programs it
+    tests: they lie below root when the small case is run from inside the folder it tests."""
+    return sorted(rel for path in map(Path, opened) if path.is_relative_to(root) and not path.is_relative_to(own)
                   if (rel := path.relative_to(root).as_posix()) not in listed)
 
 
