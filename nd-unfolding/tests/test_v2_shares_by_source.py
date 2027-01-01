@@ -11,7 +11,9 @@ from pathlib import Path
 
 ND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ND))
+import v2_projection_check as check  # noqa: E402
 import v2_shares_by_source as V  # noqa: E402
+from v2_union_cells import v2_proj_binnings  # noqa: E402
 
 D = ND.parent / "docs/orchestration/state/v2-5d-20261222"
 FILES = [D / "projection/projection/projection.json", D / "fd/with-vf/data-product/fd_data_product_vf.json", D / "s1/readout/s1_assembly.json"]
@@ -30,6 +32,12 @@ class Shares(unittest.TestCase):
             for bin_ in zip(*(s["share_of_each_bin_pct"] for s in m["sources"].values()), strict=True):
                 self.assertAlmostEqual(sum(bin_), 100, delta=1e-6)
         self.assertEqual((res["R16"]["bins"], res["M205"]["bins"], res["TOT"]["bins"]), (16, 205, 1))
+
+    def test_the_low_recoil_row_is_named_by_its_edges(self):
+        lr = v2_proj_binnings()["LR"]
+        self.assertEqual(lr["edges"], {"eavail": [0.0, 0.4], "q3": [0.4, 0.6, 1.2]})
+        self.assertEqual((check.LR_EAV, check.LR_Q3, check.LR_PZ), ((0.0, 0.4), ((0.4, 0.6), (0.6, 1.2)), 20.0))
+        self.assertEqual(V.VIEWS["LR"], "E_avail below 0.4 GeV, q3 0.4 to 0.6 and 0.6 to 1.2 GeV (p∥ below 20 GeV)")
 
     def test_a_known_answer(self):
         m = V.one(["a", "empty", "b"], [5.0, None, 1.0], {"x": [3.0, None, 0.0], "y": [4.0, None, 1.0]})

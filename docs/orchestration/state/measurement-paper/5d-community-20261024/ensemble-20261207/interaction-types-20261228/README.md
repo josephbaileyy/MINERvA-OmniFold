@@ -1,6 +1,6 @@
 # The interaction types of the simulated signal in the sixteen regions
 
-**PRELIMINARY. State:** written and tested on our own machine, not started. It authorizes nothing: each connect needs the director's signed line and cov2d's window.
+**PRELIMINARY. State:** done. Job 64108021 ran and was fetched on 29 December 2026; the result is in [RESULT.md](RESULT.md), the numbers in `types.json`. A new connect would need the director's signed line and cov2d's window again.
 
 **Question** (asked for by the director on 28 December 2026): which share of the simulated signal in each of the sixteen regions comes from quasielastic scattering, 2p2h, resonances, and deep inelastic scattering? It is MINERvA Tune v1 before unfolding, so no result of the data goes in.
 

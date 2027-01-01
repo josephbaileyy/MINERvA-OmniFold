@@ -180,6 +180,10 @@ class LogPdfTraceTests(unittest.TestCase):
     def test_scan_trace_fires_on_a_recorded_root_and_needs_evidence_it_looked(self):
         with tempfile.TemporaryDirectory() as d:
             t = Path(d, "t.txt")
+            t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = -1 ENOENT\n'
+                         '1 openat(AT_FDCWD, "/stage/s5p", O_RDONLY|O_DIRECTORY) = 3\n'
+                         '1 newfstatat(AT_FDCWD, "/stage/s5p/x.npz", {}, 0) = 0\n')
+            self.assertEqual(quiet(R.cmd_scan_trace, t, "/stage"), 2)
             t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = 3\n')
             self.assertEqual(quiet(R.cmd_scan_trace, t, "/stage"), 0)
             t.write_text('1 openat(AT_FDCWD, "/stage/s5p/x.npz", O_RDONLY) = 3\n'
@@ -417,9 +421,13 @@ class HarnessTests(unittest.TestCase):
         h.add("dd", R.A, R.DECLARED, R.BASIS_RECORDED, expected="a", observed="b", why="w")
         self.assertEqual(h.exit_code(["A", "B", "D"]), 2)    # tier D ran without a reproduced replay
         h.add("joint:replay", R.D, R.REPRODUCED, R.BASIS_JOINT)
+        self.assertEqual(h.exit_code(["A", "B", "D"]), 2)    # the label replay is also required
+        h.add("joint:replay-labels", R.D, R.REPRODUCED, R.BASIS_JOINT)
         h.add("joint:independent-verification", R.D, R.INFO, R.BASIS_JOINT)
         h.add("joint:figures", R.D, R.PENDING, R.BASIS_JOINT)
         self.assertEqual(h.exit_code(["A", "B", "D"]), 0)     # D's two declared non-grades
+        with mock.patch.object(h, "results", [r for r in h.results if r.tier != R.B]):
+            self.assertEqual(h.exit_code(["A", "B", "D"]), 2)    # an empty tier B cannot pass
         self.assertEqual(h.exit_code(["A", "B"]), 2)          # D not run is not a pass
         h.add("joint:replay-labels", R.D, R.PENDING, R.BASIS_JOINT)
         self.assertEqual(h.exit_code(["A", "B", "D"]), 2)     # any other non-passing D row
@@ -437,6 +445,13 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(quiet(h.write_report, ["A", "B", "D"]), 1)
         rep = json.loads((h.out / "report.json").read_text())
         self.assertEqual((rep["exit_code"], len(rep["declared_differences"])), (1, 1))
+
+    def test_pin_rejects_an_empty_group(self):
+        out = self.d / "pins.json"
+        with mock.patch.object(S, "UNRECORDED_INPUT_GLOBS", {"g": ["s5p:empty/*.npz"]}):
+            with self.assertRaisesRegex(SystemExit, "no inputs found for pin groups"):
+                quiet(R.cmd_pin, self.h.config, out)
+        self.assertFalse(out.exists())
 
     def test_report_separates_declared_lane_and_exact(self):
         h = self.h
@@ -467,19 +482,45 @@ class HarnessTests(unittest.TestCase):
         (self.d / "s5p/sub/pinned.npz").write_bytes(b"pinned")
         (self.d / "s5p/sub/other.npz").write_bytes(b"undeclared")
         rec = self.d / "receipt.json"
-        rec.write_text(json.dumps({"p": {"path": f"{REC}/sub/rec.npz", "sha256": sha(b"recorded")},
-                                   "q": {"path": f"{REC}/sub/gone.npz", "sha256": sha(b"gone")}}))
+        rec.write_text(json.dumps({"p": {"path": f"{REC}/sub/rec.npz", "sha256": sha(b"recorded")}}))
         pins = {"groups": {"g": {"s5p:sub/pinned.npz": {"sha256": sha(b"pinned")}}}}
         to = self.d / "staging"
         with mock.patch.object(S, "DIGEST_SOURCES", [str(rec)]):
             self.assertEqual(quiet(R.cmd_stage, self.h.config, pins, to), 0)
         man = json.loads((to / "staging-manifest.json").read_text())
         self.assertEqual(sorted(f["rel"] for f in man["files"]), ["sub/pinned.npz", "sub/rec.npz"])
-        self.assertEqual(man["absent_at_source"], ["s5p:sub/gone.npz"])
+        self.assertEqual(man["absent_at_source"], [])
         self.assertFalse((to / "s5p/sub/other.npz").exists())
         self.assertEqual((to / "s5p/sub/rec.npz").read_bytes(), b"recorded")
         with self.assertRaises(SystemExit):  # never over an existing staging tree
             quiet(R.cmd_stage, self.h.config, pins, to)
+
+    def test_stage_reports_missing_and_mismatched_inputs(self):
+        pins = {"groups": {"g": {"s5p:file.npz": {"sha256": sha(b"expected")}}}}
+        with mock.patch.object(S, "DIGEST_SOURCES", []):
+            self.assertEqual(quiet(R.cmd_stage, self.h.config, pins, self.d / "missing"), 2)
+            self.assertEqual(json.loads((self.d / "missing/staging-manifest.json").read_text())["absent_at_source"],
+                             ["s5p:file.npz"])
+            self.assertEqual(quiet(R.cmd_stage, self.h.config, {"groups": {}}, self.d / "empty"), 2)
+            (self.d / "s5p/file.npz").write_bytes(b"altered")
+            self.assertEqual(quiet(R.cmd_stage, self.h.config, pins, self.d / "bad"), 1)
+        self.assertEqual(json.loads((self.d / "bad/staging-manifest.json").read_text())["mismatches"], ["s5p:file.npz"])
+
+    def test_stage_accepts_verified_git_and_the_declared_difference(self):
+        (self.d / "s5p/changed.py").write_bytes(b"actual")
+        rec = self.d / "receipt.json"
+        rec.write_text(json.dumps({"p": {"path": f"{REC}/changed.py", "sha256": sha(b"old")},
+                                   "q": {"path": f"{REC}/archived/blob.py", "sha256": sha(b"original")}}))
+        with (mock.patch.object(S, "DIGEST_SOURCES", [str(rec)]),
+              mock.patch.object(S, "CODE_EXPORTS", {f"{REC}/archived/": "an-old-commit"}),
+              mock.patch.object(S, "DECLARED_DIFFERENCES",
+                                {f"{REC}/changed.py": (sha(b"old"), sha(b"actual"), "known change")}),
+              mock.patch.object(R, "git_blob_sha256", return_value=sha(b"original")) as git_blob):
+            self.assertEqual(quiet(R.cmd_stage, self.h.config, {"groups": {}}, self.d / "staged"), 0)
+        git_blob.assert_called_once_with("an-old-commit", "blob.py")
+        man = json.loads((self.d / "staged/staging-manifest.json").read_text())
+        self.assertEqual(man["verified_in_git"], ["s5p:archived/blob.py"])
+        self.assertEqual(man["files"][0]["matches_declared"], [False])
 
 
 class ScopeTests(unittest.TestCase):

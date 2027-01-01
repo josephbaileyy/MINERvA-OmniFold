@@ -193,8 +193,8 @@ class Jobs(Base):
         for t in ("", "abc", "1:2:3:4", "x-1", "UNLIMITED"):
             with self.assertRaises(R.Refused):
                 R.seconds(t)
-        self.assertEqual(R.stop_at("first", "30:00", 100.0), 100 + 1800 - D.RESERVE_S)
-        for j, t in (("first", "30:01"), ("main", "5:30:01"), ("first", "4:00")):
+        self.assertEqual(R.stop_at("first", "1:00:00", 100.0), 100 + 3600 - D.RESERVE_S)
+        for j, t in (("first", "1:00:01"), ("main", "5:30:01"), ("first", "4:00")):
             with self.assertRaises(R.Refused):
                 R.stop_at(j, t, 0.0)
 

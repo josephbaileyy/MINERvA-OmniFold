@@ -1,0 +1,215 @@
+Checks of the step `periods`, read on 29 December 2026 after cov2d's clearance. Job 64096806, COMPLETED, 0:0, from 00:29:50Z to 00:43:39Z on one node (829 s, 0.23 node-hours). No cross section is in this file.
+29 of 29 runs passed: the remaining replicas of the three run periods, each unfolded alone in pT and p∥ (PA 1002 to 1010, PB 2001 to 2010, PC 3001 to 3010).
+The difference between the periods hasn't been formed: its rule isn't bound yet.
+
+29 runs in the list, 29 passed; problems: 0
+runs with a cross section equal to another run's of this step: 0
+seconds per run: 110 to 317, median 192; peak memory at most 6.1 GiB
+
+5b_PA_b1009_j-: period-replica, PASS, 16794044 events, 309 s, 5.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 1729c8945441dea7aa414f7561b0fd8f6128ca421e542d615845a6c24293df7e xsec c3282a3840ae74e0cecb509a08b670df696b8a159c0164ff683b490b6e942f63 fine c59e8c54da178e29a48b956550fc4cdfd5a94fd1f440fa311c652603e1979d79 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1009_j-.w.npz 67179372 8e5e204aff9a491a0bf8ee775c2ddd46961a090975432ea2a9db17a5418e39b1
+5b_PA_b1005_j-: period-replica, PASS, 16794044 events, 310 s, 5.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 8fd337179a2f61b79dd565a5acbe705aba5ec176ccd8efce3eeeb7e4b8cd2a5a xsec 125a78705b52fcbe2d451de04e43fd71b464cc5317b512c51e07ea6d511fad7f fine 63533463d66997739f3c538f67c894a2ff8e8b41c620c4183415daa7ed301c20 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1005_j-.w.npz 67179372 eda06c72ae3037971699ebe072b505a3a9a98d7e97d677ac2c5c1a4806907ea5
+5b_PA_b1006_j-: period-replica, PASS, 16794044 events, 310 s, 5.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w f5dd21133777f30f66c6aac1c767e985e472cb2b418f5158f68a56f6f1fcb291 xsec 74688406548e4e4559e914d7f3ea7d70d2c8c44333bfbea344c368f15988ad4f fine 551f6cf80a8d66f5599b28088871020709f5562404e36bb494bbe0f443222daf own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1006_j-.w.npz 67179372 819a6715cbded78927cd89deaddf5bce7822b8f7bddc2bdef9a41d3c709f1fcf
+5b_PA_b1002_j-: period-replica, PASS, 16794044 events, 313 s, 5.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 01c1f88520a9ec77485ab5ef3a2d797f5cb4a36405a03b24e12104499e40bc35 xsec 39da2a8757a1223e5ee1a42e8d56872b96d5f3f1a24a6498b68fed1e87b8870f fine aa21be4a83fbeb9609ab081d02d99f3aba00e0c31f3e5b83fc60fd8f6e6de863 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1002_j-.w.npz 67179372 5d054981cfee6bfcc110b8860ed5bb444e484bdeddeef6014a6582ead2410007
+5b_PA_b1004_j-: period-replica, PASS, 16794044 events, 314 s, 5.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 5d3dff04a0edd238b4ffee002e80192426801c8dd8cc3f4f69232e3e17363ea4 xsec fa259c9407ff93dd7c405f7d7959006e1a6ca6eb7f36c13542de2b5bdb874dab fine 183a3acafd77f627275fd43996155af3b02ef677a36dce5c153153ace0195884 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1004_j-.w.npz 67179372 0d84577b865a0aa30bbfa31030899ef0d5f622f6573ae823645e8f1934d1978e
+5b_PA_b1003_j-: period-replica, PASS, 16794044 events, 315 s, 6.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 02ecb44e6778c226ebc299bd4dcd39693cb6ca8df9c4b69870ecf5bfbb25c839 xsec b80f962ff869bc3ac59827916261b639b65d9f7df0bbcf3a8174c25385baf82f fine 652a74ff9b6ae350e5bc030a4905db9b187bf85ce48dc1b2ffddeae660313a7c own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1003_j-.w.npz 67179372 7276a4bab8163e7fa5f3624dc2ad7c200fa1efa857e52cbfee61a8a0010202db
+5b_PA_b1008_j-: period-replica, PASS, 16794044 events, 315 s, 6.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 9bc965f707a26994e113ec38e57b347fd4e329bc3b67bc8ea19f3b119390f335 xsec c2db4a62e76609bb99eb728bca938b30b63b592c21a1e8e70362a855745074f7 fine d821d349956dc07451e646902f97bf8e2667ed40f231ce45ad95342487b6c740 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1008_j-.w.npz 67179372 03cc161018ce011ebdf399dde8f0d01d7629ac3d48da5ae7d320bab58691ac07
+5b_PA_b1007_j-: period-replica, PASS, 16794044 events, 317 s, 6.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w f0cdf69331ca3a703f3d1acf962c0f6e00cc853166e7d5d232f19eea4f3aa557 xsec 3353680acd945a98978810faeb00a7cb7525c24087bc2fe037b59e047dc9a0fb fine 341d87ae83360b55e5deea75183acb813f3b7e8de3ef315407d5b1b7ffaddfba own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1007_j-.w.npz 67179372 4b6db3c76a5bbb4014b72cc61f96971a9de3a5cd71d9fdb99ae4527fe8378356
+5b_PB_b2001_j-: period-replica, PASS, 10224002 events, 190 s, 4.1 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w e6e0fd8e6209402398ae2b003bfdcccfc03659f5eebd54f9c81b50f02a99f361 xsec 5768b206b3a1bf01d02a34de718820145e18e3ecc14c55aeafc3e50f65728a8e fine 1d3ac4b0f008a142d1edf89415cb84093bcfbf85e7d27af89647cabf5c835a5d own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2001_j-.w.npz 40899204 771bc438f6991ecdc2a1676f4ff12225d69c59ee29438f91699c97d17d7762ff
+5b_PB_b2002_j-: period-replica, PASS, 10224002 events, 193 s, 3.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w b8f3b93c0bdfbe8fdbf3062f50fd88cb0b0b8e2de6a1a752cd2c03e537d66a79 xsec e59230edcda30018fad57bb455c5f0711be48d9d2e935be9610ef2b153a06520 fine 02a16b385ebc8a497bdefb921dc12bd69afa3985c144498bb509aef8b986f3ca own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2002_j-.w.npz 40899204 9b2c6d07bd9923f87fe93b0167e32f73bbd00445341378b8c0d29e28568a5bbd
+5b_PB_b2003_j-: period-replica, PASS, 10224002 events, 193 s, 4.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 33d5ead895cdb783a5886ad86dd2f912d994b3fa3156b0bb4ca246f407cd7ade xsec 5e15a67362c6c343112359c03f6efe8c7c62ab432c05593ea4c5bacdb27fecfa fine 3a22623610ec20517aed53818b42cc9ee80ec8ffb67193e29114d4baaca5e055 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2003_j-.w.npz 40899204 70d556ce26b16bca42e87a44cceb2a650c3cfe5db38f40e1cb54746911f26239
+5b_PB_b2006_j-: period-replica, PASS, 10224002 events, 190 s, 4.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 738700d273ae33dfb48fda83f2396ce7efc2369b7a95fdf21e2b9335e3662bc2 xsec 1a0109a9c365df6c2014b258e9604040902a95b4b3135bf8c58f45cf0bd83274 fine 588e918986715fd4ee5eae8e782dd822fa313b30a11aae05e96d34d562a7b9b4 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2006_j-.w.npz 40899204 2f6febff426974ce72f4685d78072c10ff212b0a409f39d513c0799ea700cd2a
+5b_PB_b2005_j-: period-replica, PASS, 10224002 events, 194 s, 4.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w a90adde8ab6a2bfecccffc33dae33165444cc8ce417593b70dd5506eebedb939 xsec 038050a588842565f9e823d4fd6e675cb2f12a72851db4d0f0c31fc03c3b5d04 fine cc3e9ea24f814923d01bdb92eff42504cf53bfb27482bca0a45d225d276adb58 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2005_j-.w.npz 40899204 e6523213696992b5c3181480ebd528401888dfcc3590b8bea394f0e35788f755
+5b_PB_b2007_j-: period-replica, PASS, 10224002 events, 192 s, 4.1 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w b4e9e7017702e283a1ac2293f033250355cada8593476c342bf1745f2c6b67a3 xsec e4e1e578f6120f1b38eb436a41ad22b1f7549822a02db7e91f3d5ffef2ea73ad fine 98549c2cba69b1847e054ac53e4da27532a7b0154b086132302b1563438d0910 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2007_j-.w.npz 40899204 69c184db7932caddeeda70111c8eddae61d3cfef7f6c72e6857a62a609943804
+5b_PB_b2004_j-: period-replica, PASS, 10224002 events, 196 s, 4.1 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 33f38959d59413691afc84aa70ff2a46f2ec4b2a67204473676d71428eea3a75 xsec 9cc6b9086edb76ae91f2948f17aeee25db886effdf4e6b26e0f870cd2091933b fine 6ae958d1115e5d75561ac5b52024ceb170fe6629879a29071b0237b1f865a18c own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2004_j-.w.npz 40899204 86e6194d63e323ee7218537cc7b3ed1cbd69dc38a7a28196cd0d296d29134f2c
+5b_PC_b3001_j-: period-replica, PASS, 5831057 events, 110 s, 2.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 065b52d20adf315190ba4b5d788829e1c717f86e5ce8dcd32ef5c5248833cb7d xsec fd787ae95b1694ec007d926637828fc419827bc96f9b954e604994dba3d2f159 fine a69633632bd007f0645c25b95e4df15b7c08af111943149ab9a7c8dda3e8ed88 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3001_j-.w.npz 23327416 1d183bf70808988608799e8362fce6e234db93eea10802f8b4a59a7ef33ef89b
+5b_PA_b1010_j-: period-replica, PASS, 16794044 events, 311 s, 6.1 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w f9fd34db07aba97952fec6001f77d1f65ece0d9e03021e7ef6ede9e7e96c11b6 xsec 9e62a35e0a3578735e9d09e3902912da12daa9262f89475cc8e5100fe0978b83 fine 2d7cc1f9123ccf820df398be4e28b2be5e8f605b4a8d8a59ca62b1893d2fe041 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PA_b1010_j-.w.npz 67179372 7009cb0f5a2b0bef4ad26a188588354ca7b92091f998dce1f1e5d64e91d112f5
+5b_PC_b3003_j-: period-replica, PASS, 5831057 events, 111 s, 2.7 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 0b8e34338bb22ac2e63e8290ce80625c0f0007fd6745b1f2b3b5043dbbc4a81a xsec 0dca6d9aa75973a72712faeb289c71af30f463b9e7c9618879083e2f756e0852 fine 5041ce8adb3bcce477c3d143b8ed5583fa1f27100efa3f94a7fa371dfde3be4c own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3003_j-.w.npz 23327416 97aa9122b44654f5bde76dc2b46cdfc5902651f9b689119dc0a9b647f89b6940
+5b_PC_b3002_j-: period-replica, PASS, 5831057 events, 112 s, 2.7 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w d635b381d700a31ed4be5c67d9aeade89923b31f819ae2a6e2806ebed7c776b0 xsec 584a6c321c80507b12816f198fe11fad017822d28e829b5d8b306bf5659a7669 fine a53821f6a38e69f46dda87d9b89c8f25785c872cc72bfdad2c9b35f439845991 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3002_j-.w.npz 23327416 790b22fbe215cdbf68e2854d8bd315e4ad6137100af32950d3b7d63fdfcabe10
+5b_PC_b3004_j-: period-replica, PASS, 5831057 events, 112 s, 2.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 66d8c49f685e8c9380cdec5f28c4910123db3dd86fa83511a00f74ae90406efd xsec 5e06fe42187a5343ecfd72140ac7a0b92788574428e6ed948a916e41db4a9b31 fine 08b772d367856ab151ab95eebb83304463fd863670595e97341106b3b985f932 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3004_j-.w.npz 23327416 440a14b557247eb57510ef3b8f1e5e6501aa9d63105f25bfee4deb81630d5e83
+5b_PB_b2008_j-: period-replica, PASS, 10224002 events, 189 s, 4.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 47de4d432bb590fab5c2722d840b64cf1d3717781d63761b6f99b088e47a0a49 xsec 7ea3db3d3e2295c813e95623f765317edc628e5c2ccb512d6adaae4986c00901 fine 8c244c56bee38998577b13aa2d8d06bc0beb97ee13d3af5cbe3f4bac6623adbb own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2008_j-.w.npz 40899204 91067f611ba8e6ed946d77ddcfdae5e3c6d95ca5ef7756c1b9bf880d19622c40
+5b_PB_b2009_j-: period-replica, PASS, 10224002 events, 192 s, 4.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 61ee61840a60b3dd188d58f8d1a74770b95a8b2358edc5881667223bf5401a5d xsec b60537af1ec2326d1f9e80e372859617dd5cd34884fdb22154f64042a496bf4d fine d7ba0ccce47dd2f6274507b7b74df90538933cfba6c6b59149ebc2a71da4985f own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2009_j-.w.npz 40899204 e667948462c3d4c8e164113a01ac5feab70c739b3ab8b9d8b2065278ecdfd1aa
+5b_PB_b2010_j-: period-replica, PASS, 10224002 events, 193 s, 4.0 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 3a2cb3f33a3c93986ffa9cbd4bc26a935fb3032a5bfcd9dc866f1c9e8e80c3d2 xsec a024fa3d4af0c662cdd2f7541c8178a65a724adf4ae4db801abf99a096d36a87 fine d6de50fa9a01968cc49a42ce428b8fb30c7a65c3d3281ff651488db1903b2c3c own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PB_b2010_j-.w.npz 40899204 b0e3b1ea8a86a3d96e8a8360c096295c1bdee3279e7e22a703f139bc0dd94258
+5b_PC_b3005_j-: period-replica, PASS, 5831057 events, 110 s, 2.7 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 2ea07faa335dc64ed90aa16bf9b973a244eb90763f2859831f8130d74ce7156a xsec d8e33dd8ccf6d468b792b61864686fafc4d90395ad18484171c69762a17f2bd0 fine 3618b0cecae5ac780d882664be7564e7cc69c17a2c4169255529af33436f218e own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3005_j-.w.npz 23327416 d4f5a604439356c07d170749c5c17a4387c99df5b8d911c185aa22b53545ff2e
+5b_PC_b3006_j-: period-replica, PASS, 5831057 events, 111 s, 2.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w d1f46de61154f0a3c3239fd3631ec566915b8cd2843122f9c60af7babe3d4fd2 xsec 3cbd7436b39fdc65a7d9a7477912d3da630f5dd2ee7219e02c03f555537b13a3 fine c2dd94019af6eb1859203e64b321dd928471c2daec4a426c2b28f6826c428ee7 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3006_j-.w.npz 23327416 4178c7bf857c44e35b9c2cd830a05d62d0471fc8749231ed6618deefce0a755b
+5b_PC_b3007_j-: period-replica, PASS, 5831057 events, 112 s, 2.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w c74735f09b0defe963c4c93d6b4d8c347ce74834b7f78049c3a6dbe475dd27b7 xsec 75e00024f59b9efbfade8419beac316de761c40c7381df8f1ca11328a43a1af0 fine 120b83ea9d37f3d7a71a7504f38f767413a5063f1588561528aaa7d35b6c4a58 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3007_j-.w.npz 23327416 12c9697ee03f118773207903f091308606ddd32a9fa641de1706a2892125f757
+5b_PC_b3008_j-: period-replica, PASS, 5831057 events, 112 s, 2.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 89106e6aa7452fb65dd198e9d348d426ec90c32ec363d47b9d46479909b89940 xsec 3e252d18ad346e4a188576be493a922a2e79e94295d7606e080d42401e142a59 fine 9b42e669401cc0ffc88d1c454b003e8637686dda6cc70e7af03f817fb3d9e3fd own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3008_j-.w.npz 23327416 1f0f7c61c9d3ccba08c5c36c43fc1515b6faf36fe63c510bc6db3a08c86edf6f
+5b_PC_b3009_j-: period-replica, PASS, 5831057 events, 112 s, 2.9 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 824ad92d5d3558149b16763216e868223c3acf481d6cfb651334832de620a3db xsec 36c96a439b689b691f3cdd7203700d6e614e603511d35b553a183b649c7acd60 fine 8757b143f9cc17276eb39a1592a2c4320f135d0a68fc84705b4e51625170c8ac own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3009_j-.w.npz 23327416 f13a028ffc1ae66a1b3c48930d8031b3591587d9b8e895a77ca1d6f60f4374ef
+5b_PC_b3010_j-: period-replica, PASS, 5831057 events, 110 s, 2.8 GiB; passed: coordinates, fine, float32, product, rows, side; failed: none
+    w 157f366693bf7cf94bba7c0c2a0f1c92022edeb28a62f3d271822a7a9ca42126 xsec 2e245147dcdcce377259988ceba3f2b357e7f2288e7ce166bd3b77c175db0e61 fine e7f83abfc7c72da8b798c4fd3716502424c3b706fd3bdda2cd45168373df8cd9 own_wt -
+    weights /global/cfs/cdirs/m3246/josephrb/unfold2d-20261226/fv2d-periods-20261228T220708Z/period-replica/5b_PC_b3010_j-.w.npz 23327416 facfd62bf433ba3374fb357ae666c098296ce5ce48cc04226c5e953bad1cec2c
+
+The unpacked files, on our machine only:
+d4ec893fc4e926bcede991bb4f2b52fbb9888e5f343316aa3525c325eaebeb2c  part-0.tar
+de3b57d777ac80a23b571fbacd93d16c68afd6962bce537b87c4d7a27b274733  part-0.tsv
+410afd5695a0e7034bbfedde9c7731e029d9a1f4c6f34200bbd9d033d1c1518d  part-0/5b_PA_b1002_j-/log.txt
+55dd418d81250102febf8a44fac6ecb649a34c476df24dcb58a8819a7db46423  part-0/5b_PA_b1002_j-/product/5b_PA_b1002_j-.npz
+3e9e88871b42145031db84bc1de516735902656f115225a645dc08045a1aa32a  part-0/5b_PA_b1002_j-/record.json
+e1906760f7fefc2886d0dde4524a0624e085fde829e92cf50674a0e627c1c19b  part-0/5b_PA_b1002_j-/record.side.npz
+f0b192cd6d3f615f3953898bef161c9613dff4a1e35f4cf1a296f06e5a9f5056  part-0/5b_PA_b1003_j-/log.txt
+6a45b6559ee2f3b1843b7b27b0613c6da19771cd54e5db50b4e97f04d95b813d  part-0/5b_PA_b1003_j-/product/5b_PA_b1003_j-.npz
+17d5ee4d78b6ae8e27de825495707e97259e7f3176be8f4ea2fb78e969a0a3a5  part-0/5b_PA_b1003_j-/record.json
+f867549e098bc57919c11b6c11906f0a45afa3a0a33f7c9c4fea5197b4a5425f  part-0/5b_PA_b1003_j-/record.side.npz
+ab8745e33df3242e4bef61a729c7a7eb74b815dcc7207e880f7e032671b8922a  part-0/5b_PA_b1004_j-/log.txt
+66ac97abe36bf651a260739ef8dd19c2b9df93ba3ec2090c22cfafa174233c3c  part-0/5b_PA_b1004_j-/product/5b_PA_b1004_j-.npz
+48a6a0ea477cff3bf7ab93e3f55beabc70f93665f8f5712f5091fe1d70d1182a  part-0/5b_PA_b1004_j-/record.json
+8f3875da629fa315c78231198c574fee2b43b467e2a11bf1f244ef255c0331ef  part-0/5b_PA_b1004_j-/record.side.npz
+a1a3c665f3b25a87bda94d0f5f59fb9662cb87bf695baab6e9238b572a89d6da  part-0/5b_PA_b1005_j-/log.txt
+98674506632cb8f867341446467e7257509a3822a3da621bc240d281953d3d1a  part-0/5b_PA_b1005_j-/product/5b_PA_b1005_j-.npz
+1fc601a5e3d715235a6dd98f1facf52df7e90d888720e19edf04d048bfe33aa7  part-0/5b_PA_b1005_j-/record.json
+4a2ae4b15ab22f891b57f9a38983bc12b081bcd8b9221efcbbb4d46b9ba3fe23  part-0/5b_PA_b1005_j-/record.side.npz
+dba04546bf399b5793a73ed94e2b603c13d500f6fded4b826785d2e1a24345c0  part-0/5b_PA_b1006_j-/log.txt
+14952cd106e402cba41d6cfb9c169904ce45001431a63f3dc8c058a4d357f7a2  part-0/5b_PA_b1006_j-/product/5b_PA_b1006_j-.npz
+47125dd717967896a41923cb363079be2dcf06e1eb57d720bee67228b37b7023  part-0/5b_PA_b1006_j-/record.json
+2dc2bb367be6721b8b565125e77218c4b5cc3e6a856270ffc25e5d0456935f33  part-0/5b_PA_b1006_j-/record.side.npz
+2f7b1090c9e3846084b187023f64b14e0dfa8c01c2238cf3026e066a19b92316  part-0/5b_PA_b1007_j-/log.txt
+af187223be498682810ee641b01b3f6b6c022e60eba88c9174ffed8e9402cd34  part-0/5b_PA_b1007_j-/product/5b_PA_b1007_j-.npz
+790e8a02bc4863a25749e292650ab048098e75c538b96cb691c4023d1c5fd383  part-0/5b_PA_b1007_j-/record.json
+118ad26511ef492609cc4e1a8d390f2a3f5376dad4fe7b3cdc15c46ac4bcefb5  part-0/5b_PA_b1007_j-/record.side.npz
+d42a78892b1140f2ecb91a61d513ede2766406bc6e994d5a64a8673bb08d8da8  part-0/5b_PA_b1008_j-/log.txt
+610fe8538524ed05c1413cf3341c355e7400888a2b4f513671828bb41446a803  part-0/5b_PA_b1008_j-/product/5b_PA_b1008_j-.npz
+53f1303a39a8a9719a5745cdcfa5d45615206bc86e7b6f46d6760ca7382e83dc  part-0/5b_PA_b1008_j-/record.json
+5d27b73af072705a98a8d819e350b4ab71cdaacb5fca86fa3423e3f6646a8d09  part-0/5b_PA_b1008_j-/record.side.npz
+f201e47e74d182cb6044ef8b445f8f211dfbf9b4126f970cd79f76e6e301e6a8  part-0/5b_PA_b1009_j-/log.txt
+3d37f22ac66596eb589aeffd95b9d7e9713aa4a0fef7b8e9d4db317905bc2d9b  part-0/5b_PA_b1009_j-/product/5b_PA_b1009_j-.npz
+32cba6fe9404936928dbd4a8a1d6a838cfab05511d22343901f9b8a3ad4221e6  part-0/5b_PA_b1009_j-/record.json
+3a7ce11b9d741dace6f30770e0e6eb13f44eb506d64164167a78dff3ec762d68  part-0/5b_PA_b1009_j-/record.side.npz
+7b139d45baa32a41c975534922caf457e59e5510cd6f9219d8603e7456f4842c  part-0/5b_PA_b1010_j-/log.txt
+1bed6897660aa27b62ad00872e24510027375b4cbceac96a729403282aee64b0  part-0/5b_PA_b1010_j-/product/5b_PA_b1010_j-.npz
+1607c565fd7a71a3969a69dc7d83e955d3136579170019bd553fb7d6fb35c9af  part-0/5b_PA_b1010_j-/record.json
+c90563235f043aee41eefbf8f9b4860f5e2f68af0b85960cdf23c72fa62d2655  part-0/5b_PA_b1010_j-/record.side.npz
+6522d081f31a10465d80f1fb07cfb73ba00280261d92cf06b67040579f262ab1  part-0/5b_PB_b2001_j-/log.txt
+46daf570437bcd08b75b0d48ec4d160efa348f24c041dcfeb9cb7a08d109cde6  part-0/5b_PB_b2001_j-/product/5b_PB_b2001_j-.npz
+1334df1771a856c64af5c1ba6599c38e13e343e08a365b9d027fec469f79e416  part-0/5b_PB_b2001_j-/record.json
+4f4e56935eed7268ec04384b406cb502414f85e3eb5a29be644e71f84416ea06  part-0/5b_PB_b2001_j-/record.side.npz
+9b3c91676218a8d1e028a7384ae3a1d97327b446454d8fb9828b74f4e7761e10  part-0/5b_PB_b2002_j-/log.txt
+24aea09731d0abccb2c86f64d7bc8d2569e656d251d6abecc065a1192710d922  part-0/5b_PB_b2002_j-/product/5b_PB_b2002_j-.npz
+fac9893b1d624a8f55be664ae609e24fa711401c13d3a766b0323d87ea71b679  part-0/5b_PB_b2002_j-/record.json
+66f195179970b49a44c1eb0eae6ade60a3b72915e1def716cff273a61b602375  part-0/5b_PB_b2002_j-/record.side.npz
+dfaee36ae97a83a6276ae7da059974c0af5a12e8e1a025be747466bc22241bbe  part-0/5b_PB_b2003_j-/log.txt
+47c5f7a87f8625e81b27162bffc159b12b81e0928f8c498b70984244b66bde91  part-0/5b_PB_b2003_j-/product/5b_PB_b2003_j-.npz
+58694f5440d3c39bf685fa47c3ae78b12612b36163ef3166497d1c78b1fa61fa  part-0/5b_PB_b2003_j-/record.json
+f2935b17c2154a6c5bc93c973fb2df47dd3596c3f44b5b633b41a9a433b3fb9c  part-0/5b_PB_b2003_j-/record.side.npz
+187dba14024207e043214e279c03c0511b972ca37d2459992f1cd1b48d477438  part-0/5b_PB_b2004_j-/log.txt
+14cb20e797e568abd76ee430ce45f682b27b9f2031d8607b9d981a5fc2e559ea  part-0/5b_PB_b2004_j-/product/5b_PB_b2004_j-.npz
+366cc9cfecdcdf10398b63ac06634a8bc540107f176684b12414ba62ee8549ea  part-0/5b_PB_b2004_j-/record.json
+942f142ec614ddbd962dbddbe8819fe5bdd9985f544f12cde8cb28d8a9d89153  part-0/5b_PB_b2004_j-/record.side.npz
+38bac1931db94d5ca2d9daf6c237c2ea9cc58e409c5549b5698612f0c8b6e602  part-0/5b_PB_b2005_j-/log.txt
+4ef803ac194c8b3f55758a52dc82d8981703f5db735cf181945259520f6957dc  part-0/5b_PB_b2005_j-/product/5b_PB_b2005_j-.npz
+831d1896a1afe1ae1f9d7d017ad4e2353526a2ced645875aac89285e6e2c91d4  part-0/5b_PB_b2005_j-/record.json
+dfbdd835032dd712b5fa6d01eea38ab834c8fc19c68d4100e2e07b534b31ad95  part-0/5b_PB_b2005_j-/record.side.npz
+b48f8ea09a5525d1eaee34a477237e57afb800863a456b8466d39cc6a468f218  part-0/5b_PB_b2006_j-/log.txt
+65f64cbaa58bfc2a0ba084ebd17f58a8649f5d4274588ab85b96e1b1a173809a  part-0/5b_PB_b2006_j-/product/5b_PB_b2006_j-.npz
+1707f84a190ba5605bbe68ce07f8cbb79c9259772894924a652555c93f2e5617  part-0/5b_PB_b2006_j-/record.json
+235da238f0fa29766e02586d365d6baceaf0ae025501df3804c6158f613c7fb9  part-0/5b_PB_b2006_j-/record.side.npz
+eacd06248c27de71728375e91106adb2ce819eb1538c51162ee4354599a290da  part-0/5b_PB_b2007_j-/log.txt
+0e7cd24ed37b49540506dd30eff70bc4a799bd33d20d799073dec7d5f7709612  part-0/5b_PB_b2007_j-/product/5b_PB_b2007_j-.npz
+513f971a5087c3970dd3b16e9183962d90a1c3187ef8f308fac750343dd2170a  part-0/5b_PB_b2007_j-/record.json
+170b4c6846468107ede49e3726867fc97ab7b9a46cbb9203e0eb5536f3291ddb  part-0/5b_PB_b2007_j-/record.side.npz
+5afe5d6ef03a57fcdace7c2505cc7a75c05b2b84ec7aee3bb1d4880119e19785  part-0/5b_PB_b2008_j-/log.txt
+3fafcf04eb3311f6b59b35da7d17d85b89e5ebb95141021730fb664a3431f3a0  part-0/5b_PB_b2008_j-/product/5b_PB_b2008_j-.npz
+4b98073606a632b8a8c5c6d5468fe6ac18148c696ed624c549cbf742d2636107  part-0/5b_PB_b2008_j-/record.json
+ba253f2b5ce3b0b1997795b2085d01e91ae5361ec7006fdb8bc24c207c1d2add  part-0/5b_PB_b2008_j-/record.side.npz
+af2da7cb7e3e8b63495df04b074b91188468be81740d6bfbcc70900e005dee78  part-0/5b_PB_b2009_j-/log.txt
+d0803d0642d0399ad651191c2a8d63cce93101554bf75d520bd1cc0362a9594e  part-0/5b_PB_b2009_j-/product/5b_PB_b2009_j-.npz
+fa1a725db8cd458ee4cf6f17617987bc6ed97e42fbc4576750d4da11ddd9cf9d  part-0/5b_PB_b2009_j-/record.json
+ba5928f68fcd4a1af97af8638b3c9d014537d7ae7236ebf2015200a7b0703ea6  part-0/5b_PB_b2009_j-/record.side.npz
+099e7c1583dde3654466afe6c7e9dc8af684ea84f1d10b236812040f9b29ac4b  part-0/5b_PB_b2010_j-/log.txt
+3b54cb04777ab3327e61335d0a8ac5dff716f55be290c366023e37d925cadc5f  part-0/5b_PB_b2010_j-/product/5b_PB_b2010_j-.npz
+b8b38cbeaf775d75c1b361cefe498138c366a1321f76999bcbc78a25f0fa342c  part-0/5b_PB_b2010_j-/record.json
+25defb23e37355e1497745c1bee6ca4f317d2115188b4f1276799437698e6809  part-0/5b_PB_b2010_j-/record.side.npz
+c4c4d03097de9b5bb915c7db659891e3e8c7b8a00aef042c8ec5d2da2dcd5905  part-0/5b_PC_b3001_j-/log.txt
+be3d512c683e6b6fb5861f0cfb10fa25ce232241af37e948fde686bb790e4c48  part-0/5b_PC_b3001_j-/product/5b_PC_b3001_j-.npz
+91aae854c612dc9e44cd17ecb9084ab3a73501346429bde953bd4e5ba8bc9b6c  part-0/5b_PC_b3001_j-/record.json
+52de02ef16d584aee4ac9eb627f50477d67f9a2794a87df3e5ed885fdaf9ede4  part-0/5b_PC_b3001_j-/record.side.npz
+738682a5bc98f32fe0a2ceab5f6cfb383caabf6a40656fe829d3e96425b4d2f0  part-0/5b_PC_b3002_j-/log.txt
+bcf4217ec0fa68903c8738beac0a2430a87791b643166141219b4508a65190a2  part-0/5b_PC_b3002_j-/product/5b_PC_b3002_j-.npz
+a7fd9e6460b8dc2b565d70083ffe1ffd751e68b509ac3039d61493194890cc4b  part-0/5b_PC_b3002_j-/record.json
+baa44c04fa50545bec77f4e9621a4f736db657d05f10b7ffb8859644afd34b2e  part-0/5b_PC_b3002_j-/record.side.npz
+8522255721b37911c32b37d1c729d74274ff458118984315266bbd9956e9ecbd  part-0/5b_PC_b3003_j-/log.txt
+234de6564981c85c66c7a59bf41d69af508b266976341da6fe6019a40b58831e  part-0/5b_PC_b3003_j-/product/5b_PC_b3003_j-.npz
+adef7809ab716c3119a75308069e3e54d64f92ec3424627dac3f5a5d072a7e6f  part-0/5b_PC_b3003_j-/record.json
+b143f5f8e2b8d730061024bb072e95ed8f749a7c8c31b8d4ffeb1a9bff26559c  part-0/5b_PC_b3003_j-/record.side.npz
+6f6941c2e659875f06b81108516581af09485f02f4a1e3433771ca85f36f184b  part-0/5b_PC_b3004_j-/log.txt
+85c0c2ef177b49d05bb9951685336b6836b0f4319989eee0c41bec03b31a852f  part-0/5b_PC_b3004_j-/product/5b_PC_b3004_j-.npz
+49938458eaf5ae8d81491761e4d76bbf182a0f605fd4359d06d2ad81bd81a606  part-0/5b_PC_b3004_j-/record.json
+6232efbf50cb213cd0742143ba5be3ea0bfd6ab6b2b18af2fe9e647af3e320fd  part-0/5b_PC_b3004_j-/record.side.npz
+627340901d042659f389eb873bf703d9f1447e506c7c485fadd298c682b0d6d0  part-0/5b_PC_b3005_j-/log.txt
+78ea9dfce62e7b8106181757755f6dd6fb85507b2d84b12a59827d6e5f9933b4  part-0/5b_PC_b3005_j-/product/5b_PC_b3005_j-.npz
+f64a46a020752c3989e7920acc521c9025939abadf776e01575515b42bb3a48d  part-0/5b_PC_b3005_j-/record.json
+30d66c40d0aec82cc15fa6fb8c48274f1bb22bac69988a54475c465adbe51607  part-0/5b_PC_b3005_j-/record.side.npz
+772743d721e407e05e4f173a76a4b22d78f5072af652f17839bbc50937351029  part-0/5b_PC_b3006_j-/log.txt
+a76dc0570cbde9a4d2ea7f9733efffc22104847153ba6837d8f5ea8a17a53880  part-0/5b_PC_b3006_j-/product/5b_PC_b3006_j-.npz
+0906524e09a6fee859eb484b4e17d694e537a567112dc65cd2368a2bc12dc5c9  part-0/5b_PC_b3006_j-/record.json
+54fa0ec75d5dab437ac5da1cbf4bf9cedfa09a9fbc5c7152737de8646b7afb75  part-0/5b_PC_b3006_j-/record.side.npz
+d8639fa430662c46361b1be5c9ca83785f3da7ceffe7e4205bcf0c092c00d353  part-0/5b_PC_b3007_j-/log.txt
+b5dae21fd998a2e468614398c02a384655abef1b980557d904557d2cdd554618  part-0/5b_PC_b3007_j-/product/5b_PC_b3007_j-.npz
+d4e257577e3e6c5fcbdeba358a39e5be0c403532f3da9128f575cd3c09540d96  part-0/5b_PC_b3007_j-/record.json
+a8b2e3917911419a931cd35e6001d743616617d5dbe54a0ebf0beacce59e44ff  part-0/5b_PC_b3007_j-/record.side.npz
+8e925ecac82de790b31ad7e30dea1dc23d4435e16ecc23cc7350cda2c00decef  part-0/5b_PC_b3008_j-/log.txt
+f0ad7db319d41be65eebe4f0a36be563b9952b640675c1848e8551d13a4254b6  part-0/5b_PC_b3008_j-/product/5b_PC_b3008_j-.npz
+34ddf5a7ee0bcbac3169987a2416de41b8f775b647aaa1e177d8e4088e52befc  part-0/5b_PC_b3008_j-/record.json
+ffa7ba3bb32804b764576f1680e8a2aa0eec8b370c71d8c5ef8053fcc6307552  part-0/5b_PC_b3008_j-/record.side.npz
+5ff3683813f0226fc686dfbdaef314498760f74c0439d988fea9a2dbbd99dddc  part-0/5b_PC_b3009_j-/log.txt
+f03a3a88e8c243c09d3f18c2245c33445d0230eb86d97d668dd97fd799553b6d  part-0/5b_PC_b3009_j-/product/5b_PC_b3009_j-.npz
+ab58de98c3f6b28e2809ad5b90d5dda13bc5b8395efcc827af34275b32bfbaa4  part-0/5b_PC_b3009_j-/record.json
+852636f1645ade87d5f75234a7f470a50b90c2dd3d4bfe8b305d483f18b714d3  part-0/5b_PC_b3009_j-/record.side.npz
+7566d1da98ff87a0b4d57c710ca57b8ee5f5ae51fa68cf0a4426f755e56bec9e  part-0/5b_PC_b3010_j-/log.txt
+e1fce374a96828af4d657a099e006607b0592a1050b1ff942b4d1e2992c5d2a7  part-0/5b_PC_b3010_j-/product/5b_PC_b3010_j-.npz
+eefca5c2d83624fcb319989ee4455301333dac1ea944ce805f782091d79fc9d5  part-0/5b_PC_b3010_j-/record.json
+a66f766253dc8c9c5793af0d4807e675449b8f1fa7275f205f8f633848313e29  part-0/5b_PC_b3010_j-/record.side.npz

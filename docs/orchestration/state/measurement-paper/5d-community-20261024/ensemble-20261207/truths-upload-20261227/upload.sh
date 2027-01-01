@@ -1,11 +1,12 @@
 #!/bin/bash
-# The upload of five files into the project folder, sent on stdin by connect_upload.sh as `bash -s`. Behind it come the five files in base64, one line each,
-# in the order of the table, and END. It submits nothing and deletes nothing. In this order:
-#   1. every file must have arrived at its size and sha256, and the folder D must not exist, before anything is written
+# The upload of five files into the project folder, sent on stdin by connect_upload.sh as `bash -s`. Behind it come the bytes of the five files, one right
+# after the other in the order of the table, and END. It submits nothing and deletes nothing but its own temporary folder. In this order:
+#   1. the files go into a new temporary folder on the login node. Every file must have arrived at its size and sha256, and the folder D must not exist,
+#      before anything is written in the project folder
 #   2. one mkdir of D. Each file is created new (O_EXCL), flushed, read back from D, and its size and sha256 are compared
-# It opens nothing at NERSC but its own five files and lists no folder.
-# Exit 0: the last line is DONE. 9: stopped, nothing was written. 1: stopped after the mkdir. Then what is there stays, nobody starts it again, and it
-# goes to the director. A second start always ends with 9, because D exists. Any other code (124, 137, 142, 255 ...) means that the step was cut off, and
+# It opens nothing at NERSC but its own five files and lists no folder. No file goes through a variable of bash: in December NERSC's bash crashed on that.
+# Exit 0: the last line is DONE. 9: stopped, nothing was written in the project folder. 1: stopped after the mkdir. Then what is there stays, nobody starts
+# it again, and it goes to the director. A second start always ends with 9, because D exists. Any other code (124, 137, 142, 255 ...) means that the step was cut off, and
 # nobody knows whether something was written: the folder is looked at in a step of its own. The line before the mkdir can be lost too.
 D=/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/truths139-20261227
 FILES=(
@@ -21,25 +22,25 @@ WROTE=9
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=$WROTE"; exit "$WROTE"; }
 sum() { sha256sum | cut -d' ' -f1; }
 main() {
-  local row size want name got n=0 bytes=0 line=()
+  local row size want name got n=0 bytes=0
   [ "$#" -eq 0 ] || stop "it takes no arguments"
   echo "host=$(hostname) start=$(date -u +%FT%TZ) D=$D"
+  T=$(mktemp -d /tmp/truths139.XXXXXXXX) || stop "no temporary folder"
+  trap 'rm -rf -- "${T:?}"' EXIT
   for row in "${FILES[@]}"; do
     size=${row%% *} name=${row##* } want=${row#* } want=${want% *}
-    IFS= read -r "line[n]" <&3 || stop "$name did not arrive whole"
-    got=$(printf '%s' "${line[n]}" | base64 -d | wc -c) && [ "$got" = "$size" ] || stop "$name did not arrive at its size"
-    got=$(printf '%s' "${line[n]}" | base64 -d | sum) && [ "$got" = "$want" ] || stop "$name did not arrive at its sha256"
-    n=$((n + 1))
+    head -c "$size" > "$T/$name" || stop "could not take in $name"
+    got=$(stat -c %s "$T/$name") && [ "$got" = "$size" ] || stop "$name did not arrive whole"
+    got=$(sum < "$T/$name") && [ "$got" = "$want" ] || stop "$name did not arrive at its sha256"
   done
-  IFS= read -r got <&3 && [ "$got" = END ] || stop "the end did not arrive"
+  cmp -s - <(echo END) || stop "the end did not arrive"
   [ ! -e "$D" ] && [ ! -L "$D" ] || stop "$D exists"
   echo "all five files arrived whole; now making $D"
   mkdir "$D" || stop "could not make $D"
   WROTE=1
-  n=0
   for row in "${FILES[@]}"; do
     size=${row%% *} name=${row##* } want=${row#* } want=${want% *}
-    printf '%s' "${line[n]}" | base64 -d | dd of="$D/$name" bs=1M iflag=fullblock conv=excl,fsync status=none || stop "could not write $name"
+    dd of="$D/$name" bs=1M conv=excl,fsync status=none < "$T/$name" || stop "could not write $name"
     got=$(stat -c %s "$D/$name") && [ "$got" = "$size" ] || stop "$name has another size in $D"
     got=$(dd if="$D/$name" iflag=noatime bs=1M status=none | sum) && [ "$got" = "$want" ] || stop "$name reads back with another sha256"
     chmod 0440 "$D/$name" || stop "could not set the mode of $name"
@@ -49,4 +50,4 @@ main() {
   echo "end=$(date -u +%FT%TZ) rc=0"
   echo "DONE files=$n bytes=$bytes"
 }
-main "$@" 3<&0; exit $?
+main "$@"; exit $?

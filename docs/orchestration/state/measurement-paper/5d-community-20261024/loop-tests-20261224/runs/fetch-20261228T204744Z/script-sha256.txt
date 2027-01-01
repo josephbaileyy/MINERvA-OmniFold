@@ -1,0 +1,1 @@
+78d1c1636acf86a4e62b4a40ace2f4f6b043ccad6c4d40a0b7d7f4879857abb2  /home/agent/loop139-launch-0f08951c/docs/orchestration/state/measurement-paper/5d-community-20261024/loop-tests-20261224/launch/fetch_rest.sh (sent as its verified snapshot)

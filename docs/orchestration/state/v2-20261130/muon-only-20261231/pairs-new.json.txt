@@ -1,0 +1,213 @@
+{
+ "schema": "muon-pairs/1",
+ "status": "PRELIMINARY, CLOSED",
+ "names": {
+  "ours": "the five-observable result, summed",
+  "of": "muon-only OmniFold",
+  "ibu": "muon-only IBU, ten iterations",
+  "ref": "Ref. [7]"
+ },
+ "inputs_sha256": {
+  "projection/comparison/four-results.json": "3a70b4fc175ec2bba4115b1816504e28ed62da559d2a6615f86b20863bd034a3",
+  "projection/projection/projection.npz": "c1b5257fbf3ed2c8300acbf23f54afd66fdfa3230b14f17fd96cf9241151a748",
+  "without-scaling/projection/comparison/four-results.json": "108f2c62b2cf1ebf3944acbbff6e790f0cf2540eb9e19a9ee8157e9f4720f2fe",
+  "without-scaling/projection/projection/projection.npz": "c8a4cf5cd4e8b9d4b5bff1d766aae0bca237b0298182a22d980858b978a3d2fa",
+  "new muon-only result": "c7e7ab428bb8c9f1619f6f22449f736d17f0fec1c8b989e36de321aebc161d15"
+ },
+ "program_sha256": "a4bfc33f466be216a69c7f6acc0d2047702237e2b77727de4279920839ff7c5a",
+ "note": "the counts are not a test: the results share data, flux and simulation. In the note: every row with the scaling; a note at the table gives the two counts of ours-of without it (director, 31 December 2026).",
+ "with the scaling": {
+  "ibu-ref": {
+   "median_pct": 0.8687583908837837,
+   "integral_pct": 1.0781573990563231,
+   "beyond_ours": [
+    17,
+    2
+   ],
+   "beyond_ref": [
+    16,
+    5
+   ]
+  },
+  "of-ref": {
+   "median_pct": 1.6800366039531278,
+   "integral_pct": 0.978165203381165,
+   "beyond_ours": [
+    11,
+    1
+   ],
+   "beyond_ref": [
+    16,
+    1
+   ]
+  },
+  "of-ibu": {
+   "median_pct": 1.9063808146658423,
+   "integral_pct": -0.09892562176452291,
+   "beyond_ours": [
+    22,
+    7
+   ],
+   "beyond_ref": [
+    30,
+    7
+   ]
+  },
+  "ours-of": {
+   "median_pct": 1.8434167466074847,
+   "integral_pct": -0.10281625347209333,
+   "beyond_ours": [
+    11,
+    0
+   ],
+   "beyond_ref": [
+    16,
+    0
+   ]
+  },
+  "ours-ref": {
+   "median_pct": 2.584030254633274,
+   "integral_pct": 0.8743432370941884,
+   "beyond_ours": [
+    33,
+    4
+   ],
+   "beyond_ref": [
+    42,
+    6
+   ]
+  },
+  "ours-ibu": {
+   "median_pct": 2.9521403040798644,
+   "integral_pct": -0.20164016361859938,
+   "beyond_ours": [
+    40,
+    12
+   ],
+   "beyond_ref": [
+    57,
+    18
+   ]
+  }
+ },
+ "without the scaling": {
+  "ibu-ref": {
+   "median_pct": 0.8687583908837837,
+   "integral_pct": 1.0781573990563231,
+   "beyond_ours": [
+    17,
+    2
+   ],
+   "beyond_ref": [
+    16,
+    5
+   ]
+  },
+  "of-ref": {
+   "median_pct": 1.6800366039531278,
+   "integral_pct": 0.978165203381165,
+   "beyond_ours": [
+    12,
+    1
+   ],
+   "beyond_ref": [
+    16,
+    1
+   ]
+  },
+  "of-ibu": {
+   "median_pct": 1.9063808146658423,
+   "integral_pct": -0.09892562176452291,
+   "beyond_ours": [
+    24,
+    7
+   ],
+   "beyond_ref": [
+    30,
+    7
+   ]
+  },
+  "ours-of": {
+   "median_pct": 1.8434167466074847,
+   "integral_pct": -0.10281625347209333,
+   "beyond_ours": [
+    12,
+    0
+   ],
+   "beyond_ref": [
+    16,
+    0
+   ]
+  },
+  "ours-ref": {
+   "median_pct": 2.584030254633274,
+   "integral_pct": 0.8743432370941884,
+   "beyond_ours": [
+    34,
+    6
+   ],
+   "beyond_ref": [
+    42,
+    6
+   ]
+  },
+  "ours-ibu": {
+   "median_pct": 2.9521403040798644,
+   "integral_pct": -0.20164016361859938,
+   "beyond_ours": [
+    42,
+    12
+   ],
+   "beyond_ref": [
+    57,
+    18
+   ]
+  }
+ },
+ "order_of_our_result": {
+  "with the scaling": {
+   "median": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ours_1": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ours_2": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ref_1": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ref_2": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   }
+  },
+  "without the scaling": {
+   "median": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ours_1": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ours_2": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ref_1": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   },
+   "beyond_ref_2": {
+    "closest_to_of": true,
+    "furthest_from_ibu": true
+   }
+  }
+ }
+}

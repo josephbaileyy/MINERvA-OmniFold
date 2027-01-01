@@ -9,6 +9,10 @@ This is a pointer-only active-tree router. It contains no scientific evidence or
 sessions and campaigns, strategies to avoid, model evidence limits, and prospective role choices.
 Required reading via `AGENTS.md`; recommendations do not replace the governing authorization.
 
+**Behind the two front pages (2026-12-28):** [RESULTS-STATE.md](RESULTS-STATE.md) (what is valid and what must not be quoted),
+[EVIDENCE-ROUTES.md](EVIDENCE-ROUTES.md) (where to look, by task), [READING-RULES.md](READING-RULES.md) and
+[the repository map](../REPOSITORY_MAP.md), which was `README.md`.
+
 > ## ⚠ READ THIS FIRST — what is where
 >
 > This router grew append-only through three campaigns. Its closed history now sits in two
