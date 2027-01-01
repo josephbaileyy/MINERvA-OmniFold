@@ -72,7 +72,7 @@ GENIE_COLOR = "#9e2f7a"   # a deeper magenta for GENIE (director-note, FIG-910 B
 CAP_MM = 2.0
 CAP_RATIO = {"text": 0.729, "math": 0.683}
 FS = dict(head=8.5, call=8.0, tick=8.0, cut=8.0, row=8.5, leg=8.0, ylab=8.5, panel=9.0)
-YLAB = {"a": "cell integral\n" r"$f_i$ ($10^{-40}$" "\n" r"cm$^2$/nucleon)",
+YLAB = {"a": "cross section\n" r"$f_i$ ($10^{-40}$" "\n" r"cm$^2$/nucleon)",
         "b": "fractional\ndifference\n" r"$(g_i - f_i)/f_i$ (%)"}
 
 

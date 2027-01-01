@@ -1,4 +1,4 @@
-# The minimal set: README.md says what the columns mean. export.py copies these files; it stops if one has changed.
+# The minimal set: README.md says what the columns mean. The last column is the SHA-256 of each file.
 path	job	checked	sha256
 # Input tables, from the experiment's files (need ROOT and MINERvA's software)
 MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp	event loop: writes the selected events with all variables and weights	read	c723e4a75be2cbb865368e05d085a9cb698ee4fb0575b7d1d7a5cd64b3ee9e5b
