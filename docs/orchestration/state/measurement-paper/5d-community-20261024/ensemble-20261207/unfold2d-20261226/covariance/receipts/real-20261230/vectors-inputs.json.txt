@@ -1,0 +1,365 @@
+{
+ "schema": "cov2d-inputs/1",
+ "status": "TRIAL",
+ "replicas": 2000,
+ "runs": {
+  "path": "/tmp/claude-1000/s/194001756937/scratchpad/flux/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/unfold2d-20261226/runs.tsv",
+  "sha256": "7ec169b840857efc9f2a70a12dfe90f878bd7a0f515a9c64c3c42b202fade1e5"
+ },
+ "central": {
+  "record": {
+   "path": "/Users/josephbailey/ens-build-data/fv2d/central-20261228/records/two.json",
+   "sha256": "f023d8695ad6dbeb84bac98801016704282f227d7af8e3c06b040b7ee441e462"
+  },
+  "side": {
+   "path": "/Users/josephbailey/ens-build-data/fv2d/central-20261228/records/two.side.npz",
+   "sha256": "273309fe66ae1b3cdadb34283c25120fa04e1f3c42e30594c9d051e314e65bd9"
+  }
+ },
+ "parts": [
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/first-20261228/part-0.tsv",
+    "sha256": "333a61c745274ecc976fa74a7c44102fb2c7569631600ebd310271e6a99ece64"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/first-20261228/part-0.tar",
+    "sha256": "96954684dbdf1eef9413102ca49ff7150767b9c4b4d47b46eae3b2f1a09ebac7"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rest-20261229/part-0.tsv",
+    "sha256": "bf1c7cf2c27fb11ef78daa84228f4b4b3bc0754af5b8a390a62e5a93214713fb"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rest-20261229/part-0.tar",
+    "sha256": "3f98f6f5bc29a80902c256eab5b993c8157bbbb93e5d7387f6074e8d82852f2f"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rest-20261229/part-1.tsv",
+    "sha256": "edbeb78d3df306b1f1ab30295252a4f27e7c1f2a722c3c10469b9780175f3d78"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rest-20261229/part-1.tar",
+    "sha256": "09080d7bc66dac37a8411ec20eba3be0366d5fffac93c6f3629027f6d2059aaa"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rest-20261229/part-2.tsv",
+    "sha256": "5ec80188157e7677594e79a5de20fddf5dd6253687305b11d8233b3f54d718c6"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rest-20261229/part-2.tar",
+    "sha256": "da2ba7c149fcd98068174dc89d531aede29e9d01d5c14e680b97127870e2e70f"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-0.tsv",
+    "sha256": "163439b35ccf34956d3a20cdb3200f6172f1199d80bd00eab70a4b3c8d411fdb"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-0.tar",
+    "sha256": "8086c3e197d01cbd0614458f3d5d38b77d8e3497536f3b0420e6c842eac62f77"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-1.tsv",
+    "sha256": "87c54988cc537ab4d39d7ecbaca5654d52737742551ff75aacf79eb0cf3415bb"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-1.tar",
+    "sha256": "4f3cd6f731e42938484de89cc55e0fdb9be5e6bf52d82d31b226c7d60fe505d7"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-2.tsv",
+    "sha256": "1caafb96b9fda76542819164193ddab60fc68e4118fd9f3dc9473695733a34bc"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-2.tar",
+    "sha256": "2e5f1a780a314522eaa2ba1289b54cdce37d466e856bc4327339394f1df38463"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-3.tsv",
+    "sha256": "ea189d0824ef04206d4bca30ecc40d952377694f422cd0ff7454ac45566cda44"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep300-20261229/part-3.tar",
+    "sha256": "f83a3646f7d89fe41ddde155abdc5b7ac00a7da7b065b89ee040a3cc3105746b"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-0.tsv",
+    "sha256": "c87a2f41088deca22fffa7a1239c30e5907a9bf7a99eee87acac49cbb33e489c"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-0.tar",
+    "sha256": "923159b8b07af4eddc870610be09180601882ef7d9cc55c7563ab844aec18f9e"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-1.tsv",
+    "sha256": "9c7a3a2de6cc1c9ed6109991e347bed8939a5b9d06ab513dd01086716f1fff41"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-1.tar",
+    "sha256": "55e908ab4b07e706ef8df06d807036ff0ba7c7c8277e25a8e97b9c92f2bc2f1d"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-2.tsv",
+    "sha256": "a0a74958a9d9979a83390362dcb2ccf01895a020e28f0285042a1fd934faa33c"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-2.tar",
+    "sha256": "fe1c922025abe31aa25af63a732ac5202a9f316618573e5288387418720dfb49"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-3.tsv",
+    "sha256": "4078a55e286ef8c9c2badad2059ec97f8a791a8881749b2ed0ae926a21907121"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-3.tar",
+    "sha256": "93f41d979bbf2aa084273aa2588bf8f8636bb5f2f700dabd0d703ddf2f29efc5"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-4.tsv",
+    "sha256": "7e02e005a5397cff61b5322a479e6c962c2ab1d34a07ecfac68dc7f397b62576"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-4.tar",
+    "sha256": "5ee8a0f3b842f975aff0c4f532bb9ea82b5eb992ed0d94afab6a5510a6bbc708"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-5.tsv",
+    "sha256": "1f095147862b9a8ed841a8f6b0301d10885598fd3504c120c9b8ae1dd14270e5"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-5.tar",
+    "sha256": "1f49c304149e304414b371911d6103a6ba533dac3ca05ff4a79a1621113cc48c"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-6.tsv",
+    "sha256": "1153e984631d19d42597bd4709ae8eb7033f65c076d21250cd26f55c6769948a"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-6.tar",
+    "sha256": "8c331823b9d8ab013401bb6a96a99117b504fdcb7b5675ce32742c95ff3f4fd9"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-7.tsv",
+    "sha256": "9dafd4d8ca41bc099069a15f8e02d0f973640bb12313002bcd68a9f656572db5"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-7.tar",
+    "sha256": "494f185249ebfeca7766d442566f5d105ca372ca59ce923008580941860aa4c5"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-8.tsv",
+    "sha256": "ca044ecfc71dcf647fba0f136ab9ec894a7715d494992063b8facc05aea3d63f"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-8.tar",
+    "sha256": "787257ba1b00ca74d32f67a31603f50eeeb473296cdad59c45fd5d406cb797d1"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-9.tsv",
+    "sha256": "8390aff128998ee171fa7abb9108c2bfb137687b0f985a69824263c7a42136ef"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-9.tar",
+    "sha256": "5f5fcd85d56a414a509fe96b8e2e0c81e0ca81454cb9645fae7ba9ef7f9906b9"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-10.tsv",
+    "sha256": "69a3efd8b72bb44acc37dd53541dcdcaa6975202658f54acdcfc1334c9467fbd"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-10.tar",
+    "sha256": "ea2ea0483f0e766b3dc631348518f77f4b28e4db96770a6be24384c254b77710"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-11.tsv",
+    "sha256": "746f65c17da9e2d2794ded474e219a69a70000adbd19b59477de8db3e93527a3"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-11.tar",
+    "sha256": "958e89df5968077dd9e72860914a4fbb3692507e41af70986b256cd5e6a9fa89"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-12.tsv",
+    "sha256": "9c69167b726f10682b4cc0cf144f8716fa2ada6887c473404af33ef8dfd51601"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-12.tar",
+    "sha256": "a7b6bed0dc18b33c951294978d77fe8e5a3d203ff84ed7e5473935a8d115d632"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-13.tsv",
+    "sha256": "2fa3a382b9730a2f13a7b1f17358363f6a3675c9f0e5a68ca5b25c5afe833000"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-13.tar",
+    "sha256": "0e025f75a0ca93b1f354542d3e30e541e6e3eb545c3e0d7c59921ef42b47a6ca"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-14.tsv",
+    "sha256": "3c8d52c56b2c2671a2f66f8522691f5d9a3289475b4aeb2628925b1934dd8284"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-14.tar",
+    "sha256": "b1eaa5ddb01fe2e0e609266e893e84ddb9c6044134987e1f88364e80f98e53ba"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-15.tsv",
+    "sha256": "95a0f444dc702930597e364b2044bcf9a56ca24e2ccda0c3f7a90040399473c8"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-15.tar",
+    "sha256": "706fa3644d7316a1b36ca421c76ce734dc64ee170e2f51375b4cb9a826ab54fd"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-16.tsv",
+    "sha256": "38ca38a994fdd5b688686a420a64d51ea97bde0b495212291f870236c4e82bbf"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-16.tar",
+    "sha256": "e942ab7db1a65a1dc6b646cf75f69ee930e63a7828700cf2bb3730213a1302f0"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-17.tsv",
+    "sha256": "362f051c578eb083b199e01a0f10521c5f21119b13708e6d1894a01d23d23b80"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-17.tar",
+    "sha256": "0b8219a968f1d517ae8b64752041161a54f4ac552403506db147ede8763bcabc"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-18.tsv",
+    "sha256": "458baffc40d6dcbc6fc07729315074cd5a961c9fccb1138b1e901fae06a3fbed"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-18.tar",
+    "sha256": "1b5c36694b9eb2f3b71161f86fc53b2fd18b8bc7c2be765b942c44423ad6f6da"
+   }
+  },
+  {
+   "tsv": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-19.tsv",
+    "sha256": "b3f2078171dbfd73de6106dc794dba3fc9802f6bf106387da55b2dfc11ed6930"
+   },
+   "tar": {
+    "path": "/Users/josephbailey/ens-build-data/fv2d/rep2000-20261229/part-19.tar",
+    "sha256": "9df560bc0dd4478af8df58edd3284a9a168ab9037ef66c2b0e37287797c6198e"
+   }
+  }
+ ],
+ "flux_constraint": {
+  "path": "/home/agent/ens-build-wt/v2-projection-20261222/docs/orchestration/state/ben-b-20261124/blocks5d-20261124/run-20261124/session/records/fetch-b5d/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "sha256": "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2"
+ },
+ "x01": {
+  "path": "/home/agent/ens-build-wt/v2-projection-20261222/docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz",
+  "sha256": "8912376ef2a6cfce8bed515cc945d9d5778cf5c838154a685435c3c7ce25416d"
+ },
+ "periods": {
+  "rule": {
+   "path": "/home/agent/director-tools/hub/loop-tests-20261224/rule205/RULE.md",
+   "sha256": "72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6"
+  },
+  "exposure": {
+   "path": "/tmp/claude-1000/s/194001756937/scratchpad/flux/docs/orchestration/state/v2-5d-20261222/fd/readout/fd_ct_5b_periods.json",
+   "sha256": "9d468ca31026af138d90a4ed73ffb5711e7c53d17df7d5b7420f52044476199c"
+  },
+  "added": {
+   "path": "/home/agent/ens-build-data/own-weights-20261227/own/step-0/ms139_tune_v1/record.added.npz",
+   "sha256": "03585d5a4d0e0a32d023a4171cf9c6ebf7661412b3f259fc38395e5b83a3399c"
+  },
+  "truths": {
+   "PA": {
+    "path": "/Users/josephbailey/ens-build-data/period-truth/truths-20261230/period_PA_truth.npz",
+    "sha256": "0ba877702212729e3096729d574acfdd9a816a84fedfed7f9d04704617e4ed70"
+   },
+   "PB": {
+    "path": "/Users/josephbailey/ens-build-data/period-truth/truths-20261230/period_PB_truth.npz",
+    "sha256": "ce25d9b8add78344840c00e794b8a74813d21f9dd7a4ea4f5fcfd7c0933da5e9"
+   },
+   "PC": {
+    "path": "/Users/josephbailey/ens-build-data/period-truth/truths-20261230/period_PC_truth.npz",
+    "sha256": "d8cc19333b65dd76937d4463369d37f8765657016dde8153071630dd19c55742"
+   }
+  },
+  "split": {
+   "PA": {
+    "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PA.union.npz",
+    "sha256": "ee63628aea120118830c47c84c4fe25b2d54cf985552294a612cdb7fdceaaacb"
+   },
+   "PB": {
+    "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PB.union.npz",
+    "sha256": "77001f71e1093c8b27659e6553e454bb99f855aeff717cf0122b2198580eab97"
+   },
+   "PC": {
+    "path": "/Users/josephbailey/fs4-data/ptruth/build-20261222/truth_PC.union.npz",
+    "sha256": "419826948e575f8d305d19e27c896c2f92833170b3b2a6fae1548074b0287ed4"
+   }
+  },
+  "event_sums": {
+   "path": "/Users/josephbailey/ens-build-data/period-truth/event-sums-20261230/event-sums.npz",
+   "sha256": "53b17d8acefce1b56c47078e7be8ecff6bed7faf9fe300676a47d9047e33806b"
+  },
+  "playlists": {
+   "path": "/tmp/claude-1000/s/194001756937/scratchpad/flux/docs/orchestration/state/2d-closeout/playlist-spread-20261014/outputs/potcheck.json",
+   "sha256": "793fa5ea523267d9af1d1ae8ae75c87f73a1a6f7069a51bff4f8e9d0644164ff"
+  }
+ },
+ "scale": null,
+ "noise": {
+  "matrices": 200,
+  "vectors": 500,
+  "seed": 20261229
+ }
+}

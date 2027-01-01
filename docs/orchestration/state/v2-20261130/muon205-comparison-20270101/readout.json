@@ -1,0 +1,275 @@
+{
+ "schema": "diff205/1",
+ "rule_sha256": "72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6",
+ "status": "REAL",
+ "use": "main",
+ "outcome": {
+  "outcome": 4,
+  "found": [
+   "joint"
+  ],
+  "small": {
+   "total": true,
+   "joint": false
+  },
+  "too_weak_for": []
+ },
+ "what_we_say": [
+  "The results disagree. Found in: the 205 bins together. Not small in: the 205 bins together. The note says so wherever it names one result as a check of the other."
+ ],
+ "tests": {
+  "total": {
+   "sigma": -0.29037905109714257,
+   "p": 0.7715262684115209,
+   "found": false
+  },
+  "joint": {
+   "T2": 1091.2909797965167,
+   "p": 4.0106763074066604e-75,
+   "found": true
+  }
+ },
+ "without_the_starting_shape": {
+  "tests": {
+   "total": {
+    "sigma": -0.3576493454746924,
+    "p": 0.7206057452529515,
+    "found": false
+   },
+   "joint": {
+    "T2": 1112.7758310642917,
+    "p": 2.8480194689220115e-77,
+    "found": true
+   }
+  },
+  "outcome": {
+   "outcome": 4,
+   "found": [
+    "joint"
+   ],
+   "small": {
+    "total": true,
+    "joint": false
+   },
+   "too_weak_for": []
+  }
+ },
+ "with_the_run_period_term": {
+  "tests": {
+   "total": {
+    "sigma": -0.28695205825976683,
+    "p": 0.7741490290723962,
+    "found": false
+   },
+   "joint": {
+    "T2": 1088.4044149811978,
+    "p": 7.802093361659725e-75,
+    "found": true
+   }
+  },
+  "outcome": {
+   "outcome": 4,
+   "found": [
+    "joint"
+   ],
+   "small": {
+    "total": true,
+    "joint": false
+   },
+   "too_weak_for": []
+  }
+ },
+ "size": {
+  "total": 0.02180286857921331,
+  "bins": 0.4484173204859318
+ },
+ "size_with_the_scale_factors": {
+  "total": 0.021023873145908138,
+  "bins": 0.43932348331050425
+ },
+ "outcome_with_the_scale_factors_in_the_size": 4,
+ "total": {
+  "delta_percent": -0.1028162534722773,
+  "interval_95_of_our_uncertainty": [
+   -0.1689651277485993,
+   0.12535939059017268
+  ]
+ },
+ "bins_beyond_2_sigma": {
+  "number": 1,
+  "by_chance": {
+   "mean": 9.4369,
+   "central_90_percent": [
+    0,
+    35
+   ]
+  },
+  "note": "decides nothing"
+ },
+ "single_bins_beyond_3.67_sigma": [],
+ "prepared": {
+  "schema": "diff205-prepared/1",
+  "rule_sha256": "72ed213fcea54bd6c7d935152752b1a9e952adcefc4232275a52d07b6b8073c6",
+  "status": "REAL",
+  "use": "main",
+  "first": "a94dd1727ae4a538d10208e36291a8294d782153b1f35c83809d180243315c51",
+  "second": "604a535e487ab426d26f323bde9feb9f8a6a935d39cab2f64603ed6c44623c84",
+  "replicas": 2000,
+  "joint_test": true,
+  "left_out": {},
+  "size_expected_by_chance": {
+   "without": {
+    "total": 0.059908495998041336,
+    "bins": 0.6964744027270515,
+    "total_95": 0.147162259169386,
+    "bins_95": 1.0349386727722432
+   },
+   "with": {
+    "total": 0.05776802330615213,
+    "bins": 0.6837539513071988,
+    "total_95": 0.1419042938043551,
+    "bins_95": 1.0164519470126747
+   }
+  },
+  "small_can_hardly_be_reached": [
+   "bins"
+  ],
+  "shift_of_the_total_found_in_80_percent": {
+   "percent": 1.0981724956878796,
+   "of_our_uncertainty": 0.23148627973730565
+  },
+  "terms": {
+   "statistics": {
+    "percent_of_the_cross_section": {
+     "median_bin": 0.5148811642884373,
+     "total": 0.02095063908194968
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 0.9421968716494507,
+     "total": 0.3482944565574121
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.019158453958509243,
+     "total": 0.003497476847499358
+    }
+   },
+   "flux": {
+    "percent_of_the_cross_section": {
+     "median_bin": 0.9788226776340394,
+     "total": 0.08846378518954803
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 0.2827730926904586,
+     "total": 0.02465171288262679
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.07788414443785528,
+     "total": 0.062357878819392726
+    }
+   },
+   "interaction": {
+    "percent_of_the_cross_section": {
+     "median_bin": 2.2968215725196575,
+     "total": 0.21900643874521175
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 1.3047692842987284,
+     "total": 1.2990581240380379
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.2764219619506641,
+     "total": 0.3821853750451449
+    }
+   },
+   "detector weights": {
+    "percent_of_the_cross_section": {
+     "median_bin": 0.5740849828315601,
+     "total": 0.08094907688711896
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 0.3270375359296187,
+     "total": 0.04577968968573645
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.020809602087860667,
+     "total": 0.052213655428219895
+    }
+   },
+   "shifted muon variables": {
+    "percent_of_the_cross_section": {
+     "median_bin": 1.1530218049004806,
+     "total": 0.021093842994705066
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 0.4854321777333281,
+     "total": 0.060019633877925305
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.10212231441950698,
+     "total": 0.0035454528644199247
+    }
+   },
+   "energy response": {
+    "percent_of_the_cross_section": {
+     "median_bin": 0.5222387615177391,
+     "total": 0.1396504670514674
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 1.0,
+     "total": 1.0
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.028435773696910537,
+     "total": 0.15539787748591966
+    }
+   },
+   "starting shape": {
+    "percent_of_the_cross_section": {
+     "median_bin": 3.120675361686731,
+     "total": 0.20680979265763538
+    },
+    "left_of_the_first_results_own": {
+     "median_bin": 0.8276579585490705,
+     "total": 1.7267653612230311
+    },
+    "share_of_V": {
+     "mean_over_bins": 0.4751677494486932,
+     "total": 0.3408022835094035
+    }
+   }
+  },
+  "run_periods": {
+   "term_over_statistics_mean_over_bins": 2.197061514565741,
+   "total": 6.870124700136406,
+   "expected_if_the_periods_dont_differ": 1.3381151960768958
+  },
+  "beyond_2_sigma_by_chance": {
+   "mean": 9.4369,
+   "central_90_percent": [
+    0,
+    35
+   ]
+  },
+  "starting_shape_too_small": {
+   "bins": 56,
+   "why": "GiBUU has no effect above p-parallel = 10 GeV/c"
+  },
+  "events_without_a_true_q3_or_W": {
+   "share_median": 0.0,
+   "share_largest": 0.27591116147882855
+  },
+  "controls": {
+   "same variations and seeds": true,
+   "normalization_max_change_of_delta": 1.4210854715202004e-14,
+   "V symmetric, no negative eigenvalue": true
+  },
+  "V_npz": "736812896bd55ccd05ae2a712d226ddc745c27e49d1319e3788b50ea8f13a85c",
+  "program_sha256": {
+   "diff205.py": "c45133e7bb209486e4ef41f45638048d22b478e377a9323a960695567b41466f",
+   "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+   "fd_ct_5b_audit.py": "d969d1ffbd06fec7254db029a5785080d4bd28613a3a9763fab5face99a8cdb6",
+   "build_cresp.py": "fe1aec8b74ab59e5ffa3bc824c4284065c5e8e97b2ce3c2e4bd1a34bec192f22"
+  }
+ },
+ "prepared_sha256": "8b4ea00198a8fe7adde7d95dd87d75c1f00111009a788d83406692053a9421a1"
+}
