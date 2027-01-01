@@ -1,0 +1,201 @@
+id	place	tune	object	reading	quantity	value	experiments	limit	limit_from	source	source_sha256
+q1	question	G18	eavail_q3: E_avail 0 to 0.1 GeV, q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0 to 0.1 GeV, q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0 to 0.1 GeV, q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0 to 0.1 GeV, q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 0.4 to 0.6 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 0.4 to 0.6 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 0.4 to 0.6 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 0.4 to 0.6 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.1 to 0.2 GeV, q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.2 to 0.4 GeV, q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.2 to 0.4 GeV, q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.2 to 0.4 GeV, q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.2 to 0.4 GeV, q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.8 to 1.5 GeV, q3 0.8 to 1.2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_q3: E_avail 0.8 to 1.5 GeV, q3 0.8 to 1.2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.8 to 1.5 GeV, q3 0.8 to 1.2 GeV/c	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_q3: E_avail 0.8 to 1.5 GeV, q3 0.8 to 1.2 GeV/c	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.1 to 0.2 GeV, W 1.8 to 2.2 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.1 to 0.2 GeV, W 1.8 to 2.2 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.1 to 0.2 GeV, W 1.8 to 2.2 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.1 to 0.2 GeV, W 1.8 to 2.2 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.2 to 0.4 GeV, W 1.8 to 2.2 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.2 to 0.4 GeV, W 1.8 to 2.2 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.2 to 0.4 GeV, W 1.8 to 2.2 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.2 to 0.4 GeV, W 1.8 to 2.2 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.2 to 0.4 GeV, W 3 to 100 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.2 to 0.4 GeV, W 3 to 100 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.2 to 0.4 GeV, W 3 to 100 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.2 to 0.4 GeV, W 3 to 100 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.4 to 0.8 GeV, W 1.1 to 1.4 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 0.4 to 0.8 GeV, W 1.1 to 1.4 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.4 to 0.8 GeV, W 1.1 to 1.4 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 0.4 to 0.8 GeV, W 1.1 to 1.4 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 3 to 100 GeV, W 0 to 1.1 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	G18	eavail_w: E_avail 3 to 100 GeV, W 0 to 1.1 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 3 to 100 GeV, W 0 to 1.1 GeV	S	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q1	question	AR23	eavail_w: E_avail 3 to 100 GeV, W 0 to 1.1 GeV	F	low by the 2.5% standard	yes	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q2	question	G18	eavail, joint region	T	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	eavail, joint region	T	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	eavail, joint region	S	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	eavail, joint region	S	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	eavail, joint region	F	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	eavail, joint region	F	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	eavail, joint region	T	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	eavail, joint region	T	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	eavail, joint region	S	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	eavail, joint region	S	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	eavail, joint region	F	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	eavail, joint region	F	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	q3, joint region	T	low by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	q3, joint region	T	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	q3, joint region	S	low by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	q3, joint region	S	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	q3, joint region	F	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	q3, joint region	F	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	q3, joint region	T	low by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	q3, joint region	T	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	q3, joint region	S	low by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	q3, joint region	S	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	q3, joint region	F	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	q3, joint region	F	high by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	w, joint region	T	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	w, joint region	T	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	w, joint region	S	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	w, joint region	S	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	w, joint region	F	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	G18	w, joint region	F	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	w, joint region	T	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	w, joint region	T	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	w, joint region	S	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	w, joint region	S	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	w, joint region	F	low by the 2.5% standard	no	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q2	question	AR23	w, joint region	F	high by the 2.5% standard	yes	300	none	none	reported/read.json	f3cc095e6b40f312570f7d1adac357ab6844386326b08f0602298dbf06e0372b
+q3	question	G18	eavail: E_avail 0 to 0.1 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0 to 0.1 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0 to 0.1 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0 to 0.1 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0 to 0.1 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0 to 0.1 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.1 to 0.2 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.1 to 0.2 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.1 to 0.2 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.1 to 0.2 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.1 to 0.2 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.1 to 0.2 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.2 to 0.4 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.2 to 0.4 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.2 to 0.4 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.2 to 0.4 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.2 to 0.4 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.2 to 0.4 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.4 to 0.8 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.4 to 0.8 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.4 to 0.8 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.4 to 0.8 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.4 to 0.8 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.4 to 0.8 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.8 to 1.5 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.8 to 1.5 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 0.8 to 1.5 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.8 to 1.5 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.8 to 1.5 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 0.8 to 1.5 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 1.5 to 3 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 1.5 to 3 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 1.5 to 3 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 1.5 to 3 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 1.5 to 3 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 1.5 to 3 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 3 to 100 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 3 to 100 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	eavail: E_avail 3 to 100 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 3 to 100 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 3 to 100 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	eavail: E_avail 3 to 100 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0 to 0.2 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0 to 0.2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0 to 0.2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0 to 0.2 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0 to 0.2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0 to 0.2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.2 to 0.4 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.2 to 0.4 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.2 to 0.4 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.2 to 0.4 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.2 to 0.4 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.2 to 0.4 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.4 to 0.6 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.4 to 0.6 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.4 to 0.6 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.4 to 0.6 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.4 to 0.6 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.4 to 0.6 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.6 to 0.8 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.6 to 0.8 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.6 to 0.8 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.6 to 0.8 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.6 to 0.8 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.6 to 0.8 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.8 to 1.2 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.8 to 1.2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 0.8 to 1.2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.8 to 1.2 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.8 to 1.2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 0.8 to 1.2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 1.2 to 2 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 1.2 to 2 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 1.2 to 2 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 1.2 to 2 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 2 to 100 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 2 to 100 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	q3: q3 2 to 100 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 2 to 100 GeV/c	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 2 to 100 GeV/c	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	q3: q3 2 to 100 GeV/c	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 0 to 1.1 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 0 to 1.1 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 0 to 1.1 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 0 to 1.1 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 0 to 1.1 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 0 to 1.1 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.1 to 1.4 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.1 to 1.4 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.1 to 1.4 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.1 to 1.4 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.1 to 1.4 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.1 to 1.4 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.4 to 1.8 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.4 to 1.8 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.4 to 1.8 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.4 to 1.8 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.4 to 1.8 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.4 to 1.8 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.8 to 2.2 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.8 to 2.2 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 1.8 to 2.2 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.8 to 2.2 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.8 to 2.2 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 1.8 to 2.2 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 2.2 to 3 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 2.2 to 3 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 2.2 to 3 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 2.2 to 3 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 2.2 to 3 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 2.2 to 3 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 3 to 100 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 3 to 100 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 3 to 100 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 3 to 100 GeV	T	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 3 to 100 GeV	S	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	AR23	w: W 3 to 100 GeV	F	low by the 2.5% standard	no	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q3	question	G18	w: W 3 to 100 GeV	T	smallest chance of a count this low	0.029107672169599936	300	none	none	reported/bins.tsv	8a62d1bdc59cb41534e4935e21106f75fa828873545b463d42aedc6c5bf81baa
+q4	question	both tunes	scaling factor, ranks 1-4	S	larger than the one in use by more than three standard errors	no	300	none	none	grade-own/readout.json	d4b7be53c70fb35f37d8725f338d1e663a04ecec1430b16fd584f08b5b472bd2
+q4	question	both tunes	scaling factor, ranks 5-8	S	larger than the one in use by more than three standard errors	no	300	none	none	grade-own/readout.json	d4b7be53c70fb35f37d8725f338d1e663a04ecec1430b16fd584f08b5b472bd2
+q4	question	both tunes	scaling factor, ranks 9-16	S	larger than the one in use by more than three standard errors	no	300	none	none	grade-own/readout.json	d4b7be53c70fb35f37d8725f338d1e663a04ecec1430b16fd584f08b5b472bd2
