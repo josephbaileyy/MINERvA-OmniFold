@@ -228,8 +228,12 @@ class Verify(unittest.TestCase):
 
     def gate(self, scratch=None):
         raw = (self.t / "verdict.json").read_bytes()
+        # KNOWN_ISSUES 121: the plan carries its own copy of the verdict's fix_validation; the gate compares them
+        fv = json.loads(raw).get("fix_validation") or {}
+        copy = {k: {"path": fv[k]["path"], "sha256": fv[k]["sha256"]} for k in ("done", "fixval") if k in fv}
         with mock.patch.object(rl, "code_digests", lambda w: CODE):
-            return rl.validation_gate({"path": "verdict.json", "sha256": sha(raw)}, self.t, self.table,
+            return rl.validation_gate({"path": "verdict.json", "sha256": sha(raw), "fix_validation": copy},
+                                      self.t, self.table,
                                       {"sha256": sha(self.traw)}, scratch=scratch)
 
     # ------------------------------------------------------------------------------------------------ the tests
