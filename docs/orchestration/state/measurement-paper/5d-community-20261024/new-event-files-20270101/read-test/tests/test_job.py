@@ -51,6 +51,7 @@ CASES = {                                 # name: (settings for the event progra
     "other patch": ({}, {"PATCHED=0d55": "PATCHED=1d55"}, None),
     "no room": ({}, {"NEED_SHM_KIB=1000": "NEED_SHM_KIB=999999999999"}, None),
     "not empty": ({}, {}, "used"),
+    "not emptied": ({}, {"DOORS": "closed"}, "rm"),
 }
 if os.environ.get("NEWREAD_CASES"):                                # for the planted faults: only these cases run, and only they are checked
     CASES = {k: CASES[k] for k in os.environ["NEWREAD_CASES"].split(",")}
@@ -140,6 +141,8 @@ class Job(unittest.TestCase):
         if "FARFAIL" in blk:
             t = t.replace('slim() { bg', 'slim() { case "$1" in root:*) return 1;; esac; bg')
         t = t.replace("timeout 120 xrdfs", "timeout 5 xrdfs")
+        if before == "rm":
+            t = t.replace('rm -rf -- "${T:?}"', "false")
         (code / REL / "job.sh").write_text(t)
         q = code / REL / "reading.py"                              # made-up files are small: a total 1,000 times smaller gives hours like the real ones
         t = q.read_text()
@@ -214,6 +217,8 @@ class Job(unittest.TestCase):
         self.check("other patch", 2, "the patched program isn't the reviewed one", "the build failed")
         self.check("no room", 2, r"STOP only \[\d+\] KiB free")
         self.check("other columns", 0, r"(?m)^mc Truth: 3 columns, ours 3; gone 1 \['old_one'\]; new 1 \['unused'\]; another type 1 \['mc_w'\]$", res=("REMOTE", "yes"))
+        g = self.got.get("not emptied")
+        self.assertTrue(g is None and "NEWREAD_CASES" in os.environ or (g["rc"], g["left"], "MEMORY FOLDER STILL THERE: " in g["out"]) == (4, ["newread-77"], True))
         g = self.got.get("not empty")
         self.assertTrue(g is None and "NEWREAD_CASES" in os.environ or (g["rc"], g["left"], "not empty" in g["out"]) == (2, [], True))
         self.check("changed file", 2, "another sum")
@@ -253,6 +258,20 @@ class Reading(unittest.TestCase):
         for bad in ("maybe", None):
             with self.assertRaises(SystemExit):
                 self.way(same=bad)
+
+    def test_columns_that_uproot_cannot_read(self):
+        import numpy as np
+
+        class Column:
+            def __init__(self, *baskets):
+                self.num_baskets, self.basket = len(baskets), lambda i: type("B", (), dict(data=np.array(baskets[i][0], "u1"), byte_offsets=baskets[i][1] and np.array(baskets[i][1], "i4")))
+
+            def array(self, **_):
+                raise ValueError("no reading")
+        a = Column(([1, 2, 3], [0, 1, 3]))
+        for want, b in ((True, Column(([1, 2, 3], [0, 1, 3]))), (False, Column(([1, 2, 4], [0, 1, 3]))), (False, Column(([1, 2, 3], [0, 2, 3]))), (False, Column(([1, 2, 3], None))), (False, Column(([1, 2, 3], [0, 1, 3]), ([], None))), (False, Column())):
+            self.assertIs(self.R.equal(a, b), want)
+        self.assertIs(self.R.equal(Column(), Column()), True)
 
     def test_the_total_is_that_of_the_list(self):
         self.assertEqual(sum(self.R.TOTAL.values()), 11691992592321)

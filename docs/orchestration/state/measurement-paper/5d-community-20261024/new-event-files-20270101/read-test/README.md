@@ -29,7 +29,7 @@ The hours are for all 11.69 TB at the speed measured with five files at once (fr
 ## What stays
 - **In `newread-p1` on scratch, text only:** the two lists of columns, `columns.json`, `times.json`, `result.json`, the build log, the event program's logs.
 - **The job's log** has names, numbers of columns, rows of MINERvA's own trees, sizes, times, and equal or not equal. Of the event program's outputs it shows no number of rows. The event program's own logs hold numbers of selected events: they stay on scratch, and the fetch doesn't show them.
-- **Everything large** lies in `/dev/shm` and is deleted at the end, also after a failure or at the time limit.
+- **Everything large** lies in `/dev/shm` and is deleted at the end, also after a failure or at the time limit. If Slurm kills the job outright, for too much memory for instance, nothing of ours runs any more and the files stay until NERSC clears the node. If the deletion itself fails, the log says so.
 - **None of our own event files is opened.** The protected flux file is copied once without moving its access time, by C6a's `private_params.py`, unchanged.
 
 ## Files
@@ -44,6 +44,6 @@ The hours are for all 11.69 TB at the speed measured with five files at once (fr
 | `PACKAGE.sha256` | sums of what the job uses, made by `pack.sh` |
 
 ## Tests
-`tests/test_job.py` runs the whole job 19 times (about 100 s), with made-up files, real ROOT 6.28, a real xrootd server on the same machine, and stand-ins for `cmake`, `make` and the event program. It needs two variables, named in the file. Where they aren't set, only the tests of `reading.py` run. `tests/faults_job.py` plants 37 faults, one at a time.
+`tests/test_job.py` runs the whole job 20 times (about 100 s), with made-up files, real ROOT 6.28, a real xrootd server on the same machine, and stand-ins for `cmake`, `make` and the event program. It needs two variables, named in the file. Where they aren't set, only the tests of `reading.py` run. `tests/faults_job.py` plants 39 faults, one at a time.
 
 **Not tested:** MINERvA's real files and store, the real build with the patch, and Slurm.

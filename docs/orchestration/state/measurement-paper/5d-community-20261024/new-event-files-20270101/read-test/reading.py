@@ -77,14 +77,15 @@ def columns(look_mc, look_data, oct_mc, oct_data, extra, to, *logs):
 
 def equal(p, q):
     """The same values, bit for bit.  Columns that uproot can't interpret are compared as stored bytes."""
-    import awkward as ak
     import numpy as np
     try:
+        import awkward as ak
         u, v = (ak.to_buffers(ak.to_packed(x.array(library="ak"))) for x in (p, q))
     except Exception:                                             # no reading for this type of column
         if p.num_baskets != q.num_baskets or p.num_baskets == 0:
             return p.num_baskets == q.num_baskets == 0
-        return all(np.array_equal(p.basket(i).data, q.basket(i).data) for i in range(p.num_baskets))
+        raw = lambda b: [None if x is None else (x.dtype.str, x.tobytes()) for x in (np.asarray(b.data), b.byte_offsets)]      # the offsets hold the lengths of arrays
+        return all(raw(p.basket(i)) == raw(q.basket(i)) for i in range(p.num_baskets))
     return u[0] == v[0] and u[1] == v[1] and set(u[2]) == set(v[2]) and all(np.asarray(u[2][k]).tobytes() == np.asarray(v[2][k]).tobytes() for k in u[2])
 
 

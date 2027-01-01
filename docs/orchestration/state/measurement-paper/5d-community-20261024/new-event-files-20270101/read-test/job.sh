@@ -18,7 +18,8 @@
 #   6 the column list; slim copies from memory and from afar, which must be equal
 #   7 the same runs on the slim copies: every output equal?                          8 speed: five simulation files slimmed from afar at once; three copied whole at once
 #   9 the verdict by the plan's rule
-# At most five files are read from the store at once.  None of our own event files is opened.  Everything large lies in /dev/shm and goes at the end; only text stays, in W.
+# At most five files are read from the store at once.  None of our own event files is opened.  Everything large lies in /dev/shm and goes at the end, unless Slurm kills the job outright
+# (too much memory): then nothing of ours runs any more.  Only text stays, in W.
 # The log has names, counts of columns, sizes, times, equal or not.  The event program's own logs hold event counts: they stay in W/evlogs and no fetch shows them.
 umask 077
 # --- environment-bound constants (the test rewrites only this block)
@@ -50,7 +51,7 @@ finish() {   # finish <code> <word>: end the children, look at the protected fil
   trap '' TERM INT HUP
   local rc=$1; tree $$; wait
   [ ! -e "$W/flux-times.json" ] || flux check || rc=2
-  [ -z "$MADE" ] || { cd / && rm -rf -- "${T:?}"; }
+  [ -z "$MADE" ] || { cd / && rm -rf -- "${T:?}"; [ ! -e "$T" ] || echo "MEMORY FOLDER STILL THERE: $T on $(hostname)"; }
   echo "NEWREAD rc=$rc $2 end=$(date -u +%FT%TZ)"; exit "$rc"
 }
 stop() { echo "STOP $*"; finish 2 STOP; }
