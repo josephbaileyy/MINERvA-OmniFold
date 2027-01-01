@@ -5,13 +5,13 @@
 # Any failure from sbatch on cancels that job, by name if sbatch gave no number. Nothing is deleted. None of our event files is looked at or opened.
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
-M=d20bd2c9477c524310dc79c3d70b7a71927a0b0a
+M=886f0241a9992e1480d6b56b232200787f3a08a2
 J=newread; ACC=m5425
 TL=02:00:00; CPUS=64; MEM=120G; NODE_H=0.5         # 64 of a node's 256 CPUs for 2 h; the signed limit
 W=$P/newread-p1; STAGE=$W-stage; DM=$W-code        # the job script fixes the first name
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/new-event-files-20270101/read-test
 OCT=docs/orchestration/state/data-survey-20261022/outputs/followup
-SUMS_SHA=42a756f12a6071295c61b51b8f461dfd311e03ed0589c6c0bce570cf4fc855db        # PACKAGE.sha256
+SUMS_SHA=1871d8fca4c008259bdaca7f24e0ff37862cf9ff3132b67375c80e8342ebf753        # PACKAGE.sha256
 OCT_MC_SHA=65b62c0d1b317f91d3857b237c579d89affb42d63aa3f669c1b58a16d5cab952     # branches_fhc_mc_1B.json
 OCT_DATA_SHA=35040b0bc0dcec6e9354643aa2d40758a666814acf57ed3192331f02a87b06ba   # branches_fhc_data_1B.json
 NEED_KIB=5242880; NEED_INODES=2000                 # 5 GiB: 0.75 GiB of clone; the job leaves only text
